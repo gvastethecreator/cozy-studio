@@ -31,7 +31,7 @@ const RECIPES: RecipeDef[] = [
         tagIcon: Palette,
         buttonText: 'Open Presets',
         buttonIcon: Sparkles,
-        bgImage: new URL('./styles/category-bases/fixture_pack_a.png', import.meta.url).href,
+        bgImage: new URL('./recipes/styles/category-bases/fixture_pack_a.png', import.meta.url).href,
         accentColor: 'purple'
     },
     {
@@ -43,7 +43,7 @@ const RECIPES: RecipeDef[] = [
         tagIcon: Wand2,
         buttonText: 'Open Tool',
         buttonIcon: Sparkles,
-        bgImage: new URL('./styles/category-bases/fixture_pack_a.png', import.meta.url).href, // Local style-reference base
+        bgImage: new URL('./recipes/styles/category-bases/fixture_pack_a.png', import.meta.url).href, // Local style-reference base
         accentColor: 'amber'
     },
     {
@@ -55,7 +55,7 @@ const RECIPES: RecipeDef[] = [
         tagIcon: Video,
         buttonText: 'Open Viewfinder',
         buttonIcon: Film,
-        bgImage: new URL('./styles/previews/fixture_pack_a.png', import.meta.url).href,
+        bgImage: new URL('./recipes/styles/previews/fixture_pack_a.png', import.meta.url).href,
         accentColor: 'cyan'
     },
     {
@@ -67,7 +67,7 @@ const RECIPES: RecipeDef[] = [
         tagIcon: Clapperboard,
         buttonText: 'Open Creator',
         buttonIcon: Film,
-        bgImage: new URL('./styles/category-bases/fixture_pack_a.png', import.meta.url).href,
+        bgImage: new URL('./recipes/styles/category-bases/fixture_pack_a.png', import.meta.url).href,
         accentColor: 'rose'
     },
     {
@@ -79,7 +79,7 @@ const RECIPES: RecipeDef[] = [
         tagIcon: Hourglass,
         buttonText: 'Open Timeline',
         buttonIcon: Clock,
-        bgImage: new URL('./styles/category-bases/fixture_pack_a.png', import.meta.url).href,
+        bgImage: new URL('./recipes/styles/category-bases/fixture_pack_a.png', import.meta.url).href,
         accentColor: 'teal'
     },
     {
@@ -91,7 +91,7 @@ const RECIPES: RecipeDef[] = [
         tagIcon: Grid3X3,
         buttonText: 'Configure Grid',
         buttonIcon: ArrowRight,
-        bgImage: new URL('./styles/category-bases/fixture_pack_a.png', import.meta.url).href,
+        bgImage: new URL('./recipes/styles/category-bases/fixture_pack_a.png', import.meta.url).href,
         accentColor: 'emerald'
     },
     {
@@ -103,7 +103,7 @@ const RECIPES: RecipeDef[] = [
         tagIcon: User,
         buttonText: 'Open Designer',
         buttonIcon: Users,
-        bgImage: new URL('./styles/category-bases/fixture_pack_a.png', import.meta.url).href,
+        bgImage: new URL('./recipes/styles/category-bases/fixture_pack_a.png', import.meta.url).href,
         accentColor: 'indigo'
     }
 ];
@@ -275,3 +275,4 @@ const RecipeCard: React.FC<{ recipe: RecipeDef, onSelect: (id: RecipeId) => void
         </div>
     );
 });
+

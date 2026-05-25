@@ -1,14 +1,16 @@
 import React from 'react';
 import { ErrorBoundary } from './ErrorBoundary';
 
-import { StylesRecipe } from './recipes/StylesRecipe';
-
 import type {
   ImageGenerationConfig,
   GeneratedImageWithConfig,
   Attachment,
   RecipeId,
 } from '../types';
+
+const StylesRecipe = React.lazy(() =>
+  import('./recipes/StylesRecipe').then((module) => ({ default: module.StylesRecipe })),
+);
 
 interface RecipeRouterProps {
   activeRecipe: RecipeId | null;
@@ -30,6 +32,12 @@ interface RecipeRouterProps {
   handleAddToContext: (image: GeneratedImageWithConfig) => void;
 }
 
+const RecipeLoadingSurface: React.FC = () => (
+  <div className="flex h-full min-h-[420px] items-center justify-center text-[10px] font-black uppercase tracking-widest text-zinc-500">
+    Loading recipe
+  </div>
+);
+
 export const RecipeRouter: React.FC<RecipeRouterProps> = ({
   activeRecipe,
   generationConfig,
@@ -45,41 +53,5 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
   if (!activeRecipe) return null;
 
   return (
-    <ErrorBoundary fallbackMessage="A critical error occurred while rendering this recipe.">
-      {activeRecipe === 'styles' && (
-        <StylesRecipe
-          config={generationConfig}
-          updateConfig={updateGenerationConfig}
-          updateAttachment={updateAttachment}
-          onFileSelect={handlePastedFiles}
-          onGenerate={handleGenerate}
-          isGenerating={isGenerating}
-          images={imagesWithConfig}
-          onOpenImage={openModal}
-        />
-      )}
-      )}
-          config={generationConfig}
-          updateConfig={updateGenerationConfig}
-          updateAttachment={updateAttachment}
-          onFileSelect={handlePastedFiles}
-          onGenerate={(prompt) => handleGenerate(prompt, undefined, { preventModal: true })}
-          isGenerating={isGenerating}
-          images={imagesWithConfig}
-          onSelectImage={openModal}
-        />
-      )}
-      )}
-      )}
-      )}
-          config={generationConfig}
-          updateConfig={updateGenerationConfig}
-          updateAttachment={updateAttachment}
-          onFileSelect={handlePastedFiles}
-          onGenerate={handleGenerate}
-          isGenerating={isGenerating}
-        />
-      )}
-    </ErrorBoundary>
   );
 };

@@ -24,7 +24,7 @@ interface RecipeRouterProps {
   handleGenerate: (
     promptOverride?: string,
     configOverrides?: Partial<ImageGenerationConfig>,
-    options?: { force?: boolean; preventModal?: boolean },
+    options?: { force?: boolean; preventModal?: boolean; useCurrentAttachments?: boolean },
   ) => void;
   isGenerating: boolean;
   imagesWithConfig: GeneratedImageWithConfig[];
@@ -38,20 +38,3 @@ const RecipeLoadingSurface: React.FC = () => (
   </div>
 );
 
-export const RecipeRouter: React.FC<RecipeRouterProps> = ({
-  activeRecipe,
-  generationConfig,
-  updateGenerationConfig,
-  updateAttachment,
-  handlePastedFiles,
-  handleGenerate,
-  isGenerating,
-  imagesWithConfig,
-  openModal,
-  handleAddToContext,
-}) => {
-  if (!activeRecipe) return null;
-
-  return (
-  );
-};

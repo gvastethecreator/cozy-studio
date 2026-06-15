@@ -40,15 +40,38 @@ describe('style render budget report', () => {
     expect(
       Math.max(...report.packs.map((pack) => pack.largestExpandedCategoryPresetCards)),
     ).toBeLessThanOrEqual(report.expandedGroupRenderLimit);
-    expect(report.searchScenarios).toEqual([
-      expect.objectContaining({
-        packId: 'fixture_pack',
-        query: 'boudoir',
-        matchedPresetCards: 1,
-        eagerPresetCards: 1,
-        plannedPresetCards: 1,
-        initialRenderedPresetCards: 1,
-      }),
-    ]);
+    expect(report.searchScenarios).toHaveLength(3);
+    expect(report.searchScenarios).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: 'fixture_pack_a',
+          packId: 'fixture_pack',
+          query: 'boudoir',
+          matchedPresetCards: 1,
+          eagerPresetCards: 1,
+          plannedPresetCards: 1,
+          initialRenderedPresetCards: 1,
+        }),
+        expect.objectContaining({
+          name: 'fixture_pack_a',
+          packId: 'fixture_pack',
+          query: '',
+          matchedPresetCards: expect.any(Number),
+        }),
+        expect.objectContaining({
+          name: 'fixture_pack_a',
+          packId: 'fixture_pack',
+          query: '',
+          matchedPresetCards: expect.any(Number),
+        }),
+      ]),
+    );
+    for (const scenario of report.searchScenarios) {
+      expect(scenario.matchedPresetCards).toBeGreaterThanOrEqual(scenario.minMatchedPresetCards);
+      expect(scenario.initialRenderedPresetCards).toBeLessThanOrEqual(
+        scenario.maxRenderedPresetCards,
+      );
+      expect(scenario.eagerPresetCards).toBeLessThanOrEqual(scenario.maxEagerPresetCards);
+    }
   }, 20_000);
 });

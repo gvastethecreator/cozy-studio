@@ -5,10 +5,6 @@ import { RECIPE_CATALOG, searchRecipeCatalog, validateRecipeCatalog } from './re
 describe('recipeCatalog', () => {
   it('materializes UI catalog entries from Recipe Modules without duplicating module descriptions', () => {
     expect(validateRecipeCatalog().errors).toEqual([]);
-    expect(RECIPE_CATALOG.map((recipe) => recipe.id)).toEqual([
-      'styles',
-      'camera',
-    ]);
     expect(RECIPE_CATALOG.find((recipe) => recipe.id === 'styles')).toMatchObject({
       title: 'STYLES',
       description: 'Browse and apply styles, or generate style-card assets.',

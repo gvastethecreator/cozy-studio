@@ -31,6 +31,24 @@ describe('recipeIdentity', () => {
     expect(hasStylePresetIdentity(config, 'SPZB-001')).toBe(true);
   });
 
+  it('matches style identity from multi-style selected slots', () => {
+    const config: ImageGenerationConfig = {
+      ...baseConfig,
+      recipeId: 'styles',
+      recipeParams: {
+        presetId: 'SPXA-001',
+        selectedStyles: [
+          { presetId: 'SPXA-001', presetName: 'Studio Headshot' },
+          { presetId: 'SPXB-010', presetName: 'Film Noir' },
+        ],
+      },
+    };
+
+    expect(hasStylePresetIdentity(config, 'SPXA-001')).toBe(true);
+    expect(hasStylePresetIdentity(config, 'SPXB-010')).toBe(true);
+    expect(hasStylePresetIdentity(config, 'SPXC-001')).toBe(false);
+  });
+
   it('can read the recipe id from the structured context envelope', () => {
     expect(
       hasRecipeIdentity(

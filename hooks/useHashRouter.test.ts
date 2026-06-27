@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { resolveHashRouterState } from './useHashRouter';
+import { resolveHashRouterState, resolveHashRouterTransition } from './useHashRouter';
 
 const studioRoute = {
   view: 'studio' as const,
   activeRecipeId: null,
+  activeRecipeAliasId: null,
   overlay: 'none' as const,
 };
 
@@ -15,6 +16,7 @@ describe('resolveHashRouterState', () => {
     expect(next).toEqual({
       view: 'recipes',
       activeRecipeId: null,
+      activeRecipeAliasId: null,
       overlay: 'none',
     });
   });
@@ -25,15 +27,29 @@ describe('resolveHashRouterState', () => {
     expect(next).toEqual({
       view: 'recipe',
       activeRecipeId: 'camera',
+      activeRecipeAliasId: null,
       overlay: 'none',
     });
   });
+
+  it('keeps style pack subroutes on the styles recipe page', () => {
+    const next = resolveHashRouterState(studioRoute, '#recipe-styles/fixture_pack');
+
+    expect(next).toEqual({
+      view: 'recipe',
+      activeRecipeId: 'styles',
+      activeRecipeAliasId: null,
+      overlay: 'none',
+    });
+  });
+
 
   it('keeps the previous recipe route when opening the modal overlay', () => {
     const next = resolveHashRouterState(
       {
         view: 'recipe',
         activeRecipeId: 'timeline',
+        activeRecipeAliasId: null,
         overlay: 'none',
       },
       '#modal',
@@ -42,6 +58,7 @@ describe('resolveHashRouterState', () => {
     expect(next).toEqual({
       view: 'recipe',
       activeRecipeId: 'timeline',
+      activeRecipeAliasId: null,
       overlay: 'modal',
     });
   });
@@ -51,6 +68,7 @@ describe('resolveHashRouterState', () => {
       {
         view: 'studio',
         activeRecipeId: null,
+        activeRecipeAliasId: null,
         overlay: 'none',
       },
       '#editor',
@@ -59,6 +77,7 @@ describe('resolveHashRouterState', () => {
     expect(next).toEqual({
       view: 'studio',
       activeRecipeId: null,
+      activeRecipeAliasId: null,
       overlay: 'editor',
     });
   });
@@ -69,7 +88,33 @@ describe('resolveHashRouterState', () => {
     expect(next).toEqual({
       view: 'studio',
       activeRecipeId: null,
+      activeRecipeAliasId: null,
       overlay: 'none',
     });
+  });
+});
+
+describe('resolveHashRouterTransition', () => {
+  it('moves forward from studio to recipes and recipe detail', () => {
+    const recipesRoute = resolveHashRouterState(studioRoute, '#recipes');
+    const recipeRoute = resolveHashRouterState(recipesRoute, '#recipe-camera');
+
+    expect(resolveHashRouterTransition(studioRoute, recipesRoute)).toBe('forward');
+    expect(resolveHashRouterTransition(recipesRoute, recipeRoute)).toBe('forward');
+  });
+
+  it('moves back from recipe detail to recipes and studio', () => {
+    const recipesRoute = resolveHashRouterState(studioRoute, '#recipes');
+    const recipeRoute = resolveHashRouterState(recipesRoute, '#recipe-camera');
+
+    expect(resolveHashRouterTransition(recipeRoute, recipesRoute)).toBe('back');
+    expect(resolveHashRouterTransition(recipesRoute, studioRoute)).toBe('back');
+  });
+
+  it('keeps overlay-only changes out of page route transitions', () => {
+    const recipeRoute = resolveHashRouterState(studioRoute, '#recipe-timeline');
+    const modalRoute = resolveHashRouterState(recipeRoute, '#modal');
+
+    expect(resolveHashRouterTransition(recipeRoute, modalRoute)).toBeUndefined();
   });
 });

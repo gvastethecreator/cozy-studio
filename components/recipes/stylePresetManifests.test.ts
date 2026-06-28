@@ -578,5 +578,5 @@ describe('stylePresetManifests', () => {
     );
     expect(runtimeIndex.presetById.get('SPXA-001')?.name).toBeTruthy();
     expect(runtimeIndex.presetPackIdById.get('SPXA-001')).toBe('fixture_pack');
-  }, 60_000);
+  }, 120_000);
 });

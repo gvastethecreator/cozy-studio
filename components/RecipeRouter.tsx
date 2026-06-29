@@ -9,6 +9,7 @@ import type {
   RecipeId,
 } from '../types';
 import type { RecipeAliasId } from '../lib/recipeAliases';
+import { LazySurfaceFallback } from './ui/LazySurfaceFallback';
 
 type StylesRecipeProps = React.ComponentProps<typeof StylesRecipeComponent>;
 
@@ -74,12 +75,6 @@ interface RecipeRouterProps {
   handleAddToContext: (image: GeneratedImageWithConfig) => void;
 }
 
-const RecipeLoadingSurface: React.FC = () => (
-  <div className="flex h-full min-h-[420px] items-center justify-center text-[10px] font-black uppercase tracking-widest text-zinc-500">
-    Loading recipe
-  </div>
-);
-
 export const RecipeRouter: React.FC<RecipeRouterProps> = ({
   activeRecipe,
   activeRecipeAliasId = null,
@@ -98,5 +93,50 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
   const LoadedStylesRecipe = stylesRecipe.getLoaded() ?? StylesRecipe;
 
   return (
+    <ErrorBoundary fallbackMessage="A critical error occurred while rendering this recipe.">
+      <React.Suspense
+        fallback={
+          <LazySurfaceFallback
+            label="Loading recipe"
+            className="grid h-full min-h-[420px] place-items-center bg-transparent text-zinc-500"
+          />
+        }
+      >
+        {activeRecipe === 'styles' && (
+          <LoadedStylesRecipe
+            config={generationConfig}
+            updateConfig={updateGenerationConfig}
+            updateAttachment={updateAttachment}
+            onFileSelect={handlePastedFiles}
+            onGenerate={handleGenerate}
+            isGenerating={isGenerating}
+            images={imagesWithConfig}
+          />
+        )}
+        )}
+            config={generationConfig}
+            updateConfig={updateGenerationConfig}
+            updateAttachment={updateAttachment}
+            onFileSelect={handlePastedFiles}
+            onGenerate={(prompt) => handleGenerate(prompt, undefined, { preventModal: true })}
+            isGenerating={isGenerating}
+            images={imagesWithConfig}
+            onSelectImage={openModal}
+          />
+        )}
+        )}
+        )}
+        )}
+            config={generationConfig}
+            updateConfig={updateGenerationConfig}
+            updateAttachment={updateAttachment}
+            onFileSelect={handlePastedFiles}
+            onGenerate={handleGenerate}
+            isGenerating={isGenerating}
+          />
+        )}
+        )}
+      </React.Suspense>
+    </ErrorBoundary>
   );
 };

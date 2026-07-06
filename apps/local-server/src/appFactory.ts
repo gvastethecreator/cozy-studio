@@ -217,6 +217,12 @@ export async function createStudioApp(
   );
 
   app.route(
+    '/api/sprite-atlas',
+      readLibraryDir: () => getSettings().libraryDir,
+    }),
+  );
+
+  app.route(
     '/api/projects',
     createProjectRoutes({
       listProjects: () => dbStore.listProjects(),

@@ -123,6 +123,7 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
         )}
         )}
         )}
+        )}
             config={generationConfig}
             updateConfig={updateGenerationConfig}
             updateAttachment={updateAttachment}

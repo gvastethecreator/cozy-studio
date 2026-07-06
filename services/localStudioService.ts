@@ -36,6 +36,11 @@ import type {
   CodexStyleDraftRequest,
   CodexStyleDraftResponse,
   CreateUserStylePresetInput,
+  ImportSpriteAtlasRowRequest,
+  SpriteAtlasRowHandoffJob,
+  SpriteAtlasRowPromptResponse,
+  SpriteAtlasRun,
+  SpriteAtlasPresetSummary,
   UpdateUserStylePresetInput,
   UserStylePreset,
 } from '../packages/shared/src';
@@ -180,6 +185,26 @@ export async function draftUserStylePreset(input: CodexStyleDraftRequest) {
     body: JSON.stringify(input),
   });
 }
+
+
+
+
+
+
+
+
+
+export async function composeSpriteAtlasFixture(runId: string) {
+  return request<SpriteAtlasRun>(
+    `/api/sprite-atlas/runs/${encodeURIComponent(runId)}/compose-fixture`,
+    {
+      method: 'POST',
+    },
+  );
+}
+
+
+
 
 /**
  * Read registered and detected External Output Sources. Detection is read-only.

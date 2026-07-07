@@ -16,6 +16,14 @@ import {
   IconX as X,
 } from '@tabler/icons-react';
 import fallbackStyleRecipePreview from '../assets/recipes/styles/defaults/SPXA-001.webp?url';
+import stylePreviewSpXa005 from '../assets/recipes/styles/defaults/SPXA-005.webp?url';
+import stylePreviewSpXb001 from '../assets/recipes/styles/defaults/SPXB-001.webp?url';
+import stylePreviewSpXb003 from '../assets/recipes/styles/defaults/SPXB-003.webp?url';
+import stylePreviewSpXb004 from '../assets/recipes/styles/defaults/SPXB-004.webp?url';
+import stylePreviewSpXf082 from '../assets/recipes/styles/defaults/SPXF-082.webp?url';
+import stylePreviewSpXf095 from '../assets/recipes/styles/defaults/SPXF-095.webp?url';
+import stylePreviewSpXk047 from '../assets/recipes/styles/defaults/SPXK-047.webp?url';
+import stylePreviewSpXk050 from '../assets/recipes/styles/defaults/SPXK-050.webp?url';
 import {
   buildCodexStudioSetupPrompt,
   CODEX_STUDIO_SETUP_SKILL_PATH,
@@ -25,12 +33,22 @@ import {
   pickNextOnboardingStyleCarouselIndex,
   type OnboardingStyleCarouselEntry,
 } from '../lib/onboardingStyleCarousel';
-import { STYLE_AVAILABLE_DEFAULT_IMAGES } from '../lib/recipeAssetCatalog';
 import type {
   HealthResponse,
   LocalCodexSessionResponse,
   StudioReadinessSnapshot,
 } from '../packages/shared/src';
+
+const ONBOARDING_STYLE_PREVIEW_IMAGES: Record<string, string | undefined> = {
+  'SPXA-005': stylePreviewSpXa005,
+  'SPXB-001': stylePreviewSpXb001,
+  'SPXB-003': stylePreviewSpXb003,
+  'SPXB-004': stylePreviewSpXb004,
+  'SPXF-082': stylePreviewSpXf082,
+  'SPXF-095': stylePreviewSpXf095,
+  'SPXK-047': stylePreviewSpXk047,
+  'SPXK-050': stylePreviewSpXk050,
+};
 
 type OnboardingStatus = 'idle' | 'checking' | 'starting' | 'ready';
 type CheckTone = 'ready' | 'warning' | 'error' | 'pending';
@@ -399,7 +417,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   const previewEntries = React.useMemo(
     () =>
       buildOnboardingStyleCarouselEntries(
-        STYLE_AVAILABLE_DEFAULT_IMAGES,
+        ONBOARDING_STYLE_PREVIEW_IMAGES,
         fallbackStyleRecipePreview,
       ),
     [],

@@ -18,6 +18,7 @@ describe('recipeCatalog', () => {
       supportedProviders: ['codex', 'dry_run'],
       parameterGroups: ['identity', 'application', 'visual-dna'],
       requiredParameterIds: ['presetId', 'presetName'],
+    });
   });
 
   it('searches recipes by task, provider, text, and parameter', () => {

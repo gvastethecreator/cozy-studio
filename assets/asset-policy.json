@@ -18,6 +18,7 @@
       "assets/recipes/styles/defaults/SPXK-050.webp"
     ],
     "includePrefixes": [
+      "assets/recipes/onboarding/",
       "assets/recipes/cards/",
       "assets/recipes/styles/previews/",
       "assets/recipes/styles/style-card-thumbnails/"

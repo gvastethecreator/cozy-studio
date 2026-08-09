@@ -33,21 +33,22 @@ import {
   pickNextOnboardingStyleCarouselIndex,
   type OnboardingStyleCarouselEntry,
 } from '../lib/onboardingStyleCarousel';
+import { getOnboardingPreviewImage } from '../lib/onboardingPreviewCatalog';
 import type {
   HealthResponse,
   LocalCodexSessionResponse,
   StudioReadinessSnapshot,
 } from '../packages/shared/src';
 
-const ONBOARDING_STYLE_PREVIEW_IMAGES: Record<string, string | undefined> = {
-  'SPXA-005': stylePreviewSpXa005,
-  'SPXB-001': stylePreviewSpXb001,
-  'SPXB-003': stylePreviewSpXb003,
-  'SPXB-004': stylePreviewSpXb004,
-  'SPXF-082': stylePreviewSpXf082,
-  'SPXF-095': stylePreviewSpXf095,
-  'SPXK-047': stylePreviewSpXk047,
-  'SPXK-050': stylePreviewSpXk050,
+const ONBOARDING_STYLE_PREVIEW_IMAGES = {
+  'SPXA-005': getOnboardingPreviewImage('SPXA-005', stylePreviewSpXa005),
+  'SPXB-001': getOnboardingPreviewImage('SPXB-001', stylePreviewSpXb001),
+  'SPXB-003': getOnboardingPreviewImage('SPXB-003', stylePreviewSpXb003),
+  'SPXB-004': getOnboardingPreviewImage('SPXB-004', stylePreviewSpXb004),
+  'SPXF-082': getOnboardingPreviewImage('SPXF-082', stylePreviewSpXf082),
+  'SPXF-095': getOnboardingPreviewImage('SPXF-095', stylePreviewSpXf095),
+  'SPXK-047': getOnboardingPreviewImage('SPXK-047', stylePreviewSpXk047),
+  'SPXK-050': getOnboardingPreviewImage('SPXK-050', stylePreviewSpXk050),
 };
 
 type OnboardingStatus = 'idle' | 'checking' | 'starting' | 'ready';
@@ -152,6 +153,8 @@ function PreviewCard({ entry }: { entry: OnboardingStyleCarouselEntry }) {
               >
                 <img
                   src={entry.imageUrl}
+                  srcSet={entry.imageSrcSet}
+                  sizes="(min-width: 1536px) 224px, (min-width: 1280px) 192px, (min-width: 1024px) 384px, (min-width: 640px) 352px, 140px"
                   alt={entry.alt}
                   width={1024}
                   height={1536}

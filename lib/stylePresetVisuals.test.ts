@@ -103,12 +103,16 @@ describe('stylePresetVisuals', () => {
       resolveStylePresetCardImages({
         resultImages: [],
         defaultImage: '/defaults/SPXC-001.webp',
-        defaultImageVariants: ['/defaults/variants/SPXC-001-01.webp'],
+        defaultImageVariants: [
+          { src: '/defaults/variants/SPXC-001-01.webp', label: 'Variant 1' },
+          { src: '/defaults/providers/grok/SPXC-001.webp', label: 'Grok' },
+        ],
         defaultImageStale: false,
       }),
     ).toEqual([
       { kind: 'default', src: '/defaults/SPXC-001.webp', label: 'Card' },
       { kind: 'variant', src: '/defaults/variants/SPXC-001-01.webp', label: 'Variant 1' },
+      { kind: 'variant', src: '/defaults/providers/grok/SPXC-001.webp', label: 'Grok' },
     ]);
   });
 
@@ -117,7 +121,7 @@ describe('stylePresetVisuals', () => {
       resolveStylePresetCardImages({
         resultImages: [],
         defaultImage: '/defaults/SPXC-003.webp',
-        defaultImageVariants: ['/defaults/variants/SPXC-003-01.webp'],
+        defaultImageVariants: [{ src: '/defaults/variants/SPXC-003-01.webp', label: 'Variant 1' }],
         defaultImageStale: true,
       }),
     ).toEqual([

@@ -10,10 +10,16 @@ describe('styleThumbnailCatalog', () => {
   it('loads default-image fallbacks into the owning pack projection', async () => {
     const pack05 = await loadStyleThumbnailPack('fixture_pack');
     const pack13 = await loadStyleThumbnailPack('fixture_pack');
+    const pack16 = await loadStyleThumbnailPack('fixture_pack');
 
-    expect(pack05['SPXE-001']).toBeTruthy();
-    expect(pack05['SPXE-013']).toBeTruthy();
-    expect(pack13['SPXM-026']).toBeTruthy();
+    expect(pack05['SPXE-034']).toBeTruthy();
+    expect(pack05['SPXE-001']).toBeUndefined();
+    expect(pack13['SPXM-001']).toBeTruthy();
+    expect(pack13['SPXE-013']).toBeTruthy();
+    expect(pack13['SPXM-026']).toBeUndefined();
+    expect(pack16['SPXE-001']).toBeTruthy();
+    expect(pack16['SPXM-026']).toBeTruthy();
+    expect(pack16['fixture_pack_a']).toBeTruthy();
   });
 
   it('appends a labeled Grok provider variant without occupying a numeric slot', () => {

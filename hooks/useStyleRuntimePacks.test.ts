@@ -22,9 +22,9 @@ describe('resolveRequiredStyleRuntimePackIds', () => {
   });
 
   it('loads global browse packs in small batches', () => {
-    expect(chunkStyleRuntimePackIds(['fixture_pack', 'fixture_pack', 'fixture_pack', 'fixture_pack'], 3)).toEqual([
-      ['fixture_pack', 'fixture_pack', 'fixture_pack'],
-      ['fixture_pack'],
+    expect(chunkStyleRuntimePackIds(['fixture_pack', 'fixture_pack', 'fixture_pack', 'fixture_pack'], 2)).toEqual([
+      ['fixture_pack', 'fixture_pack'],
+      ['fixture_pack', 'fixture_pack'],
     ]);
   });
 });

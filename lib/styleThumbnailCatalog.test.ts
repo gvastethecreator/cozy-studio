@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  getStyleThumbnail,
   loadStyleThumbnailPack,
   resolveStyleDefaultImageVariantThumbnails,
-  STYLE_CARD_THUMBNAILS,
+  subscribeStyleThumbnailCatalog,
 } from './styleThumbnailCatalog';
 
 describe('styleThumbnailCatalog', () => {
@@ -20,18 +21,31 @@ describe('styleThumbnailCatalog', () => {
     expect(pack16['SPXE-001']).toBeTruthy();
     expect(pack16['SPXM-026']).toBeTruthy();
     expect(pack16['fixture_pack_a']).toBeTruthy();
+    expect(getStyleThumbnail('SPXE-001')).toBe(pack16['SPXE-001']);
+  });
+
+  it('notifies subscribers after a pack load', async () => {
+    let notified = 0;
+    const unsubscribe = subscribeStyleThumbnailCatalog(() => {
+      notified += 1;
+    });
+
+    await loadStyleThumbnailPack('fixture_pack');
+    unsubscribe();
+
+    expect(notified).toBeGreaterThan(0);
+    expect(getStyleThumbnail('SPXE-001')).toBeTruthy();
   });
 
   it('appends a labeled Grok provider variant without occupying a numeric slot', () => {
-    STYLE_CARD_THUMBNAILS['SPZB-001-01'] = '/thumbs/SPZB-001-01.webp';
-    STYLE_CARD_THUMBNAILS['SPZB-001-grok'] = '/thumbs/SPZB-001-grok.webp';
+    const catalog: Record<string, string> = {
+      'SPZB-001-01': '/thumbs/SPZB-001-01.webp',
+      'SPZB-001-grok': '/thumbs/SPZB-001-grok.webp',
+    };
 
-    expect(resolveStyleDefaultImageVariantThumbnails('SPZB-001')).toEqual([
+    expect(resolveStyleDefaultImageVariantThumbnails('SPZB-001', (key) => catalog[key])).toEqual([
       { src: '/thumbs/SPZB-001-01.webp', label: 'Variant 1' },
       { src: '/thumbs/SPZB-001-grok.webp', label: 'Grok' },
     ]);
-
-    delete STYLE_CARD_THUMBNAILS['SPZB-001-01'];
-    delete STYLE_CARD_THUMBNAILS['SPZB-001-grok'];
   });
 });

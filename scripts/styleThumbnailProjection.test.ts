@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import {
   collectStyleLandingFolderPreferredKeys,
+  groupThumbnailPackIds,
+  isGeneratedThumbnailModuleStale,
+  isLandingFolderIndexStale,
   packIdFromThumbnailAssetKey,
   presetIdFromThumbnailAssetKey,
   resolveThumbnailAssetPackId,
@@ -27,6 +30,25 @@ describe('style thumbnail projection helpers', () => {
       'fixture_pack',
     );
     expect(packIdFromThumbnailAssetKey('SPXE-001')).toBe('fixture_pack');
+    expect(groupThumbnailPackIds(['fixture_pack', 'fixture_pack', 'fixture_pack'])).toEqual([
+      ['fixture_pack'],
+      ['fixture_pack'],
+      ['fixture_pack'],
+    ]);
+    expect(
+      isGeneratedThumbnailModuleStale({
+        actual: "fixture_pack: () => import('./thumbnail_group_09')",
+        referencedFiles: ['./thumbnail_group_09'],
+        isIndex: true,
+      }),
+    ).toBe(false);
+    expect(
+      isLandingFolderIndexStale({
+        actual: 'export const STYLE_LANDING_FOLDER_SUMMARIES_BY_ID = { fixture_pack: true }\npresetCount: 12',
+        expectedIds: ['fixture_pack'],
+        expectedCounts: ['presetCount: 12'],
+      }),
+    ).toBe(false);
   });
 
   it('keeps landing folder keys unique and limited to available assets', () => {

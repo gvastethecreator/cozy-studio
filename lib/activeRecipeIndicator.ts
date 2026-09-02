@@ -10,27 +10,6 @@ export interface ActiveRecipeIndicator {
   dotClassName: string;
 }
 
-const ACTIVE_RECIPE_INDICATORS: Record<RegisteredRecipeId, ActiveRecipeIndicator> = {
-  styles: {
-    id: 'styles',
-    title: 'Styles',
-    summary: 'Style locked',
-    toneClassName: 'border-fuchsia-400/25 bg-fuchsia-500/10 text-fuchsia-100',
-    dotClassName: 'bg-fuchsia-300',
-  },
-    summary: 'Sheet spec',
-    toneClassName: 'border-violet-400/25 bg-violet-500/10 text-violet-100',
-    dotClassName: 'bg-violet-300',
-  },
-  camera: {
-    id: 'camera',
-    title: 'Camera',
-    summary: 'View orbit',
-    toneClassName: 'border-sky-400/25 bg-sky-500/10 text-sky-100',
-    dotClassName: 'bg-sky-300',
-  },
-};
-
 export function getActiveRecipeIndicator(
   recipeId: RecipeId | null | undefined,
 ): ActiveRecipeIndicator | null {

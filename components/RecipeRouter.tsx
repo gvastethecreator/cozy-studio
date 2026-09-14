@@ -77,6 +77,7 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
             images={imagesWithConfig}
             activeProviderId={activeProviderId}
             grokCanExecute={grokCanExecute}
+            onSelectImage={openModal}
           />
         )}
         )}

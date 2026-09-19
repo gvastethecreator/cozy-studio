@@ -83,12 +83,7 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
         )}
             config={generationConfig}
             updateConfig={updateGenerationConfig}
-            updateAttachment={updateAttachment}
-            onFileSelect={handlePastedFiles}
-            onGenerate={(prompt) => handleGenerate(prompt, undefined, { preventModal: true })}
             isGenerating={isGenerating}
-            images={imagesWithConfig}
-            onSelectImage={openModal}
           />
         )}
         )}
@@ -97,9 +92,6 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
         )}
             config={generationConfig}
             updateConfig={updateGenerationConfig}
-            updateAttachment={updateAttachment}
-            onFileSelect={handlePastedFiles}
-            onGenerate={handleGenerate}
             isGenerating={isGenerating}
           />
         )}

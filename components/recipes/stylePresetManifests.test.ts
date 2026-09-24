@@ -646,8 +646,8 @@ describe('stylePresetManifests', () => {
     );
 
     expect(catalog.graph.errors).toEqual([]);
-    expect(catalog.packManifests).toHaveLength(22);
-    expect(catalog.presetManifests).toHaveLength(1739);
+    expect(catalog.packManifests).toHaveLength(23);
+    expect(catalog.presetManifests).toHaveLength(1775);
     expect(composedPresetCount).toBe(catalog.presetManifests.length);
     expect(
       runtimeIndex.packs.map((pack) => ({
@@ -669,6 +669,9 @@ describe('stylePresetManifests', () => {
     expect(runtimeIndex.packs.find((pack) => pack.id === 'fixture_pack')?.name).toBe(
       'Medieval Visual Atlas',
     );
+    expect(runtimeIndex.presetPackIdById.get('SPXV-001')).toBe('fixture_pack');
+    expect(runtimeIndex.presetPackIdById.get('SPXQ-095')).toBe('fixture_pack');
+    expect(runtimeIndex.presetPackIdById.get('SPXL-098')).toBe('fixture_pack');
 
     const archivedFavorites = await loadArchivedStylePresetsByIds([
       'SPXN-001',

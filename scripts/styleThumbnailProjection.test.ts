@@ -21,9 +21,11 @@ describe('style thumbnail projection helpers', () => {
 
     expect(presetIdFromThumbnailAssetKey('SPXE-001-01')).toBe('SPXE-001');
     expect(presetIdFromThumbnailAssetKey('SPXE-001-grok')).toBe('SPXE-001');
+    expect(presetIdFromThumbnailAssetKey('SPXE-001-previous')).toBe('SPXE-001');
     expect(resolveThumbnailAssetPackId('SPXE-001', packIdByPresetId)).toBe('fixture_pack');
     expect(resolveThumbnailAssetPackId('SPXE-001-01', packIdByPresetId)).toBe('fixture_pack');
     expect(resolveThumbnailAssetPackId('SPXE-001-grok', packIdByPresetId)).toBe('fixture_pack');
+    expect(resolveThumbnailAssetPackId('SPXE-001-previous', packIdByPresetId)).toBe('fixture_pack');
     expect(resolveThumbnailAssetPackId('SPXE-034', packIdByPresetId)).toBe('fixture_pack');
     expect(resolveThumbnailAssetPackId('SPXM-026', packIdByPresetId)).toBe('fixture_pack');
     expect(resolveThumbnailAssetPackId('fixture_pack_a', packIdByPresetId)).toBe(

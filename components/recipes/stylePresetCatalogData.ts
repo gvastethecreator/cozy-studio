@@ -30,6 +30,8 @@ export const STYLE_PRESET_CATALOG_PACK_IDS = [
   'fixture_pack',
   'fixture_pack',
   'fixture_pack',
+  'fixture_pack',
+  'fixture_pack',
 ] as const;
 
 export type StylePresetCatalogPackId = (typeof STYLE_PRESET_CATALOG_PACK_IDS)[number];
@@ -38,6 +40,14 @@ const catalogPackDataLoaders: Record<
   StylePresetCatalogPackId,
   () => Promise<StylePresetCatalogPackData>
 > = {
+  fixture_pack: () =>
+    import('./stylePresetCatalogData.fixture_pack').then((module) =>
+      module.loadStylePresetCatalogPackData(),
+    ),
+  fixture_pack: () =>
+    import('./stylePresetCatalogData.fixture_pack').then((module) =>
+      module.loadStylePresetCatalogPackData(),
+    ),
   fixture_pack: () =>
     import('./stylePresetCatalogData.fixture_pack').then((module) =>
       module.loadStylePresetCatalogPackData(),

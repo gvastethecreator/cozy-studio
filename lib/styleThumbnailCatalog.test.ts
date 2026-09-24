@@ -12,6 +12,7 @@ describe('styleThumbnailCatalog', () => {
     const pack05 = await loadStyleThumbnailPack('fixture_pack');
     const pack13 = await loadStyleThumbnailPack('fixture_pack');
     const pack16 = await loadStyleThumbnailPack('fixture_pack');
+    const pack17 = await loadStyleThumbnailPack('fixture_pack');
 
     expect(pack05['SPXE-034']).toBeTruthy();
     expect(pack05['SPXE-001']).toBeUndefined();
@@ -21,6 +22,7 @@ describe('styleThumbnailCatalog', () => {
     expect(pack16['SPXE-001']).toBeTruthy();
     expect(pack16['SPXM-026']).toBeTruthy();
     expect(pack16['fixture_pack_a']).toBeTruthy();
+    expect(pack17['SPXQ-078-01']).toBeTruthy();
     expect(getStyleThumbnail('SPXE-001')).toBe(pack16['SPXE-001']);
   });
 
@@ -40,12 +42,14 @@ describe('styleThumbnailCatalog', () => {
   it('places the previous default after the other image variants', () => {
     const catalog: Record<string, string> = {
       'SPZB-001-01': '/thumbs/SPZB-001-01.webp',
+      'SPZB-001-03': '/thumbs/SPZB-001-03.webp',
       'SPZB-001-grok': '/thumbs/SPZB-001-grok.webp',
       'SPZB-001-previous': '/thumbs/SPZB-001-previous.webp',
     };
 
     expect(resolveStyleDefaultImageVariantThumbnails('SPZB-001', (key) => catalog[key])).toEqual([
       { src: '/thumbs/SPZB-001-01.webp', label: 'Variant 1' },
+      { src: '/thumbs/SPZB-001-03.webp', label: 'Variant 3' },
       { src: '/thumbs/SPZB-001-grok.webp', label: 'Grok' },
       { src: '/thumbs/SPZB-001-previous.webp', label: 'Previous GPT Image' },
     ]);

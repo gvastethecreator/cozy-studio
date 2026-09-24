@@ -1,29 +1,8 @@
 import { CatalogCardBackdrop } from '../CatalogCardBackdrop';
 import {
-  IconBolt as Bolt,
-  IconBook as BookOpen,
-  IconBox as Box,
-  IconBuilding as Building,
-  IconCamera as Camera,
   IconChevronLeft as ChevronLeft,
   IconChevronRight as ChevronRight,
-  IconMovie as Clapperboard,
-  IconDeviceGamepad2 as Gamepad2,
-  IconHeart as Heart,
   IconStack as Layers,
-  IconPalette as Palette,
-  IconPencil as PenTool,
-  IconPlayerPlay as Play,
-  IconSearch as Search,
-  IconShirt as Shirt,
-  IconAdjustmentsHorizontal as SlidersHorizontal,
-  IconMoodPlus as SmilePlus,
-  IconSparkles as Sparkles,
-  IconStar as Star,
-  IconSword as Sword,
-  IconDeviceTv as Tv,
-  IconWand as Wand2,
-  IconMoonStars as MoonStars,
 } from '@tabler/icons-react';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -47,6 +26,14 @@ import { STYLE_RUNTIME_PACK_SUMMARIES } from './stylesData';
 import { resolveStyleRuntimePackLoadRequest } from './styleRuntimePackRequirements';
 import { STYLE_PACKS_TAB_ID } from './styleTabRouting';
 import { USER_STYLE_PACK_ID } from './userStyleRuntimeAdapter';
+import {
+  COLLECTION_FAMILY_THEMES,
+  PACK_THEMES,
+  getPackIcon,
+  getStyleCollectionIcon,
+  getStyleCollectionTheme,
+} from './styleNavigationPresentation';
+import type { StyleTheme } from './StyleRecipeNavigationPanel';
 
 const FAVORITES_PACK_ID = 'favorites';
 const STYLE_FOLDER_EASE = 'power3.out';
@@ -65,86 +52,12 @@ function loadStyleFolderGsap() {
   return styleFolderGsapPromise;
 }
 
-type StyleTheme = { bg: string; text: string };
-
-const PACK_THEMES: Record<string, StyleTheme> = {
-  [USER_STYLE_PACK_ID]: { bg: 'bg-sky-500', text: 'text-[color:var(--wb-info)]' },
-  [FAVORITES_PACK_ID]: { bg: 'bg-rose-600', text: 'text-rose-500' },
-  fixture_pack: { bg: 'bg-cyan-500', text: 'text-cyan-400' },
-  fixture_pack: { bg: 'bg-indigo-500', text: 'text-indigo-400' },
-  fixture_pack: { bg: 'bg-rose-500', text: 'text-[color:var(--wb-danger)]' },
-  fixture_pack: { bg: 'bg-fuchsia-500', text: 'text-fuchsia-400' },
-  fixture_pack: { bg: 'bg-red-600', text: 'text-red-500' },
-  fixture_pack: { bg: 'bg-amber-500', text: 'text-[color:var(--wb-warning)]' },
-  fixture_pack: { bg: 'bg-emerald-500', text: 'text-[color:var(--wb-success)]' },
-  fixture_pack: { bg: 'bg-violet-500', text: 'text-violet-400' },
-  fixture_pack: { bg: 'bg-lime-500', text: 'text-lime-400' },
-  fixture_pack: { bg: 'bg-blue-500', text: 'text-blue-400' },
-  fixture_pack: { bg: 'bg-orange-500', text: 'text-orange-400' },
-  fixture_pack: { bg: 'bg-emerald-500', text: 'text-[color:var(--wb-success)]' },
-  fixture_pack: { bg: 'bg-pink-500', text: 'text-pink-400' },
-  fixture_pack: { bg: 'bg-violet-500', text: 'text-violet-400' },
-  fixture_pack: { bg: 'bg-teal-500', text: 'text-teal-400' },
-  fixture_pack: { bg: 'bg-rose-500', text: 'text-[color:var(--wb-danger)]' },
-  fixture_pack: { bg: 'bg-green-500', text: 'text-green-400' },
-};
-
-const COLLECTION_FAMILY_THEMES: Record<string, StyleTheme> = {
-  personal: PACK_THEMES[USER_STYLE_PACK_ID],
-  capture_reality: PACK_THEMES.fixture_pack,
-  screen_motion: PACK_THEMES.fixture_pack,
-  illustration_art_media: PACK_THEMES.fixture_pack,
-  design_assets_materials: PACK_THEMES.fixture_pack,
-  worlds_genres: PACK_THEMES.fixture_pack,
-  experimental_play: PACK_THEMES.fixture_pack,
-};
-
 const VISIBLE_STYLE_COLLECTIONS = STYLE_COLLECTIONS.filter(
   (collection) => collection.entries.length > 0 && collection.id !== 'my_styles',
 );
 const STYLE_NAVIGATION_COLLECTIONS = VISIBLE_STYLE_COLLECTIONS.filter(
   (collection) => collection.familyId !== 'personal',
 );
-
-const PACK_CARD_TITLES: Record<string, string> = {
-  fixture_pack: 'Photo Realism',
-  fixture_pack: 'Cinematic Media',
-  fixture_pack: '3D CGI',
-  fixture_pack: 'Graphic Novel',
-  fixture_pack: 'Anime Battle',
-  fixture_pack: 'Essential Art',
-  fixture_pack: 'Architecture',
-  fixture_pack: 'Fashion Costume',
-  fixture_pack: 'Texture Material',
-  fixture_pack: 'Abstract Lab',
-  fixture_pack: 'Fun Oddities',
-  fixture_pack: 'Game Originals',
-  fixture_pack: 'Anime Lifestyle',
-  fixture_pack: 'Catalog Pack',
-  fixture_pack: 'Punk Spectrum',
-  fixture_pack: 'Anime Prestige',
-  fixture_pack: 'Dungeon Zine',
-};
-
-const PACK_CARD_DESCRIPTIONS: Record<string, string> = {
-  fixture_pack: 'Photography, film stock, lens, portrait, lighting.',
-  fixture_pack: 'Film, broadcast, animation, media-grade looks.',
-  fixture_pack: 'CGI, render engines, materials, stylized 3D.',
-  fixture_pack: 'Comics, illustration, ink, posters, editorial art.',
-  fixture_pack: 'Action anime, battles, mecha, fantasy worlds.',
-  fixture_pack: 'Painting, print, drawing, mixed media, digital art.',
-  fixture_pack: 'Architecture, interiors, landscapes, spatial design.',
-  fixture_pack: 'Fashion, costume, fabric, subculture silhouettes.',
-  fixture_pack: 'Materials, surfaces, texture, wear, procedural FX.',
-  fixture_pack: 'Glitch, geometry, surreal systems, visual experiments.',
-  fixture_pack: 'Playful objects, food, toys, science curiosities.',
-  fixture_pack: 'Game-native worlds, arenas, quests, encounter moods.',
-  fixture_pack: 'Character anime, slice-of-life, shojo, magical moods.',
-  fixture_pack: 'Cultures and mythologies, expressive motifs, mythic illustration.',
-  fixture_pack: 'Punk languages, DIY rebellion, biotech, media ghosts.',
-  fixture_pack: 'Classic anime craft, prestige drama, retro eras.',
-  fixture_pack: 'Fantasy zines, dungeons, bestiary, grim kingdoms.',
-};
 
 interface StyleCollectionsLandingSurfaceProps {
   favoritesCount: number;
@@ -194,108 +107,6 @@ interface StyleNavigationSection {
   id: string;
   title: string;
   items: StyleNavigationItem[];
-}
-
-function getStyleCollectionIcon(icon: string, size = 18): React.ReactNode {
-  switch (icon) {
-    case 'sparkles':
-      return <Sparkles size={size} />;
-    case 'heart':
-      return <Heart size={size} fill="currentColor" />;
-    case 'clock':
-      return <Star size={size} />;
-    case 'camera':
-      return <Camera size={size} />;
-    case 'film':
-    case 'clapperboard':
-      return <Clapperboard size={size} />;
-    case 'bolt':
-    case 'zap':
-      return <Bolt size={size} />;
-    case 'scan':
-      return <Search size={size} />;
-    case 'tv':
-      return <Tv size={size} />;
-    case 'play':
-      return <Play size={size} />;
-    case 'book':
-      return <BookOpen size={size} />;
-    case 'palette':
-    case 'brush':
-      return <Palette size={size} />;
-    case 'pen':
-      return <PenTool size={size} />;
-    case 'wand':
-      return <Wand2 size={size} />;
-    case 'box':
-      return <Box size={size} />;
-    case 'layers':
-    case 'grid':
-      return <Layers size={size} />;
-    case 'shirt':
-      return <Shirt size={size} />;
-    case 'building':
-      return <Building size={size} />;
-    case 'gamepad':
-      return <Gamepad2 size={size} />;
-    case 'moon':
-    case 'moon-stars':
-      return <MoonStars size={size} />;
-    case 'sword':
-      return <Sword size={size} />;
-    case 'sliders':
-      return <SlidersHorizontal size={size} />;
-    case 'smile':
-      return <SmilePlus size={size} />;
-    default:
-      return <Layers size={size} />;
-  }
-}
-
-function getPackIcon(id: string): React.ReactNode {
-  const size = 18;
-  switch (id) {
-    case 'fixture_pack':
-      return <Camera size={size} />;
-    case 'fixture_pack':
-      return <Clapperboard size={size} />;
-    case 'fixture_pack':
-      return <Box size={size} />;
-    case 'fixture_pack':
-      return <PenTool size={size} />;
-    case 'fixture_pack':
-      return <Sword size={size} />;
-    case 'fixture_pack':
-      return <Palette size={size} />;
-    case 'fixture_pack':
-      return <Building size={size} />;
-    case 'fixture_pack':
-      return <Shirt size={size} />;
-    case 'fixture_pack':
-      return <Layers size={size} />;
-    case 'fixture_pack':
-      return <Wand2 size={size} />;
-    case 'fixture_pack':
-      return <SmilePlus size={size} />;
-    case 'fixture_pack':
-      return <Gamepad2 size={size} />;
-    case 'fixture_pack':
-      return <Heart size={size} />;
-    case 'fixture_pack':
-      return <MoonStars size={size} />;
-    case 'fixture_pack':
-      return <Bolt size={size} />;
-    case 'fixture_pack':
-      return <Star size={size} />;
-    case 'fixture_pack':
-      return <BookOpen size={size} />;
-    default:
-      return <Layers size={size} />;
-  }
-}
-
-function getStyleCollectionTheme(collection: StyleCollection): StyleTheme {
-  return COLLECTION_FAMILY_THEMES[collection.familyId] ?? PACK_THEMES.fixture_pack;
 }
 
 function getStyleCollectionTitleClassName(title: string) {
@@ -724,7 +535,7 @@ function SourcePackCard({
   thumbnailRevision: number;
 }) {
   const theme = PACK_THEMES[pack.id] ?? PACK_THEMES.fixture_pack;
-  const title = PACK_CARD_TITLES[pack.id] ?? pack.name;
+  const title = pack.cardTitle;
   const imageCandidates = useMemo(
     () => getLandingFolderImageCandidates(pack.id),
     [pack.id, thumbnailRevision],
@@ -735,7 +546,7 @@ function SourcePackCard({
       id={pack.id}
       targetId={targetId}
       title={title}
-      description={PACK_CARD_DESCRIPTIONS[pack.id] ?? pack.description}
+      description={pack.cardDescription}
       countLabel={`${pack.presetCount}`}
       countAriaLabel={`${pack.name} presets ${pack.presetCount}`}
       eyebrow="Source pack"
@@ -973,7 +784,7 @@ function StyleSourcePacksSection({
             <StyleFolderPlaceholder
               key={pack.id}
               {...sharedProps}
-              title={PACK_CARD_TITLES[pack.id] ?? pack.name}
+              title={pack.cardTitle}
               tabHash={getStyleTabHash(pack.id)}
               theme={PACK_THEMES[pack.id] ?? PACK_THEMES.fixture_pack}
               dataAttributes={{ 'data-style-pack-card': pack.id }}
@@ -1195,7 +1006,7 @@ export function StyleCollectionsLandingSurface({
           return {
             id: `source:${pack.id}`,
             targetId: `source:${pack.id}`,
-            label: PACK_CARD_TITLES[pack.id] ?? pack.name,
+            label: pack.cardTitle,
             caption: 'Source pack',
             countLabel: `${pack.presetCount}`,
             tabId: pack.id,

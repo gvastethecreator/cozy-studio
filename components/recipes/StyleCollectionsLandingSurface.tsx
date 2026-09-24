@@ -140,7 +140,7 @@ const PACK_CARD_DESCRIPTIONS: Record<string, string> = {
   fixture_pack: 'Playful objects, food, toys, science curiosities.',
   fixture_pack: 'Game-native worlds, arenas, quests, encounter moods.',
   fixture_pack: 'Character anime, slice-of-life, shojo, magical moods.',
-  fixture_pack: 'Dark myth, elegant symbols, noir authorial looks.',
+  fixture_pack: 'Cultures and mythologies, expressive motifs, mythic illustration.',
   fixture_pack: 'Punk languages, DIY rebellion, biotech, media ghosts.',
   fixture_pack: 'Classic anime craft, prestige drama, retro eras.',
   fixture_pack: 'Fantasy zines, dungeons, bestiary, grim kingdoms.',

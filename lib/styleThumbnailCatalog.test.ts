@@ -37,15 +37,17 @@ describe('styleThumbnailCatalog', () => {
     expect(getStyleThumbnail('SPXE-001')).toBeTruthy();
   });
 
-  it('appends a labeled Grok provider variant without occupying a numeric slot', () => {
+  it('places the previous default after the other image variants', () => {
     const catalog: Record<string, string> = {
       'SPZB-001-01': '/thumbs/SPZB-001-01.webp',
       'SPZB-001-grok': '/thumbs/SPZB-001-grok.webp',
+      'SPZB-001-previous': '/thumbs/SPZB-001-previous.webp',
     };
 
     expect(resolveStyleDefaultImageVariantThumbnails('SPZB-001', (key) => catalog[key])).toEqual([
       { src: '/thumbs/SPZB-001-01.webp', label: 'Variant 1' },
       { src: '/thumbs/SPZB-001-grok.webp', label: 'Grok' },
+      { src: '/thumbs/SPZB-001-previous.webp', label: 'Previous GPT Image' },
     ]);
   });
 });

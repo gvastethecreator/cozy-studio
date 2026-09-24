@@ -17,6 +17,7 @@ import {
 } from './stylePresetManifests';
 import { loadStylePresetCatalog } from './stylePresetCatalogData';
 import { loadStylePresetIndex } from './stylesData';
+import { loadArchivedStylePresetsByIds } from './archivedStylePresets';
 
 describe('stylePresetManifests', () => {
   it('normalizes legacy style packs into granular preset manifests and lightweight pack manifests', () => {
@@ -645,8 +646,8 @@ describe('stylePresetManifests', () => {
     );
 
     expect(catalog.graph.errors).toEqual([]);
-    expect(catalog.packManifests).toHaveLength(20);
-    expect(catalog.presetManifests).toHaveLength(1689);
+    expect(catalog.packManifests).toHaveLength(22);
+    expect(catalog.presetManifests).toHaveLength(1711);
     expect(composedPresetCount).toBe(catalog.presetManifests.length);
     expect(
       runtimeIndex.packs.map((pack) => ({
@@ -665,5 +666,53 @@ describe('stylePresetManifests', () => {
     );
     expect(runtimeIndex.presetById.get('SPXA-001')?.name).toBeTruthy();
     expect(runtimeIndex.presetPackIdById.get('SPXA-001')).toBe('fixture_pack');
+    expect(runtimeIndex.packs.find((pack) => pack.id === 'fixture_pack')?.name).toBe(
+      'Medieval Visual Atlas',
+    );
+
+    const archivedFavorites = await loadArchivedStylePresetsByIds([
+      'SPXN-001',
+      'SPXO-001',
+      'SPXN-124',
+      'SPXO-086',
+      'SPXN-142',
+      'SPXO-081',
+    ]);
+    const archivedById = new Map(archivedFavorites.map((entry) => [entry.preset.id, entry]));
+    expect(archivedFavorites.map((entry) => entry.preset.id)).toEqual([
+      'SPXN-001',
+      'SPXO-001',
+      'SPXN-124',
+      'SPXO-086',
+    ]);
+    expect(archivedById.get('SPXN-124')?.preset.name).toBe('Broken Symmetry');
+    expect(archivedById.get('SPXO-086')?.preset.name).toBe('Signalpunk');
+    expect(catalog.presetManifests.some((preset) => archivedById.has(preset.id))).toBe(false);
+    expect(archivedById.get('SPXN-001')).toMatchObject({
+      packId: 'fixture_pack',
+      preset: {
+        name: 'Fern Quiver',
+        style: {
+          aesthetic: expect.stringContaining(
+            'Fern Quiver acts as a transferable mythic-noir router',
+          ),
+          subject_treatment: expect.stringContaining(
+            "Keep the user's prompt subject, action, and context intact",
+          ),
+        },
+      },
+    });
+    expect(archivedById.get('SPXO-001')).toMatchObject({
+      packId: 'fixture_pack',
+      preset: {
+        name: 'Garnet Ripple',
+        style: {
+          aesthetic: expect.stringContaining(
+            'Garnet Ripple operates as a portable punk-spectrum router',
+          ),
+          camera_and_composition: expect.stringContaining('large readable machinery rhythm'),
+        },
+      },
+    });
   }, 120_000);
 });

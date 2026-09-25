@@ -231,7 +231,28 @@ describe('style collection projection', () => {
       (item) => item.collectionEntryId === 'scale-micro-macro',
     );
 
-    expect(sensorPresets.map((item) => item.presetId)).toEqual(['SPXK-034', 'SPXK-035']);
+    expect(sensorPresets.map((item) => item.presetId)).toEqual([
+      'SPXK-034',
+      'SPXK-035',
+      'SPXK-108',
+      'SPXK-109',
+      'SPXK-110',
+      'SPXK-111',
+      'SPXK-112',
+      'SPXK-113',
+      'SPXK-114',
+      'SPXK-115',
+      'SPXK-116',
+      'SPXK-117',
+      'SPXK-118',
+      'SPXK-119',
+      'SPXK-120',
+      'SPXK-121',
+      'SPXK-122',
+      'SPXK-123',
+      'SPXK-124',
+      'SPXK-125',
+    ]);
     expect(scalePresets.some((item) => item.presetId === 'SPXK-034')).toBe(false);
     expect(scalePresets.some((item) => item.presetId === 'SPXK-056')).toBe(true);
   });

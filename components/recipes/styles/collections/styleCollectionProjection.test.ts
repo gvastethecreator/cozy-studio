@@ -323,6 +323,20 @@ describe('style collection projection', () => {
       'SPXD-098',
       'SPXD-099',
       'SPXD-100',
+      'SPXD-116',
+      'SPXD-117',
+      'SPXD-118',
+      'SPXD-119',
+      'SPXD-120',
+      'SPXD-121',
+      'SPXD-122',
+      'SPXD-123',
+      'SPXD-124',
+      'SPXD-125',
+      'SPXD-126',
+      'SPXD-127',
+      'SPXD-128',
+      'SPXD-129',
     ]);
     expect(diagramIds.has('SPXJ-067')).toBe(true);
     expect(diagramIds.has('SPXJ-068')).toBe(true);

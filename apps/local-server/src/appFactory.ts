@@ -310,6 +310,7 @@ export async function createStudioApp(
   app.route(
     '/api/sprite-atlas',
       readLibraryDir: () => getDefaultLibrary().path,
+      getCatalogImage: (imageId) => catalogStore.getCatalogImage(imageId),
     }),
   );
 

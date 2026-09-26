@@ -646,8 +646,8 @@ describe('stylePresetManifests', () => {
     );
 
     expect(catalog.graph.errors).toEqual([]);
-    expect(catalog.packManifests).toHaveLength(24);
-    expect(catalog.presetManifests).toHaveLength(3692);
+    expect(catalog.packManifests).toHaveLength(25);
+    expect(catalog.presetManifests).toHaveLength(3798);
     expect(composedPresetCount).toBe(catalog.presetManifests.length);
     expect(
       runtimeIndex.packs.map((pack) => ({
@@ -671,6 +671,7 @@ describe('stylePresetManifests', () => {
     );
     expect(runtimeIndex.presetPackIdById.get('SPXV-001')).toBe('fixture_pack');
     expect(runtimeIndex.presetPackIdById.get('SPXW-001')).toBe('fixture_pack');
+    expect(runtimeIndex.presetPackIdById.get('SPXX-001')).toBe('fixture_pack');
     expect(runtimeIndex.presetPackIdById.get('SPXQ-125')).toBe('fixture_pack');
     expect(runtimeIndex.presetPackIdById.get('SPXL-098')).toBe('fixture_pack');
 

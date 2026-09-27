@@ -18,3 +18,4 @@ export * from './onboardingContracts';
 export * from './workspaceContracts';
 export * from './studioApiSchemas';
 export * from './workerContracts';
+export * from './subscriptionHttpDiagnostic';

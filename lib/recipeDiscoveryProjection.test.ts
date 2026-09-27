@@ -4,6 +4,7 @@ import {
   createRecipeDiscoveryProjection,
   createRecipesGridProjection,
   searchRecipeDiscoveryProjection,
+  groupRecipeDiscoveryEntries,
 } from './recipeDiscoveryProjection';
 import { RECIPE_DISCOVERY_CATALOG } from './recipeCatalog';
 
@@ -24,9 +25,28 @@ describe('recipeDiscoveryProjection', () => {
       searchRecipeDiscoveryProjection({ task: 'sprite_sheet' }).map((entry) => entry.id),
   });
 
-  it('keeps Character Lab alias cards out of the Recipes grid', () => {
+  it('groups all Character workflows identically in the Recipes grid and picker', () => {
     const projection = createRecipesGridProjection(RECIPE_DISCOVERY_CATALOG);
 
-    expect(projection.entries.some((entry) => entry.id === 'character-variants')).toBe(false);
+    const groups = groupRecipeDiscoveryEntries(projection.entries);
+    expect(groups).toEqual(groupRecipeDiscoveryEntries(createRecipeDiscoveryProjection().entries));
+    expect(
+    ).toEqual([
+      'character-poses',
+      'character-sprites',
+      'character-scenes',
+      'character-variants',
+      'character-transforms',
+    ]);
+    expect(groups.flatMap((group) => group.entries)).toHaveLength(RECIPE_DISCOVERY_CATALOG.length);
+    expect(groups.map((group) => group.label)).toEqual([
+      'Create & Edit',
+      'Character',
+      'Camera & Story',
+      'Animation',
+      'Game Assets',
+    ]);
+    expect(
+      searchRecipeDiscoveryProjection({ query: 'Camera & Story' }).map((entry) => entry.id),
   });
 });

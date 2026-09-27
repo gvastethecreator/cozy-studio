@@ -120,38 +120,6 @@ function createRecipeCatalog(modules: RecipeModule[] = listRecipeModules()) {
 
 export const RECIPE_CATALOG = createRecipeCatalog();
 
-function createRecipeAliasCatalog(catalog: RecipeCatalogEntry[] = RECIPE_CATALOG) {
-  return CHARACTER_LAB_RECIPE_ALIASES.flatMap((alias): RecipeCatalogAliasEntry[] => {
-    const targetEntry = catalog.find((entry) => entry.id === alias.targetRecipeId);
-    if (!targetEntry) return [];
-
-    return [
-      {
-        id: alias.id,
-        targetRecipeId: alias.targetRecipeId,
-        routeAliasId: alias.id,
-        isAlias: true,
-        title: alias.title,
-        subtitle: alias.subtitle,
-        description: alias.description,
-        tag: alias.tag,
-        buttonText: alias.buttonText,
-        accentColor: alias.accentColor,
-        cardImageKey: alias.cardImageKey,
-        defaultTask: alias.defaultTask,
-        supportedTasks: alias.supportedTasks,
-        supportedProviders: targetEntry.supportedProviders,
-        parameters: targetEntry.parameters,
-        defaultParams: {
-          ...targetEntry.defaultParams,
-          mode: alias.characterLabMode,
-        },
-        parameterGroups: targetEntry.parameterGroups,
-        requiredParameterIds: targetEntry.requiredParameterIds,
-      },
-    ];
-  });
-}
 
 export const RECIPE_ALIAS_CATALOG = createRecipeAliasCatalog();
 

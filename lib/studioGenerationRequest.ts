@@ -4,6 +4,7 @@ import type { ImageGenerationConfig } from '../types';
 import { resolveProviderMaxInputImages } from './composerProviderProjection';
 import { resolveGrokImagineGenerateBlock } from './grokImagineUiPolicy';
 
+
 export type StudioGenerationRequest =
   | {
       ok: true;
@@ -95,14 +96,11 @@ export function prepareStudioGenerationRequest({
   return {
     ok: true,
     finalConfig: {
-      ...generationConfig,
-      ...configOverrides,
       codexTransport:
         configOverrides?.codexTransport ?? generationConfig.codexTransport ?? defaultCodexTransport,
       attachments: finalAttachments.map((attachment) => ({
         ...attachment,
-        strength:
-          effectiveRecipeId === 'styles' ? stylesReferenceStrength : attachment.strength,
+        strength: effectiveRecipeId === 'styles' ? stylesReferenceStrength : attachment.strength,
       })),
       prompt: finalPrompt,
     },

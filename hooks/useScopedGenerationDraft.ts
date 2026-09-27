@@ -85,7 +85,7 @@ export function useScopedGenerationDraft(
       setDrafts((current) => {
         const active = current[scope] ?? initial;
         const sharedAttachments = collectWorkspaceAttachments(current, workspace, active);
-        const updated =
+        let updated =
           typeof update === 'function'
             ? update({ ...active, attachments: sharedAttachments })
             : update;
@@ -99,12 +99,19 @@ export function useScopedGenerationDraft(
   );
   const setRecipeDraft = useCallback(
     (recipeId: ImageGenerationConfig['recipeId'], value: ImageGenerationConfig) => {
-      setDrafts((current) => ({
-        ...shareWorkspaceAttachments(current, workspace, value.attachments),
-        [`${workspace}:${recipeId ?? 'studio'}`]: value,
-      }));
+      if (!legacyReady || !draftsReady) return;
+      setDrafts((current) => {
+        const key = `${workspace}:${recipeId ?? 'studio'}`;
+        const restored =
+          recipeId === 'character-lab'
+            : value;
+        return {
+          ...shareWorkspaceAttachments(current, workspace, restored.attachments),
+          [key]: restored,
+        };
+      });
     },
-    [workspace, setDrafts],
+    [workspace, setDrafts, initial, legacyReady, draftsReady],
   );
   return [config, setConfig, setRecipeDraft, legacyReady && draftsReady] as const;
 }

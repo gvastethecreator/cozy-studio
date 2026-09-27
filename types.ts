@@ -47,6 +47,7 @@ export type RecipeId =
   | null;
 
 export interface ImageGenerationConfig {
+  outputBackground?: 'workflow' | 'transparent';
   prompt?: string;
   recipeContext?: string; // Hidden technical instructions injected by recipes
   recipeId?: Exclude<RecipeId, null> | null;

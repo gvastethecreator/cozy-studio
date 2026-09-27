@@ -16,6 +16,7 @@ import {
 interface RecipeRouterProps {
   activeRecipe: RecipeId | null;
   activeRecipeAliasId?: RecipeAliasId | null;
+  workspaceId?: string;
   generationConfig: ImageGenerationConfig;
   updateGenerationConfig: <K extends keyof ImageGenerationConfig>(
     key: K,
@@ -44,6 +45,7 @@ interface RecipeRouterProps {
 export const RecipeRouter: React.FC<RecipeRouterProps> = ({
   activeRecipe,
   activeRecipeAliasId = null,
+  workspaceId,
   generationConfig,
   updateGenerationConfig,
   updateAttachment,

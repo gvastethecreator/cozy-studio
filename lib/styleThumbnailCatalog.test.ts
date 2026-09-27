@@ -12,7 +12,6 @@ describe('styleThumbnailCatalog', () => {
     const pack05 = await loadStyleThumbnailPack('fixture_pack');
     const pack13 = await loadStyleThumbnailPack('fixture_pack');
     const pack16 = await loadStyleThumbnailPack('fixture_pack');
-    const pack17 = await loadStyleThumbnailPack('fixture_pack');
 
     expect(pack05['SPXE-034']).toBeTruthy();
     expect(pack05['SPXE-001']).toBeUndefined();
@@ -22,7 +21,7 @@ describe('styleThumbnailCatalog', () => {
     expect(pack16['SPXE-001']).toBeTruthy();
     expect(pack16['SPXM-026']).toBeTruthy();
     expect(pack16['fixture_pack_a']).toBeTruthy();
-    expect(pack17['SPXQ-078-01']).toBeTruthy();
+    expect(pack05['SPXE-021-01']).toBeTruthy();
     expect(getStyleThumbnail('SPXE-001')).toBe(pack16['SPXE-001']);
   });
 

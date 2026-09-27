@@ -34,6 +34,7 @@ async function release(version: string, extra?: (zip: JSZip) => void) {
     id: 'example.pack-xx',
     version,
     title: 'Catalog Pack',
+    tag: `example.pack-xx-v${version}`,
     archive: `example.pack-xx-${version}.zip`,
     sha256: createHash('sha256').update(archive).digest('hex'),
     bytes: archive.byteLength,

@@ -20,6 +20,7 @@ const manifest = (version: string) => ({
     search: 'search.json',
     thumbnails: 'thumbnails.json',
   },
+  stylePack: { id: 'fixture_pack', name: 'Catalog Pack', description: 'Myths.', presetCount: 197 },
   assets: [],
 });
 

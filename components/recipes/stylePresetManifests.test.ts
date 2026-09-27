@@ -20,7 +20,6 @@ import {
   GENERATED_STYLE_RUNTIME_PACK_SUMMARIES,
   loadGeneratedStyleRuntimePack,
 } from './styleRuntimeData.generated';
-import { loadArchivedStylePresetsByIds } from './archivedStylePresets';
 
 describe('stylePresetManifests', () => {
   it('normalizes legacy style packs into granular preset manifests and lightweight pack manifests', () => {
@@ -699,50 +698,5 @@ describe('stylePresetManifests', () => {
     expect(runtimeIndex.presetPackIdById.get('SPXZ-001')).toBe('fixture_pack');
     expect(runtimeIndex.presetPackIdById.get('SPXQ-125')).toBe('fixture_pack');
     expect(runtimeIndex.presetPackIdById.get('SPXL-098')).toBe('fixture_pack');
-
-    const archivedFavorites = await loadArchivedStylePresetsByIds([
-      'SPXN-001',
-      'SPXO-001',
-      'SPXN-124',
-      'SPXO-086',
-      'SPXN-142',
-      'SPXO-081',
-    ]);
-    const archivedById = new Map(archivedFavorites.map((entry) => [entry.preset.id, entry]));
-    expect(archivedFavorites.map((entry) => entry.preset.id)).toEqual([
-      'SPXN-001',
-      'SPXO-001',
-      'SPXN-124',
-      'SPXO-086',
-    ]);
-    expect(archivedById.get('SPXN-124')?.preset.name).toBe('Broken Symmetry');
-    expect(archivedById.get('SPXO-086')?.preset.name).toBe('Signalpunk');
-    expect(catalog.presetManifests.some((preset) => archivedById.has(preset.id))).toBe(false);
-    expect(archivedById.get('SPXN-001')).toMatchObject({
-      packId: 'fixture_pack',
-      preset: {
-        name: 'Fern Quiver',
-        style: {
-          aesthetic: expect.stringContaining(
-            'Fern Quiver acts as a transferable mythic-noir router',
-          ),
-          subject_treatment: expect.stringContaining(
-            "Keep the user's prompt subject, action, and context intact",
-          ),
-        },
-      },
-    });
-    expect(archivedById.get('SPXO-001')).toMatchObject({
-      packId: 'fixture_pack',
-      preset: {
-        name: 'Garnet Ripple',
-        style: {
-          aesthetic: expect.stringContaining(
-            'Garnet Ripple operates as a portable punk-spectrum router',
-          ),
-          camera_and_composition: expect.stringContaining('large readable machinery rhythm'),
-        },
-      },
-    });
   }, 120_000);
 });

@@ -5,6 +5,7 @@ import {
   getStyleThumbnail,
   loadStyleThumbnailPack,
   resolveStyleDefaultImageVariantThumbnails,
+  resolveStyleFullCardUrl,
   subscribeStyleThumbnailCatalog,
 } from './styleThumbnailCatalog';
 import { registerInstalledStylePacks } from './installedStylePacks';
@@ -60,6 +61,29 @@ describe('styleThumbnailCatalog', () => {
     );
     expect(getStyleCategoryImage('fixture_pack_a')).toBeTruthy();
     expect(notified).toBe(1);
+  });
+
+  it('maps card thumbnails to full cards only when the cards layer is installed', async () => {
+    const pack17 = {
+      ...pack16,
+      id: 'example.pack-xx',
+      stylePack: { ...pack16.stylePack, id: 'fixture_pack' },
+    };
+    registerInstalledStylePacks([pack17], { 'example.pack-xx': ['cards'] });
+    vi.stubGlobal('fetch', async () =>
+      Response.json({
+        'SPXQ-001': 'thumbnails/SPXQ-001.webp',
+        fixture_pack_a: 'thumbnails/fixture_pack_a.webp',
+      }),
+    );
+
+    await loadStyleThumbnailPack('fixture_pack');
+
+    expect(resolveStyleFullCardUrl(getStyleThumbnail('SPXQ-001')!)).toMatch(
+      /\/api\/extensions\/example\.pack-a\/files\/cards\/SPXQ-001\.webp$/,
+    );
+    expect(resolveStyleFullCardUrl(getStyleCategoryImage('fixture_pack_a')!)).toBeNull();
+    expect(resolveStyleFullCardUrl(getStyleThumbnail('SPXE-001') ?? '')).toBeNull();
   });
 
   it('returns nothing for a pack that is not installed', async () => {

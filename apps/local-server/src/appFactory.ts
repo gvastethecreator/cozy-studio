@@ -81,6 +81,7 @@ import { resolveBootstrapProviderExecutionOptions } from './providers/providerEx
 import { readGenerationProviderRuntimePreflights } from './providers/runtimeConfig';
 import { createOutputSourceRoutes } from './outputSourceRoutes';
 import { createProviderRoutes } from './providerRoutes';
+import { findWorkflowModuleForApiPath } from '../../../packages/shared/src/workflowModules';
 import { createSettingsRoutes } from './settingsRoutes';
 import { createSubscriptionAuthRoutes } from './auth/authRoutes';
 import { createCodexRoutes } from './codexRoutes';
@@ -379,6 +380,7 @@ export async function createStudioApp(
       })),
     };
   };
+
 
   app.route(
     '/api/sprite-atlas',

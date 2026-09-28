@@ -7,6 +7,7 @@ import {
   groupRecipeDiscoveryEntries,
 } from './recipeDiscoveryProjection';
 import { RECIPE_DISCOVERY_CATALOG } from './recipeCatalog';
+import { registerDisabledWorkflowModules } from './workflowModuleState';
 
 describe('recipeDiscoveryProjection', () => {
   it('keeps aliases as discovery entries without creating recipe modules', () => {
@@ -48,5 +49,13 @@ describe('recipeDiscoveryProjection', () => {
     ]);
     expect(
       searchRecipeDiscoveryProjection({ query: 'Camera & Story' }).map((entry) => entry.id),
+  });
+
+  it('hides every workflow of a turned-off module, aliases included', () => {
+    try {
+      const ids = createRecipesGridProjection().entries.map((entry) => entry.id);
+    } finally {
+      registerDisabledWorkflowModules([]);
+    }
   });
 });

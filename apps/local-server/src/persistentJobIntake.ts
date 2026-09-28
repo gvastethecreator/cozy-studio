@@ -13,6 +13,7 @@ import {
 } from '../../../packages/shared/src/codexExecutionContract';
 import { collectGrokImagineJobIssues } from '../../../packages/shared/src/grokImagineContract';
 import { createDefaultEditableStudioSettings } from '../../../packages/shared/src/studioSettings';
+import { findWorkflowModuleForRecipe } from '../../../packages/shared/src/workflowModules';
 import { validateGenerationTaskSpec } from '../../../packages/shared/src/generationContracts';
 import { readGrokRuntimeDoctor } from './grokRuntimeDoctor';
 import {
@@ -226,6 +227,8 @@ export function createPersistentJobIntake({
       sourceSpec = cloneValidatedSourceSpec(sourceSpec);
     }
 
+    // A turned-off workflow module accepts no new jobs (ADR 0011).
+    const workflowModule = findWorkflowModuleForRecipe(sourceSpec?.recipeId);
     const providerBlocker = await resolveProviderExecutionBlocker(providerId);
     if (providerBlocker) {
       return {

@@ -1,5 +1,6 @@
 import React from 'react';
 import type { RecipeId } from '../types';
+import { isRecipeEnabled } from './workflowModuleState';
 import type { StylesRecipe as StylesRecipeComponent } from '../components/recipes/StylesRecipe';
 
 function createPreloadableRecipe<TProps>(
@@ -28,6 +29,7 @@ const modules = {
 
 export const StylesRecipe = modules.styles.Component;
 
+/** Loads a recipe's code ahead of time; a turned-off workflow module loads nothing. */
 export function preloadRecipeComponent(recipeId: RecipeId | null) {
-  return recipeId ? modules[recipeId].load() : Promise.resolve();
+  return recipeId && isRecipeEnabled(recipeId) ? modules[recipeId].load() : Promise.resolve();
 }

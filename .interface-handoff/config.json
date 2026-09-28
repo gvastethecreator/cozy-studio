@@ -104,14 +104,6 @@
         "reason": "Desktop host bridge; review target is the web UI."
       },
       {
-        "path": "assets/recipes/styles/defaults",
-        "reason": "Thousands of style card webps; demo aliases thumbnails to a small fixture set."
-      },
-      {
-        "path": "assets/recipes/styles/category-bases",
-        "reason": "Category base rasters unused by the review thumbnail alias."
-      },
-      {
         "path": "generated",
         "reason": "Generated artifacts, not hand-authored UI."
       },

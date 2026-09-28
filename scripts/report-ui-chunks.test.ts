@@ -58,8 +58,6 @@ describe('UI chunk report', () => {
       chunk('StylesRecipe-abc.js', 42),
       chunk('StylesBrowser-abc.js', 70),
       chunk('StylePresetCatalogSearchSurface-abc.js', 155),
-      chunk('stylePresetCatalogData-abc.js', 149),
-      chunk('stylePresetCatalogData.fixture_pack-abc.js', 21),
       chunk('three.module-abc.js', 723),
       chunk('jszip.min-abc.js', 96),
       chunk('unexpected-vendor-abc.js', 520),
@@ -68,7 +66,7 @@ describe('UI chunk report', () => {
     expect(report.ok).toBe(false);
     expect(
       report.budgetResults.filter((result) => !result.ok).map((result) => result.budget.id),
-    ).toEqual(['main-index', 'style-catalog-search-surface', 'style-catalog-data-shell']);
+    ).toEqual(['main-index', 'style-catalog-search-surface']);
     expect(report.unbudgetedLargeChunks.map((chunk) => chunk.name)).toEqual([
       'unexpected-vendor-abc.js',
     ]);

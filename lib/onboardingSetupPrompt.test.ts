@@ -5,10 +5,7 @@ import type {
   LocalCodexSessionResponse,
   StudioReadinessSnapshot,
 } from '../packages/shared/src';
-import {
-  buildCodexStudioSetupPrompt,
-  CODEX_STUDIO_SETUP_SKILL_PATH,
-} from './onboardingSetupPrompt';
+import { buildCozyStudioSetupPrompt, COZY_STUDIO_SETUP_SKILL_PATH } from './onboardingSetupPrompt';
 
 function createReadiness(overrides?: Partial<StudioReadinessSnapshot>): StudioReadinessSnapshot {
   return {
@@ -128,9 +125,9 @@ function createSession(overrides?: Partial<LocalCodexSessionResponse>): LocalCod
   };
 }
 
-describe('buildCodexStudioSetupPrompt', () => {
+describe('buildCozyStudioSetupPrompt', () => {
   it('builds a ready-to-copy setup prompt with local context and guardrails', () => {
-    const prompt = buildCodexStudioSetupPrompt({
+    const prompt = buildCozyStudioSetupPrompt({
       apiBase: 'http://127.0.0.1:17223',
       health: createHealth(),
       isDesktopRuntime: true,
@@ -138,7 +135,7 @@ describe('buildCodexStudioSetupPrompt', () => {
       readiness: createReadiness(),
     });
 
-    expect(prompt).toContain(CODEX_STUDIO_SETUP_SKILL_PATH);
+    expect(prompt).toContain(COZY_STUDIO_SETUP_SKILL_PATH);
     expect(prompt).toContain('D:/cozy-studio');
     expect(prompt).toContain('D:/AI-Studio-Library');
     expect(prompt).toContain('Local Codex Session: chatgpt_login_required');
@@ -156,7 +153,7 @@ describe('buildCodexStudioSetupPrompt', () => {
   });
 
   it('stays useful before backend health is available', () => {
-    const prompt = buildCodexStudioSetupPrompt({
+    const prompt = buildCozyStudioSetupPrompt({
       apiBase: 'http://127.0.0.1:17223',
       health: null,
       isDesktopRuntime: false,

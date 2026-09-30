@@ -9,6 +9,8 @@
       "assets/logo.svg"
     ],
     "includePrefixes": [
+      "assets/brand/",
+      "assets/providers/",
       "assets/recipes/onboarding/",
       "assets/recipes/cards/",
       "assets/recipes/styles/previews/"

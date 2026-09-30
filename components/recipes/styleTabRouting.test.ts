@@ -35,7 +35,7 @@ describe('styleTabRouting', () => {
   it('preserves special style browser route ids', () => {
     expect(normalizeStyleTabId('all_categories', routeOptions)).toBe('all_categories');
     expect(normalizeStyleTabId('all_cards', routeOptions)).toBe('all_cards');
-    expect(getStyleTabHash('all_cards', routeOptions)).toBe('recipe-styles/all_cards');
+    expect(getStyleTabHash('all_cards', routeOptions)).toBe('recipes/all_cards');
   });
 
   it('preserves collection route ids without requiring source pack membership', () => {
@@ -49,19 +49,19 @@ describe('styleTabRouting', () => {
   });
 
   it('reads style route hashes and strips trailing slash/query fragments', () => {
-    expect(readStyleTabIdFromHash('#recipe-styles', routeOptions)).toBeNull();
-    expect(readStyleTabIdFromHash('#recipe-styles/', routeOptions)).toBeNull();
-    expect(readStyleTabIdFromHash('#recipe-styles/fixture_pack?x=1', routeOptions)).toBe('fixture_pack');
-    expect(
-      readStyleTabIdFromHash('#recipe-styles/collection/analog_film_process/', routeOptions),
-    ).toBe('collection/analog_film_process');
+    expect(readStyleTabIdFromHash('#recipes', routeOptions)).toBeNull();
+    expect(readStyleTabIdFromHash('#recipes/', routeOptions)).toBeNull();
+    expect(readStyleTabIdFromHash('#recipes/fixture_pack?x=1', routeOptions)).toBe('fixture_pack');
+    expect(readStyleTabIdFromHash('#recipes/collection/analog_film_process/', routeOptions)).toBe(
+      'collection/analog_film_process',
+    );
     expect(readStyleTabIdFromHash('#other/fixture_pack', routeOptions)).toBeNull();
   });
 
   it('writes normalized route hashes', () => {
-    expect(getStyleTabHash('fixture_pack', routeOptions)).toBe('recipe-styles/fixture_pack');
+    expect(getStyleTabHash('fixture_pack', routeOptions)).toBe('recipes/fixture_pack');
     expect(getStyleTabHash('collection/analog_film_process', routeOptions)).toBe(
-      'recipe-styles/collection/analog_film_process',
+      'recipes/collection/analog_film_process',
     );
     expect(getStyleTabHash('unknown', routeOptions)).toBe(
       `${STYLE_RECIPE_HASH_PREFIX}/${STYLE_PACKS_TAB_ID}`,

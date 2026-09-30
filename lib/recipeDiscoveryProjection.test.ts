@@ -39,7 +39,12 @@ describe('recipeDiscoveryProjection', () => {
       'character-variants',
       'character-transforms',
     ]);
-    expect(groups.flatMap((group) => group.entries)).toHaveLength(RECIPE_DISCOVERY_CATALOG.length);
+    expect(groups.flatMap((group) => group.entries)).toHaveLength(
+      RECIPE_DISCOVERY_CATALOG.length - 1,
+    );
+    expect(createRecipeDiscoveryProjection().entries.some((entry) => entry.id === 'styles')).toBe(
+      false,
+    );
     expect(groups.map((group) => group.label)).toEqual([
       'Create & Edit',
       'Character',
@@ -54,6 +59,7 @@ describe('recipeDiscoveryProjection', () => {
   it('hides every workflow of a turned-off module, aliases included', () => {
     try {
       const ids = createRecipesGridProjection().entries.map((entry) => entry.id);
+      expect(ids).not.toContain('styles');
     } finally {
       registerDisabledWorkflowModules([]);
     }

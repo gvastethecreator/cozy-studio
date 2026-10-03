@@ -109,6 +109,7 @@ import {
   resolveExtensionSources,
   type ExtensionStore,
 } from './extensionStore';
+import { createWorkflowRunReconciler } from './workflowRunReconciler';
 import { createStudioReadinessLifecycle } from './studioReadinessLifecycle';
 import { createDefaultUserStyleStore } from './sqliteUserStyles';
 import type { UserStyleStore } from './userStyles';
@@ -117,6 +118,7 @@ import { createUiStaticHandler, resolveUiDistDir, uiDistIsReady } from './uiStat
 import type {
   AppServerEnsureReason,
   CodexModelCatalogResponse,
+  Job,
   LocalCodexSessionResponse,
 } from '../../../packages/shared/src';
 
@@ -126,6 +128,8 @@ export interface StudioAppInstance {
   initResult: ReturnType<typeof initStudio>;
   worker: WorkerStatus;
   workerController: WorkerController;
+  /** Repairs workflow runs at startup, before recoverable jobs are scheduled. */
+  reconcileWorkflowRuns(recoverableJobs: Job[]): Promise<void>;
   shutdown(): Promise<void>;
 }
 
@@ -383,22 +387,18 @@ export async function createStudioApp(
   };
 
 
-  app.route(
-    '/api/sprite-atlas',
-      readLibraryDir: () => getDefaultLibrary().path,
-      readOutputContext: readLibraryContext,
-      getCatalogImage: (imageId) => catalogStore.getCatalogImage(imageId),
-    }),
-  );
+  // One service per workflow: its run locks belong to that instance, so the
+  // routes and the run reconciler must share it.
+  const workflowRuns = createWorkflowRunReconciler({
+    participants: [
+    ],
+    getJob: (jobId) => jobStore.getJob(jobId),
+    logger: appLogger,
+    publishEvent,
+  });
+  const unsubscribeWorkflowRuns = subscribeEvents(workflowRuns.onStudioEvent);
 
-  app.route(
-      readLibraryDir: () => getDefaultLibrary().path,
-      readOutputContext: readLibraryContext,
-      getCatalogImage: (imageId) => catalogStore.getCatalogImage(imageId),
-    }),
-  );
 
-  app.route(
     '/api/jobs',
     createJobRoutes({
       listJobs: (query) => jobStore.listJobSummaries(query),
@@ -481,6 +481,8 @@ export async function createStudioApp(
       publishEvent,
       logJobCreated: (kind, jobId) => appLogger('info', 'api', `Job created: ${kind}`, jobId),
       enqueueJob: (job) => workerController.enqueueJob(job),
+      validateDispatch: (spec) => workflowRuns.validateDispatch(spec),
+      onJobsAccepted: (jobs) => workflowRuns.jobsAccepted(jobs),
     }),
   );
 
@@ -574,12 +576,16 @@ export async function createStudioApp(
     initResult: initResult ?? ({} as ReturnType<typeof initStudio>),
     worker: workerController.getWorkerStatus(),
     workerController,
+    reconcileWorkflowRuns: (recoverableJobs) => workflowRuns.recover(recoverableJobs),
     shutdown() {
       if (!shutdownPromise) {
         shutdownPromise = (async () => {
           readiness.dispose();
+          unsubscribeWorkflowRuns();
           const results = await Promise.allSettled([
-            Promise.resolve().then(() => workerController.shutdown()),
+            Promise.resolve()
+              .then(() => workerController.shutdown())
+              .finally(() => workflowRuns.drain()),
             Promise.resolve().then(() => stopLocalAppServer()),
           ]);
           const failures = results.flatMap((result) =>

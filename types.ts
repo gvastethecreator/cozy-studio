@@ -51,7 +51,6 @@ export type RecipeId =
 export interface ImageGenerationConfig {
   outputBackground?: 'workflow' | 'transparent';
   prompt?: string;
-  recipeContext?: string; // Hidden technical instructions injected by recipes
   recipeId?: Exclude<RecipeId, null> | null;
   recipeParams?: Record<string, unknown> | null;
   attachments: Attachment[];

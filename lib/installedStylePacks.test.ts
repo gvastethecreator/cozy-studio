@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ExtensionManifest } from '../packages/shared/src/extensions';
 import {
+  getStyleLandingFolder,
   INSTALLED_STYLE_PACK_SUMMARIES,
   isHiddenStylePreset,
   registerInstalledStylePacks,
@@ -33,6 +34,13 @@ const essentials = stylePack('fixture_pack', 2, {
   'SP00-001': { packId: 'fixture_pack', presetId: 'SPXA-001' },
   'SP00-002': { packId: 'fixture_pack', presetId: 'SPXB-012' },
 });
+essentials.stylePack.landing = {
+  imageKeys: [],
+  collections: {
+    photo: { presetCount: 2, imageKeys: [], copiedFromPackCounts: { fixture_pack: 1, fixture_pack: 1 } },
+    film: { presetCount: 1, imageKeys: [], copiedFromPackCounts: { fixture_pack: 1 } },
+  },
+};
 
 describe('installed style packs', () => {
   it('hides a copied preset only while its source pack is installed', () => {
@@ -42,6 +50,8 @@ describe('installed style packs', () => {
     expect(INSTALLED_STYLE_PACK_SUMMARIES.find((pack) => pack.id === 'fixture_pack')?.presetCount).toBe(
       1,
     );
+    expect(getStyleLandingFolder('photo')?.presetCount).toBe(1);
+    expect(getStyleLandingFolder('film')).toBeNull();
 
     registerInstalledStylePacks([essentials]);
     expect(isHiddenStylePreset('fixture_pack', 'SP00-001')).toBe(false);

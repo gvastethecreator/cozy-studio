@@ -49,6 +49,7 @@ export type RecipeId =
   | null;
 
 export interface ImageGenerationConfig {
+  outputMimeType?: 'image/png' | 'image/gif';
   outputBackground?: 'workflow' | 'transparent';
   prompt?: string;
   recipeId?: Exclude<RecipeId, null> | null;

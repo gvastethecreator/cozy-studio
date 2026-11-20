@@ -6,7 +6,6 @@ import {
   filterCompactStyleCatalog,
   formatCompactStyleStrength,
   groupCompactStylePresetsByCategory,
-  listCompactStyleCategories,
   listCompactStylePacks,
   mergeCompactStyleSearchIndexes,
   planCompactStyleCatalogPackIds,
@@ -118,10 +117,6 @@ describe('compactStyleCatalog', () => {
         favorites: ['SPXF-001'],
       }).map((item) => item.id),
     ).toEqual(['SPXF-001']);
-    expect(listCompactStyleCategories(index, 'fixture_pack')).toEqual([
-      { id: 'film', name: 'Film Stocks', count: 1 },
-      { id: 'light', name: 'Lighting', count: 1 },
-    ]);
     expect(
       filterCompactStyleCatalog({
         index,

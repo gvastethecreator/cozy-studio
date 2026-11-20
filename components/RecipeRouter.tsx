@@ -9,6 +9,7 @@ import type {
 import type { EditableStudioSettings, GenerationProviderId } from '../packages/shared/src';
 import type { RecipeAliasId } from '../lib/recipeAliases';
 import { LazySurfaceFallback } from './ui/LazySurfaceFallback';
+import { PROVIDER_NOT_READY, type ProviderReadiness } from '../lib/providerReadiness';
 import {
   StylesRecipe,
 } from '../lib/recipeRouteModules';
@@ -42,7 +43,7 @@ interface RecipeRouterProps {
   openModal: (image: GeneratedImageWithConfig) => void;
   handleAddToContext: (image: GeneratedImageWithConfig) => void;
   activeProviderId?: GenerationProviderId;
-  grokCanExecute?: boolean;
+  activeProviderReadiness?: ProviderReadiness;
   intentionalStylesV1?: boolean;
   defaultStyleIntensity?: number;
   defaultStyleReferenceMode?: EditableStudioSettings['defaultStyleReferenceMode'];
@@ -62,7 +63,7 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
   openModal,
   handleAddToContext,
   activeProviderId = 'codex',
-  grokCanExecute = false,
+  activeProviderReadiness = PROVIDER_NOT_READY,
   intentionalStylesV1 = false,
   defaultStyleIntensity,
   defaultStyleReferenceMode,
@@ -113,7 +114,7 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
             isGenerating={isGenerating}
             images={imagesWithConfig}
             activeProviderId={activeProviderId}
-            grokCanExecute={grokCanExecute}
+            activeProviderReadiness={activeProviderReadiness}
             intentionalStylesV1={intentionalStylesV1}
             defaultStyleIntensity={defaultStyleIntensity}
             defaultStyleReferenceMode={defaultStyleReferenceMode}

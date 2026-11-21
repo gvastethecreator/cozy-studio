@@ -148,6 +148,32 @@ describe('compactStyleCatalog', () => {
     ).toBe('Photography');
   });
 
+  it('lists only the workspace project styles on the project route', () => {
+    const projectScope = [
+      { packId: 'fixture_pack', category: 'Lighting' },
+      { packId: 'fixture_pack', presetId: 'SPXF-001' },
+      { packId: 'fixture_pack' },
+    ];
+    expect(
+      planCompactStyleCatalogPackIds({
+        route: { view: 'project' },
+        query: '',
+        packSummaries: index.packs,
+        projectScope,
+      }),
+    ).toEqual(['fixture_pack', 'fixture_pack']);
+    expect(
+      filterCompactStyleCatalog({
+        index,
+        route: { view: 'project' },
+        query: '',
+        favorites: [],
+        projectScope,
+      }).map((item) => item.id),
+    ).toEqual(['SPXA-002', 'SPXF-001']);
+    expect(compactStyleParentRoute({ view: 'project' })).toEqual({ view: 'packs' });
+  });
+
   it('merges extra user styles without duplicating runtime presets', () => {
     const extra: StylePresetCatalogSearchIndex = {
       packs: [{ id: 'user_styles', name: 'My Styles', presetCount: 1 }],

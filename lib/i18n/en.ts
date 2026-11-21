@@ -736,6 +736,10 @@ export const en = {
   'stylePacks.notice.empty': 'Styles come from style packs. Install a pack to fill this catalog.',
   'status.providerReady': '{provider} is ready to generate.',
   'settings.importSources.destination': 'Selected images will be imported into "{workspace}".',
+  'styleExplorer.backToCreate': 'Back to create',
+  'styleExplorer.useSelected': { one: 'Use {count} selected', other: 'Use {count} selected' },
+  'styleExplorer.emptyTitle': 'Explore styles',
+  'styleExplorer.emptyHint': 'Click a card image to preview it.',
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -757,4 +757,11 @@ export const es: Dictionary = {
     'Los estilos vienen de paquetes de estilos. Instala uno para llenar este catálogo.',
   'status.providerReady': '{provider} está listo para generar.',
   'settings.importSources.destination': 'Las imágenes seleccionadas se importarán a "{workspace}".',
+  'styleExplorer.backToCreate': 'Volver a crear',
+  'styleExplorer.useSelected': {
+    one: 'Usar {count} seleccionado',
+    other: 'Usar {count} seleccionados',
+  },
+  'styleExplorer.emptyTitle': 'Explorar estilos',
+  'styleExplorer.emptyHint': 'Haz clic en la imagen de una tarjeta para verla.',
 };

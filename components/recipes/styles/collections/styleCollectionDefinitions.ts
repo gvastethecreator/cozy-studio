@@ -1199,6 +1199,21 @@ export const STYLE_COLLECTIONS = [
     facets: { workflow: ['image', 'edit'] },
   },
   {
+    id: 'vehicle_design',
+    title: 'Vehicle Design',
+    familyId: 'design_assets_materials',
+    description:
+      'Vehicles as their designers draw and present them: marker sketches, full-size tape drawings, wedge gouaches, dream-car brochures, hand-hammered bikes, smoke-tunnel models, dockyard ship models, airbrushed streamliners, cutaways, film sketches and dazzle test models.',
+    icon: 'pen',
+    order: 56,
+    sourcePackIds: ['pack_42'],
+    entries: [{ id: 'pack42-vehicle-design', kind: 'pack', packId: 'pack_42' }],
+    facets: {
+      technique: ['design-sketch', 'design-model', 'presentation-rendering'],
+      workflow: ['image', 'edit'],
+    },
+  },
+  {
     id: 'workflow_recipes',
     title: 'Workflows',
     familyId: 'design_assets_materials',

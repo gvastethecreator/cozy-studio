@@ -1516,6 +1516,18 @@ export const STYLE_COLLECTIONS = [
     facets: { technique: ['living-material', 'bio-art', 'craft'], workflow: ['image', 'edit'] },
   },
   {
+    id: 'elements_as_medium',
+    title: 'Elements as Medium',
+    familyId: 'experimental_play',
+    description:
+      'The subject made as an art installation out of an element: gunpowder burned into paper, an indoor cloud, a shadow thrown by rubbish, a room of knotted yarn, a concrete cast of empty space, parts hung on wires, sifted pollen, towers of plastic baskets, melting ice, mirror-clad desert buildings and pictures in falling water.',
+    icon: 'sparkles',
+    order: 17,
+    sourcePackIds: ['pack_43'],
+    entries: [{ id: 'pack43-elements-as-medium', kind: 'pack', packId: 'pack_43' }],
+    facets: { technique: ['installation-art', 'ephemeral-material', 'site-specific'], workflow: ['image', 'edit'] },
+  },
+  {
     id: 'toys_craft_food_scale',
     title: 'Craft, Food & Scale',
     familyId: 'experimental_play',

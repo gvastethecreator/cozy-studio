@@ -356,6 +356,7 @@ const CATEGORY_DISPLAY_NAMES: Readonly<Record<string, string>> = {
   'pack_44::8. Game Weapon Sheets': 'Game Weapon Sheets',
   "pack_44::9. Inventors' Patents & Models": "Inventors' Patents & Models",
   'pack_44::10. Sci-Fi Arms': 'Sci-Fi Arms',
+  'pack_44::11. Fantasy & Fairy-Tale Plates': 'Fantasy & Fairy-Tale Plates',
   'pack_39::10. Brainrot': 'Brainrot',
   'pack_39::11. Current Trends': 'Current trends',
 };

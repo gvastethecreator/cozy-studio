@@ -1229,6 +1229,21 @@ export const STYLE_COLLECTIONS = [
     },
   },
   {
+    id: 'character_design',
+    title: 'Character Design',
+    familyId: 'design_assets_materials',
+    description:
+      'Characters as their designers draw, sculpt and build them: model sheets on punched paper, anime settei with cel-paint chips, comics costume pages, swatched film costume sketches, ballet costume plates, leather masks on their matrices, clay maquettes, marionette builds, watercolour game sheets and gouache visual development.',
+    icon: 'pen',
+    order: 56,
+    sourcePackIds: ['pack_45'],
+    entries: [{ id: 'pack45-character-design', kind: 'pack', packId: 'pack_45' }],
+    facets: {
+      technique: ['design-sketch', 'design-model', 'presentation-rendering'],
+      workflow: ['image', 'edit'],
+    },
+  },
+  {
     id: 'workflow_recipes',
     title: 'Workflows',
     familyId: 'design_assets_materials',

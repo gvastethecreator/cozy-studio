@@ -1214,6 +1214,21 @@ export const STYLE_COLLECTIONS = [
     },
   },
   {
+    id: 'weapon_design',
+    title: 'Weapon Design',
+    familyId: 'design_assets_materials',
+    description:
+      'Weapons as their makers draw, record and present them: forging stages on a cypress board, medieval war-book machines, gold-wire inlay, artillery construction drawings, catalogue engravings, museum X-rays, hero and stunt props, game paint-over sheets, brass patent models and tin ray-gun sheets.',
+    icon: 'pen',
+    order: 56,
+    sourcePackIds: ['pack_44'],
+    entries: [{ id: 'pack44-weapon-design', kind: 'pack', packId: 'pack_44' }],
+    facets: {
+      technique: ['design-sketch', 'design-model', 'presentation-rendering'],
+      workflow: ['image', 'edit'],
+    },
+  },
+  {
     id: 'workflow_recipes',
     title: 'Workflows',
     familyId: 'design_assets_materials',

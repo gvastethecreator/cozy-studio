@@ -1,3 +1,4 @@
+import type { ChatgptBatchCredits } from './chatgptUsage';
 import type { CreateJobRequest, Job, JobStatus, JobSummary, JobMetricSummary } from './types';
 
 export interface CreateJobBatchRequest {
@@ -20,6 +21,8 @@ export interface JobBatchSummary {
   status: JobBatchStatus;
   counts: Record<JobStatus, number>;
   retryable: Array<{ jobId: string; attempt: number }>;
+  /** Measured ChatGPT credits of the batch's jobs, every attempt included; absent when none spent credits. */
+  credits?: ChatgptBatchCredits;
 }
 export interface JobBatchDetail extends JobBatchSummary {
   jobs: Job[];

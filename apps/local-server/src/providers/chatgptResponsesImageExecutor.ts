@@ -1,4 +1,4 @@
-import { Effect, Result } from 'effect';
+import { Effect, Exit, Result } from 'effect';
 import { providerOperation, providerSync, providerPromise, providerFetch } from './providerEffect';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname } from 'node:path';
@@ -35,6 +35,7 @@ import {
   formatChatgptUsageReset,
   type ChatgptUsageStatus,
 } from '../../../../packages/shared/src/chatgptUsage';
+import type { ChatgptCreditMeter, ChatgptCreditMeterHandle } from '../chatgptCreditMeter';
 
 type ReadLocalFile = (path: string) => Uint8Array;
 
@@ -51,6 +52,8 @@ export interface ChatgptResponsesImageExecutorDependencies {
   requestTimeoutMs?: number;
   /** Reads the usage state after a limit error, so the error names the right next step. */
   readUsageStatus?: () => Promise<ChatgptUsageStatus>;
+  /** Measures the credits each ChatGPT job spends from balance readings around it. */
+  creditMeter?: ChatgptCreditMeter;
 }
 
 const CODEX_INSTRUCTIONS =
@@ -419,6 +422,7 @@ export function createChatgptResponsesImageExecutor({
   // Keep the response observable before classifying an accepted submission as uncertain.
   requestTimeoutMs = 300_000,
   readUsageStatus,
+  creditMeter,
 }: ChatgptResponsesImageExecutorDependencies = {}) {
   const explainLimit = (failure: SubscriptionHttpError) =>
     failure.code === 'source_limit' && readUsageStatus
@@ -517,6 +521,7 @@ export function createChatgptResponsesImageExecutor({
         };
         const accountId = readChatgptAccountId(token);
         if (accountId) headers['ChatGPT-Account-ID'] = accountId;
+        let metered: ChatgptCreditMeterHandle | null = null;
 
         return yield* Effect.scoped(
           providerOperation(
@@ -531,6 +536,8 @@ export function createChatgptResponsesImageExecutor({
                   ...(reportedModel ?? {}),
                 });
               job.signal?.throwIfAborted();
+              if (providerId === 'chatgpt')
+                metered = creditMeter?.begin({ jobId: job.id, imageModel }) ?? null;
               checkpoint('submitting');
               try {
                 response = Result.getOrThrowWith(
@@ -723,6 +730,8 @@ export function createChatgptResponsesImageExecutor({
                 ),
               ),
           }),
+          // Every exit after submission ends the measurement, a saved image or not.
+          Effect.onExit((exit) => Effect.sync(() => metered?.end(Exit.isSuccess(exit)))),
         );
       }),
     );

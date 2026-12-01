@@ -1,5 +1,7 @@
 import type {
   AntigravityUsageStatus,
+  ChatgptModelCreditCost,
+  ChatgptUsageStatus,
   GenerationProviderCapabilitiesResponse,
   GenerationProviderRuntimePreflightResponse,
   OnboardingHostActionResult,
@@ -39,6 +41,14 @@ export function getAntigravityUsageStatus(options: { force?: boolean; signal?: A
   return request<AntigravityUsageStatus>(`/api/providers/antigravity/usage${suffix}`, {
     signal: options.signal,
   });
+}
+
+/** A fresh ChatGPT usage read with the measured credits per image of each image model. */
+export function getChatgptUsage(options: { signal?: AbortSignal } = {}) {
+  return request<ChatgptUsageStatus & { creditCost?: ChatgptModelCreditCost[] }>(
+    '/api/providers/chatgpt/usage',
+    { signal: options.signal },
+  );
 }
 
 export function refreshAntigravityProviderRuntime() {

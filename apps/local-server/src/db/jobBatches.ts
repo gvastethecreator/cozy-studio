@@ -9,6 +9,7 @@ import {
   summarizeJobBatch,
 } from '../../../../packages/shared/src/jobBatches';
 import type { PreparedPersistentJob } from '../persistentJobIntake';
+import { readChatgptBatchCredits } from './chatgptCredits';
 import { getDb } from './connection';
 import {
   createJob,
@@ -54,7 +55,8 @@ export function getJobBatch(id: string, db?: Database): JobBatchDetail | null {
     const row = readBatch(id, database);
     if (!row) return null;
     const jobs = readBatchJobs(id, database);
-    return { ...summarizeJobBatch(header(row), jobs), jobs };
+    const credits = readChatgptBatchCredits(id, database);
+    return { ...summarizeJobBatch(header(row), jobs), ...(credits && { credits }), jobs };
   })();
 }
 export function getJobBatchSummary(id: string, db?: Database): JobBatchSummary | null {
@@ -68,7 +70,8 @@ export function getJobBatchSummary(id: string, db?: Database): JobBatchSummary |
       )
       .all(id)
       .map((job) => mapJobSummaryRow(job as Record<string, unknown>));
-    return summarizeJobBatch(header(row), jobs);
+    const credits = readChatgptBatchCredits(id, database);
+    return { ...summarizeJobBatch(header(row), jobs), ...(credits && { credits }) };
   })();
 }
 export function findAcceptedJobBatch(id: string, hash: string, db?: Database) {

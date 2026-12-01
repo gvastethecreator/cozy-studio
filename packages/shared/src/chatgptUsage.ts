@@ -64,12 +64,88 @@ function windowName(label: string | null) {
   return `${label.toLowerCase()} window`;
 }
 
+/**
+ * How Studio measured the credits of one ChatGPT job. ChatGPT reports only the account balance,
+ * so Studio reads it before and after each job and splits each drop across the credit jobs that
+ * ran in that interval: `exact` when the job ran alone, `shared` when a drop was split with
+ * other jobs, `unknown` when no balance reading covered the job.
+ */
+export type ChatgptCreditAttribution = 'exact' | 'shared' | 'unknown';
+
+/** The measured credits of one ChatGPT job attempt that ran while jobs spent credits. */
+export interface ChatgptJobCreditCharge {
+  jobId: string;
+  attempt: number;
+  imageModel: string;
+  /** Null when the attribution is `unknown`. */
+  credits: number | null;
+  attribution: ChatgptCreditAttribution;
+  /** True when the job saved an image. */
+  delivered: boolean;
+}
+
+/**
+ * Credits over a set of measured jobs. `perImage` divides every measured credit, failed jobs
+ * included, by the images delivered, so it is the cost of one image that reached the Library.
+ */
+export interface ChatgptCreditTotals {
+  credits: number;
+  images: number;
+  perImage: number | null;
+  exactJobs: number;
+  sharedJobs: number;
+  unknownJobs: number;
+}
+
+export interface ChatgptBatchCredits extends ChatgptCreditTotals {
+  charges: ChatgptJobCreditCharge[];
+}
+
+/** The rolling cost of one image model over its latest measured jobs. */
+export interface ChatgptModelCreditCost extends ChatgptCreditTotals {
+  imageModel: string;
+  /** Measured jobs in the rolling window. */
+  jobs: number;
+  lastMeasuredAt: string | null;
+}
+
+export const CHATGPT_CREDIT_COST_WINDOW = 50;
+
+export function summarizeChatgptCreditCharges(
+  charges: readonly Pick<ChatgptJobCreditCharge, 'credits' | 'attribution' | 'delivered'>[],
+): ChatgptCreditTotals {
+  let credits = 0;
+  let images = 0;
+  const count = { exact: 0, shared: 0, unknown: 0 };
+  for (const charge of charges) {
+    count[charge.attribution] += 1;
+    if (charge.credits === null) continue;
+    credits += charge.credits;
+    if (charge.delivered) images += 1;
+  }
+  return {
+    credits: roundCredits(credits),
+    images,
+    perImage: images > 0 ? roundCredits(credits / images) : null,
+    exactJobs: count.exact,
+    sharedJobs: count.shared,
+    unknownJobs: count.unknown,
+  };
+}
+
+/** ChatGPT reports the balance with many decimals; four keep sums exact enough. */
+export function roundCredits(value: number) {
+  return Math.round(value * 10_000) / 10_000;
+}
+
+export function formatChatgptCredits(value: number) {
+  return value.toLocaleString('en-US', { maximumFractionDigits: 2 });
+}
+
 export function formatChatgptCreditBalance(status: ChatgptUsageStatus) {
   if (status.creditsUnlimited) return 'unlimited';
   // `/usage` reports the balance with many decimals; two are enough to read it.
-  return status.creditBalance === null
-    ? null
-    : status.creditBalance.toLocaleString('en-US', { maximumFractionDigits: 2 });
+  return status.creditBalance === null ? null : formatChatgptCredits(status.creditBalance);
 }
 
 export interface ChatgptUsageCopy {

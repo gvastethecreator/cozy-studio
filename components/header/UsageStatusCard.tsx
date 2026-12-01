@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef, type ReactNode } from 'react';
 import type { StudioUsageSummary } from '../../lib/studioDiagnostics';
 import Tooltip from '../Tooltip';
+import { formatChatgptCreditBalance } from '../../packages/shared/src/chatgptUsage';
+import { ChatgptCreditCost } from './ChatgptCreditCost';
 
 interface UsageStatusCardProps {
   usage: StudioUsageSummary;
@@ -54,6 +56,8 @@ export function UsageStatusCard({
           )
           .join(' · ')}`
       : usage.tooltip;
+  // Only ChatGPT carries a usage status; its balance and measured cost show in the popover.
+  const creditBalance = usage.usageStatus ? formatChatgptCreditBalance(usage.usageStatus) : null;
 
   return (
     <div ref={root} className="relative">
@@ -102,6 +106,8 @@ export function UsageStatusCard({
               {limit.label}: {Math.round(limit.availablePercent)}% available · {limit.resetLabel}
             </p>
           ))}
+          {creditBalance ? <p className="my-2 text-sm">Credit balance: {creditBalance}</p> : null}
+          {usage.usageStatus ? <ChatgptCreditCost className="mt-3" /> : null}
           <button
             type="button"
             className="mt-3 text-sm underline"

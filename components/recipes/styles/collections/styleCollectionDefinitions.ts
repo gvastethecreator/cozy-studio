@@ -1259,6 +1259,21 @@ export const STYLE_COLLECTIONS = [
     },
   },
   {
+    id: 'environment_design',
+    title: 'Environment Design',
+    familyId: 'design_assets_materials',
+    description:
+      'Places as production designers, matte painters, background painters, scenographers, scenic painters, model makers and park designers made them: gouache production sketches on grey card, oil mattes on glass, sculpted clay set models, flat cartoon backgrounds, anime art boards, charcoal stage designs, game paint-overs on grey block-outs, floor-painted kabuki backdrops, forced-perspective streets and pen-and-wash park attraction drawings.',
+    icon: 'pen',
+    order: 56,
+    sourcePackIds: ['pack_47'],
+    entries: [{ id: 'pack47-environment-design', kind: 'pack', packId: 'pack_47' }],
+    facets: {
+      technique: ['design-sketch', 'design-model', 'presentation-rendering'],
+      workflow: ['image', 'edit'],
+    },
+  },
+  {
     id: 'workflow_recipes',
     title: 'Workflows',
     familyId: 'design_assets_materials',

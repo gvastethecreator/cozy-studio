@@ -69,11 +69,19 @@ export function materializeCatalogEntryImage(
   };
 }
 
+// Catalog entries are immutable state. Reusing the image for an unchanged entry keeps memoized
+// cards from re-rendering when one entry in the page is replaced, such as by detail hydration.
+const materializedEntries = new WeakMap<CatalogImage, GeneratedImageWithConfig>();
+
 export function materializeCatalogEntryImageWithConfig(
   entry: CatalogImage,
 ): GeneratedImageWithConfig {
-  return {
+  const cached = materializedEntries.get(entry);
+  if (cached) return cached;
+  const image = {
     ...materializeCatalogEntryImage(entry),
     config: buildGenerationConfigFromCatalogImage(entry),
   };
+  materializedEntries.set(entry, image);
+  return image;
 }

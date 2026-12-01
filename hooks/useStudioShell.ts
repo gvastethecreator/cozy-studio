@@ -792,12 +792,18 @@ export function useStudioShell(): StudioShellController {
     ],
   );
 
+  // A new placeholder array rebuilds every grid item, so keep it stable while only modal state changes.
+  const placeholders = useMemo(
+    () =>
+      buildStudioGenerationPlaceholders({
+        studioJobs: studioRuntime.activity.studioJobs,
+        activeWorkspaceId,
+        fallbackAspectRatio: config.aspectRatio,
+      }),
+    [studioRuntime.activity.studioJobs, activeWorkspaceId, config.aspectRatio],
+  );
+
   const studioGridProps = useMemo<StudioGridSurfaceProps>(() => {
-    const placeholders = buildStudioGenerationPlaceholders({
-      studioJobs: studioRuntime.activity.studioJobs,
-      activeWorkspaceId,
-      fallbackAspectRatio: config.aspectRatio,
-    });
     return {
       libraryFilters,
       onLibraryFiltersChange: setLibraryFilters,
@@ -880,7 +886,7 @@ export function useStudioShell(): StudioShellController {
     activeCatalog.error,
     activeCatalog.loadMore,
     activeCatalog.refresh,
-    studioRuntime.activity.studioJobs,
+    placeholders,
   ]);
 
   const operationsRail = useMemo<StudioOperationsRailProps>(

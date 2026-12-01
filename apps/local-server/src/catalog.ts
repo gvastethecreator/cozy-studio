@@ -316,10 +316,12 @@ function pushFilterClauses(
     }
   }
   if (filters.unorganized) {
+    // CROSS JOIN looks up the image's memberships by image_id; a plain JOIN walked every
+    // collection of the workspace for each image (808 in one workspace, 330 ms per count).
     clauses.push(`${CATALOG_TAG_COUNT_SQL} = 0
       AND NOT EXISTS (
         SELECT 1 FROM catalog_collection_images
-        JOIN catalog_collections ON catalog_collections.id = catalog_collection_images.collection_id
+        CROSS JOIN catalog_collections ON catalog_collections.id = catalog_collection_images.collection_id
         WHERE catalog_collection_images.image_id = catalog_images.id
           AND catalog_collections.workspace_id = COALESCE(catalog_images.workspace_id, 'default')
           AND catalog_collections.rule_json IS NULL

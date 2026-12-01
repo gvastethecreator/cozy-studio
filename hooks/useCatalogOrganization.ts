@@ -20,6 +20,31 @@ import {
 const EMPTY_TAGS: CatalogTag[] = [];
 const EMPTY_COLLECTIONS: CatalogCollection[] = [];
 
+// The image viewer mounts several pickers and menus at once. They share one request per workspace
+// instead of each asking the server; a change starts a new generation so no refresh reuses an old answer.
+let organizationGeneration = 0;
+if (typeof window !== 'undefined')
+  window.addEventListener(CATALOG_ORGANIZATION_CHANGED, () => {
+    organizationGeneration += 1;
+  });
+const pendingOrganization = new Map<
+  string,
+  Promise<[PromiseSettledResult<CatalogTag[]>, PromiseSettledResult<CatalogCollection[]>]>
+>();
+
+function loadCatalogOrganization(workspaceId: string) {
+  const key = `${organizationGeneration}:${workspaceId}`;
+  const pending = pendingOrganization.get(key);
+  if (pending) return pending;
+  const request = Promise.allSettled([
+    listCatalogTags(workspaceId),
+    listCatalogCollections(workspaceId),
+  ]);
+  pendingOrganization.set(key, request);
+  void request.then(() => pendingOrganization.delete(key));
+  return request;
+}
+
 let organizeToastId: string | null = null;
 
 export function summarizeOrganizeCounts(counts: CatalogOrganizeHistoryEntry['counts']) {
@@ -103,19 +128,21 @@ export function useCatalogOrganization(workspaceId: string, enabled = true) {
   const [loadedWorkspaceId, setLoadedWorkspaceId] = useState<string | null>(null);
   const [errors, setErrors] = useState({ tag: '', collection: '' });
   const [revision, setRevision] = useState(0);
-  const refresh = useCallback(() => setRevision((value) => value + 1), []);
+  const refresh = useCallback(() => {
+    organizationGeneration += 1;
+    setRevision((value) => value + 1);
+  }, []);
   useEffect(() => {
-    window.addEventListener(CATALOG_ORGANIZATION_CHANGED, refresh);
-    return () => window.removeEventListener(CATALOG_ORGANIZATION_CHANGED, refresh);
-  }, [refresh]);
+    // The module listener already started a new generation, so these refetches share a request.
+    const refetch = () => setRevision((value) => value + 1);
+    window.addEventListener(CATALOG_ORGANIZATION_CHANGED, refetch);
+    return () => window.removeEventListener(CATALOG_ORGANIZATION_CHANGED, refetch);
+  }, []);
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
     setErrors({ tag: '', collection: '' });
-    void Promise.allSettled([
-      listCatalogTags(workspaceId),
-      listCatalogCollections(workspaceId),
-    ]).then(([nextTags, nextCollections]) => {
+    void loadCatalogOrganization(workspaceId).then(([nextTags, nextCollections]) => {
       if (cancelled) return;
       setLoadedWorkspaceId(workspaceId);
       setTags(nextTags.status === 'fulfilled' ? nextTags.value : []);

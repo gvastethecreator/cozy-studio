@@ -1244,6 +1244,21 @@ export const STYLE_COLLECTIONS = [
     },
   },
   {
+    id: 'map_design',
+    title: 'Map Design',
+    familyId: 'design_assets_materials',
+    description:
+      'Maps as their makers draw, print, carve and build them: allegorical copperplate countries, hand-inked dungeon levels, palm-rib stick charts, carriage-panel line diagrams, overprinted trench maps, painted plaster reliefs, silk escape maps, south-up manuscript world maps, axonometric pen city maps and stone star-chart rubbings.',
+    icon: 'pen',
+    order: 56,
+    sourcePackIds: ['pack_46'],
+    entries: [{ id: 'pack46-map-design', kind: 'pack', packId: 'pack_46' }],
+    facets: {
+      technique: ['design-sketch', 'design-model', 'presentation-rendering'],
+      workflow: ['image', 'edit'],
+    },
+  },
+  {
     id: 'workflow_recipes',
     title: 'Workflows',
     familyId: 'design_assets_materials',

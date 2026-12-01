@@ -28,12 +28,15 @@ function isUniqueConstraint(error: unknown) {
   return code.includes('SQLITE_CONSTRAINT') || /unique/i.test(message);
 }
 
+// CROSS JOIN keeps the members as the outer loop. With a plain JOIN the planner walked every
+// live image through the is_deleted index for each collection: 808 collections took 8.7 s and
+// blocked the server; from the members it is about 100 ms.
 const COLLECTION_SELECT = `
   id, workspace_id, name, emoji, last_used_at, created_at, updated_at, rule_json,
   (
     SELECT COUNT(*)
     FROM catalog_collection_images AS member
-    JOIN catalog_images AS image ON image.id = member.image_id
+    CROSS JOIN catalog_images AS image ON image.id = member.image_id
     WHERE member.collection_id = catalog_collections.id AND image.is_deleted = 0
       AND COALESCE(image.workspace_id, 'default') = catalog_collections.workspace_id
   ) AS image_count

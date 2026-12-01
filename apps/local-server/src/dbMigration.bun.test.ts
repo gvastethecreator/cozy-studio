@@ -769,7 +769,7 @@ describe('database migrations', () => {
         preBaselineRefused: true,
         recoverableCheckpoint: true,
         summaryProjection: true,
-        schemaVersion: 25,
+        schemaVersion: 26,
         completeJobHistory: true,
         jobsSummary: true,
         executionPolicyPreserved: true,

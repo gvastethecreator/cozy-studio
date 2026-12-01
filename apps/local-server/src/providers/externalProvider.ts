@@ -18,7 +18,9 @@ import {
 } from './runtimeConfig';
 import { compileProviderInputForJob } from './providerInputCompiler';
 import type { GenerationProvider, GenerationProviderJob } from './types';
-import { readFreshChatgptUsageStatus } from '../codex/chatgptAccountHttp';
+import { readFreshChatgptUsageStatus, readStudioChatgptSession } from '../codex/chatgptAccountHttp';
+import { createChatgptCreditMeter } from '../chatgptCreditMeter';
+import { recordChatgptCreditCharge, updateChatgptCreditCharge } from '../db/chatgptCredits';
 import { SubscriptionHttpError } from './subscriptionHttpError';
 
 export interface ExternalProviderExecutionContext {
@@ -38,11 +40,19 @@ export interface CreateExternalGenerationProviderDependencies {
   createExecutor?: (providerId: ExternalExecutableProviderId) => ExternalProviderExecutor | null;
 }
 
+/** One meter for the process: it splits balance drops across every ChatGPT job that runs. */
+const chatgptCreditMeter = createChatgptCreditMeter({
+  readUsage: async () => (await readStudioChatgptSession())?.usageStatus ?? null,
+  record: (charge) => recordChatgptCreditCharge(charge),
+  update: (id, credits, attribution) => updateChatgptCreditCharge(id, credits, attribution),
+});
+
 function createDefaultExecutor(providerId: ExternalExecutableProviderId) {
   switch (providerId) {
     case 'chatgpt': {
       const execute = createChatgptResponsesImageExecutor({
         readUsageStatus: readFreshChatgptUsageStatus,
+        creditMeter: chatgptCreditMeter,
       });
       return ({ job }: ExternalProviderExecutionContext) => execute(job);
     }

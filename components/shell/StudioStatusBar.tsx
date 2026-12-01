@@ -5,6 +5,7 @@ import type { UseCatalogResult } from '../../hooks/useCatalogPage';
 import type { StudioCommandCenterProjection } from '../../lib/commandCenterProjection';
 import type { StudioUsageSummary } from '../../lib/studioDiagnostics';
 import { cn } from '../../lib/utils';
+import { formatChatgptCreditBalance } from '../../packages/shared/src/chatgptUsage';
 import { providerRuntimeStatusDotClass } from '../../lib/providerBrand';
 import { UsageStatusCard } from '../header/UsageStatusCard';
 import { CozyStatusCup } from '../CozyMascot';
@@ -111,10 +112,19 @@ export function StudioStatusBar({
                 : null;
             // ChatGPT shows its usage state: window left, using credits, or limit reached.
             const usageCopy = provider.id === 'chatgpt' ? usage?.usageCopy : null;
+            // ChatGPT shows its credit balance whenever the account reports one.
+            const creditBalance =
+              provider.id === 'chatgpt' && usage?.usageStatus
+                ? formatChatgptCreditBalance(usage.usageStatus)
+                : null;
             // No stale percent: ChatGPT shows only its state, and nothing shows while offline.
             const usageText =
               provider.id === 'chatgpt'
-                ? (usageCopy?.short ?? null)
+                ? usageCopy?.state === 'credits' && !usageCopy.blocksGeneration && creditBalance
+                  ? `Using credits · ${creditBalance} left`
+                  : [usageCopy?.short, creditBalance && `${creditBalance} credits`]
+                      .filter(Boolean)
+                      .join(' · ') || null
                 : provider.id === 'antigravity'
                   ? usage?.tone === 'available'
                     ? usage.value
@@ -156,7 +166,7 @@ export function StudioStatusBar({
               <li
                 key={provider.id}
                 data-tooltip={provider.tooltip}
-                aria-label={`${provider.shortLabel}: ${provider.statusDetail}${usageCopy?.line ? `. ${usageCopy.line}` : ''}`}
+                aria-label={`${provider.shortLabel}: ${provider.statusDetail}${usageCopy?.line ? `. ${usageCopy.line}` : ''}${creditBalance ? `. Credit balance ${creditBalance}.` : ''}`}
               >
                 {usage ? (
                   <UsageStatusCard

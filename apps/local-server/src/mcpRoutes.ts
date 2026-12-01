@@ -29,6 +29,10 @@ import {
   type LibraryOrganization,
 } from '../../../packages/shared/src/catalogCollections';
 import type { CatalogTag } from '../../../packages/shared/src/catalogTags';
+import {
+  roundCredits,
+  type ChatgptModelCreditCost,
+} from '../../../packages/shared/src/chatgptUsage';
 import type { EditableStudioSettings } from '../../../packages/shared/src/studioSettings';
 import { subscriptionProviderIdForGeneration } from '../../../packages/shared/src/subscriptionAuth';
 import type {
@@ -677,6 +681,14 @@ export function createMcpRoutes({
           collection && !workspace.willCreate
             ? await list<CatalogCollection>(`/api/catalog/collections?workspace_id=${workspace.id}`)
             : [];
+        const chatgptUsage =
+          plan.providerId === 'chatgpt'
+            ? ((await readJson('/api/providers/chatgpt/usage')) as {
+                creditCost?: ChatgptModelCreditCost[];
+              } | null)
+            : null;
+        // The measured cost of this image model, for when the jobs spend credits.
+        const cost = chatgptUsage?.creditCost?.find(({ imageModel }) => imageModel === plan.model);
         return c.json({
           ready: true,
           jobCount: input.count,
@@ -696,7 +708,17 @@ export function createMcpRoutes({
             },
           },
           ...(plan.providerId === 'chatgpt' && {
-            chatgptUsage: await readJson('/api/providers/chatgpt/usage'),
+            chatgptUsage,
+            creditEstimate:
+              cost?.perImage != null
+                ? {
+                    imageModel: cost.imageModel,
+                    creditsPerImage: cost.perImage,
+                    credits: roundCredits(cost.perImage * input.count),
+                    measuredImages: cost.images,
+                    appliesWhen: 'The ChatGPT usage window is used up and jobs spend credits.',
+                  }
+                : null,
           }),
           providerPrompt: plan.prompt.slice(0, 4000),
           promptChars: plan.prompt.length,

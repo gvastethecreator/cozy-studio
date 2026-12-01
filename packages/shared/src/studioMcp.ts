@@ -200,7 +200,7 @@ export const studioMcpTools = {
   studio_status: {
     access: 'read',
     description:
-      'Read Studio health, Agent access (mcpAccess: read, organize, or write = Full control; at off it returns 403), the ChatGPT usage state, update status and how many images are unorganized. Call it first. chatgptUsage.state is window (jobs use the usage window), credits (the window is used up and ChatGPT jobs spend credits, which cost money), exhausted (ChatGPT jobs fail until the reset) or unknown; creditPolicy is the user setting (ask, use or stop) that Studio enforces. jobs counts queued, running and needs_review jobs and lists the batches in progress (active, with counts by state for progress), the batches with failures in the last 24 hours (recentFailures, with the newest error) and how many batches need review (reviewGroups) and the running jobs with no update for 30 minutes (longRunning: count, plus the jobId and since of the quietest); a job sent alone counts as its own batch with batchId null. unorganized.total counts all workspaces; unorganized.workspaces lists each workspace with unorganized images (id, name, count). When the result has a notice, tell the user an update is available and ask before applying it. When it has an organizeNotice (unorganized.total above zero), recommend organizing those images one workspace at a time.',
+      'Read Studio health, Agent access (mcpAccess: read, organize, or write = Full control; at off it returns 403), the ChatGPT usage state, update status and how many images are unorganized. Call it first. chatgptUsage.state is window (jobs use the usage window), credits (the window is used up and ChatGPT jobs spend credits, which cost money), exhausted (ChatGPT jobs fail until the reset) or unknown; creditPolicy is the user setting (ask, use or stop) that Studio enforces; creditBalance is the account balance and creditCost lists the measured credits per image (perImage) of each image model over its latest 50 credit jobs. jobs counts queued, running and needs_review jobs and lists the batches in progress (active, with counts by state for progress), the batches with failures in the last 24 hours (recentFailures, with the newest error) and how many batches need review (reviewGroups) and the running jobs with no update for 30 minutes (longRunning: count, plus the jobId and since of the quietest); a job sent alone counts as its own batch with batchId null. unorganized.total counts all workspaces; unorganized.workspaces lists each workspace with unorganized images (id, name, count). When the result has a notice, tell the user an update is available and ask before applying it. When it has an organizeNotice (unorganized.total above zero), recommend organizing those images one workspace at a time.',
     schema: empty,
   },
   studio_providers: {
@@ -291,7 +291,7 @@ export const studioMcpTools = {
   studio_batch: {
     access: 'read',
     description:
-      "Read a generation batch: status counts and each job's status and error. Completed images are already in the Library, filed in the batch's workspace with the tags and collection given to studio_generate; list them with studio_catalog workspace_id and batch_id. Retry failed jobs with studio_retry_batch.",
+      "Read a generation batch: status counts and each job's status and error. Completed images are already in the Library, filed in the batch's workspace with the tags and collection given to studio_generate; list them with studio_catalog workspace_id and batch_id. Retry failed jobs with studio_retry_batch. When its ChatGPT jobs spent credits, credits gives the measured total, perImage (all measured credits, failed jobs included, divided by the images delivered) and each job attempt's credits with attribution exact (it ran alone), shared (a balance drop was split across jobs running together) or unknown.",
     schema: z.strictObject({ batchId: id }),
   },
   studio_catalog: {
@@ -378,7 +378,7 @@ export const studioMcpTools = {
   studio_plan_generation: {
     access: 'read',
     description:
-      'Preview a studio_generate call without spending anything: provider, model, job count, workspace, filing, styles, the ChatGPT usage state (chatgptUsage) and the prompt the provider would receive. Takes the studio_generate input without requestId. Creates no job, batch or workspace. ready: false names the blocker, such as a provider that is not signed in, or chatgpt_credits_confirmation_required when the jobs would spend ChatGPT credits: ask the user, then pass confirmCreditSpend: true.',
+      'Preview a studio_generate call without spending anything: provider, model, job count, workspace, filing, styles, the ChatGPT usage state (chatgptUsage), creditEstimate (the measured credits per image of the planned model times the job count; null before Studio has measured that model) and the prompt the provider would receive. Takes the studio_generate input without requestId. Creates no job, batch or workspace. ready: false names the blocker, such as a provider that is not signed in, or chatgpt_credits_confirmation_required when the jobs would spend ChatGPT credits: ask the user, then pass confirmCreditSpend: true.',
     schema: generationInput,
   },
   studio_generate: {

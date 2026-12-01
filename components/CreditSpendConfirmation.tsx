@@ -6,6 +6,7 @@ import {
 } from '../packages/shared/src/chatgptUsage';
 import { registerCreditSpendConfirmer } from '../services/creditSpendConfirmation';
 import { ConfirmationModal } from './ConfirmationModal';
+import { describeChatgptCreditCost, useChatgptCreditCost } from './header/ChatgptCreditCost';
 
 interface PendingCreditSpend {
   usage: ChatgptUsageStatus | null;
@@ -41,6 +42,10 @@ export function CreditSpendConfirmation() {
   useEffect(() => () => resolveRef.current?.(false), []);
 
   const usage = pending?.usage ?? null;
+  // The newest measured image model comes first.
+  const measured = useChatgptCreditCost(pending !== null)
+    ?.map(describeChatgptCreditCost)
+    .find(Boolean);
   const balance = usage ? formatChatgptCreditBalance(usage) : null;
   const reset = usage ? formatChatgptUsageReset(usage.resetsAt) : null;
   return (
@@ -50,9 +55,10 @@ export function CreditSpendConfirmation() {
       description="The ChatGPT usage window is used up. This batch will spend the account's ChatGPT credits, which cost money."
       details={[
         balance ? `Credit balance: ${balance}` : 'ChatGPT did not report a credit balance.',
+        ...(measured ? [`Measured cost: ${measured}.`] : []),
         ...(reset ? [`The window resets in ${reset}.`] : []),
       ]}
-      note='ChatGPT does not report a price per image. To change this, open Settings > Accounts & models > "When the ChatGPT window is used up".'
+      note='ChatGPT does not report a price per image; Studio measures it from the credit balance. To change this, open Settings > Accounts & models > "When the ChatGPT window is used up".'
       confirmLabel="Spend credits"
       cancelLabel="Don't spend"
       tone="warning"

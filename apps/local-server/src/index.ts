@@ -3,7 +3,7 @@ import { listRecoverableJobs } from './db/jobs';
 import { createStudioApp } from './appFactory';
 import { providerDispatchHeld, scheduleRecoverableJobs } from './providerDispatchHold';
 import { log } from './logger';
-import { startEventLoopMonitor } from './eventLoopMonitor';
+import { startEventLoopMonitor, trackRequest } from './eventLoopMonitor';
 import { serveWithPortFallback } from './portUtils';
 import { beginSignalShutdown, shutdownStudioServer } from './serverShutdown';
 import { STUDIO_RESTART_EXIT_CODE } from '../../../packages/shared/src/repositoryUpdates';
@@ -69,7 +69,8 @@ if (import.meta.main) {
         server.timeout(req, 0);
       }
 
-      return studio.app.fetch(req);
+      const finished = trackRequest(`${req.method} ${pathname.slice(0, 120)}`);
+      return Promise.resolve(studio.app.fetch(req)).finally(finished);
     },
   });
 
@@ -80,8 +81,16 @@ if (import.meta.main) {
   );
 
   console.log(`Cozy Studio local-server listening on http://${hostname}:${boundPort}`);
-  startEventLoopMonitor((lagMs) =>
-    log('warn', 'server', `The event loop was blocked for ${lagMs} ms; requests waited that long.`),
+  startEventLoopMonitor((lagMs, requests) =>
+    log(
+      'warn',
+      'server',
+      `The event loop was blocked for ${lagMs} ms; requests waited that long. ${
+        requests.length > 0
+          ? `Requests during it: ${requests.join('; ')}.`
+          : 'No request overlapped it, so background work (worker or timers) held it.'
+      }`,
+    ),
   );
 
   const dataRoot = resolveStudioDataRoot();

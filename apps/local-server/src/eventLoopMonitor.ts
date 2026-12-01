@@ -16,7 +16,36 @@ export interface EventLoopStatus {
 
 let current: { read: () => EventLoopStatus; stop: () => void } | null = null;
 
-export function startEventLoopMonitor(onStall: (lagMs: number) => void) {
+const REQUEST_HISTORY = 64;
+const recentRequests: Array<{ label: string; startMs: number; endMs: number | null }> = [];
+
+/**
+ * Records one request so a stall can name the requests it overlapped. A synchronous handler
+ * starts and ends inside the stall, with a duration close to the lag. Call the result when done.
+ */
+export function trackRequest(label: string) {
+  const entry = { label, startMs: performance.now(), endMs: null as number | null };
+  recentRequests.push(entry);
+  if (recentRequests.length > REQUEST_HISTORY) recentRequests.shift();
+  return () => {
+    entry.endMs = performance.now();
+  };
+}
+
+function describeStallRequests(stallEndMs: number, lagMs: number) {
+  const stallStartMs = stallEndMs - lagMs - SAMPLE_MS;
+  return recentRequests
+    .filter((entry) => entry.startMs <= stallEndMs && (entry.endMs ?? stallEndMs) >= stallStartMs)
+    .map((entry) => ({ ...entry, durationMs: (entry.endMs ?? stallEndMs) - entry.startMs }))
+    .sort((a, b) => b.durationMs - a.durationMs)
+    .slice(0, 5)
+    .map(
+      (entry) =>
+        `${entry.label} ${Math.round(entry.durationMs)} ms${entry.endMs === null ? ' (still running)' : ''}`,
+    );
+}
+
+export function startEventLoopMonitor(onStall: (lagMs: number, requests: string[]) => void) {
   current?.stop();
   let expected = performance.now() + SAMPLE_MS;
   let lagMs = 0;
@@ -31,7 +60,7 @@ export function startEventLoopMonitor(onStall: (lagMs: number) => void) {
     if (lagMs >= STALL_LAG_MS) {
       stalls += 1;
       lastStall = { at: new Date().toISOString(), lagMs };
-      onStall(lagMs);
+      onStall(lagMs, describeStallRequests(now, lagMs));
     }
   }, SAMPLE_MS);
   timer.unref?.();

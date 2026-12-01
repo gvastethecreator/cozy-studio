@@ -164,6 +164,13 @@ it('opens full actions for an inactive thumbnail without changing selection or n
       onActiveImageChange={select}
     />,
   );
+  // The cached thumbnail fills the canvas until the full original has loaded.
+  const canvas = screen.getByRole('group', { name: /Image pan and zoom area/ });
+  const canvasSources = () =>
+    Array.from(canvas.querySelectorAll('img'), (image) => image.getAttribute('src'));
+  expect(canvasSources()).toEqual([images[0].thumbnail, images[0].sourceUrl]);
+  fireEvent.load(canvas.querySelector(`img[src="${images[0].sourceUrl}"]`)!);
+  expect(canvasSources()).toEqual([images[0].sourceUrl]);
   fireEvent.contextMenu(screen.getByRole('button', { name: 'Open image 2 of 2' }), {
     clientX: 77,
     clientY: 88,

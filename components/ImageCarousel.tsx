@@ -38,7 +38,10 @@ import {
 } from '../lib/imageCarouselThumbnails';
 
 import { TopToolbar } from './ui/TopToolbar';
-import { resolveStudioCarouselDisplaySrc } from '../lib/studioCarouselImage';
+import {
+  resolveStudioCarouselDisplaySrc,
+  resolveStudioCarouselPreviewSrc,
+} from '../lib/studioCarouselImage';
 import { useLatestRef } from '../hooks/useLatestRef';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import { useHorizontalDragScroll } from '../hooks/useHorizontalDragScroll';
@@ -71,18 +74,43 @@ interface ImageCarouselProps {
   transitionName?: string;
 }
 
-const CarouselImageItem: React.FC<{
+interface CarouselImageLayer {
+  /** The presented source: the cached thumbnail, or the original when there is none. */
   src: string;
-  previousSrc?: string;
+  /** The full original shown over it once loaded. */
+  originalSrc: string;
+}
+
+const CarouselImageItem: React.FC<{
+  layer: CarouselImageLayer;
+  previousLayer?: CarouselImageLayer;
   onTransitionEnd: () => void;
   transitionName?: string;
   failed: boolean;
   isComparing: boolean;
   controlsTarget: HTMLElement | null;
+  onOriginalSize: (src: string, width: number, height: number) => void;
 }> = React.memo(
-  ({ src, previousSrc, onTransitionEnd, transitionName, failed, isComparing, controlsTarget }) => {
+  ({
+    layer,
+    previousLayer,
+    onTransitionEnd,
+    transitionName,
+    failed,
+    isComparing,
+    controlsTarget,
+    onOriginalSize,
+  }) => {
     const [background, setBackground] = useState('dark');
-    const panZoom = useImagePanZoom(true, src);
+    const [originalState, setOriginalState] = useState<Record<string, 'loaded' | 'error'>>({});
+    const settleOriginal = (src: string, state: 'loaded' | 'error') =>
+      setOriginalState((current) =>
+        current[src] === state ? current : { ...current, [src]: state },
+      );
+    const panZoom = useImagePanZoom(true, layer.originalSrc);
+    // A failed thumbnail does not condemn the original; it still loads and reports its own error.
+    const originalFailed =
+      originalState[layer.originalSrc] === 'error' || (failed && layer.src === layer.originalSrc);
 
     return (
       <div
@@ -155,32 +183,56 @@ const CarouselImageItem: React.FC<{
             </>,
             controlsTarget,
           )}
-        {[previousSrc, src]
-          .filter((source): source is string => Boolean(source))
-          .map((source) => (
-            <div
-              key={source}
-              aria-hidden={source !== src || undefined}
-              onTransitionEnd={source === src ? onTransitionEnd : undefined}
-              className={`image-presentation-layer ${source === src ? 'image-swap-enter' : 'image-swap-previous'}`}
-            >
-              <img
-                ref={source === src ? panZoom.contentRef : undefined}
-                src={source}
-                alt=""
-                draggable={false}
-                onLoad={source === src ? panZoom.onImageLoad : undefined}
-                hidden={source === src && failed}
-                className="object-contain shadow-[0_2px_12px_#0002]"
-                style={{
-                  viewTransitionName:
-                    source === src && !isComparing ? transitionName || 'master-canvas' : 'none',
-                }}
-              />
-            </div>
-          ))}
+        {[previousLayer, layer]
+          .filter((entry): entry is CarouselImageLayer => Boolean(entry))
+          .map((entry) => {
+            const isCurrent = entry === layer;
+            const showThumbnail =
+              entry.src !== entry.originalSrc &&
+              originalState[entry.originalSrc] !== 'loaded' &&
+              !(isCurrent && failed);
+            return (
+              <div
+                key={entry.src}
+                aria-hidden={!isCurrent || undefined}
+                onTransitionEnd={isCurrent ? onTransitionEnd : undefined}
+                className={`image-presentation-layer ${isCurrent ? 'image-swap-enter' : 'image-swap-previous'}`}
+              >
+                {showThumbnail && (
+                  <img
+                    src={entry.src}
+                    alt=""
+                    draggable={false}
+                    data-viewer-thumbnail
+                    className="pointer-events-none absolute inset-0 size-full object-contain"
+                  />
+                )}
+                <img
+                  ref={isCurrent ? panZoom.contentRef : undefined}
+                  src={entry.originalSrc}
+                  alt=""
+                  draggable={false}
+                  fetchPriority={isCurrent ? 'high' : undefined}
+                  onLoad={(event) => {
+                    settleOriginal(entry.originalSrc, 'loaded');
+                    if (!isCurrent) return;
+                    const image = event.currentTarget;
+                    onOriginalSize(entry.originalSrc, image.naturalWidth, image.naturalHeight);
+                    panZoom.onImageLoad();
+                  }}
+                  onError={() => settleOriginal(entry.originalSrc, 'error')}
+                  hidden={isCurrent && originalFailed}
+                  className="object-contain shadow-[0_2px_12px_#0002]"
+                  style={{
+                    viewTransitionName:
+                      isCurrent && !isComparing ? transitionName || 'master-canvas' : 'none',
+                  }}
+                />
+              </div>
+            );
+          })}
 
-        {failed && (
+        {originalFailed && (
           <div
             role="alert"
             className="pointer-events-none absolute bottom-24 left-1/2 z-20 -translate-x-1/2 rounded-full border border-amber-300/2 bg-amber-500/10 px-3 py-1 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-warning)]"
@@ -521,11 +573,51 @@ function useImageCarousel(props: ImageCarouselProps) {
   const presentation = useImagePresentation(
     { image: requestedImage, isComparing },
     requestedImage
-      ? resolveStudioCarouselDisplaySrc({ image: requestedImage, isComparing })
+      ? resolveStudioCarouselPreviewSrc({ image: requestedImage, isComparing })
       : undefined,
     history?.scopeKey,
   );
   const currentImage = presentation.value.image;
+  // The retained previous layer keeps its original; a thumbnail maps back to the image it belongs to.
+  const originalByPreviewSrc = useMemo(() => {
+    const originals = new Map<string, string>();
+    for (const image of allImages) {
+      const original = resolveStudioCarouselDisplaySrc({ image, isComparing: false });
+      if (image.thumbnail && image.thumbnail !== original) originals.set(image.thumbnail, original);
+    }
+    return originals;
+  }, [allImages]);
+  const layerSrc = presentation.src;
+  const layerOriginalSrc = currentImage
+    ? resolveStudioCarouselDisplaySrc({
+        image: currentImage,
+        isComparing: presentation.value.isComparing,
+      })
+    : undefined;
+  const imageLayer = useMemo(
+    () => (layerSrc && layerOriginalSrc ? { src: layerSrc, originalSrc: layerOriginalSrc } : null),
+    [layerSrc, layerOriginalSrc],
+  );
+  const previousSrc = presentation.previousSrc;
+  const previousOriginalSrc = previousSrc
+    ? (originalByPreviewSrc.get(previousSrc) ?? previousSrc)
+    : undefined;
+  const previousImageLayer = useMemo(
+    () =>
+      previousSrc && previousOriginalSrc
+        ? { src: previousSrc, originalSrc: previousOriginalSrc }
+        : undefined,
+    [previousSrc, previousOriginalSrc],
+  );
+  const [originalSize, setOriginalSize] = useState<{
+    src: string;
+    width: number;
+    height: number;
+  } | null>(null);
+  const handleOriginalSize = useCallback(
+    (src: string, width: number, height: number) => setOriginalSize({ src, width, height }),
+    [],
+  );
   const displayedIndex = currentImage
     ? allImages.findIndex((image) => image.id === currentImage.id)
     : activeIndex;
@@ -606,6 +698,10 @@ function useImageCarousel(props: ImageCarouselProps) {
     fullscreenRef,
     addToast,
     presentation,
+    imageLayer,
+    previousImageLayer,
+    originalSize,
+    handleOriginalSize,
     detailsOpen,
     setControlsTarget,
     handleDownloadClick,
@@ -646,6 +742,10 @@ function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
     fullscreenRef,
     addToast,
     presentation,
+    imageLayer,
+    previousImageLayer,
+    originalSize,
+    handleOriginalSize,
     detailsOpen,
     setControlsTarget,
     activeIndex,
@@ -671,7 +771,7 @@ function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
     image: GeneratedImageWithConfig;
     point: { x: number; y: number } | null;
   } | null>(null);
-  if (!currentImage) return null;
+  if (!currentImage || !imageLayer) return null;
   const menuImage =
     allImages.find((image) => image.id === menuTarget?.image.id) ??
     menuTarget?.image ??
@@ -848,12 +948,13 @@ function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
               )}
               <CarouselImageItem
                 controlsTarget={controlsTarget}
-                src={presentation.src!}
-                previousSrc={presentation.previousSrc}
+                layer={imageLayer}
+                previousLayer={previousImageLayer}
                 onTransitionEnd={presentation.finishTransition}
                 transitionName={transitionName}
                 failed={presentation.failed}
                 isComparing={presentation.value.isComparing}
+                onOriginalSize={handleOriginalSize}
               />
             </section>
 
@@ -872,8 +973,8 @@ function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
             workspaceId={activeWorkspaceId}
             hidden={!detailsOpen}
             image={
-              presentation.width && !presentation.value.isComparing
-                ? { ...currentImage, width: presentation.width, height: presentation.height }
+              originalSize?.src === imageLayer.originalSrc && !presentation.value.isComparing
+                ? { ...currentImage, width: originalSize.width, height: originalSize.height }
                 : currentImage
             }
           >

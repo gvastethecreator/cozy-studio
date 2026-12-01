@@ -344,6 +344,32 @@ const DATABASE_MIGRATIONS = [
           AND json_extract(generation_config, '$.prompt') = prompt`);
     },
   },
+  {
+    version: 26,
+    name: 'chatgpt-credit-charges',
+    migrate(database: Database) {
+      // One row per ChatGPT job attempt that ran while jobs spent credits. ChatGPT reports only
+      // the balance, so credits are measured from balance readings (chatgptCreditMeter.ts).
+      // IF NOT EXISTS lets the newest migration run again, as the migration tests do.
+      database.run(`CREATE TABLE IF NOT EXISTS chatgpt_credit_charges (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        job_id TEXT NOT NULL,
+        attempt INTEGER NOT NULL,
+        batch_id TEXT,
+        image_model TEXT NOT NULL,
+        credits REAL,
+        attribution TEXT NOT NULL CHECK (attribution IN ('exact', 'shared', 'unknown')),
+        delivered INTEGER NOT NULL,
+        measured_at TEXT NOT NULL
+      )`);
+      database.run(
+        'CREATE INDEX IF NOT EXISTS idx_chatgpt_credit_charges_batch ON chatgpt_credit_charges(batch_id)',
+      );
+      database.run(
+        'CREATE INDEX IF NOT EXISTS idx_chatgpt_credit_charges_model ON chatgpt_credit_charges(image_model, id)',
+      );
+    },
+  },
 ] as const;
 
 export const LATEST_DATABASE_SCHEMA_VERSION =

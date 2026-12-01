@@ -23,6 +23,18 @@ const runtimePack = {
     },
   ],
 };
+const chatgptUsage = { state: 'window', windowPercentLeft: 62, creditPolicy: 'ask' };
+const measuredCost = {
+  imageModel: 'gpt-image-2',
+  jobs: 42,
+  lastMeasuredAt: '2026-12-01T10:00:00.000Z',
+  credits: 48.4,
+  images: 40,
+  perImage: 1.21,
+  exactJobs: 30,
+  sharedJobs: 12,
+  unknownJobs: 0,
+};
 const styleExtension = {
   id: 'cozy.fixture',
   kind: 'style-pack',
@@ -205,7 +217,7 @@ describe('Studio MCP boundary', () => {
           if (path === '/api/extensions/cozy.fixture/files/runtime%20pack.json')
             return new Response(runtimeBody);
           if (path === '/api/providers/chatgpt/usage')
-            return Response.json({ state: 'window', windowPercentLeft: 62, creditPolicy: 'ask' });
+            return Response.json({ ...chatgptUsage, creditCost: [measuredCost] });
           if (path === '/api/jobs/batches/plan') {
             const [item] = body.items;
             return body.items.length === 1 && item.providerId === 'chatgpt'
@@ -397,7 +409,15 @@ describe('Studio MCP boundary', () => {
         willCreate: true,
       },
       filing: { tags: ['poster'], collection: { name: 'Covers', exists: false } },
-      chatgptUsage: { state: 'window', windowPercentLeft: 62, creditPolicy: 'ask' },
+      chatgptUsage: { ...chatgptUsage, creditCost: [measuredCost] },
+      // Two images at the measured 1.21 credits per image of the planned model.
+      creditEstimate: {
+        imageModel: 'gpt-image-2',
+        creditsPerImage: 1.21,
+        credits: 2.42,
+        measuredImages: 40,
+        appliesWhen: 'The ChatGPT usage window is used up and jobs spend credits.',
+      },
       providerPrompt: 'Planned prompt',
       promptChars: 14,
       styles: { compiler: 'legacy', mode: 'preserve', issues: [] },

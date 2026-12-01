@@ -109,6 +109,7 @@ import { createLibrariesRoutes, type LibrariesRoutesDependencies } from './libra
 
 import { createJobRoutes } from './jobRoutes';
 import { jobBatchStore } from './db/jobBatches';
+import { readChatgptCreditCosts } from './db/chatgptCredits';
 import { createAssetLogRoutes } from './assetLogRoutes';
 import type { StudioStorage } from './studioStorage';
 import { createRuntimeRoutes } from './runtimeRoutes';
@@ -489,6 +490,7 @@ export async function createStudioApp(
       readProviderRuntimeSnapshot,
       readChatgptUsageStatus,
       readChatgptCreditSpend: () => readEditableStudioSettings(settingsStorage).chatgptCreditSpend,
+      readChatgptCreditCosts: () => readChatgptCreditCosts(),
       readAntigravityUsageStatus,
       refreshAntigravityRuntime: async () => {
         clearAntigravityUsageCache();

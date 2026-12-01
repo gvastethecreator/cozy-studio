@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import type { ReadProviderRuntimeSnapshot } from './providerRuntimeSnapshot';
 import type {
   ChatgptCreditSpendPolicy,
+  ChatgptModelCreditCost,
   ChatgptUsageStatus,
 } from '../../../packages/shared/src/chatgptUsage';
 import { describeChatgptUsage } from '../../../packages/shared/src/chatgptUsage';
@@ -19,6 +20,7 @@ export function createProviderRoutes({
   readProviderRuntimeSnapshot,
   readChatgptUsageStatus,
   readChatgptCreditSpend,
+  readChatgptCreditCosts = () => [],
   readAntigravityUsageStatus = async () => UNKNOWN_ANTIGRAVITY_USAGE,
   refreshAntigravityRuntime,
   launchAntigravityLogin = () =>
@@ -27,6 +29,7 @@ export function createProviderRoutes({
   readProviderRuntimeSnapshot: ReadProviderRuntimeSnapshot;
   readChatgptUsageStatus: () => Promise<ChatgptUsageStatus>;
   readChatgptCreditSpend: () => ChatgptCreditSpendPolicy;
+  readChatgptCreditCosts?: () => ChatgptModelCreditCost[];
   readAntigravityUsageStatus?: (options?: { force?: boolean }) => Promise<AntigravityUsageStatus>;
   refreshAntigravityRuntime?: () => Promise<unknown>;
   launchAntigravityLogin?: () => OnboardingHostActionResult;
@@ -43,12 +46,19 @@ export function createProviderRoutes({
     return c.json({ providers: snapshot.preflights });
   });
 
-  // A fresh read of the ChatGPT window and credits, with the policy intake applies to it.
+  // A fresh read of the ChatGPT window and credits, with the policy intake applies to it and
+  // the measured credits per image of each image model.
   routes.get('/chatgpt/usage', async (c) => {
     const usage = await readChatgptUsageStatus();
     const creditPolicy = readChatgptCreditSpend();
     const { line, blocksGeneration } = describeChatgptUsage(usage, creditPolicy);
-    return c.json({ ...usage, creditPolicy, summary: line, blocksGeneration });
+    return c.json({
+      ...usage,
+      creditPolicy,
+      summary: line,
+      blocksGeneration,
+      creditCost: readChatgptCreditCosts(),
+    });
   });
 
   // Zero-quota read of Antigravity CLI usage windows and G1 credits.

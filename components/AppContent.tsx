@@ -1,5 +1,5 @@
 import type { ImageGenerationConfig } from '../types';
-import React, { Suspense, useLayoutEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 
 import { useStudioShell } from '../hooks/useStudioShell';
 import { hasMountedStudioOverlay } from '../lib/studioOverlayVisibility';
@@ -29,9 +29,18 @@ import {
 import { useTheme } from '../hooks/useTheme';
 import { cn } from '../lib/utils';
 
-const AppOverlays = React.lazy(() =>
-  import('./AppOverlays').then((m) => ({ default: m.AppOverlays })),
+let loadedAppOverlays: typeof import('./AppOverlays') | null = null;
+const loadAppOverlays = () =>
+  import('./AppOverlays').then((module) => (loadedAppOverlays = module));
+const LazyAppOverlays = React.lazy(() =>
+  loadAppOverlays().then((module) => ({ default: module.AppOverlays })),
 );
+
+/** A suspended first open waits for React's fallback throttle, so render a preloaded chunk directly. */
+function AppOverlays(props: React.ComponentProps<typeof LazyAppOverlays>) {
+  const [Loaded] = useState(() => loadedAppOverlays?.AppOverlays ?? null);
+  return Loaded ? <Loaded {...props} /> : <LazyAppOverlays {...props} />;
+}
 const CreateWorkspace = React.lazy(() =>
   import('./create/CreateWorkspace').then((module) => ({ default: module.CreateWorkspace })),
 );
@@ -138,6 +147,18 @@ function useAppWorkbench() {
   useLayoutEffect(() => {
     applyWorkbenchAmbientToDocument(document, appearance);
   }, [appearance]);
+
+  // The image viewer lives in the overlay chunk. Fetch it while idle so the first open does not
+  // wait for the module before it can render.
+  useEffect(() => {
+    const preload = () => void loadAppOverlays().catch(() => undefined);
+    if (typeof window.requestIdleCallback === 'function') {
+      const idleId = window.requestIdleCallback(preload, { timeout: 3000 });
+      return () => window.cancelIdleCallback(idleId);
+    }
+    const timeoutId = window.setTimeout(preload, 1500);
+    return () => window.clearTimeout(timeoutId);
+  }, []);
   const hasGenerationDock =
     !shell.generationDock.isModalOpen && !shell.generationDock.isUiChromeSuppressed && isWorkspace;
   const activeRecipe = shell.viewport.activeRecipe;

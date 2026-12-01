@@ -54,6 +54,7 @@ import { buildGenerationConfigFromCatalogImage } from '../utils/catalogImageGene
 import { useToastUi } from '../contexts/GlobalContext';
 import { useImageConversion } from '../contexts/ImageConversionContext';
 import { libraryCardTitle } from '../lib/libraryCardTitle';
+import { useLatestRef } from '../hooks/useLatestRef';
 import { providerBrandChipLabel } from '../lib/providerBrand';
 import {
   shouldAlwaysShowCatalogCardActions,
@@ -867,6 +868,34 @@ function useImageGrid(props: ImageGridProps) {
     otherWorkspaceImageCount = 0,
     generationPlaceholders = EMPTY_GENERATION_PLACEHOLDERS,
   } = props;
+  // Cards are memoized, but parents rebuild these handlers when modal or route state changes.
+  // Stable wrappers keep opening the image viewer from re-rendering every visible card.
+  const latestItemHandlers = useLatestRef({
+    onImageClick,
+    onSelectionChange,
+    onRegenerate,
+    onAddToContext,
+    onLoadConfig,
+    onDelete,
+    onToggleFavorite,
+  });
+  const itemHandlers = useMemo(
+    () => ({
+      onImageClick: (image: GeneratedImageWithConfig, rect: DOMRect) =>
+        latestItemHandlers.current.onImageClick(image, rect),
+      onSelectionChange: (id: string, selected: boolean) =>
+        latestItemHandlers.current.onSelectionChange(id, selected),
+      onRegenerate: (config: ImageGenerationConfig) =>
+        latestItemHandlers.current.onRegenerate(config),
+      onAddToContext: (image: GeneratedImageWithConfig) =>
+        latestItemHandlers.current.onAddToContext(image),
+      onLoadConfig: (config: ImageGenerationConfig) =>
+        latestItemHandlers.current.onLoadConfig(config),
+      onDelete: (id: string) => latestItemHandlers.current.onDelete(id),
+      onToggleFavorite: (id: string) => latestItemHandlers.current.onToggleFavorite(id),
+    }),
+    [latestItemHandlers],
+  );
   const [isSortMenuOpen, setIsSortMenuOpen] = useState(false);
   const [organizationSelection, setOrganizationSelection] = useState<{
     workspaceId: string;
@@ -1361,13 +1390,7 @@ function useImageGrid(props: ImageGridProps) {
     selectedImages,
     isExporting,
     onCompareSelected,
-    onImageClick,
-    onSelectionChange,
-    onRegenerate,
-    onAddToContext,
-    onLoadConfig,
-    onDelete,
-    onToggleFavorite,
+    ...itemHandlers,
     transitioningImageId,
     alwaysShowCardActions,
     priorityImageIds,

@@ -1,15 +1,15 @@
 # Code map: cozy-studio
 
-Generated: 2026-11-26T04:59:34Z | Commit: `13025148afb5` | Schema: 2
-Generation: `eccdb053ed69f20ce075718d060cd07d088c6b6cacbe8f5e150deb1f3f9d88e7`
+Generated: 2026-12-01T15:15:15Z | Commit: `8520d56a6050` | Schema: 2
+Generation: `619c4cd93aad8bc39cbb63e08191bb1e6c62263cc5814363cd2e1847aa4e7dc4`
 Scope: . | Inventory: working-tree
-Nodes: 1075 | Edges: 7675 | Flows: 0
+Nodes: 1079 | Edges: 7716 | Flows: 0
 
 ## Coverage
 
-- Analysis: **partial**; 1015 analyzed of 1034 included files.
+- Analysis: **partial**; 1019 analyzed of 1038 included files.
 - Configuration files: 7; omitted untracked files: 0.
-- Unresolved references and analysis limits: 5562.
+- Unresolved references and analysis limits: 5565.
 - Static references and call paths do not prove runtime execution or test coverage.
 
 ## Modules
@@ -34,7 +34,7 @@ Nodes: 1075 | Edges: 7675 | Flows: 0
 - `apps/local-server/src/auth/authRoutes.test.ts` | module | Repository | callers: none | callees: apps/local-server/src/auth/authRoutes.ts, apps/local-server/src/auth/authRoutes.ts, apps/local-server/src/auth/constants.ts, apps/local-server/src/auth/controller.ts | tests: 0 | entry: none
 - `apps/local-server/src/auth/authRoutes.ts` | module | Repository | callers: apps/local-server/src/appFactory.ts, apps/local-server/src/appFactory.ts, apps/local-server/src/auth/authRoutes.test.ts, apps/local-server/src/auth/authRoutes.test.ts | callees: apps/local-server/src/auth/controller.ts, apps/local-server/src/auth/googleCredentials.ts, apps/local-server/src/auth/googleCredentials.ts, apps/local-server/src/auth/oauthHttp.ts | tests: 1 | entry: none
 - `apps/local-server/src/auth/constants.ts` | module | Repository | callers: apps/local-server/src/auth/authRoutes.test.ts, apps/local-server/src/auth/deviceCode.test.ts, apps/local-server/src/auth/deviceCode.ts, apps/local-server/src/auth/deviceCode.ts | callees: none | tests: 3 | entry: none
-- Showing 20 of 1075 nodes. Query `impact --module <path>` or open the HTML hierarchy for the rest.
+- Showing 20 of 1079 nodes. Query `impact --module <path>` or open the HTML hierarchy for the rest.
 
 ## Edges
 
@@ -88,7 +88,7 @@ Nodes: 1075 | Edges: 7675 | Flows: 0
 - `apps/local-server/src/animationSequenceService.ts` -> `apps/local-server/src/animationGifEncoder.ts` | calls
 - `apps/local-server/src/animationSequenceService.ts` -> `apps/local-server/src/animationGifEncoder.ts` | imports
 - `apps/local-server/src/animationSequenceService.ts` -> `apps/local-server/src/db/jobs.ts` | imports
-- Showing 50 of 7675 edges; JSON contains every edge and its evidence.
+- Showing 50 of 7716 edges; JSON contains every edge and its evidence.
 
 ## Unknown
 
@@ -111,8 +111,8 @@ Nodes: 1075 | Edges: 7675 | Flows: 0
 
 ## Architecture changes
 
-- Nodes: +7 / -0; edges: +87 / -0.
-- Boundary changes: 0; new cycles: 1.
+- Nodes: +4 / -0; edges: +41 / -0.
+- Boundary changes: 0; new cycles: 0.
 
 ## Read next
 

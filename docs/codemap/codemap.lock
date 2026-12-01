@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
-  "source_commit": "13025148afb56a1a1b5e20072bc8ec5f19998a4c",
+  "source_commit": "8520d56a605056bdc296a942baf6f1f63d5d4509",
   "working_tree_dirty": false,
-  "generated_at": "2026-11-26T04:59:34Z",
-  "generation_id": "eccdb053ed69f20ce075718d060cd07d088c6b6cacbe8f5e150deb1f3f9d88e7",
+  "generated_at": "2026-12-01T15:15:15Z",
+  "generation_id": "619c4cd93aad8bc39cbb63e08191bb1e6c62263cc5814363cd2e1847aa4e7dc4",
   "analysis": {
     "version": "syntax-1",
     "digest": "ae6d608d107619ec3efae990b53b43e523c90e8f5d2c3e86ab86c9e8ec95d260"
@@ -145,8 +145,8 @@
         "path": "apps/local-server/src/appFactory.ts",
         "origin": "tracked",
         "state": "present",
-        "digest": "908c76a0c72b1a6033c199e9274ca76898f8844e77e2e2dc07cb62a6584622d0",
-        "size": 33243
+        "digest": "6a310ad67347e66161aa460cde6b819b6262a99eab23a4552daec1e10d9a9006",
+        "size": 33367
       },
       {
         "path": "apps/local-server/src/assetLogRoutes.test.ts",
@@ -385,6 +385,20 @@
         "state": "present",
         "digest": "aad50a9075221ef32ff34de60754dcacd957de2e272d8220ee620f3727d2393c",
         "size": 217
+      },
+      {
+        "path": "apps/local-server/src/chatgptCreditMeter.test.ts",
+        "origin": "tracked",
+        "state": "present",
+        "digest": "0cbbadccf730fd7af432b0668fef56d35b1d44e802e097bec68a5133837454bd",
+        "size": 2654
+      },
+      {
+        "path": "apps/local-server/src/chatgptCreditMeter.ts",
+        "origin": "tracked",
+        "state": "present",
+        "digest": "372f477a719be024349c6b984de43b3d6bd769a4d0b749b2efcfeed8d00ea20d",
+        "size": 7115
       },
       {
         "path": "apps/local-server/src/chatgptCreditPolicy.ts",
@@ -632,6 +646,13 @@
         "size": 2795
       },
       {
+        "path": "apps/local-server/src/db/chatgptCredits.ts",
+        "origin": "tracked",
+        "state": "present",
+        "digest": "5a175484573d1ec410634c72e8e10c6af5499cf256a16f0d80ab4a3a230a1923",
+        "size": 3353
+      },
+      {
         "path": "apps/local-server/src/db/codexTurns.ts",
         "origin": "tracked",
         "state": "present",
@@ -656,8 +677,8 @@
         "path": "apps/local-server/src/db/jobBatches.ts",
         "origin": "tracked",
         "state": "present",
-        "digest": "6cf6160b60b7f12ab5634056a208bd71fed0687fcf521a3ec0914b73b85df076",
-        "size": 5516
+        "digest": "3e6c49568cbf9421e5d91b0a1ea3585a2dadf97e1196682e87af9def82a32528",
+        "size": 5759
       },
       {
         "path": "apps/local-server/src/db/jobs.test.ts",
@@ -684,8 +705,8 @@
         "path": "apps/local-server/src/db/migrations.ts",
         "origin": "tracked",
         "state": "present",
-        "digest": "5c9038c63aee849858bc94a91da6334d89f6b24e07bed0075d7533dd43793310",
-        "size": 18979
+        "digest": "737927bae4fa5bb9543971d3ddc03d2459381790c049410931fdc729569104ed",
+        "size": 20070
       },
       {
         "path": "apps/local-server/src/db/outputGenerations.ts",
@@ -719,7 +740,7 @@
         "path": "apps/local-server/src/dbMigration.bun.test.ts",
         "origin": "tracked",
         "state": "present",
-        "digest": "3f9de0ea9895edaf604b3e57c5bf07dad1bb5fa323d5cdf6fb6142ec21ebd861",
+        "digest": "97af173ea3e8d19123c0446348c5583aa963879f56a861d1e48805cf03c3e835",
         "size": 36835
       },
       {
@@ -1090,15 +1111,15 @@
         "path": "apps/local-server/src/mcpRoutes.test.ts",
         "origin": "tracked",
         "state": "present",
-        "digest": "f64d88ec34b9d9773067882384386b750501f28cd5572e0cdf43dfa771079176",
-        "size": 31535
+        "digest": "444d69e1181311b41867c8c66965659d99715b16c760b8c70e32b0429e72af52",
+        "size": 32119
       },
       {
         "path": "apps/local-server/src/mcpRoutes.ts",
         "origin": "tracked",
         "state": "present",
-        "digest": "cf4e4a76208f19379072d0f5de9818dfa71fd72fc875a43c946fac3f074e2221",
-        "size": 34773
+        "digest": "c540d5fe29d57b9d6fcafc8f994f732c14063c15ae631a716345b4b306632376",
+        "size": 35700
       },
       {
         "path": "apps/local-server/src/mcpStyles.ts",
@@ -1349,8 +1370,8 @@
         "path": "apps/local-server/src/providerRoutes.ts",
         "origin": "tracked",
         "state": "present",
-        "digest": "d9a96b3589dfbf095a49706b549247c5e42a0250f633547fb3bfd54d4f34f854",
-        "size": 4242
+        "digest": "c2bb5d25b3027f0715847255b89d5eaeab74e2201cd8ba54ef7d2c2cf61c1cc5",
+        "size": 4497
       },
       {
         "path": "apps/local-server/src/providerRuntimeSnapshot.ts",
@@ -1391,8 +1412,8 @@
         "path": "apps/local-server/src/providers/chatgptResponsesImageExecutor.ts",
         "origin": "tracked",
         "state": "present",
-        "digest": "e14d719eb573b78c1969e38266d6d8aba4939147f492c3f54683232c2a081c89",
-        "size": 29640
+        "digest": "4d928909876c9f5368ee0941f7cb8f769eb728b91bb725b0ef08f6bc12857c41",
+        "size": 30240
       },
       {
         "path": "apps/local-server/src/providers/chatgptTextAuthoring.ts",
@@ -1468,8 +1489,8 @@
         "path": "apps/local-server/src/providers/externalProvider.ts",
         "origin": "tracked",
         "state": "present",
-        "digest": "94edfdeddba3a67cced77cb89a5983a5b30d5a8bf79aaf1082b2f49cb1700e9c",
-        "size": 5029
+        "digest": "536bcfba83bd6f5d35da0f5ecd97d890fa1bcaaad887c806c0e9c68d74336436",
+        "size": 5640
       },
       {
         "path": "apps/local-server/src/providers/externalProviderInputs.test.ts",
@@ -2350,8 +2371,8 @@
         "path": "components/CreditSpendConfirmation.tsx",
         "origin": "tracked",
         "state": "present",
-        "digest": "b5ca6229b66e2858a055552efd5529411916de5b47d093b6fab8489d52634d1f",
-        "size": 2294
+        "digest": "e86f6fc035d7e55d6b378627bff0b003def4423b448ba312f4fd31ae787c6540",
+        "size": 2659
       },
       {
         "path": "components/DashboardModal.tsx",
@@ -2802,6 +2823,13 @@
         "size": 833
       },
       {
+        "path": "components/header/ChatgptCreditCost.tsx",
+        "origin": "tracked",
+        "state": "present",
+        "digest": "5fcc3815fa6f6ef77e45bdef318803b3015d12537fb64b426abb86a7c307a7aa",
+        "size": 1902
+      },
+      {
         "path": "components/header/ProviderQuickSwitch.test.tsx",
         "origin": "tracked",
         "state": "present",
@@ -2819,8 +2847,8 @@
         "path": "components/header/UsageStatusCard.tsx",
         "origin": "tracked",
         "state": "present",
-        "digest": "6d371813c746e3a05eef97a58aed2716fc50941c8e1406791a2d8a5edda277c0",
-        "size": 4128
+        "digest": "7517fc5475c3430dbd475c264c3540904f46a41815a37e0afe12920cfd7d5887",
+        "size": 4638
       },
       {
         "path": "components/header/WorkspaceStrip.tsx",
@@ -3442,8 +3470,8 @@
         "path": "components/recipes/styles/collections/categoryDisplayNames.ts",
         "origin": "tracked",
         "state": "present",
-        "digest": "7d4979528bd6193b86b3b6b21b4ffc3095f3faf2d721c73aed24b685b4ad5538",
-        "size": 19800
+        "digest": "1aa2b6ea3f36f0a6a620523cf7488beed3a4999fca53d435dcd224dc188f84f1",
+        "size": 23824
       },
       {
         "path": "components/recipes/styles/collections/index.ts",
@@ -3456,8 +3484,8 @@
         "path": "components/recipes/styles/collections/styleCollectionDefinitions.ts",
         "origin": "tracked",
         "state": "present",
-        "digest": "c48062baaab455eff28feeaf5c0c1cc981c01c38003211e4dcb24387c688ed00",
-        "size": 46987
+        "digest": "f3560b897b3121b66ca658c3d31b41093e284cdd4a95b5d59b33361eb2f20336",
+        "size": 51065
       },
       {
         "path": "components/recipes/styles/collections/styleCollectionFolderImages.test.ts",
@@ -3813,8 +3841,8 @@
         "path": "components/shell/StudioStatusBar.tsx",
         "origin": "tracked",
         "state": "present",
-        "digest": "0b4ec42b3d1626d32581ba5d2f42d144fa08ac7fa39449322bf9d7abd0d3d492",
-        "size": 10892
+        "digest": "347c888d4a95f930f133e39df27393be6e2d2d9d6404087be167fa697454f553",
+        "size": 11583
       },
       {
         "path": "components/shell/StudioViewport.test.ts",
@@ -5941,8 +5969,8 @@
         "path": "packages/shared/src/chatgptUsage.ts",
         "origin": "tracked",
         "state": "present",
-        "digest": "77bb26aba72cf09fcf26e3e44324907fe0efcbefe7da1208cac18ac51abc86c3",
-        "size": 5120
+        "digest": "f9de458775a293c80e0daa4a699a1b2c23ec1a2e328dfbfa01ef8020209b0614",
+        "size": 7645
       },
       {
         "path": "packages/shared/src/codexExecutionContract.test.ts",
@@ -6039,8 +6067,8 @@
         "path": "packages/shared/src/jobBatches.ts",
         "origin": "tracked",
         "state": "present",
-        "digest": "1711008e07fa83dfd8cf9481669752f92d9484691a1d663e248e623d7efe8d35",
-        "size": 2475
+        "digest": "887e3332aa44ea049a340ff329d6d0d6389ac53bc0f61ace4196135fad853df9",
+        "size": 2678
       },
       {
         "path": "packages/shared/src/jobRecovery.ts",
@@ -6270,8 +6298,8 @@
         "path": "packages/shared/src/studioMcp.ts",
         "origin": "tracked",
         "state": "present",
-        "digest": "420826cf0e14e4ef47a6bb949250bb7bb05ef8bd43c082c182fc9d57e7dcfe2c",
-        "size": 26995
+        "digest": "f71815fe3c054f2c6f764f316499f8d7ee30878384653a2ede4fa9ea69bde333",
+        "size": 27584
       },
       {
         "path": "packages/shared/src/studioReadinessContracts.ts",
@@ -7047,8 +7075,8 @@
         "path": "services/studio-api/providers.ts",
         "origin": "tracked",
         "state": "present",
-        "digest": "e593f4778ccb5fe35918c283bb2a84199579e0cfd65cd93a8004ee1ece22624c",
-        "size": 2058
+        "digest": "9a51e1e71e54fb952ef278e33410508b048e30543b754b732cd5610c05214dc9",
+        "size": 2429
       },
       {
         "path": "services/studio-api/runtime.ts",
@@ -7124,8 +7152,8 @@
         "path": "skills/cozy-studio-mcp/SKILL.md",
         "origin": "tracked",
         "state": "present",
-        "digest": "c84eaf4f9e843a83934d877e8093c75f5f8497dc205149452485d5bb0e3b05a9",
-        "size": 7159
+        "digest": "817d00eff5238431c9b920c76f7508cee411a64ebd94eee7849db34d8da21373",
+        "size": 7364
       },
       {
         "path": "skills/cozy-studio-setup/SKILL.md",
@@ -7282,12 +7310,12 @@
         "size": 1073
       }
     ],
-    "digest": "ce5f3c113b1d4e4753f539d94521155f898523352db979a1773819ab29e1fcc8"
+    "digest": "e3b58f3fe3d260b1293c92c9903403dd3f647fe06b30c5c90cd82ce4acaef8f5"
   },
-  "source_digest": "a010f0ed18156a618e4e002b01f5d35ae6c1a0e9cbd22eb9aa145324d5ebf5f6",
+  "source_digest": "44cee90db36dbc9984ffbb5dd916a445de0de65b34446b92ea8e38d918d7bdb1",
   "artifact_hashes": {
-    "codemap.json": "76df386683b3e37aa0f3cd9a8df0c2477731ebf3368d23b00a791e52bc5aea5e",
-    "codemap.md": "1c053e9ebf92fe084722417cdd324501b4b46ea3426e71370c296cab87d045d1",
-    "codemap.html": "0478886bc8f9331118c87b6b44d778b4758267281150d8232a19fbc2bb78600b"
+    "codemap.json": "293e4cc0647ae1b960b0c3272e09f860822efb1fbdc42ae29560cc553eb845d1",
+    "codemap.md": "95f3f081dff2b51f8fc46d37559607671f20693a1f0585a9becca31efa9b4f73",
+    "codemap.html": "3c76a14cb546e884da4ec6b5008b8920611816192709320c9de287f0253b98bc"
   }
 }

@@ -1289,6 +1289,21 @@ export const STYLE_COLLECTIONS = [
     },
   },
   {
+    id: 'title_logo_design',
+    title: 'Title & Logo Design',
+    familyId: 'design_assets_materials',
+    description:
+      'Titles, mastheads and logos as their letterers drew, inked, projected, pixelled, engraved and lit them: hand-lettered title cards on film frames, type projected for a main title, comic mastheads inked on Bristol board, screenprinted poster lettering, pencil logotype roughs on tracing paper, pixelled game title screens, seal matrices and their wax, neon sign renderings, calligraphic book jackets and brushed show cards.',
+    icon: 'pen',
+    order: 56,
+    sourcePackIds: ['pack_49'],
+    entries: [{ id: 'pack49-title-logo-design', kind: 'pack', packId: 'pack_49' }],
+    facets: {
+      technique: ['design-sketch', 'design-model', 'presentation-rendering'],
+      workflow: ['image', 'edit'],
+    },
+  },
+  {
     id: 'workflow_recipes',
     title: 'Workflows',
     familyId: 'design_assets_materials',

@@ -1274,6 +1274,21 @@ export const STYLE_COLLECTIONS = [
     },
   },
   {
+    id: 'ui_hud_design',
+    title: 'UI & HUD Design',
+    familyId: 'design_assets_materials',
+    description:
+      'Interfaces as their designers painted, pixelled, drew, specified and built them: diegetic HUD paint-overs on grey engine frames, hand-pixelled game menus, film playback graphics on set monitors, marker dashboard studies, glowing plasma terminal screens, segment LCD faceplates, paper prototypes on the table, printed style-guide pages, arcade scanner minimaps and studio-built retro-future consoles.',
+    icon: 'pen',
+    order: 56,
+    sourcePackIds: ['pack_48'],
+    entries: [{ id: 'pack48-ui-hud-design', kind: 'pack', packId: 'pack_48' }],
+    facets: {
+      technique: ['design-sketch', 'design-model', 'presentation-rendering'],
+      workflow: ['image', 'edit'],
+    },
+  },
+  {
     id: 'workflow_recipes',
     title: 'Workflows',
     familyId: 'design_assets_materials',

@@ -425,6 +425,18 @@ const CATEGORY_DISPLAY_NAMES: Readonly<Record<string, string>> = {
   'pack_50::9. Powered & Sci-Fi Armour': 'Powered & Sci-Fi Armour',
   'pack_50::10. Fantasy & Game Armour Sets': 'Fantasy & Game Armour Sets',
   'pack_50::11. Stylised & Cartoon Game Armour': 'Stylised & Cartoon Game Armour',
+  'pack_51::1. Speculative Zoology': 'Speculative Zoology',
+  'pack_51::2. Paleoart Reconstruction': 'Paleoart Reconstruction',
+  'pack_51::3. Anatomy & Dissection Sheets': 'Anatomy & Dissection Sheets',
+  'pack_51::4. Alien & Xenobiology Design': 'Alien & Xenobiology Design',
+  'pack_51::5. Stop-Motion Armatures': 'Stop-Motion Armatures',
+  'pack_51::6. Practical Maquettes & Suits': 'Practical Maquettes & Suits',
+  'pack_51::7. Animatronic & Puppet Workshops': 'Animatronic & Puppet Workshops',
+  'pack_51::8. Kaiju Suitmation & Tokusatsu': 'Kaiju Suitmation & Tokusatsu',
+  'pack_51::9. Folklore Bestiaries': 'Folklore Bestiaries',
+  'pack_51::10. Game Ecology & Monster Sheets': 'Game Ecology & Monster Sheets',
+  'pack_51::11. Soulslike, Horror & Stylised Game Creatures':
+    'Soulslike, Horror & Stylised Game Creatures',
   'pack_39::10. Brainrot': 'Brainrot',
   'pack_39::11. Current Trends': 'Current trends',
 };

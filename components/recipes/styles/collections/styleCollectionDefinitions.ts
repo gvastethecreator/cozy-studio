@@ -1319,6 +1319,21 @@ export const STYLE_COLLECTIONS = [
     },
   },
   {
+    id: 'creature_design',
+    title: 'Creature Design',
+    familyId: 'design_assets_materials',
+    description:
+      'Non-human organisms, prehistoric animals, aliens, folklore curiosities, practical monster builds and video-game creatures as their designers, paleoartists, anatomists, sculptors, suitmakers and game artists drew, sculpted, rigged and documented them: speculative field plates, scientific paleoart restorations, écorché anatomy lithographs, xenobiology monographs, machined steel stop-motion armatures, unpainted clay maquettes, cable-and-servo animatronic rigs, urethane kaiju suit tests, hand-coloured bestiary woodcuts, game ecology sheets and horror creature concept boards.',
+    icon: 'pen',
+    order: 56,
+    sourcePackIds: ['pack_51'],
+    entries: [{ id: 'pack51-creature-design', kind: 'pack', packId: 'pack_51' }],
+    facets: {
+      technique: ['design-sketch', 'design-model', 'presentation-rendering'],
+      workflow: ['image', 'edit'],
+    },
+  },
+  {
     id: 'workflow_recipes',
     title: 'Workflows',
     familyId: 'design_assets_materials',
@@ -1630,7 +1645,10 @@ export const STYLE_COLLECTIONS = [
     order: 17,
     sourcePackIds: ['pack_43'],
     entries: [{ id: 'pack43-elements-as-medium', kind: 'pack', packId: 'pack_43' }],
-    facets: { technique: ['installation-art', 'ephemeral-material', 'site-specific'], workflow: ['image', 'edit'] },
+    facets: {
+      technique: ['installation-art', 'ephemeral-material', 'site-specific'],
+      workflow: ['image', 'edit'],
+    },
   },
   {
     id: 'toys_craft_food_scale',

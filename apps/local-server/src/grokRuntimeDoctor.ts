@@ -1,7 +1,6 @@
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import {
   listGrokExecutableCandidates,
-  resolveGrokExecutable,
   resolveGrokHome,
   type GrokExecutableCandidate,
 } from './grokExecutable';
@@ -44,8 +43,7 @@ export interface GrokRuntimeDoctorDependencies {
   env?: NodeJS.ProcessEnv;
   exists?: (filePath: string) => boolean;
   run?: CliProbeRunner;
-  resolveExecutable?: (env: NodeJS.ProcessEnv) => string;
-  listCandidates?: (env: NodeJS.ProcessEnv) => GrokExecutableCandidate[];
+  listCandidates?: (env: NodeJS.ProcessEnv, cwd: string) => GrokExecutableCandidate[];
 }
 
 const MINIMUM_GROK_VERSION = '0.2.114';
@@ -61,7 +59,10 @@ function outputText(result: CliProbeResult) {
 }
 
 function parseVersionNumber(raw: string | null) {
-  return raw?.match(/\bgrok\s+(\d+\.\d+\.\d+)\b/i)?.[1] ?? null;
+  return (
+    raw?.match(/^(?:grok(?: build)?|cursor-agent)\s+(?:version\s+)?v?(\d+\.\d+\.\d+)\b/i)?.[1] ??
+    null
+  );
 }
 
 function semverParts(value: string | null) {
@@ -120,6 +121,17 @@ function parseImagineAvailability(stdout: string) {
   }
 }
 
+function executableIdentity(executable: string) {
+  try {
+    const stat = statSync(executable);
+    return stat.isFile()
+      ? `${stat.dev}:${stat.ino}:${stat.size}:${stat.mtimeMs}:${stat.ctimeMs}`
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 async function inspectCandidate({
   executable,
   cwd,
@@ -139,16 +151,24 @@ async function inspectCandidate({
       timeoutMs: PROBE_TIMEOUT_MS,
     });
   const issues: GrokRuntimeDoctorIssue[] = [];
-  const versionResult = await probe(['version']);
-  const versionText = outputText(versionResult);
-  const selectedVersion = versionResult.status === 0 ? versionText.split(/\r?\n/)[0]!.trim() : null;
+  const identity = executable ? executableIdentity(executable) : null;
+  const versionResult = executable ? await probe(['version']) : null;
+  const selectedVersion =
+    versionResult?.status === 0 ? outputText(versionResult).split(/\r?\n/)[0]!.trim() : null;
   const selectedVersionNumber = parseVersionNumber(selectedVersion);
 
-  if (versionResult.status !== 0) {
+  if (versionResult?.status !== 0) {
     issues.push({
       code: 'grok_cli_unavailable',
       message: 'Grok Build CLI is not available from the selected executable.',
       action: 'Install Grok Build or configure STUDIO_GROK_CLI_PATH, then restart Studio.',
+    });
+  } else if (!selectedVersionNumber || isVersionAtLeast(selectedVersionNumber, '2.0.0')) {
+    issues.push({
+      code: 'grok_imagine_unavailable',
+      message: `Studio has not verified ${selectedVersionNumber ? `Grok Build ${selectedVersionNumber}` : 'this Grok Build version'} for Imagine generation and editing.`,
+      action:
+        'Sign in with xAI in Studio Settings or configure XAI_API_KEY to use Grok Imagine over HTTP. For CLI use, set STUDIO_GROK_CLI_PATH to a compatible Grok Build release before 2.0.',
     });
   } else if (!isVersionAtLeast(selectedVersionNumber, MINIMUM_GROK_VERSION)) {
     issues.push({
@@ -211,6 +231,7 @@ async function inspectCandidate({
   }
 
   return {
+    identity,
     canRunJobs: issues.length === 0,
     selectedVersion,
     selectedVersionNumber,
@@ -222,28 +243,35 @@ async function inspectCandidate({
   };
 }
 
-export async function inspectGrokRuntime({
+async function inspectGrokRuntimeSelection({
   now = () => new Date(),
   cwd = process.cwd(),
   env = process.env,
   exists = existsSync,
   run = runCliProbe,
-  resolveExecutable = resolveGrokExecutable,
   listCandidates = listGrokExecutableCandidates,
-}: GrokRuntimeDoctorDependencies = {}): Promise<GrokRuntimeDoctorReport> {
-  const initialExecutable = resolveExecutable(env);
-  const candidates = listCandidates(env);
-  const ordered = [
-    ...candidates.filter((candidate) => candidate.path === initialExecutable),
-    ...candidates.filter((candidate) => candidate.path !== initialExecutable),
-  ];
-  const probeEnv = { ...env, GROK_HOME: resolveGrokHome(env) };
-  let selectedExecutable = initialExecutable;
-  let selected = await inspectCandidate({ executable: initialExecutable, cwd, env: probeEnv, run });
+}: GrokRuntimeDoctorDependencies = {}): Promise<{
+  report: GrokRuntimeDoctorReport;
+  grokHome: string;
+  identity: string | null;
+}> {
+  const candidates = listCandidates(env, cwd).map((candidate) => ({
+    ...candidate,
+    exists: exists(candidate.path),
+  }));
+  const [initial, ...alternates] = candidates.filter((candidate) => candidate.exists);
+  const grokHome = resolveGrokHome(env);
+  const probeEnv = { ...env, GROK_HOME: grokHome };
+  let selectedExecutable = initial?.path ?? '';
+  let selected = await inspectCandidate({
+    executable: selectedExecutable,
+    cwd,
+    env: probeEnv,
+    run,
+  });
 
-  for (const candidate of ordered) {
-    if (selected.canRunJobs || candidate.path === initialExecutable) continue;
-    if (candidate.path !== 'grok' && !exists(candidate.path)) continue;
+  for (const candidate of alternates) {
+    if (selected.canRunJobs) break;
     const probe = await inspectCandidate({ executable: candidate.path, cwd, env: probeEnv, run });
     if (probe.canRunJobs) {
       selectedExecutable = candidate.path;
@@ -251,7 +279,7 @@ export async function inspectGrokRuntime({
     }
   }
 
-  return {
+  const report: GrokRuntimeDoctorReport = {
     status: selected.canRunJobs ? 'ready' : 'blocked',
     canRunJobs: selected.canRunJobs,
     checkedAt: now().toISOString(),
@@ -268,10 +296,14 @@ export async function inspectGrokRuntime({
     issues: selected.issues,
     candidates: candidates.map((candidate) => ({
       ...candidate,
-      exists: candidate.path === 'grok' || exists(candidate.path),
       selected: candidate.path === selectedExecutable,
     })),
   };
+  return { report, grokHome, identity: selected.identity };
+}
+
+export async function inspectGrokRuntime(dependencies?: GrokRuntimeDoctorDependencies) {
+  return (await inspectGrokRuntimeSelection(dependencies)).report;
 }
 
 export function grokOnboardingFactsFromDoctor(
@@ -304,18 +336,40 @@ function createCheckingGrokRuntimeReport(): GrokRuntimeDoctorReport {
   };
 }
 
-const doctorCache = createRuntimeDoctorCache({
-  maxAgeMs: DEFAULT_DOCTOR_CACHE_MS,
-  probe: () => inspectGrokRuntime(),
-  checking: createCheckingGrokRuntimeReport,
-});
+export function createGrokRuntimeDoctor(dependencies?: GrokRuntimeDoctorDependencies) {
+  const doctorCache = createRuntimeDoctorCache({
+    maxAgeMs: DEFAULT_DOCTOR_CACHE_MS,
+    probe: () => inspectGrokRuntimeSelection(dependencies),
+    checking: () => ({ report: createCheckingGrokRuntimeReport(), grokHome: '', identity: null }),
+  });
+  const executableChanged = ({
+    report,
+    identity,
+  }: Awaited<ReturnType<typeof inspectGrokRuntimeSelection>>) =>
+    report.canRunJobs && (!identity || identity !== executableIdentity(report.selectedExecutable));
 
-/** The last Grok report, or a checking report before the first probe. Never waits on the CLI. */
-export function readGrokRuntimeDoctor() {
-  return doctorCache.read();
+  return {
+    /** The last report, or a checking report before the first probe. Never waits on the CLI. */
+    read: () => doctorCache.read().report,
+    /** The last report. Waits only while the first probe runs. */
+    load: async () => (await doctorCache.load()).report,
+    /** The verified report and GROK_HOME for starting a job. */
+    async loadSelection() {
+      let selection = await doctorCache.load();
+      if (executableChanged(selection)) {
+        selection = await doctorCache.refresh();
+        if (executableChanged(selection)) {
+          throw new Error('Grok Build executable changed while checking readiness. Retry the job.');
+        }
+      }
+      const { report, grokHome } = selection;
+      return { report, grokHome };
+    },
+  };
 }
 
-/** The last Grok report. Waits only while the first probe runs. */
-export function loadGrokRuntimeDoctor() {
-  return doctorCache.load();
-}
+export const {
+  read: readGrokRuntimeDoctor,
+  load: loadGrokRuntimeDoctor,
+  loadSelection: loadGrokRuntimeSelection,
+} = createGrokRuntimeDoctor();

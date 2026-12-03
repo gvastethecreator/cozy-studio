@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {
+  createGrokRuntimeDoctor,
   grokOnboardingFactsFromDoctor,
   inspectGrokRuntime,
   parseAvailableGrokModels,
@@ -37,36 +41,101 @@ function readySpawn(command: string, args: string[]) {
 
 describe('grokRuntimeDoctor', () => {
   it('reports a locally authenticated Imagine runtime without exposing auth data', async () => {
+    const unified = path.resolve('fixtures', 'cursor-agent');
+    const legacy = path.resolve('fixtures', 'grok-legacy');
+    const grokHome = path.resolve('fixtures', 'grok-home');
     const report = await inspectGrokRuntime({
       now: () => new Date('2026-08-08T00:00:00.000Z'),
-      env: { USERPROFILE: 'C:\\Users\\studio' },
+      env: { GROK_HOME: grokHome },
       exists: () => true,
-      resolveExecutable: () => 'C:\\Users\\studio\\.grok\\bin\\grok.exe',
       listCandidates: () => [
-        { path: 'C:\\Users\\studio\\.grok\\bin\\grok.exe', source: 'Grok Build install' },
+        { path: unified, source: 'STUDIO_GROK_CLI_PATH' },
+        { path: legacy, source: 'PATH executable' },
       ],
-      run: async (command, args) => readySpawn(command, args),
+      run: async (command, args, options) => {
+        expect(options.env?.GROK_HOME).toBe(grokHome);
+        if (command === unified) {
+          expect(args).toEqual(['version']);
+          return { status: 0, stdout: 'cursor-agent 2.0.9\n', stderr: '' };
+        }
+        expect(command).toBe(legacy);
+        return readySpawn(command, args);
+      },
     });
 
     expect(report).toMatchObject({
       status: 'ready',
       canRunJobs: true,
+      selectedExecutable: legacy,
       selectedVersionNumber: '1.0.0',
       defaultModel: 'grok-4.6',
       availableModels: ['grok-4.6', 'grok-4.5'],
       headlessSupported: true,
       imagineAvailable: true,
       issues: [],
+      candidates: [
+        { path: unified, source: 'STUDIO_GROK_CLI_PATH', exists: true, selected: false },
+        { path: legacy, source: 'PATH executable', exists: true, selected: true },
+      ],
     });
     expect(JSON.stringify(report)).not.toContain('grok.com');
+  });
+
+  it('refreshes a verified PATH executable replaced by a CLI without a verified Imagine contract', async () => {
+    const cwd = mkdtempSync(path.join(os.tmpdir(), 'studio-grok-doctor-'));
+    const bin = 'fixture bin';
+    const executable = path.join(
+      cwd,
+      bin,
+      process.platform === 'win32' ? 'cursor-agent.exe' : 'cursor-agent',
+    );
+    try {
+      mkdirSync(path.join(cwd, bin));
+      writeFileSync(executable, 'legacy fixture');
+      let versionChecks = 0;
+      const runtime = createGrokRuntimeDoctor({
+        cwd,
+        env: {
+          HOME: cwd,
+          USERPROFILE: cwd,
+          STUDIO_GROK_CLI_PATH: 'cursor-agent',
+          [process.platform === 'win32' ? 'Path' : 'PATH']: bin,
+        },
+        run: async (command, args) => {
+          expect(command).toBe(executable);
+          if (args.includes('version')) versionChecks += 1;
+          if (readFileSync(executable, 'utf8') === 'legacy fixture')
+            return readySpawn(command, args);
+          expect(args).toEqual(['version']);
+          return { status: 0, stdout: 'Grok Build 2.0.9\n', stderr: '' };
+        },
+      });
+
+      expect((await runtime.loadSelection()).report.canRunJobs).toBe(true);
+      expect((await runtime.loadSelection()).report.canRunJobs).toBe(true);
+      expect(versionChecks).toBe(1);
+
+      writeFileSync(executable, 'unverified unified CLI fixture');
+      const { report } = await runtime.loadSelection();
+      expect(versionChecks).toBe(2);
+
+      expect(report).toMatchObject({
+        canRunJobs: false,
+        selectedExecutable: executable,
+        selectedVersionNumber: '2.0.9',
+        issues: [{ code: 'grok_imagine_unavailable', message: expect.stringContaining('2.0.9') }],
+      });
+      expect(report.recommendedAction).toContain('Sign in with xAI');
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
   });
 
   it('blocks execution when local login is missing', async () => {
     const report = await inspectGrokRuntime({
       env: { USERPROFILE: 'C:\\Users\\studio' },
       exists: () => true,
-      resolveExecutable: () => 'grok.exe',
-      listCandidates: () => [{ path: 'grok.exe', source: 'test' }],
+      listCandidates: () => [{ path: path.resolve('fixtures', 'grok'), source: 'test' }],
       run: async (command, args) => {
         if (args.includes('models')) {
           return { status: 1, stdout: '', stderr: 'Not logged in. Run grok login.' };

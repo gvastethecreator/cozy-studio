@@ -6,7 +6,7 @@ This page is the tool contract: registration, access levels, tools, errors and t
 
 ## Register the server
 
-The checkout registers the server as `cozy-studio-mcp` in `.mcp.json` and `.cursor/mcp.json`. Open the repo as a workspace and reload MCP connections. The command is `bun` with `scripts/studio-mcp.ts`, and the working directory is the checkout. Start Studio before calling tools.
+The checkout registers `cozy-studio-mcp` in `.mcp.json` and `.cursor/mcp.json`. Open the checkout as a workspace and reload MCP connections. Both entries start the local stdio bridge with Bun. The `.cursor/mcp.json` entry uses `${workspaceFolder}` to locate the script. Start Studio before calling tools that use the backend.
 
 For a different workspace, point the same server name at this checkout:
 
@@ -14,6 +14,7 @@ For a different workspace, point the same server name at this checkout:
 {
   "mcpServers": {
     "cozy-studio-mcp": {
+      "type": "stdio",
       "command": "bun",
       "args": ["/absolute/path/to/cozy-studio/scripts/studio-mcp.ts"]
     }
@@ -33,6 +34,14 @@ tool_timeout_sec = 150
 The bridge waits 30 seconds for a call, and 120 seconds for `studio_install_extension`, `studio_updates` and `studio_apply_update`. Keep the client tool timeout above 120 seconds.
 
 Use an absolute `bun` executable when the client does not search `PATH`. The bridge opens no listening port. `bun run mcp` starts the same script from a shell.
+
+### Grok Build
+
+In Agents Window, open the Cozy Studio checkout and look for `cozy-studio-mcp` under Customize > MCPs. The app reads the project's `.cursor/mcp.json`. In the Terminal UI (TUI), open `/mcps` to refresh the servers. The TUI can discover both project files. Use `grok mcp list --json` to check for one effective `cozy-studio-mcp` entry and `grok inspect` to see where it came from. Use the project entry when it is already loaded. [Agents Window MCP](https://docs.grok.com/build/agents-window/mcp) · [Terminal UI MCP](https://docs.grok.com/build/features/mcp-servers)
+
+For another workspace, use the absolute-path registration above in that workspace's `.cursor/mcp.json` or in your user config. On Windows, the desktop app can have a different `PATH` from your terminal. If MCP Logs report that `bun` is missing, set `command` to the absolute path of `bun.exe` in your local registration. Keep the whole script path in one `args` element, including any spaces. Use forward slashes or escape backslashes in JSON. Open the Output panel and choose MCP Logs to diagnose desktop startup errors. In the TUI, run `grok mcp doctor cozy-studio-mcp`. If Windows reports that the stdio server requires enterprise sandboxing, contact your policy administrator. [Agents Window MCP troubleshooting](https://docs.grok.com/build/agents-window/help/customization/mcp)
+
+To check the connection without generating an image, confirm the client lists Studio's tools and call `studio_guide` with topic `overview`. With Studio running and **Agent access (MCP)** set to Read only, call `studio_status`. You can also call `studio_plan_generation` to check intake without creating a job or spending provider usage. At Off, `studio_guide` remains available and `studio_status` is denied. See [Access](#access).
 
 ### Find the API port
 

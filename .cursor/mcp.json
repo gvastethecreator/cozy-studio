@@ -1,9 +1,9 @@
 {
   "mcpServers": {
     "cozy-studio-mcp": {
+      "type": "stdio",
       "command": "bun",
-      "args": ["scripts/studio-mcp.ts"],
-      "cwd": "."
+      "args": ["${workspaceFolder}/scripts/studio-mcp.ts"]
     }
   }
 }

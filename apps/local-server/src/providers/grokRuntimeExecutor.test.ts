@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 import { createGenerationTaskSpec } from '../../../../packages/shared/src';
 import type { TurnResult } from '../codex/turn';
+import { createGrokImagineHttpExecutor } from './grokImagineHttpExecutor';
 import { createGrokRuntimeExecutor } from './grokRuntimeExecutor';
-import { SubscriptionHttpError } from './subscriptionHttpError';
 import { compileGrokImagineInput } from './grokImagineInput';
 import type { ProviderRuntimePreflight } from './runtimeConfig';
 
@@ -74,37 +74,36 @@ describe('grok runtime executor fallback', () => {
     expect(calls).toEqual(['http']);
   });
 
-  it('falls back to CLI for empty HTTP responses and not for invalid_grant', async () => {
-    const allowed = createGrokRuntimeExecutor({
-      isHttpReady: () => true,
-      canUseCli: () => true,
-      http: () =>
-        providerSync(() => {
-          throw new SubscriptionHttpError('empty', {
-            code: 'empty_response',
-            fallbackAllowed: true,
-          });
+  it('uses CLI only after a confirmed entitlement rejection', async () => {
+    let cliCalls = 0;
+    const run = (status: number, body: object) => {
+      const executor = createGrokRuntimeExecutor({
+        isHttpReady: () => true,
+        canUseCli: () => true,
+        http: createGrokImagineHttpExecutor({
+          env: { XAI_API_KEY: 'test-key' },
+          getAccessToken: async () => 'test-key',
+          fetch: async () => new Response(JSON.stringify(body), { status }),
         }),
-      cli: () => providerSync(() => turnResult()),
-    });
-    await expect(Effect.runPromise(Effect.scoped(allowed(context())))).resolves.toMatchObject({
-      transcript: 't.json',
-    });
+        cli: () =>
+          providerSync(() => {
+            cliCalls += 1;
+            return turnResult();
+          }),
+      });
+      return Effect.runPromise(Effect.scoped(executor(context())));
+    };
 
-    const blocked = createGrokRuntimeExecutor({
-      isHttpReady: () => true,
-      canUseCli: () => true,
-      http: () =>
-        providerSync(() => {
-          throw new SubscriptionHttpError('relogin', {
-            code: 'invalid_grant',
-            fallbackAllowed: false,
-          });
-        }),
-      cli: () => providerSync(() => turnResult()),
+    await expect(run(200, {})).rejects.toMatchObject({
+      code: 'execution_uncertain',
+      cause: { code: 'empty_response' },
     });
-    await expect(Effect.runPromise(Effect.scoped(blocked(context())))).rejects.toMatchObject({
-      code: 'invalid_grant',
-    });
+    await expect(run(401, {})).rejects.toMatchObject({ code: 'invalid_grant' });
+    expect(cliCalls).toBe(0);
+
+    await expect(run(403, { error: { code: 'entitlement_denied' } })).resolves.toEqual(
+      turnResult(),
+    );
+    expect(cliCalls).toBe(1);
   });
 });

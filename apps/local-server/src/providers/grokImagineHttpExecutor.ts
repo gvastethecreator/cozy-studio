@@ -9,6 +9,7 @@ import {
   MAX_GROK_IMAGINE_HTTP_SOURCE_IMAGES,
 } from '../../../../packages/shared/src/grokImagineContract';
 import { resolveLibraryPath } from '../library';
+import { ProviderExecutionUncertainError } from '../workerErrors';
 import { XAI_API_BASE_URL, studioUserAgent } from '../auth/constants';
 import { getUsableAccessToken, invalidateStoredAccessToken, readXaiApiKey } from '../auth/tokens';
 import type {
@@ -134,49 +135,67 @@ export function isAllowedXaiImageUrl(value: string) {
     return false;
   }
 }
-function grokErrorMessage(payload: unknown, fallback: string, secrets: string[] = []) {
-  if (isRecord(payload)) {
-    const error = payload.error;
-    if (typeof error === 'string' && error.trim()) {
-      return responseSnippet(error.trim(), secrets);
-    }
-    if (isRecord(error) && typeof error.message === 'string' && error.message.trim()) {
-      return responseSnippet(error.message.trim(), secrets);
-    }
-  }
-  return fallback;
+function uncertainGrokExecution(
+  message: string,
+  code: SubscriptionHttpError['code'],
+  httpStatus?: number,
+) {
+  return new ProviderExecutionUncertainError(message, {
+    cause: new SubscriptionHttpError(message, { code, fallbackAllowed: false, httpStatus }),
+  });
 }
-function classifyGrokHttpFailure(status: number, message: string): SubscriptionHttpError {
-  if (status === 403) {
-    return new SubscriptionHttpError(
-      'This xAI account is not authorized for API image generation. Grok Build CLI can still run if it is signed in.',
-      { code: 'entitlement_denied', fallbackAllowed: true, httpStatus: status },
-    );
+
+function classifyGrokHttpFailure(status: number, payload: unknown, secrets: string[]) {
+  if (status >= 500) {
+    return uncertainGrokExecution(`xAI image generation failed (${status}).`, 'http_error', status);
   }
-  if (status === 401) {
+  const error = isRecord(payload) ? payload.error : null;
+  const code =
+    isRecord(error) && typeof error.code === 'string' ? error.code.trim().toLowerCase() : '';
+  const rawMessage =
+    typeof error === 'string'
+      ? error
+      : isRecord(error) && typeof error.message === 'string'
+        ? error.message
+        : '';
+  const message = responseSnippet(
+    rawMessage.replace(/https?:\/\/\S+/gi, '[redacted URL]'),
+    secrets,
+  );
+  const details = `${code} ${message.toLowerCase()}`;
+
+  if (
+    status === 401 ||
+    /(?:invalid|expired|missing)[_ -]+(?:api[_ -]+key|access[_ -]+token|token|credentials?)\b|\b(?:invalid_grant|token_expired)\b/.test(
+      details,
+    )
+  ) {
     return new SubscriptionHttpError(message || 'xAI credentials were rejected.', {
       code: 'invalid_grant',
       fallbackAllowed: false,
       httpStatus: status,
     });
   }
-  if (status >= 500 || status === 429) {
-    return new SubscriptionHttpError(message || `xAI image generation failed (${status}).`, {
-      code: 'http_error',
-      fallbackAllowed: true,
-      httpStatus: status,
-    });
+  if (/moderat|safety|content[_ -](?:filter|policy)/.test(details)) {
+    return new SubscriptionHttpError(
+      message || 'xAI blocked image generation under its safety policy.',
+      { code: 'moderation', fallbackAllowed: false, httpStatus: status },
+    );
   }
-  const lower = message.toLowerCase();
-  if (lower.includes('moderat') || lower.includes('safety')) {
-    return new SubscriptionHttpError(message, {
-      code: 'moderation',
-      fallbackAllowed: false,
-      httpStatus: status,
-    });
+  if (
+    status === 403 &&
+    (code === 'entitlement_denied' ||
+      /\b(?:tier|plan|subscription) does not (?:include|allow|support) (?:api )?image generation\b/i.test(
+        message,
+      ))
+  ) {
+    return new SubscriptionHttpError(
+      'This xAI account is not authorized for API image generation. Grok Build CLI can still run if it is signed in.',
+      { code: 'entitlement_denied', fallbackAllowed: true, httpStatus: status },
+    );
   }
   return new SubscriptionHttpError(message || `xAI image generation failed (${status}).`, {
-    code: 'invalid_request',
+    code: status === 429 ? 'rate_limit' : 'invalid_request',
     fallbackAllowed: false,
     httpStatus: status,
   });
@@ -261,10 +280,7 @@ export function createGrokImagineHttpExecutor({
                 );
               } catch (error) {
                 if (isAbortError(error)) throw error;
-                throw new SubscriptionHttpError(
-                  error instanceof Error ? error.message : 'xAI image generation request failed.',
-                  { code: 'timeout', fallbackAllowed: true },
-                );
+                throw uncertainGrokExecution('xAI image generation request failed.', 'http_error');
               }
               let rawText = '';
               try {
@@ -274,9 +290,10 @@ export function createGrokImagineHttpExecutor({
                 );
               } catch (error) {
                 if (isAbortError(error)) throw error;
-                throw new SubscriptionHttpError(
-                  error instanceof Error ? error.message : 'xAI image generation response failed.',
-                  { code: 'timeout', fallbackAllowed: true },
+                throw uncertainGrokExecution(
+                  'xAI image generation response could not be read.',
+                  'http_error',
+                  response.status,
                 );
               }
               return { response, rawText };
@@ -287,10 +304,7 @@ export function createGrokImagineHttpExecutor({
             duration: requestTimeoutMs,
             orElse: () =>
               Effect.fail(
-                new SubscriptionHttpError('xAI image generation request timed out.', {
-                  code: 'timeout',
-                  fallbackAllowed: true,
-                }),
+                uncertainGrokExecution('xAI image generation request timed out.', 'timeout'),
               ),
           }),
         );
@@ -298,13 +312,10 @@ export function createGrokImagineHttpExecutor({
         try {
           json = rawText ? JSON.parse(rawText) : {};
         } catch {
-          json = { error: rawText.slice(0, 300) };
+          json = { error: rawText };
         }
         if (!response.ok) {
-          const failure = classifyGrokHttpFailure(
-            response.status,
-            grokErrorMessage(json, responseSnippet(rawText, secrets), secrets),
-          );
+          const failure = classifyGrokHttpFailure(response.status, json, secrets);
           if (response.status === 401 && !readXaiApiKey(env))
             invalidateAccessToken(failure.message);
           throw failure;
@@ -340,18 +351,20 @@ export function createGrokImagineHttpExecutor({
             );
           } catch (error) {
             if (!(error instanceof ExternalProviderImageError)) throw error;
-            throw new SubscriptionHttpError(error.message, {
-              code: 'empty_response',
-              fallbackAllowed: true,
-            });
+            throw uncertainGrokExecution(
+              'xAI returned invalid inline image data.',
+              'empty_response',
+              response.status,
+            );
           }
         }
         if (url) {
           if (!isAllowedXaiImageUrl(url)) {
-            throw new SubscriptionHttpError('xAI returned an untrusted image URL.', {
-              code: 'invalid_request',
-              fallbackAllowed: true,
-            });
+            throw uncertainGrokExecution(
+              'xAI returned an untrusted image URL.',
+              'invalid_request',
+              response.status,
+            );
           }
           try {
             return Result.getOrThrowWith(
@@ -380,16 +393,14 @@ export function createGrokImagineHttpExecutor({
           } catch (error) {
             if (isAbortError(error)) throw error;
             if (!(error instanceof ExternalProviderImageError)) throw error;
-            throw new SubscriptionHttpError(
-              error instanceof Error ? error.message : 'xAI image download failed.',
-              { code: 'timeout', fallbackAllowed: true },
-            );
+            throw uncertainGrokExecution('xAI image download failed.', 'http_error');
           }
         }
-        throw new SubscriptionHttpError('xAI returned no image data.', {
-          code: 'empty_response',
-          fallbackAllowed: true,
-        });
+        throw uncertainGrokExecution(
+          'xAI returned no image data.',
+          'empty_response',
+          response.status,
+        );
       }),
     );
 }

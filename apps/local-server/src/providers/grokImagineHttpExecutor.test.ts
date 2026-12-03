@@ -11,7 +11,6 @@ import {
   resolveXaiApiEndpointBase,
 } from './grokImagineHttpExecutor';
 import type { ProviderRuntimePreflight } from './runtimeConfig';
-import { SubscriptionHttpError } from './subscriptionHttpError';
 
 const PNG_B64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
@@ -141,30 +140,38 @@ describe('Grok Imagine HTTP executor', () => {
     expect(String(transcript?.content)).not.toContain('xai-secret');
   });
 
-  it('classifies xAI 403 as an entitlement failure that may fall back to CLI', async () => {
-    const executor = createGrokImagineHttpExecutor({
-      env: { XAI_API_KEY: 'xai-secret' },
-      fetch: async () =>
-        new Response(JSON.stringify({ error: { message: 'tier denied' } }), { status: 403 }),
-      getAccessToken: async () => 'xai-secret',
-      resolveLibraryPath: (...segments) => `D:/studio-library/${segments.join('/')}`,
-      mkdir: (() => undefined) as typeof import('node:fs').mkdirSync,
-      writeFile: (() => undefined) as typeof import('node:fs').writeFileSync,
-    });
-    try {
-      await Effect.runPromise(Effect.scoped(executor(createContext())));
-      throw new Error('expected failure');
-    } catch (error) {
-      expect(error).toBeInstanceOf(SubscriptionHttpError);
-      expect(error).toMatchObject({ code: 'entitlement_denied', fallbackAllowed: true });
-    }
-  });
+  it.each([
+    [403, 'Your plan does not include API image generation.', 'entitlement_denied', true],
+    [403, 'forbidden', 'invalid_request', false],
+    [403, 'safety policy', 'moderation', false],
+    [403, 'invalid API key', 'invalid_grant', false],
+    [429, 'rate limit', 'rate_limit', false],
+  ])(
+    'classifies HTTP %i with %j as %s (CLI allowed: %s)',
+    async (status, message, code, fallbackAllowed) => {
+      const executor = createGrokImagineHttpExecutor({
+        env: { XAI_API_KEY: 'xai-secret' },
+        fetch: async () => new Response(JSON.stringify({ error: { message } }), { status }),
+        getAccessToken: async () => 'xai-secret',
+        resolveLibraryPath: (...segments) => `D:/studio-library/${segments.join('/')}`,
+        mkdir: (() => undefined) as typeof import('node:fs').mkdirSync,
+        writeFile: (() => undefined) as typeof import('node:fs').writeFileSync,
+      });
+      await expect(
+        Effect.runPromise(Effect.scoped(executor(createContext()))),
+      ).rejects.toMatchObject({
+        name: 'SubscriptionHttpError',
+        code,
+        fallbackAllowed,
+      });
+    },
+  );
 
-  it('classifies a dropped HTTP connection as a timeout that may fall back to CLI', async () => {
+  it('classifies a dropped HTTP connection as uncertain and omits transport details', async () => {
     const executor = createGrokImagineHttpExecutor({
       env: { XAI_API_KEY: 'xai-secret' },
       fetch: async () => {
-        throw new TypeError('fetch failed');
+        throw new TypeError('fetch failed: https://api.x.ai/v1?key=xai-secret');
       },
       getAccessToken: async () => 'xai-secret',
       resolveLibraryPath: (...segments) => `D:/studio-library/${segments.join('/')}`,
@@ -173,8 +180,12 @@ describe('Grok Imagine HTTP executor', () => {
     });
     await expect(Effect.runPromise(Effect.scoped(executor(createContext())))).rejects.toMatchObject(
       {
-        code: 'timeout',
-        fallbackAllowed: true,
+        code: 'execution_uncertain',
+        cause: {
+          code: 'http_error',
+          fallbackAllowed: false,
+          message: 'xAI image generation request failed.',
+        },
       },
     );
   });
@@ -207,42 +218,56 @@ describe('Grok Imagine HTTP executor', () => {
     await Effect.runPromise(Effect.scoped(executor(createEditContext())));
   });
 
-  it('falls back to CLI when a hosted image URL cannot be downloaded', async () => {
-    let downloads = 0;
-    const fetchMock = async (input: string | URL | Request) => {
-      const url = inputToUrl(input);
-      if (url.endsWith('/images/generations')) {
-        return new Response(JSON.stringify({ data: [{ url: 'https://cdn.x.ai/out.png' }] }), {
-          headers: { 'content-type': 'application/json' },
-        });
-      }
-      downloads += 1;
-      return new Response('unavailable', { status: 503 });
-    };
-    const executor = createGrokImagineHttpExecutor({
-      env: {},
-      fetch: fetchMock,
-      getAccessToken: async () => 'xai-secret',
-      resolveLibraryPath: (...segments) => `D:/studio-library/${segments.join('/')}`,
-      mkdir: (() => undefined) as typeof import('node:fs').mkdirSync,
-      writeFile: (() => undefined) as typeof import('node:fs').writeFileSync,
-    });
-    // The test clock skips the download backoff. One live millisecond per step lets the
-    // mocked fetch settle before the clock moves on to the next retry.
-    const run = Effect.gen(function* () {
-      const fiber = yield* Effect.forkChild(Effect.scoped(executor(createContext())));
-      while (!fiber.pollUnsafe()) {
-        yield* TestClock.testClockWith((clock) => clock.withLive(Effect.sleep('1 millis')));
-        yield* TestClock.adjust('400 millis');
-      }
-      return yield* Fiber.join(fiber);
-    }).pipe(Effect.provide(TestClock.layer()));
-    await expect(Effect.runPromise(run)).rejects.toMatchObject({
-      code: 'timeout',
-      fallbackAllowed: true,
-    });
-    expect(downloads).toBe(3);
-  });
+  it.each([
+    ['failed response', () => new Response('unavailable', { status: 503 }), 3],
+    [
+      'interrupted response body',
+      () =>
+        new Response(
+          new ReadableStream({ start: (controller) => controller.error(new Error('body closed')) }),
+          { headers: { 'content-type': 'image/png' } },
+        ),
+      1,
+    ],
+  ])(
+    'reports uncertain execution after a hosted image download with a %s',
+    async (_scenario, respond, attempts) => {
+      let downloads = 0;
+      const fetchMock = async (input: string | URL | Request) => {
+        const url = inputToUrl(input);
+        if (url.endsWith('/images/generations')) {
+          return new Response(JSON.stringify({ data: [{ url: 'https://cdn.x.ai/out.png' }] }), {
+            headers: { 'content-type': 'application/json' },
+          });
+        }
+        downloads += 1;
+        return respond();
+      };
+      const executor = createGrokImagineHttpExecutor({
+        env: {},
+        fetch: fetchMock,
+        getAccessToken: async () => 'xai-secret',
+        resolveLibraryPath: (...segments) => `D:/studio-library/${segments.join('/')}`,
+        mkdir: (() => undefined) as typeof import('node:fs').mkdirSync,
+        writeFile: (() => undefined) as typeof import('node:fs').writeFileSync,
+      });
+      // The test clock skips the download backoff. One live millisecond per step lets the
+      // mocked fetch settle before the clock moves on to the next retry.
+      const run = Effect.gen(function* () {
+        const fiber = yield* Effect.forkChild(Effect.scoped(executor(createContext())));
+        while (!fiber.pollUnsafe()) {
+          yield* TestClock.testClockWith((clock) => clock.withLive(Effect.sleep('1 millis')));
+          yield* TestClock.adjust('400 millis');
+        }
+        return yield* Fiber.join(fiber);
+      }).pipe(Effect.provide(TestClock.layer()));
+      await expect(Effect.runPromise(run)).rejects.toMatchObject({
+        code: 'execution_uncertain',
+        cause: { code: 'http_error', fallbackAllowed: false },
+      });
+      expect(downloads).toBe(attempts);
+    },
+  );
 
   it('does not misclassify Studio Library write failures as provider timeouts', async () => {
     const fetchMock = async (input: string | URL | Request) => {

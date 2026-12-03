@@ -427,7 +427,13 @@ export function storeHostedImageResult({
         );
       }
       const validated = validateImageBuffer(
-        yield* readImageBytesLimited(imageResponse),
+        yield* readImageBytesLimited(imageResponse).pipe(
+          Effect.mapError((error) =>
+            isAbortError(error) || error instanceof ExternalProviderImageError
+              ? error
+              : new ExternalProviderImageError(error.message),
+          ),
+        ),
         responseMime,
       );
       const ext = extensionFromMime(validated.mimeType) ?? extensionFromUrl(imageUrl) ?? '.png';

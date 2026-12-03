@@ -1304,6 +1304,21 @@ export const STYLE_COLLECTIONS = [
     },
   },
   {
+    id: 'armour_protective_design',
+    title: 'Armour & Protective Design',
+    familyId: 'design_assets_materials',
+    description:
+      "Armour and protective suits as their armourers, engineers and designers drew, built, mounted and tested them: stencilled armourers' album pages, embossed parade armour on a museum mount, lacquered helmet crests on the bench, exploded lamellar reconstruction plates, hardsuits hung over a test tank, pressure-suit cutaways, protective-suit patent sheets, marker helmet liveries, exoskeleton test-bay photographs and painted armour set sheets.",
+    icon: 'pen',
+    order: 56,
+    sourcePackIds: ['pack_50'],
+    entries: [{ id: 'pack50-armour-protective-design', kind: 'pack', packId: 'pack_50' }],
+    facets: {
+      technique: ['design-sketch', 'design-model', 'presentation-rendering'],
+      workflow: ['image', 'edit'],
+    },
+  },
+  {
     id: 'workflow_recipes',
     title: 'Workflows',
     familyId: 'design_assets_materials',

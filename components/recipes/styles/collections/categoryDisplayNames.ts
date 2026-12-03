@@ -357,6 +357,9 @@ const CATEGORY_DISPLAY_NAMES: Readonly<Record<string, string>> = {
   "pack_44::9. Inventors' Patents & Models": "Inventors' Patents & Models",
   'pack_44::10. Sci-Fi Arms': 'Sci-Fi Arms',
   'pack_44::11. Fantasy & Fairy-Tale Plates': 'Fantasy & Fairy-Tale Plates',
+  'pack_44::12. Soulslike & Action RPG Weapons': 'Soulslike & Action RPG Weapons',
+  'pack_44::13. Shooter, Live-Service & Stylised Game Weapons':
+    'Shooter, Live-Service & Stylised Game Weapons',
   'pack_45::1. Studio Model Departments': 'Studio Model Departments',
   'pack_45::2. Anime Settei': 'Anime Settei',
   'pack_45::3. Comics Character Pages': 'Comics Character Pages',
@@ -367,6 +370,9 @@ const CATEGORY_DISPLAY_NAMES: Readonly<Record<string, string>> = {
   'pack_45::8. Puppet Builds': 'Puppet Builds',
   'pack_45::9. Game Character Sheets': 'Game Character Sheets',
   'pack_45::10. Visual Development Paintings': 'Visual Development Paintings',
+  'pack_45::11. Soulslike & Action RPG Characters': 'Soulslike & Action RPG Characters',
+  'pack_45::12. Shooter, Live-Service & Stylised Game Characters':
+    'Shooter, Live-Service & Stylised Game Characters',
   'pack_46::1. Fantasy & Storybook Maps': 'Fantasy & Storybook Maps',
   'pack_46::2. Dungeon & Game Level Maps': 'Dungeon & Game Level Maps',
   'pack_46::3. Sea Charts & Navigation': 'Sea Charts & Navigation',

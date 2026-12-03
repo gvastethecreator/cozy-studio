@@ -130,10 +130,11 @@ grok models
 bun run providers:preflight -- --provider=grok
 ```
 
-The preflight must report `canAttempt=true`. If it does not, sign in with xAI from Studio Settings, set `XAI_API_KEY` in `.env.local`, or run `grok login`.
+The preflight must report `canAttempt=true`. If it does not, sign in with xAI from Studio Settings or set `XAI_API_KEY` in `.env.local`. For a compatible CLI earlier than Grok Build 2.0, check its local sign-in with `grok login`.
 
-- **HTTP 403 after a successful xAI Sign in:** some SuperGrok tiers do not include this access. The token is good. Studio uses the Grok Build CLI only when the explicit HTTP fallback policy allows it, and it never resends an uncertain submission through another route.
-- **The wrong binary is selected:** set `STUDIO_GROK_CLI_PATH` to the stable native Grok executable and restart the backend.
+- **HTTP 403 after a successful xAI sign-in.** Some SuperGrok tiers lack access to API image generation. Studio can switch to a ready CLI after a confirmed entitlement rejection. If the outcome of an HTTP request is uncertain, Studio puts the job in Needs review for you to inspect.
+- **CLI 2.x is installed.** Its native Imagine tools and result format still need verification. Use xAI HTTP for image generation. For agent access to Studio, see [Grok Build MCP](agents/mcp.md#grok-build).
+- **The wrong binary is selected.** Check the executable reported by preflight. Set `STUDIO_GROK_CLI_PATH` to a compatible native Grok executable and restart the backend.
 - **A stored model is rejected:** HTTP generation uses `grok-imagine-image-2.0` unless `GROK_IMAGE_MODEL` or Settings store a current `grok-imagine-*` ID. If the stored model is not in the `grok models` list, Studio rejects the job before it is queued.
 
 Studio also rejects these Grok jobs before they are queued:

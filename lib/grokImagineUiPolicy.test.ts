@@ -29,6 +29,18 @@ describe('grokImagineUiPolicy', () => {
     ).toBeNull();
   });
 
+  it('offers xAI sign-in when an installed CLI lacks a verified Imagine contract', () => {
+    expect(
+      summarizeGrokProviderStatusLine({
+        canExecute: false,
+        status: 'not_configured',
+        diagnostics: [
+          'Studio has not verified Grok Build 2.0.9 for Imagine generation and editing. Sign in with xAI in Studio Settings or configure XAI_API_KEY to use Grok Imagine over HTTP.',
+        ],
+      }),
+    ).toBe('Sign in with xAI');
+  });
+
   it('blocks Camera and an unsupported ratio before Generate', () => {
     expect(
       resolveGrokImagineGenerateBlock({

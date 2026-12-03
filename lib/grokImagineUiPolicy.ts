@@ -36,6 +36,7 @@ export function summarizeGrokProviderStatusLine({
   if (canExecute) return 'Ready';
   if (status === 'unknown') return 'Checking runtime';
   const text = diagnostics.join(' ');
+  if (/Sign in with xAI/i.test(text)) return 'Sign in with xAI';
   if (/login/i.test(text)) {
     return subscriptionAuthState === 'logged_in' ? 'Run grok login' : 'Sign in with xAI';
   }

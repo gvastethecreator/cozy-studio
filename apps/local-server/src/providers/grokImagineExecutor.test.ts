@@ -41,6 +41,9 @@ describe('createGrokImagineExecutor', () => {
     const root = mkdtempSync(path.join(os.tmpdir(), 'studio-grok-executor-'));
     const libraryRoot = path.join(root, 'library');
     const grokHome = path.join(root, 'grok-home');
+    const selectedExecutable = path.join(root, 'legacy', 'grok');
+    const configuredExecutable = path.join(root, 'configured-grok');
+    writeFileSync(configuredExecutable, 'unverified executable');
     mkdirSync(libraryRoot, { recursive: true });
     let observedPrompt = '';
     let observedArgs: string[] = [];
@@ -54,15 +57,21 @@ describe('createGrokImagineExecutor', () => {
         execution: { model: 'grok-4.5', reasoningEffort: 'low' },
       });
       const executor = createGrokImagineExecutor({
-        env: {},
-        readRuntimeDoctor: () => READY_RUNTIME,
-        resolveExecutable: () => 'grok',
-        resolveGrokHome: () => grokHome,
+        env: {
+          STUDIO_GROK_CLI_PATH: configuredExecutable,
+          GROK_HOME: path.join(root, 'other-home'),
+        },
+        loadRuntimeSelection: () => ({
+          report: { ...READY_RUNTIME, selectedExecutable },
+          grokHome,
+        }),
         resolveDefaultLibraryPath: (...segments) => path.join(libraryRoot, ...segments),
         createSessionId: () => '123e4567-e89b-42d3-a456-426614174000',
         now: () => 1_000,
-        runCli: ({ args, cwd }) =>
+        runCli: ({ executable, args, cwd, env }) =>
           providerSync(() => {
+            expect(executable).toBe(selectedExecutable);
+            expect(env.GROK_HOME).toBe(grokHome);
             observedArgs = args;
             const promptIndex = args.indexOf('--prompt-file');
             observedPrompt = readFileSync(args[promptIndex + 1]!, 'utf8');
@@ -121,6 +130,10 @@ describe('createGrokImagineExecutor', () => {
       expect(existsSync(result.assets[0]!.sourcePath)).toBe(true);
       const transcript = readFileSync(result.transcript, 'utf8');
       expect(transcript).toContain('"runtimeKind": "agent_cli"');
+      expect(JSON.parse(transcript)).toMatchObject({
+        executable: selectedExecutable,
+        cliVersion: READY_RUNTIME.selectedVersionNumber,
+      });
       expect(transcript).not.toContain('red paper boat');
       expect(transcript).not.toContain('XAI_API_KEY');
     } finally {
@@ -154,8 +167,10 @@ describe('createGrokImagineExecutor', () => {
         execution: { model: 'grok-4.5', reasoningEffort: 'low' },
       });
       const executor = createGrokImagineExecutor({
-        readRuntimeDoctor: () => READY_RUNTIME,
-        resolveGrokHome: () => path.join(root, 'grok-home'),
+        loadRuntimeSelection: () => ({
+          report: READY_RUNTIME,
+          grokHome: path.join(root, 'grok-home'),
+        }),
         runCli: () =>
           providerSync(() => {
             runCount += 1;
@@ -228,9 +243,7 @@ describe('createGrokImagineExecutor', () => {
       });
       const executor = createGrokImagineExecutor({
         env: {},
-        readRuntimeDoctor: () => READY_RUNTIME,
-        resolveExecutable: () => 'grok',
-        resolveGrokHome: () => grokHome,
+        loadRuntimeSelection: () => ({ report: READY_RUNTIME, grokHome }),
         resolveDefaultLibraryPath: (...segments) => path.join(libraryRoot, ...segments),
         createSessionId: () => '123e4567-e89b-42d3-a456-426614174001',
         now: () => 2_000,
@@ -319,8 +332,10 @@ describe('createGrokImagineExecutor', () => {
         execution: { model: 'grok-4.5', reasoningEffort: 'low' },
       });
       const executor = createGrokImagineExecutor({
-        readRuntimeDoctor: () => READY_RUNTIME,
-        resolveGrokHome: () => path.join(root, 'grok-home'),
+        loadRuntimeSelection: () => ({
+          report: READY_RUNTIME,
+          grokHome: path.join(root, 'grok-home'),
+        }),
         runCli: () =>
           providerSync(() => {
             runCount += 1;
@@ -373,8 +388,10 @@ describe('createGrokImagineExecutor', () => {
         execution: { model: 'grok-4.5', reasoningEffort: 'low' },
       });
       const executor = createGrokImagineExecutor({
-        readRuntimeDoctor: () => READY_RUNTIME,
-        resolveGrokHome: () => path.join(root, 'grok-home'),
+        loadRuntimeSelection: () => ({
+          report: READY_RUNTIME,
+          grokHome: path.join(root, 'grok-home'),
+        }),
         runCli: () =>
           providerSync(() => {
             runCount += 1;
@@ -423,9 +440,7 @@ describe('createGrokImagineExecutor', () => {
       });
       const executor = createGrokImagineExecutor({
         env: {},
-        readRuntimeDoctor: () => READY_RUNTIME,
-        resolveExecutable: () => 'grok',
-        resolveGrokHome: () => grokHome,
+        loadRuntimeSelection: () => ({ report: READY_RUNTIME, grokHome }),
         resolveDefaultLibraryPath: (...segments) => path.join(libraryRoot, ...segments),
         createSessionId: () => '123e4567-e89b-42d3-a456-426614174002',
         now: () => 3_000,

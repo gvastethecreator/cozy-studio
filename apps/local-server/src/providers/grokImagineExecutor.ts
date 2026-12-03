@@ -18,8 +18,7 @@ import { randomUUID } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 
-import { resolveGrokExecutable, resolveGrokHome } from '../grokExecutable';
-import { loadGrokRuntimeDoctor, type GrokRuntimeDoctorReport } from '../grokRuntimeDoctor';
+import { loadGrokRuntimeSelection } from '../grokRuntimeDoctor';
 import { resolveLibraryPath, resolveLibraryPathFromRoot } from '../library';
 import { isPathInside } from '../pathContainment';
 import type {
@@ -55,9 +54,9 @@ export interface RunGrokCliInput {
 export interface GrokImagineExecutorDependencies {
   env?: NodeJS.ProcessEnv;
   runCli?: (input: RunGrokCliInput) => ProviderEffect<GrokCliRunResult>;
-  readRuntimeDoctor?: () => GrokRuntimeDoctorReport | Promise<GrokRuntimeDoctorReport>;
-  resolveExecutable?: typeof resolveGrokExecutable;
-  resolveGrokHome?: typeof resolveGrokHome;
+  loadRuntimeSelection?: () =>
+    | Awaited<ReturnType<typeof loadGrokRuntimeSelection>>
+    | ReturnType<typeof loadGrokRuntimeSelection>;
   resolveDefaultLibraryPath?: typeof resolveLibraryPath;
   now?: () => number;
   createSessionId?: () => string;
@@ -287,9 +286,7 @@ function configuredTimeoutMs(env: NodeJS.ProcessEnv) {
 export function createGrokImagineExecutor({
   env = process.env,
   runCli = runGrokCliProcess,
-  readRuntimeDoctor = loadGrokRuntimeDoctor,
-  resolveExecutable = resolveGrokExecutable,
-  resolveGrokHome: resolveHome = resolveGrokHome,
+  loadRuntimeSelection = loadGrokRuntimeSelection,
   resolveDefaultLibraryPath = resolveLibraryPath,
   now = () => Date.now(),
   createSessionId = randomUUID,
@@ -309,7 +306,9 @@ export function createGrokImagineExecutor({
         const input = compiledInput as GrokImagineCompiledInput;
         const libraryRoot = job.libraryContext?.rootPath ?? resolveDefaultLibraryPath();
         const { sources } = validatePayload(input.payload, libraryRoot);
-        const runtime = yield* providerPromise(async () => readRuntimeDoctor());
+        const { report: runtime, grokHome } = yield* providerPromise(async () =>
+          loadRuntimeSelection(),
+        );
         if (!runtime.canRunJobs) {
           throw new Error(`Grok Build runtime is not ready: ${runtime.recommendedAction}`);
         }
@@ -321,7 +320,6 @@ export function createGrokImagineExecutor({
 
         const startedAt = now();
         const sessionId = createSessionId();
-        const grokHome = resolveHome(env);
         const sessionDirectory = resolveSessionDirectory(grokHome, libraryRoot, sessionId);
         if (existsSync(sessionDirectory)) {
           throw new Error(`Refusing to reuse existing Grok session ${sessionId}.`);
@@ -333,11 +331,10 @@ export function createGrokImagineExecutor({
         const promptFile = path.join(temporaryDirectory, 'prompt.md');
         writeFileSync(promptFile, `${buildGrokImaginePrompt(input.payload, sources)}\n`, 'utf8');
 
-        const executable = resolveExecutable(env);
         const result = Result.getOrThrowWith(
           yield* Effect.result(
             runCli({
-              executable,
+              executable: runtime.selectedExecutable,
               args: buildGrokImagineArgs({
                 cwd: libraryRoot,
                 promptFile,
@@ -401,7 +398,7 @@ export function createGrokImagineExecutor({
             {
               providerId: 'grok',
               runtimeKind: 'agent_cli',
-              executable,
+              executable: runtime.selectedExecutable,
               cliVersion: runtime.selectedVersionNumber,
               model: input.payload.model,
               reasoningEffort: input.payload.reasoningEffort,

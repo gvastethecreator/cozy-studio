@@ -424,6 +424,7 @@ const CATEGORY_DISPLAY_NAMES: Readonly<Record<string, string>> = {
   'pack_50::8. Riot, Sports & Motorcycle Gear': 'Riot, Sports & Motorcycle Gear',
   'pack_50::9. Powered & Sci-Fi Armour': 'Powered & Sci-Fi Armour',
   'pack_50::10. Fantasy & Game Armour Sets': 'Fantasy & Game Armour Sets',
+  'pack_50::11. Stylised & Cartoon Game Armour': 'Stylised & Cartoon Game Armour',
   'pack_39::10. Brainrot': 'Brainrot',
   'pack_39::11. Current Trends': 'Current trends',
 };

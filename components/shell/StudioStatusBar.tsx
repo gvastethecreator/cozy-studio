@@ -209,7 +209,7 @@ export function StudioStatusBar({
 
       <div className="studio-status-spacer" />
 
-      <div ref={statusRoot} className="relative shrink-0">
+      <div ref={statusRoot} className="studio-status-flyout-anchor relative shrink-0">
         <Tooltip content={runtimeStatus.tooltip} position="top" hidden={isStatusOpen}>
           <button
             ref={statusTrigger}
@@ -256,11 +256,15 @@ export function StudioStatusBar({
           <SidebarRight width={13} height={13} />
           <span>Jobs</span>
           {queueCount > 0 ? (
-            <span className="tabular-nums text-accent-ink">{queueCount} active</span>
+            <span className="tabular-nums text-accent-ink">
+              {queueCount}
+              <span className="studio-status-job-caption"> active</span>
+            </span>
           ) : null}
           {reviewCount > 0 ? (
             <span className="border-l border-[color:var(--wb-line)] pl-1.5 text-[color:var(--wb-warning)]">
-              {reviewCount} review
+              {reviewCount}
+              <span className="studio-status-job-caption"> review</span>
             </span>
           ) : null}
         </button>

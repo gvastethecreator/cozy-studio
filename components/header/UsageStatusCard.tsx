@@ -60,7 +60,7 @@ export function UsageStatusCard({
   const creditBalance = usage.usageStatus ? formatChatgptCreditBalance(usage.usageStatus) : null;
 
   return (
-    <div ref={root} className="relative">
+    <div ref={root} className="studio-status-flyout-anchor relative">
       <Tooltip content={tooltip} position={popoverPlacement === 'top' ? 'top' : 'bottom'}>
         <button
           type="button"
@@ -77,7 +77,7 @@ export function UsageStatusCard({
         <div
           role="region"
           aria-label={`${providerLabel} account usage`}
-          className={`absolute left-0 z-[100] w-80 rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] p-4 shadow-xl ${popoverPlacement === 'top' ? 'bottom-9' : 'top-11'}`}
+          className={`studio-status-flyout absolute left-0 z-[100] w-80 rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] p-4 shadow-xl ${popoverPlacement === 'top' ? 'bottom-9' : 'top-11'}`}
         >
           <div className="flex items-center justify-between">
             <strong>{providerLabel} account usage</strong>

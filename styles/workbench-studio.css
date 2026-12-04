@@ -461,11 +461,14 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-height: 0;
+  overflow-y: auto;
   padding: 16px 12px;
   border-right: var(--wb-border-width) solid var(--wb-line);
   background: var(--wb-canvas);
 }
 .studio-settings-nav .studio-tab {
+  flex-shrink: 0;
   width: 100%;
   min-height: 36px;
   height: auto;
@@ -505,12 +508,13 @@
   inset: calc(100% - 4px) 24px auto;
   z-index: 2;
   display: grid;
-  max-height: 320px;
+  max-height: min(320px, 44dvh);
   overflow: auto;
+  overscroll-behavior: contain;
   padding: 8px;
   border: var(--wb-border-width) solid var(--wb-border);
   border-radius: var(--wb-radius);
-  background: var(--wb-panel);
+  background: var(--wb-popover);
   box-shadow: 0 12px 32px #0003;
 }
 .settings-search-results button {

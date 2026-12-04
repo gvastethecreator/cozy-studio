@@ -36,8 +36,8 @@ export function SettingsAppearancePanel({
               })
             }
           >
-            <option value="dark">Dark</option>
-            <option value="light">Light</option>
+            <option value="dark">Carbon</option>
+            <option value="light">Paper</option>
           </select>
         </label>
         <fieldset className="settings-accent-picker">

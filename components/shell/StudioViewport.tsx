@@ -50,6 +50,7 @@ interface StudioViewportProps {
   recipePageProps: RecipePageRuntimeProps;
   studioGridProps: StudioGridSurfaceProps;
   onSelectRecipe: (recipeId: RecipeId, aliasId?: RecipeAliasId | null) => void;
+  onReturnToCreate: () => void;
 }
 
 interface ConnectedRecipePageProps extends RecipePageRuntimeProps {
@@ -93,7 +94,9 @@ export const StudioViewport: React.FC<StudioViewportProps> = ({
   recipePageProps,
   studioGridProps,
   onSelectRecipe,
+  onReturnToCreate,
 }) => {
+  const standaloneCatalog = routeView === 'styles';
   const routeKey = resolveStudioViewportRouteKey(routeView, activeRecipe, activeRecipeAliasId);
   const transitionClassName = getStudioViewportTransitionClassName(direction);
   const surfaceClassName =
@@ -138,12 +141,16 @@ export const StudioViewport: React.FC<StudioViewportProps> = ({
         data-active-recipe-alias={activeRecipeAliasId ?? undefined}
       >
         <Suspense fallback={<LazySurfaceFallback label="Loading view" />}>
-          {routeView === 'recipes' || (routeView === 'recipe' && activeRecipe) ? (
+          {standaloneCatalog ||
+          routeView === 'recipes' ||
+          (routeView === 'recipe' && activeRecipe) ? (
             <ConnectedRecipePage
               Component={RecipePage}
-              activeRecipe={activeRecipe}
+              activeRecipe={standaloneCatalog ? null : activeRecipe}
               {...recipePageProps}
               activeRecipeAliasId={activeRecipeAliasId}
+              standaloneCatalog={standaloneCatalog}
+              onReturnToCreate={onReturnToCreate}
             />
           ) : routeView === 'studio' ? (
             <StudioPage {...studioGridProps} />

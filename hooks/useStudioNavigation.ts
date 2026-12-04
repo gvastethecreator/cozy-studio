@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import {
   persistCreateRoute,
@@ -6,13 +6,15 @@ import {
   resolveCreateTabAction,
 } from '../lib/lastCreateRoute';
 import { preloadStudioViewportRoute } from '../lib/studioViewportRouteSurfaces';
+import { isRecipeEnabled } from '../lib/workflowModuleState';
 import { useLatestRef } from './useLatestRef';
 import type { RecipeAliasId } from '../lib/recipeAliases';
 import type { Attachment, GeneratedImageWithConfig, RecipeId } from '../types';
-import type { HashRouterState } from './useHashRouter';
+import type { HashRouterState, StudioModuleView, StudioSectionView } from './useHashRouter';
 
 interface UseStudioNavigationProps {
   route: HashRouterState;
+  activeWorkspaceId: string;
   recipe: {
     active: RecipeId;
     setActive: Dispatch<SetStateAction<RecipeId>>;
@@ -37,6 +39,7 @@ interface UseStudioNavigationProps {
   };
   shell: {
     navigateToStudio: (beforeCommit?: () => void) => void;
+    navigateToModule: (view: StudioModuleView) => void;
     closeOverlay: () => void;
   };
 }
@@ -55,6 +58,7 @@ export function shouldCloseModalForOverlay(
 // react-doctor-disable-next-line react-doctor/no-event-handler -- route-to-UI synchronization is intentionally centralized in this hook
 export function useStudioNavigation({
   route,
+  activeWorkspaceId,
   recipe,
   modal,
   editor,
@@ -78,11 +82,13 @@ export function useStudioNavigation({
     setIsOpen: setIsEditorOpen,
     closeState: closeEditorState,
   } = editor;
-  const { navigateToStudio, closeOverlay } = shell;
+  const { navigateToStudio, navigateToModule, closeOverlay } = shell;
 
   const previousViewIndexRef = useRef(0);
-  const currentView: 'studio' | 'recipes' = route.view === 'studio' ? 'studio' : 'recipes';
-  const currentViewIndex = route.view === 'studio' ? 0 : route.view === 'recipes' ? 1 : 2;
+  const currentView = route.view === 'recipe' ? 'recipes' : route.view;
+  const currentViewIndex = ['studio', 'recipes', 'recipe', 'styles', 'prompt-wizard'].indexOf(
+    route.view,
+  );
   let direction = 0;
   if (currentViewIndex !== previousViewIndexRef.current) {
     direction = currentViewIndex > previousViewIndexRef.current ? 1 : -1;
@@ -152,8 +158,13 @@ export function useStudioNavigation({
   }, [route]);
 
   const handleViewChange = useCallback(
-    (newView: 'studio' | 'recipes') => {
+    (newView: StudioSectionView) => {
       persistCreateRoute(route);
+      if (newView === 'styles' || newView === 'prompt-wizard') {
+        if (route.view !== newView || route.overlay !== 'none') navigateToModule(newView);
+        return;
+      }
+
       const action = resolveCreateTabAction(route, newView, readLastCreateRoute());
 
       if (action.kind === 'noop') return;
@@ -185,7 +196,14 @@ export function useStudioNavigation({
         () => navigateToRecipes(() => setActiveRecipe(null)),
       );
     },
-    [navigateToRecipe, navigateToRecipes, navigateToStudio, route, setActiveRecipe],
+    [
+      navigateToModule,
+      navigateToRecipe,
+      navigateToRecipes,
+      navigateToStudio,
+      route,
+      setActiveRecipe,
+    ],
   );
 
   const handleRecipeSelection = useCallback(
@@ -212,6 +230,55 @@ export function useStudioNavigation({
     void preloadStudioViewportRoute('recipes', null).then(commitCloseRecipe, commitCloseRecipe);
   }, [navigateToRecipes, setActiveRecipe]);
 
+  const pendingWorkflowStyle = useRef<{
+    workspaceId: string;
+    recipeId: RecipeId;
+    aliasId: RecipeAliasId | null;
+    instruction: string;
+  } | null>(null);
+  const styleTarget = useMemo(() => {
+    if (route.view !== 'styles') return null;
+    const action = resolveCreateTabAction(route, 'recipes', readLastCreateRoute());
+    return action.kind === 'recipe' &&
+      action.recipeId !== 'styles' &&
+      isRecipeEnabled(action.recipeId)
+      ? action
+      : null;
+  }, [route]);
+
+  useLayoutEffect(() => {
+    if (route.view !== 'styles' && route.view !== 'recipe') pendingWorkflowStyle.current = null;
+  }, [route.view]);
+
+  const applyWorkflowStyle = useCallback(
+    (instruction: string) => {
+      if (!styleTarget) return false;
+      pendingWorkflowStyle.current = {
+        workspaceId: activeWorkspaceId,
+        recipeId: styleTarget.recipeId,
+        aliasId: styleTarget.aliasId,
+        instruction,
+      };
+      handleRecipeSelection(styleTarget.recipeId, styleTarget.aliasId);
+      return true;
+    },
+    [activeWorkspaceId, handleRecipeSelection, styleTarget],
+  );
+
+  const consumePendingWorkflowStyle = useCallback(() => {
+    const selection = pendingWorkflowStyle.current;
+    pendingWorkflowStyle.current = null;
+    if (
+      selection &&
+      selection.workspaceId === activeWorkspaceId &&
+      selection.recipeId === route.activeRecipeId &&
+      selection.aliasId === route.activeRecipeAliasId
+    ) {
+      return selection.instruction;
+    }
+    return null;
+  }, [activeWorkspaceId, route.activeRecipeId, route.activeRecipeAliasId]);
+
   const handleOpenModal = useCallback(
     (image: GeneratedImageWithConfig) => {
       openModal(image);
@@ -231,6 +298,11 @@ export function useStudioNavigation({
     handleViewChange,
     handleRecipeSelection,
     handleCloseRecipe,
+    applyWorkflowStyle: styleTarget ? applyWorkflowStyle : undefined,
+    consumePendingWorkflowStyle:
+      route.view === 'recipe' && route.activeRecipeId !== 'styles'
+        ? consumePendingWorkflowStyle
+        : undefined,
     handleOpenModal,
     handleCloseModal,
   };

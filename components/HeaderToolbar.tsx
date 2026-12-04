@@ -9,6 +9,7 @@ import {
   Menu as Menu2,
   ChatBubble as MessageSquare,
   Settings,
+  Palette,
   SunLight as Sun,
   HalfMoon as Moon,
 } from 'iconoir-react';
@@ -26,6 +27,7 @@ import { getRecipeShellTitle } from '../lib/recipeShellMetadata';
 import type { GenerationProviderId } from '../packages/shared/src';
 import { useTheme } from '../hooks/useTheme';
 import { CreateWorkflowPicker } from './create/CreateWorkflowPicker';
+import type { AppPageView, StudioSectionView } from '../hooks/useHashRouter';
 
 export interface HeaderToolbarProps {
   isGenerating: boolean;
@@ -35,9 +37,9 @@ export interface HeaderToolbarProps {
   onAddWorkspace: () => void;
   onDeleteWorkspace: (id: string) => void;
   onRenameWorkspace: (id: string, name: string) => void;
-  routeView: 'studio' | 'recipes' | 'recipe';
-  currentView: 'studio' | 'recipes';
-  onViewChange: (view: 'studio' | 'recipes') => void;
+  routeView: AppPageView;
+  currentView: StudioSectionView;
+  onViewChange: (view: StudioSectionView) => void;
   activeRecipe: RecipeId | null;
   activeRecipeAliasId?: RecipeAliasId | null;
   onCloseRecipe: () => void;
@@ -92,12 +94,15 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps> = ({
       <div className="relative z-50 grid w-full grid-cols-[1fr_auto_1fr] items-center gap-1 sm:gap-2">
         <div className="flex min-w-0 flex-nowrap items-center gap-1 sm:gap-1.5 lg:gap-2">
           <Logo isGenerating={isGenerating} />
-          <nav className="flex min-w-0 items-center gap-1" aria-label="Studio navigation">
+          <nav
+            className="flex min-w-0 items-center gap-0.5 overflow-x-auto sm:gap-1"
+            aria-label="Studio navigation"
+          >
             <button
               type="button"
               className="studio-nav-tab studio-control"
               aria-label="Open create workspace"
-              aria-current={currentView !== 'studio' ? 'page' : undefined}
+              aria-current={currentView === 'recipes' ? 'page' : undefined}
               onClick={() => onViewChange('recipes')}
             >
               <Sparks width={16} height={16} aria-hidden="true" /> Create
@@ -111,30 +116,40 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps> = ({
             >
               <BookStack width={16} height={16} aria-hidden="true" /> Library
             </button>
+            <button
+              type="button"
+              className="studio-nav-tab studio-control"
+              aria-current={currentView === 'styles' ? 'page' : undefined}
+              onClick={() => onViewChange('styles')}
+            >
+              <Palette width={16} height={16} aria-hidden="true" /> Styles
+            </button>
           </nav>
         </div>
 
-        <div className="flex min-w-0 justify-center">
-          <CreateWorkflowPicker
-            selectedId={
-              isRecipeView && activeRecipe !== 'styles'
-                ? (activeRecipeAliasId ?? activeRecipe)
-                : 'default'
-            }
-            selectedLabel={
-              isRecipeView && activeRecipe !== 'styles' && activeRecipeData
-                ? activeRecipeData.name
-                : 'Default'
-            }
-            onSelectRecipe={onSelectRecipe}
-            onSelectDefault={() => {
-              if (isRecipeView) onCloseRecipe();
-              else if (currentView === 'studio') onViewChange('recipes');
-            }}
-          />
+        <div className="studio-toolbar-workflow flex min-w-0 justify-center">
+          {currentView === 'studio' || currentView === 'recipes' ? (
+            <CreateWorkflowPicker
+              selectedId={
+                isRecipeView && activeRecipe !== 'styles'
+                  ? (activeRecipeAliasId ?? activeRecipe)
+                  : 'default'
+              }
+              selectedLabel={
+                isRecipeView && activeRecipe !== 'styles' && activeRecipeData
+                  ? activeRecipeData.name
+                  : 'Default'
+              }
+              onSelectRecipe={onSelectRecipe}
+              onSelectDefault={() => {
+                if (isRecipeView) onCloseRecipe();
+                else if (currentView === 'studio') onViewChange('recipes');
+              }}
+            />
+          ) : null}
         </div>
 
-        <div className="ml-auto flex shrink-0 items-center justify-end gap-1">
+        <div className="studio-toolbar-actions ml-auto flex shrink-0 items-center justify-end gap-1">
           <Tooltip
             content={appearance === 'light' ? 'Dark appearance' : 'Light appearance'}
             position="bottom"

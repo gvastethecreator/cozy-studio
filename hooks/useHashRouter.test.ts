@@ -45,6 +45,18 @@ it('keeps one native transition through hash sync and lets newer navigation win'
     await act(async () => {
       finish();
     });
+
+    act(() => result.current.navigateToModule('styles'));
+    act(commit);
+    await act(async () => {
+      finish();
+    });
+    expect(result.current.route).toEqual({ ...studioRoute, view: 'styles' });
+    act(() => result.current.openModal());
+    expect(result.current.route.overlay).toBe('modal');
+    act(() => result.current.closeOverlay());
+    expect(window.location.hash).toBe('#styles');
+    expect(result.current.route).toEqual({ ...studioRoute, view: 'styles' });
     expect(document.documentElement.dataset.transitionType).toBeUndefined();
 
     act(() => result.current.navigateToStudio());

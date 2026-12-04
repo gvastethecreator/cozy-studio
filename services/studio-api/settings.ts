@@ -4,8 +4,8 @@ import type {
 } from '../../packages/shared/src';
 import { request } from './http';
 
-export async function getEditableStudioSettings() {
-  return request<EditableStudioSettings>('/api/settings');
+export async function getEditableStudioSettings(signal?: AbortSignal) {
+  return request<EditableStudioSettings>('/api/settings', { signal });
 }
 
 export async function updateEditableStudioSettings(patch: EditableStudioSettingsPatch) {

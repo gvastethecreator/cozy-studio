@@ -86,7 +86,7 @@ export function RuntimeStatusPanel({
       role="dialog"
       aria-label="Studio status"
       tabIndex={-1}
-      className="absolute right-0 bottom-9 z-[100] flex max-h-[min(70vh,560px)] w-[min(22rem,calc(100vw-1.5rem))] flex-col gap-2 overflow-y-auto rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] p-3 text-xs text-[color:var(--wb-ink)] shadow-xl"
+      className="studio-status-flyout absolute right-0 bottom-9 z-[100] flex max-h-[min(70vh,560px)] w-[min(22rem,calc(100vw-1.5rem))] flex-col gap-2 overflow-y-auto rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] p-3 text-xs text-[color:var(--wb-ink)] shadow-xl"
     >
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold">Studio status</h3>

@@ -106,6 +106,56 @@ button.studio-status-provider:hover {
   flex: 1;
   min-width: 8px;
 }
+
+@media (max-width: 639px) {
+  .studio-status-bar.studio-bar {
+    position: relative;
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding-inline: 6px;
+  }
+
+  .studio-status-providers {
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+    gap: 4px;
+    overflow-x: auto;
+    padding-block: 3px;
+    scrollbar-width: thin;
+  }
+
+  .studio-status-provider {
+    gap: 4px;
+    padding-inline: 6px;
+  }
+
+  .studio-status-provider-usage,
+  .studio-status-job-caption {
+    display: none;
+  }
+
+  .studio-status-spacer {
+    min-width: 0;
+  }
+
+  .studio-status-bar .studio-status-flyout-anchor {
+    position: static;
+  }
+
+  .studio-status-bar .studio-status-flyout {
+    inset-inline: 6px;
+    bottom: calc(100% + 4px);
+    inline-size: auto;
+    max-block-size: min(70dvh, 560px);
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 420px) {
+  .studio-status-provider:not(.is-active) .studio-status-provider-label {
+    display: none;
+  }
+}
 .studio-experience :focus-visible {
   outline: 2px solid rgb(var(--accent-400));
   outline-offset: 3px;
@@ -2549,7 +2599,7 @@ button.studio-status-provider:hover {
   white-space: nowrap;
   flex-shrink: 0;
 }
-@media (max-width: 639px) {
+@media (max-width: 799px) {
   .studio-toolbar-shell > div {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -2563,6 +2613,17 @@ button.studio-status-provider:hover {
     grid-row: 2;
     width: 100%;
     min-width: 0;
+  }
+  .studio-toolbar-actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .studio-toolbar-workflow {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+  .studio-toolbar-workflow:empty {
+    display: none;
   }
   .studio-toolbar-shell nav .studio-nav-tab {
     flex-shrink: 0;

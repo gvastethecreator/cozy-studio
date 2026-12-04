@@ -28,6 +28,7 @@
 
 .studio-toolbar-shell .studio-nav-tab {
   display: inline-flex;
+  flex-shrink: 0;
   height: var(--wb-control-height);
   align-items: center;
   padding: 0 10px;
@@ -37,6 +38,13 @@
   color: var(--wb-muted);
   font-size: var(--wb-font-size);
   font-weight: 500;
+  white-space: nowrap;
+}
+
+@media (max-width: 639px) {
+  .studio-toolbar-shell .studio-nav-tab {
+    padding-inline: 5px;
+  }
 }
 
 .studio-toolbar-shell .studio-nav-tab:hover {

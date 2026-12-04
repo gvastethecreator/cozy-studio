@@ -502,6 +502,7 @@ export function SettingsExtensionsPanel() {
         const count = extension.stylePack.presetCount;
         return {
           key: `installed:${extension.id}`,
+          packId: extension.stylePack.id,
           version: extension.version,
           title: extension.title,
           subtitle: `${
@@ -526,6 +527,7 @@ export function SettingsExtensionsPanel() {
             .filter((extension) => !extension.installedVersion || extension.updateAvailable)
             .map((extension) => ({
               key: `remote:${source.id}:${extension.id}`,
+              packId: extension.id,
               version: extension.version,
               title: extension.title,
               subtitle: `${statusLabel(extension)} · ${formatBytes(extension.bytes)}`,

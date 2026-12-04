@@ -1,4 +1,5 @@
 import { getStyleCategoryDisplayName } from './styles/collections/categoryDisplayNames';
+import { getPackIcon } from './stylePackIcons';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   loadStylePresetCatalogSearchIndex,
@@ -130,22 +131,22 @@ export function PagedStyleCatalog({
   const layout = useMemo(() => {
     const groups = new Map<string, StylePresetCatalogSearchIndexEntry[]>();
     for (const entry of results) {
-      const key = grouped ? `${entry.packName} / ${entry.categoryName}` : '';
+      const key = grouped ? JSON.stringify([entry.packId, entry.categoryId]) : '';
       const entries = groups.get(key);
       if (entries) entries.push(entry);
       else groups.set(key, [entry]);
     }
     let height = 0;
-    const sections = [...groups].map(([name, entries]) => {
+    const sections = [...groups].map(([groupKey, entries]) => {
       const metrics = createStyleGridMetrics({
         presetCount: entries.length,
         gridColumns: columns,
         containerWidth: viewport.width,
       });
-      const headerHeight = name ? STYLE_GRID_GROUP_HEADER_HEIGHT_PX : 0;
+      const headerHeight = groupKey ? STYLE_GRID_GROUP_HEADER_HEIGHT_PX : 0;
       const top = height;
       height += headerHeight + metrics.totalHeight + STYLE_GRID_CARD_GAP_PX;
-      return { name, entries, top, headerHeight, metrics };
+      return { groupKey, entries, top, headerHeight, metrics };
     });
     return { sections, height };
   }, [results, grouped, columns, viewport.width]);
@@ -215,15 +216,23 @@ export function PagedStyleCatalog({
           <p>No styles found matching criteria.</p>
         ) : null}
         <div style={{ position: 'relative', height: layout.height }}>
-          {visibleSections.map(({ name, entries, top, headerHeight, window }) => (
-            <section key={name} style={{ position: 'absolute', top, width: '100%' }}>
-              {name && (
+          {visibleSections.map(({ groupKey, entries, top, headerHeight, window }) => (
+            <section key={groupKey} style={{ position: 'absolute', top, width: '100%' }}>
+              {groupKey && (
                 <h3
-                  style={{ margin: 0, height: headerHeight, display: 'flex', alignItems: 'center' }}
+                  style={{
+                    margin: 0,
+                    height: headerHeight,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                  }}
                 >
-                  {entries[0]
-                    ? `${entries[0].packName} / ${getStyleCategoryDisplayName(entries[0].packId, entries[0].categoryName)}`
-                    : name}
+                  {getPackIcon(entries[0].packId, 14)}
+                  <span className="min-w-0 truncate">
+                    {entries[0].packName} /{' '}
+                    {getStyleCategoryDisplayName(entries[0].packId, entries[0].categoryName)}
+                  </span>
                 </h3>
               )}
               <div style={{ position: 'relative', height: window.totalHeight }}>

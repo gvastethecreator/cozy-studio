@@ -30,8 +30,11 @@ import { STYLE_RUNTIME_PACK_SUMMARIES } from './stylesData';
 import { resolveStyleRuntimePackLoadRequest } from './styleRuntimePackRequirements';
 import { STYLE_PACKS_TAB_ID } from './styleTabRouting';
 import { USER_STYLE_PACK_ID } from './userStyleRuntimeAdapter';
-import { getPackIcon, getStyleCollectionIcon } from './styleNavigationPresentation';
+import { getStyleCollectionIcon } from './styleNavigationPresentation';
+import { getPackIcon } from './stylePackIcons';
 import { NoStylePacksNotice } from './NoStylePacksNotice';
+import { StyleNavigationTree } from './StyleNavigationTree';
+import { StyleFilterCombobox } from './StyleFilterCombobox';
 
 const FAVORITES_PACK_ID = 'favorites';
 const NO_STYLE_REFS: WorkspaceStyleRef[] = [];
@@ -99,6 +102,7 @@ interface StyleFolderCardProps {
   countLabel: string;
   countAriaLabel: string;
   eyebrow: string;
+  icon?: React.ReactNode;
   sourcePackIds: string[];
   imageCandidates?: StyleFolderImageCandidate[];
   tabHash: string;
@@ -133,6 +137,7 @@ function StyleFolderCard({
   countLabel,
   countAriaLabel,
   eyebrow,
+  icon,
   sourcePackIds,
   imageCandidates,
   tabHash,
@@ -155,7 +160,7 @@ function StyleFolderCard({
       onClick={onOpen}
       onPointerEnter={onPrefetch}
       onFocus={onPrefetch}
-      className={`style-folder-card catalog-art-card group relative z-0 block aspect-[3/4] w-full cursor-pointer overflow-visible rounded-[var(--wb-radius)] text-left outline-none hover:z-20 focus-visible:z-20 focus-visible:ring-2 focus-visible:ring-white/35 ${
+      className={`style-folder-card catalog-art-card group relative z-0 block aspect-[3/4] w-full cursor-pointer overflow-visible rounded-[var(--wb-radius)] text-left hover:z-20 focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--wb-ink)] ${
         isHighlighted ? 'z-30 brightness-[1.08]' : ''
       }`}
       {...dataAttributes}
@@ -217,8 +222,9 @@ function StyleFolderCard({
           interactive={false}
           label={title}
           title={
-            <span data-style-pack-card-title={id} className="block min-w-0 truncate">
-              {title}
+            <span data-style-pack-card-title={id} className="flex min-w-0 items-center gap-1.5">
+              {icon}
+              <span className="min-w-0 truncate">{title}</span>
             </span>
           }
         >
@@ -372,6 +378,7 @@ function SourcePackCard({
       countLabel={`${pack.presetCount}`}
       countAriaLabel={`${pack.name} presets ${pack.presetCount}`}
       eyebrow={eyebrow}
+      icon={getPackIcon(pack.id, 14)}
       sourcePackIds={[pack.id]}
       imageCandidates={imageCandidates}
       tabHash={getStyleTabHash(pack.id)}
@@ -445,7 +452,7 @@ function StyleFolderPlaceholder({
       data-style-tab-url={`#${tabHash}`}
       aria-label={`Open ${title}`}
       onClick={onOpen}
-      className={`group relative z-0 block aspect-[3/4] w-full cursor-pointer overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] text-left outline-none focus-visible:ring-2 focus-visible:ring-white/35 ${
+      className={`group relative z-0 block aspect-[3/4] w-full cursor-pointer overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--wb-ink)] ${
         isHighlighted ? 'z-30 brightness-[1.08]' : ''
       }`}
       {...dataAttributes}
@@ -499,7 +506,7 @@ function StyleCollectionFamilySection({
             {family.description}
           </p>
         </div>
-        <div className="h-px flex-1 bg-white/6" />
+        <div className="h-px flex-1 bg-[color:var(--wb-line)]" />
       </div>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3">
         {collections.map((collection) => {
@@ -569,7 +576,7 @@ function StyleSourcePacksSection({
       >
         <Layers width={16} height={16} />
         Source Packs
-        <span className="ml-auto rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-white/[0.035] px-2 py-1 text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]">
+        <span className="ml-auto rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 py-1 text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]">
           {STYLE_RUNTIME_PACK_SUMMARIES.length}
         </span>
       </div>
@@ -652,71 +659,43 @@ function StyleNavigationPanel({
             type="button"
             onClick={onClose}
             data-style-landing-navigation-toggle
-            className="flex size-7 shrink-0 items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-white/[0.035] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
+            className="flex size-7 shrink-0 items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
             aria-label="Hide style map"
             data-tooltip="Hide style map"
           >
             <ChevronLeft width={14} height={14} />
           </button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-2 custom-scrollbar">
-          {sections.map((section) => (
-            <div key={section.id} className="mb-3 last:mb-0">
-              <div className="mb-1.5 flex items-center gap-2 px-1">
-                <span className="h-px flex-1 bg-white/6" />
-                <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]">
-                  {section.title}
-                </span>
-                <span className="h-px flex-1 bg-white/6" />
-              </div>
-              <div className="flex flex-col gap-1">
-                {section.items.map((item) => {
-                  const active = activeTargetId === item.targetId;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      data-style-nav-item={item.targetId}
-                      onPointerEnter={(event) => {
-                        if (event.pointerType === 'touch') return;
-                        scheduleDelayedPreview(item);
-                      }}
-                      onPointerLeave={cancelDelayedPreview}
-                      onFocus={() => {
-                        cancelDelayedPreview();
-                        onPreview(item);
-                      }}
-                      onClick={() => {
-                        cancelDelayedPreview();
-                        onOpen(item.tabId);
-                      }}
-                      className={`group/nav flex min-h-9 w-full items-center gap-2 rounded-[var(--wb-radius)] border px-2 py-1.5 text-left outline-none transition-[background-color,border-color,transform,color] duration-150 focus-visible:ring-2 focus-visible:ring-white/30 ${
-                        active
-                          ? 'border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] text-[color:var(--wb-ink)]'
-                          : 'border-transparent bg-transparent text-[color:var(--wb-muted)] hover:border-[color:var(--wb-border)] hover:bg-white/[0.045] hover:text-[color:var(--wb-ink)]'
-                      }`}
-                    >
-                      <span className="flex size-6 shrink-0 items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-white/[0.035] text-[color:var(--wb-muted)]">
-                        {item.icon}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)]">
-                          {item.label}
-                        </span>
-                        <span className="block truncate text-[length:var(--wbp-label)] font-medium text-[color:var(--wb-dim)]">
-                          {item.caption}
-                        </span>
-                      </span>
-                      <span className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-white/[0.035] px-1.5 py-0.5 text-[length:var(--wbp-label)] font-semibold tabular-nums text-[color:var(--wb-muted)]">
-                        {item.countLabel}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
+        <StyleNavigationTree
+          label="Style collections and packs"
+          selectedId={null}
+          highlightedId={activeTargetId}
+          nodes={sections
+            .filter((section) => section.items.length > 0)
+            .map((section) => ({
+              id: section.id,
+              label: section.title,
+              count: String(section.items.length),
+              children: section.items.map((item) => ({
+                id: item.targetId,
+                label: item.label,
+                count: item.countLabel,
+                icon: item.icon,
+                onActivate: () => {
+                  cancelDelayedPreview();
+                  onOpen(item.tabId);
+                },
+                onFocus: () => {
+                  cancelDelayedPreview();
+                  onPreview(item);
+                },
+                onPointerEnter: (type) => {
+                  if (type !== 'touch') scheduleDelayedPreview(item);
+                },
+                onPointerLeave: cancelDelayedPreview,
+              })),
+            }))}
+        />
       </div>
     </aside>
   );
@@ -879,27 +858,21 @@ export function StyleCollectionsLandingSurface({
         <p className="max-w-3xl text-[length:var(--wbp-label)] font-medium leading-relaxed text-[color:var(--wb-muted)]">
           Browse styles by creative intent. Source packs show where styles come from.
         </p>
-        <label className="styles-catalog-map-select lg:hidden">
-          <span>Collections</span>
-          <select
-            aria-label="Browse collections"
-            value={activeNavigationTargetId ?? ''}
-            onChange={(event) => {
-              const item = navigationSections
-                .flatMap((section) => section.items)
-                .find((entry) => entry.targetId === event.target.value);
-              if (item) onNavigateToStyleTab(item.tabId);
-            }}
-          >
-            {navigationSections.flatMap((section) =>
-              section.items.map((item) => (
-                <option key={item.id} value={item.targetId}>
-                  {item.label}
-                </option>
-              )),
-            )}
-          </select>
-        </label>
+        <StyleFilterCombobox
+          className="styles-catalog-map-select"
+          label="Browse collections"
+          value={null}
+          options={navigationSections.flatMap((section) =>
+            section.items.map((item) => ({
+              value: item.tabId,
+              label: item.label,
+              description: item.kind === 'source' ? 'Source pack' : `Collection · ${section.title}`,
+              count: item.countLabel,
+              icon: item.icon,
+            })),
+          )}
+          onChange={onNavigateToStyleTab}
+        />
         {STYLE_RUNTIME_PACK_SUMMARIES.length === 0 ? <NoStylePacksNotice /> : null}
       </div>
 
@@ -947,7 +920,7 @@ export function StyleCollectionsLandingSurface({
                 <h3 className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)]">
                   Personal
                 </h3>
-                <div className="h-px flex-1 bg-white/6" />
+                <div className="h-px flex-1 bg-[color:var(--wb-line)]" />
                 {projectStyles?.collection ? (
                   <button
                     type="button"
@@ -1023,7 +996,7 @@ export function StyleCollectionsLandingSurface({
                       {t('projectStyles.familyDescription')}
                     </p>
                   </div>
-                  <div className="h-px flex-1 bg-white/6" />
+                  <div className="h-px flex-1 bg-[color:var(--wb-line)]" />
                 </div>
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3">
                   {projectPacks.map((pack) => (

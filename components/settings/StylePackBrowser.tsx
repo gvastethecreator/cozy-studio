@@ -2,10 +2,12 @@ import { ArrowLeft, MediaImage } from 'iconoir-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { previewImageUrl } from '../../services/studio-api/extensions';
 import type { StylePackPreviewResponse } from '../../packages/shared/src/extensions';
+import { getPackIcon } from '../recipes/stylePackIcons';
 
 /** A pack the browser can show, installed or published by a remote source. */
 export interface BrowsablePack {
   key: string;
+  packId: string;
   /** Pack version; a new release gets a fresh preview. */
   version: string;
   title: string;
@@ -111,9 +113,14 @@ function PackCover({ pack, onOpen }: { pack: BrowsablePack; onOpen: () => void }
           </span>
         )}
       </span>
-      <span className="grid gap-0.5 px-2.5 py-2">
-        <span className="truncate text-sm font-semibold">{pack.title}</span>
-        <span className="truncate text-xs studio-muted">{pack.subtitle}</span>
+      <span className="flex min-w-0 items-start gap-2 px-2.5 py-2">
+        <span className="mt-0.5 shrink-0 text-[color:var(--wb-muted)]">
+          {getPackIcon(pack.packId, 16)}
+        </span>
+        <span className="grid min-w-0 gap-0.5">
+          <span className="line-clamp-2 text-sm font-semibold">{pack.title}</span>
+          <span className="truncate text-xs studio-muted">{pack.subtitle}</span>
+        </span>
       </span>
     </button>
   );
@@ -161,7 +168,10 @@ export function PackDetail({
         {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
       </div>
       <div>
-        <h3 className="text-base font-semibold">{pack.title}</h3>
+        <h3 className="flex items-center gap-2 text-base font-semibold">
+          <span className="shrink-0 text-[color:var(--wb-muted)]">{getPackIcon(pack.packId)}</span>
+          <span>{pack.title}</span>
+        </h3>
         <p className="text-xs studio-muted">{pack.subtitle}</p>
         {preview?.description ? <p className="mt-2 text-sm">{preview.description}</p> : null}
         {preview?.tags?.length ? (

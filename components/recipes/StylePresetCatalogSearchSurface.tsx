@@ -1,8 +1,6 @@
 import { CozyLoader as LoaderCircle } from '../CozyMascot';
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Check,
-  NavArrowDown as ChevronDown,
   Search,
   Xmark as X,
   ArrowRight,
@@ -20,7 +18,9 @@ import {
 } from '../../lib/styleThumbnailCatalog';
 import { styleCategoryImageKey } from '../../lib/recipeAssetKeys';
 import { resolveStylePreviewImage } from '../../lib/stylePresetVisuals';
-import { DemandMountedGsapDropdown } from '../ui/DemandMountedGsapDropdown';
+import { getLanguage, useT } from '../../lib/i18n';
+import { StyleFilterCombobox } from './StyleFilterCombobox';
+import { getPackIcon } from './stylePackIcons';
 
 import {
   resolveStylePresetCatalogSearchPackIds,
@@ -34,7 +34,11 @@ import {
 } from './stylePresetCatalogSearchData';
 import { buildStyleSearchFilters, STYLE_SEARCH_TASK_FILTERS } from './styleSearchProjection';
 
+const SEARCH_RESULTS_PER_PAGE = 24;
+
 interface StylePresetCatalogSearchSurfaceProps {
+  workflowPromptOnly?: boolean;
+  applyPresetLabel?: (name: string) => string;
   selectedIds?: ReadonlySet<string>;
   maxSlots?: number;
   favorites?: string[];
@@ -52,6 +56,8 @@ type StyleCatalogLoadState =
   | { status: 'error' };
 
 function useStylePresetCatalogSearchSurfaceController({
+  workflowPromptOnly = false,
+  applyPresetLabel,
   onClose,
   onSelectPreset,
   onApplyPreset,
@@ -76,10 +82,7 @@ function useStylePresetCatalogSearchSurfaceController({
   }, [information]);
   const [packId, setPackId] = useState('');
   const [task, setTask] = useState('');
-  const [isPackFilterOpen, setIsPackFilterOpen] = useState(false);
-  const packFilterButtonRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const packFilterId = useId();
 
   useEffect(() => {
     searchInputRef.current?.focus();
@@ -109,13 +112,11 @@ function useStylePresetCatalogSearchSurfaceController({
   );
   const packFilterOptions = useMemo(
     () => [
-      { id: '', name: 'All Packs', presetCount: totalPresetCount },
+      { id: '', name: '', presetCount: totalPresetCount },
       ...STYLE_PRESET_CATALOG_SEARCH_PACK_SUMMARIES,
     ],
     [totalPresetCount],
   );
-  const activePackFilter =
-    packFilterOptions.find((pack) => pack.id === packId) ?? packFilterOptions[0];
 
   useEffect(() => {
     let cancelled = false;
@@ -148,11 +149,6 @@ function useStylePresetCatalogSearchSurfaceController({
     query,
     setQuery,
     searchInputRef,
-    packFilterButtonRef,
-    setIsPackFilterOpen,
-    isPackFilterOpen,
-    activePackFilter,
-    packFilterId,
     packFilterOptions,
     packId,
     setPackId,
@@ -161,6 +157,8 @@ function useStylePresetCatalogSearchSurfaceController({
     setLoadAttempt,
     selectedIds,
     maxSlots,
+    workflowPromptOnly,
+    applyPresetLabel,
     onApplyPreset,
     setInformation,
     onToggleFavorite,
@@ -182,6 +180,7 @@ function StylePresetCatalogSearchSurfaceView({
 }: {
   model: StylePresetCatalogSearchSurfaceViewModel;
 }) {
+  const { t } = useT();
   const {
     catalogLoad,
     searchIndex,
@@ -196,6 +195,7 @@ function StylePresetCatalogSearchSurfaceView({
 
   return (
     <div
+      lang={getLanguage()}
       data-style-catalog-root
       data-style-catalog-state={catalogLoad.status}
       data-style-catalog-results-count={searchIndex ? results.length : -1}
@@ -208,17 +208,20 @@ function StylePresetCatalogSearchSurfaceView({
           </div>
           <div className="min-w-0">
             <h3 className="text-xs font-semibold tracking-normal text-[color:var(--wb-ink)]">
-              Style Catalog
+              {t('styleCatalog.title')}
             </h3>
             {searchIndex ? (
               <p className="mt-1 truncate text-[length:var(--wbp-label)] font-bold tracking-[0.16em] text-[color:var(--wb-muted)]">
-                {searchIndex.totalPresetCount} loaded / {totalPresetCount} presets
+                {t('styleCatalog.loaded', {
+                  loaded: searchIndex.totalPresetCount,
+                  total: totalPresetCount,
+                })}
               </p>
             ) : catalogLoad.status === 'loading' ? (
               <div className="mt-1 flex items-center gap-1.5 text-[color:var(--wb-muted)]">
                 <LoaderCircle size={10} className="animate-spin" />
                 <span className="text-[length:var(--wbp-label)] font-bold tracking-[0.16em]">
-                  Loading...
+                  {t('styleCatalog.loading')}
                 </span>
               </div>
             ) : null}
@@ -229,7 +232,7 @@ function StylePresetCatalogSearchSurfaceView({
           type="button"
           onClick={onClose}
           className="flex size-9 items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
-          aria-label="Close style catalog"
+          aria-label={t('styleCatalog.close')}
         >
           <X width={16} height={16} />
         </button>
@@ -237,12 +240,15 @@ function StylePresetCatalogSearchSurfaceView({
 
       <StyleCatalogSearchFilters model={model} />
 
-      <StyleCatalogSearchResults model={model} />
+      <StyleCatalogSearchResults
+        key={JSON.stringify([model.query, model.packId, model.task])}
+        model={model}
+      />
       {information && (
         <dialog
           ref={informationRef}
           className="style-detail-dialog"
-          aria-label={`Information about ${information.name}`}
+          aria-label={t('styleCatalog.info', { name: information.name })}
           onClose={() => setInformation(null)}
           onCancel={() => setInformation(null)}
         >
@@ -250,7 +256,7 @@ function StylePresetCatalogSearchSurfaceView({
             <h3>{information.name}</h3>
             <button
               type="button"
-              aria-label="Close style information"
+              aria-label={t('styleCatalog.closeInfo')}
               onClick={() => informationRef.current?.close()}
             >
               <X width={16} height={16} />
@@ -261,7 +267,7 @@ function StylePresetCatalogSearchSurfaceView({
               {information.packName} · {information.categoryName}
             </p>
             <p>{information.styleAnchors?.join(', ') || information.tags.join(', ')}</p>
-            <p>Supports: {information.supportedTasks.join(', ')}</p>
+            <p>{t('styleCatalog.supports', { tasks: information.supportedTasks.join(', ') })}</p>
             <button
               type="button"
               onClick={() => {
@@ -269,7 +275,7 @@ function StylePresetCatalogSearchSurfaceView({
                 setInformation(null);
               }}
             >
-              <ArrowRight width={14} height={14} /> Browse category
+              <ArrowRight width={14} height={14} /> {t('styleCatalog.browseCategory')}
             </button>
           </div>
         </dialog>
@@ -293,12 +299,6 @@ function StyleCatalogSearchFilters({
     | 'query'
     | 'setQuery'
     | 'searchInputRef'
-    | 'packFilterButtonRef'
-    | 'setIsPackFilterOpen'
-    | 'isPackFilterOpen'
-    | 'activePackFilter'
-    | 'packFilterId'
-    | 'totalPresetCount'
     | 'packFilterOptions'
     | 'packId'
     | 'setPackId'
@@ -306,38 +306,29 @@ function StyleCatalogSearchFilters({
     | 'task'
   >;
 }) {
-  const {
-    query,
-    setQuery,
-    searchInputRef,
-    packFilterButtonRef,
-    setIsPackFilterOpen,
-    isPackFilterOpen,
-    activePackFilter,
-    packFilterId,
-    totalPresetCount,
-    packFilterOptions,
-    packId,
-    setPackId,
-    setTask,
-    task,
-  } = model;
+  const { t, formatNumber } = useT();
+  const { query, setQuery, searchInputRef, packFilterOptions, packId, setPackId, setTask, task } =
+    model;
 
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-[color:var(--wb-line)] px-6 py-4">
-      <div className="flex min-w-70 flex-1 items-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-3 py-2">
+      <div className="flex min-w-0 flex-1 basis-70 items-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-3 py-2">
         <Search width={15} height={15} className="text-[color:var(--wb-muted)]" />
         <input
           data-style-catalog-search-input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search presets, tags, DNA..."
-          aria-label="Search presets"
+          placeholder={t('styleCatalog.searchHint')}
+          aria-label={t('styleCatalog.search')}
           className="w-full border-none bg-transparent text-xs font-medium text-[color:var(--wb-ink)] outline-none placeholder:text-[color:var(--wb-dim)]"
           ref={searchInputRef}
         />
         {query && (
-          <button type="button" onClick={() => setQuery('')} aria-label="Clear catalog search">
+          <button
+            type="button"
+            onClick={() => setQuery('')}
+            aria-label={t('styleCatalog.clearSearch')}
+          >
             <X
               width={13}
               height={13}
@@ -347,102 +338,29 @@ function StyleCatalogSearchFilters({
         )}
       </div>
 
-      <div className="relative min-w-[190px]">
-        <button
-          ref={packFilterButtonRef}
-          type="button"
-          onClick={() => setIsPackFilterOpen((open) => !open)}
-          className={`flex min-h-10 w-full items-center justify-between gap-3 rounded-[var(--wb-radius)] border bg-[color:var(--wb-well)] px-3 text-left transition-[background-color,border-color,color,transform] ${
-            isPackFilterOpen
-              ? 'border-[color:var(--wb-line)] text-[color:var(--wb-ink)]'
-              : 'border-[color:var(--wb-line)] text-[color:var(--wb-ink)] hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)]'
-          }`}
-          aria-label={`Filter style catalog by pack: ${activePackFilter?.name ?? 'All Packs'}`}
-          aria-haspopup="listbox"
-          aria-expanded={isPackFilterOpen}
-          aria-controls={packFilterId}
-        >
-          <span className="min-w-0">
-            <span className="block truncate text-[length:var(--wbp-label)] font-semibold tracking-normal">
-              {activePackFilter?.name ?? 'All Packs'}
-            </span>
-            <span className="mt-0.5 block truncate text-[length:var(--wbp-label)] font-bold tracking-normal text-[color:var(--wb-dim)]">
-              {activePackFilter?.presetCount ?? totalPresetCount} presets
-            </span>
-          </span>
-          <ChevronDown
-            width={14}
-            height={14}
-            className={`shrink-0 text-[color:var(--wb-dim)] transition-[color,transform] ${
-              isPackFilterOpen ? 'rotate-180 text-[color:var(--wb-ink)]' : ''
-            }`}
-            aria-hidden="true"
-          />
-        </button>
-        <DemandMountedGsapDropdown
-          id={packFilterId}
-          open={isPackFilterOpen}
-          onOpenChange={setIsPackFilterOpen}
-          triggerRef={packFilterButtonRef}
-          placement="bottom-left"
-          portal
-          role="listbox"
-          aria-label="Filter style catalog by pack"
-          className="absolute left-0 top-[calc(100%+0.5rem)] z-50 max-h-80 w-72 overflow-y-auto p-1.5"
-        >
-          {packFilterOptions.map((pack) => {
-            const selected = pack.id === packId;
-            return (
-              <button
-                type="button"
-                key={pack.id || 'all'}
-                role="option"
-                aria-selected={selected}
-                data-dropdown-item
-                onClick={() => {
-                  setPackId(pack.id);
-                  setIsPackFilterOpen(false);
-                }}
-                className={`flex min-h-10 w-full items-center justify-between gap-3 rounded-[var(--wb-radius)] px-3 py-2 text-left transition-[background-color,color] ${
-                  selected
-                    ? 'bg-white text-black'
-                    : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]'
-                }`}
-              >
-                <span className="min-w-0">
-                  <span className="block truncate text-[length:var(--wbp-label)] font-semibold tracking-normal">
-                    {pack.name}
-                  </span>
-                  <span
-                    className={`mt-0.5 block text-[length:var(--wbp-label)] font-bold tracking-normal ${
-                      selected ? 'text-black/55' : 'text-[color:var(--wb-dim)]'
-                    }`}
-                  >
-                    {pack.presetCount} presets
-                  </span>
-                </span>
-                {selected ? (
-                  <Check width={13} height={13} className="shrink-0" aria-hidden="true" />
-                ) : null}
-              </button>
-            );
-          })}
-        </DemandMountedGsapDropdown>
-      </div>
+      <StyleFilterCombobox
+        className="style-search-pack-filter"
+        label={t('styleCatalog.packFilter')}
+        value={packId}
+        options={packFilterOptions.map((pack) => ({
+          value: pack.id,
+          label: pack.id ? pack.name : t('styleCatalog.allPacks'),
+          count: formatNumber(pack.presetCount),
+          icon: pack.id ? getPackIcon(pack.id, 14) : undefined,
+        }))}
+        onChange={setPackId}
+      />
 
-      <div className="flex items-center gap-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-1">
+      <div className="flex max-w-full flex-wrap items-center gap-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-1">
         {STYLE_SEARCH_TASK_FILTERS.map((filter) => (
           <button
             type="button"
             key={filter.id || 'all'}
             onClick={() => setTask(filter.id)}
-            className={`h-8 rounded-[var(--wb-radius)] px-2.5 text-[length:var(--wbp-label)] font-semibold tracking-normal transition-colors ${
-              task === filter.id
-                ? 'bg-white text-black'
-                : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]'
-            }`}
+            aria-pressed={task === filter.id}
+            className="h-8 rounded-[var(--wb-radius)] px-2.5 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)] aria-pressed:bg-[color:var(--wb-segment-selected)] aria-pressed:text-[color:var(--wb-ink)]"
           >
-            {filter.label}
+            {t(filter.labelKey)}
           </button>
         ))}
       </div>
@@ -460,6 +378,8 @@ function StyleCatalogSearchResults({
     | 'searchIndex'
     | 'results'
     | 'selectedIds'
+    | 'workflowPromptOnly'
+    | 'applyPresetLabel'
     | 'maxSlots'
     | 'onApplyPreset'
     | 'setInformation'
@@ -469,12 +389,15 @@ function StyleCatalogSearchResults({
     | 'onUsePrompt'
   >;
 }) {
+  const { t } = useT();
   const {
     catalogLoad,
     setLoadAttempt,
     searchIndex,
     results,
     selectedIds,
+    workflowPromptOnly,
+    applyPresetLabel,
     maxSlots,
     onApplyPreset,
     setInformation,
@@ -484,168 +407,247 @@ function StyleCatalogSearchResults({
     onUsePrompt,
   } = model;
 
+  const [page, setPage] = useState(0);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const pageCount = Math.ceil(results.length / SEARCH_RESULTS_PER_PAGE);
+  const currentPage = Math.min(page, Math.max(0, pageCount - 1));
+  const firstResult = currentPage * SEARCH_RESULTS_PER_PAGE;
+  const pageResults = results.slice(firstResult, firstResult + SEARCH_RESULTS_PER_PAGE);
+
+  const changePage = (nextPage: number) => {
+    setPage(nextPage);
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  };
+
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5 custom-scrollbar">
-      {catalogLoad.status === 'error' ? (
-        <div className="flex h-full min-h-80 flex-col items-center justify-center gap-4 text-[color:var(--wb-muted)]">
-          <p role="alert" className="text-sm">
-            Could not load the style catalog.
-          </p>
+    <>
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-6 py-5 custom-scrollbar">
+        {catalogLoad.status === 'error' ? (
+          <div className="flex h-full min-h-80 flex-col items-center justify-center gap-4 text-[color:var(--wb-muted)]">
+            <p role="alert" className="text-sm">
+              {t('styleCatalog.loadError')}
+            </p>
+            <button
+              type="button"
+              onClick={() => setLoadAttempt((attempt) => attempt + 1)}
+              className="rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] px-4 py-2 text-sm font-semibold text-[color:var(--wb-ink)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              {t('styleCatalog.retry')}
+            </button>
+          </div>
+        ) : !searchIndex ? (
+          <div
+            role="status"
+            className="flex h-full min-h-80 flex-col items-center justify-center gap-4 text-[color:var(--wb-dim)]"
+          >
+            <LoaderCircle size={32} className="animate-spin opacity-25" />
+            <span className="text-xs font-semibold tracking-normal">
+              {t('styleCatalog.loading')}
+            </span>
+          </div>
+        ) : results.length > 0 ? (
+          <div
+            data-style-catalog-results
+            className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))] gap-3"
+          >
+            {pageResults.map((result) => {
+              const resultImageFromDefault = getStyleThumbnail(result.id);
+              const categoryImage = getStyleCategoryImage(
+                styleCategoryImageKey(result.packId, result.categoryName),
+              );
+              const resultImageFromPreview = resolveStylePreviewImage({
+                categoryImage,
+                categoryPreviewImage: STYLE_CATEGORY_PREVIEWS[result.categoryName],
+              });
+              const resultImage = resultImageFromDefault || resultImageFromPreview;
+              const resultImageIsPreview =
+                !resultImageFromDefault && Boolean(resultImageFromPreview);
+              return (
+                <div
+                  key={result.id}
+                  data-style-catalog-result
+                  data-style-catalog-result-id={result.id}
+                  className="group relative flex min-w-0 gap-4 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_3%,transparent)] p-3 transition-colors hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)]"
+                >
+                  <button
+                    type="button"
+                    className="catalog-card-hit"
+                    aria-label={
+                      applyPresetLabel?.(result.name) ??
+                      (workflowPromptOnly
+                        ? t('styleCatalog.addToPrompt', { name: result.name })
+                        : t(
+                            selectedIds?.has(result.id)
+                              ? 'styleCatalog.remove'
+                              : 'styleCatalog.select',
+                            {
+                              name: result.name,
+                            },
+                          ))
+                    }
+                    aria-pressed={
+                      workflowPromptOnly ? undefined : (selectedIds?.has(result.id) ?? false)
+                    }
+                    disabled={
+                      !workflowPromptOnly &&
+                      (selectedIds?.size ?? 0) >= maxSlots &&
+                      !selectedIds?.has(result.id)
+                    }
+                    onClick={() => onApplyPreset(result)}
+                  />
+                  {selectedIds?.has(result.id) && (
+                    <span className="catalog-selected-mark" aria-hidden="true">
+                      ✓
+                    </span>
+                  )}
+                  <div className="relative h-24 w-18 shrink-0 overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)]">
+                    {resultImage ? (
+                      <>
+                        <img
+                          src={resultImage}
+                          alt={result.name}
+                          loading="lazy"
+                          decoding="async"
+                          className="size-full object-cover transition-transform duration-200 motion-safe:group-hover:scale-[1.02]"
+                        />
+                        {resultImageIsPreview ? (
+                          <div className="absolute left-2 top-2 z-10 rounded-full border border-sky-400/2 bg-sky-500/15 px-2 py-1 text-[length:var(--wbp-label)] font-semibold tracking-[0.14em] text-[color:var(--wb-info)]  shadow-lg">
+                            {t('styleCatalog.preview')}
+                          </div>
+                        ) : null}
+                      </>
+                    ) : (
+                      <div className="flex size-full items-center justify-center text-[color:var(--wb-dim)]">
+                        <Sparkles width={18} height={18} />
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex min-w-0 items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h4 className="line-clamp-2 text-sm font-semibold text-[color:var(--wb-ink)] [overflow-wrap:anywhere]">
+                          {result.name}
+                        </h4>
+                        <p className="mt-1 flex min-w-0 items-center gap-1.5 text-[length:var(--wbp-label)] font-medium text-[color:var(--wb-muted)]">
+                          {getPackIcon(result.packId, 13)}
+                          <span className="min-w-0 truncate">{result.packName}</span>
+                        </p>
+                        <div className="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-2 text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]">
+                          <span className="min-w-0 [overflow-wrap:anywhere]">
+                            {result.categoryName}
+                          </span>
+                          <span className="min-w-0 font-mono [overflow-wrap:anywhere]">
+                            {result.id}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {result.tags.slice(0, 5).map((tag) => (
+                        <span
+                          key={tag}
+                          className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-1.5 py-1 text-[length:var(--wbp-label)] font-bold text-[color:var(--wb-muted)]"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+
+                    <div className="catalog-hover-actions relative z-10 mt-4 flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        aria-label={t('styleCatalog.info', { name: result.name })}
+                        onClick={() => setInformation(result)}
+                      >
+                        <Info width={16} height={16} />
+                      </button>
+                      {onToggleFavorite && (
+                        <button
+                          type="button"
+                          aria-label={t(
+                            favoriteIds.has(result.id)
+                              ? 'styleCatalog.unfavorite'
+                              : 'styleCatalog.favorite',
+                            {
+                              name: result.name,
+                            },
+                          )}
+                          aria-pressed={favoriteIds.has(result.id)}
+                          onClick={() => onToggleFavorite(result.id)}
+                        >
+                          <Heart
+                            width={16}
+                            height={16}
+                            fill={favoriteIds.has(result.id) ? 'currentColor' : 'none'}
+                          />
+                        </button>
+                      )}
+                      {onCopyPrompt && (
+                        <button
+                          type="button"
+                          aria-label={t('styleCatalog.copy', { name: result.name })}
+                          onClick={() => onCopyPrompt(result)}
+                        >
+                          <Copy width={16} height={16} />
+                        </button>
+                      )}
+                      {onUsePrompt && (
+                        <button
+                          type="button"
+                          aria-label={t('styleCatalog.usePrompt', { name: result.name })}
+                          onClick={() => onUsePrompt(result)}
+                        >
+                          <TextPlus width={16} height={16} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="flex h-full min-h-80 flex-col items-center justify-center gap-4 text-[color:var(--wb-dim)]">
+            <Search width={32} height={32} className="opacity-25" />
+            <span className="text-xs font-semibold tracking-normal">{t('styleCatalog.empty')}</span>
+          </div>
+        )}
+      </div>
+      {pageCount > 1 && (
+        <nav
+          aria-label={t('styleCatalog.pages')}
+          className="studio-bar flex shrink-0 items-center justify-between gap-2 border-t border-[color:var(--wb-line)] px-3 py-2 sm:px-6"
+        >
           <button
             type="button"
-            onClick={() => setLoadAttempt((attempt) => attempt + 1)}
-            className="rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] px-4 py-2 text-sm font-semibold text-[color:var(--wb-ink)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="studio-control px-3"
+            disabled={currentPage === 0}
+            onClick={() => changePage(currentPage - 1)}
           >
-            Try again
+            {t('styleCatalog.previous')}
           </button>
-        </div>
-      ) : !searchIndex ? (
-        <div
-          role="status"
-          className="flex h-full min-h-80 flex-col items-center justify-center gap-4 text-[color:var(--wb-dim)]"
-        >
-          <LoaderCircle size={32} className="animate-spin opacity-25" />
-          <span className="text-xs font-semibold tracking-normal">Loading catalog…</span>
-        </div>
-      ) : results.length > 0 ? (
-        <div data-style-catalog-results className="grid grid-cols-1 gap-3 2xl:grid-cols-2">
-          {results.map((result) => {
-            const resultImageFromDefault = getStyleThumbnail(result.id);
-            const categoryImage = getStyleCategoryImage(
-              styleCategoryImageKey(result.packId, result.categoryName),
-            );
-            const resultImageFromPreview = resolveStylePreviewImage({
-              categoryImage,
-              categoryPreviewImage: STYLE_CATEGORY_PREVIEWS[result.categoryName],
-            });
-            const resultImage = resultImageFromDefault || resultImageFromPreview;
-            const resultImageIsPreview = !resultImageFromDefault && Boolean(resultImageFromPreview);
-            return (
-              <div
-                key={result.id}
-                data-style-catalog-result
-                data-style-catalog-result-id={result.id}
-                className="group relative flex min-w-0 gap-4 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_3%,transparent)] p-3 transition-colors hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)]"
-              >
-                <button
-                  type="button"
-                  className="catalog-card-hit"
-                  aria-label={`${selectedIds?.has(result.id) ? 'Remove' : 'Select'} style ${result.name}`}
-                  aria-pressed={selectedIds?.has(result.id) ?? false}
-                  disabled={(selectedIds?.size ?? 0) >= maxSlots && !selectedIds?.has(result.id)}
-                  onClick={() => onApplyPreset(result)}
-                />
-                {selectedIds?.has(result.id) && (
-                  <span className="catalog-selected-mark" aria-hidden="true">
-                    ✓
-                  </span>
-                )}
-                <div className="relative h-24 w-18 shrink-0 overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)]">
-                  {resultImage ? (
-                    <>
-                      <img
-                        src={resultImage}
-                        alt={result.name}
-                        loading="lazy"
-                        decoding="async"
-                        className="size-full object-cover transition-transform duration-200 motion-safe:group-hover:scale-[1.02]"
-                      />
-                      {resultImageIsPreview ? (
-                        <div className="absolute left-2 top-2 z-10 rounded-full border border-sky-400/2 bg-sky-500/15 px-2 py-1 text-[length:var(--wbp-label)] font-semibold tracking-[0.14em] text-[color:var(--wb-info)]  shadow-lg">
-                          Preview
-                        </div>
-                      ) : null}
-                    </>
-                  ) : (
-                    <div className="flex size-full items-center justify-center text-[color:var(--wb-dim)]">
-                      <Sparkles width={18} height={18} />
-                    </div>
-                  )}
-                </div>
-
-                <div className="min-w-0 flex-1">
-                  <div className="flex min-w-0 items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex min-w-0 flex-wrap items-center gap-2">
-                        <span className="rounded-full border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-2 py-0.5 text-[7px] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-                          {result.id}
-                        </span>
-                        <span className="rounded-full border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-2 py-0.5 text-[7px] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-                          {result.categoryName}
-                        </span>
-                      </div>
-                      <h4 className="mt-2 truncate text-sm font-semibold tracking-tight text-[color:var(--wb-ink)]">
-                        {result.name}
-                      </h4>
-                      <p className="mt-1 truncate text-[length:var(--wbp-label)] font-bold tracking-normal text-[color:var(--wb-muted)]">
-                        {result.packName}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {result.tags.slice(0, 5).map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-1.5 py-1 text-[length:var(--wbp-label)] font-bold text-[color:var(--wb-muted)]"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-
-                  <div className="catalog-hover-actions relative z-10 mt-4 flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      aria-label={`Information about ${result.name}`}
-                      onClick={() => setInformation(result)}
-                    >
-                      <Info width={16} height={16} />
-                    </button>
-                    {onToggleFavorite && (
-                      <button
-                        type="button"
-                        aria-label={`${favoriteIds.has(result.id) ? 'Unfavorite' : 'Favorite'} ${result.name}`}
-                        aria-pressed={favoriteIds.has(result.id)}
-                        onClick={() => onToggleFavorite(result.id)}
-                      >
-                        <Heart
-                          width={16}
-                          height={16}
-                          fill={favoriteIds.has(result.id) ? 'currentColor' : 'none'}
-                        />
-                      </button>
-                    )}
-                    {onCopyPrompt && (
-                      <button
-                        type="button"
-                        aria-label={`Copy prompt for ${result.name}`}
-                        onClick={() => onCopyPrompt(result)}
-                      >
-                        <Copy width={16} height={16} />
-                      </button>
-                    )}
-                    {onUsePrompt && (
-                      <button
-                        type="button"
-                        aria-label={`Use ${result.name} as prompt`}
-                        onClick={() => onUsePrompt(result)}
-                      >
-                        <TextPlus width={16} height={16} />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="flex h-full min-h-80 flex-col items-center justify-center gap-4 text-[color:var(--wb-dim)]">
-          <Search width={32} height={32} className="opacity-25" />
-          <span className="text-xs font-semibold tracking-normal">No presets found</span>
-        </div>
+          <span
+            aria-live="polite"
+            className="text-center text-xs tabular-nums text-[color:var(--wb-muted)]"
+          >
+            {t('styleCatalog.pageRange', {
+              first: firstResult + 1,
+              last: firstResult + pageResults.length,
+              total: results.length,
+            })}
+          </span>
+          <button
+            type="button"
+            className="studio-control px-3"
+            disabled={currentPage + 1 >= pageCount}
+            onClick={() => changePage(currentPage + 1)}
+          >
+            {t('styleCatalog.next')}
+          </button>
+        </nav>
       )}
-    </div>
+    </>
   );
 }

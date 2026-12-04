@@ -2,6 +2,7 @@ import { NavArrowLeft as ChevronLeft } from 'iconoir-react';
 import React from 'react';
 
 import type { StyleTabId } from './styleTabRouting';
+import { StyleNavigationTree } from './StyleNavigationTree';
 
 export type StyleTheme = { color: string; bg: string; border: string; text: string };
 
@@ -24,14 +25,20 @@ export interface StyleRecipeNavigationSection {
 export interface StyleRecipeNavigationPanelProps {
   sections: StyleRecipeNavigationSection[];
   activeTabId: StyleTabId;
+  categories: readonly { id: string; label: string; count: string }[];
+  activeCategory: string | null;
   onOpen: (tabId: StyleTabId) => void;
+  onChooseCategory: (category: string) => void;
   onClose: () => void;
 }
 
 export function StyleRecipeNavigationPanel({
   sections,
   activeTabId,
+  categories,
+  activeCategory,
   onOpen,
+  onChooseCategory,
   onClose,
 }: StyleRecipeNavigationPanelProps) {
   return (
@@ -47,75 +54,40 @@ export function StyleRecipeNavigationPanel({
             type="button"
             onClick={onClose}
             data-style-detail-navigation-toggle
-            className="flex size-7 shrink-0 items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-white/[0.035] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
+            className="flex size-7 shrink-0 items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
             aria-label="Hide style map"
             data-tooltip="Hide style map"
           >
             <ChevronLeft width={14} height={14} />
           </button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-2 custom-scrollbar">
-          {sections.map((section) => (
-            <div key={section.id} className="mb-3 last:mb-0">
-              <div className="mb-1.5 flex items-center gap-2 px-1">
-                <span className="h-px flex-1 bg-white/6" />
-                <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]">
-                  {section.title}
-                </span>
-                <span className="h-px flex-1 bg-white/6" />
-              </div>
-              <div className="flex flex-col gap-1">
-                {section.items.map((item) => {
-                  const active = activeTabId === item.tabId;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      data-style-detail-nav-item={item.tabId}
-                      data-style-detail-nav-active={active ? 'true' : 'false'}
-                      onClick={() => onOpen(item.tabId)}
-                      className={`group/nav flex min-h-9 w-full items-center gap-2 rounded-[var(--wb-radius)] border px-2 py-1.5 text-left outline-none transition-[background-color,border-color,transform,color] duration-150 focus-visible:ring-2 focus-visible:ring-white/30 ${
-                        active
-                          ? 'border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] text-[color:var(--wb-ink)]'
-                          : 'border-transparent bg-transparent text-[color:var(--wb-muted)] hover:border-[color:var(--wb-border)] hover:bg-white/[0.045] hover:text-[color:var(--wb-ink)]'
-                      }`}
-                    >
-                      <span
-                        className={`flex size-6 shrink-0 items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-white/[0.035] ${item.theme.text}`}
-                      >
-                        {item.icon}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span
-                          className={`block truncate text-[length:var(--wbp-label)] font-semibold tracking-normal ${
-                            active
-                              ? item.theme.text
-                              : 'text-[color:var(--wb-ink)] group-hover/nav:text-[color:var(--wb-ink)]'
-                          }`}
-                        >
-                          {item.label}
-                        </span>
-                        <span className="block truncate text-[length:var(--wbp-label)] font-medium text-[color:var(--wb-dim)]">
-                          {item.caption}
-                        </span>
-                      </span>
-                      <span
-                        className={`rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] px-1.5 py-0.5 text-[length:var(--wbp-label)] font-semibold tabular-nums ${active ? `${item.theme.bg} text-[color:var(--wb-ink)]` : 'bg-white/[0.035] text-[color:var(--wb-muted)]'}`}
-                        style={
-                          active
-                            ? ({ '--tw-bg-opacity': '0.68' } as React.CSSProperties)
-                            : undefined
-                        }
-                      >
-                        {item.countLabel}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
+        <StyleNavigationTree
+          label="Style packs and categories"
+          selectedId={activeCategory ? 'category:' + activeCategory : activeTabId}
+          nodes={sections
+            .filter((section) => section.items.length > 0)
+            .map((section) => ({
+              id: section.id,
+              label: section.title,
+              count: String(section.items.length),
+              children: section.items.map((item) => ({
+                id: item.tabId,
+                label: item.label,
+                count: item.countLabel,
+                icon: item.icon,
+                onActivate: () => onOpen(item.tabId),
+                children:
+                  item.tabId === activeTabId
+                    ? categories.map((category) => ({
+                        id: 'category:' + category.id,
+                        label: category.label,
+                        count: category.count,
+                        onActivate: () => onChooseCategory(category.id),
+                      }))
+                    : undefined,
+              })),
+            }))}
+        />
       </div>
     </aside>
   );

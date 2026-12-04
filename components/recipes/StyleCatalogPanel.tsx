@@ -16,12 +16,22 @@ import {
   MagicWand as Wand2,
   Xmark as X,
 } from 'iconoir-react';
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { StyleCategoryGlyph } from './StyleCategoryGlyph';
 import { resolveStyleCategoryIdentity } from './styleCategoryIdentity';
 import { DemandMountedGsapDropdown } from '../ui/DemandMountedGsapDropdown';
 import { LazySurfaceFallback } from '../ui/LazySurfaceFallback';
 import { StyleBrowseSwitch } from './StyleBrowseSwitch';
+import { StyleFilterCombobox } from './StyleFilterCombobox';
+import { WorkbenchSplitHandle, useWorkbenchPanelSize } from '../ui/WorkbenchSplitHandle';
 import { STYLE_BROWSER_FLAT_GROUP_KEY, type StyleBrowserSortOrder } from './styleBrowserRenderPlan';
 import {
   STYLE_GRID_DEFAULT_VIEWPORT_HEIGHT_PX,
@@ -671,6 +681,9 @@ function StyleCatalogHeader({
 }: {
   model: Pick<
     StylesBrowserViewModel,
+    | 'standaloneCatalog'
+    | 'workflowPromptOnly'
+    | 'onReturnToCreate'
     | 'catalogExpanded'
     | 'searchQuery'
     | 'isPackLandingOpen'
@@ -711,6 +724,9 @@ function StyleCatalogHeader({
 }) {
   const { t } = useT();
   const {
+    standaloneCatalog,
+    workflowPromptOnly,
+    onReturnToCreate,
     catalogExpanded,
     searchQuery,
     isPackLandingOpen,
@@ -721,11 +737,21 @@ function StyleCatalogHeader({
     closeStyleCatalog,
     selectedStyles,
   } = model;
+  const selectionCount = workflowPromptOnly ? 0 : selectedStyles.length;
+  const finishCatalog = standaloneCatalog
+    ? selectionCount > 0
+      ? onReturnToCreate
+      : undefined
+    : catalogExpanded
+      ? closeStyleCatalog
+      : undefined;
 
   return (
     <div className="styles-catalog-chrome">
       <div className="styles-catalog-header">
-        <h2 className="styles-catalog-title">{catalogExpanded ? 'Style explorer' : 'Styles'}</h2>
+        <h2 className="styles-catalog-title">
+          {catalogExpanded && !standaloneCatalog ? 'Style explorer' : 'Styles'}
+        </h2>
         <label className="styles-catalog-search">
           <Search width={16} height={16} aria-hidden="true" />
           <input
@@ -744,35 +770,39 @@ function StyleCatalogHeader({
             }}
           />
         </label>
-        <StyleBrowseSwitch
-          catalogOpen
-          expanded={catalogExpanded}
-          onCatalog={() => openStyleCatalog(false)}
-          onExplore={() => openStyleCatalog(true)}
-        />
-        {catalogExpanded && (
+        {!standaloneCatalog && (
+          <StyleBrowseSwitch
+            catalogOpen
+            expanded={catalogExpanded}
+            onCatalog={() => openStyleCatalog(false)}
+            onExplore={() => openStyleCatalog(true)}
+          />
+        )}
+        {finishCatalog && (
           <button
             type="button"
-            className={`styles-explorer-done ${selectedStyles.length > 0 ? 'studio-primary-control' : 'studio-ghost-control'}`}
-            onClick={closeStyleCatalog}
+            className={`styles-explorer-done ${selectionCount > 0 ? 'studio-primary-control' : 'studio-ghost-control'}`}
+            onClick={finishCatalog}
           >
-            {selectedStyles.length > 0
-              ? t('styleExplorer.useSelected', { count: selectedStyles.length })
+            {selectionCount > 0
+              ? t('styleExplorer.useSelected', { count: selectionCount })
               : t('styleExplorer.backToCreate')}
           </button>
         )}
         {!isPackLandingOpen && <StyleCatalogDisplayOptions model={model} />}
         <StyleCatalogManagement model={model} />
-        <button
-          type="button"
-          className="styles-catalog-close"
-          data-close-style-catalog
-          aria-label="Close style catalog"
-          onClick={closeStyleCatalog}
-        >
-          <X width={14} height={14} />
-          Close
-        </button>
+        {!standaloneCatalog && (
+          <button
+            type="button"
+            className="styles-catalog-close"
+            data-close-style-catalog
+            aria-label="Close style catalog"
+            onClick={closeStyleCatalog}
+          >
+            <X width={14} height={14} />
+            Close
+          </button>
+        )}
         <StyleCatalogTabs model={model} />
       </div>
     </div>
@@ -1026,6 +1056,9 @@ export function StyleCatalogPanel({
 }: {
   model: Pick<
     StylesBrowserViewModel,
+    | 'standaloneCatalog'
+    | 'workflowPromptOnly'
+    | 'onReturnToCreate'
     | 'catalogExpanded'
     | 'catalogRootRef'
     | 'closeStyleCatalog'
@@ -1087,6 +1120,9 @@ export function StyleCatalogPanel({
     | 'loadStyleRuntimePacks'
     | 'setStyleScrollWidth'
     | 'styleRecipeNavigationSections'
+    | 'styleCategories'
+    | 'activeCategory'
+    | 'chooseStyleCategory'
     | 'setTcgCatalogView'
     | 'tcgCatalogView'
     | 'images'
@@ -1112,10 +1148,13 @@ export function StyleCatalogPanel({
     | 'toggleFavorite'
     | 'handleCatalogPrompt'
     | 'styleDetail'
+    | 'inspectedStyle'
     | 'projectStyles'
   >;
 }) {
   const {
+    standaloneCatalog,
+    workflowPromptOnly,
     catalogExpanded,
     catalogRootRef,
     closeStyleCatalog,
@@ -1135,23 +1174,55 @@ export function StyleCatalogPanel({
     toggleFavorite,
     handleCatalogPrompt,
     styleDetail,
+    inspectedStyle,
     projectStyles,
   } = model;
+  const Root = standaloneCatalog ? 'section' : 'dialog';
+  const galleryId = useId();
+  const [catalogWidth, setCatalogWidth] = useState(0);
+  const [galleryPreference, setGalleryPreference] = useWorkbenchPanelSize(
+    'style-catalog-gallery',
+    360,
+  );
+  const showDetail = catalogExpanded && Boolean(inspectedStyle);
+  const canResize = showDetail && catalogWidth >= 720;
+  const galleryMax = Math.max(240, catalogWidth - 380 - 12);
+  const galleryWidth = Math.max(240, Math.min(galleryPreference, galleryMax));
+  const measureCatalog = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return;
+    const measure = () => setCatalogWidth(node.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  const navigateFromLanding = (tabId: string) => {
+    if (document.activeElement?.closest('.style-navigation-tree, .style-filter-combobox')) {
+      catalogRootRef.current?.focus({ preventScroll: true });
+    }
+    navigateToStyleTab(tabId);
+  };
 
   return (
     <div
       className="studio-surface create-side-panel-dialog styles-catalog-panel"
       data-workspace-expanded={catalogExpanded}
+      data-style-detail-open={showDetail}
+      data-style-detail-split={canResize}
+      ref={measureCatalog}
+      style={{ '--style-catalog-gallery-width': `${galleryWidth}px` } as React.CSSProperties}
     >
-      <dialog
-        open
-        ref={catalogRootRef}
+      <Root
+        open={standaloneCatalog ? undefined : true}
+        ref={(element) => {
+          catalogRootRef.current = element;
+        }}
         data-style-browser-root
-        aria-modal="false"
+        aria-modal={standaloneCatalog ? undefined : false}
         aria-label="Style catalog"
         tabIndex={-1}
         onKeyDown={(event) => {
-          if (event.key === 'Escape' && !event.defaultPrevented) {
+          if (!standaloneCatalog && event.key === 'Escape' && !event.defaultPrevented) {
             event.preventDefault();
             event.stopPropagation();
             closeStyleCatalog();
@@ -1161,30 +1232,32 @@ export function StyleCatalogPanel({
       >
         <StyleCatalogHeader model={model} />
 
-        {isPackLandingOpen ? (
-          <React.Suspense
-            fallback={
-              <LazySurfaceFallback
-                label="Loading collections"
-                className="flex flex-1 items-center justify-center bg-[color:var(--wb-panel)]/40 text-[color:var(--wb-muted)]"
+        <div id={galleryId} className="style-catalog-content">
+          {isPackLandingOpen ? (
+            <React.Suspense
+              fallback={
+                <LazySurfaceFallback
+                  label="Loading collections"
+                  className="flex flex-1 items-center justify-center bg-[color:var(--wb-panel)]/40 text-[color:var(--wb-muted)]"
+                />
+              }
+            >
+              <StyleCollectionsLandingSurface
+                favoritesCount={favorites.length}
+                userStyleCount={userStylePresets.length}
+                isNavigationPanelOpen={isStyleNavigationPanelOpen}
+                getCollectionTabId={getStyleCollectionTabId}
+                getStyleTabHash={getStyleTabHash}
+                onNavigateToStyleTab={navigateFromLanding}
+                onPrefetchStyleTab={prefetchStyleTab}
+                onToggleNavigationPanel={() => toggleStylePanel('navigation')}
+                projectStyles={projectStyles}
               />
-            }
-          >
-            <StyleCollectionsLandingSurface
-              favoritesCount={favorites.length}
-              userStyleCount={userStylePresets.length}
-              isNavigationPanelOpen={isStyleNavigationPanelOpen}
-              getCollectionTabId={getStyleCollectionTabId}
-              getStyleTabHash={getStyleTabHash}
-              onNavigateToStyleTab={navigateToStyleTab}
-              onPrefetchStyleTab={prefetchStyleTab}
-              onToggleNavigationPanel={() => toggleStylePanel('navigation')}
-              projectStyles={projectStyles}
-            />
-          </React.Suspense>
-        ) : (
-          <StyleCatalogFolder model={model} />
-        )}
+            </React.Suspense>
+          ) : (
+            <StyleCatalogFolder model={model} />
+          )}
+        </div>
 
         {isCatalogSearchOpen && (
           <React.Suspense
@@ -1196,19 +1269,34 @@ export function StyleCatalogPanel({
             }
           >
             <StylePresetCatalogSearchSurface
+              workflowPromptOnly={workflowPromptOnly}
               onClose={handleCloseCatalogSearch}
               onSelectPreset={handleSelectCatalogPreset}
               onApplyPreset={handleChooseCompactStyle}
-              selectedIds={selectedStyleIds}
+              selectedIds={workflowPromptOnly ? undefined : selectedStyleIds}
               favorites={favorites}
               onToggleFavorite={toggleFavorite}
               onCopyPrompt={(result) => void handleCatalogPrompt(result, 'copy')}
-              onUsePrompt={(result) => void handleCatalogPrompt(result, 'use')}
+              onUsePrompt={
+                workflowPromptOnly ? undefined : (result) => void handleCatalogPrompt(result, 'use')
+              }
             />
           </React.Suspense>
         )}
-        {catalogExpanded ? <div className="style-explorer-detail">{styleDetail}</div> : null}
-      </dialog>
+        {canResize && (
+          <WorkbenchSplitHandle
+            className="style-catalog-divider"
+            label="Resize style gallery"
+            controls={galleryId}
+            size={galleryWidth}
+            minSize={240}
+            maxSize={galleryMax}
+            defaultSize={360}
+            onResize={setGalleryPreference}
+          />
+        )}
+        {showDetail && <div className="style-explorer-detail">{styleDetail}</div>}
+      </Root>
     </div>
   );
 }
@@ -1246,6 +1334,9 @@ function StyleCatalogFolder({
     loadStyleRuntimePacks,
     setStyleScrollWidth,
     styleRecipeNavigationSections,
+    styleCategories,
+    activeCategory,
+    chooseStyleCategory,
   } = model;
   const measureScrollRoot = useCallback(
     (node: HTMLDivElement | null) => {
@@ -1263,7 +1354,11 @@ function StyleCatalogFolder({
     [styleScrollRootRef, setStyleScrollWidth],
   );
   return (
-    <div data-style-folder={currentPackId} className="flex min-h-0 flex-1 flex-col">
+    <div
+      data-style-folder={currentPackId}
+      data-style-category={activeCategory ?? undefined}
+      className="flex min-h-0 flex-1 flex-col"
+    >
       {currentPackId === USER_STYLE_PACK_ID && userStyleError && userStylePresets.length > 0 ? (
         <div
           role="alert"
@@ -1289,87 +1384,90 @@ function StyleCatalogFolder({
         </div>
       </div>
 
-      {styleRuntimePackLoadRequest.loadAll && !onlyArchivedFavoritesSelected ? (
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          {unsearchedFavoritesRoute && archivedFavoritePresets.length > 0 ? (
-            <div
-              ref={measureScrollRoot}
-              data-style-archived-favorites
-              className="max-h-[38vh] min-h-0 shrink-0 overflow-y-auto px-4 pb-3"
-            >
-              <StylePresetGroupSection
-                groupKey="archived-favorites"
-                title="Archived favorites"
-                presets={archivedFavoritePresets}
-                gridColumns={gridColumns}
-                scrollRootRef={styleScrollRootRef}
-                scrollContainerWidth={styleScrollWidth}
-                initiallyVisible
-                headerClassName=""
-                accentClassName="bg-amber-500"
-                titleClassName="text-[color:var(--wb-muted)]"
-                dividerClassName="bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]"
-                renderPresetCard={renderPresetCard}
-              />
-            </div>
-          ) : null}
-          <React.Suspense fallback={<LazySurfaceFallback label="Loading styles" />}>
-            <PagedStyleCatalog
-              query={searchQuery}
-              sortOrder={sortOrder}
-              favorites={favorites}
-              favoritesOnly={showFavoritesOnly || currentPackId === FAVORITES_PACK_ID}
-              extraIndex={userSearchIndex}
-              loadedPacks={{
-                ...loadedStylePacksById,
-                [USER_STYLE_PACK_ID]: userStylePack,
-              }}
-              loadPacks={loadStyleRuntimePacks}
-              renderCard={renderPresetCard}
-              columns={gridColumns}
-              onWidthChange={setStyleScrollWidth}
-              grouped={activeStyleViewMode === 'grouped'}
+      <div
+        className={`style-folder-layout grid min-h-0 min-w-0 flex-1 gap-4 px-4 py-3 sm:px-5 2xl:px-6 ${
+          isStyleNavigationPanelOpen
+            ? 'lg:grid-cols-[260px_minmax(0,1fr)]'
+            : 'lg:grid-cols-[40px_minmax(0,1fr)]'
+        }`}
+      >
+        {isStyleNavigationPanelOpen ? (
+          <React.Suspense
+            fallback={
+              <LazySurfaceFallback label="Loading style map" className="hidden min-h-0 lg:flex" />
+            }
+          >
+            <StyleRecipeNavigationPanel
+              sections={styleRecipeNavigationSections}
+              activeTabId={currentStyleTabId}
+              categories={styleCategories}
+              activeCategory={activeCategory}
+              onOpen={navigateToStyleTab}
+              onChooseCategory={chooseStyleCategory}
+              onClose={() => toggleStylePanel('navigation')}
             />
           </React.Suspense>
-        </div>
-      ) : (
-        <div
-          className={`style-folder-layout grid min-h-0 min-w-0 flex-1 gap-4 px-4 py-3 sm:px-5 2xl:px-6 ${
-            isStyleNavigationPanelOpen
-              ? 'lg:grid-cols-[260px_minmax(0,1fr)]'
-              : 'lg:grid-cols-[40px_minmax(0,1fr)]'
-          }`}
-        >
-          {isStyleNavigationPanelOpen ? (
-            <React.Suspense
-              fallback={
-                <LazySurfaceFallback label="Loading style map" className="hidden min-h-0 lg:flex" />
-              }
+        ) : (
+          <aside
+            data-style-detail-navigation-rail
+            className="hidden min-h-0 min-w-0 items-start justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)]/70 p-1.5 lg:flex"
+          >
+            <button
+              type="button"
+              onClick={() => toggleStylePanel('navigation')}
+              data-style-detail-navigation-toggle
+              className="flex size-7 items-center justify-center rounded-[var(--wb-radius)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
+              aria-label="Show style map"
+              data-tooltip="Show style map"
             >
-              <StyleRecipeNavigationPanel
-                sections={styleRecipeNavigationSections}
-                activeTabId={currentStyleTabId}
-                onOpen={navigateToStyleTab}
-                onClose={() => toggleStylePanel('navigation')}
+              <ChevronRight width={14} height={14} />
+            </button>
+          </aside>
+        )}
+        {styleRuntimePackLoadRequest.loadAll && !onlyArchivedFavoritesSelected ? (
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            {unsearchedFavoritesRoute && archivedFavoritePresets.length > 0 ? (
+              <div
+                ref={measureScrollRoot}
+                data-style-archived-favorites
+                className="max-h-[38vh] min-h-0 shrink-0 overflow-y-auto px-4 pb-3"
+              >
+                <StylePresetGroupSection
+                  groupKey="archived-favorites"
+                  title="Archived favorites"
+                  presets={archivedFavoritePresets}
+                  gridColumns={gridColumns}
+                  scrollRootRef={styleScrollRootRef}
+                  scrollContainerWidth={styleScrollWidth}
+                  initiallyVisible
+                  headerClassName=""
+                  accentClassName="bg-amber-500"
+                  titleClassName="text-[color:var(--wb-muted)]"
+                  dividerClassName="bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]"
+                  renderPresetCard={renderPresetCard}
+                />
+              </div>
+            ) : null}
+            <React.Suspense fallback={<LazySurfaceFallback label="Loading styles" />}>
+              <PagedStyleCatalog
+                query={searchQuery}
+                sortOrder={sortOrder}
+                favorites={favorites}
+                favoritesOnly={showFavoritesOnly || currentPackId === FAVORITES_PACK_ID}
+                extraIndex={userSearchIndex}
+                loadedPacks={{
+                  ...loadedStylePacksById,
+                  [USER_STYLE_PACK_ID]: userStylePack,
+                }}
+                loadPacks={loadStyleRuntimePacks}
+                renderCard={renderPresetCard}
+                columns={gridColumns}
+                onWidthChange={setStyleScrollWidth}
+                grouped={activeStyleViewMode === 'grouped'}
               />
             </React.Suspense>
-          ) : (
-            <aside
-              data-style-detail-navigation-rail
-              className="hidden min-h-0 min-w-0 items-start justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)]/70 p-1.5 lg:flex"
-            >
-              <button
-                type="button"
-                onClick={() => toggleStylePanel('navigation')}
-                data-style-detail-navigation-toggle
-                className="flex size-7 items-center justify-center rounded-[var(--wb-radius)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
-                aria-label="Show style map"
-                data-tooltip="Show style map"
-              >
-                <ChevronRight width={14} height={14} />
-              </button>
-            </aside>
-          )}
+          </div>
+        ) : (
           <div
             ref={measureScrollRoot}
             className="min-h-0 min-w-0 overflow-y-auto pb-12 custom-scrollbar"
@@ -1385,8 +1483,8 @@ function StyleCatalogFolder({
               <StyleCatalogGroups model={model} />
             </React.Suspense>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
@@ -1402,41 +1500,62 @@ function StyleCategoryNavigation({
     currentStyleTabId,
     styleTabNavigationItems,
     nextStyleTab,
+    styleCategories,
+    activeCategory,
+    chooseStyleCategory,
   } = model;
+  const categoryIndex = styleCategories.findIndex((category) => category.id === activeCategory);
+  const browsingCategory = categoryIndex >= 0;
+  const previous = browsingCategory ? styleCategories[categoryIndex - 1] : previousStyleTab;
+  const next = browsingCategory ? styleCategories[categoryIndex + 1] : nextStyleTab;
+  const adjacentScope = browsingCategory ? 'category' : 'style folder';
+  const selectAdjacent = (destination: typeof previous) => {
+    if (!destination) return;
+    if (browsingCategory) chooseStyleCategory(destination.id);
+    else navigateToStyleTab(destination.id);
+  };
   return (
     <div className="styles-category-navigation">
       <button
         type="button"
-        onClick={() => previousStyleTab && navigateToStyleTab(previousStyleTab.id)}
-        disabled={!previousStyleTab}
+        onClick={() => selectAdjacent(previous)}
+        disabled={!previous}
         data-style-tab-previous
-        aria-label="Previous category"
-        data-tooltip={
-          previousStyleTab ? `Previous: ${previousStyleTab.label}` : 'No previous category'
-        }
+        aria-label={`Previous ${adjacentScope}`}
+        data-tooltip={previous ? `Previous: ${previous.label}` : undefined}
       >
         <ChevronLeft width={15} height={15} />
       </button>
-      <label className="styles-catalog-map-select">
-        <select
-          aria-label="Browse collections and categories"
-          value={currentStyleTabId}
-          onChange={(event) => navigateToStyleTab(event.target.value)}
-        >
-          {styleTabNavigationItems.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <StyleFilterCombobox
+        className="styles-catalog-map-select"
+        label="Browse collections, packs and categories"
+        value={activeCategory ? `category:${activeCategory}` : currentStyleTabId}
+        options={[
+          ...styleTabNavigationItems.map((item) => ({
+            value: item.id,
+            label: item.label,
+            description: item.description,
+            icon: item.icon,
+          })),
+          ...styleCategories.map((category) => ({
+            value: `category:${category.id}`,
+            label: category.label,
+            description: 'Category in this pack or collection',
+            count: category.count,
+          })),
+        ]}
+        onChange={(value) => {
+          if (value.startsWith('category:')) chooseStyleCategory(value.slice('category:'.length));
+          else navigateToStyleTab(value);
+        }}
+      />
       <button
         type="button"
-        onClick={() => nextStyleTab && navigateToStyleTab(nextStyleTab.id)}
-        disabled={!nextStyleTab}
+        onClick={() => selectAdjacent(next)}
+        disabled={!next}
         data-style-tab-next
-        aria-label="Next category"
-        data-tooltip={nextStyleTab ? `Next: ${nextStyleTab.label}` : 'No next category'}
+        aria-label={`Next ${adjacentScope}`}
+        data-tooltip={next ? `Next: ${next.label}` : undefined}
       >
         <ChevronRight width={15} height={15} />
       </button>

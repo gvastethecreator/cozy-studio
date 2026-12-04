@@ -2,7 +2,7 @@ import { RecipeWorkbenchContext } from './recipeWorkbenchContextState';
 import { getStyleCategoryDisplayName } from './styles/collections/categoryDisplayNames';
 import { runtimeLogger } from '../../utils/runtimeLogger';
 import { AnimatePresence } from '../../lib/gsapMotion';
-import { useWorkspaceState } from '../../contexts/GlobalContext';
+import { useToastUi, useWorkspaceState } from '../../contexts/GlobalContext';
 import {
   Check,
   Heart,
@@ -79,15 +79,16 @@ import {
 } from './userStyleRuntimeAdapter';
 import { useUserStyleLibrary } from './useUserStyleLibrary';
 import { useStyleComposition } from './useStyleComposition';
+import { appendWorkflowStyleToPrompt, serializeWorkflowStyle } from './stylePromptText';
 import { useStyleBrowserNavigation } from './useStyleBrowserNavigation';
 import { projectActiveStylePack } from './styleActivePackProjection';
 import { groupStyleResultImagesByPreset } from './styleResultImagesByPreset';
 import {
   PACK_THEMES,
-  getPackIcon,
   getStyleCollectionIcon,
   getStyleCollectionTheme,
 } from './styleNavigationPresentation';
+import { getPackIcon } from './stylePackIcons';
 import type {
   StyleRecipeNavigationItem,
   StyleRecipeNavigationSection,
@@ -116,6 +117,10 @@ const StyleDetailPreview = React.lazy(() => import('./StyleDetailPreview'));
 
 export interface StylesBrowserProps {
   catalogOnly?: boolean;
+  standaloneCatalog?: boolean;
+  onReturnToCreate?: () => void;
+  onApplyWorkflowStyle?: (style: string) => boolean;
+  consumePendingWorkflowStyle?: () => string | null;
   config: ImageGenerationConfig;
   updateConfig: <K extends keyof ImageGenerationConfig>(
     key: K,
@@ -322,6 +327,7 @@ const buildStylePromptText = (preset: StyleRuntimePreset) =>
 function useStyleCatalogLayout(
   workbench: React.ContextType<typeof RecipeWorkbenchContext>,
   navigation: ReturnType<typeof useStyleBrowserNavigation>,
+  standaloneCatalog: boolean,
 ) {
   const { currentPackId, isPackLandingOpen, writeStyleTabHash } = navigation;
   const [styleScrollWidth, setStyleScrollWidth] = useState(0);
@@ -330,15 +336,17 @@ function useStyleCatalogLayout(
     'auto',
   );
   const [localCatalogExpanded, setCatalogExpanded] = useState(false);
-  const catalogExpanded = workbench.catalogExpanded ?? localCatalogExpanded;
+  const catalogExpanded = standaloneCatalog || (workbench.catalogExpanded ?? localCatalogExpanded);
   const [explorerColumnPref, setExplorerColumnPref] = useLocalStorage<number | 'auto'>(
     'styles-explorer-columns-v1',
     'auto',
   );
   const fitColumns = fitStyleGridColumns(styleScrollWidth);
+  const columnPreference = catalogExpanded ? explorerColumnPref : gridColumnPref;
+  const autoFitColumns = fitStyleGridColumns(styleScrollWidth, styleScrollWidth < 520 ? 140 : 174);
   const gridColumns = resolveStyleGridColumns(
-    catalogExpanded ? explorerColumnPref : gridColumnPref,
-    fitColumns,
+    columnPreference,
+    columnPreference === 'auto' ? autoFitColumns : fitColumns,
   );
   const [isDisplayOptionsOpen, setIsDisplayOptionsOpen] = useState(false);
   const [isManageStylesOpen, setIsManageStylesOpen] = useState(false);
@@ -355,14 +363,14 @@ function useStyleCatalogLayout(
   const [localExplorerOpen, setExplorerOpen] = useState(
     () => readStyleTabIdFromRouteHash(window.location.hash, styleTabRouteOptions()) !== null,
   );
-  const explorerOpen = workbench.stylesOpen ?? localExplorerOpen;
+  const explorerOpen = standaloneCatalog || (workbench.stylesOpen ?? localExplorerOpen);
   const [catalogMounted, setCatalogMounted] = useState(explorerOpen);
   // Retain the catalog after its first opening, before children commit, so later
   // openings preserve its scroll state without an extra effect-driven frame.
   if (explorerOpen && !catalogMounted) setCatalogMounted(true);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const advancedPanelRef = useRef<HTMLDivElement>(null);
-  const catalogRootRef = useRef<HTMLDialogElement>(null);
+  const catalogRootRef = useRef<HTMLElement>(null);
   const closeStyleCatalog = useCallback(() => {
     if (workbench.closeStyles) {
       workbench.closeStyles();
@@ -570,6 +578,11 @@ function useStyleCatalogInteraction(config: ImageGenerationConfig) {
 }
 
 function useStylesBrowserController({
+  catalogOnly = false,
+  standaloneCatalog = false,
+  onReturnToCreate,
+  onApplyWorkflowStyle,
+  consumePendingWorkflowStyle,
   config,
   updateConfig,
   onFileSelect,
@@ -583,7 +596,9 @@ function useStylesBrowserController({
   defaultStyleReferenceMode,
 }: StylesBrowserProps) {
   const { t } = useT();
+  const { addToast } = useToastUi();
   const workbench = React.useContext(RecipeWorkbenchContext);
+  const workflowPromptOnly = catalogOnly || Boolean(onApplyWorkflowStyle);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [tcgCatalogView, setTcgCatalogView] = useState<'visual' | 'components'>('visual');
   const generateTcgRecipeArt = (artPrompt: string) => {
@@ -619,7 +634,7 @@ function useStylesBrowserController({
     referenceImages,
     generationBlocked: Boolean(grokGenerateBlock),
     maxSlots: MAX_SELECTED_STYLE_SLOTS,
-    intentionalStylesV1,
+    intentionalStylesV1: !workflowPromptOnly && intentionalStylesV1,
     defaultStyleIntensity,
     defaultStyleReferenceMode,
   });
@@ -676,7 +691,7 @@ function useStylesBrowserController({
     };
   }, [projectScope, t, workspaceName]);
   const navigation = useStyleBrowserNavigation({
-    syncRoute: !workbench.openStyles,
+    syncRoute: !standaloneCatalog && !workbench.openStyles,
     scopeKey: activeWorkspaceId,
     routeOptions: styleTabRouteOptions(),
     defaultPackId: defaultStylePackId(),
@@ -696,15 +711,30 @@ function useStylesBrowserController({
     activeStyleViewMode,
     favorites,
     applyStyleTab,
-    navigateToStyleTab,
+    navigateToStyleTab: navigateToTab,
     writeStyleTabHash,
     toggleFavorite,
     updateFilters,
     setCatalogOpen,
     toggleFavoritesOnly,
   } = navigation;
+  const [categoryFilter, setCategoryFilter] = useState<{ packId: string; name: string } | null>(
+    null,
+  );
+  const activeCategory = categoryFilter?.packId === currentPackId ? categoryFilter.name : null;
+  const chooseStyleCategory = useCallback(
+    (name: string) => setCategoryFilter({ packId: currentPackId, name }),
+    [currentPackId],
+  );
+  const navigateToStyleTab = useCallback(
+    (tabId: StyleTabId) => {
+      setCategoryFilter(null);
+      navigateToTab(tabId);
+    },
+    [navigateToTab],
+  );
   const normalizedStyleSearchQuery = searchQuery.trim();
-  const isGlobalStyleSearchActive = normalizedStyleSearchQuery.length > 0;
+  const isGlobalStyleSearchActive = normalizedStyleSearchQuery.length > 0 && !activeCategory;
   const {
     styleScrollWidth,
     setStyleScrollWidth,
@@ -739,7 +769,7 @@ function useStylesBrowserController({
     styleScrollRootRef,
     displayOptionsRef,
     displayOptionsId,
-  } = useStyleCatalogLayout(workbench, navigation);
+  } = useStyleCatalogLayout(workbench, navigation, standaloneCatalog);
 
   const userStyles = useUserStyleLibrary({
     onReconciled: (style, archived) => {
@@ -751,12 +781,13 @@ function useStylesBrowserController({
           : current,
       );
       if (archived) {
-        removeSelectedStyle(style.id);
+        if (!workflowPromptOnly) removeSelectedStyle(style.id);
         setInteractionState((prev) => ({
           ...prev,
           activePresetId: prev.activePresetId === style.id ? null : prev.activePresetId,
         }));
-      } else composition.replacePreset(userStylePresetToRuntimePreset(style));
+      } else if (!workflowPromptOnly)
+        composition.replacePreset(userStylePresetToRuntimePreset(style));
     },
     onSaved: (style) => {
       setInteractionState((prev) => ({
@@ -790,7 +821,7 @@ function useStylesBrowserController({
   );
 
   useEffect(() => {
-    if (workbench.openStyles) return;
+    if (standaloneCatalog || workbench.openStyles) return;
     const syncExplorerFromHash = () => {
       const tab = readStyleTabIdFromRouteHash(window.location.hash, styleTabRouteOptions());
       setExplorerOpen(tab !== null);
@@ -799,7 +830,7 @@ function useStylesBrowserController({
     syncExplorerFromHash();
     window.addEventListener('hashchange', syncExplorerFromHash);
     return () => window.removeEventListener('hashchange', syncExplorerFromHash);
-  }, [workbench.openStyles, setExplorerOpen, setCatalogExpanded]);
+  }, [standaloneCatalog, workbench.openStyles, setExplorerOpen, setCatalogExpanded]);
 
   useEffect(() => {
     if (!advancedOpen) return;
@@ -820,13 +851,13 @@ function useStylesBrowserController({
   }, [advancedOpen, advancedPanelRef, setAdvancedOpen]);
 
   useEffect(() => {
-    if (explorerOpen && (!workbench.openStyles || catalogExpanded)) {
+    if (!standaloneCatalog && explorerOpen && (!workbench.openStyles || catalogExpanded)) {
       catalogRootRef.current?.focus({ preventScroll: true });
     }
-  }, [explorerOpen, workbench.openStyles, catalogExpanded, catalogRootRef]);
+  }, [standaloneCatalog, explorerOpen, workbench.openStyles, catalogExpanded, catalogRootRef]);
 
   useEffect(() => {
-    if (!explorerOpen) return;
+    if (standaloneCatalog || !explorerOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       if (userStyleEditorSession) return;
@@ -837,7 +868,7 @@ function useStylesBrowserController({
     return () => {
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [closeStyleCatalog, explorerOpen, userStyleEditorSession]);
+  }, [closeStyleCatalog, explorerOpen, standaloneCatalog, userStyleEditorSession]);
 
   useEffect(() => {
     if (styleCollectionsModule) return;
@@ -1150,15 +1181,38 @@ function useStylesBrowserController({
     [getPackIdForPreset, getPackNameForId],
   );
 
+  const styleCategories = useMemo(() => {
+    if (isGlobalStyleBrowseTab || currentPackId === FAVORITES_PACK_ID) return [];
+    const counts = new Map<string, number>();
+    for (const preset of activePack.presets) {
+      const name = preset.category || 'General';
+      counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+    return Array.from(counts, ([id, count]) => ({
+      id,
+      label: getStyleCategoryDisplayName(currentPackId, id),
+      count: String(count),
+    }));
+  }, [activePack.presets, currentPackId, isGlobalStyleBrowseTab]);
+  const effectiveCategory = styleCategories.some((category) => category.id === activeCategory)
+    ? activeCategory
+    : null;
   const fullProcessedData = useMemo(
     () =>
       createStyleBrowserProcessedData({
-        activePack,
+        activePack: effectiveCategory
+          ? {
+              ...activePack,
+              presets: activePack.presets.filter(
+                (preset) => (preset.category || 'General') === effectiveCategory,
+              ),
+            }
+          : activePack,
         currentPackId,
         favoritesPackId: FAVORITES_PACK_ID,
         favoritePresets,
         searchPresets:
-          isGlobalStyleSearchActive && !activeStyleCollectionId
+          isGlobalStyleSearchActive && !activeStyleCollectionId && !effectiveCategory
             ? searchableStylePresets
             : undefined,
         favoriteIds: favorites,
@@ -1174,6 +1228,7 @@ function useStylesBrowserController({
       }),
     [
       activePack,
+      effectiveCategory,
       activeStyleViewMode,
       activeStyleCollectionId,
       currentPackId,
@@ -1300,7 +1355,38 @@ function useStylesBrowserController({
     [getPackIdForPreset, getPackNameForId, toggleStyle, recipePresetId, setInteractionState],
   );
 
-  const handleApplyStyleRef = useLatestRef(handleSelectStyle);
+  const appendToActiveWorkflow = useCallback(
+    (style: string) => {
+      const workflowPrompt = workbench.promptStore.get();
+      const current = workflowPrompt?.value ?? config.prompt ?? '';
+      const next = appendWorkflowStyleToPrompt(current, style);
+      if (next === current) return;
+      if (workflowPrompt) workbench.promptStore.change(next);
+      else updateConfig('prompt', next);
+      addToast('Style added to the workflow prompt.', 'success');
+    },
+    [addToast, config.prompt, updateConfig, workbench.promptStore],
+  );
+  const applyWorkflowStyle = useCallback(
+    (preset: StyleRuntimePreset) => {
+      const style = serializeWorkflowStyle(preset);
+      if (!style) return catalogOnly;
+      if (onApplyWorkflowStyle?.(style)) return true;
+      if (!catalogOnly) return false;
+      appendToActiveWorkflow(style);
+      return true;
+    },
+    [appendToActiveWorkflow, catalogOnly, onApplyWorkflowStyle],
+  );
+  useEffect(() => {
+    if (!catalogOnly || standaloneCatalog) return;
+    const pendingStyle = consumePendingWorkflowStyle?.();
+    if (pendingStyle) appendToActiveWorkflow(pendingStyle);
+  }, [appendToActiveWorkflow, catalogOnly, consumePendingWorkflowStyle, standaloneCatalog]);
+  const handleApplyStyleRef = useLatestRef<typeof handleSelectStyle>((preset, packId, packName) => {
+    if (workflowPromptOnly && applyWorkflowStyle(preset)) return;
+    handleSelectStyle(preset, packId, packName);
+  });
 
   const activePreset = useMemo(
     () => searchableStylePresets.find((preset) => preset.id === activePresetId) ?? null,
@@ -1308,7 +1394,7 @@ function useStylesBrowserController({
   );
   const activePresetPackId = activePreset ? getPackIdForPreset(activePreset) : null;
   const activeUserStyle = activePresetId ? (userStylePresetById.get(activePresetId) ?? null) : null;
-  const canSaveStyleBlend = activeSelectedStyleCount > 0;
+  const canSaveStyleBlend = !workflowPromptOnly && activeSelectedStyleCount > 0;
   const canCloneActiveStyle = Boolean(activePreset && activePresetPackId !== USER_STYLE_PACK_ID);
   const canEditActiveUserStyle = Boolean(activeUserStyle);
 
@@ -1353,11 +1439,11 @@ function useStylesBrowserController({
 
   const handleChooseCompactStyle = useCallback(
     async (result: StylePresetCatalogSearchResult) => {
-      if (selectedStyleIds.has(result.id)) {
+      if (!workflowPromptOnly && selectedStyleIds.has(result.id)) {
         removeSelectedStyle(result.id);
         return;
       }
-      if (selectedStyles.length >= MAX_SELECTED_STYLE_SLOTS) return;
+      if (!workflowPromptOnly && selectedStyles.length >= MAX_SELECTED_STYLE_SLOTS) return;
       if (result.packId === USER_STYLE_PACK_ID) {
         const preset = userStylePack.presets.find((candidate) => candidate.id === result.id);
         if (preset) handleApplyStyleRef.current(preset, result.packId);
@@ -1382,6 +1468,7 @@ function useStylesBrowserController({
       selectedStyleIds,
       selectedStyles.length,
       userStylePack.presets,
+      workflowPromptOnly,
     ],
   );
 
@@ -1389,14 +1476,28 @@ function useStylesBrowserController({
   const [promptNotice, setPromptNotice] = useState('');
   const handleUseStylePrompt = useCallback(
     async (preset: StyleRuntimePreset) => {
+      if (workflowPromptOnly && applyWorkflowStyle(preset)) {
+        if (!standaloneCatalog) closeStyleCatalog();
+        return;
+      }
       const previous = config.prompt ?? '';
       const promptText = await buildStylePromptText(preset);
       setPreviousPrompt(previous);
       updateConfig('prompt', promptText);
       setPromptNotice('Style added as prompt.');
-      if (catalogExpanded) closeStyleCatalog();
+      if (standaloneCatalog) onReturnToCreate?.();
+      else if (catalogExpanded) closeStyleCatalog();
     },
-    [catalogExpanded, closeStyleCatalog, config.prompt, updateConfig],
+    [
+      applyWorkflowStyle,
+      catalogExpanded,
+      closeStyleCatalog,
+      config.prompt,
+      onReturnToCreate,
+      standaloneCatalog,
+      updateConfig,
+      workflowPromptOnly,
+    ],
   );
   const handleCatalogPrompt = async (
     result: StylePresetCatalogSearchResult,
@@ -1457,7 +1558,8 @@ function useStylesBrowserController({
           packId={presetPackId}
           sourceProvenance={styleSourceByPresetId.get(preset.id)}
           visualState={eagerPresetVisualStateById.get(preset.id) ?? getPresetVisualState(preset)}
-          active={selectedStyleIds.has(preset.id)}
+          active={!workflowPromptOnly && selectedStyleIds.has(preset.id)}
+          workflowPromptOnly={workflowPromptOnly}
           previewOnClick={catalogExpanded}
           onInspect={() => {
             inspectTriggerRef.current =
@@ -1470,7 +1572,9 @@ function useStylesBrowserController({
             }));
           }}
           selectionDisabled={
-            selectedStyles.length >= MAX_SELECTED_STYLE_SLOTS && !selectedStyleIds.has(preset.id)
+            !workflowPromptOnly &&
+            selectedStyles.length >= MAX_SELECTED_STYLE_SLOTS &&
+            !selectedStyleIds.has(preset.id)
           }
           copied={copiedStyleId === preset.id}
           favorite={favorites.includes(preset.id)}
@@ -1478,10 +1582,13 @@ function useStylesBrowserController({
           FadeImageComponent={StyleFadeImage}
           onApply={() => handleApplyStyleRef.current(preset, presetPackId, archivedEntry?.packName)}
           onCopy={(event) => handleCopyStylePrompt(event, preset)}
-          onUsePrompt={() =>
-            void handleUseStylePrompt(preset).catch(() =>
-              setPromptNotice('Could not load this style prompt. Please try again.'),
-            )
+          onUsePrompt={
+            workflowPromptOnly
+              ? undefined
+              : () =>
+                  void handleUseStylePrompt(preset).catch(() =>
+                    setPromptNotice('Could not load this style prompt. Please try again.'),
+                  )
           }
           onToggleFavorite={toggleFavorite}
         />
@@ -1489,6 +1596,7 @@ function useStylesBrowserController({
     },
     [
       catalogExpanded,
+      workflowPromptOnly,
       selectedStyleIds,
       selectedStyles.length,
       copiedStyleId,
@@ -1627,9 +1735,24 @@ function useStylesBrowserController({
   ]);
   const styleTabNavigationItems = useMemo(
     () => [
-      { id: STYLE_PACKS_TAB_ID, label: 'Collections' },
+      {
+        id: STYLE_PACKS_TAB_ID,
+        label: 'Collections',
+        description: 'Catalog home',
+        icon: getStyleCollectionIcon('layers', 14),
+      },
       ...styleRecipeNavigationSections.flatMap((section) =>
-        section.items.map((item) => ({ id: item.tabId, label: item.label })),
+        section.items.map((item) => ({
+          id: item.tabId,
+          label: item.label,
+          icon: item.icon,
+          description:
+            section.id === 'source'
+              ? 'Source pack'
+              : section.id === 'personal' || section.id === 'browse'
+                ? item.caption
+                : `Collection · ${section.title}`,
+        })),
       ),
     ],
     [styleRecipeNavigationSections],
@@ -1652,6 +1775,7 @@ function useStylesBrowserController({
         handleApplyStyleRef: handleApplyStyleRef,
         handleCopyStylePrompt: handleCopyStylePrompt,
         handleUseStylePrompt: handleUseStylePrompt,
+        workflowPromptOnly,
         setPromptNotice: setPromptNotice,
         userStyles: userStyles,
         getPackNameForId: getPackNameForId,
@@ -1667,6 +1791,9 @@ function useStylesBrowserController({
   );
 
   return {
+    standaloneCatalog,
+    workflowPromptOnly,
+    onReturnToCreate,
     projectStyles,
     isProjectStylesDialogOpen,
     closeProjectStylesDialog: () => setIsProjectStylesDialogOpen(false),
@@ -1741,6 +1868,9 @@ function useStylesBrowserController({
     loadStyleRuntimePacks,
     setStyleScrollWidth,
     styleRecipeNavigationSections,
+    styleCategories,
+    activeCategory: effectiveCategory,
+    chooseStyleCategory,
     setTcgCatalogView,
     tcgCatalogView,
     images,
@@ -1811,6 +1941,7 @@ function StylesBrowserView({
 }) {
   const {
     catalogOnly,
+    standaloneCatalog,
     catalogMounted,
     isGenerating,
     explorerOpen,
@@ -1828,6 +1959,15 @@ function StylesBrowserView({
     closeProjectStylesDialog,
     saveProjectStyles,
   } = model;
+
+  const catalogPanel =
+    catalogMounted || explorerOpen ? (
+      <div className="styles-catalog-mount" hidden={!explorerOpen} inert={!explorerOpen}>
+        <React.Suspense fallback={<LazySurfaceFallback label="Loading styles" />}>
+          <StyleCatalogPanel model={model} />
+        </React.Suspense>
+      </div>
+    ) : null;
 
   return (
     <>
@@ -1860,17 +2000,13 @@ function StylesBrowserView({
         accept="image/*"
         multiple
       />
-      <RecipeSidePanel>
-        <AnimatePresence>
-          {catalogMounted || explorerOpen ? (
-            <div className="styles-catalog-mount" hidden={!explorerOpen} inert={!explorerOpen}>
-              <React.Suspense fallback={<LazySurfaceFallback label="Loading styles" />}>
-                <StyleCatalogPanel model={model} />
-              </React.Suspense>
-            </div>
-          ) : null}
-        </AnimatePresence>
-      </RecipeSidePanel>
+      {standaloneCatalog ? (
+        catalogPanel
+      ) : (
+        <RecipeSidePanel>
+          <AnimatePresence>{catalogPanel}</AnimatePresence>
+        </RecipeSidePanel>
+      )}
 
       {!catalogOnly && <StyleCompositionControls model={model} />}
       <RecipeOverlay>
@@ -1904,21 +2040,12 @@ function StylesBrowserView({
 }
 
 export const StylesBrowser: React.FC<StylesBrowserProps> = (props) => {
-  const [catalogDraft, setCatalogDraft] = useState<ImageGenerationConfig>(() => ({
-    ...props.config,
-    recipeId: null,
-    recipeParams: null,
-  }));
-  const updateCatalogDraft = useCallback<StylesBrowserProps['updateConfig']>(
-    (key, value) => setCatalogDraft((draft) => ({ ...draft, [key]: value })),
-    [],
+  const view = useStylesBrowserController(props);
+  return (
+    <StylesBrowserView
+      model={{ ...view, catalogOnly: Boolean(props.catalogOnly || props.standaloneCatalog) }}
+    />
   );
-  const view = useStylesBrowserController(
-    props.catalogOnly
-      ? { ...props, config: catalogDraft, updateConfig: updateCatalogDraft }
-      : props,
-  );
-  return <StylesBrowserView model={{ ...view, catalogOnly: Boolean(props.catalogOnly) }} />;
 };
 
 function StyleCompositionControls({
@@ -2140,6 +2267,7 @@ function StylePreviewDetail({
     | 'handleApplyStyleRef'
     | 'handleCopyStylePrompt'
     | 'handleUseStylePrompt'
+    | 'workflowPromptOnly'
     | 'setPromptNotice'
     | 'userStyles'
     | 'getPackNameForId'
@@ -2156,6 +2284,7 @@ function StylePreviewDetail({
     handleApplyStyleRef,
     handleCopyStylePrompt,
     handleUseStylePrompt,
+    workflowPromptOnly,
     setPromptNotice,
     userStyles,
     getPackNameForId,
@@ -2167,10 +2296,13 @@ function StylePreviewDetail({
   return (
     <React.Suspense fallback={<LazySurfaceFallback label="Loading style details" />}>
       <StyleDetailPreview
+        packId={inspectedStyle.packId}
         preset={inspectedStyle.preset}
         visualState={getPresetVisualState(inspectedStyle.preset)}
-        selected={selectedStyleIds.has(inspectedStyle.preset.id)}
+        selected={!workflowPromptOnly && selectedStyleIds.has(inspectedStyle.preset.id)}
+        workflowPromptOnly={workflowPromptOnly}
         selectionDisabled={
+          !workflowPromptOnly &&
           selectedStyles.length >= MAX_SELECTED_STYLE_SLOTS &&
           !selectedStyleIds.has(inspectedStyle.preset.id)
         }

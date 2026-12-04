@@ -41,6 +41,7 @@ const PRESET: StyleRuntimePreset = {
 describe('StylePresetCard', () => {
   it('retains full-size examples for equivalent data and closes them when the style or sources change', async () => {
     const props = {
+      packId: 'fixture_pack',
       preset: PRESET,
       selected: false,
       selectionDisabled: false,

@@ -1,12 +1,12 @@
 import type { StylePresetCatalogSearchFilters } from './stylePresetManifests';
 
 export const STYLE_SEARCH_TASK_FILTERS = [
-  { id: '', label: 'All' },
-  { id: 'image_generate', label: 'Image' },
-  { id: 'image_edit', label: 'Edit' },
-  { id: 'style_preset_card', label: 'Cards' },
-  { id: 'sprite_sheet', label: 'Sprites' },
-  { id: 'texture_generate', label: 'Textures' },
+  { id: '', labelKey: 'styleCatalog.taskAll' },
+  { id: 'image_generate', labelKey: 'styleCatalog.taskImage' },
+  { id: 'image_edit', labelKey: 'styleCatalog.taskEdit' },
+  { id: 'style_preset_card', labelKey: 'styleCatalog.taskCards' },
+  { id: 'sprite_sheet', labelKey: 'styleCatalog.taskSprites' },
+  { id: 'texture_generate', labelKey: 'styleCatalog.taskTextures' },
 ] as const;
 
 export interface BuildStyleSearchFiltersInput {

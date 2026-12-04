@@ -8,6 +8,7 @@ import { StyleExampleModal, type StyleExample } from './StyleExampleModal';
 import { getStyleImageMetadata } from '../../services/studio-api/extensions';
 import { getCatalogImageDetail } from '../../services/studio-api/catalog';
 import { useToastUi } from '../../contexts/GlobalContext';
+import { getPackIcon } from './stylePackIcons';
 
 interface StyleExampleSource {
   src: string;
@@ -16,9 +17,11 @@ interface StyleExampleSource {
 }
 
 interface StyleDetailPreviewProps {
+  packId: string;
   preset: StyleRuntimePreset;
   visualState?: StylePresetVisualState;
   selected: boolean;
+  workflowPromptOnly?: boolean;
   selectionDisabled: boolean;
   copied: boolean;
   onApply: () => void;
@@ -59,9 +62,11 @@ export default function StyleDetailPreview(props: StyleDetailPreviewProps) {
 }
 
 function StyleDetailPreviewContent({
+  packId,
   preset,
   visualState,
   selected,
+  workflowPromptOnly = false,
   selectionDisabled,
   copied,
   onApply,
@@ -144,8 +149,11 @@ function StyleDetailPreviewContent({
     >
       <header>
         <div>
-          <p>
-            {visualState?.presetPackName ?? 'Custom styles'} · {preset.category || 'General'}
+          <p className="flex min-w-0 items-center gap-1.5">
+            {getPackIcon(packId, 13)}
+            <span>
+              {visualState?.presetPackName ?? 'Custom styles'} · {preset.category || 'General'}
+            </span>
           </p>
           <h2>{name}</h2>
         </div>
@@ -157,20 +165,26 @@ function StyleDetailPreviewContent({
         <button
           type="button"
           className="studio-primary-control"
-          aria-pressed={selected}
+          aria-pressed={workflowPromptOnly ? undefined : selected}
           disabled={selectionDisabled}
           onClick={onApply}
         >
-          {selected ? <Check width={15} height={15} /> : <Plus width={15} height={15} />}
-          {selected ? 'Remove style' : 'Add style'}
+          {selected && !workflowPromptOnly ? (
+            <Check width={15} height={15} />
+          ) : (
+            <Plus width={15} height={15} />
+          )}
+          {workflowPromptOnly ? 'Add to workflow prompt' : selected ? 'Remove style' : 'Add style'}
         </button>
         <button type="button" onClick={onCopy}>
           <Copy width={15} height={15} />
           {copied ? 'Copied' : 'Copy prompt'}
         </button>
-        <button type="button" onClick={onUsePrompt}>
-          Use prompt
-        </button>
+        {!workflowPromptOnly && (
+          <button type="button" onClick={onUsePrompt}>
+            Use prompt
+          </button>
+        )}
         {onEdit ? (
           <button type="button" onClick={onEdit}>
             Edit custom style

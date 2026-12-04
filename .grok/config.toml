@@ -1,0 +1,3 @@
+[mcp_servers.cozy-studio-mcp]
+command = "bun"
+args = ["run", "--silent", "mcp"]

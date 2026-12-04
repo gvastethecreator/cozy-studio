@@ -1,3 +1,6 @@
+import {
+  executeVisualAnalysis,
+  inspectVisualProviders,
 import { createMcpRoutes } from './mcpRoutes';
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
@@ -388,6 +391,10 @@ export async function createStudioApp(
       );
     }
     await trackMutation(next);
+  });
+  const visualAnalysis = new VisualAnalysisRuntime({
+    inspect: inspectVisualProviders,
+    analyze: executeVisualAnalysis,
   });
   app.route('/api/updates', createRepositoryUpdateRoutes(updates, options.stop));
 

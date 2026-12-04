@@ -4,7 +4,6 @@ import { defineConfig } from 'vite-plus';
 
 export default defineConfig({
   base: './',
-  optimizeDeps: { entries: ['index.html'] },
   server: {
     port: 17222,
     host: '0.0.0.0',

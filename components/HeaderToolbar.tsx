@@ -10,6 +10,7 @@ import {
   ChatBubble as MessageSquare,
   Settings,
   Palette,
+  MagicWand,
   SunLight as Sun,
   HalfMoon as Moon,
 } from 'iconoir-react';
@@ -123,6 +124,11 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps> = ({
               onClick={() => onViewChange('styles')}
             >
               <Palette width={16} height={16} aria-hidden="true" /> Styles
+            </button>
+            <button
+              type="button"
+              className="studio-nav-tab studio-control"
+            >
             </button>
           </nav>
         </div>

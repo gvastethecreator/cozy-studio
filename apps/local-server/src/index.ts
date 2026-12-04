@@ -67,6 +67,8 @@ if (import.meta.main) {
         /^\/api\/workspaces\/[^/]+\/export$/.test(pathname)
       ) {
         server.timeout(req, 0);
+      } else {
+        if (timeout !== undefined) server.timeout(req, timeout);
       }
 
       const finished = trackRequest(`${req.method} ${pathname.slice(0, 120)}`);

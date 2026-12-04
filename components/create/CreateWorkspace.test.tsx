@@ -109,6 +109,57 @@ function Catalog() {
 }
 
 describe('CreateWorkspace', () => {
+  it('returns focus to the style picker when its catalog opener is removed', async () => {
+    function CompactTools() {
+      const { openStyles } = React.useContext(RecipeWorkbenchContext);
+      const [menu, setMenu] = React.useState(false);
+      return (
+        <div data-compact-style-selector>
+          <button data-add onClick={() => setMenu(true)}>
+            Add a style
+          </button>
+          {menu && (
+            <button
+              onClick={() => {
+                openStyles?.(true);
+                setMenu(false);
+              }}
+            >
+              Explore the catalog
+            </button>
+          )}
+        </div>
+      );
+    }
+
+    function Workspace() {
+      const defaultWorkbench = React.useContext(RecipeWorkbenchContext);
+      const [sidePanel, setSidePanel] = React.useState<HTMLElement | null>(null);
+      return (
+        <RecipeWorkbenchContext value={{ ...defaultWorkbench, sidePanel }}>
+          <CreateWorkspace
+            recipePageProps={recipePageProps}
+            hasGenerationDock={false}
+            GenerationDock={GenerationDock}
+            generationDockProps={generationDockProps}
+            tools={<CompactTools />}
+            stage={<Catalog />}
+            onSidePanelTarget={setSidePanel}
+          />
+        </RecipeWorkbenchContext>
+      );
+    }
+    render(<Workspace />);
+    const picker = screen.getByRole('button', { name: 'Add a style' });
+    fireEvent.click(picker);
+    const opener = screen.getByRole('button', { name: 'Explore the catalog' });
+    opener.focus();
+    fireEvent.click(opener);
+    expect(opener.isConnected).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Done exploring' }));
+    await waitFor(() => expect(document.activeElement).toBe(picker));
+  });
+
   it('places the tool rail left of the result canvas', () => {
     const { container, rerender } = render(
       <CreateWorkspace

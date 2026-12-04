@@ -43,7 +43,6 @@ Full text: third-party/ambientcss/LICENSE
     .create-generate-button,
     .create-workflow-quiet-select,
     .create-composer,
-    .create-negative-input,
     .create-format-popover,
     .create-workflow-popover,
     .studio-dialog,
@@ -312,7 +311,6 @@ Full text: third-party/ambientcss/LICENSE
       .create-generate-button,
       .create-workflow-quiet-select,
       .create-composer,
-      .create-negative-input,
       .create-format-popover,
       .create-workflow-popover,
       .studio-dialog,
@@ -382,7 +380,7 @@ Full text: third-party/ambientcss/LICENSE
       --amb-thickness: 0.25;
       color: var(--wb-on-fill, #f4f4f4);
     }
-    :is(.create-composer, .create-negative-input, .studio-well, .studio-list-row, .wb-input) {
+    :is(.create-composer, .studio-well, .studio-list-row, .wb-input) {
       --amb-albedo: var(--wba-well-albedo);
       --amb-thickness: 0.32;
       --amb-chamfer: 0;

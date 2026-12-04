@@ -213,7 +213,6 @@
     .create-generate-button,
     .create-workflow-quiet-select,
     .create-composer,
-    .create-negative-input,
     .create-format-popover,
     .create-workflow-popover,
     .studio-dialog,
@@ -244,8 +243,7 @@
   border-color: var(--wb-border);
 }
 
-.wb-ambient[data-ambient-enabled='true']
-  :is(.create-composer, .create-negative-input, .studio-well, .create-stage) {
+.wb-ambient[data-ambient-enabled='true'] :is(.create-composer, .studio-well, .create-stage) {
   background: var(--wba-groove-color);
   background-image: none;
   box-shadow: var(--wba-groove-shadow);

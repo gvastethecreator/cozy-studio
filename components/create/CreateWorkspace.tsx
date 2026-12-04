@@ -80,6 +80,28 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
   const [panelExpanded, setPanelExpanded] = useState(false);
   const previousPane = useRef(pane);
   const catalogTrigger = useRef<HTMLElement | null>(null);
+  const restoreControlsFocus = React.useCallback(
+    (preferred?: HTMLElement | null, fromStyles = false) => {
+      requestAnimationFrame(() => {
+        if (preferred?.isConnected && !preferred.closest('[hidden], [inert]')) {
+          preferred.focus();
+          if (preferred !== document.body && document.activeElement === preferred) return;
+        }
+        const workspace = workspaceRef.current;
+        if (!workspace) return;
+        const styleControls = workspace.querySelectorAll<HTMLElement>(
+          '[data-open-style-catalog], [data-compact-style-selector] [data-add]',
+        );
+        const promptControls = workspace.querySelectorAll<HTMLElement>(
+          '.create-panel-launchers button, [data-pane="prompt"], #create-prompt-input',
+        );
+        (fromStyles ? [...styleControls, ...promptControls] : [...promptControls, ...styleControls])
+          .find((control) => !control.closest('[hidden], [inert]'))
+          ?.focus();
+      });
+    },
+    [],
+  );
   const openStyles = React.useCallback(
     (expanded = false) => {
       if (expanded) previousPane.current = pane;
@@ -93,17 +115,8 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
   const closeStyles = React.useCallback(() => {
     setPane(panelExpanded ? previousPane.current : 'prompt');
     setPanelExpanded(false);
-    requestAnimationFrame(() => {
-      const trigger = catalogTrigger.current;
-      if (trigger?.isConnected && !trigger.closest('[inert]')) trigger.focus();
-      else
-        workspaceRef.current
-          ?.querySelector<HTMLButtonElement>(
-            '.create-panel-launchers button, [aria-label="Open style catalog"]',
-          )
-          ?.focus();
-    });
-  }, [panelExpanded]);
+    restoreControlsFocus(catalogTrigger.current, true);
+  }, [panelExpanded, restoreControlsFocus]);
   const promptHidden = panelExpanded || (layout !== 'wide' && pane !== 'prompt');
   const singlePane = layout === 'single' ? workspaceTab : null;
   const tabs = ['prompt', 'workflow', 'styles'] as const;
@@ -278,13 +291,7 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
                 aria-label="Close controls panel"
                 onClick={() => {
                   selectPane('prompt');
-                  requestAnimationFrame(() =>
-                    workspaceRef.current
-                      ?.querySelector<HTMLButtonElement>(
-                        '.create-panel-launchers button, [aria-label="Open style catalog"], [aria-label="Add a style"], [data-pane="prompt"]',
-                      )
-                      ?.focus(),
-                  );
+                  restoreControlsFocus();
                 }}
               >
                 ×

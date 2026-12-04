@@ -6,7 +6,8 @@ import { DEFAULT_GENERATION_CONFIG } from '../constants';
 import { ImageComparison } from './ImageComparison';
 
 vi.mock('../lib/motionPreference', () => ({ prefersReducedMotion: () => true }));
-vi.mock('../services/studio-api/catalog', () => ({
+vi.mock('../services/studio-api/catalog', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../services/studio-api/catalog')>()),
   getCatalogImageDetail: vi.fn(async (id: string) => ({
     id,
     prompt: 'castle',

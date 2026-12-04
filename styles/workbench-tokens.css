@@ -169,7 +169,7 @@
   --create-focus: var(--wb-accent);
   --create-primary: var(--wb-accent);
   --create-on-primary: var(--wb-on-accent);
-  --create-danger: #ffb2b2;
+  --create-danger: var(--wb-danger);
   --create-radius: var(--wb-radius);
 }
 

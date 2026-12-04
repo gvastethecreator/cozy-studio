@@ -706,7 +706,7 @@ function ToolbarLayout({ model }: { model: ToolbarModel }) {
       }
     >
       {isRail ? null : (
-        <div className="absolute inset-x-0 bottom-0 h-[106px] pointer-events-none bg-black/80 transition-colors duration-200 ease-out sm:h-[56px]" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[106px] bg-[color:color-mix(in_srgb,var(--wb-bar)_88%,transparent)] sm:h-[56px]" />
       )}
       <ToolbarDraftPersistence model={model} />
 
@@ -1224,6 +1224,8 @@ function ToolbarDockOutputOptions({ model }: { model: ToolbarModel }) {
     isBatchOpen,
     batchCounts,
   } = model;
+  const choiceClass =
+    'rounded-[var(--wb-radius)] text-[color:var(--wb-ink)] transition-colors hover:bg-[color:var(--wb-well)] aria-checked:bg-[color:var(--wb-segment-selected)]';
   return (
     <div className="grid grid-cols-2 gap-2 sm:contents">
       {!isRail && (
@@ -1276,15 +1278,13 @@ function ToolbarDockOutputOptions({ model }: { model: ToolbarModel }) {
                 }}
                 onMouseEnter={() => setPreviewRatio(option.ratio)}
                 data-tooltip={`${option.label}: ${option.size}`}
-                className={`aspect-square rounded-[var(--wb-radius)] flex flex-col items-center justify-center gap-1 transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
-                  generationConfig.aspectRatio === option.ratio
-                    ? 'bg-gradient-to-b from-accent-700 to-accent-900 border border-accent-600/2 text-white shadow-lg'
-                    : 'bg-white/5 text-zinc-400 hover:bg-white/10 hover:text-white'
-                }`}
+                className={`aspect-square flex flex-col items-center justify-center gap-1 ${choiceClass}`}
               >
                 <AspectRatioIcon ratio={option.ratio} />
                 <span className="text-[length:var(--wbp-label)] font-semibold">{option.ratio}</span>
-                <span className="text-[6px] font-bold text-zinc-500">{option.size}</span>
+                <span className="text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]">
+                  {option.size}
+                </span>
               </button>
             ))}
           </DemandMountedGsapDropdown>
@@ -1329,10 +1329,10 @@ function ToolbarDockOutputOptions({ model }: { model: ToolbarModel }) {
                   handleSelectExecutionImageSize(option.tier);
                   setIsSizeOpen(false);
                 }}
-                className={`min-h-10 w-full rounded-[var(--wb-radius)] px-3 text-left text-[length:var(--wbp-label)] font-semibold transition-[color,background-color,border-color,opacity,transform] ${selectedExecutionImageSize?.tier === option.tier ? 'bg-gradient-to-r from-accent-700 to-accent-800 text-white' : 'text-zinc-400 hover:bg-white/10'}`}
+                className={`min-h-10 w-full px-3 text-left text-[length:var(--wbp-label)] font-semibold ${choiceClass}`}
               >
                 {option.tier}
-                <span className="mt-0.5 block text-[length:var(--wbp-label)] font-bold tracking-normal text-zinc-500">
+                <span className="mt-0.5 block text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]">
                   {option.width}×{option.height}
                 </span>
               </button>
@@ -1378,7 +1378,7 @@ function ToolbarDockOutputOptions({ model }: { model: ToolbarModel }) {
                   updateConfig('batchCount', count);
                   setIsBatchOpen(false);
                 }}
-                className={`flex size-10 touch-manipulation items-center justify-center rounded-[var(--wb-radius)] text-[length:var(--wbp-label)] font-semibold transition-[color,background-color,border-color,opacity,transform] ${generationConfig.batchCount === count ? 'bg-gradient-to-b from-accent-700 to-accent-900 border border-accent-600/2 text-white' : 'bg-white/5 text-zinc-400 hover:bg-white/10'}`}
+                className={`flex size-10 touch-manipulation items-center justify-center text-[length:var(--wbp-label)] font-semibold ${choiceClass}`}
               >
                 {count}
               </button>
@@ -2463,10 +2463,10 @@ function ToolbarMobileControls({ model }: { model: ToolbarModel }) {
         className={
           isRail
             ? 'hidden'
-            : 'flex items-center justify-between border-b border-white/2 pb-2 sm:hidden'
+            : 'flex items-center justify-between border-b border-[color:var(--wb-line)] pb-2 sm:hidden'
         }
       >
-        <div className="text-[length:var(--wbp-label)] font-semibold tracking-[0.16em] text-zinc-500">
+        <div className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-muted)]">
           {isContextOnly ? 'Frame context' : 'Generation'}
         </div>
         <button
@@ -2476,7 +2476,7 @@ function ToolbarMobileControls({ model }: { model: ToolbarModel }) {
             setIsMobileControlsOpen(false);
           }}
           aria-label="Close generation controls"
-          className="flex size-10 items-center justify-center rounded-[var(--wb-radius)] border border-white/2 bg-white/5 text-zinc-400 transition-colors hover:bg-white/10 hover:text-white"
+          className="studio-ghost-control size-10"
         >
           <X width={14} height={14} />
         </button>
@@ -2484,24 +2484,6 @@ function ToolbarMobileControls({ model }: { model: ToolbarModel }) {
 
       <ToolbarDockOutputOptions model={model} />
     </div>
-  );
-}
-
-function ToolbarGenerateCaption({ model }: { model: ToolbarModel }) {
-  return (
-    <>
-      <div className="absolute inset-0 z-0 -translate-x-full bg-gradient-to-r from-transparent via-white/10 to-transparent group-hover:animate-[shimmer_1.5s_infinite]" />
-      <div className="relative z-10 flex items-center gap-2">
-        <>
-          <Wand2
-            width={14}
-            height={14}
-            className="group-hover:rotate-12 transition-transform text-accent-300"
-          />
-          <span className="text-white">GENERATE</span>
-        </>
-      </div>
-    </>
   );
 }
 
@@ -2568,12 +2550,7 @@ function ToolbarGenerateButton({ model }: { model: ToolbarModel }) {
       className={
         isRail
           ? `create-generate-button ${isGenerating ? 'is-busy' : ''}`
-          : `group relative h-10 min-h-10 min-w-[8.75rem] px-4 rounded-[var(--wb-radius)] flex items-center justify-center gap-2 sm:ml-1 overflow-hidden
-                    text-[length:var(--wbp-label)] tracking-normal font-semibold transition-[color,background-color,border-color,opacity,scale,box-shadow] studio-pressable cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 ${
-                      isGenerating
-                        ? 'bg-gradient-to-b from-accent-800 to-accent-950 text-accent-200 border border-accent-500/2 shadow-lg hover:border-accent-300/2 hover:text-white'
-                        : 'bg-gradient-to-b from-accent-700 via-accent-800 to-accent-950 hover:from-accent-600 hover:via-accent-700 hover:to-accent-900 text-accent-100 border-t border-accent-500/2 shadow-[0_4px_20px_rgba(0,0,0,0.5)] hover:shadow-[0_0_25px_rgba(var(--accent-600),0.3)]'
-                    }`
+          : 'studio-primary-control h-10 min-w-[8.75rem] cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 sm:ml-1'
       }
     >
       {isGenerating ? (
@@ -2584,7 +2561,10 @@ function ToolbarGenerateButton({ model }: { model: ToolbarModel }) {
           <span>{`Generate ${outputSummary}`}</span>
         </>
       ) : (
-        <ToolbarGenerateCaption model={model} />
+        <>
+          <Wand2 width={14} height={14} aria-hidden="true" />
+          <span>Generate</span>
+        </>
       )}
     </button>
   );

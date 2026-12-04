@@ -92,7 +92,8 @@ react-doctor-*.json
 
 # Local scratch images and agent session dumps
 test-files/
-.grok/
+.grok/*
+!.grok/config.toml
 
 # Third-party agent / IDE workspace dirs (local-only)
 .agents/

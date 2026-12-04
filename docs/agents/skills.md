@@ -1,6 +1,6 @@
 # Project skill ownership
 
-The public app includes two operational skills. [cozy-studio-setup](../../skills/cozy-studio-setup/SKILL.md) initializes a checkout. The onboarding prompt uses its tracked path through `lib/onboardingSetupPrompt.ts`. [cozy-studio-mcp](../../skills/cozy-studio-mcp/SKILL.md) operates the running app. `.mcp.json` and `.cursor/mcp.json` register that server for a fresh checkout. Keep both skills portable.
+The public app includes two operational skills. [cozy-studio-setup](../../skills/cozy-studio-setup/SKILL.md) initializes a checkout. The onboarding prompt uses its tracked path through `lib/onboardingSetupPrompt.ts`. [cozy-studio-mcp](../../skills/cozy-studio-mcp/SKILL.md) operates the running app. The checkout registers that server in `.mcp.json`, `.cursor/mcp.json`, and `.grok/config.toml`. Keep both skills portable.
 
 Developer-specific skills, local React Doctor configuration, hooks and workflow notes are ignored local tools. They are not installed by the app, required by builds or linked as public setup dependencies. Retained local copies keep their licenses and notices. Do not make runtime behavior depend on them.
 

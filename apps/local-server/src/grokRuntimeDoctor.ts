@@ -354,7 +354,7 @@ export function createGrokRuntimeDoctor(dependencies?: GrokRuntimeDoctorDependen
     /** The last report. Waits only while the first probe runs. */
     load: async () => (await doctorCache.load()).report,
     /** The verified report and GROK_HOME for starting a job. */
-    async loadSelection() {
+    async loadSelection(this: void) {
       let selection = await doctorCache.load();
       if (executableChanged(selection)) {
         selection = await doctorCache.refresh();

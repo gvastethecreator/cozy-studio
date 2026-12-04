@@ -11,6 +11,7 @@ import {
   mergeSelectedStyleNegativePrompts,
   type SelectedStyleSlot,
 } from './styleLayerComposer';
+import { appendWorkflowStyleToPrompt, serializeWorkflowStyle } from './stylePromptText';
 
 const PRESET: StyleRuntimePreset = {
   id: 'SPXI-006',
@@ -44,6 +45,18 @@ function createSlot(overrides: Partial<SelectedStyleSlot> = {}): SelectedStyleSl
 }
 
 describe('styleLayerComposer', () => {
+  it('keeps the workflow prompt and adds only editable visual directions once', () => {
+    const original = 'Show a fox from three angles and preserve the supplied pose.';
+    const instructions = serializeWorkflowStyle(PRESET);
+    const styled = appendWorkflowStyleToPrompt(original, instructions);
+
+    expect(styled).toMatch(/^Show a fox from three angles and preserve the supplied pose\./);
+    expect(styled).toContain('polished glass caustics');
+    expect(styled).not.toContain('DIRECT_STYLE_SYNTHESIS');
+    expect(styled).not.toContain('centered product crop');
+    expect(appendWorkflowStyleToPrompt(styled, instructions)).toBe(styled);
+  });
+
   it('keeps simple selected styles fully enabled by default', () => {
     const layer = createSelectedStyleLayer(createSlot(), 0);
 

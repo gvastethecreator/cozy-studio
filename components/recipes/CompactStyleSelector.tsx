@@ -61,6 +61,7 @@ import type {
 import { DEFAULT_SELECTED_STYLE_STRENGTH, type SelectedStyleSlot } from './styleLayerComposer';
 import { StyleBrowseSwitch } from './StyleBrowseSwitch';
 import { NoStylePacksNotice } from './NoStylePacksNotice';
+import { getPackIcon } from './stylePackIcons';
 import { useT } from '../../lib/i18n';
 import {
   workspaceStyleRefKey,
@@ -302,11 +303,12 @@ function useCompactStyleSelectorController({
     const rootRect = root.getBoundingClientRect();
     const vw = document.documentElement.clientWidth;
     const vh = window.innerHeight;
-    const width = Math.min(Math.max(rootRect.width, 320), vw - 16);
+    const width = Math.min(Math.max(rootRect.width, 400), vw - 16);
     pop.style.width = `${width}px`;
-    const top = clamp(trayRect.top, 8, Math.max(8, vh - 200));
-    const bottom = Math.min(vh - 8, Math.max(top + 200, trayRect.bottom));
-    pop.style.height = `${bottom - top}px`;
+    const availableHeight = vh - 16;
+    const height = Math.min(Math.max(trayRect.height, 560), availableHeight);
+    const top = clamp(trayRect.top, 8, vh - height - 8);
+    pop.style.height = `${height}px`;
     let left = trayRect.right + 8;
     if (left + width > vw - 8) {
       left = Math.max(8, trayRect.left - width - 8);
@@ -1078,6 +1080,7 @@ function CompactCatalogMenu({
             <ChevronLeft width={13} height={13} />
           </button>
         ) : null}
+        {!query.trim() && 'packId' in route && getPackIcon(route.packId, 13)}
         <strong data-tooltip={title}>{title}</strong>
         {browseLabel ? (
           <button
@@ -1357,7 +1360,7 @@ function CompactPackChoices({ model }: { model: CompactChoicesModel }) {
             aria-label={`${pack.name}, ${pack.presetCount} ${pack.presetCount === 1 ? 'style' : 'styles'}`}
             onClick={() => navigate({ view: 'categories', packId: pack.id })}
           >
-            <Folder width={13} height={13} />
+            {getPackIcon(pack.id, 13)}
             <span className="cs-option-text">{pack.name}</span>
             <span className="cs-dir-count">{pack.presetCount}</span>
             <ChevronRight width={13} height={13} />
@@ -1432,11 +1435,15 @@ function CompactSearchChoices({ model }: { model: CompactChoicesModel }) {
         const showGroup =
           Boolean(query.trim()) || route.view === 'all' || route.view === 'favorites';
         const previous = results[index - 1];
-        const heading =
-          showGroup && result.packName !== previous?.packName ? result.packName : null;
+        const heading = showGroup && result.packId !== previous?.packId ? result.packName : null;
         return (
           <React.Fragment key={result.id}>
-            {heading ? <div className="cs-group-heading">{heading}</div> : null}
+            {heading ? (
+              <div className="cs-group-heading flex min-w-0 items-center gap-1.5">
+                {getPackIcon(result.packId, 12)}
+                <span className="min-w-0 truncate">{heading}</span>
+              </div>
+            ) : null}
             {renderStyleChoice(result)}
           </React.Fragment>
         );

@@ -12,6 +12,10 @@ import { RecipeRouter } from './RecipeRouter';
 
 export interface RecipePageProps {
   activeRecipe: RecipeId;
+  standaloneCatalog?: boolean;
+  onReturnToCreate?: () => void;
+  onApplyWorkflowStyle?: (style: string) => boolean;
+  consumePendingWorkflowStyle?: () => string | null;
   activeRecipeAliasId?: RecipeAliasId | null;
   workspaceId?: string;
   generationConfig: ImageGenerationConfig;

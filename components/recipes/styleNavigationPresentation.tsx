@@ -156,52 +156,6 @@ export const COLLECTION_FAMILY_THEMES: Record<string, StyleTheme> = {
   experimental_play: PACK_THEMES.fixture_pack,
 };
 
-export function getPackIcon(id: string): React.ReactNode {
-  const size = 18;
-  switch (id) {
-    case USER_STYLE_PACK_ID:
-      return <Sparkles width={size} height={size} />;
-    case FAVORITES_PACK_ID:
-      return <Heart width={size} height={size} fill="currentColor" />;
-    case 'fixture_pack':
-      return <Camera width={size} height={size} />;
-    case 'fixture_pack':
-      return <Clapperboard width={size} height={size} />;
-    case 'fixture_pack':
-      return <Box width={size} height={size} />;
-    case 'fixture_pack':
-      return <PenTool width={size} height={size} />;
-    case 'fixture_pack':
-      return <Sword width={size} height={size} />;
-    case 'fixture_pack':
-      return <Palette width={size} height={size} />;
-    case 'fixture_pack':
-      return <Building width={size} height={size} />;
-    case 'fixture_pack':
-      return <Shirt width={size} height={size} />;
-    case 'fixture_pack':
-      return <Layers width={size} height={size} />;
-    case 'fixture_pack':
-      return <Wand2 width={size} height={size} />;
-    case 'fixture_pack':
-      return <SmilePlus width={size} height={size} />;
-    case 'fixture_pack':
-      return <Gamepad2 width={size} height={size} />;
-    case 'fixture_pack':
-      return <Heart width={size} height={size} />;
-    case 'fixture_pack':
-      return <MoonStars width={size} height={size} />;
-    case 'fixture_pack':
-      return <Bolt width={size} height={size} />;
-    case 'fixture_pack':
-      return <Star width={size} height={size} />;
-    case 'fixture_pack':
-      return <BookOpen width={size} height={size} />;
-    default:
-      return <Layers width={size} height={size} />;
-  }
-}
-
 export function getStyleCollectionIcon(icon: string, size = 18): React.ReactNode {
   switch (icon) {
     case 'sparkles':

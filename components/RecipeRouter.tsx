@@ -16,6 +16,10 @@ import {
 
 interface RecipeRouterProps {
   activeRecipe: RecipeId | null;
+  standaloneCatalog?: boolean;
+  onReturnToCreate?: () => void;
+  onApplyWorkflowStyle?: (style: string) => boolean;
+  consumePendingWorkflowStyle?: () => string | null;
   activeRecipeAliasId?: RecipeAliasId | null;
   workspaceId?: string;
   generationConfig: ImageGenerationConfig;
@@ -51,6 +55,10 @@ interface RecipeRouterProps {
 
 export const RecipeRouter: React.FC<RecipeRouterProps> = ({
   activeRecipe,
+  standaloneCatalog = false,
+  onReturnToCreate,
+  onApplyWorkflowStyle,
+  consumePendingWorkflowStyle,
   activeRecipeAliasId = null,
   workspaceId,
   generationConfig,
@@ -90,6 +98,8 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
   }
 
   const LoadedStylesRecipe = StylesRecipe;
+  const catalogOnly = Boolean(activeRecipe && activeRecipe !== 'styles');
+  const stylesKey = standaloneCatalog ? 'standalone' : catalogOnly ? 'catalog' : 'styles';
 
   return (
     <ErrorBoundary fallbackMessage="A critical error occurred while rendering this workflow.">
@@ -104,8 +114,12 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
         )}
         {
           <LoadedStylesRecipe
-            key={!activeRecipe || activeRecipe === 'styles' ? 'styles' : 'catalog'}
-            catalogOnly={Boolean(activeRecipe && activeRecipe !== 'styles')}
+            key={stylesKey}
+            standaloneCatalog={standaloneCatalog}
+            onReturnToCreate={onReturnToCreate}
+            onApplyWorkflowStyle={onApplyWorkflowStyle}
+            consumePendingWorkflowStyle={consumePendingWorkflowStyle}
+            catalogOnly={catalogOnly}
             config={generationConfig}
             updateConfig={updateGenerationConfig}
             updateAttachment={updateAttachment}

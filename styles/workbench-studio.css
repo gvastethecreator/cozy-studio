@@ -1311,6 +1311,54 @@
   outline-offset: 2px;
 }
 
+.workbench-split-handle {
+  position: relative;
+  z-index: 1;
+  align-self: stretch;
+  flex: none;
+  inline-size: 12px;
+  min-block-size: 24px;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.workbench-split-handle::before,
+.workbench-split-handle::after {
+  position: absolute;
+  inset-inline-start: 50%;
+  content: '';
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.workbench-split-handle::before {
+  inset-block: 0;
+  inline-size: 1px;
+  background: var(--wb-line);
+}
+
+.workbench-split-handle::after {
+  inset-block-start: calc(50% - 9px);
+  inline-size: 3px;
+  block-size: 18px;
+  border-radius: var(--wb-radius);
+  background: var(--wb-muted);
+}
+
+.workbench-split-handle:is(:hover, :active, :focus-visible)::after {
+  background: var(--wb-accent);
+}
+
+.workbench-split-handle:focus-visible {
+  outline-offset: -2px;
+}
+
+.workbench-split-handle[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.5;
+}
+
 .studio-presence {
   display: contents;
 }

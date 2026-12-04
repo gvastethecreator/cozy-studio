@@ -7,6 +7,7 @@ import type { WorkspaceStyleRef } from '../../packages/shared/src/workspaceContr
 import { useDialogFocus } from '../../hooks/useDialogFocus';
 import { useT } from '../../lib/i18n';
 import { loadStylePresetCatalogSearchIndex } from './stylePresetCatalogSearchData';
+import { getPackIcon } from './stylePackIcons';
 import {
   isStylePackLinked,
   findProjectStylePacks,
@@ -90,6 +91,7 @@ function PackRow({
             }}
             onChange={(event) => onChange(setStylePackLinked(scope, pack.id, event.target.checked))}
           />
+          <span className="shrink-0 text-[color:var(--wb-muted)]">{getPackIcon(pack.id, 15)}</span>
           <span className="min-w-0 truncate font-semibold text-[color:var(--wb-ink)]">{title}</span>
           {suggested ? (
             <span className="shrink-0 rounded-full border border-[color:var(--wb-line)] px-1.5 text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]">

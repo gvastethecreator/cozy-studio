@@ -48,6 +48,7 @@ export interface StylePresetCardProps {
   visualState: StylePresetVisualState | undefined;
   active: boolean;
   previewOnClick?: boolean;
+  workflowPromptOnly?: boolean;
   onInspect: (preset: StyleRuntimePreset) => void;
   selectionDisabled?: boolean;
   copied: boolean;
@@ -76,6 +77,7 @@ interface StylePresetResultButtonProps {
   FadeImageComponent: StylePresetFadeImageComponent;
   onApply: (preset: StyleRuntimePreset) => void;
   onPreview?: () => void;
+  workflowPromptOnly: boolean;
 }
 
 function StylePresetResultButton({
@@ -86,6 +88,7 @@ function StylePresetResultButton({
   FadeImageComponent,
   onApply,
   onPreview,
+  workflowPromptOnly,
 }: StylePresetResultButtonProps) {
   const name = getStyleRuntimePresetDisplayName(preset);
   return (
@@ -93,9 +96,13 @@ function StylePresetResultButton({
       type="button"
       className="style-card-image-hit"
       aria-label={
-        onPreview ? `Preview style ${name}` : `${active ? 'Remove' : 'Select'} style ${name}`
+        onPreview
+          ? `Preview style ${name}`
+          : workflowPromptOnly
+            ? `Add ${name} to workflow prompt`
+            : `${active ? 'Remove' : 'Select'} style ${name}`
       }
-      aria-pressed={onPreview ? undefined : active}
+      aria-pressed={onPreview || workflowPromptOnly ? undefined : active}
       disabled={!onPreview && selectionDisabled}
       onClick={() => (onPreview ? onPreview() : onApply(preset))}
     >
@@ -133,6 +140,7 @@ function StylePresetResultButton({
 
 export const StylePresetCard = React.memo(function StylePresetCard({
   preset,
+  workflowPromptOnly = false,
   packId,
   sourceProvenance,
   visualState,
@@ -200,6 +208,7 @@ export const StylePresetCard = React.memo(function StylePresetCard({
             FadeImageComponent={FadeImageComponent}
             onApply={onApply}
             onPreview={previewOnClick ? () => onInspect(preset) : undefined}
+            workflowPromptOnly={workflowPromptOnly}
           />
         </div>
 
@@ -209,11 +218,15 @@ export const StylePresetCard = React.memo(function StylePresetCard({
             className="style-tile-caption"
             onClick={() => onApply(preset)}
             disabled={selectionDisabled}
-            aria-pressed={active}
-            aria-label={`${active ? 'Remove' : 'Select'} style ${presetDisplayName}`}
+            aria-pressed={workflowPromptOnly ? undefined : active}
+            aria-label={
+              workflowPromptOnly
+                ? `Add ${presetDisplayName} to workflow prompt`
+                : `${active ? 'Remove' : 'Select'} style ${presetDisplayName}`
+            }
             data-tooltip={presetDisplayName}
           >
-            {presetDisplayName}
+            <span>{presetDisplayName}</span>
           </button>
           <StylePresetCardActions
             preset={preset}

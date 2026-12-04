@@ -360,19 +360,6 @@
   white-space: pre-wrap;
 }
 @media (max-width: 700px) {
-  .styles-catalog-panel[data-workspace-expanded='true'] > [data-style-browser-root] {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .styles-catalog-panel[data-workspace-expanded='true'] .style-explorer-detail {
-    grid-column: 1;
-    border-left: 0;
-  }
-  .styles-catalog-panel[data-workspace-expanded='true']
-    .style-explorer-detail:not(:has(.style-detail-preview)),
-  .styles-catalog-panel[data-workspace-expanded='true']:has(.style-detail-preview)
-    :is([data-style-folder], .style-landing-layout) {
-    display: none;
-  }
   .style-example-modal-body {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(200px, 1fr) minmax(0, 35%);

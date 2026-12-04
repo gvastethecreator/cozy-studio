@@ -78,6 +78,34 @@ afterEach(() => {
 });
 
 describe('Style catalog loading', () => {
+  it('renders one page at a time and searches beyond the visible presets', async () => {
+    const source = pack('fixture_pack');
+    source.presets = Array.from({ length: 30 }, (_, index) => {
+      const suffix = String(index + 1).padStart(2, '0');
+      return {
+        ...source.presets[0],
+        id: `style-${suffix}`,
+        name: `Preset ${suffix}${index === 29 ? ' Lighthouse' : ''}`,
+      };
+    });
+    vi.mocked(loadStylePresetCatalogSearchIndex).mockResolvedValueOnce(
+      createStylePresetCatalogSearchIndexFromRuntimePacks([source]),
+    );
+    mount();
+    await ready();
+    expect(screen.getAllByRole('heading', { level: 4 })).toHaveLength(24);
+    expect(screen.queryByRole('heading', { name: 'Preset 30 Lighthouse' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByRole('heading', { name: 'Preset 30 Lighthouse' })).toBeTruthy();
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search presets' }), {
+      target: { value: 'Lighthouse' },
+    });
+    expect(screen.getByRole('heading', { name: 'Preset 30 Lighthouse' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
+  });
+
   it('keeps the loaded index while typing within the same pack scope', async () => {
     mount();
     await ready();
@@ -115,8 +143,6 @@ describe('Style catalog loading', () => {
   });
 
   it('ignores a late rejection from the previous pack scope', async () => {
-    // The pack picker mounts this panel with React.lazy; resolve it before the race assertion.
-    await import('../ui/GsapDropdown');
     let rejectInitial!: (error: Error) => void;
     vi.mocked(loadStylePresetCatalogSearchIndex).mockImplementationOnce(
       () =>
@@ -125,10 +151,17 @@ describe('Style catalog loading', () => {
         }),
     );
     mount();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Filter style catalog by pack: All Packs' }),
-    );
-    fireEvent.click(await screen.findByRole('option', { name: /Second pack/ }));
+    const packFilter = screen.getByRole('combobox', { name: 'Filter style catalog by pack' });
+    const ancestorEscape = vi.fn();
+    packFilter.closest('[data-style-catalog-root]')?.addEventListener('keydown', ancestorEscape);
+    fireEvent.focus(packFilter);
+    fireEvent.keyDown(packFilter, { key: 'Escape' });
+    expect(ancestorEscape).not.toHaveBeenCalled();
+    expect(packFilter.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.focus(packFilter);
+    fireEvent.change(packFilter, { target: { value: 'second' } });
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    fireEvent.keyDown(packFilter, { key: 'Enter' });
     await ready();
     await act(async () => rejectInitial(new Error('Old request failed')));
     expect(screen.queryByRole('alert')).toBeNull();

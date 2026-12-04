@@ -28,7 +28,7 @@ function ChatGptExecutionDefaults({
         ChatGPT HTTP · {CODEX_HTTP_MODEL.displayName}
       </p>
       <p className="text-xs text-[color:var(--wb-muted)]">Medium quality · Managed execution</p>
-      <label className="flex flex-col gap-2">
+      <label className="flex min-w-0 flex-col gap-2">
         <span className="text-xs text-[color:var(--wb-dim)]">Image model</span>
         <select
           aria-label="ChatGPT default image model"
@@ -100,7 +100,7 @@ function ProviderModelField({
     ? `${defaultSource} default (${providerDefaultModel})`
     : `${defaultSource} default`;
   return (
-    <label className="flex flex-col gap-2">
+    <label className="flex min-w-0 flex-col gap-2">
       <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]">
         Model
       </span>
@@ -109,7 +109,7 @@ function ProviderModelField({
           value={value.model ?? ''}
           onChange={(event) => onChange({ model: event.target.value.trim() || null })}
           aria-label="Provider default model"
-          className="h-10 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-3 font-mono text-xs text-[color:var(--wb-ink)] outline-none transition-colors focus:border-accent-400/2"
+          className="studio-field min-w-0 w-full font-mono"
         >
           <option value="">{defaultLabel}</option>
           {unavailableModel ? (
@@ -129,7 +129,7 @@ function ProviderModelField({
             placeholder={isOpenAI ? defaultLabel : 'Provider default'}
             list={isOpenAI ? suggestionsId : undefined}
             aria-label="Provider default model"
-            className="h-10 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-3 font-mono text-xs text-[color:var(--wb-ink)] outline-none transition-colors placeholder:text-[color:var(--wb-dim)] focus:border-accent-400/2"
+            className="studio-field min-w-0 w-full font-mono"
           />
           {isOpenAI ? (
             <datalist id={suggestionsId}>
@@ -143,7 +143,7 @@ function ProviderModelField({
       {hasModels && unavailableModel ? (
         <p
           role="status"
-          className="text-[length:var(--wbp-label)] leading-relaxed text-[color:var(--wb-warning)] "
+          className="text-[length:var(--wbp-label)] leading-relaxed text-[color:var(--wb-warning)] [overflow-wrap:anywhere]"
         >
           {storedModel} is not in the current provider model list. Choose the provider default or a
           listed model.
@@ -186,7 +186,7 @@ export function ProviderExecutionDefaultsFields({
         providerDefaultModel={providerDefaultModel}
         isAgentCli={isAgentCli}
       />
-      <label className="flex flex-col gap-2">
+      <label className="flex min-w-0 flex-col gap-2">
         <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]">
           Reasoning
         </span>
@@ -195,7 +195,7 @@ export function ProviderExecutionDefaultsFields({
             value={value.reasoningEffort ?? ''}
             onChange={(event) => onChange({ reasoningEffort: event.target.value.trim() || null })}
             aria-label="Provider default reasoning effort"
-            className="h-10 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-3 text-xs font-semibold tracking-normal text-[color:var(--wb-ink)] outline-none transition-colors focus:border-accent-400/2"
+            className="studio-field min-w-0 w-full"
           >
             <option value="">Provider default</option>
             <option value="low">Low</option>
@@ -208,12 +208,12 @@ export function ProviderExecutionDefaultsFields({
             onChange={(event) => onChange({ reasoningEffort: event.target.value.trim() || null })}
             placeholder="Provider default"
             aria-label="Provider default reasoning effort"
-            className="h-10 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-3 font-mono text-xs text-[color:var(--wb-ink)] outline-none transition-colors placeholder:text-[color:var(--wb-dim)] focus:border-accent-400/2"
+            className="studio-field min-w-0 w-full font-mono"
           />
         )}
       </label>
       {isAgentCli ? null : (
-        <label className="flex flex-col gap-2">
+        <label className="flex min-w-0 flex-col gap-2">
           <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]">
             Service Tier
           </span>
@@ -228,7 +228,7 @@ export function ProviderExecutionDefaultsFields({
               })
             }
             aria-label="Provider default service tier"
-            className="h-10 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-3 text-xs font-semibold tracking-normal text-[color:var(--wb-ink)] outline-none transition-colors focus:border-accent-400/2"
+            className="studio-field min-w-0 w-full"
           >
             <option value="">Provider default</option>
             <option value="fast">Fast</option>

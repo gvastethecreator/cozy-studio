@@ -10,7 +10,7 @@ import { StudioHelpGuide } from './StudioHelpGuide';
 import { ConfirmationModal } from './ConfirmationModal';
 import { Refresh as RefreshCw, FloppyDisk as Save, Settings, Xmark as X } from 'iconoir-react';
 import type React from 'react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   BUILT_IN_GENERATION_PROVIDERS,
   compareGenerationProviderPresentation,
@@ -539,21 +539,47 @@ function SettingsSearch({
 }) {
   const { t } = useT();
   const query = value.trim().toLowerCase();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const resultsId = useId();
+  const results = query
+    ? SETTINGS_SEARCH_ITEMS.filter((item) =>
+        `${t(item.labelKey)} ${t(item.descriptionKey)}`.toLowerCase().includes(query),
+      )
+    : [];
   return (
-    <div className="settings-search">
+    <form
+      className="settings-search"
+      role="search"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const firstResult = results[0];
+        if (firstResult) onSelect(firstResult.domain, firstResult.target);
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || !query) return;
+        event.preventDefault();
+        event.stopPropagation();
+        onChange('');
+        inputRef.current?.focus();
+      }}
+    >
       <input
+        ref={inputRef}
         className="studio-field"
         type="search"
         aria-label={t('settings.search.label')}
+        aria-controls={query ? resultsId : undefined}
         placeholder={t('settings.search.placeholder')}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />
-      {value.trim() && (
-        <div className="settings-search-results" aria-label={t('settings.search.results')}>
-          {SETTINGS_SEARCH_ITEMS.filter((item) =>
-            `${t(item.labelKey)} ${t(item.descriptionKey)}`.toLowerCase().includes(query),
-          ).map((item) => (
+      {query && (
+        <div
+          id={resultsId}
+          className="settings-search-results"
+          aria-label={t('settings.search.results')}
+        >
+          {results.map((item) => (
             <button
               key={item.labelKey}
               type="button"
@@ -564,12 +590,10 @@ function SettingsSearch({
               <small>{t(item.descriptionKey)}</small>
             </button>
           ))}
-          {!SETTINGS_SEARCH_ITEMS.some((item) =>
-            `${t(item.labelKey)} ${t(item.descriptionKey)}`.toLowerCase().includes(query),
-          ) && <p role="status">{t('settings.search.empty')}</p>}
+          {results.length === 0 && <p role="status">{t('settings.search.empty')}</p>}
         </div>
       )}
-    </div>
+    </form>
   );
 }
 
@@ -658,7 +682,7 @@ function focusSettingsControl(
   const panel = dialog?.querySelector<HTMLElement>('.studio-settings-content');
   const label = Object.hasOwn(en, target) ? translate(target as MessageKey) : target;
   const control = target
-    ? panel?.querySelector<HTMLElement>(`[aria-label="${label}"]`)
+    ? panel?.querySelector<HTMLElement>(`[aria-label="${CSS.escape(label)}"]`)
     : panel?.querySelector<HTMLElement>('button, input, select');
   for (
     let ancestor = control?.parentElement;
@@ -831,7 +855,7 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveDomain(tab.id)}
-                aria-pressed={activeDomain === tab.id}
+                aria-current={activeDomain === tab.id ? 'page' : undefined}
                 className={`studio-tab ${activeDomain === tab.id ? 'is-active' : ''}`}
               >
                 {t(tab.labelKey)}
@@ -857,7 +881,7 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
             {error && (
               <div
                 role="alert"
-                className="mb-4 rounded-[var(--wb-radius)] border border-rose-500/2 bg-rose-500/10 px-4 py-3 text-xs font-bold text-[color:var(--wb-danger)] "
+                className="studio-list-row mb-4 px-3 py-2 text-sm text-[color:var(--wb-danger)] [overflow-wrap:anywhere]"
               >
                 {error}
               </div>

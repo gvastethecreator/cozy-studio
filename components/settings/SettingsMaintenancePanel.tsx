@@ -235,7 +235,7 @@ export function SettingsMaintenancePanel({ maintenance }: SettingsMaintenancePan
           aria-label={t('settings.maintenance.audit')}
           onClick={() => void refreshAudit()}
           disabled={isLoadingAudit}
-          className="flex h-9 items-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] px-3 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] disabled:opacity-40"
+          className="studio-ghost-control disabled:opacity-40"
         >
           {isLoadingAudit ? (
             <LoaderCircle size={13} className="animate-spin" />
@@ -302,7 +302,7 @@ export function SettingsMaintenancePanel({ maintenance }: SettingsMaintenancePan
               aria-label={t('settings.maintenance.planCleanup')}
               onClick={() => void compactStorage()}
               disabled={isCompactRunning}
-              className="flex h-8 items-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] px-3 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] disabled:opacity-40"
+              className="studio-ghost-control disabled:opacity-40"
             >
               {isCompactRunning ? <LoaderCircle size={13} className="animate-spin" /> : null}
               {t('settings.maintenance.previewCleanup')}
@@ -311,7 +311,7 @@ export function SettingsMaintenancePanel({ maintenance }: SettingsMaintenancePan
               type="button"
               onClick={handleWriteCompact}
               disabled={isCompactRunning || compactResult?.mode !== 'dry-run' || compactRows === 0}
-              className="h-8 rounded-[var(--wb-radius)] border border-amber-400/2 bg-amber-500/10 px-3 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-warning)]  transition-colors hover:bg-amber-500/15 disabled:opacity-40"
+              className="studio-ghost-control [color:var(--wb-warning)] disabled:opacity-40"
             >
               {t('settings.maintenance.applyPlan')}
             </button>
@@ -332,7 +332,7 @@ export function SettingsMaintenancePanel({ maintenance }: SettingsMaintenancePan
               aria-label={t('settings.maintenance.planThumbnails')}
               onClick={() => void backfillThumbnails({ limit: 1000 })}
               disabled={isThumbnailRunning}
-              className="flex h-8 items-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] px-3 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] disabled:opacity-40"
+              className="studio-ghost-control disabled:opacity-40"
             >
               {isThumbnailRunning ? <LoaderCircle size={13} className="animate-spin" /> : null}
               {t('settings.maintenance.previewRepair')}
@@ -345,7 +345,7 @@ export function SettingsMaintenancePanel({ maintenance }: SettingsMaintenancePan
                 thumbnailBackfillResult?.mode !== 'dry-run' ||
                 thumbnailBackfillResult.plannedRows === 0
               }
-              className="h-8 rounded-[var(--wb-radius)] border border-emerald-400/2 bg-emerald-500/10 px-3 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-success)]  transition-colors hover:bg-emerald-500/15 disabled:opacity-40"
+              className="studio-ghost-control disabled:opacity-40"
             >
               {t('settings.maintenance.applyPlan')}
             </button>
@@ -369,7 +369,7 @@ export function SettingsMaintenancePanel({ maintenance }: SettingsMaintenancePan
             }
             aria-label={t('settings.maintenance.pruneLogs')}
             disabled={isPruneRunning}
-            className="flex h-8 items-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] px-3 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] disabled:opacity-40"
+            className="studio-ghost-control disabled:opacity-40"
           >
             {isPruneRunning ? <LoaderCircle size={13} className="animate-spin" /> : null}
             {t('settings.maintenance.removeOldLogs')}

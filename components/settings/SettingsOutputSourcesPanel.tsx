@@ -129,25 +129,22 @@ export function SettingsOutputSourcesPanel({
           const isImporting = Boolean(importingOutputSources[source.id]);
 
           return (
-            <div
-              key={source.id}
-              className="rounded-[var(--wb-radius)] border border-emerald-500/2 bg-emerald-500/8 p-3"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-success)] ">
+            <div key={source.id} className="studio-list-row min-w-0 p-3">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 flex-1 basis-48">
+                  <div className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-ink)]">
                     {source.label}
                   </div>
-                  <div className="break-all font-mono text-[length:var(--wbp-label)] text-[color:var(--wb-success)] ">
+                  <div className="font-mono text-[length:var(--wbp-label)] text-[color:var(--wb-muted)] [overflow-wrap:anywhere]">
                     {source.path}
                   </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => void onLoadOutputSourceFiles(source.id)}
                     disabled={isScanning || isImporting}
-                    className="flex h-8 items-center gap-2 rounded-[var(--wb-radius)] border border-emerald-400/2 px-3 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-success)]  transition-colors hover:bg-emerald-400/10 disabled:opacity-40"
+                    className="studio-ghost-control disabled:opacity-40"
                   >
                     {isScanning ? (
                       <LoaderCircle size={13} className="animate-spin" />
@@ -160,7 +157,7 @@ export function SettingsOutputSourcesPanel({
                     type="button"
                     onClick={() => void handleImportSelected(source.id)}
                     disabled={isImporting || isScanning || selected.length === 0}
-                    className="flex h-8 items-center gap-2 rounded-[var(--wb-radius)] bg-emerald-600 px-3 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:bg-emerald-500 disabled:opacity-40"
+                    className="studio-primary-control disabled:opacity-40"
                   >
                     {isImporting ? (
                       <LoaderCircle size={13} className="animate-spin" />
@@ -182,11 +179,12 @@ export function SettingsOutputSourcesPanel({
                       : `${files.length} files available to import.`}
               </p>
               {files.length > 0 ? (
-                <div className="mt-3 flex items-center gap-3 text-xs text-[color:var(--wb-muted)]">
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-[color:var(--wb-muted)]">
                   <button
                     type="button"
                     disabled={isImporting || isScanning}
                     aria-label={`Select all files from ${source.label}`}
+                    className="studio-ghost-control disabled:opacity-40"
                     onClick={() =>
                       setSelectedOutputFiles((current) => ({
                         ...current,
@@ -200,6 +198,7 @@ export function SettingsOutputSourcesPanel({
                     type="button"
                     disabled={isImporting || isScanning || selected.length === 0}
                     aria-label={`Clear file selection from ${source.label}`}
+                    className="studio-ghost-control disabled:opacity-40"
                     onClick={() =>
                       setSelectedOutputFiles((current) => ({ ...current, [source.id]: [] }))
                     }
@@ -212,7 +211,7 @@ export function SettingsOutputSourcesPanel({
                 </div>
               ) : null}
               {files.length > 0 ? (
-                <div className="mt-3 max-h-48 space-y-1 overflow-y-auto pr-1">
+                <div className="mt-3 max-h-48 space-y-1 overflow-y-auto overscroll-contain p-1">
                   {files.map((file) => (
                     <label
                       key={file.relativePath}
@@ -225,7 +224,7 @@ export function SettingsOutputSourcesPanel({
                           disabled={isImporting || isScanning}
                           onChange={() => toggleOutputFile(source.id, file.relativePath)}
                           aria-label={`Select ${file.relativePath}`}
-                          className="size-3.5 accent-emerald-400"
+                          className="size-3.5 shrink-0 accent-[var(--wb-accent)]"
                         />
                         <span className="break-all font-mono text-[length:var(--wbp-label)] text-[color:var(--wb-ink)]">
                           {file.relativePath}
@@ -245,10 +244,10 @@ export function SettingsOutputSourcesPanel({
         {outputSourceCandidates.map((candidate) => (
           <div
             key={candidate.id}
-            className="flex items-center justify-between gap-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-3 py-2"
+            className="studio-list-row flex flex-wrap items-center justify-between gap-2 px-3 py-2"
           >
             <div className="min-w-0">
-              <div className="flex items-center gap-2 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)]">
+              <div className="flex flex-wrap items-center gap-2 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)]">
                 <span>{candidate.label}</span>
                 <span className="text-[color:var(--wb-dim)]">{candidate.status}</span>
               </div>
@@ -265,7 +264,7 @@ export function SettingsOutputSourcesPanel({
                 candidate.status !== 'detected' ||
                 candidate.isInsideStudioLibrary
               }
-              className="h-8 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] px-3 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] disabled:opacity-40"
+              className="studio-ghost-control disabled:opacity-40"
             >
               Register
             </button>

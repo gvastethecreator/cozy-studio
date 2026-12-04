@@ -93,6 +93,7 @@ export interface StudioShellController {
     recipePageProps: RecipePageRuntimeProps;
     studioGridProps: StudioGridSurfaceProps;
     onSelectRecipe: (recipeId: RecipeId, aliasId?: RecipeAliasId | null) => void;
+    onReturnToCreate: () => void;
   };
   generationDock: {
     isModalOpen: boolean;
@@ -228,10 +229,12 @@ export function useStudioShell(): StudioShellController {
     navigateToStudio,
     navigateToRecipes,
     navigateToRecipe,
+    navigateToModule,
     openEditor: openEditorRoute,
     openModal: openModalRoute,
     closeOverlay,
   } = useHashRouter();
+  const isCreateRoute = route.view === 'recipes' || route.view === 'recipe';
 
   const config = useGenerationShell();
   const pipeline = useGenerationRun();
@@ -240,7 +243,7 @@ export function useStudioShell(): StudioShellController {
   const { id: historySelectedId, select: selectHistoryImage } = useCarouselSelection(
     activeWorkspaceId,
     modal.activeCarouselId,
-    modal.isModalOpen && route.view !== 'studio',
+    modal.isModalOpen && isCreateRoute,
   );
   const viewState = useStudioViewState({ closeOverlay });
   const studioSettings = useStudioSettings({ addToast });
@@ -282,7 +285,7 @@ export function useStudioShell(): StudioShellController {
           sort: libraryFilters.sort,
         }
       : { query: '', favorites: false, sort: 'desc' }),
-    historyEnabled: route.view !== 'studio',
+    historyEnabled: isCreateRoute,
     historySelectedId,
     historyRecipeId: historyRecipeFilter(
       studioSettings.data.settingsDomain.settings?.showWorkspaceHistoryInCarousel,
@@ -366,10 +369,13 @@ export function useStudioShell(): StudioShellController {
     handleViewChange,
     handleRecipeSelection,
     handleCloseRecipe,
+    applyWorkflowStyle,
+    consumePendingWorkflowStyle,
     handleOpenModal,
     handleCloseModal,
   } = useStudioNavigation({
     route,
+    activeWorkspaceId,
     recipe: {
       active: recipe.activeRecipe,
       setActive: recipe.setActiveRecipe,
@@ -390,6 +396,7 @@ export function useStudioShell(): StudioShellController {
     },
     shell: {
       navigateToStudio,
+      navigateToModule,
       closeOverlay,
     },
   });
@@ -537,14 +544,13 @@ export function useStudioShell(): StudioShellController {
     () => historyCatalog.entries.map(materializeCatalogEntryImageWithConfig),
     [historyCatalog.entries],
   );
-  const carouselSource =
-    route.view === 'studio'
-      ? { images: imagesWithConfig, view: activeCatalog.view, hydrateDetail: hydrateCatalogDetail }
-      : {
-          images: historyImages,
-          view: historyCatalog.view,
-          hydrateDetail: historyCatalog.hydrateDetail,
-        };
+  const carouselSource = !isCreateRoute
+    ? { images: imagesWithConfig, view: activeCatalog.view, hydrateDetail: hydrateCatalogDetail }
+    : {
+        images: historyImages,
+        view: historyCatalog.view,
+        hydrateDetail: historyCatalog.hydrateDetail,
+      };
   const carouselImages = carouselSource.images;
   const activeCarouselImage = useMemo(
     () =>
@@ -566,14 +572,15 @@ export function useStudioShell(): StudioShellController {
 
   const { isDragging, handleDragOver, handleDragLeave, handleDrop } = useImageInputSurface({
     onFiles: config.handlePastedFiles,
+    enabled: isCreateRoute || route.view === 'studio',
   });
 
   const handleUseAsReference = useCallback(
     (image: Parameters<typeof config.handleAddToContext>[0]) => {
       config.handleAddToContext(image);
-      if (route.view === 'studio') handleViewChange('recipes');
+      if (!isCreateRoute) handleViewChange('recipes');
     },
-    [config.handleAddToContext, route.view, handleViewChange],
+    [config.handleAddToContext, isCreateRoute, handleViewChange],
   );
   const handleUseAsSource = useCallback(
     (image: Parameters<typeof config.handleUseAsSource>[0]) => {
@@ -586,14 +593,14 @@ export function useStudioShell(): StudioShellController {
           : 'Source image updated. It will be used first.',
         'info',
       );
-      if (route.view === 'studio') handleViewChange('recipes');
+      if (!isCreateRoute) handleViewChange('recipes');
     },
     [
       config.handleUseAsSource,
       config.generationConfigRef,
       config.maxAttachments,
       addToast,
-      route.view,
+      isCreateRoute,
       handleViewChange,
     ],
   );
@@ -771,6 +778,8 @@ export function useStudioShell(): StudioShellController {
       openModal: handleOpenModal,
       activeProviderId,
       activeProviderReadiness,
+      onApplyWorkflowStyle: applyWorkflowStyle,
+      consumePendingWorkflowStyle,
       intentionalStylesV1: Boolean(
         studioSettings.data.settingsDomain.settings?.intentionalStylesV1,
       ),
@@ -786,6 +795,8 @@ export function useStudioShell(): StudioShellController {
       handleOpenModal,
       activeProviderId,
       activeProviderReadiness,
+      applyWorkflowStyle,
+      consumePendingWorkflowStyle,
       studioSettings.data.settingsDomain.settings?.intentionalStylesV1,
       studioSettings.data.settingsDomain.settings?.defaultStyleIntensity,
       studioSettings.data.settingsDomain.settings?.defaultStyleReferenceMode,
@@ -1129,6 +1140,7 @@ export function useStudioShell(): StudioShellController {
         recipePageProps,
         studioGridProps,
         onSelectRecipe: handleRecipeSelection,
+        onReturnToCreate: handleCloseRecipe,
       },
       generationDock: {
         isModalOpen: modal.isModalOpen,
@@ -1166,6 +1178,7 @@ export function useStudioShell(): StudioShellController {
       recipePageProps,
       studioGridProps,
       handleRecipeSelection,
+      handleCloseRecipe,
       modal.isModalOpen,
       isDragging,
       toolbarArgs,

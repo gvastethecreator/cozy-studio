@@ -39,6 +39,14 @@ export function buildRoutePreloadPlan({
     };
   }
 
+  if (routeView === 'styles') {
+    return {
+      delayMs: ROUTE_PRELOAD_BUDGET.recipesIdleDelayMs,
+      surfaces: [],
+      recipeIds: ['styles'],
+    };
+  }
+
   return {
     delayMs: ROUTE_PRELOAD_BUDGET.studioIdleDelayMs,
     surfaces: ['recipe-page'],

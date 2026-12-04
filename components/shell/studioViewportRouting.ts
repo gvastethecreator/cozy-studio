@@ -10,7 +10,7 @@ export function resolveStudioViewportRouteKey(
   if (routeView === 'recipe' && activeRecipe) {
     return `recipe-${activeRecipeAliasId ?? activeRecipe}`;
   }
-  if (routeView === 'studio') return 'studio';
+  if (routeView !== 'recipes' && routeView !== 'recipe') return routeView;
   return 'recipes-list';
 }
 

@@ -9,7 +9,8 @@ import {
   type RecipeAliasId,
 } from '../lib/recipeAliases';
 
-export type AppPageView = 'studio' | 'recipes' | 'recipe';
+export type StudioSectionView = 'studio' | 'recipes' | StudioModuleView;
+export type AppPageView = StudioSectionView | 'recipe';
 export type AppOverlayView = 'none' | 'editor' | 'modal';
 export type StudioRouteTransition = 'forward' | 'back' | 'neutral';
 
@@ -37,9 +38,9 @@ export function areHashRouterStatesEqual(left: HashRouterState, right: HashRoute
 }
 
 function getPageDepth(route: HashRouterState) {
-  if (route.view === 'studio') return 0;
+  if (route.view === 'recipe') return 2;
   if (route.view === 'recipes') return 1;
-  return 2;
+  return 0;
 }
 
 function getPageKey(route: HashRouterState) {
@@ -83,6 +84,7 @@ export function resolveHashRouterState(
   if (hash === 'modal') {
     return { ...previous, overlay: 'modal' };
   }
+
 
   if (hash === 'recipes' || hash.startsWith('recipes/')) {
     return {
@@ -210,6 +212,14 @@ export function useHashRouter() {
     [commitRoute],
   );
 
+  const navigateToModule = useCallback(
+    (view: StudioModuleView) => {
+      commitRoute({ ...DEFAULT_ROUTE, view });
+      replaceHash(view);
+    },
+    [commitRoute],
+  );
+
   const navigateToRecipe = useCallback(
     (
       recipeId: Exclude<RecipeId, null>,
@@ -271,9 +281,9 @@ export function useHashRouter() {
       return;
     }
 
-    if (currentRoute.view === 'recipes') {
+    if (currentRoute.view !== 'studio' && currentRoute.view !== 'recipe') {
       commitRoute(nextRoute);
-      replaceHash('recipes');
+      replaceHash(currentRoute.view);
       return;
     }
 
@@ -286,6 +296,7 @@ export function useHashRouter() {
     navigateToStudio,
     navigateToRecipes,
     navigateToRecipe,
+    navigateToModule,
     openEditor,
     openModal,
     closeOverlay,

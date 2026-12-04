@@ -132,9 +132,11 @@ describe('HeaderToolbar chrome', () => {
     expect(screen.getByRole('button', { name: 'Workflow: Default' })).toBeTruthy();
     expect(document.querySelector('.create-workflow-block.is-header')).toBeTruthy();
     const nav = screen.getByRole('navigation', { name: 'Studio navigation' });
-    expect(
-      [...nav.querySelectorAll('button')].map((button) => button.getAttribute('aria-label')),
-    ).toEqual(['Open create workspace', 'Open Library']);
+    expect([...nav.querySelectorAll('button')]).toEqual([
+      screen.getByRole('button', { name: 'Open create workspace' }),
+      screen.getByRole('button', { name: 'Open Library' }),
+      screen.getByRole('button', { name: 'Styles' }),
+    ]);
     expect(nav.contains(screen.getByRole('button', { name: 'Workflow: Default' }))).toBe(false);
     expect(screen.queryByRole('button', { name: /change provider/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /open jobs/i })).toBeNull();

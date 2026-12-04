@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 interface UseImageInputSurfaceProps {
   onFiles: (files: File[]) => void;
+  enabled?: boolean;
 }
 
 function filterImageFiles(files: Iterable<File>) {
@@ -12,7 +13,7 @@ function filterImageFiles(files: Iterable<File>) {
  * Centralize browser paste and drag/drop image ingestion so the shell can opt
  * into image input without owning low-level DOM event plumbing.
  */
-export function useImageInputSurface({ onFiles }: UseImageInputSurfaceProps) {
+export function useImageInputSurface({ onFiles, enabled = true }: UseImageInputSurfaceProps) {
   const [isDragging, setIsDragging] = useState(false);
 
   useEffect(() => {
@@ -27,6 +28,7 @@ export function useImageInputSurface({ onFiles }: UseImageInputSurfaceProps) {
   }, []);
 
   useEffect(() => {
+    if (!enabled) return;
     const handleGlobalPaste = (event: ClipboardEvent) => {
       const items = event.clipboardData?.items;
       if (!items) return;
@@ -45,7 +47,7 @@ export function useImageInputSurface({ onFiles }: UseImageInputSurfaceProps) {
 
     window.addEventListener('paste', handleGlobalPaste);
     return () => window.removeEventListener('paste', handleGlobalPaste);
-  }, [onFiles]);
+  }, [enabled, onFiles]);
 
   const handleDragOver = useCallback(
     (event: React.DragEvent) => {
@@ -77,9 +79,9 @@ export function useImageInputSurface({ onFiles }: UseImageInputSurfaceProps) {
   );
 
   return {
-    isDragging,
-    handleDragOver,
-    handleDragLeave,
-    handleDrop,
+    isDragging: enabled && isDragging,
+    handleDragOver: enabled ? handleDragOver : undefined,
+    handleDragLeave: enabled ? handleDragLeave : undefined,
+    handleDrop: enabled ? handleDrop : undefined,
   };
 }

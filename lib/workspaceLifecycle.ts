@@ -1,3 +1,5 @@
+import type { StudioSectionView } from '../hooks/useHashRouter';
+
 export const DEFAULT_WORKSPACE_ID = 'default';
 
 /** Window event that opens the header workspace switcher, e.g. from an empty workspace. */
@@ -9,7 +11,7 @@ export function isDefaultWorkspace(workspaceId: string) {
 
 export interface RunWorkspaceSwitchLifecycleArgs {
   workspaceId: string;
-  currentView: 'studio' | 'recipes';
+  currentView: StudioSectionView;
   setActiveWorkspace: (workspaceId: string) => void;
   onViewChange: (view: 'studio' | 'recipes') => void;
 }

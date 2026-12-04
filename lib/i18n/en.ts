@@ -89,7 +89,10 @@ export const en = {
   'library.viewLabel': '{view} view',
   'library.sortActive': 'Sort images: {label}',
   'library.downloadCount': { one: 'Download {count} image', other: 'Download {count} images' },
-  'library.selectionStatus': '{selected} selected · {loaded} loaded · {total} results',
+  'library.selectionStatus': {
+    one: '{selected} selected · {loaded} loaded · {count} result',
+    other: '{selected} selected · {loaded} loaded · {count} results',
+  },
   'library.hiddenSelected': {
     one: ' · {count} selected not shown',
     other: ' · {count} selected not shown',

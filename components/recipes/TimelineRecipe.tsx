@@ -221,13 +221,14 @@ function TimelineBottomDock({
         </span>
         <div className="flex items-center p-1 bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] relative">
           <div
-            className={`absolute inset-y-1 w-1/2 bg-teal-600/20 border border-teal-500/2 rounded-[var(--wb-radius)] transition-transform duration-300 ${direction === 'forward' ? 'translate-x-full' : 'translate-x-0'}`}
+            className={`absolute inset-y-1 w-1/2 bg-[color:var(--wb-segment-selected)] border border-[color:var(--wb-accent)] rounded-[var(--wb-radius)] motion-safe:transition-transform motion-safe:duration-300 ${direction === 'forward' ? 'translate-x-full' : 'translate-x-0'}`}
           />
           <button
             type="button"
             disabled={!hasFrames}
             onClick={() => onSetDirection('backward')}
-            className={`relative flex-1 justify-center px-4 py-2 flex items-center gap-2 rounded-[var(--wb-radius)] transition-colors ${direction === 'backward' ? 'text-teal-400' : 'text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]'}`}
+            aria-pressed={direction === 'backward'}
+            className={`relative flex-1 justify-center px-4 py-2 flex items-center gap-2 rounded-[var(--wb-radius)] transition-colors ${direction === 'backward' ? 'text-[color:var(--wb-accent-ink)]' : 'text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]'}`}
           >
             <StepBack
               width={14}
@@ -242,7 +243,8 @@ function TimelineBottomDock({
             type="button"
             disabled={!hasFrames}
             onClick={() => onSetDirection('forward')}
-            className={`relative flex-1 justify-center px-4 py-2 flex items-center gap-2 rounded-[var(--wb-radius)] transition-colors ${direction === 'forward' ? 'text-teal-400' : 'text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]'}`}
+            aria-pressed={direction === 'forward'}
+            className={`relative flex-1 justify-center px-4 py-2 flex items-center gap-2 rounded-[var(--wb-radius)] transition-colors ${direction === 'forward' ? 'text-[color:var(--wb-accent-ink)]' : 'text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]'}`}
           >
             <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal">
               Next
@@ -409,20 +411,24 @@ function TimelineCanvas({
                 <div
                   className={`p-4 rounded-full bg-[color:var(--wb-panel)]/60 border border-[color:var(--wb-line)] transition-[opacity,transform] duration-500 ${direction === 'backward' ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-10'}`}
                 >
-                  <Rewind width={32} height={32} className="text-teal-400" />
+                  <Rewind width={32} height={32} className="text-[color:var(--wb-accent-ink)]" />
                 </div>
                 <div
                   className={`p-4 rounded-full bg-[color:var(--wb-panel)]/60 border border-[color:var(--wb-line)] transition-[opacity,transform] duration-500 ${direction === 'forward' ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-10'}`}
                 >
-                  <FastForward width={32} height={32} className="text-teal-400" />
+                  <FastForward
+                    width={32}
+                    height={32}
+                    className="text-[color:var(--wb-accent-ink)]"
+                  />
                 </div>
               </div>
               <div className="absolute top-4 left-1/2 -translate-x-1/2 max-w-[calc(100%-2rem)] px-3 py-1.5 bg-[color:var(--wb-panel)]/60 rounded-2xl border border-[color:var(--wb-line)] flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 whitespace-nowrap backdrop-blur-md z-30">
                 <span className="text-[length:var(--wbp-label)] font-bold text-[color:var(--wb-muted)]">
                   Frame: {currentRefIndex ?? '?'}
                 </span>
-                <div className="size-1 bg-white/20 rounded-full" />
-                <span className="text-[length:var(--wbp-label)] font-semibold text-teal-400 tracking-normal">
+                <div className="size-1 bg-[color:var(--wb-line)] rounded-full" />
+                <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-accent-ink)] tracking-normal">
                   {direction === 'forward' ? 'Next frame' : 'Previous frame'}
                 </span>
               </div>
@@ -455,13 +461,13 @@ function TimelineCanvas({
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={handleDrop}
                 onClick={() => fileInputRef.current?.click()}
-                className="group flex size-full cursor-pointer flex-col items-center justify-center gap-6 bg-white/1 transition-colors hover:bg-white/3 appearance-none border-none p-0 m-0"
+                className="group flex size-full cursor-pointer flex-col items-center justify-center gap-6 bg-[color:color-mix(in_srgb,var(--wb-ink)_2%,transparent)] transition-colors hover:bg-[color:color-mix(in_srgb,var(--wb-ink)_6%,transparent)] appearance-none border-none p-0 m-0"
               >
                 <div className="size-20 rounded-full bg-[color:var(--wb-panel)] border border-[color:var(--wb-line)] flex items-center justify-center group-hover:scale-110 transition-transform shadow-2xl">
                   <Clock
                     width={32}
                     height={32}
-                    className="text-[color:var(--wb-dim)] group-hover:text-teal-400"
+                    className="text-[color:var(--wb-dim)] group-hover:text-[color:var(--wb-accent-ink)]"
                   />
                 </div>
                 <QuickStartText
@@ -507,7 +513,7 @@ function TimelineCanvas({
         className="relative z-20 flex h-auto w-full shrink-0 flex-col gap-2 border-t border-[color:var(--wb-line)] bg-[color:var(--wb-bg)] pb-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 px-6 pt-2">
-          <div className="flex items-center gap-2 text-teal-500/60">
+          <div className="flex items-center gap-2 text-[color:var(--wb-muted)]">
             <Film width={12} height={12} />
             <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal">
               Film Strip
@@ -544,11 +550,11 @@ function TimelineCanvas({
             style={{ paddingLeft: 'calc(50% - 96px)', paddingRight: 'calc(50% - 96px)' }}
           >
             {/* Background Pattern */}
-            <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-size-[20px_100%] pointer-events-none opacity-50" />
+            <div className="absolute inset-0 bg-[linear-gradient(90deg,var(--wb-line)_1px,transparent_1px)] bg-size-[20px_100%] pointer-events-none opacity-50" />
 
             <div className="flex items-center gap-4 px-4">
               {timelineItems.length === 0 && (
-                <div className="h-20 w-48 flex items-center justify-center text-[length:var(--wbp-label)] text-[color:var(--wb-dim)] font-bold tracking-normal italic opacity-50 border border-[color:var(--wb-line)] rounded-[var(--wb-radius)] snap-center mx-auto border-dashed">
+                <div className="h-20 w-48 flex items-center justify-center text-[length:var(--wbp-label)] text-[color:var(--wb-dim)] font-bold tracking-normal border border-[color:var(--wb-line)] rounded-[var(--wb-radius)] snap-center mx-auto border-dashed">
                   Sequence Empty
                 </div>
               )}
@@ -569,10 +575,11 @@ function TimelineCanvas({
                       className={`group relative h-24 shrink-0 snap-center aspect-video overflow-hidden rounded-[var(--wb-radius)] border-2 bg-[color:var(--wb-panel)] transition-[color,background-color,border-color,opacity,box-shadow,transform] duration-500 ease-out-expo
                                             ${
                                               isActive
-                                                ? 'border-teal-500/2 shadow-[0_0_40px_rgba(20,184,166,0.3)] scale-110 z-20 ring-1 ring-teal-400/50 opacity-100'
-                                                : 'border-[color:var(--wb-line)] opacity-40 scale-90 grayscale hover:grayscale-0 hover:opacity-100 hover:scale-95'
+                                                ? 'border-[color:var(--wb-accent)] z-20 ring-1 ring-[color:var(--wb-accent)]'
+                                                : 'border-[color:var(--wb-line)] opacity-80 hover:opacity-100 focus-visible:opacity-100'
                                             }
                                         `}
+                      aria-pressed={isActive}
                       onClick={() => onItemClick(item)}
                     >
                       <img
@@ -584,13 +591,13 @@ function TimelineCanvas({
 
                       {/* Frame Number Tag */}
                       <div
-                        className={`absolute top-1 left-1 px-1.5 py-0.5 rounded text-[7px] font-semibold font-mono border backdrop-blur-md tracking-normal ${isActive ? 'bg-teal-500 text-black border-teal-400/2' : 'bg-[color:var(--wb-panel)] text-[color:var(--wb-ink)]/50 border-[color:var(--wb-line)]'}`}
+                        className={`absolute top-1 left-1 px-1.5 py-0.5 rounded text-[7px] font-semibold font-mono border backdrop-blur-md tracking-normal ${isActive ? 'bg-[color:var(--wb-accent-fill)] text-[color:var(--wb-on-fill)] border-[color:var(--wb-accent)]' : 'bg-[color:var(--wb-panel)] text-[color:var(--wb-ink)] border-[color:var(--wb-line)]'}`}
                       >
                         {item.isOrigin ? 'ORIGIN' : `SEQ.${item.index}`}
                       </div>
 
                       {isAnchor && !isActive && (
-                        <div className="absolute inset-0 border-2 border-dashed border-teal-500/2 rounded-[var(--wb-radius)] pointer-events-none" />
+                        <div className="absolute inset-0 border-2 border-dashed border-[color:var(--wb-accent)] rounded-[var(--wb-radius)] pointer-events-none" />
                       )}
                     </button>
                   );

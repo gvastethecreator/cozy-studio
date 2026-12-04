@@ -112,36 +112,37 @@ function getParams(config: ImageGenerationConfig) {
 
 function getRowTone(row: SpriteAtlasRowState) {
   if (row.status === 'blocked')
-    return 'border-rose-500/2 bg-rose-500/10 text-[color:var(--wb-danger)] ';
+    return 'border-[color:color-mix(in_srgb,var(--wb-danger)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-danger)_10%,transparent)] text-[color:var(--wb-danger)] ';
   if (row.status === 'raw_imported' || row.status === 'extracted') {
-    return 'border-emerald-500/2 bg-emerald-500/10 text-[color:var(--wb-success)] ';
+    return 'border-[color:var(--wb-success)] bg-[color:color-mix(in_srgb,var(--wb-success)_10%,transparent)] text-[color:var(--wb-success)] ';
   }
   if (row.status === 'generating') {
-    return 'border-sky-500/2 bg-sky-500/10 text-[color:var(--wb-info)] ';
+    return 'border-[color:color-mix(in_srgb,var(--wb-info)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-info)_10%,transparent)] text-[color:var(--wb-info)] ';
   }
-  return 'border-[color:var(--wb-line)] bg-white/[0.035] text-[color:var(--wb-ink)]';
+  return 'border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-ink)_4%,transparent)] text-[color:var(--wb-ink)]';
 }
 
 function getRunTone(status: SpriteAtlasRun['status'] | null | undefined) {
   if (status === 'blocked')
-    return 'border-rose-500/2 bg-rose-500/10 text-[color:var(--wb-danger)] ';
+    return 'border-[color:color-mix(in_srgb,var(--wb-danger)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-danger)_10%,transparent)] text-[color:var(--wb-danger)] ';
   if (status === 'qa_passed') {
-    return 'border-emerald-500/2 bg-emerald-500/10 text-[color:var(--wb-success)] ';
+    return 'border-[color:var(--wb-success)] bg-[color:color-mix(in_srgb,var(--wb-success)_10%,transparent)] text-[color:var(--wb-success)] ';
   }
   if (status === 'ready_to_extract' || status === 'composed') {
-    return 'border-amber-500/2 bg-amber-500/10 text-[color:var(--wb-warning)] ';
+    return 'border-[color:color-mix(in_srgb,var(--wb-warning)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-warning)_10%,transparent)] text-[color:var(--wb-warning)] ';
   }
-  return 'border-sky-500/2 bg-sky-500/10 text-[color:var(--wb-info)] ';
+  return 'border-[color:color-mix(in_srgb,var(--wb-info)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-info)_10%,transparent)] text-[color:var(--wb-info)] ';
 }
 
 function getPresetTone(assetKind: SpriteAtlasAssetKind) {
   if (assetKind === 'tileset')
-    return 'border-emerald-500/2 bg-emerald-500/10 text-[color:var(--wb-success)] ';
+    return 'border-[color:var(--wb-success)] bg-[color:color-mix(in_srgb,var(--wb-success)_10%,transparent)] text-[color:var(--wb-success)] ';
   if (assetKind === 'texture')
-    return 'border-amber-500/2 bg-amber-500/10 text-[color:var(--wb-warning)] ';
+    return 'border-[color:color-mix(in_srgb,var(--wb-warning)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-warning)_10%,transparent)] text-[color:var(--wb-warning)] ';
   if (assetKind === 'asset') return 'border-pink-500/2 bg-pink-500/10 text-pink-200';
-  if (assetKind === 'custom') return 'border-violet-500/2 bg-violet-500/10 text-violet-200';
-  return 'border-sky-500/2 bg-sky-500/10 text-[color:var(--wb-info)] ';
+  if (assetKind === 'custom')
+    return 'border-[color:var(--wb-accent)] bg-[color:var(--wb-segment-selected)] text-[color:var(--wb-accent-ink)]';
+  return 'border-[color:color-mix(in_srgb,var(--wb-info)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-info)_10%,transparent)] text-[color:var(--wb-info)] ';
 }
 
 function normalizeSearch(value: string) {
@@ -878,8 +879,8 @@ function SpriteAtlasRecipeView({
                       aria-pressed={activeRun?.id === run.id}
                       className={`rounded-[var(--wb-radius)] border p-2 text-left transition hover:border-[color:var(--wb-border)] ${
                         activeRun?.id === run.id
-                          ? 'border-sky-400/2 bg-sky-500/10'
-                          : 'border-[color:var(--wb-line)] bg-white/[0.025]'
+                          ? 'border-[color:color-mix(in_srgb,var(--wb-info)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-info)_10%,transparent)]'
+                          : 'border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-ink)_3%,transparent)]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -959,7 +960,7 @@ const SelectField: React.FC<{
           onClick={() => setIsOpen((open) => !open)}
           className={`flex min-h-10 w-full items-center justify-between gap-2 rounded-[var(--wb-radius)] border px-2 text-left text-sm font-bold normal-case tracking-normal transition-[background-color,border-color,color,transform] ${
             isOpen
-              ? 'border-sky-400/2 bg-sky-500/10 text-[color:var(--wb-ink)]'
+              ? 'border-[color:color-mix(in_srgb,var(--wb-info)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-info)_10%,transparent)] text-[color:var(--wb-ink)]'
               : 'border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] text-[color:var(--wb-ink)] hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)]'
           }`}
           aria-labelledby={labelId}
@@ -986,7 +987,7 @@ const SelectField: React.FC<{
           placement="bottom-left"
           role="listbox"
           aria-labelledby={labelId}
-          className="max-h-64 w-[var(--dropdown-trigger-width)] min-w-40 overflow-y-auto rounded-[var(--wb-radius)] p-1"
+          className="max-h-64 w-[var(--dropdown-trigger-width)] min-w-40 overflow-y-auto overscroll-contain rounded-[var(--wb-radius)] p-1"
         >
           {options.map((option) => {
             const selected = option === value;
@@ -1038,8 +1039,8 @@ function FilterChipButton<T extends string>({
       aria-pressed={active}
       className={`min-h-8 rounded-[var(--wb-radius)] border px-2 text-[length:var(--wbp-label)] font-semibold tracking-normal transition ${
         active
-          ? 'border-sky-400/2 bg-sky-500/15 text-[color:var(--wb-ink)]'
-          : 'border-[color:var(--wb-line)] bg-white/[0.035] text-[color:var(--wb-muted)] hover:border-[color:var(--wb-border)] hover:text-[color:var(--wb-ink)]'
+          ? 'border-[color:color-mix(in_srgb,var(--wb-info)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-info)_15%,transparent)] text-[color:var(--wb-ink)]'
+          : 'border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-ink)_4%,transparent)] text-[color:var(--wb-muted)] hover:border-[color:var(--wb-border)] hover:text-[color:var(--wb-ink)]'
       }`}
     >
       {children}
@@ -1059,11 +1060,11 @@ const IconButton: React.FC<{
 }> = ({ label, onClick, disabled = false, tone = 'neutral', children }) => {
   const toneClass =
     tone === 'sky'
-      ? 'border-sky-400/2 bg-sky-500/10 text-[color:var(--wb-info)]  hover:bg-sky-500/15'
+      ? 'border-[color:color-mix(in_srgb,var(--wb-info)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-info)_10%,transparent)] text-[color:var(--wb-info)]  hover:bg-[color:color-mix(in_srgb,var(--wb-info)_15%,transparent)]'
       : tone === 'amber'
-        ? 'border-amber-400/2 bg-amber-500/10 text-[color:var(--wb-warning)]  hover:bg-amber-500/15'
+        ? 'border-[color:color-mix(in_srgb,var(--wb-warning)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-warning)_10%,transparent)] text-[color:var(--wb-warning)]  hover:bg-[color:color-mix(in_srgb,var(--wb-warning)_15%,transparent)]'
         : tone === 'emerald'
-          ? 'border-emerald-400/2 bg-emerald-500/10 text-[color:var(--wb-success)]  hover:bg-emerald-500/15'
+          ? 'border-[color:color-mix(in_srgb,var(--wb-success)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-success)_10%,transparent)] text-[color:var(--wb-success)]  hover:bg-[color:color-mix(in_srgb,var(--wb-success)_15%,transparent)]'
           : 'border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] text-[color:var(--wb-ink)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]';
   return (
     <button
@@ -1085,12 +1086,12 @@ const PipelineStep = React.memo(function PipelineStep({
 }) {
   const tone =
     stage.state === 'complete'
-      ? 'border-emerald-500/2 bg-emerald-500/10 text-[color:var(--wb-success)] '
+      ? 'border-[color:var(--wb-success)] bg-[color:color-mix(in_srgb,var(--wb-success)_10%,transparent)] text-[color:var(--wb-success)] '
       : stage.state === 'blocked'
-        ? 'border-rose-500/2 bg-rose-500/10 text-[color:var(--wb-danger)] '
+        ? 'border-[color:color-mix(in_srgb,var(--wb-danger)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-danger)_10%,transparent)] text-[color:var(--wb-danger)] '
         : stage.state === 'active'
-          ? 'border-sky-500/2 bg-sky-500/10 text-[color:var(--wb-info)] '
-          : 'border-[color:var(--wb-line)] bg-white/[0.025] text-[color:var(--wb-muted)]';
+          ? 'border-[color:color-mix(in_srgb,var(--wb-info)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-info)_10%,transparent)] text-[color:var(--wb-info)] '
+          : 'border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-ink)_3%,transparent)] text-[color:var(--wb-muted)]';
   return (
     <div className={`min-w-0 rounded-[var(--wb-radius)] border p-2 ${tone}`}>
       <div className="break-words text-[length:var(--wbp-label)] font-semibold tracking-normal">
@@ -1108,7 +1109,7 @@ const EmptyState: React.FC<{
   title: string;
   copy: string;
 }> = ({ icon, title, copy }) => (
-  <div className="grid min-h-44 place-items-center rounded-[var(--wb-radius)] border border-dashed border-[color:var(--wb-line)] bg-white/[0.02] p-5 text-center">
+  <div className="grid min-h-44 place-items-center rounded-[var(--wb-radius)] border border-dashed border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-ink)_2%,transparent)] p-5 text-center">
     <div>
       <div className="mx-auto grid size-12 place-items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] text-[color:var(--wb-dim)]">
         {icon}
@@ -1188,7 +1189,7 @@ function AtlasRowDetails({
                     aria-pressed={inspectorTab === tab}
                     className={`min-h-8 rounded-[var(--wb-radius)] px-2 text-[length:var(--wbp-label)] font-semibold tracking-normal transition ${
                       inspectorTab === tab
-                        ? 'bg-white/12 text-[color:var(--wb-ink)]'
+                        ? 'bg-[color:color-mix(in_srgb,var(--wb-ink)_12%,transparent)] text-[color:var(--wb-ink)]'
                         : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] hover:text-[color:var(--wb-ink)]'
                     }`}
                   >
@@ -1220,7 +1221,7 @@ function AtlasRowDetails({
                       type="button"
                       onClick={handleQueueRow}
                       disabled={!canQueue}
-                      className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-sky-400/2 bg-sky-500/10 px-3 text-xs font-semibold tracking-normal text-[color:var(--wb-info)]  hover:bg-sky-500/15 disabled:opacity-50"
+                      className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-[color:color-mix(in_srgb,var(--wb-info)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-info)_10%,transparent)] px-3 text-xs font-semibold tracking-normal text-[color:var(--wb-info)]  hover:bg-[color:color-mix(in_srgb,var(--wb-info)_15%,transparent)] disabled:opacity-50"
                     >
                       <ClipboardList width={15} height={15} />
                       {activeProviderId
@@ -1231,7 +1232,7 @@ function AtlasRowDetails({
                       type="button"
                       onClick={handleBlockRow}
                       disabled={busy}
-                      className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-rose-400/2 bg-rose-500/10 px-3 text-xs font-bold tracking-normal text-[color:var(--wb-danger)]  hover:bg-rose-500/15 disabled:opacity-50"
+                      className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-[color:color-mix(in_srgb,var(--wb-danger)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-danger)_10%,transparent)] px-3 text-xs font-bold tracking-normal text-[color:var(--wb-danger)]  hover:bg-[color:color-mix(in_srgb,var(--wb-danger)_15%,transparent)] disabled:opacity-50"
                     >
                       <AlertTriangle width={15} height={15} />
                       Block
@@ -1355,7 +1356,7 @@ function AtlasConfiguration({
                   {contract.assetKind} / {contract.extractionMode}
                 </p>
               </div>
-              <span className="grid size-10 shrink-0 place-items-center rounded-[var(--wb-radius)] border border-sky-400/2 bg-sky-500/10 text-[color:var(--wb-info)] ">
+              <span className="grid size-10 shrink-0 place-items-center rounded-[var(--wb-radius)] border border-[color:color-mix(in_srgb,var(--wb-info)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-info)_10%,transparent)] text-[color:var(--wb-info)] ">
                 <Package width={20} height={20} />
               </span>
             </div>
@@ -1392,8 +1393,8 @@ function AtlasConfiguration({
                     aria-pressed={active}
                     className={`group grid gap-2 rounded-[var(--wb-radius)] border p-3 text-left transition-[background-color,border-color,transform] duration-150 hover:-translate-y-0.5 hover:border-[color:var(--wb-border)] ${
                       active
-                        ? 'border-sky-400/2 bg-sky-500/10'
-                        : 'border-[color:var(--wb-line)] bg-white/[0.035]'
+                        ? 'border-[color:color-mix(in_srgb,var(--wb-info)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-info)_10%,transparent)]'
+                        : 'border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-ink)_4%,transparent)]'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -1539,7 +1540,7 @@ function AtlasRunOutput({
               value={rowQuery}
               onChange={(event) => setRowQuery(event.target.value)}
               placeholder="Names, jobs, paths"
-              className="h-9 w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] pl-9 pr-3 text-xs text-[color:var(--wb-ink)] outline-none placeholder:text-[color:var(--wb-dim)] transition focus:border-sky-400/2"
+              className="h-9 w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] pl-9 pr-3 text-xs text-[color:var(--wb-ink)] outline-none placeholder:text-[color:var(--wb-dim)] transition focus-visible:outline-2 focus-visible:outline-[color:var(--wb-accent-ink)]"
             />
           </span>
         </label>
@@ -1585,8 +1586,8 @@ function AtlasRunOutput({
                 aria-pressed={selectedRow?.id === row.id}
                 className={`group flex min-h-[96px] flex-col justify-between rounded-[var(--wb-radius)] border p-3 text-left transition-[background-color,border-color,transform] duration-150 hover:-translate-y-0.5 hover:border-[color:var(--wb-border)] ${
                   selectedRow?.id === row.id
-                    ? 'border-sky-400/2 bg-sky-500/10'
-                    : 'border-[color:var(--wb-line)] bg-white/[0.035]'
+                    ? 'border-[color:color-mix(in_srgb,var(--wb-info)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-info)_10%,transparent)]'
+                    : 'border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-ink)_4%,transparent)]'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
@@ -1735,13 +1736,13 @@ function AtlasStage({
       </div>
 
       {error && (
-        <div className="m-3 flex items-start gap-2 rounded-[var(--wb-radius)] border border-rose-500/2 bg-rose-500/10 p-3 text-sm text-[color:var(--wb-danger)] ">
+        <div className="m-3 flex items-start gap-2 rounded-[var(--wb-radius)] border border-[color:color-mix(in_srgb,var(--wb-danger)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-danger)_10%,transparent)] p-3 text-sm text-[color:var(--wb-danger)] ">
           <AlertTriangle width={16} height={16} className="mt-0.5 shrink-0" />
           <span>{error}</span>
         </div>
       )}
       {message && (
-        <div className="m-3 rounded-[var(--wb-radius)] border border-emerald-500/2 bg-emerald-500/10 p-3 text-sm text-[color:var(--wb-success)] ">
+        <div className="m-3 rounded-[var(--wb-radius)] border border-[color:color-mix(in_srgb,var(--wb-success)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-success)_10%,transparent)] p-3 text-sm text-[color:var(--wb-success)] ">
           {message}
         </div>
       )}

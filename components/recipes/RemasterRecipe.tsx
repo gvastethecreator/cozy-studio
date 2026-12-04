@@ -115,6 +115,12 @@ export const RemasterRecipe: React.FC<RemasterRecipeProps> = ({
     [params, updateConfig],
   );
 
+  const restoresSource = Object.entries(DEFAULT_PARAMS).every(
+    ([key, value]) => params[key as keyof RemasterParams] === value,
+  );
+  const reinterpretsSource = Object.entries(REINTERPRET_PARAMS).every(
+    ([key, value]) => params[key as keyof RemasterParams] === value,
+  );
   const BottomDock = useMemo(
     () => (
       <>
@@ -122,14 +128,16 @@ export const RemasterRecipe: React.FC<RemasterRecipeProps> = ({
           <div className="flex gap-2">
             <button
               type="button"
-              className="studio-ghost-control px-3 py-2"
+              className="studio-ghost-control px-3 py-2 aria-pressed:bg-[color:var(--wb-segment-selected)]"
+              aria-pressed={restoresSource}
               onClick={() => setParams(DEFAULT_PARAMS)}
             >
               Restore safely
             </button>
             <button
               type="button"
-              className="studio-ghost-control px-3 py-2"
+              className="studio-ghost-control px-3 py-2 aria-pressed:bg-[color:var(--wb-segment-selected)]"
+              aria-pressed={reinterpretsSource}
               onClick={() => setParams(REINTERPRET_PARAMS)}
             >
               Reinterpret
@@ -137,10 +145,10 @@ export const RemasterRecipe: React.FC<RemasterRecipeProps> = ({
           </div>
           <p className="mt-2 text-xs text-[color:var(--wb-muted)]">
             {params.anatomy} · {params.text} · {params.lighting} · {params.color} · {params.camera}.
-            These are instructions, not a guarantee of exact preservation.
+            The provider applies these as restoration instructions.
           </p>
         </div>
-        <div className="flex flex-col gap-2 px-6 border-r border-[color:var(--wb-line)] min-w-[240px]">
+        <div className="flex w-full min-w-0 flex-col gap-2 px-2 sm:w-60 sm:px-4">
           <div className="flex justify-between text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]">
             <span>Creative Freedom</span>
             <span>Faithful to Original</span>
@@ -149,16 +157,20 @@ export const RemasterRecipe: React.FC<RemasterRecipeProps> = ({
             Fidelity
             <input
               type="number"
-              min={0}
-              max={100}
-              step={1}
+              min={FIDELITY_RANGE.min}
+              max={FIDELITY_RANGE.max}
+              step={FIDELITY_RANGE.step}
               aria-label="Fidelity value"
               value={params.fidelity}
-              onChange={(event) =>
+              onChange={(event) => {
+                if (!Number.isFinite(event.currentTarget.valueAsNumber)) return;
                 setParams({
-                  fidelity: Math.max(0, Math.min(100, Number(event.target.value) || 0)),
-                })
-              }
+                  fidelity: Math.max(
+                    FIDELITY_RANGE.min,
+                    Math.min(FIDELITY_RANGE.max, event.currentTarget.valueAsNumber),
+                  ),
+                });
+              }}
               className="w-16 rounded border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-1"
             />
           </label>
@@ -170,7 +182,7 @@ export const RemasterRecipe: React.FC<RemasterRecipeProps> = ({
             value={params.fidelity}
             onChange={(e) => setParams({ fidelity: parseInt(e.target.value) })}
             aria-label="Fidelity"
-            className="w-full h-1 bg-[color:var(--wb-bar)] rounded-full appearance-none cursor-pointer accent-accent-500"
+            className="studio-range"
           />
         </div>
         <div className="flex items-center gap-3 flex-wrap justify-center flex-1">
@@ -185,7 +197,6 @@ export const RemasterRecipe: React.FC<RemasterRecipeProps> = ({
         <details className="recipe-advanced">
           <summary>Advanced corrections</summary>
           <div className="recipe-advanced-grid">
-            {' '}
             <ControlDropdown
               title="Lighting"
               icon={<Sun width={14} height={14} />}
@@ -225,7 +236,7 @@ export const RemasterRecipe: React.FC<RemasterRecipeProps> = ({
         </details>
       </>
     ),
-    [params, setParams],
+    [params, setParams, restoresSource, reinterpretsSource],
   );
 
   return (

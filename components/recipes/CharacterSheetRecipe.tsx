@@ -47,8 +47,7 @@ const LAYOUT_SHOTS: Partial<Record<string, readonly string[]>> = {
 function getShotOptions(layout: string) {
   const allowed = LAYOUT_SHOTS[layout];
   if (!allowed) return CONTROL_OPTIONS.shot;
-  const allowedShots = new Set(allowed);
-  return CONTROL_OPTIONS.shot.filter((shot) => allowedShots.has(shot));
+  return CONTROL_OPTIONS.shot.filter((shot) => allowed.includes(shot));
 }
 
 function withCompatibleShot<T extends Record<SheetParamKey, string>>(params: T): T {
@@ -88,6 +87,7 @@ export const CharacterSheetRecipe: React.FC<CharacterSheetRecipeProps> = ({
   const BottomDock = useMemo(() => {
     const select = (key: SheetParamKey) => (value: string) =>
       updateConfig('recipeParams', withCompatibleShot({ ...recipeParams, [key]: value }));
+    const shotOptions = getShotOptions(recipeParams.layout);
     return (
       <>
         <ControlDropdown
@@ -98,17 +98,26 @@ export const CharacterSheetRecipe: React.FC<CharacterSheetRecipeProps> = ({
           onSelect={select('layout')}
         />
         <div className="w-px h-8 bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] mx-1 hidden sm:block" />
-        <ControlDropdown
-          title="Framing"
-          icon={<Camera width={14} height={14} />}
-          label={recipeParams.shot}
-          options={getShotOptions(recipeParams.layout)}
-          onSelect={select('shot')}
-        />
+        {shotOptions.length === 1 ? (
+          <div className="grid gap-1 px-1 text-[length:var(--wbp-label)]">
+            <span className="text-[color:var(--wb-muted)]">Framing</span>
+            <span className="flex items-center gap-2 font-semibold text-[color:var(--wb-ink)]">
+              <Camera width={14} height={14} aria-hidden="true" />
+              {recipeParams.shot}
+            </span>
+          </div>
+        ) : (
+          <ControlDropdown
+            title="Framing"
+            icon={<Camera width={14} height={14} />}
+            label={recipeParams.shot}
+            options={shotOptions}
+            onSelect={select('shot')}
+          />
+        )}
         <details className="recipe-advanced">
           <summary>Advanced appearance</summary>
           <div className="recipe-advanced-grid">
-            {' '}
             <ControlDropdown
               title="Detail Focus"
               icon={<ScanFace width={14} height={14} />}
@@ -116,7 +125,6 @@ export const CharacterSheetRecipe: React.FC<CharacterSheetRecipeProps> = ({
               options={CONTROL_OPTIONS.focus}
               onSelect={select('focus')}
             />
-            <div className="w-px h-8 bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] mx-1 hidden sm:block" />
             <ControlDropdown
               title="Art Style"
               icon={<Palette width={14} height={14} />}

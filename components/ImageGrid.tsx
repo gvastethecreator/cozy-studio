@@ -122,8 +122,8 @@ const CompactActionButton: React.FC<CompactActionButtonProps> = ({
     variant === 'danger'
       ? 'text-[color:var(--wb-danger)] hover:bg-red-500/12 hover:text-[color:var(--wb-danger)] '
       : variant === 'primary' || isActive
-        ? 'border-accent-500/2 bg-accent-500/12 text-accent-100 shadow-[0_0_14px_rgba(var(--accent-500),0.12)]'
-        : 'text-[color:var(--wb-muted)] hover:bg-white/7 hover:text-[color:var(--wb-ink)]';
+        ? 'border-[color:var(--wb-line)] bg-[color:var(--wb-segment-selected)] text-accent-ink'
+        : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]';
 
   return (
     <Tooltip content={label} position="bottom">
@@ -135,11 +135,11 @@ const CompactActionButton: React.FC<CompactActionButtonProps> = ({
         }}
         aria-label={label}
         aria-pressed={isActive}
-        className={`relative flex min-h-8 min-w-8 touch-manipulation items-center justify-center rounded-[var(--wb-radius)] border border-transparent transition-[background-color,border-color,color,scale,box-shadow] studio-pressable focus-visible:ring-2 focus-visible:ring-white/25 ${toneClass}`}
+        className={`relative flex min-h-8 min-w-8 touch-manipulation items-center justify-center rounded-[var(--wb-radius)] border border-transparent transition-[background-color,border-color,color,scale] studio-pressable ${toneClass}`}
       >
         {icon}
         {isActive && variant !== 'primary' && (
-          <span className="absolute right-1 top-1 size-1.5 rounded-full bg-accent-400 shadow-[0_0_8px_rgba(var(--accent-500),0.9)]" />
+          <span className="absolute right-1 top-1 size-1.5 rounded-full bg-current" />
         )}
       </button>
     </Tooltip>
@@ -258,10 +258,12 @@ const GenerationPlaceholderItem: React.FC<{
             }
       }
     >
-      <div className="absolute inset-0 animate-pulse bg-linear-to-br from-white/10 via-zinc-800/70 to-zinc-950" />
-      <div className="absolute inset-x-0 top-0 h-16 bg-linear-to-b from-accent-400/10 to-transparent" />
-      <div className="absolute left-2 top-2 flex max-w-[calc(100%-1rem)] items-center gap-1.5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-black/55 px-2 py-1 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] backdrop-blur-md">
-        <Loader2 size={12} className={placeholder.status === 'running' ? 'animate-spin' : ''} />
+      <div className="absolute inset-0 bg-linear-to-br from-[color:var(--wb-segment-selected)] to-[color:var(--wb-well)] motion-safe:animate-pulse" />
+      <div className="absolute left-2 top-2 flex max-w-[calc(100%-1rem)] items-center gap-1.5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-bar)] px-2 py-1 text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-ink)]">
+        <Loader2
+          size={12}
+          className={placeholder.status === 'running' ? 'motion-safe:animate-spin' : ''}
+        />
         <span className="truncate">{placeholder.status}</span>
       </div>
       <div className="absolute inset-x-2 bottom-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 py-1.5 text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-ink)] backdrop-blur-md">
@@ -1479,9 +1481,9 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
         role="status"
       >
         {t('library.selectionStatus', {
-          selected: String(selectedImageCount),
-          loaded: String(imageCount),
-          total: String(totalCount),
+          selected: selectedImageCount,
+          loaded: imageCount,
+          count: totalCount,
         })}
         {hiddenSelectedImageCount > 0 &&
           t('library.hiddenSelected', { count: String(hiddenSelectedImageCount) })}
@@ -1618,7 +1620,7 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
         <div
           role="group"
           aria-label={t('library.viewActive', { view: t(activeViewOption.labelKey) })}
-          className="flex h-10 items-center gap-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-1 shadow-2xl backdrop-blur-md"
+          className="flex h-10 items-center gap-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-1"
         >
           {IMAGE_GRID_VIEW_OPTIONS.map(({ value, labelKey, descriptionKey, Icon }) => {
             const label = t(labelKey);
@@ -1632,7 +1634,7 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
                   onClick={() => handleViewModeChange(value)}
                   aria-label={t('library.viewLabel', { view: label })}
                   aria-pressed={selected}
-                  className={`studio-segment flex min-h-8 min-w-8 touch-manipulation items-center justify-center rounded-[var(--wb-radius)] transition-[background-color,color,box-shadow] focus-visible:ring-2 focus-visible:ring-white/25 ${
+                  className={`studio-segment flex min-h-8 min-w-8 touch-manipulation items-center justify-center rounded-[var(--wb-radius)] transition-[background-color,color,box-shadow] ${
                     selected
                       ? ''
                       : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]'
@@ -1710,7 +1712,7 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
                     className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-[var(--wb-radius)] px-2.5 text-left transition-[background-color,color,transform] ${
                       selected
                         ? 'bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] text-[color:var(--wb-ink)]'
-                        : 'text-[color:var(--wb-muted)] hover:bg-white/[0.055] hover:text-[color:var(--wb-ink)]'
+                        : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]'
                     }`}
                   >
                     <span className="min-w-0">
@@ -1752,7 +1754,7 @@ function ImageGridActions({ model }: { model: ImageGridModel }) {
     selectedImageCount,
   } = model;
   return (
-    <div className="flex items-center gap-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-1 shadow-2xl backdrop-blur-md">
+    <div className="flex items-center gap-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-1">
       {(imageCount > 1 || selectedImageCount > 0) && (
         <ActionButton
           onClick={

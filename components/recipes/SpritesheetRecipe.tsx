@@ -80,7 +80,7 @@ function getBackgroundClass(background: string): string {
   if (background.includes('Green')) return 'bg-[#00FF00]';
   if (background === 'White') return 'bg-white';
   if (background === 'Black') return 'bg-black';
-  if (background === 'Dark Grey') return 'bg-[color:var(--wb-bar)]';
+  if (background === 'Dark Grey') return 'bg-zinc-800';
   return '';
 }
 
@@ -110,14 +110,16 @@ function SpritesheetSidebar({
   return (
     <>
       <div
+        inert={!isOpen}
+        aria-label="Cell editor"
         className={`
               fixed inset-x-3 z-50 flex max-h-[42vh] flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)]/95 shadow-2xl backdrop-blur-xl transition-[color,background-color,border-color,opacity,box-shadow,transform,filter] duration-500 ease-out-expo sm:relative sm:inset-auto sm:z-auto sm:max-h-none sm:flex-shrink-0 sm:bg-[color:var(--wb-well)] sm:rounded-[var(--wb-radius)]
               ${isOpen ? 'translate-y-0 opacity-100 sm:w-72' : 'pointer-events-none translate-y-4 opacity-0 sm:w-0 sm:border-0'}
            `}
         style={{ bottom: 'calc(var(--studio-mobile-dock-height) + 0.75rem)' }}
       >
-        <div className="h-14 border-b border-[color:var(--wb-line)] flex items-center px-5 gap-2 bg-white/[0.02]">
-          <Hash width={14} height={14} className="text-emerald-500" />
+        <div className="h-14 border-b border-[color:var(--wb-line)] flex items-center px-5 gap-2 bg-[color:color-mix(in_srgb,var(--wb-ink)_2%,transparent)]">
+          <Hash width={14} height={14} className="text-[color:var(--wb-accent-ink)]" />
           <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-ink)] tracking-normal">
             Edit Cells
           </span>
@@ -130,14 +132,14 @@ function SpritesheetSidebar({
             <X width={14} height={14} />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto p-3 space-y-2 custom-scrollbar">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-3 space-y-2 custom-scrollbar">
           {Array.from({ length: cellCount }).map((_, i) => (
             <button
               type="button"
               key={i}
               onClick={() => onSetEditingCell(i)}
-              className={`group p-2.5 rounded-[var(--wb-radius)] border transition-[color,background-color,border-color,opacity,box-shadow,transform] duration-200 cursor-pointer appearance-none
-                              ${hoveredCell === i || editingCell === i ? 'bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] border-emerald-500/2 shadow-lg' : 'bg-[color:var(--wb-well)] border-[color:var(--wb-line)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)]'}\n                          `}
+              className={`group w-full p-2.5 text-left rounded-[var(--wb-radius)] border transition-[color,background-color,border-color,opacity,box-shadow,transform] duration-200 cursor-pointer appearance-none
+                              ${hoveredCell === i || editingCell === i ? 'bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] border-[color:var(--wb-accent)]' : 'bg-[color:var(--wb-well)] border-[color:var(--wb-line)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)]'}\n                          `}
               onMouseEnter={() => onSetHoveredCell(i)}
               onMouseLeave={() => onSetHoveredCell(null)}
             >
@@ -147,16 +149,9 @@ function SpritesheetSidebar({
                 >
                   Cell {i + 1}
                 </span>
-                {cellPrompts[i] && (
-                  <div className="w-full text-right overflow-hidden">
-                    <span className="text-[length:var(--wbp-label)] font-bold bg-emerald-500/20 text-[color:var(--wb-success)]  px-1.5 py-0.5 rounded truncate inline-block max-w-full">
-                      {cellPrompts[i]}
-                    </span>
-                  </div>
-                )}
               </div>
               <div className="text-[length:var(--wbp-label)] text-[color:var(--wb-muted)] truncate h-4">
-                {cellPrompts[i] || 'Empty...'}
+                {cellPrompts[i] || 'No prompt'}
               </div>
             </button>
           ))}
@@ -212,6 +207,7 @@ function useSpritesheetRecipeController({
   const setIsSidebarOpen = (val: boolean) =>
     setGridInteraction((prev) => ({ ...prev, isSidebarOpen: val }));
   const cellInputRef = useRef<HTMLTextAreaElement>(null);
+  const restoreCellFocus = useRef<number | null>(null);
   const ratioValue = RATIO_MAP[config.aspectRatio] || 1;
 
   useEffect(() => {
@@ -242,8 +238,6 @@ function useSpritesheetRecipeController({
   );
 
   useRecipeContextRegistration(updateConfig, 'spritesheet', recipeParams);
-
-  const isLightBg = params.background === 'White' || params.background.includes('Green');
 
   const availHeightCSS = 'calc(100dvh - var(--studio-chrome-block))';
 
@@ -347,7 +341,7 @@ function useSpritesheetRecipeController({
         </details>
         <div className="w-px h-8 bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] mx-2 hidden sm:block" />
         <div className="px-2 hidden sm:block">
-          <div className="text-[length:var(--wbp-label)] font-semibold text-emerald-500 tracking-normal mb-0.5">
+          <div className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-accent-ink)] tracking-normal mb-0.5">
             Status
           </div>
           <div className="text-[length:var(--wbp-label)] font-bold text-[color:var(--wb-ink)] leading-none">
@@ -400,10 +394,10 @@ function useSpritesheetRecipeController({
     hoveredCell,
     editingCell,
     cellInputRef,
+    restoreCellFocus,
     cellPrompts,
     setCellPrompts,
     setEditingCell,
-    isLightBg,
     config,
   };
 }
@@ -425,10 +419,10 @@ function SpritesheetRecipeView({ model }: { model: SpritesheetRecipeViewModel })
     hoveredCell,
     editingCell,
     cellInputRef,
+    restoreCellFocus,
     cellPrompts,
     setCellPrompts,
     setEditingCell,
-    isLightBg,
     config,
   } = model;
 
@@ -461,7 +455,7 @@ function SpritesheetRecipeView({ model }: { model: SpritesheetRecipeViewModel })
                 }}
                 className={`relative flex min-h-0 min-w-0 items-center justify-center overflow-hidden transition-[box-shadow] duration-200 group
                                 ${getBackgroundClass(params.background)}
-                                ${hoveredCell === i || editingCell === i ? 'ring-2 ring-emerald-400 z-10' : 'hover:ring-1 hover:ring-white/30'}
+                                ${hoveredCell === i || editingCell === i ? 'ring-2 ring-[color:var(--wb-accent)] z-10' : 'hover:ring-1 hover:ring-[color:var(--wb-accent)]'}
                             `}
               >
                 {editingCell === i ? (
@@ -473,23 +467,33 @@ function SpritesheetRecipeView({ model }: { model: SpritesheetRecipeViewModel })
                       onBlur={() => setEditingCell(null)}
                       aria-label={`Cell ${i + 1} prompt`}
                       onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.shiftKey) {
+                        if (
+                          e.key === 'Escape' ||
+                          (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing)
+                        ) {
                           e.preventDefault();
+                          restoreCellFocus.current = i;
                           setEditingCell(null);
                         }
                       }}
                       placeholder={`Cell ${i + 1}`}
-                      className="size-full bg-transparent text-[length:var(--wbp-label)] font-bold text-[color:var(--wb-ink)] resize-none outline-none placeholder:text-[color:var(--wb-dim)] leading-tight"
+                      className="size-full bg-transparent text-[length:var(--wbp-label)] font-bold text-[color:var(--wb-ink)] resize-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--wb-accent-ink)] placeholder:text-[color:var(--wb-dim)] leading-tight"
                     />
                   </div>
                 ) : (
                   <button
                     type="button"
+                    ref={(node) => {
+                      if (node && restoreCellFocus.current === i) {
+                        restoreCellFocus.current = null;
+                        node.focus({ preventScroll: true });
+                      }
+                    }}
                     onClick={(e) => {
                       e.stopPropagation();
                       setEditingCell(i);
                     }}
-                    className="absolute inset-0 flex cursor-text appearance-none flex-col items-center justify-center border-none bg-transparent p-1"
+                    className="absolute inset-0 flex cursor-text appearance-none flex-col items-center justify-center border-none bg-transparent p-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--wb-accent)]"
                     aria-label={`Edit cell ${i + 1} prompt`}
                   >
                     <span
@@ -498,9 +502,7 @@ function SpritesheetRecipeView({ model }: { model: SpritesheetRecipeViewModel })
                       {i + 1}
                     </span>
                     {cellPrompts[i] && (
-                      <span
-                        className={`line-clamp-3 text-xs leading-relaxed ${isLightBg ? 'text-black' : 'text-[color:var(--wb-ink)]'}`}
-                      >
+                      <span className="line-clamp-3 max-w-full rounded bg-[color:var(--wb-panel)] px-1 text-xs leading-relaxed text-[color:var(--wb-ink)]">
                         {cellPrompts[i]}
                       </span>
                     )}
@@ -508,7 +510,7 @@ function SpritesheetRecipeView({ model }: { model: SpritesheetRecipeViewModel })
                       <Edit3
                         width={12}
                         height={12}
-                        className={isLightBg ? 'text-black/30' : 'text-[color:var(--wb-ink)]/30'}
+                        className="rounded bg-[color:var(--wb-panel)] text-[color:var(--wb-ink)]"
                       />
                     )}
                   </button>
@@ -517,7 +519,7 @@ function SpritesheetRecipeView({ model }: { model: SpritesheetRecipeViewModel })
             ))}
           </div>
 
-          <div className="absolute bottom-2 left-2 right-2 justify-center bg-[color:color-mix(in_srgb,var(--wba-bg)_72%,#000)] border border-[color:var(--wb-line)] px-3 py-2 rounded-[var(--wb-radius)] flex items-center gap-3 shadow-lg pointer-events-none sm:left-auto sm:right-auto sm:justify-start sm:px-4">
+          <div className="absolute bottom-2 left-2 right-2 justify-center bg-[color:var(--wb-popover)] border border-[color:var(--wb-line)] px-3 py-2 rounded-[var(--wb-radius)] flex items-center gap-3 shadow-lg pointer-events-none sm:left-auto sm:right-auto sm:justify-start sm:px-4">
             <ScanLine width={16} height={16} className="text-[color:var(--wb-success)]" />
             <div className="flex flex-col">
               <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-ink)] tracking-normal">

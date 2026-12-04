@@ -186,7 +186,7 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
                 onClick={() => handleFrameChange(count)}
                 className={`h-9 px-4 rounded-[var(--wb-radius)] flex items-center gap-2 transition-[background-color,color,box-shadow,transform] ${
                   params.frames === count
-                    ? 'bg-[color:var(--wb-accent)] text-[color:var(--wb-on-accent)] ring-1 ring-current'
+                    ? 'bg-[color:var(--wb-segment-selected)] text-[color:var(--wb-accent-ink)] ring-1 ring-current'
                     : 'text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)]'
                 }`}
               >
@@ -291,8 +291,8 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
         {activeImage && (
           <img
             src={activeImage.dataUrl}
-            alt="Ref"
-            className="pointer-events-none absolute inset-0 size-full object-cover opacity-20 blur-sm grayscale transition-[filter,opacity] duration-700 group-hover:grayscale-0"
+            alt=""
+            className="pointer-events-none absolute inset-0 size-full object-cover opacity-20 blur-sm grayscale motion-safe:transition-[filter,opacity] motion-safe:duration-700 group-hover:grayscale-0"
           />
         )}
 
@@ -310,9 +310,9 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
               aria-pressed={activeFrame === i}
               onClick={() => setSelectedFrame(i)}
               key={i}
-              className="relative min-w-0 bg-white/[0.02] backdrop-blur-[1px] flex flex-col items-center justify-center border border-[color:var(--wb-line)] group/cell pointer-events-auto aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-[color:var(--wb-accent)]"
+              className="relative min-w-0 bg-[color:color-mix(in_srgb,var(--wb-ink)_3%,transparent)] backdrop-blur-[1px] flex flex-col items-center justify-center border border-[color:var(--wb-line)] group/cell pointer-events-auto aria-pressed:bg-[color:var(--wb-segment-selected)] aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-[color:var(--wb-accent)] focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--wb-accent-ink)]"
             >
-              <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-muted)] group-hover/cell:text-[color:var(--wb-ink)] tracking-normal transition-colors mb-2">
+              <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-muted)] group-hover/cell:text-[color:var(--wb-ink)] tracking-normal transition-colors group-aria-pressed/cell:text-[color:var(--wb-accent-ink)] mb-1">
                 {i === 0 ? 'START' : i === params.frames - 1 ? 'END' : `SCENE ${i + 1}`}
               </span>
               <span className="text-xs text-[color:var(--wb-muted)]">
@@ -332,7 +332,7 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
                 config.attachments.filter((attachment) => attachment.id !== activeImage.id),
               )
             }
-            className="pointer-events-auto absolute right-2 top-2 z-20 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wba-bg)_72%,#000)] p-1 text-[color:var(--wb-ink)] transition-[background-color,color] hover:bg-red-500 hover:text-[color:var(--wb-ink)]"
+            className="pointer-events-auto absolute right-2 top-2 z-20 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-popover)] p-1.5 text-[color:var(--wb-ink)] transition-[background-color,color] hover:text-[color:var(--wb-danger)]"
           >
             <X width={14} height={14} />
           </button>

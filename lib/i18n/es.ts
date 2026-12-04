@@ -90,7 +90,10 @@ export const es: Dictionary = {
   'library.viewLabel': 'Vista de {view}',
   'library.sortActive': 'Ordenar imágenes: {label}',
   'library.downloadCount': { one: 'Descargar {count} imagen', other: 'Descargar {count} imágenes' },
-  'library.selectionStatus': 'Seleccionadas: {selected} · cargadas: {loaded} · resultados: {total}',
+  'library.selectionStatus': {
+    one: 'Seleccionadas: {selected} · cargadas: {loaded} · {count} resultado',
+    other: 'Seleccionadas: {selected} · cargadas: {loaded} · {count} resultados',
+  },
   'library.hiddenSelected': {
     one: ' · {count} seleccionada no visible',
     other: ' · {count} seleccionadas no visibles',

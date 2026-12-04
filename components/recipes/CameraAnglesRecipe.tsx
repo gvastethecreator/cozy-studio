@@ -187,9 +187,9 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
       bottomDock={BottomDock}
       className="flex min-h-0 flex-col"
     >
-      <div className="custom-scrollbar flex h-full flex-col gap-4 overflow-y-auto lg:flex-row lg:gap-6 lg:overflow-hidden">
+      <div className="custom-scrollbar flex h-full min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain lg:flex-row lg:gap-6 lg:overflow-hidden">
         {/* LEFT: THREE.JS VIEWPORT */}
-        <div className="relative flex min-h-[320px] flex-1 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] shadow-2xl sm:rounded-[var(--wb-radius)] sm:min-h-100 lg:min-h-0">
+        <div className="relative flex min-h-[320px] flex-1 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] sm:min-h-100 lg:min-h-0">
           {/* Viewport Overlay Controls */}
           <div className="absolute top-6 left-6 z-20 flex flex-col gap-2 pointer-events-none">
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] backdrop-blur-sm">
@@ -222,12 +222,12 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
               </div>
             ) : null}
             {/* Instruction Overlay */}
-            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 rounded-[var(--wb-radius)] bg-[color:var(--wb-well)] border border-[color:var(--wb-line)] backdrop-blur-sm text-[color:var(--wb-muted)] text-[length:var(--wbp-label)] font-bold opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none flex items-center gap-3">
+            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 rounded-[var(--wb-radius)] bg-[color:var(--wb-well)] border border-[color:var(--wb-line)] backdrop-blur-sm text-[color:var(--wb-muted)] text-[length:var(--wbp-label)] font-semibold pointer-events-none hidden items-center gap-3 sm:flex">
               <span className="flex items-center gap-1.5">
                 <MousePointer2 width={12} height={12} className="text-[color:var(--wb-ink)]" /> Drag
                 to Orbit
               </span>
-              <span className="w-px h-3 bg-white/20" />
+              <span className="w-px h-3 bg-[color:var(--wb-line)]" />
               <span className="flex items-center gap-1.5">
                 <ZoomIn width={12} height={12} className="text-[color:var(--wb-ink)]" /> Scroll to
                 Zoom
@@ -238,10 +238,14 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
 
         <RecipeControls>
           <div className="w-full flex min-h-0 shrink-0 flex-col gap-4">
-            <button type="button" onClick={handleResetCamera}>
+            <button
+              type="button"
+              className="studio-ghost-control self-start px-3 py-2"
+              onClick={handleResetCamera}
+            >
               Reset camera
             </button>
-            <details>
+            <details className="recipe-advanced">
               <summary>Virtual framing details</summary>
               <CameraAnglesInfoPanel hPos={hPos} vPos={vPos} framing={framing} />
             </details>

@@ -478,17 +478,17 @@ function SelectField({
         aria-expanded={isOpen}
         aria-haspopup="listbox"
         onKeyDown={handleKeyDown}
-        className={`character-lab-control-card flex min-h-12 w-full min-w-0 items-center gap-3 rounded-[var(--wb-radius)] border px-2.5 py-2 text-left outline-none transition-[background-color,border-color,color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-violet-400/60 focus-visible:ring-offset-2 focus-visible:ring-offset-black ${
+        className={`character-lab-control-card flex min-h-12 w-full min-w-0 items-center gap-3 rounded-[var(--wb-radius)] border px-2.5 py-2 text-left outline-none transition-[background-color,border-color,color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-[color:var(--wb-accent-ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--wb-panel)] ${
           isOpen
-            ? 'border-violet-400/2 bg-violet-500/10 text-[color:var(--wb-ink)]'
-            : 'border-[color:var(--wb-line)] bg-[color:var(--wb-well)] text-[color:var(--wb-ink)] hover:border-[color:var(--wb-border)] hover:bg-white/[0.05]'
+            ? 'border-[color:var(--wb-accent)] bg-[color:var(--wb-segment-selected)] text-[color:var(--wb-ink)]'
+            : 'border-[color:var(--wb-line)] bg-[color:var(--wb-well)] text-[color:var(--wb-ink)] hover:border-[color:var(--wb-border)] hover:bg-[color:color-mix(in_srgb,var(--wb-ink)_5%,transparent)]'
         }`}
         onClick={() => {
           if (isOpen) closeDropdown();
           else openDropdown();
         }}
       >
-        <span className="grid size-9 shrink-0 place-items-center rounded-[var(--wb-radius)] bg-black">
+        <span className="grid size-9 shrink-0 place-items-center rounded-[var(--wb-radius)] bg-[color:var(--wb-canvas)]">
           <CharacterLabOptionIcon id={selectedIconId} fallbackId={fallbackIconId} size={27} />
         </span>
         <span className="min-w-0 flex-1">
@@ -503,7 +503,7 @@ function SelectField({
           width={15}
           height={15}
           className={`shrink-0 text-[color:var(--wb-muted)] transition-[transform,color] duration-150 ${
-            isOpen ? 'rotate-180 text-violet-200' : ''
+            isOpen ? 'rotate-180 text-[color:var(--wb-accent-ink)]' : ''
           }`}
           aria-hidden="true"
         />
@@ -521,7 +521,7 @@ function SelectField({
         placement="bottom-left"
         role="listbox"
         aria-labelledby={labelId}
-        className="custom-scrollbar w-[var(--dropdown-trigger-width)] min-w-[280px] max-h-64 overflow-y-auto rounded-[var(--wb-radius)] p-1.5"
+        className="custom-scrollbar w-[var(--dropdown-trigger-width)] min-w-[280px] max-h-64 overflow-y-auto overscroll-contain rounded-[var(--wb-radius)] p-1.5"
       >
         {options.map((option, index) => {
           const selected = option === value;
@@ -545,10 +545,10 @@ function SelectField({
                   ? 'bg-violet-500/15 text-[color:var(--wb-ink)]'
                   : active
                     ? 'bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] text-[color:var(--wb-ink)]'
-                    : 'text-[color:var(--wb-muted)] hover:bg-white/[0.05] hover:text-[color:var(--wb-ink)]'
+                    : 'text-[color:var(--wb-muted)] hover:bg-[color:color-mix(in_srgb,var(--wb-ink)_5%,transparent)] hover:text-[color:var(--wb-ink)]'
               }`}
             >
-              <span className="grid size-8 shrink-0 place-items-center rounded-[var(--wb-radius)] bg-black">
+              <span className="grid size-8 shrink-0 place-items-center rounded-[var(--wb-radius)] bg-[color:var(--wb-canvas)]">
                 <CharacterLabOptionIcon id={optionIconId} fallbackId={fallbackIconId} size={24} />
               </span>
               <span className="min-w-0 flex-1">
@@ -559,7 +559,13 @@ function SelectField({
                   {optionText.detail}
                 </span>
               </span>
-              {selected && <Check width={14} height={14} className="shrink-0 text-violet-200" />}
+              {selected && (
+                <Check
+                  width={14}
+                  height={14}
+                  className="shrink-0 text-[color:var(--wb-accent-ink)]"
+                />
+              )}
             </button>
           );
         })}
@@ -585,11 +591,11 @@ function PreviewOptionCard({
 }) {
   return (
     <div
-      className={`character-lab-preview-option group flex h-full min-h-[132px] min-w-0 flex-col rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-2 shadow-[0_12px_26px_rgba(0,0,0,0.22)] transition-[border-color,background-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[color:var(--wb-border)] hover:bg-white/[0.045] ${
+      className={`character-lab-preview-option group flex h-full min-h-[132px] min-w-0 flex-col rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-2 shadow-[0_12px_26px_rgba(0,0,0,0.22)] transition-[border-color,background-color,transform] duration-200 motion-safe:hover:-translate-y-0.5 hover:border-[color:var(--wb-border)] hover:bg-[color:color-mix(in_srgb,var(--wb-ink)_5%,transparent)] ${
         prominent ? 'sm:col-span-2 xl:col-span-1' : ''
       }`}
     >
-      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-[var(--wb-radius)] bg-black">
+      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-[var(--wb-radius)] bg-[color:var(--wb-canvas)]">
         <CharacterLabOptionIcon id={item.iconId} fallbackId={item.fallbackIconId} size={64} />
         <div className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-white/[0.06]" />
         <span className="absolute left-1.5 top-1.5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wba-bg)_72%,#000)] px-1.5 py-0.5 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
@@ -646,7 +652,7 @@ function AttachmentSetupSlot({
           event.preventDefault();
           onDrop(Array.from(event.dataTransfer.files));
         }}
-        className="relative flex aspect-[4/5] w-full min-w-0 flex-col items-center justify-center overflow-hidden text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:cursor-not-allowed"
+        className="relative flex aspect-[4/5] w-full min-w-0 flex-col items-center justify-center overflow-hidden text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--wb-accent-ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--wb-panel)] disabled:cursor-not-allowed"
         aria-label={attachment ? `${label} attached` : `Add ${label}`}
       >
         {attachment ? (
@@ -663,7 +669,7 @@ function AttachmentSetupSlot({
             </span>
           </>
         )}
-        <span className="absolute bottom-1 left-1 rounded-[var(--wb-radius)] bg-black/75 px-1.5 py-0.5 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)]">
+        <span className="absolute bottom-1 left-1 rounded-[var(--wb-radius)] bg-[color:var(--wb-popover)] px-1.5 py-0.5 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)]">
           {label}
         </span>
       </button>
@@ -675,7 +681,7 @@ function AttachmentSetupSlot({
             event.stopPropagation();
             onRemove();
           }}
-          className="absolute right-1 top-1 rounded-[var(--wb-radius)] bg-[color:color-mix(in_srgb,var(--wba-bg)_72%,#000)] p-1 text-[color:var(--wb-ink)] opacity-0 transition-[opacity,color] duration-150 hover:text-[color:var(--wb-danger)]  group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70"
+          className="absolute right-1 top-1 rounded-[var(--wb-radius)] bg-[color:var(--wb-popover)] p-1 text-[color:var(--wb-ink)] opacity-100 pointer-fine:opacity-0 transition-[opacity,color] duration-150 hover:text-[color:var(--wb-danger)]  group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--wb-accent-ink)]"
           aria-label={`Remove ${label}`}
         >
           <X width={11} height={11} />
@@ -732,13 +738,13 @@ const ActionButton = memo(function ActionButton({
       type="button"
       onClick={() => onSelect(action)}
       data-tooltip={action.label}
-      className={`character-lab-action-card group relative flex aspect-[5/6] min-h-[132px] w-full min-w-0 flex-col overflow-hidden rounded-[var(--wb-radius)] border p-1.5 text-left shadow-[0_10px_22px_rgba(0,0,0,0.22)] transition-[background-color,border-color,color,opacity,transform] duration-150 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-black ${
+      className={`character-lab-action-card group relative flex aspect-[5/6] min-h-[132px] w-full min-w-0 flex-col overflow-hidden rounded-[var(--wb-radius)] border p-1.5 text-left shadow-[0_10px_22px_rgba(0,0,0,0.22)] transition-[background-color,border-color,color,opacity,transform] duration-150 motion-safe:hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--wb-accent-ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--wb-panel)] ${
         selected
           ? `${accent.border} ${accent.soft} text-[color:var(--wb-ink)] ring-1 ring-inset ring-white/10`
           : 'border-[color:var(--wb-line)] bg-[color:var(--wb-well)] text-[color:var(--wb-muted)] hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] hover:text-[color:var(--wb-ink)]'
       }`}
     >
-      <span className="relative flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden rounded-[var(--wb-radius)] bg-black">
+      <span className="relative flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden rounded-[var(--wb-radius)] bg-[color:var(--wb-canvas)]">
         <CharacterLabIcon id={action.id} size={58} />
         <span className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-white/[0.06]" />
         {selected && (
@@ -774,7 +780,7 @@ const ActionButton = memo(function ActionButton({
         </span>
       </span>
       {locked && (
-        <span className="absolute right-2 top-2 rounded-[var(--wb-radius)] bg-[color:color-mix(in_srgb,var(--wba-bg)_72%,#000)] p-1 text-[color:var(--wb-muted)]">
+        <span className="absolute right-2 top-2 rounded-[var(--wb-radius)] bg-[color:var(--wb-popover)] p-1 text-[color:var(--wb-muted)]">
           <Lock width={10} height={10} aria-hidden="true" />
         </span>
       )}
@@ -1342,10 +1348,10 @@ function CharacterActionCatalog({
                       setConfig((current) => activateCharacterLabView(current, mode.id));
                       setSearch('');
                     }}
-                    className={`character-lab-control-card flex h-10 min-w-[76px] flex-none items-center justify-center gap-1.5 rounded-[var(--wb-radius)] border px-2 text-[length:var(--wbp-label)] font-semibold transition-[background-color,border-color,color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-black ${
+                    className={`character-lab-control-card flex h-10 min-w-[76px] flex-none items-center justify-center gap-1.5 rounded-[var(--wb-radius)] border px-2 text-[length:var(--wbp-label)] font-semibold transition-[background-color,border-color,color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--wb-accent-ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--wb-panel)] ${
                       active
-                        ? 'border-violet-400/2 bg-violet-500/10 text-[color:var(--wb-ink)]'
-                        : 'border-[color:var(--wb-line)] bg-black/25 text-[color:var(--wb-muted)] hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] hover:text-[color:var(--wb-ink)]'
+                        ? 'border-[color:var(--wb-accent)] bg-[color:var(--wb-segment-selected)] text-[color:var(--wb-ink)]'
+                        : 'border-[color:var(--wb-line)] bg-[color:var(--wb-well)] text-[color:var(--wb-muted)] hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] hover:text-[color:var(--wb-ink)]'
                     }`}
                   >
                     <CharacterLabIcon id={MODE_ICON_IDS[mode.id]} size={18} />
@@ -1368,7 +1374,7 @@ function CharacterActionCatalog({
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder={`Search ${selectedModeActions.length} actions`}
-                className="h-9 w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] pl-9 pr-3 text-[12px] text-[color:var(--wb-ink)] outline-none placeholder:text-[color:var(--wb-dim)] transition-[border-color,background-color] duration-150 focus:border-violet-500/2 focus-visible:ring-2 focus-visible:ring-violet-400/60 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+                className="h-9 w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] pl-9 pr-3 text-[12px] text-[color:var(--wb-ink)] outline-none placeholder:text-[color:var(--wb-dim)] transition-[border-color,background-color] duration-150 focus:border-[color:var(--wb-accent)] focus-visible:ring-2 focus-visible:ring-[color:var(--wb-accent-ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--wb-panel)]"
               />
             </div>
             <div className="shrink-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 py-1.5 text-right">
@@ -1406,7 +1412,7 @@ function CharacterActionCatalog({
                             ?.actions ?? actions,
                         )
                       }
-                      className="flex h-7 items-center gap-1 rounded-[var(--wb-radius)] border border-violet-400/2 bg-violet-500/15 px-2 text-[length:var(--wbp-label)] font-semibold tracking-normal text-violet-100 transition-[background-color,border-color] duration-150 hover:border-violet-300/2 hover:bg-violet-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+                      className="flex h-7 items-center gap-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-accent)] bg-[color:var(--wb-segment-selected)] px-2 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-accent-ink)] transition-[background-color,border-color] duration-150 hover:bg-[color:var(--wb-segment-selected)] hover:text-[color:var(--wb-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--wb-accent-ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--wb-panel)]"
                     >
                       <CharacterLabIcon id="control:batch" size={16} />
                       Batch
@@ -1520,7 +1526,7 @@ function CharacterSubjectControls({
               value={subject}
               onChange={(event) => setSubject(event.target.value)}
               placeholder="e.g. Brave elven ranger, scar over left eye..."
-              className="h-20 resize-none rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-2.5 text-[12px] leading-relaxed text-[color:var(--wb-ink)] outline-none placeholder:text-[color:var(--wb-dim)] transition-[border-color,background-color] duration-150 focus:border-violet-500/2 focus-visible:ring-2 focus-visible:ring-violet-400/60 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+              className="h-20 resize-none rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-2.5 text-[12px] leading-relaxed text-[color:var(--wb-ink)] outline-none placeholder:text-[color:var(--wb-dim)] transition-[border-color,background-color] duration-150 focus:border-[color:var(--wb-accent)] focus-visible:ring-2 focus-visible:ring-[color:var(--wb-accent-ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--wb-panel)]"
             />
           </label>
 
@@ -1598,7 +1604,7 @@ function CharacterExecutionControls({
         data-generate-active={isGenerating ? 'true' : 'false'}
         className="studio-primary-control group relative min-h-11 w-full gap-2 py-2 text-left"
       >
-        <span className="grid size-8 shrink-0 place-items-center rounded-[var(--wb-radius)] bg-black">
+        <span className="grid size-8 shrink-0 place-items-center rounded-[var(--wb-radius)] bg-[color:var(--wb-canvas)]">
           {isGenerating ? (
             <Loader2 size={15} className="animate-spin" />
           ) : (

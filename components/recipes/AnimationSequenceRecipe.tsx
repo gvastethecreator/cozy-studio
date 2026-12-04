@@ -112,27 +112,28 @@ function getParams(recipeParams: ImageGenerationConfig['recipeParams']) {
 }
 
 function getFrameTone(frame: Pick<AnimationSequenceFrameState, 'status'> | null | undefined) {
-  if (!frame) return 'border-[color:var(--wb-line)] bg-white/[0.035] text-[color:var(--wb-muted)]';
+  if (!frame)
+    return 'border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-ink)_4%,transparent)] text-[color:var(--wb-muted)]';
   if (frame.status === 'blocked')
-    return 'border-rose-500/2 bg-rose-500/10 text-[color:var(--wb-danger)] ';
+    return 'border-[color:var(--wb-danger)] bg-[color:color-mix(in_srgb,var(--wb-danger)_10%,transparent)] text-[color:var(--wb-danger)] ';
   if (frame.status === 'generated') {
-    return 'border-emerald-500/2 bg-emerald-500/10 text-[color:var(--wb-success)] ';
+    return 'border-[color:var(--wb-success)] bg-[color:color-mix(in_srgb,var(--wb-success)_10%,transparent)] text-[color:var(--wb-success)] ';
   }
   if (frame.status === 'generating' || frame.status === 'correcting') {
-    return 'border-sky-500/2 bg-sky-500/10 text-[color:var(--wb-info)] ';
+    return 'border-[color:color-mix(in_srgb,var(--wb-info)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-info)_10%,transparent)] text-[color:var(--wb-info)] ';
   }
-  return 'border-[color:var(--wb-line)] bg-white/[0.035] text-[color:var(--wb-ink)]';
+  return 'border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-ink)_4%,transparent)] text-[color:var(--wb-ink)]';
 }
 
 function getRunTone(status: AnimationSequenceRun['status'] | null | undefined) {
   if (status === 'blocked')
-    return 'border-rose-500/2 bg-rose-500/10 text-[color:var(--wb-danger)] ';
+    return 'border-[color:var(--wb-danger)] bg-[color:color-mix(in_srgb,var(--wb-danger)_10%,transparent)] text-[color:var(--wb-danger)] ';
   if (status === 'qa_passed')
-    return 'border-emerald-500/2 bg-emerald-500/10 text-[color:var(--wb-success)] ';
+    return 'border-[color:var(--wb-success)] bg-[color:color-mix(in_srgb,var(--wb-success)_10%,transparent)] text-[color:var(--wb-success)] ';
   if (status === 'exported' || status === 'ready_for_review') {
-    return 'border-amber-500/2 bg-amber-500/10 text-[color:var(--wb-warning)] ';
+    return 'border-[color:color-mix(in_srgb,var(--wb-warning)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-warning)_10%,transparent)] text-[color:var(--wb-warning)] ';
   }
-  return 'border-sky-500/2 bg-sky-500/10 text-[color:var(--wb-info)] ';
+  return 'border-[color:color-mix(in_srgb,var(--wb-info)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-info)_10%,transparent)] text-[color:var(--wb-info)] ';
 }
 
 function frameMatchesRun(image: GeneratedImageWithConfig, runId: string, frameId: string) {
@@ -276,7 +277,7 @@ function NumberField({
         min={min}
         max={max}
         {...input}
-        className="h-9 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 text-sm font-bold text-[color:var(--wb-ink)] outline-none transition-colors focus:border-amber-400/2"
+        className="h-9 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 text-sm font-bold text-[color:var(--wb-ink)] outline-none transition-colors focus-visible:outline-2 focus-visible:outline-[color:var(--wb-accent-ink)]"
       />
     </label>
   );
@@ -301,7 +302,7 @@ function SelectField({
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-9 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 text-xs font-bold tracking-normal text-[color:var(--wb-ink)] outline-none transition-colors focus:border-amber-400/2"
+        className="h-9 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 text-xs font-bold tracking-normal text-[color:var(--wb-ink)] outline-none transition-colors focus-visible:outline-2 focus-visible:outline-[color:var(--wb-accent-ink)]"
       >
         {options.map((option) => (
           <option key={option} value={option}>
@@ -329,7 +330,7 @@ function ToggleField({
       aria-pressed={value}
       className={`flex h-9 items-center justify-between rounded-[var(--wb-radius)] border px-2 text-[length:var(--wbp-label)] font-semibold tracking-normal transition-colors ${
         value
-          ? 'border-amber-400/2 bg-amber-500/10 text-[color:var(--wb-warning)] '
+          ? 'border-[color:color-mix(in_srgb,var(--wb-warning)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-warning)_10%,transparent)] text-[color:var(--wb-warning)] '
           : 'border-[color:var(--wb-line)] bg-[color:var(--wb-well)] text-[color:var(--wb-muted)]'
       }`}
     >
@@ -360,7 +361,7 @@ function ActionButton({
       className={`inline-flex h-9 items-center justify-center gap-2 rounded-[var(--wb-radius)] border px-3 text-[length:var(--wbp-label)] font-semibold tracking-normal transition-[background-color,border-color,color,opacity] disabled:cursor-not-allowed disabled:opacity-45 ${
         tone === 'primary'
           ? 'studio-primary-control'
-          : 'border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] text-[color:var(--wb-ink)] hover:border-[color:var(--wb-border)] hover:bg-white/[0.07]'
+          : 'border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] text-[color:var(--wb-ink)] hover:border-[color:var(--wb-border)] hover:bg-[color:color-mix(in_srgb,var(--wb-ink)_7%,transparent)]'
       } ${className}`}
     >
       {children}
@@ -1088,20 +1089,20 @@ function AnimationFrameDetails({
             readOnly
             rows={12}
             aria-describedby={promptLoadError ? 'animation-frame-prompt-error' : undefined}
-            className="w-full resize-none rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-2 font-mono text-[11px] leading-relaxed text-[color:var(--wb-ink)] outline-none"
+            className="w-full resize-none rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-2 font-mono text-[11px] leading-relaxed text-[color:var(--wb-ink)] focus-visible:outline-2 focus-visible:outline-[color:var(--wb-accent-ink)]"
           />
 
           {promptLoadError ? (
             <div
               id="animation-frame-prompt-error"
               role="alert"
-              className="mt-2 rounded-[var(--wb-radius)] border border-rose-500/2 bg-rose-500/10 p-2 text-xs text-[color:var(--wb-danger)] "
+              className="mt-2 rounded-[var(--wb-radius)] border border-[color:color-mix(in_srgb,var(--wb-danger)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-danger)_10%,transparent)] p-2 text-xs text-[color:var(--wb-danger)] "
             >
               <div>{promptLoadError}</div>
               <button
                 type="button"
                 onClick={() => setPromptReloadVersion((version) => version + 1)}
-                className="mt-2 h-8 rounded-[var(--wb-radius)] border border-rose-400/2 bg-rose-500/10 px-3 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-danger)] "
+                className="mt-2 h-8 rounded-[var(--wb-radius)] border border-[color:color-mix(in_srgb,var(--wb-danger)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-danger)_10%,transparent)] px-3 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-danger)] "
               >
                 Retry prompt
               </button>
@@ -1111,7 +1112,7 @@ function AnimationFrameDetails({
           {selectedFrame?.blocked ? (
             <div
               role="status"
-              className="mt-2 rounded-[var(--wb-radius)] border border-rose-500/2 bg-rose-500/10 p-2 text-xs text-[color:var(--wb-danger)] "
+              className="mt-2 rounded-[var(--wb-radius)] border border-[color:color-mix(in_srgb,var(--wb-danger)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-danger)_10%,transparent)] p-2 text-xs text-[color:var(--wb-danger)] "
             >
               <div className="font-semibold">{selectedFrame.blocked.userMessage}</div>
               <div className="mt-1">{selectedFrame.blocked.suggestion}</div>
@@ -1197,7 +1198,7 @@ function AnimationSequenceControls({
                   {contract.dimensions.height} GIF
                 </p>
               </div>
-              <span className="grid size-10 shrink-0 place-items-center rounded-[var(--wb-radius)] border border-amber-400/2 bg-amber-500/10 text-[color:var(--wb-warning)] ">
+              <span className="grid size-10 shrink-0 place-items-center rounded-[var(--wb-radius)] border border-[color:color-mix(in_srgb,var(--wb-warning)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-warning)_10%,transparent)] text-[color:var(--wb-warning)] ">
                 <Gif width={20} height={20} />
               </span>
             </div>
@@ -1216,7 +1217,7 @@ function AnimationSequenceControls({
                 }
                 onChange={(event) => setParam('identityAnchor', event.target.value)}
                 placeholder="What must remain identical across every frame?"
-                className="h-9 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 text-xs text-[color:var(--wb-ink)] outline-none transition-colors focus:border-amber-400/2"
+                className="h-9 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 text-xs text-[color:var(--wb-ink)] outline-none transition-colors focus-visible:outline-2 focus-visible:outline-[color:var(--wb-accent-ink)]"
               />
             </label>
             <label className="mt-2 grid gap-1.5">
@@ -1231,7 +1232,7 @@ function AnimationSequenceControls({
                 }
                 onChange={(event) => setParam('motionDriver', event.target.value)}
                 placeholder="The force or action that drives the motion"
-                className="h-9 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 text-xs text-[color:var(--wb-ink)] outline-none transition-colors focus:border-amber-400/2"
+                className="h-9 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 text-xs text-[color:var(--wb-ink)] outline-none transition-colors focus-visible:outline-2 focus-visible:outline-[color:var(--wb-accent-ink)]"
               />
             </label>
 
@@ -1651,7 +1652,9 @@ function AnimationFrameGrid({
               aria-label={`Select ${frameLabel}, ${frameStatus}${blockedNote}`}
               aria-pressed={selected}
               className={`group min-h-28 overflow-hidden rounded-[var(--wb-radius)] border text-left transition-colors ${
-                selected ? 'border-amber-400/2 bg-amber-500/10' : getFrameTone(state)
+                selected
+                  ? 'border-[color:color-mix(in_srgb,var(--wb-warning)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-warning)_10%,transparent)]'
+                  : getFrameTone(state)
               }`}
             >
               <div className="aspect-video bg-[color:var(--wb-well)]">
@@ -1793,13 +1796,13 @@ function AnimationRecentRuns({
           {!isRunsLoading && runsLoadError ? (
             <div
               role="alert"
-              className="rounded-[var(--wb-radius)] border border-rose-500/2 bg-rose-500/10 p-3 text-xs text-[color:var(--wb-danger)] "
+              className="rounded-[var(--wb-radius)] border border-[color:color-mix(in_srgb,var(--wb-danger)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-danger)_10%,transparent)] p-3 text-xs text-[color:var(--wb-danger)] "
             >
               <div>{runsLoadError}</div>
               <button
                 type="button"
                 onClick={() => void refreshRuns().catch(() => {})}
-                className="mt-2 h-8 rounded-[var(--wb-radius)] border border-rose-400/2 bg-rose-500/10 px-3 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-danger)] "
+                className="mt-2 h-8 rounded-[var(--wb-radius)] border border-[color:color-mix(in_srgb,var(--wb-danger)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-danger)_10%,transparent)] px-3 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-danger)] "
               >
                 Retry runs
               </button>
@@ -1818,8 +1821,8 @@ function AnimationRecentRuns({
               aria-pressed={activeRun?.id === run.id}
               className={`rounded-[var(--wb-radius)] border p-2 text-left transition-colors ${
                 activeRun?.id === run.id
-                  ? 'border-amber-400/2 bg-amber-500/10'
-                  : 'border-[color:var(--wb-line)] bg-white/[0.035] hover:border-[color:var(--wb-border)]'
+                  ? 'border-[color:color-mix(in_srgb,var(--wb-warning)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-warning)_10%,transparent)]'
+                  : 'border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-ink)_4%,transparent)] hover:border-[color:var(--wb-border)]'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -1854,12 +1857,12 @@ function AnimationActionFeedback({
       aria-live={error ? 'assertive' : 'polite'}
       className={`mt-2 flex items-center gap-2 rounded-[var(--wb-radius)] border px-2 py-1.5 text-xs ${
         error
-          ? 'border-rose-500/2 bg-rose-500/10 text-[color:var(--wb-danger)] '
-          : 'border-emerald-500/2 bg-emerald-500/10 text-[color:var(--wb-success)] '
+          ? 'border-[color:var(--wb-danger)] bg-[color:color-mix(in_srgb,var(--wb-danger)_10%,transparent)] text-[color:var(--wb-danger)] '
+          : 'border-[color:var(--wb-success)] bg-[color:color-mix(in_srgb,var(--wb-success)_10%,transparent)] text-[color:var(--wb-success)] '
       }`}
     >
       {error ? <AlertTriangle width={14} height={14} /> : <Check width={14} height={14} />}
-      <span className="min-w-0 truncate">{error ?? message}</span>
+      <span className="min-w-0 break-words [overflow-wrap:anywhere]">{error ?? message}</span>
     </div>
   );
 }

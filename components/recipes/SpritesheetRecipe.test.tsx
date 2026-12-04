@@ -8,7 +8,7 @@ import { SpritesheetRecipe } from './SpritesheetRecipe';
 afterEach(cleanup);
 
 describe('SpritesheetRecipe', () => {
-  it('keeps the cell textarea outside the button that opens it', () => {
+  it('keeps the cell textarea outside its button and returns keyboard focus on close', () => {
     render(
       <SpritesheetRecipe
         config={DEFAULT_GENERATION_CONFIG}
@@ -22,6 +22,12 @@ describe('SpritesheetRecipe', () => {
 
     const textarea = screen.getByRole('textbox', { name: 'Cell 1 prompt' });
     expect(textarea.closest('button')).toBeNull();
+    expect(document.activeElement).toBe(textarea);
+
+    fireEvent.keyDown(textarea, { key: 'Escape' });
+
+    expect(screen.queryByRole('textbox', { name: 'Cell 1 prompt' })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit cell 1 prompt' }));
   });
 
   it('updates background controls when output transparency changes', () => {

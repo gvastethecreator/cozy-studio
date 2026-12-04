@@ -9,13 +9,25 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { stopDevProcesses, waitForFirstDevProcessExit } from './devProcessPolicy';
-import { isPortAvailable, waitForPortRelease } from './devPortFinder';
+import {
+  isPortAvailable,
+  probeUrl,
+  waitForPortRelease,
+  waitForRendererReady,
+} from './devPortFinder';
 import { STUDIO_RESTART_EXIT_CODE } from '../packages/shared/src/repositoryUpdates';
 import { resolveUiDistDir, uiDistIsReady } from '../apps/local-server/src/uiStaticRoutes';
+import { openLocalBrowser } from './portable-start';
 
 const root = path.resolve(import.meta.dirname, '..');
 const port = Number(process.env.STUDIO_SERVER_PORT) || 17223;
 const distDir = resolveUiDistDir(process.env, root);
+const promptWizard = process.argv.includes('--prompt-wizard');
+const openWizard = promptWizard && !process.argv.includes('--no-open');
+const entryPath = promptWizard ? 'prompt-wizard.html' : '';
+const entryUrl = `http://127.0.0.1:${port}/${entryPath}`;
+const uiBuildIsReady = () =>
+  uiDistIsReady(distDir) && (!promptWizard || existsSync(path.join(distDir, entryPath)));
 const stampPath = path.join(distDir, '.studio-build-commit');
 
 function headCommit() {
@@ -24,7 +36,7 @@ function headCommit() {
 }
 
 function builtCommit() {
-  if (!uiDistIsReady(distDir) || !existsSync(stampPath)) return null;
+  if (!uiBuildIsReady() || !existsSync(stampPath)) return null;
   return readFileSync(stampPath, 'utf8').trim();
 }
 
@@ -49,7 +61,7 @@ function ensureUiBuild(force: boolean) {
       env: { ...process.env, VITE_STUDIO_API_BASE: `http://127.0.0.1:${port}` },
     },
   );
-  if (build.exitCode !== 0 || !uiDistIsReady(distDir)) {
+  if (build.exitCode !== 0 || !uiBuildIsReady()) {
     throw new Error(
       'The UI build failed, so Studio did not start. Read the build output above, or start the development server with `bun run dev`.',
     );
@@ -86,7 +98,7 @@ function startServer() {
       },
     }),
   ];
-  console.log(`[studio] Open http://127.0.0.1:${port}/ in your browser.`);
+  console.log(`[studio] Open ${entryUrl} in your browser.`);
 }
 
 function shutdown() {
@@ -104,6 +116,15 @@ process.on('SIGTERM', () => {
 });
 
 if (!(await isPortAvailable(port))) {
+  if (
+    promptWizard &&
+    (await probeUrl(entryUrl)) &&
+    (await probeUrl(new URL('/api/health', entryUrl).href))
+  ) {
+    console.log(`[studio] Open ${entryUrl} in your browser.`);
+    if (openWizard) openLocalBrowser(entryUrl);
+    process.exit(0);
+  }
   throw new Error(
     `Studio port ${port} is already in use. Close that Studio first, or choose another STUDIO_SERVER_PORT.`,
   );
@@ -111,6 +132,13 @@ if (!(await isPortAvailable(port))) {
 
 ensureUiBuild(process.argv.includes('--rebuild'));
 startServer();
+if (openWizard) {
+  void waitForRendererReady(entryUrl, processes[0])
+    .then((ready) => {
+      if (ready) openLocalBrowser(entryUrl);
+    })
+    .catch((error) => console.warn(String(error)));
+}
 
 while (true) {
   const exitCode = await waitForFirstDevProcessExit(processes, stopOptions);

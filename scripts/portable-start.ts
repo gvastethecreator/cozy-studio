@@ -17,7 +17,7 @@ export interface PortableStartDependencies {
   listenDeadlineMs?: number;
 }
 
-function defaultOpenBrowser(url: string) {
+export function openLocalBrowser(url: string) {
   const [command, args] =
     process.platform === 'win32'
       ? (['cmd', ['/d', '/c', 'start', '', url]] as const)
@@ -110,7 +110,7 @@ export async function runPortableStart(dependencies: PortableStartDependencies =
   const pendingUpdate = path.join(cwd, '.update-pending');
   if (existsSync(pendingUpdate)) unlinkSync(pendingUpdate);
   if (env.STUDIO_PORTABLE_RESTART !== '1') {
-    (dependencies.openBrowser ?? defaultOpenBrowser)(url);
+    (dependencies.openBrowser ?? openLocalBrowser)(url);
   }
   return { url, libraryDir: env.STUDIO_LIBRARY_DIR, child };
 }

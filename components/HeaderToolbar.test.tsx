@@ -136,6 +136,7 @@ describe('HeaderToolbar chrome', () => {
       screen.getByRole('button', { name: 'Open create workspace' }),
       screen.getByRole('button', { name: 'Open Library' }),
       screen.getByRole('button', { name: 'Styles' }),
+      screen.getByRole('button', { name: 'Prompt Wizard' }),
     ]);
     expect(nav.contains(screen.getByRole('button', { name: 'Workflow: Default' }))).toBe(false);
     expect(screen.queryByRole('button', { name: /change provider/i })).toBeNull();

@@ -21,6 +21,7 @@
 ## What you get
 
 - **Styles catalog.** Browse installed presets by pack or category, find filters by typing, and resize the preview next to the grid. Mix up to five styles in Default Create, or add a preset's visual directions to any workflow prompt. Essentials, a curated pack of about 100 styles, installs on first start.
+- **Prompt Wizard.** Analyze reference images, organize sessions and prepare prompts in its own local library. Add styles from the installed Cozy catalog to a session's instructions. The inspector remembers its width on wide layouts. Open Prompt Wizard from the Studio toolbar or at `/prompt-wizard.html` on the local server.
 - **Your ChatGPT plan, no API key.** Sign in from Studio Settings and generate with GPT Image models over ChatGPT's own HTTP path. You do not need `OPENAI_API_KEY`, and ordinary jobs do not start `codex app-server`.
 - **Files you can find.** Images go to a `Cozy Studio` folder in your Pictures folder, all in one place, named `{timestampUtc}_{generation}_{style}_{prompt}`, for example `2026-10-03_183042Z_000127_kodak-portra-400_retired-lighthouse-keeper-selling-handmade-kites.png`. Sorting by name follows the generation date, time and sequence.
 - **Private by default.** The database, thumbnails, logs and sign-in tokens stay in a private app-data folder on your machine. Nothing goes to a hosted library.
@@ -60,6 +61,10 @@ bun run dev
 On Windows, keep `-c core.longpaths=true`. Some workflow asset paths are about 160 characters long, and a clone into a deep folder fails without it.
 
 Then open the UI at <http://localhost:17222>. For daily use without the Vite dev server, run `bun run studio` instead of `bun run dev` and open <http://localhost:17223>; it builds the UI when needed ([platform support](docs/PLATFORMS.md#start)). To update a checkout later, use **Settings → Help & updates**. **Commits on main** is the default; select **Releases** to follow published release tags. Both fast-forward a clean `main`, install dependencies and restart Studio.
+
+Run `bun run prompt-wizard` to start the local runtime and get the standalone Prompt Wizard URL. If Studio is already running, open `/prompt-wizard.html` on its local URL. Both entry points use the same Prompt Wizard library.
+
+In Prompt Wizard, use **Settings → Clients** to check the analysis provider. Claude Code requires a verified native Claude session. If it is signed out, run `claude auth login` in your terminal and check again. Private Ollama requires 0.40.19 or newer and an installed local vision model that you select in Wizard.
 
 **Portable ZIP.** No portable ZIPs are published yet. To get one, prepare a portable UI with `bun run validate:release` and then run `bun run portable:build`. The release gate makes the UI use its own server's port. [Tooling](docs/TOOLING.md) lists the targets for each OS and CPU. Extract the ZIP and follow [PORTABLE.txt](PORTABLE.txt) to launch it. [Platform support](docs/PLATFORMS.md) lists the OS requirements.
 

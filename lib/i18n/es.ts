@@ -800,6 +800,7 @@ export const es: Dictionary = {
   'styleCatalog.loadError': 'No se pudo cargar el catálogo de estilos.',
   'styleCatalog.retry': 'Volver a intentar',
   'styleCatalog.addToPrompt': 'Agregar {name} al prompt del flujo',
+  'styleCatalog.addToNotes': 'Agregar {name} a las notas',
   'styleCatalog.select': 'Seleccionar estilo {name}',
   'styleCatalog.remove': 'Quitar estilo {name}',
   'styleCatalog.preview': 'Vista previa',

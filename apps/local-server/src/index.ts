@@ -5,6 +5,7 @@ import { providerDispatchHeld, scheduleRecoverableJobs } from './providerDispatc
 import { log } from './logger';
 import { startEventLoopMonitor, trackRequest } from './eventLoopMonitor';
 import { serveWithPortFallback } from './portUtils';
+import { getPromptWizardRequestIdleTimeout } from './promptWizardRoutes';
 import { beginSignalShutdown, shutdownStudioServer } from './serverShutdown';
 import { STUDIO_RESTART_EXIT_CODE } from '../../../packages/shared/src/repositoryUpdates';
 import { LOCAL_EXTENSION_BODY_LIMIT } from './localExtensionInstall';
@@ -67,6 +68,9 @@ if (import.meta.main) {
         /^\/api\/workspaces\/[^/]+\/export$/.test(pathname)
       ) {
         server.timeout(req, 0);
+      } else {
+        const timeout = getPromptWizardRequestIdleTimeout(req.method, pathname);
+        if (timeout !== undefined) server.timeout(req, timeout);
       }
 
       const finished = trackRequest(`${req.method} ${pathname.slice(0, 120)}`);

@@ -55,14 +55,18 @@ graph TD
 - **Generation:** `services/localGenerationRun.ts` submits an atomic Persistent Job batch and returns catalog-derived results with a complete or partial status.
 - **Export:** `lib/studioLegacyWorkspaceSnapshotExport.ts` derives the export-only legacy workspace JSON. There is no browser batch store, import or recovery path.
 - **Library Archive:** `SettingsLibraryArchivePanel` uses the workspace API to export originals and metadata as a ZIP, or import it into a new workspace. This does not import the legacy snapshot shape.
-- **Routes:** `components/shell/StudioViewport.tsx` demand-loads route surfaces. It keeps each lazy component's identity stable after preload, so an open editor is not remounted.
-- **Style Packs:** `components/recipes/stylesData.ts` owns the single-flight Style Pack registry and evicts rejected loads. Provider card variants never replace the default card or the Style Preset Manifest.
+- **Routes.** `components/shell/StudioViewport.tsx` demand-loads Library, Create and Styles. The shell keeps Prompt Wizard mounted after its first visit so switching tabs preserves the open Wizard session.
+- **Style Packs.** The Styles tab, Create catalog and Prompt Wizard share the installed Style Pack registry. Default Create keeps structured style layers. Named workflows put a preset's visual directions in their editable prompt, and Prompt Wizard puts them in the current session's analysis instructions. Provider card variants never replace the default card or the Style Preset Manifest.
+- **Prompt Wizard.** The Studio tab and `prompt-wizard.html` render the same React surface from `packages/prompt-wizard`. Both entry points use `mountStudioFrontend` to load the Studio language and installed styles before mounting. Wizard validates project and session links after loading its library. Switching Studio tabs preserves the session and any running analysis.
 - **URL state:** `hooks/useLibraryUrlState.ts` owns the Library query parameters. `WorkspaceContext` resolves the URL workspace only after the workspace list loads. An unknown ID becomes `default`.
 
 ## Backend seams
 
 All paths are under `apps/local-server/src/`. `appFactory.ts` composes the route modules, and each module owns its domain.
 
+- `appFactory.ts` creates one visual analysis runtime for both Prompt Wizard entry points. `promptWizardRoutes.ts` exposes its read-only provider checks and analysis under the same-origin Wizard session. The Wizard package owns its SQLite sessions and analysis adapters. Cozy image jobs use the existing Studio provider and catalog contracts.
+- The Claude Code adapter checks the native CLI session before sending reference bytes. The status and analysis commands use the same CLI and profile. The browser receives a status and can prompt the user to sign in through Claude Code.
+- Private Ollama requires 0.40.19 or newer. The adapter validates the selected installed vision model and sends images to its local manifest digest. Cloud tags and remote model metadata block the request before any image is sent.
 - `jobRoutes.ts` and `persistentJobIntake.ts` own job intake. Intake runs `validateWorkflowSpec`, the check every client runs, so a spec whose workflow does not support its task, provider or params answers 400 (`workflow_task_unsupported`, `workflow_provider_unsupported`, `workflow_params_invalid`). `providerExecutionPolicy.ts` resolves the execution fields: the explicit request, then the selected provider's default, then the bootstrap fallback.
 - `catalog.ts`, `catalogCollections.ts` and `catalogTags.ts` own Catalog Entries and the workspace-scoped collections and tags. A rename updates membership in one transaction. `db/` holds the SQLite connection, the migrations and the domain stores.
 - Smart Collections store a validated filter, not image memberships. Catalog reads combine that rule with the request filters; counts evaluate the same rule. `GET /api/catalog/facets` supplies the provider, workflow and style values present in the workspace.

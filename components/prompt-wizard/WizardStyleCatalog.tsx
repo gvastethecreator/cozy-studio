@@ -1,0 +1,80 @@
+import { useEffect, useRef, useState } from 'react';
+import { useDialogFocus } from '../../hooks/useDialogFocus';
+import { useT } from '../../lib/i18n';
+import { StylePresetCatalogSearchSurface } from '../recipes/StylePresetCatalogSearchSurface';
+import type { StylePresetCatalogSearchResult } from '../recipes/stylePresetManifests';
+import { serializeWorkflowStyle } from '../recipes/stylePromptText';
+import { loadStyleRuntimePack } from '../recipes/stylesData';
+
+export default function WizardStyleCatalog({
+  onClose,
+  onApply,
+}: {
+  onClose: () => void;
+  onApply: (directions: string, signal: AbortSignal) => Promise<void>;
+}) {
+  const { t } = useT();
+  const dialog = useDialogFocus(true, onClose, undefined, 'input[type="search"], input');
+  const pending = useRef<AbortController | null>(null);
+  const [status, setStatus] = useState<{ message: string; error?: boolean }>();
+  useEffect(() => () => pending.current?.abort(), []);
+
+  const choose = async (result: StylePresetCatalogSearchResult) => {
+    if (pending.current) return;
+    const attempt = new AbortController();
+    pending.current = attempt;
+    setStatus({ message: 'Cargando estilo…' });
+    try {
+      const pack = await loadStyleRuntimePack(result.packId);
+      attempt.signal.throwIfAborted();
+      const preset = pack?.presets.find((entry) => entry.id === result.id);
+      if (!preset) throw new Error('El estilo ya no está disponible.');
+      const directions = serializeWorkflowStyle(preset);
+      if (!directions) throw new Error('El estilo no contiene instrucciones visuales.');
+      await onApply(directions, attempt.signal);
+      if (!attempt.signal.aborted) onClose();
+    } catch (error) {
+      if (!attempt.signal.aborted) {
+        setStatus({
+          message: error instanceof Error ? error.message : 'No se pudo guardar el estilo.',
+          error: true,
+        });
+      }
+    } finally {
+      pending.current = null;
+    }
+  };
+
+  return (
+    <dialog
+      ref={dialog}
+      aria-modal="true"
+      aria-label="Catálogo de estilos de Cozy"
+      tabIndex={-1}
+      className="studio-modal studio-scrim fixed inset-0 p-0 sm:p-6"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div className="studio-dialog mx-auto flex h-full w-full max-w-5xl flex-col overflow-hidden">
+        <div className="min-h-0 flex-1 overflow-hidden">
+          <StylePresetCatalogSearchSurface
+            workflowPromptOnly
+            applyPresetLabel={(name) => t('styleCatalog.addToNotes', { name })}
+            onClose={onClose}
+            onApplyPreset={(result) => void choose(result)}
+            onSelectPreset={(result) => void choose(result)}
+          />
+        </div>
+        {status && (
+          <p
+            role={status.error ? 'alert' : 'status'}
+            className={`shrink-0 border-t border-app-line px-4 py-2 [overflow-wrap:anywhere] ${status.error ? 'text-app-danger' : 'text-app-muted'}`}
+          >
+            {status.message}
+          </p>
+        )}
+      </div>
+    </dialog>
+  );
+}

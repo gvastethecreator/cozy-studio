@@ -208,6 +208,9 @@ _Avoid_: marketplace, registry server, pack path
 Optional built-in workflow, such as Character Lab or Sprite Atlas, that the user can turn off in Settings → Styles & workflows. Create and Styles are not modules. A turned-off module hides its workflows, loads none of its code, closes its API routes and rejects its new jobs; its jobs and images stay in their workspaces.
 _Avoid_: plugin, extension, feature flag
 
+**Prompt Wizard**:
+Built-in surface for reference image analysis and prompt preparation. Its workspace sessions and visual reports live in a dedicated local library. The Studio tab and the standalone entry open the same library.
+
 **Codex Turn**:
 One `codex app-server` turn executed by the backend for a local image task.
 _Avoid_: generation step, rpc call

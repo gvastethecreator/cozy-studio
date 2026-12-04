@@ -780,6 +780,7 @@ export const en = {
   'styleCatalog.loadError': 'Could not load the style catalog.',
   'styleCatalog.retry': 'Try again',
   'styleCatalog.addToPrompt': 'Add {name} to workflow prompt',
+  'styleCatalog.addToNotes': 'Add {name} to notes',
   'styleCatalog.select': 'Select style {name}',
   'styleCatalog.remove': 'Remove style {name}',
   'styleCatalog.preview': 'Preview',

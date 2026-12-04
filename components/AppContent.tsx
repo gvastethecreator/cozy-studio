@@ -47,6 +47,7 @@ const CreateWorkspace = React.lazy(() =>
 const CreateResults = React.lazy(() =>
   import('./create/CreateWorkspace').then((module) => ({ default: module.CreateResults })),
 );
+const PromptWizardPage = React.lazy(() => import('./prompt-wizard/PromptWizardPage'));
 const StudioGenerationDock = React.lazy(() =>
   import('./shell/StudioGenerationDock').then((module) => ({
     default: module.StudioGenerationDock,
@@ -396,9 +397,17 @@ function AppWorkbench({ model }: { model: AppWorkbenchModel }) {
     setCompactControls,
     setOverlayTarget,
   } = model;
+  const routeView = shell.viewport.routeView;
+  const isPromptWizard = routeView === 'prompt-wizard';
+  const [hasOpenedPromptWizard, setHasOpenedPromptWizard] = useState(isPromptWizard);
+
+  useEffect(() => {
+    if (isPromptWizard) setHasOpenedPromptWizard(true);
+  }, [isPromptWizard]);
+
   return (
     <div
-      data-workbench={isRecipe ? 'recipe' : isCreate ? 'create' : 'library'}
+      data-workbench={isCreate ? 'create' : routeView === 'studio' ? 'library' : routeView}
       data-workbench-tab={isWorkspace ? workspaceTab : undefined}
       data-jobs-open={shell.headerToolbar.props.isQueueOpen ? 'true' : undefined}
       data-tools-side={shell.root.toolsPanelSide}
@@ -436,11 +445,23 @@ function AppWorkbench({ model }: { model: AppWorkbenchModel }) {
             tools={<div ref={setCompactControls} className="create-recipe-controls" />}
           />
         </Suspense>
-      ) : (
+      ) : !isPromptWizard ? (
         <div className="workbench-canvas relative min-w-0 flex-1 overflow-hidden">
           <StudioViewport {...shell.viewport} />
         </div>
-      )}
+      ) : null}
+      {isPromptWizard || hasOpenedPromptWizard ? (
+        <div
+          className="workbench-canvas relative min-w-0 flex-1 overflow-hidden"
+          hidden={!isPromptWizard}
+        >
+          <ErrorBoundary fallbackMessage="Could not load Prompt Wizard.">
+            <Suspense fallback={<LazySurfaceFallback label="Loading Prompt Wizard" />}>
+              <PromptWizardPage active={isPromptWizard} />
+            </Suspense>
+          </ErrorBoundary>
+        </div>
+      ) : null}
       <StudioOperationsRail {...shell.operationsRail} hasGenerationDock={hasGenerationDock} />
       <div ref={setOverlayTarget} className="studio-recipe-overlay" />
     </div>

@@ -1,3 +1,9 @@
+import { createPromptWizardRoutes, PROMPT_WIZARD_API_ROOT } from './promptWizardRoutes';
+import { VisualAnalysisRuntime } from '../../../packages/prompt-wizard/server/visual/analysisRuntime';
+import {
+  executeVisualAnalysis,
+  inspectVisualProviders,
+} from '../../../packages/prompt-wizard/server/visual/providers';
 import { createMcpRoutes } from './mcpRoutes';
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
@@ -395,6 +401,12 @@ export async function createStudioApp(
     }
     await trackMutation(next);
   });
+  const visualAnalysis = new VisualAnalysisRuntime({
+    inspect: inspectVisualProviders,
+    analyze: executeVisualAnalysis,
+  });
+  const promptWizard = createPromptWizardRoutes(visualAnalysis);
+  app.route(PROMPT_WIZARD_API_ROOT, promptWizard.routes);
   app.route('/api/updates', createRepositoryUpdateRoutes(updates, options.stop));
 
   app.route(
@@ -868,6 +880,7 @@ export async function createStudioApp(
               .then(() => workerController.shutdown())
               .finally(() => workflowRuns.drain()),
             Promise.resolve().then(() => stopLocalAppServer()),
+            promptWizard.close(),
           ]);
           const failures = results.flatMap((result) =>
             result.status === 'rejected' ? [result.reason] : [],

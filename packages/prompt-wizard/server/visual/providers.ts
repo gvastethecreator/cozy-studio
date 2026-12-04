@@ -1,0 +1,305 @@
+import type { VisualAnalysisRequest } from '../../domain/analysis/contracts';
+import {
+  ANALYSIS_PROVIDER_REGISTRY,
+  isCustomAcpId,
+  type BuiltinAnalysisProviderId,
+  type VisualProviderDescriptor,
+} from '../../domain/analysis/providers';
+import { loadAcpAgents, type AcpAgentConfig } from './acpConfig';
+import {
+  executeAcpAnalysis,
+  OPENCODE_ACP_ARGS,
+  openCodeDenyEnv,
+  openCodeExecutable,
+  probeAcpInitialize,
+  type AcpLaunch,
+} from './acpVisual';
+import {
+  CLAUDE_REQUIRED_FLAGS,
+  claudeHelpAdvertisesFlag,
+  executeClaudeAnalysis,
+  inspectClaudeSession,
+  VisualProviderError,
+} from './claudeCode';
+import {
+  codexVisualHelpConforms,
+  executeCodexAnalysis,
+  resolvePinnedCodexExecutable,
+} from './codexVisual';
+import { executeOllamaAnalysis, inspectOllama } from './ollamaVisual';
+import { runIsolatedVisualProcess, VisualProcessError } from './processRunner';
+
+type ProbedBuiltin = Exclude<BuiltinAnalysisProviderId, 'ollama' | 'grok'>;
+
+const blank = (
+  definition: (typeof ANALYSIS_PROVIDER_REGISTRY)[number],
+): VisualProviderDescriptor => ({
+  ...definition,
+  availability: 'not-checked',
+  authentication: 'not-checked',
+  image: 'not-checked',
+  text: 'not-checked',
+  structuredReport: 'not-checked',
+  protocol: 'not-checked',
+  runtimeVerification: 'not-run',
+  structuredOutput:
+    definition.automaticAnalysis && definition.transport !== 'acp'
+      ? 'native-schema'
+      : 'manual-import',
+});
+
+/** automaticAnalysis on this list means an implemented transport, never a ready installation. */
+export const listVisualProviders = (): VisualProviderDescriptor[] =>
+  ANALYSIS_PROVIDER_REGISTRY.map(blank);
+
+const defaultExecutable = (id: ProbedBuiltin): string | null => {
+  if (id === 'codex') {
+    try {
+      return resolvePinnedCodexExecutable();
+    } catch {
+      return null;
+    }
+  }
+  if (id === 'opencode') return openCodeExecutable();
+  const name = id === 'claude-code' ? 'claude' : 'agy';
+  return process.platform === 'win32' ? `${name}.exe` : name;
+};
+
+const conforms = (id: ProbedBuiltin, version: string | undefined, help: string): boolean => {
+  if (id === 'claude-code')
+    return CLAUDE_REQUIRED_FLAGS.every((flag) => claudeHelpAdvertisesFlag(help, flag));
+  if (id === 'codex') return codexVisualHelpConforms(version, help);
+  // Headless Antigravity accepts text. An image flag in help is not a login,
+  // and no image transport is wired, so it stays manual. OpenCode image support
+  // comes from initialize, not from help text.
+  return false;
+};
+
+const customDescriptor = (agent: AcpAgentConfig): VisualProviderDescriptor => ({
+  id: agent.id,
+  label: agent.label,
+  transport: 'acp',
+  automaticAnalysis: false,
+  manualTransfer: true,
+  availability: 'not-checked',
+  authentication: 'not-checked',
+  image: 'not-checked',
+  text: 'not-checked',
+  structuredReport: 'not-checked',
+  protocol: 'not-checked',
+  runtimeVerification: 'not-run',
+  structuredOutput: 'manual-import',
+  detail:
+    'Cliente ACP del archivo local. La imagen se confirma con initialize, sin sesión ni inferencia.',
+});
+
+export interface VisualProviderInspectionOptions {
+  signal?: AbortSignal;
+  executables?: Partial<Record<BuiltinAnalysisProviderId, string>>;
+  ollamaBaseUrl?: string;
+}
+
+const applyAcpProbe = async (
+  descriptor: VisualProviderDescriptor,
+  launch: AcpLaunch,
+  signal?: AbortSignal,
+): Promise<VisualProviderDescriptor> => {
+  let probe: Awaited<ReturnType<typeof probeAcpInitialize>>;
+  try {
+    probe = await probeAcpInitialize(launch, signal);
+  } catch (error) {
+    if (
+      signal?.aborted ||
+      (error instanceof VisualProcessError && error.code === 'PROCESS_CANCELLED')
+    )
+      throw error;
+    probe = { protocol: 'error', image: 'not-checked', text: 'not-checked' };
+  }
+  const ready = probe.protocol === 'v1' && probe.image === 'supported';
+  return {
+    ...descriptor,
+    availability:
+      probe.protocol !== 'error'
+        ? 'detected'
+        : probe.errorCode === 'EXECUTABLE_NOT_FOUND'
+          ? 'not-detected'
+          : probe.errorCode === 'EXECUTABLE_UNSUPPORTED'
+            ? 'unsupported-client'
+            : 'not-checked',
+    version: probe.version,
+    transport: 'acp',
+    protocol: probe.protocol,
+    image: probe.image,
+    text: probe.text,
+    automaticAnalysis: ready,
+    structuredOutput: ready ? 'native-schema' : 'manual-import',
+    structuredReport: 'not-checked',
+    authentication: 'not-checked',
+    doctor: {
+      versionCommand: 'not-run',
+      helpCommand: 'not-run',
+      advertisedFlags: [],
+      ...(probe.errorCode ? { errorCode: probe.errorCode } : {}),
+    },
+  };
+};
+
+interface ProbeTarget {
+  descriptor: VisualProviderDescriptor;
+  executable: string | null;
+  helpArgs: readonly string[];
+  acp?: AcpLaunch;
+  recordClaudeFlags?: boolean;
+}
+
+const inspectTarget = async (
+  target: ProbeTarget,
+  signal?: AbortSignal,
+): Promise<VisualProviderDescriptor> => {
+  const { descriptor } = target;
+  if (!target.executable) return { ...descriptor, availability: 'not-detected' };
+  // ACP defines initialize, not CLI --version or --help flags.
+  if (target.acp)
+    return applyAcpProbe(
+      {
+        ...descriptor,
+        doctor: { versionCommand: 'not-run', helpCommand: 'not-run', advertisedFlags: [] },
+      },
+      target.acp,
+      signal,
+    );
+  const doctor: NonNullable<VisualProviderDescriptor['doctor']> = {
+    versionCommand: 'failed',
+    helpCommand: 'not-run',
+    advertisedFlags: [],
+  };
+  try {
+    const versionResult = await runIsolatedVisualProcess({
+      executable: target.executable,
+      invocation: { args: ['--version'] },
+      signal,
+      timeoutMs: 8_000,
+      maxOutputBytes: 256 * 1024,
+    });
+    doctor.versionCommand = 'passed';
+    const version = /\b(\d{1,4}\.\d{1,4}\.\d{1,6}(?:-[A-Za-z0-9.-]{1,40})?)\b/.exec(
+      versionResult.stdout,
+    )?.[1];
+    let helpText = '';
+    try {
+      const help = await runIsolatedVisualProcess({
+        executable: target.executable,
+        invocation: { args: target.helpArgs },
+        signal,
+        timeoutMs: 8_000,
+        maxOutputBytes: 256 * 1024,
+      });
+      doctor.helpCommand = 'passed';
+      helpText = help.stdout;
+      if (target.recordClaudeFlags) {
+        doctor.advertisedFlags = CLAUDE_REQUIRED_FLAGS.filter((flag) =>
+          claudeHelpAdvertisesFlag(help.stdout, flag),
+        );
+      }
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      doctor.helpCommand = 'failed';
+      doctor.errorCode = error instanceof VisualProcessError ? error.code : 'PROCESS_START_FAILED';
+    }
+    const localId =
+      descriptor.id === 'claude-code' ||
+      descriptor.id === 'codex' ||
+      descriptor.id === 'antigravity'
+        ? descriptor.id
+        : undefined;
+    const automatic = localId ? conforms(localId, version, helpText) : false;
+    const claudeSession =
+      descriptor.id === 'claude-code' && automatic
+        ? await inspectClaudeSession({ executable: target.executable, signal })
+        : undefined;
+    const next: VisualProviderDescriptor = {
+      ...descriptor,
+      availability: 'detected',
+      version,
+      doctor,
+      automaticAnalysis: automatic,
+      transport: descriptor.transport === 'acp' ? 'acp' : automatic ? 'local-cli' : 'manual',
+      structuredOutput: automatic ? 'native-schema' : 'manual-import',
+      image: automatic ? 'supported' : 'not-checked',
+      text: automatic ? 'supported' : 'not-checked',
+      structuredReport: automatic ? 'supported' : 'not-checked',
+      protocol: 'not-checked',
+      authentication: claudeSession?.authentication ?? 'not-checked',
+    };
+    return next;
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    const code = error instanceof VisualProcessError ? error.code : 'PROCESS_START_FAILED';
+    doctor.errorCode = code;
+    return {
+      ...descriptor,
+      availability: code === 'EXECUTABLE_UNSUPPORTED' ? 'unsupported-client' : 'not-detected',
+      doctor,
+      authentication: 'not-checked',
+    };
+  }
+};
+
+/** Read-only, no-inference probes. CLI sign-in is checked through the client. */
+export const inspectVisualProviders = async (
+  options: VisualProviderInspectionOptions = {},
+): Promise<VisualProviderDescriptor[]> => {
+  const agents = (await loadAcpAgents()).slice(0, 8);
+  const descriptors = listVisualProviders();
+  const ollama = descriptors.find((descriptor) => descriptor.id === 'ollama')!;
+  const targets: ProbeTarget[] = descriptors
+    .filter((descriptor) => descriptor !== ollama && descriptor.id !== 'grok')
+    .map((descriptor) => {
+      const id = descriptor.id as ProbedBuiltin;
+      const executable = options.executables?.[id] ?? defaultExecutable(id);
+      return {
+        descriptor,
+        executable,
+        helpArgs: id === 'codex' ? ['exec', '--help'] : ['--help'],
+        recordClaudeFlags: id === 'claude-code',
+        acp:
+          id === 'opencode' && executable
+            ? { executable, args: OPENCODE_ACP_ARGS, env: openCodeDenyEnv() }
+            : undefined,
+      };
+    });
+  for (const agent of agents) {
+    if (targets.some((target) => target.descriptor.id === agent.id)) continue;
+    targets.push({
+      descriptor: customDescriptor(agent),
+      executable: agent.executable,
+      helpArgs: ['--help'],
+      acp: { executable: agent.executable, args: agent.args },
+    });
+  }
+  const inspections = await Promise.allSettled([
+    ...targets.map((target) => inspectTarget(target, options.signal)),
+    inspectOllama(ollama, {
+      signal: options.signal,
+      baseUrl: options.ollamaBaseUrl,
+      executable: options.executables?.ollama,
+    }),
+  ]);
+  return inspections.map((inspection) => {
+    if (inspection.status === 'rejected') throw inspection.reason;
+    return inspection.value;
+  });
+};
+
+export const executeVisualAnalysis = (
+  request: VisualAnalysisRequest,
+  options: { signal?: AbortSignal; executable?: string } = {},
+): Promise<unknown> => {
+  if (request.providerId === 'claude-code') return executeClaudeAnalysis(request, options);
+  if (request.providerId === 'codex') return executeCodexAnalysis(request, options);
+  if (request.providerId === 'ollama')
+    return executeOllamaAnalysis(request, { signal: options.signal });
+  if (request.providerId === 'opencode' || isCustomAcpId(request.providerId))
+    return executeAcpAnalysis(request, options);
+  return Promise.reject(new VisualProviderError('UNSUPPORTED_PROVIDER'));
+};

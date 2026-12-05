@@ -37,7 +37,6 @@ export const promptsEs: ModuleDictionary<typeof promptsEn> = {
   'promptWizard.generate.openImage': 'Abrir la imagen {index} en el visor',
   'promptWizard.generate.imageAlt': 'Imagen generada en Cozy',
   'promptWizard.generate.imageLoading': 'Cargando imagen…',
-  'promptWizard.generate.imageMissing': 'Esta imagen ya no está en la Biblioteca.',
   'promptWizard.generate.asReference': 'Referencia',
   'promptWizard.generate.moreResults': 'Hay más imágenes de esta solicitud en la Biblioteca.',
   'promptWizard.generate.error.invalid_request':

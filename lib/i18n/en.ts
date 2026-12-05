@@ -1,5 +1,3 @@
-import { promptWizardEn } from './promptWizard';
-
 // Source dictionary. Plain strings take {name} params; plural entries pick a form from {count}.
 export const en = {
   'image.copiedToClipboard': 'Image copied to clipboard',
@@ -239,6 +237,7 @@ export const en = {
   'settings.nav.maintenance': 'Advanced & maintenance',
   'settings.nav.help': 'Help & updates',
   'settings.chrome.title': 'Studio Settings',
+  'settings.saved': 'Studio Settings saved',
   'settings.chrome.refresh': 'Refresh settings',
   'settings.chrome.closeSettings': 'Close settings',
   'settings.chrome.section': 'Section',
@@ -829,7 +828,38 @@ export const en = {
   'projectStyles.save': 'Save',
   'projectStyles.clear': 'Unlink all',
   'projectStyles.count': { one: '{count} style', other: '{count} styles' },
-  ...promptWizardEn,
+
+  // Prompt Wizard texts the shell shows without the module's code: the Settings tab, the missing
+  // image toast, Cozy's style editor, the erase action (also with the module off) and the notice of
+  // the standalone page. The rest load with the module (packages/prompt-wizard/i18n).
+  'promptWizard.settings.nav': 'Prompt Wizard',
+  'promptWizard.settings.erase.button': 'Erase Wizard library',
+  'promptWizard.settings.erase.body':
+    "Erases every project, session, report, the trash and the Prompt Wizard preferences. A backup copy is saved next to the library first. Images in Cozy's Library stay.",
+  'promptWizard.settings.erase.offBody':
+    'Prompt Wizard is off. Its library stays on this computer until you erase it. A backup copy is saved next to the library first.',
+  'promptWizard.settings.erase.confirmTitle': 'Erase the Wizard library?',
+  'promptWizard.settings.erase.confirm': 'Erase library',
+  'promptWizard.settings.erase.cancel': 'Cancel',
+  'promptWizard.settings.erase.busy': 'Erasing…',
+  'promptWizard.settings.erase.done': 'Library erased. Backup copy: {path}',
+  'promptWizard.settings.erase.nothing': 'There was no library to erase.',
+  'promptWizard.settings.erase.failed': 'Could not erase the library.',
+  'promptWizard.moduleOff.title': 'Prompt Wizard is turned off',
+  'promptWizard.moduleOff.body':
+    'Open Studio, go to Settings → Styles & workflows → Workflow modules, turn on Prompt Wizard and reload this page.',
+  'promptWizard.moduleOff.open': 'Open Studio',
+  'promptWizard.generate.imageMissing': 'This image is no longer in the Library.',
+  'promptWizard.report.styleEditor.imageAlt': 'Image the style comes from',
+  'promptWizard.report.styleEditor.intro':
+    'Prompt Wizard filled color, light, camera and materials. Write the marked fields so the style works with any subject.',
+  'promptWizard.report.styleEditor.pending': 'To write',
+  'promptWizard.report.styleEditor.written': 'Written by you',
+  'promptWizard.report.styleEditor.placeholder': 'Describe it for any subject, not for this image.',
+  'promptWizard.report.styleEditor.missing': {
+    one: 'Write {fields} before you save.',
+    other: 'Write these {count} fields before you save: {fields}.',
+  },
 } as const;
 
 export type MessageKey = keyof typeof en;

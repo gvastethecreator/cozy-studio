@@ -30,17 +30,6 @@ export const reportEn = {
   'promptWizard.report.style.oldReport':
     'This report was made before styles could be saved. Analyze the image again to save its style.',
 
-  'promptWizard.report.styleEditor.imageAlt': 'Image the style comes from',
-  'promptWizard.report.styleEditor.intro':
-    'Prompt Wizard filled color, light, camera and materials. Write the marked fields so the style works with any subject.',
-  'promptWizard.report.styleEditor.pending': 'To write',
-  'promptWizard.report.styleEditor.written': 'Written by you',
-  'promptWizard.report.styleEditor.placeholder': 'Describe it for any subject, not for this image.',
-  'promptWizard.report.styleEditor.missing': {
-    one: 'Write {fields} before you save.',
-    other: 'Write these {count} fields before you save: {fields}.',
-  },
-
   'promptWizard.report.video.title': 'Video',
   'promptWizard.report.video.generator': 'Video generator',
   'promptWizard.report.video.family.prose': 'Prose',

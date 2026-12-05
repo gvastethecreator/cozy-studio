@@ -69,7 +69,6 @@ export const shellEs: ModuleDictionary<typeof shellEn> = {
     other: '«{name}» y sus {count} sesiones irán a la papelera. Podrás restaurarlo desde allí.',
   },
   'promptWizard.shell.project.deleteConfirm': 'Mover a la papelera',
-  'promptWizard.shell.project.renamedByConflict': 'Renombrado por un conflicto',
   'promptWizard.shell.sessions.title': 'Sesiones',
   'promptWizard.shell.sessions.subtitle': 'Continúa un análisis o empieza uno nuevo.',
   'promptWizard.shell.sessions.new': 'Nueva sesión',
@@ -112,4 +111,9 @@ export const shellEs: ModuleDictionary<typeof shellEn> = {
   'promptWizard.shell.trash.kind.WORKSPACE': 'Proyecto',
   'promptWizard.shell.trash.kind.SESSION': 'Sesión',
   'promptWizard.shell.trash.kind.ASSET': 'Imagen',
+
+  'promptWizard.shell.library.opening': 'Abriendo la biblioteca…',
+  'promptWizard.shell.library.failedTitle': 'No se pudo abrir la biblioteca',
+  'promptWizard.shell.library.failed': 'No se pudo abrir la biblioteca local.',
+  'promptWizard.shell.library.retry': 'Reintentar',
 };

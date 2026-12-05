@@ -34,7 +34,6 @@ export const promptsEn = {
   'promptWizard.generate.openImage': 'Open image {index} in the viewer',
   'promptWizard.generate.imageAlt': 'Image generated in Cozy',
   'promptWizard.generate.imageLoading': 'Loading image…',
-  'promptWizard.generate.imageMissing': 'This image is no longer in the Library.',
   'promptWizard.generate.asReference': 'Reference',
   'promptWizard.generate.moreResults': 'More images of this request are in the Library.',
   'promptWizard.generate.error.invalid_request':

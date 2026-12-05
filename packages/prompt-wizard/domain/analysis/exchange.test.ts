@@ -21,7 +21,7 @@ describe('manual visual analysis exchange', () => {
     const exchange = await createAnalysisExchange('session-original', request(), {
       expectedPromptCount: 1,
     });
-    const files = await analysisExchangeFiles(exchange, image.base64);
+    const files = await analysisExchangeFiles(exchange, image.base64, (key) => key);
     expect(files.map((file) => file.name)).toEqual([
       'reference.png',
       'INSTRUCTIONS.txt',

@@ -1,8 +1,8 @@
 import { logger } from '../lib/logger';
 import { create } from 'zustand';
 import { t } from '../../../lib/i18n';
-import { shellEn } from '../../../lib/i18n/promptWizard/shell.en';
-import { shellEs } from '../../../lib/i18n/promptWizard/shell.es';
+import { shellEn } from '../i18n/shell.en';
+import { shellEs } from '../i18n/shell.es';
 import {
   Workspace,
   Session,

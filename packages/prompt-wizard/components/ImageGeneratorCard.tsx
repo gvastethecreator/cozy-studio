@@ -17,6 +17,7 @@ import { MarkdownRenderer } from './MarkdownRenderer';
 import { ExplainTracePanel } from './ExplainTracePanel';
 import { VideoPromptTab } from './VideoPromptTab';
 import { useT } from '../../../lib/i18n';
+import { analysisPresetLabel, promptFormatLabel } from '../i18n/labels';
 import { saveBatchLink } from '../store/cozyStore';
 import { downloadWithMetadata } from '../services/metadataService';
 import { useAppStore } from '../contexts/AppContext';
@@ -61,13 +62,6 @@ const FULL_ASPECT_RATIOS = [
   { label: '5:4', value: '5:4' },
   { label: '4:5', value: '4:5' },
 ];
-
-const formatLabel = (text: string) => {
-  return text
-    .replace(/_/g, ' ')
-    .replace(/\(.*\)/, '')
-    .trim();
-};
 
 const ImageGeneratorCardComponent: React.FC<ImageGeneratorCardProps> = ({
   prompt,
@@ -295,14 +289,14 @@ const ImageGeneratorCardComponent: React.FC<ImageGeneratorCardProps> = ({
           </button>
           {prompt.origin?.format && (
             <Badge
-              label={prompt.origin.format}
+              label={promptFormatLabel(prompt.origin.format, t)}
               variant="indigo"
               icon={<IconCode className="w-3 h-3" />}
             />
           )}
           {prompt.origin?.preset && (
             <Badge
-              label={formatLabel(prompt.origin.preset)}
+              label={analysisPresetLabel(prompt.origin.preset, t)}
               variant="zinc"
               icon={<IconSliders className="w-3 h-3" />}
             />

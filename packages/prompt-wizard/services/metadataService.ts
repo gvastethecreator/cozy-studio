@@ -1,12 +1,11 @@
 import { logger } from '../lib/logger';
 
-import piexif from 'piexifjs';
-
 /**
  * Injects metadata (Prompt, Software version) into a JPEG Base64 string.
  * This ensures the generated assets carry their "DNA" even when downloaded.
+ * `piexifjs` loads only here, on the first JPEG download.
  */
-export const embedMetadata = (base64Image: string, prompt: string): string => {
+export const embedMetadata = async (base64Image: string, prompt: string): Promise<string> => {
   try {
     // 1. Validate Format
     if (!base64Image.startsWith('data:image/jpeg')) {
@@ -15,7 +14,7 @@ export const embedMetadata = (base64Image: string, prompt: string): string => {
       return base64Image;
     }
 
-    const data = base64Image.replace(/^data:image\/jpeg;base64,/, '');
+    const { default: piexif } = await import('piexifjs');
 
     // 2. Prepare EXIF Data Structure
     const zeroth: any = {};
@@ -39,10 +38,9 @@ export const embedMetadata = (base64Image: string, prompt: string): string => {
     // 3. Dump binary EXIF bytes
     const exifBytes = piexif.dump(exifObj);
 
-    // 4. Insert into JPEG
-    const newJpeg = piexif.insert(exifBytes, data);
-
-    return 'data:image/jpeg;base64,' + newJpeg;
+    // 4. Insert into JPEG. piexif needs the whole data URL and returns one; bare base64 is
+    // rejected as "not jpeg".
+    return piexif.insert(exifBytes, base64Image);
   } catch (e) {
     logger.error('Failed to inject metadata:', e);
     return base64Image; // Fail safe: return original image
@@ -76,7 +74,7 @@ export const downloadWithMetadata = async (imageUrl: string, filename: string, p
     // 2. Inject Metadata (Only supports JPEG Base64)
     if (finalData.startsWith('data:image/jpeg')) {
       try {
-        finalData = embedMetadata(finalData, prompt);
+        finalData = await embedMetadata(finalData, prompt);
       } catch (ex) {
         logger.warn('Metadata injection skipped due to error', ex);
       }

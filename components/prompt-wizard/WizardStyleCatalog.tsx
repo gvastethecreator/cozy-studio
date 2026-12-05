@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDialogFocus } from '../../hooks/useDialogFocus';
 import { useT } from '../../lib/i18n';
-import type { MessageKey } from '../../lib/i18n/en';
+import type { WizardMessageKey as MessageKey } from '../../packages/prompt-wizard/i18n';
 import { StylePresetCatalogSearchSurface } from '../recipes/StylePresetCatalogSearchSurface';
 import type { StylePresetCatalogSearchResult } from '../recipes/stylePresetManifests';
 import { serializeWorkflowStyle } from '../recipes/stylePromptText';

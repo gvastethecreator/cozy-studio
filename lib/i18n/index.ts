@@ -3,10 +3,28 @@
 // Never route model prompts, style pack content, preset names or user data through t().
 import { useSyncExternalStore } from 'react';
 import type { StudioLanguage } from '../../packages/shared/src/studioSettings';
-import { en, type Dictionary, type MessageKey } from './en';
+import { en, type Dictionary, type MessageKey, type PluralForms } from './en';
 import { es } from './es';
 
 const DICTIONARIES: Record<StudioLanguage, Dictionary> = { en, es };
+
+/**
+ * Keys an optional module adds to `t()` when its code loads (Prompt Wizard). The module augments
+ * this interface with its keys and registers its dictionaries with `registerModuleMessages`.
+ */
+// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
+export interface ModuleMessages {}
+export type TranslationKey = MessageKey | keyof ModuleMessages;
+
+type ModuleDictionary = Readonly<Record<string, string | PluralForms>>;
+type ModuleMessageLoader = (language: StudioLanguage) => Promise<ModuleDictionary>;
+
+const moduleMessages: Record<StudioLanguage, Record<string, string | PluralForms>> = {
+  en: {},
+  es: {},
+};
+const moduleLoaders = new Map<string, ModuleMessageLoader>();
+const moduleLoads = new Map<string, Promise<void>>();
 
 let activeLanguage: StudioLanguage = 'en';
 const listeners = new Set<() => void>();
@@ -21,7 +39,51 @@ export function setLanguage(language: StudioLanguage | undefined) {
   if (next === activeLanguage) return;
   activeLanguage = next;
   document.documentElement.lang = next;
+  notify();
+  // Registered modules fetch the new language; until it arrives they show the one they have.
+  for (const id of moduleLoaders.keys()) void loadModuleMessages(id, next).catch(() => undefined);
+}
+
+function notify() {
   for (const listener of listeners) listener();
+}
+
+/**
+ * Adds an optional module's texts to `t()` and loads the active language. Later language changes
+ * load that language too. Resolves when the texts are in; calling it again reuses the load.
+ */
+export function registerModuleMessages(id: string, loader: ModuleMessageLoader): Promise<void> {
+  if (!moduleLoaders.has(id)) moduleLoaders.set(id, loader);
+  return loadModuleMessages(id, activeLanguage);
+}
+
+function loadModuleMessages(id: string, language: StudioLanguage): Promise<void> {
+  const loadKey = `${id}:${language}`;
+  const pending = moduleLoads.get(loadKey);
+  if (pending) return pending;
+  const loader = moduleLoaders.get(id);
+  if (!loader) return Promise.resolve();
+  const load = loader(language).then(
+    (messages) => {
+      Object.assign(moduleMessages[language], messages);
+      if (language === activeLanguage) notify();
+    },
+    (error: unknown) => {
+      moduleLoads.delete(loadKey); // a failed chunk load can be retried
+      throw error;
+    },
+  );
+  moduleLoads.set(loadKey, load);
+  return load;
+}
+
+function lookup(key: TranslationKey): string | PluralForms | undefined {
+  return (
+    (DICTIONARIES[activeLanguage] as Partial<Record<string, string | PluralForms>>)[key] ??
+    moduleMessages[activeLanguage][key] ??
+    moduleMessages.en[key] ??
+    moduleMessages.es[key]
+  );
 }
 
 function subscribe(listener: () => void) {
@@ -43,8 +105,9 @@ function formatParam(value: string | number) {
 }
 
 /** Plural entries pick a form from `params.count` with the language's plural rules. */
-export function t(key: MessageKey, params?: Params): string {
-  const entry = DICTIONARIES[activeLanguage][key];
+export function t(key: TranslationKey, params?: Params): string {
+  const entry = lookup(key);
+  if (entry === undefined) return key; // a module text before its module loaded
   if (typeof entry === 'string') return interpolate(entry, params);
   const count = Number(params?.count ?? 0);
   const form = new Intl.PluralRules(activeLanguage).select(count) as keyof typeof entry;

@@ -65,7 +65,6 @@ export const shellEn = {
     other: '“{name}” and its {count} sessions will go to the trash. You can restore it from there.',
   },
   'promptWizard.shell.project.deleteConfirm': 'Move to trash',
-  'promptWizard.shell.project.renamedByConflict': 'Renamed because of a conflict',
   'promptWizard.shell.sessions.title': 'Sessions',
   'promptWizard.shell.sessions.subtitle': 'Continue an analysis or start a new one.',
   'promptWizard.shell.sessions.new': 'New session',
@@ -108,4 +107,9 @@ export const shellEn = {
   'promptWizard.shell.trash.kind.WORKSPACE': 'Project',
   'promptWizard.shell.trash.kind.SESSION': 'Session',
   'promptWizard.shell.trash.kind.ASSET': 'Image',
+
+  'promptWizard.shell.library.opening': 'Opening the library…',
+  'promptWizard.shell.library.failedTitle': 'Could not open the library',
+  'promptWizard.shell.library.failed': 'Could not open the local library.',
+  'promptWizard.shell.library.retry': 'Retry',
 } as const;

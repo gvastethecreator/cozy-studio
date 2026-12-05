@@ -32,18 +32,6 @@ export const reportEs: ModuleDictionary<typeof reportEn> = {
   'promptWizard.report.style.oldReport':
     'Este informe es anterior a guardar estilos. Vuelve a analizar la imagen para guardar su estilo.',
 
-  'promptWizard.report.styleEditor.imageAlt': 'Imagen de la que sale el estilo',
-  'promptWizard.report.styleEditor.intro':
-    'Prompt Wizard escribió color, luz, cámara y materiales. Escribe los campos marcados para que el estilo sirva con cualquier motivo.',
-  'promptWizard.report.styleEditor.pending': 'Por escribir',
-  'promptWizard.report.styleEditor.written': 'Escrito por ti',
-  'promptWizard.report.styleEditor.placeholder':
-    'Descríbelo para cualquier motivo, no para esta imagen.',
-  'promptWizard.report.styleEditor.missing': {
-    one: 'Escribe {fields} antes de guardar.',
-    other: 'Escribe estos {count} campos antes de guardar: {fields}.',
-  },
-
   'promptWizard.report.video.title': 'Video',
   'promptWizard.report.video.generator': 'Generador de video',
   'promptWizard.report.video.family.prose': 'Prosa',
@@ -153,7 +141,7 @@ export const reportEs: ModuleDictionary<typeof reportEn> = {
   'promptWizard.report.variant.characterSheet': 'Hoja de personaje',
   'promptWizard.report.variant.action': 'Acción',
   'promptWizard.report.variant.loop': 'Bucle',
-  'promptWizard.report.variant.timeLapse': 'Time-lapse',
+  'promptWizard.report.variant.timeLapse': 'Cámara rápida',
   'promptWizard.report.variant.inversion': 'Inversión',
 
   'promptWizard.report.catalog.label': 'Catálogo de estilos de Cozy',

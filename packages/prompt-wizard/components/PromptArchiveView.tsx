@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useT } from '../../../lib/i18n';
+import { promptFormatLabel } from '../i18n/labels';
 import { isVideoGenerationPrompt } from '../domain/analysis/promptPresentation';
 import type { BatchTarget } from '../domain/generation/batch';
 import { COZY_ASPECT_RATIOS } from '../domain/integrations/cozy';
@@ -236,7 +237,7 @@ export function PromptArchiveView() {
               <option value="">{t('promptWizard.archive.allFormats')}</option>
               {formats.map((item) => (
                 <option key={item} value={item}>
-                  {item}
+                  {promptFormatLabel(item, t)}
                 </option>
               ))}
             </select>
@@ -253,7 +254,7 @@ export function PromptArchiveView() {
               <option value="">{t('promptWizard.archive.allTags')}</option>
               {tags.map((item) => (
                 <option key={item} value={item}>
-                  {item}
+                  {promptFormatLabel(item, t)}
                 </option>
               ))}
             </select>
@@ -279,7 +280,7 @@ export function PromptArchiveView() {
               key={row.id}
               title={row.title}
               content={row.text}
-              badge={`${t(`promptWizard.archive.kind.${row.kind}`)}${row.format ? ` · ${row.format}` : ''}`}
+              badge={`${t(`promptWizard.archive.kind.${row.kind}`)}${row.format ? ` · ${promptFormatLabel(row.format, t)}` : ''}`}
               meta={t('promptWizard.archive.session', { name: row.sessionName })}
               tags={row.tags}
               isFavorite={row.isFavorite}

@@ -1,5 +1,4 @@
 import type { Dictionary } from './en';
-import { promptWizardEs } from './promptWizard';
 
 export const es: Dictionary = {
   'image.copiedToClipboard': 'Imagen copiada al portapapeles',
@@ -238,6 +237,7 @@ export const es: Dictionary = {
   'settings.nav.maintenance': 'Opciones avanzadas y mantenimiento',
   'settings.nav.help': 'Ayuda y actualizaciones',
   'settings.chrome.title': 'Ajustes de Studio',
+  'settings.saved': 'Ajustes de Studio guardados',
   'settings.chrome.refresh': 'Actualizar ajustes',
   'settings.chrome.closeSettings': 'Cerrar ajustes',
   'settings.chrome.section': 'Sección',
@@ -850,5 +850,34 @@ export const es: Dictionary = {
   'projectStyles.save': 'Guardar',
   'projectStyles.clear': 'Quitar todos',
   'projectStyles.count': { one: '{count} estilo', other: '{count} estilos' },
-  ...promptWizardEs,
+
+  'promptWizard.settings.nav': 'Prompt Wizard',
+  'promptWizard.settings.erase.button': 'Borrar biblioteca del Wizard',
+  'promptWizard.settings.erase.body':
+    'Borra todos los proyectos, sesiones, informes, la papelera y las preferencias de Prompt Wizard. Antes guarda una copia junto a la biblioteca. Las imágenes de la Library de Cozy se quedan.',
+  'promptWizard.settings.erase.offBody':
+    'Prompt Wizard está apagado. Su biblioteca se queda en este equipo hasta que la borres. Antes de borrar se guarda una copia junto a la biblioteca.',
+  'promptWizard.settings.erase.confirmTitle': '¿Borrar la biblioteca del Wizard?',
+  'promptWizard.settings.erase.confirm': 'Borrar biblioteca',
+  'promptWizard.settings.erase.cancel': 'Cancelar',
+  'promptWizard.settings.erase.busy': 'Borrando…',
+  'promptWizard.settings.erase.done': 'Biblioteca borrada. Copia de seguridad: {path}',
+  'promptWizard.settings.erase.nothing': 'No había biblioteca que borrar.',
+  'promptWizard.settings.erase.failed': 'No se pudo borrar la biblioteca.',
+  'promptWizard.moduleOff.title': 'Prompt Wizard está apagado',
+  'promptWizard.moduleOff.body':
+    'Abre Studio, ve a Ajustes → Estilos y flujos de trabajo → Módulos de flujos de trabajo, enciende Prompt Wizard y recarga esta página.',
+  'promptWizard.moduleOff.open': 'Abrir Studio',
+  'promptWizard.generate.imageMissing': 'Esta imagen ya no está en la Biblioteca.',
+  'promptWizard.report.styleEditor.imageAlt': 'Imagen de la que sale el estilo',
+  'promptWizard.report.styleEditor.intro':
+    'Prompt Wizard escribió color, luz, cámara y materiales. Escribe los campos marcados para que el estilo sirva con cualquier motivo.',
+  'promptWizard.report.styleEditor.pending': 'Por escribir',
+  'promptWizard.report.styleEditor.written': 'Escrito por ti',
+  'promptWizard.report.styleEditor.placeholder':
+    'Descríbelo para cualquier motivo, no para esta imagen.',
+  'promptWizard.report.styleEditor.missing': {
+    one: 'Escribe {fields} antes de guardar.',
+    other: 'Escribe estos {count} campos antes de guardar: {fields}.',
+  },
 };

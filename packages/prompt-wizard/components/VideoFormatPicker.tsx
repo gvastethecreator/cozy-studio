@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { useT } from '../../../lib/i18n';
-import type { MessageKey } from '../../../lib/i18n/en';
+import type { WizardMessageKey as MessageKey } from '../i18n';
 import { TargetFamily } from '../prompting/dsl/types';
 import {
   MAX_VIDEO_DURATION_SECONDS,

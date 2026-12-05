@@ -358,7 +358,7 @@ export interface VisualAnalysis {
     falloff: string;
     global_illumination: string;
     confidence?: number;
-    /** Key light azimuth, 0–360 degrees; 0 = from the camera toward the subject. */
+    /** Key light azimuth, 0–360: 0 = from the camera, 90 = frame right, 180 = behind, 270 = frame left. */
     direction_deg?: number;
     /** Key light elevation, 0–90 degrees above the horizon. */
     elevation_deg?: number;

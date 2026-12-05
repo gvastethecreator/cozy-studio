@@ -1,4 +1,3 @@
-import { createRequire } from 'node:module';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseStrictJson } from '../companion/strictJson';
@@ -11,41 +10,8 @@ import {
   type VisualProcessPaths,
 } from './processRunner';
 
-const require = createRequire(import.meta.url);
-const CODEX_RUNTIME_VERSION = '0.147.0';
-
-const nativeTargetByPlatform: Readonly<Record<string, string>> = {
-  'win32:x64': 'x86_64-pc-windows-msvc',
-  'win32:arm64': 'aarch64-pc-windows-msvc',
-  'linux:x64': 'x86_64-unknown-linux-musl',
-  'linux:arm64': 'aarch64-unknown-linux-musl',
-  'darwin:x64': 'x86_64-apple-darwin',
-  'darwin:arm64': 'aarch64-apple-darwin',
-};
-
-const nativePackageByTarget: Readonly<Record<string, string>> = {
-  'x86_64-pc-windows-msvc': '@openai/codex-win32-x64',
-  'aarch64-pc-windows-msvc': '@openai/codex-win32-arm64',
-  'x86_64-unknown-linux-musl': '@openai/codex-linux-x64',
-  'aarch64-unknown-linux-musl': '@openai/codex-linux-arm64',
-  'x86_64-apple-darwin': '@openai/codex-darwin-x64',
-  'aarch64-apple-darwin': '@openai/codex-darwin-arm64',
-};
-
-/** Native binary from the pinned package, never the global CLI. */
-export const resolvePinnedCodexExecutable = (): string => {
-  const target = nativeTargetByPlatform[`${process.platform}:${process.arch}`];
-  const packageName = target ? nativePackageByTarget[target] : undefined;
-  if (!target || !packageName) throw new VisualProviderError('CLIENT_PROTOCOL_INVALID');
-  const codexPackagePath = require.resolve('@openai/codex/package.json');
-  const codexRequire = createRequire(codexPackagePath);
-  const nativePackagePath = codexRequire.resolve(`${packageName}/package.json`);
-  const filename = process.platform === 'win32' ? 'codex.exe' : 'codex';
-  return path.join(path.dirname(nativePackagePath), 'vendor', target, 'bin', filename);
-};
-
-export const codexVisualHelpConforms = (version: string | undefined, help: string): boolean =>
-  version === CODEX_RUNTIME_VERSION &&
+/** Cozy's Codex is checked by the flags the analysis needs, not by a pinned version. */
+export const codexVisualHelpConforms = (_version: string | undefined, help: string): boolean =>
   [
     '--image',
     '--output-schema',
@@ -209,13 +175,13 @@ export const prepareCodexInvocation = async (
 
 export const executeCodexAnalysis = async (
   request: VisualAnalysisRequest,
-  options: { signal?: AbortSignal; executable?: string } = {},
+  options: { signal?: AbortSignal; executable: string },
 ): Promise<unknown> => {
   assertLocalImageRequest(request, 'codex');
   const stream = new CodexAnalysisStream();
   try {
     await runIsolatedVisualProcess({
-      executable: options.executable ?? resolvePinnedCodexExecutable(),
+      executable: options.executable,
       signal: options.signal,
       invocation: (paths) => prepareCodexInvocation(request, paths),
       onStdoutLine: (line) => stream.accept(line),

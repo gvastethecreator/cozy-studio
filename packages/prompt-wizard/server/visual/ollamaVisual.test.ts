@@ -1,8 +1,14 @@
 import { once } from 'node:events';
 import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { afterEach, expect, it } from 'vitest';
 import type { VisualAnalysisRequest } from '../../domain/analysis/contracts';
+import { createAnalysisOutputSchema } from '../../domain/analysis/schema';
+import { providerReadyForAnalysis, providerStatusLabel } from '../../domain/analysis/providers';
 import { executeOllamaAnalysis, inspectOllama } from './ollamaVisual';
+import { listVisualProviders } from './providers';
+import { validateVisualRequest } from './requestValidation';
 
 const model = 'local-vision:latest';
 const digest = 'a'.repeat(64);
@@ -146,4 +152,43 @@ it('omits cloud tags from the picker and rejects explicit cloud syntax before ma
     executeOllamaAnalysis({ ...request, model: cloud }, { baseUrl }),
   ).rejects.toMatchObject({ code: 'LOCAL_MODEL_MISSING' });
   expect(calls).toHaveLength(count);
+});
+
+it('requires an installed model name for Ollama at the HTTP boundary and rejects one for other clients', () => {
+  const png = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0, 0, 0, 0, 0]).toString('base64');
+  const input = {
+    ...request,
+    image: { mimeType: 'image/png' as const, base64: png },
+    systemInstruction: 'Analyze only the image supplied by the user. Return the entire report.',
+    outputSchema: createAnalysisOutputSchema(),
+  };
+  expect(validateVisualRequest(input).model).toBe(model);
+  expect(() => validateVisualRequest({ ...input, model: undefined })).toThrow(/modelo/);
+  expect(() => validateVisualRequest({ ...input, model: '../etc' })).toThrow(/modelo/);
+  expect(() => validateVisualRequest({ ...input, providerId: 'claude-code' })).toThrow(/modelo/);
+});
+
+it('tells ready, no vision model, not installed and not running apart, without pulling or chatting', async () => {
+  const descriptor = listVisualProviders().find((item) => item.id === 'ollama')!;
+  const { baseUrl, calls } = await fakeOllama();
+  const ready = await inspectOllama(descriptor, { baseUrl });
+  expect(providerReadyForAnalysis('ollama', [ready])).toBe(true);
+  expect(calls.map(({ path }) => path)).not.toContain('/api/pull');
+  expect(calls.map(({ path }) => path)).not.toContain('/api/chat');
+
+  const text = await fakeOllama({ show: { capabilities: ['completion'] } });
+  const noVision = await inspectOllama(descriptor, { baseUrl: text.baseUrl });
+  expect(providerReadyForAnalysis('ollama', [noVision])).toBe(false);
+
+  const missing = await inspectOllama(descriptor, {
+    baseUrl: 'http://127.0.0.1:9',
+    executable: path.join(tmpdir(), 'missing-ollama-fixture.exe'),
+  });
+  expect(providerStatusLabel(missing)).toBe('Ollama no instalado');
+  // Node answers --version, standing in for an installed but stopped Ollama.
+  const stopped = await inspectOllama(descriptor, {
+    baseUrl: 'http://127.0.0.1:9',
+    executable: process.execPath,
+  });
+  expect(providerStatusLabel(stopped)).toBe('Ollama no está en ejecución');
 });

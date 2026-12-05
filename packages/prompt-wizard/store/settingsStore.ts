@@ -1,6 +1,9 @@
 import { create } from 'zustand';
 import { callLibrary, readLibrarySettings, saveLibrarySettings } from '../services/storage';
-import { DEFAULT_ANALYSIS_PROVIDER_ID } from '../domain/analysis/providers';
+import {
+  DEFAULT_ANALYSIS_PROVIDER_ID,
+  isRetiredAnalysisProviderId,
+} from '../domain/analysis/providers';
 import { GlobalSettings } from '../types';
 
 const DEFAULT_SETTINGS: GlobalSettings = {
@@ -20,7 +23,7 @@ const withDefaultProvider = (settings: GlobalSettings): GlobalSettings => {
   return {
     ...settings,
     analysisProviderId:
-      storedProviderId === 'gemini' ||
+      isRetiredAnalysisProviderId(storedProviderId) ||
       storedProviderId === undefined ||
       storedProviderId === null ||
       storedProviderId === ''

@@ -21,15 +21,11 @@ import {
   inspectClaudeSession,
   VisualProviderError,
 } from './claudeCode';
-import {
-  codexVisualHelpConforms,
-  executeCodexAnalysis,
-  resolvePinnedCodexExecutable,
-} from './codexVisual';
+import { codexVisualHelpConforms, executeCodexAnalysis } from './codexVisual';
 import { executeOllamaAnalysis, inspectOllama } from './ollamaVisual';
 import { runIsolatedVisualProcess, VisualProcessError } from './processRunner';
 
-type ProbedBuiltin = Exclude<BuiltinAnalysisProviderId, 'ollama' | 'grok'>;
+type ProbedBuiltin = Exclude<BuiltinAnalysisProviderId, 'ollama' | 'manual'>;
 
 const blank = (
   definition: (typeof ANALYSIS_PROVIDER_REGISTRY)[number],
@@ -52,26 +48,18 @@ const blank = (
 export const listVisualProviders = (): VisualProviderDescriptor[] =>
   ANALYSIS_PROVIDER_REGISTRY.map(blank);
 
+/** Codex has no default: Cozy injects its own binary, so without one it is not detected. */
 const defaultExecutable = (id: ProbedBuiltin): string | null => {
-  if (id === 'codex') {
-    try {
-      return resolvePinnedCodexExecutable();
-    } catch {
-      return null;
-    }
-  }
+  if (id === 'codex') return null;
   if (id === 'opencode') return openCodeExecutable();
-  const name = id === 'claude-code' ? 'claude' : 'agy';
-  return process.platform === 'win32' ? `${name}.exe` : name;
+  return process.platform === 'win32' ? 'claude.exe' : 'claude';
 };
 
 const conforms = (id: ProbedBuiltin, version: string | undefined, help: string): boolean => {
   if (id === 'claude-code')
     return CLAUDE_REQUIRED_FLAGS.every((flag) => claudeHelpAdvertisesFlag(help, flag));
   if (id === 'codex') return codexVisualHelpConforms(version, help);
-  // Headless Antigravity accepts text. An image flag in help is not a login,
-  // and no image transport is wired, so it stays manual. OpenCode image support
-  // comes from initialize, not from help text.
+  // OpenCode image support comes from initialize, not from help text.
   return false;
 };
 
@@ -96,6 +84,8 @@ const customDescriptor = (agent: AcpAgentConfig): VisualProviderDescriptor => ({
 export interface VisualProviderInspectionOptions {
   signal?: AbortSignal;
   executables?: Partial<Record<BuiltinAnalysisProviderId, string>>;
+  /** The Codex binary Cozy owns. Without it Codex is not detected. */
+  codexExecutable?: string;
   ollamaBaseUrl?: string;
 }
 
@@ -157,7 +147,17 @@ const inspectTarget = async (
   signal?: AbortSignal,
 ): Promise<VisualProviderDescriptor> => {
   const { descriptor } = target;
-  if (!target.executable) return { ...descriptor, availability: 'not-detected' };
+  if (!target.executable)
+    return {
+      ...descriptor,
+      availability: 'not-detected',
+      ...(descriptor.id === 'codex'
+        ? {
+            detail:
+              'Cozy no entregó su ejecutable de Codex, así que no hay un Codex que Wizard pueda usar. Exporta el paquete e importa el informe a mano.',
+          }
+        : {}),
+    };
   // ACP defines initialize, not CLI --version or --help flags.
   if (target.acp)
     return applyAcpProbe(
@@ -207,11 +207,7 @@ const inspectTarget = async (
       doctor.errorCode = error instanceof VisualProcessError ? error.code : 'PROCESS_START_FAILED';
     }
     const localId =
-      descriptor.id === 'claude-code' ||
-      descriptor.id === 'codex' ||
-      descriptor.id === 'antigravity'
-        ? descriptor.id
-        : undefined;
+      descriptor.id === 'claude-code' || descriptor.id === 'codex' ? descriptor.id : undefined;
     const automatic = localId ? conforms(localId, version, helpText) : false;
     const claudeSession =
       descriptor.id === 'claude-code' && automatic
@@ -252,11 +248,16 @@ export const inspectVisualProviders = async (
   const agents = (await loadAcpAgents()).slice(0, 8);
   const descriptors = listVisualProviders();
   const ollama = descriptors.find((descriptor) => descriptor.id === 'ollama')!;
+  // Manual exchange runs no client, so there is nothing to probe.
+  const manual = descriptors.find((descriptor) => descriptor.id === 'manual')!;
   const targets: ProbeTarget[] = descriptors
-    .filter((descriptor) => descriptor !== ollama && descriptor.id !== 'grok')
+    .filter((descriptor) => descriptor !== ollama && descriptor !== manual)
     .map((descriptor) => {
       const id = descriptor.id as ProbedBuiltin;
-      const executable = options.executables?.[id] ?? defaultExecutable(id);
+      const executable =
+        id === 'codex'
+          ? (options.codexExecutable ?? null)
+          : (options.executables?.[id] ?? defaultExecutable(id));
       return {
         descriptor,
         executable,
@@ -285,18 +286,26 @@ export const inspectVisualProviders = async (
       executable: options.executables?.ollama,
     }),
   ]);
-  return inspections.map((inspection) => {
+  const inspected = inspections.map((inspection) => {
     if (inspection.status === 'rejected') throw inspection.reason;
     return inspection.value;
   });
+  return [...inspected, manual];
 };
 
 export const executeVisualAnalysis = (
   request: VisualAnalysisRequest,
-  options: { signal?: AbortSignal; executable?: string } = {},
+  options: { signal?: AbortSignal; executable?: string; codexExecutable?: string } = {},
 ): Promise<unknown> => {
   if (request.providerId === 'claude-code') return executeClaudeAnalysis(request, options);
-  if (request.providerId === 'codex') return executeCodexAnalysis(request, options);
+  if (request.providerId === 'codex') {
+    if (!options.codexExecutable)
+      return Promise.reject(new VisualProviderError('CODEX_NOT_PROVIDED'));
+    return executeCodexAnalysis(request, {
+      signal: options.signal,
+      executable: options.codexExecutable,
+    });
+  }
   if (request.providerId === 'ollama')
     return executeOllamaAnalysis(request, { signal: options.signal });
   if (request.providerId === 'opencode' || isCustomAcpId(request.providerId))

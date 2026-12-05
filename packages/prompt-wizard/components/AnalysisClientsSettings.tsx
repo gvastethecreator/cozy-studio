@@ -23,7 +23,16 @@ import {
 } from '../services/visualAnalysisClient';
 import { callLibrary } from '../services/storage';
 import { useSettingsStore } from '../store/settingsStore';
+import { t, useT } from '../../../lib/i18n';
 import { Button } from './ui/Button';
+
+/** Manual exchange is no installed client, so its name and line come from Cozy's i18n. */
+const clientLabel = (id: string, fallback: string) =>
+  id === 'manual' ? t('promptWizard.analysis.manual.option') : fallback;
+const clientStatus = (capability: VisualProviderCapability) =>
+  capability.id === 'manual'
+    ? t('promptWizard.analysis.manual.status')
+    : providerStatusLabel(capability);
 
 export function useProviderCapabilities() {
   return useSyncExternalStore(
@@ -108,6 +117,7 @@ export function AnalysisClientSelector({
   onChange: (value: AnalysisProviderId) => void;
   disabled?: boolean;
 }) {
+  useT();
   const capabilities = useProviderCapabilities();
   const choices = analysisClientChoices(value, capabilities);
   const selected = parseAnalysisProviderId(value);
@@ -133,14 +143,21 @@ export function AnalysisClientSelector({
           {selected === undefined && <option value="">Cliente guardado no reconocido</option>}
           {choices.map((client) => (
             <option key={client.id} value={client.id}>
-              {capabilities.find((item) => item.id === client.id)?.label ??
-                ANALYSIS_PROVIDER_REGISTRY.find((item) => item.id === client.id)?.label ??
-                client.id}
+              {clientLabel(
+                client.id,
+                capabilities.find((item) => item.id === client.id)?.label ??
+                  ANALYSIS_PROVIDER_REGISTRY.find((item) => item.id === client.id)?.label ??
+                  client.id,
+              )}
             </option>
           ))}
         </select>
         <span className="block text-xs leading-relaxed text-app-muted">
-          {capability ? providerStatusLabel(capability) : 'Compatibilidad sin comprobar'}
+          {selected === 'manual'
+            ? t('promptWizard.analysis.manual.status')
+            : capability
+              ? providerStatusLabel(capability)
+              : 'Compatibilidad sin comprobar'}
         </span>
       </label>
       {selected === 'claude-code' && capability?.authentication === 'required' && (
@@ -240,8 +257,10 @@ export function AnalysisClientsSettings({
               key={provider.id}
               className="flex flex-wrap items-start justify-between gap-2 py-3 text-xs"
             >
-              <span className="font-semibold text-app-text">{provider.label}</span>
-              <span className="text-app-muted">{providerStatusLabel(provider)}</span>
+              <span className="font-semibold text-app-text">
+                {clientLabel(provider.id, provider.label)}
+              </span>
+              <span className="text-app-muted">{clientStatus(provider)}</span>
             </div>
           ))}
         </div>
@@ -254,8 +273,8 @@ export function AnalysisClientsSettings({
           <summary className="cursor-pointer text-app-text">Otros agentes y acceso MCP</summary>
           <p className="mt-3 leading-relaxed">
             Registra ejecutables ACP y sus argumentos en <code>agents.json</code>, junto a la
-            biblioteca. Las imágenes se habilitan después de negociar sus capacidades. Grok y
-            Antigravity usan un paquete manual.
+            biblioteca. Las imágenes se habilitan después de negociar sus capacidades. Para
+            cualquier otro agente usa el intercambio manual.
           </p>
           <p className="mt-3 leading-relaxed">
             El servidor <code>bun run mcp</code> ofrece herramientas a agentes externos. Empieza en

@@ -1,10 +1,9 @@
 export const ANALYSIS_PROVIDER_IDS = [
   'claude-code',
   'codex',
-  'grok',
-  'antigravity',
   'opencode',
   'ollama',
+  'manual',
 ] as const;
 
 export const DEFAULT_ANALYSIS_PROVIDER_ID: BuiltinAnalysisProviderId = 'claude-code';
@@ -53,25 +52,7 @@ export const ANALYSIS_PROVIDER_REGISTRY: readonly AnalysisProviderDefinition[] =
     automaticAnalysis: false,
     manualTransfer: true,
     detail:
-      'Exportá el paquete y reimportá el informe. La conexión visual automática espera validación con la versión fijada y sus controles de permisos; no omite el gate existente.',
-  },
-  {
-    id: 'grok',
-    label: 'Grok Build',
-    transport: 'manual',
-    automaticAnalysis: false,
-    manualTransfer: true,
-    detail:
-      'Exportá el paquete y reimportá el informe. El transporte ACP de imágenes y los controles de herramientas necesitan validación por versión.',
-  },
-  {
-    id: 'antigravity',
-    label: 'Antigravity',
-    transport: 'manual',
-    automaticAnalysis: false,
-    manualTransfer: true,
-    detail:
-      'Exportá el paquete y reimportá el informe. Su entrada headless documentada admite texto; el SDK con imágenes usa una API y credenciales distintas.',
+      'Usa el Codex que Cozy instala, en modo de solo lectura y sin herramientas. Si Cozy no lo entrega, exporta el paquete e importa el informe a mano.',
   },
   {
     id: 'opencode',
@@ -90,6 +71,16 @@ export const ANALYSIS_PROVIDER_REGISTRY: readonly AnalysisProviderDefinition[] =
     manualTransfer: false,
     detail:
       'Usa un modelo de visión instalado en este equipo. Wizard bloquea modelos remotos y no descarga modelos.',
+  },
+  {
+    // Its own option: any agent, through an exported package and an imported JSON report.
+    id: 'manual',
+    label: 'Intercambio manual',
+    transport: 'manual',
+    automaticAnalysis: false,
+    manualTransfer: true,
+    detail:
+      'Exporta un paquete con la imagen y las instrucciones, analízalo en el agente que quieras e importa su informe JSON. Wizard no ejecuta ningún cliente.',
   },
 ];
 
@@ -157,17 +148,23 @@ export const isAnalysisProviderId = (value: unknown): value is AnalysisProviderI
 export const isCustomAcpId = (value: unknown): value is `acp:${string}` =>
   typeof value === 'string' && ACP_PROVIDER_ID.test(value);
 
+/** Clients Wizard no longer analyses with. A stored id from this list reads as the default. */
+export const RETIRED_ANALYSIS_PROVIDER_IDS: readonly string[] = ['gemini', 'grok', 'antigravity'];
+
+export const isRetiredAnalysisProviderId = (value: unknown): boolean =>
+  typeof value === 'string' && RETIRED_ANALYSIS_PROVIDER_IDS.includes(value);
+
 /**
- * The selection shown in the UI. A stored Gemini id, or no selection, uses Claude Code.
+ * The selection shown in the UI. A stored retired id, or no selection, uses Claude Code.
  * A failed client does not call this to switch providers.
  */
 export const selectedAnalysisProviderId = (value: unknown): AnalysisProviderId => {
-  if (value === 'gemini' || value === undefined || value === null || value === '')
+  if (isRetiredAnalysisProviderId(value) || value === undefined || value === null || value === '')
     return DEFAULT_ANALYSIS_PROVIDER_ID;
   return parseAnalysisProviderId(value) ?? DEFAULT_ANALYSIS_PROVIDER_ID;
 };
 
-/** Claude Code, pinned Codex, OpenCode, Ollama, and a syntactically valid custom ACP id have a transport. */
+/** Claude Code, Cozy's Codex, OpenCode, Ollama, and a syntactically valid custom ACP id have a transport. */
 export const visualTransportIsAutomatic = (id: AnalysisProviderId): boolean =>
   id === 'claude-code' ||
   id === 'codex' ||

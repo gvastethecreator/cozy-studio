@@ -2,9 +2,20 @@ import { Cause, Context, Effect, Exit, Layer, ManagedRuntime } from 'effect';
 import type { VisualAnalysisRequest } from '../../domain/analysis/contracts';
 import type { VisualProviderDescriptor } from '../../domain/analysis/providers';
 
+/** `codexExecutable` is the Codex binary Cozy owns. Without it Codex is reported as not detected. */
+export interface VisualAnalysisRuntimeOptions {
+  codexExecutable?: string;
+}
+
 interface VisualOperations {
-  analyze: (request: VisualAnalysisRequest, options: { signal: AbortSignal }) => Promise<unknown>;
-  inspect: (options: { signal: AbortSignal }) => Promise<VisualProviderDescriptor[]>;
+  analyze: (
+    request: VisualAnalysisRequest,
+    options: { signal: AbortSignal; codexExecutable?: string },
+  ) => Promise<unknown>;
+  inspect: (options: {
+    signal: AbortSignal;
+    codexExecutable?: string;
+  }) => Promise<VisualProviderDescriptor[]>;
 }
 
 class VisualProviders extends Context.Service<VisualProviders, VisualOperations>()(
@@ -31,14 +42,17 @@ function nativeOperation<A>(operation: (signal: AbortSignal) => Promise<A>) {
 export class VisualAnalysisRuntime {
   private readonly runtime;
 
-  constructor(operations: VisualOperations) {
+  private readonly codexExecutable?: string;
+
+  constructor(operations: VisualOperations, options: VisualAnalysisRuntimeOptions = {}) {
+    this.codexExecutable = options.codexExecutable;
     this.runtime = ManagedRuntime.make(Layer.succeed(VisualProviders, operations));
   }
 
   analyze(request: VisualAnalysisRequest, signal: AbortSignal): Promise<unknown> {
     return this.run(
       Effect.flatMap(VisualProviders, (providers) =>
-        nativeOperation((signal) => providers.analyze(request, { signal })),
+        nativeOperation((signal) => providers.analyze(request, { signal, codexExecutable: this.codexExecutable })),
       ),
       signal,
     );
@@ -47,7 +61,7 @@ export class VisualAnalysisRuntime {
   inspect(signal: AbortSignal): Promise<VisualProviderDescriptor[]> {
     return this.run(
       Effect.flatMap(VisualProviders, (providers) =>
-        nativeOperation((signal) => providers.inspect({ signal })),
+        nativeOperation((signal) => providers.inspect({ signal, codexExecutable: this.codexExecutable })),
       ),
       signal,
     );

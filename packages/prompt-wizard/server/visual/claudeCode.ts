@@ -43,6 +43,8 @@ const providerMessages = {
     'El cliente ACP no acepta la versión 1 del protocolo. No se inició una sesión ni un análisis.',
   ACP_IMAGE_UNSUPPORTED:
     'Este cliente ACP no anuncia soporte de imagen. No se envió la imagen ni se inició una inferencia.',
+  CODEX_NOT_PROVIDED:
+    'Cozy no entregó su ejecutable de Codex a Prompt Wizard. Codex no está detectado y no se analizó nada.',
   CLIENT_TOOL_ACTIVITY:
     'El cliente activó herramientas o automatizaciones que este conector visual no admite.',
   CLIENT_AUTH_REQUIRED:

@@ -827,6 +827,9 @@ export const en = {
   'projectStyles.save': 'Save',
   'projectStyles.clear': 'Unlink all',
   'projectStyles.count': { one: '{count} style', other: '{count} styles' },
+  'promptWizard.analysis.manual.option': 'Manual exchange',
+  'promptWizard.analysis.manual.status':
+    'Any agent: export a package, analyze it there and import its JSON report.',
 } as const;
 
 export type MessageKey = keyof typeof en;

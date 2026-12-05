@@ -849,4 +849,7 @@ export const es: Dictionary = {
   'projectStyles.save': 'Guardar',
   'projectStyles.clear': 'Quitar todos',
   'projectStyles.count': { one: '{count} estilo', other: '{count} estilos' },
+  'promptWizard.analysis.manual.option': 'Intercambio manual',
+  'promptWizard.analysis.manual.status':
+    'Cualquier agente: exporta un paquete, analízalo allí e importa su informe JSON.',
 };

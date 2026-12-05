@@ -56,7 +56,7 @@ function assertSchema(value: unknown, depth = 0): void {
 }
 
 export function validateVisualRequest(value: unknown): VisualAnalysisRequest {
-  const localProviders = new Set(['claude-code', 'codex', 'grok', 'opencode', 'ollama']);
+  const localProviders = new Set(['claude-code', 'codex', 'opencode', 'ollama']);
   const providerId = record(value) ? parseAnalysisProviderId(value.providerId) : undefined;
   if (
     !record(value) ||

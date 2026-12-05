@@ -16,7 +16,13 @@ import { AppProvider, useAppStore } from './contexts/AppContext';
 import { markLibraryReady, watchLibraryRevision } from './services/storage';
 import { SessionMode } from './types';
 import { IconLoader } from './components/Icons';
-import { AnimatePresence } from 'motion/react';
+import { WIZARD_ANALYZE_EVENT, takePendingWizardImage } from '../../lib/catalogImageDrag';
+import { useT } from '../../lib/i18n';
+import { addToastToStore } from '../../contexts/toastStore';
+import { ToastUiProvider } from '../../contexts/ToastUiContext';
+import ToastContainer from '../../components/ToastContainer';
+import { startAnalysisWithCatalogImage } from './store/intake';
+import { useUIStore } from './store/uiStore';
 import {
   WorkbenchSplitHandle,
   useWorkbenchPanelSize,
@@ -27,9 +33,6 @@ import { runViewTransition } from './utils/viewTransition';
 import { useWorkspaceStore } from './store/workspaceStore';
 import { navigateWizard, readWizardNavigation, requiresSession } from './store/navigation';
 
-const ImageModal = lazy(() =>
-  import('./components/ImageModal').then((module) => ({ default: module.ImageModal })),
-);
 const WorkspaceRail = lazy(() =>
   import('./components/WorkspaceRail').then((module) => ({ default: module.WorkspaceRail })),
 );
@@ -40,12 +43,6 @@ const WorkspaceDashboard = lazy(() =>
   import('./components/WorkspaceDashboard').then((module) => ({
     default: module.WorkspaceDashboard,
   })),
-);
-const SettingsModal = lazy(() =>
-  import('./components/SettingsModal').then((module) => ({ default: module.SettingsModal })),
-);
-const StyleDrawer = lazy(() =>
-  import('./components/StyleDrawer').then((module) => ({ default: module.StyleDrawer })),
 );
 const Inspector = lazy(() =>
   import('./components/Inspector').then((module) => ({ default: module.Inspector })),
@@ -73,31 +70,37 @@ const ShortcutsHelp = lazy(() =>
 );
 const WizardStyleCatalog = lazy(() => import('../../components/prompt-wizard/WizardStyleCatalog'));
 
-const ViewFallback = () => (
-  <div
-    className="grid h-full min-h-48 flex-1 place-items-center bg-app-base"
-    role="status"
-    aria-live="polite"
-  >
-    <div className="flex items-center gap-3 text-app-muted">
-      <IconLoader className="h-4 w-4 animate-spin text-brand-300" />
-      Preparando herramienta…
+const ViewFallback = () => {
+  const { t } = useT();
+  return (
+    <div
+      className="grid h-full min-h-48 flex-1 place-items-center bg-app-base"
+      role="status"
+      aria-live="polite"
+    >
+      <div className="flex items-center gap-3 text-app-muted">
+        <IconLoader className="h-4 w-4 animate-spin text-brand-300" />
+        {t('promptWizard.shell.loadingTool')}
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
-const ModalFallback = () => (
-  <div
-    className="fixed inset-0 z-[220] grid place-items-center studio-scrim"
-    role="status"
-    aria-live="polite"
-  >
-    <div className="flex items-center gap-3 studio-dialog px-4 py-3">
-      <IconLoader className="h-4 w-4 animate-spin text-brand-300" />
-      Abriendo…
+const ModalFallback = () => {
+  const { t } = useT();
+  return (
+    <div
+      className="fixed inset-0 z-[220] grid place-items-center studio-scrim"
+      role="status"
+      aria-live="polite"
+    >
+      <div className="flex items-center gap-3 studio-dialog px-4 py-3">
+        <IconLoader className="h-4 w-4 animate-spin text-brand-300" />
+        {t('promptWizard.shell.opening')}
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 const DOCKED_LAYOUT_MIN_WIDTH = 768;
 const WORKSPACE_RAIL_WIDTH = 64;
@@ -113,32 +116,25 @@ const MainLayout = ({ active, standalone }: { active: boolean; standalone: boole
     currentSession,
     isAnalyzing,
     stopAnalysis,
-    loadingProgress,
     analysisLogs,
     metrics,
     viewMode,
     isInspectorOpen,
     setIsInspectorOpen,
     toasts,
-    globalSettings,
     settingsError,
-    updateGlobalSettings,
-    updateInspectorState,
     addToast,
   } = useAppStore();
 
-  const [activeDrawerMode, setActiveDrawerMode] = useState<
-    'formats' | 'styles' | 'refinement' | null
-  >(null);
   const [resultsLayout, setResultsLayout] = useState<'grid' | 'list'>('list');
-  const [showSettings, setShowSettings] = useState(false);
   const [catalogSessionId, setCatalogSessionId] = useState<string | null>(null);
   const [showShortcuts, setShowShortcuts] = useState(false);
-  const [fullScreenImage, setFullScreenImage] = useState<{ url: string; sourceId: string } | null>(
-    null,
-  );
-  const { appearance, cycleTheme, toggleAppearance } = useTheme();
-  const appearanceLabel = appearance === 'light' ? 'Cambiar a Carbon' : 'Cambiar a Paper';
+  const { t } = useT();
+  const { appearance, toggleAppearance } = useTheme();
+  const appearanceLabel =
+    appearance === 'light'
+      ? t('promptWizard.shell.appearance.toCarbon')
+      : t('promptWizard.shell.appearance.toPaper');
   const appearanceAction = standalone && (
     <button
       type="button"
@@ -205,10 +201,6 @@ const MainLayout = ({ active, standalone }: { active: boolean; standalone: boole
     else if (mainScrollRef.current) mainScrollRef.current.style.overflow = '';
   }, [isAnalyzing]);
 
-  useEffect(() => {
-    setActiveDrawerMode(null);
-  }, [viewMode, activeWorkspaceId]);
-
   const openTool = async (view: SessionMode) => {
     const navigation = readWizardNavigation();
     if (!requiresSession(view) || currentSession) {
@@ -224,7 +216,7 @@ const MainLayout = ({ active, standalone }: { active: boolean; standalone: boole
         return;
       runViewTransition(() => navigateWizard({ project: navigation.project, session, view }));
     } catch {
-      addToast('No se pudo crear la sesión. Inténtalo de nuevo.', 'error');
+      addToast(t('promptWizard.shell.sessionCreateFailed'), 'error');
     } finally {
       openingToolRef.current = false;
     }
@@ -235,36 +227,19 @@ const MainLayout = ({ active, standalone }: { active: boolean; standalone: boole
   }, [currentSession, viewMode]);
 
   const isInspectorVisible = viewMode === SessionMode.ANALYZER;
-  const showHeader = !!activeWorkspaceId || viewMode === SessionMode.TRASH;
+
+  // Prompt Wizard messages show in Cozy's toast list, not in a second one.
+  useEffect(() => {
+    if (toasts.length === 0) return;
+    for (const toast of toasts) {
+      addToastToStore(toast.message, toast.type, toast.type === 'error' ? 12000 : 5000);
+      useUIStore.getState().removeToast(toast.id);
+    }
+  }, [toasts]);
 
   useEffect(() => {
     if (isInspectorVisible && !dockInspector) setIsInspectorOpen(false);
   }, [dockInspector, isInspectorVisible, setIsInspectorOpen, viewMode]);
-
-  const handleStyleToggle = (id: string) => {
-    if (!currentSession?.inspectorState) return;
-    const state = currentSession.inspectorState;
-    if (activeDrawerMode === 'formats') {
-      updateInspectorState({ formats: [id] });
-      setActiveDrawerMode(null);
-    } else if (activeDrawerMode === 'styles') {
-      const styles = state.styles.includes(id)
-        ? state.styles.filter((s) => s !== id)
-        : [...state.styles, id];
-      updateInspectorState({ styles });
-    } else if (activeDrawerMode === 'refinement') {
-      const current = state.customInstructions || '';
-      const parts = current
-        .split(',')
-        .map((p) => p.trim())
-        .filter((p) => p);
-      const exists = parts.some((p) => p.toLowerCase() === id.toLowerCase());
-      const next = exists
-        ? parts.filter((p) => p.toLowerCase() !== id.toLowerCase()).join(', ')
-        : [...parts, id].join(', ');
-      updateInspectorState({ customInstructions: next });
-    }
-  };
 
   return (
     <div
@@ -306,16 +281,7 @@ const MainLayout = ({ active, standalone }: { active: boolean; standalone: boole
           />
         </Suspense>
       )}
-      <AnimatePresence>
-        {active && showSettings && (
-          <Suspense fallback={<ModalFallback />}>
-            <SettingsModal
-              settings={globalSettings}
-              onUpdate={updateGlobalSettings}
-              onClose={() => setShowSettings(false)}
-            />
-          </Suspense>
-        )}
+      <>
         {active && showShortcuts && (
           <Suspense fallback={<ModalFallback />}>
             <ShortcutsHelp isOpen={showShortcuts} onClose={() => setShowShortcuts(false)} />
@@ -323,23 +289,16 @@ const MainLayout = ({ active, standalone }: { active: boolean; standalone: boole
         )}
 
         <div className="flex-1 flex flex-col h-full overflow-hidden relative">
-          {showHeader && (
-            <AppHeader
-              onSwitchMode={(view) => void openTool(view)}
-              onToggleSettings={() => setShowSettings(true)}
-              onToggleShortcuts={() => setShowShortcuts(true)}
-              onCycleTheme={cycleTheme}
-              appearanceAction={appearanceAction}
-            />
-          )}
+          <AppHeader
+            onSwitchMode={(view) => void openTool(view)}
+            onToggleShortcuts={() => setShowShortcuts(true)}
+            appearanceAction={appearanceAction}
+          />
 
           <div className="relative flex min-h-0 flex-1 overflow-hidden">
             <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
               {!activeWorkspaceId && viewMode !== SessionMode.TRASH ? (
-                <WelcomeScreen
-                  onShowSettings={() => setShowSettings(true)}
-                  appearanceAction={appearanceAction}
-                />
+                <WelcomeScreen active={active} />
               ) : (
                 <div className="relative flex h-full min-w-0 w-full overflow-hidden">
                   {railWidth > 0 && (
@@ -356,12 +315,11 @@ const MainLayout = ({ active, standalone }: { active: boolean; standalone: boole
                         id={inspectorId}
                         width={dockInspector ? inspectorWidth : undefined}
                         hideEmptyUploader={dockInspector && viewMode === SessionMode.ANALYZER}
-                        onOpenDrawer={setActiveDrawerMode}
                         onOpenStyleCatalog={() => setCatalogSessionId(currentSession?.id ?? null)}
                       />
                       {dockInspector && isInspectorOpen && (
                         <WorkbenchSplitHandle
-                          label="Ajustar ancho del inspector de Prompt Wizard"
+                          label={t('promptWizard.shell.inspectorResize')}
                           controls={inspectorId}
                           size={inspectorWidth}
                           minSize={INSPECTOR_MIN_WIDTH}
@@ -385,7 +343,6 @@ const MainLayout = ({ active, standalone }: { active: boolean; standalone: boole
                           <ImageAnalysisView
                             resultsLayout={resultsLayout}
                             setResultsLayout={setResultsLayout}
-                            onViewImage={(url, id) => setFullScreenImage({ url, sourceId: id })}
                           />
                         ) : viewMode === SessionMode.PROMPTS ? (
                           <PromptArchiveView />
@@ -402,7 +359,6 @@ const MainLayout = ({ active, standalone }: { active: boolean; standalone: boole
                   {active && isAnalyzing && (
                     <Suspense fallback={null}>
                       <AnalysisOverlay
-                        progress={loadingProgress}
                         logs={analysisLogs}
                         metrics={metrics}
                         sessionName={currentSession?.name}
@@ -416,61 +372,7 @@ const MainLayout = ({ active, standalone }: { active: boolean; standalone: boole
             </div>
           </div>
         </div>
-
-        {active && activeDrawerMode && (
-          <Suspense fallback={null}>
-            <StyleDrawer
-              offset={
-                dockInspector
-                  ? railWidth + (isInspectorOpen ? inspectorWidth + SPLIT_HANDLE_WIDTH : 0)
-                  : undefined
-              }
-              mode={activeDrawerMode}
-              selectedItems={
-                activeDrawerMode === 'formats'
-                  ? currentSession?.inspectorState?.formats || []
-                  : activeDrawerMode === 'styles'
-                    ? currentSession?.inspectorState?.styles || []
-                    : []
-              }
-              customInstructions={currentSession?.inspectorState?.customInstructions}
-              onToggle={handleStyleToggle}
-              onClose={() => setActiveDrawerMode(null)}
-            />
-          </Suspense>
-        )}
-
-        {active && fullScreenImage && (
-          <Suspense fallback={<ModalFallback />}>
-            <ImageModal
-              imageUrl={fullScreenImage.url}
-              sourceId={fullScreenImage.sourceId}
-              onClose={() => setFullScreenImage(null)}
-            />
-          </Suspense>
-        )}
-      </AnimatePresence>
-
-      <div
-        className="pointer-events-none fixed inset-x-4 bottom-4 z-[200] space-y-3 sm:left-auto sm:right-6 sm:w-auto"
-        aria-live="polite"
-        aria-atomic="false"
-      >
-        <AnimatePresence>
-          {toasts.map((toast) => (
-            <div
-              key={toast.id}
-              role="status"
-              className={`pointer-events-auto flex items-center gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-2xl supports-[backdrop-filter]:backdrop-blur-xl ${toast.type === 'error' ? 'bg-red-950/90 border-red-500/40 text-red-100' : toast.type === 'info' ? 'bg-blue-950/90 border-blue-500/40 text-blue-100' : 'bg-emerald-950/90 border-brand-500/40 text-brand-100'}`}
-            >
-              <div
-                className={`h-2 w-2 rounded-full ${toast.type === 'error' ? 'bg-red-400' : toast.type === 'info' ? 'bg-blue-400' : 'bg-brand-400'}`}
-              ></div>
-              <span>{toast.message}</span>
-            </div>
-          ))}
-        </AnimatePresence>
-      </div>
+      </>
     </div>
   );
 };
@@ -498,12 +400,37 @@ const LibraryShell = ({ active, standalone }: { active: boolean; standalone: boo
   );
 };
 
+/** A Library image sent to the Wizard (menu or drop on the tab) opens a session with it. */
+function useCatalogHandoff(enabled: boolean) {
+  useEffect(() => {
+    if (!enabled) return undefined;
+    const run = () => {
+      const imageId = takePendingWizardImage();
+      if (!imageId) return;
+      startAnalysisWithCatalogImage(imageId).catch((error: unknown) =>
+        addToastToStore(error instanceof Error ? error.message : String(error), 'error', 12000),
+      );
+    };
+    run();
+    window.addEventListener(WIZARD_ANALYZE_EVENT, run);
+    return () => window.removeEventListener(WIZARD_ANALYZE_EVENT, run);
+  }, [enabled]);
+}
+
 const LibraryContent = ({ active, standalone }: { active: boolean; standalone: boolean }) => {
   const hydrating = useWorkspaceStore((state) => state.isHydrating);
+  useCatalogHandoff(!hydrating);
   return hydrating ? <ViewFallback /> : <MainLayout active={active} standalone={standalone} />;
 };
 
-const App = ({ active = true, standalone = false }: { active?: boolean; standalone?: boolean }) => (
-  <LibraryShell active={active} standalone={standalone} />
-);
+const App = ({ active = true, standalone = false }: { active?: boolean; standalone?: boolean }) =>
+  standalone ? (
+    // Inside Cozy the shell already shows toasts; the standalone page has no Cozy shell.
+    <ToastUiProvider>
+      <LibraryShell active={active} standalone />
+      <ToastContainer />
+    </ToastUiProvider>
+  ) : (
+    <LibraryShell active={active} standalone={false} />
+  );
 export default App;

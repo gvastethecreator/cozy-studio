@@ -18,9 +18,10 @@ Isolated workspaces by color and context. The only mode is the image Analyzer. V
 ### Analysis input
 
 - The uploader accepts still images only and resizes client-side to a 2560 px max dimension.
+- A reference taken from Cozy's Library (menu or drop) keeps the catalog id in `media.catalogImageId`. It is a link, not a copy.
 - The request accepts JPEG, PNG, WebP and GIF bytes, with an 8 MiB decoded ceiling. The browser never sends a file path or a client command.
 - The report extracts lighting, camera, materials, palettes, scene graph, characters and prompts, in the same run:
-  - Technical sheet fields: light direction and elevation in degrees, equivalent lens, aperture, camera angle and framing, and composition (rule, focal points, guide lines in 0–1000), each with its confidence. The "Artwork Study" preset reads technique and materials.
+  - Technical sheet fields: light direction (0° from the camera, 90° frame right, 180° behind the subject, 270° frame left) and elevation in degrees, equivalent lens, aperture, camera angle and framing, and composition (rule, focal points, guide lines in 0–1000), each with its confidence. The "Artwork Study" preset reads technique and materials.
   - `elements[]`: one prompt per piece (character, object, background, texture), with an optional `box_2d`. Pieces the user adds or that already have images survive a new analysis.
   - `transferableStyle`: color, light, camera and materials rewritten to work on other images. `domain/analysis/styleDraft.ts` turns it into a Cozy style draft for Cozy's style editor; nothing is saved without the editor.
 - Observations are kept apart from estimates and suggestions. Focal length, sensor, film stock, IOR and light temperature are not presented as measured from pixels.
@@ -50,6 +51,9 @@ The agent choice is separate from prompt syntax and from the image provider. The
 - The reference is imported once; the request is saved with its `requestId` before submit. A retry reuses the same request.
 - Outputs go to the Cozy workspace `Prompt Wizard`, with tags `prompt-wizard` and `generated` and the collection `Prompt Wizard`.
 - Viewer, comparison, jobs, toasts and trash are Cozy's.
+- Batches: one bar at the bottom of the analysis view, "Generate N of each", over the selected prompts and the pieces checked in Elements. There is no second batch button. `planBatch` shows Cozy's plan first (`/api/jobs/batches/plan`, no spend); `generateBatch` saves one receipt per item before sending and reuses its identity after an uncertain answer. Each image is recorded on its prompt or piece.
+- "Compare with the reference" opens Cozy's `ImageComparison`. "Open in Create" sends the prompt and the references to Create.
+- Every result uses the same prompt card. A result in the Video format opens on its Video tab and says that Cozy makes still images (its first frame). The Video tab shows the three intensities, the shot timeline (energy as height, no seconds), copy, save to Prompts and a ZIP (image and `.txt`).
 
 ### Prompt writing
 

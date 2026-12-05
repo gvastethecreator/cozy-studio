@@ -3,7 +3,6 @@ import { logger } from '../lib/logger';
 import React, { useState } from 'react';
 import { Workspace } from '../types';
 import { IconAlert, IconMerge, IconClock, IconCode, IconEdit } from './Icons';
-import { motion } from 'motion/react';
 
 interface ConflictResolutionModalProps {
   conflicts: { name: string; workspaces: Workspace[] }[];
@@ -61,11 +60,7 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
 
   return (
     <div className="fixed inset-0 z-[300] flex items-center justify-center studio-scrim backdrop-blur-md p-6">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="w-full max-w-4xl bg-app-surface border border-app-danger/30 rounded-3xl overflow-hidden shadow-[0_0_50px_rgba(220,38,38,0.1)] flex flex-col max-h-[90vh]"
-      >
+      <div className="animate-fade-in w-full max-w-4xl bg-app-surface border border-app-danger/30 rounded-3xl overflow-hidden shadow-[0_0_50px_rgba(220,38,38,0.1)] flex flex-col max-h-[90vh]">
         {/* Header */}
         <div className="p-6 border-b border-app-line bg-app-danger/5 flex items-center justify-between">
           <div className="flex items-center gap-4">
@@ -214,7 +209,7 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
             Ignorar por ahora
           </button>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 };

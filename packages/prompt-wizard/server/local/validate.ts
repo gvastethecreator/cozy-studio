@@ -198,6 +198,8 @@ function validateMedia(value: unknown): void {
   requireString(media.name, 'El nombre de la imagen', 500);
   if (media.type !== 'IMAGE') fail('El tipo de medio no es válido.');
   if (!IMAGE_TYPES.has(mimeType)) fail('El tipo de imagen no es válido.');
+  if (media.catalogImageId !== undefined)
+    requireId(media.catalogImageId, 'La imagen del catálogo de Cozy');
   const bytes = decodeBase64(data);
   assertImageEdge(bytes, mimeType);
 }

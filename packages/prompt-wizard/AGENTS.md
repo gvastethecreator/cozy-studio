@@ -11,6 +11,8 @@ Hard rules for any agent that changes `packages/prompt-wizard`. The root `AGENTS
 - Manual exchange is its own option in the agent selector.
 - A failed agent never switches to another agent. A stored `gemini`, `grok` or `antigravity` selection becomes `claude-code`.
 - Detection is not authentication or a successful run.
+- Status labels in `domain/analysis/providers.ts` take Cozy's translator (`providerStatusLabel(capability, t)`). The domain holds no UI text.
+- `lighting.direction_deg`: 0 = from the camera, 90 = frame right, 180 = behind the subject, 270 = frame left. The agent instruction (`services/ai/analysisRequest.ts`) and `LightDiagram.tsx` MUST agree.
 - The analysis output schema goes on Claude Code's argv. It MUST stay under `CLAUDE_SCHEMA_ARGUMENT_LIMIT` (16 KiB, about 400 bytes free today); `server/visual/providers.test.ts` checks it. A new field must pay for itself.
 - `session.measured` is written only by the browser measure (`lib/measure/`), never by an agent.
 
@@ -38,7 +40,9 @@ Content (what to draw) stays separate from syntax (how to write it).
 ## Components
 
 - `MediaUploader.tsx` accepts still images only and MUST resize client-side to a 2560 px max dimension.
-- `ImageGeneratorCard.tsx` edits the prompt and hands generation to Cozy.
+- `ImageGeneratorCard.tsx` edits the prompt and hands generation to Cozy. Every result uses it, Video results too (they open on the Video tab).
+- `BatchGenerateBar.tsx` is the only batch control, for prompts and pieces. It also follows the receipts of pieces. Do not add a second batch button.
+- A Cozy Library reference keeps `media.catalogImageId`. Do not encode it in `storageUrl`.
 - Viewer, comparison, jobs, toasts, trash and language are Cozy's (`ImageCarousel`, `ImageComparison`, Jobs queue, `ToastContainer`, `TrashModal`, `lib/i18n`). Do not rebuild them here. Texts go through Cozy's i18n, in `lib/i18n/promptWizard/<area>.{en,es}.ts`; do not add Prompt Wizard keys to `en.ts`/`es.ts` directly.
 
 ## Local library and agent tools

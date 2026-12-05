@@ -26,6 +26,8 @@ export interface UploadedMedia {
   aspectRatio?: AspectRatio;
   thumbnail?: string;
   storageUrl?: string;
+  /** The Cozy catalog image this reference came from (Library menu or drop). A link, not a copy. */
+  catalogImageId?: string;
 }
 
 export enum SessionMode {

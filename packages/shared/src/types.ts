@@ -571,7 +571,32 @@ export interface WorkflowRunUpdatedEventPayload {
   runId: string;
 }
 
+/** Prompt Wizard's library revision went up, after a write from the UI or from a wizard_ tool. */
+export interface PromptWizardLibraryChangedEventPayload {
+  revision: number;
+}
+
+export type PromptWizardAnalysisPhase = 'starting' | 'thinking' | 'writing';
+
+/** A running Prompt Wizard analysis entered a phase. `elapsedMs` counts from the request. */
+export interface PromptWizardAnalysisProgressEventPayload {
+  sessionId: string;
+  phase: PromptWizardAnalysisPhase;
+  elapsedMs: number;
+}
+
+export type PromptWizardEvent =
+  | {
+      type: 'prompt_wizard.library_changed';
+      payload: PromptWizardLibraryChangedEventPayload;
+    }
+  | {
+      type: 'prompt_wizard.analysis_progress';
+      payload: PromptWizardAnalysisProgressEventPayload;
+    };
+
 export type StudioEvent =
+  | (PromptWizardEvent & { createdAt: string; revision?: number })
   | {
       type: 'server.connected';
       payload: { ok: true; revision?: number; reconciled?: boolean };

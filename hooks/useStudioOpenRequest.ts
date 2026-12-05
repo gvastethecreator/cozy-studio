@@ -7,7 +7,14 @@ export const STUDIO_OPEN_REQUEST = 'studio:open-request';
 export type StudioOpenRequest =
   | { kind: 'batch'; batchId: string }
   /** `imageIds` are the images the viewer browses; the default is only `imageId`. */
-  | { kind: 'image'; imageId: string; imageIds?: string[] };
+  | { kind: 'image'; imageId: string; imageIds?: string[] }
+  /** Create gets this prompt and these references (catalog image ids and Library paths). */
+  | {
+      kind: 'create';
+      prompt: string;
+      referenceIds: readonly string[];
+      referenceUrls: readonly string[];
+    };
 
 export function requestStudioOpen(request: StudioOpenRequest): boolean {
   const event = new CustomEvent<StudioOpenRequest>(STUDIO_OPEN_REQUEST, {

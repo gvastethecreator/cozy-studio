@@ -48,6 +48,7 @@ If `rg` fails on Windows in this checkout, use PowerShell `Get-ChildItem` and `S
 
 ## Code
 
+- Prompt Wizard (`packages/prompt-wizard`) is an optional module that starts off. Its rules are in `packages/prompt-wizard/AGENTS.md`; read them before you change it.
 - Shared domain contracts belong in `packages/shared/src`.
 - Frontend backend calls go through `services/studio-api/` or `services/studioEventSource.ts`.
 - Backend provider execution belongs behind provider adapters, not route handlers.

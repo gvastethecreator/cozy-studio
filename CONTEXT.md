@@ -209,7 +209,26 @@ Optional built-in workflow, such as Character Lab or Sprite Atlas, that the user
 _Avoid_: plugin, extension, feature flag
 
 **Prompt Wizard**:
-Built-in app for reference image analysis and prompt preparation. A local agent (Claude Code, Codex, OpenCode, Ollama or manual exchange) writes the report; Cozy generates the images and files them in the `Prompt Wizard` workspace. Sessions and reports live in its own SQLite library, which keeps catalog ids instead of image copies. The Studio tab (`#prompt-wizard`) and `prompt-wizard.html` open the same library, and `wizard_*` MCP tools use it. Rules: `packages/prompt-wizard/AGENTS.md`.
+Optional workflow module (off by default) for reference image analysis and prompt preparation. A local agent (Claude Code, Codex, OpenCode, Ollama or manual exchange) writes the report; Cozy generates the images and files them in the `Prompt Wizard` workspace. Sessions and reports live in its own SQLite library, which keeps catalog ids instead of image copies. The Studio tab (`#prompt-wizard`) and `prompt-wizard.html` open the same library, and `wizard_*` MCP tools use it. Rules: `packages/prompt-wizard/AGENTS.md`.
+
+**Piece**:
+One element of an analyzed image (character, object, background or texture) with its own prompt and, optionally, a `box_2d` on the image. The agent proposes pieces; the user adds or removes them. Pieces the user added, or that already have images, survive a new analysis.
+_Avoid_: layer, asset
+
+**Technical Sheet**:
+The part of a Prompt Wizard report about light (direction and elevation in degrees), camera (equivalent lens, aperture, angle, framing) and composition, each with its confidence.
+_Avoid_: EXIF, metadata
+
+**Measured / Estimated**:
+Measured data comes from the browser's own pixel measure (`session.measured`: palette with real area, luma histogram). Everything an agent writes is estimated. The UI never presents an estimate as measured.
+
+**Video Family**:
+How a video prompt is written for a group of generators: cinematic prose, shot script or one motion sentence. A prompt keeps three intensities, each with ordered shots and an energy from 0 to 1, never seconds in the text. Cozy makes still images; a video prompt starts from the first frame.
+_Avoid_: video format per generator
+
+**Transferable Style**:
+Eight style fields (color, light, camera, materials, aesthetic, subject treatment, atmosphere, rendering) rewritten to work on other images. It opens Cozy's style editor as a draft; nothing is saved without the editor.
+_Avoid_: preset, style pack
 
 **Codex Turn**:
 One `codex app-server` turn executed by the backend for a local image task.

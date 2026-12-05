@@ -165,7 +165,7 @@ export function AnalysisClientsSettings({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   useEffect(() => {
-    void callLibrary<{ location: string; libraryId: string }>('migration.inspect')
+    void callLibrary<{ location: string; libraryId: string }>('status')
       .then(setLibrary)
       .catch((error) =>
         setMessage(error instanceof Error ? error.message : 'No se pudo consultar la biblioteca.'),

@@ -237,6 +237,7 @@ export const es: Dictionary = {
   'settings.nav.maintenance': 'Opciones avanzadas y mantenimiento',
   'settings.nav.help': 'Ayuda y actualizaciones',
   'settings.chrome.title': 'Ajustes de Studio',
+  'settings.saved': 'Ajustes de Studio guardados',
   'settings.chrome.refresh': 'Actualizar ajustes',
   'settings.chrome.closeSettings': 'Cerrar ajustes',
   'settings.chrome.section': 'Sección',
@@ -848,4 +849,6 @@ export const es: Dictionary = {
   'projectStyles.save': 'Guardar',
   'projectStyles.clear': 'Quitar todos',
   'projectStyles.count': { one: '{count} estilo', other: '{count} estilos' },
+
+  },
 };

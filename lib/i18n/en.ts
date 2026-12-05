@@ -1,4 +1,3 @@
-
 // Source dictionary. Plain strings take {name} params; plural entries pick a form from {count}.
 export const en = {
   'image.copiedToClipboard': 'Image copied to clipboard',
@@ -238,6 +237,7 @@ export const en = {
   'settings.nav.maintenance': 'Advanced & maintenance',
   'settings.nav.help': 'Help & updates',
   'settings.chrome.title': 'Studio Settings',
+  'settings.saved': 'Studio Settings saved',
   'settings.chrome.refresh': 'Refresh settings',
   'settings.chrome.closeSettings': 'Close settings',
   'settings.chrome.section': 'Section',
@@ -827,6 +827,9 @@ export const en = {
   'projectStyles.save': 'Save',
   'projectStyles.clear': 'Unlink all',
   'projectStyles.count': { one: '{count} style', other: '{count} styles' },
+
+  // image toast, Cozy's style editor, the erase action (also with the module off) and the notice of
+  },
 } as const;
 
 export type MessageKey = keyof typeof en;

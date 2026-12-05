@@ -41,7 +41,7 @@ import {
   removeImportedOutputSourceFiles,
   summarizeImportOperationResult,
 } from '../lib/importOperation';
-import { setLanguage } from '../lib/i18n';
+import { setLanguage, t } from '../lib/i18n';
 
 interface UseStudioSettingsOptions {
   addToast?: (message: string, type?: Toast['type']) => void;
@@ -263,7 +263,7 @@ export function useStudioSettings({
         if (!isMountedRef.current) return false;
         setSettings(nextSettings);
         setLanguage(nextSettings.language);
-        addToast?.('Studio Settings saved', 'success');
+        addToast?.(t('settings.saved'), 'success');
         invalidateGenerationProviderReads();
         await refreshDomains(true, false);
         return true;

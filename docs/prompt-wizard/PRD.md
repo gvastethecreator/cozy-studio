@@ -71,6 +71,7 @@ The agent choice is separate from prompt syntax and from the image provider. The
 - Natural language prompts forbid command-line parameters and Markdown code blocks (JSON requests excepted). Midjourney prompts include `--v` and an `--ar` matching the reference.
 - With high fidelity on, generic quality tokens are filtered and physical description is preferred.
 - Video prompts from an image use three generator families (cinematic prose, shot script, one motion sentence) with anchor, action, camera and rhythm, in three intensities. No audio, no negative prompt, no seconds in the text, no Sora.
+  - The research behind the families, with its sources, is `video-families.md`.
   - The "Video" format replaces "Video Director". The target generator (`domain/video/generators.ts`) sets the family: Veo 3.1, Runway Gen-4.5, Kling 3.0, Luma Ray 3.2 and Pika (prose); Wan 3.0, Seedance 2.0 and MiniMax-H3 (shots); Grok Imagine 1.5 (one sentence). MiniMax-H3 can add `[pan] [zoom] [static]` tags.
   - Each prompt stores `contentVideo`: family, generator, compatible generators, the optional duration as separate data, and per intensity the text, the anchor and ordered `shots[{ id, action, camera, energy 0–1 }]` without seconds. Prose and one-sentence takes have one shot.
   - Older sessions: "Video Director" becomes "Video" with the prose family; a plain-text video prompt is kept as `legacyVideoText` and asks to analyze again.

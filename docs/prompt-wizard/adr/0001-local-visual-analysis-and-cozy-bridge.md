@@ -2,7 +2,7 @@
 
 Date: 2026-10-09. Rewritten 2026-12-04 for the Cozy monorepo.
 
-Status: accepted. ADRs 0002 to 0004 extend it.
+Status: accepted. ADRs 0002 to 0005 extend it.
 
 ## Context
 

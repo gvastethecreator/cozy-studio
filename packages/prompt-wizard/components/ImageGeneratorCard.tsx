@@ -25,6 +25,7 @@ import { Select } from './ui/Form';
 import { Badge } from './ui/Badge';
 import { SmartImage } from './ui/SmartImage';
 import { CozyStudioPanel } from './CozyStudioPanel';
+import { CompareWithReference } from './CompareWithReference';
 import { isVideoGenerationPrompt } from '../domain/analysis/promptPresentation';
 
 interface ImageGeneratorCardProps {
@@ -189,6 +190,17 @@ const ImageGeneratorCardComponent: React.FC<ImageGeneratorCardProps> = ({
       onToast?.(t('promptWizard.card.deleteVariantFailed'), 'error');
     } finally {
       setIsDeletingAsset(false);
+    }
+  };
+
+  /** The corrected prompt replaces the text of the open tab, so the next generation uses it. */
+  const applyCorrected = async (corrected: string) => {
+    try {
+      await onUpdate?.(prompt.id, corrected, textTab, currentEditableContent);
+      setActiveTab((tab) => (tab === 'video' ? 't2i' : tab));
+      onToast?.(t('promptWizard.compare.used'), 'success');
+    } catch {
+      onToast?.(t('promptWizard.compare.useFailed'), 'error');
     }
   };
 
@@ -485,6 +497,14 @@ const ImageGeneratorCardComponent: React.FC<ImageGeneratorCardProps> = ({
             link={prompt.cozyGenerations?.at(-1)}
             disabled={isEditing}
           />
+          {originalMedia && (prompt.cozyGenerations?.length || prompt.comparison) && (
+            <CompareWithReference
+              prompt={prompt}
+              promptText={currentEditableContent}
+              disabled={isEditing}
+              onUseCorrected={(corrected) => void applyCorrected(corrected)}
+            />
+          )}
         </div>
       </div>
     </div>

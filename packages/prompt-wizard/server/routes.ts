@@ -348,30 +348,52 @@ export function createPromptWizardRoutes(
         }
 
         // The image goes by id, as in `wizard_compose_request`. The agent gets a copy of
-        // at most 1568 px; the Library image is not touched.
-        let image: CatalogImageBytes | null;
-        try {
-          image = await library.run((opened) =>
-            readSessionImage(opened, options.catalog, call.image),
+        // at most 1568 px; the Library image is not touched. A comparison names two
+        // images: the result in `image` and the reference in `referenceImage`.
+        const readCopy = async (ref: typeof call.image) => {
+          const found = await library.run((opened) =>
+            readSessionImage(opened, options.catalog, ref),
           );
+          if (!found) return null;
+          const copy = options.catalog
+            ? await options.catalog.analysisCopy(found, ANALYSIS_IMAGE_MAX_EDGE).catch(() => found)
+            : found;
+          return { original: found, sent: copy };
+        };
+        let read: Awaited<ReturnType<typeof readCopy>>;
+        let readReference: Awaited<ReturnType<typeof readCopy>> = null;
+        try {
+          read = await readCopy(call.image);
+          if (read && call.referenceImage) readReference = await readCopy(call.referenceImage);
         } catch {
           return fail(context, 503, 'library_unavailable');
         }
-        if (!image) return fail(context, 404, 'image_missing');
-        const originalBytes = image.bytes.length;
-        const sent = options.catalog
-          ? await options.catalog.analysisCopy(image, ANALYSIS_IMAGE_MAX_EDGE).catch(() => image!)
-          : image;
-        if (sent.bytes.length > MAX_ANALYSIS_IMAGE_BYTES)
+        if (!read || (call.referenceImage && !readReference))
+          return fail(context, 404, 'image_missing');
+        const originalBytes = read.original.bytes.length;
+        const sent = read.sent;
+        if (
+          sent.bytes.length > MAX_ANALYSIS_IMAGE_BYTES ||
+          (readReference && readReference.sent.bytes.length > MAX_ANALYSIS_IMAGE_BYTES)
+        )
           return fail(context, 413, 'image_too_large');
         let input: VisualAnalysisRequest;
         try {
+          const { referenceImage: _reference, ...rest } = call;
           input = {
-            ...call,
+            ...rest,
             image: validateAnalysisImage({
               mimeType: sent.mimeType,
               base64: Buffer.from(sent.bytes).toString('base64'),
             }),
+            ...(readReference
+              ? {
+                  referenceImage: validateAnalysisImage({
+                    mimeType: readReference.sent.mimeType,
+                    base64: Buffer.from(readReference.sent.bytes).toString('base64'),
+                  }),
+                }
+              : {}),
           };
         } catch (error) {
           const reason = error instanceof AnalysisRequestError ? error.reason : 'image';

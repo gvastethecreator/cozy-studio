@@ -99,6 +99,15 @@ const promptBlocks = (request: VisualAnalysisRequest) => {
   return [
     { type: 'text', text: visualStructuredPrompt(request.systemInstruction, request.outputSchema) },
     { type: 'image', data: image.bytes.toString('base64'), mimeType: request.image.mimeType },
+    ...(request.referenceImage && image.reference
+      ? [
+          {
+            type: 'image',
+            data: image.reference.bytes.toString('base64'),
+            mimeType: request.referenceImage.mimeType,
+          },
+        ]
+      : []),
   ];
 };
 

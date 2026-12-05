@@ -145,18 +145,25 @@ export const analyzeScope = async (
   input: Pick<
     AnalysisInstructionOptions,
     'element' | 'styleFields' | 'comparison' | 'enableHighFidelity'
-  >,
+  > & {
+    /** Scope `comparison`: the reference, sent after the result in `media`. */
+    referenceMedia?: UploadedMedia;
+  },
   execution: AnalysisExecutionOptions,
   signal?: AbortSignal,
 ): Promise<ScopedAnalysisResult> => {
   throwIfAborted(signal);
   if (!execution.execute) throw new AnalysisContractError('no_transport');
+  const { referenceMedia, ...options } = input;
+  if ((scope === 'comparison') !== Boolean(referenceMedia))
+    throw new AnalysisContractError('invalid_scope_input');
   const request = buildVisualAnalysisCall({
-    ...input,
+    ...options,
     scope,
     language: getLanguage(),
     providerId: execution.providerId,
     image: imageRef(media),
+    ...(referenceMedia ? { referenceImage: imageRef(referenceMedia) } : {}),
   });
   return normalizeScopedAnalysisOutput(await execute(request, execution, signal), scope);
 };

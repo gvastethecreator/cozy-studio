@@ -35,6 +35,9 @@ export interface ManualAnalysisExchange {
   providerId: AnalysisProviderId;
   imageSha256: string;
   imageFilename: string;
+  /** Scope `comparison`: the reference, a second file after the result. */
+  referenceImageSha256?: string;
+  referenceImageFilename?: string;
   createdAt: number;
   status: 'prepared' | 'imported';
   importedAt?: number;
@@ -68,7 +71,10 @@ export function decodeImageBytes(base64: string): Uint8Array {
     throw new AnalysisContractError('invalid_image');
   }
   const binary = atob(base64);
-  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  // A plain loop: `Uint8Array.from` with a mapper took ~100 ms on a 1.4 MB image in one task.
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  return bytes;
 }
 
 export async function imageDigest(base64: string): Promise<string> {
@@ -92,13 +98,30 @@ export async function createAnalysisExchange(
     'image/gif': 'gif',
   }[request.image.mimeType];
   if (!extension) throw new AnalysisContractError('unsupported_media');
+  const referenceExtension = request.referenceImage
+    ? {
+        'image/png': 'png',
+        'image/jpeg': 'jpg',
+        'image/webp': 'webp',
+        'image/gif': 'gif',
+      }[request.referenceImage.mimeType]
+    : undefined;
+  if (request.referenceImage && !referenceExtension)
+    throw new AnalysisContractError('unsupported_media');
   return {
     schemaVersion: 1,
     requestId: `analysis-${crypto.randomUUID()}`,
     sessionId,
     providerId: request.providerId,
     imageSha256: await imageDigest(request.image.base64),
-    imageFilename: `reference.${extension}`,
+    // A comparison names its result `result` and its reference `reference`.
+    imageFilename: `${request.referenceImage ? 'result' : 'reference'}.${extension}`,
+    ...(request.referenceImage
+      ? {
+          referenceImageSha256: await imageDigest(request.referenceImage.base64),
+          referenceImageFilename: `reference.${referenceExtension}`,
+        }
+      : {}),
     createdAt: Date.now(),
     status: 'prepared',
     request: {
@@ -120,8 +143,19 @@ export function analysisExchangeInstructions(
   return [
     t('promptWizard.exchange.instructions.title'),
     '',
-    t('promptWizard.exchange.instructions.attach', { filename: exchange.imageFilename }),
-    t('promptWizard.exchange.instructions.onlyImage'),
+    ...(exchange.referenceImageFilename
+      ? [
+          // Two files, the result first and the reference second.
+          t('promptWizard.exchange.instructions.attachTwo', {
+            result: exchange.imageFilename,
+            reference: exchange.referenceImageFilename,
+          }),
+          t('promptWizard.exchange.instructions.onlyImages'),
+        ]
+      : [
+          t('promptWizard.exchange.instructions.attach', { filename: exchange.imageFilename }),
+          t('promptWizard.exchange.instructions.onlyImage'),
+        ]),
     t('promptWizard.exchange.instructions.noCommands'),
     t('promptWizard.exchange.instructions.json'),
     t('promptWizard.exchange.instructions.noExtra'),
@@ -148,8 +182,15 @@ export async function analysisExchangeFiles(
   exchange: ManualAnalysisExchange,
   imageBase64: string,
   t: ExchangeTranslate,
+  /** Scope `comparison`: the reference, the package's second image. */
+  referenceBase64?: string,
 ): Promise<ExchangeFile[]> {
   if ((await imageDigest(imageBase64)) !== exchange.imageSha256)
+    throw new AnalysisContractError('image_changed');
+  if (
+    Boolean(exchange.referenceImageFilename) !== Boolean(referenceBase64) ||
+    (referenceBase64 && (await imageDigest(referenceBase64)) !== exchange.referenceImageSha256)
+  )
     throw new AnalysisContractError('image_changed');
   const encoder = new TextEncoder();
   const responseSchema = {
@@ -165,6 +206,9 @@ export async function analysisExchangeFiles(
   };
   return [
     { name: exchange.imageFilename, data: decodeImageBytes(imageBase64) },
+    ...(referenceBase64 && exchange.referenceImageFilename
+      ? [{ name: exchange.referenceImageFilename, data: decodeImageBytes(referenceBase64) }]
+      : []),
     { name: 'INSTRUCTIONS.txt', data: encoder.encode(analysisExchangeInstructions(exchange, t)) },
     { name: 'response.schema.json', data: encoder.encode(JSON.stringify(responseSchema, null, 2)) },
     { name: 'request.json', data: encoder.encode(JSON.stringify(exchange, null, 2)) },

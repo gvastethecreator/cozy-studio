@@ -141,6 +141,7 @@ describe('Prompt Wizard MCP tools', () => {
         isAnalyzed: boolean;
         technicalAnalysis: string;
         elements: { id: string; prompt: string }[];
+        results: { id: string; editedAt?: number; cozyGenerations?: unknown[] }[];
       };
     expect(session().isAnalyzed).toBe(false);
 
@@ -178,5 +179,31 @@ describe('Prompt Wizard MCP tools', () => {
     await save(await compose(), report());
     expect(session().elements.map(({ id }) => id)).toEqual(pieces.map(({ id }) => id));
     expect(session().elements.every(({ prompt }) => prompt === 'mío')).toBe(true);
+
+    // The second analysis replaced the untouched prompts: still one analysis' worth.
+    const promptCount = session().results.length;
+    expect(promptCount).toBeGreaterThan(0);
+    // An edited prompt and then a generated one stay through the next analyses.
+    const mark = (index: number, change: object) =>
+      library.saveSession(ids.workspaceId, {
+        ...session(),
+        results: session().results.map((item, at) =>
+          at === index ? { ...item, ...change } : item,
+        ),
+      });
+    const [mine] = session().results;
+    mark(0, { editedAt: 1 });
+    await save(await compose(), report());
+    expect(session().results).toHaveLength(promptCount + 1);
+    expect(session().results[0].id).toBe(mine.id);
+    const generated = session().results[1];
+    mark(1, { cozyGenerations: [{ requestId: 'r' }] });
+    await save(await compose(), report());
+    expect(session().results).toHaveLength(promptCount + 2);
+    expect(
+      session()
+        .results.slice(0, 2)
+        .map(({ id }) => id),
+    ).toEqual([mine.id, generated.id]);
   });
 });

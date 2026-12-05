@@ -300,7 +300,10 @@ export const buildOllamaChatRequest = (request: VisualAnalysisRequest) => {
       {
         role: 'user',
         content: visualStructuredPrompt(request.systemInstruction, request.outputSchema),
-        images: [request.image.base64],
+        images: [
+          request.image.base64,
+          ...(request.referenceImage ? [request.referenceImage.base64] : []),
+        ],
       },
     ],
   };

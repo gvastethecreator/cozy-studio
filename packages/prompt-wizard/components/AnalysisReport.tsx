@@ -3,8 +3,8 @@ import { useT } from '../../../lib/i18n';
 import { useAppStore } from '../contexts/AppContext';
 import type { SceneComposition, VisualAnalysis } from '../types';
 import { IconChevronDown } from './Icons';
+import { ComparisonView } from './CompareWithReference';
 import { CopyButton, MarkdownRenderer } from './MarkdownRenderer';
-import { SaveAsStyleButton } from './SaveAsStyleButton';
 
 const Section: React.FC<{
   title: string;
@@ -41,18 +41,13 @@ export const AnalysisReport: React.FC<{
   const { t } = useT();
   const { currentSession } = useAppStore();
   const { sceneGraph, antiSlop, extractedStyle } = visualAnalysis ?? {};
+  const compared = (currentSession?.results ?? []).filter((result) => result.comparison);
   const technicalJson = visualAnalysis
     ? JSON.stringify({ ...visualAnalysis, sceneComposition }, null, 2)
     : '';
 
   return (
     <div className="w-full space-y-5">
-      {currentSession && (
-        <Section title={t('promptWizard.report.style.title')}>
-          <SaveAsStyleButton session={currentSession} />
-        </Section>
-      )}
-
       {content.trim() && (
         <Section title={t('promptWizard.report.description')} copyText={content.trim()}>
           <MarkdownRenderer content={content} copySections />
@@ -75,6 +70,22 @@ export const AnalysisReport: React.FC<{
               ))}
             </ul>
           )}
+        </Section>
+      )}
+
+      {currentSession && compared.length > 0 && (
+        <Section title={t('promptWizard.compare.report.title')}>
+          <p className="mb-3 text-xs text-app-muted">{t('promptWizard.compare.report.hint')}</p>
+          <ul className="space-y-4">
+            {compared.map((result) => (
+              <li key={result.id} className="space-y-2">
+                <h5 className="text-xs font-semibold text-app-text">
+                  {t('promptWizard.compare.report.prompt', { title: result.title })}
+                </h5>
+                <ComparisonView comparison={result.comparison!} session={currentSession} />
+              </li>
+            ))}
+          </ul>
         </Section>
       )}
 

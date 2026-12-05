@@ -42,6 +42,7 @@ const REQUEST_KEYS = new Set([
   'scope',
   'options',
   'image',
+  'referenceImage',
   'systemInstruction',
   'outputSchema',
   'model',
@@ -164,6 +165,10 @@ export function validateVisualRequest(value: unknown): VisualAnalysisCall {
     return invalid('timeout');
   const options = validateOptions(value.options);
   const image = validateImageRef(value.image);
+  // A comparison carries its reference image; no other scope does.
+  const referenceImage =
+    value.referenceImage === undefined ? undefined : validateImageRef(value.referenceImage);
+  if ((scope === 'comparison') !== (referenceImage !== undefined)) return invalid('referenceImage');
   if (
     typeof value.systemInstruction !== 'string' ||
     !value.systemInstruction.trim() ||
@@ -184,5 +189,10 @@ export function validateVisualRequest(value: unknown): VisualAnalysisCall {
     return invalid('options');
   }
   if (!isDeepStrictEqual(value.outputSchema, canonical)) return invalid('schema');
-  return { ...value, options, image } as unknown as VisualAnalysisCall;
+  return {
+    ...value,
+    options,
+    image,
+    ...(referenceImage ? { referenceImage } : {}),
+  } as unknown as VisualAnalysisCall;
 }

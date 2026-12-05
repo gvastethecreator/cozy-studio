@@ -3,11 +3,12 @@ import { useT } from '../../../lib/i18n';
 import { toStudioAssetUrl } from '../../../services/studio-api/assetUrls';
 import type { WizardMessageKey as MessageKey } from '../i18n';
 import type { CozyGenerationLink, CozyResultImage } from '../domain/integrations/cozy';
+import { runScopedAnalysis } from '../services/ai/scopedAnalysisRun';
 import { cozyGeneration } from '../services/cozyGeneration';
 import { useReportFocus } from '../store/reportFocus';
 import { useWorkspaceStore } from '../store/workspaceStore';
 import { ELEMENT_KINDS, type ElementKind, type PromptElement, type Session } from '../types';
-import { IconCheck, IconCopy, IconPlus, IconSave, IconTrash } from './Icons';
+import { IconCheck, IconCopy, IconPlus, IconSave, IconSparkles, IconTrash } from './Icons';
 import { Button } from './ui/Button';
 
 export interface ElementsSectionProps {
@@ -35,6 +36,47 @@ const ARCHIVE_TAGS: Record<ElementKind, string> = {
   background: 'fondo',
   texture: 'textura',
 };
+
+/**
+ * The session's own agent writes the prompt of a piece (`scope: 'element'`). A failed agent
+ * is not replaced by another; the piece stays and the caller says why. The box and its confidence
+ * are saved when the agent finds the piece in the image.
+ */
+async function askPiecePrompt(sessionId: string, elementId: string): Promise<void> {
+  const store = useWorkspaceStore.getState();
+  const session = store.workspaces.flatMap((w) => w.sessions).find((s) => s.id === sessionId);
+  const piece = session?.elements?.find((element) => element.id === elementId);
+  if (!session || !piece) return;
+  const answer = await runScopedAnalysis({
+    session,
+    scope: 'element',
+    input: { element: { kind: piece.kind, label: piece.label } },
+  });
+  if (answer.scope !== 'element') throw new Error('scope_mismatch');
+  const { prompt, box_2d, confidence } = answer.element;
+  await store.updateSessionById(sessionId, (current) => ({
+    ...current,
+    elements: current.elements?.map((element) =>
+      element.id === elementId
+        ? {
+            ...element,
+            prompt,
+            ...(box_2d ? { box_2d } : {}),
+            ...(confidence ? { confidence } : {}),
+          }
+        : element,
+    ),
+    updatedAt: Date.now(),
+  }));
+}
+
+/** Calm text for a failed ask: a cancelled manual exchange says nothing. */
+const askFailure = (error: unknown): string | null =>
+  error instanceof DOMException && error.name === 'AbortError'
+    ? null
+    : error instanceof Error
+      ? error.message
+      : String(error);
 
 /**
  * The pieces of the reference, grouped by kind. Each one has a checkbox, an editable prompt,
@@ -117,6 +159,8 @@ function PieceRow({ sessionId, element }: { sessionId: string; element: PromptEl
   const promptId = useId();
   const [draft, setDraft] = useState(element.prompt);
   const [notice, setNotice] = useState<MessageKey | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [askError, setAskError] = useState<string | null>(null);
   const focused = useReportFocus(
     (state) => state.sessionId === sessionId && state.elementId === element.id,
   );
@@ -137,6 +181,13 @@ function PieceRow({ sessionId, element }: { sessionId: string; element: PromptEl
   const flash = (key: MessageKey) => {
     setNotice(key);
     window.setTimeout(() => setNotice((current) => (current === key ? null : current)), 2000);
+  };
+  const ask = () => {
+    setAsking(true);
+    setAskError(null);
+    askPiecePrompt(sessionId, element.id)
+      .catch((error) => setAskError(askFailure(error)))
+      .finally(() => setAsking(false));
   };
   const savePrompt = () => {
     if (draft !== element.prompt)
@@ -200,6 +251,24 @@ function PieceRow({ sessionId, element }: { sessionId: string; element: PromptEl
             onChange={(event) => setDraft(event.target.value)}
             onBlur={savePrompt}
           />
+          {!draft.trim() && (
+            <button
+              type="button"
+              className="studio-ghost-control mt-2 text-xs"
+              disabled={asking}
+              onClick={ask}
+            >
+              <IconSparkles className="size-3.5" aria-hidden="true" />
+              {asking
+                ? t('promptWizard.report.elements.asking')
+                : t('promptWizard.report.elements.ask')}
+            </button>
+          )}
+          {askError && (
+            <p role="alert" className="mt-1 text-xs text-app-danger">
+              {t('promptWizard.report.elements.askFailed', { reason: askError })}
+            </p>
+          )}
           <div className="mt-2 flex flex-wrap items-center gap-1">
             <button
               type="button"
@@ -312,6 +381,8 @@ function AddPieceForm({ sessionId }: { sessionId: string }) {
   const [kind, setKind] = useState<ElementKind>('object');
   const [prompt, setPrompt] = useState('');
   const [failed, setFailed] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [askError, setAskError] = useState<string | null>(null);
 
   if (!open)
     return (
@@ -331,12 +402,32 @@ function AddPieceForm({ sessionId }: { sessionId: string }) {
       onSubmit={(event) => {
         event.preventDefault();
         if (!label.trim()) return;
+        if (asking) return;
         setFailed(false);
+        setAskError(null);
+        const typed = prompt.trim();
         void useWorkspaceStore
           .getState()
-          .addElement(sessionId, { kind, label, prompt: prompt.trim() })
+          .addElement(sessionId, { kind, label, prompt: typed })
           .then(
-            () => {
+            async (elementId) => {
+              // No prompt typed, so the session's agent writes it. The piece stays either way.
+              if (!typed) {
+                setAsking(true);
+                try {
+                  await askPiecePrompt(sessionId, elementId);
+                } catch (error) {
+                  const reason = askFailure(error);
+                  if (reason) {
+                    // The piece exists without a prompt: the form clears so it is not added twice.
+                    setLabel('');
+                    setAskError(reason);
+                    setAsking(false);
+                    return;
+                  }
+                }
+                setAsking(false);
+              }
               setLabel('');
               setPrompt('');
               setOpen(false);
@@ -386,16 +477,34 @@ function AddPieceForm({ sessionId }: { sessionId: string }) {
           className="studio-field w-full text-sm"
           rows={3}
           value={prompt}
+          aria-describedby={`${id}-prompt-hint`}
           onChange={(event) => setPrompt(event.target.value)}
         />
+        <p id={`${id}-prompt-hint`} className="text-xs text-app-muted">
+          {t('promptWizard.report.elements.promptHint')}
+        </p>
       </div>
+      {asking && (
+        <p role="status" className="text-xs text-app-muted">
+          {t('promptWizard.report.elements.asking')}
+        </p>
+      )}
+      {askError && (
+        <p role="alert" className="text-xs text-app-danger">
+          {t('promptWizard.report.elements.askFailed', { reason: askError })}
+        </p>
+      )}
       {failed && (
         <p role="alert" className="text-xs text-app-danger">
           {t('promptWizard.report.elements.addFailed')}
         </p>
       )}
       <div className="flex gap-2">
-        <Button type="submit" disabled={!label.trim()} icon={<IconPlus className="size-4" />}>
+        <Button
+          type="submit"
+          disabled={!label.trim() || asking}
+          icon={<IconPlus className="size-4" />}
+        >
           {t('promptWizard.report.elements.addConfirm')}
         </Button>
         <Button type="button" variant="ghost" onClick={() => setOpen(false)}>

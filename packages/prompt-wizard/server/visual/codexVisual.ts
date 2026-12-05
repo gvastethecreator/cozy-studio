@@ -147,6 +147,12 @@ export const prepareCodexInvocation = async (
   const imagePath = path.join(paths.workingDirectory, `input.${image.extension}`);
   const schemaPath = path.join(paths.workingDirectory, 'output.schema.json');
   await writeFile(imagePath, image.bytes, { mode: 0o600, flag: 'wx' });
+  // The result first, then the reference.
+  const referencePath = image.reference
+    ? path.join(paths.workingDirectory, `reference.${image.reference.extension}`)
+    : undefined;
+  if (image.reference && referencePath)
+    await writeFile(referencePath, image.reference.bytes, { mode: 0o600, flag: 'wx' });
   await writeFile(schemaPath, JSON.stringify(strictSchemaForCodex(request.outputSchema)), {
     mode: 0o600,
     flag: 'wx',
@@ -165,6 +171,7 @@ export const prepareCodexInvocation = async (
       '--json',
       '--image',
       imagePath,
+      ...(referencePath ? ['--image', referencePath] : []),
       '--output-schema',
       schemaPath,
       '-',

@@ -93,7 +93,11 @@ describe('provider-neutral visual analysis contract', () => {
     ],
     [
       'comparison' as const,
-      { comparison: { prompt: 'A paper sheet.', reference: 'Palette: #EEE8DD paper 80%' } },
+      {
+        comparison: { prompt: 'A paper sheet.', reference: 'Palette: #EEE8DD paper 80%' },
+        // The result is `image`, the reference travels as a second image.
+        referenceImage: image,
+      },
       {
         palette_diff: 'Warmer.',
         light_diff: 'Harder.',
@@ -116,8 +120,21 @@ describe('provider-neutral visual analysis contract', () => {
       expect(request.systemInstruction).not.toContain('[PROMPT CONTENT]');
       // The route accepts it: the schema is the one it rebuilds from the scope.
       // The browser sends the image by id.
-      const call = { ...JSON.parse(JSON.stringify(request)), image: { catalogImageId: 'cat-1' } };
+      const call = {
+        ...JSON.parse(JSON.stringify(request)),
+        image: { catalogImageId: 'cat-1' },
+        ...(request.referenceImage ? { referenceImage: { catalogImageId: 'cat-2' } } : {}),
+      };
       expect(validateVisualRequest(call).scope).toBe(scope);
+      // Only a comparison carries a reference, and it must.
+      if (scope === 'comparison') {
+        const { referenceImage: _dropped, ...without } = call;
+        expect(() => validateVisualRequest(without)).toThrow(/referenceImage/);
+      } else {
+        expect(() =>
+          validateVisualRequest({ ...call, referenceImage: { catalogImageId: 'cat-2' } }),
+        ).toThrow(/referenceImage/);
+      }
       expect(normalizeAnalysisOutput(answer, scope)).toMatchObject({ scope });
       expect(() => normalizeAnalysisOutput({ ...answer, extra: true }, scope)).toThrow(
         VisualAnalysisValidationError,

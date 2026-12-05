@@ -22,6 +22,8 @@ export interface PromptResult {
   contentVideo?: VideoPromptSet;
   /** Plain video text of a report made before the three intensities. Read only; analyze again. */
   legacyVideoText?: string;
+  /** When the user last edited the text. A new analysis keeps an edited prompt. */
+  editedAt?: number;
   /** Slot for the agent's comparison of a generated result with the reference. */
   comparison?: AnalysisComparison;
   /** Kept when an older video render was already stored. New renders are not produced here. */

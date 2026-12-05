@@ -101,6 +101,14 @@ export interface VisualAnalysisRequest {
     mimeType: AnalysisImageMimeType;
     base64: string;
   };
+  /**
+   * Scope `comparison` only: the reference. `image` is then the generated result, and an
+   * agent gets the result first and the reference second.
+   */
+  referenceImage?: {
+    mimeType: AnalysisImageMimeType;
+    base64: string;
+  };
   systemInstruction: string;
   outputSchema: AnalysisJsonSchema;
   /**
@@ -137,7 +145,11 @@ export interface AnalysisExecutionOptions {
 export type AnalysisImageRef = { catalogImageId: string } | { imageId: string };
 
 /** What the browser sends to `POST /visual/analyze`: the request with its image named by id. */
-export type VisualAnalysisCall = Omit<VisualAnalysisRequest, 'image'> & { image: AnalysisImageRef };
+export type VisualAnalysisCall = Omit<VisualAnalysisRequest, 'image' | 'referenceImage'> & {
+  image: AnalysisImageRef;
+  /** Scope `comparison`: the reference, by id like `image`. */
+  referenceImage?: AnalysisImageRef;
+};
 
 /** Phases of a running analysis, as `prompt_wizard.analysis_progress` reports them. */
 export type AnalysisPhase = 'starting' | 'thinking' | 'writing';

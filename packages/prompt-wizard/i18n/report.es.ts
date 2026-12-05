@@ -22,10 +22,13 @@ export const reportEs: ModuleDictionary<typeof reportEn> = {
   'promptWizard.report.style.save': 'Guardar como estilo de Cozy',
   'promptWizard.report.style.preparing': 'Preparando el estilo…',
   'promptWizard.report.style.hint': {
-    one: 'Abre el editor de estilos de Cozy con color, luz, cámara y materiales ya escritos. Allí escribes {count} campo más antes de guardar.',
+    one: 'Abre el editor de estilos de Cozy con los campos que escribió el agente. {count} campo llega vacío: escríbelo o pídeselo al agente allí.',
     other:
-      'Abre el editor de estilos de Cozy con color, luz, cámara y materiales ya escritos. Allí escribes {count} campos más antes de guardar.',
+      'Abre el editor de estilos de Cozy con los campos que escribió el agente. {count} campos llegan vacíos: escríbelos o pídeselos al agente allí.',
   },
+  'promptWizard.report.style.hintAll':
+    'Abre el editor de estilos de Cozy con los ocho campos escritos por el agente. Revísalos y guarda.',
+  'promptWizard.report.style.back': 'Volver al Wizard',
   'promptWizard.report.style.opened': 'El editor de estilos está abierto en Styles.',
   'promptWizard.report.style.failed':
     'No se pudo preparar el estilo. Comprueba que Cozy Studio está en marcha y vuelve a intentarlo.',
@@ -48,13 +51,13 @@ export const reportEs: ModuleDictionary<typeof reportEn> = {
   'promptWizard.report.video.cameraTags': 'Añadir etiquetas de cámara',
   'promptWizard.report.video.cameraTagsHint': 'Añade [pan], [zoom] o [static] tras cada plano.',
 
-  'promptWizard.report.elements.title': 'Elementos',
+  'promptWizard.report.elements.title': 'Piezas',
   'promptWizard.report.elements.selectAll': 'Seleccionar todo',
   'promptWizard.report.elements.selectNone': 'Quitar selección',
   'promptWizard.report.elements.oldReport':
-    'Este informe es anterior a los elementos. Vuelve a analizar la imagen para tener un prompt por elemento, o añádelos tú.',
+    'Este informe es anterior a las piezas. Vuelve a analizar la imagen para tener un prompt por pieza, o añádelas tú.',
   'promptWizard.report.elements.none':
-    'El agente no encontró elementos separados. Puedes añadirlos tú.',
+    'El agente no encontró piezas separadas. Puedes añadirlas tú.',
   'promptWizard.report.elements.kind.character': 'Personaje',
   'promptWizard.report.elements.kind.object': 'Objeto',
   'promptWizard.report.elements.kind.background': 'Fondo',
@@ -66,18 +69,18 @@ export const reportEs: ModuleDictionary<typeof reportEn> = {
   'promptWizard.report.elements.include': 'Incluir {name} en el lote',
   'promptWizard.report.elements.added': 'añadido por ti',
   'promptWizard.report.elements.promptLabel': 'Prompt de {name}',
-  'promptWizard.report.elements.promptPlaceholder': 'Escribe el prompt de este elemento.',
+  'promptWizard.report.elements.promptPlaceholder': 'Escribe el prompt de esta pieza.',
   'promptWizard.report.elements.archive': 'Guardar en Prompts',
   'promptWizard.report.elements.archived': 'Guardado en Prompts',
   'promptWizard.report.elements.archiveFailed': 'No se pudo guardar',
   'promptWizard.report.elements.remove': 'Quitar',
   'promptWizard.report.elements.removeLabel': 'Quitar {name}',
-  'promptWizard.report.elements.add': 'Añadir elemento',
+  'promptWizard.report.elements.add': 'Añadir pieza',
   'promptWizard.report.elements.name': 'Nombre',
   'promptWizard.report.elements.kindLabel': 'Tipo',
   'promptWizard.report.elements.newPrompt': 'Prompt (opcional)',
   'promptWizard.report.elements.addConfirm': 'Añadir',
-  'promptWizard.report.elements.addFailed': 'No se pudo añadir el elemento. Vuelve a intentarlo.',
+  'promptWizard.report.elements.addFailed': 'No se pudo añadir la pieza. Vuelve a intentarlo.',
   'promptWizard.report.elements.cancel': 'Cancelar',
   'promptWizard.report.elements.useBatchBar':
     'Marca las piezas que quieras y genéralas desde la barra de abajo.',

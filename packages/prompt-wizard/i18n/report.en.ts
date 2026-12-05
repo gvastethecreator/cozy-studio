@@ -20,10 +20,13 @@ export const reportEn = {
   'promptWizard.report.style.save': 'Save as a Cozy style',
   'promptWizard.report.style.preparing': 'Preparing the style…',
   'promptWizard.report.style.hint': {
-    one: 'Opens the Cozy style editor with color, light, camera and materials filled in. You write {count} more field there before you save.',
+    one: 'Opens the Cozy style editor with the agent’s style fields. {count} field comes empty: write it or ask the agent for it there.',
     other:
-      'Opens the Cozy style editor with color, light, camera and materials filled in. You write {count} more fields there before you save.',
+      'Opens the Cozy style editor with the agent’s style fields. {count} fields come empty: write them or ask the agent for them there.',
   },
+  'promptWizard.report.style.hintAll':
+    'Opens the Cozy style editor with all eight fields written by the agent. Review them and save.',
+  'promptWizard.report.style.back': 'Back to Wizard',
   'promptWizard.report.style.opened': 'The style editor is open in Styles.',
   'promptWizard.report.style.failed':
     'Could not prepare the style. Check that Cozy Studio is running and try again.',
@@ -46,11 +49,11 @@ export const reportEn = {
   'promptWizard.report.video.cameraTags': 'Add camera tags',
   'promptWizard.report.video.cameraTagsHint': 'Adds [pan], [zoom] or [static] after each shot.',
 
-  'promptWizard.report.elements.title': 'Elements',
+  'promptWizard.report.elements.title': 'Pieces',
   'promptWizard.report.elements.selectAll': 'Select all',
   'promptWizard.report.elements.selectNone': 'Clear selection',
   'promptWizard.report.elements.oldReport':
-    'This report was made before elements. Analyze the image again to get one prompt per element, or add them yourself.',
+    'This report was made before pieces. Analyze the image again to get one prompt per piece, or add them yourself.',
   'promptWizard.report.elements.none': 'The agent found no separate elements. You can add them.',
   'promptWizard.report.elements.kind.character': 'Character',
   'promptWizard.report.elements.kind.object': 'Object',
@@ -69,12 +72,12 @@ export const reportEn = {
   'promptWizard.report.elements.archiveFailed': 'Could not save it',
   'promptWizard.report.elements.remove': 'Remove',
   'promptWizard.report.elements.removeLabel': 'Remove {name}',
-  'promptWizard.report.elements.add': 'Add element',
+  'promptWizard.report.elements.add': 'Add piece',
   'promptWizard.report.elements.name': 'Name',
   'promptWizard.report.elements.kindLabel': 'Type',
   'promptWizard.report.elements.newPrompt': 'Prompt (optional)',
   'promptWizard.report.elements.addConfirm': 'Add',
-  'promptWizard.report.elements.addFailed': 'Could not add the element. Try again.',
+  'promptWizard.report.elements.addFailed': 'Could not add the piece. Try again.',
   'promptWizard.report.elements.cancel': 'Cancel',
   'promptWizard.report.elements.useBatchBar':
     'Check the pieces you want, then generate them from the bar at the bottom.',
@@ -120,7 +123,7 @@ export const reportEn = {
   'promptWizard.report.preset.cinematic': 'Cinematic composition',
   'promptWizard.report.preset.digitalArt': 'Digital illustration',
   'promptWizard.report.preset.conceptArt': 'Concept art',
-  'promptWizard.report.preset.character': 'Catalog Pack',
+  'promptWizard.report.preset.character': 'Character design',
   'promptWizard.report.preset.anime': 'Anime and manga',
   'promptWizard.report.preset.pixelArt': 'Pixel art',
   'promptWizard.report.preset.ui': 'Interface design',

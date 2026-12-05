@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import type { VisualAnalysisRequest } from '../../domain/analysis/contracts';
-import { executeClaudeAnalysis, inspectClaudeSession } from './claudeCode';
+import { createClaudeImageInput, executeClaudeAnalysis, inspectClaudeSession } from './claudeCode';
 import { runIsolatedVisualProcess, VisualProcessError } from './processRunner';
 
 vi.mock('node:fs/promises', () => ({ writeFile: vi.fn(async () => undefined) }));
@@ -110,4 +110,19 @@ it('uses the same executable and native login environment for preflight and imag
   expect(invocation.omitInheritedEnv?.('CLAUDE_CONFIG_DIR')).toBe(false);
   expect(invocation.stdin).toContain(request.image.base64);
   expect(analysis.acceptedExitCodes).toBeUndefined();
+});
+
+it('sends the result and then the reference of a comparison', () => {
+  const input = createClaudeImageInput({
+    ...request,
+    scope: 'comparison',
+    referenceImage: { mimeType: 'image/webp', base64: 'ZGVm' },
+  });
+  const content = JSON.parse(input).message.content;
+  expect(content.map((block: { type: string }) => block.type)).toEqual(['text', 'image', 'image']);
+  expect(content[1].source.data).toBe('YWJj');
+  expect(content[2].source).toMatchObject({ media_type: 'image/webp', data: 'ZGVm' });
+  // A comparison without its reference, or a reference outside a comparison, is refused.
+  expect(() => createClaudeImageInput({ ...request, scope: 'comparison' })).toThrow();
+  expect(() => createClaudeImageInput({ ...request, referenceImage: request.image })).toThrow();
 });

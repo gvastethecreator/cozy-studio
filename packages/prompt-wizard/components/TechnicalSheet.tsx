@@ -5,6 +5,7 @@ import { LightDiagram } from './report/charts/LightDiagram';
 import { LightHistogram } from './report/charts/LightHistogram';
 import { MeasuredBadge } from './report/charts/MeasuredBadge';
 import { PaletteChart } from './report/charts/PaletteChart';
+import { SaveAsStyleButton } from './SaveAsStyleButton';
 
 export interface TechnicalSheetProps {
   session: Session;
@@ -38,9 +39,13 @@ export function TechnicalSheet({ session }: TechnicalSheetProps) {
       className="mb-6 space-y-5 rounded-xl border border-app-line bg-app-surface p-4"
       data-testid="technical-sheet"
     >
-      <h4 className="text-xs font-black uppercase tracking-[0.15em] text-app-muted">
-        {t('promptWizard.sheet.title')}
-      </h4>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <h4 className="text-xs font-black uppercase tracking-[0.15em] text-app-muted">
+          {t('promptWizard.sheet.title')}
+        </h4>
+        {/* One step from the analysis to a Cozy style. */}
+        <SaveAsStyleButton session={session} />
+      </header>
 
       <PaletteChart measured={measured} agentPalette={va?.palette} confidence={undefined} />
 

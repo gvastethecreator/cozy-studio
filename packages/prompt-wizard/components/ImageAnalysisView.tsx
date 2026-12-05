@@ -403,9 +403,11 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
                             : r.contentI2I || r.content || '';
                         if (current !== expectedContent)
                           throw new Error(t('promptWizard.analysis.view.promptChanged'));
+                        // An edited prompt survives a new analysis.
+                        const editedAt = Date.now();
                         return target === 't2i'
-                          ? { ...r, content, contentT2I: content }
-                          : { ...r, contentI2I: content };
+                          ? { ...r, content, contentT2I: content, editedAt }
+                          : { ...r, contentI2I: content, editedAt };
                       }),
                     }))
                   }

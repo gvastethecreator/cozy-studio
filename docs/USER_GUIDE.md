@@ -250,6 +250,14 @@ Open the workflow picker in Create to switch between image, character, camera, a
 - Character views share the source character within a workspace. Each keeps its own action, prompt, appearance, format and background drafts.
 - The style catalog also holds the Medieval and TCG visual catalogs. The TCG finishes, layouts and crossover recipes open in Component Studio. It exports a digital PNG composition and does not certify a physical print process.
 
+
+
+2. Choose an analysis agent (Claude Code, Codex, OpenCode, Ollama or manual exchange). A failed agent is never replaced by another one. Settings shows which agents are ready.
+3. Read the report: light, camera, composition, palette and the pieces of the image. Palette area and the luma histogram are measured in your browser; everything the agent writes is marked as estimated.
+4. Copy prompts for the whole image or per piece, in image or video format. A video prompt starts from the image as its first frame, in three intensities.
+
+The **Prompts** view lists the prompts you saved on purpose. Turning the module off keeps your library; **Erase** in the module's row in Settings removes it after a backup.
+
 ### Style catalog
 
 The docked style catalog supports three columns. Card names and actions stay below the preview, so the image stays visible on hover. In **Explore**, open a style's information to see its examples. Each example has its prompt and a copy action. Click the image to open the viewer with zoom, download and any available original metadata. Full cards show when they are installed. **Style prompt** marks the preset instructions when the image has no embedded original prompt.

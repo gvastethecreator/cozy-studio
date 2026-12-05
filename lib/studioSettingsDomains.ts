@@ -1,4 +1,5 @@
 import type { MessageKey } from './i18n/en';
+import { isWorkflowModuleEnabled } from './workflowModuleState';
 
 export const STUDIO_SETTINGS_DOMAIN_TABS = [
   { id: 'general', labelKey: 'settings.nav.general' },
@@ -11,6 +12,11 @@ export const STUDIO_SETTINGS_DOMAIN_TABS = [
   { id: 'maintenance', labelKey: 'settings.nav.maintenance' },
   { id: 'help', labelKey: 'settings.nav.help' },
 ] as const satisfies readonly { id: string; labelKey: MessageKey }[];
+
+export function visibleStudioSettingsDomainTabs() {
+  return STUDIO_SETTINGS_DOMAIN_TABS.filter(
+  );
+}
 
 export type StudioSettingsDomainId = (typeof STUDIO_SETTINGS_DOMAIN_TABS)[number]['id'];
 

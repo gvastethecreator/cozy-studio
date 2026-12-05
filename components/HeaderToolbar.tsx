@@ -125,11 +125,12 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps> = ({
             >
               <Palette width={16} height={16} aria-hidden="true" /> Styles
             </button>
-            <button
-              type="button"
-              className="studio-nav-tab studio-control"
-            >
-            </button>
+              <button
+                type="button"
+                className="studio-nav-tab studio-control"
+              >
+              </button>
+            ) : null}
           </nav>
         </div>
 

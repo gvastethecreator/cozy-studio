@@ -160,13 +160,14 @@ export function ImageActionsMenu({
         <PlusCircle width={15} />
         Use as reference
       </button>
-      <button
-        type="button"
-        role="menuitem"
-        disabled={!hasOriginal}
-      >
-        <MagicWand width={15} />
-      </button>
+        <button
+          type="button"
+          role="menuitem"
+          disabled={!hasOriginal}
+        >
+          <MagicWand width={15} />
+        </button>
+      ) : null}
       <button type="button" role="menuitem" onClick={() => run(onFavorite)}>
         <FavoriteIcon width={15} />
         {image.isFavorite ? 'Remove favorite' : 'Add favorite'}

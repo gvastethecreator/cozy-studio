@@ -45,6 +45,7 @@ import {
 } from '../lib/studioSettingsForm';
 import {
   STUDIO_SETTINGS_DOMAIN_TABS,
+  visibleStudioSettingsDomainTabs,
   takeRequestedStudioSettingsDomain,
   type StudioSettingsDomainId,
 } from '../lib/studioSettingsDomains';
@@ -851,7 +852,7 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
               value={activeDomain}
               onChange={(event) => setActiveDomain(event.target.value as StudioSettingsDomainId)}
             >
-              {STUDIO_SETTINGS_DOMAIN_TABS.map((tab) => (
+              {visibleStudioSettingsDomainTabs().map((tab) => (
                 <option key={tab.id} value={tab.id}>
                   {t(tab.labelKey)}
                   {tab.id === 'output' && fileNameError ? ` ${t('settings.chrome.error')}` : ''}
@@ -860,7 +861,7 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
             </select>
           </label>
           <nav className="studio-settings-nav" aria-label={t('settings.chrome.sections')}>
-            {STUDIO_SETTINGS_DOMAIN_TABS.map((tab) => (
+            {visibleStudioSettingsDomainTabs().map((tab) => (
               <button
                 key={tab.id}
                 type="button"

@@ -10,6 +10,7 @@ import { isRecipeEnabled } from '../lib/workflowModuleState';
 import { useLatestRef } from './useLatestRef';
 import type { RecipeAliasId } from '../lib/recipeAliases';
 import type { Attachment, GeneratedImageWithConfig, RecipeId } from '../types';
+import { isWorkflowModuleEnabled } from '../lib/workflowModuleState';
 import type { HashRouterState, StudioModuleView, StudioSectionView } from './useHashRouter';
 
 interface UseStudioNavigationProps {

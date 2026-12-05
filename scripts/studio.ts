@@ -97,6 +97,7 @@ function startServer() {
   console.log(`[studio] Open ${entryUrl} in your browser.`);
 }
 
+
 function shutdown() {
   stopDevProcesses(processes, stopOptions);
 }

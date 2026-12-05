@@ -3,30 +3,29 @@ import { chmod, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
+import { MAX_AGENT_TIMEOUT_MS } from '../../domain/analysis/limits';
 
 export const VISUAL_PROCESS_OUTPUT_LIMIT = 4 * 1024 * 1024;
 export const VISUAL_PROCESS_INPUT_LIMIT = 12 * 1024 * 1024;
-export const VISUAL_PROCESS_TIMEOUT_MS = 180_000;
+/** Default for short commands (probes). Analyses pass their deadline from `limits.ts`. */
+const DEFAULT_PROCESS_TIMEOUT_MS = 30_000;
 const ARGUMENT_LIMIT = 24 * 1024;
 const TERMINATION_GRACE_MS = 1_000;
 const TERMINATION_CONFIRMATION_MS = 8_000;
 
+// English fallbacks for logs; the route sends the code and the UI translates it.
 const processMessages = {
-  EXECUTABLE_NOT_FOUND: 'No se encontró el ejecutable nativo del cliente en este equipo.',
-  EXECUTABLE_UNSUPPORTED:
-    'Seleccioná un ejecutable nativo del cliente; no se admiten scripts de comandos en Windows.',
-  PROCESS_START_FAILED: 'No se pudo iniciar el cliente local.',
-  PROCESS_FAILED:
-    'El cliente local terminó con un error. Revisá su instalación o inicio de sesión desde su propia terminal.',
-  INPUT_TOO_LARGE: 'La solicitud supera el límite del transporte local.',
-  OUTPUT_TOO_LARGE: 'La salida del cliente superó el límite permitido.',
-  OUTPUT_REJECTED: 'El cliente emitió una respuesta incompatible con el análisis visual.',
-  PROCESS_TIMEOUT: 'El análisis superó el tiempo máximo y se detuvo el cliente.',
-  PROCESS_CANCELLED: 'Se canceló el análisis visual.',
-  PROCESS_TERMINATION_UNCONFIRMED:
-    'No se pudo confirmar la finalización del cliente local. Revisá el proceso antes de reintentar.',
-  PROCESS_CLEANUP_FAILED:
-    'No se pudo completar la limpieza de los archivos temporales del análisis.',
+  EXECUTABLE_NOT_FOUND: 'The client executable was not found on this computer.',
+  EXECUTABLE_UNSUPPORTED: 'Choose a native client executable; command scripts are not supported.',
+  PROCESS_START_FAILED: 'The local client could not start.',
+  PROCESS_FAILED: 'The local client exited with an error.',
+  INPUT_TOO_LARGE: 'The request exceeds the local transport limit.',
+  OUTPUT_TOO_LARGE: 'The client output exceeded the limit.',
+  OUTPUT_REJECTED: 'The client sent a response that does not fit a visual analysis.',
+  PROCESS_TIMEOUT: 'The analysis reached its deadline and the client was stopped.',
+  PROCESS_CANCELLED: 'The visual analysis was cancelled.',
+  PROCESS_TERMINATION_UNCONFIRMED: 'The local client exit could not be confirmed.',
+  PROCESS_CLEANUP_FAILED: 'The temporary analysis files could not be removed.',
 } as const;
 
 export type VisualProcessErrorCode = keyof typeof processMessages;
@@ -150,7 +149,10 @@ export const runIsolatedVisualProcess = async (
 ): Promise<{ stdout: string; exitCode: number }> => {
   assertVisualExecutable(options.executable);
   if (options.signal?.aborted) throw new VisualProcessError('PROCESS_CANCELLED');
-  const timeoutMs = boundedInteger(options.timeoutMs ?? VISUAL_PROCESS_TIMEOUT_MS, 600_000);
+  const timeoutMs = boundedInteger(
+    options.timeoutMs ?? DEFAULT_PROCESS_TIMEOUT_MS,
+    MAX_AGENT_TIMEOUT_MS,
+  );
   const outputLimit = boundedInteger(
     options.maxOutputBytes ?? VISUAL_PROCESS_OUTPUT_LIMIT,
     VISUAL_PROCESS_OUTPUT_LIMIT,

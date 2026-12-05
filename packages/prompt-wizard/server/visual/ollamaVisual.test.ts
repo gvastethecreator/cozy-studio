@@ -6,7 +6,12 @@ import { afterEach, expect, it } from 'vitest';
 import type { VisualAnalysisRequest } from '../../domain/analysis/contracts';
 import { createAnalysisOutputSchema } from '../../domain/analysis/schema';
 import { providerReadyForAnalysis, providerStatusLabel } from '../../domain/analysis/providers';
-import { executeOllamaAnalysis, inspectOllama } from './ollamaVisual';
+import {
+  buildOllamaChatRequest,
+  executeOllamaAnalysis,
+  inspectOllama,
+  OLLAMA_CONTEXT_TOKENS,
+} from './ollamaVisual';
 import { listVisualProviders } from './providers';
 import { validateVisualRequest } from './requestValidation';
 
@@ -17,6 +22,8 @@ const tag = { name: model, model, digest };
 const request: VisualAnalysisRequest = {
   schemaVersion: 2,
   providerId: 'ollama',
+  scope: 'full',
+  options: { generateTechnicalReport: true, generateGeneralPrompts: true },
   model,
   image: { mimeType: 'image/png', base64: 'AAAA' },
   systemInstruction: 'Describe the composition.',
@@ -87,7 +94,9 @@ async function fakeOllama({
 
 it('proves the installed model by digest and uses that same local-only reference to send the image', async () => {
   const { baseUrl, calls } = await fakeOllama();
-  await expect(executeOllamaAnalysis(request, { baseUrl })).resolves.toEqual({ ok: true });
+  await expect(executeOllamaAnalysis(request, { baseUrl, timeoutMs: 5_000 })).resolves.toEqual({
+    ok: true,
+  });
 
   expect(calls.map(({ path }) => path)).toEqual([
     '/api/version',
@@ -97,7 +106,16 @@ it('proves the installed model by digest and uses that same local-only reference
     '/api/chat',
   ]);
   expect(calls[2].body).toEqual({ model: modelRef });
-  expect(calls[4].body).toMatchObject({ model: modelRef, messages: [{ images: ['AAAA'] }] });
+  expect(calls[4].body).toMatchObject({
+    model: modelRef,
+    options: { num_ctx: OLLAMA_CONTEXT_TOKENS },
+    messages: [{ images: ['AAAA'] }],
+  });
+  expect(calls[4].body).not.toHaveProperty('think');
+  // Qwen skips its reasoning pass for the schema-bound report.
+  expect(buildOllamaChatRequest({ ...request, model: 'qwen3.8:27b' })).toMatchObject({
+    think: false,
+  });
 });
 
 it.each([
@@ -112,9 +130,11 @@ it.each([
   ['older daemon', { version: '0.40.18' }],
 ] as const)('blocks %s without sending an image', async (_reason, options) => {
   const { baseUrl, calls } = await fakeOllama(options);
-  await expect(executeOllamaAnalysis(request, { baseUrl })).rejects.toMatchObject({
-    code: 'LOCAL_MODEL_MISSING',
-  });
+  await expect(executeOllamaAnalysis(request, { baseUrl, timeoutMs: 5_000 })).rejects.toMatchObject(
+    {
+      code: 'LOCAL_MODEL_MISSING',
+    },
+  );
   expect(calls.some(({ path }) => path === '/api/chat')).toBe(false);
 });
 
@@ -149,7 +169,7 @@ it('omits cloud tags from the picker and rejects explicit cloud syntax before ma
   ]);
   const count = calls.length;
   await expect(
-    executeOllamaAnalysis({ ...request, model: cloud }, { baseUrl }),
+    executeOllamaAnalysis({ ...request, model: cloud }, { baseUrl, timeoutMs: 5_000 }),
   ).rejects.toMatchObject({ code: 'LOCAL_MODEL_MISSING' });
   expect(calls).toHaveLength(count);
 });
@@ -165,9 +185,9 @@ it('requires an installed model name for Ollama at the HTTP boundary and rejects
     outputSchema: createAnalysisOutputSchema(),
   };
   expect(validateVisualRequest(input).model).toBe(model);
-  expect(() => validateVisualRequest({ ...input, model: undefined })).toThrow(/modelo/);
-  expect(() => validateVisualRequest({ ...input, model: '../etc' })).toThrow(/modelo/);
-  expect(() => validateVisualRequest({ ...input, providerId: 'claude-code' })).toThrow(/modelo/);
+  expect(() => validateVisualRequest({ ...input, model: undefined })).toThrow(/model/);
+  expect(() => validateVisualRequest({ ...input, model: '../etc' })).toThrow(/model/);
+  expect(() => validateVisualRequest({ ...input, providerId: 'claude-code' })).toThrow(/model/);
 });
 
 it('tells ready, no vision model, not installed and not running apart, without pulling or chatting', async () => {

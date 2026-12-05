@@ -1,4 +1,4 @@
-import type { MessageKey } from '../../../../lib/i18n/en';
+import type { WizardMessageKey as MessageKey } from '../../i18n';
 
 export const ANALYSIS_PROVIDER_IDS = [
   'claude-code',
@@ -86,12 +86,26 @@ export const ANALYSIS_PROVIDER_REGISTRY: readonly AnalysisProviderDefinition[] =
   },
 ];
 
-/** Ollama library tags with vision support. Suggested only; never pulled automatically. */
+/**
+ * Ollama library tags with vision support, the suggested base first (Qwen3.8-27B fits a 24 GB
+ * GPU whole). Suggested only; never pulled automatically.
+ */
 export const OLLAMA_SUGGESTED_VISION_MODELS = [
-  'gemma4:12b',
   'qwen3.8:27b',
   'qwen4:35b-a3b',
+  'gemma4:12b',
 ] as const;
+/** Claude Code `--model` aliases the Wizard offers. No value means the account default. */
+export const CLAUDE_CODE_MODELS = ['sonnet', 'opus', 'fable', 'haiku'] as const;
+export type ClaudeCodeModel = (typeof CLAUDE_CODE_MODELS)[number];
+/** Claude Code `--effort` levels, as `claude --help` lists them. No value means the account default. */
+export const CLAUDE_CODE_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const;
+export type ClaudeCodeEffort = (typeof CLAUDE_CODE_EFFORTS)[number];
+export const isClaudeCodeModel = (value: unknown): value is ClaudeCodeModel =>
+  (CLAUDE_CODE_MODELS as readonly unknown[]).includes(value);
+export const isClaudeCodeEffort = (value: unknown): value is ClaudeCodeEffort =>
+  (CLAUDE_CODE_EFFORTS as readonly unknown[]).includes(value);
+
 export const OLLAMA_MINIMUM_PRIVATE_VERSION = '0.40.19';
 export const OLLAMA_MODEL_NAME = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/;
 

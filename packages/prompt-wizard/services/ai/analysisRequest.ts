@@ -17,13 +17,14 @@ import {
   type AnalysisProviderId,
   type VisualAnalysisRequest,
 } from '../../domain/analysis/contracts';
+import {
+  MAX_ANALYSIS_IMAGE_BYTES,
+  MAX_ANALYSIS_INSTRUCTION_CHARS,
+} from '../../domain/analysis/limits';
 import { createAnalysisOutputSchema } from '../../domain/analysis/schema';
 
 export { FULL_TECHNICAL_SCHEMA, createAnalysisOutputSchema } from '../../domain/analysis/schema';
 export type { VisualAnalysisRequest } from '../../domain/analysis/contracts';
-
-export const MAX_ANALYSIS_IMAGE_BYTES = 8 * 1024 * 1024;
-export const MAX_ANALYSIS_INSTRUCTION_LENGTH = 64 * 1024;
 
 const VARIANTS: Record<string, string> = {
   replica:
@@ -216,7 +217,7 @@ export const buildAnalysisInstructions = (options: AnalysisInstructionOptions = 
     );
   }
   const systemInstruction = sections.join('\n\n');
-  if (systemInstruction.length > MAX_ANALYSIS_INSTRUCTION_LENGTH) {
+  if (systemInstruction.length > MAX_ANALYSIS_INSTRUCTION_CHARS) {
     throw new Error('Las instrucciones son demasiado largas; reduce el contexto del análisis.');
   }
   return {
@@ -275,6 +276,14 @@ export const buildVisualAnalysisRequest = (
   return {
     schemaVersion: VISUAL_ANALYSIS_SCHEMA_VERSION,
     providerId: options.providerId,
+    scope: 'full',
+    // The route rebuilds the schema from these options and requires the same one.
+    options: {
+      generateTechnicalReport: options.generateTechnicalReport !== false,
+      generateGeneralPrompts: options.generateGeneralPrompts !== false,
+      expectedPromptCount: built.expectedPromptCount,
+      ...(options.video ? { video: options.video } : {}),
+    },
     image: { mimeType: mimeType as AnalysisImageMimeType, base64 },
     systemInstruction: built.systemInstruction,
     outputSchema: built.outputSchema,

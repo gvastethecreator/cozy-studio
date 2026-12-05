@@ -1,4 +1,5 @@
-import type { VisualAnalysisRequest } from '../../domain/analysis/contracts';
+import type { AnalysisPhase, VisualAnalysisRequest } from '../../domain/analysis/contracts';
+import { analysisDeadlines } from '../../domain/analysis/limits';
 import {
   ANALYSIS_PROVIDER_REGISTRY,
   isCustomAcpId,
@@ -293,22 +294,39 @@ export const inspectVisualProviders = async (
   return [...inspected, manual];
 };
 
+export interface VisualAnalysisRunOptions {
+  signal?: AbortSignal;
+  executable?: string;
+  codexExecutable?: string;
+  /** Claude Code reports `thinking` and `writing`; other agents stay in `starting`. */
+  onPhase?: (phase: AnalysisPhase) => void;
+}
+
+/** Runs one analysis with the agent's deadline from `limits.ts` (or the request's "more time"). */
 export const executeVisualAnalysis = (
   request: VisualAnalysisRequest,
-  options: { signal?: AbortSignal; executable?: string; codexExecutable?: string } = {},
+  options: VisualAnalysisRunOptions = {},
 ): Promise<unknown> => {
-  if (request.providerId === 'claude-code') return executeClaudeAnalysis(request, options);
+  const timeoutMs = analysisDeadlines(request.providerId, request.timeoutMs).agentMs;
+  const { signal } = options;
+  if (request.providerId === 'claude-code')
+    return executeClaudeAnalysis(request, {
+      signal,
+      executable: options.executable,
+      timeoutMs,
+      onPhase: options.onPhase,
+    });
   if (request.providerId === 'codex') {
     if (!options.codexExecutable)
       return Promise.reject(new VisualProviderError('CODEX_NOT_PROVIDED'));
     return executeCodexAnalysis(request, {
-      signal: options.signal,
+      signal,
       executable: options.codexExecutable,
+      timeoutMs,
     });
   }
-  if (request.providerId === 'ollama')
-    return executeOllamaAnalysis(request, { signal: options.signal });
+  if (request.providerId === 'ollama') return executeOllamaAnalysis(request, { signal, timeoutMs });
   if (request.providerId === 'opencode' || isCustomAcpId(request.providerId))
-    return executeAcpAnalysis(request, options);
+    return executeAcpAnalysis(request, { signal, executable: options.executable, timeoutMs });
   return Promise.reject(new VisualProviderError('UNSUPPORTED_PROVIDER'));
 };

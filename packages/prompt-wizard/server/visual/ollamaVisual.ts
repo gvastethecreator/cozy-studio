@@ -5,7 +5,7 @@ import {
   OLLAMA_MODEL_NAME,
   type VisualProviderDescriptor,
 } from '../../domain/analysis/providers';
-import { parseStrictJson } from '../companion/strictJson';
+import { parseStrictJson } from '../strictJson';
 import { VisualProviderError } from './claudeCode';
 import { assertLocalImageRequest, visualStructuredPrompt } from './localImage';
 import {
@@ -17,6 +17,8 @@ import {
 /** Loopback only. A remote OLLAMA_HOST would send the image off this machine. */
 export const OLLAMA_BASE_URL = 'http://127.0.0.1:11434';
 const MAX_PROBED_MODELS = 20;
+/** Context window for an analysis turn (above 16 384). */
+export const OLLAMA_CONTEXT_TOKENS = 32_768;
 
 interface OllamaOptions {
   signal?: AbortSignal;
@@ -120,9 +122,8 @@ const ollamaJson = async (
     });
   } catch (error) {
     if (signal?.aborted || error instanceof VisualProviderError) throw error;
-    throw new VisualProviderError(
-      timeout.aborted ? 'CLIENT_ANALYSIS_FAILED' : 'LOCAL_SERVICE_UNAVAILABLE',
-    );
+    if (timeout.aborted) throw new VisualProcessError('PROCESS_TIMEOUT');
+    throw new VisualProviderError('LOCAL_SERVICE_UNAVAILABLE');
   }
   const { status, text } = response;
   if (status < 200 || status >= 300) {
@@ -291,8 +292,10 @@ export const buildOllamaChatRequest = (request: VisualAnalysisRequest) => {
     model: request.model,
     stream: false,
     format: request.outputSchema,
-    // ponytail: fixed context window; raise or expose it if long instructions get truncated.
-    options: { temperature: 0.2, num_ctx: 16_384 },
+    // Qwen reasons by default; the schema-bound report needs no reasoning pass.
+    ...(/qwen/i.test(request.model) ? { think: false } : {}),
+    // The instruction, the schema and an image overflow 16 384 tokens.
+    options: { temperature: 0.2, num_ctx: OLLAMA_CONTEXT_TOKENS },
     messages: [
       {
         role: 'user',
@@ -337,7 +340,7 @@ export const parseOllamaChatResponse = (body: unknown): Record<string, unknown> 
 
 export const executeOllamaAnalysis = async (
   request: VisualAnalysisRequest,
-  options: OllamaOptions = {},
+  { timeoutMs, ...options }: OllamaOptions & { timeoutMs: number },
 ): Promise<unknown> => {
   const body = buildOllamaChatRequest(request);
   if (cloudModelName.test(body.model)) throw new VisualProviderError('LOCAL_MODEL_MISSING');
@@ -356,7 +359,7 @@ export const executeOllamaAnalysis = async (
       await ollamaJson('/api/chat', {
         ...options,
         body: { ...body, model: localModelReference(digest) },
-        timeoutMs: 185_000,
+        timeoutMs,
         maxBytes: VISUAL_PROCESS_OUTPUT_LIMIT,
       }),
     );

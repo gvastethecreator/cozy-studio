@@ -83,6 +83,9 @@ export const analyzeMediaContent = async (
     image: { mimeType: media.mimeType, base64: activeBase64 },
   });
   if (execution.model) request.model = execution.model;
+  if (execution.effort) request.effort = execution.effort;
+  if (execution.timeoutMs) request.timeoutMs = execution.timeoutMs;
+  if (execution.sessionId) request.sessionId = execution.sessionId;
   const raw = await withAbort(execution.execute(request, signal), signal);
   throwIfAborted(signal);
   return normalizeVisualAnalysisOutput(raw, {

@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { isCustomAcpId } from '../../domain/analysis/providers';
-import { parseStrictJson } from '../companion/strictJson';
+import { parseStrictJson } from '../strictJson';
 import { assertVisualExecutable } from './processRunner';
 import { resolveLibraryDirectory } from '../local/paths';
 

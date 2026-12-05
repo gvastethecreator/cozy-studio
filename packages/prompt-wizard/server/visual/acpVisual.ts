@@ -1,7 +1,7 @@
 import type { AnalysisProviderId, VisualAnalysisRequest } from '../../domain/analysis/contracts';
 import { isCustomAcpId } from '../../domain/analysis/providers';
 import { normalizeVisualAnalysisOutput } from '../../domain/analysis/validation';
-import { parseStrictJson } from '../companion/strictJson';
+import { parseStrictJson } from '../strictJson';
 import { loadAcpAgents } from './acpConfig';
 import { VisualProviderError } from './claudeCode';
 import { assertLocalImageRequest, visualStructuredPrompt } from './localImage';
@@ -213,19 +213,10 @@ const readInitialize = (line: string, found: AcpProbeResult): void => {
   found.image = prompt.image === true ? 'supported' : 'unsupported';
 };
 
-const schemaOptions = (request: VisualAnalysisRequest) => {
-  const required = request.outputSchema.required ?? [];
-  const prompts = request.outputSchema.properties?.prompts;
-  const count = prompts?.minItems;
-  return {
-    providerId: request.providerId,
-    generateTechnicalReport: required.includes('technicalAnalysis'),
-    generateGeneralPrompts: required.includes('prompts'),
-    ...(typeof count === 'number' && prompts?.maxItems === count
-      ? { expectedPromptCount: count }
-      : {}),
-  };
-};
+const schemaOptions = (request: VisualAnalysisRequest) => ({
+  providerId: request.providerId,
+  ...request.options,
+});
 
 const parseReport = (text: string, request: VisualAnalysisRequest): unknown => {
   let parsed: unknown;
@@ -405,7 +396,7 @@ class AcpAnalysisStream {
 
 export const executeAcpAnalysis = async (
   request: VisualAnalysisRequest,
-  options: { signal?: AbortSignal; executable?: string } = {},
+  options: { signal?: AbortSignal; executable?: string; timeoutMs: number },
 ): Promise<unknown> => {
   const launch = await resolveAcpLaunch(request.providerId, options.executable);
   if (!launch) throw new VisualProviderError('UNSUPPORTED_PROVIDER');
@@ -415,6 +406,7 @@ export const executeAcpAnalysis = async (
     await runIsolatedVisualProcess({
       executable: launch.executable,
       signal: options.signal,
+      timeoutMs: options.timeoutMs,
       invocation: async (paths) => {
         stream.setCwd(paths.workingDirectory);
         return {

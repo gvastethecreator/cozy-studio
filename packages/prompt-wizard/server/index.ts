@@ -8,7 +8,7 @@ import { LibraryError, libraryHttpStatus } from './local/errors';
 import { createLibraryHolder, type LibraryHolder } from './local/libraryHolder';
 import { resolveLibraryFile } from './local/paths';
 import { runWizardTool, WIZARD_TOOL_NAMES, type WizardToolName } from './local/wizardTools';
-import { PROMPT_WIZARD_API_ROOT } from './requestTimeouts';
+import { PROMPT_WIZARD_API_ROOT } from '../domain/analysis/limits';
 import { createPromptWizardRoutes } from './routes';
 import { VisualAnalysisRuntime } from './visual/analysisRuntime';
 import { executeVisualAnalysis, inspectVisualProviders } from './visual/providers';
@@ -18,6 +18,8 @@ export interface PromptWizardServerOptions {
   codexExecutable: string | null | undefined;
   /** Cozy's event channel, for `prompt_wizard.library_changed` and `prompt_wizard.analysis_progress`. */
   publishEvent?: (event: PromptWizardEvent) => void;
+  /** Cozy's server log: analysis outcomes, codes and time per phase, never image content. */
+  log?: (level: 'info' | 'warn', message: string) => void;
 }
 
 export interface PromptWizardToolResult {
@@ -55,23 +57,16 @@ export function createPromptWizardServer(options: PromptWizardServerOptions): Pr
     { inspect: inspectVisualProviders, analyze: executeVisualAnalysis },
     { codexExecutable: options.codexExecutable ?? undefined },
   );
-  const wizard = createPromptWizardRoutes(runtime, library);
+  const wizard = createPromptWizardRoutes(runtime, library, {
+    publishEvent: options.publishEvent,
+    log: options.log,
+  });
   let erasing: Promise<EraseLibraryResult> | null = null;
 
   const routes = new Hono();
-  routes.post(`${PROMPT_WIZARD_API_ROOT}/library/erase`, async (context) => {
-    if (context.req.header('X-Requested-With') !== 'PromptWizard') {
-      return context.json({ schemaVersion: 1, code: 'forbidden' }, 403);
-    }
-    try {
-      return context.json({ schemaVersion: 1, ...(await eraseLibrary()) });
-    } catch (error) {
-      const message = error instanceof LibraryError ? error.message.slice(0, 500) : undefined;
-      return context.json({ schemaVersion: 1, code: 'erase_failed', message }, 500);
-    }
-  });
   routes.route(PROMPT_WIZARD_API_ROOT, wizard.routes);
 
+  // Cozy serves the erase outside the module prefix, so it also works with the module off.
   function eraseLibrary() {
     erasing ??= (async () => {
       // Waits for running operations and closes the file; calls that arrive meanwhile fail
@@ -87,7 +82,7 @@ export function createPromptWizardServer(options: PromptWizardServerOptions): Pr
           const reason = error instanceof Error ? ` (${error.message})` : '';
           throw new LibraryError(
             'invalid',
-            `No se pudo borrar la biblioteca${reason}. La copia de seguridad está en ${backupPath}.`,
+            `The library could not be deleted${reason}. The backup copy is at ${backupPath}.`,
           );
         }
         return { erased: true, backupPath };
@@ -105,10 +100,24 @@ export function createPromptWizardServer(options: PromptWizardServerOptions): Pr
     toolNames: WIZARD_TOOL_NAMES,
     async runTool(name, args) {
       try {
-        return {
-          status: 200,
-          body: await library.run((opened) => runWizardTool(opened, name, args)),
-        };
+        const { body, revision, changed } = await library.run(async (opened) => {
+          const before = opened.revision();
+          const result = await runWizardTool(opened, name, args);
+          const after = opened.revision();
+          return { body: result, revision: after, changed: after !== before };
+        });
+        // An agent's write reaches open Wizard tabs through Cozy's event channel.
+        if (changed) {
+          try {
+            options.publishEvent?.({
+              type: 'prompt_wizard.library_changed',
+              payload: { revision },
+            });
+          } catch {
+            /* Events are a hint; the tool call already succeeded. */
+          }
+        }
+        return { status: 200, body };
       } catch (error) {
         if (error instanceof LibraryError) {
           return { status: libraryHttpStatus(error), body: { error: error.message.slice(0, 500) } };
@@ -159,7 +168,7 @@ function backupLibraryFile(file: string): string {
     const reason = error instanceof Error ? ` (${error.message})` : '';
     throw new LibraryError(
       'invalid',
-      `No se pudo crear la copia de seguridad ${target}${reason}. La biblioteca no se borró.`,
+      `The backup copy ${target} could not be written${reason}. The library was not deleted.`,
     );
   }
 }

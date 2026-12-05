@@ -7,7 +7,7 @@ export class DuplicateJsonKeyError extends SyntaxError {
 
 /**
  * JSON.parse intentionally accepts duplicate object keys and keeps the last
- * value. The companion boundary rejects those ambiguous payloads first.
+ * value. The server boundary rejects those ambiguous payloads first.
  */
 export const parseStrictJson = (text: string): unknown => {
   const parsed = JSON.parse(text) as unknown;

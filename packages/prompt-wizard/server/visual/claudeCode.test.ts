@@ -13,6 +13,8 @@ const run = vi.mocked(runIsolatedVisualProcess);
 const request: VisualAnalysisRequest = {
   schemaVersion: 2,
   providerId: 'claude-code',
+  scope: 'full',
+  options: { generateTechnicalReport: true, generateGeneralPrompts: true },
   image: { mimeType: 'image/png', base64: 'YWJj' },
   systemInstruction: 'Describe the image.',
   outputSchema: { type: 'object' },
@@ -65,7 +67,10 @@ it.each([
   async (stdout, exitCode, code) => {
     run.mockResolvedValueOnce({ stdout, exitCode });
 
-    await expect(executeClaudeAnalysis(request)).rejects.toMatchObject({ code, retryable: false });
+    await expect(executeClaudeAnalysis(request, { timeoutMs: 1000 })).rejects.toMatchObject({
+      code,
+      retryable: false,
+    });
     expect(run).toHaveBeenCalledTimes(1);
     expect(run.mock.calls[0]?.[0].invocation).not.toHaveProperty('stdin');
   },
@@ -77,7 +82,10 @@ it('uses the same executable and native login environment for preflight and imag
   const signal = new AbortController().signal;
 
   await expect(
-    executeClaudeAnalysis(request, { executable: 'fixture.exe', signal }),
+    executeClaudeAnalysis(
+      { ...request, model: 'sonnet', effort: 'low' },
+      { executable: 'fixture.exe', signal, timeoutMs: 480_000 },
+    ),
   ).rejects.toMatchObject({ code: 'PROCESS_FAILED' });
 
   const [auth, analysis] = run.mock.calls.map(([options]) => options);
@@ -91,6 +99,10 @@ it('uses the same executable and native login environment for preflight and imag
     workingDirectory: 'fixture',
   });
   expect(invocation.env).toBe(auth.invocation.env);
+  // With this variable Claude Code reports a claude.ai subscription as signed out.
+  expect(invocation.env).not.toHaveProperty('CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST');
+  expect(analysis.timeoutMs).toBe(480_000);
+  expect(invocation.args.join(' ')).toContain('--model sonnet --effort low');
   expect(invocation.stripInheritedCredentials).toBe(true);
   expect(invocation.omitInheritedEnv).toBe(auth.invocation.omitInheritedEnv);
   expect(invocation.omitInheritedEnv?.('ANTHROPIC_BASE_URL')).toBe(true);

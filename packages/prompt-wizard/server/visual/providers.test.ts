@@ -33,6 +33,8 @@ const temporaryDirectory = async () => {
 const request = (): VisualAnalysisRequest => ({
   schemaVersion: 2,
   providerId: 'claude-code',
+  scope: 'full',
+  options: { generateTechnicalReport: true, generateGeneralPrompts: true },
   image: { mimeType: 'image/png', base64: 'iVBORw0KGgo=' },
   systemInstruction: 'Analyze only the image supplied by the user. Return the entire report.',
   outputSchema: createAnalysisOutputSchema(),
@@ -102,12 +104,12 @@ describe('Claude image transport', () => {
     input.image.base64 = 'not a base64 image';
     expect(() => createClaudeImageInput(input)).toThrow(VisualProviderError);
     await expect(
-      executeClaudeAnalysis(input, { executable: '/never-run-this' }),
+      executeClaudeAnalysis(input, { executable: '/never-run-this', timeoutMs: 30_000 }),
     ).rejects.toMatchObject({ code: 'INVALID_REQUEST' });
     const oversized = request();
     oversized.outputSchema.description = 'a'.repeat(CLAUDE_SCHEMA_ARGUMENT_LIMIT);
     await expect(
-      executeClaudeAnalysis(oversized, { executable: '/never-run-this' }),
+      executeClaudeAnalysis(oversized, { executable: '/never-run-this', timeoutMs: 30_000 }),
     ).rejects.toMatchObject({ code: 'INVALID_REQUEST' });
   });
 
@@ -283,9 +285,9 @@ describe('Claude image transport', () => {
         { mode: 0o700 },
       );
       await chmod(fixture, 0o700);
-      await expect(executeClaudeAnalysis(request(), { executable: fixture })).resolves.toEqual(
-        validVisualAnalysisOutput,
-      );
+      await expect(
+        executeClaudeAnalysis(request(), { executable: fixture, timeoutMs: 30_000 }),
+      ).resolves.toEqual(validVisualAnalysisOutput);
     },
   );
 });
@@ -771,9 +773,9 @@ describe('Codex visual transport', () => {
         VISUAL_FIXTURE_MODE: 'success',
       },
       async () => {
-        await expect(executeCodexAnalysis(input, { executable })).resolves.toEqual(
-          validVisualAnalysisOutput,
-        );
+        await expect(
+          executeCodexAnalysis(input, { executable, timeoutMs: 30_000 }),
+        ).resolves.toEqual(validVisualAnalysisOutput);
       },
     );
     const proof = JSON.parse(await readFile(proofPath, 'utf8'));
@@ -810,7 +812,7 @@ describe('Codex visual transport', () => {
       { VISUAL_FIXTURE_MODE: 'skills', VISUAL_FIXTURE_REPORT: reportText() },
       async () => {
         await expect(
-          executeCodexAnalysis(localRequest('codex'), { executable: skills }),
+          executeCodexAnalysis(localRequest('codex'), { executable: skills, timeoutMs: 30_000 }),
         ).resolves.toEqual(validVisualAnalysisOutput);
       },
     );
@@ -819,7 +821,7 @@ describe('Codex visual transport', () => {
       { VISUAL_FIXTURE_MODE: 'fatal', VISUAL_FIXTURE_REPORT: reportText() },
       async () => {
         await expect(
-          executeCodexAnalysis(localRequest('codex'), { executable: fatal }),
+          executeCodexAnalysis(localRequest('codex'), { executable: fatal, timeoutMs: 30_000 }),
         ).rejects.toMatchObject({ code: 'CLIENT_ANALYSIS_FAILED' });
       },
     );
@@ -837,7 +839,7 @@ describe('Codex visual transport', () => {
         },
         async () => {
           await expect(
-            executeCodexAnalysis(localRequest('codex'), { executable }),
+            executeCodexAnalysis(localRequest('codex'), { executable, timeoutMs: 30_000 }),
           ).rejects.toMatchObject({ code: 'CLIENT_TOOL_ACTIVITY' });
         },
       );
@@ -860,6 +862,7 @@ describe('Codex visual transport', () => {
         await executeCodexAnalysis(localRequest('codex'), {
           executable,
           signal: controller.signal,
+          timeoutMs: 30_000,
         });
       },
     ).then(() => {

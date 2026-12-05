@@ -1,5 +1,5 @@
 import { Cause, Context, Effect, Exit, Layer, ManagedRuntime } from 'effect';
-import type { VisualAnalysisRequest } from '../../domain/analysis/contracts';
+import type { AnalysisPhase, VisualAnalysisRequest } from '../../domain/analysis/contracts';
 import type { VisualProviderDescriptor } from '../../domain/analysis/providers';
 
 /** `codexExecutable` is the Codex binary Cozy owns. Without it Codex is reported as not detected. */
@@ -10,7 +10,11 @@ export interface VisualAnalysisRuntimeOptions {
 interface VisualOperations {
   analyze: (
     request: VisualAnalysisRequest,
-    options: { signal: AbortSignal; codexExecutable?: string },
+    options: {
+      signal: AbortSignal;
+      codexExecutable?: string;
+      onPhase?: (phase: AnalysisPhase) => void;
+    },
   ) => Promise<unknown>;
   inspect: (options: {
     signal: AbortSignal;
@@ -49,11 +53,15 @@ export class VisualAnalysisRuntime {
     this.runtime = ManagedRuntime.make(Layer.succeed(VisualProviders, operations));
   }
 
-  analyze(request: VisualAnalysisRequest, signal: AbortSignal): Promise<unknown> {
+  analyze(
+    request: VisualAnalysisRequest,
+    signal: AbortSignal,
+    onPhase?: (phase: AnalysisPhase) => void,
+  ): Promise<unknown> {
     return this.run(
       Effect.flatMap(VisualProviders, (providers) =>
         nativeOperation((signal) =>
-          providers.analyze(request, { signal, codexExecutable: this.codexExecutable }),
+          providers.analyze(request, { signal, codexExecutable: this.codexExecutable, onPhase }),
         ),
       ),
       signal,

@@ -5,7 +5,7 @@ import { providerDispatchHeld, scheduleRecoverableJobs } from './providerDispatc
 import { log } from './logger';
 import { startEventLoopMonitor, trackRequest } from './eventLoopMonitor';
 import { serveWithPortFallback } from './portUtils';
-import { getPromptWizardRequestIdleTimeout } from '../../../packages/prompt-wizard/server/requestTimeouts';
+import { getPromptWizardRequestIdleTimeout } from '../../../packages/prompt-wizard/domain/analysis/limits';
 import { beginSignalShutdown, shutdownStudioServer } from './serverShutdown';
 import { STUDIO_RESTART_EXIT_CODE } from '../../../packages/shared/src/repositoryUpdates';
 import { LOCAL_EXTENSION_BODY_LIMIT } from './localExtensionInstall';

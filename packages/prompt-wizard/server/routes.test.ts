@@ -38,7 +38,8 @@ async function start(runtime: Partial<VisualAnalysisRuntime> = {}) {
     close: vi.fn(async () => undefined),
     ...runtime,
   } as unknown as VisualAnalysisRuntime;
-  const wizard = createPromptWizardRoutes(fake, holder);
+  const publishEvent = vi.fn();
+  const wizard = createPromptWizardRoutes(fake, holder, { publishEvent });
   closers.push(async () => {
     await wizard.close();
     await holder.close();
@@ -53,46 +54,41 @@ async function start(runtime: Partial<VisualAnalysisRuntime> = {}) {
     wizard.routes.request(`${origin}${route}`, {
       ...init,
       headers: {
-        Host: 'localhost:3000',
-        'Sec-Fetch-Site': 'same-origin',
         'X-Requested-With': 'PromptWizard',
-        ...(init.method === 'POST' ? { Origin: origin, 'Content-Type': 'application/json' } : {}),
+        ...(init.method === 'POST' ? { 'Content-Type': 'application/json' } : {}),
         ...headers,
       },
     });
-  const session = await send('/session', { method: 'POST', body: '{}' });
-  const { token } = (await session.json()) as { token: string };
-  const auth = { Authorization: `Bearer ${token}` };
-  return { send, auth, analyze, holder };
+  return { send, analyze, holder, publishEvent };
 }
 
 describe('Prompt Wizard routes', () => {
-  it('needs same-origin headers and the session bearer, then serves the shared library', async () => {
-    const { send, auth, holder } = await start();
+  it('needs the Wizard header, serves the shared library and announces its writes', async () => {
+    const { send, holder, publishEvent } = await start();
     const body = JSON.stringify({ operation: 'status', input: {} });
-    expect((await send('/library', { method: 'POST', body })).status).toBe(401);
-    expect(
-      (
-        await send('/library', {
-          method: 'POST',
-          body,
-          headers: { ...auth, 'Sec-Fetch-Site': 'cross-site' },
-        })
-      ).status,
-    ).toBe(403);
-    expect(
-      (
-        await send('/library', {
-          method: 'POST',
-          body,
-          headers: { ...auth, Origin: 'https://attacker.example' },
-        })
-      ).status,
-    ).toBe(403);
-    const ok = await send('/library', { method: 'POST', body, headers: auth });
+    const forbidden = await send('/library', {
+      method: 'POST',
+      body,
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+    });
+    expect(forbidden.status).toBe(403);
+    expect(await forbidden.json()).toMatchObject({ code: 'forbidden', retryable: false });
+    const ok = await send('/library', { method: 'POST', body });
     expect(ok.status).toBe(200);
     expect(await ok.json()).toMatchObject({ schemaVersion: 1, result: { workspaceCount: 0 } });
-    const revision = await send('/library/revision', { headers: auth });
+    // A read publishes nothing; a write announces the new revision on Cozy's channel.
+    expect(publishEvent).not.toHaveBeenCalled();
+    const write = await send('/library', {
+      method: 'POST',
+      body: JSON.stringify({ operation: 'settings.patch', input: { enableHighFidelity: true } }),
+    });
+    expect(write.status).toBe(200);
+    const { revision: written } = (await write.json()) as { revision: number };
+    expect(publishEvent).toHaveBeenCalledWith({
+      type: 'prompt_wizard.library_changed',
+      payload: { revision: written },
+    });
+    const revision = await send('/library/revision');
     // The routes read the library the MCP tools also use.
     expect(await revision.json()).toEqual({
       schemaVersion: 1,
@@ -103,18 +99,16 @@ describe('Prompt Wizard routes', () => {
         await send('/library', {
           method: 'POST',
           body: '{"operation":"status","operation":"x"}',
-          headers: auth,
         })
       ).status,
     ).toBe(400);
   });
 
   it('runs an explicit image and returns a validated report', async () => {
-    const { send, auth, analyze } = await start();
+    const { send, analyze, publishEvent } = await start();
     const response = await send('/visual/analyze', {
       method: 'POST',
-      headers: auth,
-      body: JSON.stringify(visualRequest()),
+      body: JSON.stringify({ ...visualRequest(), sessionId: 'session-1' }),
     });
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({
@@ -122,10 +116,14 @@ describe('Prompt Wizard routes', () => {
       report: validVisualAnalysisOutput,
     });
     expect(analyze).toHaveBeenCalledOnce();
+    expect(publishEvent).toHaveBeenCalledWith({
+      type: 'prompt_wizard.analysis_progress',
+      payload: { sessionId: 'session-1', phase: 'starting', elapsedMs: expect.any(Number) },
+    });
   });
 
   it('refuses invalid requests and retired clients before running anything', async () => {
-    const { send, auth, analyze } = await start();
+    const { send, analyze } = await start();
     const valid = visualRequest();
     const candidates = [
       { ...valid, image: { path: '/etc/passwd' } },
@@ -133,11 +131,13 @@ describe('Prompt Wizard routes', () => {
       { ...valid, outputSchema: { ...valid.outputSchema, $ref: 'file:///etc/passwd' } },
       { ...valid, providerId: 'grok' },
       { ...valid, providerId: 'antigravity' },
+      // The schema must match the options it travels with, and only `full` runs for now.
+      { ...valid, options: { ...valid.options, generateTechnicalReport: false } },
+      { ...valid, scope: 'comparison' },
     ];
     for (const candidate of candidates) {
       const response = await send('/visual/analyze', {
         method: 'POST',
-        headers: auth,
         body: JSON.stringify(candidate),
       });
       expect(response.status).toBe(400);
@@ -152,16 +152,14 @@ describe('Prompt Wizard routes', () => {
       await gate;
       return { sessionTitle: 'incomplete' };
     });
-    const { send, auth } = await start({ analyze } as never);
+    const { send } = await start({ analyze } as never);
     const first = send('/visual/analyze', {
       method: 'POST',
-      headers: auth,
       body: JSON.stringify(visualRequest()),
     });
     await vi.waitFor(() => expect(analyze).toHaveBeenCalled());
     const second = await send('/visual/analyze', {
       method: 'POST',
-      headers: auth,
       body: JSON.stringify(visualRequest()),
     });
     expect(second.status).toBe(409);
@@ -178,10 +176,9 @@ describe('Prompt Wizard routes', () => {
           signal.addEventListener('abort', () => reject(new Error('aborted')), { once: true }),
         ),
     );
-    const { send, auth } = await start({ analyze } as never);
+    const { send } = await start({ analyze } as never);
     const running = send('/visual/analyze', {
       method: 'POST',
-      headers: auth,
       body: JSON.stringify(visualRequest()),
     });
     await vi.waitFor(() => expect(analyze).toHaveBeenCalled());

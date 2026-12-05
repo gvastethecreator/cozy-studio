@@ -24,6 +24,8 @@ const temporaryDirectory = async () => {
 const request = (providerId: VisualAnalysisRequest['providerId']): VisualAnalysisRequest => ({
   schemaVersion: 2,
   providerId,
+  scope: 'full',
+  options: { generateTechnicalReport: true, generateGeneralPrompts: true },
   image: { mimeType: 'image/png', base64: 'iVBORw0KGgo=' },
   systemInstruction: 'Analyze only the image supplied by the user. Return the entire report.',
   outputSchema: createAnalysisOutputSchema(),
@@ -215,14 +217,10 @@ describe('generic ACP registry', () => {
       'acp:desk',
     );
     expect(() => validateVisualRequest({ ...shipped, providerId: 'antigravity' })).toThrow(
-      /Claude Code, Codex, OpenCode u Ollama/,
+      /provider/,
     );
-    expect(() => validateVisualRequest({ ...shipped, providerId: 'gemini' })).toThrow(
-      /Claude Code, Codex, OpenCode u Ollama/,
-    );
-    expect(() => validateVisualRequest({ ...shipped, providerId: 'acp:Bad' })).toThrow(
-      /Claude Code, Codex, OpenCode u Ollama/,
-    );
+    expect(() => validateVisualRequest({ ...shipped, providerId: 'gemini' })).toThrow(/provider/);
+    expect(() => validateVisualRequest({ ...shipped, providerId: 'acp:Bad' })).toThrow(/provider/);
   });
 
   it('initializes, sends the image block, denies tools, and drops invalid or cancelled output', async () => {

@@ -1,6 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { parseStrictJson } from '../companion/strictJson';
+import { parseStrictJson } from '../strictJson';
 import type { VisualAnalysisRequest } from '../../domain/analysis/contracts';
 import { VisualProviderError } from './claudeCode';
 import { assertLocalImageRequest, visualPromptText } from './localImage';
@@ -175,7 +175,7 @@ export const prepareCodexInvocation = async (
 
 export const executeCodexAnalysis = async (
   request: VisualAnalysisRequest,
-  options: { signal?: AbortSignal; executable: string },
+  options: { signal?: AbortSignal; executable: string; timeoutMs: number },
 ): Promise<unknown> => {
   assertLocalImageRequest(request, 'codex');
   const stream = new CodexAnalysisStream();
@@ -183,6 +183,7 @@ export const executeCodexAnalysis = async (
     await runIsolatedVisualProcess({
       executable: options.executable,
       signal: options.signal,
+      timeoutMs: options.timeoutMs,
       invocation: (paths) => prepareCodexInvocation(request, paths),
       onStdoutLine: (line) => stream.accept(line),
     });

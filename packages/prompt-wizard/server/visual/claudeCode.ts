@@ -2,9 +2,15 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   VISUAL_ANALYSIS_SCHEMA_VERSION,
+  type AnalysisPhase,
   type VisualAnalysisRequest,
 } from '../../domain/analysis/contracts';
-import { parseStrictJson } from '../companion/strictJson';
+import {
+  MAX_ANALYSIS_INSTRUCTION_CHARS,
+  MAX_ANALYSIS_SCHEMA_BYTES,
+} from '../../domain/analysis/limits';
+import { isClaudeCodeEffort, isClaudeCodeModel } from '../../domain/analysis/providers';
+import { parseStrictJson } from '../strictJson';
 import {
   runIsolatedVisualProcess,
   VISUAL_PROCESS_INPUT_LIMIT,
@@ -13,7 +19,8 @@ import {
   type VisualProcessPaths,
 } from './processRunner';
 
-export const CLAUDE_SCHEMA_ARGUMENT_LIMIT = 16 * 1024;
+/** The schema travels on argv (20 KiB checked on Windows through an argument echo). */
+export const CLAUDE_SCHEMA_ARGUMENT_LIMIT = MAX_ANALYSIS_SCHEMA_BYTES;
 export const CLAUDE_MINIMUM_SCHEMA_VERSION = '2.1.205';
 // Earliest release for which this integration pins first-party evidence naming
 // the internal tool. This is not a claim about when Anthropic introduced it.
@@ -36,35 +43,23 @@ export const claudeHelpAdvertisesFlag = (help: string, flag: string): boolean =>
   help.includes(flag) ||
   (flag === '--system-prompt-file' && help.includes('--system-prompt[-file]'));
 
+// English fallbacks for logs; the route sends the code and the UI translates it.
 const providerMessages = {
-  UNSUPPORTED_PROVIDER:
-    'Este cliente todavía requiere exportar e importar el análisis manualmente.',
-  INVALID_REQUEST: 'La solicitud de análisis visual no es válida para este cliente.',
-  CLIENT_PROTOCOL_INVALID:
-    'El cliente devolvió un protocolo incompatible. Verificá su versión antes de reintentar.',
-  ACP_PROTOCOL_UNSUPPORTED:
-    'El cliente ACP no acepta la versión 1 del protocolo. No se inició una sesión ni un análisis.',
-  ACP_IMAGE_UNSUPPORTED:
-    'Este cliente ACP no anuncia soporte de imagen. No se envió la imagen ni se inició una inferencia.',
-  CODEX_NOT_PROVIDED:
-    'Cozy no entregó su ejecutable de Codex a Prompt Wizard. Codex no está detectado y no se analizó nada.',
-  CLIENT_TOOL_ACTIVITY:
-    'El cliente activó herramientas o automatizaciones que este conector visual no admite.',
-  CLIENT_AUTH_REQUIRED:
-    'Iniciá sesión en el cliente local desde su propia terminal y volvé a intentar.',
-  CLIENT_AUTH_UNVERIFIED:
-    'No se pudo comprobar la sesión nativa de Claude Code. Verificá el inicio de sesión en su terminal y volvé a intentar.',
-  CLIENT_RATE_LIMITED:
-    'El cliente local informó un límite de uso. Reintentá cuando tu cuenta tenga disponibilidad.',
-  CLIENT_IMAGE_REJECTED:
-    'El cliente local no pudo procesar la imagen adjunta; no se guardó un análisis visual.',
-  CLIENT_REPORT_MISSING: 'El cliente local terminó sin un informe estructurado válido.',
-  CLIENT_ANALYSIS_FAILED:
-    'El cliente local no completó el análisis. Revisá su estado desde su propia terminal.',
-  LOCAL_SERVICE_UNAVAILABLE:
-    'Ollama no responde en 127.0.0.1:11434. Inícialo con ollama serve o abre la aplicación y vuelve a intentar.',
-  LOCAL_MODEL_MISSING:
-    'Solo se permiten modelos locales de visión instalados en Ollama. Elige uno en Configuración → Clientes.',
+  UNSUPPORTED_PROVIDER: 'This client still needs the manual exchange.',
+  INVALID_REQUEST: 'The visual analysis request is not valid for this client.',
+  CLIENT_PROTOCOL_INVALID: 'The client answered with an incompatible protocol.',
+  ACP_PROTOCOL_UNSUPPORTED: 'The ACP client does not accept protocol version 1.',
+  ACP_IMAGE_UNSUPPORTED: 'The ACP client does not announce image support.',
+  CODEX_NOT_PROVIDED: 'Cozy did not hand its Codex executable to Prompt Wizard.',
+  CLIENT_TOOL_ACTIVITY: 'The client started tools or automations this connector does not allow.',
+  CLIENT_AUTH_REQUIRED: 'Sign in to the local client from its own terminal.',
+  CLIENT_AUTH_UNVERIFIED: 'The Claude Code sign-in could not be checked.',
+  CLIENT_RATE_LIMITED: 'The local client reported a usage limit.',
+  CLIENT_IMAGE_REJECTED: 'The local client could not process the attached image.',
+  CLIENT_REPORT_MISSING: 'The local client finished without a valid structured report.',
+  CLIENT_ANALYSIS_FAILED: 'The local client did not complete the analysis.',
+  LOCAL_SERVICE_UNAVAILABLE: 'Ollama does not answer on 127.0.0.1:11434.',
+  LOCAL_MODEL_MISSING: 'Only local Ollama vision models are allowed.',
 } as const;
 
 export type VisualProviderErrorCode = keyof typeof providerMessages;
@@ -90,11 +85,13 @@ type ClaudeSessionStatus =
 const claudeExecutable = () => (process.platform === 'win32' ? 'claude.exe' : 'claude');
 
 // Keep the native config directory and home. Both commands strip inherited routing/credential
-// inputs and run with the same provider selection settings.
+// inputs and run with the same provider selection settings. Never set
+// CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST: with it, Claude Code 2.1.337 reports a claude.ai
+// subscription as signed out.
 const claudeNativeLoginEnvironment = {
   stripInheritedCredentials: true,
   omitInheritedEnv: (name: string) => /^(ANTHROPIC_|CLAUDE_CODE_)/i.test(name),
-  env: { CLAUDE_CODE_SAFE_MODE: '1', CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST: '1' },
+  env: { CLAUDE_CODE_SAFE_MODE: '1' },
 } satisfies Pick<VisualProcessInvocation, 'stripInheritedCredentials' | 'omitInheritedEnv' | 'env'>;
 
 const alternateAuthModes = new Set(['oauth_token', 'api_key', 'api_key_helper', 'third_party']);
@@ -140,9 +137,11 @@ export const createClaudeImageInput = (request: VisualAnalysisRequest): string =
     request.image.base64.length % 4 !== 0 ||
     typeof request.systemInstruction !== 'string' ||
     !request.systemInstruction.trim() ||
-    Buffer.byteLength(request.systemInstruction, 'utf8') > 64 * 1024 ||
+    request.systemInstruction.length > MAX_ANALYSIS_INSTRUCTION_CHARS ||
     !record(request.outputSchema) ||
-    request.outputSchema.type !== 'object'
+    request.outputSchema.type !== 'object' ||
+    (request.model !== undefined && !isClaudeCodeModel(request.model)) ||
+    (request.effort !== undefined && !isClaudeCodeEffort(request.effort))
   )
     throw new VisualProviderError('INVALID_REQUEST');
   const input =
@@ -211,6 +210,8 @@ export const prepareClaudeInvocation = async (
       '--no-session-persistence',
       '--max-turns',
       '3',
+      ...(request.model ? ['--model', request.model] : []),
+      ...(request.effort ? ['--effort', request.effort] : []),
       '--system-prompt-file',
       systemFile,
       '--json-schema',
@@ -236,6 +237,12 @@ const identifier = (value: unknown): value is string =>
 /** Incremental rejection stops a process before accepting any final report. */
 export class ClaudeAnalysisStream {
   failure?: VisualProviderError;
+  /**
+   * Claude Code sends each content block when it is complete. `init` means the model is working
+   * (`thinking`); the first assistant block means its reasoning is done (`writing`).
+   */
+  constructor(private readonly onPhase?: (phase: AnalysisPhase) => void) {}
+  private phase?: AnalysisPhase;
   private initialized = false;
   private sessionId?: string;
   private structuredToolSupported = false;
@@ -300,6 +307,7 @@ export class ClaudeAnalysisStream {
       }
       this.sessionId = event.session_id;
       this.initialized = true;
+      this.enterPhase('thinking');
     }
     if (event.session_id != null && this.initialized && event.session_id !== this.sessionId) {
       throw new VisualProviderError('CLIENT_PROTOCOL_INVALID');
@@ -343,6 +351,7 @@ export class ClaudeAnalysisStream {
       if (!this.initialized || !record(event.message))
         throw new VisualProviderError('CLIENT_PROTOCOL_INVALID');
       this.acceptMessageContent(event.type, event.message.content);
+      if (event.type === 'assistant') this.enterPhase('writing');
     } else if (!['system', 'rate_limit_event'].includes(event.type)) {
       // Partial tool input frames are not requested. Do not invent a second
       // assembler for protocol versions that ignore the streaming flags.
@@ -384,6 +393,16 @@ export class ClaudeAnalysisStream {
     }
   }
 
+  private enterPhase(phase: AnalysisPhase) {
+    if (this.phase === phase || this.phase === 'writing') return;
+    this.phase = phase;
+    try {
+      this.onPhase?.(phase);
+    } catch {
+      /* Progress reporting never fails an analysis. */
+    }
+  }
+
   finish(): unknown {
     if (this.failure) throw this.failure;
     if (!this.initialized || !this.resultSeen || !this.result)
@@ -403,22 +422,31 @@ export const parseClaudeAnalysisOutput = (stdout: string): unknown => {
 /** Returns untrusted report data. The HTTP/domain boundary must validate it. */
 export const executeClaudeAnalysis = async (
   request: VisualAnalysisRequest,
-  options: { signal?: AbortSignal; executable?: string } = {},
+  options: {
+    signal?: AbortSignal;
+    executable?: string;
+    timeoutMs: number;
+    onPhase?: (phase: AnalysisPhase) => void;
+  },
 ): Promise<unknown> => {
   // Validate before spawning or creating temporary provider state.
   createClaudeImageInput(request);
   const executable = options.executable ?? claudeExecutable();
-  const { authentication } = await inspectClaudeSession({ ...options, executable });
+  const { authentication } = await inspectClaudeSession({
+    signal: options.signal,
+    executable,
+  });
   if (authentication !== 'succeeded') {
     throw new VisualProviderError(
       authentication === 'required' ? 'CLIENT_AUTH_REQUIRED' : 'CLIENT_AUTH_UNVERIFIED',
     );
   }
-  const stream = new ClaudeAnalysisStream();
+  const stream = new ClaudeAnalysisStream(options.onPhase);
   try {
     await runIsolatedVisualProcess({
       executable,
       signal: options.signal,
+      timeoutMs: options.timeoutMs,
       invocation: (paths) => prepareClaudeInvocation(request, paths),
       onStdoutLine: (line) => stream.accept(line),
     });

@@ -1,5 +1,4 @@
 import {
-  MediaType,
   type UploadedMedia,
   type AnalysisPreset,
   type PromptFormat,
@@ -54,9 +53,6 @@ export const analyzeMediaContent = async (
   execution?: AnalysisExecutionOptions,
 ): Promise<AnalysisResult> => {
   throwIfAborted(signal);
-  if (media.type === MediaType.VIDEO || media.mimeType.startsWith('video/')) {
-    throw new Error('Este análisis no admite video. El archivo guardado sigue en la sesión.');
-  }
   if (!execution?.execute)
     throw new Error('El cliente seleccionado no tiene un transporte de análisis conectado.');
   const activeBase64 = await withAbort(ensureBase64Data(media), signal);

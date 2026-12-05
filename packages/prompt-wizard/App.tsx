@@ -15,8 +15,8 @@ import { LocalLibraryGate } from './components/LocalLibraryGate';
 import { AppProvider, useAppStore } from './contexts/AppContext';
 import { markLibraryReady, watchLibraryRevision } from './services/storage';
 import { SessionMode } from './types';
-import { IconLoader, IconSparkles } from './components/Icons';
-import { AnimatePresence, motion } from 'motion/react';
+import { IconLoader } from './components/Icons';
+import { AnimatePresence } from 'motion/react';
 import {
   WorkbenchSplitHandle,
   useWorkbenchPanelSize,
@@ -32,14 +32,6 @@ const ImageModal = lazy(() =>
 );
 const WorkspaceRail = lazy(() =>
   import('./components/WorkspaceRail').then((module) => ({ default: module.WorkspaceRail })),
-);
-const ExpertConsultationView = lazy(() =>
-  import('./components/ExpertConsultationView').then((module) => ({
-    default: module.ExpertConsultationView,
-  })),
-);
-const AssetGalleryView = lazy(() =>
-  import('./components/AssetGalleryView').then((module) => ({ default: module.AssetGalleryView })),
 );
 const TrashView = lazy(() =>
   import('./components/TrashView').then((module) => ({ default: module.TrashView })),
@@ -61,16 +53,6 @@ const Inspector = lazy(() =>
 const ImageAnalysisView = lazy(() =>
   import('./components/ImageAnalysisView').then((module) => ({
     default: module.ImageAnalysisView,
-  })),
-);
-const VideoAnalysisView = lazy(() =>
-  import('./components/VideoAnalysisView').then((module) => ({
-    default: module.VideoAnalysisView,
-  })),
-);
-const AssetExtractionView = lazy(() =>
-  import('./components/AssetExtractionView').then((module) => ({
-    default: module.AssetExtractionView,
   })),
 );
 const AnalysisOverlay = lazy(() =>
@@ -242,7 +224,7 @@ const MainLayout = ({ active, standalone }: { active: boolean; standalone: boole
     if (!currentSession && requiresSession(viewMode)) navigateWizard(readWizardNavigation());
   }, [currentSession, viewMode]);
 
-  const isInspectorVisible = [SessionMode.ANALYZER, SessionMode.EXTRACTOR].includes(viewMode);
+  const isInspectorVisible = viewMode === SessionMode.ANALYZER;
   const showHeader = !!activeWorkspaceId || viewMode === SessionMode.TRASH;
 
   useEffect(() => {
@@ -394,19 +376,6 @@ const MainLayout = ({ active, standalone }: { active: boolean; standalone: boole
                             resultsLayout={resultsLayout}
                             setResultsLayout={setResultsLayout}
                             onViewImage={(url, id) => setFullScreenImage({ url, sourceId: id })}
-                          />
-                        ) : viewMode === SessionMode.VIDEO_ANALYZER && currentSession ? (
-                          <VideoAnalysisView
-                            resultsLayout={resultsLayout}
-                            setResultsLayout={setResultsLayout}
-                          />
-                        ) : viewMode === SessionMode.EXTRACTOR && currentSession ? (
-                          <AssetExtractionView />
-                        ) : viewMode === SessionMode.LABORATORY ? (
-                          <ExpertConsultationView />
-                        ) : viewMode === SessionMode.GALLERY ? (
-                          <AssetGalleryView
-                            onViewImage={(url) => setFullScreenImage({ url, sourceId: 'gallery' })}
                           />
                         ) : viewMode === SessionMode.TRASH ? (
                           <TrashView />

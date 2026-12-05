@@ -1,16 +1,13 @@
 import { navigateWizard, readWizardNavigation } from '../store/navigation';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Session, SessionMode } from '../types';
+import { Session } from '../types';
 import {
   IconAlert,
   IconCheck,
   IconClock,
   IconCloudOff,
   IconCode,
-  IconCrosshair,
   IconEdit,
-  IconFilm,
-  IconFlask,
   IconLoader,
   IconPlus,
   IconTrash,
@@ -99,38 +96,9 @@ export const WorkspaceDashboard: React.FC = () => {
     setIsDeletingWorkspace(false);
   };
 
-  const getModeIcon = (mode: SessionMode) => {
-    switch (mode) {
-      case SessionMode.LABORATORY:
-        return <IconFlask className="h-4 w-4" />;
-      case SessionMode.VIDEO_ANALYZER:
-        return <IconFilm className="h-4 w-4" />;
-      case SessionMode.EXTRACTOR:
-        return <IconCrosshair className="h-4 w-4" />;
-      default:
-        return <IconCode className="h-4 w-4" />;
-    }
-  };
-
-  const getModeLabel = (mode: SessionMode) => {
-    switch (mode) {
-      case SessionMode.LABORATORY:
-        return 'Laboratorio';
-      case SessionMode.VIDEO_ANALYZER:
-        return 'Video';
-      case SessionMode.EXTRACTOR:
-        return 'Extractor';
-      default:
-        return 'Imagen';
-    }
-  };
-
-  const getPreview = (session: Session) => {
-    if (session.media?.previewUrl) return session.media.previewUrl;
-    const generatedMessage = session.labChat?.find((message) => message.generatedImage);
-    if (generatedMessage?.generatedImage) return generatedMessage.generatedImage;
-    return session.results.find((result) => result.generatedImage)?.generatedImage;
-  };
+  const getPreview = (session: Session) =>
+    session.media?.previewUrl ??
+    session.results.find((result) => result.generatedImage)?.generatedImage;
 
   if (!activeWorkspace) return null;
 
@@ -261,7 +229,7 @@ export const WorkspaceDashboard: React.FC = () => {
                 Sesiones
               </h2>
               <p className="mt-1 text-sm text-app-muted">
-                Continúa un análisis o abre una herramienta nueva.
+                Continúa un análisis o empieza uno nuevo.
               </p>
             </div>
           </div>
@@ -283,7 +251,7 @@ export const WorkspaceDashboard: React.FC = () => {
                 </span>
                 <strong className="mt-4 block text-base text-app-text">Nueva sesión</strong>
                 <span className="mt-1 block text-sm text-app-muted">
-                  Empieza con imagen y elige el modo después.
+                  Sube una imagen para analizarla.
                 </span>
               </span>
             </button>
@@ -305,11 +273,11 @@ export const WorkspaceDashboard: React.FC = () => {
                         <SmartImage src={previewUrl} alt="" className="size-full object-cover" />
                       ) : (
                         <div className="grid h-full place-items-center text-app-muted">
-                          {getModeIcon(session.mode)}
+                          <IconCode className="h-4 w-4" />
                         </div>
                       )}
                       <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 studio-list-row px-2.5 py-1.5 text-xs font-semibold text-app-text">
-                        {getModeIcon(session.mode)} {getModeLabel(session.mode)}
+                        <IconCode className="h-4 w-4" /> Imagen
                       </span>
                       {session.isAnalyzed && (
                         <span

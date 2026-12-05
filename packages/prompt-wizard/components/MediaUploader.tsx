@@ -29,7 +29,7 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
 
     try {
       if (file.type.startsWith('video/')) {
-        throw new Error('Esta versión analiza imágenes. El video ya guardado sigue en su sesión.');
+        throw new Error('Prompt Wizard analiza imágenes. Elige una imagen, no un video.');
       }
       const fileName = file.name;
 

@@ -40,10 +40,6 @@ export interface UsageRecord {
   description?: string;
 }
 
-export interface UsageLogEntry extends UsageRecord {
-  id: string;
-}
-
 export interface AnalysisBatch {
   id: string;
   timestamp: number;
@@ -52,26 +48,6 @@ export interface AnalysisBatch {
   analysis: string;
   rawDescription?: string;
   cost?: number;
-}
-
-export interface LabMessage {
-  id: string;
-  role: 'user' | 'model';
-  text: string;
-  timestamp: number;
-  attachments?: UploadedMedia[];
-  selectedOptions?: string[];
-  suggestedOptions?: { id: string; label: string }[];
-  generatedPrompt?: string;
-  expertId?: string;
-  modelUsed?: string;
-  generatedImage?: string;
-}
-
-export interface LabConsultationResponse {
-  analysis: string;
-  suggestedOptions: { id: string; label: string }[];
-  basePrompt: string;
 }
 
 export interface TechnicalSurface {
@@ -352,7 +328,6 @@ export interface Session {
   visualAnalysis?: VisualAnalysis;
   sceneComposition?: SceneComposition;
   characterAnalysis?: any;
-  labChat?: LabMessage[];
   isLocalOnly?: boolean;
   isDeleted?: boolean;
 }

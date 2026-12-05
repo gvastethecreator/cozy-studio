@@ -130,12 +130,3 @@ export interface InspectorState {
   generateGeneralPrompts: boolean;
   selectedVariants: string[]; // e.g., 'replica', 'action', 'loop', 'character_sheet', 'inversion', 'time_lapse'
 }
-
-export interface ExpertProfile {
-  id: string;
-  name: string;
-  role: string;
-  description: string;
-  icon: string;
-  systemInstruction: string;
-}

@@ -21,7 +21,7 @@ const project: Workspace = {
 
 describe('Wizard navigation', () => {
   it('retains a valid linked tool and session, and returns stale links to the project', () => {
-    const link = { project: project.id, session: 'image', view: SessionMode.EXTRACTOR };
+    const link = { project: project.id, session: 'image', view: SessionMode.ANALYZER };
     expect(resolveWizardNavigation([project], link)).toEqual(link);
     expect(resolveWizardNavigation([project], { ...link, session: 'deleted' })).toEqual({
       project: project.id,

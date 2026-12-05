@@ -36,12 +36,7 @@ export class PromptRouter {
     }
 
     // 3. VIDEO Heuristics
-    if (
-      firstMedia?.type === MediaType.VIDEO ||
-      input.includes('video') ||
-      input.includes('animacion') ||
-      input.includes('clip')
-    ) {
+    if (input.includes('video') || input.includes('animacion') || input.includes('clip')) {
       return Intent.T2V;
     }
 

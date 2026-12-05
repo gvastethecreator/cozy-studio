@@ -2,10 +2,8 @@ import React from 'react';
 import { SessionMode } from '../types';
 import {
   IconCode,
-  IconCrosshair,
   IconGrid,
   IconKeyboard,
-  IconPhoto,
   IconSettings,
   IconSidebar,
   IconSparkles,
@@ -24,12 +22,6 @@ interface AppHeaderProps {
 const NAV_ITEMS = [
   { id: SessionMode.SESSIONS, label: 'Proyecto', icon: IconGrid },
   { id: SessionMode.ANALYZER, label: 'Imagen', icon: IconCode },
-  {
-    id: SessionMode.EXTRACTOR,
-    label: 'Extractor',
-    icon: IconCrosshair,
-  },
-  { id: SessionMode.GALLERY, label: 'Archivo', icon: IconPhoto },
   { id: SessionMode.TRASH, label: 'Papelera', icon: IconTrash },
 ];
 
@@ -42,7 +34,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
 }) => {
   const { viewMode, activeWorkspaceId, isInspectorOpen, toggleInspector } = useAppStore();
 
-  const isInspectorVisible = [SessionMode.ANALYZER, SessionMode.EXTRACTOR].includes(viewMode);
+  const isInspectorVisible = viewMode === SessionMode.ANALYZER;
 
   const utilityButton = 'studio-ghost-control wizard-toolbar-icon';
 

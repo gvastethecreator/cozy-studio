@@ -9,11 +9,7 @@ export interface WizardNavigation {
 }
 
 export function requiresSession(view: SessionMode) {
-  return (
-    view === SessionMode.ANALYZER ||
-    view === SessionMode.VIDEO_ANALYZER ||
-    view === SessionMode.EXTRACTOR
-  );
+  return view === SessionMode.ANALYZER;
 }
 
 export function resolveWizardNavigation(

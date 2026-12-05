@@ -1,16 +1,7 @@
 import { navigateWizard, readWizardNavigation } from '../store/navigation';
 import React, { useMemo } from 'react';
 import { SessionMode, Session } from '../types';
-import {
-  IconHome,
-  IconFlask,
-  IconPlus,
-  IconFilm,
-  IconLoader,
-  IconCloudOff,
-  IconPhoto,
-  IconCrosshair,
-} from './Icons';
+import { IconHome, IconPlus, IconLoader, IconCloudOff, IconPhoto } from './Icons';
 import { Tooltip } from './Tooltip';
 import { useAppStore } from '../contexts/AppContext';
 import { SmartImage } from './ui/SmartImage';
@@ -51,19 +42,10 @@ export const WorkspaceRail: React.FC = () => {
         const resWithImg = session.results.find((r) => r.generatedImage);
         if (resWithImg) thumbnail = resWithImg.generatedImage;
       }
-      if (!thumbnail && session.labChat) {
-        const msgWithImg = session.labChat.find(
-          (m) => m.generatedImage || (m.attachments && m.attachments[0]?.previewUrl),
-        );
-        if (msgWithImg) {
-          thumbnail = msgWithImg.generatedImage || msgWithImg.attachments?.[0]?.previewUrl;
-        }
-      }
 
       return {
         id: session.id,
         name: session.name,
-        mode: session.mode,
         thumbnail,
         isActive: session.id === currentSessionId,
         timestamp: session.timestamp,
@@ -78,15 +60,7 @@ export const WorkspaceRail: React.FC = () => {
         {/* WORKSPACE AVATARS */}
         <div className="flex w-full shrink-0 flex-col items-center gap-2">
           {workspaces.map((ws) => {
-            const latestMediaSession = ws.sessions.find(
-              (s) => s.media?.previewUrl || s.labChat?.some((m) => m.generatedImage),
-            );
-            let coverImage = latestMediaSession?.media?.previewUrl;
-
-            if (!coverImage && latestMediaSession?.labChat) {
-              const msgWithImage = latestMediaSession.labChat.find((m) => m.generatedImage);
-              if (msgWithImage) coverImage = msgWithImage.generatedImage;
-            }
+            const coverImage = ws.sessions.find((s) => s.media?.previewUrl)?.media?.previewUrl;
 
             return (
               <div key={ws.id} className="group relative flex w-full justify-center">
@@ -157,15 +131,7 @@ export const WorkspaceRail: React.FC = () => {
                       <div
                         className={`flex size-full items-center justify-center ${item.isActive ? 'text-app-accent' : 'text-app-muted group-hover:text-app-muted'}`}
                       >
-                        {item.mode === SessionMode.LABORATORY ? (
-                          <IconFlask className="w-4 h-4" />
-                        ) : item.mode === SessionMode.VIDEO_ANALYZER ? (
-                          <IconFilm className="w-4 h-4" />
-                        ) : item.mode === SessionMode.EXTRACTOR ? (
-                          <IconCrosshair className="w-4 h-4" />
-                        ) : (
-                          <IconPhoto className="w-4 h-4" />
-                        )}
+                        <IconPhoto className="w-4 h-4" />
                       </div>
                     )}
                     {item.isActive && (

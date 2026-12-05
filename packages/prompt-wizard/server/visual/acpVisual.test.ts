@@ -22,7 +22,7 @@ const temporaryDirectory = async () => {
   return directory;
 };
 const request = (providerId: VisualAnalysisRequest['providerId']): VisualAnalysisRequest => ({
-  schemaVersion: 2,
+  schemaVersion: 3,
   providerId,
   scope: 'full',
   options: { generateTechnicalReport: true, generateGeneralPrompts: true },
@@ -205,13 +205,8 @@ describe('generic ACP registry', () => {
     expect(resolveAgentsConfigPath({}, 'linux', '/home/me')).toBe(
       '/home/me/.local/share/prompt-wizard/agents.json',
     );
-    const png = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0, 0, 0, 0, 0]).toString(
-      'base64',
-    );
-    const shipped = {
-      ...request('opencode'),
-      image: { mimeType: 'image/png' as const, base64: png },
-    };
+    // The browser names the image by id; the route reads the bytes.
+    const shipped = { ...request('opencode'), image: { catalogImageId: 'cat-1' } };
     expect(validateVisualRequest(shipped).providerId).toBe('opencode');
     expect(validateVisualRequest({ ...shipped, providerId: 'acp:desk' }).providerId).toBe(
       'acp:desk',

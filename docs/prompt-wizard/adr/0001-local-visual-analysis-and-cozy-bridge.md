@@ -10,8 +10,8 @@ Visual analysis was tied to one browser model. The user wants to analyze with th
 
 ## Decision
 
-1. One versioned `VisualAnalysisRequest`, one JSON schema and one runtime validator. `PromptComposer` owns system instructions. Output is data until it validates.
-2. The browser calls `/api/prompt-wizard/v1/visual/*` on Cozy's server with the same-origin session. It sends image bytes, never paths or commands. There is no second service and no pairing code.
+1. One versioned `VisualAnalysisRequest`, one JSON schema and one runtime validator. One builder owns the instruction (`PromptComposer` at first; `buildAnalysisInstructions` now). Output is data until it validates.
+2. The browser calls `/api/prompt-wizard/v1/visual/*` on Cozy's server with the same-origin session. It names the session image by catalog id, never by path, and sends no commands; the server reads the bytes from Cozy's catalog. There is no second service and no pairing code.
 3. Automatic analysis exists only where an implemented image route exists. Other clients use manual exchange, bound to the image digest and request id. Subscription logins are not mapped to API keys.
 4. Generation goes through Cozy's studio API. The request is saved with its id before submit, so a retry keeps its identity.
 5. Async results are bound to their original session and cancel cleanly.

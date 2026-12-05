@@ -2,7 +2,8 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildVisualAnalysisRequest } from '../services/ai/analysisRequest';
+import { buildVisualAnalysisCall } from '../services/ai/analysisRequest';
+import type { CozyCatalogAccess } from './local/cozyCatalog';
 import { openLibrary } from './local/library';
 import { createLibraryHolder } from './local/libraryHolder';
 import type { VisualAnalysisRuntime } from './visual/analysisRuntime';
@@ -12,13 +13,25 @@ import { createPromptWizardRoutes, PROMPT_WIZARD_API_ROOT } from './routes';
 vi.mock('bun:sqlite', async () => ({ Database: (await import('node:sqlite')).DatabaseSync }));
 
 const origin = 'http://localhost:3000';
-const image = {
-  mimeType: 'image/png',
-  base64:
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf1kAAAAASUVORK5CYII=',
+const PNG =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf1kAAAAASUVORK5CYII=';
+// The call names a catalog image; the route reads its bytes from Cozy's catalog.
+const catalog: CozyCatalogAccess = {
+  readImage: async (id) =>
+    id === 'cat-1'
+      ? { mimeType: 'image/png', width: 1, height: 1, bytes: Buffer.from(PNG, 'base64') }
+      : null,
+  importImage: async () => {
+    throw new Error('not used');
+  },
+  analysisCopy: async (image) => image,
 };
-const visualRequest = (providerId = 'claude-code') =>
-  buildVisualAnalysisRequest({ providerId: providerId as never, image, count: 1 });
+const visualRequest = (providerId = 'claude-code', catalogImageId = 'cat-1') =>
+  buildVisualAnalysisCall({
+    providerId: providerId as never,
+    image: { catalogImageId },
+    count: 1,
+  });
 const directories: string[] = [];
 const closers: (() => Promise<unknown>)[] = [];
 
@@ -39,7 +52,7 @@ async function start(runtime: Partial<VisualAnalysisRuntime> = {}) {
     ...runtime,
   } as unknown as VisualAnalysisRuntime;
   const publishEvent = vi.fn();
-  const wizard = createPromptWizardRoutes(fake, holder, { publishEvent });
+  const wizard = createPromptWizardRoutes(fake, holder, { publishEvent, catalog });
   closers.push(async () => {
     await wizard.close();
     await holder.close();
@@ -104,7 +117,7 @@ describe('Prompt Wizard routes', () => {
     ).toBe(400);
   });
 
-  it('runs an explicit image and returns a validated report', async () => {
+  it('reads the session image by id, runs it and returns a validated report', async () => {
     const { send, analyze, publishEvent } = await start();
     const response = await send('/visual/analyze', {
       method: 'POST',
@@ -116,10 +129,32 @@ describe('Prompt Wizard routes', () => {
       report: validVisualAnalysisOutput,
     });
     expect(analyze).toHaveBeenCalledOnce();
+    // The agent receives the catalog bytes, never an id or a path.
+    expect((analyze.mock.calls[0] as unknown[])[0]).toMatchObject({
+      image: { mimeType: 'image/png', base64: PNG },
+    });
     expect(publishEvent).toHaveBeenCalledWith({
       type: 'prompt_wizard.analysis_progress',
-      payload: { sessionId: 'session-1', phase: 'starting', elapsedMs: expect.any(Number) },
+      payload: {
+        sessionId: 'session-1',
+        phase: 'starting',
+        elapsedMs: expect.any(Number),
+        image: {
+          sentBytes: Buffer.from(PNG, 'base64').length,
+          originalBytes: Buffer.from(PNG, 'base64').length,
+          width: 1,
+          height: 1,
+        },
+      },
     });
+    // An image gone from the Library is a code the UI translates; nothing runs.
+    const missing = await send('/visual/analyze', {
+      method: 'POST',
+      body: JSON.stringify(visualRequest('claude-code', 'gone')),
+    });
+    expect(missing.status).toBe(404);
+    expect(await missing.json()).toMatchObject({ code: 'image_missing' });
+    expect(analyze).toHaveBeenCalledOnce();
   });
 
   it('refuses invalid requests and retired clients before running anything', async () => {
@@ -127,11 +162,13 @@ describe('Prompt Wizard routes', () => {
     const valid = visualRequest();
     const candidates = [
       { ...valid, image: { path: '/etc/passwd' } },
-      { ...valid, image: { ...valid.image, mimeType: 'image/jpeg' } },
+      // Bytes from the browser are no longer accepted: the image goes by id.
+      { ...valid, image: { mimeType: 'image/png', base64: PNG } },
+      { ...valid, image: { imageId: 'not-a-sha' } },
       { ...valid, outputSchema: { ...valid.outputSchema, $ref: 'file:///etc/passwd' } },
       { ...valid, providerId: 'grok' },
       { ...valid, providerId: 'antigravity' },
-      // The schema must match the options it travels with, and only `full` runs for now.
+      // The schema must match the options and the scope it travels with.
       { ...valid, options: { ...valid.options, generateTechnicalReport: false } },
       { ...valid, scope: 'comparison' },
     ];

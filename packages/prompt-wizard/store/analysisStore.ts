@@ -9,6 +9,11 @@ export type AnalysisOutcome = 'completed' | 'cancelled' | 'timed_out' | 'failed'
 /** What the agent is doing now. `preparing` is before the server's first progress event. */
 export type AnalysisPhase = 'preparing' | PromptWizardAnalysisPhase;
 
+const formatBytes = (bytes: number) =>
+  bytes >= 1024 * 1024
+    ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+    : `${Math.round(bytes / 1024)} KB`;
+
 /** The phase as a person reads it ("Thinking"). */
 export const analysisPhaseLabel = (phase: AnalysisPhase, agent: string): string =>
   t(`promptWizard.flow.phase.${phase}`, { agent });
@@ -93,10 +98,27 @@ export const useAnalysisStore = create<AnalysisState>((set, get) => ({
     progressStream.onPromptWizardAnalysisProgress?.((event) => {
       if (event.sessionId !== sessionId || !get().isAnalysisCurrent(abortController.signal)) return;
       if (get().phase === event.phase) return;
+      const image = event.image;
       set((state) => ({
         phase: event.phase,
         analysisLogs: [
           ...state.analysisLogs,
+          // What the agent receives, as the server read and shrank it.
+          ...(image
+            ? [
+                {
+                  id: `image-${Date.now()}`,
+                  timestamp: Date.now(),
+                  subsystem: 'SISTEMA' as const,
+                  level: 'info' as const,
+                  message: t('promptWizard.flow.log.image', {
+                    sent: formatBytes(image.sentBytes),
+                    original: formatBytes(image.originalBytes),
+                    size: image.width && image.height ? `${image.width}×${image.height} px · ` : '',
+                  }),
+                },
+              ]
+            : []),
           {
             id: `phase-${event.phase}-${Date.now()}`,
             timestamp: Date.now(),

@@ -1,7 +1,7 @@
 import { UploadedMedia, SessionMode } from './core';
 import type { InspectorState, MotionIntensity, VideoPromptSet } from './ai';
 import type { CozyGenerationLink } from '../domain/integrations/cozy';
-import type { AnalysisResult } from '../domain/analysis/contracts';
+import type { AnalysisProviderId, AnalysisResult } from '../domain/analysis/contracts';
 import type { ManualAnalysisExchange } from '../domain/analysis/exchange';
 import type { VideoGeneratorId } from '../domain/video/generators';
 
@@ -65,18 +65,11 @@ export interface TechnicalSurface {
   confidence?: number; // 0-100
 }
 
-export interface TemporalSegment {
-  timestamp_range: string;
-  action: string;
-  camera_behavior: string;
-  technical_note: string;
-  recreation_prompt?: string;
-}
-
 // --- COMPARE RESULT WITH REFERENCE (slot) ---
 
 /** Agent text only. Delta E values are measured on demand and never stored. */
 export interface AnalysisComparison {
+  palette_diff: string;
   light_diff: string;
   composition_diff: string;
   corrected_prompt: string;
@@ -173,6 +166,11 @@ export interface TransferableStyle {
   lighting_and_shadow: string;
   camera_and_composition: string;
   texture_and_material: string;
+  /** Added in v3. Absent on v2 reports: the style editor leaves them pending. */
+  aesthetic?: string;
+  subject_treatment?: string;
+  atmosphere_and_mood?: string;
+  rendering_and_quality?: string;
   /** Proposed style name and tags. The style editor lets the user change them. */
   name?: string;
   tags?: string[];
@@ -338,11 +336,6 @@ export interface VisualAnalysis {
     coverage: number;
     name?: string; // Added color name
   }[];
-  harmony: {
-    scheme: string;
-    description: string;
-    psychological_impact: string;
-  };
   aesthetic: {
     primary_style: string;
     fusion_technique: string;
@@ -389,24 +382,6 @@ export interface VisualAnalysis {
     isolated_prompt: string;
     generatedImage?: string;
   }[];
-  temporal: {
-    camera_movement: string;
-    pacing: string;
-    motion_intensity: string;
-    pre_event_inference: string;
-    post_event_prediction: string;
-    kinetic_energy: string;
-    segments?: TemporalSegment[];
-  };
-  actors: {
-    identity: string;
-    expression: string;
-    pose_technical: string;
-    attire_deconstruction: string;
-  }[];
-  keywords: string[];
-  replication_guide: string;
-
   // V2 Expansions
   characterDesigns?: CharacterDesignAsset[];
   /** Absent on reports made before it: the UI asks to analyze again. */
@@ -465,10 +440,39 @@ export interface Session {
   measured?: MeasuredImage;
   /** Send the analyzed image as reference when generating. Absent means yes. */
   useSourceReference?: boolean;
+  /**
+   * The analysis agent chosen in this session. Absent means the default in Settings, which
+   * a choice here never changes.
+   */
+  analysisProviderId?: AnalysisProviderId;
+  /** Cozy's image provider chosen in this session. Absent means the last one used. */
+  imageProviderId?: string;
   /** Prompts saved on purpose (element prompts, video takes, edited prompts). */
   promptArchive?: PromptArchiveEntry[];
   isLocalOnly?: boolean;
   isDeleted?: boolean;
+}
+
+/** A Cozy receipt for a prompt (`resultId`) or a piece (`elementId`), matched by `requestId`. */
+export type SessionReceipt =
+  | { resultId: string; receipt: CozyGenerationLink }
+  | { elementId: string; receipt: CozyGenerationLink };
+
+/** `session.patch`. One transaction and one new version for the whole patch. */
+export interface SessionPatch {
+  /** When present it must be the stored version, or the patch fails with a conflict. */
+  version?: number;
+  /** Top-level keys that are replaced. `null` removes the key. `id` and `version` are not allowed. */
+  set?: { [K in keyof Session]?: Session[K] | null };
+  receipts?: SessionReceipt[];
+}
+
+/** What `session.save` and `session.patch` answer. */
+export interface SessionWriteResult {
+  session: Session;
+  version: number;
+  /** `session.patch` only: prompt or piece ids that no longer exist; their receipts were dropped. */
+  missing?: string[];
 }
 
 export interface Workspace {
@@ -484,6 +488,8 @@ export interface Workspace {
   /** Set only on the restore write. The merge consumes it and does not store it. */
   revivedSessionIds?: string[];
   color: string;
+  /** The single "No project" tray. Its name is translated when it is shown. */
+  inbox?: boolean;
   isDirty?: boolean;
   isDeleted?: boolean;
   syncedAt?: number;

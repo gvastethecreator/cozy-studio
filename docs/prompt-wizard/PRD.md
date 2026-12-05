@@ -19,13 +19,14 @@ Isolated workspaces by color and context. The only mode is the image Analyzer. V
 
 ### Analysis input
 
-- The uploader accepts still images only and resizes client-side to a 2560 px max dimension.
-- A reference taken from Cozy's Library (menu or drop) keeps the catalog id in `media.catalogImageId`. It is a link, not a copy.
-- The request accepts JPEG, PNG, WebP and GIF bytes, with an 8 MiB decoded ceiling. The browser never sends a file path or a client command.
+- The uploader accepts still images only and resizes client-side to a 2560 px max dimension. The upload then enters Cozy's Library through Cozy's reference import (`POST /api/prompt-wizard/v1/references`): WebP, at most 2048 px, tagged `imported reference`, in the Library workspace `Prompt Wizard` (created when missing). An upload whose bytes are already in the Library reuses that entry and leaves it in its own workspace.
+- Every session image is a catalog id in `media.catalogImageId`. A reference taken from Cozy's Library (menu or drop) keeps its own id. It is a link, not a copy. If the image leaves the Library, the session says so and keeps its report and pieces.
+- The browser names the image by id. The server reads the bytes from the catalog and accepts JPEG, PNG, WebP and GIF, with an 8 MiB decoded ceiling for what the agent receives. The browser never sends image bytes, a file path or a client command.
 - The report extracts lighting, camera, materials, palettes, scene graph, characters and prompts, in the same run:
   - Technical sheet fields: light direction (0° from the camera, 90° frame right, 180° behind the subject, 270° frame left) and elevation in degrees, equivalent lens, aperture, camera angle and framing, and composition (rule, focal points, guide lines in 0–1000), each with its confidence. The "Artwork Study" preset reads technique and materials.
   - `elements[]`: one prompt per piece (character, object, background, texture), with an optional `box_2d`. Pieces the user adds or that already have images survive a new analysis.
-  - `transferableStyle`: color, light, camera and materials rewritten to work on other images. `domain/analysis/styleDraft.ts` turns it into a Cozy style draft for Cozy's style editor; nothing is saved without the editor.
+  - `transferableStyle`: eight fields rewritten to work on other images: color, light, camera, materials, aesthetic, subject treatment, atmosphere and rendering. `domain/analysis/styleDraft.ts` turns it into a Cozy style draft for Cozy's style editor; nothing is saved without the editor. The last four fields are marked as suggested. A report without them leaves them empty and pending, never filled with generic text.
+- Language: the text a person reads (titles, observations, explanations) follows Cozy's language. Every prompt, every style field and the tags are English, because generators read English.
 - Observations are kept apart from estimates and suggestions. Focal length, sensor, film stock, IOR and light temperature are not presented as measured from pixels.
 - The browser measures the session image once (`lib/measure/`, a worker over a 256 px copy): palette with real area and a 32-bin luma histogram in `session.measured`. Only measured data is "measured"; everything from the agent is "estimated".
 
@@ -42,19 +43,21 @@ The agent choice is separate from prompt syntax and from the image provider. The
 | Manual exchange | Own option                  | A ZIP out, a report back                                                                |
 
 - The browser calls `/api/prompt-wizard/v1/visual/*` through Cozy's `request()`, under Cozy's local API guard, with the header `X-Requested-With: PromptWizard`. The server runs the analysis; the package imports nothing from `apps/`.
-- The request carries its schema options (`options`, video target included) and a `scope`. Only `full` runs today; `element`, `transferable_style` and `comparison` answer `scope_unsupported`. The server rebuilds the schema from `options` and refuses a schema that differs.
-- Claude Code takes an optional model (`sonnet`, `opus`, `fable`, `haiku`) and effort (`low` to `max`) from Prompt Wizard's Settings. Empty means the account's own default. A session can choose its own agent without changing the default in Settings.
+- The request carries its schema options (`options`, video target included) and a `scope`. `full` asks for the whole report. `element` (one piece's prompt), `transferable_style` (the eight style fields) and `comparison` (the differences between a result and its reference, plus a corrected prompt) are bounded analyses with their own short instruction and a small schema. The server rebuilds the schema from the scope and `options` and refuses a schema that differs.
+- When Claude Code runs with the account's own model, Cozy's log names the model that the CLI reports.
+- Claude Code takes an optional model (`sonnet`, `opus`, `fable`, `haiku`) and effort (`low` to `max`) from Prompt Wizard's Settings. Empty means the account's own default. A session can choose its own agent without changing the default in Settings; the session keeps that choice (`session.analysisProviderId`).
 - Limits and deadlines live in one file, `domain/analysis/limits.ts`: image 8 MiB, instruction 64 000 characters, schema on Claude Code's argv 20 KiB. Each agent has its own deadline (Claude Code and Ollama 480 s, others 300 s). The route and the browser add a margin over it. A retry after a timeout can ask for less effort or more time (up to 600 s) for that attempt only.
-- While an agent runs, Cozy's event channel carries `prompt_wizard.analysis_progress` (`starting`, `thinking`, `writing`, with the elapsed time). The screen shows the phase and the time. Library writes from the UI or the `wizard_*` tools send `prompt_wizard.library_changed`, and open tabs reload once.
-- A failed analysis answers with a code (`analysis_timeout`, `analysis_busy`, `client_auth_required`, `image_too_large`, and so on), an English detail and `retryable`. The screen shows the cause from the code. Cozy's log keeps the code and the time per phase, never image content.
+- While an agent runs, Cozy's event channel carries `prompt_wizard.analysis_progress` (`starting`, `thinking`, `writing`, with the elapsed time; `starting` also gives the bytes the agent receives). The screen shows the phase and the time. Library writes from the UI or the `wizard_*` tools send `prompt_wizard.library_changed`, and open tabs reload once.
+- A failed analysis answers with a code (`analysis_timeout`, `analysis_busy`, `client_auth_required`, `image_missing`, `image_too_large`, and so on), an English detail and `retryable`. The screen shows the cause from the code. Cozy's log keeps the code and the time per phase, never image content.
 - Every result passes one bounded validator (2 MiB ceiling) before it becomes an analysis result. Invalid or truncated output is not published.
 - A failed agent never switches to another. Detection, protocol negotiation and a completed run are separate states. A stored `gemini`, `grok` or `antigravity` selection becomes `claude-code`.
-- Manual exchange binds `schemaVersion`, `requestId` and the image SHA-256 to the report. Import checks them against the original session. The same exchange imports once. The request contract is version 2; a package prepared with version 1 asks for a new package.
+- Manual exchange binds `schemaVersion`, `requestId` and the image SHA-256 to the report. Import checks them against the original session. The same exchange imports once. The request contract is version 3. A version 2 package still imports, and its report is read without the retired sections (`harmony`, `temporal`, `actors`, `keywords`, `replication_guide`); a package prepared with version 1 asks for a new package. Stored sessions are normalized the same way when they are read.
 - The destination session is captured before analysis. Deletion, cancel, timeout or replacement stops a stale result from being published.
 
 ### Generation
 
 - Generation goes through Cozy's studio API (`services/cozyGeneration.ts`). Cozy owns provider credentials and image jobs. Prompt Wizard has no model SDK and no second picker.
+- Each session keeps its image provider (`session.imageProviderId`), chosen in the batch bar; a new session starts with the last one used.
 - The reference is imported once; the request is saved with its `requestId` before submit. A retry reuses the same request.
 - Outputs go to the Cozy workspace `Prompt Wizard`, with tags `prompt-wizard` and `generated` and the collection `Prompt Wizard`.
 - Viewer, comparison, jobs, toasts and trash are Cozy's.
@@ -64,7 +67,7 @@ The agent choice is separate from prompt syntax and from the image provider. The
 
 ### Prompt writing
 
-- `PromptComposer` owns the system instructions. Format instructions apply to each prompt.
+- `buildAnalysisInstructions` (`services/ai/analysisRequest.ts`) is the only owner of the analysis instruction. Format instructions apply to each prompt.
 - Natural language prompts forbid command-line parameters and Markdown code blocks (JSON requests excepted). Midjourney prompts include `--v` and an `--ar` matching the reference.
 - With high fidelity on, generic quality tokens are filtered and physical description is preferred.
 - Video prompts from an image use three generator families (cinematic prose, shot script, one motion sentence) with anchor, action, camera and rhythm, in three intensities. No audio, no negative prompt, no seconds in the text, no Sora.
@@ -75,18 +78,19 @@ The agent choice is separate from prompt syntax and from the image provider. The
 ### Library and agent tools
 
 - One SQLite library (`%LOCALAPPDATA%\Prompt Wizard\library.sqlite`) holds workspaces, trash, preferences and reports for the browser and for MCP. There is no IndexedDB source and no storage fallback.
-- Images are not copied. Receipts keep `batchId`, `jobIds`, `catalogImageIds` and `cozyWorkspaceId`; thumbnails are read from the Cozy catalog by id.
+- Images are not copied. The session image is a catalog id; the server reads its bytes by id for analysis and `wizard_compose_request`. Only sessions migrated from schema 3 without a catalog id keep the bytes they had (`images` table); nothing new is written there. Receipts keep `batchId`, `jobIds`, `catalogImageIds` and `cozyWorkspaceId`; thumbnails are read from the Cozy catalog by id.
 - Writes require the current version. Session ids and deletion tombstones stop lost reports and revived deletions. Backup import is one transaction.
 - Library schema 3 removes the Extractor and Video Director leftovers (`spatialData`, textures, motion intensity, the four video presets) after the usual backup and readback.
+- Library schema 4 keeps each session in its own row with its own version, after the same backup and readback. `session.save` writes one session and `session.patch` changes parts of it (receipts too) in one transaction, so a checkbox writes one session, not the project.
 - Each session keeps the prompts saved on purpose (`promptArchive`: piece prompts, video takes, edited prompts) with tags. The Prompts view lists them per project.
-- The `wizard_*` tools sit in Cozy's MCP: `wizard_status` and `wizard_projects` (read); `wizard_create_project`, `wizard_create_session`, `wizard_attach_image`, `wizard_compose_request` and `wizard_save_report` (organize). They share the UI's validated operations. Saved reports must match the session, image and schema. Generation uses `studio_generate`.
+- The `wizard_*` tools sit in Cozy's MCP: `wizard_status` and `wizard_projects` (read); `wizard_create_project`, `wizard_create_session`, `wizard_attach_image`, `wizard_compose_request` and `wizard_save_report` (organize). They share the UI's validated operations. `wizard_attach_image` takes a catalog id; an agent imports a new image first with `studio_import_reference`. Saved reports must match the session, image and schema. Generation uses `studio_generate`.
 
 ## Non-functional
 
 - Opening and editing local work needs no account. The service binds to loopback.
 - Credentials stay in each agent's own account or in Cozy. Provider API variables are stripped before a local client starts.
 - Claude gets image bytes on standard input with tools and MCP disabled. This is not an OS sandbox. Claude Code starts without a host-managed provider variable, so it uses the user's own claude.ai login.
-- An automatic analysis sends the agent a copy of the image with its long side at most 1568 px (WebP q85). The saved image keeps its size; manual exchange packs the saved image.
+- An automatic analysis sends the agent a copy of the image with its long side at most 1568 px (WebP q85), made on the server by Cozy. The Library image keeps its size; manual exchange packs the Library image.
 - Dialogs manage focus and Escape. Motion respects `prefers-reduced-motion`.
 - Cozy's toolchain: Bun, Vite+, React 19, Tailwind 4, `oxfmt`/`oxlint`.
 

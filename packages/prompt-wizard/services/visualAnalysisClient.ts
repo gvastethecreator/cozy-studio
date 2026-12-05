@@ -1,7 +1,4 @@
-import {
-  visualTransportIsAutomatic,
-  type VisualAnalysisRequest,
-} from '../domain/analysis/contracts';
+import { visualTransportIsAutomatic, type VisualAnalysisCall } from '../domain/analysis/contracts';
 import {
   analysisDeadlines,
   LIBRARY_REQUEST_MS,
@@ -83,7 +80,7 @@ export async function inspectVisualClients(
 }
 
 export async function executeVisualAnalysis(
-  request: VisualAnalysisRequest,
+  request: VisualAnalysisCall,
   signal?: AbortSignal,
 ): Promise<unknown> {
   if (!visualTransportIsAutomatic(request.providerId)) {

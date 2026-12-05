@@ -4,9 +4,16 @@ import {
   buildVisualAnalysisRequest,
   getExpectedPromptCount,
 } from '../../services/ai/analysisRequest';
-import { normalizeVisualAnalysisOutput, VisualAnalysisValidationError } from './validation';
+import {
+  normalizeAnalysisOutput,
+  normalizeVisualAnalysisOutput,
+  VisualAnalysisValidationError,
+} from './validation';
 import { validVisualAnalysisOutput } from '../../test/fixtures/visualAnalysis';
 import { isVideoGenerationPrompt } from './promptPresentation';
+import { createRequestOutputSchema } from './schema';
+import { MAX_ANALYSIS_SCHEMA_BYTES } from './limits';
+import { validateVisualRequest } from '../../server/visual/requestValidation';
 
 const image = {
   mimeType: 'image/png',
@@ -28,18 +35,122 @@ describe('provider-neutral visual analysis contract', () => {
       selectedVariants: ['loop'],
       enableAgenticVision: true,
     });
-    expect(request.schemaVersion).toBe(2);
+    expect(request.schemaVersion).toBe(3);
     expect(request.providerId).toBe('claude-code');
     expect(request.image).toEqual(image);
     expect(request.outputSchema.type).toBe('object');
     expect(request.outputSchema.properties?.prompts).toMatchObject({ minItems: 3, maxItems: 3 });
+    // AGENTS.md: Natural without parameters or Markdown, Midjourney with --v and --ar, anti-slop.
     expect(request.systemInstruction).toContain('Do NOT use command-line parameters');
+    expect(request.systemInstruction).toContain('Do NOT use Markdown code blocks');
     expect(request.systemInstruction).toContain('--v 7 and --ar 9:16');
     expect(request.systemInstruction).toContain(PromptStyle.LINE_ART);
     expect(request.systemInstruction).toContain('trending on artstation');
     expect(request.systemInstruction).toContain('4k');
     expect(request.systemInstruction).not.toContain('[AVAILABLE IMAGE TOOLS]');
     expect(JSON.stringify(request)).not.toContain('apiKey');
+    // One owner of the instruction; the legacy composer's contract is gone.
+    expect(request.systemInstruction).not.toMatch(/OUTPUT CONTRACT|visualAnalysis\.temporal/);
+    expect(request.outputSchema.properties?.visualAnalysis.properties).not.toHaveProperty(
+      'temporal',
+    );
+    // The report's text follows the UI language; prompts stay English.
+    expect(request.systemInstruction).toContain('Write the text a person reads in English');
+    const spanish = buildVisualAnalysisRequest({
+      providerId: 'claude-code',
+      image,
+      language: 'es',
+    });
+    expect(spanish.systemInstruction).toContain('Write the text a person reads in Spanish');
+    expect(spanish.systemInstruction).toContain(
+      'Write every prompt and every style field in English',
+    );
+  });
+
+  it.each([
+    [
+      'element' as const,
+      { element: { kind: 'object' as const, label: 'Brass lantern' } },
+      { prompt: 'A brass lantern alone on a neutral grey background.', box_2d: [10, 20, 300, 400] },
+      'named "Brass lantern"',
+    ],
+    [
+      'transferable_style' as const,
+      { styleFields: ['aesthetic' as const] },
+      Object.fromEntries(
+        [
+          'aesthetic',
+          'subject_treatment',
+          'color_and_tone',
+          'lighting_and_shadow',
+          'camera_and_composition',
+          'texture_and_material',
+          'atmosphere_and_mood',
+          'rendering_and_quality',
+        ].map((field) => [field, `${field} text`]),
+      ),
+      'The user needs these fields most: aesthetic',
+    ],
+    [
+      'comparison' as const,
+      { comparison: { prompt: 'A paper sheet.', reference: 'Palette: #EEE8DD paper 80%' } },
+      {
+        palette_diff: 'Warmer.',
+        light_diff: 'Harder.',
+        composition_diff: 'Tighter.',
+        corrected_prompt: 'A paper sheet, cooler cream.',
+      },
+      'Keep its syntax and its parameters',
+    ],
+  ])(
+    'runs a bounded %s analysis with its own instruction and schema',
+    (scope, input, answer, task) => {
+      const request = buildVisualAnalysisRequest({
+        providerId: 'claude-code',
+        image,
+        scope,
+        ...input,
+      });
+      expect(request.scope).toBe(scope);
+      expect(request.systemInstruction).toContain(task);
+      expect(request.systemInstruction).not.toContain('[PROMPT CONTENT]');
+      // The route accepts it: the schema is the one it rebuilds from the scope.
+      // The browser sends the image by id.
+      const call = { ...JSON.parse(JSON.stringify(request)), image: { catalogImageId: 'cat-1' } };
+      expect(validateVisualRequest(call).scope).toBe(scope);
+      expect(normalizeAnalysisOutput(answer, scope)).toMatchObject({ scope });
+      expect(() => normalizeAnalysisOutput({ ...answer, extra: true }, scope)).toThrow(
+        VisualAnalysisValidationError,
+      );
+      // A piece or a comparison cannot be asked without saying which one.
+      if (scope !== 'transferable_style')
+        expect(() =>
+          buildVisualAnalysisRequest({ providerId: 'claude-code', image, scope }),
+        ).toThrow(/invalid_scope_input/);
+    },
+  );
+
+  it('keeps every schema under 90 % of the Claude Code argv limit', () => {
+    const largest = buildVisualAnalysisRequest({
+      providerId: 'claude-code',
+      image,
+      count: 24,
+      selectedVariants: ['replica', 'action', 'loop', 'character_sheet', 'inversion', 'time_lapse'],
+      video: { generatorId: 'wan-3.0' },
+    });
+    expect(
+      largest.outputSchema.properties?.prompts.items?.properties?.content_video.items,
+    ).toMatchObject({ properties: { shots: { maxItems: 6 } } });
+    for (const schema of [
+      largest.outputSchema,
+      createRequestOutputSchema('element'),
+      createRequestOutputSchema('transferable_style'),
+      createRequestOutputSchema('comparison'),
+    ]) {
+      expect(new TextEncoder().encode(JSON.stringify(schema)).byteLength).toBeLessThanOrEqual(
+        0.9 * MAX_ANALYSIS_SCHEMA_BYTES,
+      );
+    }
   });
 
   it('keeps independently selected variants when general prompts and the report are disabled', () => {
@@ -72,19 +183,19 @@ describe('provider-neutral visual analysis contract', () => {
         providerId: 'codex',
         image: { ...image, mimeType: 'image/jpeg' },
       }),
-    ).toThrow(/tipo declarado/);
+    ).toThrow(/image_type_mismatch/);
     expect(() =>
       buildVisualAnalysisRequest({
         providerId: 'codex',
         image: { ...image, mimeType: 'video/mp4' },
       }),
-    ).toThrow(/no admite video/);
+    ).toThrow(/unsupported_media/);
     expect(() => buildVisualAnalysisRequest({ providerId: 'codex', image, count: 0 })).toThrow(
-      /número/,
+      /invalid_count/,
     );
     expect(() =>
       buildVisualAnalysisRequest({ providerId: 'codex', image, selectedVariants: ['unsupported'] }),
-    ).toThrow(/variantes/);
+    ).toThrow(/invalid_variants/);
   });
 
   it('normalizes a complete report into existing UI sections and assigns local IDs and provenance', () => {
@@ -112,7 +223,7 @@ describe('provider-neutral visual analysis contract', () => {
       energy: 0.9,
     });
     expect(result.results[0].id).toMatch(/^prompt-100-/);
-    expect(result.visualAnalysis.actors).toEqual([]);
+    expect(result.visualAnalysis).not.toHaveProperty('actors');
     expect(result.visualAnalysis.extractedStyle).toEqual(
       validVisualAnalysisOutput.visualAnalysis.extractedStyle,
     );
@@ -126,7 +237,7 @@ describe('provider-neutral visual analysis contract', () => {
     });
     expect(result.elements[0].id).toMatch(/^element-100-/);
     expect(result.provenance).toEqual({
-      schemaVersion: 2,
+      schemaVersion: 3,
       providerId: 'claude-code',
       analyzedAt: 100,
     });
@@ -145,6 +256,14 @@ describe('provider-neutral visual analysis contract', () => {
     expect(result.results[0].contentVideo).toBeTruthy();
     expect(isVideoGenerationPrompt(result.results[0])).toBe(false);
     expect(isVideoGenerationPrompt(result.results[1])).toBe(true);
+    // A motion variant is marked by the variant it answers, whatever its localized title.
+    const withLoop = normalizeVisualAnalysisOutput(raw, {
+      expectedPromptCount: 2,
+      selectedVariants: ['loop'],
+    });
+    expect(withLoop.results[1].trace).toMatchObject({ variant: 'loop' });
+    expect(isVideoGenerationPrompt(withLoop.results[0])).toBe(false);
+    expect(isVideoGenerationPrompt(withLoop.results[1])).toBe(true);
     expect(result.results[1].origin?.format).toBe(PromptFormat.VIDEO);
     expect(isVideoGenerationPrompt({ ...result.results[0], title: 'BUCLE INFINITO' })).toBe(true);
     expect(isVideoGenerationPrompt({ ...result.results[0], trace: { templateId: 'I2V' } })).toBe(
@@ -249,16 +368,20 @@ describe('provider-neutral visual analysis contract', () => {
 
   it('rejects a truncated response, accessors and the wrong prompt count without repairing content', () => {
     const raw = JSON.stringify(validVisualAnalysisOutput);
-    expect(() => normalizeVisualAnalysisOutput(raw.slice(0, -1))).toThrow(/JSON completo/);
+    expect(() => normalizeVisualAnalysisOutput(raw.slice(0, -1))).toThrow(
+      /one complete JSON document/,
+    );
     expect(() => normalizeVisualAnalysisOutput(`Explanation before JSON\n${raw}`)).toThrow();
-    expect(() => normalizeVisualAnalysisOutput(raw, { expectedPromptCount: 3 })).toThrow(/faltan/);
+    expect(() => normalizeVisualAnalysisOutput(raw, { expectedPromptCount: 3 })).toThrow(
+      /too few items/,
+    );
     const accessor = Object.defineProperty({}, 'sessionTitle', {
       enumerable: true,
       get: () => {
         throw new Error('must not run');
       },
     });
-    expect(() => normalizeVisualAnalysisOutput(accessor)).toThrow(/propiedad no JSON/);
+    expect(() => normalizeVisualAnalysisOutput(accessor)).toThrow(/non-JSON property/);
   });
 
   it('allows one complete fenced JSON response and optional report omissions only when requested', () => {

@@ -20,7 +20,7 @@ const digest = 'a'.repeat(64);
 const modelRef = `sha256-${digest}:local`;
 const tag = { name: model, model, digest };
 const request: VisualAnalysisRequest = {
-  schemaVersion: 2,
+  schemaVersion: 3,
   providerId: 'ollama',
   scope: 'full',
   options: { generateTechnicalReport: true, generateGeneralPrompts: true },
@@ -175,12 +175,10 @@ it('omits cloud tags from the picker and rejects explicit cloud syntax before ma
 });
 
 it('requires an installed model name for Ollama at the HTTP boundary and rejects one for other clients', () => {
-  const png = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0, 0, 0, 0, 0]).toString(
-    'base64',
-  );
   const input = {
     ...request,
-    image: { mimeType: 'image/png' as const, base64: png },
+    // The browser names the image by id; the route reads the bytes.
+    image: { catalogImageId: 'cat-1' },
     systemInstruction: 'Analyze only the image supplied by the user. Return the entire report.',
     outputSchema: createAnalysisOutputSchema(),
   };

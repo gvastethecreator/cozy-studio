@@ -583,6 +583,8 @@ export interface PromptWizardAnalysisProgressEventPayload {
   sessionId: string;
   phase: PromptWizardAnalysisPhase;
   elapsedMs: number;
+  /** On `starting`: the bytes the agent receives, the Library image's bytes and the sent size. */
+  image?: { sentBytes: number; originalBytes: number; width?: number; height?: number };
 }
 
 export type PromptWizardEvent =

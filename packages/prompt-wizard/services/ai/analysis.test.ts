@@ -16,7 +16,7 @@ const media: UploadedMedia = {
   type: MediaType.IMAGE,
   previewUrl: '',
   aspectRatio: '1:1',
-  data: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==',
+  catalogImageId: 'cat-1',
 };
 
 const analyze = (execution?: AnalysisExecutionOptions, signal?: AbortSignal, source = media) =>
@@ -34,7 +34,6 @@ const analyze = (execution?: AnalysisExecutionOptions, signal?: AbortSignal, sou
     undefined,
     signal,
     undefined,
-    undefined,
     true,
     true,
     execution,
@@ -49,11 +48,12 @@ describe('visual analysis transport selection', () => {
     expect(result.provenance.providerId).toBe('claude-code');
     expect(result.results).toHaveLength(1);
     expect(execute.mock.calls[0][0]).toMatchObject({
-      schemaVersion: 2,
+      schemaVersion: 3,
       providerId: 'claude-code',
-      image: { mimeType: 'image/png' },
+      // The image goes by id; the route reads the bytes.
+      image: { catalogImageId: 'cat-1' },
     });
-    await expect(analyze(undefined)).rejects.toThrow(/transporte de análisis/);
+    await expect(analyze(undefined)).rejects.toThrow(/no_transport/);
   });
 
   it('rejects a local provider output that cannot populate the complete report', async () => {
@@ -62,7 +62,7 @@ describe('visual analysis transport selection', () => {
         providerId: 'codex',
         execute: async () => ({ technicalAnalysis: 'description only' }),
       }),
-    ).rejects.toThrow(/campo requerido/);
+    ).rejects.toThrow(/required field/);
   });
 
   it('aborts an uncooperative client promptly and discards its later result', async () => {
@@ -92,7 +92,7 @@ describe('visual analysis transport selection', () => {
     ).rejects.toMatchObject({ name: 'AbortError' });
     await expect(
       analyze({ providerId: 'codex', execute }, undefined, { ...media, mimeType: 'video/mp4' }),
-    ).rejects.toThrow(/no admite video/);
+    ).rejects.toThrow(/unsupported_media/);
     expect(execute).not.toHaveBeenCalled();
   });
 });

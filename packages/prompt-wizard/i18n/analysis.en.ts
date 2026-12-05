@@ -46,7 +46,7 @@ export const analysisEn = {
     'Upload a reference, choose an agent and create prompts to generate in Cozy Studio.',
   'promptWizard.analysis.view.referenceCaption': 'Reference image',
   'promptWizard.analysis.view.referenceAlt': 'Reference to analyze',
-  'promptWizard.analysis.view.savedLine': '{name} · Image saved in the local library',
+  'promptWizard.analysis.view.savedLine': '{name} · Image in the Cozy Library',
   'promptWizard.analysis.view.prepTitle': 'Create the report and prompts',
   'promptWizard.analysis.view.prepBody':
     'Choose the agent for this session. You can adjust the format and details before you start.',
@@ -67,6 +67,7 @@ export const analysisEn = {
   'promptWizard.analysis.upload.attach': 'Attach file',
   'promptWizard.analysis.upload.processing': 'Processing file…',
   'promptWizard.analysis.upload.preview': 'Preview',
+  'promptWizard.analysis.upload.noImage': 'No image',
   'promptWizard.analysis.upload.limit': 'Large images are resized to 2560 px.',
   'promptWizard.analysis.upload.canvas': 'The image could not be processed.',
   'promptWizard.analysis.upload.failed': 'The file could not be loaded.',
@@ -138,6 +139,8 @@ export const analysisEn = {
   'promptWizard.flow.error.imageRejected':
     '{agent} could not read this image. No analysis was saved.',
   'promptWizard.flow.error.imageTooLarge': 'The image is too large to send to the agent.',
+  'promptWizard.flow.error.imageMissing':
+    'This image is no longer in the Library. Add it again to analyze it.',
   'promptWizard.flow.error.toolActivity':
     '{agent} tried to use tools or automations, which Prompt Wizard does not allow.',
   'promptWizard.flow.error.protocol':
@@ -155,4 +158,38 @@ export const analysisEn = {
     '{agent} uses manual exchange. Export the package and import its report.',
   'promptWizard.flow.error.invalid': 'The request is not valid for {agent}.',
   'promptWizard.flow.error.shuttingDown': 'Cozy Studio is closing. Open it again and retry.',
+
+  // 4B: progress log labels and the analysis contract's own errors (request, exchange, report).
+  'promptWizard.analysis.log.file': 'File',
+  'promptWizard.analysis.log.analysis': 'Analysis',
+  'promptWizard.analysis.log.generation': 'Generation',
+  'promptWizard.analysis.log.system': 'System',
+  'promptWizard.contract.error.noTransport': 'This agent has no analysis connection.',
+  'promptWizard.contract.error.invalidProvider': 'The selected agent is not valid.',
+  'promptWizard.contract.error.invalidSession': 'Choose a local session first.',
+  'promptWizard.contract.error.invalidScopeInput': 'The part to analyze is missing or too long.',
+  'promptWizard.contract.error.invalidVariants': 'The variant selection is not valid.',
+  'promptWizard.contract.error.invalidCount': 'The number of prompts must be from 1 to 24.',
+  'promptWizard.contract.error.invalidAspectRatio': 'The image aspect ratio is not valid.',
+  'promptWizard.contract.error.invalidFormat': 'The selected format is not valid.',
+  'promptWizard.contract.error.instructionTooLong':
+    'The instructions are too long. Shorten the custom instructions.',
+  'promptWizard.contract.error.unsupportedMedia':
+    'Analysis takes JPEG, PNG, WebP and GIF images. Video is not supported here.',
+  'promptWizard.contract.error.invalidImage': 'The image data is not valid.',
+  'promptWizard.contract.error.imageTooLarge': 'The image is larger than 8 MiB.',
+  'promptWizard.contract.error.imageTypeMismatch':
+    'The image content does not match its declared type.',
+  'promptWizard.contract.error.alreadyImported':
+    'This package was already imported. Prepare a new one for a new analysis.',
+  'promptWizard.contract.error.outdatedPackage':
+    'This package uses an older report format. Prepare a new package.',
+  'promptWizard.contract.error.scopeMismatch': 'This answer is for another kind of package.',
+  'promptWizard.contract.error.notJson': 'Import the complete JSON document, with no extra text.',
+  'promptWizard.contract.error.notObject': 'The report must be a JSON object.',
+  'promptWizard.contract.error.requestMismatch':
+    'This answer belongs to another request, image or contract version.',
+  'promptWizard.contract.error.packageTooLarge': 'The package is larger than allowed.',
+  'promptWizard.contract.error.invalidFileName': 'The package has an invalid file name.',
+  'promptWizard.contract.error.reportInvalid': 'The report does not match the contract ({detail}).',
 } as const;

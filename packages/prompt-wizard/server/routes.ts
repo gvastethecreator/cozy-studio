@@ -4,25 +4,40 @@ import type { PromptWizardEvent } from '../../shared/src/types';
 import {
   visualTransportIsAutomatic,
   type AnalysisPhase,
+  type AnalysisPhaseListener,
   type AnalysisRouteErrorBody,
   type AnalysisRouteErrorCode,
+  type VisualAnalysisRequest,
 } from '../domain/analysis/contracts';
 import {
+  ANALYSIS_IMAGE_MAX_EDGE,
   analysisDeadlines,
+  MAX_ANALYSIS_IMAGE_BYTES,
   MAX_ANALYSIS_REPORT_CHARS,
   MAX_ANALYSIS_REQUEST_BYTES,
   PROVIDER_INSPECTION_MS,
 } from '../domain/analysis/limits';
-import { normalizeVisualAnalysisOutput } from '../domain/analysis/validation';
+import { normalizeAnalysisOutput } from '../domain/analysis/validation';
+import { STUDIO_REFERENCE_IMPORT_MAX_BASE64_CHARS } from '../../shared/src/studioMcp';
+import {
+  CATALOG_ID_PATTERN,
+  readSessionImage,
+  type CatalogImageBytes,
+  type CozyCatalogAccess,
+} from './local/cozyCatalog';
 import { LibraryError, libraryHttpStatus } from './local/errors';
 import type { LibraryHolder } from './local/libraryHolder';
 import { runLibraryOperation } from './local/operations';
-import { MAX_LIBRARY_HTTP_BYTES } from './local/validate';
+import { IMAGE_ID_PATTERN, isImageMimeType, MAX_LIBRARY_HTTP_BYTES } from './local/validate';
 import { parseStrictJson } from './strictJson';
 import type { VisualAnalysisRuntime } from './visual/analysisRuntime';
 import { VisualProviderError } from './visual/claudeCode';
 import { VisualProcessError } from './visual/processRunner';
-import { AnalysisRequestError, validateVisualRequest } from './visual/requestValidation';
+import {
+  AnalysisRequestError,
+  validateAnalysisImage,
+  validateVisualRequest,
+} from './visual/requestValidation';
 
 export { PROMPT_WIZARD_API_ROOT } from '../domain/analysis/limits';
 
@@ -31,7 +46,16 @@ export interface PromptWizardRouteOptions {
   publishEvent?: (event: PromptWizardEvent) => void;
   /** Cozy's server log. Entries carry codes and times, never image or report content. */
   log?: (level: 'info' | 'warn', message: string) => void;
+  /** Cozy's catalog: session images are catalog ids. */
+  catalog?: CozyCatalogAccess;
 }
+
+/** A reference name for Cozy's import: no folders, at most 200 characters. */
+const referenceName = (value: unknown) =>
+  (typeof value === 'string' ? value : '')
+    .replace(/[\\/\0]/g, '_')
+    .trim()
+    .slice(0, 200) || 'prompt-wizard-reference';
 
 type ErrorStatus = 400 | 403 | 404 | 408 | 409 | 413 | 429 | 500 | 502 | 503;
 
@@ -56,8 +80,8 @@ const ENGLISH: Partial<Record<AnalysisRouteErrorCode, string>> = {
   provider_inspection_timeout: 'Client detection timed out.',
   provider_inspection_failed: 'Client detection failed.',
   analysis_busy: 'Another analysis is running.',
+  image_missing: 'The session image is no longer in the Library.',
   image_too_large: 'The image exceeds the allowed size.',
-  scope_unsupported: 'This analysis scope is not available yet.',
   manual_transport: 'This client uses the manual exchange.',
   analysis_timeout: 'The analysis reached its deadline.',
   analysis_cancelled: 'The analysis was cancelled.',
@@ -144,6 +168,31 @@ export function createPromptWizardRoutes(
     }
   };
 
+  // A session image by its id: a Cozy catalog id, or the SHA-256 of the bytes a v3 session
+  // kept. Registered before the header check because `<img>` cannot send headers; it only reads.
+  // Cozy's own guard (loopback host, allowed origins) still runs first. 404 means the image is gone.
+  routes.get('/images/:imageId', async (context) => {
+    if (shutdown.signal.aborted) return fail(context, 503, 'shutting_down');
+    const imageId = context.req.param('imageId');
+    const kept = IMAGE_ID_PATTERN.test(imageId);
+    let image: { mimeType: string; bytes: Uint8Array } | null;
+    try {
+      if (kept) image = await library.run((opened) => opened.readImage(imageId));
+      else if (options.catalog && CATALOG_ID_PATTERN.test(imageId))
+        image = await options.catalog.readImage(imageId);
+      else image = null;
+    } catch {
+      return fail(context, 500, 'library_unavailable');
+    }
+    if (!image) return fail(context, 404, 'library_not_found');
+    return context.body(image.bytes as Uint8Array<ArrayBuffer>, 200, {
+      'Content-Type': image.mimeType,
+      // A kept id is its content and never changes; a Library file can be converted in place.
+      'Cache-Control': kept ? 'private, max-age=31536000, immutable' : 'private, max-age=300',
+      'X-Content-Type-Options': 'nosniff',
+    });
+  });
+
   // Cozy's own guard (loopback host, allowed origins, CORS) runs before this one. The custom header
   // keeps cross-site form posts out: a browser cannot send it without a CORS preflight.
   routes.use('*', async (context, next) => {
@@ -154,6 +203,42 @@ export function createPromptWizardRoutes(
     if (shutdown.signal.aborted) return fail(context, 503, 'shutting_down');
     return next();
   });
+
+  // An uploaded or pasted image enters Cozy's catalog once (Cozy's reference import, which
+  // stores optimized WebP) and the session keeps the catalog id.
+  routes.post(
+    '/references',
+    bodyLimit({
+      maxSize: STUDIO_REFERENCE_IMPORT_MAX_BASE64_CHARS + 64 * 1024,
+      onError: (context) => fail(context, 413, 'library_request_too_large'),
+    }),
+    async (context) => {
+      if (!options.catalog) return fail(context, 503, 'library_unavailable');
+      let body: unknown;
+      try {
+        body = parseStrictJson(await context.req.text());
+      } catch {
+        return fail(context, 400, 'invalid_json');
+      }
+      const record = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
+      if (!isImageMimeType(record.mimeType) || typeof record.data !== 'string' || !record.data)
+        return fail(context, 400, 'library_request_malformed');
+      try {
+        const imported = await options.catalog.importImage({
+          name: referenceName(record.name),
+          mimeType: record.mimeType,
+          base64: record.data,
+        });
+        return context.json({ schemaVersion: 1, result: imported });
+      } catch (error) {
+        log('warn', `reference import failed (${error instanceof Error ? error.name : 'error'})`);
+        // Cozy's import errors are public texts that never carry a path.
+        return fail(context, 400, 'library_invalid', {
+          message: error instanceof Error ? error.message.slice(0, 300) : 'Import failed.',
+        });
+      }
+    },
+  );
 
   routes.get('/library/revision', async (context) => {
     try {
@@ -248,9 +333,9 @@ export function createPromptWizardRoutes(
       if (activeAnalysis) return fail(context, 409, 'analysis_busy');
       activeAnalysis = true;
       try {
-        let input: ReturnType<typeof validateVisualRequest>;
+        let call: ReturnType<typeof validateVisualRequest>;
         try {
-          input = validateVisualRequest(parseStrictJson(await context.req.text()));
+          call = validateVisualRequest(parseStrictJson(await context.req.text()));
         } catch (error) {
           if (error instanceof AnalysisRequestError) {
             log('warn', `analysis rejected (${error.code}: ${error.reason})`);
@@ -258,23 +343,69 @@ export function createPromptWizardRoutes(
           }
           return fail(context, 400, 'invalid_json');
         }
-        if (!visualTransportIsAutomatic(input.providerId)) {
+        if (!visualTransportIsAutomatic(call.providerId)) {
           return fail(context, 400, 'manual_transport');
         }
+
+        // The image goes by id, as in `wizard_compose_request`. The agent gets a copy of
+        // at most 1568 px; the Library image is not touched.
+        let image: CatalogImageBytes | null;
+        try {
+          image = await library.run((opened) =>
+            readSessionImage(opened, options.catalog, call.image),
+          );
+        } catch {
+          return fail(context, 503, 'library_unavailable');
+        }
+        if (!image) return fail(context, 404, 'image_missing');
+        const originalBytes = image.bytes.length;
+        const sent = options.catalog
+          ? await options.catalog.analysisCopy(image, ANALYSIS_IMAGE_MAX_EDGE).catch(() => image!)
+          : image;
+        if (sent.bytes.length > MAX_ANALYSIS_IMAGE_BYTES)
+          return fail(context, 413, 'image_too_large');
+        let input: VisualAnalysisRequest;
+        try {
+          input = {
+            ...call,
+            image: validateAnalysisImage({
+              mimeType: sent.mimeType,
+              base64: Buffer.from(sent.bytes).toString('base64'),
+            }),
+          };
+        } catch (error) {
+          const reason = error instanceof AnalysisRequestError ? error.reason : 'image';
+          log('warn', `analysis rejected (invalid_request: ${reason})`);
+          return fail(context, 400, 'invalid_request', { reason });
+        }
+        const imageNote = {
+          sentBytes: sent.bytes.length,
+          originalBytes,
+          ...(sent.width && sent.height ? { width: sent.width, height: sent.height } : {}),
+        };
 
         const deadlines = analysisDeadlines(input.providerId, input.timeoutMs);
         const deadline = AbortSignal.timeout(deadlines.routeMs);
         const signal = AbortSignal.any([context.req.raw.signal, shutdown.signal, deadline]);
         const startedAt = performance.now();
         const phaseStarts: Partial<Record<AnalysisPhase, number>> = {};
-        const enterPhase = (phase: AnalysisPhase) => {
+        // The model the agent says it runs, for the log when the request left it to the account.
+        let reportedModel: string | undefined;
+        const enterPhase: AnalysisPhaseListener = (phase, detail) => {
+          reportedModel ??= detail?.model;
           if (phaseStarts[phase] !== undefined) return;
           const elapsedMs = Math.round(performance.now() - startedAt);
           phaseStarts[phase] = elapsedMs;
           if (input.sessionId) {
             publish({
               type: 'prompt_wizard.analysis_progress',
-              payload: { sessionId: input.sessionId, phase, elapsedMs },
+              payload: {
+                sessionId: input.sessionId,
+                phase,
+                elapsedMs,
+                // The first phase says what the agent receives, for the progress log.
+                ...(phase === 'starting' ? { image: imageNote } : {}),
+              },
             });
           }
         };
@@ -291,7 +422,9 @@ export function createPromptWizardRoutes(
               return `${phase} ${((end - phaseStarts[phase]!) / 1000).toFixed(1)}s`;
             })
             .join(', ');
-          const agent = [input.providerId, input.model, input.effort].filter(Boolean).join(' ');
+          const agent = [input.providerId, input.model ?? reportedModel, input.effort]
+            .filter(Boolean)
+            .join(' ');
           return `analysis ${outcome} · ${agent} · ${(total / 1000).toFixed(1)}s (${phases})`;
         };
         enterPhase('starting');
@@ -302,7 +435,7 @@ export function createPromptWizardRoutes(
           const report = typeof result === 'string' ? parseStrictJson(result) : result;
           if (JSON.stringify(report).length > MAX_ANALYSIS_REPORT_CHARS)
             throw new Error('Output exceeds the report limit.');
-          normalizeVisualAnalysisOutput(report, {
+          normalizeAnalysisOutput(report, input.scope, {
             providerId: input.providerId,
             ...input.options,
           });

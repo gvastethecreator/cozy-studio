@@ -1,7 +1,8 @@
 import type { WizardMessageKey as MessageKey } from '../i18n';
 import { StudioApiError } from '../../../services/studio-api/http';
 import { t } from '../../../lib/i18n';
-import type { AnalysisRouteErrorCode } from '../domain/analysis/contracts';
+import { AnalysisContractError, type AnalysisRouteErrorCode } from '../domain/analysis/contracts';
+import { analysisContractErrorText } from '../i18n/labels';
 
 type ErrorGroup =
   | 'timeout'
@@ -13,6 +14,7 @@ type ErrorGroup =
   | 'rateLimited'
   | 'imageRejected'
   | 'imageTooLarge'
+  | 'imageMissing'
   | 'toolActivity'
   | 'protocol'
   | 'acpImage'
@@ -41,6 +43,7 @@ const GROUPS: Partial<Record<AnalysisRouteErrorCode, ErrorGroup>> = {
   client_rate_limited: 'rateLimited',
   client_image_rejected: 'imageRejected',
   image_too_large: 'imageTooLarge',
+  image_missing: 'imageMissing',
   client_tool_activity: 'toolActivity',
   client_protocol_invalid: 'protocol',
   acp_protocol_unsupported: 'protocol',
@@ -55,7 +58,6 @@ const GROUPS: Partial<Record<AnalysisRouteErrorCode, ErrorGroup>> = {
   analysis_busy: 'busy',
   manual_transport: 'manual',
   invalid_request: 'invalid',
-  scope_unsupported: 'invalid',
   shutting_down: 'shuttingDown',
 };
 
@@ -69,6 +71,7 @@ const KEYS: Record<ErrorGroup, MessageKey> = {
   rateLimited: 'promptWizard.flow.error.rateLimited',
   imageRejected: 'promptWizard.flow.error.imageRejected',
   imageTooLarge: 'promptWizard.flow.error.imageTooLarge',
+  imageMissing: 'promptWizard.flow.error.imageMissing',
   toolActivity: 'promptWizard.flow.error.toolActivity',
   protocol: 'promptWizard.flow.error.protocol',
   acpImage: 'promptWizard.flow.error.acpImage',
@@ -106,6 +109,15 @@ export function describeAnalysisError(error: unknown, agent: string): AnalysisEr
   // fallback and stays out of the screen; any other error keeps its text as the detail.
   if (error instanceof TypeError) {
     return { code, message: t('promptWizard.flow.error.network'), timedOut: false };
+  }
+  // A request that could not be built, or a report that failed its check, reads in Cozy's language.
+  if (error instanceof AnalysisContractError) {
+    return {
+      code,
+      message: t('promptWizard.analysis.error.generic'),
+      detail: analysisContractErrorText(error, t),
+      timedOut: false,
+    };
   }
   const detail =
     !(error instanceof StudioApiError) && error instanceof Error && error.message

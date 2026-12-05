@@ -1,4 +1,4 @@
-import { useWorkspaceStore } from './workspaceStore';
+import { sessionImageKey, useWorkspaceStore } from './workspaceStore';
 import { useUIStore, type AnalysisAttempt } from './uiStore';
 import { useSettingsStore } from './settingsStore';
 import { useAnalysisStore } from './analysisStore';
@@ -23,24 +23,26 @@ import { logger } from '../lib/logger';
 import { ensureBase64Data } from '../utils/imageUtils';
 import { t } from '../../../lib/i18n';
 import { analysisProviderName } from './providerName';
-import { createAnalysisImageCopy } from './analysisImage';
 import { describeAnalysisError, timeoutErrorInfo } from './analysisError';
 import type { AnalysisProviderId } from '../domain/analysis/providers';
 
 /**
- * The agent for a session: the one chosen inside it, else the default from Settings.
- * Choosing in a session never writes Settings.
+ * The agent for a session: the one chosen inside it (`session.analysisProviderId`, kept
+ * across reloads), else the default from Settings. Choosing in a session never writes Settings.
  */
 export function useSessionProviderId(sessionId?: string | null): AnalysisProviderId {
-  const chosen = useUIStore((state) => (sessionId ? state.sessionProviders[sessionId] : undefined));
-  const saved = useSettingsStore((state) => state.globalSettings.analysisProviderId);
-  return chosen ?? selectedAnalysisProviderId(saved);
+  const pending = useUIStore((state) =>
+    sessionId ? state.sessionProviders[sessionId] : undefined,
+  );
+  const chosen = useWorkspaceStore((state) =>
+    sessionId
+      ? state.workspaces.flatMap((w) => w.sessions).find((s) => s.id === sessionId)
+          ?.analysisProviderId
+      : undefined,
+  );
+  const fallback = useSettingsStore((state) => state.globalSettings.analysisProviderId);
+  return pending ?? selectedAnalysisProviderId(chosen ?? fallback);
 }
-
-const formatBytes = (bytes: number) =>
-  bytes >= 1024 * 1024
-    ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-    : `${Math.round(bytes / 1024)} KB`;
 
 const measuring = new Set<string>();
 
@@ -53,13 +55,21 @@ export async function measureSessionImage(
   sessionId: string,
   media: UploadedMedia | undefined,
 ): Promise<void> {
-  if (!media?.data || measuring.has(sessionId)) return;
+  // Once saved, the session holds the stored media (by its catalog id); measure that one.
+  const stored = useWorkspaceStore
+    .getState()
+    .workspaces.flatMap((w) => w.sessions)
+    .find((s) => s.id === sessionId)?.media;
+  const target = stored ?? media;
+  if (!target || measuring.has(sessionId)) return;
   measuring.add(sessionId);
   try {
-    const base64 = await ensureBase64Data(media);
+    const base64 = await ensureBase64Data(target);
     const bytes = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
-    const measured = await measureImage(new Blob([bytes], { type: media.mimeType }));
-    await useWorkspaceStore.getState().setSessionMeasured(sessionId, measured, media.data);
+    const measured = await measureImage(new Blob([bytes], { type: target.mimeType }));
+    await useWorkspaceStore
+      .getState()
+      .setSessionMeasured(sessionId, measured, sessionImageKey(target) ?? target.previewUrl);
   } catch (error) {
     logger.warn('[PromptWizard] Image measure failed:', error);
   } finally {
@@ -92,7 +102,9 @@ export const useAppStore = () => {
         return ui.addToast(t('promptWizard.analysis.toast.needImage'), 'info');
       const providerId =
         ui.sessionProviders[currentSession.id] ??
-        selectedAnalysisProviderId(settings.globalSettings.analysisProviderId);
+        selectedAnalysisProviderId(
+          currentSession.analysisProviderId ?? settings.globalSettings.analysisProviderId,
+        );
       if (!providerReadyForAnalysis(providerId, providerCapabilities)) {
         return ui.addToast(t('promptWizard.analysis.toast.agentNotReady'), 'info');
       }
@@ -137,23 +149,8 @@ export const useAppStore = () => {
       try {
         const { analyzeMediaContent } = await import('../services/ai/analysis');
         const execute = executeVisualAnalysis;
-        // The agent gets a copy of at most 1568 px. The stored image is not touched.
-        const copy = await createAnalysisImageCopy(currentSession.media);
-        if (!analysis.isAnalysisCurrent(signal)) return;
-        analysis.setAnalysisLogs((logs) => [
-          ...logs,
-          {
-            id: `image-${Date.now()}`,
-            timestamp: Date.now(),
-            subsystem: 'SISTEMA',
-            level: 'info',
-            message: t('promptWizard.flow.log.image', {
-              sent: formatBytes(copy.sentBytes),
-              original: formatBytes(copy.originalBytes),
-              size: copy.width && copy.height ? `${copy.width}×${copy.height} px · ` : '',
-            }),
-          },
-        ]);
+        // The call names the image by id; the server reads it and sends the agent a
+        // copy of at most 1568 px. Its `starting` event says what was sent, for the log.
         analysis.setLoadingProgress(15);
         analysis.setMetrics((previous) => ({
           ...previous,
@@ -178,7 +175,7 @@ export const useAppStore = () => {
               }
             : {};
         const result = await analyzeMediaContent(
-          copy.media,
+          currentSession.media,
           params.preset,
           params.customInstructions,
           params.count,
@@ -190,7 +187,6 @@ export const useAppStore = () => {
           currentSession.technicalAnalysis,
           currentSession.visualAnalysis,
           signal,
-          params.intent,
           params.selectedVariants,
           params.generateTechnicalReport,
           params.generateGeneralPrompts,

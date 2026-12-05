@@ -8,16 +8,30 @@ import {
   type VisualAnalysis,
   type VideoTargetSettings,
 } from '../../types';
-import { ensureBase64Data } from '../../utils/imageUtils';
-import { Intent } from '../../prompting/dsl/types';
-import { buildAnalysisInstructions, buildVisualAnalysisRequest } from './analysisRequest';
-import type { AnalysisExecutionOptions, AnalysisResult } from '../../domain/analysis/contracts';
-import { normalizeVisualAnalysisOutput } from '../../domain/analysis/validation';
+import { getLanguage } from '../../../../lib/i18n';
+import {
+  buildAnalysisInstructions,
+  buildVisualAnalysisCall,
+  type AnalysisInstructionOptions,
+} from './analysisRequest';
+import {
+  AnalysisContractError,
+  type AnalysisExecutionOptions,
+  type AnalysisImageRef,
+  type AnalysisResult,
+  type ScopedAnalysisResult,
+  type VisualAnalysisCall,
+} from '../../domain/analysis/contracts';
+import {
+  normalizeScopedAnalysisOutput,
+  normalizeVisualAnalysisOutput,
+} from '../../domain/analysis/validation';
+import type { BoundedAnalysisScope } from '../../domain/analysis/schema';
 
 const abortReason = (signal: AbortSignal): Error =>
   signal.reason instanceof Error
     ? signal.reason
-    : new DOMException('Análisis cancelado.', 'AbortError');
+    : new DOMException('Analysis cancelled.', 'AbortError');
 
 const throwIfAborted = (signal?: AbortSignal): void => {
   if (signal?.aborted) throw abortReason(signal);
@@ -34,6 +48,33 @@ const withAbort = <T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> => 
   });
 };
 
+/**
+ * The analysis names the image by id and the route reads the bytes, as
+ * `wizard_compose_request` does. A v3 session's kept bytes go by their own id.
+ */
+const imageRef = (media: UploadedMedia): AnalysisImageRef => {
+  // Image-only clients: a video never leaves the browser. The route checks the real bytes.
+  if (!media.mimeType.startsWith('image/')) throw new AnalysisContractError('unsupported_media');
+  if (media.imageId) return { imageId: media.imageId };
+  if (media.catalogImageId) return { catalogImageId: media.catalogImageId };
+  throw new AnalysisContractError('invalid_image');
+};
+
+/** Sends the request through the session's agent with the attempt's model, effort and deadline. */
+async function execute(
+  request: VisualAnalysisCall,
+  execution: AnalysisExecutionOptions,
+  signal?: AbortSignal,
+): Promise<unknown> {
+  if (execution.model) request.model = execution.model;
+  if (execution.effort) request.effort = execution.effort;
+  if (execution.timeoutMs) request.timeoutMs = execution.timeoutMs;
+  if (execution.sessionId) request.sessionId = execution.sessionId;
+  const raw = await withAbort(execution.execute!(request, signal), signal);
+  throwIfAborted(signal);
+  return raw;
+}
+
 export const analyzeMediaContent = async (
   media: UploadedMedia,
   preset: AnalysisPreset,
@@ -47,7 +88,6 @@ export const analyzeMediaContent = async (
   previousTechnicalAnalysis?: string | null,
   _previousVisualAnalysis?: VisualAnalysis,
   signal?: AbortSignal,
-  intent?: Intent,
   selectedVariants?: string[],
   generateTechnicalReport = true,
   generateGeneralPrompts = true,
@@ -55,11 +95,9 @@ export const analyzeMediaContent = async (
   video?: Partial<VideoTargetSettings>,
 ): Promise<AnalysisResult> => {
   throwIfAborted(signal);
-  if (!execution?.execute)
-    throw new Error('El cliente seleccionado no tiene un transporte de análisis conectado.');
-  const activeBase64 = await withAbort(ensureBase64Data(media), signal);
-  throwIfAborted(signal);
+  if (!execution?.execute) throw new AnalysisContractError('no_transport');
   const options = {
+    language: getLanguage(),
     preset,
     customInstructions,
     count,
@@ -68,7 +106,6 @@ export const analyzeMediaContent = async (
     detailLevel,
     enableHighFidelity,
     aspectRatio: media.aspectRatio,
-    intent: intent ?? Intent.IMAGE_ANALYSIS,
     selectedVariants,
     generateTechnicalReport,
     generateGeneralPrompts,
@@ -77,17 +114,12 @@ export const analyzeMediaContent = async (
     video,
   };
   const instructions = buildAnalysisInstructions(options);
-  const request = buildVisualAnalysisRequest({
+  const request = buildVisualAnalysisCall({
     ...options,
     providerId: execution.providerId,
-    image: { mimeType: media.mimeType, base64: activeBase64 },
+    image: imageRef(media),
   });
-  if (execution.model) request.model = execution.model;
-  if (execution.effort) request.effort = execution.effort;
-  if (execution.timeoutMs) request.timeoutMs = execution.timeoutMs;
-  if (execution.sessionId) request.sessionId = execution.sessionId;
-  const raw = await withAbort(execution.execute(request, signal), signal);
-  throwIfAborted(signal);
+  const raw = await execute(request, execution, signal);
   return normalizeVisualAnalysisOutput(raw, {
     providerId: execution.providerId,
     model: execution.model,
@@ -95,10 +127,36 @@ export const analyzeMediaContent = async (
     formats,
     styles,
     detailLevel,
-    intent,
+    selectedVariants,
     generateTechnicalReport,
     generateGeneralPrompts,
     expectedPromptCount: instructions.expectedPromptCount,
     ...(video ? { video } : {}),
   });
+};
+
+/**
+ * A bounded analysis with the session's agent: one piece's prompt, the style
+ * fields, or a result compared with its reference. A failed agent is not replaced by another.
+ */
+export const analyzeScope = async (
+  media: UploadedMedia,
+  scope: BoundedAnalysisScope,
+  input: Pick<
+    AnalysisInstructionOptions,
+    'element' | 'styleFields' | 'comparison' | 'enableHighFidelity'
+  >,
+  execution: AnalysisExecutionOptions,
+  signal?: AbortSignal,
+): Promise<ScopedAnalysisResult> => {
+  throwIfAborted(signal);
+  if (!execution.execute) throw new AnalysisContractError('no_transport');
+  const request = buildVisualAnalysisCall({
+    ...input,
+    scope,
+    language: getLanguage(),
+    providerId: execution.providerId,
+    image: imageRef(media),
+  });
+  return normalizeScopedAnalysisOutput(await execute(request, execution, signal), scope);
 };

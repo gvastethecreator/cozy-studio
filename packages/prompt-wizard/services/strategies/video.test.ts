@@ -74,7 +74,9 @@ describe('video prompt families', () => {
         count: 1,
         video: { generatorId: item.generatorId, durationSeconds: 8 },
       });
-      expect(validateVisualRequest(structuredClone(request))).toBeTruthy();
+      expect(
+        validateVisualRequest({ ...structuredClone(request), image: { catalogImageId: 'cat-1' } }),
+      ).toBeTruthy();
       expect(request.systemInstruction).toContain(VIDEO_FAMILY_TEMPLATES[item.family]);
       expect(request.systemInstruction).toContain(VIDEO_FORBIDDEN);
       expect(request.systemInstruction).not.toContain(VIDEO_CAMERA_TAGS_RULE);

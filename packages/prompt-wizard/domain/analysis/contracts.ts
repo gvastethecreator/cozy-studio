@@ -7,6 +7,7 @@ import type {
   VideoTargetSettings,
 } from '../../types/ai';
 import type {
+  AnalysisComparison,
   ElementKind,
   EnvironmentExtractionJSON,
   PromptElement,
@@ -14,6 +15,7 @@ import type {
   SceneComposition,
   SceneGraph,
   StyleExtractionJSON,
+  TransferableStyle,
   VisualAnalysis,
 } from '../../types/session';
 import {
@@ -27,8 +29,13 @@ import {
   type ClaudeCodeEffort,
 } from './providers';
 
-/** Version 2: `content_video` has three takes, plus `elements`, `transferableStyle` and the sheet fields. */
-export const VISUAL_ANALYSIS_SCHEMA_VERSION = 2 as const;
+/**
+ * Version 3: `transferableStyle` has eight fields and is required; `temporal`,
+ * `harmony`, `actors`, `keywords` and `replication_guide` are gone; bounded scopes run.
+ * Version 2 added three video takes, `elements`, `transferableStyle` and the sheet fields.
+ * A v2 report still reads (see `normalizeVisualAnalysisOutput`).
+ */
+export const VISUAL_ANALYSIS_SCHEMA_VERSION = 3 as const;
 
 export {
   ANALYSIS_PROVIDER_IDS,
@@ -60,15 +67,21 @@ export interface AnalysisJsonSchema {
 }
 
 /**
- * What one analysis covers. One bounded-analysis mechanism serves an added piece's prompt
- * (`element`), "ask only for that part" of a style (`transferable_style`) and comparing a result
- * (`comparison`). Until they are implemented, the route accepts only `full`.
+ * What one analysis covers. One bounded-analysis mechanism, with the same agent, serves an added
+ * piece's prompt (`element`), "ask only for that part" of a style (`transferable_style`) and
+ * comparing a result with its reference (`comparison`). Each scope has its own instruction
+ * (`buildAnalysisInstructions`) and schema (`createRequestOutputSchema`).
  */
 export const ANALYSIS_SCOPES = ['full', 'element', 'transferable_style', 'comparison'] as const;
 export type AnalysisScope = (typeof ANALYSIS_SCOPES)[number];
-export const SUPPORTED_ANALYSIS_SCOPES: readonly AnalysisScope[] = ['full'];
 
-/** The report options the schema was built from. The route rebuilds the schema from them. */
+/** Language of the report's human text. Prompts and style fields are always English. */
+export type AnalysisReportLanguage = 'en' | 'es';
+
+/**
+ * The report options the schema was built from. The route rebuilds the schema from them and the
+ * scope. A bounded scope sends both flags false and nothing else.
+ */
 export interface VisualAnalysisRequestOptions {
   generateTechnicalReport: boolean;
   generateGeneralPrompts: boolean;
@@ -114,11 +127,26 @@ export interface AnalysisExecutionOptions {
   timeoutMs?: number;
   /** Wizard session id, for progress events. */
   sessionId?: string;
-  execute?: (request: VisualAnalysisRequest, signal?: AbortSignal) => Promise<unknown>;
+  execute?: (request: VisualAnalysisCall, signal?: AbortSignal) => Promise<unknown>;
 }
+
+/**
+ * The image an analysis call names. A Cozy catalog id, or the SHA-256 id of the bytes a v3
+ * session kept. The route reads the bytes and makes the agent's copy.
+ */
+export type AnalysisImageRef = { catalogImageId: string } | { imageId: string };
+
+/** What the browser sends to `POST /visual/analyze`: the request with its image named by id. */
+export type VisualAnalysisCall = Omit<VisualAnalysisRequest, 'image'> & { image: AnalysisImageRef };
 
 /** Phases of a running analysis, as `prompt_wizard.analysis_progress` reports them. */
 export type AnalysisPhase = 'starting' | 'thinking' | 'writing';
+
+/**
+ * Phase notice from an agent adapter. `model` is the model the agent reports it runs (Claude Code
+ * sends it in `init`), so the log names it when the request left the model to the account.
+ */
+export type AnalysisPhaseListener = (phase: AnalysisPhase, detail?: { model?: string }) => void;
 
 /**
  * Error codes of the Prompt Wizard routes. Bodies are
@@ -146,9 +174,9 @@ export const ANALYSIS_ROUTE_ERROR_CODES = [
   'provider_inspection_failed',
   // POST /visual/analyze: request
   'analysis_busy',
+  'image_missing',
   'image_too_large',
   'invalid_request',
-  'scope_unsupported',
   'manual_transport',
   // POST /visual/analyze: the run
   'analysis_timeout',
@@ -177,6 +205,50 @@ export const ANALYSIS_ROUTE_ERROR_CODES = [
   'analysis_failed',
 ] as const;
 export type AnalysisRouteErrorCode = (typeof ANALYSIS_ROUTE_ERROR_CODES)[number];
+
+/**
+ * Errors of the analysis contract in the browser: building a request, the manual exchange and
+ * reading a report. The UI translates `code` (`analysisContractErrorText`); `message` is English,
+ * for logs and the MCP tools.
+ */
+export const ANALYSIS_CONTRACT_ERROR_CODES = [
+  'no_transport',
+  'invalid_provider',
+  'invalid_session',
+  'invalid_scope_input',
+  'invalid_variants',
+  'invalid_count',
+  'invalid_aspect_ratio',
+  'invalid_format',
+  'instruction_too_long',
+  'unsupported_media',
+  'invalid_image',
+  'image_too_large',
+  'image_type_mismatch',
+  'image_changed',
+  'already_imported',
+  'outdated_package',
+  'scope_mismatch',
+  'report_too_large',
+  'not_json',
+  'not_object',
+  'request_mismatch',
+  'package_too_large',
+  'invalid_file_name',
+  'report_invalid',
+] as const;
+export type AnalysisContractErrorCode = (typeof ANALYSIS_CONTRACT_ERROR_CODES)[number];
+
+export class AnalysisContractError extends Error {
+  constructor(
+    readonly code: AnalysisContractErrorCode,
+    /** English detail without content, such as the report path that failed. */
+    readonly detail?: string,
+  ) {
+    super(`Analysis contract: ${code}${detail ? ` (${detail})` : ''}.`);
+    this.name = 'AnalysisContractError';
+  }
+}
 
 export interface AnalysisRouteErrorBody {
   schemaVersion: 1;
@@ -243,12 +315,34 @@ export interface AnalysisResult {
   elements: PromptElement[];
   sceneComposition?: SceneComposition;
   provenance: {
-    schemaVersion: typeof VISUAL_ANALYSIS_SCHEMA_VERSION;
+    /** Report contract that produced it. Stored sessions keep older numbers. */
+    schemaVersion: number;
     providerId: AnalysisProviderId;
     model?: string;
     analyzedAt: number;
   };
 }
+
+/** Answers of the bounded scopes, validated. Nothing here is stored by the domain. */
+export type ScopedAnalysisResult =
+  | {
+      scope: 'element';
+      /** The piece's standalone prompt, with its box when the piece is visible. */
+      element: Pick<PromptElement, 'prompt' | 'box_2d' | 'confidence'>;
+    }
+  | {
+      scope: 'transferable_style';
+      /** All eight fields; the UI fills only the ones the session lacks. */
+      transferableStyle: Required<Omit<TransferableStyle, 'name' | 'tags'>> &
+        Pick<TransferableStyle, 'name' | 'tags'>;
+    }
+  | {
+      scope: 'comparison';
+      comparison: Pick<
+        AnalysisComparison,
+        'palette_diff' | 'light_diff' | 'composition_diff' | 'corrected_prompt'
+      >;
+    };
 
 export interface AnalysisNormalizationOptions {
   providerId?: AnalysisProviderId;
@@ -257,7 +351,8 @@ export interface AnalysisNormalizationOptions {
   formats?: PromptFormat[];
   styles?: PromptStyle[];
   detailLevel?: PromptDetailLevel;
-  intent?: string;
+  /** Variants the request asked for, after the general prompts: they mark their results. */
+  selectedVariants?: string[];
   generateTechnicalReport?: boolean;
   generateGeneralPrompts?: boolean;
   expectedPromptCount?: number;

@@ -48,7 +48,7 @@ export const analysisEs: ModuleDictionary<typeof analysisEn> = {
     'Sube una referencia, elige un agente y crea prompts para generar en Cozy Studio.',
   'promptWizard.analysis.view.referenceCaption': 'Imagen de referencia',
   'promptWizard.analysis.view.referenceAlt': 'Referencia para analizar',
-  'promptWizard.analysis.view.savedLine': '{name} · Imagen guardada en la biblioteca local',
+  'promptWizard.analysis.view.savedLine': '{name} · Imagen en la Biblioteca de Cozy',
   'promptWizard.analysis.view.prepTitle': 'Crear informe y prompts',
   'promptWizard.analysis.view.prepBody':
     'Elige el agente de esta sesión. Puedes ajustar el formato y los detalles antes de empezar.',
@@ -69,6 +69,7 @@ export const analysisEs: ModuleDictionary<typeof analysisEn> = {
   'promptWizard.analysis.upload.attach': 'Adjuntar archivo',
   'promptWizard.analysis.upload.processing': 'Procesando archivo…',
   'promptWizard.analysis.upload.preview': 'Vista previa',
+  'promptWizard.analysis.upload.noImage': 'Sin imagen',
   'promptWizard.analysis.upload.limit': 'Las imágenes grandes se ajustan a 2560 px.',
   'promptWizard.analysis.upload.canvas': 'No se pudo procesar la imagen.',
   'promptWizard.analysis.upload.failed': 'No se pudo cargar el archivo.',
@@ -140,6 +141,8 @@ export const analysisEs: ModuleDictionary<typeof analysisEn> = {
   'promptWizard.flow.error.imageRejected':
     '{agent} no pudo leer esta imagen. No se guardó ningún análisis.',
   'promptWizard.flow.error.imageTooLarge': 'La imagen es demasiado grande para enviarla al agente.',
+  'promptWizard.flow.error.imageMissing':
+    'Esta imagen ya no está en la Biblioteca. Vuelve a añadirla para analizarla.',
   'promptWizard.flow.error.toolActivity':
     '{agent} intentó usar herramientas o automatizaciones, que Prompt Wizard no permite.',
   'promptWizard.flow.error.protocol':
@@ -158,4 +161,38 @@ export const analysisEs: ModuleDictionary<typeof analysisEn> = {
   'promptWizard.flow.error.invalid': 'La solicitud no es válida para {agent}.',
   'promptWizard.flow.error.shuttingDown':
     'Cozy Studio se está cerrando. Ábrelo de nuevo y reintenta.',
+
+  'promptWizard.analysis.log.file': 'Archivo',
+  'promptWizard.analysis.log.analysis': 'Análisis',
+  'promptWizard.analysis.log.generation': 'Generación',
+  'promptWizard.analysis.log.system': 'Sistema',
+  'promptWizard.contract.error.noTransport': 'Este agente no tiene conexión de análisis.',
+  'promptWizard.contract.error.invalidProvider': 'El agente elegido no es válido.',
+  'promptWizard.contract.error.invalidSession': 'Elige primero una sesión local.',
+  'promptWizard.contract.error.invalidScopeInput':
+    'Falta la parte que analizar o es demasiado larga.',
+  'promptWizard.contract.error.invalidVariants': 'La selección de variantes no es válida.',
+  'promptWizard.contract.error.invalidCount': 'El número de prompts debe ir de 1 a 24.',
+  'promptWizard.contract.error.invalidAspectRatio': 'La proporción de la imagen no es válida.',
+  'promptWizard.contract.error.invalidFormat': 'El formato elegido no es válido.',
+  'promptWizard.contract.error.instructionTooLong':
+    'Las instrucciones son demasiado largas. Acorta las instrucciones propias.',
+  'promptWizard.contract.error.unsupportedMedia':
+    'El análisis admite imágenes JPEG, PNG, WebP y GIF. El video no se admite aquí.',
+  'promptWizard.contract.error.invalidImage': 'Los datos de la imagen no son válidos.',
+  'promptWizard.contract.error.imageTooLarge': 'La imagen pesa más de 8 MiB.',
+  'promptWizard.contract.error.imageTypeMismatch':
+    'El contenido de la imagen no coincide con su tipo declarado.',
+  'promptWizard.contract.error.alreadyImported':
+    'Este paquete ya se importó. Prepara otro para un análisis nuevo.',
+  'promptWizard.contract.error.outdatedPackage':
+    'Este paquete usa un formato de informe anterior. Prepara un paquete nuevo.',
+  'promptWizard.contract.error.scopeMismatch': 'Esta respuesta es de otro tipo de paquete.',
+  'promptWizard.contract.error.notJson': 'Importa el documento JSON completo, sin texto adicional.',
+  'promptWizard.contract.error.notObject': 'El informe debe ser un objeto JSON.',
+  'promptWizard.contract.error.requestMismatch':
+    'Esta respuesta es de otra solicitud, otra imagen u otra versión del contrato.',
+  'promptWizard.contract.error.packageTooLarge': 'El paquete supera el límite permitido.',
+  'promptWizard.contract.error.invalidFileName': 'El paquete tiene un nombre de archivo no válido.',
+  'promptWizard.contract.error.reportInvalid': 'El informe no cumple el contrato ({detail}).',
 };

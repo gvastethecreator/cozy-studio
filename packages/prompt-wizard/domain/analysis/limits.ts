@@ -9,6 +9,8 @@ export const PROMPT_WIZARD_API_ROOT = '/api/prompt-wizard/v1';
 
 /** Image bytes an analysis accepts, in the browser, the route, the library and the MCP tools. */
 export const MAX_ANALYSIS_IMAGE_BYTES = 8 * 1024 * 1024;
+/** The longest edge of the copy an agent receives. The stored image keeps its own size. */
+export const ANALYSIS_IMAGE_MAX_EDGE = 1568;
 /** Characters of the system instruction. */
 export const MAX_ANALYSIS_INSTRUCTION_CHARS = 64_000;
 /**
@@ -16,9 +18,11 @@ export const MAX_ANALYSIS_INSTRUCTION_CHARS = 64_000;
  * Windows argument echo. The process runner keeps a 24 KiB budget for all arguments together.
  */
 export const MAX_ANALYSIS_SCHEMA_BYTES = 20 * 1024;
-/** Body of `POST /visual/analyze`: the base64 image, the instruction, the schema and a margin. */
-export const MAX_ANALYSIS_REQUEST_BYTES =
-  Math.ceil(MAX_ANALYSIS_IMAGE_BYTES / 3) * 4 + 4 * MAX_ANALYSIS_INSTRUCTION_CHARS + 256 * 1024;
+/**
+ * Body of `POST /visual/analyze`: the instruction, the schema and a margin. The image travels by
+ * id; the route reads its bytes.
+ */
+export const MAX_ANALYSIS_REQUEST_BYTES = 4 * MAX_ANALYSIS_INSTRUCTION_CHARS + 256 * 1024;
 /** JSON characters of a report an agent returns. */
 export const MAX_ANALYSIS_REPORT_CHARS = 2 * 1024 * 1024;
 

@@ -10,17 +10,22 @@ import {
   createExchangeZip,
   imageDigest,
   importAnalysisExchangeReport,
+  isImportableExchange,
 } from '../domain/analysis/exchange';
 import { buildVisualAnalysisRequest, getExpectedPromptCount } from '../services/ai/analysisRequest';
 import { useSessionProviderId } from '../store';
 import { useUIStore } from '../store/uiStore';
-import { VISUAL_ANALYSIS_SCHEMA_VERSION } from '../domain/analysis/contracts';
-import { useT } from '../../../lib/i18n';
+import { AnalysisContractError } from '../domain/analysis/contracts';
+import { analysisContractErrorText } from '../i18n/labels';
+import { getLanguage, useT } from '../../../lib/i18n';
 import { analysisProviderName } from '../store/providerName';
 import { useProviderCapabilities } from './AnalysisClientsSettings';
 import { applyAnalysisResult } from '../domain/analysis/applyResult';
 import { ensureBase64Data } from '../utils/imageUtils';
 import { Button } from './ui/Button';
+
+/** How long Copy waits for the clipboard before it says the copy failed. */
+const CLIPBOARD_WAIT_MS = 3_000;
 
 function download(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
@@ -45,10 +50,8 @@ export function AnalysisExchangePanel() {
   if (!currentSession?.media || currentSession.media.type !== MediaType.IMAGE) return null;
   const snapshot = currentSession;
   const exchange = snapshot.manualAnalysis;
-  // A package prepared with the v1 report contract can no longer be imported (3·0).
-  const outdated =
-    exchange?.status === 'prepared' &&
-    exchange.request.schemaVersion !== VISUAL_ANALYSIS_SCHEMA_VERSION;
+  // A package prepared with the v1 report contract can no longer be imported (3·0); v2 still can.
+  const outdated = exchange?.status === 'prepared' && !isImportableExchange(exchange);
   const waiting = exchange?.status === 'prepared' && !outdated;
   const run = async (action: () => Promise<void>) => {
     if (busyRef.current) return;
@@ -58,7 +61,11 @@ export function AnalysisExchangePanel() {
       await action();
     } catch (error) {
       addToast(
-        error instanceof Error ? error.message : t('promptWizard.exchange.error.generic'),
+        error instanceof AnalysisContractError
+          ? analysisContractErrorText(error, t)
+          : error instanceof Error
+            ? error.message
+            : t('promptWizard.exchange.error.generic'),
         'error',
       );
     } finally {
@@ -78,6 +85,7 @@ export function AnalysisExchangePanel() {
     });
     const options = {
       providerId,
+      language: getLanguage(),
       image: { mimeType: snapshot.media.mimeType as AnalysisImageMimeType, base64 },
       aspectRatio: snapshot.media.aspectRatio,
       preset: state.preset,
@@ -99,6 +107,7 @@ export function AnalysisExchangePanel() {
       formats: options.formats,
       styles: options.styles,
       detailLevel: state.detailLevel,
+      selectedVariants: state.selectedVariants,
       generateTechnicalReport: state.generateTechnicalReport,
       generateGeneralPrompts: state.generateGeneralPrompts,
       expectedPromptCount,
@@ -122,8 +131,19 @@ export function AnalysisExchangePanel() {
   /** Instructions can be copied without downloading the package first. */
   const copyInstructions = async () => {
     const prepared = waiting && exchange ? exchange : await prepare(false);
-    await navigator.clipboard.writeText(analysisExchangeInstructions(prepared, t));
-    addToast(t('promptWizard.exchange.copied'), 'success');
+    // Without page focus the browser may never settle the write; the package is saved anyway,
+    // so the panel stops waiting after a moment and says what to do.
+    const copied = await Promise.race([
+      navigator.clipboard.writeText(analysisExchangeInstructions(prepared, t)).then(
+        () => true,
+        () => false,
+      ),
+      new Promise<boolean>((resolve) => setTimeout(resolve, CLIPBOARD_WAIT_MS, false)),
+    ]);
+    addToast(
+      t(copied ? 'promptWizard.exchange.copied' : 'promptWizard.exchange.copyFailed'),
+      copied ? 'success' : 'error',
+    );
   };
   const importReport = async (text: string) => {
     if (!exchange || !snapshot.media) throw new Error(t('promptWizard.exchange.error.noPackage'));

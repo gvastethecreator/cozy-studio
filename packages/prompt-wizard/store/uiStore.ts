@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { SessionMode, UploadedMedia } from '../types';
 import type { AnalysisProviderId, ClaudeCodeEffort } from '../domain/analysis/providers';
+import { t } from '../../../lib/i18n';
+import { useWorkspaceStore } from './workspaceStore';
 
 /** Changes for one retry only: nothing here is saved to Settings. */
 export interface AnalysisAttempt {
@@ -41,8 +43,8 @@ interface UIState {
   /** A new image for a session that already has a report; waits for the person's answer. */
   pendingMedia: UploadedMedia | null;
   /**
-   * The agent chosen inside a session. It lasts until the page reloads and never changes
-   * the default agent in Settings.
+   * An agent chosen inside a session, shown at once while `session.analysisProviderId` is
+   * being saved. A choice here never changes the default agent in Settings.
    */
   sessionProviders: Record<string, AnalysisProviderId>;
   toasts: Toast[];
@@ -53,7 +55,7 @@ interface UIState {
 
   setAnalysisError: (error: AnalysisFailure | null) => void;
   setPendingMedia: (media: UploadedMedia | null) => void;
-  setSessionProvider: (sessionId: string, providerId: AnalysisProviderId) => void;
+  setSessionProvider: (sessionId: string, providerId: AnalysisProviderId) => Promise<void>;
   addToast: (message: string, type: 'success' | 'error' | 'info') => void;
   removeToast: (id: string) => void;
   setViewMode: (mode: SessionMode) => void;
@@ -63,7 +65,7 @@ interface UIState {
   setGeneratingAsset: (generating: boolean) => void;
 }
 
-export const useUIStore = create<UIState>((set) => ({
+export const useUIStore = create<UIState>((set, get) => ({
   toasts: [],
   analysisError: null,
   pendingMedia: null,
@@ -75,8 +77,22 @@ export const useUIStore = create<UIState>((set) => ({
 
   setAnalysisError: (error) => set({ analysisError: error }),
   setPendingMedia: (media) => set({ pendingMedia: media }),
-  setSessionProvider: (sessionId, providerId) =>
-    set((state) => ({ sessionProviders: { ...state.sessionProviders, [sessionId]: providerId } })),
+  setSessionProvider: async (sessionId, providerId) => {
+    set((state) => ({ sessionProviders: { ...state.sessionProviders, [sessionId]: providerId } }));
+    try {
+      await useWorkspaceStore
+        .getState()
+        .patchSession(sessionId, { set: { analysisProviderId: providerId } });
+    } catch {
+      get().addToast(t('promptWizard.client.choiceNotSaved'), 'error');
+    } finally {
+      // The saved session is the source now; on failure the stored choice shows again.
+      set((state) => {
+        const { [sessionId]: _saved, ...rest } = state.sessionProviders;
+        return { sessionProviders: rest };
+      });
+    }
+  },
 
   addToast: (message, type) => {
     const id = Date.now().toString();

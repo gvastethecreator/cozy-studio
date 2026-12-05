@@ -1,10 +1,13 @@
 import { isDeepStrictEqual } from 'node:util';
 import {
   ANALYSIS_SCOPES,
-  SUPPORTED_ANALYSIS_SCOPES,
   VISUAL_ANALYSIS_SCHEMA_VERSION,
+  type AnalysisImageRef,
+  type VisualAnalysisCall,
   type VisualAnalysisRequest,
 } from '../../domain/analysis/contracts';
+import { CATALOG_ID_PATTERN } from '../local/cozyCatalog';
+import { IMAGE_ID_PATTERN } from '../local/validate';
 import {
   isAnalysisTimeoutOverride,
   MAX_ANALYSIS_IMAGE_BYTES,
@@ -17,14 +20,14 @@ import {
   OLLAMA_MODEL_NAME,
   parseAnalysisProviderId,
 } from '../../domain/analysis/providers';
-import { createAnalysisOutputSchema } from '../../domain/analysis/schema';
+import { createRequestOutputSchema } from '../../domain/analysis/schema';
 import { resolveVideoTarget } from '../../domain/video/generators';
 import type { VideoTargetSettings } from '../../types/ai';
 
 /** `reason` is one English word for logs and the route body; it never carries request content. */
 export class AnalysisRequestError extends Error {
   constructor(
-    readonly code: 'invalid_request' | 'scope_unsupported',
+    readonly code: 'invalid_request',
     readonly reason: string,
   ) {
     super(`Invalid analysis request: ${reason}.`);
@@ -85,7 +88,18 @@ function validateOptions(value: unknown): VisualAnalysisRequest['options'] {
   };
 }
 
-function validateImage(value: unknown): VisualAnalysisRequest['image'] {
+/** The image a call names, a Cozy catalog id or a v3 session's kept-bytes id. */
+function validateImageRef(value: unknown): AnalysisImageRef {
+  if (!record(value) || Object.keys(value).length !== 1) return invalid('image');
+  if (typeof value.catalogImageId === 'string' && CATALOG_ID_PATTERN.test(value.catalogImageId))
+    return { catalogImageId: value.catalogImageId };
+  if (typeof value.imageId === 'string' && IMAGE_ID_PATTERN.test(value.imageId))
+    return { imageId: value.imageId };
+  return invalid('image');
+}
+
+/** The bytes the route read for a call: type, size and signature, as an agent receives them. */
+export function validateAnalysisImage(value: unknown): VisualAnalysisRequest['image'] {
   if (!record(value) || Object.keys(value).some((key) => !['mimeType', 'base64'].includes(key)))
     return invalid('image');
   const { mimeType, base64 } = value;
@@ -115,11 +129,11 @@ function validateImage(value: unknown): VisualAnalysisRequest['image'] {
 }
 
 /**
- * Accepts only requests the installed Wizard builds: the schema must equal the one rebuilt from
+ * Accepts only calls the installed Wizard builds: the schema must equal the one rebuilt from
  * the request's own options, so a browser cannot supply an arbitrary schema, references, regular
- * expressions or provider authority.
+ * expressions or provider authority. The image is an id; the route reads and checks its bytes.
  */
-export function validateVisualRequest(value: unknown): VisualAnalysisRequest {
+export function validateVisualRequest(value: unknown): VisualAnalysisCall {
   if (!record(value) || Object.keys(value).some((key) => !REQUEST_KEYS.has(key)))
     return invalid('fields');
   if (value.schemaVersion !== VISUAL_ANALYSIS_SCHEMA_VERSION) return invalid('schemaVersion');
@@ -132,8 +146,7 @@ export function validateVisualRequest(value: unknown): VisualAnalysisRequest {
   )
     return invalid('sessionId');
   if (!(ANALYSIS_SCOPES as readonly unknown[]).includes(value.scope)) return invalid('scope');
-  if (!SUPPORTED_ANALYSIS_SCOPES.includes(value.scope as VisualAnalysisRequest['scope']))
-    throw new AnalysisRequestError('scope_unsupported', 'scope');
+  const scope = value.scope as VisualAnalysisRequest['scope'];
   if (
     providerId === 'ollama'
       ? typeof value.model !== 'string' || !OLLAMA_MODEL_NAME.test(value.model)
@@ -150,7 +163,7 @@ export function validateVisualRequest(value: unknown): VisualAnalysisRequest {
   if (value.timeoutMs !== undefined && !isAnalysisTimeoutOverride(providerId, value.timeoutMs))
     return invalid('timeout');
   const options = validateOptions(value.options);
-  validateImage(value.image);
+  const image = validateImageRef(value.image);
   if (
     typeof value.systemInstruction !== 'string' ||
     !value.systemInstruction.trim() ||
@@ -161,7 +174,7 @@ export function validateVisualRequest(value: unknown): VisualAnalysisRequest {
     return invalid('schema');
   let canonical: unknown;
   try {
-    canonical = createAnalysisOutputSchema({
+    canonical = createRequestOutputSchema(scope, {
       generateTechnicalReport: options.generateTechnicalReport,
       generateGeneralPrompts: options.generateGeneralPrompts,
       expectedPromptCount: options.expectedPromptCount,
@@ -171,5 +184,5 @@ export function validateVisualRequest(value: unknown): VisualAnalysisRequest {
     return invalid('options');
   }
   if (!isDeepStrictEqual(value.outputSchema, canonical)) return invalid('schema');
-  return { ...value, options } as unknown as VisualAnalysisRequest;
+  return { ...value, options, image } as unknown as VisualAnalysisCall;
 }

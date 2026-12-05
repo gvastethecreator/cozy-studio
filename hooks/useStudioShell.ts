@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useDeferredValue } from 'react';
+import { useCallback, useMemo, useState, useDeferredValue } from 'react';
 import type { RuntimeStatusDetails } from '../components/shell/RuntimeStatusPanel';
 import { readableJobError } from '../lib/studioJobRetry';
 
@@ -11,7 +11,7 @@ import type { GenerationToolbarRuntimeArgs } from '../components/shell/StudioGen
 import type { StudioGridSurfaceProps } from '../components/studio/StudioGridSurface';
 import type { StudioOperationsRailProps } from '../components/studio/StudioOperationsRail';
 import type { RecipeAliasId } from '../lib/recipeAliases';
-import type { GeneratedImageWithConfig, RecipeId } from '../types';
+import type { RecipeId } from '../types';
 import { useRuntimeLogActions, useToastUi, useWorkspaceState } from '../contexts/GlobalContext';
 import {
   useGenerationChrome,
@@ -24,11 +24,7 @@ import { useImageInputSurface } from './useImageInputSurface';
 import { useStudioActionConfirmations } from './useStudioActionConfirmations';
 import { useStudioActivitySession } from './useStudioActivitySession';
 import { useJobsDeepLink } from './useJobsDeepLink';
-import { useStudioOpenRequest } from './useStudioOpenRequest';
-import { getCatalogImageDetail } from '../services/studio-api/catalog';
-import { toStudioAssetUrl } from '../services/studio-api/assetUrls';
-import { buildGeneratedImageContextAttachment } from './useGenerationConfig';
-import { t } from '../lib/i18n';
+import { usePromptWizardOpenRequests } from './usePromptWizardOpenRequests';
 import { useStudioCatalogController } from './useCatalog';
 import { useCarouselSelection } from './useCarouselSelection';
 import { useStudioGallery } from './useStudioGallery';
@@ -406,28 +402,14 @@ export function useStudioShell(): StudioShellController {
     },
   });
 
-  // Prompt Wizard opens its Cozy results in the same viewer as the Library. The viewer browses
-  // those images, not the Library's workspace, until it closes.
-  const [requestedImages, setRequestedImages] = useState<GeneratedImageWithConfig[] | null>(null);
-  useStudioOpenRequest('image', ({ imageId, imageIds = [imageId] }) => {
-    void Promise.allSettled(imageIds.map((id) => getCatalogImageDetail(id))).then((results) => {
-      const images = results.flatMap((result) =>
-        result.status === 'fulfilled' ? [materializeCatalogEntryImageWithConfig(result.value)] : [],
-      );
-      const active = images.find((image) => image.id === imageId);
-      if (!active) {
-        addToast(t('promptWizard.generate.imageMissing'), 'warning');
-        return;
-      }
-      setRequestedImages(images);
-      handleOpenModal(active);
-    });
+  const requestedImages = usePromptWizardOpenRequests({
+    isModalOpen: modal.isModalOpen,
+    openModal: handleOpenModal,
+    addToast,
+    setGenerationConfig: config.setGenerationConfig,
+    maxAttachments: config.maxAttachments,
+    openCreate: () => handleViewChange('recipes'),
   });
-  const wasModalOpen = useRef(false);
-  useEffect(() => {
-    if (wasModalOpen.current && !modal.isModalOpen) setRequestedImages(null);
-    wasModalOpen.current = modal.isModalOpen;
-  }, [modal.isModalOpen]);
 
   const activeProviderId =
     studioSettings.data.settingsDomain.settings?.defaultProviderId ?? 'chatgpt';
@@ -612,34 +594,6 @@ export function useStudioShell(): StudioShellController {
     },
     [config.handleAddToContext, isCreateRoute, handleViewChange],
   );
-  // Prompt Wizard's "Open in Create": the prompt and its references replace the Create draft.
-  useStudioOpenRequest('create', ({ prompt, referenceIds, referenceUrls }) => {
-    void Promise.allSettled(referenceIds.map((id) => getCatalogImageDetail(id))).then((results) => {
-      const fromCatalog = results.flatMap((result) =>
-        result.status === 'fulfilled'
-          ? [
-              buildGeneratedImageContextAttachment(
-                materializeCatalogEntryImageWithConfig(result.value),
-              ),
-            ]
-          : [],
-      );
-      const fromLibrary = referenceUrls.map((url, index) => ({
-        id: `prompt-wizard-${Date.now()}-${index}`,
-        name: 'Reference',
-        dataUrl: toStudioAssetUrl(url),
-        sourceUrl: toStudioAssetUrl(url),
-        strength: 1,
-      }));
-      config.setGenerationConfig((current) => ({
-        ...current,
-        prompt,
-        attachments: [...fromLibrary, ...fromCatalog].slice(0, config.maxAttachments),
-      }));
-      handleViewChange('recipes');
-    });
-  });
-
   const handleUseAsSource = useCallback(
     (image: Parameters<typeof config.handleUseAsSource>[0]) => {
       const wasFull =

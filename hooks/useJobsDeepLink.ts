@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { getStudioJobBatch, getStudioJobDetail } from '../services/studio-api/jobs';
 import type { ToastMessage } from './useToasts';
 import { useLatestRef } from './useLatestRef';
+import { useStudioOpenRequest } from './useStudioOpenRequest';
 
 /** What a link asks the Jobs panel to show. */
 export type QueueLink = { kind: 'review' } | { kind: 'batch'; batchId: string };
@@ -76,6 +77,11 @@ export function useJobsDeepLink({
       cancelled = true;
     };
   }, [link, actions]);
+
+  useStudioOpenRequest('batch', ({ batchId }) => {
+    setQueueLink({ kind: 'batch', batchId });
+    actions.current.openQueue();
+  });
 
   useEffect(() => {
     if (!isQueueOpen) setQueueLink(null);

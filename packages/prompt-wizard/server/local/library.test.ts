@@ -262,7 +262,20 @@ describe('local library', () => {
     const kept = session('extractor', {
       mode: 'EXTRACTOR',
       labChat: [{ id: 'm1', role: 'user', text: 'hola', timestamp: 1 }],
-      results: [{ id: 'prompt-1', cozyGenerations: [receipt] }],
+      inspectorState: {
+        preset: 'Video General',
+        formats: ['Video Director (Runway/Kling)', 'Video'],
+        motionIntensity: 'high',
+      },
+      spatialData: [{ label: 'Papel', box_2d: [0, 0, 10, 10] }],
+      results: [
+        { id: 'prompt-1', cozyGenerations: [receipt] },
+        {
+          id: 'prompt-2',
+          origin: { format: 'Video Director (Runway/Kling)' },
+          contentVideo: 'Dolly in + the paper lifts',
+        },
+      ],
     });
     const legacy = new DatabaseSync(filePath);
     legacy.exec(`
@@ -336,10 +349,20 @@ describe('local library', () => {
       {
         ...session('extractor'),
         mode: 'ANALYZER',
+        inspectorState: {
+          preset: 'General Analysis',
+          formats: ['Video'],
+          video: { generatorId: 'veo-3.1' },
+        },
         results: [
           {
             id: 'prompt-1',
             cozyGenerations: [{ requestId: 'batch-1', catalogImageIds: ['image-1'] }],
+          },
+          {
+            id: 'prompt-2',
+            origin: { format: 'Video' },
+            legacyVideoText: 'Dolly in + the paper lifts',
           },
         ],
       },

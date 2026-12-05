@@ -4,6 +4,13 @@ import {
   OLLAMA_MODEL_NAME,
   parseAnalysisProviderId,
 } from '../../domain/analysis/providers';
+import { DEFAULT_VIDEO_GENERATOR_ID } from '../../domain/video/generators';
+import {
+  AnalysisPreset,
+  LEGACY_VIDEO_DIRECTOR_FORMAT,
+  PromptFormat,
+  RETIRED_VIDEO_PRESETS,
+} from '../../types/ai';
 import { SessionMode } from '../../types/core';
 import { LibraryError } from './errors';
 import { assertImageEdge, decodeBase64 } from './images';
@@ -30,6 +37,60 @@ export const RETIRED_PREFERENCE_KEYS = [
   'defaultAnalysisModel',
   'defaultImageModel',
 ] as const;
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+
+/**
+ * Library schema 3. `Video Director` becomes `Video` with the prose family (Veo 3.1, the default
+ * generator); the four video presets become General; a plain `contentVideo` string moves to
+ * `legacyVideoText` (read only, the UI asks to analyze again); Extractor leftovers
+ * (`spatialData`, `visualAnalysis.textures`) are dropped. Returns a copy.
+ */
+export function normalizeRetiredVideoData(
+  session: Record<string, unknown>,
+): Record<string, unknown> {
+  const { spatialData: _spatialData, ...next } = session;
+  if (isRecord(next.inspectorState)) {
+    const { motionIntensity: _motionIntensity, ...inspector } = next.inspectorState;
+    if (Array.isArray(inspector.formats)) {
+      const hadDirector = inspector.formats.includes(LEGACY_VIDEO_DIRECTOR_FORMAT);
+      inspector.formats = [
+        ...new Set(
+          inspector.formats.map((format) =>
+            format === LEGACY_VIDEO_DIRECTOR_FORMAT ? PromptFormat.VIDEO : format,
+          ),
+        ),
+      ];
+      if (hadDirector && !isRecord(inspector.video)) {
+        inspector.video = { generatorId: DEFAULT_VIDEO_GENERATOR_ID };
+      }
+    }
+    if ((RETIRED_VIDEO_PRESETS as readonly unknown[]).includes(inspector.preset)) {
+      inspector.preset = AnalysisPreset.GENERAL;
+    }
+    next.inspectorState = inspector;
+  }
+  if (Array.isArray(next.results)) {
+    next.results = next.results.map((value) => {
+      if (!isRecord(value)) return value;
+      const result = { ...value };
+      if (isRecord(result.origin) && result.origin.format === LEGACY_VIDEO_DIRECTOR_FORMAT) {
+        result.origin = { ...result.origin, format: PromptFormat.VIDEO };
+      }
+      if (typeof result.contentVideo === 'string') {
+        if (result.contentVideo.trim()) result.legacyVideoText = result.contentVideo;
+        delete result.contentVideo;
+      }
+      return result;
+    });
+  }
+  if (isRecord(next.visualAnalysis) && 'textures' in next.visualAnalysis) {
+    const { textures: _textures, ...visualAnalysis } = next.visualAnalysis;
+    next.visualAnalysis = visualAnalysis;
+  }
+  return next;
+}
 
 export interface LegacyBackupDocument {
   workspaces: unknown[];

@@ -10,6 +10,7 @@ import {
   RETIRED_PREFERENCE_KEYS,
   isLegacyBackupShape,
   parseLegacyBackup,
+  normalizeRetiredVideoData,
   validatePreferences,
   validateTrash,
   validateWorkspace,
@@ -31,8 +32,10 @@ CREATE TABLE IF NOT EXISTS meta (
 /**
  * Version of the stored documents, kept in `meta.schemaVersion` (absent means 1).
  * Version 2 removed the Cozy byte copies, the video and laboratory sessions and retired settings.
+ * Version 3 moved the retired video format, presets and text (`normalizeRetiredVideoData`).
+ * The cleanup is idempotent: a version 2 library runs it again, after the same backup.
  */
-export const LIBRARY_SCHEMA_VERSION = 2;
+export const LIBRARY_SCHEMA_VERSION = 3;
 
 const RETIRED_SESSION_MODES = new Set(['VIDEO_ANALYSIS', 'LABORATORY']);
 const RETIRED_PROVIDER_IDS = new Set(['grok', 'antigravity', 'gemini']);
@@ -444,7 +447,7 @@ export class LocalLibrary {
     }
   }
 
-  /** One-time cleanup to schema version 2. Runs inside the caller's transaction. */
+  /** One-time cleanup to the current schema version. Runs inside the caller's transaction. */
   private cleanStoredData(): void {
     for (const row of this.rows('workspace')) {
       const stored = parseLoose(row.body);
@@ -636,7 +639,7 @@ function cleanSession(value: unknown): unknown {
     delete session.media;
   }
   if (Array.isArray(session.results)) session.results = session.results.map(cleanResult);
-  return session;
+  return normalizeRetiredVideoData(session);
 }
 
 /** Generation receipts keep the catalog ids; the local byte copies are gone. */

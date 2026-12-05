@@ -16,6 +16,7 @@ function fakeApi(overrides: Partial<CozyStudioApi> = {}) {
     createWorkspace: vi.fn(),
     handoff: vi.fn(),
     createBatch: vi.fn(),
+    planBatch: vi.fn(),
     getBatch: vi.fn(),
     cancelJob: vi.fn(),
     queryCatalog: vi.fn(),

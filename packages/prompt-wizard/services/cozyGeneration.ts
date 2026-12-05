@@ -8,6 +8,7 @@ import type {
   CatalogImage,
   CatalogPage,
   CreateJobBatchRequest,
+  CreateJobRequest,
   GenerationProviderCapabilitiesResponse,
   GenerationProviderId,
   Job,
@@ -17,7 +18,11 @@ import type {
   StudioWorkspace,
 } from '../../../packages/shared/src';
 import { getCatalogImageDetail, queryCatalog } from '../../../services/studio-api/catalog';
-import { StudioApiError, isStudioOfflineError } from '../../../services/studio-api/http';
+import {
+  StudioApiError,
+  isStudioOfflineError,
+  request as studioRequest,
+} from '../../../services/studio-api/http';
 import {
   BatchSubmissionUncertainError,
   cancelStudioJob,
@@ -51,6 +56,8 @@ export interface CozyStudioApi {
   createWorkspace(input: { id: string; name: string }): Promise<StudioWorkspace>;
   handoff(input: ReferenceHandoffRequest): Promise<ReferenceHandoffResponse>;
   createBatch(body: CreateJobBatchRequest): Promise<JobBatchDetail>;
+  /** Cozy's dry run of batch intake: no job, no batch, no provider call. */
+  planBatch(items: CreateJobRequest[]): Promise<{ items: unknown[] }>;
   getBatch(batchId: string): Promise<JobBatchDetail>;
   cancelJob(jobId: string): Promise<Job>;
   queryCatalog(params: {
@@ -68,6 +75,11 @@ const studioApi: CozyStudioApi = {
   createWorkspace,
   handoff: createReferenceHandoff,
   createBatch: createStudioJobBatch,
+  planBatch: (items) =>
+    studioRequest<{ items: unknown[] }>('/api/jobs/batches/plan', {
+      method: 'POST',
+      body: JSON.stringify({ items }),
+    }),
   getBatch: getStudioJobBatch,
   cancelJob: cancelStudioJob,
   queryCatalog,
@@ -244,6 +256,17 @@ export function createCozyGeneration(api: CozyStudioApi = studioApi) {
       }),
 
     batchItems,
+
+    /** Cozy's own plan for one job per request. It never spends and never creates a job. */
+    plan: async (requests: readonly CozyGenerateRequest[]) => {
+      const items = await Promise.all(
+        requests.map((request) => batchItems({ ...request, count: 1 })),
+      );
+      const response = await call(() => api.planBatch(items.map((list) => list[0]!)));
+      if (!Array.isArray(response.items) || response.items.length !== requests.length)
+        throw new CozyGenerationError('invalid_response');
+      return response;
+    },
 
     /** Sends a saved request. Repeating it with the same request is safe: Cozy answers the same batch. */
     submit: async (request: CozyGenerateRequest): Promise<CozyBatch> => {

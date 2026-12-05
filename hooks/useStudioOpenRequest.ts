@@ -7,7 +7,14 @@ export const STUDIO_OPEN_REQUEST = 'studio:open-request';
 export type StudioOpenRequest =
   | { kind: 'batch'; batchId: string }
   /** `imageIds` are the images the viewer browses; the default is only `imageId`. */
-  | { kind: 'image'; imageId: string; imageIds?: string[] };
+  | { kind: 'image'; imageId: string; imageIds?: string[] }
+  /** Create gets this prompt and these references (catalog image ids and Library paths). */
+  | {
+      kind: 'create';
+      prompt: string;
+      referenceIds: readonly string[];
+      referenceUrls: readonly string[];
+    };
 
 /** True when the shell took the request. A page without the shell, such as Prompt Wizard's own page, gets false. */
 export function requestStudioOpen(request: StudioOpenRequest): boolean {

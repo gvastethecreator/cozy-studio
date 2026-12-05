@@ -1,13 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   CoffeeCup as Coffee,
+  EditPencil as PencilLine,
   List,
+  ViewColumns2 as Scale,
   Refresh as RefreshCw,
   Square,
   MagicWand as WandSparkles,
 } from 'iconoir-react';
 import { useT } from '../../../lib/i18n';
+import { DEFAULT_GENERATION_CONFIG } from '../../../constants';
 import { requestStudioOpen } from '../../../hooks/useStudioOpenRequest';
+import { materializeCatalogEntryImageWithConfig } from '../../../lib/studioCatalogImageAdapter';
+import { getCatalogImageDetail, updateCatalogImage } from '../../../services/studio-api/catalog';
+import type { GeneratedImageWithConfig } from '../../../types';
+import { ImageComparison, COMPARE_MAX_IMAGES } from '../../../components/ImageComparison';
 import { toStudioAssetUrl } from '../../../services/studio-api/assetUrls';
 import {
   createCozyGenerateRequest,
@@ -29,6 +36,7 @@ import {
   type CozyObservation,
 } from '../store/cozyStore';
 import { useSettingsStore } from '../store/settingsStore';
+import { useWorkspaceStore } from '../store/workspaceStore';
 import { Button } from './ui/Button';
 import type { UploadedMedia } from '../types';
 import { ensureBase64Data } from '../utils/imageUtils';
@@ -47,7 +55,7 @@ export interface CozyStudioPanelProps {
   disabled?: boolean;
 }
 
-type PanelError = CozyErrorCode | 'save' | 'invalidLink';
+type PanelError = CozyErrorCode | 'save' | 'invalidLink' | 'createUnavailable' | 'compareFailed';
 
 class LinkPersistenceError extends Error {}
 
@@ -169,7 +177,13 @@ export function CozyStudioPanel({
   const { t } = useT();
   const studio = useCozyStore((state) => state.studio);
   const sessionKey = analysisId ?? promptId;
-  const useSource = useCozyStore((state) => state.sourceReference[sessionKey] ?? true);
+  const useSource = useWorkspaceStore((state) => {
+    for (const workspace of state.workspaces)
+      for (const session of workspace.sessions)
+        if (session.id === analysisId) return session.useSourceReference !== false;
+    return true;
+  });
+  const [comparison, setComparison] = useState<GeneratedImageWithConfig[] | null>(null);
   const rememberedProvider = useSettingsStore((state) => state.globalSettings.cozyProviderId);
   const [initial] = useState(() => tryParsePanelLink(link, promptId));
   const [activeLink, setActiveLink] = useState<CozyGenerationLink | null>(initial.link);
@@ -412,6 +426,48 @@ export function CozyStudioPanel({
       await observe(false);
     });
 
+  /** The analyzed image and the images of this request, side by side in Cozy's comparison. */
+  const compare = () =>
+    runAction('compare', async () => {
+      if (!referenceImage) return;
+      try {
+        const details = await Promise.all(
+          resultIds.slice(0, COMPARE_MAX_IMAGES - 1).map((id) => getCatalogImageDetail(id)),
+        );
+        const reference: GeneratedImageWithConfig = {
+          id: `wizard-reference-${sessionKey}`,
+          src: referenceImage.previewUrl,
+          mimeType: referenceImage.mimeType,
+          batchId: '',
+          createdAt: Date.now(),
+          config: {
+            ...DEFAULT_GENERATION_CONFIG,
+            prompt: t('promptWizard.generate.referenceName'),
+          },
+        };
+        setComparison([reference, ...details.map(materializeCatalogEntryImageWithConfig)]);
+      } catch {
+        throw new CozyGenerationError('invalid_response');
+      }
+    });
+
+  /** The prompt and the references go to Create to refine them there. */
+  const openCreate = () =>
+    runAction('create', async () => {
+      const referenceUrls: string[] = [];
+      if (useSource && referenceImage?.mimeType.startsWith('image/')) {
+        const base64 = await ensureBase64Data(referenceImage);
+        referenceUrls.push(
+          await cozyGeneration.importReference({
+            name: referenceImage.name || 'prompt-wizard-reference',
+            dataUrl: `data:${referenceImage.mimeType};base64,${base64}`,
+          }),
+        );
+      }
+      if (!requestStudioOpen({ kind: 'create', prompt, referenceIds, referenceUrls }))
+        setError('createUnavailable');
+    });
+
   const canRetry = Boolean(
     activeLink &&
     !activeLink.batchId &&
@@ -498,9 +554,12 @@ export function CozyStudioPanel({
             type="checkbox"
             checked={useSource}
             disabled={blocked || unsettled}
-            onChange={(event) =>
-              useCozyStore.getState().setSourceReference(sessionKey, event.target.checked)
-            }
+            onChange={(event) => {
+              if (analysisId)
+                void useWorkspaceStore
+                  .getState()
+                  .setUseSourceReference(analysisId, event.target.checked);
+            }}
           />
           {t('promptWizard.generate.useReference')}
         </label>
@@ -597,6 +656,32 @@ export function CozyStudioPanel({
             {t('promptWizard.generate.cancel')}
           </Button>
         )}
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="min-h-11"
+          onClick={() => void openCreate()}
+          disabled={blocked || !prompt.trim()}
+          isLoading={busy === 'create'}
+          icon={<PencilLine className="h-3.5 w-3.5" />}
+        >
+          {t('promptWizard.generate.openCreate')}
+        </Button>
+        {referenceImage && resultIds.length > 0 && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="min-h-11"
+            onClick={() => void compare()}
+            disabled={blocked}
+            isLoading={busy === 'compare'}
+            icon={<Scale className="h-3.5 w-3.5" />}
+          >
+            {t('promptWizard.generate.compare')}
+          </Button>
+        )}
         {activeLink?.batchId && (
           <Button
             type="button"
@@ -644,6 +729,17 @@ export function CozyStudioPanel({
             </p>
           </div>
         </details>
+      )}
+      {comparison && comparison.length >= 2 && (
+        <ImageComparison
+          images={comparison}
+          workspaceId={activeLink?.cozyWorkspaceId ?? ''}
+          onToggleFavorite={(imageId) => {
+            if (!imageId.startsWith('wizard-reference-'))
+              void updateCatalogImage(imageId, { isFavorite: true }).catch(() => undefined);
+          }}
+          onClose={() => setComparison(null)}
+        />
       )}
     </section>
   );

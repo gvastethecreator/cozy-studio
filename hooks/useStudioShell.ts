@@ -26,6 +26,8 @@ import { useStudioActivitySession } from './useStudioActivitySession';
 import { useJobsDeepLink } from './useJobsDeepLink';
 import { useStudioOpenRequest } from './useStudioOpenRequest';
 import { getCatalogImageDetail } from '../services/studio-api/catalog';
+import { toStudioAssetUrl } from '../services/studio-api/assetUrls';
+import { buildGeneratedImageContextAttachment } from './useGenerationConfig';
 import { t } from '../lib/i18n';
 import { useStudioCatalogController } from './useCatalog';
 import { useCarouselSelection } from './useCarouselSelection';
@@ -610,6 +612,34 @@ export function useStudioShell(): StudioShellController {
     },
     [config.handleAddToContext, isCreateRoute, handleViewChange],
   );
+  // Prompt Wizard's "Open in Create": the prompt and its references replace the Create draft.
+  useStudioOpenRequest('create', ({ prompt, referenceIds, referenceUrls }) => {
+    void Promise.allSettled(referenceIds.map((id) => getCatalogImageDetail(id))).then((results) => {
+      const fromCatalog = results.flatMap((result) =>
+        result.status === 'fulfilled'
+          ? [
+              buildGeneratedImageContextAttachment(
+                materializeCatalogEntryImageWithConfig(result.value),
+              ),
+            ]
+          : [],
+      );
+      const fromLibrary = referenceUrls.map((url, index) => ({
+        id: `prompt-wizard-${Date.now()}-${index}`,
+        name: 'Reference',
+        dataUrl: toStudioAssetUrl(url),
+        sourceUrl: toStudioAssetUrl(url),
+        strength: 1,
+      }));
+      config.setGenerationConfig((current) => ({
+        ...current,
+        prompt,
+        attachments: [...fromLibrary, ...fromCatalog].slice(0, config.maxAttachments),
+      }));
+      handleViewChange('recipes');
+    });
+  });
+
   const handleUseAsSource = useCallback(
     (image: Parameters<typeof config.handleUseAsSource>[0]) => {
       const wasFull =

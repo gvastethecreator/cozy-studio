@@ -20,6 +20,10 @@ export interface BatchGenerationItem {
   referenceCatalogId?: string;
   /** Images for this item, 1–16 ("Generar N de cada"). */
   count: number;
+  /** Optional per item. Defaults: Cozy's provider choice, 1:1 and 1K. */
+  providerId?: string;
+  aspectRatio?: string;
+  imageSize?: string;
 }
 
 export interface BatchGenerationPlan {

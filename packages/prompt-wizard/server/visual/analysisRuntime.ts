@@ -52,7 +52,9 @@ export class VisualAnalysisRuntime {
   analyze(request: VisualAnalysisRequest, signal: AbortSignal): Promise<unknown> {
     return this.run(
       Effect.flatMap(VisualProviders, (providers) =>
-        nativeOperation((signal) => providers.analyze(request, { signal, codexExecutable: this.codexExecutable })),
+        nativeOperation((signal) =>
+          providers.analyze(request, { signal, codexExecutable: this.codexExecutable }),
+        ),
       ),
       signal,
     );
@@ -61,7 +63,9 @@ export class VisualAnalysisRuntime {
   inspect(signal: AbortSignal): Promise<VisualProviderDescriptor[]> {
     return this.run(
       Effect.flatMap(VisualProviders, (providers) =>
-        nativeOperation((signal) => providers.inspect({ signal, codexExecutable: this.codexExecutable })),
+        nativeOperation((signal) =>
+          providers.inspect({ signal, codexExecutable: this.codexExecutable }),
+        ),
       ),
       signal,
     );

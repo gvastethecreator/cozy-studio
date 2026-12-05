@@ -1,5 +1,5 @@
-import { useT } from "../../../../../lib/i18n";
-import { MeasuredBadge } from "./MeasuredBadge";
+import { useT } from '../../../../../lib/i18n';
+import { MeasuredBadge } from './MeasuredBadge';
 
 export interface LightDiagramProps {
   /**
@@ -24,8 +24,8 @@ export function LightDiagram({
   confidence,
 }: LightDiagramProps) {
   const { t } = useT();
-  const hasDirection = typeof directionDeg === "number" && Number.isFinite(directionDeg);
-  const hasElevation = typeof elevationDeg === "number" && Number.isFinite(elevationDeg);
+  const hasDirection = typeof directionDeg === 'number' && Number.isFinite(directionDeg);
+  const hasElevation = typeof elevationDeg === 'number' && Number.isFinite(elevationDeg);
   if (!hasDirection && !hasElevation) return null;
 
   const az = (((directionDeg ?? 0) % 360) + 360) % 360;
@@ -42,7 +42,7 @@ export function LightDiagram({
     <div data-testid="light-diagram">
       <div className="mb-1 flex items-center justify-between gap-2">
         <span className="text-[10px] font-semibold text-app-muted">
-          {t("promptWizard.sheet.light.diagram")}
+          {t('promptWizard.sheet.light.diagram')}
         </span>
         <MeasuredBadge kind="estimated" confidence={confidence} />
       </div>
@@ -52,7 +52,7 @@ export function LightDiagram({
             viewBox="0 0 100 100"
             className="h-[7.5rem] w-[7.5rem] shrink-0 rounded-md border border-app-line bg-app-inset"
             role="img"
-            aria-label={t("promptWizard.sheet.light.direction", { degrees: Math.round(az) })}
+            aria-label={t('promptWizard.sheet.light.direction', { degrees: Math.round(az) })}
           >
             <circle
               cx="50"
@@ -73,10 +73,10 @@ export function LightDiagram({
             <circle cx="50" cy="50" r="7" className="fill-app-muted" />
             <rect x="43" y="90" width="14" height="7" rx="1.5" className="fill-app-text" />
             <text x="50" y="86" textAnchor="middle" className="fill-app-muted" fontSize="6">
-              {t("promptWizard.sheet.light.camera")}
+              {t('promptWizard.sheet.light.camera')}
             </text>
             <text x="50" y="42" textAnchor="middle" className="fill-app-muted" fontSize="6">
-              {t("promptWizard.sheet.light.subject")}
+              {t('promptWizard.sheet.light.subject')}
             </text>
           </svg>
         )}
@@ -85,7 +85,7 @@ export function LightDiagram({
             viewBox="0 0 64 64"
             className="h-[7.5rem] w-[7.5rem] shrink-0 rounded-md border border-app-line bg-app-inset"
             role="img"
-            aria-label={t("promptWizard.sheet.light.elevation", { degrees: Math.round(el) })}
+            aria-label={t('promptWizard.sheet.light.elevation', { degrees: Math.round(el) })}
           >
             <line x1="8" y1="56" x2="60" y2="56" className="stroke-app-line" />
             <path
@@ -105,24 +105,24 @@ export function LightDiagram({
             <circle cx={sx} cy={sy} r="4" className="fill-app-warning" />
             <circle cx="12" cy="56" r="3" className="fill-app-muted" />
             <text x="32" y="10" textAnchor="middle" className="fill-app-muted" fontSize="5">
-              {t("promptWizard.sheet.light.side")}
+              {t('promptWizard.sheet.light.side')}
             </text>
           </svg>
         )}
         <div className="flex w-full flex-wrap gap-x-3 text-[10px] text-app-muted">
           {hasDirection && (
             <p className="font-mono text-app-text">
-              {t("promptWizard.sheet.light.direction", { degrees: Math.round(az) })}
+              {t('promptWizard.sheet.light.direction', { degrees: Math.round(az) })}
             </p>
           )}
           {hasElevation && (
             <p className="font-mono text-app-text">
-              {t("promptWizard.sheet.light.elevation", { degrees: Math.round(el) })}
+              {t('promptWizard.sheet.light.elevation', { degrees: Math.round(el) })}
             </p>
           )}
-          {typeof temperatureK === "number" && temperatureK > 0 && (
+          {typeof temperatureK === 'number' && temperatureK > 0 && (
             <p className="font-mono text-app-text">
-              {t("promptWizard.sheet.light.temperature", { kelvin: Math.round(temperatureK) })}
+              {t('promptWizard.sheet.light.temperature', { kelvin: Math.round(temperatureK) })}
             </p>
           )}
         </div>

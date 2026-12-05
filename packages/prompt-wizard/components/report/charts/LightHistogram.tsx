@@ -1,12 +1,12 @@
-import { useT } from "../../../../../lib/i18n";
-import type { MeasuredImage } from "../../../types";
-import { MeasuredBadge } from "./MeasuredBadge";
+import { useT } from '../../../../../lib/i18n';
+import type { MeasuredImage } from '../../../types';
+import { MeasuredBadge } from './MeasuredBadge';
 
 const VIEW_W = 256;
 const VIEW_H = 56;
 
 /** Shadows, midtones and highlights over the 32 measured luma bins. */
-export function LightHistogram({ histogram }: { histogram: MeasuredImage["histogram"] }) {
+export function LightHistogram({ histogram }: { histogram: MeasuredImage['histogram'] }) {
   const { t, formatNumber } = useT();
   if (!histogram?.length) return null;
   const peak = Math.max(...histogram, 1e-6);
@@ -17,9 +17,9 @@ export function LightHistogram({ histogram }: { histogram: MeasuredImage["histog
   });
   const total = sums.reduce((a, b) => a + b, 0) || 1;
   const names = [
-    t("promptWizard.sheet.light.shadows"),
-    t("promptWizard.sheet.light.midtones"),
-    t("promptWizard.sheet.light.highlights"),
+    t('promptWizard.sheet.light.shadows'),
+    t('promptWizard.sheet.light.midtones'),
+    t('promptWizard.sheet.light.highlights'),
   ];
   const barW = VIEW_W / histogram.length;
 
@@ -27,7 +27,7 @@ export function LightHistogram({ histogram }: { histogram: MeasuredImage["histog
     <div data-testid="light-histogram">
       <div className="mb-1 flex items-center justify-between gap-2">
         <span className="text-[10px] font-semibold text-app-muted">
-          {t("promptWizard.sheet.light.histogram")}
+          {t('promptWizard.sheet.light.histogram')}
         </span>
         <MeasuredBadge kind="measured" />
       </div>
@@ -35,7 +35,7 @@ export function LightHistogram({ histogram }: { histogram: MeasuredImage["histog
         viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
         className="w-full rounded-md border border-app-line bg-app-inset"
         role="img"
-        aria-label={t("promptWizard.sheet.light.histogram")}
+        aria-label={t('promptWizard.sheet.light.histogram')}
         preserveAspectRatio="none"
         height={VIEW_H}
       >
@@ -69,11 +69,11 @@ export function LightHistogram({ histogram }: { histogram: MeasuredImage["histog
         {names.map((name, index) => (
           <span
             key={name}
-            className={index === 1 ? "text-center" : index === 2 ? "text-right" : ""}
+            className={index === 1 ? 'text-center' : index === 2 ? 'text-right' : ''}
           >
-            {name}{" "}
+            {name}{' '}
             <span className="font-mono text-app-text">
-              {formatNumber(sums[index] / total, { style: "percent", maximumFractionDigits: 0 })}
+              {formatNumber(sums[index] / total, { style: 'percent', maximumFractionDigits: 0 })}
             </span>
           </span>
         ))}

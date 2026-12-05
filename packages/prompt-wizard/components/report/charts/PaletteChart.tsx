@@ -1,21 +1,21 @@
-import { useMemo, useState } from "react";
-import { useT } from "../../../../../lib/i18n";
+import { useMemo, useState } from 'react';
+import { useT } from '../../../../../lib/i18n';
 import {
   contrastRatio,
   formatOklch,
   hexToRgb,
   paletteWarmth,
   rgbToOklch,
-} from "../../../lib/measure/color";
-import type { MeasuredImage, VisualAnalysis } from "../../../types";
-import { MeasuredBadge } from "./MeasuredBadge";
+} from '../../../lib/measure/color';
+import type { MeasuredImage, VisualAnalysis } from '../../../types';
+import { MeasuredBadge } from './MeasuredBadge';
 
-type CopyFormat = "HEX" | "RGB" | "OKLCH";
-const FORMATS: CopyFormat[] = ["HEX", "RGB", "OKLCH"];
+type CopyFormat = 'HEX' | 'RGB' | 'OKLCH';
+const FORMATS: CopyFormat[] = ['HEX', 'RGB', 'OKLCH'];
 
 export interface PaletteChartProps {
   measured?: MeasuredImage;
-  agentPalette?: VisualAnalysis["palette"];
+  agentPalette?: VisualAnalysis['palette'];
   /** Agent confidence, 0–100, for the estimated fallback. */
   confidence?: number;
 }
@@ -30,8 +30,8 @@ function safeRgb(hex: string) {
 
 function colorText(hex: string, format: CopyFormat): string {
   const rgb = safeRgb(hex);
-  if (!rgb || format === "HEX") return hex.toLowerCase();
-  if (format === "RGB") return `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`;
+  if (!rgb || format === 'HEX') return hex.toLowerCase();
+  if (format === 'RGB') return `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`;
   return formatOklch(rgbToOklch(rgb));
 }
 
@@ -41,7 +41,7 @@ function pct(value: number) {
 
 export function PaletteChart({ measured, agentPalette, confidence }: PaletteChartProps) {
   const { t } = useT();
-  const [format, setFormat] = useState<CopyFormat>("HEX");
+  const [format, setFormat] = useState<CopyFormat>('HEX');
   const [copied, setCopied] = useState<string | null>(null);
   const isMeasured = Boolean(measured?.palette.length);
 
@@ -95,23 +95,23 @@ export function PaletteChart({ measured, agentPalette, confidence }: PaletteChar
   };
   const warmLabel =
     warm === null
-      ? ""
+      ? ''
       : Math.abs(warm) < 0.1
-        ? t("promptWizard.sheet.palette.neutral")
+        ? t('promptWizard.sheet.palette.neutral')
         : warm > 0
-          ? t("promptWizard.sheet.palette.warm")
-          : t("promptWizard.sheet.palette.cool");
+          ? t('promptWizard.sheet.palette.warm')
+          : t('promptWizard.sheet.palette.cool');
 
   return (
     <section className="space-y-3" data-testid="palette-chart">
       <header className="flex items-center justify-between gap-2">
-        <h5 className="text-xs font-bold text-app-text">{t("promptWizard.sheet.palette")}</h5>
-        <MeasuredBadge kind={isMeasured ? "measured" : "estimated"} confidence={confidence} />
+        <h5 className="text-xs font-bold text-app-text">{t('promptWizard.sheet.palette')}</h5>
+        <MeasuredBadge kind={isMeasured ? 'measured' : 'estimated'} confidence={confidence} />
       </header>
 
       <div
         role="img"
-        aria-label={t("promptWizard.sheet.palette.areaBar")}
+        aria-label={t('promptWizard.sheet.palette.areaBar')}
         className="flex h-6 overflow-hidden rounded-md border border-app-line"
       >
         {swatches.map((item) => (
@@ -124,7 +124,7 @@ export function PaletteChart({ measured, agentPalette, confidence }: PaletteChar
       </div>
 
       <div className="flex items-center gap-1 text-[10px] text-app-muted">
-        <span>{t("promptWizard.sheet.palette.formatLabel")}</span>
+        <span>{t('promptWizard.sheet.palette.formatLabel')}</span>
         {FORMATS.map((item) => (
           <button
             key={item}
@@ -132,7 +132,7 @@ export function PaletteChart({ measured, agentPalette, confidence }: PaletteChar
             aria-pressed={format === item}
             onClick={() => setFormat(item)}
             className={`rounded px-1.5 py-0.5 font-semibold ${
-              format === item ? "bg-app-inset text-app-text" : "text-app-muted hover:text-app-text"
+              format === item ? 'bg-app-inset text-app-text' : 'text-app-muted hover:text-app-text'
             }`}
           >
             {item}
@@ -146,7 +146,7 @@ export function PaletteChart({ measured, agentPalette, confidence }: PaletteChar
             <button
               type="button"
               onClick={() => copy(item.hex)}
-              aria-label={t("promptWizard.sheet.palette.copy", { format, hex: item.hex })}
+              aria-label={t('promptWizard.sheet.palette.copy', { format, hex: item.hex })}
               className="flex w-full items-center gap-2 rounded-md border border-app-line bg-app-inset px-1.5 py-1 text-left hover:border-app-accent"
             >
               <span
@@ -156,11 +156,11 @@ export function PaletteChart({ measured, agentPalette, confidence }: PaletteChar
               <span className="min-w-0 flex-1">
                 <span className="block break-all font-mono text-[10px] leading-tight text-app-text">
                   {copied === item.hex
-                    ? t("promptWizard.sheet.palette.copied")
+                    ? t('promptWizard.sheet.palette.copied')
                     : colorText(item.hex, format)}
                 </span>
                 <span className="block text-[10px] text-app-muted">
-                  {pct(item.share || 0)}%{item.role ? ` · ${item.role}` : ""}
+                  {pct(item.share || 0)}%{item.role ? ` · ${item.role}` : ''}
                 </span>
               </span>
             </button>
@@ -171,7 +171,7 @@ export function PaletteChart({ measured, agentPalette, confidence }: PaletteChar
       {pairs.length > 0 && (
         <div>
           <p className="mb-1 text-[10px] font-semibold text-app-muted">
-            {t("promptWizard.sheet.palette.contrast")}
+            {t('promptWizard.sheet.palette.contrast')}
           </p>
           <ul className="space-y-1">
             {pairs.map((pair) => (
@@ -187,10 +187,10 @@ export function PaletteChart({ measured, agentPalette, confidence }: PaletteChar
                   />
                 </span>
                 <span className="font-mono text-app-text">{pair.ratio.toFixed(1)}:1</span>
-                <span className={pair.ratio >= 4.5 ? "text-app-success" : "text-app-muted"}>
+                <span className={pair.ratio >= 4.5 ? 'text-app-success' : 'text-app-muted'}>
                   {pair.ratio >= 4.5
-                    ? t("promptWizard.sheet.palette.contrastPass")
-                    : t("promptWizard.sheet.palette.contrastFail")}
+                    ? t('promptWizard.sheet.palette.contrastPass')
+                    : t('promptWizard.sheet.palette.contrastFail')}
                 </span>
               </li>
             ))}
@@ -201,11 +201,11 @@ export function PaletteChart({ measured, agentPalette, confidence }: PaletteChar
       {warm !== null && (
         <div data-testid="warmth">
           <div className="mb-1 flex justify-between text-[10px] text-app-muted">
-            <span>{t("promptWizard.sheet.palette.cool")}</span>
+            <span>{t('promptWizard.sheet.palette.cool')}</span>
             <span className="font-semibold text-app-text">
-              {t("promptWizard.sheet.palette.warmth")}: {warmLabel}
+              {t('promptWizard.sheet.palette.warmth')}: {warmLabel}
             </span>
-            <span>{t("promptWizard.sheet.palette.warm")}</span>
+            <span>{t('promptWizard.sheet.palette.warm')}</span>
           </div>
           <div className="relative h-2 rounded-full bg-gradient-to-r from-sky-500 via-zinc-400 to-orange-500">
             <span

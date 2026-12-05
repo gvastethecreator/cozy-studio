@@ -104,7 +104,9 @@ export class LocalLibrary {
   close(): void {
     if (this.closed) return;
     this.closed = true;
-    this.db.close();
+    // `true` finalizes the prepared statements; without it Bun keeps the file open on Windows,
+    // and eraseLibrary could not delete it.
+    this.db.close(true);
   }
 
   status(): LibraryStatus {

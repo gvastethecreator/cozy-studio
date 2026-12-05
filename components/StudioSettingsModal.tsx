@@ -58,12 +58,9 @@ import {
   type SettingsMaintenancePanelProps,
 } from './settings/SettingsMaintenancePanel';
 import { useDialogFocus } from '../hooks/useDialogFocus';
+import * as promptWizardModule from './prompt-wizard/module';
 
-const SettingsPromptWizardPanel = lazy(() =>
-  import('./settings/SettingsPromptWizardPanel').then((module) => ({
-    default: module.SettingsPromptWizardPanel,
-  })),
-);
+const SettingsPromptWizardPanel = lazy(promptWizardModule.loadSettingsPanel);
 
 interface StudioSettingsModalProps {
   onExportLegacyWorkspaceSnapshot: () => void;

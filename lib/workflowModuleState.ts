@@ -14,6 +14,11 @@ export function registerDisabledWorkflowModules(ids: readonly WorkflowModuleId[]
   for (const id of ids) disabledModules.add(id);
 }
 
+/** Whether an optional module is on, for modules that are not navigation workflows. */
+export function isWorkflowModuleEnabled(id: WorkflowModuleId) {
+  return !disabledModules.has(id);
+}
+
 /** False when the recipe belongs to a module that is turned off. Core recipes are always on. */
 export function isRecipeEnabled(recipeId: string | null | undefined) {
   const workflowModule = findWorkflowModuleForRecipe(recipeId);

@@ -1,10 +1,5 @@
-import { createPromptWizardRoutes, PROMPT_WIZARD_API_ROOT } from './promptWizardRoutes';
-import { VisualAnalysisRuntime } from '../../../packages/prompt-wizard/server/visual/analysisRuntime';
-import {
-  executeVisualAnalysis,
-  inspectVisualProviders,
-} from '../../../packages/prompt-wizard/server/visual/providers';
-import { createLibraryHolder } from '../../../packages/prompt-wizard/server/local/libraryHolder';
+import type { PromptWizardServer } from '../../../packages/prompt-wizard/server/index';
+import { resolveLibraryFile as resolvePromptWizardLibraryFile } from '../../../packages/prompt-wizard/server/local/paths';
 import { resolveCodexExecutable } from './codexExecutable';
 import { createMcpRoutes } from './mcpRoutes';
 import { randomUUID } from 'node:crypto';
@@ -73,6 +68,7 @@ import {
 } from './libraries';
 import { log } from './logger';
 import {
+  applyWorkflowModuleDefaults,
   readEditableStudioSettings,
   updateEditableStudioSettings,
   type StudioSettingsStorage,
@@ -301,6 +297,15 @@ export async function createStudioApp(
     getSetting: getSettingValue,
     setSetting: setSettingValue,
   };
+  // Prompt Wizard starts off, unless this user already has its library.
+  applyWorkflowModuleDefaults(settingsStorage, (id) => {
+    if (id !== 'prompt-wizard') return false;
+    try {
+      return existsSync(resolvePromptWizardLibraryFile());
+    } catch {
+      return false;
+    }
+  });
   const workerController =
     options.dependencies?.worker ??
     createWorkerController({
@@ -403,14 +408,21 @@ export async function createStudioApp(
     }
     await trackMutation(next);
   });
-  // One owner of the Prompt Wizard library: the UI routes and the wizard_ MCP tools share it.
-  const wizardLibrary = createLibraryHolder();
-  const visualAnalysis = new VisualAnalysisRuntime(
-    { inspect: inspectVisualProviders, analyze: executeVisualAnalysis },
-    { codexExecutable: resolveCodexExecutable() },
-  );
-  const promptWizard = createPromptWizardRoutes(visualAnalysis, wizardLibrary);
-  app.route(PROMPT_WIZARD_API_ROOT, promptWizard.routes);
+  // Prompt Wizard's server loads on its first request or wizard_ tool call, only while its module
+  // is on. One instance owns the library for the UI routes and the MCP tools.
+  let promptWizardServer: Promise<PromptWizardServer> | undefined;
+  const loadPromptWizardServer = () =>
+    (promptWizardServer ??= import('../../../packages/prompt-wizard/server/index')
+      .then(({ createPromptWizardServer }) =>
+        createPromptWizardServer({
+          codexExecutable: resolveCodexExecutable(),
+          publishEvent: (event) => publishEvent(event.type, event.payload),
+        }),
+      )
+      .catch((error: unknown) => {
+        promptWizardServer = undefined;
+        throw error;
+      }));
   app.route('/api/updates', createRepositoryUpdateRoutes(updates, options.stop));
 
   app.route(
@@ -617,6 +629,11 @@ export async function createStudioApp(
       );
     return next();
   });
+  // After the module guard, so a turned-off Prompt Wizard answers 404 and loads nothing. Turning it
+  // on in Settings takes effect on the next request, without a restart.
+  app.all('/api/prompt-wizard/*', async (c) =>
+    (await loadPromptWizardServer()).routes.fetch(c.req.raw),
+  );
 
   // One service per workflow: its run locks belong to that instance, so the
   // routes and the run reconciler must share it.
@@ -784,7 +801,7 @@ export async function createStudioApp(
     createMcpRoutes({
       request: async (path, init) => app.request(path, init),
       readSettings: () => readEditableStudioSettings(settingsStorage),
-      wizardLibrary,
+      loadPromptWizardServer,
       importReference: (input) =>
         guardMutation(() => {
           const library = ensureDefaultLibrary();
@@ -885,7 +902,7 @@ export async function createStudioApp(
               .then(() => workerController.shutdown())
               .finally(() => workflowRuns.drain()),
             Promise.resolve().then(() => stopLocalAppServer()),
-            promptWizard.close().then(() => wizardLibrary.close()),
+            promptWizardServer?.then((server) => server.close()),
           ]);
           const failures = results.flatMap((result) =>
             result.status === 'rejected' ? [result.reason] : [],

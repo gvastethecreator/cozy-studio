@@ -1,13 +1,5 @@
 import { createHash } from 'node:crypto';
-import {
-  LibraryError,
-  libraryHttpStatus,
-} from '../../../packages/prompt-wizard/server/local/errors';
-import type { LibraryHolder } from '../../../packages/prompt-wizard/server/local/libraryHolder';
-import {
-  runWizardTool,
-  type WizardToolName,
-} from '../../../packages/prompt-wizard/server/local/wizardTools';
+import type { PromptWizardServer } from '../../../packages/prompt-wizard/server/index';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
@@ -46,6 +38,7 @@ import {
   type ChatgptModelCreditCost,
 } from '../../../packages/shared/src/chatgptUsage';
 import type { EditableStudioSettings } from '../../../packages/shared/src/studioSettings';
+import { findWorkflowModuleForMcpTool } from '../../../packages/shared/src/workflowModules';
 import { subscriptionProviderIdForGeneration } from '../../../packages/shared/src/subscriptionAuth';
 import type {
   JobBatchDetail,
@@ -276,8 +269,8 @@ interface Dependencies {
     input: StudioReferenceFileImportInput,
     allowedRoots: string[],
   ) => Promise<StudioReferenceImportResult>;
-  /** The Prompt Wizard library the UI routes also use. */
-  wizardLibrary?: LibraryHolder;
+  /** Loads Prompt Wizard's server, which owns the library the UI routes also use. */
+  loadPromptWizardServer?: () => Promise<PromptWizardServer>;
 }
 
 export function createMcpRoutes({
@@ -285,7 +278,7 @@ export function createMcpRoutes({
   readSettings,
   importReference,
   importReferenceFile,
-  wizardLibrary,
+  loadPromptWizardServer,
 }: Dependencies) {
   const routes = new Hono();
   // wizard_save_report sends back the request that carries the session image.
@@ -307,6 +300,17 @@ export function createMcpRoutes({
     }
     const name = body.name as StudioMcpToolName;
     const settings = readSettings();
+    const workflowModule = findWorkflowModuleForMcpTool(name);
+    if (workflowModule && settings.disabledWorkflowModules.includes(workflowModule.id)) {
+      return c.json(
+        {
+          error: `${workflowModule.title} is turned off. Ask the user to turn it on in Settings → Styles & workflows.`,
+          code: 'workflow_module_disabled',
+          moduleId: workflowModule.id,
+        },
+        404,
+      );
+    }
     if (!canCallStudioMcpTool(settings.mcpAccess, name)) {
       const required = studioMcpTools[name].access;
       return c.json(
@@ -840,23 +844,11 @@ export function createMcpRoutes({
       case 'wizard_attach_image':
       case 'wizard_compose_request':
       case 'wizard_save_report': {
-        if (!wizardLibrary)
+        if (!loadPromptWizardServer)
           return c.json({ error: 'The Prompt Wizard library is not available.' }, 503);
-        try {
-          return c.json(
-            await wizardLibrary.run((library) =>
-              runWizardTool(library, name as WizardToolName, args),
-            ),
-          );
-        } catch (error) {
-          if (error instanceof LibraryError) {
-            return c.json(
-              { error: error.message.slice(0, 500) },
-              libraryHttpStatus(error) as 400 | 403 | 404 | 408 | 409 | 413,
-            );
-          }
-          return c.json({ error: 'The Prompt Wizard library could not complete the call.' }, 500);
-        }
+        const wizard = await loadPromptWizardServer();
+        const result = await wizard.runTool(name, args);
+        return c.json(result.body, result.status as 200 | 400 | 403 | 404 | 408 | 409 | 413 | 500);
       }
       case 'studio_updates':
         return args.check ? post('/api/updates/check') : get('/api/updates');

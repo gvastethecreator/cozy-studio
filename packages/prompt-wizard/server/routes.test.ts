@@ -2,12 +2,12 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildVisualAnalysisRequest } from '../../../packages/prompt-wizard/services/ai/analysisRequest';
-import { openLibrary } from '../../../packages/prompt-wizard/server/local/library';
-import { createLibraryHolder } from '../../../packages/prompt-wizard/server/local/libraryHolder';
-import type { VisualAnalysisRuntime } from '../../../packages/prompt-wizard/server/visual/analysisRuntime';
-import { validVisualAnalysisOutput } from '../../../packages/prompt-wizard/test/fixtures/visualAnalysis';
-import { createPromptWizardRoutes, PROMPT_WIZARD_API_ROOT } from './promptWizardRoutes';
+import { buildVisualAnalysisRequest } from '../services/ai/analysisRequest';
+import { openLibrary } from './local/library';
+import { createLibraryHolder } from './local/libraryHolder';
+import type { VisualAnalysisRuntime } from './visual/analysisRuntime';
+import { validVisualAnalysisOutput } from '../test/fixtures/visualAnalysis';
+import { createPromptWizardRoutes, PROMPT_WIZARD_API_ROOT } from './routes';
 
 vi.mock('bun:sqlite', async () => ({ Database: (await import('node:sqlite')).DatabaseSync }));
 
@@ -31,9 +31,10 @@ async function start(runtime: Partial<VisualAnalysisRuntime> = {}) {
   const directory = await mkdtemp(path.join(tmpdir(), 'pw-routes-'));
   directories.push(directory);
   const holder = createLibraryHolder(() => openLibrary(path.join(directory, 'library.sqlite')));
+  const analyze = vi.fn(async () => structuredClone(validVisualAnalysisOutput));
   const fake = {
     inspect: vi.fn(async () => []),
-    analyze: vi.fn(async () => structuredClone(validVisualAnalysisOutput)),
+    analyze,
     close: vi.fn(async () => undefined),
     ...runtime,
   } as unknown as VisualAnalysisRuntime;
@@ -42,7 +43,13 @@ async function start(runtime: Partial<VisualAnalysisRuntime> = {}) {
     await wizard.close();
     await holder.close();
   });
-  const send = (route: string, init: RequestInit & { headers?: Record<string, string> } = {}) =>
+  const send = (
+    route: string,
+    {
+      headers = {},
+      ...init
+    }: Omit<RequestInit, 'headers'> & { headers?: Record<string, string> } = {},
+  ) =>
     wizard.routes.request(`${origin}${route}`, {
       ...init,
       headers: {
@@ -50,13 +57,13 @@ async function start(runtime: Partial<VisualAnalysisRuntime> = {}) {
         'Sec-Fetch-Site': 'same-origin',
         'X-Requested-With': 'PromptWizard',
         ...(init.method === 'POST' ? { Origin: origin, 'Content-Type': 'application/json' } : {}),
-        ...init.headers,
+        ...headers,
       },
     });
   const session = await send('/session', { method: 'POST', body: '{}' });
   const { token } = (await session.json()) as { token: string };
   const auth = { Authorization: `Bearer ${token}` };
-  return { send, auth, fake, holder };
+  return { send, auth, analyze, holder };
 }
 
 describe('Prompt Wizard routes', () => {
@@ -103,7 +110,7 @@ describe('Prompt Wizard routes', () => {
   });
 
   it('runs an explicit image and returns a validated report', async () => {
-    const { send, auth, fake } = await start();
+    const { send, auth, analyze } = await start();
     const response = await send('/visual/analyze', {
       method: 'POST',
       headers: auth,
@@ -114,11 +121,11 @@ describe('Prompt Wizard routes', () => {
       providerId: 'claude-code',
       report: validVisualAnalysisOutput,
     });
-    expect(fake.analyze).toHaveBeenCalledOnce();
+    expect(analyze).toHaveBeenCalledOnce();
   });
 
   it('refuses invalid requests and retired clients before running anything', async () => {
-    const { send, auth, fake } = await start();
+    const { send, auth, analyze } = await start();
     const valid = visualRequest();
     const candidates = [
       { ...valid, image: { path: '/etc/passwd' } },
@@ -135,7 +142,7 @@ describe('Prompt Wizard routes', () => {
       });
       expect(response.status).toBe(400);
     }
-    expect(fake.analyze).not.toHaveBeenCalled();
+    expect(analyze).not.toHaveBeenCalled();
   });
 
   it('does not publish malformed provider output and rejects a second active analysis', async () => {

@@ -1,7 +1,9 @@
 // Workflow modules (ADR 0011): every workflow except Create (`default`, including styles) is an
 // optional built-in module. A module is Studio code shipped with the app. Turning one off hides its
 // workflows, loads none of its code, rejects its new jobs and closes its API routes. Its existing
-// jobs and images stay in the Studio Library.
+// jobs and images stay in the Studio Library. Most modules start on; a `defaultOff` module starts
+// off once per installation, unless the server finds the user's data for it (see
+// applyWorkflowModuleDefaults in apps/local-server/src/studioSettingsStore.ts).
 
 export interface WorkflowModule {
   id: string;
@@ -13,6 +15,10 @@ export interface WorkflowModule {
   workflows: readonly string[];
   /** Backend route prefixes that only the module uses. */
   apiPrefixes: readonly string[];
+  /** Studio MCP tool name prefixes that only the module uses; hidden and refused while off. */
+  mcpToolPrefixes?: readonly string[];
+  /** Starts off on a new installation. */
+  defaultOff?: boolean;
 }
 
 export const WORKFLOW_MODULES = [
@@ -95,13 +101,38 @@ export const WORKFLOW_MODULES = [
     workflows: ['sprite-atlas'],
     apiPrefixes: ['/api/sprite-atlas'],
   },
+  {
+    // Its tab and Library entry points are not navigation workflows; the UI asks
+    // components/prompt-wizard/module.ts.
+    id: 'prompt-wizard',
+    title: 'Prompt Wizard',
+    description: 'Analyze an image into prompts, pieces and a reusable Cozy style.',
+    recipeIds: [],
+    workflows: [],
+    apiPrefixes: ['/api/prompt-wizard'],
+    mcpToolPrefixes: ['wizard_'],
+    defaultOff: true,
+  },
 ] as const satisfies readonly WorkflowModule[];
 
 export type WorkflowModuleId = (typeof WORKFLOW_MODULES)[number]['id'];
 
-const MODULE_BY_ID = new Map<string, WorkflowModule>(
-  WORKFLOW_MODULES.map((module) => [module.id, module]),
-);
+const MODULES: readonly (WorkflowModule & { id: WorkflowModuleId })[] = WORKFLOW_MODULES;
+const MODULE_BY_ID = new Map<string, WorkflowModule>(MODULES.map((module) => [module.id, module]));
+
+/** Modules that start off on a new installation. */
+export const DEFAULT_OFF_WORKFLOW_MODULES: readonly WorkflowModuleId[] = MODULES.filter(
+  (module) => module.defaultOff,
+).map((module) => module.id);
+
+/** The module that owns a Studio MCP tool, or null for core tools. */
+export function findWorkflowModuleForMcpTool(toolName: string) {
+  return (
+    MODULES.find((module) =>
+      module.mcpToolPrefixes?.some((prefix) => toolName.startsWith(prefix)),
+    ) ?? null
+  );
+}
 
 export function isWorkflowModuleId(value: unknown): value is WorkflowModuleId {
   return typeof value === 'string' && MODULE_BY_ID.has(value);

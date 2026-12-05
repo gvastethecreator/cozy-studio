@@ -28,6 +28,7 @@ import {
 } from '../lib/workbenchAmbient';
 import { useTheme } from '../hooks/useTheme';
 import { cn } from '../lib/utils';
+import * as promptWizardModule from './prompt-wizard/module';
 
 let loadedAppOverlays: typeof import('./AppOverlays') | null = null;
 const loadAppOverlays = () =>
@@ -47,7 +48,7 @@ const CreateWorkspace = React.lazy(() =>
 const CreateResults = React.lazy(() =>
   import('./create/CreateWorkspace').then((module) => ({ default: module.CreateResults })),
 );
-const PromptWizardPage = React.lazy(() => import('./prompt-wizard/PromptWizardPage'));
+const PromptWizardPage = React.lazy(promptWizardModule.loadPage);
 const StudioGenerationDock = React.lazy(() =>
   import('./shell/StudioGenerationDock').then((module) => ({
     default: module.StudioGenerationDock,

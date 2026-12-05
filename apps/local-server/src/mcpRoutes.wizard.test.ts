@@ -2,18 +2,21 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { openLibrary } from '../../../packages/prompt-wizard/server/local/library';
-import { createLibraryHolder } from '../../../packages/prompt-wizard/server/local/libraryHolder';
+import {
+  createPromptWizardServer,
+  type PromptWizardServer,
+} from '../../../packages/prompt-wizard/server/index';
 import { createDefaultEditableStudioSettings } from '../../../packages/shared/src/studioSettings';
 import { createMcpRoutes } from './mcpRoutes';
 
 vi.mock('bun:sqlite', async () => ({ Database: (await import('node:sqlite')).DatabaseSync }));
 
 const directories: string[] = [];
-const holders: ReturnType<typeof createLibraryHolder>[] = [];
+const servers: PromptWizardServer[] = [];
 
 afterEach(async () => {
-  for (const holder of holders.splice(0)) await holder.close();
+  for (const server of servers.splice(0)) await server.close();
+  vi.unstubAllEnvs();
   await Promise.all(directories.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
 });
 
@@ -21,15 +24,14 @@ describe('wizard_ MCP tools', () => {
   it('answer with the right access level over the library the UI shares', async () => {
     const directory = await mkdtemp(path.join(tmpdir(), 'pw-mcp-'));
     directories.push(directory);
-    const wizardLibrary = createLibraryHolder(() =>
-      openLibrary(path.join(directory, 'library.sqlite')),
-    );
-    holders.push(wizardLibrary);
+    vi.stubEnv('PROMPT_WIZARD_DATA_DIR', directory);
+    const wizard = createPromptWizardServer({ codexExecutable: undefined });
+    servers.push(wizard);
     const settings = createDefaultEditableStudioSettings();
     const app = createMcpRoutes({
       readSettings: () => settings,
       request: async () => Response.json({}),
-      wizardLibrary,
+      loadPromptWizardServer: async () => wizard,
     });
     const call = async (name: string, args: Record<string, unknown> = {}) => {
       const response = await app.request('/call', {
@@ -50,15 +52,21 @@ describe('wizard_ MCP tools', () => {
     const denied = await call('wizard_create_project', { libraryId, name: 'Estudio' });
     expect(denied.status).toBe(403);
     expect(denied.body).toMatchObject({ access: 'read', required: 'organize' });
-    expect(await wizardLibrary.run((library) => library.listWorkspaces())).toEqual([]);
+    expect((await call('wizard_projects', { libraryId, action: 'list' })).body.projects).toEqual(
+      [],
+    );
 
     settings.mcpAccess = 'organize';
     const created = await call('wizard_create_project', { libraryId, name: 'Estudio' });
     expect(created.status).toBe(200);
     const listed = await call('wizard_projects', { libraryId, action: 'list' });
     expect(listed.body.projects).toHaveLength(1);
-    // The write is visible to the routes that share the holder.
-    expect(await wizardLibrary.run((library) => library.listWorkspaces())).toHaveLength(1);
+    // A turned-off module refuses its tools as if they did not exist.
+    settings.disabledWorkflowModules = ['prompt-wizard'];
+    const off = await call('wizard_status');
+    expect(off.status).toBe(404);
+    expect(off.body).toMatchObject({ code: 'workflow_module_disabled', moduleId: 'prompt-wizard' });
+    settings.disabledWorkflowModules = [];
 
     const wrong = await call('wizard_create_project', {
       libraryId: crypto.randomUUID(),

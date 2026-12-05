@@ -1,37 +1,19 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import { visualTransportIsAutomatic } from '../../../packages/prompt-wizard/domain/analysis/contracts';
-import { normalizeVisualAnalysisOutput } from '../../../packages/prompt-wizard/domain/analysis/validation';
-import { parseStrictJson } from '../../../packages/prompt-wizard/server/companion/strictJson';
-import {
-  LibraryError,
-  libraryHttpStatus,
-} from '../../../packages/prompt-wizard/server/local/errors';
-import type { LibraryHolder } from '../../../packages/prompt-wizard/server/local/libraryHolder';
-import { runLibraryOperation } from '../../../packages/prompt-wizard/server/local/operations';
-import { MAX_LIBRARY_HTTP_BYTES } from '../../../packages/prompt-wizard/server/local/validate';
-import type { VisualAnalysisRuntime } from '../../../packages/prompt-wizard/server/visual/analysisRuntime';
-import { VisualProviderError } from '../../../packages/prompt-wizard/server/visual/claudeCode';
-import {
-  MAX_VISUAL_REQUEST_BYTES,
-  validateVisualRequest,
-} from '../../../packages/prompt-wizard/server/visual/requestValidation';
+import { visualTransportIsAutomatic } from '../domain/analysis/contracts';
+import { normalizeVisualAnalysisOutput } from '../domain/analysis/validation';
+import { parseStrictJson } from './companion/strictJson';
+import { LibraryError, libraryHttpStatus } from './local/errors';
+import type { LibraryHolder } from './local/libraryHolder';
+import { runLibraryOperation } from './local/operations';
+import { MAX_LIBRARY_HTTP_BYTES } from './local/validate';
+import type { VisualAnalysisRuntime } from './visual/analysisRuntime';
+import { VisualProviderError } from './visual/claudeCode';
+import { MAX_VISUAL_REQUEST_BYTES, validateVisualRequest } from './visual/requestValidation';
+import { PROVIDER_INSPECTION_MS, VISUAL_ANALYSIS_MS } from './requestTimeouts';
 
-export const PROMPT_WIZARD_API_ROOT = '/api/prompt-wizard/v1';
-const PROVIDER_INSPECTION_MS = 25_000;
-const VISUAL_ANALYSIS_MS = 190_000;
-
-export function getPromptWizardRequestIdleTimeout(method: string, pathname: string) {
-  if (method === 'GET' && pathname === `${PROMPT_WIZARD_API_ROOT}/visual/providers`) {
-    return PROVIDER_INSPECTION_MS / 1000 + 5;
-  }
-  if (method === 'POST' && pathname === `${PROMPT_WIZARD_API_ROOT}/visual/analyze`) {
-    return VISUAL_ANALYSIS_MS / 1000 + 10;
-  }
-  if (method === 'POST' && pathname === `${PROMPT_WIZARD_API_ROOT}/library`) return 65;
-  return undefined;
-}
+export { PROMPT_WIZARD_API_ROOT } from './requestTimeouts';
 
 export function createPromptWizardRoutes(runtime: VisualAnalysisRuntime, library: LibraryHolder) {
   const routes = new Hono<{ Variables: { wizardOrigin: string } }>();

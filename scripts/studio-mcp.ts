@@ -6,6 +6,10 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { studioMcpTools } from '../packages/shared/src/studioMcp';
+import {
+  DEFAULT_OFF_WORKFLOW_MODULES,
+  findWorkflowModuleForMcpTool,
+} from '../packages/shared/src/workflowModules';
 import { resolveStudioDataRoot } from '../apps/local-server/src/config';
 import { readStudioServerDiscovery } from '../apps/local-server/src/serverDiscovery';
 
@@ -76,6 +80,24 @@ const guideTopics = [
     .map((file) => file.slice(0, -3)),
 ];
 
+// Tools of a turned-off workflow module are not listed. When Studio cannot answer, the modules that
+// start off stay hidden.
+const readDisabledModules = async (): Promise<ReadonlySet<string>> => {
+  try {
+    const response = await fetch(new URL('/api/settings', studioBase()), {
+      signal: AbortSignal.timeout(3000),
+      redirect: 'error',
+    });
+    const settings = (await response.json()) as { disabledWorkflowModules?: unknown };
+    if (response.ok && Array.isArray(settings.disabledWorkflowModules)) {
+      return new Set(settings.disabledWorkflowModules.map(String));
+    }
+  } catch {
+    /* Offline or not this Studio: fall back to the defaults below. */
+  }
+  return new Set(DEFAULT_OFF_WORKFLOW_MODULES);
+};
+
 const failure = (text: string) => ({ content: [{ type: 'text' as const, text }], isError: true });
 
 const server = new Server(
@@ -91,31 +113,39 @@ const server = new Server(
     ].join('\n\n'),
   },
 );
-server.setRequestHandler(ListToolsRequestSchema, async () => ({
-  tools: [
-    ...Object.entries(studioMcpTools).map(([name, tool]) => ({
-      name,
-      description: tool.description,
-      inputSchema: z.toJSONSchema(tool.schema, { io: 'input' }) as { type: 'object' },
-      annotations: {
-        readOnlyHint: tool.access === 'read',
-        destructiveHint: destructiveTools.has(name),
-        idempotentHint: name !== 'studio_apply_update',
-        openWorldHint: networkTools.has(name),
+server.setRequestHandler(ListToolsRequestSchema, async () => {
+  const disabledModules = await readDisabledModules();
+  return {
+    tools: [
+      ...Object.entries(studioMcpTools)
+        .filter(([name]) => {
+          const workflowModule = findWorkflowModuleForMcpTool(name);
+          return !workflowModule || !disabledModules.has(workflowModule.id);
+        })
+        .map(([name, tool]) => ({
+          name,
+          description: tool.description,
+          inputSchema: z.toJSONSchema(tool.schema, { io: 'input' }) as { type: 'object' },
+          annotations: {
+            readOnlyHint: tool.access === 'read',
+            destructiveHint: destructiveTools.has(name),
+            idempotentHint: name !== 'studio_apply_update',
+            openWorldHint: networkTools.has(name),
+          },
+        })),
+      {
+        name: 'studio_guide',
+        description:
+          'Read the Cozy Studio agent guide. topic "overview" (the default) is the main guide and names the Studio checkout; "contract" is the full tool contract; the other topics are its references. Works while Studio is offline and when Agent access is Off.',
+        inputSchema: z.toJSONSchema(
+          z.strictObject({ topic: z.enum(guideTopics).default('overview') }),
+          { io: 'input' },
+        ) as { type: 'object' },
+        annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
       },
-    })),
-    {
-      name: 'studio_guide',
-      description:
-        'Read the Cozy Studio agent guide. topic "overview" (the default) is the main guide and names the Studio checkout; "contract" is the full tool contract; the other topics are its references. Works while Studio is offline and when Agent access is Off.',
-      inputSchema: z.toJSONSchema(
-        z.strictObject({ topic: z.enum(guideTopics).default('overview') }),
-        { io: 'input' },
-      ) as { type: 'object' },
-      annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
-    },
-  ],
-}));
+    ],
+  };
+});
 server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
   const { name } = params;
   if (name === 'studio_guide') {

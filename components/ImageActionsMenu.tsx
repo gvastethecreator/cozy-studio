@@ -19,6 +19,7 @@ import { DemandMountedGsapDropdown } from './ui/DemandMountedGsapDropdown';
 import { ImageOrganizationPicker } from './ImageOrganizationPicker';
 import { useToastUi } from '../contexts/GlobalContext';
 import { requestWizardAnalysis } from '../lib/catalogImageDrag';
+import * as promptWizardModule from './prompt-wizard/module';
 import { openCatalogImageFolder } from '../services/studio-api/catalog';
 import { resolveStudioApiBase } from '../services/studioRuntime';
 
@@ -161,15 +162,17 @@ export function ImageActionsMenu({
         <PlusCircle width={15} />
         Use as reference
       </button>
-      <button
-        type="button"
-        role="menuitem"
-        disabled={!hasOriginal}
-        onClick={() => run(() => requestWizardAnalysis(image.id))}
-      >
-        <MagicWand width={15} />
-        Analyze in Prompt Wizard
-      </button>
+      {promptWizardModule.enabled() ? (
+        <button
+          type="button"
+          role="menuitem"
+          disabled={!hasOriginal}
+          onClick={() => run(() => requestWizardAnalysis(image.id))}
+        >
+          <MagicWand width={15} />
+          Analyze in Prompt Wizard
+        </button>
+      ) : null}
       <button type="button" role="menuitem" onClick={() => run(onFavorite)}>
         <FavoriteIcon width={15} />
         {image.isFavorite ? 'Remove favorite' : 'Add favorite'}

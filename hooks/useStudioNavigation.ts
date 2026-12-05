@@ -10,6 +10,7 @@ import { isRecipeEnabled } from '../lib/workflowModuleState';
 import { useLatestRef } from './useLatestRef';
 import type { RecipeAliasId } from '../lib/recipeAliases';
 import type { Attachment, GeneratedImageWithConfig, RecipeId } from '../types';
+import { isWorkflowModuleEnabled } from '../lib/workflowModuleState';
 import type { HashRouterState, StudioModuleView, StudioSectionView } from './useHashRouter';
 
 interface UseStudioNavigationProps {
@@ -160,6 +161,7 @@ export function useStudioNavigation({
   const handleViewChange = useCallback(
     (newView: StudioSectionView) => {
       persistCreateRoute(route);
+      if (newView === 'prompt-wizard' && !isWorkflowModuleEnabled('prompt-wizard')) return;
       if (newView === 'styles' || newView === 'prompt-wizard') {
         if (route.view !== newView || route.overlay !== 'none') navigateToModule(newView);
         return;

@@ -1,4 +1,5 @@
 import { prefersReducedMotion } from '../lib/motionPreference';
+import { isWorkflowModuleEnabled } from '../lib/workflowModuleState';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RecipeId } from '../types';
 import { isGlobalTransitioning, startViewTransition } from '../utils/transitionUtils';
@@ -86,7 +87,7 @@ export function resolveHashRouterState(
     return { ...previous, overlay: 'modal' };
   }
 
-  if (hash === 'styles' || hash === 'prompt-wizard') {
+  if (hash === 'styles' || (hash === 'prompt-wizard' && isWorkflowModuleEnabled('prompt-wizard'))) {
     return { ...DEFAULT_ROUTE, view: hash };
   }
 

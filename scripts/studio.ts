@@ -101,6 +101,25 @@ function startServer() {
   console.log(`[studio] Open ${entryUrl} in your browser.`);
 }
 
+/** True when the running Studio has the Prompt Wizard module turned off. Unknown counts as on. */
+async function wizardModuleIsOff() {
+  try {
+    const response = await fetch(new URL('/api/settings', entryUrl), {
+      signal: AbortSignal.timeout(3_000),
+    });
+    const settings = (await response.json()) as { disabledWorkflowModules?: string[] };
+    return settings.disabledWorkflowModules?.includes('prompt-wizard') === true;
+  } catch {
+    return false;
+  }
+}
+
+function printWizardOff() {
+  console.log(
+    `[studio] Prompt Wizard is turned off. Open Studio, go to Settings > Styles & workflows > Workflow modules, turn on Prompt Wizard and reload. Studio: http://127.0.0.1:${port}/`,
+  );
+}
+
 function shutdown() {
   stopDevProcesses(processes, stopOptions);
 }
@@ -121,6 +140,10 @@ if (!(await isPortAvailable(port))) {
     (await probeUrl(entryUrl)) &&
     (await probeUrl(new URL('/api/health', entryUrl).href))
   ) {
+    if (await wizardModuleIsOff()) {
+      printWizardOff();
+      process.exit(0);
+    }
     console.log(`[studio] Open ${entryUrl} in your browser.`);
     if (openWizard) openLocalBrowser(entryUrl);
     process.exit(0);
@@ -134,8 +157,10 @@ ensureUiBuild(process.argv.includes('--rebuild'));
 startServer();
 if (openWizard) {
   void waitForRendererReady(entryUrl, processes[0])
-    .then((ready) => {
-      if (ready) openLocalBrowser(entryUrl);
+    .then(async (ready) => {
+      if (!ready) return;
+      if (await wizardModuleIsOff()) printWizardOff();
+      else openLocalBrowser(entryUrl);
     })
     .catch((error) => console.warn(String(error)));
 }

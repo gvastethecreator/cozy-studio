@@ -1,3 +1,5 @@
+import { isWorkflowModuleEnabled } from './workflowModuleState';
+
 export const CATALOG_IMAGE_DRAG_TYPE = 'application/x-cozy-catalog-image';
 
 export function writeCatalogImageDrag(event: React.DragEvent, imageId: string) {
@@ -12,6 +14,7 @@ let pendingWizardImageId: string | null = null;
 
 /** Opens the Prompt Wizard tab and starts an analysis session with this catalog image. */
 export function requestWizardAnalysis(imageId: string) {
+  if (!isWorkflowModuleEnabled('prompt-wizard')) return;
   pendingWizardImageId = imageId;
   if (window.location.hash !== '#prompt-wizard') window.location.hash = '#prompt-wizard';
   window.dispatchEvent(new Event(WIZARD_ANALYZE_EVENT));

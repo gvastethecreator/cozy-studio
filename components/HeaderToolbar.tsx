@@ -16,6 +16,7 @@ import {
 } from 'iconoir-react';
 import Tooltip from './Tooltip';
 import { wizardTabDropProps } from '../lib/catalogImageDrag';
+import * as promptWizardModule from './prompt-wizard/module';
 import Logo from './Logo';
 import { TopToolbar } from './ui/TopToolbar';
 import { DemandMountedGsapDropdown } from './ui/DemandMountedGsapDropdown';
@@ -126,15 +127,17 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps> = ({
             >
               <Palette width={16} height={16} aria-hidden="true" /> Styles
             </button>
-            <button
-              type="button"
-              className="studio-nav-tab studio-control"
-              aria-current={currentView === 'prompt-wizard' ? 'page' : undefined}
-              onClick={() => onViewChange('prompt-wizard')}
-              {...wizardTabDropProps()}
-            >
-              <MagicWand width={16} height={16} aria-hidden="true" /> Prompt Wizard
-            </button>
+            {promptWizardModule.enabled() ? (
+              <button
+                type="button"
+                className="studio-nav-tab studio-control"
+                aria-current={currentView === 'prompt-wizard' ? 'page' : undefined}
+                onClick={() => onViewChange('prompt-wizard')}
+                {...wizardTabDropProps()}
+              >
+                <MagicWand width={16} height={16} aria-hidden="true" /> Prompt Wizard
+              </button>
+            ) : null}
           </nav>
         </div>
 

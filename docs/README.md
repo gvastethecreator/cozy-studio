@@ -16,6 +16,7 @@
 - [Dependencies](DEPENDENCIES.md): version sources, pins and the update workflow
 - [Architecture](ARCHITECTURE.md): product boundaries and contracts
 - [Domain vocabulary](../CONTEXT.md) and [architecture decisions](adr/)
+- [Prompt Wizard](prompt-wizard/PRD.md): requirements, [decisions](prompt-wizard/adr/) and [video prompt families](prompt-wizard/video-families.md)
 - [Design system](DESIGN.md): principles, tokens, CSS owners, motion and preserved exceptions
 - [Public landing page](../landing/README.md)
 - [Roadmap](../ROADMAP.md) and [Code of Conduct](../CODE_OF_CONDUCT.md)

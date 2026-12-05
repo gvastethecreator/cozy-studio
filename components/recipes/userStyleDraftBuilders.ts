@@ -386,6 +386,8 @@ export type UserStyleEditorIntent =
       source: UserStylePresetSource;
       assets: UserStylePresetAssets;
       pendingFields: UserStyleVisualDnaKey[];
+      suggestedFields?: UserStyleVisualDnaKey[];
+      requestFields?: UserStyleFieldRequest;
     };
 
 export interface PreparedUserStyleEditorSession {
@@ -395,9 +397,17 @@ export interface PreparedUserStyleEditorSession {
   editingStyleId?: string;
   /** Saved with a new style. */
   assets?: UserStylePresetAssets;
-  /** Empty visual DNA fields the user must write before saving. */
+  /** Empty visual DNA fields the user must write or ask for before saving. */
   pendingFields?: UserStyleVisualDnaKey[];
+  /** Fields the agent filled: marked «suggested» until the user changes them. */
+  suggestedFields?: UserStyleVisualDnaKey[];
+  /** «Pedir solo esa parte»: the agent writes the missing fields. */
+  requestFields?: UserStyleFieldRequest;
 }
+
+export type UserStyleFieldRequest = (
+  fields: UserStyleVisualDnaKey[],
+) => Promise<Partial<Record<UserStyleVisualDnaKey, string>>>;
 
 /** Prepare a draft only when the user opens the editor. */
 export function prepareUserStyleEditorSession(
@@ -469,6 +479,8 @@ export function prepareUserStyleEditorSession(
         source: intent.source,
         assets: intent.assets,
         pendingFields: intent.pendingFields,
+        suggestedFields: intent.suggestedFields,
+        requestFields: intent.requestFields,
       };
       break;
   }

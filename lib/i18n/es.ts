@@ -871,13 +871,23 @@ export const es: Dictionary = {
   'promptWizard.generate.imageMissing': 'Esta imagen ya no está en la Biblioteca.',
   'promptWizard.report.styleEditor.imageAlt': 'Imagen de la que sale el estilo',
   'promptWizard.report.styleEditor.intro':
-    'Prompt Wizard escribió color, luz, cámara y materiales. Escribe los campos marcados para que el estilo sirva con cualquier motivo.',
-  'promptWizard.report.styleEditor.pending': 'Por escribir',
+    'Prompt Wizard escribió los ocho campos a partir de la imagen y marcó los que sugiere el agente. Revísalos para que el estilo sirva con cualquier motivo.',
+  'promptWizard.report.styleEditor.pending': 'Falta',
+  'promptWizard.report.styleEditor.suggested': 'Sugerido por el agente',
   'promptWizard.report.styleEditor.written': 'Escrito por ti',
+  'promptWizard.report.styleEditor.ask': 'Pedir solo esa parte',
+  'promptWizard.report.styleEditor.asking': 'Preguntando al agente…',
+  'promptWizard.report.styleEditor.askFailed':
+    'El agente no respondió, así que los campos siguen vacíos: {reason}',
+  'promptWizard.report.styleEditor.askEmpty':
+    'El agente no devolvió ninguno de los campos que faltan.',
+  'promptWizard.report.styleEditor.savedBar': 'Estilo guardado.',
+  'promptWizard.report.styleEditor.closedBar': 'El editor de estilos está cerrado.',
+  'promptWizard.report.styleEditor.dismissBar': 'Descartar',
   'promptWizard.report.styleEditor.placeholder':
     'Descríbelo para cualquier motivo, no para esta imagen.',
   'promptWizard.report.styleEditor.missing': {
-    one: 'Escribe {fields} antes de guardar.',
-    other: 'Escribe estos {count} campos antes de guardar: {fields}.',
+    one: 'Escribe o pide {fields} antes de guardar.',
+    other: 'Escribe o pide estos {count} campos antes de guardar: {fields}.',
   },
 };

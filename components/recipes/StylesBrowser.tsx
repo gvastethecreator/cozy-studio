@@ -78,7 +78,16 @@ import {
   userStylePresetToRuntimePreset,
   userStylePreviewImage,
 } from './userStyleRuntimeAdapter';
-import { clearStyleDraft, peekStyleDraft, subscribeStyleDraft } from '../../lib/styleDraftHandoff';
+import {
+  armWizardReturn,
+  clearStyleDraft,
+  clearWizardReturn,
+  getWizardReturn,
+  markWizardReturnSaved,
+  peekStyleDraft,
+  subscribeStyleDraft,
+  subscribeWizardReturn,
+} from '../../lib/styleDraftHandoff';
 import { useUserStyleLibrary } from './useUserStyleLibrary';
 import { useStyleComposition } from './useStyleComposition';
 import { appendWorkflowStyleToPrompt, serializeWorkflowStyle } from './stylePromptText';
@@ -792,6 +801,7 @@ function useStylesBrowserController({
         composition.replacePreset(userStylePresetToRuntimePreset(style));
     },
     onSaved: (style) => {
+      markWizardReturnSaved();
       setInteractionState((prev) => ({
         ...prev,
         activePresetId: style.id,
@@ -1411,7 +1421,10 @@ function useStylesBrowserController({
     const openWaitingDraft = () => {
       const handoff = peekStyleDraft();
       if (!handoff) return;
-      void openUserStyleEditor({ kind: 'draft', ...handoff }).then(() => {
+      const { returnTo, ...draftIntent } = handoff;
+      void openUserStyleEditor({ kind: 'draft', ...draftIntent }).then(() => {
+        // The editor is open even if this effect was replaced meanwhile: the way back must exist.
+        if (returnTo) armWizardReturn(returnTo);
         if (active) clearStyleDraft(handoff);
       });
     };
@@ -2030,6 +2043,7 @@ function StylesBrowserView({
       )}
 
       {!catalogOnly && <StyleCompositionControls model={model} />}
+      <WizardReturnBar editorOpen={Boolean(userStyleEditorSession)} />
       <RecipeOverlay>
         <AnimatePresence>
           {userStyleEditorSession && (
@@ -2048,6 +2062,8 @@ function StylesBrowserView({
                 initialSource={userStyleEditorSession.source}
                 initialAssets={userStyleEditorSession.assets}
                 pendingFields={userStyleEditorSession.pendingFields}
+                suggestedFields={userStyleEditorSession.suggestedFields}
+                requestFields={userStyleEditorSession.requestFields}
                 editingStyleId={userStyleEditorSession.editingStyleId}
                 selectedStyleLayers={selectedStyleLayers}
                 onClose={userStyles.close}
@@ -2059,6 +2075,49 @@ function StylesBrowserView({
         </AnimatePresence>
       </RecipeOverlay>
     </>
+  );
+}
+
+/** After the editor of a Wizard draft closes or saves, one button goes back to the Wizard. */
+function WizardReturnBar({ editorOpen }: { editorOpen: boolean }) {
+  const { t } = useT();
+  const target = React.useSyncExternalStore(
+    subscribeWizardReturn,
+    getWizardReturn,
+    getWizardReturn,
+  );
+  if (!target || editorOpen) return null;
+  return (
+    <div
+      role="status"
+      className="studio-dialog fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 px-4 py-3 text-sm"
+    >
+      <span>
+        {t(
+          target.saved
+            ? 'promptWizard.report.styleEditor.savedBar'
+            : 'promptWizard.report.styleEditor.closedBar',
+        )}
+      </span>
+      <button
+        type="button"
+        className="studio-primary-control"
+        onClick={() => {
+          clearWizardReturn();
+          target.run();
+        }}
+      >
+        {target.label}
+      </button>
+      <button
+        type="button"
+        className="studio-ghost-control"
+        aria-label={t('promptWizard.report.styleEditor.dismissBar')}
+        onClick={clearWizardReturn}
+      >
+        ✕
+      </button>
+    </div>
   );
 }
 

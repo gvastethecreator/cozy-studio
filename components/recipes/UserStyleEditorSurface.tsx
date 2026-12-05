@@ -36,6 +36,7 @@ import {
   createUserStyleInputFromDraft,
   createUserStyleVisualDna,
   mergeUserStyleDraftWithDisabledFields,
+  type UserStyleFieldRequest,
 } from './userStyleDraftBuilders';
 import { formatBytes, useT } from '../../lib/i18n';
 
@@ -50,6 +51,10 @@ interface UserStyleEditorSurfaceProps {
   initialAssets?: UserStylePresetAssets;
   /** Visual DNA fields the draft leaves empty: marked, and required before saving. */
   pendingFields?: UserStyleVisualDnaKey[];
+  /** Fields the agent filled. Marked «suggested» until the user changes them. */
+  suggestedFields?: UserStyleVisualDnaKey[];
+  /** «Pedir solo esa parte»: the draft's agent writes the missing fields. Absent hides the button. */
+  requestFields?: UserStyleFieldRequest;
   editingStyleId?: string;
   selectedStyleLayers?: unknown[];
   onClose: () => void;
@@ -146,17 +151,32 @@ function useUserStyleEditorSessionController({
   initialSource,
   initialAssets,
   pendingFields = NO_PENDING_FIELDS,
+  suggestedFields = NO_PENDING_FIELDS,
+  requestFields,
   editingStyleId,
   selectedStyleLayers = [],
   onClose,
   onSaved,
   onArchived,
 }: UserStyleEditorSurfaceProps) {
+  const { t } = useT();
   const [draft, setDraft] = useState<UserStylePresetDraft>(initialDraft);
   const sourceRef = useRef<UserStylePresetSource | null>(initialSource);
   const [section, setSection] = useState<'basics' | 'dna' | 'references' | 'assistant'>(
-    pendingFields.length > 0 ? 'dna' : 'basics',
+    pendingFields.length + suggestedFields.length > 0 ? 'dna' : 'basics',
   );
+  // Text the agent wrote, by field. A field is «suggested» while it still holds that text.
+  const [suggestions, setSuggestions] = useState<Partial<Record<UserStyleVisualDnaKey, string>>>(
+    () =>
+      Object.fromEntries(
+        suggestedFields.flatMap((key) => {
+          const text = initialDraft.visualDna[key]?.trim();
+          return text ? [[key, text]] : [];
+        }),
+      ),
+  );
+  const [isRequesting, setIsRequesting] = useState(false);
+  const [requestError, setRequestError] = useState<string | null>(null);
   const [referenceImages, setReferenceImages] = useState<ReferenceImageItem[]>([]);
   const [disabledDraftFields, setDisabledDraftFields] = useState<UserStyleDraftFieldId[]>([]);
   const [tagsText, setTagsText] = useState(() => initialDraft.tags.join(', '));
@@ -183,10 +203,16 @@ function useUserStyleEditorSessionController({
     [],
   );
 
-  // A pending field stays empty until the user writes it: no generic default text in its place.
+  // A pending or suggested field is never filled with generic text: empty means missing.
+  const requiredFields = useMemo(
+    () => [
+      ...new Set([...pendingFields, ...(Object.keys(suggestions) as UserStyleVisualDnaKey[])]),
+    ],
+    [pendingFields, suggestions],
+  );
   const missingFields = useMemo(
-    () => pendingFields.filter((key) => !String(draft.visualDna[key] ?? '').trim()),
-    [draft.visualDna, pendingFields],
+    () => requiredFields.filter((key) => !String(draft.visualDna[key] ?? '').trim()),
+    [draft.visualDna, requiredFields],
   );
   const normalizedDraft = useMemo(() => {
     const visualDna = createUserStyleVisualDna(draft.visualDna);
@@ -494,7 +520,32 @@ function useUserStyleEditorSessionController({
     handleSave,
     canSave,
     missingFields,
-    pendingFields,
+    pendingFields: requiredFields,
+    suggestions,
+    canRequestFields: Boolean(requestFields),
+    isRequesting,
+    requestError,
+    handleRequestFields: async () => {
+      if (!requestFields || missingFields.length === 0 || isRequesting) return;
+      setIsRequesting(true);
+      setRequestError(null);
+      try {
+        const answer = await requestFields(missingFields);
+        const filled = missingFields.filter((key) => answer[key]?.trim());
+        if (filled.length === 0) throw new Error(t('promptWizard.report.styleEditor.askEmpty'));
+        const texts = Object.fromEntries(filled.map((key) => [key, answer[key]!.trim()]));
+        setDraft((current) => ({
+          ...current,
+          visualDna: { ...current.visualDna, ...texts },
+        }));
+        setSuggestions((current) => ({ ...current, ...texts }));
+      } catch (failure) {
+        // The agent failed: no other agent is tried and the fields stay empty.
+        setRequestError(failure instanceof Error ? failure.message : String(failure));
+      } finally {
+        setIsRequesting(false);
+      }
+    },
     previewImage: initialAssets?.previewImage
       ? toStudioAssetUrl(initialAssets.previewImage, { variant: 'thumb', maxEdge: 160 })
       : undefined,
@@ -698,6 +749,11 @@ function UserStyleEditorForm({
     | 'isSaving'
     | 'missingFields'
     | 'pendingFields'
+    | 'suggestions'
+    | 'canRequestFields'
+    | 'isRequesting'
+    | 'requestError'
+    | 'handleRequestFields'
   >;
 }) {
   const { t } = useT();
@@ -727,6 +783,11 @@ function UserStyleEditorForm({
     isSaving,
     missingFields,
     pendingFields,
+    suggestions,
+    canRequestFields,
+    isRequesting,
+    requestError,
+    handleRequestFields,
   } = model;
 
   return (
@@ -791,10 +852,31 @@ function UserStyleEditorForm({
         <>
           <h3>Define the visual language</h3>
           {pendingFields.length > 0 && <p>{t('promptWizard.report.styleEditor.intro')}</p>}
+          {missingFields.length > 0 && canRequestFields && (
+            <div className="user-style-chip-list">
+              <button
+                type="button"
+                disabled={isRequesting || isSaving}
+                onClick={() => void handleRequestFields()}
+              >
+                {isRequesting
+                  ? t('promptWizard.report.styleEditor.asking')
+                  : t('promptWizard.report.styleEditor.ask')}
+              </button>
+            </div>
+          )}
+          {requestError && (
+            <p role="alert" className="text-[color:var(--wb-danger)]">
+              {t('promptWizard.report.styleEditor.askFailed', { reason: requestError })}
+            </p>
+          )}
           <div className="user-style-dna-fields">
             {USER_STYLE_DNA_FIELDS.map((field) => {
               const pending = pendingFields.includes(field.key);
               const missing = missingFields.includes(field.key);
+              const suggested =
+                suggestions[field.key] !== undefined &&
+                draft.visualDna[field.key] === suggestions[field.key];
               return (
                 <label key={field.key}>
                   <span>
@@ -805,7 +887,9 @@ function UserStyleEditorForm({
                       >
                         {missing
                           ? t('promptWizard.report.styleEditor.pending')
-                          : t('promptWizard.report.styleEditor.written')}
+                          : suggested
+                            ? t('promptWizard.report.styleEditor.suggested')
+                            : t('promptWizard.report.styleEditor.written')}
                       </span>
                     )}
                   </span>

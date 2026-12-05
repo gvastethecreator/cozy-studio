@@ -13,6 +13,18 @@ export interface StyleDraftHandoff {
   draft: UserStylePresetDraft;
   /** Visual DNA fields the draft leaves empty. The editor marks them and asks before saving. */
   pendingFields: UserStyleVisualDnaKey[];
+  /** Fields the agent filled. The editor marks them until the user changes them. */
+  suggestedFields?: UserStyleVisualDnaKey[];
+  /**
+   * Asks the draft's agent for the missing fields alone («Pedir solo esa parte»). Absent
+   * when the draft crosses tabs: a function does not survive storage, and the editor hides the
+   * button.
+   */
+  requestFields?: (
+    fields: UserStyleVisualDnaKey[],
+  ) => Promise<Partial<Record<UserStyleVisualDnaKey, string>>>;
+  /** Takes the user back to where the draft came from, once the editor closes or saves. */
+  returnTo?: { label: string; run: () => void };
   source: UserStylePresetSource;
   /** Library URLs (`/library/...`), the same value a style card uses as `<img src>`. */
   assets: UserStylePresetAssets;
@@ -83,3 +95,41 @@ export function subscribeStyleDraft(listener: () => void) {
     window.removeEventListener('storage', fromOtherTab);
   };
 }
+
+/** «Back to Wizard» waits here once the editor that opened the draft closes or saves. */
+export interface WizardReturn {
+  label: string;
+  run: () => void;
+  saved: boolean;
+}
+
+let wizardReturn: WizardReturn | null = null;
+const returnListeners = new Set<() => void>();
+const emitReturn = () => {
+  for (const listener of returnListeners) listener();
+};
+
+export function armWizardReturn(target: { label: string; run: () => void }) {
+  wizardReturn = { ...target, saved: false };
+  emitReturn();
+}
+
+/** The style was saved: the bar says so. */
+export function markWizardReturnSaved() {
+  if (wizardReturn && !wizardReturn.saved) {
+    wizardReturn = { ...wizardReturn, saved: true };
+    emitReturn();
+  }
+}
+
+export function clearWizardReturn() {
+  if (!wizardReturn) return;
+  wizardReturn = null;
+  emitReturn();
+}
+
+export const subscribeWizardReturn = (listener: () => void) => {
+  returnListeners.add(listener);
+  return () => void returnListeners.delete(listener);
+};
+export const getWizardReturn = () => wizardReturn;

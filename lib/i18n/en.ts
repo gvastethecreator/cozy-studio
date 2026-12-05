@@ -852,13 +852,22 @@ export const en = {
   'promptWizard.generate.imageMissing': 'This image is no longer in the Library.',
   'promptWizard.report.styleEditor.imageAlt': 'Image the style comes from',
   'promptWizard.report.styleEditor.intro':
-    'Prompt Wizard filled color, light, camera and materials. Write the marked fields so the style works with any subject.',
-  'promptWizard.report.styleEditor.pending': 'To write',
+    'Prompt Wizard wrote the eight fields from the image and marked what the agent suggested. Review them so the style works with any subject.',
+  'promptWizard.report.styleEditor.pending': 'Missing',
+  'promptWizard.report.styleEditor.suggested': 'Suggested by the agent',
   'promptWizard.report.styleEditor.written': 'Written by you',
+  'promptWizard.report.styleEditor.ask': 'Ask only for this part',
+  'promptWizard.report.styleEditor.asking': 'Asking the agent…',
+  'promptWizard.report.styleEditor.askFailed':
+    'The agent did not answer, so the fields stay empty: {reason}',
+  'promptWizard.report.styleEditor.askEmpty': 'The agent returned none of the missing fields.',
+  'promptWizard.report.styleEditor.savedBar': 'Style saved.',
+  'promptWizard.report.styleEditor.closedBar': 'The style editor is closed.',
+  'promptWizard.report.styleEditor.dismissBar': 'Dismiss',
   'promptWizard.report.styleEditor.placeholder': 'Describe it for any subject, not for this image.',
   'promptWizard.report.styleEditor.missing': {
-    one: 'Write {fields} before you save.',
-    other: 'Write these {count} fields before you save: {fields}.',
+    one: 'Write or ask for {fields} before you save.',
+    other: 'Write or ask for these {count} fields before you save: {fields}.',
   },
 } as const;
 

@@ -11,6 +11,8 @@ Hard rules for any agent that changes `packages/prompt-wizard`. The root `AGENTS
 - Manual exchange is its own option in the agent selector.
 - A failed agent never switches to another agent. A stored `gemini`, `grok` or `antigravity` selection becomes `claude-code`.
 - Detection is not authentication or a successful run.
+- The analysis output schema goes on Claude Code's argv. It MUST stay under `CLAUDE_SCHEMA_ARGUMENT_LIMIT` (16 KiB, about 400 bytes free today); `server/visual/providers.test.ts` checks it. A new field must pay for itself.
+- `session.measured` is written only by the browser measure (`lib/measure/`), never by an agent.
 
 ## Generation
 
@@ -29,13 +31,15 @@ Content (what to draw) stays separate from syntax (how to write it).
   - Natural language MUST include "Do NOT use command-line parameters". It MUST forbid Markdown code blocks in the final string unless the request is JSON.
   - Midjourney MUST include `--v` and `--ar` matching the input image aspect ratio.
   - Video: generator families (cinematic prose, shot script, one motion sentence). Four parts: anchor, action, camera, rhythm. No audio, no negative prompt and no seconds in the text; duration is separate data. Only active generators; no Sora.
+    - Generators live only in `domain/video/generators.ts`; templates live only in `services/strategies/video.ts`, one per family.
+    - Every intensity keeps its text and ordered `shots[{ id, action, camera, energy 0–1 }]`, never seconds. Camera tags are only for MiniMax-H3, when the user turns them on.
 - When `enableHighFidelity` is true, the system prompt MUST filter slop tokens such as "masterpiece", "4k" and "trending on artstation". It MUST prefer physical description ("35mm lens", "subsurface scattering") over emotional language.
 
 ## Components
 
 - `MediaUploader.tsx` accepts still images only and MUST resize client-side to a 2560 px max dimension.
 - `ImageGeneratorCard.tsx` edits the prompt and hands generation to Cozy.
-- Viewer, comparison, jobs, toasts, trash and language are Cozy's (`ImageCarousel`, `ImageComparison`, Jobs queue, `ToastContainer`, `TrashModal`, `lib/i18n`). Do not rebuild them here. Texts go through Cozy's i18n.
+- Viewer, comparison, jobs, toasts, trash and language are Cozy's (`ImageCarousel`, `ImageComparison`, Jobs queue, `ToastContainer`, `TrashModal`, `lib/i18n`). Do not rebuild them here. Texts go through Cozy's i18n, in `lib/i18n/promptWizard/<area>.{en,es}.ts`; do not add Prompt Wizard keys to `en.ts`/`es.ts` directly.
 
 ## Local library and agent tools
 

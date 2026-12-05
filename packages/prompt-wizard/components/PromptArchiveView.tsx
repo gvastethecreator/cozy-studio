@@ -29,6 +29,7 @@ interface ArchiveRow {
   /** What the row is, so a change goes to the right place. */
   origin: { type: 'result'; resultId: string } | { type: 'entry'; entryId: string };
   aspectRatio?: string;
+  thumbnail?: string;
 }
 
 const KINDS: readonly PromptArchiveKind[] = ['prompt', 'element', 'video'];
@@ -37,7 +38,12 @@ function rowsOf(session: Session): ArchiveRow[] {
   const ratio = session.media?.aspectRatio;
   const aspectRatio =
     ratio && (COZY_ASPECT_RATIOS as readonly string[]).includes(ratio) ? ratio : undefined;
-  const base = { sessionId: session.id, sessionName: session.name, aspectRatio };
+  const base = {
+    sessionId: session.id,
+    sessionName: session.name,
+    aspectRatio,
+    thumbnail: session.media?.previewUrl || undefined,
+  };
   const results = session.results
     .filter((result) => !isVideoGenerationPrompt(result))
     .map<ArchiveRow>((result) => ({
@@ -90,6 +96,7 @@ export function PromptArchiveView() {
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [kind, setKind] = useState<PromptArchiveKind | ''>('');
   const [format, setFormat] = useState('');
+  const [sessionFilter, setSessionFilter] = useState('');
   const [tag, setTag] = useState('');
   const [status, setStatus] = useState<Record<string, string>>({});
 
@@ -106,6 +113,10 @@ export function PromptArchiveView() {
     () => [...new Set(rows.flatMap((row) => (row.format ? [row.format] : [])))].sort(),
     [rows],
   );
+  const sessions = useMemo(
+    () => [...new Map(rows.map((row) => [row.sessionId, row.sessionName])).entries()],
+    [rows],
+  );
   const tags = useMemo(() => [...new Set(rows.flatMap((row) => row.tags))].sort(), [rows]);
 
   const needle = search.trim().toLowerCase();
@@ -113,6 +124,7 @@ export function PromptArchiveView() {
     (row) =>
       (!onlyFavorites || row.isFavorite) &&
       (!kind || row.kind === kind) &&
+      (!sessionFilter || row.sessionId === sessionFilter) &&
       (!format || row.format === format) &&
       (!tag || row.tags.includes(tag)) &&
       (!needle ||
@@ -211,21 +223,23 @@ export function PromptArchiveView() {
             className={`${fieldClass} mt-1 w-full pl-8`}
           />
         </label>
-        <label className="text-xs text-app-muted">
-          {t('promptWizard.archive.kind')}
-          <select
-            value={kind}
-            onChange={(event) => setKind(event.target.value as PromptArchiveKind | '')}
-            className={`${fieldClass} mt-1 block`}
-          >
-            <option value="">{t('promptWizard.archive.allKinds')}</option>
-            {KINDS.map((item) => (
-              <option key={item} value={item}>
-                {t(`promptWizard.archive.kind.${item}`)}
-              </option>
-            ))}
-          </select>
-        </label>
+        {sessions.length > 1 && (
+          <label className="text-xs text-app-muted">
+            {t('promptWizard.archive.sessionFilter')}
+            <select
+              value={sessionFilter}
+              onChange={(event) => setSessionFilter(event.target.value)}
+              className={`${fieldClass} mt-1 block max-w-56`}
+            >
+              <option value="">{t('promptWizard.archive.allSessions')}</option>
+              {sessions.map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {formats.length > 0 && (
           <label className="text-xs text-app-muted">
             {t('promptWizard.archive.format')}
@@ -269,6 +283,28 @@ export function PromptArchiveView() {
           {t('promptWizard.archive.onlyFavorites')}
         </label>
       </div>
+      <div
+        role="tablist"
+        aria-label={t('promptWizard.archive.kind')}
+        className="flex flex-wrap gap-1"
+      >
+        {(['', ...KINDS] as const).map((item) => (
+          <button
+            key={item || 'all'}
+            type="button"
+            role="tab"
+            aria-selected={kind === item}
+            onClick={() => setKind(item)}
+            className={`min-h-9 rounded-lg border px-3 text-sm ${
+              kind === item
+                ? 'border-app-accent bg-app-accent/10 text-app-text'
+                : 'border-app-line text-app-muted hover:text-app-text'
+            }`}
+          >
+            {item ? t(`promptWizard.archive.kind.${item}`) : t('promptWizard.archive.allKinds')}
+          </button>
+        ))}
+      </div>
       {rows.length === 0 ? (
         <p className="text-sm text-app-muted">{t('promptWizard.archive.empty')}</p>
       ) : shown.length === 0 ? (
@@ -278,6 +314,7 @@ export function PromptArchiveView() {
           {shown.map((row) => (
             <PromptArchiveCard
               key={row.id}
+              thumbnail={row.thumbnail}
               title={row.title}
               content={row.text}
               badge={`${t(`promptWizard.archive.kind.${row.kind}`)}${row.format ? ` · ${promptFormatLabel(row.format, t)}` : ''}`}

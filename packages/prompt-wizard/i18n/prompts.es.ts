@@ -124,6 +124,9 @@ export const promptsEs: ModuleDictionary<typeof promptsEn> = {
   'promptWizard.archive.onlyFavorites': 'Solo favoritos',
   'promptWizard.archive.format': 'Formato',
   'promptWizard.archive.allFormats': 'Todos los formatos',
+  'promptWizard.archive.sessionFilter': 'Sesión',
+  'promptWizard.archive.allSessions': 'Todas las sesiones',
+  'promptWizard.archive.noImage': 'Sin imagen',
   'promptWizard.archive.kind': 'Tipo',
   'promptWizard.archive.allKinds': 'Todos los tipos',
   'promptWizard.archive.kind.prompt': 'Prompt',
@@ -179,7 +182,7 @@ export const promptsEs: ModuleDictionary<typeof promptsEn> = {
   'promptWizard.batch.blocked.nothing': 'Marca prompts o piezas para generar varias imágenes.',
   'promptWizard.batch.blocked.noPrompt': {
     one: '{names} no tiene prompt. Escribe una o desmárcala.',
-    other: '{count} elementos marcados no tienen prompt: {names}. Escríbela o desmárcalos.',
+    other: '{count} piezas marcadas no tienen prompt: {names}. Escribe sus prompts o desmárcalas.',
   },
   'promptWizard.batch.blocked.tooMany': 'Marca como mucho {max} prompts y piezas.',
   'promptWizard.batch.prompts': { one: '{count} prompt', other: '{count} prompts' },

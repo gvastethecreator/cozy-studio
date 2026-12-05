@@ -1,10 +1,16 @@
 import { createHash } from 'node:crypto';
+import {
+  LibraryError,
+  libraryHttpStatus,
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
-import { DEFAULT_GENERATION_CONFIG } from '../../../constants';
 import { RECIPE_DISCOVERY_CATALOG, searchRecipeCatalog } from '../../../lib/recipeCatalog';
-import { buildGenerationTaskSpecFromRecipe } from '../../../lib/recipeModules/taskSpec';
+import {
+  buildFiledSourceSpec,
+  filedBatchItems,
+  type FiledSourceSpec,
+} from '../../../lib/filedBatchItems';
 import {
   CODEX_HTTP_IMAGE_MODELS,
   isCodexHttpImageModel,
@@ -54,7 +60,7 @@ import {
   type StudioWorkspace,
   type WorkspaceStyleRef,
 } from '../../../packages/shared/src/workspaceContracts';
-import type { ImageGenerationConfig, Attachment } from '../../../types';
+import type { Attachment } from '../../../types';
 import { compileMcpStyles, findStyles, loadInstalledStylePacks } from './mcpStyles';
 import { jobImageMetadata } from './providers/jobImageMetadata';
 import { ReferenceImportConflictError } from './referenceImport';
@@ -185,33 +191,27 @@ async function buildGenerationRequest(
     negativePrompt = styled.negativePrompt ?? negativePrompt;
     styles = styled.styles;
   }
-  let sourceSpec: ReturnType<typeof buildGenerationTaskSpecFromRecipe>;
+  let sourceSpec: FiledSourceSpec;
   try {
-    const config: ImageGenerationConfig = {
-      ...DEFAULT_GENERATION_CONFIG,
-      prompt: input.prompt,
-      negativePrompt,
-      recipeId,
-      recipeParams,
-      attachments,
-      aspectRatio: input.aspectRatio,
-      imageSize: input.imageSize,
-      ...(input.outputFormat === 'gif' && { outputMimeType: 'image/gif' }),
-      batchCount: 1,
-    };
-    sourceSpec = buildGenerationTaskSpecFromRecipe({
-      id: requestId,
+    sourceSpec = buildFiledSourceSpec({
+      requestId,
       providerId: input.providerId,
       task: input.task,
-      config,
+      config: {
+        prompt: input.prompt,
+        negativePrompt,
+        recipeId,
+        recipeParams,
+        attachments,
+        aspectRatio: input.aspectRatio,
+        imageSize: input.imageSize,
+        ...(input.outputFormat === 'gif' && { outputMimeType: 'image/gif' as const }),
+      },
+      libraryOrganization,
     });
   } catch (error) {
     return { error: error instanceof Error ? error.message : 'Invalid generation workflow' };
   }
-  // The normal intake resolves execution defaults from Studio Settings.
-  delete sourceSpec.metadata.execution;
-  // Always set, also when empty: an agent's filing, even none, replaces Studio's automatic filing.
-  sourceSpec.metadata.libraryOrganization = libraryOrganization;
 
   // The workspace is resolved last, so a rejected request creates no workspace.
   let workspace: Pick<StudioWorkspace, 'id' | 'name'> | undefined;
@@ -247,11 +247,12 @@ async function buildGenerationRequest(
   }
   const workspaceId = input.workspaceId ?? workspace!.id;
   return {
-    items: Array.from({ length: input.count }, () => ({
+    items: filedBatchItems(sourceSpec, {
       workspaceId,
       providerId: input.providerId,
-      kind: sourceSpec.task,
-      sourceSpec,
+      count: input.count,
+    }).map((item) => ({
+      ...item,
       ...(execution && { execution }),
       ...(input.confirmCreditSpend && { confirmCreditSpend: true }),
     })),
@@ -278,7 +279,10 @@ export function createMcpRoutes({
   importReferenceFile,
 }: Dependencies) {
   const routes = new Hono();
-  routes.use('/call', bodyLimit({ maxSize: STUDIO_REFERENCE_IMPORT_MAX_BASE64_CHARS + 16 * 1024 }));
+  routes.use(
+    '/call',
+    bodyLimit({ maxSize: 2 * STUDIO_REFERENCE_IMPORT_MAX_BASE64_CHARS + 64 * 1024 }),
+  );
   routes.post('/call', async (c) => {
     const body = await c.req.json().catch(() => null);
     if (!body || typeof body.name !== 'string' || !Object.hasOwn(studioMcpTools, body.name)) {

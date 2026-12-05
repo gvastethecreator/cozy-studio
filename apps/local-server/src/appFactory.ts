@@ -1,6 +1,7 @@
 import {
   executeVisualAnalysis,
   inspectVisualProviders,
+import { resolveCodexExecutable } from './codexExecutable';
 import { createMcpRoutes } from './mcpRoutes';
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
@@ -392,10 +393,10 @@ export async function createStudioApp(
     }
     await trackMutation(next);
   });
-  const visualAnalysis = new VisualAnalysisRuntime({
-    inspect: inspectVisualProviders,
-    analyze: executeVisualAnalysis,
-  });
+  const visualAnalysis = new VisualAnalysisRuntime(
+    { inspect: inspectVisualProviders, analyze: executeVisualAnalysis },
+    { codexExecutable: resolveCodexExecutable() },
+  );
   app.route('/api/updates', createRepositoryUpdateRoutes(updates, options.stop));
 
   app.route(

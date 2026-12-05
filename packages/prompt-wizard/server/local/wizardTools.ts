@@ -1,22 +1,17 @@
-import { createHash } from 'node:crypto';
-import { isDeepStrictEqual } from 'node:util';
-import type { AnalysisProviderId } from '../../domain/analysis/contracts';
+import type {
+  AnalysisProviderId,
+  VisualAnalysisRequestOptions,
+} from '../../domain/analysis/contracts';
 import { parseAnalysisProviderId } from '../../domain/analysis/providers';
-import { createAnalysisOutputSchema } from '../../domain/analysis/schema';
 import { normalizeVisualAnalysisOutput } from '../../domain/analysis/validation';
 import { buildVisualAnalysisRequest } from '../../services/ai/analysisRequest';
 import { applyAnalysisResult } from '../../domain/analysis/applyResult';
-import { resolveVideoTarget } from '../../domain/video/generators';
-import {
-  AnalysisPreset,
-  PromptDetailLevel,
-  PromptFormat,
-  type VideoTargetSettings,
-} from '../../types/ai';
-import { MediaType, SessionMode } from '../../types/core';
+import { createDefaultSession } from '../../domain/session/createDefaultSession';
+import type { VideoTargetSettings } from '../../types/ai';
+import { MediaType } from '../../types/core';
 import type { Session } from '../../types/session';
+import { readSessionImage, sha256Hex, type CozyCatalogAccess } from './cozyCatalog';
 import { LibraryError } from './errors';
-import { assertImageEdge, decodeBase64 } from './images';
 import type { LocalLibrary } from './library';
 
 export const WIZARD_TOOL_NAMES = [
@@ -39,48 +34,8 @@ const text = (value: unknown, label: string): string => {
   return value;
 };
 
-const workspaceOf = (library: LocalLibrary, id: unknown): Record_ => {
-  const workspace = library.readWorkspace(text(id, 'El proyecto'));
-  if (!workspace || !Array.isArray(workspace.sessions)) {
-    throw new LibraryError('not_found', 'No se encontró el proyecto.');
-  }
-  return workspace;
-};
-
-const sessionOf = (workspace: Record_, id: unknown): Record_ => {
-  const session = (workspace.sessions as Record_[]).find((item) => item.id === id);
-  if (!session) throw new LibraryError('not_found', 'No se encontró la sesión.');
-  return session;
-};
-
-const digestOf = (base64: string) =>
-  createHash('sha256').update(decodeBase64(base64)).digest('hex');
-
-const defaultSession = (name: string, now: number): Record_ => ({
-  id: `sess-${now}-${crypto.randomUUID().slice(0, 8)}`,
-  name,
-  timestamp: now,
-  mode: SessionMode.ANALYZER,
-  results: [],
-  batches: [],
-  version: 1,
-  isAnalyzed: false,
-  createdAt: now,
-  updatedAt: now,
-  technicalAnalysis: null,
-  inspectorState: {
-    preset: AnalysisPreset.GENERAL,
-    formats: [PromptFormat.NATURAL],
-    styles: [],
-    detailLevel: PromptDetailLevel.BALANCED,
-    customInstructions: '',
-    promptCount: 3,
-    includeSemanticTags: true,
-    generateTechnicalReport: true,
-    generateGeneralPrompts: true,
-    selectedVariants: [],
-  },
-});
+const isRecord = (value: unknown): value is Record_ =>
+  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
 const summaries = (library: LocalLibrary) =>
   library.listWorkspaces().map((workspace) => ({
@@ -90,16 +45,21 @@ const summaries = (library: LocalLibrary) =>
     color: workspace.color,
     updatedAt: workspace.updatedAt,
     version: workspace.version,
+    ...(workspace.inbox ? { inbox: true } : {}),
     sessions: Array.isArray(workspace.sessions)
       ? workspace.sessions.map((value) => {
           const session = value as Record_;
-          const media = session.media as { data?: unknown } | undefined;
+          const media = session.media as
+            | { imageId?: unknown; catalogImageId?: unknown }
+            | undefined;
           return {
             id: session.id,
             name: session.name,
+            version: session.version,
             updatedAt: session.updatedAt,
             isAnalyzed: session.isAnalyzed,
-            hasMedia: typeof media?.data === 'string' && media.data.length > 0,
+            hasMedia:
+              typeof media?.catalogImageId === 'string' || typeof media?.imageId === 'string',
           };
         })
       : [],
@@ -108,56 +68,61 @@ const summaries = (library: LocalLibrary) =>
 /** The session's video target. `resolveVideoTarget` drops anything that is not a known value. */
 const inspectorVideo = (inspector: Record_): Partial<VideoTargetSettings> | undefined => {
   const video = inspector.video;
-  return video && typeof video === 'object' && !Array.isArray(video)
-    ? (video as Partial<VideoTargetSettings>)
-    : undefined;
+  return isRecord(video) ? (video as Partial<VideoTargetSettings>) : undefined;
 };
 
-function assertCanonicalRequest(request: Record_, video?: Partial<VideoTargetSettings>): void {
-  if (!parseAnalysisProviderId(request.providerId)) {
-    throw new LibraryError('invalid', 'El cliente de la solicitud no es válido.');
-  }
-  const schema = request.outputSchema;
-  if (!schema || typeof schema !== 'object' || Array.isArray(schema)) {
+/**
+ * The image of a session, read by its id (the Cozy catalog, or the bytes a v3 session
+ * kept), with the SHA-256 that binds a report to it. Fails when the session has none.
+ */
+async function sessionImage(
+  library: LocalLibrary,
+  catalog: CozyCatalogAccess | undefined,
+  session: Record_,
+) {
+  const media = session.media as { type?: unknown } | undefined;
+  const image =
+    media?.type === MediaType.IMAGE ? await readSessionImage(library, catalog, media) : null;
+  if (!image)
     throw new LibraryError(
       'invalid',
-      'La solicitud no contiene el esquema visual de Prompt Wizard.',
+      'La sesión no tiene una imagen adjunta, o ya no está en la biblioteca de Cozy.',
     );
+  return { ...image, sha256: sha256Hex(image.bytes) };
+}
+
+/** The schema options the report was asked with, as `wizard_compose_request` returned them. */
+function requestOptions(value: unknown): VisualAnalysisRequestOptions {
+  if (!isRecord(value)) throw new LibraryError('invalid', 'Faltan las opciones de la solicitud.');
+  const count = value.expectedPromptCount;
+  if (
+    typeof value.generateTechnicalReport !== 'boolean' ||
+    typeof value.generateGeneralPrompts !== 'boolean' ||
+    (count !== undefined && (!Number.isInteger(count) || Number(count) < 1)) ||
+    (value.video !== undefined && !isRecord(value.video))
+  ) {
+    throw new LibraryError('invalid', 'Las opciones de la solicitud no son válidas.');
   }
-  const record = schema as {
-    required?: unknown;
-    properties?: { prompts?: { minItems?: unknown; maxItems?: unknown } };
+  return {
+    generateTechnicalReport: value.generateTechnicalReport,
+    generateGeneralPrompts: value.generateGeneralPrompts,
+    ...(count !== undefined ? { expectedPromptCount: Number(count) } : {}),
+    ...(value.video !== undefined ? { video: value.video as Partial<VideoTargetSettings> } : {}),
   };
-  if (!Array.isArray(record.required) || !record.properties?.prompts) {
-    throw new LibraryError('invalid', 'Falta el contrato del informe.');
-  }
-  const count = record.properties.prompts.minItems;
-  const options = {
-    generateTechnicalReport: record.required.includes('technicalAnalysis'),
-    generateGeneralPrompts: record.required.includes('prompts'),
-    ...(typeof count === 'number' && record.properties.prompts.maxItems === count
-      ? { expectedPromptCount: count }
-      : {}),
-    videoFamily: resolveVideoTarget(video).generator.family,
-  };
-  if (!isDeepStrictEqual(schema, createAnalysisOutputSchema(options))) {
-    throw new LibraryError(
-      'invalid',
-      'El esquema no coincide con la versión de Prompt Wizard instalada.',
-    );
-  }
 }
 
 /**
  * The Wizard MCP tools over the same library the UI uses. Access (read or organize) is checked by
- * the caller; every write goes through `saveWorkspace`, which validates and bumps the revision.
+ * the caller; every write goes through the library's validated operations, which bump the revision.
+ * Images are Cozy catalog ids: an agent imports one with `studio_import_reference` first.
  */
-export function runWizardTool(
+export async function runWizardTool(
   library: LocalLibrary,
   name: WizardToolName,
   input: Record_,
+  catalog?: CozyCatalogAccess,
   now = Date.now(),
-): unknown {
+): Promise<unknown> {
   if (name === 'wizard_status') {
     const status = library.status();
     return {
@@ -175,10 +140,12 @@ export function runWizardTool(
     );
   }
   switch (name) {
-    case 'wizard_projects':
-      return input.action === 'list'
-        ? { projects: summaries(library) }
-        : { project: workspaceOf(library, input.id) };
+    case 'wizard_projects': {
+      if (input.action === 'list') return { projects: summaries(library) };
+      const project = library.readWorkspace(text(input.id, 'El proyecto'));
+      if (!project) throw new LibraryError('not_found', 'No se encontró el proyecto.');
+      return { project };
+    }
     case 'wizard_create_project':
       return {
         project: library.saveWorkspace({
@@ -189,42 +156,47 @@ export function runWizardTool(
           version: 1,
           createdAt: now,
           updatedAt: now,
-          sessions: [],
         }),
       };
     case 'wizard_create_session': {
-      const workspace = workspaceOf(library, input.workspaceId);
-      const session = defaultSession(
-        typeof input.name === 'string' && input.name.trim() ? input.name : 'Nueva sesión',
+      const workspaceId = text(input.workspaceId, 'El proyecto');
+      const session = createDefaultSession(
+        typeof input.name === 'string' && input.name.trim() ? input.name.trim() : 'New session',
         now,
       );
-      (workspace.sessions as unknown[]).push(session);
-      workspace.updatedAt = now;
-      return { session, project: library.saveWorkspace(workspace) };
+      return library.saveSession(workspaceId, session);
     }
     case 'wizard_attach_image': {
-      const workspace = workspaceOf(library, input.workspaceId);
-      const session = sessionOf(workspace, input.sessionId);
-      if (typeof input.bytes !== 'string' || typeof input.mimeType !== 'string') {
-        throw new LibraryError('invalid', 'Adjunta los bytes y el tipo de la imagen.');
-      }
-      const bytes = decodeBase64(input.bytes);
-      assertImageEdge(bytes, input.mimeType);
-      session.media = {
-        name: typeof input.name === 'string' && input.name.trim() ? input.name : 'referencia.png',
-        data: input.bytes,
-        mimeType: input.mimeType,
-        type: MediaType.IMAGE,
-        previewUrl: `data:${input.mimeType};base64,${input.bytes}`,
-      };
-      session.updatedAt = now;
-      workspace.updatedAt = now;
-      library.saveWorkspace(workspace);
+      const workspaceId = text(input.workspaceId, 'El proyecto');
+      const session = library.readSession(workspaceId, text(input.sessionId, 'La sesión'));
+      const catalogImageId = text(input.catalogImageId, 'La imagen del catálogo');
+      if (!catalog) throw new LibraryError('invalid', 'La biblioteca de Cozy no está disponible.');
+      const image = await catalog.readImage(catalogImageId);
+      if (!image)
+        throw new LibraryError('not_found', 'La imagen no está en la biblioteca de Cozy.');
+      const fileName =
+        typeof input.name === 'string' && input.name.trim() ? input.name.trim() : 'reference';
+      const saved = library.patchSession(workspaceId, session.id, {
+        set: {
+          media: {
+            name: fileName,
+            catalogImageId,
+            mimeType: image.mimeType,
+            type: MediaType.IMAGE,
+            width: image.width,
+            height: image.height,
+          },
+          measured: null,
+          updatedAt: now,
+        },
+      });
       return {
-        workspaceId: workspace.id,
+        workspaceId,
         sessionId: session.id,
-        mimeType: input.mimeType,
-        byteLength: bytes.length,
+        sessionVersion: saved.version,
+        imageSha256: sha256Hex(image.bytes),
+        mimeType: image.mimeType,
+        byteLength: image.bytes.length,
       };
     }
     case 'wizard_compose_request': {
@@ -235,19 +207,9 @@ export function runWizardTool(
           'Indica el cliente de análisis. No se infiere un proveedor.',
         );
       }
-      const workspace = workspaceOf(library, input.workspaceId);
-      const session = sessionOf(workspace, input.sessionId);
-      const media = session.media as
-        | { mimeType?: unknown; data?: unknown; type?: unknown }
-        | undefined;
-      if (
-        !media ||
-        media.type !== MediaType.IMAGE ||
-        typeof media.data !== 'string' ||
-        typeof media.mimeType !== 'string'
-      ) {
-        throw new LibraryError('invalid', 'La sesión no tiene una imagen adjunta.');
-      }
+      const workspaceId = text(input.workspaceId, 'El proyecto');
+      const session = library.readSession(workspaceId, text(input.sessionId, 'La sesión'));
+      const image = await sessionImage(library, catalog, session);
       const preferences = library.readSettings();
       const inspector = (session.inspectorState ?? {}) as Record_;
       const pick = <T>(own: unknown, fallback: unknown, guard: (v: unknown) => boolean) =>
@@ -259,7 +221,10 @@ export function runWizardTool(
       try {
         request = buildVisualAnalysisRequest({
           providerId: providerId as AnalysisProviderId,
-          image: { mimeType: media.mimeType, base64: media.data },
+          image: {
+            mimeType: image.mimeType,
+            base64: Buffer.from(image.bytes).toString('base64'),
+          },
           count: pick(input.count, inspector.promptCount, (v) => typeof v === 'number'),
           formats: pick(input.formats, inspector.formats, isArray),
           styles: pick(input.styles, inspector.styles, isArray),
@@ -297,74 +262,42 @@ export function runWizardTool(
         request: {
           ...request,
           libraryId: library.status().libraryId,
-          workspaceId: workspace.id,
-          workspaceVersion: workspace.version,
+          workspaceId,
           sessionId: session.id,
         },
-        imageSha256: digestOf(media.data),
+        sessionVersion: session.version,
+        // The SHA-256 of the bytes sent; wizard_save_report checks the image still has it.
+        imageSha256: image.sha256,
       };
     }
     case 'wizard_save_report': {
-      const workspace = workspaceOf(library, input.workspaceId);
-      const session = sessionOf(workspace, input.sessionId);
-      const request = input.request as Record_ | null;
-      if (!request || typeof request !== 'object' || Array.isArray(request)) {
-        throw new LibraryError('invalid', 'Falta la solicitud original.');
-      }
+      const workspaceId = text(input.workspaceId, 'El proyecto');
+      const session = library.readSession(workspaceId, text(input.sessionId, 'La sesión'));
       if (
         Array.isArray(input.report) ||
-        (input.report &&
-          typeof input.report === 'object' &&
-          'op' in input.report &&
-          'path' in input.report)
+        (isRecord(input.report) && 'op' in input.report && 'path' in input.report)
       ) {
         throw new LibraryError('invalid', 'El informe debe ser el JSON completo, no un parche.');
       }
-      if (
-        request.sessionId !== session.id ||
-        request.workspaceId !== workspace.id ||
-        request.libraryId !== input.libraryId
-      ) {
-        throw new LibraryError('invalid', 'El informe no corresponde a la sesión original.');
-      }
-      assertCanonicalRequest(request, inspectorVideo((session.inspectorState ?? {}) as Record_));
-      const image = request.image as { base64?: unknown } | undefined;
-      const media = session.media as { data?: unknown; type?: unknown } | undefined;
-      if (
-        !image ||
-        typeof image.base64 !== 'string' ||
-        !media ||
-        media.type !== MediaType.IMAGE ||
-        typeof media.data !== 'string'
-      ) {
-        throw new LibraryError('invalid', 'La sesión no tiene la imagen de esta solicitud.');
-      }
-      if (digestOf(image.base64) !== digestOf(media.data)) {
+      const providerId = parseAnalysisProviderId(input.providerId);
+      if (!providerId)
+        throw new LibraryError('invalid', 'El cliente de la solicitud no es válido.');
+      const options = requestOptions(input.options);
+      const image = await sessionImage(library, catalog, session);
+      if (image.sha256 !== input.imageSha256) {
         throw new LibraryError('invalid', 'La imagen del informe no coincide con la sesión.');
       }
-      if (request.workspaceVersion !== workspace.version) {
+      if (input.sessionVersion !== session.version) {
         throw new LibraryError(
           'conflict',
-          'El proyecto cambió desde que se preparó el análisis. Obtén una solicitud nueva antes de guardar el informe.',
+          'La sesión cambió desde que se preparó el análisis. Obtén una solicitud nueva antes de guardar el informe.',
         );
       }
-      const schema = request.outputSchema as {
-        required?: string[];
-        properties?: { prompts?: { minItems?: number; maxItems?: number } };
-      };
-      const count = schema.properties?.prompts?.minItems;
       let result: ReturnType<typeof normalizeVisualAnalysisOutput>;
       try {
         result = normalizeVisualAnalysisOutput(input.report, {
-          providerId: request.providerId as AnalysisProviderId,
-          generateTechnicalReport: schema.required?.includes('technicalAnalysis') ?? true,
-          generateGeneralPrompts: schema.required?.includes('prompts') ?? true,
-          expectedPromptCount:
-            typeof count === 'number' && schema.properties?.prompts?.maxItems === count
-              ? count
-              : undefined,
-          // The workspace version check above guarantees the inspector is the one compose used.
-          video: inspectorVideo((session.inspectorState ?? {}) as Record_),
+          providerId: providerId as AnalysisProviderId,
+          ...options,
         });
       } catch (error) {
         throw new LibraryError(
@@ -372,13 +305,15 @@ export function runWizardTool(
           error instanceof Error ? error.message.slice(0, 500) : 'El informe no es válido.',
         );
       }
-      // `session` was read through validateWorkspace, so its lists are well-formed.
-      Object.assign(session, applyAnalysisResult(session as unknown as Session, result, now));
-      workspace.updatedAt = now;
-      library.saveWorkspace(workspace);
+      // `session.save` checks the version again inside its transaction.
+      const saved = library.saveSession(
+        workspaceId,
+        applyAnalysisResult(session as unknown as Session, result, now),
+      );
       return {
-        workspaceId: workspace.id,
+        workspaceId,
         sessionId: session.id,
+        sessionVersion: saved.version,
         analyzedAt: result.provenance.analyzedAt,
       };
     }

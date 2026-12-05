@@ -15,12 +15,17 @@ import {
 } from '../../types/ai';
 import { SessionMode } from '../../types/core';
 import { LibraryError } from './errors';
-import { assertImageEdge, decodeBase64 } from './images';
 
-/** Version 3 dropped the Cozy byte copies. Version 2 backups are still restored, without them. */
-export const LIBRARY_BACKUP_VERSION = 3;
-export const PREVIOUS_BACKUP_VERSION = 2;
+/**
+ * Version 4: a session image is a Cozy catalog id (`media.catalogImageId`); the backup carries only
+ * the bytes v3 sessions kept (`media.imageId`, in `images`). Versions 2 and 3 are still restored:
+ * their inline images move to `images` on the way in.
+ */
+export const LIBRARY_BACKUP_VERSION = 4;
+export const READABLE_BACKUP_VERSIONS: readonly number[] = [2, 3, 4];
+/** One session row or trash item. Images are not inside, so this is a guard, not a budget. */
 export const MAX_RECORD_BYTES = 32 * 1024 * 1024;
+const MAX_META_BYTES = 1024 * 1024;
 export const MAX_BACKUP_BYTES = 384 * 1024 * 1024;
 export const MAX_LIBRARY_HTTP_BYTES = MAX_BACKUP_BYTES;
 const MAX_PREFERENCE_BYTES = 64 * 1024;
@@ -105,12 +110,20 @@ export interface LegacyBackupDocument {
   trash: unknown[];
 }
 
+/** An image of a version 4 backup: its id (SHA-256 of the bytes) and the bytes in base64. */
+export interface BackupImage {
+  id: string;
+  mimeType: string;
+  data: string;
+}
+
 export interface VersionedBackup {
   schemaVersion: typeof LIBRARY_BACKUP_VERSION;
   exportedAt: string;
   revision: number;
   workspaces: unknown[];
   trash: unknown[];
+  images: BackupImage[];
   preferences: unknown;
 }
 
@@ -195,24 +208,98 @@ function stringIds(value: unknown, label: string): void {
   }
 }
 
-function validateMedia(value: unknown): void {
-  const media = plainObject(value, 'La imagen de la sesión está malformada.');
+/** An image id is the SHA-256 of its bytes, in lowercase hex. */
+export const IMAGE_ID_PATTERN = /^[0-9a-f]{64}$/;
+
+export function isImageMimeType(value: unknown): value is string {
+  return typeof value === 'string' && IMAGE_TYPES.has(value);
+}
+
+/**
+ * Stored media is a reference: a Cozy catalog id, or `imageId` for bytes a v3 session kept. The
+ * view (`previewUrl`, `thumbnail`) is derived and dropped here; bytes (`data`) are never stored.
+ */
+function validateStoredMedia(value: unknown): Record<string, unknown> {
+  const media = { ...plainObject(value, 'La imagen de la sesión está malformada.') };
+  delete media.previewUrl;
+  delete media.thumbnail;
+  delete media.storageUrl;
+  if (media.data !== undefined)
+    fail('La imagen entra antes en la biblioteca de Cozy; la sesión guarda su id.');
   const mimeType = requireString(media.mimeType, 'El tipo de la imagen', 100);
-  const data = requireString(
-    media.data,
-    'Los bytes de la imagen',
-    Math.ceil(MAX_RECORD_BYTES / 3) * 4,
-  );
   requireString(media.name, 'El nombre de la imagen', 500);
   if (media.type !== 'IMAGE') fail('El tipo de medio no es válido.');
   if (!IMAGE_TYPES.has(mimeType)) fail('El tipo de imagen no es válido.');
+  // A session image is a Cozy catalog id. `imageId` (bytes kept in `images`) exists only
+  // for sessions migrated from v3 without a catalog id.
   if (media.catalogImageId !== undefined)
     requireId(media.catalogImageId, 'La imagen del catálogo de Cozy');
-  const bytes = decodeBase64(data);
-  assertImageEdge(bytes, mimeType);
+  if (
+    media.imageId !== undefined &&
+    (typeof media.imageId !== 'string' || !IMAGE_ID_PATTERN.test(media.imageId))
+  )
+    fail('La imagen de la sesión no tiene un id válido.');
+  if (media.catalogImageId === undefined && media.imageId === undefined)
+    fail('La imagen de la sesión no tiene un id válido.');
+  for (const key of ['width', 'height'] as const) {
+    if (media[key] !== undefined && (!Number.isInteger(media[key]) || Number(media[key]) < 1))
+      fail('El tamaño de la imagen no es válido.');
+  }
+  return media;
 }
 
-export function validateWorkspace(value: unknown): Record<string, unknown> {
+/** One session row. Returns a copy with the stored media reference. */
+export function validateSession(value: unknown): Record<string, unknown> {
+  const session = { ...plainObject(value, 'Una sesión está malformada.') };
+  requireId(session.id, 'La sesión');
+  requireString(session.name, 'El nombre de la sesión', 500);
+  requireFinite(session.timestamp, 'La fecha de la sesión');
+  requireFinite(session.createdAt, 'La fecha de la sesión');
+  requireFinite(session.updatedAt, 'La fecha de la sesión');
+  requireFinite(session.version, 'La versión de la sesión');
+  if (typeof session.mode !== 'string' || !SESSION_MODES.has(session.mode))
+    fail('El modo de la sesión no es válido.');
+  if (!Array.isArray(session.results) || !Array.isArray(session.batches))
+    fail('La sesión está malformada.');
+  if (typeof session.isAnalyzed !== 'boolean')
+    fail('El estado de análisis de la sesión no es válido.');
+  if (session.technicalAnalysis !== null && typeof session.technicalAnalysis !== 'string') {
+    fail('El informe técnico de la sesión no es válido.');
+  }
+  optionalBoolean(session.isDeleted, 'El estado de la sesión');
+  optionalBoolean(session.isLocalOnly, 'El estado de la sesión');
+  // The agent and the image provider chosen in this session.
+  if (session.analysisProviderId !== undefined)
+    requireString(session.analysisProviderId, 'El agente de la sesión', 100);
+  if (session.imageProviderId !== undefined)
+    requireString(session.imageProviderId, 'El proveedor de la sesión', 100);
+  if (session.media !== undefined) session.media = validateStoredMedia(session.media);
+  const resultIds = new Set<string>();
+  for (const result of session.results as unknown[]) {
+    const record = plainObject(result, 'Un resultado de la sesión está malformado.');
+    if (record.id !== undefined) {
+      const resultId = requireId(record.id, 'El resultado');
+      if (resultIds.has(resultId)) fail('La sesión contiene resultados duplicados.');
+      resultIds.add(resultId);
+    }
+  }
+  if (session.elements !== undefined) {
+    if (!Array.isArray(session.elements)) fail('Las piezas de la sesión no son válidas.');
+    const elementIds = new Set<string>();
+    for (const element of session.elements) {
+      const record = plainObject(element, 'Una pieza de la sesión está malformada.');
+      const elementId = requireId(record.id, 'La pieza');
+      if (elementIds.has(elementId)) fail('La sesión contiene piezas duplicadas.');
+      elementIds.add(elementId);
+      if (!Array.isArray(record.generations)) fail('Los recibos de la pieza no son válidos.');
+    }
+  }
+  measureJson(session, MAX_RECORD_BYTES, 'La sesión');
+  return JSON.parse(JSON.stringify(session)) as Record<string, unknown>;
+}
+
+/** The project document: metadata only. Its sessions are rows of their own (`validateSession`). */
+export function validateWorkspaceMeta(value: unknown): Record<string, unknown> {
   const workspace = plainObject(value, 'El proyecto está malformado.');
   requireId(workspace.id, 'El proyecto');
   requireString(workspace.name, 'El nombre del proyecto', 500);
@@ -225,45 +312,29 @@ export function validateWorkspace(value: unknown): Record<string, unknown> {
     fail('La versión del proyecto no es válida.');
   optionalBoolean(workspace.isDirty, 'El estado del proyecto');
   optionalBoolean(workspace.isDeleted, 'El estado del proyecto');
+  optionalBoolean(workspace.inbox, 'La bandeja del proyecto');
   if (workspace.syncedAt !== undefined) requireFinite(workspace.syncedAt, 'La fecha del proyecto');
   stringIds(workspace.deletedSessionIds, 'Las sesiones eliminadas');
-  stringIds(workspace.revivedSessionIds, 'Las sesiones restauradas');
-  if (!Array.isArray(workspace.sessions)) fail('El proyecto no contiene una lista de sesiones.');
-  const sessionIds = new Set<string>();
-  for (const sessionValue of workspace.sessions) {
-    const session = plainObject(sessionValue, 'Una sesión está malformada.');
-    const id = requireId(session.id, 'La sesión');
-    if (sessionIds.has(id)) fail('El proyecto contiene sesiones duplicadas.');
-    sessionIds.add(id);
-    requireString(session.name, 'El nombre de la sesión', 500);
-    requireFinite(session.timestamp, 'La fecha de la sesión');
-    requireFinite(session.createdAt, 'La fecha de la sesión');
-    requireFinite(session.updatedAt, 'La fecha de la sesión');
-    requireFinite(session.version, 'La versión de la sesión');
-    if (typeof session.mode !== 'string' || !SESSION_MODES.has(session.mode))
-      fail('El modo de la sesión no es válido.');
-    if (!Array.isArray(session.results) || !Array.isArray(session.batches))
-      fail('La sesión está malformada.');
-    if (typeof session.isAnalyzed !== 'boolean')
-      fail('El estado de análisis de la sesión no es válido.');
-    if (session.technicalAnalysis !== null && typeof session.technicalAnalysis !== 'string') {
-      fail('El informe técnico de la sesión no es válido.');
-    }
-    optionalBoolean(session.isDeleted, 'El estado de la sesión');
-    optionalBoolean(session.isLocalOnly, 'El estado de la sesión');
-    if (session.media !== undefined) validateMedia(session.media);
-    const resultIds = new Set<string>();
-    for (const result of session.results) {
-      const record = plainObject(result, 'Un resultado de la sesión está malformado.');
-      if (record.id !== undefined) {
-        const resultId = requireId(record.id, 'El resultado');
-        if (resultIds.has(resultId)) fail('La sesión contiene resultados duplicados.');
-        resultIds.add(resultId);
-      }
-    }
-  }
-  measureJson(workspace, MAX_RECORD_BYTES, 'El proyecto');
-  return JSON.parse(JSON.stringify(workspace)) as Record<string, unknown>;
+  if (workspace.sessions !== undefined && !Array.isArray(workspace.sessions))
+    fail('El proyecto no contiene una lista de sesiones.');
+  const { sessions: _sessions, revivedSessionIds: _revived, ...meta } = workspace;
+  measureJson(meta, MAX_META_BYTES, 'El proyecto');
+  return JSON.parse(JSON.stringify(meta)) as Record<string, unknown>;
+}
+
+/** A whole project with its sessions, as backups and the trash keep it. */
+export function validateWorkspace(value: unknown): Record<string, unknown> {
+  const meta = validateWorkspaceMeta(value);
+  const sessions = (value as { sessions?: unknown }).sessions;
+  if (!Array.isArray(sessions)) fail('El proyecto no contiene una lista de sesiones.');
+  const ids = new Set<string>();
+  const validated = sessions.map((item) => {
+    const session = validateSession(item);
+    if (ids.has(String(session.id))) fail('El proyecto contiene sesiones duplicadas.');
+    ids.add(String(session.id));
+    return session;
+  });
+  return { ...meta, sessions: validated };
 }
 
 export function validateTrash(value: unknown): Record<string, unknown> {

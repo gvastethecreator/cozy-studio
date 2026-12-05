@@ -147,7 +147,7 @@ The user can also click **Undo** on the success toast or open **Recent changes**
 
 ## Imported images
 
-`studio_import_reference` and `studio_import_reference_file` put each image in the Default workspace (`workspaceId: "default"`) with the tag `imported reference`. These images never count as unorganized. List them with `studio_catalog`, `workspace_id: "default"` and `q` set to `#"imported reference"`. When the user wants them filed for a project, add them to a collection in Default with `studio_organize_images`. No tool moves them to another workspace.
+`studio_import_reference` and `studio_import_reference_file` put each image in the Default workspace (`workspaceId: "default"`) with the tag `imported reference`. These images never count as unorganized. List them with `studio_catalog`, `workspace_id: "default"` and `q` set to `#"imported reference"`. When the user wants them filed for a project, add them to a collection in Default with `studio_organize_images`. No tool moves them to another workspace. Images uploaded or pasted in Prompt Wizard get the same tag in the `Prompt Wizard` workspace.
 
 ## Manual path in the Studio UI
 

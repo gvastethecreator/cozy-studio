@@ -1,8 +1,10 @@
+import { createHash } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { validVisualAnalysisOutput } from '../../test/fixtures/visualAnalysis';
+import type { CozyCatalogAccess } from './cozyCatalog';
 import { openLibrary, type LocalLibrary } from './library';
 import { runWizardTool, type WizardToolName } from './wizardTools';
 
@@ -10,8 +12,21 @@ vi.mock('bun:sqlite', async () => ({ Database: (await import('node:sqlite')).Dat
 
 const PNG =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf1kAAAAASUVORK5CYII=';
+const PNG_SHA = createHash('sha256').update(Buffer.from(PNG, 'base64')).digest('hex');
 const libraries: LocalLibrary[] = [];
 const directories: string[] = [];
+
+/** Cozy's catalog with one Library image, `cat-1`. */
+const catalog: CozyCatalogAccess = {
+  readImage: async (id) =>
+    id === 'cat-1'
+      ? { mimeType: 'image/png', width: 1, height: 1, bytes: Buffer.from(PNG, 'base64') }
+      : null,
+  importImage: async () => {
+    throw new Error('not used');
+  },
+  analysisCopy: async (image) => image,
+};
 
 async function tempLibrary() {
   const directory = await mkdtemp(path.join(tmpdir(), 'pw-wizard-tools-'));
@@ -33,106 +48,135 @@ const call = (
   name: WizardToolName,
   input: Record<string, unknown> = {},
   now?: number,
-) => runWizardTool(library, name, { libraryId: library.status().libraryId, ...input }, now);
+) =>
+  runWizardTool(library, name, { libraryId: library.status().libraryId, ...input }, catalog, now);
 
 async function sessionWithPrompt(library: LocalLibrary) {
-  const created = call(library, 'wizard_create_project', { name: 'Estudio' }) as {
+  const created = (await call(library, 'wizard_create_project', { name: 'Estudio' })) as {
     project: { id: string };
   };
-  const opened = call(library, 'wizard_create_session', {
+  const opened = (await call(library, 'wizard_create_session', {
     workspaceId: created.project.id,
-  }) as { session: { id: string } };
+    name: 'Retrato',
+  })) as { session: { id: string } };
   return { workspaceId: created.project.id, sessionId: opened.session.id };
 }
 
 describe('Prompt Wizard MCP tools', () => {
   it('needs the libraryId of this library, except for wizard_status', async () => {
     const library = await tempLibrary();
-    expect(runWizardTool(library, 'wizard_status', {})).toMatchObject({
+    await expect(runWizardTool(library, 'wizard_status', {})).resolves.toMatchObject({
       libraryId: library.status().libraryId,
       workspaceCount: 0,
     });
-    expect(() =>
+    await expect(
       call(library, 'wizard_create_project', { name: 'Otra', libraryId: crypto.randomUUID() }),
-    ).toThrow(/libraryId/);
+    ).rejects.toThrow(/libraryId/);
     expect(library.listWorkspaces()).toEqual([]);
   });
 
-  it('binds a full report to the original image and rejects patches, mismatches and huge images', async () => {
+  it('attaches a Library image by id, binds a report to its bytes and joins pieces on a re-analysis', async () => {
     const library = await tempLibrary();
     const ids = await sessionWithPrompt(library);
-    const wide = Buffer.from(PNG, 'base64');
-    wide.writeUInt32BE(2561, 16);
-    expect(() =>
-      call(library, 'wizard_attach_image', {
-        ...ids,
-        bytes: wide.toString('base64'),
-        mimeType: 'image/png',
-      }),
-    ).toThrow(/2560/);
-    call(library, 'wizard_attach_image', { ...ids, bytes: PNG, mimeType: 'image/png' });
+    await expect(
+      call(library, 'wizard_attach_image', { ...ids, catalogImageId: 'gone' }),
+    ).rejects.toThrow(/no está en la biblioteca de Cozy/);
+    const attached = (await call(library, 'wizard_attach_image', {
+      ...ids,
+      catalogImageId: 'cat-1',
+    })) as { imageSha256: string };
+    expect(attached.imageSha256).toBe(PNG_SHA);
+
+    // The session keeps the catalog id; `get` never returns bytes.
+    const project = (await call(library, 'wizard_projects', {
+      action: 'get',
+      id: ids.workspaceId,
+    })) as { project: { sessions: { media: Record<string, unknown> }[] } };
+    expect(project.project.sessions[0]!.media).toEqual({
+      name: 'reference',
+      catalogImageId: 'cat-1',
+      mimeType: 'image/png',
+      type: 'IMAGE',
+      width: 1,
+      height: 1,
+    });
+    expect(JSON.stringify(project)).not.toContain(PNG);
 
     const revision = library.revision();
-    expect(() => call(library, 'wizard_compose_request', { ...ids, count: 1 })).toThrow(
+    await expect(call(library, 'wizard_compose_request', { ...ids, count: 1 })).rejects.toThrow(
       /no se infiere/i,
     );
-    const composed = call(library, 'wizard_compose_request', {
-      ...ids,
-      providerId: 'claude-code',
-      count: 1,
-    }) as { request: { image: { base64: string } }; imageSha256: string };
+    type Composed = {
+      request: { providerId: string; options: Record<string, unknown>; image: { base64: string } };
+      sessionVersion: number;
+      imageSha256: string;
+    };
+    const compose = async () =>
+      (await call(library, 'wizard_compose_request', {
+        ...ids,
+        providerId: 'claude-code',
+        count: 1,
+      })) as Composed;
+    const composed = await compose();
     expect(library.revision()).toBe(revision);
-    expect(composed.imageSha256).toHaveLength(64);
-
-    expect(() =>
+    // The server read the bytes from the catalog by id.
+    expect(composed.imageSha256).toBe(PNG_SHA);
+    expect(composed.request.image.base64).toBe(PNG);
+    const save = (from: Composed, report: unknown) =>
       call(library, 'wizard_save_report', {
         ...ids,
-        request: composed.request,
-        report: [{ op: 'replace', path: '/technicalAnalysis', value: 'parche' }],
-      }),
-    ).toThrow(/parche/);
+        providerId: from.request.providerId,
+        options: from.request.options,
+        sessionVersion: from.sessionVersion,
+        imageSha256: from.imageSha256,
+        report,
+      });
+
+    await expect(
+      save(composed, [{ op: 'replace', path: '/technicalAnalysis', value: 'parche' }]),
+    ).rejects.toThrow(/parche/);
     const session = () =>
-      (
-        library.readWorkspace(ids.workspaceId)!.sessions as {
-          isAnalyzed: boolean;
-          technicalAnalysis: string;
-        }[]
-      )[0];
+      library.readSession(ids.workspaceId, ids.sessionId) as {
+        name: string;
+        isAnalyzed: boolean;
+        technicalAnalysis: string;
+        elements: { id: string; prompt: string }[];
+      };
     expect(session().isAnalyzed).toBe(false);
 
     const report = () => structuredClone(validVisualAnalysisOutput);
-    expect(
-      (
-        call(library, 'wizard_save_report', {
-          ...ids,
-          request: composed.request,
-          report: report(),
-        }) as {
-          analyzedAt: number;
-        }
-      ).analyzedAt,
-    ).toBeGreaterThan(0);
+    expect(((await save(composed, report())) as { analyzedAt: number }).analyzedAt).toBeGreaterThan(
+      0,
+    );
     expect(session().isAnalyzed).toBe(true);
     expect(session().technicalAnalysis).toContain('hoja crema');
+    // The agent's title does not rename a named session.
+    expect(session().name).toBe('Retrato');
 
-    // The save bumped the project version, so the same request is now stale.
-    expect(() =>
-      call(library, 'wizard_save_report', { ...ids, request: composed.request, report: report() }),
-    ).toThrow(/cambió/);
-    const swapped = {
-      ...composed.request,
-      image: { ...composed.request.image, base64: PNG.replace('A', 'B') },
-    };
-    expect(() =>
-      call(library, 'wizard_save_report', { ...ids, request: swapped, report: report() }),
-    ).toThrow(/no coincide/);
-    expect(() =>
+    // The save raised the session version, so the same request is now stale.
+    await expect(save(composed, report())).rejects.toThrow(/cambió/);
+    await expect(
+      save({ ...(await compose()), imageSha256: 'f'.repeat(64) }, report()),
+    ).rejects.toThrow(/no coincide/);
+    await expect(
       call(library, 'wizard_save_report', {
         workspaceId: ids.workspaceId,
         sessionId: 'otra-sesion',
-        request: composed.request,
+        providerId: 'claude-code',
+        options: composed.request.options,
+        sessionVersion: 1,
+        imageSha256: composed.imageSha256,
         report: report(),
       }),
-    ).toThrow(/sesión/);
+    ).rejects.toThrow(/sesión/);
+
+    // A second analysis joins its pieces with the stored ones by kind and name.
+    const pieces = session().elements;
+    expect(pieces.length).toBeGreaterThan(0);
+    const edited = { ...session(), elements: pieces.map((piece) => ({ ...piece, prompt: 'mío' })) };
+    library.saveSession(ids.workspaceId, edited);
+    await save(await compose(), report());
+    expect(session().elements.map(({ id }) => id)).toEqual(pieces.map(({ id }) => id));
+    expect(session().elements.every(({ prompt }) => prompt === 'mío')).toBe(true);
   });
 });

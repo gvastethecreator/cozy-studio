@@ -494,7 +494,7 @@ export const studioMcpTools = {
   wizard_projects: {
     access: 'read',
     description:
-      'Prompt Wizard: action "list" returns the projects and their sessions without image bytes; action "get" with id returns one whole project.',
+      'Prompt Wizard: action "list" returns the projects and their session summaries; action "get" with id returns one whole project. Neither returns image bytes: a session image is media.imageId.',
     schema: wizardTool({ action: z.enum(['list', 'get']), id: wizardId.optional() }),
   },
   wizard_create_project: {
@@ -516,19 +516,18 @@ export const studioMcpTools = {
   wizard_attach_image: {
     access: 'organize',
     description:
-      'Prompt Wizard: attach an image (up to 2560 px on its longest edge and 8 MB) to a session as base64. Replaces the session image. Needs Organize or Full control access.',
+      'Prompt Wizard: attach a Studio Library image to a session by its catalog image ID (from studio_catalog, or from studio_import_reference for a new image). The session keeps only the ID; the Wizard reads the bytes from the Library. Replaces the session image. Needs Organize or Full control access.',
     schema: wizardTool({
       workspaceId: wizardId,
       sessionId: wizardId,
-      bytes: z.string().min(4).max(STUDIO_REFERENCE_IMPORT_MAX_BASE64_CHARS),
-      mimeType: referenceMimeType,
+      catalogImageId: id,
       name: z.string().max(200).optional(),
     }),
   },
   wizard_compose_request: {
     access: 'read',
     description:
-      'Prompt Wizard: compose the visual analysis request for a session and a named client (providerId, never inferred). Calls no provider and changes nothing. Run the request with that client, then save the JSON report with wizard_save_report.',
+      'Prompt Wizard: compose the visual analysis request for a session and a named client (providerId, never inferred). Reads the session image by its id. Calls no provider and changes nothing. Returns the request, sessionVersion and imageSha256. Run the request with that client, then save the JSON report with wizard_save_report.',
     schema: wizardTool({
       workspaceId: wizardId,
       sessionId: wizardId,
@@ -552,11 +551,19 @@ export const studioMcpTools = {
   wizard_save_report: {
     access: 'organize',
     description:
-      'Prompt Wizard: save the complete JSON report of a wizard_compose_request into its session. Pass the request exactly as composed; it must match the session, its image and the project version. Needs Organize or Full control access.',
+      'Prompt Wizard: save the complete JSON report of a wizard_compose_request into its session. Pass providerId and options from the composed request, and the sessionVersion and imageSha256 that wizard_compose_request returned; they must still match the session and its image. Do not send the request back. Needs Organize or Full control access.',
     schema: wizardTool({
       workspaceId: wizardId,
       sessionId: wizardId,
-      request: z.record(z.string(), z.unknown()),
+      sessionVersion: z.number().int().min(1),
+      imageSha256: z.string().regex(/^[0-9a-f]{64}$/),
+      providerId: z.string().min(1).max(64),
+      options: z.strictObject({
+        generateTechnicalReport: z.boolean(),
+        generateGeneralPrompts: z.boolean(),
+        expectedPromptCount: z.number().int().min(1).max(12).optional(),
+        video: z.record(z.string(), z.unknown()).optional(),
+      }),
       report: z.record(z.string(), z.unknown()),
     }),
   },

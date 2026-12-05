@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { IconUpload, IconPhoto, IconLoader } from './Icons';
-import { MediaType, UploadedMedia, AspectRatio } from '../types';
-import { findClosestAspectRatio } from '../utils/imageUtils';
+import type { UploadedMedia } from '../types';
+import { mediaFromFile } from '../utils/mediaFromFile';
 import { SmartImage } from './ui/SmartImage';
 import { useT } from '../../../lib/i18n';
 
@@ -33,54 +33,8 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
       if (file.type.startsWith('video/')) {
         throw new Error(t('promptWizard.analysis.upload.video'));
       }
-      const fileName = file.name;
-
-      let resultData: string;
-      let previewUrl: string;
-      let detectedAspectRatio: AspectRatio = '1:1';
-
-      {
-        let bitmap: ImageBitmap | undefined;
-        try {
-          bitmap = await createImageBitmap(file);
-          detectedAspectRatio = findClosestAspectRatio(bitmap.width, bitmap.height);
-
-          const maxDim = 2560;
-          let width = bitmap.width;
-          let height = bitmap.height;
-          if (width > maxDim || height > maxDim) {
-            const scale = maxDim / Math.max(width, height);
-            width = Math.floor(width * scale);
-            height = Math.floor(height * scale);
-          }
-
-          const canvas = document.createElement('canvas');
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-
-          if (!ctx) throw new Error(t('promptWizard.analysis.upload.canvas'));
-
-          ctx.imageSmoothingEnabled = true;
-          ctx.imageSmoothingQuality = 'high';
-          ctx.drawImage(bitmap, 0, 0, width, height);
-
-          const fullDataUrl = canvas.toDataURL('image/jpeg', 0.9);
-          resultData = fullDataUrl.split(',')[1];
-          previewUrl = fullDataUrl;
-        } finally {
-          if (bitmap) bitmap.close();
-        }
-      }
-
-      onUpload({
-        name: fileName,
-        data: resultData,
-        mimeType: 'image/jpeg',
-        type: MediaType.IMAGE,
-        previewUrl,
-        aspectRatio: detectedAspectRatio,
-      });
+      // 2560 px on the longest edge, resized here (AGENTS.md). The library stores it once.
+      onUpload(await mediaFromFile(file, file.name));
     } catch (err: any) {
       setError(
         err.message || (typeof err === 'string' ? err : t('promptWizard.analysis.upload.failed')),

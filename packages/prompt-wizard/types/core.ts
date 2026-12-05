@@ -20,14 +20,20 @@ export type ImageSize = '1K' | '2K' | '4K';
 
 export interface UploadedMedia {
   name: string;
-  data: string; // Base64
+  /** Only sessions migrated from v3 without a catalog id: the bytes they kept, read by this id. */
+  imageId?: string;
+  /** Base64, only in memory before the image enters Cozy's catalog. The library never keeps it. */
+  data?: string;
   mimeType: string;
   type: MediaType;
+  /** Derived when the session loads (the image route by id), or a data URL before storing. */
   previewUrl: string;
+  width?: number;
+  height?: number;
   aspectRatio?: AspectRatio;
   thumbnail?: string;
   storageUrl?: string;
-  /** The Cozy catalog image this reference came from (Library menu or drop). A link, not a copy. */
+  /** The session image, a Cozy catalog id. The Wizard reads its bytes by this id; no copy. */
   catalogImageId?: string;
 }
 

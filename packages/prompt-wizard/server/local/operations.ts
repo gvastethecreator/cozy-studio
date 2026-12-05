@@ -10,6 +10,8 @@ const OPERATIONS = new Set([
   'workspace.delete',
   'workspace.trash',
   'workspace.merge',
+  'session.save',
+  'session.patch',
   'session.trash',
   'trash.restore',
   'trash.list',
@@ -77,6 +79,12 @@ export async function runLibraryOperation(
         requiredVersion(record.targetVersion),
         requiredVersion(record.sourceVersion),
       );
+    case 'session.save':
+      return library.saveSession(record.workspaceId, record.session);
+    case 'session.patch': {
+      const { workspaceId, sessionId, ...patch } = record;
+      return library.patchSession(workspaceId, sessionId, patch);
+    }
     case 'session.trash':
       return library.trashSession(
         requiredId(record.workspaceId),

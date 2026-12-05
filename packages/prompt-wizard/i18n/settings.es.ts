@@ -99,6 +99,8 @@ export const settingsEs: ModuleDictionary<typeof settingsEn> = {
   'promptWizard.exchange.prepareAgain': 'Preparar un paquete nuevo',
   'promptWizard.exchange.copy': 'Copiar instrucciones',
   'promptWizard.exchange.copied': 'Instrucciones copiadas. Adjunta también la imagen.',
+  'promptWizard.exchange.copyFailed':
+    'No se pudo copiar. Haz clic en la página y vuelve a probar, o descarga el paquete.',
   'promptWizard.exchange.prepared':
     'Paquete descargado. Adjunta la imagen y las instrucciones en tu agente.',
   'promptWizard.exchange.paste.label': 'Respuesta del agente (JSON)',
@@ -159,6 +161,11 @@ export const settingsEs: ModuleDictionary<typeof settingsEn> = {
   'promptWizard.client.timeout':
     'Cozy Studio tardó demasiado en responder. La solicitud no se reintentó.',
   'promptWizard.client.invalid': 'Cozy Studio devolvió una respuesta inesperada.',
+  'promptWizard.client.sessionGone': 'Esta sesión ya no existe. Recarga el proyecto.',
+  'promptWizard.client.sessionIdChanged': 'Una actualización no puede cambiar el id de la sesión.',
+  'promptWizard.client.pieceGone': 'Esta pieza ya no existe en la sesión.',
+  'promptWizard.client.promptEmpty': 'El prompt está vacío.',
+  'promptWizard.client.choiceNotSaved': 'No se pudo guardar la elección de esta sesión.',
   'promptWizard.client.cancelled': 'Análisis cancelado.',
   'promptWizard.client.manualTransport':
     'Este agente usa el paquete de intercambio: expórtalo, adjunta la imagen en tu agente e importa su informe JSON.',

@@ -6,6 +6,7 @@ import {
 import { IconSparkles, IconList, IconGrid, IconTerminal, IconCamera } from './Icons';
 import { AnalysisReport } from './AnalysisReport';
 import { ElementsSection } from './ElementsSection';
+import { SessionImage } from './SessionImage';
 import { ImageOverlayLayers } from './ImageOverlayLayers';
 import { TechnicalSheet } from './TechnicalSheet';
 import { measureSessionImage, useSessionProviderId } from '../store';
@@ -244,7 +245,7 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
               {t('promptWizard.analysis.view.referenceCaption')}
             </figcaption>
             <div className="flex min-h-48 items-center justify-center studio-well wizard-card p-3 sm:min-h-80">
-              <img
+              <SessionImage
                 src={uploadedMedia.previewUrl}
                 className="h-full max-h-[46vh] w-full object-contain"
                 alt={t('promptWizard.analysis.view.referenceAlt')}
@@ -295,7 +296,7 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
             {/* The box has the image's exact size, so the layer maps 0–1000 directly. */}
             <figure className="mb-6 flex justify-center xl:sticky xl:-top-6 xl:z-10 xl:-mx-6 xl:-mt-6 xl:border-b xl:border-app-line xl:bg-app-surface xl:px-6 xl:pt-6 xl:pb-4">
               <div className="relative inline-block overflow-hidden rounded-xl border border-app-line bg-app-inset">
-                <img
+                <SessionImage
                   src={uploadedMedia.previewUrl}
                   className="block max-h-[40vh] w-auto max-w-full"
                   alt={t('promptWizard.analysis.view.analyzedAlt')}

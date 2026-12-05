@@ -92,6 +92,7 @@ import {
   type ProcessedReference,
   ReferenceProcessingError,
 } from './referenceManager';
+import { createPromptWizardCatalog } from './promptWizardCatalog';
 import { importStudioReference, importStudioReferenceFile } from './referenceImport';
 import { createWorkspaceRoutes, type WorkspaceRoutesDependencies } from './workspaceRoutes';
 import { resetStudioData } from './reset';
@@ -418,6 +419,9 @@ export async function createStudioApp(
           codexExecutable: resolveCodexExecutable(),
           publishEvent: (event) => publishEvent(event.type, event.payload),
           log: (level, message) => appLogger(level, 'prompt-wizard', message),
+          catalog: createPromptWizardCatalog({
+            getCatalogImage: (id) => catalogStore.getCatalogImage(id),
+          }),
         }),
       )
       .catch((error: unknown) => {

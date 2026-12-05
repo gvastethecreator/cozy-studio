@@ -149,24 +149,6 @@ export function watchLibraryRevision(): () => void {
 /** Kept for `App.tsx`: the library needs no session any more. */
 export function markLibraryReady(): void {}
 
-export const saveWorkspaceToDB = async (
-  workspace: Workspace,
-  isDirty = false,
-  // Unused now: own writes no longer announce themselves.
-  _silent = false,
-  signal?: AbortSignal,
-): Promise<Workspace> => {
-  signal?.throwIfAborted();
-  const now = Date.now();
-  const finalWorkspace = structuredClone(workspace);
-  finalWorkspace.updatedAt = workspace.updatedAt || now;
-  finalWorkspace.isDirty = isDirty;
-  finalWorkspace.createdAt = workspace.createdAt || now;
-  const saved = await callLibrary<Workspace>('workspace.save', finalWorkspace, signal);
-  signal?.throwIfAborted();
-  return saved;
-};
-
 export const getWorkspacesFromDB = async (): Promise<Workspace[]> => {
   const workspaces = await callLibrary<Workspace[]>('workspace.list');
   return (workspaces ?? [])

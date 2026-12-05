@@ -281,11 +281,9 @@ export function createMcpRoutes({
   loadPromptWizardServer,
 }: Dependencies) {
   const routes = new Hono();
-  // wizard_save_report sends back the request that carries the session image.
-  routes.use(
-    '/call',
-    bodyLimit({ maxSize: 2 * STUDIO_REFERENCE_IMPORT_MAX_BASE64_CHARS + 64 * 1024 }),
-  );
+  // One image at most (studio_import_reference). The wizard_ tools pass catalog image IDs and
+  // wizard_save_report sends the image's SHA-256, not the image.
+  routes.use('/call', bodyLimit({ maxSize: STUDIO_REFERENCE_IMPORT_MAX_BASE64_CHARS + 64 * 1024 }));
   routes.post('/call', async (c) => {
     const body = await c.req.json().catch(() => null);
     if (!body || typeof body.name !== 'string' || !Object.hasOwn(studioMcpTools, body.name)) {

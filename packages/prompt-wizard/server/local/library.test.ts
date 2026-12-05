@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -10,6 +11,7 @@ vi.mock('bun:sqlite', async () => ({ Database: (await import('node:sqlite')).Dat
 
 const PNG =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf1kAAAAASUVORK5CYII=';
+const PNG_ID = createHash('sha256').update(Buffer.from(PNG, 'base64')).digest('hex');
 const openLibraries: LocalLibrary[] = [];
 const directories: string[] = [];
 
@@ -56,6 +58,13 @@ function project(id = 'workspace-1', sessions = [session()], extra: Record<strin
   };
 }
 
+/** A project row and its sessions through the v4 operations. */
+function seed(library: LocalLibrary, id = 'workspace-1', sessions = [session()]) {
+  library.saveWorkspace(project(id, []));
+  for (const item of [...sessions].reverse()) library.saveSession(id, item);
+  return library.readWorkspace(id)!;
+}
+
 afterEach(async () => {
   for (const library of openLibraries.splice(0)) library.close();
   await Promise.all(
@@ -98,63 +107,92 @@ describe('local library', () => {
     expect(() => library.saveWorkspace(stale)).toThrow(/cambi|versión/i);
   });
 
-  it('reopens the same file and rejects stale versions without losing edits or reviving a tombstone', async () => {
+  it('saves one session at a time, rejects stale versions and patches receipts in one write', async () => {
     const library = await tempLibrary();
-    const reported = project('shared', [
-      session('session-1', {
-        technicalAnalysis: 'informe guardado',
-        isAnalyzed: true,
-        results: [{ id: 'result-1' }],
-        updatedAt: 50,
-      }),
-    ]);
-    library.saveWorkspace(reported);
-    library.close();
-    const reopened = openLibrary(library.filePath);
-    openLibraries.push(reopened);
-    expect(reopened.readWorkspace('shared')).toMatchObject({ name: 'Local' });
-    expect(
-      (reopened.readWorkspace('shared')!.sessions as { technicalAnalysis: string }[])[0]
-        .technicalAnalysis,
-    ).toBe('informe guardado');
-
+    seed(library, 'shared', [session('session-1', { results: [{ id: 'result-1' }] })]);
     const other = openLibrary(library.filePath);
     openLibraries.push(other);
-    other.saveWorkspace(project('shared', [session('session-1', { updatedAt: 1 })]));
-    expect(
-      (reopened.readWorkspace('shared')!.sessions as { technicalAnalysis: string }[])[0]
-        .technicalAnalysis,
-    ).toBe('informe guardado');
 
-    const current = reopened.readWorkspace('shared')!;
-    reopened.saveWorkspace({
-      ...current,
-      sessions: [],
-      deletedSessionIds: ['session-1'],
-      updatedAt: 80,
+    const first = library.readSession('shared', 'session-1');
+    const saved = library.saveSession('shared', { ...first, technicalAnalysis: 'informe' });
+    expect(saved.version).toBe(2);
+    // A writer still holding version 1 does not overwrite the report.
+    expect(() => other.saveSession('shared', { ...first, name: 'Stale edit' })).toThrow(/cambió/);
+    expect(other.readSession('shared', 'session-1').technicalAnalysis).toBe('informe');
+
+    const receipt = (requestId: string, status: string) => ({ requestId, status, jobIds: [] });
+    const revision = library.revision();
+    const patched = library.patchSession('shared', 'session-1', {
+      set: { isLocalOnly: true },
+      receipts: [
+        { resultId: 'result-1', receipt: receipt('a', 'queued') },
+        { resultId: 'result-1', receipt: receipt('b', 'queued') },
+        { resultId: 'gone', receipt: receipt('c', 'queued') },
+      ],
     });
-    expect(() =>
-      other.saveWorkspace(
-        project('shared', [
-          session('session-1', {
-            technicalAnalysis: 'informe guardado',
-            isAnalyzed: true,
-            results: [{ id: 'result-1' }],
-            updatedAt: 90,
-          }),
-        ]),
-      ),
-    ).toThrow(/cambió/);
-    expect(() => other.saveWorkspace({ ...current, name: 'Stale edit' })).toThrow(/cambió/);
-    const stored = reopened.readWorkspace('shared');
-    expect(stored?.sessions).toEqual([]);
-    expect(stored?.deletedSessionIds).toEqual(['session-1']);
-    expect(stored?.revivedSessionIds).toBeUndefined();
-    expect(stored?.name).toBe('Local');
-    expect(reopened.status().libraryId).toBe(other.status().libraryId);
+    expect(library.revision()).toBe(revision + 1);
+    expect(patched).toMatchObject({ version: 3, missing: ['gone'] });
+    library.patchSession('shared', 'session-1', {
+      version: 3,
+      set: { name: 'Retrato', isLocalOnly: null },
+      receipts: [{ resultId: 'result-1', receipt: receipt('a', 'completed') }],
+    });
+    const stored = library.readSession('shared', 'session-1') as {
+      name: string;
+      version: number;
+      results: { cozyGenerations: { requestId: string; status: string }[] }[];
+    };
+    expect(stored.name).toBe('Retrato');
+    expect(stored.version).toBe(4);
+    expect('isLocalOnly' in stored).toBe(false);
+    expect(stored.results[0]!.cozyGenerations).toEqual([
+      receipt('a', 'completed'),
+      receipt('b', 'queued'),
+    ]);
+    expect(() => library.patchSession('shared', 'session-1', { version: 3, set: {} })).toThrow(
+      /cambió/,
+    );
+    expect(() => library.patchSession('shared', 'session-1', { set: { id: 'x' } })).toThrow(/id/);
+    // A metadata save does not touch the sessions.
+    const workspace = library.readWorkspace('shared')!;
+    library.saveWorkspace({ ...workspace, name: 'Renamed', sessions: [] });
+    expect(library.readWorkspace('shared')!.sessions).toHaveLength(1);
   });
 
-  it('rejects secrets, oversized images and missing deletes without rewriting the library', async () => {
+  it('keeps only the catalog id of a session image, never its bytes', async () => {
+    const library = await tempLibrary();
+    seed(library);
+    const media = {
+      name: 'a.webp',
+      mimeType: 'image/webp',
+      type: 'IMAGE',
+      catalogImageId: 'cat-1',
+    };
+    const current = library.readSession('workspace-1', 'session-1');
+    expect(() =>
+      library.saveSession('workspace-1', { ...current, media: { ...media, data: PNG } }),
+    ).toThrow(/biblioteca de Cozy/);
+    // A kept-bytes id must already be in the library: only a v3 migration writes one.
+    expect(() =>
+      library.saveSession('workspace-1', {
+        ...current,
+        media: { name: 'a.png', mimeType: 'image/png', type: 'IMAGE', imageId: PNG_ID },
+      }),
+    ).toThrow(/no está en la biblioteca/);
+    expect(() =>
+      library.saveSession('workspace-1', {
+        ...current,
+        media: { name: 'a.png', mimeType: 'image/png', type: 'IMAGE' },
+      }),
+    ).toThrow(/id válido/);
+    library.saveSession('workspace-1', {
+      ...current,
+      media: { ...media, previewUrl: 'http://x/images/cat-1' },
+    });
+    expect(library.readSession('workspace-1', 'session-1').media).toEqual(media);
+  });
+
+  it('rejects secrets and missing deletes without rewriting the library', async () => {
     const library = await tempLibrary();
     library.saveSettings({ analysisProviderId: 'codex' });
     const revision = library.revision();
@@ -163,24 +201,6 @@ describe('local library', () => {
     ).toThrow(/claves|tokens/);
     expect(library.readSettings()).toEqual({ analysisProviderId: 'codex' });
     expect(library.revision()).toBe(revision);
-    const bytes = Buffer.from(PNG, 'base64');
-    bytes.writeUInt32BE(2561, 16);
-    expect(() =>
-      library.saveWorkspace(
-        project('wide', [
-          session('session-1', {
-            media: {
-              name: 'wide.png',
-              data: bytes.toString('base64'),
-              mimeType: 'image/png',
-              type: 'IMAGE',
-              previewUrl: 'data:image/png;base64,xx',
-            },
-          }),
-        ]),
-      ),
-    ).toThrow(/2560/);
-    expect(library.readWorkspace('wide')).toBeNull();
     library.deleteWorkspace('missing');
     library.clearTrash();
     expect(library.revision()).toBe(revision);
@@ -188,7 +208,7 @@ describe('local library', () => {
 
   it('rolls back a trash move if deletion fails and restores the original session atomically', async () => {
     const library = await tempLibrary();
-    library.saveWorkspace(project());
+    seed(library);
     const direct = new DatabaseSync(library.filePath);
     try {
       direct.exec(
@@ -197,7 +217,7 @@ describe('local library', () => {
       const revision = library.revision();
       expect(() => library.trashWorkspace('workspace-1', 1)).toThrow('injected failure');
       expect(library.listTrash()).toEqual([]);
-      expect(library.readWorkspace('workspace-1')).not.toBeNull();
+      expect(library.readWorkspace('workspace-1')!.sessions).toEqual([session()]);
       expect(library.revision()).toBe(revision);
       direct.exec('DROP TRIGGER fail_delete');
     } finally {
@@ -214,41 +234,147 @@ describe('local library', () => {
     expect(library.restoreTrash('workspace-1').sessions).toEqual([session()]);
   });
 
-  it('writes a tombstone when an analyzed session is deleted and rejects a stale copy', async () => {
+  it('keeps a tombstone for a trashed session until it is restored', async () => {
     const library = await tempLibrary();
     const reported = session('reported', {
       isAnalyzed: true,
       technicalAnalysis: 'informe',
-      analysisProvenance: { analyzedAt: 40 },
       results: [{ id: 'prompt-1' }],
     });
-    const original = library.saveWorkspace(project('project', [reported]));
+    const original = seed(library, 'project', [reported]);
     const deleted = library.trashSession('project', 'reported', Number(original.version));
     expect(deleted.sessions).toEqual([]);
     expect(deleted.deletedSessionIds).toEqual(['reported']);
-    expect(() => library.saveWorkspace(original)).toThrow(/cambió/);
+    // A tab still showing the session cannot write it back.
+    expect(() => library.saveSession('project', reported)).toThrow(/papelera/);
     const restored = library.restoreTrash('reported');
     expect(restored.sessions).toEqual([reported]);
     expect(restored.deletedSessionIds).toBeUndefined();
-    expect(restored.revivedSessionIds).toBeUndefined();
+    library.trashSession('project', 'reported', Number(restored.version));
+    expect(() => library.saveSession('project', reported)).toThrow(/papelera/);
+    expect(library.readWorkspace('project')!.sessions).toEqual([]);
   });
 
-  it('keeps the tombstone when a restored analyzed session is deleted again', async () => {
-    const library = await tempLibrary();
-    const reported = session('reported', {
-      isAnalyzed: true,
-      technicalAnalysis: 'informe',
-      results: [{ id: 'prompt-1' }],
+  it('moves a v3 library to v4 after a readable backup: one row per session, each image once', async () => {
+    const directory = await tempDirectory();
+    const filePath = path.join(directory, 'library.sqlite');
+    const inline = {
+      name: 'retrato.png',
+      data: PNG,
+      mimeType: 'image/png',
+      type: 'IMAGE',
+      previewUrl: `data:image/png;base64,${PNG}`,
+    };
+    const legacy = new DatabaseSync(filePath);
+    legacy.exec(`
+      CREATE TABLE documents (kind TEXT NOT NULL, id TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY (kind, id));
+      CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+    `);
+    const put = legacy.prepare('INSERT INTO documents (kind, id, body) VALUES (?, ?, ?)');
+    put.run(
+      'workspace',
+      'inbox',
+      JSON.stringify(
+        project(
+          'inbox',
+          [
+            session('a', { media: inline, visualAnalysis: { palette: [], keywords: ['x'] } }),
+            session('b', { media: { ...inline, catalogImageId: 'cat-1' }, version: 4 }),
+          ],
+          { name: 'Sin proyecto', version: 5, revivedSessionIds: ['a'] },
+        ),
+      ),
+    );
+    put.run(
+      'trash',
+      'c',
+      JSON.stringify({
+        id: 'c',
+        type: 'SESSION',
+        deletedAt: 1,
+        workspaceId: 'inbox',
+        data: session('c', { media: inline }),
+      }),
+    );
+    const setMeta = legacy.prepare('INSERT INTO meta (key, value) VALUES (?, ?)');
+    setMeta.run('libraryId', 'library-1');
+    setMeta.run('revision', '7');
+    setMeta.run('schemaVersion', '3');
+    legacy.close();
+
+    const library = openLibrary(filePath);
+    openLibraries.push(library);
+
+    const backups = (await readdir(directory)).filter((name) =>
+      name.startsWith('library.sqlite.bak-'),
+    );
+    expect(backups).toHaveLength(1);
+    // The copy reads back as the v3 library it was.
+    const copy = new DatabaseSync(path.join(directory, backups[0]!), { readOnly: true });
+    try {
+      expect(copy.prepare("SELECT value FROM meta WHERE key = 'schemaVersion'").get()).toEqual({
+        value: '3',
+      });
+      const body = copy.prepare("SELECT body FROM documents WHERE id = 'inbox'").get() as {
+        body: string;
+      };
+      expect(JSON.parse(body.body).sessions).toHaveLength(2);
+      expect(body.body).toContain(PNG);
+    } finally {
+      copy.close();
+    }
+
+    expect(library.revision()).toBe(8);
+    const workspace = library.readWorkspace('inbox')!;
+    expect(workspace).toMatchObject({ inbox: true, version: 6 });
+    expect(workspace.revivedSessionIds).toBeUndefined();
+    const media = { name: 'retrato.png', mimeType: 'image/png', type: 'IMAGE', imageId: PNG_ID };
+    expect(workspace.sessions).toEqual([
+      {
+        ...session('a', { visualAnalysis: { palette: [] } }),
+        media: { ...media, width: 1, height: 1 },
+      },
+      {
+        ...session('b', { version: 4 }),
+        media: { ...media, width: 1, height: 1, catalogImageId: 'cat-1' },
+      },
+    ]);
+    expect((library.listTrash()[0]!.data as { media: unknown }).media).toEqual({
+      ...media,
+      width: 1,
+      height: 1,
     });
-    const original = library.saveWorkspace(project('project', [reported]));
-    library.trashSession('project', 'reported', Number(original.version));
-    const restored = library.restoreTrash('reported');
-    const deleted = library.trashSession('project', 'reported', Number(restored.version));
-    expect(deleted.sessions).toEqual([]);
-    expect(deleted.deletedSessionIds).toEqual(['reported']);
-    expect(deleted.revivedSessionIds).toBeUndefined();
-    expect(() => library.saveWorkspace(restored)).toThrow(/cambió/);
-    expect(library.readWorkspace('project')!.sessions).toEqual([]);
+    expect(JSON.stringify(library.listWorkspaces())).not.toContain(PNG);
+    library.close();
+
+    const direct = new DatabaseSync(filePath, { readOnly: true });
+    try {
+      expect(direct.prepare('SELECT COUNT(*) AS n FROM images').get()).toEqual({ n: 1 });
+      expect(direct.prepare('SELECT COUNT(*) AS n FROM sessions').get()).toEqual({ n: 2 });
+      expect(direct.prepare("SELECT value FROM meta WHERE key = 'schemaVersion'").get()).toEqual({
+        value: String(LIBRARY_SCHEMA_VERSION),
+      });
+    } finally {
+      direct.close();
+    }
+
+    const reopened = openLibrary(filePath);
+    openLibraries.push(reopened);
+    expect(reopened.revision()).toBe(8);
+    expect(
+      (await readdir(directory)).filter((name) => name.startsWith('library.sqlite.bak-')),
+    ).toHaveLength(1);
+    // A backup of v4 carries the image once and restores it.
+    const backup = reopened.exportBackup();
+    expect(backup.images.map((image) => image.id)).toEqual([PNG_ID]);
+    reopened.importBackup(backup);
+    expect(reopened.readWorkspace('inbox')!.sessions).toHaveLength(2);
+    expect(reopened.readImage(PNG_ID)).not.toBeNull();
+    // Kept bytes go when no session or trash item uses them any more.
+    for (const id of ['a', 'b'])
+      reopened.trashSession('inbox', id, reopened.readWorkspace('inbox')!.version as number);
+    reopened.clearTrash();
+    expect(reopened.readImage(PNG_ID)).toBeNull();
   });
 
   it('cleans a version 1 library once, after a readable backup copy', async () => {
@@ -389,12 +515,5 @@ describe('local library', () => {
     } finally {
       direct.close();
     }
-
-    const reopened = openLibrary(filePath);
-    openLibraries.push(reopened);
-    expect(reopened.revision()).toBe(8);
-    expect(
-      (await readdir(directory)).filter((name) => name.startsWith('library.sqlite.bak-')),
-    ).toHaveLength(1);
   });
 });

@@ -94,6 +94,8 @@ export const settingsEn = {
   'promptWizard.exchange.prepareAgain': 'Prepare a new package',
   'promptWizard.exchange.copy': 'Copy instructions',
   'promptWizard.exchange.copied': 'Instructions copied. Attach the image too.',
+  'promptWizard.exchange.copyFailed':
+    'Could not copy. Click the page and try again, or download the package.',
   'promptWizard.exchange.prepared':
     'Package downloaded. Attach the image and instructions in your agent.',
   'promptWizard.exchange.paste.label': 'Agent answer (JSON)',
@@ -154,6 +156,11 @@ export const settingsEn = {
   'promptWizard.client.timeout':
     'Cozy Studio took too long to answer. The request was not retried.',
   'promptWizard.client.invalid': 'Cozy Studio returned an unexpected answer.',
+  'promptWizard.client.sessionGone': 'This session no longer exists. Reload the project.',
+  'promptWizard.client.sessionIdChanged': 'An update cannot change the session id.',
+  'promptWizard.client.pieceGone': 'This piece no longer exists in the session.',
+  'promptWizard.client.promptEmpty': 'The prompt is empty.',
+  'promptWizard.client.choiceNotSaved': 'Could not save the choice for this session.',
   'promptWizard.client.cancelled': 'Analysis cancelled.',
   'promptWizard.client.manualTransport':
     'This agent uses the exchange package: export it, attach the image in your agent and import its JSON report.',

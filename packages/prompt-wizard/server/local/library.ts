@@ -1,23 +1,30 @@
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { Database } from 'bun:sqlite';
 import { DEFAULT_ANALYSIS_PROVIDER_ID } from '../../domain/analysis/providers';
-import { mergeWorkspaceSnapshot } from '../../domain/storage/workspaceMerge';
+import { stripRetiredVisualAnalysisFields } from '../../domain/analysis/validation';
 import { LibraryError } from './errors';
+import { assertImageEdge, decodeBase64 } from './images';
 import {
+  IMAGE_ID_PATTERN,
   LIBRARY_BACKUP_VERSION,
-  PREVIOUS_BACKUP_VERSION,
+  READABLE_BACKUP_VERSIONS,
   RETIRED_PREFERENCE_KEYS,
+  isImageMimeType,
   isLegacyBackupShape,
   parseLegacyBackup,
   normalizeRetiredVideoData,
   validatePreferences,
+  validateSession,
   validateTrash,
   validateWorkspace,
+  validateWorkspaceMeta,
+  type BackupImage,
   type VersionedBackup,
 } from './validate';
 
-const SCHEMA = `
+const BASE_SCHEMA = `
 CREATE TABLE IF NOT EXISTS documents (
   kind TEXT NOT NULL,
   id TEXT NOT NULL,
@@ -30,19 +37,57 @@ CREATE TABLE IF NOT EXISTS meta (
 );`;
 
 /**
+ * Version 4: one row per session. A session image is a Cozy catalog id; `images` holds
+ * only the bytes of sessions migrated from v3 without a catalog id. Created after the backup.
+ */
+const SESSION_SCHEMA = `
+CREATE TABLE IF NOT EXISTS sessions (
+  id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL,
+  position INTEGER NOT NULL,
+  version INTEGER NOT NULL,
+  image_id TEXT,
+  body TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS sessions_by_workspace ON sessions (workspace_id, position);
+CREATE TABLE IF NOT EXISTS images (
+  id TEXT PRIMARY KEY,
+  mime_type TEXT NOT NULL,
+  width INTEGER NOT NULL,
+  height INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  bytes BLOB NOT NULL
+);`;
+
+/**
  * Version of the stored documents, kept in `meta.schemaVersion` (absent means 1).
  * Version 2 removed the Cozy byte copies, the video and laboratory sessions and retired settings.
  * Version 3 moved the retired video format, presets and text (`normalizeRetiredVideoData`).
- * The cleanup is idempotent: a version 2 library runs it again, after the same backup.
+ * Version 4 moves each session to its own row; the project document keeps only
+ * metadata, and the "No project" tray is marked with `inbox`. Inline image bytes move, once, to
+ * `images` and stay there: Cozy's reference import re-encodes to WebP, so moving them to the
+ * catalog would lose detail. New images enter Cozy's catalog and the session keeps the id.
+ * The cleanup is idempotent: an older library runs every step, after the same backup.
  */
-export const LIBRARY_SCHEMA_VERSION = 3;
+export const LIBRARY_SCHEMA_VERSION = 4;
 
 const RETIRED_SESSION_MODES = new Set(['VIDEO_ANALYSIS', 'LABORATORY']);
 const RETIRED_PROVIDER_IDS = new Set(['grok', 'antigravity', 'gemini']);
+/** Names the inbox tray had before it was marked with `inbox` (both languages and the oldest). */
+const LEGACY_INBOX_NAMES = new Set(['No project', 'Sin proyecto', 'Análisis Rápido']);
 const BACKUP_ALIAS = 'cleanup_backup';
 
 interface DocumentRow {
   id: string;
+  body: string;
+}
+
+interface SessionRow {
+  id: string;
+  workspace_id: string;
+  position: number;
+  version: number;
+  image_id: string | null;
   body: string;
 }
 
@@ -54,19 +99,22 @@ export interface LibraryStatus {
   trashCount: number;
 }
 
-type WorkspaceRecord = Record<string, unknown> & {
+export interface SessionWrite {
+  session: Record<string, unknown>;
+  version: number;
+  missing?: string[];
+}
+
+type JsonRecord = Record<string, unknown>;
+
+type WorkspaceMeta = JsonRecord & {
   id: string;
-  sessions: {
-    id: string;
-    updatedAt?: number;
-    isAnalyzed?: boolean;
-    technicalAnalysis?: string | null;
-    analysisProvenance?: { analyzedAt?: number };
-    results?: readonly unknown[];
-  }[];
+  version: number;
   deletedSessionIds?: string[];
-  revivedSessionIds?: string[];
+  inbox?: boolean;
 };
+
+const PATCH_FORBIDDEN_KEYS = new Set(['id', 'version']);
 
 export class LocalLibrary {
   private closed = false;
@@ -80,7 +128,7 @@ export class LocalLibrary {
     this.db.exec('PRAGMA journal_mode = WAL');
     this.db.exec('PRAGMA busy_timeout = 5000');
     this.db.exec('PRAGMA synchronous = NORMAL');
-    this.db.exec(SCHEMA);
+    this.db.exec(BASE_SCHEMA);
     const existing = this.meta('libraryId') !== null;
     this.db
       .prepare('INSERT OR IGNORE INTO meta (key, value) VALUES (?, ?)')
@@ -92,13 +140,16 @@ export class LocalLibrary {
         'La biblioteca la guardó una versión más nueva de Prompt Wizard. No se modificó.',
       );
     }
-    if (version === LIBRARY_SCHEMA_VERSION) return;
-    if (!existing) {
-      this.setMeta('schemaVersion', String(LIBRARY_SCHEMA_VERSION));
+    if (version === LIBRARY_SCHEMA_VERSION || !existing) {
+      this.db.exec(SESSION_SCHEMA);
+      if (!existing) this.setMeta('schemaVersion', String(LIBRARY_SCHEMA_VERSION));
       return;
     }
     this.backupBeforeCleanup();
-    this.transaction(() => this.cleanStoredData());
+    this.transaction(() => {
+      this.db.exec(SESSION_SCHEMA);
+      this.cleanStoredData();
+    });
   }
 
   close(): void {
@@ -130,44 +181,63 @@ export class LocalLibrary {
     return parsed;
   }
 
-  listWorkspaces(): Record<string, unknown>[] {
-    return this.listKind('workspace');
+  // --- Projects ---------------------------------------------------------------------------
+
+  /** Every project with its sessions, built from the rows. No image bytes. */
+  listWorkspaces(): JsonRecord[] {
+    const sessions = new Map<string, JsonRecord[]>();
+    for (const row of this.db
+      .prepare('SELECT * FROM sessions ORDER BY workspace_id, position')
+      .all() as unknown as SessionRow[]) {
+      const list = sessions.get(row.workspace_id) ?? [];
+      list.push(this.sessionFromRow(row));
+      sessions.set(row.workspace_id, list);
+    }
+    return this.rows('workspace').map((row) =>
+      withSessions(this.parseStored(row.body), sessions.get(row.id) ?? []),
+    );
   }
 
-  readWorkspace(id: string): Record<string, unknown> | null {
-    return this.readDocument('workspace', requireStoredId(id));
+  readWorkspace(id: string): JsonRecord | null {
+    const meta = this.readMeta(requireStoredId(id));
+    return meta ? withSessions(meta, this.sessionsOf(meta.id)) : null;
   }
 
-  saveWorkspace(value: unknown): Record<string, unknown> {
-    let saved!: Record<string, unknown>;
+  /** `workspace.save`: metadata only. Sessions are written with `saveSession`. */
+  saveWorkspace(value: unknown): JsonRecord {
+    let saved!: JsonRecord;
     this.transaction(() => {
-      saved = this.writeWorkspace(value);
+      const meta = this.writeWorkspaceMeta(value);
+      saved = withSessions(meta, this.sessionsOf(meta.id));
     });
     return saved;
   }
 
-  private writeWorkspace(value: unknown): Record<string, unknown> {
-    const incoming = validateWorkspace(value) as WorkspaceRecord;
-    const stored = this.readDocument('workspace', incoming.id) as WorkspaceRecord | null;
-    if (stored && !Array.isArray(stored.sessions)) {
-      throw new LibraryError('invalid', 'El proyecto guardado está dañado y no se reescribió.');
-    }
+  private writeWorkspaceMeta(value: unknown): WorkspaceMeta {
+    const incoming = validateWorkspaceMeta(value) as WorkspaceMeta;
+    const stored = this.readMeta(incoming.id);
     if (stored && stored.version !== incoming.version) {
       throw new LibraryError(
         'conflict',
         'El proyecto cambió en otra sesión. Actualiza la biblioteca antes de guardar; no se sobrescribió nada.',
       );
     }
-    const merged = stored
-      ? (mergeWorkspaceSnapshot(stored, incoming) as Record<string, unknown>)
-      : incoming;
-    merged.version = stored ? Number(stored.version) + 1 : 1;
-    this.putDocument('workspace', incoming.id, merged);
-    return merged;
+    const next: WorkspaceMeta = { ...incoming, version: stored ? stored.version + 1 : 1 };
+    // The tombstones and the tray mark belong to the library, not to the caller's copy.
+    delete next.deletedSessionIds;
+    if (stored?.deletedSessionIds?.length) next.deletedSessionIds = stored.deletedSessionIds;
+    if (stored) {
+      delete next.inbox;
+      if (stored.inbox) next.inbox = true;
+    } else if (next.inbox) {
+      if (this.inboxId()) throw new LibraryError('conflict', 'Ya existe la bandeja Sin proyecto.');
+    } else delete next.inbox;
+    this.putDocument('workspace', next.id, next);
+    return next;
   }
 
-  private requireWorkspace(id: string, version?: unknown): WorkspaceRecord {
-    const workspace = this.readWorkspace(id) as WorkspaceRecord | null;
+  private requireWorkspace(id: string, version?: unknown): WorkspaceMeta {
+    const workspace = this.readMeta(id);
     if (!workspace) throw new LibraryError('not_found', 'No se encontró el proyecto.');
     if (version !== undefined && workspace.version !== version) {
       throw new LibraryError(
@@ -184,62 +254,12 @@ export class LocalLibrary {
       this.putDocument('trash', id, {
         id,
         type: 'WORKSPACE',
-        data: workspace,
+        data: withSessions(workspace, this.sessionsOf(id)),
         deletedAt: Date.now(),
       });
+      this.db.prepare('DELETE FROM sessions WHERE workspace_id = ?').run(id);
       this.db.prepare("DELETE FROM documents WHERE kind = 'workspace' AND id = ?").run(id);
     });
-  }
-
-  trashSession(workspaceId: string, sessionId: string, version: number): Record<string, unknown> {
-    let saved!: Record<string, unknown>;
-    this.transaction(() => {
-      const workspace = this.requireWorkspace(workspaceId, version);
-      const session = workspace.sessions.find((item) => item.id === sessionId);
-      if (!session) throw new LibraryError('not_found', 'No se encontró la sesión.');
-      this.putDocument('trash', sessionId, {
-        id: sessionId,
-        type: 'SESSION',
-        data: session,
-        workspaceId,
-        deletedAt: Date.now(),
-      });
-      saved = this.writeWorkspace({
-        ...workspace,
-        updatedAt: Date.now(),
-        sessions: workspace.sessions.filter((item) => item.id !== sessionId),
-        deletedSessionIds: [...new Set([...(workspace.deletedSessionIds ?? []), sessionId])],
-      });
-    });
-    return saved;
-  }
-
-  restoreTrash(id: string): Record<string, unknown> {
-    let saved!: Record<string, unknown>;
-    this.transaction(() => {
-      const item = this.readDocument('trash', requireStoredId(id));
-      if (!item) throw new LibraryError('not_found', 'No se encontró el elemento de la papelera.');
-      if (item.type === 'WORKSPACE') {
-        if (this.readWorkspace(id))
-          throw new LibraryError('conflict', 'Ya existe un proyecto con ese identificador.');
-        saved = this.writeWorkspace(item.data);
-      } else if (item.type === 'SESSION') {
-        const workspace = this.requireWorkspace(requireStoredId(item.workspaceId));
-        if (workspace.sessions.some((session) => session.id === id))
-          throw new LibraryError('conflict', 'Ya existe esa sesión.');
-        saved = this.writeWorkspace({
-          ...workspace,
-          updatedAt: Date.now(),
-          sessions: [item.data, ...workspace.sessions],
-          deletedSessionIds: (workspace.deletedSessionIds ?? []).filter(
-            (sessionId) => sessionId !== id,
-          ),
-          revivedSessionIds: [id],
-        });
-      } else throw new LibraryError('invalid', 'Este elemento no es un proyecto ni una sesión.');
-      this.db.prepare("DELETE FROM documents WHERE kind = 'trash' AND id = ?").run(id);
-    });
-    return saved;
   }
 
   mergeWorkspaces(
@@ -247,39 +267,219 @@ export class LocalLibrary {
     sourceId: string,
     targetVersion: number,
     sourceVersion: number,
-  ): Record<string, unknown> {
+  ): JsonRecord {
     if (targetId === sourceId)
       throw new LibraryError('invalid', 'Selecciona dos proyectos distintos.');
-    let saved!: Record<string, unknown>;
+    let saved!: JsonRecord;
     this.transaction(() => {
       const target = this.requireWorkspace(targetId, targetVersion);
-      const source = this.requireWorkspace(sourceId, sourceVersion);
-      saved = this.writeWorkspace({
-        ...target,
-        updatedAt: Date.now(),
-        sessions: [...target.sessions, ...source.sessions],
-      });
+      this.requireWorkspace(sourceId, sourceVersion);
+      let position = this.edgePosition(targetId, 'last');
+      for (const row of this.sessionRows(sourceId)) {
+        position += 1;
+        this.db
+          .prepare('UPDATE sessions SET workspace_id = ?, position = ? WHERE id = ?')
+          .run(targetId, position, row.id);
+      }
+      const meta = this.bumpMeta({ ...target, updatedAt: Date.now() });
       this.db.prepare("DELETE FROM documents WHERE kind = 'workspace' AND id = ?").run(sourceId);
+      saved = withSessions(meta, this.sessionsOf(targetId));
     });
     return saved;
   }
 
   deleteWorkspace(id: string): void {
-    this.deleteDocument('workspace', requireStoredId(id));
+    this.transaction(() => {
+      const existing = this.readMeta(requireStoredId(id));
+      if (!existing) return false;
+      this.db.prepare('DELETE FROM sessions WHERE workspace_id = ?').run(id);
+      this.db.prepare("DELETE FROM documents WHERE kind = 'workspace' AND id = ?").run(id);
+      this.collectImages();
+      return true;
+    });
   }
 
-  listTrash(): Record<string, unknown>[] {
+  // --- Sessions ----------------------------------------------------------------------
+
+  readSession(workspaceId: string, sessionId: string): JsonRecord {
+    const row = this.sessionRow(requireStoredId(sessionId));
+    if (!row || row.workspace_id !== workspaceId)
+      throw new LibraryError('not_found', 'No se encontró la sesión.');
+    return this.sessionFromRow(row);
+  }
+
+  /**
+   * `session.save`: writes one session row. A new session is created with version 1 at the top of
+   * the project; an existing one needs its stored version.
+   */
+  saveSession(workspaceId: unknown, value: unknown): SessionWrite {
+    const projectId = requireStoredId(workspaceId);
+    let saved!: SessionWrite;
+    this.transaction(() => {
+      const workspace = this.requireWorkspace(projectId);
+      const incoming = validateSession(cleanSessionForWrite(value));
+      const id = String(incoming.id);
+      const row = this.sessionRow(id);
+      let version = 1;
+      let position: number;
+      if (row) {
+        if (row.workspace_id !== projectId)
+          throw new LibraryError('conflict', 'La sesión pertenece a otro proyecto.');
+        if (row.version !== incoming.version) throw sessionConflict();
+        version = row.version + 1;
+        position = row.position;
+      } else {
+        if (workspace.deletedSessionIds?.includes(id)) {
+          throw new LibraryError(
+            'conflict',
+            'Esa sesión se movió a la papelera. Restáurala antes de guardarla.',
+          );
+        }
+        position = this.edgePosition(projectId, 'first') - 1;
+      }
+      saved = { session: this.putSession(projectId, position, version, incoming, row), version };
+    });
+    return saved;
+  }
+
+  /**
+   * `session.patch`: replaces top-level keys and upserts Cozy receipts by `requestId`, in one
+   * transaction and one new version. Receipts for prompts or pieces that no longer exist are
+   * dropped and reported in `missing`.
+   */
+  patchSession(workspaceId: unknown, sessionId: unknown, patch: unknown): SessionWrite {
+    const projectId = requireStoredId(workspaceId);
+    const id = requireStoredId(sessionId);
+    const input = objectValue(patch, 'El parche de la sesión está malformado.');
+    if (Object.keys(input).some((key) => !['version', 'set', 'receipts'].includes(key)))
+      throw new LibraryError('invalid', 'El parche de la sesión está malformado.');
+    let saved!: SessionWrite;
+    this.transaction(() => {
+      const row = this.sessionRow(id);
+      if (!row || row.workspace_id !== projectId)
+        throw new LibraryError('not_found', 'No se encontró la sesión.');
+      if (input.version !== undefined && input.version !== row.version) throw sessionConflict();
+      const session = this.sessionFromRow(row);
+      if (input.set !== undefined) {
+        const set = objectValue(input.set, 'El parche de la sesión está malformado.');
+        for (const [key, value] of Object.entries(set)) {
+          if (PATCH_FORBIDDEN_KEYS.has(key))
+            throw new LibraryError('invalid', 'El parche no puede cambiar el id ni la versión.');
+          if (value === null) delete session[key];
+          else if (value !== undefined) session[key] = value;
+        }
+      }
+      const missing = input.receipts === undefined ? [] : applyReceipts(session, input.receipts);
+      const next = validateSession(cleanSessionForWrite(session));
+      const version = row.version + 1;
+      saved = {
+        session: this.putSession(projectId, row.position, version, next, row),
+        version,
+        missing,
+      };
+    });
+    return saved;
+  }
+
+  trashSession(workspaceId: string, sessionId: string, version: number): JsonRecord {
+    let saved!: JsonRecord;
+    this.transaction(() => {
+      const workspace = this.requireWorkspace(workspaceId, version);
+      const row = this.sessionRow(sessionId);
+      if (!row || row.workspace_id !== workspaceId)
+        throw new LibraryError('not_found', 'No se encontró la sesión.');
+      this.putDocument('trash', sessionId, {
+        id: sessionId,
+        type: 'SESSION',
+        data: this.sessionFromRow(row),
+        workspaceId,
+        deletedAt: Date.now(),
+      });
+      this.db.prepare('DELETE FROM sessions WHERE id = ?').run(sessionId);
+      const meta = this.bumpMeta({
+        ...workspace,
+        updatedAt: Date.now(),
+        deletedSessionIds: [...new Set([...(workspace.deletedSessionIds ?? []), sessionId])],
+      });
+      saved = withSessions(meta, this.sessionsOf(workspaceId));
+    });
+    return saved;
+  }
+
+  // --- Images kept from v3 -------------------------------------------------------
+
+  /** The bytes a v3 session kept (`media.imageId`), for the image route and the MCP tools. */
+  readImage(imageId: string): { mimeType: string; bytes: Uint8Array } | null {
+    if (!IMAGE_ID_PATTERN.test(imageId)) return null;
+    const row = this.db.prepare('SELECT mime_type, bytes FROM images WHERE id = ?').get(imageId) as
+      | { mime_type: string; bytes: Uint8Array }
+      | undefined;
+    return row ? { mimeType: row.mime_type, bytes: row.bytes } : null;
+  }
+
+  // --- Trash ------------------------------------------------------------------------------
+
+  restoreTrash(id: string): JsonRecord {
+    let saved!: JsonRecord;
+    this.transaction(() => {
+      const item = this.readDocument('trash', requireStoredId(id));
+      if (!item) throw new LibraryError('not_found', 'No se encontró el elemento de la papelera.');
+      if (item.type === 'WORKSPACE') {
+        if (this.readMeta(id))
+          throw new LibraryError('conflict', 'Ya existe un proyecto con ese identificador.');
+        const workspace = validateWorkspace(item.data);
+        // A tray restored next to a newer tray becomes an ordinary project.
+        if (workspace.inbox && this.inboxId()) delete workspace.inbox;
+        const meta = this.writeWorkspaceMeta({ ...workspace, version: 0 });
+        let position = 0;
+        for (const session of workspace.sessions as JsonRecord[]) {
+          if (this.sessionRow(String(session.id)))
+            throw new LibraryError('conflict', 'Ya existe esa sesión.');
+          this.putSession(id, position++, Number(session.version) || 1, session, undefined);
+        }
+        saved = withSessions(meta, this.sessionsOf(id));
+      } else if (item.type === 'SESSION') {
+        const workspaceId = requireStoredId(item.workspaceId);
+        const workspace = this.requireWorkspace(workspaceId);
+        if (this.sessionRow(id)) throw new LibraryError('conflict', 'Ya existe esa sesión.');
+        const session = validateSession(item.data);
+        this.putSession(
+          workspaceId,
+          this.edgePosition(workspaceId, 'first') - 1,
+          Number(session.version) || 1,
+          session,
+          undefined,
+        );
+        const meta = this.bumpMeta({
+          ...workspace,
+          updatedAt: Date.now(),
+          deletedSessionIds: (workspace.deletedSessionIds ?? []).filter((item) => item !== id),
+        });
+        saved = withSessions(meta, this.sessionsOf(workspaceId));
+      } else throw new LibraryError('invalid', 'Este elemento no es un proyecto ni una sesión.');
+      this.db.prepare("DELETE FROM documents WHERE kind = 'trash' AND id = ?").run(id);
+    });
+    return saved;
+  }
+
+  listTrash(): JsonRecord[] {
     return this.listKind('trash');
   }
 
-  saveTrash(value: unknown): Record<string, unknown> {
+  saveTrash(value: unknown): JsonRecord {
     const item = validateTrash(value);
     this.transaction(() => this.putDocument('trash', String(item.id), item));
     return item;
   }
 
   deleteTrash(id: string): void {
-    this.deleteDocument('trash', requireStoredId(id));
+    this.transaction(() => {
+      const existing = this.readDocument('trash', requireStoredId(id));
+      if (!existing) return false;
+      this.db.prepare("DELETE FROM documents WHERE kind = 'trash' AND id = ?").run(id);
+      this.collectImages();
+      return true;
+    });
   }
 
   clearTrash(): void {
@@ -289,11 +489,14 @@ export class LocalLibrary {
         .get() as { n: number } | undefined;
       if (Number(row?.n ?? 0) === 0) return false;
       this.db.prepare(`DELETE FROM documents WHERE kind = 'trash'`).run();
+      this.collectImages();
       return true;
     });
   }
 
-  readSettings(): Record<string, unknown> | null {
+  // --- Settings and backups ---------------------------------------------------------------
+
+  readSettings(): JsonRecord | null {
     const value = this.meta('preferences');
     if (value === null) return null;
     try {
@@ -307,7 +510,7 @@ export class LocalLibrary {
     }
   }
 
-  saveSettings(value: unknown): Record<string, unknown> {
+  saveSettings(value: unknown): JsonRecord {
     const preferences = validatePreferences(value);
     const encoded = JSON.stringify(preferences);
     if (this.meta('preferences') === encoded) return preferences;
@@ -315,9 +518,9 @@ export class LocalLibrary {
     return preferences;
   }
 
-  patchSettings(value: unknown): Record<string, unknown> {
+  patchSettings(value: unknown): JsonRecord {
     const patch = validatePreferences(value);
-    let preferences!: Record<string, unknown>;
+    let preferences!: JsonRecord;
     this.transaction(() => {
       preferences = validatePreferences({ ...this.readSettings(), ...patch });
       this.setMeta('preferences', JSON.stringify(preferences));
@@ -328,12 +531,26 @@ export class LocalLibrary {
   exportBackup(): VersionedBackup {
     this.db.exec('BEGIN');
     try {
+      const workspaces = this.listWorkspaces();
+      const trash = this.listTrash();
+      const referenced = referencedImageIds(workspaces, trash);
+      const images: BackupImage[] = [];
+      for (const imageId of referenced) {
+        const image = this.readImage(imageId);
+        if (image)
+          images.push({
+            id: imageId,
+            mimeType: image.mimeType,
+            data: Buffer.from(image.bytes).toString('base64'),
+          });
+      }
       const backup: VersionedBackup = {
         schemaVersion: LIBRARY_BACKUP_VERSION,
         exportedAt: new Date().toISOString(),
         revision: this.revision(),
-        workspaces: this.listWorkspaces(),
-        trash: this.listTrash(),
+        workspaces,
+        trash,
+        images,
         preferences: this.readSettings(),
       };
       this.db.exec('COMMIT');
@@ -344,20 +561,20 @@ export class LocalLibrary {
     }
   }
 
-  /** Replaces the library. Older backups pass through the same cleanup as the stored data. */
+  /**
+   * Replaces the library. Older backups pass through the same cleanup as the stored data; their
+   * inline images move to `images`.
+   */
   importBackup(value: unknown): VersionedBackup {
     // Old exports contain documents only; they must not erase settings.
     const input = isLegacyBackupShape(value)
       ? {
-          schemaVersion: LIBRARY_BACKUP_VERSION,
+          schemaVersion: 3,
           ...parseLegacyBackup(JSON.stringify(value)),
           preferences: this.readSettings(),
         }
       : objectValue(value, 'El backup está malformado.');
-    if (
-      input.schemaVersion !== LIBRARY_BACKUP_VERSION &&
-      input.schemaVersion !== PREVIOUS_BACKUP_VERSION
-    ) {
+    if (!READABLE_BACKUP_VERSIONS.includes(Number(input.schemaVersion))) {
       throw new LibraryError(
         'invalid',
         'El backup no tiene una versión conocida de la biblioteca.',
@@ -370,28 +587,73 @@ export class LocalLibrary {
       input.preferences === null || input.preferences === undefined
         ? null
         : validatePreferences(cleanPreferences(input.preferences));
+    const images = new Map<string, PendingImage>();
+    for (const image of Array.isArray(input.images) ? input.images : []) {
+      const pending = decodeBackupImage(image);
+      images.set(pending.id, pending);
+    }
+    const extract = (data: string, mimeType: unknown) => {
+      const pending = decodePendingImage(data, mimeType);
+      images.set(pending.id, pending);
+      return pending;
+    };
     const startingRevision = this.revision();
-    const workspaces = input.workspaces.map((item) => validateWorkspace(cleanWorkspace(item)));
+    const workspaces = input.workspaces.map((item) =>
+      validateWorkspace(cleanWorkspace(item, extract)),
+    );
     const trash = input.trash
-      .map(cleanTrashItem)
+      .map((item) => cleanTrashItem(item, extract))
       .filter((item) => item !== null)
       .map((item) => validateTrash(item));
+    const needed = referencedImageIds(workspaces, trash);
+    for (const imageId of needed) {
+      if (!images.has(imageId))
+        throw new LibraryError('invalid', 'Al backup le falta una imagen de una sesión.');
+    }
     this.transaction(() => {
       if (this.revision() !== startingRevision)
         throw new LibraryError(
           'conflict',
           'La biblioteca cambió mientras se preparaba la restauración. No se sobrescribió nada.',
         );
-      for (const workspace of workspaces)
-        workspace.version = Math.max(startingRevision, Number(workspace.version)) + 1;
-      this.replaceDocuments('workspace', workspaces);
-      this.replaceDocuments('trash', trash);
+      this.db.prepare("DELETE FROM documents WHERE kind IN ('workspace', 'trash')").run();
+      this.db.prepare('DELETE FROM sessions').run();
+      this.db.prepare('DELETE FROM images').run();
+      for (const imageId of needed) {
+        const image = images.get(imageId)!;
+        this.insertImage(imageId, image.mimeType, image.size, image.bytes);
+      }
+      const ids = new Set<string>();
+      for (const workspace of workspaces) {
+        const id = String(workspace.id);
+        if (ids.has(id))
+          throw new LibraryError('invalid', 'El backup contiene identificadores duplicados.');
+        ids.add(id);
+        const { sessions, ...meta } = workspace;
+        meta.version = Math.max(startingRevision, Number(meta.version)) + 1;
+        this.putDocument('workspace', id, meta);
+        let position = 0;
+        for (const session of sessions as JsonRecord[]) {
+          if (this.sessionRow(String(session.id)))
+            throw new LibraryError('invalid', 'El backup contiene identificadores duplicados.');
+          this.putSession(id, position++, Number(session.version) || 1, session, undefined);
+        }
+      }
+      const trashIds = new Set<string>();
+      for (const item of trash) {
+        if (trashIds.has(String(item.id)))
+          throw new LibraryError('invalid', 'El backup contiene identificadores duplicados.');
+        trashIds.add(String(item.id));
+        this.putDocument('trash', String(item.id), item);
+      }
       if (preferences === null) this.db.prepare(`DELETE FROM meta WHERE key = 'preferences'`).run();
       else this.setMeta('preferences', JSON.stringify(preferences));
-      this.verifyCopiedDocuments(workspaces, trash);
+      this.verifyImportedCounts(workspaces, trash);
     });
     return this.exportBackup();
   }
+
+  // --- Schema steps -----------------------------------------------------------------------
 
   private schemaVersion(): number {
     const value = this.meta('schemaVersion');
@@ -428,11 +690,12 @@ export class LocalLibrary {
     }
   }
 
+  /** The copy passes `integrity_check`, has the same rows and every document parses. */
   private verifyBackup(target: string): void {
     this.db.prepare(`ATTACH DATABASE ? AS ${BACKUP_ALIAS}`).run(target);
     try {
       const check = this.db.prepare(`PRAGMA ${BACKUP_ALIAS}.integrity_check`).get() as
-        | Record<string, unknown>
+        | JsonRecord
         | undefined;
       if (!check || Object.values(check)[0] !== 'ok') throw new Error('integrity_check');
       for (const table of ['documents', 'meta']) {
@@ -444,6 +707,11 @@ export class LocalLibrary {
           .get() as { n: number };
         if (Number(source.n) !== Number(copy.n)) throw new Error(`${table} count`);
       }
+      for (const row of this.db.prepare(`SELECT body FROM ${BACKUP_ALIAS}.documents`).all() as {
+        body: string;
+      }[]) {
+        JSON.parse(row.body);
+      }
     } finally {
       this.db.exec(`DETACH DATABASE ${BACKUP_ALIAS}`);
     }
@@ -451,19 +719,37 @@ export class LocalLibrary {
 
   /** One-time cleanup to the current schema version. Runs inside the caller's transaction. */
   private cleanStoredData(): void {
+    const extract = (data: string, mimeType: unknown) => {
+      const pending = decodePendingImage(data, mimeType);
+      if (!this.imageExists(pending.id))
+        this.insertImage(pending.id, pending.mimeType, pending.size, pending.bytes);
+      return pending;
+    };
+    let inboxMarked = false;
     for (const row of this.rows('workspace')) {
       const stored = parseLoose(row.body);
       if (!stored) continue;
-      const cleaned = cleanWorkspace(stored) as Record<string, unknown>;
-      if (JSON.stringify(cleaned) === row.body) continue;
-      // A browser holding the old snapshot must not write the removed sessions back.
-      if (Number.isInteger(stored.version)) cleaned.version = Number(stored.version) + 1;
-      this.putDocument('workspace', row.id, cleaned);
+      const cleaned = cleanWorkspace(stored, extract) as JsonRecord;
+      const sessions = Array.isArray(cleaned.sessions) ? (cleaned.sessions as unknown[]) : [];
+      const { sessions: _sessions, revivedSessionIds: _revived, ...meta } = cleaned;
+      if (!inboxMarked && typeof meta.name === 'string' && LEGACY_INBOX_NAMES.has(meta.name)) {
+        meta.inbox = true;
+        inboxMarked = true;
+      }
+      // A browser holding the old snapshot must not write it back.
+      meta.version = Number.isInteger(stored.version) ? Number(stored.version) + 1 : 1;
+      this.putDocument('workspace', row.id, meta);
+      let position = 0;
+      for (const value of sessions) {
+        if (!isRecord(value) || typeof value.id !== 'string') continue;
+        const version = Number.isInteger(value.version) ? Number(value.version) : 1;
+        this.putSession(row.id, position++, version, { ...value, version }, undefined);
+      }
     }
     for (const row of this.rows('trash')) {
       const stored = parseLoose(row.body);
       if (!stored) continue;
-      const cleaned = cleanTrashItem(stored);
+      const cleaned = cleanTrashItem(stored, extract);
       if (cleaned === null) {
         this.db.prepare("DELETE FROM documents WHERE kind = 'trash' AND id = ?").run(row.id);
       } else if (JSON.stringify(cleaned) !== row.body) {
@@ -480,6 +766,8 @@ export class LocalLibrary {
     this.db.prepare(`DELETE FROM meta WHERE key LIKE 'migration:%'`).run();
     this.setMeta('schemaVersion', String(LIBRARY_SCHEMA_VERSION));
   }
+
+  // --- Rows -------------------------------------------------------------------------------
 
   private transaction(work: () => boolean | void, bumpRevision = true): void {
     this.db.exec('BEGIN IMMEDIATE');
@@ -512,21 +800,21 @@ export class LocalLibrary {
     }
   }
 
-  private verifyCopiedDocuments(
-    workspaces: Record<string, unknown>[],
-    trash: Record<string, unknown>[],
-  ): void {
-    for (const [kind, expected] of [
-      ['workspace', workspaces],
-      ['trash', trash],
-    ] as const) {
-      const stored = this.listKind(kind);
-      if (stored.length !== expected.length)
-        throw new LibraryError('invalid', 'La copia no superó la verificación.');
-      const byId = new Map(stored.map((item) => [item.id, JSON.stringify(item)]));
-      if (expected.some((item) => byId.get(item.id) !== JSON.stringify(item)))
-        throw new LibraryError('invalid', 'La copia no superó la verificación.');
-    }
+  private verifyImportedCounts(workspaces: JsonRecord[], trash: JsonRecord[]): void {
+    const sessions = workspaces.reduce(
+      (total, workspace) => total + (workspace.sessions as unknown[]).length,
+      0,
+    );
+    const counts = this.counts();
+    const storedSessions = this.db.prepare('SELECT COUNT(*) AS n FROM sessions').get() as {
+      n: number;
+    };
+    if (
+      counts.workspaces !== workspaces.length ||
+      counts.trash !== trash.length ||
+      Number(storedSessions.n) !== sessions
+    )
+      throw new LibraryError('invalid', 'La copia no superó la verificación.');
   }
 
   private counts(): { workspaces: number; trash: number } {
@@ -543,18 +831,127 @@ export class LocalLibrary {
       .all(kind) as unknown as DocumentRow[];
   }
 
-  private listKind(kind: string): Record<string, unknown>[] {
+  private listKind(kind: string): JsonRecord[] {
     return this.rows(kind).map((row) => this.parseStored(row.body));
   }
 
-  private readDocument(kind: string, id: string): Record<string, unknown> | null {
+  private readDocument(kind: string, id: string): JsonRecord | null {
     const row = this.db
       .prepare('SELECT body FROM documents WHERE kind = ? AND id = ?')
       .get(kind, id) as { body: string } | undefined;
     return row ? this.parseStored(row.body) : null;
   }
 
-  private parseStored(body: string): Record<string, unknown> {
+  private readMeta(id: string): WorkspaceMeta | null {
+    const meta = this.readDocument('workspace', id) as WorkspaceMeta | null;
+    if (meta && !Number.isInteger(meta.version))
+      throw new LibraryError('invalid', 'El proyecto guardado está dañado y no se reescribió.');
+    return meta;
+  }
+
+  private bumpMeta(meta: WorkspaceMeta): WorkspaceMeta {
+    const next = { ...meta, version: meta.version + 1 };
+    if (!next.deletedSessionIds?.length) delete next.deletedSessionIds;
+    this.putDocument('workspace', next.id, next);
+    return next;
+  }
+
+  private inboxId(): string | null {
+    for (const row of this.rows('workspace'))
+      if (parseLoose(row.body)?.inbox === true) return row.id;
+    return null;
+  }
+
+  private sessionRow(id: string): SessionRow | null {
+    return (
+      (this.db.prepare('SELECT * FROM sessions WHERE id = ?').get(id) as SessionRow | undefined) ??
+      null
+    );
+  }
+
+  private sessionRows(workspaceId: string): SessionRow[] {
+    return this.db
+      .prepare('SELECT * FROM sessions WHERE workspace_id = ? ORDER BY position')
+      .all(workspaceId) as unknown as SessionRow[];
+  }
+
+  private sessionsOf(workspaceId: string): JsonRecord[] {
+    return this.sessionRows(workspaceId).map((row) => this.sessionFromRow(row));
+  }
+
+  private sessionFromRow(row: SessionRow): JsonRecord {
+    return { ...this.parseStored(row.body), version: Number(row.version) };
+  }
+
+  /** Lowest (`first`) or highest (`last`) position in a project; 0 when it has no sessions. */
+  private edgePosition(workspaceId: string, edge: 'first' | 'last'): number {
+    const row = this.db
+      .prepare(
+        `SELECT ${edge === 'first' ? 'MIN' : 'MAX'}(position) AS p FROM sessions WHERE workspace_id = ?`,
+      )
+      .get(workspaceId) as { p: number | null } | undefined;
+    return Number(row?.p ?? 0);
+  }
+
+  /** Writes one validated session row. Checks its image and collects an image it dropped. */
+  private putSession(
+    workspaceId: string,
+    position: number,
+    version: number,
+    session: JsonRecord,
+    previous: SessionRow | null | undefined,
+  ): JsonRecord {
+    const media = session.media as { imageId?: string } | undefined;
+    const imageId = media?.imageId ?? null;
+    if (imageId && !this.imageExists(imageId))
+      throw new LibraryError('invalid', 'La imagen de la sesión no está en la biblioteca.');
+    const stored = { ...session, version };
+    this.db
+      .prepare(`
+      INSERT INTO sessions (id, workspace_id, position, version, image_id, body)
+      VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET workspace_id = excluded.workspace_id,
+        position = excluded.position, version = excluded.version,
+        image_id = excluded.image_id, body = excluded.body
+    `)
+      .run(String(session.id), workspaceId, position, version, imageId, JSON.stringify(stored));
+    if (previous?.image_id && previous.image_id !== imageId) this.collectImages();
+    return stored;
+  }
+
+  private imageExists(imageId: string): boolean {
+    return Boolean(this.db.prepare('SELECT 1 AS found FROM images WHERE id = ?').get(imageId));
+  }
+
+  private insertImage(
+    imageId: string,
+    mimeType: string,
+    size: { width: number; height: number },
+    bytes: Uint8Array,
+  ): void {
+    this.db
+      .prepare(
+        'INSERT INTO images (id, mime_type, width, height, created_at, bytes) VALUES (?, ?, ?, ?, ?, ?)',
+      )
+      .run(imageId, mimeType, size.width, size.height, Date.now(), bytes);
+  }
+
+  /** Drops kept v3 images that no session or trash item uses any more. */
+  private collectImages(): void {
+    const used = new Set(
+      (
+        this.db
+          .prepare('SELECT DISTINCT image_id AS id FROM sessions WHERE image_id IS NOT NULL')
+          .all() as { id: string }[]
+      ).map((row) => row.id),
+    );
+    for (const imageId of referencedImageIds([], this.listKind('trash'))) used.add(imageId);
+    for (const row of this.db.prepare('SELECT id FROM images').all() as { id: string }[]) {
+      if (!used.has(row.id)) this.db.prepare('DELETE FROM images WHERE id = ?').run(row.id);
+    }
+  }
+
+  private parseStored(body: string): JsonRecord {
     const value = parseLoose(body);
     if (!value)
       throw new LibraryError('invalid', 'Un registro guardado está dañado y no se reescribió.');
@@ -568,29 +965,6 @@ export class LocalLibrary {
       ON CONFLICT(kind, id) DO UPDATE SET body = excluded.body
     `)
       .run(kind, id, JSON.stringify(value));
-  }
-
-  private replaceDocuments(kind: string, items: readonly Record<string, unknown>[]): void {
-    const ids = new Set<string>();
-    for (const item of items) {
-      const id = String(item.id);
-      if (ids.has(id))
-        throw new LibraryError('invalid', 'El backup contiene identificadores duplicados.');
-      ids.add(id);
-    }
-    this.db.prepare('DELETE FROM documents WHERE kind = ?').run(kind);
-    for (const item of items) this.putDocument(kind, String(item.id), item);
-  }
-
-  private deleteDocument(kind: string, id: string): void {
-    this.transaction(() => {
-      const existing = this.db
-        .prepare('SELECT id FROM documents WHERE kind = ? AND id = ?')
-        .get(kind, id);
-      if (!existing) return false;
-      this.db.prepare('DELETE FROM documents WHERE kind = ? AND id = ?').run(kind, id);
-      return true;
-    });
   }
 
   private meta(key: string): string | null {
@@ -610,8 +984,6 @@ export class LocalLibrary {
   }
 }
 
-type JsonRecord = Record<string, unknown>;
-
 function isRecord(value: unknown): value is JsonRecord {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
@@ -625,8 +997,120 @@ function parseLoose(body: string): JsonRecord | null {
   }
 }
 
-/** Null drops the session: video and laboratory sessions are removed with their data. */
-function cleanSession(value: unknown): unknown {
+function withSessions(meta: JsonRecord, sessions: JsonRecord[]): JsonRecord {
+  const latest = sessions.reduce(
+    (time, session) => Math.max(time, Number(session.updatedAt) || 0),
+    Number(meta.updatedAt) || 0,
+  );
+  return { ...meta, updatedAt: latest, sessions };
+}
+
+function sessionConflict(): LibraryError {
+  return new LibraryError(
+    'conflict',
+    'La sesión cambió en otra pestaña o por un agente. Actualiza antes de guardar; no se sobrescribió nada.',
+  );
+}
+
+/** A session on its way in: the same normalization as the stored data, before validation. */
+function cleanSessionForWrite(value: unknown): unknown {
+  if (!isRecord(value)) return value;
+  const session = normalizeRetiredVideoData(value);
+  if (isRecord(session.visualAnalysis))
+    session.visualAnalysis = stripRetiredVisualAnalysisFields(session.visualAnalysis);
+  return session;
+}
+
+/** Upserts receipts by `requestId`. Returns the prompt or piece ids that no longer exist. */
+function applyReceipts(session: JsonRecord, value: unknown): string[] {
+  if (!Array.isArray(value) || value.length > 1_000)
+    throw new LibraryError('invalid', 'Los recibos del parche no son válidos.');
+  const missing = new Set<string>();
+  for (const entry of value) {
+    const item = objectValue(entry, 'Un recibo del parche está malformado.');
+    const receipt = objectValue(item.receipt, 'Un recibo del parche está malformado.');
+    if (
+      typeof receipt.requestId !== 'string' ||
+      !receipt.requestId ||
+      receipt.requestId.length > 200
+    )
+      throw new LibraryError('invalid', 'Un recibo del parche no tiene requestId.');
+    const byResult = typeof item.resultId === 'string';
+    const targetId = byResult ? item.resultId : item.elementId;
+    if (typeof targetId !== 'string' || (byResult && item.elementId !== undefined))
+      throw new LibraryError('invalid', 'Un recibo necesita resultId o elementId.');
+    const list = byResult ? session.results : session.elements;
+    const key = byResult ? 'cozyGenerations' : 'generations';
+    const target = Array.isArray(list)
+      ? (list as unknown[]).find((candidate) => isRecord(candidate) && candidate.id === targetId)
+      : undefined;
+    if (!isRecord(target)) {
+      missing.add(targetId);
+      continue;
+    }
+    const receipts = Array.isArray(target[key]) ? (target[key] as unknown[]) : [];
+    const index = receipts.findIndex(
+      (existing) => isRecord(existing) && existing.requestId === receipt.requestId,
+    );
+    target[key] =
+      index < 0
+        ? [...receipts, receipt]
+        : receipts.map((existing, position) => (position === index ? receipt : existing));
+  }
+  return [...missing];
+}
+
+interface PendingImage {
+  id: string;
+  mimeType: string;
+  size: { width: number; height: number };
+  bytes: Uint8Array;
+}
+
+type ExtractImage = (data: string, mimeType: unknown) => PendingImage;
+
+function decodePendingImage(data: string, mimeType: unknown): PendingImage {
+  if (!isImageMimeType(mimeType))
+    throw new LibraryError('invalid', 'El tipo de imagen no es válido.');
+  const bytes = decodeBase64(data);
+  const size = assertImageEdge(bytes, mimeType);
+  return { id: createHash('sha256').update(bytes).digest('hex'), mimeType, size, bytes };
+}
+
+function decodeBackupImage(value: unknown): PendingImage {
+  const image = objectValue(value, 'Una imagen del backup está malformada.');
+  if (typeof image.data !== 'string')
+    throw new LibraryError('invalid', 'Una imagen del backup está malformada.');
+  const pending = decodePendingImage(image.data, image.mimeType);
+  if (image.id !== pending.id)
+    throw new LibraryError('invalid', 'Una imagen del backup no coincide con su id.');
+  return pending;
+}
+
+/** Image ids used by projects (with their sessions) and by trash items. */
+function referencedImageIds(workspaces: JsonRecord[], trash: JsonRecord[]): Set<string> {
+  const ids = new Set<string>();
+  const fromSession = (session: unknown) => {
+    if (!isRecord(session) || !isRecord(session.media)) return;
+    if (typeof session.media.imageId === 'string') ids.add(session.media.imageId);
+  };
+  const fromWorkspace = (workspace: unknown) => {
+    if (isRecord(workspace) && Array.isArray(workspace.sessions))
+      workspace.sessions.forEach(fromSession);
+  };
+  workspaces.forEach(fromWorkspace);
+  for (const item of trash) {
+    if (item.type === 'SESSION') fromSession(item.data);
+    else if (item.type === 'WORKSPACE') fromWorkspace(item.data);
+  }
+  return ids;
+}
+
+/**
+ * Null drops the session: video and laboratory sessions are removed with their data. Inline image
+ * bytes (versions 1–3) move to `images` through `extract`; the session keeps the id.
+ */
+function cleanSession(value: unknown, extract: ExtractImage): unknown {
   if (!isRecord(value)) return value;
   if (typeof value.mode === 'string' && RETIRED_SESSION_MODES.has(value.mode)) return null;
   const { labChat: _labChat, ...session } = value;
@@ -639,9 +1123,34 @@ function cleanSession(value: unknown): unknown {
       (typeof media.mimeType === 'string' && media.mimeType.startsWith('video/')))
   ) {
     delete session.media;
+  } else if (isRecord(media)) {
+    session.media = cleanMedia(media, extract);
   }
   if (Array.isArray(session.results)) session.results = session.results.map(cleanResult);
-  return normalizeRetiredVideoData(session);
+  const cleaned = normalizeRetiredVideoData(session);
+  if (isRecord(cleaned.visualAnalysis))
+    cleaned.visualAnalysis = stripRetiredVisualAnalysisFields(cleaned.visualAnalysis);
+  return cleaned;
+}
+
+function cleanMedia(media: JsonRecord, extract: ExtractImage): JsonRecord | undefined {
+  const { data, previewUrl, thumbnail: _thumbnail, storageUrl: _storageUrl, ...kept } = media;
+  if (typeof kept.imageId === 'string') return kept;
+  const inline =
+    typeof data === 'string' && data
+      ? data
+      : typeof previewUrl === 'string' && previewUrl.startsWith('data:')
+        ? previewUrl.slice(previewUrl.indexOf(',') + 1)
+        : '';
+  // A session whose image cannot be read keeps its report, without the image.
+  if (!inline) return undefined;
+  try {
+    const image = extract(inline, kept.mimeType);
+    return { ...kept, imageId: image.id, width: image.size.width, height: image.size.height };
+  } catch (error) {
+    if (error instanceof LibraryError) return undefined;
+    throw error;
+  }
 }
 
 /** Generation receipts keep the catalog ids; the local byte copies are gone. */
@@ -657,27 +1166,28 @@ function cleanResult(value: unknown): unknown {
   };
 }
 
-function cleanWorkspace(value: unknown): unknown {
+function cleanWorkspace(value: unknown, extract: ExtractImage): unknown {
   if (!isRecord(value) || !Array.isArray(value.sessions)) return value;
   const removed: string[] = [];
   const sessions: unknown[] = [];
   for (const session of value.sessions) {
-    const cleaned = cleanSession(session);
+    const cleaned = cleanSession(session, extract);
     if (cleaned !== null) sessions.push(cleaned);
     else if (isRecord(session) && typeof session.id === 'string') removed.push(session.id);
   }
-  if (!removed.length) return { ...value, sessions };
+  const { revivedSessionIds: _revived, ...workspace } = value;
+  if (!removed.length) return { ...workspace, sessions };
   const deleted = Array.isArray(value.deletedSessionIds) ? value.deletedSessionIds : [];
-  return { ...value, sessions, deletedSessionIds: [...new Set([...deleted, ...removed])] };
+  return { ...workspace, sessions, deletedSessionIds: [...new Set([...deleted, ...removed])] };
 }
 
-function cleanTrashItem(value: unknown): unknown {
+function cleanTrashItem(value: unknown, extract: ExtractImage): unknown {
   if (!isRecord(value)) return value;
   if (value.type === 'SESSION') {
-    const data = cleanSession(value.data);
+    const data = cleanSession(value.data, extract);
     return data === null ? null : { ...value, data };
   }
-  if (value.type === 'WORKSPACE') return { ...value, data: cleanWorkspace(value.data) };
+  if (value.type === 'WORKSPACE') return { ...value, data: cleanWorkspace(value.data, extract) };
   return value;
 }
 
@@ -694,10 +1204,10 @@ function cleanPreferences(value: unknown): unknown {
   return preferences;
 }
 
-function objectValue(value: unknown, message: string): Record<string, unknown> {
+function objectValue(value: unknown, message: string): JsonRecord {
   if (!value || typeof value !== 'object' || Array.isArray(value))
     throw new LibraryError('invalid', message);
-  return value as Record<string, unknown>;
+  return value as JsonRecord;
 }
 
 function requireStoredId(value: unknown): string {

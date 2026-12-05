@@ -1,4 +1,5 @@
 import React, { forwardRef } from 'react';
+import { t } from '../../../../lib/i18n';
 import { IconPhoto, IconAlert } from '../Icons';
 
 interface SmartImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
@@ -44,7 +45,9 @@ export const SmartImage = forwardRef<HTMLImageElement, SmartImageProps>(
         {hasError && (
           <div className="absolute inset-0 bg-zinc-950 z-10 flex flex-col items-center justify-center border border-white/5 p-4 text-center">
             <IconAlert className="w-6 h-6 text-zinc-800 mb-2" />
-            <span className="text-[8px] font-mono text-zinc-700 uppercase">Sin imagen</span>
+            <span className="text-[8px] font-mono text-zinc-700 uppercase">
+              {t('promptWizard.analysis.upload.noImage')}
+            </span>
           </div>
         )}
 

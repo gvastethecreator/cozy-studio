@@ -65,6 +65,8 @@ export class ReferenceImportConflictError extends Error {
 export interface ReferenceImportDependencies {
   database?: Database;
   library?: ImportLibrary;
+  /** Where a new catalog entry goes. An entry reused from the Library keeps its own workspace. */
+  workspaceId?: string;
 }
 
 function requestHash(input: Pick<ValidatedReference, 'name' | 'mimeType' | 'sha256'>) {
@@ -440,7 +442,7 @@ async function persistReference(
           height: stored.height,
           mimeType: stored.mimeType,
           fileSizeBytes: stored.bytes.length,
-          workspaceId: 'default',
+          workspaceId: deps.workspaceId ?? 'default',
           tags: ['imported reference'],
           generationConfig: {
             source: 'imported reference',

@@ -4,6 +4,7 @@ import { Database } from 'bun:sqlite';
 import { existsSync, rmSync } from 'node:fs';
 import { Hono } from 'hono';
 import type { PromptWizardEvent } from '../../shared/src/types';
+import type { CozyCatalogAccess } from './local/cozyCatalog';
 import { LibraryError, libraryHttpStatus } from './local/errors';
 import { createLibraryHolder, type LibraryHolder } from './local/libraryHolder';
 import { resolveLibraryFile } from './local/paths';
@@ -20,6 +21,8 @@ export interface PromptWizardServerOptions {
   publishEvent?: (event: PromptWizardEvent) => void;
   /** Cozy's server log: analysis outcomes, codes and time per phase, never image content. */
   log?: (level: 'info' | 'warn', message: string) => void;
+  /** Cozy's catalog: reads a Library image by id and imports a new reference. */
+  catalog?: CozyCatalogAccess;
 }
 
 export interface PromptWizardToolResult {
@@ -60,6 +63,7 @@ export function createPromptWizardServer(options: PromptWizardServerOptions): Pr
   const wizard = createPromptWizardRoutes(runtime, library, {
     publishEvent: options.publishEvent,
     log: options.log,
+    catalog: options.catalog,
   });
   let erasing: Promise<EraseLibraryResult> | null = null;
 
@@ -102,7 +106,7 @@ export function createPromptWizardServer(options: PromptWizardServerOptions): Pr
       try {
         const { body, revision, changed } = await library.run(async (opened) => {
           const before = opened.revision();
-          const result = await runWizardTool(opened, name, args);
+          const result = await runWizardTool(opened, name, args, options.catalog);
           const after = opened.revision();
           return { body: result, revision: after, changed: after !== before };
         });
@@ -174,8 +178,18 @@ function backupLibraryFile(file: string): string {
 }
 
 function countRows(database: Database): number[] {
-  return ['documents', 'meta'].map((table) => {
-    const row = database.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number };
-    return Number(row.n);
-  });
+  const tables = new Set(
+    (
+      database.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as {
+        name: string;
+      }[]
+    ).map((row) => row.name),
+  );
+  // v4 adds `sessions` and `images`; an older file has only the first two.
+  return ['documents', 'meta', 'sessions', 'images']
+    .filter((table) => tables.has(table))
+    .map((table) => {
+      const row = database.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number };
+      return Number(row.n);
+    });
 }

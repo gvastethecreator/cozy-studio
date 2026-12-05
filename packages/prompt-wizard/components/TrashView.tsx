@@ -1,13 +1,19 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { useT } from '../../../lib/i18n';
 import { useAppStore } from '../contexts/AppContext';
 import { TrashItem } from '../types';
 import { IconTrash, IconRotateCcw, IconBox, IconCode, IconPhoto, IconHistory } from './Icons';
+import { ConfirmDialog } from './ConfirmDialog';
 import { ViewHeader } from './ViewHeader';
 
 const RETENTION_DAYS = 15;
 
+type Pending = { kind: 'all' } | { kind: 'one'; item: TrashItem };
+
 export const TrashView: React.FC = () => {
+  const { t } = useT();
   const { trashItems, restoreTrashItem, permanentlyDeleteTrashItem, emptyTrash } = useAppStore();
+  const [pending, setPending] = useState<Pending | null>(null);
 
   const getDaysRemaining = (deletedAt: number) => {
     const diff = Date.now() - deletedAt;
@@ -21,42 +27,34 @@ export const TrashView: React.FC = () => {
   };
 
   const getItemName = (item: TrashItem) => {
-    if (item.type === 'WORKSPACE' || item.type === 'SESSION') return item.data.name || 'Sin nombre';
+    if (item.type === 'WORKSPACE' || item.type === 'SESSION')
+      return item.data.name || t('promptWizard.shell.trash.unnamed');
     if (item.type === 'ASSET' && item.data.url) {
-      if (item.data.url.startsWith('data:')) return 'Imagen Local';
+      if (item.data.url.startsWith('data:')) return t('promptWizard.shell.trash.localImage');
       const parts = item.data.url.split('/');
-      return parts[parts.length - 1] || 'Activo Visual';
+      return parts[parts.length - 1] || t('promptWizard.shell.trash.visualAsset');
     }
-    return 'Elemento Desconocido';
+    return t('promptWizard.shell.trash.unknown');
   };
 
   return (
     <div className="h-full flex flex-col bg-app-base animate-fade-in w-full overflow-hidden relative">
       <ViewHeader
         icon={<IconTrash />}
-        title="Papelera"
-        subtitle={
-          <>
-            Conservamos los elementos durante {RETENTION_DAYS} días · {trashItems.length} en espera
-          </>
-        }
+        title={t('promptWizard.shell.trash.title')}
+        subtitle={t('promptWizard.shell.trash.subtitle', {
+          days: RETENTION_DAYS,
+          count: trashItems.length,
+        })}
         colorClass="red"
         actions={
           trashItems.length > 0 && (
             <button
               type="button"
-              onClick={() => {
-                if (
-                  window.confirm(
-                    '¿Eliminar definitivamente todo lo que hay en la papelera? No podrás restaurarlo.',
-                  )
-                ) {
-                  void emptyTrash();
-                }
-              }}
+              onClick={() => setPending({ kind: 'all' })}
               className="studio-ghost-control wizard-danger"
             >
-              <IconTrash className="w-4 h-4" /> Vaciar Papelera
+              <IconTrash className="w-4 h-4" /> {t('promptWizard.shell.trash.emptyAll')}
             </button>
           )
         }
@@ -67,10 +65,11 @@ export const TrashView: React.FC = () => {
           <div className="relative flex h-full min-h-80 flex-col items-center justify-center py-16 text-center">
             <div className="studio-well wizard-empty flex max-w-md flex-col items-center">
               <IconHistory className="h-12 w-12 text-app-muted" />
-              <h3 className="mt-5 text-lg font-bold text-app-text">La papelera está vacía</h3>
+              <h3 className="mt-5 text-lg font-bold text-app-text">
+                {t('promptWizard.shell.trash.emptyTitle')}
+              </h3>
               <p className="mt-2 text-sm leading-6 text-app-muted">
-                Los proyectos, sesiones y activos eliminados aparecerán aquí antes de borrarse
-                definitivamente.
+                {t('promptWizard.shell.trash.emptyBody')}
               </p>
             </div>
           </div>
@@ -86,9 +85,11 @@ export const TrashView: React.FC = () => {
                     </div>
                     <div className="flex flex-col items-end">
                       <span
-                        className={`text-xs font-black uppercase tracking-tighter ${days < 3 ? 'text-app-danger' : 'text-app-muted'}`}
+                        className={`text-xs font-semibold ${days < 3 ? 'text-app-danger' : 'text-app-muted'}`}
                       >
-                        {days <= 0 ? 'Expirando' : `Expira en ${days} d`}
+                        {days <= 0
+                          ? t('promptWizard.shell.trash.expiring')
+                          : t('promptWizard.shell.trash.expiresIn', { days })}
                       </span>
                       <div className="w-20 h-1 bg-app-surface rounded-full mt-1.5 overflow-hidden">
                         <div
@@ -102,28 +103,24 @@ export const TrashView: React.FC = () => {
                     {getItemName(item)}
                   </h3>
                   <p className="mb-4 text-xs text-app-muted">
-                    TIPO: {item.type} • ID: {item.id.split('-').pop()}
+                    {t(`promptWizard.shell.trash.kind.${item.type}`)}
                   </p>
                   <div className="mt-auto pt-4 border-t border-app-line flex gap-2">
                     <button
+                      type="button"
                       onClick={() => restoreTrashItem(item)}
                       className="studio-ghost-control flex-1"
                     >
-                      <IconRotateCcw className="w-3.5 h-3.5" /> Restaurar
+                      <IconRotateCcw className="w-3.5 h-3.5" />{' '}
+                      {t('promptWizard.shell.trash.restore')}
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        if (
-                          window.confirm(
-                            `¿Eliminar definitivamente «${getItemName(item)}»? No podrás restaurarlo.`,
-                          )
-                        ) {
-                          void permanentlyDeleteTrashItem(item.id);
-                        }
-                      }}
+                      onClick={() => setPending({ kind: 'one', item })}
                       className="studio-ghost-control wizard-danger"
-                      aria-label={`Eliminar definitivamente ${getItemName(item)}`}
+                      aria-label={t('promptWizard.shell.trash.deleteForever', {
+                        name: getItemName(item),
+                      })}
                     >
                       <IconTrash className="w-4 h-4" />
                     </button>
@@ -134,6 +131,32 @@ export const TrashView: React.FC = () => {
           </div>
         )}
       </div>
+
+      {pending && (
+        <ConfirmDialog
+          title={
+            pending.kind === 'all'
+              ? t('promptWizard.shell.trash.emptyAllTitle')
+              : t('promptWizard.shell.trash.deleteTitle')
+          }
+          body={
+            pending.kind === 'all'
+              ? t('promptWizard.shell.trash.emptyAllBody')
+              : t('promptWizard.shell.trash.deleteBody', { name: getItemName(pending.item) })
+          }
+          confirmLabel={
+            pending.kind === 'all'
+              ? t('promptWizard.shell.trash.emptyAll')
+              : t('promptWizard.shell.trash.deleteConfirm')
+          }
+          onConfirm={() =>
+            void (pending.kind === 'all'
+              ? emptyTrash()
+              : permanentlyDeleteTrashItem(pending.item.id))
+          }
+          onClose={() => setPending(null)}
+        />
+      )}
     </div>
   );
 };

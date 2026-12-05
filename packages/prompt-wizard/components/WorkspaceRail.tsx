@@ -1,21 +1,18 @@
+import { useT } from '../../../lib/i18n';
 import { navigateWizard, readWizardNavigation } from '../store/navigation';
+import { openNewSession } from '../store/intake';
 import React, { useMemo } from 'react';
 import { SessionMode, Session } from '../types';
-import { IconHome, IconPlus, IconLoader, IconCloudOff, IconPhoto } from './Icons';
+import { IconHome, IconPlus, IconLoader, IconPhoto } from './Icons';
 import { Tooltip } from './Tooltip';
 import { useAppStore } from '../contexts/AppContext';
 import { SmartImage } from './ui/SmartImage';
 import { runViewTransition } from '../utils/viewTransition';
 
 export const WorkspaceRail: React.FC = () => {
-  const {
-    workspaces,
-    activeWorkspaceId,
-    activeWorkspace,
-    createNewSession,
-    isAnalyzing,
-    currentSessionId,
-  } = useAppStore();
+  const { t } = useT();
+  const { workspaces, activeWorkspaceId, activeWorkspace, isAnalyzing, currentSessionId } =
+    useAppStore();
 
   const handleWorkspaceClick = (id: string) => {
     if (isAnalyzing) return;
@@ -55,7 +52,10 @@ export const WorkspaceRail: React.FC = () => {
   }, [activeWorkspace, currentSessionId]);
 
   return (
-    <nav aria-label="Proyectos y sesiones" className="studio-surface wizard-workspace-rail">
+    <nav
+      aria-label={t('promptWizard.shell.rail.label')}
+      className="studio-surface wizard-workspace-rail"
+    >
       <div className="flex min-h-0 flex-1 flex-col items-center gap-3 overflow-y-auto overscroll-contain px-1 py-1">
         {/* WORKSPACE AVATARS */}
         <div className="flex w-full shrink-0 flex-col items-center gap-2">
@@ -68,7 +68,7 @@ export const WorkspaceRail: React.FC = () => {
                   <button
                     onClick={() => handleWorkspaceClick(ws.id)}
                     type="button"
-                    aria-label={`Abrir proyecto ${ws.name}${ws.isDirty ? ' (cambios locales)' : ''}`}
+                    aria-label={t('promptWizard.shell.rail.openProject', { name: ws.name })}
                     aria-current={activeWorkspaceId === ws.id ? 'true' : undefined}
                     disabled={isAnalyzing}
                     className="studio-ghost-control wizard-rail-tile group relative"
@@ -92,15 +92,6 @@ export const WorkspaceRail: React.FC = () => {
                     )}
                   </button>
                 </Tooltip>
-
-                {ws.isDirty && (
-                  <span
-                    className="studio-list-row pointer-events-none absolute right-0 top-0 text-app-warning"
-                    title="Cambios guardados solo en este equipo"
-                  >
-                    <IconCloudOff className="size-3" aria-hidden="true" />
-                  </span>
-                )}
               </div>
             );
           })}
@@ -115,7 +106,7 @@ export const WorkspaceRail: React.FC = () => {
                 <Tooltip key={item.id} content={item.name}>
                   <button
                     type="button"
-                    aria-label={`Abrir sesión ${item.name}`}
+                    aria-label={t('promptWizard.shell.rail.openSession', { name: item.name })}
                     aria-current={item.isActive ? 'page' : undefined}
                     disabled={isAnalyzing}
                     onClick={() => handleSessionClick(item.obj)}
@@ -147,13 +138,13 @@ export const WorkspaceRail: React.FC = () => {
 
       <div className="flex w-full shrink-0 flex-col items-center gap-2 border-t border-app-line pt-2">
         {activeWorkspaceId && (
-          <Tooltip content="Nueva sesión">
+          <Tooltip content={t('promptWizard.shell.rail.newSession')}>
             <button
               onClick={() => {
-                if (!isAnalyzing) void createNewSession();
+                if (!isAnalyzing) void openNewSession();
               }}
               type="button"
-              aria-label="Nueva sesión"
+              aria-label={t('promptWizard.shell.rail.newSession')}
               disabled={isAnalyzing}
               className="studio-ghost-control"
             >
@@ -165,7 +156,7 @@ export const WorkspaceRail: React.FC = () => {
             </button>
           </Tooltip>
         )}
-        <Tooltip content="Volver a proyectos">
+        <Tooltip content={t('promptWizard.shell.rail.backToProjects')}>
           <button
             onClick={() =>
               runViewTransition(() =>
@@ -173,7 +164,7 @@ export const WorkspaceRail: React.FC = () => {
               )
             }
             type="button"
-            aria-label="Volver a proyectos"
+            aria-label={t('promptWizard.shell.rail.backToProjects')}
             className="studio-ghost-control"
           >
             <IconHome className="size-4" />

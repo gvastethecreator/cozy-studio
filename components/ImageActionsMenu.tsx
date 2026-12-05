@@ -12,11 +12,13 @@ import {
   NavArrowRight,
   MediaImage,
   Clock,
+  MagicWand,
 } from 'iconoir-react';
 import type { GeneratedImageWithConfig } from '../types';
 import { DemandMountedGsapDropdown } from './ui/DemandMountedGsapDropdown';
 import { ImageOrganizationPicker } from './ImageOrganizationPicker';
 import { useToastUi } from '../contexts/GlobalContext';
+import { requestWizardAnalysis } from '../lib/catalogImageDrag';
 import { openCatalogImageFolder } from '../services/studio-api/catalog';
 import { resolveStudioApiBase } from '../services/studioRuntime';
 
@@ -158,6 +160,15 @@ export function ImageActionsMenu({
       >
         <PlusCircle width={15} />
         Use as reference
+      </button>
+      <button
+        type="button"
+        role="menuitem"
+        disabled={!hasOriginal}
+        onClick={() => run(() => requestWizardAnalysis(image.id))}
+      >
+        <MagicWand width={15} />
+        Analyze in Prompt Wizard
       </button>
       <button type="button" role="menuitem" onClick={() => run(onFavorite)}>
         <FavoriteIcon width={15} />

@@ -1,5 +1,8 @@
 import { logger } from '../lib/logger';
 import { create } from 'zustand';
+import { t } from '../../../lib/i18n';
+import { shellEn } from '../../../lib/i18n/promptWizard/shell.en';
+import { shellEs } from '../../../lib/i18n/promptWizard/shell.es';
 import {
   Workspace,
   Session,
@@ -24,6 +27,13 @@ import {
   deleteFromTrash,
   clearTrashStore,
 } from '../services/storage';
+
+/** Names the inbox tray has had: both UI languages and the old "Análisis Rápido" projects. */
+const INBOX_NAMES: readonly string[] = [
+  shellEn['promptWizard.shell.inboxName'],
+  shellEs['promptWizard.shell.inboxName'],
+  'Análisis Rápido',
+];
 
 // The library stores complete workspace snapshots. Serialize browser writes,
 // and evaluate session updaters only after the previous write commits or aborts.
@@ -65,7 +75,7 @@ const createDefaultInspectorState = (): InspectorState => ({
 
 export const createDefaultSession = (): Session => ({
   id: `sess-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
-  name: 'Nueva Sesión',
+  name: t('promptWizard.shell.sessions.new'),
   timestamp: Date.now(),
   mode: SessionMode.ANALYZER,
   results: [],
@@ -148,6 +158,8 @@ interface WorkspaceState {
   /** Send the analyzed image as reference when generating. */
   setUseSourceReference: (sessionId: string, value: boolean) => Promise<void>;
 
+  /** The single "No project" tray that holds analyses started without a project. */
+  ensureInboxWorkspace: () => Promise<string>;
   startQuickAnalysis: () => Promise<void>;
 
   loadTrash: () => Promise<void>;
@@ -204,7 +216,11 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       }
     }),
 
-  createWorkspace: async (name = 'Nuevo Proyecto', description = '', color = '#3b82f6') =>
+  createWorkspace: async (
+    name = t('promptWizard.shell.newProjectName'),
+    description = '',
+    color = '#3b82f6',
+  ) =>
     serializeWorkspaceMutation(async () => {
       const newWorkspace: Workspace = {
         id: `ws-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
@@ -361,19 +377,22 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       if (get().currentSessionId === sessionId) setCurrentSessionId(null);
     }),
 
+  ensureInboxWorkspace: async () => {
+    const found = get().workspaces.find((w) => !w.isDeleted && INBOX_NAMES.includes(w.name));
+    if (found) return found.id;
+    return get().createWorkspace(t('promptWizard.shell.inboxName'), '', '#71717a');
+  },
+
   startQuickAnalysis: async () => {
     const {
       createNewSession,
       handleUpdateSession,
       activeWorkspaceId,
-      createWorkspace,
+      ensureInboxWorkspace,
       setActiveWorkspaceId,
       setCurrentSessionId,
     } = get();
-    if (!activeWorkspaceId) {
-      const newWsId = await createWorkspace('Análisis Rápido');
-      setActiveWorkspaceId(newWsId);
-    }
+    if (!activeWorkspaceId) setActiveWorkspaceId(await ensureInboxWorkspace());
     const sessionId = await createNewSession();
     if (sessionId) {
       setCurrentSessionId(sessionId);

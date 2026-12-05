@@ -1,44 +1,102 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { CATALOG_IMAGE_DRAG_TYPE } from '../../../lib/catalogImageDrag';
+import { useT } from '../../../lib/i18n';
 import { navigateWizard } from '../store/navigation';
-import React from 'react';
+import { startAnalysisWithCatalogImage, startAnalysisWithFile } from '../store/intake';
 import { SessionMode, Workspace } from '../types';
 import {
   IconBox,
   IconChevronRight,
   IconGrid,
+  IconLoader,
   IconPlus,
-  IconSettings,
-  IconSparkles,
   IconTrash,
-  IconZap,
+  IconUpload,
 } from './Icons';
+import { ConfirmDialog } from './ConfirmDialog';
 import { useAppStore } from '../contexts/AppContext';
 import { SmartImage } from './ui/SmartImage';
 import { runViewTransition } from '../utils/viewTransition';
 
 interface WelcomeScreenProps {
-  onShowSettings?: () => void;
-  appearanceAction?: React.ReactNode;
+  active?: boolean;
 }
 
-const dateFormatter = new Intl.DateTimeFormat('es-AR', {
-  day: '2-digit',
-  month: 'short',
-  year: 'numeric',
-});
+const isImageFile = (file: File) => file.type.startsWith('image/');
 
-export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
-  onShowSettings,
-  appearanceAction,
-}) => {
-  const { workspaces, createWorkspace, deleteWorkspace, startQuickAnalysis } = useAppStore();
+export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) => {
+  const { t, formatDate } = useT();
+  const { workspaces, createWorkspace, deleteWorkspace } = useAppStore();
+  const [pendingDelete, setPendingDelete] = useState<Workspace | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [isBusy, setIsBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const busyRef = useRef(false);
 
-  const handleDelete = (event: React.MouseEvent, workspace: Workspace) => {
+  const start = useCallback(
+    async (job: () => Promise<unknown>) => {
+      if (busyRef.current) return;
+      busyRef.current = true;
+      setIsBusy(true);
+      setError(null);
+      try {
+        await job();
+      } catch (reason) {
+        setError(
+          reason instanceof Error ? reason.message : t('promptWizard.shell.welcome.dropFailed'),
+        );
+      } finally {
+        busyRef.current = false;
+        setIsBusy(false);
+      }
+    },
+    [t],
+  );
+
+  const openFiles = useCallback(
+    (files: File[]) => {
+      const image = files.find(isImageFile);
+      if (!image) {
+        if (files.length > 0) setError(t('promptWizard.shell.welcome.dropNotImage'));
+        return;
+      }
+      void start(() => startAnalysisWithFile(image));
+    },
+    [start, t],
+  );
+
+  // A pasted image opens a session wherever focus is, as long as this screen is showing.
+  useEffect(() => {
+    if (!active) return undefined;
+    const paste = (event: ClipboardEvent) => {
+      const target = event.target;
+      if (target instanceof HTMLElement && target.closest('input, textarea, [contenteditable]'))
+        return;
+      const files = Array.from(event.clipboardData?.files ?? []);
+      if (!files.some(isImageFile)) return;
+      event.preventDefault();
+      openFiles(files);
+    };
+    document.addEventListener('paste', paste);
+    return () => document.removeEventListener('paste', paste);
+  }, [active, openFiles]);
+
+  const handleDrop = (event: React.DragEvent) => {
     event.preventDefault();
-    event.stopPropagation();
-    if (window.confirm(`¿Mover el proyecto "${workspace.name}" a la papelera?`)) {
-      void deleteWorkspace(workspace.id);
+    setIsDragging(false);
+    const catalogId = event.dataTransfer.getData(CATALOG_IMAGE_DRAG_TYPE).trim();
+    if (catalogId) {
+      void start(() => startAnalysisWithCatalogImage(catalogId));
+      return;
     }
+    openFiles(Array.from(event.dataTransfer.files));
   };
+
+  const acceptsDrag = (event: React.DragEvent) =>
+    Array.from(event.dataTransfer.types).some(
+      (type) => type === 'Files' || type === CATALOG_IMAGE_DRAG_TYPE,
+    );
 
   const handleWorkspaceClick = (id: string) => {
     runViewTransition(() =>
@@ -58,52 +116,65 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   return (
     <div className="flex h-full flex-1 flex-col overflow-hidden">
       <div className="h-full overflow-y-auto">
-        <header className="studio-bar wizard-toolbar">
-          <span className="flex items-center gap-2 font-semibold">
-            <IconSparkles className="size-4 text-app-accent" aria-hidden="true" />
-            Prompt Wizard
-          </span>
-          <div className="flex shrink-0 items-center gap-1">
-            {appearanceAction}
-            <button
-              type="button"
-              onClick={onShowSettings}
-              aria-label="Abrir configuración"
-              className="studio-ghost-control"
-            >
-              <IconSettings className="size-4" />
-              <span className="hidden sm:inline">Configuración</span>
-            </button>
-          </div>
-        </header>
-
         <main className="wizard-content">
           <section aria-labelledby="start-title">
             <h1 id="start-title" className="wizard-heading">
-              Analiza referencias visuales
+              {t('promptWizard.shell.welcome.title')}
             </h1>
-            <p className="mt-1 text-app-muted">
-              Extrae decisiones técnicas y crea prompts reutilizables a partir de tus imágenes.
-            </p>
+            <p className="mt-1 text-app-muted">{t('promptWizard.shell.welcome.intro')}</p>
 
             <div className="wizard-start-grid">
               <button
                 type="button"
-                onClick={() => void startQuickAnalysis()}
-                className="studio-list-row wizard-start-action"
+                onClick={() => inputRef.current?.click()}
+                onDragEnter={(event) => acceptsDrag(event) && setIsDragging(true)}
+                onDragOver={(event) => {
+                  if (!acceptsDrag(event)) return;
+                  event.preventDefault();
+                  setIsDragging(true);
+                }}
+                onDragLeave={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+                    setIsDragging(false);
+                }}
+                onDrop={handleDrop}
+                disabled={isBusy}
+                aria-label={t('promptWizard.shell.welcome.dropLabel')}
+                className={`studio-list-row wizard-start-action ${isDragging ? 'ring-2 ring-[color:var(--wb-accent)]' : ''}`}
                 data-primary="true"
+                data-dragging={isDragging ? 'true' : undefined}
               >
                 <span className="wizard-action-icon">
-                  <IconZap className="size-4" />
+                  {isBusy ? (
+                    <IconLoader className="size-4 animate-spin" />
+                  ) : (
+                    <IconUpload className="size-4" />
+                  )}
                 </span>
                 <span>
-                  <strong className="block font-semibold">Analizar contenido</strong>
+                  <strong className="block font-semibold">
+                    {isBusy
+                      ? t('promptWizard.shell.welcome.dropBusy')
+                      : isDragging
+                        ? t('promptWizard.shell.welcome.dropActive')
+                        : t('promptWizard.shell.welcome.dropTitle')}
+                  </strong>
                   <span className="mt-1 block text-app-muted">
-                    Carga una imagen y abre el inspector.
+                    {t('promptWizard.shell.welcome.dropBody')}
                   </span>
                 </span>
                 <IconChevronRight className="ml-auto size-4 shrink-0 text-app-accent" />
               </button>
+              <input
+                ref={inputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(event) => {
+                  openFiles(Array.from(event.target.files ?? []));
+                  event.target.value = '';
+                }}
+              />
 
               <button
                 type="button"
@@ -114,28 +185,37 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                   <IconPlus className="size-4" />
                 </span>
                 <span>
-                  <strong className="block font-semibold">Crear proyecto</strong>
+                  <strong className="block font-semibold">
+                    {t('promptWizard.shell.welcome.createProject')}
+                  </strong>
                   <span className="mt-1 block text-app-muted">
-                    Agrupa sesiones, referencias y resultados.
+                    {t('promptWizard.shell.welcome.createProjectBody')}
                   </span>
                 </span>
                 <IconChevronRight className="ml-auto size-4 shrink-0 text-app-muted" />
               </button>
             </div>
+            {error && (
+              <p role="alert" className="mt-3 text-sm text-app-danger">
+                {error}
+              </p>
+            )}
           </section>
 
           <section aria-labelledby="recent-title" className="wizard-section">
             <h2 id="recent-title" className="wizard-section-title">
-              Proyectos recientes
+              {t('promptWizard.shell.welcome.recent')}
             </h2>
 
             {workspaces.length === 0 ? (
               <div className="studio-well wizard-empty">
                 <div>
                   <IconBox className="mx-auto h-8 w-8 text-app-muted" />
-                  <p className="mt-4 font-semibold text-app-text">Todavía no hay proyectos</p>
+                  <p className="mt-4 font-semibold text-app-text">
+                    {t('promptWizard.shell.welcome.emptyTitle')}
+                  </p>
                   <p className="mt-1 text-sm text-app-muted">
-                    Crea uno para conservar análisis y prompts relacionados.
+                    {t('promptWizard.shell.welcome.emptyBody')}
                   </p>
                 </div>
               </div>
@@ -152,7 +232,9 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                         type="button"
                         onClick={() => handleWorkspaceClick(workspace.id)}
                         className="block w-full text-left"
-                        aria-label={`Abrir proyecto ${workspace.name}`}
+                        aria-label={t('promptWizard.shell.welcome.openProject', {
+                          name: workspace.name,
+                        })}
                       >
                         <div className="relative aspect-[16/7] overflow-hidden bg-app-inset">
                           {image ? (
@@ -173,9 +255,15 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                               {workspace.name}
                             </h3>
                             <p className="mt-1 text-sm text-app-muted">
-                              {workspace.sessions.length}{' '}
-                              {workspace.sessions.length === 1 ? 'sesión' : 'sesiones'} ·{' '}
-                              {dateFormatter.format(workspace.updatedAt)}
+                              {t('promptWizard.shell.sessions', {
+                                count: workspace.sessions.length,
+                              })}{' '}
+                              ·{' '}
+                              {formatDate(workspace.updatedAt, {
+                                day: '2-digit',
+                                month: 'short',
+                                year: 'numeric',
+                              })}
                             </p>
                           </div>
                           <IconChevronRight className="h-5 w-5 shrink-0 text-app-muted transition-transform group-hover:translate-x-1 group-hover:text-app-text" />
@@ -183,8 +271,10 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                       </button>
                       <button
                         type="button"
-                        onClick={(event) => handleDelete(event, workspace)}
-                        aria-label={`Mover ${workspace.name} a la papelera`}
+                        onClick={() => setPendingDelete(workspace)}
+                        aria-label={t('promptWizard.shell.welcome.trashProject', {
+                          name: workspace.name,
+                        })}
                         className="studio-ghost-control wizard-danger absolute right-3 top-3"
                       >
                         <IconTrash className="h-4 w-4" />
@@ -197,6 +287,16 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           </section>
         </main>
       </div>
+
+      {pendingDelete && (
+        <ConfirmDialog
+          title={t('promptWizard.shell.welcome.confirmTrash.title')}
+          body={t('promptWizard.shell.welcome.confirmTrash.body', { name: pendingDelete.name })}
+          confirmLabel={t('promptWizard.shell.welcome.confirmTrash.confirm')}
+          onConfirm={() => void deleteWorkspace(pendingDelete.id)}
+          onClose={() => setPendingDelete(null)}
+        />
+      )}
     </div>
   );
 };

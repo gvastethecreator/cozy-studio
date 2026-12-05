@@ -3,6 +3,7 @@ import { IconUpload, IconPhoto, IconLoader } from './Icons';
 import { MediaType, UploadedMedia, AspectRatio } from '../types';
 import { findClosestAspectRatio } from '../utils/imageUtils';
 import { SmartImage } from './ui/SmartImage';
+import { useT } from '../../../lib/i18n';
 
 interface MediaUploaderProps {
   onUpload: (media: UploadedMedia) => void;
@@ -17,6 +18,7 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
   variant = 'standard',
   showPreview = true,
 }) => {
+  const { t } = useT();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,7 +31,7 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
 
     try {
       if (file.type.startsWith('video/')) {
-        throw new Error('Prompt Wizard analiza imágenes. Elige una imagen, no un video.');
+        throw new Error(t('promptWizard.analysis.upload.video'));
       }
       const fileName = file.name;
 
@@ -57,7 +59,7 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
           canvas.height = height;
           const ctx = canvas.getContext('2d');
 
-          if (!ctx) throw new Error('Error interno de imagen.');
+          if (!ctx) throw new Error(t('promptWizard.analysis.upload.canvas'));
 
           ctx.imageSmoothingEnabled = true;
           ctx.imageSmoothingQuality = 'high';
@@ -80,7 +82,9 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
         aspectRatio: detectedAspectRatio,
       });
     } catch (err: any) {
-      setError(err.message || (typeof err === 'string' ? err : 'No se pudo cargar el archivo.'));
+      setError(
+        err.message || (typeof err === 'string' ? err : t('promptWizard.analysis.upload.failed')),
+      );
     } finally {
       setIsProcessing(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -99,8 +103,8 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
           type="button"
           disabled={isProcessing}
           className="studio-ghost-control"
-          aria-label="Adjuntar archivo"
-          title="Adjuntar archivo"
+          aria-label={t('promptWizard.analysis.upload.attach')}
+          title={t('promptWizard.analysis.upload.attach')}
         >
           {isProcessing ? (
             <IconLoader className="w-5 h-5 text-app-accent" />
@@ -133,7 +137,9 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
       <button
         type="button"
         disabled={isProcessing}
-        aria-label={showPreview && currentMedia ? 'Cambiar imagen de referencia' : undefined}
+        aria-label={
+          showPreview && currentMedia ? t('promptWizard.analysis.upload.change') : undefined
+        }
         className={`studio-list-row wizard-uploader group relative w-full ${isFill ? 'flex-1' : ''}`}
         data-dragging={isDragging || undefined}
         data-variant={variant}
@@ -153,7 +159,7 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
           <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm">
             <IconLoader className="w-10 h-10 text-app-accent mb-3" />
             <span className="text-xs font-black uppercase tracking-[0.2em] text-app-accent animate-pulse">
-              Procesando archivo...
+              {t('promptWizard.analysis.upload.processing')}
             </span>
           </div>
         )}
@@ -163,7 +169,7 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
             <SmartImage
               src={currentMedia.previewUrl}
               className={`block size-full object-contain`}
-              alt="Vista previa"
+              alt={t('promptWizard.analysis.upload.preview')}
             />
           </div>
         ) : (
@@ -172,9 +178,11 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
               <IconUpload className="size-4" />
             </span>
             <strong className="font-semibold">
-              {isDragging ? 'Suelta la imagen aquí' : 'Selecciona o arrastra una imagen'}
+              {isDragging
+                ? t('promptWizard.analysis.upload.drop')
+                : t('promptWizard.analysis.upload.pick')}
             </strong>
-            <span className="text-app-muted">Las imágenes grandes se ajustan a 2560 px.</span>
+            <span className="text-app-muted">{t('promptWizard.analysis.upload.limit')}</span>
           </span>
         )}
       </button>

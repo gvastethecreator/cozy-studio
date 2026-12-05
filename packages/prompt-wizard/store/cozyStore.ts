@@ -7,6 +7,7 @@ import {
   type CozyProvider,
 } from '../domain/integrations/cozy';
 import { cozyGeneration, toCozyGenerationError } from '../services/cozyGeneration';
+import { BatchNotReadyError, type BatchGenerationApi } from '../domain/generation/batch';
 
 /** Wait until the previous status read finishes, then pause before the next one. */
 export const COZY_MONITOR_DELAY_MS = 3_000;
@@ -27,7 +28,7 @@ export interface CozyObservation {
 
 export type CozyMonitorMode = 'poll' | 'hydrate' | 'idle';
 
-interface CozyStoreState {
+interface CozyStoreState extends BatchGenerationApi {
   studio: CozyStudioState;
   /** Whether the analyzed image goes as reference, per Prompt Wizard session. On by default. */
   sourceReference: Readonly<Record<string, boolean>>;
@@ -114,4 +115,7 @@ export const useCozyStore = create<CozyStoreState>((set) => ({
   },
   setSourceReference: (sessionId, value) =>
     set((state) => ({ sourceReference: { ...state.sourceReference, [sessionId]: value } })),
+  // Contract slots; the batch module implements both.
+  planBatch: () => Promise.reject(new BatchNotReadyError()),
+  generateBatch: () => Promise.reject(new BatchNotReadyError()),
 }));

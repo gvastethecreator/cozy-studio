@@ -16,6 +16,35 @@ import { executeVisualAnalysis } from '../services/visualAnalysisClient';
 import { PromptFormat, SessionMode, SessionUpdate, UploadedMedia } from '../types';
 import { navigateWizard, readWizardNavigation } from './navigation';
 import { runViewTransition } from '../utils/viewTransition';
+import { applyAnalysisResult } from '../domain/analysis/applyResult';
+import { measureImage } from '../lib/measure/measure';
+import { logger } from '../lib/logger';
+import { ensureBase64Data } from '../utils/imageUtils';
+
+const measuring = new Set<string>();
+
+/**
+ * Measure the session image in the browser and store `session.measured`. Runs when an image
+ * is loaded or changed, and once for older sessions that have none. A failed measure only leaves
+ * the sheet with estimates; it never blocks the session.
+ */
+export async function measureSessionImage(
+  sessionId: string,
+  media: UploadedMedia | undefined,
+): Promise<void> {
+  if (!media?.data || measuring.has(sessionId)) return;
+  measuring.add(sessionId);
+  try {
+    const base64 = await ensureBase64Data(media);
+    const bytes = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
+    const measured = await measureImage(new Blob([bytes], { type: media.mimeType }));
+    await useWorkspaceStore.getState().setSessionMeasured(sessionId, measured, media.data);
+  } catch (error) {
+    logger.warn('[PromptWizard] Image measure failed:', error);
+  } finally {
+    measuring.delete(sessionId);
+  }
+}
 
 export const useAppStore = () => {
   const workspace = useWorkspaceStore();
@@ -97,6 +126,7 @@ export const useAppStore = () => {
           params.generateTechnicalReport,
           params.generateGeneralPrompts,
           { providerId, execute, ...(model ? { model } : {}) },
+          params.video,
         );
 
         if (!analysis.isAnalysisCurrent(signal)) return;
@@ -109,20 +139,7 @@ export const useAppStore = () => {
         await workspace.updateSessionById(
           sessionId,
           (prevSess) => ({
-            ...prevSess,
-            name: result.sessionTitle || prevSess.name,
-            technicalAnalysis: result.technicalAnalysis ?? prevSess.technicalAnalysis,
-            thinkingProcess: undefined,
-            visualAnalysis: result.visualAnalysis,
-            sceneComposition: result.sceneComposition ?? prevSess.sceneComposition,
-            analysisProvenance: result.provenance,
-            results: [...prevSess.results, ...result.results],
-            detectedTags: Array.from(
-              new Set([...(prevSess.detectedTags || []), ...(result.detectedTags || [])]),
-            ),
-            spatialData: [...(prevSess.spatialData || []), ...(result.spatialData || [])],
-            isAnalyzed: true,
-            updatedAt: Date.now(),
+            ...applyAnalysisResult(prevSess, result),
             inspectorState: {
               ...prevSess.inspectorState,
               ...params,
@@ -181,6 +198,7 @@ export const useAppStore = () => {
             name: media.name.split('.')[0],
             updatedAt: Date.now(),
           }));
+          void measureSessionImage(newId, media);
           if (readWizardNavigation().project === project) {
             runViewTransition(() =>
               navigateWizard({ project, session: newId, view: SessionMode.ANALYZER }),
@@ -193,10 +211,13 @@ export const useAppStore = () => {
       const updated = {
         ...currentSession,
         media,
+        measured: undefined,
         name: media.name.split('.')[0],
         updatedAt: Date.now(),
       };
-      void workspace.handleUpdateSession(updated, false);
+      void workspace
+        .handleUpdateSession(updated, false)
+        .then(() => measureSessionImage(updated.id, media));
     },
     [currentSession, workspace, ui],
   );

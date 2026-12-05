@@ -55,6 +55,16 @@ const ImageAnalysisView = lazy(() =>
     default: module.ImageAnalysisView,
   })),
 );
+const PromptArchiveView = lazy(() =>
+  import('./components/PromptArchiveView').then((module) => ({
+    default: module.PromptArchiveView,
+  })),
+);
+const BatchGenerateBar = lazy(() =>
+  import('./components/BatchGenerateBar').then((module) => ({
+    default: module.BatchGenerateBar,
+  })),
+);
 const AnalysisOverlay = lazy(() =>
   import('./components/AnalysisOverlay').then((module) => ({ default: module.AnalysisOverlay })),
 );
@@ -377,9 +387,14 @@ const MainLayout = ({ active, standalone }: { active: boolean; standalone: boole
                             setResultsLayout={setResultsLayout}
                             onViewImage={(url, id) => setFullScreenImage({ url, sourceId: id })}
                           />
+                        ) : viewMode === SessionMode.PROMPTS ? (
+                          <PromptArchiveView />
                         ) : viewMode === SessionMode.TRASH ? (
                           <TrashView />
                         ) : null}
+                        {viewMode === SessionMode.ANALYZER && currentSession && (
+                          <BatchGenerateBar />
+                        )}
                       </Suspense>
                     </ErrorBoundary>
                   </main>

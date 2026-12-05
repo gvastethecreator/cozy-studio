@@ -1,6 +1,10 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { IconSparkles, IconList, IconGrid, IconTerminal, IconCamera } from './Icons';
 import { AnalysisReport } from './AnalysisReport';
+import { ElementsSection } from './ElementsSection';
+import { ImageOverlayLayers } from './ImageOverlayLayers';
+import { TechnicalSheet } from './TechnicalSheet';
+import { measureSessionImage } from '../store';
 import { ImageGeneratorCard } from './ImageGeneratorCard';
 import { PromptArchiveCard } from './PromptArchiveCard';
 import { useAppStore } from '../contexts/AppContext';
@@ -42,6 +46,13 @@ export const ImageAnalysisView: React.FC<ImageAnalysisViewProps> = ({
     isInspectorOpen,
   } = useAppStore();
   const capabilities = useProviderCapabilities();
+  const needsMeasure = !!currentSession?.media && !currentSession.measured;
+
+  // Older sessions have no measure yet. Measure once when they are opened.
+  useEffect(() => {
+    if (needsMeasure && currentSession)
+      void measureSessionImage(currentSession.id, currentSession.media);
+  }, [needsMeasure, currentSession?.id]);
 
   if (!currentSession) return null;
 
@@ -204,12 +215,24 @@ export const ImageAnalysisView: React.FC<ImageAnalysisViewProps> = ({
             </h3>
           </div>
           <div className="flex-1 overflow-y-auto custom-scrollbar p-6">
+            {/* The box has the image's exact size, so the layer maps 0–1000 directly. */}
+            <figure className="mb-6 flex justify-center">
+              <div className="relative inline-block overflow-hidden rounded-xl border border-app-line bg-app-inset">
+                <img
+                  src={uploadedMedia.previewUrl}
+                  className="block max-h-[40vh] w-auto max-w-full"
+                  alt="Referencia analizada"
+                />
+                <ImageOverlayLayers session={currentSession} />
+              </div>
+            </figure>
+            <TechnicalSheet session={currentSession} />
             <AnalysisReport
               content={currentSession.technicalAnalysis || ''}
               visualAnalysis={currentSession.visualAnalysis}
-              mediaPreview={uploadedMedia?.previewUrl}
               sceneComposition={currentSession.sceneComposition}
             />
+            <ElementsSection session={currentSession} />
             <details className="mt-5 border-t border-app-line pt-4">
               <summary className="mb-4 cursor-pointer text-sm text-app-text">
                 Volver a analizar

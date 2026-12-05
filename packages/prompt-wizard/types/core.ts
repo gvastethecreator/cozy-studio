@@ -31,6 +31,8 @@ export interface UploadedMedia {
 export enum SessionMode {
   SESSIONS = 'SESSIONS',
   ANALYZER = 'ANALYZER',
+  /** Every prompt of the project. Needs a project, not a session. */
+  PROMPTS = 'PROMPTS',
   TRASH = 'TRASH',
 }
 

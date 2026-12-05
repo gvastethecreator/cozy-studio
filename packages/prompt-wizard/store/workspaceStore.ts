@@ -9,7 +9,13 @@ import {
   PromptDetailLevel,
   InspectorState,
   TrashItem,
+  type MeasuredImage,
+  type NewPromptElement,
+  type PromptArchiveEntry,
+  type PromptArchiveInput,
+  type PromptElement,
 } from '../types';
+import type { CozyGenerationLink } from '../domain/integrations/cozy';
 import {
   getWorkspacesFromDB,
   saveWorkspaceToDB,
@@ -30,6 +36,18 @@ const serializeWorkspaceMutation = <T>(operation: () => Promise<T>): Promise<T> 
     () => undefined,
   );
   return pending;
+};
+
+/** Replace one piece; a missing piece is an error, never a silent no-op. */
+const mapElement = (
+  session: Session,
+  elementId: string,
+  update: (element: PromptElement) => PromptElement,
+): PromptElement[] => {
+  const elements = session.elements ?? [];
+  if (!elements.some((element) => element.id === elementId))
+    throw new Error('La pieza ya no existe en esta sesión.');
+  return elements.map((element) => (element.id === elementId ? update(element) : element));
 };
 
 const createDefaultInspectorState = (): InspectorState => ({
@@ -103,6 +121,32 @@ interface WorkspaceState {
   ) => Promise<void>;
   updateInspectorState: (updates: Partial<InspectorState>) => void;
   deleteGeneratedImage: (sessionId: string, resultId: string, imageUrl: string) => Promise<void>;
+
+  // --- Shared by the report, the prompt cards and the batch bar ---
+  /** Save a prompt on purpose. Element and video prompts use it with the kind's tag or `video`. */
+  saveToPromptArchive: (prompt: PromptArchiveInput, tags: string[]) => Promise<PromptArchiveEntry>;
+  /** Add or update the Cozy receipt of an image made for a piece (matched by `requestId`). */
+  recordElementGeneration: (
+    sessionId: string,
+    elementId: string,
+    receipt: CozyGenerationLink,
+  ) => Promise<void>;
+  /** A piece the user adds. Returns its id. */
+  addElement: (sessionId: string, element: NewPromptElement) => Promise<string>;
+  updateElement: (
+    sessionId: string,
+    elementId: string,
+    patch: Partial<Pick<PromptElement, 'label' | 'kind' | 'prompt' | 'selected'>>,
+  ) => Promise<void>;
+  removeElement: (sessionId: string, elementId: string) => Promise<void>;
+  /** Only the browser measure writes this. Skipped if the image changed meanwhile. */
+  setSessionMeasured: (
+    sessionId: string,
+    measured: MeasuredImage,
+    measuredImageData: string,
+  ) => Promise<void>;
+  /** Send the analyzed image as reference when generating. */
+  setUseSourceReference: (sessionId: string, value: boolean) => Promise<void>;
 
   startQuickAnalysis: () => Promise<void>;
 
@@ -348,11 +392,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         return r;
       });
 
-      const newSpatial = prev.spatialData?.map((sd) => {
-        if (sd.generatedImage === imageUrl) return { ...sd, generatedImage: undefined };
-        return sd;
-      });
-
       const newVA = prev.visualAnalysis
         ? {
             ...prev.visualAnalysis,
@@ -366,7 +405,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       return {
         ...prev,
         results: newResults,
-        spatialData: newSpatial,
         visualAnalysis: newVA,
         updatedAt: Date.now(),
       };
@@ -380,6 +418,106 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       inspectorState: { ...prev.inspectorState!, ...updates },
     }));
   },
+
+  saveToPromptArchive: async ({ sessionId, ...prompt }, tags) => {
+    if (!prompt.text.trim()) throw new Error('El prompt está vacío.');
+    const entry: PromptArchiveEntry = {
+      ...prompt,
+      id: `archive-${Date.now()}-${globalThis.crypto.randomUUID().slice(0, 8)}`,
+      tags: [...new Set(tags.map((tag) => tag.trim().toLowerCase()).filter(Boolean))],
+      createdAt: Date.now(),
+    };
+    await get().updateSessionById(
+      sessionId,
+      (session) => ({
+        ...session,
+        promptArchive: [...(session.promptArchive ?? []), entry],
+        updatedAt: Date.now(),
+      }),
+      true,
+    );
+    return entry;
+  },
+
+  recordElementGeneration: (sessionId, elementId, receipt) =>
+    get().updateSessionById(
+      sessionId,
+      (session) => ({
+        ...session,
+        elements: mapElement(session, elementId, (element) => ({
+          ...element,
+          generations: element.generations.some((item) => item.requestId === receipt.requestId)
+            ? element.generations.map((item) =>
+                item.requestId === receipt.requestId ? receipt : item,
+              )
+            : [...element.generations, receipt],
+        })),
+        updatedAt: Date.now(),
+      }),
+      true,
+    ),
+
+  addElement: async (sessionId, { kind, label, prompt = '' }) => {
+    const id = `element-${Date.now()}-${globalThis.crypto.randomUUID().slice(0, 8)}`;
+    if (!label.trim()) throw new Error('La pieza necesita un nombre.');
+    await get().updateSessionById(
+      sessionId,
+      (session) => ({
+        ...session,
+        elements: [
+          ...(session.elements ?? []),
+          {
+            id,
+            kind,
+            label: label.trim(),
+            prompt,
+            selected: true,
+            origin: 'user',
+            generations: [],
+          },
+        ],
+        updatedAt: Date.now(),
+      }),
+      true,
+    );
+    return id;
+  },
+
+  updateElement: (sessionId, elementId, patch) =>
+    get().updateSessionById(
+      sessionId,
+      (session) => ({
+        ...session,
+        elements: mapElement(session, elementId, (element) => ({ ...element, ...patch })),
+        updatedAt: Date.now(),
+      }),
+      true,
+    ),
+
+  removeElement: (sessionId, elementId) =>
+    get().updateSessionById(
+      sessionId,
+      (session) => ({
+        ...session,
+        elements: (session.elements ?? []).filter((element) => element.id !== elementId),
+        updatedAt: Date.now(),
+      }),
+      true,
+    ),
+
+  setSessionMeasured: (sessionId, measured, measuredImageData) =>
+    get().updateSessionById(
+      sessionId,
+      (session) => (session.media?.data === measuredImageData ? { ...session, measured } : session),
+      true,
+    ),
+
+  setUseSourceReference: (sessionId, value) =>
+    get().updateSessionById(
+      sessionId,
+      (session) => ({ ...session, useSourceReference: value }),
+      true,
+    ),
 
   loadTrash: async () => {
     const items = await getTrashItemsFromDB();

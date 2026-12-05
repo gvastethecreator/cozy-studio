@@ -52,15 +52,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ settings, onUpdate
           throw new Error('El respaldo supera 384 MiB.');
         await importDatabase(await backupFile.text());
         setBackupFile(null);
-        setBackupMessage(
-          'Biblioteca restaurada. Los proyectos y las copias locales ya están disponibles.',
-        );
+        setBackupMessage('Biblioteca restaurada. Los proyectos ya están disponibles.');
       } else {
         const data = await exportDatabase();
         const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
         setBackupDownload({ url, name: `wizard-backup-${Date.now()}.json` });
         setBackupMessage(
-          'Respaldo listo. Descárgalo para conservar proyectos, papelera, preferencias y copias de Cozy.',
+          'Respaldo listo. Descárgalo para conservar proyectos, papelera y preferencias.',
         );
       }
     } catch (error) {
@@ -174,8 +172,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ settings, onUpdate
                 Respaldo de la biblioteca local
               </h3>
               <p className="text-sm leading-relaxed text-app-muted">
-                Incluye proyectos, imágenes de referencia, informes, papelera, preferencias y copias
-                conservadas de Cozy. No incluye las cuentas de tus agentes.
+                Incluye proyectos, imágenes de referencia, informes, papelera y preferencias. Las
+                imágenes generadas se quedan en el catálogo de Cozy. No incluye las cuentas de tus
+                agentes.
               </p>
               <Button
                 onClick={() => void runBackup(false)}

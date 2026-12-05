@@ -1,10 +1,4 @@
 import {
-  COZY_ASSET_MAX_BYTES,
-  acceptCozyCatalogBytes,
-  type CozyAssetCopy,
-  type CozyAssetIndexEntry,
-} from '../domain/integrations/cozyAssets';
-import {
   COZY_BATCH_STATUSES,
   COZY_DEFAULT_BASE_URL,
   COZY_JOB_STATUSES,
@@ -28,6 +22,9 @@ import {
   type CozyStatus,
 } from '../domain/integrations/cozy';
 import { decodeImageBytes, imageDigest } from '../domain/analysis/exchange';
+
+/** Largest reference image sent to Cozy's import tool. */
+const REFERENCE_MAX_BYTES = 8 * 1024 * 1024;
 
 export class CozyStudioClientError extends Error {
   constructor(
@@ -166,7 +163,7 @@ export class CozyStudioClient {
     try {
       cozyEnum(image.mimeType, ['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
       byteLength = decodeImageBytes(image.base64).byteLength;
-      if (byteLength > COZY_ASSET_MAX_BYTES) throw new CozyContractError();
+      if (byteLength > REFERENCE_MAX_BYTES) throw new CozyContractError();
       sha256 = await imageDigest(image.base64);
     } catch {
       throw new CozyStudioClientError(
@@ -342,47 +339,6 @@ export class CozyStudioClient {
     });
   }
 
-  async copyCatalogImage(
-    image: CozyCatalogImage,
-    requestId: string,
-    existing: readonly CozyAssetIndexEntry[] = [],
-    options: { copiedAt?: string; quotaBytes?: number; signal?: AbortSignal } = {},
-  ): Promise<CozyAssetCopy> {
-    let url: string;
-    try {
-      url = this.assetUrl(image.publicUrl);
-      cozyId(image.id);
-    } catch {
-      throw new CozyStudioClientError(
-        'invalid_request',
-        'La imagen no pertenece al catálogo local de Cozy.',
-      );
-    }
-    const response = await this.fetchAsset(url, options.signal);
-    const mimeType =
-      response.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase() ?? '';
-    const bytes = await this.readBytes(response, COZY_ASSET_MAX_BYTES);
-    try {
-      return await acceptCozyCatalogBytes({
-        catalogImageId: image.id,
-        requestId,
-        bytes,
-        mimeType,
-        copiedAt: options.copiedAt ?? new Date().toISOString(),
-        existing,
-        ...(options.quotaBytes === undefined ? {} : { quotaBytes: options.quotaBytes }),
-      });
-    } catch (error) {
-      if (error instanceof CozyContractError && error.message.includes('cuota')) {
-        throw new CozyStudioClientError('payload_too_large', error.message);
-      }
-      throw new CozyStudioClientError(
-        'invalid_request',
-        'No se pudo conservar la imagen del catálogo de Cozy.',
-      );
-    }
-  }
-
   private assetUrl(value: unknown): string {
     const url = new URL(cozyString(value, 4096), this.baseUrl);
     if (
@@ -518,91 +474,6 @@ export class CozyStudioClient {
       `Cozy devolvió un error${status >= 400 ? ` HTTP ${status}` : ''}. Revisá su estado antes de volver a generar.`,
       status,
     );
-  }
-
-  private async fetchAsset(url: string, externalSignal?: AbortSignal): Promise<Response> {
-    const controller = new AbortController();
-    let timedOut = false;
-    const abort = () => controller.abort();
-    if (externalSignal?.aborted) abort();
-    else externalSignal?.addEventListener('abort', abort, { once: true });
-    const timer = setTimeout(() => {
-      timedOut = true;
-      controller.abort();
-    }, this.timeoutMs);
-    try {
-      controller.signal.throwIfAborted();
-      const response = await this.fetchImplementation(url, {
-        method: 'GET',
-        signal: controller.signal,
-        redirect: 'error',
-        credentials: 'omit',
-        cache: 'no-store',
-        referrerPolicy: 'no-referrer',
-      });
-      controller.signal.throwIfAborted();
-      if (!response.ok || response.redirected) throw this.remoteError(response.status);
-      return response;
-    } catch (error) {
-      if (controller.signal.aborted) {
-        throw new CozyStudioClientError(
-          timedOut ? 'timeout' : 'cancelled',
-          timedOut
-            ? 'Cozy no respondió a tiempo. La solicitud se conserva; actualizá o reintentá la misma solicitud.'
-            : 'Se interrumpió la copia de la imagen.',
-        );
-      }
-      if (error instanceof CozyStudioClientError) throw error;
-      throw new CozyStudioClientError(
-        'unavailable',
-        'No se pudo leer la imagen del catálogo local de Cozy.',
-      );
-    } finally {
-      clearTimeout(timer);
-      externalSignal?.removeEventListener('abort', abort);
-    }
-  }
-
-  private async readBytes(response: Response, limit: number): Promise<Uint8Array> {
-    const size = response.headers.get('content-length');
-    if (size !== null && (!/^\d+$/.test(size) || Number(size) > limit)) {
-      void response.body?.cancel().catch(() => undefined);
-      throw new CozyStudioClientError(
-        'payload_too_large',
-        'La imagen de Cozy supera el límite admitido.',
-      );
-    }
-    const reader = response.body?.getReader();
-    if (!reader)
-      throw new CozyStudioClientError('invalid_response', 'Cozy devolvió una imagen vacía.');
-    const chunks: Uint8Array[] = [];
-    let total = 0;
-    try {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        total += value.byteLength;
-        if (total > limit) {
-          void reader.cancel().catch(() => undefined);
-          throw new CozyStudioClientError(
-            'payload_too_large',
-            'La imagen de Cozy supera el límite admitido.',
-          );
-        }
-        chunks.push(value);
-      }
-    } finally {
-      reader.releaseLock();
-    }
-    if (total < 1)
-      throw new CozyStudioClientError('invalid_response', 'Cozy devolvió una imagen vacía.');
-    const bytes = new Uint8Array(total);
-    let offset = 0;
-    for (const chunk of chunks) {
-      bytes.set(chunk, offset);
-      offset += chunk.byteLength;
-    }
-    return bytes;
   }
 
   private async readJson(response: Response, signal: AbortSignal): Promise<unknown> {

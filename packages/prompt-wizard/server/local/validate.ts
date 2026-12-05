@@ -3,19 +3,13 @@ import {
   OLLAMA_MODEL_NAME,
   parseAnalysisProviderId,
 } from '../../domain/analysis/providers';
-import {
-  COZY_ASSET_MAX_BYTES,
-  COZY_ASSET_SOURCE,
-  acceptCozyCatalogBytes,
-  type CozyAssetIndexEntry,
-  type CozyAssetRecord,
-} from '../../domain/integrations/cozyAssets';
-import { CozyContractError, normalizeCozyBaseUrl } from '../../domain/integrations/cozy';
 import { SessionMode } from '../../types/core';
 import { LibraryError } from './errors';
 import { assertImageEdge, decodeBase64 } from './images';
 
-export const LIBRARY_BACKUP_VERSION = 2;
+/** Version 3 dropped the Cozy byte copies. Version 2 backups are still restored, without them. */
+export const LIBRARY_BACKUP_VERSION = 3;
+export const PREVIOUS_BACKUP_VERSION = 2;
 export const MAX_RECORD_BYTES = 32 * 1024 * 1024;
 export const MAX_BACKUP_BYTES = 384 * 1024 * 1024;
 export const MAX_LIBRARY_HTTP_BYTES = MAX_BACKUP_BYTES;
@@ -23,9 +17,18 @@ const MAX_PREFERENCE_BYTES = 64 * 1024;
 const SECRET_KEY =
   /^(api[-_]?key|token|access[-_]?token|refresh[-_]?token|authorization|gemini[-_]?api[-_]?key|password|secret|bearer)$/i;
 const ID_PATTERN = /^[^\p{Cc}\\/]{1,200}$/u;
-const MIGRATION_ID = /^browser-[a-f0-9]{64}$/;
 const SESSION_MODES = new Set<string>(Object.values(SessionMode));
 const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
+
+/** Preferences of removed features (Monster cloud, own themes, Cozy URL). They are dropped on read. */
+export const RETIRED_PREFERENCE_KEYS = [
+  'cloudConfig',
+  'defaultThemeIndex',
+  'cozyBaseUrl',
+  'credits',
+  'defaultAnalysisModel',
+  'defaultImageModel',
+] as const;
 
 export interface LegacyBackupDocument {
   workspaces: unknown[];
@@ -39,15 +42,6 @@ export interface VersionedBackup {
   workspaces: unknown[];
   trash: unknown[];
   preferences: unknown;
-  cozyAssets: VersionedAsset[];
-}
-
-export interface VersionedAsset {
-  sha256: string;
-  byteLength: number;
-  mimeType: string;
-  bytesBase64: string;
-  provenance: CozyAssetRecord['provenance'];
 }
 
 function fail(message: string, code: LibraryError['code'] = 'invalid'): never {
@@ -140,8 +134,7 @@ function validateMedia(value: unknown): void {
     Math.ceil(MAX_RECORD_BYTES / 3) * 4,
   );
   requireString(media.name, 'El nombre de la imagen', 500);
-  if (media.type !== 'IMAGE' && media.type !== 'VIDEO') fail('El tipo de medio no es válido.');
-  if (media.type === 'VIDEO' || mimeType.startsWith('video/')) return;
+  if (media.type !== 'IMAGE') fail('El tipo de medio no es válido.');
   if (!IMAGE_TYPES.has(mimeType)) fail('El tipo de imagen no es válido.');
   const bytes = decodeBase64(data);
   assertImageEdge(bytes, mimeType);
@@ -228,12 +221,11 @@ function assertNoSecrets(value: unknown): void {
 
 export function validatePreferences(value: unknown): Record<string, unknown> {
   const preferences = { ...plainObject(value, 'Las preferencias están malformadas.') };
+  for (const key of RETIRED_PREFERENCE_KEYS) delete preferences[key];
   assertNoSecrets(preferences);
   if (preferences.analysisProviderId === 'gemini') {
     preferences.analysisProviderId = DEFAULT_ANALYSIS_PROVIDER_ID;
   }
-  delete preferences.defaultAnalysisModel;
-  delete preferences.defaultImageModel;
   if (
     preferences.analysisProviderId !== undefined &&
     !parseAnalysisProviderId(preferences.analysisProviderId)
@@ -253,37 +245,14 @@ export function validatePreferences(value: unknown): Record<string, unknown> {
       fail('La dirección del servicio debe ser local.');
     }
   }
-  if (preferences.cozyBaseUrl !== undefined) {
-    const url = requireString(preferences.cozyBaseUrl, 'La dirección de Cozy', 200);
-    try {
-      preferences.cozyBaseUrl = normalizeCozyBaseUrl(url);
-    } catch {
-      fail('La dirección de Cozy debe ser local.');
-    }
-  }
   if (preferences.cozyProviderId !== undefined) {
     const providerId = requireString(preferences.cozyProviderId, 'El proveedor de Cozy', 100);
     if (providerId === 'google' || !/^[a-zA-Z0-9][a-zA-Z0-9_.:-]*$/.test(providerId)) {
       fail('El proveedor de Cozy no es válido.');
     }
   }
-  if (preferences.defaultThemeIndex !== undefined) {
-    const theme = requireFinite(preferences.defaultThemeIndex, 'El tema');
-    if (!Number.isInteger(theme) || theme < 0 || theme > 99) fail('El tema no es válido.');
-  }
   for (const key of ['enableHighFidelity', 'reduceMotion', 'enableAntiSlop'] as const) {
     optionalBoolean(preferences[key], 'Las preferencias');
-  }
-  if (preferences.credits !== undefined) requireFinite(preferences.credits, 'Los créditos');
-  if (preferences.cloudConfig !== undefined) {
-    const cloud = plainObject(preferences.cloudConfig, 'La configuración de nube está malformada.');
-    optionalBoolean(cloud.isEnabled, 'La nube');
-    optionalBoolean(cloud.autoSync, 'La nube');
-    if (cloud.apiBaseUrl !== undefined)
-      requireString(cloud.apiBaseUrl, 'La dirección de nube', 500);
-    if (cloud.syncInterval !== undefined) requireFinite(cloud.syncInterval, 'El intervalo de nube');
-    if (cloud.apiKey !== undefined && cloud.apiKey !== '')
-      fail('Las preferencias no pueden guardar claves ni tokens.');
   }
   measureJson(preferences, MAX_PREFERENCE_BYTES, 'Las preferencias');
   return JSON.parse(JSON.stringify(preferences)) as Record<string, unknown>;
@@ -319,60 +288,8 @@ export function parseLegacyBackup(
   return { workspaces, trash };
 }
 
-export function migrationIdOrThrow(value: unknown): string {
-  if (typeof value !== 'string' || !MIGRATION_ID.test(value))
-    fail('El identificador de migración no es válido.');
-  return value;
-}
-
-export async function validateAssetPayload(
-  value: unknown,
-  existing: readonly CozyAssetIndexEntry[],
-): Promise<CozyAssetRecord> {
-  const input = plainObject(value, 'La copia de Cozy está malformada.');
-  const provenance = plainObject(input.provenance, 'La procedencia de Cozy está malformada.');
-  const bytes = decodeBase64(
-    requireString(input.bytesBase64, 'La copia de Cozy', Math.ceil(COZY_ASSET_MAX_BYTES / 3) * 4),
-    COZY_ASSET_MAX_BYTES,
-    1,
-  );
-  try {
-    const accepted = await acceptCozyCatalogBytes({
-      catalogImageId: requireString(provenance.catalogImageId, 'La imagen de Cozy', 200),
-      requestId: requireString(provenance.requestId, 'La solicitud de Cozy', 128),
-      bytes: new Uint8Array(bytes),
-      mimeType: requireString(input.mimeType, 'El tipo de imagen', 80),
-      copiedAt: requireString(provenance.copiedAt, 'La fecha de copia', 80),
-      existing,
-    });
-    if (provenance.source !== COZY_ASSET_SOURCE || provenance.sha256 !== accepted.record.sha256) {
-      fail('La procedencia de Cozy no coincide con los bytes.');
-    }
-    if (
-      input.sha256 !== accepted.record.sha256 ||
-      input.byteLength !== accepted.record.byteLength
-    ) {
-      fail('La copia de Cozy no coincide con su digest.');
-    }
-    return accepted.record;
-  } catch (error) {
-    if (error instanceof LibraryError) throw error;
-    if (error instanceof CozyContractError) {
-      fail(
-        error.message.includes('cuota') ? error.message : 'La copia de Cozy no es válida.',
-        error.message.includes('cuota') ? 'too_large' : 'invalid',
-      );
-    }
-    fail('La copia de Cozy no es válida.');
-  }
-}
-
 export function isLegacyBackupShape(value: unknown): boolean {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const record = value as Record<string, unknown>;
-  return (
-    record.schemaVersion === undefined &&
-    ('workspaces' in record || 'trash' in record) &&
-    !('cozyAssets' in record)
-  );
+  return record.schemaVersion === undefined && ('workspaces' in record || 'trash' in record);
 }

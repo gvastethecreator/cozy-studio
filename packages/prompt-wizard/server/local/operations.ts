@@ -1,5 +1,5 @@
 import { LibraryError } from './errors';
-import type { LocalLibrary, MigrationRequest } from './library';
+import type { LocalLibrary } from './library';
 
 const OPERATIONS = new Set([
   'status',
@@ -19,13 +19,8 @@ const OPERATIONS = new Set([
   'settings.read',
   'settings.save',
   'settings.patch',
-  'cozy.list',
-  'cozy.read',
-  'cozy.save',
   'backup.export',
   'backup.import',
-  'migration.inspect',
-  'migration.apply',
 ]);
 
 function objectInput(input: unknown): Record<string, unknown> {
@@ -60,7 +55,6 @@ export async function runLibraryOperation(
   const record = objectInput(input);
   switch (operation) {
     case 'status':
-    case 'migration.inspect':
       return library.status();
     case 'revision':
       return library.revision();
@@ -110,21 +104,10 @@ export async function runLibraryOperation(
       return library.saveSettings(input);
     case 'settings.patch':
       return library.patchSettings(input);
-    case 'cozy.list':
-      return library.listCozyAssets();
-    case 'cozy.read': {
-      const asset = library.readCozyAsset(requiredId(record.sha256));
-      if (!asset) throw new LibraryError('not_found', 'No se encontró la copia de Cozy.');
-      return asset;
-    }
-    case 'cozy.save':
-      return library.saveCozyAsset(input);
     case 'backup.export':
       return library.exportBackup();
     case 'backup.import':
       return library.importBackup(input);
-    case 'migration.apply':
-      return library.applyMigration(input as MigrationRequest);
     default:
       throw new LibraryError('invalid', 'La operación de biblioteca no existe.');
   }

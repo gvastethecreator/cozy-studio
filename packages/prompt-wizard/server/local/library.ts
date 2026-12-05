@@ -1,22 +1,18 @@
-import { createHash } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { Database } from 'bun:sqlite';
-import { COZY_ASSET_QUOTA_BYTES, type CozyAssetRecord } from '../../domain/integrations/cozyAssets';
+import { DEFAULT_ANALYSIS_PROVIDER_ID } from '../../domain/analysis/providers';
 import { mergeWorkspaceSnapshot } from '../../domain/storage/workspaceMerge';
-import { parseCozyGenerationLink } from '../../domain/integrations/cozy';
 import { LibraryError } from './errors';
 import {
   LIBRARY_BACKUP_VERSION,
+  PREVIOUS_BACKUP_VERSION,
+  RETIRED_PREFERENCE_KEYS,
   isLegacyBackupShape,
-  migrationIdOrThrow,
   parseLegacyBackup,
-  validateAssetPayload,
   validatePreferences,
   validateTrash,
   validateWorkspace,
-  type LegacyBackupDocument,
-  type VersionedAsset,
   type VersionedBackup,
 } from './validate';
 
@@ -27,55 +23,32 @@ CREATE TABLE IF NOT EXISTS documents (
   body TEXT NOT NULL,
   PRIMARY KEY (kind, id)
 );
-CREATE TABLE IF NOT EXISTS cozy_assets (
-  sha256 TEXT PRIMARY KEY,
-  byte_length INTEGER NOT NULL,
-  mime_type TEXT NOT NULL,
-  bytes BLOB NOT NULL,
-  provenance TEXT NOT NULL
-);
 CREATE TABLE IF NOT EXISTS meta (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );`;
+
+/**
+ * Version of the stored documents, kept in `meta.schemaVersion` (absent means 1).
+ * Version 2 removed the Cozy byte copies, the video and laboratory sessions and retired settings.
+ */
+export const LIBRARY_SCHEMA_VERSION = 2;
+
+const RETIRED_SESSION_MODES = new Set(['VIDEO_ANALYSIS', 'LABORATORY']);
+const RETIRED_PROVIDER_IDS = new Set(['grok', 'antigravity', 'gemini']);
+const BACKUP_ALIAS = 'cleanup_backup';
 
 interface DocumentRow {
   id: string;
   body: string;
 }
 
-interface AssetRow {
-  sha256: string;
-  byte_length: number;
-  mime_type: string;
-  bytes: Uint8Array;
-  provenance: string;
-}
-
 export interface LibraryStatus {
   libraryId: string;
   revision: number;
   location: string;
-  occupied: boolean;
   workspaceCount: number;
   trashCount: number;
-  assetCount: number;
-  migrations: string[];
-}
-
-export interface MigrationRequest {
-  migrationId: string;
-  mode: 'import-if-empty' | 'replace';
-  backupConfirmed?: boolean;
-  workspaces: unknown[];
-  trash: unknown[];
-  cozyAssets?: unknown[];
-  preferences?: unknown;
-}
-
-export interface MigrationResult {
-  status: 'applied' | 'already-applied';
-  revision: number;
 }
 
 type WorkspaceRecord = Record<string, unknown> & {
@@ -105,9 +78,24 @@ export class LocalLibrary {
     this.db.exec('PRAGMA busy_timeout = 5000');
     this.db.exec('PRAGMA synchronous = NORMAL');
     this.db.exec(SCHEMA);
+    const existing = this.meta('libraryId') !== null;
     this.db
       .prepare('INSERT OR IGNORE INTO meta (key, value) VALUES (?, ?)')
       .run('libraryId', crypto.randomUUID());
+    const version = this.schemaVersion();
+    if (version > LIBRARY_SCHEMA_VERSION) {
+      throw new LibraryError(
+        'invalid',
+        'La biblioteca la guardó una versión más nueva de Prompt Wizard. No se modificó.',
+      );
+    }
+    if (version === LIBRARY_SCHEMA_VERSION) return;
+    if (!existing) {
+      this.setMeta('schemaVersion', String(LIBRARY_SCHEMA_VERSION));
+      return;
+    }
+    this.backupBeforeCleanup();
+    this.transaction(() => this.cleanStoredData());
   }
 
   close(): void {
@@ -122,11 +110,8 @@ export class LocalLibrary {
       libraryId: this.meta('libraryId')!,
       revision: this.revision(),
       location: this.filePath,
-      occupied: counts.workspaces + counts.trash + counts.assets > 0,
       workspaceCount: counts.workspaces,
       trashCount: counts.trash,
-      assetCount: counts.assets,
-      migrations: this.migrationIds(),
     };
   }
 
@@ -329,71 +314,23 @@ export class LocalLibrary {
     const patch = validatePreferences(value);
     let preferences!: Record<string, unknown>;
     this.transaction(() => {
-      const current = this.readSettings() ?? {};
-      preferences = validatePreferences({
-        ...current,
-        ...patch,
-        ...(patch.cloudConfig
-          ? {
-              cloudConfig: { ...(current.cloudConfig as object), ...(patch.cloudConfig as object) },
-            }
-          : {}),
-      });
+      preferences = validatePreferences({ ...this.readSettings(), ...patch });
       this.setMeta('preferences', JSON.stringify(preferences));
     });
     return preferences;
   }
 
-  listCozyAssets(): { sha256: string; byteLength: number }[] {
-    const rows = this.db
-      .prepare('SELECT sha256, byte_length FROM cozy_assets ORDER BY sha256')
-      .all() as {
-      sha256: string;
-      byte_length: number;
-    }[];
-    return rows.map((row) => ({ sha256: row.sha256, byteLength: Number(row.byte_length) }));
-  }
-
-  readCozyAsset(sha256: string): VersionedAsset | null {
-    if (!/^[a-f0-9]{64}$/.test(sha256))
-      throw new LibraryError('invalid', 'El digest de Cozy no es válido.');
-    const row = this.db
-      .prepare(
-        'SELECT sha256, byte_length, mime_type, bytes, provenance FROM cozy_assets WHERE sha256 = ?',
-      )
-      .get(sha256) as AssetRow | undefined;
-    if (!row) return null;
-    return encodeAsset(row);
-  }
-
-  async saveCozyAsset(value: unknown): Promise<CozyAssetRecord['provenance']> {
-    const existing = this.listCozyAssets();
-    const record = await validateAssetPayload(value, existing);
-    const stored = existing.find((entry) => entry.sha256 === record.sha256);
-    if (stored) {
-      const current = this.readCozyAsset(record.sha256);
-      if (!current) throw new LibraryError('invalid', 'La copia de Cozy guardada está dañada.');
-      return current.provenance;
-    }
-    let provenance = record.provenance;
-    this.transaction(() => {
-      const current = this.readCozyAsset(record.sha256);
-      if (current) {
-        provenance = current.provenance;
-        return false;
-      }
-      const used = this.listCozyAssets().reduce((total, asset) => total + asset.byteLength, 0);
-      if (used + record.byteLength > COZY_ASSET_QUOTA_BYTES)
-        throw new LibraryError('too_large', 'La copia supera la cuota del almacén local.');
-      this.insertAsset(record);
-    });
-    return provenance;
-  }
-
   exportBackup(): VersionedBackup {
     this.db.exec('BEGIN');
     try {
-      const backup = this.backupSnapshot();
+      const backup: VersionedBackup = {
+        schemaVersion: LIBRARY_BACKUP_VERSION,
+        exportedAt: new Date().toISOString(),
+        revision: this.revision(),
+        workspaces: this.listWorkspaces(),
+        trash: this.listTrash(),
+        preferences: this.readSettings(),
+      };
       this.db.exec('COMMIT');
       return backup;
     } catch (error) {
@@ -402,44 +339,38 @@ export class LocalLibrary {
     }
   }
 
-  private backupSnapshot(): VersionedBackup {
-    return {
-      schemaVersion: LIBRARY_BACKUP_VERSION,
-      exportedAt: new Date().toISOString(),
-      revision: this.revision(),
-      workspaces: this.listWorkspaces(),
-      trash: this.listTrash(),
-      preferences: this.readSettings(),
-      cozyAssets: this.assetRows().map(encodeAsset),
-    };
-  }
-
-  async importBackup(value: unknown): Promise<VersionedBackup> {
-    // Old exports contain documents only; they must not erase settings or retained image bytes.
+  /** Replaces the library. Older backups pass through the same cleanup as the stored data. */
+  importBackup(value: unknown): VersionedBackup {
+    // Old exports contain documents only; they must not erase settings.
     const input = isLegacyBackupShape(value)
       ? {
           schemaVersion: LIBRARY_BACKUP_VERSION,
           ...parseLegacyBackup(JSON.stringify(value)),
           preferences: this.readSettings(),
-          cozyAssets: this.assetRows().map(encodeAsset),
         }
       : objectValue(value, 'El backup está malformado.');
-    if (input.schemaVersion !== LIBRARY_BACKUP_VERSION) {
-      throw new LibraryError('invalid', 'El backup no tiene la versión actual de la biblioteca.');
-    }
     if (
-      !Array.isArray(input.workspaces) ||
-      !Array.isArray(input.trash) ||
-      !Array.isArray(input.cozyAssets)
+      input.schemaVersion !== LIBRARY_BACKUP_VERSION &&
+      input.schemaVersion !== PREVIOUS_BACKUP_VERSION
     ) {
+      throw new LibraryError(
+        'invalid',
+        'El backup no tiene una versión conocida de la biblioteca.',
+      );
+    }
+    if (!Array.isArray(input.workspaces) || !Array.isArray(input.trash)) {
       throw new LibraryError('invalid', 'El backup está malformado.');
     }
-    const preferences = input.preferences === null ? null : validatePreferences(input.preferences);
+    const preferences =
+      input.preferences === null || input.preferences === undefined
+        ? null
+        : validatePreferences(cleanPreferences(input.preferences));
     const startingRevision = this.revision();
-    const assets = await this.stageAssets(input.cozyAssets, []);
-    const workspaces = input.workspaces.map((item) => validateWorkspace(item));
-    const trash = input.trash.map((item) => validateTrash(item));
-    this.linkAndVerifyCopies(workspaces, trash, assets);
+    const workspaces = input.workspaces.map((item) => validateWorkspace(cleanWorkspace(item)));
+    const trash = input.trash
+      .map(cleanTrashItem)
+      .filter((item) => item !== null)
+      .map((item) => validateTrash(item));
     this.transaction(() => {
       if (this.revision() !== startingRevision)
         throw new LibraryError(
@@ -450,8 +381,6 @@ export class LocalLibrary {
         workspace.version = Math.max(startingRevision, Number(workspace.version)) + 1;
       this.replaceDocuments('workspace', workspaces);
       this.replaceDocuments('trash', trash);
-      this.db.prepare('DELETE FROM cozy_assets').run();
-      for (const asset of assets) this.insertAsset(asset);
       if (preferences === null) this.db.prepare(`DELETE FROM meta WHERE key = 'preferences'`).run();
       else this.setMeta('preferences', JSON.stringify(preferences));
       this.verifyCopiedDocuments(workspaces, trash);
@@ -459,84 +388,92 @@ export class LocalLibrary {
     return this.exportBackup();
   }
 
-  async applyMigration(request: MigrationRequest): Promise<MigrationResult> {
-    const migrationId = migrationIdOrThrow(request.migrationId);
-    if (request.mode !== 'import-if-empty' && request.mode !== 'replace') {
-      throw new LibraryError('invalid', 'El modo de migración no es válido.');
+  private schemaVersion(): number {
+    const value = this.meta('schemaVersion');
+    if (value === null) return 1;
+    const parsed = Number(value);
+    if (!Number.isInteger(parsed) || parsed < 1) {
+      throw new LibraryError('invalid', 'La versión de la biblioteca está dañada. No se modificó.');
     }
-    if (this.migrationIds().includes(migrationId)) {
-      return { status: 'already-applied', revision: this.revision() };
+    return parsed;
+  }
+
+  /** Writes `<file>.bak-<date>` with VACUUM INTO and reads it back before the cleanup. */
+  private backupBeforeCleanup(): void {
+    if (this.filePath === ':memory:') return;
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
+    let target = `${this.filePath}.bak-${stamp}`;
+    for (let index = 2; existsSync(target); index += 1) {
+      target = `${this.filePath}.bak-${stamp}-${index}`;
     }
-    const conflict =
-      'La biblioteca local ya tiene datos. Exporta un respaldo y confirma la importación; no se sobrescribió nada.';
-    if (request.mode === 'import-if-empty' && this.status().occupied) {
-      throw new LibraryError('conflict', conflict);
-    }
-    if (request.mode === 'replace' && request.backupConfirmed !== true) {
+    try {
+      this.db.prepare('VACUUM INTO ?').run(target);
+      this.verifyBackup(target);
+    } catch (error) {
+      try {
+        if (existsSync(target)) rmSync(target, { force: true });
+      } catch {
+        /* A locked partial copy must not hide the error below. */
+      }
+      const reason = error instanceof Error ? ` (${error.message})` : '';
       throw new LibraryError(
         'invalid',
-        'Exporta un respaldo de la biblioteca actual antes de importar.',
+        `No se pudo crear la copia de seguridad ${target}${reason}. La biblioteca no cambió.`,
       );
     }
-    if (!Array.isArray(request.workspaces) || !Array.isArray(request.trash)) {
-      throw new LibraryError('invalid', 'La migración no contiene proyectos válidos.');
+  }
+
+  private verifyBackup(target: string): void {
+    this.db.prepare(`ATTACH DATABASE ? AS ${BACKUP_ALIAS}`).run(target);
+    try {
+      const check = this.db.prepare(`PRAGMA ${BACKUP_ALIAS}.integrity_check`).get() as
+        | Record<string, unknown>
+        | undefined;
+      if (!check || Object.values(check)[0] !== 'ok') throw new Error('integrity_check');
+      for (const table of ['documents', 'meta']) {
+        const source = this.db.prepare(`SELECT COUNT(*) AS n FROM main.${table}`).get() as {
+          n: number;
+        };
+        const copy = this.db
+          .prepare(`SELECT COUNT(*) AS n FROM ${BACKUP_ALIAS}.${table}`)
+          .get() as { n: number };
+        if (Number(source.n) !== Number(copy.n)) throw new Error(`${table} count`);
+      }
+    } finally {
+      this.db.exec(`DETACH DATABASE ${BACKUP_ALIAS}`);
     }
-    const workspaces = request.workspaces.map((item) => validateWorkspace(item));
-    const trash = request.trash.map((item) => validateTrash(item));
-    const preferences =
-      request.preferences === undefined ? undefined : validatePreferences(request.preferences);
-    const startingRevision = this.revision();
-    const assets = await this.stageAssets(request.cozyAssets ?? [], this.listCozyAssets());
-    this.linkAndVerifyCopies(workspaces, trash, [...this.assetRows().map(encodeAsset), ...assets]);
-    let skipped: 'already-applied' | 'conflict' | null = null;
-    this.transaction(() => {
-      if (this.migrationIds().includes(migrationId)) {
-        skipped = 'already-applied';
-        return false;
-      }
-      if (this.revision() !== startingRevision)
-        throw new LibraryError(
-          'conflict',
-          'La biblioteca cambió mientras se preparaba la migración. No se sobrescribió nada.',
-        );
-      const counts = this.counts();
-      if (
-        request.mode === 'import-if-empty' &&
-        counts.workspaces + counts.trash + counts.assets > 0
-      ) {
-        skipped = 'conflict';
-        return false;
-      }
-      this.replaceDocuments('workspace', workspaces);
-      this.replaceDocuments('trash', trash);
-      for (const asset of assets) this.insertAsset(asset, true);
-      if (preferences !== undefined) this.setMeta('preferences', JSON.stringify(preferences));
-      this.verifyCopiedDocuments(workspaces, trash);
-      this.setMeta(`migration:${migrationId}`, new Date().toISOString());
-      this.setMeta('revision', String(this.revision() + 1));
-      return false;
-    }, false);
-    if (skipped === 'conflict') throw new LibraryError('conflict', conflict);
-    if (skipped === 'already-applied')
-      return { status: 'already-applied', revision: this.revision() };
-    return { status: 'applied', revision: this.revision() };
   }
 
-  /** Lenient {workspaces, trash} file import. A thrown error leaves the previous rows committed. */
-  importLegacyDocument(json: string, maxRecordBytes?: number): LegacyBackupDocument {
-    const document = parseLegacyBackup(json, maxRecordBytes);
-    this.transaction(() => {
-      this.db.prepare(`DELETE FROM documents WHERE kind IN ('workspace', 'trash')`).run();
-      for (const item of document.workspaces)
-        this.putDocument('workspace', String((item as { id: string }).id), item);
-      for (const item of document.trash)
-        this.putDocument('trash', String((item as { id: string }).id), item);
-    });
-    return this.exportLegacyDocument();
-  }
-
-  exportLegacyDocument(): LegacyBackupDocument {
-    return { workspaces: this.listWorkspaces(), trash: this.listTrash() };
+  /** One-time cleanup to schema version 2. Runs inside the caller's transaction. */
+  private cleanStoredData(): void {
+    for (const row of this.rows('workspace')) {
+      const stored = parseLoose(row.body);
+      if (!stored) continue;
+      const cleaned = cleanWorkspace(stored) as Record<string, unknown>;
+      if (JSON.stringify(cleaned) === row.body) continue;
+      // A browser holding the old snapshot must not write the removed sessions back.
+      if (Number.isInteger(stored.version)) cleaned.version = Number(stored.version) + 1;
+      this.putDocument('workspace', row.id, cleaned);
+    }
+    for (const row of this.rows('trash')) {
+      const stored = parseLoose(row.body);
+      if (!stored) continue;
+      const cleaned = cleanTrashItem(stored);
+      if (cleaned === null) {
+        this.db.prepare("DELETE FROM documents WHERE kind = 'trash' AND id = ?").run(row.id);
+      } else if (JSON.stringify(cleaned) !== row.body) {
+        this.putDocument('trash', row.id, cleaned);
+      }
+    }
+    const preferences = this.meta('preferences');
+    const parsed = preferences === null ? null : parseLoose(preferences);
+    if (parsed) {
+      const cleaned = JSON.stringify(cleanPreferences(parsed));
+      if (cleaned !== preferences) this.setMeta('preferences', cleaned);
+    }
+    this.db.exec('DROP TABLE IF EXISTS cozy_assets');
+    this.db.prepare(`DELETE FROM meta WHERE key LIKE 'migration:%'`).run();
+    this.setMeta('schemaVersion', String(LIBRARY_SCHEMA_VERSION));
   }
 
   private transaction(work: () => boolean | void, bumpRevision = true): void {
@@ -585,97 +522,24 @@ export class LocalLibrary {
       if (expected.some((item) => byId.get(item.id) !== JSON.stringify(item)))
         throw new LibraryError('invalid', 'La copia no superó la verificación.');
     }
-    for (const row of this.assetRows()) encodeAsset(row);
   }
 
-  private async stageAssets(
-    values: readonly unknown[],
-    existing: { sha256: string; byteLength: number }[],
-  ): Promise<CozyAssetRecord[]> {
-    const staged: CozyAssetRecord[] = [];
-    const seen = existing.map((entry) => ({ ...entry }));
-    for (const value of values) {
-      const record = await validateAssetPayload(value, seen);
-      if (seen.some((entry) => entry.sha256 === record.sha256)) continue;
-      seen.push({ sha256: record.sha256, byteLength: record.byteLength });
-      staged.push(record);
-    }
-    const used = seen.reduce((total, entry) => total + entry.byteLength, 0);
-    if (used > COZY_ASSET_QUOTA_BYTES) {
-      throw new LibraryError('too_large', 'La copia supera la cuota del almacén local.');
-    }
-    return staged;
-  }
-
-  private linkAndVerifyCopies(
-    workspaces: Record<string, unknown>[],
-    trash: Record<string, unknown>[],
-    assets: { sha256: string; provenance: CozyAssetRecord['provenance'] }[],
-  ): void {
-    const byCatalog = new Map(
-      assets.map((asset) => [asset.provenance.catalogImageId, asset.sha256]),
-    );
-    const digests = new Set(assets.map((asset) => asset.sha256));
-    const documents = [...workspaces, ...trash.map((item) => item.data as Record<string, unknown>)];
-    for (const document of documents) {
-      if (!document || typeof document !== 'object') continue;
-      const sessions = Array.isArray(document.sessions) ? document.sessions : [document];
-      for (const session of sessions) {
-        if (!Array.isArray(session.results)) continue;
-        for (const result of session.results) {
-          if (!Array.isArray(result.cozyGenerations)) continue;
-          result.cozyGenerations = result.cozyGenerations.map((value: unknown) => {
-            const link = parseCozyGenerationLink(value);
-            const copies = new Map(
-              (link.localCopies ?? []).map((copy) => [copy.catalogImageId, copy.sha256]),
-            );
-            for (const id of link.catalogImageIds) {
-              const digest = byCatalog.get(id);
-              if (digest && !copies.has(id)) copies.set(id, digest);
-            }
-            for (const digest of copies.values()) {
-              if (!digests.has(digest))
-                throw new LibraryError(
-                  'invalid',
-                  'Faltan bytes de una copia conservada de Cozy. No se importó el backup.',
-                );
-            }
-            return copies.size
-              ? {
-                  ...link,
-                  localCopies: [...copies].map(([catalogImageId, sha256]) => ({
-                    catalogImageId,
-                    sha256,
-                  })),
-                }
-              : link;
-          });
-        }
-      }
-    }
-  }
-
-  private counts(): { workspaces: number; trash: number; assets: number } {
+  private counts(): { workspaces: number; trash: number } {
     const documents = this.db
       .prepare(`SELECT kind, COUNT(*) AS n FROM documents GROUP BY kind`)
       .all() as { kind: string; n: number }[];
-    const assets = this.db.prepare('SELECT COUNT(*) AS n FROM cozy_assets').get() as { n: number };
     const count = (kind: string) => Number(documents.find((row) => row.kind === kind)?.n ?? 0);
-    return { workspaces: count('workspace'), trash: count('trash'), assets: Number(assets.n) };
+    return { workspaces: count('workspace'), trash: count('trash') };
   }
 
-  private migrationIds(): string[] {
-    const rows = this.db
-      .prepare(`SELECT key FROM meta WHERE key LIKE 'migration:%' ORDER BY key`)
-      .all() as { key: string }[];
-    return rows.map((row) => row.key.slice('migration:'.length));
+  private rows(kind: string): DocumentRow[] {
+    return this.db
+      .prepare('SELECT id, body FROM documents WHERE kind = ? ORDER BY id')
+      .all(kind) as unknown as DocumentRow[];
   }
 
   private listKind(kind: string): Record<string, unknown>[] {
-    const rows = this.db
-      .prepare('SELECT id, body FROM documents WHERE kind = ? ORDER BY id')
-      .all(kind) as unknown as DocumentRow[];
-    return rows.map((row) => this.parseStored(row.body));
+    return this.rows(kind).map((row) => this.parseStored(row.body));
   }
 
   private readDocument(kind: string, id: string): Record<string, unknown> | null {
@@ -686,13 +550,10 @@ export class LocalLibrary {
   }
 
   private parseStored(body: string): Record<string, unknown> {
-    try {
-      const value = JSON.parse(body) as unknown;
-      if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error();
-      return value as Record<string, unknown>;
-    } catch {
+    const value = parseLoose(body);
+    if (!value)
       throw new LibraryError('invalid', 'Un registro guardado está dañado y no se reescribió.');
-    }
+    return value;
   }
 
   private putDocument(kind: string, id: string, value: unknown): void {
@@ -727,29 +588,6 @@ export class LocalLibrary {
     });
   }
 
-  private insertAsset(record: CozyAssetRecord, ignoreExisting = false): void {
-    const statement = ignoreExisting
-      ? `INSERT OR IGNORE INTO cozy_assets (sha256, byte_length, mime_type, bytes, provenance) VALUES (?, ?, ?, ?, ?)`
-      : `INSERT INTO cozy_assets (sha256, byte_length, mime_type, bytes, provenance) VALUES (?, ?, ?, ?, ?)`;
-    this.db
-      .prepare(statement)
-      .run(
-        record.sha256,
-        record.byteLength,
-        record.mimeType,
-        Buffer.from(record.bytes),
-        JSON.stringify(record.provenance),
-      );
-  }
-
-  private assetRows(): AssetRow[] {
-    return this.db
-      .prepare(
-        'SELECT sha256, byte_length, mime_type, bytes, provenance FROM cozy_assets ORDER BY sha256',
-      )
-      .all() as unknown as AssetRow[];
-  }
-
   private meta(key: string): string | null {
     const row = this.db.prepare('SELECT value FROM meta WHERE key = ?').get(key) as
       | { value: string }
@@ -767,6 +605,90 @@ export class LocalLibrary {
   }
 }
 
+type JsonRecord = Record<string, unknown>;
+
+function isRecord(value: unknown): value is JsonRecord {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function parseLoose(body: string): JsonRecord | null {
+  try {
+    const value = JSON.parse(body) as unknown;
+    return isRecord(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Null drops the session: video and laboratory sessions are removed with their data. */
+function cleanSession(value: unknown): unknown {
+  if (!isRecord(value)) return value;
+  if (typeof value.mode === 'string' && RETIRED_SESSION_MODES.has(value.mode)) return null;
+  const { labChat: _labChat, ...session } = value;
+  // Extractor and gallery sessions hold an image analysis; they stay as image sessions.
+  if (typeof session.mode === 'string' && session.mode !== 'ANALYZER') session.mode = 'ANALYZER';
+  const media = session.media;
+  if (
+    isRecord(media) &&
+    (media.type === 'VIDEO' ||
+      (typeof media.mimeType === 'string' && media.mimeType.startsWith('video/')))
+  ) {
+    delete session.media;
+  }
+  if (Array.isArray(session.results)) session.results = session.results.map(cleanResult);
+  return session;
+}
+
+/** Generation receipts keep the catalog ids; the local byte copies are gone. */
+function cleanResult(value: unknown): unknown {
+  if (!isRecord(value) || !Array.isArray(value.cozyGenerations)) return value;
+  return {
+    ...value,
+    cozyGenerations: value.cozyGenerations.map((link) => {
+      if (!isRecord(link)) return link;
+      const { localCopies: _localCopies, ...kept } = link;
+      return kept;
+    }),
+  };
+}
+
+function cleanWorkspace(value: unknown): unknown {
+  if (!isRecord(value) || !Array.isArray(value.sessions)) return value;
+  const removed: string[] = [];
+  const sessions: unknown[] = [];
+  for (const session of value.sessions) {
+    const cleaned = cleanSession(session);
+    if (cleaned !== null) sessions.push(cleaned);
+    else if (isRecord(session) && typeof session.id === 'string') removed.push(session.id);
+  }
+  if (!removed.length) return { ...value, sessions };
+  const deleted = Array.isArray(value.deletedSessionIds) ? value.deletedSessionIds : [];
+  return { ...value, sessions, deletedSessionIds: [...new Set([...deleted, ...removed])] };
+}
+
+function cleanTrashItem(value: unknown): unknown {
+  if (!isRecord(value)) return value;
+  if (value.type === 'SESSION') {
+    const data = cleanSession(value.data);
+    return data === null ? null : { ...value, data };
+  }
+  if (value.type === 'WORKSPACE') return { ...value, data: cleanWorkspace(value.data) };
+  return value;
+}
+
+function cleanPreferences(value: unknown): unknown {
+  if (!isRecord(value)) return value;
+  const preferences = { ...value };
+  for (const key of RETIRED_PREFERENCE_KEYS) delete preferences[key];
+  if (
+    typeof preferences.analysisProviderId === 'string' &&
+    RETIRED_PROVIDER_IDS.has(preferences.analysisProviderId)
+  ) {
+    preferences.analysisProviderId = DEFAULT_ANALYSIS_PROVIDER_ID;
+  }
+  return preferences;
+}
+
 function objectValue(value: unknown, message: string): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value))
     throw new LibraryError('invalid', message);
@@ -778,27 +700,6 @@ function requireStoredId(value: unknown): string {
     throw new LibraryError('invalid', 'El identificador no es válido.');
   }
   return value;
-}
-
-function encodeAsset(row: AssetRow): VersionedAsset {
-  const bytes = Buffer.from(row.bytes);
-  const sha256 = createHash('sha256').update(bytes).digest('hex');
-  if (sha256 !== row.sha256 || Number(row.byte_length) !== bytes.length) {
-    throw new LibraryError('invalid', 'Una copia de Cozy guardada está dañada y no se reescribió.');
-  }
-  let provenance: CozyAssetRecord['provenance'];
-  try {
-    provenance = JSON.parse(row.provenance) as CozyAssetRecord['provenance'];
-  } catch {
-    throw new LibraryError('invalid', 'La procedencia de Cozy guardada está dañada.');
-  }
-  return {
-    sha256,
-    byteLength: bytes.length,
-    mimeType: row.mime_type,
-    bytesBase64: bytes.toString('base64'),
-    provenance,
-  };
 }
 
 export function openLibrary(filePath: string): LocalLibrary {

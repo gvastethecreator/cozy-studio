@@ -23,7 +23,8 @@ import {
   type CozyProvider,
 } from '../domain/integrations/cozy';
 import { CozyStudioClientError, type CozyStudioClient } from '../services/cozyStudioClient';
-import { listCozyAssetIndex, readCozyAsset, saveCozyAsset } from '../services/storage';
+import { getCatalogImageDetail } from '../../../services/studio-api/catalog';
+import { toStudioAssetUrl } from '../../../services/studio-api/assetUrls';
 import {
   COZY_MONITOR_DELAY_MS,
   cozyMonitorMode,
@@ -121,78 +122,56 @@ function sameCatalog(
   );
 }
 
-function CozyResultImage({
-  id,
-  image,
-  digest,
-}: {
-  id: string;
-  image?: CozyCatalogImage;
-  digest?: string;
-}) {
-  const [localUrl, setLocalUrl] = useState<string>();
-  const [copyError, setCopyError] = useState(false);
+/** Reads the image by catalog id when the current catalog page does not include it. */
+function CozyResultImage({ id, image }: { id: string; image?: CozyCatalogImage }) {
+  const [stored, setStored] = useState<{ thumbnail: string; full: string } | null>(null);
+  const [missing, setMissing] = useState(false);
   useEffect(() => {
     let active = true;
-    let url: string | undefined;
-    setLocalUrl(undefined);
-    setCopyError(false);
-    if (digest)
-      void readCozyAsset(digest)
-        .then((record) => {
+    setStored(null);
+    setMissing(false);
+    if (!image)
+      void getCatalogImageDetail(id)
+        .then((detail) => {
           if (!active) return;
-          if (!record) {
-            setCopyError(true);
-            return;
-          }
-          url = URL.createObjectURL(
-            new Blob([new Uint8Array(record.bytes)], { type: record.mimeType }),
-          );
-          setLocalUrl(url);
+          setStored({
+            thumbnail: toStudioAssetUrl(detail.thumbnailUrl ?? detail.publicUrl),
+            full: toStudioAssetUrl(detail.publicUrl),
+          });
         })
         .catch(() => {
-          if (active) setCopyError(true);
+          if (active) setMissing(true);
         });
     return () => {
       active = false;
-      if (url) URL.revokeObjectURL(url);
     };
-  }, [digest]);
-  const source = digest && !copyError ? localUrl : (image?.thumbnailUrl ?? image?.publicUrl);
-  return (
-    <>
-      {source ? (
-        <a
-          href={localUrl ?? image?.publicUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`Abrir imagen ${id}${localUrl ? ' guardada localmente' : ' en Cozy'}`}
-          className="relative block overflow-hidden rounded-lg border border-app-line bg-app-inset"
-        >
-          <img
-            src={source}
-            alt="Imagen generada en Cozy Studio"
-            loading="lazy"
-            referrerPolicy="no-referrer"
-            className="aspect-square w-full object-cover"
-          />
-          <ExternalLink
-            aria-hidden="true"
-            className="absolute bottom-1 right-1 h-3 w-3 text-app-text drop-shadow"
-          />
-        </a>
-      ) : (
-        <p className="grid aspect-square place-items-center rounded-lg bg-app-inset p-3 text-center text-xs text-app-muted">
-          {digest && !copyError ? 'Abriendo copia…' : 'Conectá Cozy para ver esta imagen.'}
-        </p>
-      )}
-      {localUrl && <p className="text-xs text-app-accent">Copia local</p>}
-      {copyError && (
-        <p role="status" className="text-xs text-app-warning">
-          No se pudo abrir la copia local.
-        </p>
-      )}
-    </>
+  }, [id, image]);
+  const source = image?.thumbnailUrl ?? image?.publicUrl ?? stored?.thumbnail;
+  const href = image?.publicUrl ?? stored?.full;
+  return source ? (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`Abrir imagen ${id} en Cozy`}
+      className="relative block overflow-hidden rounded-lg border border-app-line bg-app-inset"
+    >
+      <img
+        src={source}
+        alt="Imagen generada en Cozy Studio"
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        className="aspect-square w-full object-cover"
+      />
+      <ExternalLink
+        aria-hidden="true"
+        className="absolute bottom-1 right-1 h-3 w-3 text-app-text drop-shadow"
+      />
+    </a>
+  ) : (
+    <p className="grid aspect-square place-items-center rounded-lg bg-app-inset p-3 text-center text-xs text-app-muted">
+      {missing ? 'La imagen ya no está en el catálogo de Cozy.' : 'Abriendo imagen…'}
+    </p>
   );
 }
 
@@ -917,10 +896,9 @@ export function CozyStudioPanel({
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {resultIds.map((id) => {
             const image = images.find((item) => item.id === id);
-            const copy = activeLink?.localCopies?.find((item) => item.catalogImageId === id);
             return (
               <div key={id} className="min-w-0 space-y-1">
-                <CozyResultImage id={id} image={image} digest={copy?.sha256} />
+                <CozyResultImage id={id} image={image} />
                 <label className="flex min-w-0 items-center gap-1 text-xs text-app-muted">
                   <input
                     type="checkbox"
@@ -936,42 +914,6 @@ export function CozyStudioPanel({
                   />
                   Referencia
                 </label>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="w-full max-w-full"
-                  disabled={blocked || !activeLink || !image || Boolean(copy)}
-                  onClick={() =>
-                    void runAction(`copy-${id}`, async (signal) => {
-                      const captured = activeLinkRef.current;
-                      if (!captured || !image) return;
-                      const client = requireClient(captured);
-                      const existing = await listCozyAssetIndex();
-                      const saved = await client.copyCatalogImage(
-                        image,
-                        captured.requestId,
-                        existing,
-                        { signal },
-                      );
-                      await saveCozyAsset(saved.record);
-                      await commit((latest) =>
-                        latest?.requestId === captured.requestId
-                          ? updateCozyGenerationLink(latest, {
-                              localCopies: [
-                                ...(latest.localCopies ?? []).filter(
-                                  (item) => item.catalogImageId !== id,
-                                ),
-                                { catalogImageId: id, sha256: saved.record.sha256 },
-                              ],
-                            })
-                          : null,
-                      );
-                    })
-                  }
-                >
-                  {copy ? 'Copia guardada' : 'Conservar copia'}
-                </Button>
               </div>
             );
           })}

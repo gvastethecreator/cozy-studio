@@ -128,7 +128,6 @@ export interface CozyGenerationLink {
   readonly cozyWorkspaceId?: string;
   readonly jobIds: readonly string[];
   readonly catalogImageIds: readonly string[];
-  readonly localCopies?: readonly { catalogImageId: string; sha256: string }[];
   readonly status: CozyLinkStatus;
   readonly createdAt: string;
   readonly updatedAt: string;
@@ -366,7 +365,6 @@ export function parseCozyGenerationLink(value: unknown): CozyGenerationLink {
     'cozyWorkspaceId',
     'jobIds',
     'catalogImageIds',
-    'localCopies',
     'status',
     'createdAt',
     'updatedAt',
@@ -386,28 +384,6 @@ export function parseCozyGenerationLink(value: unknown): CozyGenerationLink {
   }
   let lastError: CozyGenerationLink['lastError'];
   const catalogImageIds = ids(input.catalogImageIds, 100);
-  let localCopies: CozyGenerationLink['localCopies'];
-  if (input.localCopies !== undefined) {
-    if (!Array.isArray(input.localCopies) || input.localCopies.length > 100)
-      throw new CozyContractError();
-    const seen = new Set<string>();
-    localCopies = Object.freeze(
-      input.localCopies.map((value) => {
-        const copy = cozyRecord(value);
-        onlyKeys(copy, ['catalogImageId', 'sha256']);
-        const catalogImageId = cozyId(copy.catalogImageId);
-        if (
-          !catalogImageIds.includes(catalogImageId) ||
-          seen.has(catalogImageId) ||
-          typeof copy.sha256 !== 'string' ||
-          !/^[a-f0-9]{64}$/.test(copy.sha256)
-        )
-          throw new CozyContractError();
-        seen.add(catalogImageId);
-        return Object.freeze({ catalogImageId, sha256: copy.sha256 });
-      }),
-    );
-  }
   if (input.lastError !== undefined) {
     const error = cozyRecord(input.lastError);
     onlyKeys(error, ['code', 'message']);
@@ -427,7 +403,6 @@ export function parseCozyGenerationLink(value: unknown): CozyGenerationLink {
     ...(cozyWorkspaceId === undefined ? {} : { cozyWorkspaceId }),
     jobIds: ids(input.jobIds, 16),
     catalogImageIds,
-    ...(localCopies ? { localCopies } : {}),
     status: cozyEnum(input.status, [...COZY_BATCH_STATUSES, 'pending', 'unknown', 'rejected']),
     createdAt,
     updatedAt,
@@ -465,13 +440,7 @@ export function updateCozyGenerationLink(
   patch: Partial<
     Pick<
       CozyGenerationLink,
-      | 'batchId'
-      | 'cozyWorkspaceId'
-      | 'jobIds'
-      | 'catalogImageIds'
-      | 'localCopies'
-      | 'status'
-      | 'lastError'
+      'batchId' | 'cozyWorkspaceId' | 'jobIds' | 'catalogImageIds' | 'status' | 'lastError'
     >
   >,
 ): CozyGenerationLink {

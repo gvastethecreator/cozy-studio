@@ -1,44 +1,71 @@
-import { useEffect, useState } from 'react';
-import { Download, Upload } from 'iconoir-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Download, Trash, Upload } from 'iconoir-react';
 import { useT } from '../../lib/i18n';
 import { AnalysisClientsSettings } from '../../packages/prompt-wizard/components/AnalysisClientsSettings';
 import {
-  disconnectVisualClient,
-  hasVisualConnection,
-} from '../../packages/prompt-wizard/services/visualAnalysisClient';
-import { replaceProviderCapabilities } from '../../packages/prompt-wizard/domain/analysis/providers';
-import {
   callLibrary,
+  eraseWizardLibrary,
   exportDatabase,
   importDatabase,
   MAX_LIBRARY_BACKUP_BYTES,
+  onLibraryChanged,
+  watchLibraryRevision,
 } from '../../packages/prompt-wizard/services/storage';
-import { useSettingsStore } from '../../packages/prompt-wizard/store/settingsStore';
+import {
+  adoptLibrarySettings,
+  ensureLibrarySettings,
+  useSettingsStore,
+} from '../../packages/prompt-wizard/store/settingsStore';
 import type { GlobalSettings } from '../../packages/prompt-wizard/types';
+
+type LibraryStatus = { location: string; libraryId: string };
 
 /** Prompt Wizard's own section in Cozy Settings. Changes apply at once, like Tags & collections. */
 export function SettingsPromptWizardPanel() {
   const { t } = useT();
   const settings = useSettingsStore((state) => state.globalSettings);
+  const settingsStatus = useSettingsStore((state) => state.settingsStatus);
+  const settingsError = useSettingsStore((state) => state.settingsError);
   const updateGlobalSettings = useSettingsStore((state) => state.updateGlobalSettings);
-  const connected = hasVisualConnection();
-  const [library, setLibrary] = useState<{ location: string; libraryId: string } | null>(null);
+  const ready = settingsStatus === 'ready';
+  const [library, setLibrary] = useState<LibraryStatus | null>(null);
   const [libraryError, setLibraryError] = useState('');
   const [backupFile, setBackupFile] = useState<File | null>(null);
   const [backupBusy, setBackupBusy] = useState(false);
   const [backupMessage, setBackupMessage] = useState('');
   const [backupDownload, setBackupDownload] = useState<{ url: string; name: string } | null>(null);
+  const [confirmErase, setConfirmErase] = useState(false);
+  const [eraseBusy, setEraseBusy] = useState(false);
+  const [eraseMessage, setEraseMessage] = useState('');
 
-  useEffect(() => {
-    if (!connected) return;
-    callLibrary<{ location: string; libraryId: string }>('status')
-      .then(setLibrary)
+  const readStatus = useCallback(() => {
+    callLibrary<LibraryStatus>('status')
+      .then((status) => {
+        setLibrary(status);
+        setLibraryError('');
+      })
       .catch((error) =>
         setLibraryError(
           error instanceof Error ? error.message : t('promptWizard.settings.details.libraryError'),
         ),
       );
-  }, [connected, t]);
+  }, [t]);
+
+  // Settings reads the library itself, also when the Wizard tab was never opened, and
+  // follows changes from other tabs and agents through Cozy's event stream.
+  useEffect(() => {
+    void ensureLibrarySettings().catch(() => undefined);
+    readStatus();
+    const release = watchLibraryRevision();
+    const unsubscribe = onLibraryChanged(() => {
+      void adoptLibrarySettings().catch(() => undefined);
+      readStatus();
+    });
+    return () => {
+      unsubscribe();
+      release();
+    };
+  }, [readStatus]);
   useEffect(
     () => () => {
       if (backupDownload) URL.revokeObjectURL(backupDownload.url);
@@ -72,33 +99,79 @@ export function SettingsPromptWizardPanel() {
     }
   };
 
+  const erase = async () => {
+    setEraseBusy(true);
+    setEraseMessage('');
+    try {
+      const result = await eraseWizardLibrary();
+      setEraseMessage(
+        result.backupPath
+          ? t('promptWizard.settings.erase.done', { path: result.backupPath })
+          : t('promptWizard.settings.erase.nothing'),
+      );
+    } catch (error) {
+      setEraseMessage(
+        error instanceof Error && error.message
+          ? `${t('promptWizard.settings.erase.failed')} ${error.message}`
+          : t('promptWizard.settings.erase.failed'),
+      );
+    } finally {
+      setEraseBusy(false);
+    }
+  };
+
   return (
     <section className="settings-form-stack">
       <p className="studio-muted text-sm">{t('promptWizard.settings.intro')}</p>
-      {!connected && (
+      {settingsStatus === 'loading' && (
         <p role="status" className="studio-list-row px-3 py-2 text-sm">
-          {t('promptWizard.settings.agent.needsConnection')}
+          {t('promptWizard.settings.loading')}
         </p>
       )}
-      <AnalysisClientsSettings
-        settings={settings}
-        onUpdate={(next: GlobalSettings) => updateGlobalSettings(next)}
-      />
-      <div className="settings-group">
-        <h3>{t('promptWizard.settings.fidelity.heading')}</h3>
-        <label className="settings-row">
-          <span>
-            <strong>{t('promptWizard.settings.fidelity.label')}</strong>
-            <small>{t('promptWizard.settings.fidelity.hint')}</small>
-          </span>
-          <input
-            type="checkbox"
-            aria-label={t('promptWizard.settings.fidelity.label')}
-            checked={settings.enableHighFidelity}
-            onChange={(event) => updateGlobalSettings({ enableHighFidelity: event.target.checked })}
+      {settingsStatus === 'error' && (
+        <div role="alert" className="studio-list-row flex flex-wrap items-center gap-3 px-3 py-2">
+          <p className="flex-1 text-sm">
+            {t('promptWizard.settings.loadFailed', { reason: settingsError ?? '' })}
+          </p>
+          <button
+            type="button"
+            className="studio-ghost-control px-3"
+            onClick={() => void adoptLibrarySettings().catch(() => undefined)}
+          >
+            {t('promptWizard.settings.retry')}
+          </button>
+        </div>
+      )}
+      {ready && settingsError && (
+        <p role="alert" className="studio-list-row px-3 py-2 text-sm">
+          {settingsError}
+        </p>
+      )}
+      {ready && (
+        <>
+          <AnalysisClientsSettings
+            settings={settings}
+            onUpdate={(next: GlobalSettings) => updateGlobalSettings(next)}
           />
-        </label>
-      </div>
+          <div className="settings-group">
+            <h3>{t('promptWizard.settings.fidelity.heading')}</h3>
+            <label className="settings-row">
+              <span>
+                <strong>{t('promptWizard.settings.fidelity.label')}</strong>
+                <small>{t('promptWizard.settings.fidelity.hint')}</small>
+              </span>
+              <input
+                type="checkbox"
+                aria-label={t('promptWizard.settings.fidelity.label')}
+                checked={settings.enableHighFidelity}
+                onChange={(event) =>
+                  updateGlobalSettings({ enableHighFidelity: event.target.checked })
+                }
+              />
+            </label>
+          </div>
+        </>
+      )}
       <div className="settings-group space-y-3">
         <h3>{t('promptWizard.settings.data.heading')}</h3>
         <p className="studio-muted text-sm">{t('promptWizard.settings.data.body')}</p>
@@ -106,7 +179,7 @@ export function SettingsPromptWizardPanel() {
           <button
             type="button"
             className="studio-ghost-control px-3"
-            disabled={backupBusy || !connected}
+            disabled={backupBusy || eraseBusy}
             onClick={() => void runBackup(false)}
           >
             <Download className="size-4" aria-hidden="true" />{' '}
@@ -128,7 +201,7 @@ export function SettingsPromptWizardPanel() {
           <input
             type="file"
             accept="application/json,.json"
-            disabled={backupBusy || !connected}
+            disabled={backupBusy || eraseBusy}
             className="block w-full min-w-0 text-xs"
             onChange={(event) => {
               setBackupFile(event.target.files?.[0] ?? null);
@@ -144,7 +217,7 @@ export function SettingsPromptWizardPanel() {
             <button
               type="button"
               className="studio-ghost-control px-3"
-              disabled={backupBusy}
+              disabled={backupBusy || eraseBusy}
               onClick={() => void runBackup(true)}
             >
               <Upload className="size-4" aria-hidden="true" />{' '}
@@ -159,6 +232,56 @@ export function SettingsPromptWizardPanel() {
             {backupMessage}
           </p>
         )}
+        <div className="space-y-2 border-t border-app-line pt-3">
+          <p className="studio-muted text-sm">{t('promptWizard.settings.erase.body')}</p>
+          {confirmErase ? (
+            <div role="group" aria-label={t('promptWizard.settings.erase.confirmTitle')}>
+              <p className="text-sm font-semibold">
+                {t('promptWizard.settings.erase.confirmTitle')}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className="studio-ghost-control px-3 text-[color:var(--wb-danger)]!"
+                  onClick={() => {
+                    setConfirmErase(false);
+                    void erase();
+                  }}
+                >
+                  <Trash className="size-4" aria-hidden="true" />{' '}
+                  {t('promptWizard.settings.erase.confirm')}
+                </button>
+                <button
+                  type="button"
+                  className="studio-ghost-control px-3"
+                  onClick={() => setConfirmErase(false)}
+                >
+                  {t('promptWizard.shell.confirm.cancel')}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="studio-ghost-control px-3 text-[color:var(--wb-danger)]!"
+              disabled={backupBusy || eraseBusy}
+              onClick={() => {
+                setEraseMessage('');
+                setConfirmErase(true);
+              }}
+            >
+              <Trash className="size-4" aria-hidden="true" />{' '}
+              {eraseBusy
+                ? t('promptWizard.settings.erase.busy')
+                : t('promptWizard.settings.erase.button')}
+            </button>
+          )}
+          {eraseMessage && (
+            <p role="status" className="break-all text-sm">
+              {eraseMessage}
+            </p>
+          )}
+        </div>
       </div>
       <div className="settings-group">
         <h3>{t('promptWizard.settings.generate.heading')}</h3>
@@ -180,17 +303,6 @@ export function SettingsPromptWizardPanel() {
             {t('promptWizard.settings.details.agentsJson')}
           </p>
           <p className="studio-muted leading-relaxed">{t('promptWizard.settings.details.mcp')}</p>
-          <button
-            type="button"
-            className="studio-ghost-control px-3"
-            disabled={!connected}
-            onClick={() => {
-              replaceProviderCapabilities([]);
-              disconnectVisualClient();
-            }}
-          >
-            {t('promptWizard.settings.details.close')}
-          </button>
         </div>
       </details>
     </section>

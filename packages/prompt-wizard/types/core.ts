@@ -1,4 +1,5 @@
 import type { AnalysisProviderId } from '../domain/analysis/contracts';
+import type { ClaudeCodeEffort, ClaudeCodeModel } from '../domain/analysis/providers';
 
 export enum MediaType {
   IMAGE = 'IMAGE',
@@ -39,13 +40,16 @@ export enum SessionMode {
 }
 
 export interface GlobalSettings {
+  /** The default agent. A session can pick another one without changing this. */
   analysisProviderId?: AnalysisProviderId;
   /** Installed Ollama vision model for local analysis. */
   ollamaModel?: string;
-  visualBaseUrl?: string;
+  /** Claude Code `--model`. Absent or `null` (a patch can clear it): the account default. */
+  claudeModel?: ClaudeCodeModel | null;
+  /** Claude Code `--effort`. Absent or `null`: the account default. */
+  claudeEffort?: ClaudeCodeEffort | null;
   /** Image provider chosen for new Cozy requests. */
   cozyProviderId?: string;
+  /** The anti-slop switch: filters filler tokens and asks for physical description. */
   enableHighFidelity: boolean;
-  reduceMotion: boolean;
-  enableAntiSlop: boolean;
 }

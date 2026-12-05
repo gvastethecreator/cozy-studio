@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { t } from '../../../lib/i18n';
 import { callLibrary, readLibrarySettings, saveLibrarySettings } from '../services/storage';
 import {
   DEFAULT_ANALYSIS_PROVIDER_ID,
@@ -8,12 +9,14 @@ import { GlobalSettings } from '../types';
 
 const DEFAULT_SETTINGS: GlobalSettings = {
   enableHighFidelity: true,
-  reduceMotion: false,
-  enableAntiSlop: true,
 };
+
+/** `idle` until the first read; the controls show library values only once `ready`. */
+export type SettingsStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 interface SettingsState {
   globalSettings: GlobalSettings;
+  settingsStatus: SettingsStatus;
   settingsError: string | null;
   updateGlobalSettings: (settings: Partial<GlobalSettings>) => void;
 }
@@ -32,56 +35,72 @@ const withDefaultProvider = (settings: GlobalSettings): GlobalSettings => {
   };
 };
 
+const errorText = (error: unknown, fallback: string) =>
+  error instanceof Error && error.message ? error.message : fallback;
+
 let pendingSettings: Promise<void> = Promise.resolve();
 let settingsEdit = 0;
 const persistSettings = async (updates: Partial<GlobalSettings>, edit: number): Promise<void> => {
   try {
     const saved = await callLibrary<GlobalSettings>('settings.patch', updates);
     if (edit === settingsEdit)
-      useSettingsStore.setState({ globalSettings: saved, settingsError: null });
+      useSettingsStore.setState({
+        globalSettings: withDefaultProvider({ ...DEFAULT_SETTINGS, ...saved }),
+        settingsError: null,
+      });
   } catch (error) {
     if (edit === settingsEdit)
       useSettingsStore.setState({
-        settingsError:
-          error instanceof Error ? error.message : 'No se pudieron guardar las preferencias.',
+        settingsError: errorText(error, t('promptWizard.settings.saveFailed')),
       });
   }
 };
 
-/** Loads the library preferences; the library drops retired keys. A new library keeps these. */
-export async function adoptLibrarySettings(): Promise<void> {
-  await pendingSettings;
-  const remote = await readLibrarySettings();
-  if (remote === null) {
-    const saved = await saveLibrarySettings(
-      withDefaultProvider(useSettingsStore.getState().globalSettings),
-    );
-    useSettingsStore.setState({
-      globalSettings: withDefaultProvider({
-        ...DEFAULT_SETTINGS,
-        ...(saved as Partial<GlobalSettings>),
-      }),
-      settingsError: null,
-    });
-    return;
-  }
-  const next = withDefaultProvider({ ...DEFAULT_SETTINGS, ...(remote as Partial<GlobalSettings>) });
-  useSettingsStore.setState({ globalSettings: next, settingsError: null });
+let adopting: Promise<void> | null = null;
+
+/**
+ * Reads the preferences from the library, from the tab or from Settings, whichever comes first.
+ * Concurrent callers share one read. A new or erased library gets the defaults.
+ */
+export function adoptLibrarySettings(): Promise<void> {
+  adopting ??= (async () => {
+    if (useSettingsStore.getState().settingsStatus !== 'ready')
+      useSettingsStore.setState({ settingsStatus: 'loading' });
+    try {
+      await pendingSettings;
+      const remote = await readLibrarySettings();
+      const stored = remote ?? (await saveLibrarySettings(withDefaultProvider(DEFAULT_SETTINGS)));
+      useSettingsStore.setState({
+        globalSettings: withDefaultProvider({
+          ...DEFAULT_SETTINGS,
+          ...(stored as Partial<GlobalSettings>),
+        }),
+        settingsStatus: 'ready',
+        settingsError: null,
+      });
+    } catch (error) {
+      useSettingsStore.setState({
+        settingsStatus: useSettingsStore.getState().settingsStatus === 'ready' ? 'ready' : 'error',
+        settingsError: errorText(error, t('promptWizard.client.invalid')),
+      });
+      throw error;
+    } finally {
+      adopting = null;
+    }
+  })();
+  return adopting;
 }
 
-const loadSettings = (): GlobalSettings => {
-  try {
-    const saved = localStorage.getItem('vpa-settings-v2');
-    if (saved) {
-      const parsed = JSON.parse(saved).globalSettings || {};
-      return withDefaultProvider({ ...DEFAULT_SETTINGS, ...parsed });
-    }
-  } catch {}
-  return DEFAULT_SETTINGS;
-};
+/** First use from anywhere: read once, then keep the store. */
+export function ensureLibrarySettings(): Promise<void> {
+  const { settingsStatus } = useSettingsStore.getState();
+  if (settingsStatus === 'ready') return Promise.resolve();
+  return adoptLibrarySettings();
+}
 
 export const useSettingsStore = create<SettingsState>((set) => ({
-  globalSettings: loadSettings(),
+  globalSettings: withDefaultProvider(DEFAULT_SETTINGS),
+  settingsStatus: 'idle',
   settingsError: null,
   updateGlobalSettings: (updates) => {
     const previous = useSettingsStore.getState().globalSettings;

@@ -6,6 +6,8 @@ import type {
   JobStatusSnapshot,
   OnboardingProbe,
   OnboardingStagePayload,
+  PromptWizardAnalysisProgressEventPayload,
+  PromptWizardLibraryChangedEventPayload,
   StudioEvent,
   SystemLog,
   SubscriptionAuthUpdatedEventPayload,
@@ -101,6 +103,12 @@ export interface StudioEventStream {
   onConnectionChange(callback: Listener<boolean>): Unsubscribe;
   onRevisionGap?(callback: Listener<void>): Unsubscribe;
   onProviderPaused?(callback: Listener<ProviderPausedEventPayload>): Unsubscribe;
+  onPromptWizardLibraryChanged?(
+    callback: Listener<PromptWizardLibraryChangedEventPayload>,
+  ): Unsubscribe;
+  onPromptWizardAnalysisProgress?(
+    callback: Listener<PromptWizardAnalysisProgressEventPayload>,
+  ): Unsubscribe;
   close(): void;
 }
 
@@ -124,6 +132,8 @@ class BrowserStudioEventStream implements StudioEventStream {
   private connectionListeners = new Set<Listener<boolean>>();
   private revisionGapListeners = new Set<Listener<void>>();
   private providerPausedListeners = new Set<Listener<ProviderPausedEventPayload>>();
+  private wizardLibraryListeners = new Set<Listener<PromptWizardLibraryChangedEventPayload>>();
+  private wizardProgressListeners = new Set<Listener<PromptWizardAnalysisProgressEventPayload>>();
   private lastRevision = 0;
 
   constructor(private readonly apiBase = getStudioApiBase()) {
@@ -188,6 +198,16 @@ class BrowserStudioEventStream implements StudioEventStream {
   onProviderPaused(callback: Listener<ProviderPausedEventPayload>) {
     this.providerPausedListeners.add(callback);
     return () => this.providerPausedListeners.delete(callback);
+  }
+
+  onPromptWizardLibraryChanged(callback: Listener<PromptWizardLibraryChangedEventPayload>) {
+    this.wizardLibraryListeners.add(callback);
+    return () => this.wizardLibraryListeners.delete(callback);
+  }
+
+  onPromptWizardAnalysisProgress(callback: Listener<PromptWizardAnalysisProgressEventPayload>) {
+    this.wizardProgressListeners.add(callback);
+    return () => this.wizardProgressListeners.delete(callback);
   }
 
   close() {
@@ -295,6 +315,14 @@ class BrowserStudioEventStream implements StudioEventStream {
       this.providerPausedListeners.forEach((listener) =>
         notifyListener(listener, event.payload as ProviderPausedEventPayload),
       );
+    } else if (event.type === 'prompt_wizard.library_changed') {
+      this.wizardLibraryListeners.forEach((listener) =>
+        notifyListener(listener, event.payload as PromptWizardLibraryChangedEventPayload),
+      );
+    } else if (event.type === 'prompt_wizard.analysis_progress') {
+      this.wizardProgressListeners.forEach((listener) =>
+        notifyListener(listener, event.payload as PromptWizardAnalysisProgressEventPayload),
+      );
     }
   }
 }
@@ -349,6 +377,18 @@ class StudioEventStreamLease implements StudioEventStream {
 
   onProviderPaused(callback: Listener<ProviderPausedEventPayload>) {
     return this.closed ? () => {} : (this.stream.onProviderPaused?.(callback) ?? (() => {}));
+  }
+
+  onPromptWizardLibraryChanged(callback: Listener<PromptWizardLibraryChangedEventPayload>) {
+    return this.closed
+      ? () => {}
+      : (this.stream.onPromptWizardLibraryChanged?.(callback) ?? (() => {}));
+  }
+
+  onPromptWizardAnalysisProgress(callback: Listener<PromptWizardAnalysisProgressEventPayload>) {
+    return this.closed
+      ? () => {}
+      : (this.stream.onPromptWizardAnalysisProgress?.(callback) ?? (() => {}));
   }
 
   close() {

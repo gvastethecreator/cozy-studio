@@ -4,7 +4,6 @@ import { useT } from '../../../lib/i18n';
 import { Session } from '../types';
 import { IconCheck, IconClock, IconCode, IconEdit, IconLoader, IconPlus, IconTrash } from './Icons';
 import { useAppStore } from '../contexts/AppContext';
-import { ConflictResolutionModal } from './ConflictResolutionModal';
 import { ConfirmDialog } from './ConfirmDialog';
 import { SmartImage } from './ui/SmartImage';
 import { runViewTransition } from '../utils/viewTransition';
@@ -14,26 +13,14 @@ const DATE_FORMAT: Intl.DateTimeFormatOptions = { day: '2-digit', month: 'short'
 
 export const WorkspaceDashboard: React.FC = () => {
   const { t, formatDate } = useT();
-  const {
-    deleteSession,
-    isAnalyzing,
-    activeWorkspace,
-    updateWorkspaceMetadata,
-    deleteWorkspace,
-    conflicts,
-    mergeWorkspaces,
-  } = useAppStore();
+  const { deleteSession, isAnalyzing, activeWorkspace, updateWorkspaceMetadata, deleteWorkspace } =
+    useAppStore();
 
   const sessions = activeWorkspace?.sessions || [];
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [titleValue, setTitleValue] = useState('');
   const [isDeletingWorkspace, setIsDeletingWorkspace] = useState(false);
-  const [showConflictModal, setShowConflictModal] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    setShowConflictModal(Boolean(conflicts?.length));
-  }, [conflicts]);
 
   useEffect(() => {
     if (!activeWorkspace) return;
@@ -85,23 +72,6 @@ export const WorkspaceDashboard: React.FC = () => {
     <div
       className={`relative min-h-full flex-1 overflow-y-auto custom-scrollbar ${isAnalyzing ? 'pointer-events-none opacity-60' : ''}`}
     >
-      {showConflictModal && (
-        <ConflictResolutionModal
-          conflicts={conflicts}
-          onResolveMerge={mergeWorkspaces}
-          onResolveDelete={deleteWorkspace}
-          onResolveRename={(id, newName) =>
-            updateWorkspaceMetadata(
-              id,
-              newName,
-              t('promptWizard.shell.project.renamedByConflict'),
-              '#71717a',
-            )
-          }
-          onClose={() => setShowConflictModal(false)}
-        />
-      )}
-
       <div className="wizard-content">
         <header className="border-b border-app-line pb-4">
           <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">

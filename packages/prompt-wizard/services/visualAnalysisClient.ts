@@ -2,133 +2,82 @@ import {
   visualTransportIsAutomatic,
   type VisualAnalysisRequest,
 } from '../domain/analysis/contracts';
+import {
+  analysisDeadlines,
+  LIBRARY_REQUEST_MS,
+  PROVIDER_INSPECTION_MS,
+} from '../domain/analysis/limits';
+import { t } from '../../../lib/i18n';
 import { requestPromptWizard } from '../../../services/studio-api/promptWizard';
-import { StudioApiError } from '../../../services/studio-api/http';
+import {
+  isStudioOfflineError,
+  STUDIO_OFFLINE,
+  StudioApiError,
+} from '../../../services/studio-api/http';
 
-let connection: string | undefined;
-let connectionAttempt = 0;
+/** The browser waits this long after the server's own deadline, so it receives the server's error. */
+const CLIENT_MARGIN_MS = 5_000;
+export const LIBRARY_CLIENT_MS = LIBRARY_REQUEST_MS + CLIENT_MARGIN_MS;
 
-export function hasVisualConnection(): boolean {
-  return Boolean(connection);
-}
-export function disconnectVisualClient(): void {
-  connection = undefined;
-  connectionAttempt += 1;
-  if (typeof window !== 'undefined') window.dispatchEvent(new Event('vpa-local-disconnected'));
-}
-
-async function readResponse(
-  response: Response,
-  maxBytes = 4 * 1024 * 1024,
-): Promise<Record<string, unknown>> {
-  const reader = response.body?.getReader();
-  if (!reader) throw new Error('El servicio local devolvió una respuesta vacía.');
-  const decoder = new TextDecoder();
-  let text = '';
-  let size = 0;
-  try {
-    while (true) {
-      const part = await reader.read();
-      if (part.done) break;
-      size += part.value.byteLength;
-      if (size > maxBytes) throw new Error('La respuesta excede el límite del servicio local.');
-      text += decoder.decode(part.value, { stream: true });
-    }
-    text += decoder.decode();
-  } catch (error) {
-    await reader.cancel().catch(() => undefined);
-    throw error;
-  } finally {
-    reader.releaseLock();
-  }
-  let body: Record<string, unknown>;
-  try {
-    const value: unknown = JSON.parse(text);
-    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error();
-    body = value as Record<string, unknown>;
-  } catch {
-    throw new Error('El servicio local no devolvió un informe JSON válido.');
-  }
-  if (!response.ok) {
-    const message =
-      typeof body.message === 'string' && body.message.length <= 500
-        ? body.message
-        : 'No se pudo completar la solicitud al servicio local.';
-    throw new StudioApiError(message, {
-      status: response.status,
-      code: typeof body.code === 'string' ? body.code : undefined,
-    });
-  }
-  return body;
-}
-
-async function call(
+/**
+ * One Prompt Wizard call through Cozy's `request()`, with a deadline. Errors stay
+ * `StudioApiError` with the route's `code`; callers translate the code.
+ */
+export async function wizardRequest(
   path: string,
-  body?: unknown,
-  token?: string,
-  signal?: AbortSignal,
-  maxBytes = 4 * 1024 * 1024,
-) {
-  const timeout = AbortSignal.timeout(
-    path.endsWith('/analyze') ? 195_000 : path.startsWith('/v1/library') ? 60_000 : 25_000,
-  );
+  { body, signal, timeoutMs }: { body?: unknown; signal?: AbortSignal; timeoutMs: number },
+): Promise<Record<string, unknown>> {
+  const timeout = AbortSignal.timeout(timeoutMs);
   const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
   combined.throwIfAborted();
+  let result: unknown;
   try {
-    const response = await requestPromptWizard(path, { body, token, signal: combined });
-    if (response.status === 401 && token && connection === token) disconnectVisualClient();
-    return await readResponse(response, maxBytes);
+    result = await requestPromptWizard<unknown>(path, { body, signal: combined });
   } catch (error) {
-    if (signal?.aborted) throw new DOMException('Análisis cancelado.', 'AbortError');
-    if (timeout.aborted)
-      throw new Error('El servicio local agotó el tiempo de espera. La solicitud no se reintentó.');
-    if (error instanceof TypeError) {
-      throw new Error('Cozy Studio no responde. Comprueba que esté abierto y vuelve a intentar.');
+    if (signal?.aborted) throw new DOMException(t('promptWizard.client.cancelled'), 'AbortError');
+    if (timeout.aborted) {
+      throw new StudioApiError(t('promptWizard.client.timeout'), {
+        status: 0,
+        code: 'client_timeout',
+      });
+    }
+    if (isStudioOfflineError(error)) {
+      throw new StudioApiError(t('promptWizard.client.offline'), {
+        status: 0,
+        code: STUDIO_OFFLINE,
+      });
+    }
+    // Library errors keep the library's own text in `message` until they get keys.
+    if (error instanceof StudioApiError && typeof error.payload?.message === 'string') {
+      throw new StudioApiError(error.payload.message.slice(0, 500), {
+        status: error.status,
+        code: error.code,
+        reason: error.reason,
+        payload: error.payload,
+      });
     }
     throw error;
   }
-}
-
-export async function visualJson(
-  path: string,
-  body?: unknown,
-  signal?: AbortSignal,
-  maxBytes = 4 * 1024 * 1024,
-): Promise<Record<string, unknown>> {
-  const session = connection;
-  if (!session) throw new Error('Vincula el servicio local desde Configuración → Clientes.');
-  return call(path, body, session, signal, maxBytes);
-}
-
-export async function connectVisualClient(signal?: AbortSignal): Promise<void> {
-  const attempt = ++connectionAttempt;
-  const result = await call('/v1/session', {}, undefined, signal);
-  if (attempt !== connectionAttempt)
-    throw new DOMException('Se reemplazó la conexión.', 'AbortError');
-  if (
-    result.schemaVersion !== 1 ||
-    result.tokenType !== 'Bearer' ||
-    typeof result.token !== 'string' ||
-    !/^[A-Za-z0-9_-]{43,256}$/.test(result.token)
-  ) {
-    throw new Error('El servicio devolvió una vinculación inválida.');
+  if (!result || typeof result !== 'object' || Array.isArray(result)) {
+    throw new Error(t('promptWizard.client.invalid'));
   }
-  connection = result.token;
+  return result as Record<string, unknown>;
 }
 
 export async function inspectVisualClients(
   signal?: AbortSignal,
 ): Promise<Record<string, unknown>[]> {
-  const session = connection;
-  if (!session) throw new Error('Vincula el servicio local desde Configuración → Clientes.');
-  const result = await call('/v1/visual/providers', undefined, session, signal);
+  const result = await wizardRequest('/v1/visual/providers', {
+    signal,
+    timeoutMs: PROVIDER_INSPECTION_MS + CLIENT_MARGIN_MS,
+  });
   if (
     result.schemaVersion !== 1 ||
     !Array.isArray(result.providers) ||
     result.providers.length > 20 ||
     result.providers.some((item) => !item || typeof item !== 'object' || Array.isArray(item))
   ) {
-    throw new Error('La lista de clientes no es válida.');
+    throw new Error(t('promptWizard.client.badProviders'));
   }
   return result.providers as Record<string, unknown>[];
 }
@@ -138,17 +87,16 @@ export async function executeVisualAnalysis(
   signal?: AbortSignal,
 ): Promise<unknown> {
   if (!visualTransportIsAutomatic(request.providerId)) {
-    throw new Error(
-      'Este cliente usa el paquete de intercambio: expórtalo, adjunta la imagen en tu cliente e importa su informe JSON.',
-    );
+    throw new Error(t('promptWizard.client.manualTransport'));
   }
-  const session = connection;
-  if (!session)
-    throw new Error('Vincula el servicio local en Configuración → Clientes antes de analizar.');
-  const result = await call('/v1/visual/analyze', request, session, signal);
+  const result = await wizardRequest('/v1/visual/analyze', {
+    body: request,
+    signal,
+    timeoutMs: analysisDeadlines(request.providerId, request.timeoutMs).clientMs,
+  });
   signal?.throwIfAborted();
   if (result.schemaVersion !== 1 || result.providerId !== request.providerId || !result.report) {
-    throw new Error('El informe pertenece a un contrato o cliente distinto.');
+    throw new Error(t('promptWizard.client.wrongReport'));
   }
   return result.report;
 }

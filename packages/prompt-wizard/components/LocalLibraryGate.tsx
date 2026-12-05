@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { connectVisualClient } from '../services/visualAnalysisClient';
-import { adoptLibrarySettings } from '../store/settingsStore';
+import { useT } from '../../../lib/i18n';
+import { ensureLibrarySettings } from '../store/settingsStore';
 import { IconLoader } from './Icons';
 
-/** Opens the local library on mount. A card appears only when opening fails. */
+/** Reads the local library on mount. A card appears only when reading fails. */
 export function LocalLibraryGate({ onReady }: { onReady: () => void }) {
+  const { t } = useT();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(true);
   const attempt = useRef(0);
@@ -14,15 +15,18 @@ export function LocalLibraryGate({ onReady }: { onReady: () => void }) {
     setBusy(true);
     setError('');
     try {
-      await connectVisualClient();
-      await adoptLibrarySettings();
+      await ensureLibrarySettings();
       if (current === attempt.current) onReady();
     } catch (cause) {
       if (current !== attempt.current) return;
-      setError(cause instanceof Error ? cause.message : 'No se pudo abrir la biblioteca local.');
+      setError(
+        cause instanceof Error && cause.message
+          ? cause.message
+          : t('promptWizard.shell.library.failed'),
+      );
       setBusy(false);
     }
-  }, [onReady]);
+  }, [onReady, t]);
 
   useEffect(() => {
     void open();
@@ -40,7 +44,7 @@ export function LocalLibraryGate({ onReady }: { onReady: () => void }) {
       >
         <div className="flex items-center gap-3">
           <IconLoader className="h-4 w-4 animate-spin text-brand-300" />
-          Abriendo la biblioteca…
+          {t('promptWizard.shell.library.opening')}
         </div>
       </div>
     );
@@ -53,7 +57,7 @@ export function LocalLibraryGate({ onReady }: { onReady: () => void }) {
     >
       <div className="w-full max-w-md space-y-4 studio-dialog p-6">
         <h1 id="local-library-title" className="text-lg font-semibold">
-          No se pudo abrir la biblioteca
+          {t('promptWizard.shell.library.failedTitle')}
         </h1>
         <p
           role="alert"
@@ -62,7 +66,7 @@ export function LocalLibraryGate({ onReady }: { onReady: () => void }) {
           {error}
         </p>
         <button type="button" className="studio-primary-control w-full" onClick={() => void open()}>
-          Reintentar
+          {t('promptWizard.shell.library.retry')}
         </button>
       </div>
     </section>

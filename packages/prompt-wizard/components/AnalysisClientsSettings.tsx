@@ -4,7 +4,12 @@ import type { AnalysisProviderId } from '../domain/analysis/contracts';
 import {
   ANALYSIS_PROVIDER_REGISTRY,
   analysisClientChoices,
+  CLAUDE_CODE_EFFORTS,
+  CLAUDE_CODE_MODELS,
   getProviderCapabilities,
+  isClaudeCodeEffort,
+  isClaudeCodeModel,
+  isCustomAcpId,
   loadProviderCapabilities,
   OLLAMA_SUGGESTED_VISION_MODELS,
   ollamaModelFor,
@@ -16,7 +21,7 @@ import {
   subscribeProviderCapabilities,
   type VisualProviderCapability,
 } from '../domain/analysis/providers';
-import { hasVisualConnection, inspectVisualClients } from '../services/visualAnalysisClient';
+import { inspectVisualClients } from '../services/visualAnalysisClient';
 import { useSettingsStore } from '../store/settingsStore';
 import { t, useT } from '../../../lib/i18n';
 import { Button } from './ui/Button';
@@ -28,6 +33,96 @@ const clientStatus = (capability: VisualProviderCapability) =>
   capability.id === 'manual'
     ? t('promptWizard.analysis.manual.status')
     : providerStatusLabel(capability, t);
+
+/**
+ * What to do about a state, in one sentence, and whether checking again can help.
+ * Ready agents, manual exchange and Ollama (its own picker explains) get none.
+ */
+function clientAction(
+  capability: VisualProviderCapability,
+): { text: string; retry: boolean } | null {
+  const agent = capability.label;
+  if (capability.id === 'manual' || capability.id === 'ollama') return null;
+  if (providerReadyForAnalysis(capability.id, [capability])) return null;
+  if (capability.id === 'claude-code' && capability.authentication === 'required')
+    return { text: t('promptWizard.settings.agent.claudeLogin'), retry: true };
+  // The same order as `providerStatusLabel`, so the action matches the state line.
+  if (
+    (capability.transport === 'acp' || isCustomAcpId(capability.id)) &&
+    capability.protocol === 'error'
+  )
+    return { text: t('promptWizard.settings.action.acpRestart', { agent }), retry: true };
+  if (capability.availability === 'not-checked')
+    return { text: t('promptWizard.settings.action.check'), retry: false };
+  if (capability.availability === 'not-detected')
+    return capability.id === 'codex'
+      ? { text: t('promptWizard.settings.action.codexMissing'), retry: true }
+      : { text: t('promptWizard.settings.action.install', { agent }), retry: true };
+  if (capability.availability === 'unsupported-client' || capability.protocol === 'unsupported')
+    return { text: t('promptWizard.settings.action.update', { agent }), retry: true };
+  if (capability.availability === 'detected')
+    return { text: t('promptWizard.settings.action.manualOnly'), retry: false };
+  return null;
+}
+
+/** Claude Code's `--model` and `--effort`. Empty means the account's own default. */
+function ClaudeCodeOptions() {
+  const model = useSettingsStore((state) => state.globalSettings.claudeModel);
+  const effort = useSettingsStore((state) => state.globalSettings.claudeEffort);
+  const updateGlobalSettings = useSettingsStore((state) => state.updateGlobalSettings);
+  return (
+    <div className="space-y-3 text-xs text-app-muted">
+      <h4 className="text-sm font-semibold text-app-text">
+        {t('promptWizard.settings.claude.heading')}
+      </h4>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block space-y-2">
+          <span className="font-semibold text-app-text">
+            {t('promptWizard.settings.claude.model')}
+          </span>
+          <select
+            aria-label={t('promptWizard.settings.claude.model')}
+            value={model ?? ''}
+            onChange={(event) => {
+              const next = event.target.value;
+              updateGlobalSettings({ claudeModel: isClaudeCodeModel(next) ? next : null });
+            }}
+            className="studio-field w-full"
+          >
+            <option value="">{t('promptWizard.settings.claude.accountDefault')}</option>
+            {CLAUDE_CODE_MODELS.map((name) => (
+              <option key={name} value={name}>
+                {name.charAt(0).toUpperCase() + name.slice(1)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block space-y-2">
+          <span className="font-semibold text-app-text">
+            {t('promptWizard.settings.claude.effort')}
+          </span>
+          <select
+            aria-label={t('promptWizard.settings.claude.effort')}
+            value={effort ?? ''}
+            onChange={(event) => {
+              const next = event.target.value;
+              updateGlobalSettings({ claudeEffort: isClaudeCodeEffort(next) ? next : null });
+            }}
+            className="studio-field w-full"
+          >
+            <option value="">{t('promptWizard.settings.claude.accountDefault')}</option>
+            {CLAUDE_CODE_EFFORTS.map((level) => (
+              <option key={level} value={level}>
+                {t(`promptWizard.settings.claude.effort.${level}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <p className="leading-relaxed">{t('promptWizard.settings.claude.hint')}</p>
+    </div>
+  );
+}
 
 export function useProviderCapabilities() {
   return useSyncExternalStore(
@@ -99,28 +194,29 @@ export function AnalysisClientSelector({
   value,
   onChange,
   disabled,
+  label,
 }: {
   value: string;
   onChange: (value: AnalysisProviderId) => void;
   disabled?: boolean;
+  /** Settings names it "Default agent"; a session keeps the plain label. */
+  label?: string;
 }) {
   useT();
   const capabilities = useProviderCapabilities();
   const choices = analysisClientChoices(value, capabilities);
   const selected = parseAnalysisProviderId(value);
   const capability = capabilities.find((item) => item.id === selected);
+  const heading = label ?? t('promptWizard.settings.agent.label');
   useEffect(() => {
-    if (!hasVisualConnection()) return;
     void loadProviderCapabilities(() => inspectVisualClients());
   }, []);
   return (
     <div className="min-w-0 space-y-3 text-xs text-app-muted">
       <label className="block space-y-2">
-        <span className="font-semibold text-app-text">
-          {t('promptWizard.settings.agent.label')}
-        </span>
+        <span className="font-semibold text-app-text">{heading}</span>
         <select
-          aria-label={t('promptWizard.settings.agent.label')}
+          aria-label={heading}
           value={selected ?? ''}
           disabled={disabled}
           onChange={(event) => {
@@ -132,16 +228,22 @@ export function AnalysisClientSelector({
           {selected === undefined && (
             <option value="">{t('promptWizard.settings.agent.unknown')}</option>
           )}
-          {choices.map((client) => (
-            <option key={client.id} value={client.id}>
-              {clientLabel(
+          {choices.map((client) => {
+            const name = clientLabel(
+              client.id,
+              capabilities.find((item) => item.id === client.id)?.label ??
+                ANALYSIS_PROVIDER_REGISTRY.find((item) => item.id === client.id)?.label ??
                 client.id,
-                capabilities.find((item) => item.id === client.id)?.label ??
-                  ANALYSIS_PROVIDER_REGISTRY.find((item) => item.id === client.id)?.label ??
-                  client.id,
-              )}
-            </option>
-          ))}
+            );
+            // Mark the agents that can analyse now. Manual exchange always can.
+            const ready =
+              client.id === 'manual' || providerReadyForAnalysis(client.id, capabilities);
+            return (
+              <option key={client.id} value={client.id}>
+                {ready ? t('promptWizard.settings.agent.ready', { agent: name }) : name}
+              </option>
+            );
+          })}
         </select>
         <span className="block text-xs leading-relaxed text-app-muted">
           {selected === 'manual'
@@ -151,9 +253,7 @@ export function AnalysisClientSelector({
               : t('promptWizard.settings.agent.unchecked')}
         </span>
       </label>
-      {selected === 'claude-code' && capability?.authentication === 'required' && (
-        <p className="text-xs leading-relaxed">{t('promptWizard.settings.agent.claudeLogin')}</p>
-      )}
+      {/* The sign-in hint shows once: under Analyze in a session, in the agent list in Settings. */}
       {selected === 'ollama' && <OllamaModelPicker capability={capability} disabled={disabled} />}
     </div>
   );
@@ -175,7 +275,6 @@ export function AnalysisClientsSettings({
     setBusy(true);
     setMessage('');
     try {
-      if (!hasVisualConnection()) throw new Error(t('promptWizard.settings.agent.needsConnection'));
       replaceProviderCapabilities(await inspectVisualClients());
       setMessage(t('promptWizard.settings.agent.checked'));
     } catch (error) {
@@ -200,24 +299,46 @@ export function AnalysisClientsSettings({
         </Button>
       </div>
       <AnalysisClientSelector
+        label={t('promptWizard.settings.agent.defaultLabel')}
         value={selectedAnalysisProviderId(settings.analysisProviderId)}
         onChange={(value) => onUpdate({ ...settings, analysisProviderId: value })}
       />
+      <p className="text-xs leading-relaxed text-app-muted">
+        {t('promptWizard.settings.agent.defaultHint')}
+      </p>
+      <ClaudeCodeOptions />
       <p className="text-sm leading-relaxed text-app-muted">
         {t('promptWizard.settings.agent.privacy')}
       </p>
       <div className="divide-y divide-white/10">
-        {capabilities.map((provider) => (
-          <div
-            key={provider.id}
-            className="flex flex-wrap items-start justify-between gap-2 py-3 text-xs"
-          >
-            <span className="font-semibold text-app-text">
-              {clientLabel(provider.id, provider.label)}
-            </span>
-            <span className="text-app-muted">{clientStatus(provider)}</span>
-          </div>
-        ))}
+        {capabilities.map((provider) => {
+          const action = clientAction(provider);
+          return (
+            <div key={provider.id} className="space-y-1 py-3 text-xs">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <span className="font-semibold text-app-text">
+                  {clientLabel(provider.id, provider.label)}
+                </span>
+                <span className="text-app-muted">{clientStatus(provider)}</span>
+              </div>
+              {action && (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="leading-relaxed text-app-text">{action.text}</p>
+                  {action.retry && (
+                    <button
+                      type="button"
+                      className="studio-ghost-control px-2"
+                      disabled={busy}
+                      onClick={() => void inspect()}
+                    >
+                      {t('promptWizard.settings.action.retry')}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
       {message && (
         <p role="status" className="text-sm leading-relaxed text-app-text">

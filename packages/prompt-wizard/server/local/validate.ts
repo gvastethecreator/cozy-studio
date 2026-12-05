@@ -1,5 +1,7 @@
 import {
   DEFAULT_ANALYSIS_PROVIDER_ID,
+  isClaudeCodeEffort,
+  isClaudeCodeModel,
   isRetiredAnalysisProviderId,
   OLLAMA_MODEL_NAME,
   parseAnalysisProviderId,
@@ -28,7 +30,10 @@ const ID_PATTERN = /^[^\p{Cc}\\/]{1,200}$/u;
 const SESSION_MODES = new Set<string>(Object.values(SessionMode));
 const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
 
-/** Preferences of removed features (Monster cloud, own themes, Cozy URL). They are dropped on read. */
+/**
+ * Preferences of removed features (Monster cloud, own themes, Cozy URL, the companion URL) and
+ * switches nothing read (`reduceMotion`, `enableAntiSlop`). They are dropped on read.
+ */
 export const RETIRED_PREFERENCE_KEYS = [
   'cloudConfig',
   'defaultThemeIndex',
@@ -36,6 +41,9 @@ export const RETIRED_PREFERENCE_KEYS = [
   'credits',
   'defaultAnalysisModel',
   'defaultImageModel',
+  'visualBaseUrl',
+  'reduceMotion',
+  'enableAntiSlop',
 ] as const;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -303,11 +311,12 @@ export function validatePreferences(value: unknown): Record<string, unknown> {
   ) {
     fail('El modelo de Ollama guardado no es válido.');
   }
-  if (preferences.visualBaseUrl !== undefined) {
-    const url = requireString(preferences.visualBaseUrl, 'La dirección del servicio', 200);
-    if (url && !/^http:\/\/(127\.0\.0\.1|localhost):\d{2,5}$/.test(url)) {
-      fail('La dirección del servicio debe ser local.');
-    }
+  // `null` is the account default; a patch needs a value to clear an earlier choice.
+  if (preferences.claudeModel != null && !isClaudeCodeModel(preferences.claudeModel)) {
+    fail('El modelo de Claude Code guardado no es válido.');
+  }
+  if (preferences.claudeEffort != null && !isClaudeCodeEffort(preferences.claudeEffort)) {
+    fail('El esfuerzo de Claude Code guardado no es válido.');
   }
   if (preferences.cozyProviderId !== undefined) {
     const providerId = requireString(preferences.cozyProviderId, 'El proveedor de Cozy', 100);
@@ -315,9 +324,7 @@ export function validatePreferences(value: unknown): Record<string, unknown> {
       fail('El proveedor de Cozy no es válido.');
     }
   }
-  for (const key of ['enableHighFidelity', 'reduceMotion', 'enableAntiSlop'] as const) {
-    optionalBoolean(preferences[key], 'Las preferencias');
-  }
+  optionalBoolean(preferences.enableHighFidelity, 'Las preferencias');
   measureJson(preferences, MAX_PREFERENCE_BYTES, 'Las preferencias');
   return JSON.parse(JSON.stringify(preferences)) as Record<string, unknown>;
 }

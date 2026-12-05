@@ -55,6 +55,8 @@ graph TD
 - **Generation:** `services/localGenerationRun.ts` submits an atomic Persistent Job batch and returns catalog-derived results with a complete or partial status.
 - **Export:** `lib/studioLegacyWorkspaceSnapshotExport.ts` derives the export-only legacy workspace JSON. There is no browser batch store, import or recovery path.
 - **Library Archive:** `SettingsLibraryArchivePanel` uses the workspace API to export originals and metadata as a ZIP, or import it into a new workspace. This does not import the legacy snapshot shape.
+  - **Direct calls.** Generation calls Cozy's own studio API (`services/studio-api/`), and the server reads session images through the catalog Cozy injects. The package imports nothing from `apps/`. The HTTP and MCP gateway stays for external agents.
+  - **Outputs.** The analysis report (contract v3) feeds prompts per piece, video takes, a comparison with the reference and a style draft for Cozy's style editor. Results are Catalog Entries.
 - **URL state:** `hooks/useLibraryUrlState.ts` owns the Library query parameters. `WorkspaceContext` resolves the URL workspace only after the workspace list loads. An unknown ID becomes `default`.
 
 ## Backend seams

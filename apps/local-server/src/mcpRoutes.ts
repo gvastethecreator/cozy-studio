@@ -277,10 +277,7 @@ export function createMcpRoutes({
   importReferenceFile,
 }: Dependencies) {
   const routes = new Hono();
-  routes.use(
-    '/call',
-    bodyLimit({ maxSize: 2 * STUDIO_REFERENCE_IMPORT_MAX_BASE64_CHARS + 64 * 1024 }),
-  );
+  routes.use('/call', bodyLimit({ maxSize: STUDIO_REFERENCE_IMPORT_MAX_BASE64_CHARS + 64 * 1024 }));
   routes.post('/call', async (c) => {
     const body = await c.req.json().catch(() => null);
     if (!body || typeof body.name !== 'string' || !Object.hasOwn(studioMcpTools, body.name)) {

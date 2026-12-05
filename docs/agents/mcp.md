@@ -131,7 +131,6 @@ One call is one SQLite transaction (`POST /api/catalog/commands/organize`): if a
 
 Undo reports `skippedImageIds` for missing or moved images and tags that no longer fit the tag limit. Archived images can still be updated. Renamed tags and deleted collections are left alone. A collection created by the original call stays, empty. The UI exposes the same history through **Recent changes** in the Tags and Collections menus, and shows **Undo** on a success notice.
 
-Imported references land in the Default workspace with the tag `imported reference`, so they never count as unorganized. In the Studio UI, the **Unorganized** toolbar filter shows the same images as `unorganized: true`.
 
 ### Generation
 

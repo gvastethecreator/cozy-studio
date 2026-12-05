@@ -20,6 +20,8 @@ import { applyAnalysisResult } from '../domain/analysis/applyResult';
 import { measureImage } from '../lib/measure/measure';
 import { logger } from '../lib/logger';
 import { ensureBase64Data } from '../utils/imageUtils';
+import { t } from '../../../lib/i18n';
+import { analysisProviderName } from './providerName';
 
 const measuring = new Set<string>();
 
@@ -67,10 +69,11 @@ export const useAppStore = () => {
 
   const performAnalysis = useCallback(
     async (params: any) => {
-      if (!currentSession?.media) return ui.addToast('Primero carga un archivo.', 'info');
+      if (!currentSession?.media)
+        return ui.addToast(t('promptWizard.analysis.toast.needImage'), 'info');
       const providerId = selectedAnalysisProviderId(settings.globalSettings.analysisProviderId);
       if (!providerReadyForAnalysis(providerId, providerCapabilities)) {
-        return ui.addToast('Comprueba la disponibilidad y la sesión del agente elegido.', 'info');
+        return ui.addToast(t('promptWizard.analysis.toast.agentNotReady'), 'info');
       }
       const model =
         providerId === 'ollama'
@@ -80,10 +83,13 @@ export const useAppStore = () => {
             )
           : undefined;
       if (providerId === 'ollama' && !model)
-        return ui.addToast('Selecciona un modelo de visión local disponible.', 'info');
+        return ui.addToast(t('promptWizard.analysis.toast.modelMissing'), 'info');
 
       // Capture the destination before any await. Switching sessions is allowed.
       const sessionId = currentSession.id;
+      const agentName = analysisProviderName(providerId, providerCapabilities);
+      const fail = (message: string) => ui.setAnalysisError({ sessionId, message, params });
+      ui.setAnalysisError(null);
       ui.setIsInspectorOpen(false);
       const signal = analysis.startAnalysis();
 
@@ -91,7 +97,7 @@ export const useAppStore = () => {
       const timeoutId = setTimeout(() => {
         if (!analysis.isAnalysisCurrent(signal)) return;
         analysis.finishAnalysis('timed_out', signal);
-        ui.addToast('El análisis superó el tiempo disponible. Puedes volver a intentarlo.', 'info');
+        fail(t('promptWizard.analysis.error.timeout', { agent: agentName }));
       }, 200000);
 
       try {
@@ -101,8 +107,8 @@ export const useAppStore = () => {
         analysis.setLoadingProgress(15);
         analysis.setMetrics((previous) => ({
           ...previous,
-          status: 'Procesando',
-          currentStep: `Esperando respuesta de ${providerId}`,
+          status: t('promptWizard.analysis.status.working'),
+          currentStep: t('promptWizard.analysis.step.waiting', { agent: agentName }),
         }));
         const knownFormats = new Set<string>(Object.values(PromptFormat));
         const formats = (Array.isArray(params.formats) ? params.formats : []).filter(
@@ -133,8 +139,8 @@ export const useAppStore = () => {
         analysis.setLoadingProgress(95);
         analysis.setMetrics((previous) => ({
           ...previous,
-          status: 'Guardando',
-          currentStep: 'Guardando el informe validado',
+          status: t('promptWizard.analysis.status.saving'),
+          currentStep: t('promptWizard.analysis.step.saving'),
         }));
         await workspace.updateSessionById(
           sessionId,
@@ -154,7 +160,7 @@ export const useAppStore = () => {
         if (!analysis.isAnalysisCurrent(signal)) return;
         if (providerId !== 'ollama') noteProviderAuthentication(providerId, 'succeeded');
         analysis.finishAnalysis('completed', signal);
-        ui.addToast('Análisis completado.', 'success');
+        ui.addToast(t('promptWizard.analysis.toast.done'), 'success');
       } catch (error) {
         if (signal.aborted || !analysis.isAnalysisCurrent(signal)) return;
         if (error instanceof StudioApiError && error.code === 'CLIENT_AUTH_REQUIRED') {
@@ -166,7 +172,7 @@ export const useAppStore = () => {
         const aborted = error instanceof Error && error.name === 'AbortError';
         analysis.finishAnalysis(aborted ? 'cancelled' : 'failed', signal);
         if (!aborted)
-          ui.addToast(error instanceof Error ? error.message : 'Fallo en el análisis', 'error');
+          fail(error instanceof Error ? error.message : t('promptWizard.analysis.error.generic'));
         ui.setIsInspectorOpen(true);
       } finally {
         clearTimeout(timeoutId);
@@ -182,29 +188,36 @@ export const useAppStore = () => {
     ],
   );
 
+  /** Opens a new session with the image. The analyzed session stays as it is. */
+  const createSessionWithMedia = useCallback(
+    async (media: UploadedMedia) => {
+      const { project } = readWizardNavigation();
+      const newId = await workspace.createNewSession();
+      if (!newId) return;
+      await workspace.updateSessionById(newId, (session) => ({
+        ...session,
+        media,
+        name: media.name.split('.')[0],
+        updatedAt: Date.now(),
+      }));
+      void measureSessionImage(newId, media);
+      if (readWizardNavigation().project === project) {
+        runViewTransition(() =>
+          navigateWizard({ project, session: newId, view: SessionMode.ANALYZER }),
+        );
+      }
+      ui.addToast(t('promptWizard.analysis.newSession.created'), 'success');
+    },
+    [workspace, ui],
+  );
+
   const handleMediaUpload = useCallback(
     async (media: UploadedMedia) => {
       if (!currentSession) return;
 
+      // A session with a report is not changed by surprise. The view asks first.
       if (currentSession.isAnalyzed) {
-        ui.addToast('Sesión bloqueada. Creando nueva instancia...', 'info');
-
-        const { project } = readWizardNavigation();
-        const newId = await workspace.createNewSession();
-        if (newId) {
-          await workspace.updateSessionById(newId, (session) => ({
-            ...session,
-            media,
-            name: media.name.split('.')[0],
-            updatedAt: Date.now(),
-          }));
-          void measureSessionImage(newId, media);
-          if (readWizardNavigation().project === project) {
-            runViewTransition(() =>
-              navigateWizard({ project, session: newId, view: SessionMode.ANALYZER }),
-            );
-          }
-        }
+        ui.setPendingMedia(media);
         return;
       }
 
@@ -263,6 +276,7 @@ export const useAppStore = () => {
     activeWorkspace,
     performAnalysis,
     handleMediaUpload,
+    createSessionWithMedia,
     createWorkspace,
     createNewSession,
     startQuickAnalysis,

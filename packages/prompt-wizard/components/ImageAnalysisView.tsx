@@ -1,4 +1,8 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useId } from 'react';
+import {
+  WorkbenchSplitHandle,
+  useWorkbenchPanelSize,
+} from '../../../components/ui/WorkbenchSplitHandle';
 import { IconSparkles, IconList, IconGrid, IconTerminal, IconCamera } from './Icons';
 import { AnalysisReport } from './AnalysisReport';
 import { ElementsSection } from './ElementsSection';
@@ -6,7 +10,6 @@ import { ImageOverlayLayers } from './ImageOverlayLayers';
 import { TechnicalSheet } from './TechnicalSheet';
 import { measureSessionImage } from '../store';
 import { ImageGeneratorCard } from './ImageGeneratorCard';
-import { PromptArchiveCard } from './PromptArchiveCard';
 import { useAppStore } from '../contexts/AppContext';
 import { MediaUploader } from './MediaUploader';
 import { AnalysisClientSelector, useProviderCapabilities } from './AnalysisClientsSettings';
@@ -20,20 +23,30 @@ import {
 } from '../domain/analysis/providers';
 import { inspectVisualClients } from '../services/visualAnalysisClient';
 import { Button } from './ui/Button';
+import { useT } from '../../../lib/i18n';
+import { AnalysisErrorBanner, NewSessionConfirm } from './AnalysisFlowNotices';
 import type { PromptFormat, PromptStyle } from '../types';
-import { isVideoGenerationPrompt } from '../domain/analysis/promptPresentation';
 
 interface ImageAnalysisViewProps {
   resultsLayout: 'grid' | 'list';
   setResultsLayout: (layout: 'grid' | 'list') => void;
-  onViewImage: (url: string, id: string) => void;
 }
 
-export const ImageAnalysisView: React.FC<ImageAnalysisViewProps> = ({
+// The report column is resizable on wide screens; narrower screens stack it above the prompts.
+const REPORT_MIN_WIDTH = 320;
+const REPORT_DEFAULT_WIDTH = 440;
+const REPORT_MAX_WIDTH = 680;
+
+const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
   resultsLayout,
   setResultsLayout,
-  onViewImage,
 }) => {
+  const reportId = useId();
+  const [reportWidth, setReportWidth] = useWorkbenchPanelSize(
+    'prompt-wizard-report',
+    REPORT_DEFAULT_WIDTH,
+  );
+  const reportSize = Math.min(REPORT_MAX_WIDTH, Math.max(REPORT_MIN_WIDTH, reportWidth));
   const {
     currentSession,
     updateSession,
@@ -45,6 +58,7 @@ export const ImageAnalysisView: React.FC<ImageAnalysisViewProps> = ({
     toggleInspector,
     isInspectorOpen,
   } = useAppStore();
+  const { t } = useT();
   const capabilities = useProviderCapabilities();
   const needsMeasure = !!currentSession?.media && !currentSession.measured;
 
@@ -90,10 +104,10 @@ export const ImageAnalysisView: React.FC<ImageAnalysisViewProps> = ({
         <>
           <p className="text-sm leading-relaxed text-app-muted">
             {modelMissing
-              ? 'Selecciona un modelo local para analizar.'
+              ? t('promptWizard.analysis.view.modelMissing')
               : ready
-                ? 'El agente recibirá esta imagen y las instrucciones de análisis. El informe se guardará en este proyecto.'
-                : 'Comprueba que el agente admita imágenes y que su sesión esté lista.'}
+                ? t('promptWizard.analysis.view.ready')
+                : t('promptWizard.analysis.view.notReady')}
           </p>
           <Button
             className="w-full"
@@ -101,10 +115,12 @@ export const ImageAnalysisView: React.FC<ImageAnalysisViewProps> = ({
             onClick={analyze}
             disabled={!ready || isAnalyzing}
             isLoading={isAnalyzing}
-            loadingText="Analizando…"
+            loadingText={t('promptWizard.analysis.view.analyzing')}
             icon={<IconSparkles className="h-4 w-4" />}
           >
-            {currentSession.isAnalyzed ? 'Analizar de nuevo' : 'Analizar imagen'}
+            {currentSession.isAnalyzed
+              ? t('promptWizard.analysis.view.analyzeAgain')
+              : t('promptWizard.analysis.view.analyze')}
           </Button>
           {!providerReady && (
             <Button
@@ -112,7 +128,7 @@ export const ImageAnalysisView: React.FC<ImageAnalysisViewProps> = ({
               className="w-full"
               onClick={() => void loadProviderCapabilities(() => inspectVisualClients())}
             >
-              Comprobar agentes
+              {t('promptWizard.analysis.view.checkAgents')}
             </Button>
           )}
         </>
@@ -125,7 +141,9 @@ export const ImageAnalysisView: React.FC<ImageAnalysisViewProps> = ({
         onClick={toggleInspector}
         aria-pressed={isInspectorOpen}
       >
-        {isInspectorOpen ? 'Cerrar opciones de análisis' : 'Ajustar informe y prompts'}
+        {isInspectorOpen
+          ? t('promptWizard.analysis.view.closeOptions')
+          : t('promptWizard.analysis.view.openOptions')}
       </Button>
     </div>
   );
@@ -141,9 +159,9 @@ export const ImageAnalysisView: React.FC<ImageAnalysisViewProps> = ({
                 <IconCamera className="h-5 w-5 text-app-accent" />
               </div>
               <div>
-                <h2 className="wizard-heading">Analizar una imagen</h2>
+                <h2 className="wizard-heading">{t('promptWizard.analysis.view.ingestTitle')}</h2>
                 <p className="mt-1 text-sm text-app-muted">
-                  Sube una referencia, elige un agente y crea prompts para generar en Cozy Studio.
+                  {t('promptWizard.analysis.view.ingestBody')}
                 </p>
               </div>
             </div>
@@ -168,31 +186,31 @@ export const ImageAnalysisView: React.FC<ImageAnalysisViewProps> = ({
         <div className="mx-auto flex min-h-full max-w-5xl flex-col justify-center gap-8 xl:flex-row xl:items-center">
           <figure className="min-w-0 flex-1">
             <figcaption className="mb-4 text-sm font-medium text-app-text">
-              Imagen de referencia
+              {t('promptWizard.analysis.view.referenceCaption')}
             </figcaption>
             <div className="flex min-h-48 items-center justify-center studio-well wizard-card p-3 sm:min-h-80">
               <img
                 src={uploadedMedia.previewUrl}
                 className="h-full max-h-[46vh] w-full object-contain"
-                alt="Referencia para analizar"
+                alt={t('promptWizard.analysis.view.referenceAlt')}
               />
             </div>
             <p className="mt-3 truncate text-xs text-app-muted">
-              {currentSession.name} · Imagen guardada en la biblioteca local
+              {t('promptWizard.analysis.view.savedLine', { name: currentSession.name })}
             </p>
           </figure>
           <div className="w-full space-y-5 xl:w-80 xl:shrink-0">
             <div>
-              <h2 className="text-xl font-semibold text-app-text">Crear informe y prompts</h2>
+              <h2 className="text-xl font-semibold text-app-text">
+                {t('promptWizard.analysis.view.prepTitle')}
+              </h2>
               <p className="mt-2 text-sm leading-relaxed text-app-muted">
-                Elige el agente que usará tu sesión. Puedes ajustar el formato y los detalles antes
-                de empezar.
+                {t('promptWizard.analysis.view.prepBody')}
               </p>
             </div>
             {analysisControls}
             <p className="border-t border-app-line pt-4 text-xs leading-relaxed text-app-muted">
-              Después podrás editar los prompts y enviar la referencia a Cozy Studio desde cada
-              resultado.
+              {t('promptWizard.analysis.view.prepFooter')}
             </p>
           </div>
         </div>
@@ -207,11 +225,15 @@ export const ImageAnalysisView: React.FC<ImageAnalysisViewProps> = ({
     <div className="flex-1 flex min-h-0 flex-col xl:flex-row bg-app-surface w-full h-full overflow-hidden relative animate-fade-in">
       {/* PANEL IZQUIERDO: REPORTE (Seamless Border) */}
       {showTechnicalReport && (
-        <div className="w-full max-h-[40dvh] xl:max-h-none xl:w-[340px] flex-shrink-0 flex flex-col bg-app-surface border-r border-app-line overflow-hidden">
+        <div
+          id={reportId}
+          style={{ '--wizard-report-width': `${reportSize}px` } as React.CSSProperties}
+          className="w-full max-h-[40dvh] xl:max-h-none xl:w-[var(--wizard-report-width)] flex-shrink-0 flex flex-col bg-app-surface border-r border-app-line overflow-hidden"
+        >
           <div className="px-6 py-4 border-b border-app-line bg-app-surface backdrop-blur-md flex items-center gap-3">
             <IconTerminal className="w-4 h-4 text-app-muted" />
             <h3 className="text-xs font-black text-app-muted uppercase tracking-[0.2em]">
-              Informe Técnico
+              {t('promptWizard.analysis.view.reportTitle')}
             </h3>
           </div>
           <div className="flex-1 overflow-y-auto custom-scrollbar p-6">
@@ -221,7 +243,7 @@ export const ImageAnalysisView: React.FC<ImageAnalysisViewProps> = ({
                 <img
                   src={uploadedMedia.previewUrl}
                   className="block max-h-[40vh] w-auto max-w-full"
-                  alt="Referencia analizada"
+                  alt={t('promptWizard.analysis.view.analyzedAlt')}
                 />
                 <ImageOverlayLayers session={currentSession} />
               </div>
@@ -235,11 +257,24 @@ export const ImageAnalysisView: React.FC<ImageAnalysisViewProps> = ({
             <ElementsSection session={currentSession} />
             <details className="mt-5 border-t border-app-line pt-4">
               <summary className="mb-4 cursor-pointer text-sm text-app-text">
-                Volver a analizar
+                {t('promptWizard.analysis.view.reanalyze')}
               </summary>
               {analysisControls}
             </details>
           </div>
+        </div>
+      )}
+      {showTechnicalReport && (
+        <div className="hidden xl:flex">
+          <WorkbenchSplitHandle
+            label={t('promptWizard.analysis.view.reportResize')}
+            controls={reportId}
+            size={reportSize}
+            minSize={REPORT_MIN_WIDTH}
+            maxSize={REPORT_MAX_WIDTH}
+            defaultSize={REPORT_DEFAULT_WIDTH}
+            onResize={setReportWidth}
+          />
         </div>
       )}
 
@@ -249,7 +284,7 @@ export const ImageAnalysisView: React.FC<ImageAnalysisViewProps> = ({
           <div className="flex items-center gap-4">
             <IconSparkles className="w-4 h-4 text-app-accent" />
             <h3 className="text-xs font-black text-app-text uppercase tracking-[0.2em]">
-              Prompts para generar
+              {t('promptWizard.analysis.view.promptsTitle')}
             </h3>
             <span className="text-xs font-mono text-app-muted bg-app-surface px-2 rounded-sm">
               {results.length}
@@ -259,12 +294,18 @@ export const ImageAnalysisView: React.FC<ImageAnalysisViewProps> = ({
             <div className="flex bg-app-surface p-1 rounded-xl">
               <button
                 onClick={() => setResultsLayout('grid')}
+                type="button"
+                aria-label={t('promptWizard.analysis.view.gridLayout')}
+                aria-pressed={resultsLayout === 'grid'}
                 className={`p-2 rounded-lg ${resultsLayout === 'grid' ? 'bg-app-surface text-app-text' : 'text-app-muted hover:text-app-text'}`}
               >
                 <IconGrid className="w-4 h-4" />
               </button>
               <button
                 onClick={() => setResultsLayout('list')}
+                type="button"
+                aria-label={t('promptWizard.analysis.view.listLayout')}
+                aria-pressed={resultsLayout === 'list'}
                 className={`p-2 rounded-lg ${resultsLayout === 'list' ? 'bg-app-surface text-app-text' : 'text-app-muted hover:text-app-text'}`}
               >
                 <IconList className="w-4 h-4" />
@@ -275,12 +316,12 @@ export const ImageAnalysisView: React.FC<ImageAnalysisViewProps> = ({
 
         <div className="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-8">
           <p className="mb-5 text-sm text-app-muted">
-            3. Revisa un prompt y abre Cozy Studio en su tarjeta para generar con tu referencia.
+            {t('promptWizard.analysis.view.promptsHint')}
           </p>
           {!showTechnicalReport && (
             <details className="mb-5">
               <summary className="mb-4 cursor-pointer text-sm text-app-text">
-                Volver a analizar
+                {t('promptWizard.analysis.view.reanalyze')}
               </summary>
               {analysisControls}
             </details>
@@ -289,26 +330,12 @@ export const ImageAnalysisView: React.FC<ImageAnalysisViewProps> = ({
             className={`grid gap-8 ${resultsLayout === 'grid' ? 'grid-cols-1 xl:grid-cols-2' : 'grid-cols-1'}`}
           >
             {results.map((p) => {
-              const isVideo = isVideoGenerationPrompt(p);
-
-              if (isVideo) {
-                return (
-                  <PromptArchiveCard
-                    key={p.id}
-                    title={p.title}
-                    content={p.content}
-                    badge="Video guardado"
-                    generatedVideo={p.generatedVideo}
-                  />
-                );
-              }
-
+              // Video results use the same card: it opens on its Video tab.
               return (
                 <ImageGeneratorCard
                   key={p.id}
                   prompt={p}
                   originalMedia={uploadedMedia}
-                  onViewImage={(url) => onViewImage(url, p.id)}
                   onUpdate={(id, content, target, expectedContent) =>
                     updateSession((prev) => ({
                       ...prev,
@@ -319,7 +346,7 @@ export const ImageAnalysisView: React.FC<ImageAnalysisViewProps> = ({
                             ? r.contentT2I || r.content || ''
                             : r.contentI2I || r.content || '';
                         if (current !== expectedContent)
-                          throw new Error('El prompt cambió en otra ventana o agente.');
+                          throw new Error(t('promptWizard.analysis.view.promptChanged'));
                         return target === 't2i'
                           ? { ...r, content, contentT2I: content }
                           : { ...r, contentI2I: content };
@@ -359,3 +386,11 @@ export const ImageAnalysisView: React.FC<ImageAnalysisViewProps> = ({
     </div>
   );
 };
+
+export const ImageAnalysisView: React.FC<ImageAnalysisViewProps> = (props) => (
+  <>
+    <AnalysisErrorBanner />
+    <ImageAnalysisContent {...props} />
+    <NewSessionConfirm />
+  </>
+);

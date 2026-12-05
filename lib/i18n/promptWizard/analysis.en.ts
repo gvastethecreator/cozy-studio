@@ -1,2 +1,77 @@
 /** The analysis flow, the progress indicator, errors and the uploader. */
-export const analysisEn = {} as const;
+export const analysisEn = {
+  'promptWizard.analysis.overlay.title': 'Analyzing with {agent}',
+  'promptWizard.analysis.overlay.aria': 'Analysis of {name}',
+  'promptWizard.analysis.overlay.ariaNoName': 'Analysis in progress',
+  'promptWizard.analysis.overlay.hint':
+    'This can take a minute or more. The report is saved when it is ready.',
+  'promptWizard.analysis.overlay.elapsed': '{seconds} s',
+  'promptWizard.analysis.overlay.cancel': 'Cancel',
+  'promptWizard.analysis.overlay.progress': 'Progress',
+  'promptWizard.analysis.overlay.log': 'Analysis log',
+  'promptWizard.analysis.overlay.previewAlt': 'Reference being analyzed',
+  'promptWizard.analysis.overlay.previewLoading': 'Loading preview…',
+  'promptWizard.analysis.step.waiting': 'Waiting for {agent}',
+  'promptWizard.analysis.step.saving': 'Saving the validated report',
+  'promptWizard.analysis.status.working': 'Working',
+  'promptWizard.analysis.status.saving': 'Saving',
+  'promptWizard.analysis.toast.needImage': 'Load an image first.',
+  'promptWizard.analysis.toast.agentNotReady':
+    'Check that the chosen agent is available and signed in.',
+  'promptWizard.analysis.toast.modelMissing': 'Choose a local vision model that is installed.',
+  'promptWizard.analysis.toast.done': 'Analysis complete.',
+  'promptWizard.analysis.error.title': 'The analysis did not finish',
+  'promptWizard.analysis.error.generic': 'The analysis failed.',
+  'promptWizard.analysis.error.timeout': '{agent} did not answer in time.',
+  'promptWizard.analysis.error.retry': 'Retry',
+  'promptWizard.analysis.error.dismiss': 'Dismiss',
+  'promptWizard.analysis.newSession.title': 'Create a new session?',
+  'promptWizard.analysis.newSession.body':
+    'This session already has a report. The new image opens in a new session and this one stays as it is.',
+  'promptWizard.analysis.newSession.confirm': 'Create new session',
+  'promptWizard.analysis.newSession.cancel': 'Cancel',
+  'promptWizard.analysis.newSession.created': 'New session created with the image.',
+  'promptWizard.analysis.view.modelMissing': 'Choose a local model to analyze.',
+  'promptWizard.analysis.view.ready':
+    'The agent receives this image and your instructions. The report is saved in this project.',
+  'promptWizard.analysis.view.notReady':
+    'Check that the agent supports images and that you are signed in to it.',
+  'promptWizard.analysis.view.analyzing': 'Analyzing…',
+  'promptWizard.analysis.view.analyzeAgain': 'Analyze again',
+  'promptWizard.analysis.view.analyze': 'Analyze image',
+  'promptWizard.analysis.view.checkAgents': 'Check agents',
+  'promptWizard.analysis.view.closeOptions': 'Close report options',
+  'promptWizard.analysis.view.openOptions': 'Report options',
+  'promptWizard.analysis.view.ingestTitle': 'Analyze an image',
+  'promptWizard.analysis.view.ingestBody':
+    'Upload a reference, choose an agent and create prompts to generate in Cozy Studio.',
+  'promptWizard.analysis.view.referenceCaption': 'Reference image',
+  'promptWizard.analysis.view.referenceAlt': 'Reference to analyze',
+  'promptWizard.analysis.view.savedLine': '{name} · Image saved in the local library',
+  'promptWizard.analysis.view.prepTitle': 'Create the report and prompts',
+  'promptWizard.analysis.view.prepBody':
+    'Choose the agent for this session. You can adjust the format and details before you start.',
+  'promptWizard.analysis.view.prepFooter':
+    'Afterwards you can edit the prompts and send the reference to Cozy Studio from each result.',
+  'promptWizard.analysis.view.reportTitle': 'Technical report',
+  'promptWizard.analysis.view.analyzedAlt': 'Analyzed reference',
+  'promptWizard.analysis.view.reanalyze': 'Analyze again',
+  'promptWizard.analysis.view.promptsTitle': 'Prompts to generate',
+  'promptWizard.analysis.view.promptsHint':
+    'Review a prompt, then open Cozy Studio from its card to generate with your reference.',
+  'promptWizard.analysis.view.reportResize': 'Resize the report column',
+  'promptWizard.analysis.view.gridLayout': 'Grid',
+  'promptWizard.analysis.view.listLayout': 'List',
+  'promptWizard.analysis.view.promptChanged': 'The prompt changed in another window or agent.',
+  'promptWizard.analysis.upload.video':
+    'Prompt Wizard analyzes images. Choose an image, not a video.',
+  'promptWizard.analysis.upload.attach': 'Attach file',
+  'promptWizard.analysis.upload.processing': 'Processing file…',
+  'promptWizard.analysis.upload.preview': 'Preview',
+  'promptWizard.analysis.upload.limit': 'Large images are resized to 2560 px.',
+  'promptWizard.analysis.upload.canvas': 'The image could not be processed.',
+  'promptWizard.analysis.upload.failed': 'The file could not be loaded.',
+  'promptWizard.analysis.upload.change': 'Change reference image',
+  'promptWizard.analysis.upload.drop': 'Drop the image here',
+  'promptWizard.analysis.upload.pick': 'Choose or drag an image',
+} as const;

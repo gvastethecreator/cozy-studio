@@ -1,11 +1,14 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import React, { useEffect, useRef } from 'react';
 import { AnalysisLogEntry, AnalysisMetrics } from '../types';
-import { IconTerminal, IconSearch } from './Icons';
+import { IconTerminal, IconSearch, IconLoader } from './Icons';
 import { SmartImage } from './ui/SmartImage';
+import { useT } from '../../../lib/i18n';
+import { useAppStore } from '../contexts/AppContext';
+import { useProviderCapabilities } from './AnalysisClientsSettings';
+import { selectedAnalysisProviderId } from '../domain/analysis/providers';
+import { analysisProviderName } from '../store/providerName';
 
 interface AnalysisOverlayProps {
-  progress: number;
   logs: AnalysisLogEntry[];
   metrics: AnalysisMetrics;
   sessionName?: string;
@@ -55,7 +58,6 @@ const inertOutsideModal = (modal: HTMLElement) => {
 };
 
 export const AnalysisOverlay: React.FC<AnalysisOverlayProps> = ({
-  progress,
   logs,
   metrics,
   sessionName,
@@ -67,12 +69,13 @@ export const AnalysisOverlay: React.FC<AnalysisOverlayProps> = ({
   const overlayRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
-  const [showForceClose, setShowForceClose] = useState(false);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setShowForceClose(true), 15000);
-    return () => clearTimeout(timer);
-  }, []);
+  const { t } = useT();
+  const { globalSettings } = useAppStore();
+  const capabilities = useProviderCapabilities();
+  const agentName = analysisProviderName(
+    selectedAnalysisProviderId(globalSettings.analysisProviderId),
+    capabilities,
+  );
 
   useEffect(() => {
     const logScroll = logScrollRef.current;
@@ -150,76 +153,46 @@ export const AnalysisOverlay: React.FC<AnalysisOverlayProps> = ({
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
+    <div
       role="dialog"
       aria-modal="true"
-      aria-label={sessionName ? `Análisis de ${sessionName}` : 'Análisis en curso'}
+      aria-label={
+        sessionName
+          ? t('promptWizard.analysis.overlay.aria', { name: sessionName })
+          : t('promptWizard.analysis.overlay.ariaNoName')
+      }
       data-modal="analysis"
       ref={overlayRef}
       tabIndex={-1}
-      className="studio-scrim wizard-analysis-overlay absolute inset-0 z-[250] overflow-auto overscroll-contain p-3"
+      className="studio-scrim wizard-analysis-overlay animate-fade-in absolute inset-0 z-[250] overflow-auto overscroll-contain p-3"
     >
       <div className="wizard-analysis-layout flex min-h-full flex-col gap-3">
         <div className="studio-surface wizard-card flex flex-wrap items-center justify-between gap-3 p-3">
-          <div className="flex min-w-0 flex-1 basis-48 items-center gap-2">
-            <div className="relative flex size-10 shrink-0 items-center justify-center">
-              <svg viewBox="0 0 52 52" className="w-full h-full transform -rotate-90">
-                <circle
-                  cx="26"
-                  cy="26"
-                  r="22"
-                  stroke="currentColor"
-                  strokeWidth="3"
-                  fill="transparent"
-                  className="text-app-muted"
-                />
-                <motion.circle
-                  cx="26"
-                  cy="26"
-                  r="22"
-                  stroke="currentColor"
-                  strokeWidth="3"
-                  fill="transparent"
-                  strokeDasharray={138.2}
-                  strokeDashoffset={138.2 - (138.2 * progress) / 100}
-                  strokeLinecap="round"
-                  className="text-app-accent"
-                />
-              </svg>
-              <span className="absolute text-xs font-black text-app-text font-mono">
-                {Math.round(progress)}%
-              </span>
-            </div>
-            <div>
+          <div className="flex min-w-0 flex-1 basis-48 items-center gap-3">
+            <IconLoader className="size-6 shrink-0 text-app-accent" />
+            <div className="min-w-0">
               <h2 className="wizard-section-title">
-                {progress < 100 ? 'Analizando Imagen' : 'Análisis Completo'}
+                {t('promptWizard.analysis.overlay.title', { agent: agentName })}
               </h2>
-              <p className="mt-1 text-xs text-app-muted [overflow-wrap:anywhere]">
-                {metrics.currentStep || 'Iniciando...'}
+              <p role="status" className="mt-1 text-xs text-app-muted [overflow-wrap:anywhere]">
+                {metrics.currentStep}
+              </p>
+              <p className="mt-1 text-xs text-app-muted">
+                {t('promptWizard.analysis.overlay.hint')}
               </p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="studio-list-row px-2 py-1 font-mono text-app-muted">
-              {metrics.elapsedTime.toFixed(1)}s
+              {t('promptWizard.analysis.overlay.elapsed', { seconds: metrics.elapsedTime })}
             </div>
-            <AnimatePresence>
-              {showForceClose && (
-                <motion.button
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  type="button"
-                  onClick={onDismiss}
-                  aria-label="Detener análisis"
-                  className="studio-ghost-control wizard-danger"
-                >
-                  Detener análisis
-                </motion.button>
-              )}
-            </AnimatePresence>
+            <button
+              type="button"
+              onClick={onDismiss}
+              className="studio-ghost-control wizard-danger"
+            >
+              {t('promptWizard.analysis.overlay.cancel')}
+            </button>
           </div>
         </div>
 
@@ -230,12 +203,14 @@ export const AnalysisOverlay: React.FC<AnalysisOverlayProps> = ({
                 <SmartImage
                   src={mediaPreview}
                   className="w-full h-full object-contain z-10"
-                  alt="Referencia de análisis"
+                  alt={t('promptWizard.analysis.overlay.previewAlt')}
                 />
               ) : (
                 <div className="absolute inset-0 grid content-center justify-items-center gap-2 text-app-muted">
                   <IconSearch className="size-5" />
-                  <span className="text-xs">Cargando vista previa...</span>
+                  <span className="text-xs">
+                    {t('promptWizard.analysis.overlay.previewLoading')}
+                  </span>
                 </div>
               )}
             </div>
@@ -243,17 +218,17 @@ export const AnalysisOverlay: React.FC<AnalysisOverlayProps> = ({
 
           <section
             className="studio-surface wizard-card wizard-analysis-progress flex min-w-0 flex-col"
-            aria-label="Progreso"
+            aria-label={t('promptWizard.analysis.overlay.progress')}
           >
             <h3 className="wizard-section-title flex shrink-0 items-center gap-2 border-b border-app-line px-3 py-2">
               <IconTerminal className="size-4" aria-hidden="true" />
-              Progreso
+              {t('promptWizard.analysis.overlay.progress')}
             </h3>
             <div
               ref={logScrollRef}
               tabIndex={0}
               role="region"
-              aria-label="Registro del análisis"
+              aria-label={t('promptWizard.analysis.overlay.log')}
               className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-3"
               onScroll={(event) => {
                 const node = event.currentTarget;
@@ -280,6 +255,6 @@ export const AnalysisOverlay: React.FC<AnalysisOverlayProps> = ({
           </section>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 };

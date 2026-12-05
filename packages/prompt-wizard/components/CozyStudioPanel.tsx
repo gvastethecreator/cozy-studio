@@ -1,37 +1,31 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  NavArrowRight as ChevronRight,
   CoffeeCup as Coffee,
-  OpenNewWindow as ExternalLink,
-  Link,
+  List,
   Refresh as RefreshCw,
   Square,
   MagicWand as WandSparkles,
 } from 'iconoir-react';
+import { useT } from '../../../lib/i18n';
+import { requestStudioOpen } from '../../../hooks/useStudioOpenRequest';
+import { toStudioAssetUrl } from '../../../services/studio-api/assetUrls';
 import {
   createCozyGenerateRequest,
   createCozyGenerationLink,
   isCozyLinkSettled,
-  normalizeCozyBaseUrl,
   parseCozyGenerationLink,
   updateCozyGenerationLink,
   type CozyBatchStatus,
-  type CozyCatalogImage,
+  type CozyErrorCode,
   type CozyGenerationLink,
-  type CozyLinkStatus,
-  type CozyMcpAccess,
-  type CozyProvider,
+  type CozyResultImage,
 } from '../domain/integrations/cozy';
-import { CozyStudioClientError, type CozyStudioClient } from '../services/cozyStudioClient';
-import { getCatalogImageDetail } from '../../../services/studio-api/catalog';
-import { toStudioAssetUrl } from '../../../services/studio-api/assetUrls';
+import { CozyGenerationError, cozyGeneration } from '../services/cozyGeneration';
 import {
   COZY_MONITOR_DELAY_MS,
   cozyMonitorMode,
-  isCurrentCozyObservation,
   mergeCozyObservation,
   useCozyStore,
-  type CozyConnectionState,
   type CozyObservation,
 } from '../store/cozyStore';
 import { useSettingsStore } from '../store/settingsStore';
@@ -42,6 +36,7 @@ import { ensureBase64Data } from '../utils/imageUtils';
 export interface CozyStudioPanelProps {
   promptId: string;
   prompt: string;
+  /** The Prompt Wizard session. It also keys the remembered reference choice. */
   analysisId?: string | null;
   aspectRatio?: string;
   imageSize?: string;
@@ -52,31 +47,9 @@ export interface CozyStudioPanelProps {
   disabled?: boolean;
 }
 
-const STATUS_LABELS: Record<CozyLinkStatus, string> = {
-  pending: 'Solicitud guardada',
-  unknown: 'Pendiente de confirmar',
-  rejected: 'Solicitud no aceptada',
-  queued: 'En cola',
-  running: 'Generando',
-  needs_review: 'Requiere revisión en Cozy',
-  completed: 'Completada',
-  partial: 'Completada parcialmente',
-  failed: 'Falló',
-  cancelled: 'Cancelada',
-};
+type PanelError = CozyErrorCode | 'save' | 'invalidLink';
 
-const INVALID_LINK =
-  'El vínculo guardado no es válido. Revisá su solicitud en Cozy antes de volver a generar.';
-const INVALID_URL = 'Usá una URL local como http://127.0.0.1:17223.';
-const CONNECT_FIRST = 'Conectá el Cozy Studio correspondiente a esta solicitud.';
-
-class LinkPersistenceError extends Error {
-  constructor() {
-    super(
-      'No se pudo guardar el vínculo local. Volvé a intentar guardar antes de enviar otra solicitud.',
-    );
-  }
-}
+class LinkPersistenceError extends Error {}
 
 function parsePanelLink(
   link: CozyGenerationLink | null | undefined,
@@ -88,90 +61,97 @@ function parsePanelLink(
   return restored;
 }
 
-function chosenProvider(value: string | undefined): string | undefined {
-  if (!value || value === 'google' || value === 'dry_run') return undefined;
-  if (!/^[a-zA-Z0-9][a-zA-Z0-9_.:-]*$/.test(value)) return undefined;
-  return value;
+function tryParsePanelLink(link: CozyGenerationLink | null | undefined, promptId: string) {
+  try {
+    return { link: parsePanelLink(link, promptId), invalid: false };
+  } catch {
+    return { link: null, invalid: true };
+  }
 }
 
-function connectionLabel(connection: CozyConnectionState): string {
-  if (connection.phase === 'idle') return 'Sin conectar';
-  if (connection.phase === 'connecting') return 'Conectando…';
-  if (connection.phase === 'error')
-    return connection.mcpAccess === 'off' ? 'Acceso desactivado' : 'Sin conexión';
-  if (connection.status.mcpAccess === 'write') return 'Conectado';
-  if (connection.status.mcpAccess === 'read') return 'Sólo lectura';
-  if (connection.status.mcpAccess === 'organize') return 'Sin generación';
-  return 'Acceso desactivado';
+function errorCode(failure: unknown): PanelError {
+  if (failure instanceof LinkPersistenceError) return 'save';
+  if (failure instanceof CozyGenerationError) return failure.code;
+  return 'invalid_request';
 }
 
-function sameCatalog(
-  current: readonly CozyCatalogImage[],
-  next: readonly CozyCatalogImage[],
-): boolean {
+function sameResults(current: readonly CozyResultImage[], next: readonly CozyResultImage[]) {
   return (
     current.length === next.length &&
-    current.every((image, index) => {
-      const other = next[index];
-      return (
-        image.id === other?.id &&
-        image.publicUrl === other.publicUrl &&
-        image.thumbnailUrl === other.thumbnailUrl
-      );
-    })
+    current.every(
+      (image, index) =>
+        image.id === next[index]?.id && image.thumbnailUrl === next[index]?.thumbnailUrl,
+    )
   );
 }
 
-/** Reads the image by catalog id when the current catalog page does not include it. */
-function CozyResultImage({ id, image }: { id: string; image?: CozyCatalogImage }) {
-  const [stored, setStored] = useState<{ thumbnail: string; full: string } | null>(null);
+/** Opens the image in Cozy's viewer; on Prompt Wizard's own page, in a new tab. */
+function openInViewer(image: CozyResultImage, imageIds: string[]) {
+  if (requestStudioOpen({ kind: 'image', imageId: image.id, imageIds })) return;
+  window.open(toStudioAssetUrl(image.publicUrl), '_blank', 'noopener,noreferrer');
+}
+
+/** Opens the batch card in Cozy's Jobs; on Prompt Wizard's own page, in Cozy's main page. */
+function openInJobs(batchId: string) {
+  if (requestStudioOpen({ kind: 'batch', batchId })) return;
+  const url = new URL('/', window.location.origin);
+  url.searchParams.set('batch', batchId);
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+/** A thumbnail read by catalog id when the current results page does not include it. */
+function CozyResultThumb({
+  id,
+  index,
+  image,
+  batchIds,
+}: {
+  id: string;
+  index: number;
+  image?: CozyResultImage;
+  /** Every result of the batch, so the viewer can move between them. */
+  batchIds: string[];
+}) {
+  const { t } = useT();
+  const [stored, setStored] = useState<CozyResultImage | null>(null);
   const [missing, setMissing] = useState(false);
   useEffect(() => {
     let active = true;
     setStored(null);
     setMissing(false);
     if (!image)
-      void getCatalogImageDetail(id)
-        .then((detail) => {
-          if (!active) return;
-          setStored({
-            thumbnail: toStudioAssetUrl(detail.thumbnailUrl ?? detail.publicUrl),
-            full: toStudioAssetUrl(detail.publicUrl),
-          });
-        })
-        .catch(() => {
-          if (active) setMissing(true);
-        });
+      cozyGeneration.image(id).then(
+        (found) => active && setStored(found),
+        () => active && setMissing(true),
+      );
     return () => {
       active = false;
     };
   }, [id, image]);
-  const source = image?.thumbnailUrl ?? image?.publicUrl ?? stored?.thumbnail;
-  const href = image?.publicUrl ?? stored?.full;
-  return source ? (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={`Abrir imagen ${id} en Cozy`}
-      className="relative block overflow-hidden rounded-lg border border-app-line bg-app-inset"
+  const shown = image ?? stored;
+  if (!shown)
+    return (
+      <p className="grid aspect-square place-items-center rounded-lg bg-app-inset p-3 text-center text-xs text-app-muted">
+        {missing
+          ? t('promptWizard.generate.imageMissing')
+          : t('promptWizard.generate.imageLoading')}
+      </p>
+    );
+  return (
+    <button
+      type="button"
+      onClick={() => openInViewer(shown, batchIds)}
+      aria-label={t('promptWizard.generate.openImage', { index: index + 1 })}
+      className="relative block w-full overflow-hidden rounded-lg border border-app-line bg-app-inset"
     >
       <img
-        src={source}
-        alt="Imagen generada en Cozy Studio"
+        src={toStudioAssetUrl(shown.thumbnailUrl ?? shown.publicUrl)}
+        alt={t('promptWizard.generate.imageAlt')}
         loading="lazy"
         referrerPolicy="no-referrer"
         className="aspect-square w-full object-cover"
       />
-      <ExternalLink
-        aria-hidden="true"
-        className="absolute bottom-1 right-1 h-3 w-3 text-app-text drop-shadow"
-      />
-    </a>
-  ) : (
-    <p className="grid aspect-square place-items-center rounded-lg bg-app-inset p-3 text-center text-xs text-app-muted">
-      {missing ? 'La imagen ya no está en el catálogo de Cozy.' : 'Abriendo imagen…'}
-    </p>
+    </button>
   );
 }
 
@@ -186,62 +166,37 @@ export function CozyStudioPanel({
   onLinkChange,
   disabled = false,
 }: CozyStudioPanelProps) {
-  const draftUrl = useCozyStore((state) => state.draftUrl);
-  const connection = useCozyStore((state) => state.connection);
-  const rememberedProvider = chosenProvider(
-    useSettingsStore((state) => state.globalSettings.cozyProviderId),
-  );
-  const [activeLink, setActiveLink] = useState<CozyGenerationLink | null>(() => {
-    try {
-      return parsePanelLink(link, promptId);
-    } catch {
-      return null;
-    }
-  });
-  const [invalidLink, setInvalidLink] = useState(() => {
-    try {
-      parsePanelLink(link, promptId);
-      return false;
-    } catch {
-      return true;
-    }
-  });
+  const { t } = useT();
+  const studio = useCozyStore((state) => state.studio);
+  const sessionKey = analysisId ?? promptId;
+  const useSource = useCozyStore((state) => state.sourceReference[sessionKey] ?? true);
+  const rememberedProvider = useSettingsStore((state) => state.globalSettings.cozyProviderId);
+  const [initial] = useState(() => tryParsePanelLink(link, promptId));
+  const [activeLink, setActiveLink] = useState<CozyGenerationLink | null>(initial.link);
+  const [invalidLink, setInvalidLink] = useState(initial.invalid);
   const activeLinkRef = useRef(activeLink);
   const [providerOverride, setProviderOverride] = useState<string | null>(null);
-  const [images, setImages] = useState<readonly CozyCatalogImage[]>([]);
-  const [referenceIds, setReferenceIds] = useState<readonly string[]>([]);
-  const [useSourceImage, setUseSourceImage] = useState(false);
+  const [images, setImages] = useState<readonly CozyResultImage[]>([]);
   const [hasMoreImages, setHasMoreImages] = useState(false);
-  const [error, setError] = useState<string | null>(invalidLink ? INVALID_LINK : null);
+  const [referenceIds, setReferenceIds] = useState<readonly string[]>([]);
+  const [error, setError] = useState<PanelError | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [visible, setVisible] = useState(
     () => typeof document === 'undefined' || document.visibilityState !== 'hidden',
   );
-  const [connectionOpen, setConnectionOpen] = useState(
-    () => useCozyStore.getState().connection.phase !== 'ready',
-  );
-  const abortRef = useRef<AbortController | null>(null);
-  const pollAbort = useRef<AbortController | null>(null);
+  const busyRef = useRef(false);
   const alive = useRef(true);
   const queue = useRef(Promise.resolve());
   const mutationGen = useRef(0);
-  const observeSeq = useRef(0);
-  const appliedSeq = useRef(0);
   const hydratedRef = useRef<string | null>(null);
   const onLinkChangeRef = useRef(onLinkChange);
   onLinkChangeRef.current = onLinkChange;
 
-  const providerId =
-    activeLink && !isCozyLinkSettled(activeLink)
-      ? activeLink.request.providerId
-      : (providerOverride ?? activeLink?.request.providerId ?? rememberedProvider ?? 'chatgpt');
-
   useEffect(() => {
     alive.current = true;
+    if (useCozyStore.getState().studio.phase !== 'ready') void useCozyStore.getState().loadStudio();
     return () => {
       alive.current = false;
-      abortRef.current?.abort();
-      pollAbort.current?.abort();
     };
   }, []);
 
@@ -253,38 +208,30 @@ export function CozyStudioPanel({
   }, []);
 
   useEffect(() => {
-    if (connection.phase === 'ready') setConnectionOpen(false);
-    else if (connection.phase === 'error' || connection.phase === 'idle') setConnectionOpen(true);
-  }, [connection.phase]);
-
-  useEffect(() => {
-    try {
-      const restored = parsePanelLink(link, promptId);
-      if (activeLinkRef.current?.requestId !== restored?.requestId) {
-        setImages([]);
-        setHasMoreImages(false);
-        hydratedRef.current = null;
-        appliedSeq.current = 0;
-      }
-      activeLinkRef.current = restored;
-      setActiveLink(restored);
-      setInvalidLink(false);
-      if (!restored) setError((current) => (current === INVALID_LINK ? null : current));
-    } catch {
-      activeLinkRef.current = null;
-      setActiveLink(null);
-      setInvalidLink(true);
-      setError(INVALID_LINK);
+    const restored = tryParsePanelLink(link, promptId);
+    if (activeLinkRef.current?.requestId !== restored.link?.requestId) {
+      setImages([]);
+      setHasMoreImages(false);
+      hydratedRef.current = null;
     }
+    activeLinkRef.current = restored.link;
+    setActiveLink(restored.link);
+    setInvalidLink(restored.invalid);
   }, [link, promptId]);
 
-  const connectedUrl = connection.phase === 'ready' ? connection.baseUrl : null;
-  useEffect(() => {
-    if (connectedUrl && activeLinkRef.current?.baseUrl === connectedUrl) return;
-    setImages([]);
-    setHasMoreImages(false);
-  }, [connectedUrl, activeLink?.baseUrl, activeLink?.requestId]);
+  const providers = studio.phase === 'ready' ? studio.providers : [];
+  const listed = (id: string | null | undefined) =>
+    id ? providers.find((provider) => provider.providerId === id) : undefined;
+  const unsettled = Boolean(activeLink && !isCozyLinkSettled(activeLink));
+  const providerId =
+    activeLink && unsettled
+      ? activeLink.request.providerId
+      : (providerOverride ??
+        (listed(rememberedProvider) ? rememberedProvider : undefined) ??
+        (studio.phase === 'ready' ? studio.defaultProviderId : 'chatgpt'));
+  const currentProvider = listed(providerId);
 
+  /** Persists the receipt before anything else reads it. Updates run one after another. */
   const commit = (produce: (latest: CozyGenerationLink | null) => CozyGenerationLink | null) => {
     const run = queue.current.then(async () => {
       const next = produce(activeLinkRef.current);
@@ -304,146 +251,34 @@ export function CozyStudioPanel({
     return run;
   };
 
-  const reportError = (failure: unknown, client?: CozyStudioClient) => {
-    if (!alive.current) return;
-    if (failure instanceof CozyStudioClientError) {
-      if (client) {
-        const current = useCozyStore.getState().connection;
-        if (current.phase !== 'ready' || current.client !== client) return;
-        useCozyStore.getState().reportFailure(client, failure);
-        if (useCozyStore.getState().connection.phase === 'error') {
-          setError(null);
-          return;
-        }
-      }
-      setError(failure.message);
-      return;
-    }
-    setError(
-      failure instanceof LinkPersistenceError
-        ? failure.message
-        : 'No se pudo preparar la solicitud. Revisá la prompt y las opciones seleccionadas.',
-    );
-  };
-
-  const runAction = async (name: string, action: (signal: AbortSignal) => Promise<void>) => {
-    if (abortRef.current || disabled) return;
-    const startedConnection = useCozyStore.getState().connection;
+  const runAction = async (name: string, action: () => Promise<void>) => {
+    if (busyRef.current || disabled) return;
+    busyRef.current = true;
     mutationGen.current += 1;
-    pollAbort.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
     setBusy(name);
     setError(null);
     try {
-      await action(controller.signal);
+      await action();
     } catch (failure) {
-      reportError(
-        failure,
-        startedConnection.phase === 'ready' ? startedConnection.client : undefined,
-      );
+      if (alive.current) setError(errorCode(failure));
     } finally {
-      if (abortRef.current === controller) abortRef.current = null;
+      busyRef.current = false;
       if (alive.current) setBusy(null);
     }
   };
 
-  const requireClient = (captured?: CozyGenerationLink) => {
-    const current = useCozyStore.getState().connection;
-    if (current.phase !== 'ready' || (captured && captured.baseUrl !== current.baseUrl)) {
-      throw new CozyStudioClientError('invalid_request', CONNECT_FIRST);
-    }
-    return current.client;
-  };
-
-  const rememberProvider = (id: string) => {
-    if (!chosenProvider(id) || useSettingsStore.getState().globalSettings.cozyProviderId === id)
-      return;
-    useSettingsStore.getState().updateGlobalSettings({ cozyProviderId: id });
-  };
-
-  const applyObservation = async (
-    signal: AbortSignal,
-    automatic: boolean,
-    epoch: number,
-    startedGen: number,
-    seq: number,
-    observation: CozyObservation,
-    page: { images: readonly CozyCatalogImage[]; hasMore: boolean } | null,
-  ) => {
-    const hydrateKey = `${epoch}:${observation.requestId}`;
-    const markHydrated =
-      automatic && (observation.status === 'completed' || observation.status === 'partial');
-    await commit((latest) => {
-      const ready = useCozyStore.getState().connection;
-      if (
-        signal.aborted ||
-        !latest ||
-        !isCurrentCozyObservation({
-          mounted: !automatic || alive.current,
-          epoch: ready.phase === 'ready' ? ready.epoch : -1,
-          observedEpoch: epoch,
-          generation: mutationGen.current,
-          observedGeneration: startedGen,
-          connectedBaseUrl: ready.phase === 'ready' ? ready.baseUrl : null,
-          link: latest,
-          observation,
-          seq,
-          appliedSeq: appliedSeq.current,
-        })
-      )
-        return null;
-      if (markHydrated) hydratedRef.current = hydrateKey;
-      appliedSeq.current = seq;
-      return mergeCozyObservation(latest, observation);
-    });
-    const ready = useCozyStore.getState().connection;
-    const sameSession =
-      alive.current &&
-      startedGen === mutationGen.current &&
-      ready.phase === 'ready' &&
-      ready.epoch === epoch &&
-      activeLinkRef.current?.requestId === observation.requestId;
-    const settled =
-      activeLinkRef.current?.status === 'completed' || activeLinkRef.current?.status === 'partial';
-    if (markHydrated && (!sameSession || !settled)) hydratedRef.current = null;
-    if (!sameSession) return;
-    if (page) {
-      setImages((current) => (sameCatalog(current, page.images) ? current : page.images));
-      setHasMoreImages(page.hasMore);
-    }
-  };
-
-  const observeReceipt = async (
-    signal: AbortSignal,
-    automatic: boolean,
-  ): Promise<CozyBatchStatus | null> => {
+  /** Reads the batch and its catalog images, then merges them into the receipt. */
+  const observe = async (automatic: boolean): Promise<CozyBatchStatus | null> => {
     const startedGen = mutationGen.current;
-    const seq = ++observeSeq.current;
-    const current = useCozyStore.getState().connection;
-    if (current.phase !== 'ready') {
-      if (automatic) return null;
-      throw new CozyStudioClientError('invalid_request', CONNECT_FIRST);
-    }
     const captured = activeLinkRef.current;
-    if (!captured || captured.baseUrl !== current.baseUrl) {
-      if (automatic) return null;
-      throw new CozyStudioClientError('invalid_request', CONNECT_FIRST);
-    }
-    const epoch = current.epoch;
+    if (!captured) return null;
     try {
-      const batch = await current.client.batch(captured.batchId ?? captured.requestId, signal);
-      const wantCatalog =
+      const batch = await cozyGeneration.batch(captured.batchId ?? captured.requestId);
+      const wantImages =
         !automatic || ['queued', 'running', 'completed', 'partial'].includes(batch.status);
-      const page = wantCatalog
-        ? await current.client.catalog(
-            { workspaceId: batch.workspaceId, batchId: batch.id },
-            signal,
-          )
-        : null;
-      if (signal.aborted || startedGen !== mutationGen.current) return null;
+      const page = wantImages ? await cozyGeneration.results(batch.workspaceId, batch.id) : null;
+      if (startedGen !== mutationGen.current || !alive.current) return null;
       const observation: CozyObservation = {
-        baseUrl: current.baseUrl,
         requestId: captured.requestId,
         batchId: batch.id,
         cozyWorkspaceId: batch.workspaceId,
@@ -451,87 +286,52 @@ export function CozyStudioPanel({
         status: batch.status,
         ...(page ? { catalogImageIds: page.images.map((image) => image.id) } : {}),
       };
-      await applyObservation(signal, automatic, epoch, startedGen, seq, observation, page);
+      await commit((latest) => (latest ? mergeCozyObservation(latest, observation) : null));
+      if (page && activeLinkRef.current?.requestId === captured.requestId) {
+        setImages((current) => (sameResults(current, page.images) ? current : page.images));
+        setHasMoreImages(page.hasMore);
+      }
+      if (automatic && (batch.status === 'completed' || batch.status === 'partial'))
+        hydratedRef.current = captured.requestId;
       return batch.status;
     } catch (failure) {
-      if (
-        signal.aborted ||
-        (failure instanceof CozyStudioClientError && failure.code === 'cancelled')
-      )
-        return null;
-      if (automatic && (!alive.current || startedGen !== mutationGen.current)) return null;
       if (!automatic) throw failure;
-      reportError(failure, current.client);
+      if (alive.current && startedGen === mutationGen.current) setError(errorCode(failure));
       return null;
     }
   };
-  const observeRef = useRef(observeReceipt);
-  observeRef.current = observeReceipt;
+  const observeRef = useRef(observe);
+  observeRef.current = observe;
 
-  const access: CozyMcpAccess | null =
-    connection.phase === 'ready'
-      ? connection.status.mcpAccess
-      : connection.phase === 'error'
-        ? (connection.mcpAccess ?? null)
-        : null;
-  const connectionEpoch = connection.phase === 'idle' ? 0 : connection.epoch;
   const monitorMode = cozyMonitorMode({
     visible,
-    access: connection.phase === 'ready' ? connection.status.mcpAccess : null,
-    status: activeLink && connectedUrl === activeLink.baseUrl ? activeLink.status : null,
+    status: activeLink?.status ?? null,
     batchId: activeLink?.batchId ?? null,
     mutating: Boolean(busy),
-    hydrated: Boolean(
-      activeLink && hydratedRef.current === `${connectionEpoch}:${activeLink.requestId}`,
-    ),
+    hydrated: Boolean(activeLink && hydratedRef.current === activeLink.requestId),
   });
 
   useEffect(() => {
     if (monitorMode === 'idle' || !activeLink?.requestId) return undefined;
-    const requestId = activeLink.requestId;
-    if (monitorMode === 'hydrate' && hydratedRef.current === `${connectionEpoch}:${requestId}`)
-      return undefined;
-    const controller = new AbortController();
-    pollAbort.current = controller;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
-    const stop = () => {
-      stopped = true;
-      clearTimeout(timer);
-      controller.abort();
-      if (pollAbort.current === controller) pollAbort.current = null;
-    };
     const run = async () => {
-      const status = await observeRef.current(controller.signal, true);
+      const status = await observeRef.current(true);
       if (stopped || status === null) return;
-      if (monitorMode === 'poll' && (status === 'queued' || status === 'running')) {
+      if (monitorMode === 'poll' && (status === 'queued' || status === 'running'))
         timer = setTimeout(() => void run(), COZY_MONITOR_DELAY_MS);
-      }
     };
     void run();
-    return stop;
-  }, [monitorMode, connectionEpoch, activeLink?.requestId]);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [monitorMode, activeLink?.requestId]);
 
-  const startConnect = (address: string) => {
-    if (disabled || busy || connection.phase === 'connecting') return;
-    let normalized: string;
+  /** Sends a saved receipt. An uncertain answer keeps it for a retry with the same identity. */
+  const acceptBatch = async (captured: CozyGenerationLink) => {
     try {
-      normalized = normalizeCozyBaseUrl(address);
-    } catch {
-      setError(INVALID_URL);
-      setConnectionOpen(true);
-      return;
-    }
-    setError(null);
-    if (useCozyStore.getState().draftUrl !== normalized)
-      useCozyStore.getState().setDraftUrl(normalized);
-    void useCozyStore.getState().connect(normalized);
-  };
-
-  const acceptBatch = async (captured: CozyGenerationLink, signal: AbortSignal) => {
-    const client = requireClient(captured);
-    try {
-      const batch = await client.generate(captured.request, signal);
+      const batch = await cozyGeneration.submit(captured.request);
       await commit((latest) =>
         latest?.requestId === captured.requestId
           ? updateCozyGenerationLink(latest, {
@@ -544,14 +344,13 @@ export function CozyStudioPanel({
           : null,
       );
     } catch (failure) {
-      if (failure instanceof CozyStudioClientError) {
-        const definitelyRejected =
-          failure.code === 'access_denied' || failure.code === 'invalid_request';
+      if (failure instanceof CozyGenerationError) {
+        const rejected = failure.code === 'rejected' || failure.code === 'invalid_request';
         await commit((latest) =>
           latest?.requestId === captured.requestId
             ? updateCozyGenerationLink(latest, {
-                status: definitelyRejected ? 'rejected' : 'unknown',
-                lastError: { code: failure.code, message: failure.message },
+                status: rejected ? 'rejected' : 'unknown',
+                lastError: { code: failure.code },
               })
             : null,
         );
@@ -561,391 +360,291 @@ export function CozyStudioPanel({
   };
 
   const generate = () =>
-    runAction('generate', async (signal) => {
-      const client = requireClient();
-      if (invalidLink || (activeLinkRef.current && !isCozyLinkSettled(activeLinkRef.current)))
-        return;
-      const knownCatalogIds = [
-        ...new Set([
-          ...images.map((image) => image.id),
-          ...(activeLinkRef.current?.catalogImageIds ?? []),
-        ]),
-      ];
-      const selectedReferences = [...referenceIds];
-      if (useSourceImage && referenceImage) {
-        const imported = await client.importReference(
-          {
-            mimeType: referenceImage.mimeType,
-            base64: await ensureBase64Data(referenceImage),
-          },
-          signal,
+    runAction('generate', async () => {
+      if (invalidLink || unsettled || !currentProvider?.canExecute) return;
+      const workspaceId = await cozyGeneration.ensureWorkspace();
+      const referenceUrls: string[] = [];
+      if (useSource && referenceImage?.mimeType.startsWith('image/')) {
+        const base64 = await ensureBase64Data(referenceImage);
+        referenceUrls.push(
+          await cozyGeneration.importReference({
+            name: referenceImage.name || 'prompt-wizard-reference',
+            dataUrl: `data:${referenceImage.mimeType};base64,${base64}`,
+          }),
         );
-        signal.throwIfAborted();
-        knownCatalogIds.push(imported.catalogImageId);
-        if (!selectedReferences.includes(imported.catalogImageId))
-          selectedReferences.push(imported.catalogImageId);
       }
       const request = createCozyGenerateRequest({
         prompt,
         providerId,
+        workspaceId,
         aspectRatio,
         imageSize,
-        ...(selectedReferences.length ? { referenceIds: selectedReferences, knownCatalogIds } : {}),
+        referenceIds,
+        referenceUrls,
       });
-      rememberProvider(providerId);
-      const captured = createCozyGenerationLink({
-        promptId,
-        analysisId,
-        baseUrl: client.baseUrl,
-        request,
-      });
+      if (useSettingsStore.getState().globalSettings.cozyProviderId !== providerId)
+        useSettingsStore.getState().updateGlobalSettings({ cozyProviderId: providerId });
+      const captured = createCozyGenerationLink({ promptId, analysisId, request });
       await commit(() => captured);
       setImages([]);
       setHasMoreImages(false);
+      setReferenceIds([]);
       hydratedRef.current = null;
-      await acceptBatch(captured, signal);
+      await acceptBatch(captured);
     });
 
   const retry = () =>
-    runAction('retry', async (signal) => {
+    runAction('retry', async () => {
       const captured = activeLinkRef.current;
-      if (!captured || captured.batchId) return;
-      requireClient(captured);
-      await commit((latest) =>
-        latest?.requestId === captured.requestId ? updateCozyGenerationLink(latest, {}) : null,
-      );
-      const latest = activeLinkRef.current;
-      if (latest?.requestId === captured.requestId) await acceptBatch(latest, signal);
+      if (captured && !captured.batchId) await acceptBatch(captured);
     });
 
   const refresh = () =>
-    runAction('refresh', async (signal) => {
-      if (activeLinkRef.current) await observeReceipt(signal, false);
+    runAction('refresh', async () => {
+      await observe(false);
     });
 
   const cancel = () =>
-    runAction('cancel', async (signal) => {
+    runAction('cancel', async () => {
       const captured = activeLinkRef.current;
       if (!captured) return;
-      const client = requireClient(captured);
-      for (const jobId of captured.jobIds) await client.cancel(jobId, signal);
-      await observeReceipt(signal, false);
+      await cozyGeneration.cancel(captured.jobIds);
+      await observe(false);
     });
 
-  const currentProvider =
-    connection.phase === 'ready'
-      ? connection.providers.find(
-          (provider) => provider.providerId === providerId && provider.providerId !== 'dry_run',
-        )
-      : undefined;
-  const readyToWrite = connection.phase === 'ready' && access === 'write';
-  const linkConnected = Boolean(activeLink && connectedUrl === activeLink.baseUrl);
-  const unsettled = Boolean(activeLink && !isCozyLinkSettled(activeLink));
   const canRetry = Boolean(
-    activeLink && !activeLink.batchId && activeLink.lastError?.code !== 'conflict',
+    activeLink &&
+    !activeLink.batchId &&
+    activeLink.status === 'unknown' &&
+    activeLink.lastError?.code !== 'conflict',
   );
   const canCancel = Boolean(
-    activeLink && ['queued', 'running'].includes(activeLink.status) && activeLink.jobIds.length > 0,
+    activeLink && ['queued', 'running'].includes(activeLink.status) && activeLink.jobIds.length,
   );
   const blocked = Boolean(busy) || disabled;
-  const connectionError = connection.phase === 'error' ? connection.message : null;
-  const visibleError = error ?? connectionError ?? activeLink?.lastError?.message;
+  const shownError: PanelError | null =
+    error ?? (invalidLink ? 'invalidLink' : (activeLink?.lastError?.code ?? null));
   const resultIds = [
     ...new Set([...(activeLink?.catalogImageIds ?? []), ...images.map((image) => image.id)]),
   ];
-  let draftTarget: string | null = null;
-  try {
-    draftTarget = normalizeCozyBaseUrl(draftUrl);
-  } catch {
-    draftTarget = null;
-  }
-  const activeTarget =
-    connection.phase === 'ready' || connection.phase === 'connecting'
-      ? connection.baseUrl
-      : draftTarget;
-  const showReceiptConnect = Boolean(activeLink && activeTarget !== activeLink.baseUrl);
-  const showComposer =
-    connection.phase === 'ready' && (!activeLink || linkConnected || isCozyLinkSettled(activeLink));
-  const reconnecting = connection.phase === 'ready' && draftTarget === connection.baseUrl;
+  const statusLine =
+    studio.phase === 'checking'
+      ? t('promptWizard.generate.checking')
+      : studio.phase === 'error'
+        ? t('promptWizard.generate.error.unavailable')
+        : activeLink
+          ? `${t(`promptWizard.generate.status.${activeLink.status}`)} · ${t('promptWizard.generate.results', { count: resultIds.length })}`
+          : t('promptWizard.generate.ready');
 
   return (
     <section
-      aria-label="Generación con Cozy Studio"
+      aria-label={t('promptWizard.generate.region')}
       className="min-w-0 space-y-3 rounded-xl border border-app-line bg-black/25 p-3"
     >
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
         <Coffee aria-hidden="true" className="h-4 w-4 shrink-0 text-app-accent" />
         <span className="font-semibold text-app-text">Cozy Studio</span>
-        <span role="status" className="ml-auto shrink-0 text-xs text-app-muted">
-          {connectionLabel(connection)}
+        <span role="status" aria-live="polite" className="ml-auto min-w-0 text-app-muted">
+          {statusLine}
         </span>
+        {studio.phase === 'error' && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => void useCozyStore.getState().loadStudio()}
+            icon={<RefreshCw className="h-3 w-3" />}
+          >
+            {t('promptWizard.generate.checkAgain')}
+          </Button>
+        )}
       </div>
-      <details
-        open={connectionOpen}
-        className="min-w-0 rounded-lg border border-app-line bg-app-inset"
-      >
-        <summary
-          className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-2.5 text-xs font-medium text-app-text [&::-webkit-details-marker]:hidden"
-          onClick={(event) => {
-            event.preventDefault();
-            setConnectionOpen((open) => !open);
-          }}
-        >
-          <ChevronRight
-            aria-hidden="true"
-            className={`h-3.5 w-3.5 shrink-0 text-app-muted transition-transform ${connectionOpen ? 'rotate-90' : ''}`}
-          />
-          <span>Conexión</span>
-          {connection.phase === 'ready' && (
-            <span className="min-w-0 flex-1 truncate text-xs font-normal text-app-muted">
-              {connection.baseUrl}
-            </span>
-          )}
-        </summary>
-        <div className="space-y-2 px-2.5 pb-2.5">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <input
-              aria-label="Dirección local de Cozy Studio"
-              value={draftUrl}
-              onChange={(event) => useCozyStore.getState().setDraftUrl(event.target.value)}
-              disabled={blocked || connection.phase === 'connecting'}
-              spellCheck={false}
-              autoCapitalize="off"
-              autoCorrect="off"
-              className="min-h-11 w-full min-w-0 flex-1 rounded-lg border border-app-line bg-app-inset px-2.5 py-2 text-xs text-app-text outline-none focus:border-brand-500/60"
-            />
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              className="min-h-11 w-full sm:w-auto"
-              onClick={() => startConnect(draftUrl)}
-              disabled={blocked || connection.phase === 'connecting'}
-              isLoading={connection.phase === 'connecting'}
-              icon={<Link className="h-3.5 w-3.5" />}
-            >
-              {reconnecting ? 'Reconectar' : 'Conectar'}
-            </Button>
-          </div>
-          <p className="text-xs leading-relaxed text-app-muted">
-            Conectar consulta el estado de Studio y los proveedores disponibles.
-          </p>
-          <p className="text-xs leading-relaxed text-app-muted">
-            Se envía la prompt actual. Las referencias se guardan en el catálogo de Cozy antes de
-            generar.
-          </p>
-        </div>
-      </details>
-      {(access === 'read' || access === 'organize' || access === 'off') && (
-        <p role="status" className="text-xs leading-relaxed text-app-warning/90">
-          En los ajustes de Cozy, cambiá Agent access (MCP) a Generate and cancel para generar desde
-          aquí. Después reconectá.
-        </p>
-      )}
-      {showComposer && connection.phase === 'ready' && (
+      {studio.phase === 'ready' && (
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
           <label className="min-w-0 flex-1 text-xs text-app-muted">
-            Proveedor en Cozy
+            {t('promptWizard.generate.provider')}
             <select
-              aria-label="Proveedor de imágenes en Cozy"
               value={providerId}
-              onChange={(event) => {
-                setProviderOverride(event.target.value);
-                rememberProvider(event.target.value);
-              }}
+              onChange={(event) => setProviderOverride(event.target.value)}
               disabled={blocked || unsettled}
               className="mt-1 block min-h-11 w-full rounded-lg border border-app-line bg-app-surface px-2 py-2 text-xs text-app-text"
             >
-              {!connection.providers.some(
-                (provider) =>
-                  provider.providerId === providerId && provider.providerId !== 'dry_run',
-              ) && <option value={providerId}>{providerId} — no disponible</option>}
-              {connection.providers
-                .filter((provider) => provider.providerId !== 'dry_run')
-                .map((provider: CozyProvider) => (
-                  <option
-                    key={provider.providerId}
-                    value={provider.providerId}
-                    disabled={!provider.hasAdapter || !provider.canExecute}
-                  >
-                    {provider.label}
-                    {provider.canExecute ? '' : ' — sin configurar'}
-                  </option>
-                ))}
+              {!currentProvider && (
+                <option value={providerId}>
+                  {t('promptWizard.generate.providerMissing', { name: providerId })}
+                </option>
+              )}
+              {providers.map((provider) => (
+                <option
+                  key={provider.providerId}
+                  value={provider.providerId}
+                  disabled={!provider.canExecute}
+                >
+                  {provider.canExecute
+                    ? provider.label
+                    : t('promptWizard.generate.providerNotSetUp', { name: provider.label })}
+                </option>
+              ))}
             </select>
           </label>
           <span className="shrink-0 text-xs text-app-muted sm:pb-3">
-            {aspectRatio} · {imageSize} · 1 imagen
+            {t('promptWizard.generate.summary', { ratio: aspectRatio, size: imageSize })}
           </span>
         </div>
       )}
       {referenceImage?.mimeType.startsWith('image/') && (
-        <label className="flex min-w-0 items-center gap-2 text-xs text-app-text">
+        <label className="flex min-h-11 min-w-0 items-center gap-2 text-xs text-app-text">
           <input
             type="checkbox"
-            checked={useSourceImage}
+            checked={useSource}
             disabled={blocked || unsettled}
-            onChange={(event) => setUseSourceImage(event.target.checked)}
+            onChange={(event) =>
+              useCozyStore.getState().setSourceReference(sessionKey, event.target.checked)
+            }
           />
-          Usar la imagen analizada como referencia
+          {t('promptWizard.generate.useReference')}
         </label>
       )}
-      {activeLink && (
-        <div className="min-w-0 space-y-2 rounded-lg border border-app-line bg-app-text/5 p-2.5">
-          <div
-            className="flex flex-wrap items-center justify-between gap-2 text-xs text-app-text"
-            aria-live="polite"
-          >
-            <span>{STATUS_LABELS[activeLink.status]}</span>
-            <span className="text-app-muted">
-              {activeLink.request.providerId} · {activeLink.catalogImageIds.length} resultados
-            </span>
-          </div>
-          {showReceiptConnect && (
-            <div className="space-y-2">
-              <p className="break-all text-xs leading-relaxed text-app-text">
-                Esta solicitud está en {activeLink.baseUrl}. Conectá esa dirección para consultarla.
-              </p>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                className="min-h-11 w-full sm:w-auto"
-                onClick={() => startConnect(activeLink.baseUrl)}
-                disabled={blocked || connection.phase === 'connecting'}
-                isLoading={connection.phase === 'connecting'}
-                icon={<Link className="h-3.5 w-3.5" />}
-              >
-                Conectar a esta solicitud
-              </Button>
-            </div>
-          )}
-          {activeLink.request.prompt !== prompt && unsettled && (
-            <p className="text-xs text-app-warning/80">
-              La prompt cambió. Esta solicitud conserva la versión enviada.
-            </p>
-          )}
-          {(canRetry || canCancel) && (
-            <div className="flex flex-wrap gap-2">
-              {canRetry && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  className="max-w-full"
-                  onClick={() => void retry()}
-                  disabled={blocked || !linkConnected || !readyToWrite}
-                  isLoading={busy === 'retry'}
-                >
-                  Reintentar misma solicitud
-                </Button>
-              )}
-              {canCancel && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="max-w-full"
-                  onClick={() => void cancel()}
-                  disabled={blocked || !linkConnected || !readyToWrite}
-                  isLoading={busy === 'cancel'}
-                  icon={<Square className="h-3 w-3" />}
-                >
-                  Cancelar
-                </Button>
-              )}
-            </div>
-          )}
-          {activeLink.status === 'needs_review' && (
-            <p className="text-xs text-app-warning/80">
-              Abrí el trabajo en Cozy y resolvé la revisión antes de continuar.
-            </p>
-          )}
-          <details className="rounded-lg border border-app-line">
-            <summary className="min-h-11 cursor-pointer px-1 py-2 text-xs text-app-muted">
-              Detalles de la solicitud
-            </summary>
-            <div className="space-y-1 px-1 pb-2 text-xs text-app-muted">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="max-w-full"
-                onClick={() => void refresh()}
-                disabled={blocked || !linkConnected}
-                isLoading={busy === 'refresh'}
-                icon={<RefreshCw className="h-3 w-3" />}
-              >
-                Actualizar estado
-              </Button>
-              <p className="break-all font-mono">{activeLink.requestId}</p>
-              <p className="break-all">{activeLink.baseUrl}</p>
-              {activeLink.jobIds.length > 0 && (
-                <p className="break-all font-mono">{activeLink.jobIds.join(', ')}</p>
-              )}
-            </div>
-          </details>
-        </div>
+      {activeLink && unsettled && activeLink.request.prompt !== prompt && (
+        <p className="text-xs text-app-warning/80">{t('promptWizard.generate.promptChanged')}</p>
       )}
-      {visibleError && (
+      {activeLink?.status === 'needs_review' && (
+        <p className="text-xs text-app-warning/80">{t('promptWizard.generate.needsReview')}</p>
+      )}
+      {shownError && (
         <p role="alert" className="text-xs leading-relaxed text-app-danger">
-          {visibleError}
+          {t(`promptWizard.generate.error.${shownError}`)}
         </p>
       )}
       {resultIds.length > 0 && (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {resultIds.map((id) => {
-            const image = images.find((item) => item.id === id);
-            return (
-              <div key={id} className="min-w-0 space-y-1">
-                <CozyResultImage id={id} image={image} />
-                <label className="flex min-w-0 items-center gap-1 text-xs text-app-muted">
-                  <input
-                    type="checkbox"
-                    checked={referenceIds.includes(id)}
-                    disabled={blocked || unsettled}
-                    onChange={() =>
-                      setReferenceIds((current) =>
-                        current.includes(id)
-                          ? current.filter((item) => item !== id)
-                          : [...current, id],
-                      )
-                    }
-                  />
-                  Referencia
-                </label>
-              </div>
-            );
-          })}
+          {resultIds.map((id, index) => (
+            <div key={id} className="min-w-0 space-y-1">
+              <CozyResultThumb
+                id={id}
+                index={index}
+                image={images.find((image) => image.id === id)}
+                batchIds={resultIds}
+              />
+              <label className="flex min-h-8 min-w-0 items-center gap-1 text-xs text-app-muted">
+                <input
+                  type="checkbox"
+                  checked={referenceIds.includes(id)}
+                  disabled={blocked || unsettled}
+                  onChange={() =>
+                    setReferenceIds((current) =>
+                      current.includes(id)
+                        ? current.filter((item) => item !== id)
+                        : [...current, id],
+                    )
+                  }
+                />
+                {t('promptWizard.generate.asReference')}
+              </label>
+            </div>
+          ))}
         </div>
       )}
       {hasMoreImages && (
-        <p className="text-xs text-app-muted">
-          Hay más resultados disponibles en el catálogo de Cozy.
-        </p>
+        <p className="text-xs text-app-muted">{t('promptWizard.generate.moreResults')}</p>
       )}
-      <Button
-        type="button"
-        variant="secondary"
-        size="sm"
-        className="min-h-11 w-full"
-        onClick={() => void generate()}
-        isLoading={busy === 'generate'}
-        icon={<WandSparkles className="h-3.5 w-3.5" />}
-        disabled={
-          blocked ||
-          invalidLink ||
-          unsettled ||
-          !readyToWrite ||
-          !currentProvider?.hasAdapter ||
-          !currentProvider.canExecute ||
-          !prompt.trim()
-        }
-      >
-        {activeLink && isCozyLinkSettled(activeLink)
-          ? 'Generar otra imagen en Cozy'
-          : 'Generar en Cozy'}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          className="min-h-11 flex-1"
+          onClick={() => void generate()}
+          isLoading={busy === 'generate'}
+          icon={<WandSparkles className="h-3.5 w-3.5" />}
+          disabled={
+            blocked ||
+            invalidLink ||
+            unsettled ||
+            studio.phase !== 'ready' ||
+            !currentProvider?.canExecute ||
+            !prompt.trim()
+          }
+        >
+          {activeLink
+            ? t('promptWizard.generate.generateAnother')
+            : t('promptWizard.generate.generate')}
+        </Button>
+        {canRetry && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="min-h-11"
+            onClick={() => void retry()}
+            disabled={blocked}
+            isLoading={busy === 'retry'}
+          >
+            {t('promptWizard.generate.retry')}
+          </Button>
+        )}
+        {canCancel && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="min-h-11"
+            onClick={() => void cancel()}
+            disabled={blocked}
+            isLoading={busy === 'cancel'}
+            icon={<Square className="h-3 w-3" />}
+          >
+            {t('promptWizard.generate.cancel')}
+          </Button>
+        )}
+        {activeLink?.batchId && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="min-h-11"
+            onClick={() => openInJobs(activeLink.batchId!)}
+            icon={<List className="h-3.5 w-3.5" />}
+          >
+            {t('promptWizard.generate.showInJobs')}
+          </Button>
+        )}
+      </div>
+      {activeLink && (
+        <details className="rounded-lg border border-app-line">
+          <summary className="min-h-11 cursor-pointer px-2 py-3 text-xs text-app-muted">
+            {t('promptWizard.generate.details')}
+          </summary>
+          <div className="space-y-1 px-2 pb-2 text-xs text-app-muted">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="max-w-full"
+              onClick={() => void refresh()}
+              disabled={blocked}
+              isLoading={busy === 'refresh'}
+              icon={<RefreshCw className="h-3 w-3" />}
+            >
+              {t('promptWizard.generate.refresh')}
+            </Button>
+            <p className="break-all">
+              {t('promptWizard.generate.requestId')}:{' '}
+              <span className="font-mono">{activeLink.requestId}</span>
+            </p>
+            {activeLink.jobIds.length > 0 && (
+              <p className="break-all">
+                {t('promptWizard.generate.jobIds')}:{' '}
+                <span className="font-mono">{activeLink.jobIds.join(', ')}</span>
+              </p>
+            )}
+            <p className="break-all">
+              {t('promptWizard.generate.provider')}:{' '}
+              <span className="font-mono">{activeLink.request.providerId}</span>
+            </p>
+          </div>
+        </details>
+      )}
     </section>
   );
 }

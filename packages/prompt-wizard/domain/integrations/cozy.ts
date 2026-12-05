@@ -1,6 +1,5 @@
-/** Bounded client contract for Cozy Studio's existing /api/mcp/call gateway. */
-export const COZY_DEFAULT_BASE_URL = 'http://127.0.0.1:17223';
-export const COZY_LINK_SCHEMA_VERSION = 1;
+/** Generation receipts for images Prompt Wizard asks Cozy Studio to make. */
+export const COZY_LINK_SCHEMA_VERSION = 2;
 /** Cozy workspace found or created by name. Never a Prompt Wizard library id. */
 export const COZY_WORKSPACE_NAME = 'Prompt Wizard';
 export const COZY_FILING_TAGS = ['prompt-wizard', 'generated'] as const;
@@ -27,74 +26,50 @@ export const COZY_JOB_STATUSES = [
   'cancelled',
 ] as const;
 export const COZY_BATCH_STATUSES = [...COZY_JOB_STATUSES, 'partial'] as const;
+export const COZY_ERROR_CODES = [
+  'invalid_request',
+  'rejected',
+  'conflict',
+  'not_found',
+  'unavailable',
+  'uncertain',
+  'cancelled',
+  'invalid_response',
+  'http_error',
+] as const;
 
-export type CozyMcpAccess = 'off' | 'read' | 'organize' | 'write';
 export type CozyJobStatus = (typeof COZY_JOB_STATUSES)[number];
 export type CozyBatchStatus = (typeof COZY_BATCH_STATUSES)[number];
 export type CozyLinkStatus = CozyBatchStatus | 'pending' | 'unknown' | 'rejected';
-export type CozyErrorCode =
-  | 'invalid_url'
-  | 'invalid_request'
-  | 'invalid_response'
-  | 'unavailable'
-  | 'timeout'
-  | 'cancelled'
-  | 'access_denied'
-  | 'conflict'
-  | 'not_found'
-  | 'http_error'
-  | 'payload_too_large';
-
-export interface CozyStatus {
-  readonly ok: boolean;
-  readonly mcpAccess: CozyMcpAccess;
-}
+export type CozyErrorCode = (typeof COZY_ERROR_CODES)[number];
 
 export interface CozyProvider {
   readonly providerId: string;
   readonly label: string;
-  readonly hasAdapter: boolean;
   readonly canExecute: boolean;
 }
 
 export interface CozyJob {
   readonly id: string;
   readonly status: CozyJobStatus;
-  readonly batchId?: string;
-  readonly providerId?: string;
+  readonly providerId: string;
 }
 
 export interface CozyBatch {
   readonly id: string;
   readonly workspaceId: string;
   readonly status: CozyBatchStatus;
-  readonly requestedCount: number;
   readonly jobs: readonly CozyJob[];
 }
 
-export interface CozyCatalogImage {
+export interface CozyResultImage {
   readonly id: string;
+  /** Library path such as `/library/...`, served by Cozy. */
   readonly publicUrl: string;
   readonly thumbnailUrl: string | null;
-  readonly batchId: string | null;
-  readonly jobId: string | null;
 }
 
-export interface CozyCatalogPage {
-  readonly images: readonly CozyCatalogImage[];
-  readonly total: number;
-  readonly hasMore: boolean;
-}
-
-export interface CozyImportedReference {
-  readonly requestId: string;
-  readonly catalogImageId: string;
-  readonly sha256: string;
-  readonly mimeType: string;
-  readonly byteLength: number;
-}
-
-/** Only fields supported by the verified gateway are permitted. No paths or credentials. */
+/** Everything Cozy needs to rebuild the same batch. Retrying sends it unchanged. */
 export interface CozyGenerateRequest {
   readonly requestId: string;
   readonly prompt: string;
@@ -102,25 +77,26 @@ export interface CozyGenerateRequest {
   readonly task: 'image_generate' | 'image_edit';
   /** Existing Cozy workspace. Mutually exclusive with workspaceName. */
   readonly workspaceId?: string;
-  /** Cozy finds or creates this workspace. Mutually exclusive with workspaceId. */
+  /** Cozy workspace found or created by name. Only on receipts from before version 2. */
   readonly workspaceName?: string;
-  /** Hashtags stored on every output. Absent only on receipts from before filing. */
   readonly tags?: readonly string[];
-  /** Collection in that workspace. Null opts out. Absent only on older receipts. */
+  /** Collection in that workspace. Null opts out. */
   readonly collection?: string | null;
   readonly negativePrompt?: string;
+  /** Catalog images used as references. */
   readonly referenceIds: readonly string[];
+  /** Library paths of references saved by the reference handoff. */
+  readonly referenceUrls?: readonly string[];
   readonly aspectRatio: (typeof COZY_ASPECT_RATIOS)[number];
   readonly imageSize: (typeof COZY_IMAGE_SIZES)[number];
   readonly count: number;
 }
 
-/** Persist this receipt before POSTing. Retrying reuses request verbatim. */
+/** Saved before the request is sent, so an uncertain answer can be retried with the same identity. */
 export interface CozyGenerationLink {
   readonly schemaVersion: typeof COZY_LINK_SCHEMA_VERSION;
   readonly promptId: string;
   readonly analysisId?: string;
-  readonly baseUrl: string;
   readonly requestId: string;
   readonly request: CozyGenerateRequest;
   readonly batchId: string | null;
@@ -131,11 +107,11 @@ export interface CozyGenerationLink {
   readonly status: CozyLinkStatus;
   readonly createdAt: string;
   readonly updatedAt: string;
-  readonly lastError?: { readonly code: CozyErrorCode; readonly message: string };
+  readonly lastError?: { readonly code: CozyErrorCode };
 }
 
 export class CozyContractError extends Error {
-  constructor(message = 'El contrato de Cozy Studio no es válido.') {
+  constructor(message = 'The Cozy Studio contract is not valid.') {
     super(message);
     this.name = 'CozyContractError';
   }
@@ -164,20 +140,13 @@ export function cozyEnum<T extends string>(value: unknown, choices: readonly T[]
   return value as T;
 }
 
-export function normalizeCozyBaseUrl(value: string): string {
-  // Check the literal authority too: URL alone normalizes integer/hex/short IPv4 hosts.
-  if (!/^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?\/?$/i.test(value.trim())) {
-    throw new CozyContractError(
-      'Cozy Studio requiere una URL HTTP de loopback, sin ruta ni credenciales.',
-    );
+/** A path inside Cozy's Library, such as `/library/references/ab.webp`. No host, no `..`. */
+export function cozyLibraryUrl(value: unknown): string {
+  const url = cozyString(value, 2048);
+  if (!/^\/library\/[A-Za-z0-9._~%/-]+$/.test(url) || url.includes('..') || url.includes('//')) {
+    throw new CozyContractError();
   }
-  try {
-    const url = new URL(value.trim());
-    if (!['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) throw new Error();
-    return url.origin;
-  } catch {
-    throw new CozyContractError('La URL local de Cozy Studio no es válida.');
-  }
+  return url;
 }
 
 function onlyKeys(value: Record<string, unknown>, keys: readonly string[]) {
@@ -186,7 +155,7 @@ function onlyKeys(value: Record<string, unknown>, keys: readonly string[]) {
 
 function cozyWorkspaceName(value: unknown): string {
   const name = cozyString(value, 80).trim();
-  if (!name || name.length > 80) throw new CozyContractError();
+  if (!name) throw new CozyContractError();
   return name;
 }
 
@@ -204,16 +173,18 @@ function cozyTags(value: unknown): readonly string[] {
 function cozyCollection(value: unknown): string | null {
   if (value === null) return null;
   const name = cozyString(value, 80).trim();
-  if (!name || name.length > 80) throw new CozyContractError();
+  if (!name) throw new CozyContractError();
   return name;
 }
 
-function ids(value: unknown, max: number): readonly string[] {
+function unique<T>(value: unknown, max: number, parse: (item: unknown) => T): readonly T[] {
   if (!Array.isArray(value) || value.length > max) throw new CozyContractError();
-  const parsed = value.map((id) => cozyId(id));
+  const parsed = value.map(parse);
   if (new Set(parsed).size !== parsed.length) throw new CozyContractError();
   return Object.freeze(parsed);
 }
+
+const ids = (value: unknown, max: number) => unique(value, max, (id) => cozyId(id));
 
 export function parseCozyGenerateRequest(value: unknown): CozyGenerateRequest {
   const input = cozyRecord(value);
@@ -228,6 +199,7 @@ export function parseCozyGenerateRequest(value: unknown): CozyGenerateRequest {
     'collection',
     'negativePrompt',
     'referenceIds',
+    'referenceUrls',
     'aspectRatio',
     'imageSize',
     'count',
@@ -238,13 +210,17 @@ export function parseCozyGenerateRequest(value: unknown): CozyGenerateRequest {
   if (!Number.isInteger(input.count) || Number(input.count) < 1 || Number(input.count) > 16) {
     throw new CozyContractError();
   }
-  if (input.workspaceId !== undefined && input.workspaceName !== undefined)
+  if ((input.workspaceId === undefined) === (input.workspaceName === undefined))
     throw new CozyContractError();
   if (
     input.negativePrompt !== undefined &&
     (typeof input.negativePrompt !== 'string' || input.negativePrompt.length > 16000)
   )
     throw new CozyContractError();
+  const referenceIds = ids(input.referenceIds, 16);
+  const referenceUrls =
+    input.referenceUrls === undefined ? [] : unique(input.referenceUrls, 16, cozyLibraryUrl);
+  if (referenceIds.length + referenceUrls.length > 16) throw new CozyContractError();
   const request: CozyGenerateRequest = {
     requestId,
     prompt: cozyString(input.prompt, 32000),
@@ -259,106 +235,77 @@ export function parseCozyGenerateRequest(value: unknown): CozyGenerateRequest {
     ...(input.negativePrompt === undefined
       ? {}
       : { negativePrompt: input.negativePrompt as string }),
-    referenceIds: ids(input.referenceIds, 16),
+    referenceIds,
+    ...(referenceUrls.length ? { referenceUrls } : {}),
     aspectRatio: cozyEnum(input.aspectRatio, COZY_ASPECT_RATIOS),
     imageSize: cozyEnum(input.imageSize, COZY_IMAGE_SIZES),
     count: Number(input.count),
   };
-  if (request.task === 'image_edit' && !request.referenceIds.length) {
-    throw new CozyContractError(
-      'La edición requiere referencias que ya existan en el catálogo de Cozy.',
-    );
+  if (request.task === 'image_edit' && !referenceIds.length && !referenceUrls.length) {
+    throw new CozyContractError('An edit needs a reference image.');
   }
   return Object.freeze(request);
-}
-
-const FILE_PATH = /[\\/]|\.\.|^[a-zA-Z]:|^file:/i;
-
-/** Keep only catalog ids Cozy already returned. Paths and unknown ids are rejected. */
-export function bindCatalogReferences(
-  knownIds: readonly string[],
-  requested: readonly string[],
-): readonly string[] {
-  if (!Array.isArray(knownIds) || !Array.isArray(requested) || requested.length > 16) {
-    throw new CozyContractError();
-  }
-  const known = new Set(knownIds.map((id) => cozyId(id)));
-  const bound = requested.map((value) => {
-    if (typeof value !== 'string' || FILE_PATH.test(value)) {
-      throw new CozyContractError(
-        'Las referencias deben ser identificadores del catálogo de Cozy, no rutas de archivo.',
-      );
-    }
-    const id = cozyId(value);
-    if (!known.has(id)) {
-      throw new CozyContractError('La referencia no está en el catálogo conocido de Cozy.');
-    }
-    return id;
-  });
-  if (new Set(bound).size !== bound.length) throw new CozyContractError();
-  return Object.freeze(bound);
 }
 
 export function createCozyGenerateRequest(
   input: {
     prompt: string;
-    providerId?: string;
+    providerId: string;
+    workspaceId: string;
     aspectRatio?: string;
     imageSize?: string;
     count?: number;
-    /** An existing Cozy workspace id. A Prompt Wizard library id is not valid here. */
-    workspaceId?: string;
     referenceIds?: readonly string[];
-    knownCatalogIds?: readonly string[];
+    referenceUrls?: readonly string[];
   },
   requestId = `batch-${globalThis.crypto.randomUUID()}`,
 ): CozyGenerateRequest {
-  const referenceIds = input.referenceIds?.length
-    ? bindCatalogReferences(input.knownCatalogIds ?? [], input.referenceIds)
-    : [];
+  const referenceIds = input.referenceIds ?? [];
+  const referenceUrls = input.referenceUrls ?? [];
   return parseCozyGenerateRequest({
     requestId,
     prompt: input.prompt,
-    providerId: input.providerId ?? 'chatgpt',
-    task: referenceIds.length ? 'image_edit' : 'image_generate',
-    ...(input.workspaceId === undefined
-      ? { workspaceName: COZY_WORKSPACE_NAME }
-      : { workspaceId: input.workspaceId }),
+    providerId: input.providerId,
+    task: referenceIds.length || referenceUrls.length ? 'image_edit' : 'image_generate',
+    workspaceId: input.workspaceId,
     tags: [...COZY_FILING_TAGS],
     collection: COZY_COLLECTION_NAME,
     referenceIds,
+    ...(referenceUrls.length ? { referenceUrls } : {}),
     aspectRatio: input.aspectRatio ?? '1:1',
     imageSize: input.imageSize ?? '1K',
     count: input.count ?? 1,
   });
 }
 
-export function serializeCozyGenerateRequest(request: CozyGenerateRequest): string {
-  return JSON.stringify({ name: 'studio_generate', arguments: parseCozyGenerateRequest(request) });
+/** Codes only the version 1 gateway client wrote. */
+const LEGACY_ERROR_CODES: Readonly<Record<string, CozyErrorCode>> = {
+  timeout: 'uncertain',
+  access_denied: 'rejected',
+  invalid_url: 'invalid_request',
+  payload_too_large: 'invalid_response',
+};
+
+/** Version 1 receipts carried the gateway address and a message; both are dropped on read. */
+function parseLastError(value: unknown): CozyGenerationLink['lastError'] {
+  const error = cozyRecord(value);
+  onlyKeys(error, ['code', 'message']);
+  const code = COZY_ERROR_CODES.includes(error.code as CozyErrorCode)
+    ? (error.code as CozyErrorCode)
+    : (LEGACY_ERROR_CODES[String(error.code)] ?? 'http_error');
+  return Object.freeze({ code });
 }
 
-const ERROR_CODES: readonly CozyErrorCode[] = [
-  'invalid_url',
-  'invalid_request',
-  'invalid_response',
-  'unavailable',
-  'timeout',
-  'cancelled',
-  'access_denied',
-  'conflict',
-  'not_found',
-  'http_error',
-  'payload_too_large',
-];
-
-/** Validate storage restores and project only non-secret integration fields. */
+/** Validate stored receipts and keep only non-secret integration fields. */
 export function parseCozyGenerationLink(value: unknown): CozyGenerationLink {
   const input = cozyRecord(value);
+  const legacy = input.schemaVersion === 1;
+  if (!legacy && input.schemaVersion !== COZY_LINK_SCHEMA_VERSION) throw new CozyContractError();
   onlyKeys(input, [
     'schemaVersion',
     'promptId',
     'analysisId',
-    'baseUrl',
+    ...(legacy ? ['baseUrl'] : []),
     'requestId',
     'request',
     'batchId',
@@ -370,7 +317,6 @@ export function parseCozyGenerationLink(value: unknown): CozyGenerationLink {
     'updatedAt',
     'lastError',
   ]);
-  if (input.schemaVersion !== COZY_LINK_SCHEMA_VERSION) throw new CozyContractError();
   const request = parseCozyGenerateRequest(input.request);
   if (input.requestId !== request.requestId) throw new CozyContractError();
   const batchId = input.batchId === null ? null : cozyId(input.batchId);
@@ -382,27 +328,17 @@ export function parseCozyGenerationLink(value: unknown): CozyGenerationLink {
   if (!Number.isFinite(Date.parse(createdAt)) || !Number.isFinite(Date.parse(updatedAt))) {
     throw new CozyContractError();
   }
-  let lastError: CozyGenerationLink['lastError'];
-  const catalogImageIds = ids(input.catalogImageIds, 100);
-  if (input.lastError !== undefined) {
-    const error = cozyRecord(input.lastError);
-    onlyKeys(error, ['code', 'message']);
-    lastError = Object.freeze({
-      code: cozyEnum(error.code, ERROR_CODES),
-      message: cozyString(error.message, 1000),
-    });
-  }
+  const lastError = input.lastError === undefined ? undefined : parseLastError(input.lastError);
   return Object.freeze({
     schemaVersion: COZY_LINK_SCHEMA_VERSION,
     promptId: cozyString(input.promptId),
     ...(input.analysisId === undefined ? {} : { analysisId: cozyString(input.analysisId) }),
-    baseUrl: normalizeCozyBaseUrl(cozyString(input.baseUrl, 200)),
     requestId: request.requestId,
     request,
     batchId,
     ...(cozyWorkspaceId === undefined ? {} : { cozyWorkspaceId }),
     jobIds: ids(input.jobIds, 16),
-    catalogImageIds,
+    catalogImageIds: ids(input.catalogImageIds, 100),
     status: cozyEnum(input.status, [...COZY_BATCH_STATUSES, 'pending', 'unknown', 'rejected']),
     createdAt,
     updatedAt,
@@ -411,19 +347,13 @@ export function parseCozyGenerationLink(value: unknown): CozyGenerationLink {
 }
 
 export function createCozyGenerationLink(
-  input: {
-    promptId: string;
-    analysisId?: string | null;
-    baseUrl: string;
-    request: CozyGenerateRequest;
-  },
+  input: { promptId: string; analysisId?: string | null; request: CozyGenerateRequest },
   now = new Date().toISOString(),
 ): CozyGenerationLink {
   return parseCozyGenerationLink({
     schemaVersion: COZY_LINK_SCHEMA_VERSION,
     promptId: input.promptId,
     ...(input.analysisId ? { analysisId: input.analysisId } : {}),
-    baseUrl: input.baseUrl,
     requestId: input.request.requestId,
     request: input.request,
     batchId: null,
@@ -444,9 +374,11 @@ export function updateCozyGenerationLink(
     >
   >,
 ): CozyGenerationLink {
-  return parseCozyGenerationLink({ ...link, ...patch, updatedAt: new Date().toISOString() });
+  const next: Record<string, unknown> = { ...link, ...patch, updatedAt: new Date().toISOString() };
+  if (next.lastError === undefined) delete next.lastError;
+  return parseCozyGenerationLink(next);
 }
 
 export function isCozyLinkSettled(link: CozyGenerationLink): boolean {
-  return ['completed', 'partial', 'failed', 'cancelled'].includes(link.status);
+  return ['completed', 'partial', 'failed', 'cancelled', 'rejected'].includes(link.status);
 }

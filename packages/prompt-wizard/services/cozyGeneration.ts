@@ -1,0 +1,284 @@
+import {
+  buildFiledSourceSpec,
+  filedBatchItems,
+  type FiledSourceSpec,
+} from '../../../lib/filedBatchItems';
+import { parseLibraryOrganization } from '../../../packages/shared/src/catalogCollections';
+import type {
+  CatalogImage,
+  CatalogPage,
+  CreateJobBatchRequest,
+  GenerationProviderCapabilitiesResponse,
+  GenerationProviderId,
+  Job,
+  JobBatchDetail,
+  ReferenceHandoffRequest,
+  ReferenceHandoffResponse,
+  StudioWorkspace,
+} from '../../../packages/shared/src';
+import { getCatalogImageDetail, queryCatalog } from '../../../services/studio-api/catalog';
+import { StudioApiError, isStudioOfflineError } from '../../../services/studio-api/http';
+import {
+  BatchSubmissionUncertainError,
+  cancelStudioJob,
+  createReferenceHandoff,
+  createStudioJobBatch,
+  getStudioJobBatch,
+} from '../../../services/studio-api/jobs';
+import { getGenerationProviderCapabilities } from '../../../services/studio-api/providers';
+import { getEditableStudioSettings } from '../../../services/studio-api/settings';
+import { createWorkspace, listWorkspaces } from '../../../services/studio-api/workspaces';
+import {
+  COZY_BATCH_STATUSES,
+  COZY_JOB_STATUSES,
+  COZY_WORKSPACE_NAME,
+  CozyContractError,
+  cozyEnum,
+  cozyId,
+  cozyLibraryUrl,
+  type CozyBatch,
+  type CozyErrorCode,
+  type CozyGenerateRequest,
+  type CozyProvider,
+  type CozyResultImage,
+} from '../domain/integrations/cozy';
+
+/** The Studio API calls generation uses. Tests pass their own. */
+export interface CozyStudioApi {
+  listProviders(): Promise<GenerationProviderCapabilitiesResponse>;
+  readDefaultProviderId(): Promise<string>;
+  listWorkspaces(): Promise<StudioWorkspace[]>;
+  createWorkspace(input: { id: string; name: string }): Promise<StudioWorkspace>;
+  handoff(input: ReferenceHandoffRequest): Promise<ReferenceHandoffResponse>;
+  createBatch(body: CreateJobBatchRequest): Promise<JobBatchDetail>;
+  getBatch(batchId: string): Promise<JobBatchDetail>;
+  cancelJob(jobId: string): Promise<Job>;
+  queryCatalog(params: {
+    workspaceId: string;
+    batchId: string;
+    limit: number;
+  }): Promise<CatalogPage>;
+  getCatalogImage(imageId: string): Promise<CatalogImage>;
+}
+
+const studioApi: CozyStudioApi = {
+  listProviders: getGenerationProviderCapabilities,
+  readDefaultProviderId: async () => (await getEditableStudioSettings()).defaultProviderId,
+  listWorkspaces,
+  createWorkspace,
+  handoff: createReferenceHandoff,
+  createBatch: createStudioJobBatch,
+  getBatch: getStudioJobBatch,
+  cancelJob: cancelStudioJob,
+  queryCatalog,
+  getCatalogImage: getCatalogImageDetail,
+};
+
+export class CozyGenerationError extends Error {
+  constructor(readonly code: CozyErrorCode) {
+    super(`Cozy generation failed: ${code}`);
+    this.name = 'CozyGenerationError';
+  }
+}
+
+/** Maps a Studio API failure to a code the panel can explain. Server messages are not shown. */
+export function toCozyGenerationError(error: unknown): CozyGenerationError {
+  if (error instanceof CozyGenerationError) return error;
+  if (error instanceof BatchSubmissionUncertainError) return new CozyGenerationError('uncertain');
+  if (error instanceof DOMException && error.name === 'AbortError')
+    return new CozyGenerationError('cancelled');
+  if (error instanceof CozyContractError) return new CozyGenerationError('invalid_response');
+  if (isStudioOfflineError(error)) return new CozyGenerationError('unavailable');
+  if (error instanceof StudioApiError) {
+    if (error.status === 409) return new CozyGenerationError('conflict');
+    if (error.status === 404) return new CozyGenerationError('not_found');
+    if (error.status >= 400 && error.status < 500) return new CozyGenerationError('rejected');
+  }
+  return new CozyGenerationError('http_error');
+}
+
+/** Same id the Cozy MCP gives a workspace it creates by name, so both find the same one. */
+async function workspaceIdForName(name: string) {
+  const bytes = new TextEncoder().encode(name.toLowerCase());
+  const digest = new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', bytes));
+  const hex = Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return `ws-${hex.slice(0, 12)}`;
+}
+
+function parseBatch(detail: JobBatchDetail, expectedId: string): CozyBatch {
+  if (detail.id !== expectedId || !Array.isArray(detail.jobs)) throw new CozyContractError();
+  return Object.freeze({
+    id: cozyId(detail.id),
+    workspaceId: cozyId(detail.workspaceId),
+    status: cozyEnum(detail.status, COZY_BATCH_STATUSES),
+    jobs: Object.freeze(
+      detail.jobs.map((job) =>
+        Object.freeze({
+          id: cozyId(job.id),
+          status: cozyEnum(job.status, COZY_JOB_STATUSES),
+          providerId: cozyId(job.providerId, 100),
+        }),
+      ),
+    ),
+  });
+}
+
+function resultImage(image: CatalogImage): CozyResultImage {
+  return Object.freeze({
+    id: cozyId(image.id),
+    publicUrl: cozyLibraryUrl(image.publicUrl),
+    thumbnailUrl: image.thumbnailUrl ? cozyLibraryUrl(image.thumbnailUrl) : null,
+  });
+}
+
+function referenceName(url: string) {
+  return decodeURIComponent(url.slice(url.lastIndexOf('/') + 1)) || 'reference';
+}
+
+/**
+ * Generation through Cozy's own Studio API: the same jobs, catalog and providers the Studio UI
+ * uses. No address, no MCP access level, no polling loop and no fallback provider.
+ */
+export function createCozyGeneration(api: CozyStudioApi = studioApi) {
+  const call = async <T>(run: () => Promise<T>): Promise<T> => {
+    try {
+      return await run();
+    } catch (error) {
+      throw toCozyGenerationError(error);
+    }
+  };
+
+  const ensureWorkspace = (name = COZY_WORKSPACE_NAME) =>
+    call(async () => {
+      const wanted = name.trim().toLowerCase();
+      const found = (await api.listWorkspaces()).find(
+        (workspace) =>
+          String(workspace?.name ?? '')
+            .trim()
+            .toLowerCase() === wanted,
+      );
+      if (found) return cozyId(found.id);
+      // Idempotent by id: a second create returns the workspace the first one made.
+      return cozyId((await api.createWorkspace({ id: await workspaceIdForName(name), name })).id);
+    });
+
+  /** The batch items for a request. The same request always gives the same items. */
+  const batchItems = async (request: CozyGenerateRequest) => {
+    const workspaceId = request.workspaceId ?? (await ensureWorkspace(request.workspaceName));
+    const catalogUrls = await call(() =>
+      Promise.all(
+        request.referenceIds.map(async (id) => ({
+          id,
+          url: cozyLibraryUrl((await api.getCatalogImage(id)).publicUrl),
+        })),
+      ),
+    );
+    const attachments = [
+      ...catalogUrls.map(({ id, url }) => ({ id, name: id, url })),
+      ...(request.referenceUrls ?? []).map((url) => ({
+        id: referenceName(url),
+        name: referenceName(url),
+        url,
+      })),
+    ].map(({ id, name, url }) => ({ id, name, dataUrl: '', sourceUrl: url, strength: 1 }));
+    const providerId = request.providerId as GenerationProviderId;
+    let sourceSpec: FiledSourceSpec;
+    try {
+      // The same items an agent's studio_generate sends.
+      sourceSpec = buildFiledSourceSpec({
+        requestId: request.requestId,
+        providerId,
+        task: request.task,
+        config: {
+          prompt: request.prompt,
+          negativePrompt: request.negativePrompt,
+          attachments,
+          aspectRatio: request.aspectRatio,
+          imageSize: request.imageSize,
+        },
+        libraryOrganization: parseLibraryOrganization({
+          tags: request.tags ?? [],
+          collection: request.collection ?? null,
+        }),
+      });
+    } catch {
+      throw new CozyGenerationError('invalid_request');
+    }
+    return filedBatchItems(sourceSpec, { workspaceId, providerId, count: request.count });
+  };
+
+  return {
+    ensureWorkspace,
+
+    /** Providers to offer and Cozy's default. Google stays out; dry run only as Cozy's default. */
+    providers: () =>
+      call(async () => {
+        const [{ providers }, defaultProviderId] = await Promise.all([
+          api.listProviders(),
+          api.readDefaultProviderId(),
+        ]);
+        const listed: CozyProvider[] = providers
+          .filter(
+            (provider) =>
+              provider.hasAdapter &&
+              provider.providerId !== 'google' &&
+              (provider.providerId !== 'dry_run' || defaultProviderId === 'dry_run'),
+          )
+          .map((provider) => ({
+            providerId: provider.providerId,
+            label: provider.label,
+            canExecute: provider.canExecute,
+          }));
+        return { providers: listed, defaultProviderId };
+      }),
+
+    /** Saves the image in Cozy's Library and returns its Library path. Same bytes, same path. */
+    importReference: (image: { name: string; dataUrl: string }) =>
+      call(async () => {
+        const saved = await api.handoff({
+          references: [{ name: image.name, dataUrl: image.dataUrl, strength: 1 }],
+        });
+        const reference = saved.references[0];
+        if (!reference) throw new CozyContractError();
+        return cozyLibraryUrl(reference.publicUrl);
+      }),
+
+    batchItems,
+
+    /** Sends a saved request. Repeating it with the same request is safe: Cozy answers the same batch. */
+    submit: async (request: CozyGenerateRequest): Promise<CozyBatch> => {
+      const items = await batchItems(request);
+      const detail = await call(() => api.createBatch({ requestId: request.requestId, items }));
+      return call(async () => {
+        const batch = parseBatch(detail, request.requestId);
+        if (batch.jobs.some((job) => job.providerId !== request.providerId))
+          throw new CozyContractError();
+        return batch;
+      });
+    },
+
+    batch: (batchId: string) => call(async () => parseBatch(await api.getBatch(batchId), batchId)),
+
+    results: (workspaceId: string, batchId: string) =>
+      call(async () => {
+        const page = await api.queryCatalog({ workspaceId, batchId, limit: 100 });
+        return {
+          images: page.images
+            .filter((image) => image.batchId === batchId && !image.isDeleted)
+            .map(resultImage),
+          hasMore: page.hasMore,
+        };
+      }),
+
+    image: (imageId: string) => call(async () => resultImage(await api.getCatalogImage(imageId))),
+
+    cancel: (jobIds: readonly string[]) =>
+      call(async () => {
+        for (const jobId of jobIds) await api.cancelJob(jobId);
+      }),
+  };
+}
+
+export type CozyGeneration = ReturnType<typeof createCozyGeneration>;
+
+export const cozyGeneration = createCozyGeneration();

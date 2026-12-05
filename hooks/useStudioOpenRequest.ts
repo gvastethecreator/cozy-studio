@@ -1,0 +1,38 @@
+import { useEffect } from 'react';
+import { useLatestRef } from './useLatestRef';
+
+/** Asks the Studio shell to show a batch in Jobs or a catalog image in the viewer. */
+export const STUDIO_OPEN_REQUEST = 'studio:open-request';
+
+export type StudioOpenRequest =
+  | { kind: 'batch'; batchId: string }
+  /** `imageIds` are the images the viewer browses; the default is only `imageId`. */
+  | { kind: 'image'; imageId: string; imageIds?: string[] };
+
+/** True when the shell took the request. A page without the shell, such as Prompt Wizard's own page, gets false. */
+export function requestStudioOpen(request: StudioOpenRequest): boolean {
+  const event = new CustomEvent<StudioOpenRequest>(STUDIO_OPEN_REQUEST, {
+    detail: request,
+    cancelable: true,
+  });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+}
+
+/** Handles one kind of open request for as long as the caller is mounted. */
+export function useStudioOpenRequest<K extends StudioOpenRequest['kind']>(
+  kind: K,
+  handle: (request: Extract<StudioOpenRequest, { kind: K }>) => void,
+) {
+  const handler = useLatestRef(handle);
+  useEffect(() => {
+    const listener = (event: Event) => {
+      const request = (event as CustomEvent<StudioOpenRequest>).detail;
+      if (request?.kind !== kind) return;
+      event.preventDefault();
+      handler.current(request as Extract<StudioOpenRequest, { kind: K }>);
+    };
+    window.addEventListener(STUDIO_OPEN_REQUEST, listener);
+    return () => window.removeEventListener(STUDIO_OPEN_REQUEST, listener);
+  }, [kind, handler]);
+}

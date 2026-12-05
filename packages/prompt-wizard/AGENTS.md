@@ -5,7 +5,11 @@ Hard rules for any agent that changes `packages/prompt-wizard`. The root `AGENTS
 ## Analysis
 
 - Image analysis uses the local registry in `domain/analysis/providers.ts`. The explicit default is `claude-code`.
-- Claude Code runs only with the user's claude.ai subscription. No API key.
+- Claude Code runs only with the user's claude.ai subscription. No API key. Do not set `CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST`: with it, the CLI reports the subscription as signed out.
+- Claude Code's model (`--model`) and effort (`--effort`) come from the request; the allowed values are `CLAUDE_CODE_MODELS` and `CLAUDE_CODE_EFFORTS` in `domain/analysis/providers.ts`.
+- Every analysis byte limit and deadline lives in `domain/analysis/limits.ts`, which has no imports. The process, the route and the browser derive their deadlines from `analysisDeadlines()`. Do not add a separate timeout constant.
+- The route answers failures with a code from `ANALYSIS_ROUTE_ERROR_CODES` (`domain/analysis/contracts.ts`) and an English detail. The UI translates the code. Logs carry the code and phase times, never image content.
+- The module is optional and starts off (ADR 0011). Cozy reaches the server only through `server/index.ts` (`createPromptWizardServer`), loaded lazily, and the UI only through `components/prompt-wizard/module.ts`.
 - Codex uses Cozy's own executable and doctor (`resolveCodexExecutable`, `codexRuntimeDoctor`), injected from `appFactory.ts`. This package imports nothing from `apps/`. There is no Codex pin and no `@openai/codex*` dependency.
 - `ollama` stays on loopback and never pulls a model. OpenCode and registered ACP clients run only with negotiated image support and tools denied.
 - Manual exchange is its own option in the agent selector.
@@ -13,7 +17,7 @@ Hard rules for any agent that changes `packages/prompt-wizard`. The root `AGENTS
 - Detection is not authentication or a successful run.
 - Status labels in `domain/analysis/providers.ts` take Cozy's translator (`providerStatusLabel(capability, t)`). The domain holds no UI text.
 - `lighting.direction_deg`: 0 = from the camera, 90 = frame right, 180 = behind the subject, 270 = frame left. The agent instruction (`services/ai/analysisRequest.ts`) and `LightDiagram.tsx` MUST agree.
-- The analysis output schema goes on Claude Code's argv. It MUST stay under `CLAUDE_SCHEMA_ARGUMENT_LIMIT` (16 KiB, about 400 bytes free today); `server/visual/providers.test.ts` checks it. A new field must pay for itself.
+- The analysis output schema goes on Claude Code's argv. It MUST stay under `MAX_ANALYSIS_SCHEMA_BYTES` (20 KiB, in `domain/analysis/limits.ts`; tested on Windows argv); `server/visual/providers.test.ts` checks it. A new field must pay for itself.
 - `session.measured` is written only by the browser measure (`lib/measure/`), never by an agent.
 
 ## Generation
@@ -43,14 +47,14 @@ Content (what to draw) stays separate from syntax (how to write it).
 - `ImageGeneratorCard.tsx` edits the prompt and hands generation to Cozy. Every result uses it, Video results too (they open on the Video tab).
 - `BatchGenerateBar.tsx` is the only batch control, for prompts and pieces. It also follows the receipts of pieces. Do not add a second batch button.
 - A Cozy Library reference keeps `media.catalogImageId`. Do not encode it in `storageUrl`.
-- Viewer, comparison, jobs, toasts, trash and language are Cozy's (`ImageCarousel`, `ImageComparison`, Jobs queue, `ToastContainer`, `TrashModal`, `lib/i18n`). Do not rebuild them here. Texts go through Cozy's i18n, in `lib/i18n/promptWizard/<area>.{en,es}.ts`; do not add Prompt Wizard keys to `en.ts`/`es.ts` directly.
+- Viewer, comparison, jobs, toasts, trash and language are Cozy's (`ImageCarousel`, `ImageComparison`, Jobs queue, `ToastContainer`, `TrashModal`, `lib/i18n`). Do not rebuild them here. Texts go through Cozy's `t()`, from `packages/prompt-wizard/i18n/<area>.{en,es}.ts`, which load with the module (`components/prompt-wizard/module.ts`). Add a key to `lib/i18n/{en,es}.ts` only when Cozy's shell shows it without the module. Styles go in `styles.css`, which also loads with the module; `theme.css` keeps only the Tailwind tokens.
 
 ## Local library and agent tools
 
 - SQLite (`bun:sqlite`, `server/local/`) is the shared library for the browser and the `wizard_*` MCP tools. There is no IndexedDB source, no migration offer and no storage fallback.
 - Images are catalog ids. Receipts keep `batchId`, `jobIds`, `catalogImageIds` and `cozyWorkspaceId`; thumbnails are read by id. There are no local copies of Cozy images.
 - The one-time schema step in `LocalLibrary.open()` backs up the file and checks the copy before it changes anything.
-- `wizard_*` tools live in `packages/shared/src/studioMcp.ts` and `apps/local-server/src/mcpRoutes.ts`. They use the same validated operations as the UI (`server/local/operations.ts`). No arbitrary paths, commands or credentials. Generation uses `studio_generate`.
+- `wizard_*` tools are declared in `packages/shared/src/studioMcp.ts`; Cozy's `apps/local-server/src/mcpRoutes.ts` runs them through `runTool` of `server/index.ts`, only while the module is on. They use the same validated operations as the UI (`server/local/operations.ts`). No arbitrary paths, commands or credentials. Generation uses `studio_generate`.
 
 ## Docs that must stay in sync
 

@@ -417,6 +417,7 @@ export async function createStudioApp(
         createPromptWizardServer({
           codexExecutable: resolveCodexExecutable(),
           publishEvent: (event) => publishEvent(event.type, event.payload),
+          log: (level, message) => appLogger(level, 'prompt-wizard', message),
         }),
       )
       .catch((error: unknown) => {
@@ -634,6 +635,25 @@ export async function createStudioApp(
   app.all('/api/prompt-wizard/*', async (c) =>
     (await loadPromptWizardServer()).routes.fetch(c.req.raw),
   );
+  // Turning the module off keeps the Wizard's library. These routes sit outside its prefix,
+  // so Settings can still see and erase that library while the module is off.
+  app.get('/api/workflow-modules/prompt-wizard/data', (c) =>
+    c.json({ present: existsSync(resolvePromptWizardLibraryFile()) }),
+  );
+  app.post('/api/workflow-modules/prompt-wizard/data/erase', async (c) => {
+    try {
+      return c.json(await (await loadPromptWizardServer()).eraseLibrary());
+    } catch (error) {
+      appLogger('warn', 'prompt-wizard', 'library erase failed');
+      return c.json(
+        {
+          code: 'erase_failed',
+          error: error instanceof Error ? error.message.slice(0, 500) : 'The erase failed.',
+        },
+        500,
+      );
+    }
+  });
 
   // One service per workflow: its run locks belong to that instance, so the
   // routes and the run reconciler must share it.

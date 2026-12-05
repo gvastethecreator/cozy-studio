@@ -2,6 +2,8 @@
 
 Prompt Wizard is a Cozy Studio app for visual creators. A reference image becomes a technical report and reusable prompts. Cozy generates the images. It runs as a Studio tab (`#prompt-wizard`) and as its own page (`prompt-wizard.html`, `bun run prompt-wizard`) on the same Cozy server. Rules for agents that change it: `packages/prompt-wizard/AGENTS.md`.
 
+Prompt Wizard is an optional workflow module (ADR 0011). It starts off, unless its library already exists. The user turns it on in Settings → Styles & workflows → Workflow modules. With the module off, Cozy hides its tab, its Library menu item, its drop zone and its Settings section, and loads none of its code, texts or styles. Its routes and `wizard_*` tools answer 404. Its library stays on disk and can still be erased from the module's row in Settings.
+
 Local-first means the user owns projects, images, reports and job receipts. It does not mean cloud models run offline: a request goes through the agent the user selects, and that agent keeps its own login.
 
 ## Users
@@ -39,7 +41,12 @@ The agent choice is separate from prompt syntax and from the image provider. The
 | Ollama          | Automatic, local            | Ollama on `127.0.0.1:11434` with an installed vision model. The app never pulls a model |
 | Manual exchange | Own option                  | A ZIP out, a report back                                                                |
 
-- The browser calls `/api/prompt-wizard/v1/visual/*` with Cozy's same-origin session. The server runs the analysis; the package imports nothing from `apps/`.
+- The browser calls `/api/prompt-wizard/v1/visual/*` through Cozy's `request()`, under Cozy's local API guard, with the header `X-Requested-With: PromptWizard`. The server runs the analysis; the package imports nothing from `apps/`.
+- The request carries its schema options (`options`, video target included) and a `scope`. Only `full` runs today; `element`, `transferable_style` and `comparison` answer `scope_unsupported`. The server rebuilds the schema from `options` and refuses a schema that differs.
+- Claude Code takes an optional model (`sonnet`, `opus`, `fable`, `haiku`) and effort (`low` to `max`) from Prompt Wizard's Settings. Empty means the account's own default. A session can choose its own agent without changing the default in Settings.
+- Limits and deadlines live in one file, `domain/analysis/limits.ts`: image 8 MiB, instruction 64 000 characters, schema on Claude Code's argv 20 KiB. Each agent has its own deadline (Claude Code and Ollama 480 s, others 300 s). The route and the browser add a margin over it. A retry after a timeout can ask for less effort or more time (up to 600 s) for that attempt only.
+- While an agent runs, Cozy's event channel carries `prompt_wizard.analysis_progress` (`starting`, `thinking`, `writing`, with the elapsed time). The screen shows the phase and the time. Library writes from the UI or the `wizard_*` tools send `prompt_wizard.library_changed`, and open tabs reload once.
+- A failed analysis answers with a code (`analysis_timeout`, `analysis_busy`, `client_auth_required`, `image_too_large`, and so on), an English detail and `retryable`. The screen shows the cause from the code. Cozy's log keeps the code and the time per phase, never image content.
 - Every result passes one bounded validator (2 MiB ceiling) before it becomes an analysis result. Invalid or truncated output is not published.
 - A failed agent never switches to another. Detection, protocol negotiation and a completed run are separate states. A stored `gemini`, `grok` or `antigravity` selection becomes `claude-code`.
 - Manual exchange binds `schemaVersion`, `requestId` and the image SHA-256 to the report. Import checks them against the original session. The same exchange imports once. The request contract is version 2; a package prepared with version 1 asks for a new package.
@@ -78,7 +85,8 @@ The agent choice is separate from prompt syntax and from the image provider. The
 
 - Opening and editing local work needs no account. The service binds to loopback.
 - Credentials stay in each agent's own account or in Cozy. Provider API variables are stripped before a local client starts.
-- Claude gets image bytes on standard input with tools and MCP disabled. This is not an OS sandbox.
+- Claude gets image bytes on standard input with tools and MCP disabled. This is not an OS sandbox. Claude Code starts without a host-managed provider variable, so it uses the user's own claude.ai login.
+- An automatic analysis sends the agent a copy of the image with its long side at most 1568 px (WebP q85). The saved image keeps its size; manual exchange packs the saved image.
 - Dialogs manage focus and Escape. Motion respects `prefers-reduced-motion`.
 - Cozy's toolchain: Bun, Vite+, React 19, Tailwind 4, `oxfmt`/`oxlint`.
 

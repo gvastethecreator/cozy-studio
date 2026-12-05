@@ -1,12 +1,14 @@
 import { CozyLoader as LoaderCircle } from '../CozyMascot';
-import { Refresh as RefreshCw } from 'iconoir-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Refresh as RefreshCw, Trash } from 'iconoir-react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { useT } from '../../lib/i18n';
 import type { ExtensionManifest } from '../../packages/shared/src/extensions';
 import { WORKFLOW_MODULES, type WorkflowModuleId } from '../../packages/shared/src/workflowModules';
 import {
   getEditableStudioSettings,
   updateEditableStudioSettings,
 } from '../../services/studio-api/settings';
+import { erasePromptWizardData, getPromptWizardData } from '../../services/studio-api/promptWizard';
 import { reloadInstalledStylePacks } from '../../lib/installedStylePacks';
 import { PackCoverGrid, PackDetail, type BrowsablePack } from './StylePackBrowser';
 import {
@@ -118,6 +120,96 @@ function InstalledPacksSection({
   );
 }
 
+/**
+ * A turned-off Prompt Wizard keeps its library. While it is off and that library exists, it
+ * can still be erased here, with the same checked backup as the Wizard's own Settings.
+ */
+function PromptWizardDataRow() {
+  const { t } = useT();
+  const [present, setPresent] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    getPromptWizardData()
+      .then((data) => setPresent(data.present))
+      .catch(() => setPresent(false));
+  }, []);
+
+  const erase = async () => {
+    setConfirm(false);
+    setBusy(true);
+    setMessage('');
+    try {
+      const result = await erasePromptWizardData();
+      setMessage(
+        result.backupPath
+          ? t('promptWizard.settings.erase.done', { path: result.backupPath })
+          : t('promptWizard.settings.erase.nothing'),
+      );
+      setPresent(false);
+    } catch (reason) {
+      setMessage(`${t('promptWizard.settings.erase.failed')} ${errorText(reason)}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!present && !message) return null;
+  return (
+    <div className="studio-list-row grid gap-2 p-3 text-xs">
+      {present ? (
+        <>
+          <p className="studio-muted">{t('promptWizard.settings.erase.offBody')}</p>
+          {confirm ? (
+            <div role="group" aria-label={t('promptWizard.settings.erase.confirmTitle')}>
+              <p className="font-semibold">{t('promptWizard.settings.erase.confirmTitle')}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className="studio-ghost-control px-3 text-[color:var(--wb-danger)]!"
+                  onClick={() => void erase()}
+                >
+                  <Trash className="size-4" aria-hidden="true" />{' '}
+                  {t('promptWizard.settings.erase.confirm')}
+                </button>
+                <button
+                  type="button"
+                  className="studio-ghost-control px-3"
+                  onClick={() => setConfirm(false)}
+                >
+                  {t('promptWizard.settings.erase.cancel')}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="studio-ghost-control justify-self-start px-3 text-[color:var(--wb-danger)]!"
+              disabled={busy}
+              onClick={() => {
+                setMessage('');
+                setConfirm(true);
+              }}
+            >
+              <Trash className="size-4" aria-hidden="true" />{' '}
+              {busy
+                ? t('promptWizard.settings.erase.busy')
+                : t('promptWizard.settings.erase.button')}
+            </button>
+          )}
+        </>
+      ) : null}
+      {message ? (
+        <p role="status" className="break-all">
+          {message}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 /** Turns optional workflow modules on or off; the change applies after a reload (ADR 0011). */
 function WorkflowModulesSection({ onChanged }: { onChanged: () => void }) {
   const [disabled, setDisabled] = useState<WorkflowModuleId[] | null>(null);
@@ -159,23 +251,25 @@ function WorkflowModulesSection({ onChanged }: { onChanged: () => void }) {
         </p>
       ) : null}
       {WORKFLOW_MODULES.map((workflowModule) => (
-        <label
-          key={workflowModule.id}
-          className="studio-list-row flex items-start justify-between gap-3 p-3"
-        >
-          <span className="min-w-0">
-            <span className="block text-sm font-semibold">{workflowModule.title}</span>
-            <span className="block text-xs studio-muted">{workflowModule.description}</span>
-          </span>
-          <input
-            type="checkbox"
-            className="mt-1"
-            aria-label={`${workflowModule.title} on`}
-            checked={disabled ? !disabled.includes(workflowModule.id) : true}
-            disabled={!disabled || saving}
-            onChange={(event) => void toggle(workflowModule.id, event.target.checked)}
-          />
-        </label>
+        <Fragment key={workflowModule.id}>
+          <label className="studio-list-row flex items-start justify-between gap-3 p-3">
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold">{workflowModule.title}</span>
+              <span className="block text-xs studio-muted">{workflowModule.description}</span>
+            </span>
+            <input
+              type="checkbox"
+              className="mt-1"
+              aria-label={`${workflowModule.title} on`}
+              checked={disabled ? !disabled.includes(workflowModule.id) : true}
+              disabled={!disabled || saving}
+              onChange={(event) => void toggle(workflowModule.id, event.target.checked)}
+            />
+          </label>
+          {workflowModule.id === 'prompt-wizard' && disabled?.includes(workflowModule.id) ? (
+            <PromptWizardDataRow />
+          ) : null}
+        </Fragment>
       ))}
     </details>
   );

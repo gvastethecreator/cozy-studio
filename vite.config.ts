@@ -8,17 +8,6 @@ export default defineConfig({
   server: {
     port: 17222,
     host: '0.0.0.0',
-    proxy: {
-      '/api/prompt-wizard': {
-        target: process.env.VITE_STUDIO_API_BASE || 'http://127.0.0.1:17223',
-        changeOrigin: false,
-        configure(proxy) {
-          proxy.on('proxyReq', (forwarded, incoming) => {
-            if (incoming.headers.host) forwarded.setHeader('Host', incoming.headers.host);
-          });
-        },
-      },
-    },
     watch: {
       // Local runtime state, logs and agent worktrees are not app source. Watching them pinned
       // the dev server during extension builds and agent worktree checkouts.

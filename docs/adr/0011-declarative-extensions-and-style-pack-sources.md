@@ -36,6 +36,9 @@ Every workflow except `default` is an optional built-in module. Default includes
 - A module is Studio code. It ships and is versioned with the app. It is not a Cozy Extension and is never downloaded.
 - Settings → Styles & workflows lists modules next to installed extensions, and the user can turn each module on or off.
 - A disabled module is unavailable in navigation and new job intake. Backend guards enforce module availability. Existing jobs and assets stay in their workspaces.
+- A module can start off (`defaultOff` in `packages/shared/src/workflowModules.ts`). Studio decides that first state once and never overrides a later choice. Prompt Wizard is the first: it starts off unless its library already exists.
+- A module declares its API prefixes and MCP tool prefixes (`apiPrefixes`, `mcpToolPrefixes`). With the module off, its routes and tools answer 404 `workflow_module_disabled`, and `tools/list` leaves its tools out. Its server code loads on the first request after the module is turned on, without a restart.
+- Turning a module off keeps its data. Prompt Wizard's library stays on disk, and Settings → Styles & workflows can still erase it (with a checked backup) through a route outside the module prefix.
 - `workflow-content` is not a supported extension kind. Adding one requires a separate content contract and validation; it must not introduce executable code.
 - Workflows written by third parties would need extensions that run code. That needs its own ADR with signing, sandboxing and a stable API.
 

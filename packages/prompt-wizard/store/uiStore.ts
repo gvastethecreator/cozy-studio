@@ -1,5 +1,14 @@
 import { create } from 'zustand';
 import { SessionMode, UploadedMedia } from '../types';
+import type { AnalysisProviderId, ClaudeCodeEffort } from '../domain/analysis/providers';
+
+/** Changes for one retry only: nothing here is saved to Settings. */
+export interface AnalysisAttempt {
+  /** Claude Code `--effort` for this attempt. */
+  effort?: ClaudeCodeEffort;
+  /** The agent's deadline in ms for this attempt ("more time"). */
+  timeoutMs?: number;
+}
 
 interface Toast {
   id: string;
@@ -11,6 +20,18 @@ interface Toast {
 export interface AnalysisFailure {
   sessionId: string;
   message: string;
+  /** Extra text from the error itself, shown small under the message. */
+  detail?: string;
+  /** The server's error code, when the agent or the route gave one. */
+  code?: string;
+  /** The agent that ran the failed attempt. */
+  providerId: AnalysisProviderId;
+  /** The attempt hit its deadline: Retry offers less effort or more time. */
+  timedOut?: boolean;
+  /** Seconds the failed attempt ran. */
+  elapsedSeconds?: number;
+  /** What that attempt already changed, so Retry does not offer it again. */
+  attempt?: AnalysisAttempt;
   /** The exact request, so Retry repeats it. */
   params: any;
 }
@@ -19,6 +40,11 @@ interface UIState {
   analysisError: AnalysisFailure | null;
   /** A new image for a session that already has a report; waits for the person's answer. */
   pendingMedia: UploadedMedia | null;
+  /**
+   * The agent chosen inside a session. It lasts until the page reloads and never changes
+   * the default agent in Settings.
+   */
+  sessionProviders: Record<string, AnalysisProviderId>;
   toasts: Toast[];
   viewMode: SessionMode;
   isInspectorOpen: boolean;
@@ -27,6 +53,7 @@ interface UIState {
 
   setAnalysisError: (error: AnalysisFailure | null) => void;
   setPendingMedia: (media: UploadedMedia | null) => void;
+  setSessionProvider: (sessionId: string, providerId: AnalysisProviderId) => void;
   addToast: (message: string, type: 'success' | 'error' | 'info') => void;
   removeToast: (id: string) => void;
   setViewMode: (mode: SessionMode) => void;
@@ -40,6 +67,7 @@ export const useUIStore = create<UIState>((set) => ({
   toasts: [],
   analysisError: null,
   pendingMedia: null,
+  sessionProviders: {},
   viewMode: SessionMode.SESSIONS,
   isInspectorOpen: false,
   isGlobalSyncing: false,
@@ -47,6 +75,8 @@ export const useUIStore = create<UIState>((set) => ({
 
   setAnalysisError: (error) => set({ analysisError: error }),
   setPendingMedia: (media) => set({ pendingMedia: media }),
+  setSessionProvider: (sessionId, providerId) =>
+    set((state) => ({ sessionProviders: { ...state.sessionProviders, [sessionId]: providerId } })),
 
   addToast: (message, type) => {
     const id = Date.now().toString();

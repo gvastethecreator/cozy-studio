@@ -2,13 +2,29 @@ import React from 'react';
 import { useT } from '../../../lib/i18n';
 import { useAppStore } from '../contexts/AppContext';
 import { Button } from './ui/Button';
+import { MAX_AGENT_TIMEOUT_MS, isAnalysisTimeoutOverride } from '../domain/analysis/limits';
 
-/** A failed analysis stays here with its cause until it is retried or dismissed. */
+/** 102 s → 1:42. */
+const clock = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(Math.round(seconds) % 60).padStart(2, '0')}`;
+
+/**
+ * A failed analysis stays here with its cause until it is retried or dismissed. After a cut
+ * (deadline reached) Retry also offers less effort or more time, for that attempt only.
+ */
 export const AnalysisErrorBanner: React.FC = () => {
   const { t } = useT();
   const { analysisError, setAnalysisError, currentSession, isAnalyzing, performAnalysis } =
     useAppStore();
   if (!analysisError || isAnalyzing || analysisError.sessionId !== currentSession?.id) return null;
+  const { providerId, attempt, params } = analysisError;
+  const retry = (next?: typeof attempt) => void performAnalysis(params, next ?? attempt);
+  const canLighten =
+    analysisError.timedOut && providerId === 'claude-code' && attempt?.effort !== 'low';
+  const canExtend =
+    analysisError.timedOut &&
+    isAnalysisTimeoutOverride(providerId, MAX_AGENT_TIMEOUT_MS) &&
+    attempt?.timeoutMs !== MAX_AGENT_TIMEOUT_MS;
   return (
     <div
       role="alert"
@@ -21,9 +37,39 @@ export const AnalysisErrorBanner: React.FC = () => {
         <p className="mt-1 text-xs text-app-muted [overflow-wrap:anywhere]">
           {analysisError.message}
         </p>
+        {analysisError.detail && (
+          <p className="mt-1 text-xs text-app-muted [overflow-wrap:anywhere]">
+            {analysisError.detail}
+          </p>
+        )}
+        {analysisError.elapsedSeconds !== undefined && analysisError.elapsedSeconds > 0 && (
+          <p className="mt-1 text-xs text-app-muted">
+            {t('promptWizard.flow.error.ran', { time: clock(analysisError.elapsedSeconds) })}
+          </p>
+        )}
       </div>
-      <div className="flex gap-2">
-        <Button size="sm" onClick={() => void performAnalysis(analysisError.params)}>
+      <div className="flex flex-wrap gap-2">
+        {canLighten && (
+          <Button size="sm" onClick={() => retry({ ...attempt, effort: 'low' })}>
+            {t('promptWizard.flow.error.retryLighter')}
+          </Button>
+        )}
+        {canExtend && (
+          <Button
+            size="sm"
+            variant={canLighten ? 'secondary' : undefined}
+            onClick={() => retry({ ...attempt, timeoutMs: MAX_AGENT_TIMEOUT_MS })}
+          >
+            {t('promptWizard.flow.error.retryLonger', {
+              limit: clock(MAX_AGENT_TIMEOUT_MS / 1000),
+            })}
+          </Button>
+        )}
+        <Button
+          size="sm"
+          variant={canLighten || canExtend ? 'secondary' : undefined}
+          onClick={() => retry()}
+        >
           {t('promptWizard.analysis.error.retry')}
         </Button>
         <Button size="sm" variant="ghost" onClick={() => setAnalysisError(null)}>

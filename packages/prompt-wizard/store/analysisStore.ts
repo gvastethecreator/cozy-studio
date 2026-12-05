@@ -1,17 +1,36 @@
 import { create } from 'zustand';
+import type { PromptWizardAnalysisPhase } from '../../shared/src';
+import { createStudioEventStream } from '../../../services/studioEventSource';
+import { t } from '../../../lib/i18n';
 import type { AnalysisLogEntry, AnalysisMetrics } from '../types';
 
 export type AnalysisOutcome = 'completed' | 'cancelled' | 'timed_out' | 'failed';
 
+/** What the agent is doing now. `preparing` is before the server's first progress event. */
+export type AnalysisPhase = 'preparing' | PromptWizardAnalysisPhase;
+
+/** The phase as a person reads it ("Thinking"). */
+export const analysisPhaseLabel = (phase: AnalysisPhase, agent: string): string =>
+  t(`promptWizard.flow.phase.${phase}`, { agent });
+
 interface AnalysisState {
   isAnalyzing: boolean;
+  /** The session being analyzed, and the agent's current phase. */
+  analysisSessionId: string | null;
+  phase: AnalysisPhase | null;
+  /** The agent that runs this attempt, for the phase line. */
+  agentName: string;
+  /** How long the client waits for this attempt, in ms. */
+  deadlineMs: number;
   loadingProgress: number;
   analysisLogs: AnalysisLogEntry[];
   metrics: AnalysisMetrics;
   abortController: AbortController | null;
   progressInterval: ReturnType<typeof setInterval> | null;
+  /** Closes the event stream lease of the running analysis. */
+  progressStream: { close: () => void } | null;
   startTime: number;
-  startAnalysis: () => AbortSignal;
+  startAnalysis: (sessionId: string, agentName: string, deadlineMs: number) => AbortSignal;
   stopAnalysis: () => void;
   finishAnalysis: (outcome: AnalysisOutcome, signal?: AbortSignal) => void;
   isAnalysisCurrent: (signal: AbortSignal) => boolean;
@@ -22,20 +41,27 @@ interface AnalysisState {
   setMetrics: (metrics: AnalysisMetrics | ((prev: AnalysisMetrics) => AnalysisMetrics)) => void;
 }
 
-const labels: Record<AnalysisOutcome, { status: string; currentStep: string }> = {
-  completed: { status: 'Completado', currentStep: 'Guardado localmente' },
-  cancelled: { status: 'Cancelado', currentStep: 'Cancelado por el usuario' },
-  timed_out: { status: 'Tiempo agotado', currentStep: 'El cliente no respondió a tiempo' },
-  failed: { status: 'Error', currentStep: 'No se completó el análisis' },
-};
+const outcomeLabels = (outcome: AnalysisOutcome): { status: string; currentStep: string } => ({
+  status: t(`promptWizard.flow.outcome.${outcome}.status`),
+  currentStep: t(`promptWizard.flow.outcome.${outcome}.step`),
+});
 
 export const useAnalysisStore = create<AnalysisState>((set, get) => ({
   isAnalyzing: false,
+  analysisSessionId: null,
+  phase: null,
+  agentName: '',
+  deadlineMs: 0,
   loadingProgress: 0,
   analysisLogs: [],
-  metrics: { elapsedTime: 0, status: 'Listo', currentStep: 'Sin análisis activo' },
+  metrics: {
+    elapsedTime: 0,
+    status: t('promptWizard.flow.idle.status'),
+    currentStep: t('promptWizard.flow.idle.step'),
+  },
   abortController: null,
   progressInterval: null,
+  progressStream: null,
   startTime: 0,
 
   setLoadingProgress: (progress) =>
@@ -52,29 +78,62 @@ export const useAnalysisStore = create<AnalysisState>((set, get) => ({
     })),
   isAnalysisCurrent: (signal) => get().abortController?.signal === signal && !signal.aborted,
 
-  startAnalysis: () => {
+  startAnalysis: (sessionId, agentName, deadlineMs) => {
     const previous = get();
     if (previous.progressInterval) clearInterval(previous.progressInterval);
+    previous.progressStream?.close();
     previous.abortController?.abort(
-      new DOMException('Sustituido por un nuevo análisis.', 'AbortError'),
+      new DOMException(t('promptWizard.flow.abort.replaced'), 'AbortError'),
     );
     const abortController = new AbortController();
     const startTime = Date.now();
+    // The server reports the agent's phase on Cozy's event stream. Only this session's
+    // events count, and only while this attempt is the current one.
+    const progressStream = createStudioEventStream();
+    progressStream.onPromptWizardAnalysisProgress?.((event) => {
+      if (event.sessionId !== sessionId || !get().isAnalysisCurrent(abortController.signal)) return;
+      if (get().phase === event.phase) return;
+      set((state) => ({
+        phase: event.phase,
+        analysisLogs: [
+          ...state.analysisLogs,
+          {
+            id: `phase-${event.phase}-${Date.now()}`,
+            timestamp: Date.now(),
+            subsystem: 'ANÁLISIS',
+            level: 'info',
+            message: t('promptWizard.flow.log.phase', {
+              phase: analysisPhaseLabel(event.phase, state.agentName),
+              seconds: Math.round(event.elapsedMs / 1000),
+            }),
+          },
+        ],
+      }));
+    });
     set({
       isAnalyzing: true,
+      analysisSessionId: sessionId,
+      phase: 'preparing',
+      agentName,
+      deadlineMs,
       loadingProgress: 5,
       startTime,
       abortController,
+      progressStream,
       analysisLogs: [
         {
           id: `start-${startTime}`,
           timestamp: startTime,
           subsystem: 'SISTEMA',
           level: 'info',
-          message: 'Preparando la imagen y la solicitud de análisis.',
+          message: t('promptWizard.flow.log.start'),
         },
       ],
-      metrics: { elapsedTime: 0, status: 'Preparando', currentStep: 'Preparando la solicitud' },
+      metrics: {
+        elapsedTime: 0,
+        status: t('promptWizard.flow.start.status'),
+        currentStep: t('promptWizard.flow.start.step'),
+      },
     });
     // Only elapsed time is estimated. Report stages are updated by actual work.
     const interval = setInterval(() => {
@@ -96,24 +155,28 @@ export const useAnalysisStore = create<AnalysisState>((set, get) => ({
     if (signal && state.abortController?.signal !== signal) return;
     if (!state.abortController) return;
     if (state.progressInterval) clearInterval(state.progressInterval);
+    state.progressStream?.close();
     if (outcome !== 'completed') {
       state.abortController.abort(
         new DOMException(
           outcome === 'timed_out'
-            ? 'El análisis superó el tiempo disponible.'
-            : 'Análisis cancelado.',
+            ? t('promptWizard.flow.abort.timedOut')
+            : t('promptWizard.flow.abort.cancelled'),
           outcome === 'timed_out' ? 'TimeoutError' : 'AbortError',
         ),
       );
     }
     set({
       isAnalyzing: false,
+      analysisSessionId: null,
+      phase: null,
       loadingProgress: outcome === 'completed' ? 100 : state.loadingProgress,
       progressInterval: null,
+      progressStream: null,
       abortController: null,
       metrics: {
         elapsedTime: Math.round((Date.now() - state.startTime) / 1000),
-        ...labels[outcome],
+        ...outcomeLabels(outcome),
       },
     });
   },

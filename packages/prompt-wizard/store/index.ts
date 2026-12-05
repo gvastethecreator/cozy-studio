@@ -1,9 +1,10 @@
 import { useWorkspaceStore } from './workspaceStore';
-import { useUIStore } from './uiStore';
+import { useUIStore, type AnalysisAttempt } from './uiStore';
 import { useSettingsStore } from './settingsStore';
 import { useAnalysisStore } from './analysisStore';
 import { useCallback, useSyncExternalStore } from 'react';
 import { StudioApiError } from '../../../services/studio-api/http';
+import { analysisDeadlines } from '../domain/analysis/limits';
 import {
   getProviderCapabilities,
   noteProviderAuthentication,
@@ -22,6 +23,24 @@ import { logger } from '../lib/logger';
 import { ensureBase64Data } from '../utils/imageUtils';
 import { t } from '../../../lib/i18n';
 import { analysisProviderName } from './providerName';
+import { createAnalysisImageCopy } from './analysisImage';
+import { describeAnalysisError, timeoutErrorInfo } from './analysisError';
+import type { AnalysisProviderId } from '../domain/analysis/providers';
+
+/**
+ * The agent for a session: the one chosen inside it, else the default from Settings.
+ * Choosing in a session never writes Settings.
+ */
+export function useSessionProviderId(sessionId?: string | null): AnalysisProviderId {
+  const chosen = useUIStore((state) => (sessionId ? state.sessionProviders[sessionId] : undefined));
+  const saved = useSettingsStore((state) => state.globalSettings.analysisProviderId);
+  return chosen ?? selectedAnalysisProviderId(saved);
+}
+
+const formatBytes = (bytes: number) =>
+  bytes >= 1024 * 1024
+    ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+    : `${Math.round(bytes / 1024)} KB`;
 
 const measuring = new Set<string>();
 
@@ -68,10 +87,12 @@ export const useAppStore = () => {
     workspace.workspaces.find((w) => w.id === workspace.activeWorkspaceId) || null;
 
   const performAnalysis = useCallback(
-    async (params: any) => {
+    async (params: any, attempt?: AnalysisAttempt) => {
       if (!currentSession?.media)
         return ui.addToast(t('promptWizard.analysis.toast.needImage'), 'info');
-      const providerId = selectedAnalysisProviderId(settings.globalSettings.analysisProviderId);
+      const providerId =
+        ui.sessionProviders[currentSession.id] ??
+        selectedAnalysisProviderId(settings.globalSettings.analysisProviderId);
       if (!providerReadyForAnalysis(providerId, providerCapabilities)) {
         return ui.addToast(t('promptWizard.analysis.toast.agentNotReady'), 'info');
       }
@@ -88,22 +109,51 @@ export const useAppStore = () => {
       // Capture the destination before any await. Switching sessions is allowed.
       const sessionId = currentSession.id;
       const agentName = analysisProviderName(providerId, providerCapabilities);
-      const fail = (message: string) => ui.setAnalysisError({ sessionId, message, params });
+      const fail = (info: ReturnType<typeof describeAnalysisError>, elapsedSeconds: number) =>
+        ui.setAnalysisError({
+          sessionId,
+          providerId,
+          message: info.message,
+          ...(info.detail ? { detail: info.detail } : {}),
+          ...(info.code ? { code: info.code } : {}),
+          ...(info.timedOut ? { timedOut: true } : {}),
+          elapsedSeconds,
+          ...(attempt ? { attempt } : {}),
+          params,
+        });
       ui.setAnalysisError(null);
       ui.setIsInspectorOpen(false);
-      const signal = analysis.startAnalysis();
+      const deadlineMs = analysisDeadlines(providerId, attempt?.timeoutMs).clientMs;
+      const signal = analysis.startAnalysis(sessionId, agentName, deadlineMs);
+      const startedAt = Date.now();
 
-      // A local agent may need longer than a direct model request.
+      // The deadline of this agent (limits.ts), plus the route's margin. "More time" raises it.
       const timeoutId = setTimeout(() => {
         if (!analysis.isAnalysisCurrent(signal)) return;
         analysis.finishAnalysis('timed_out', signal);
-        fail(t('promptWizard.analysis.error.timeout', { agent: agentName }));
-      }, 200000);
+        fail(timeoutErrorInfo(agentName), Math.round((Date.now() - startedAt) / 1000));
+      }, deadlineMs);
 
       try {
         const { analyzeMediaContent } = await import('../services/ai/analysis');
         const execute = executeVisualAnalysis;
+        // The agent gets a copy of at most 1568 px. The stored image is not touched.
+        const copy = await createAnalysisImageCopy(currentSession.media);
         if (!analysis.isAnalysisCurrent(signal)) return;
+        analysis.setAnalysisLogs((logs) => [
+          ...logs,
+          {
+            id: `image-${Date.now()}`,
+            timestamp: Date.now(),
+            subsystem: 'SISTEMA',
+            level: 'info',
+            message: t('promptWizard.flow.log.image', {
+              sent: formatBytes(copy.sentBytes),
+              original: formatBytes(copy.originalBytes),
+              size: copy.width && copy.height ? `${copy.width}×${copy.height} px · ` : '',
+            }),
+          },
+        ]);
         analysis.setLoadingProgress(15);
         analysis.setMetrics((previous) => ({
           ...previous,
@@ -114,8 +164,21 @@ export const useAppStore = () => {
         const formats = (Array.isArray(params.formats) ? params.formats : []).filter(
           (format: string) => knownFormats.has(format),
         );
+        const claudeSettings =
+          providerId === 'claude-code'
+            ? {
+                ...(settings.globalSettings.claudeModel
+                  ? { model: settings.globalSettings.claudeModel }
+                  : {}),
+                ...(attempt?.effort
+                  ? { effort: attempt.effort }
+                  : settings.globalSettings.claudeEffort
+                    ? { effort: settings.globalSettings.claudeEffort }
+                    : {}),
+              }
+            : {};
         const result = await analyzeMediaContent(
-          currentSession.media,
+          copy.media,
           params.preset,
           params.customInstructions,
           params.count,
@@ -131,7 +194,14 @@ export const useAppStore = () => {
           params.selectedVariants,
           params.generateTechnicalReport,
           params.generateGeneralPrompts,
-          { providerId, execute, ...(model ? { model } : {}) },
+          {
+            providerId,
+            execute,
+            sessionId,
+            ...(model ? { model } : {}),
+            ...claudeSettings,
+            ...(attempt?.timeoutMs ? { timeoutMs: attempt.timeoutMs } : {}),
+          },
           params.video,
         );
 
@@ -160,6 +230,8 @@ export const useAppStore = () => {
         if (!analysis.isAnalysisCurrent(signal)) return;
         if (providerId !== 'ollama') noteProviderAuthentication(providerId, 'succeeded');
         analysis.finishAnalysis('completed', signal);
+        // The report is the page now, so Options fold away. The header button reopens them.
+        ui.setIsInspectorOpen(false);
         ui.addToast(t('promptWizard.analysis.toast.done'), 'success');
       } catch (error) {
         if (signal.aborted || !analysis.isAnalysisCurrent(signal)) return;
@@ -172,7 +244,10 @@ export const useAppStore = () => {
         const aborted = error instanceof Error && error.name === 'AbortError';
         analysis.finishAnalysis(aborted ? 'cancelled' : 'failed', signal);
         if (!aborted)
-          fail(error instanceof Error ? error.message : t('promptWizard.analysis.error.generic'));
+          fail(
+            describeAnalysisError(error, agentName),
+            Math.round((Date.now() - startedAt) / 1000),
+          );
         ui.setIsInspectorOpen(true);
       } finally {
         clearTimeout(timeoutId);

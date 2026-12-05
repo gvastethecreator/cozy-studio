@@ -3,10 +3,11 @@ import { AnalysisLogEntry, AnalysisMetrics } from '../types';
 import { IconTerminal, IconSearch, IconLoader } from './Icons';
 import { SmartImage } from './ui/SmartImage';
 import { useT } from '../../../lib/i18n';
-import { useAppStore } from '../contexts/AppContext';
-import { useProviderCapabilities } from './AnalysisClientsSettings';
-import { selectedAnalysisProviderId } from '../domain/analysis/providers';
-import { analysisProviderName } from '../store/providerName';
+import { analysisPhaseLabel, useAnalysisStore } from '../store/analysisStore';
+
+/** 102 s → 1:42. */
+const clock = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(Math.max(0, Math.round(seconds) % 60)).padStart(2, '0')}`;
 
 interface AnalysisOverlayProps {
   logs: AnalysisLogEntry[];
@@ -70,12 +71,10 @@ export const AnalysisOverlay: React.FC<AnalysisOverlayProps> = ({
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
   const { t } = useT();
-  const { globalSettings } = useAppStore();
-  const capabilities = useProviderCapabilities();
-  const agentName = analysisProviderName(
-    selectedAnalysisProviderId(globalSettings.analysisProviderId),
-    capabilities,
-  );
+  // The agent that runs this attempt, which can differ from the open session's choice.
+  const agentName = useAnalysisStore((state) => state.agentName);
+  const phase = useAnalysisStore((state) => state.phase);
+  const deadlineMs = useAnalysisStore((state) => state.deadlineMs);
 
   useEffect(() => {
     const logScroll = logScrollRef.current;
@@ -174,18 +173,27 @@ export const AnalysisOverlay: React.FC<AnalysisOverlayProps> = ({
               <h2 className="wizard-section-title">
                 {t('promptWizard.analysis.overlay.title', { agent: agentName })}
               </h2>
-              <p role="status" className="mt-1 text-xs text-app-muted [overflow-wrap:anywhere]">
-                {metrics.currentStep}
-              </p>
+              {phase ? (
+                <p className="mt-1 text-xs text-app-muted">
+                  <span role="status" className="font-semibold text-app-text">
+                    {analysisPhaseLabel(phase, agentName)}
+                  </span>
+                  {' · '}
+                  <span className="font-mono">{clock(metrics.elapsedTime)}</span>
+                </p>
+              ) : (
+                <p role="status" className="mt-1 text-xs text-app-muted [overflow-wrap:anywhere]">
+                  {metrics.currentStep}
+                </p>
+              )}
               <p className="mt-1 text-xs text-app-muted">
                 {t('promptWizard.analysis.overlay.hint')}
+                {deadlineMs > 0 &&
+                  ` ${t('promptWizard.flow.overlay.limit', { limit: clock(deadlineMs / 1000) })}`}
               </p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="studio-list-row px-2 py-1 font-mono text-app-muted">
-              {t('promptWizard.analysis.overlay.elapsed', { seconds: metrics.elapsedTime })}
-            </div>
             <button
               type="button"
               onClick={onDismiss}

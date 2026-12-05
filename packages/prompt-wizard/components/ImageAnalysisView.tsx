@@ -1,4 +1,4 @@
-import React, { useEffect, useId } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import {
   WorkbenchSplitHandle,
   useWorkbenchPanelSize,
@@ -8,7 +8,10 @@ import { AnalysisReport } from './AnalysisReport';
 import { ElementsSection } from './ElementsSection';
 import { ImageOverlayLayers } from './ImageOverlayLayers';
 import { TechnicalSheet } from './TechnicalSheet';
-import { measureSessionImage } from '../store';
+import { measureSessionImage, useSessionProviderId } from '../store';
+import { analysisBlockReason } from '../store/analysisReason';
+import { analysisProviderName } from '../store/providerName';
+import { VideoFormatPicker } from './VideoFormatPicker';
 import { ImageGeneratorCard } from './ImageGeneratorCard';
 import { useAppStore } from '../contexts/AppContext';
 import { MediaUploader } from './MediaUploader';
@@ -19,13 +22,12 @@ import {
   ollamaModelFor,
   loadProviderCapabilities,
   visualTransportIsAutomatic,
-  selectedAnalysisProviderId,
 } from '../domain/analysis/providers';
 import { inspectVisualClients } from '../services/visualAnalysisClient';
 import { Button } from './ui/Button';
 import { useT } from '../../../lib/i18n';
 import { AnalysisErrorBanner, NewSessionConfirm } from './AnalysisFlowNotices';
-import type { PromptFormat, PromptStyle } from '../types';
+import { PromptFormat, type PromptStyle } from '../types';
 
 interface ImageAnalysisViewProps {
   resultsLayout: 'grid' | 'list';
@@ -36,6 +38,10 @@ interface ImageAnalysisViewProps {
 const REPORT_MIN_WIDTH = 320;
 const REPORT_DEFAULT_WIDTH = 440;
 const REPORT_MAX_WIDTH = 680;
+
+let lastAgentCheck = 0;
+/** Checking is read-only but starts a few processes, so a recent result is reused. */
+const AGENT_CHECK_REUSE_MS = 60_000;
 
 const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
   resultsLayout,
@@ -54,12 +60,16 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
     performAnalysis,
     handleMediaUpload,
     globalSettings,
-    updateGlobalSettings,
+    setSessionProvider,
+    updateInspectorState,
     toggleInspector,
     isInspectorOpen,
   } = useAppStore();
   const { t } = useT();
   const capabilities = useProviderCapabilities();
+  const providerId = useSessionProviderId(currentSession?.id);
+  const [checking, setChecking] = useState(false);
+  const sessionId = currentSession?.id;
   const needsMeasure = !!currentSession?.media && !currentSession.measured;
 
   // Older sessions have no measure yet. Measure once when they are opened.
@@ -68,11 +78,29 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
       void measureSessionImage(currentSession.id, currentSession.media);
   }, [needsMeasure, currentSession?.id]);
 
+  // The agents are checked when a session opens, so Analyze already knows its answer.
+  const checkAgents = (force: boolean) => {
+    if (!force && capabilities.length > 0 && Date.now() - lastAgentCheck < AGENT_CHECK_REUSE_MS)
+      return () => undefined;
+    let live = true;
+    lastAgentCheck = Date.now();
+    setChecking(true);
+    void loadProviderCapabilities(() => inspectVisualClients()).finally(() => {
+      if (live) setChecking(false);
+    });
+    return () => {
+      live = false;
+    };
+  };
+  useEffect(() => {
+    if (!sessionId) return;
+    return checkAgents(false);
+  }, [sessionId]);
+
   if (!currentSession) return null;
 
   const results = currentSession.results;
   const uploadedMedia = currentSession.media || null;
-  const providerId = selectedAnalysisProviderId(globalSettings.analysisProviderId);
   const providerReady = providerReadyForAnalysis(providerId, capabilities);
   const modelMissing =
     providerId === 'ollama' &&
@@ -82,6 +110,14 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
       capabilities.find((capability) => capability.id === 'ollama'),
     );
   const ready = providerReady && !modelMissing;
+  const agentName = analysisProviderName(providerId, capabilities);
+  const blocked = analysisBlockReason(providerId, capabilities, {
+    checking,
+    agentName,
+    modelMissing,
+  });
+  const inspectorState = currentSession.inspectorState;
+  const videoSelected = inspectorState?.formats[0] === PromptFormat.VIDEO;
   const automatic = visualTransportIsAutomatic(providerId);
   const analyze = () => {
     const state = currentSession.inspectorState;
@@ -98,16 +134,34 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
       <AnalysisClientSelector
         value={providerId}
         disabled={isAnalyzing}
-        onChange={(value) => updateGlobalSettings({ analysisProviderId: value })}
+        // The choice belongs to this session. The default in Settings does not change.
+        onChange={(value) => setSessionProvider(currentSession.id, value)}
       />
+      {videoSelected && inspectorState && (
+        <VideoFormatPicker
+          value={inspectorState.video}
+          onChange={(video) => updateInspectorState({ video })}
+        />
+      )}
       {automatic ? (
         <>
-          <p className="text-sm leading-relaxed text-app-muted">
-            {modelMissing
-              ? t('promptWizard.analysis.view.modelMissing')
-              : ready
-                ? t('promptWizard.analysis.view.ready')
-                : t('promptWizard.analysis.view.notReady')}
+          <p
+            role={blocked ? 'status' : undefined}
+            className="text-sm leading-relaxed text-app-muted"
+          >
+            {blocked ? t(blocked.key, blocked.params) : t('promptWizard.analysis.view.ready')}
+            {blocked && !checking && (
+              <>
+                {' '}
+                <button
+                  type="button"
+                  className="text-app-accent underline underline-offset-2"
+                  onClick={() => setSessionProvider(currentSession.id, 'manual')}
+                >
+                  {t('promptWizard.flow.reason.useManual')}
+                </button>
+              </>
+            )}
           </p>
           <Button
             className="w-full"
@@ -126,7 +180,8 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
             <Button
               variant="secondary"
               className="w-full"
-              onClick={() => void loadProviderCapabilities(() => inspectVisualClients())}
+              isLoading={checking}
+              onClick={() => checkAgents(true)}
             >
               {t('promptWizard.analysis.view.checkAgents')}
             </Button>
@@ -183,7 +238,7 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
   if (!currentSession.isAnalyzed) {
     return (
       <div className="h-full w-full flex-1 overflow-y-auto bg-app-surface p-5 sm:p-8">
-        <div className="mx-auto flex min-h-full max-w-5xl flex-col justify-center gap-8 xl:flex-row xl:items-center">
+        <div className="mx-auto flex min-h-full max-w-5xl flex-col gap-8 xl:flex-row xl:items-start">
           <figure className="min-w-0 flex-1">
             <figcaption className="mb-4 text-sm font-medium text-app-text">
               {t('promptWizard.analysis.view.referenceCaption')}
@@ -238,7 +293,7 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
           </div>
           <div className="flex-1 overflow-y-auto custom-scrollbar p-6">
             {/* The box has the image's exact size, so the layer maps 0–1000 directly. */}
-            <figure className="mb-6 flex justify-center">
+            <figure className="mb-6 flex justify-center xl:sticky xl:-top-6 xl:z-10 xl:-mx-6 xl:-mt-6 xl:border-b xl:border-app-line xl:bg-app-surface xl:px-6 xl:pt-6 xl:pb-4">
               <div className="relative inline-block overflow-hidden rounded-xl border border-app-line bg-app-inset">
                 <img
                   src={uploadedMedia.previewUrl}

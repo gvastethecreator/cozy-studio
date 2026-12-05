@@ -12,7 +12,8 @@ import {
   importAnalysisExchangeReport,
 } from '../domain/analysis/exchange';
 import { buildVisualAnalysisRequest, getExpectedPromptCount } from '../services/ai/analysisRequest';
-import { selectedAnalysisProviderId } from '../domain/analysis/providers';
+import { useSessionProviderId } from '../store';
+import { useUIStore } from '../store/uiStore';
 import { VISUAL_ANALYSIS_SCHEMA_VERSION } from '../domain/analysis/contracts';
 import { useT } from '../../../lib/i18n';
 import { analysisProviderName } from '../store/providerName';
@@ -36,12 +37,12 @@ export function AnalysisExchangePanel() {
   const { t } = useT();
   const { currentSession, globalSettings, addToast } = useAppStore();
   const capabilities = useProviderCapabilities();
+  const providerId = useSessionProviderId(currentSession?.id);
   const [busy, setBusy] = useState(false);
   const [pasted, setPasted] = useState('');
   const busyRef = useRef(false);
   const fileRef = useRef<HTMLInputElement>(null);
   if (!currentSession?.media || currentSession.media.type !== MediaType.IMAGE) return null;
-  const providerId = selectedAnalysisProviderId(globalSettings.analysisProviderId);
   const snapshot = currentSession;
   const exchange = snapshot.manualAnalysis;
   // A package prepared with the v1 report contract can no longer be imported (3·0).
@@ -65,7 +66,8 @@ export function AnalysisExchangePanel() {
       setBusy(false);
     }
   };
-  const prepare = async () => {
+  /** Builds the package and saves it on the session. Returns it, so Copy can use it at once. */
+  const prepare = async (downloadFiles: boolean) => {
     const state = snapshot.inspectorState;
     if (!state || !snapshot.media) throw new Error(t('promptWizard.exchange.error.setup'));
     const base64 = await ensureBase64Data(snapshot.media);
@@ -102,7 +104,7 @@ export function AnalysisExchangePanel() {
       expectedPromptCount,
       ...(state.video ? { video: state.video } : {}),
     });
-    const files = await analysisExchangeFiles(prepared, base64);
+    const files = await analysisExchangeFiles(prepared, base64, t);
     await useWorkspaceStore.getState().updateSessionById(snapshot.id, (session) => {
       if (
         session.media?.data !== snapshot.media?.data ||
@@ -111,8 +113,17 @@ export function AnalysisExchangePanel() {
         throw new Error(t('promptWizard.exchange.error.imageChanged'));
       return { ...session, manualAnalysis: prepared, updatedAt: Date.now() };
     });
-    download(createExchangeZip(files), `prompt-wizard-${prepared.requestId}.zip`);
-    addToast(t('promptWizard.exchange.prepared'), 'success');
+    if (downloadFiles) {
+      download(createExchangeZip(files), `prompt-wizard-${prepared.requestId}.zip`);
+      addToast(t('promptWizard.exchange.prepared'), 'success');
+    }
+    return prepared;
+  };
+  /** Instructions can be copied without downloading the package first. */
+  const copyInstructions = async () => {
+    const prepared = waiting && exchange ? exchange : await prepare(false);
+    await navigator.clipboard.writeText(analysisExchangeInstructions(prepared, t));
+    addToast(t('promptWizard.exchange.copied'), 'success');
   };
   const importReport = async (text: string) => {
     if (!exchange || !snapshot.media) throw new Error(t('promptWizard.exchange.error.noPackage'));
@@ -135,6 +146,8 @@ export function AnalysisExchangePanel() {
       };
     });
     setPasted('');
+    // The report is the page now, so Options fold away.
+    useUIStore.getState().setIsInspectorOpen(false);
     addToast(t('promptWizard.exchange.importedToast'), 'success');
   };
   return (
@@ -165,78 +178,75 @@ export function AnalysisExchangePanel() {
             size="sm"
             variant={waiting ? 'ghost' : 'secondary'}
             disabled={busy}
-            onClick={() => void run(prepare)}
+            onClick={() => void run(async () => void (await prepare(true)))}
           >
             {exchange
               ? t('promptWizard.exchange.prepareAgain')
               : t('promptWizard.exchange.prepare')}
           </Button>
-          {waiting && (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={busy}
+            onClick={() => void run(copyInstructions)}
+          >
+            {t('promptWizard.exchange.copy')}
+          </Button>
+        </div>
+      </div>
+      <div className={`space-y-4 ${waiting ? '' : 'opacity-60'}`} aria-disabled={!waiting}>
+        {!waiting && (
+          <p className="text-xs leading-relaxed text-app-muted">
+            {t('promptWizard.flow.exchange.locked')}
+          </p>
+        )}
+        <div className="space-y-2">
+          <h4 className="text-xs font-semibold text-app-text">
+            {t('promptWizard.exchange.step2.title')}
+          </h4>
+          <p className="text-xs leading-relaxed text-app-muted">
+            {t('promptWizard.exchange.step2.body')}
+          </p>
+          <textarea
+            aria-label={t('promptWizard.exchange.paste.label')}
+            placeholder={t('promptWizard.exchange.paste.placeholder')}
+            value={pasted}
+            rows={4}
+            disabled={!waiting}
+            spellCheck={false}
+            onChange={(event) => setPasted(event.target.value)}
+            className="studio-field w-full font-mono text-xs"
+          />
+          <div className="flex flex-wrap gap-2">
             <Button
               type="button"
               size="sm"
-              variant="ghost"
-              disabled={busy}
-              onClick={() =>
-                void run(async () => {
-                  await navigator.clipboard.writeText(analysisExchangeInstructions(exchange));
-                  addToast(t('promptWizard.exchange.copied'), 'success');
-                })
-              }
+              disabled={busy || !waiting || !pasted.trim()}
+              onClick={() => void run(() => importReport(pasted))}
             >
-              {t('promptWizard.exchange.copy')}
+              {t('promptWizard.exchange.paste.import')}
             </Button>
-          )}
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={busy || !waiting}
+              onClick={() => fileRef.current?.click()}
+            >
+              {t('promptWizard.exchange.upload')}
+            </Button>
+          </div>
+        </div>
+        <div className="space-y-1">
+          <h4 className="text-xs font-semibold text-app-text">
+            {t('promptWizard.exchange.step3.title')}
+          </h4>
+          <p className="text-xs leading-relaxed text-app-muted">
+            {t('promptWizard.exchange.step3.body')}
+          </p>
         </div>
       </div>
-      {waiting && (
-        <>
-          <div className="space-y-2">
-            <h4 className="text-xs font-semibold text-app-text">
-              {t('promptWizard.exchange.step2.title')}
-            </h4>
-            <p className="text-xs leading-relaxed text-app-muted">
-              {t('promptWizard.exchange.step2.body')}
-            </p>
-            <textarea
-              aria-label={t('promptWizard.exchange.paste.label')}
-              placeholder={t('promptWizard.exchange.paste.placeholder')}
-              value={pasted}
-              rows={4}
-              spellCheck={false}
-              onChange={(event) => setPasted(event.target.value)}
-              className="studio-field w-full font-mono text-xs"
-            />
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                size="sm"
-                disabled={busy || !pasted.trim()}
-                onClick={() => void run(() => importReport(pasted))}
-              >
-                {t('promptWizard.exchange.paste.import')}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                disabled={busy}
-                onClick={() => fileRef.current?.click()}
-              >
-                {t('promptWizard.exchange.upload')}
-              </Button>
-            </div>
-          </div>
-          <div className="space-y-1">
-            <h4 className="text-xs font-semibold text-app-text">
-              {t('promptWizard.exchange.step3.title')}
-            </h4>
-            <p className="text-xs leading-relaxed text-app-muted">
-              {t('promptWizard.exchange.step3.body')}
-            </p>
-          </div>
-        </>
-      )}
       <input
         ref={fileRef}
         type="file"

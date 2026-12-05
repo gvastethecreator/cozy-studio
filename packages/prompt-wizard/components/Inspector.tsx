@@ -1,6 +1,6 @@
 import React, { useId } from 'react';
 import { useT } from '../../../lib/i18n';
-import type { MessageKey } from '../../../lib/i18n/en';
+import type { WizardMessageKey as MessageKey } from '../i18n';
 import { AnalysisPreset, PromptDetailLevel, PromptFormat } from '../types';
 import { MediaUploader } from './MediaUploader';
 import {
@@ -19,6 +19,7 @@ import { useAppStore } from '../contexts/AppContext';
 import { Button } from './ui/Button';
 import { Select, Textarea, Label, Switch, Checkbox } from './ui/Form';
 import { VideoFormatPicker } from './VideoFormatPicker';
+import { analysisPresetLabel, promptFormatLabel } from '../i18n/labels';
 
 interface InspectorProps {
   id: string;
@@ -26,27 +27,6 @@ interface InspectorProps {
   hideEmptyUploader: boolean;
   onOpenStyleCatalog: () => void;
 }
-
-const PRESET_LABELS: Record<AnalysisPreset, MessageKey> = {
-  [AnalysisPreset.GENERAL]: 'promptWizard.report.preset.general',
-  [AnalysisPreset.REALISTIC]: 'promptWizard.report.preset.realistic',
-  [AnalysisPreset.PORTRAIT]: 'promptWizard.report.preset.portrait',
-  [AnalysisPreset.PRODUCT_PHOTOGRAPHY]: 'promptWizard.report.preset.product',
-  [AnalysisPreset.ARCHITECTURAL]: 'promptWizard.report.preset.architecture',
-  [AnalysisPreset.FASHION_EDITORIAL]: 'promptWizard.report.preset.fashion',
-  [AnalysisPreset.MACRO_NATURE]: 'promptWizard.report.preset.macro',
-  [AnalysisPreset.CINEMATIC]: 'promptWizard.report.preset.cinematic',
-  [AnalysisPreset.DIGITAL_ART]: 'promptWizard.report.preset.digitalArt',
-  [AnalysisPreset.CONCEPT_ART]: 'promptWizard.report.preset.conceptArt',
-  [AnalysisPreset.CHARACTER_DESIGN]: 'promptWizard.report.preset.character',
-  [AnalysisPreset.ANIME_MANGA]: 'promptWizard.report.preset.anime',
-  [AnalysisPreset.PIXEL_ART]: 'promptWizard.report.preset.pixelArt',
-  [AnalysisPreset.UI_DESIGN]: 'promptWizard.report.preset.ui',
-  [AnalysisPreset.LOGO_VECTOR]: 'promptWizard.report.preset.logo',
-  [AnalysisPreset.INFOGRAPHIC]: 'promptWizard.report.preset.infographic',
-  [AnalysisPreset.GAME_ASSET]: 'promptWizard.report.preset.gameAsset',
-  [AnalysisPreset.ARTWORK]: 'promptWizard.report.preset.artwork',
-};
 
 const DETAIL_LABELS: Record<PromptDetailLevel, MessageKey> = {
   [PromptDetailLevel.BRIEF]: 'promptWizard.report.detail.brief',
@@ -99,16 +79,6 @@ const FORMAT_GROUPS: { label: MessageKey; formats: PromptFormat[] }[] = [
   },
 ];
 
-const FORMAT_LABELS: Partial<Record<PromptFormat, MessageKey>> = {
-  [PromptFormat.NATURAL]: 'promptWizard.report.format.natural',
-  [PromptFormat.VIDEO]: 'promptWizard.report.format.video',
-  [PromptFormat.STORYTELLING]: 'promptWizard.report.format.storytelling',
-  [PromptFormat.COMFY_UI_JSON]: 'promptWizard.report.format.comfy',
-  [PromptFormat.TECHNICAL_LORA]: 'promptWizard.report.format.lora',
-  [PromptFormat.REACT_TAILWIND_CODE]: 'promptWizard.report.format.react',
-  [PromptFormat.JSON]: 'promptWizard.report.format.json',
-};
-
 export const Inspector: React.FC<InspectorProps> = ({
   id,
   width,
@@ -129,8 +99,7 @@ export const Inspector: React.FC<InspectorProps> = ({
   const state = currentSession?.inspectorState;
   const showUploader = uploadedMedia !== null || !hideEmptyUploader;
   const format = (state?.formats[0] as PromptFormat | undefined) ?? PromptFormat.NATURAL;
-  const formatLabel = (value: PromptFormat) =>
-    FORMAT_LABELS[value] ? t(FORMAT_LABELS[value]) : value;
+  const formatLabel = (value: PromptFormat) => promptFormatLabel(value, t);
 
   return (
     <aside
@@ -238,7 +207,7 @@ export const Inspector: React.FC<InspectorProps> = ({
                       updateInspectorState({ preset: e.target.value as AnalysisPreset })
                     }
                     options={Object.values(AnalysisPreset).map((preset) => ({
-                      label: t(PRESET_LABELS[preset]),
+                      label: analysisPresetLabel(preset, t),
                       value: preset,
                     }))}
                   />

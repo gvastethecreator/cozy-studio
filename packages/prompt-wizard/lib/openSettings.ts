@@ -1,10 +1,6 @@
 import { openStudioSettings } from '../../../lib/studioSettingsDomains';
 
-/**
- * Opens Prompt Wizard's settings inside Cozy's Settings. Today it opens
- * Cozy's Settings on their default section. A `prompt-wizard` settings domain
- * changes this to `openStudioSettings('prompt-wizard')`; callers do not change.
- */
+/** Opens Prompt Wizard's section in Cozy's Settings. Called from the shell sub-bar. */
 export function openPromptWizardSettings(): void {
-  openStudioSettings();
+  openStudioSettings('prompt-wizard');
 }

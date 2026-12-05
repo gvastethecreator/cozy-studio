@@ -10,7 +10,16 @@ import { StudioHelpGuide } from './StudioHelpGuide';
 import { ConfirmationModal } from './ConfirmationModal';
 import { Refresh as RefreshCw, FloppyDisk as Save, Settings, Xmark as X } from 'iconoir-react';
 import type React from 'react';
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   BUILT_IN_GENERATION_PROVIDERS,
   compareGenerationProviderPresentation,
@@ -49,6 +58,12 @@ import {
   type SettingsMaintenancePanelProps,
 } from './settings/SettingsMaintenancePanel';
 import { useDialogFocus } from '../hooks/useDialogFocus';
+
+const SettingsPromptWizardPanel = lazy(() =>
+  import('./settings/SettingsPromptWizardPanel').then((module) => ({
+    default: module.SettingsPromptWizardPanel,
+  })),
+);
 
 interface StudioSettingsModalProps {
   onExportLegacyWorkspaceSnapshot: () => void;
@@ -411,6 +426,12 @@ function SettingsDomainContent({
       return <SettingsOrganizationPanel />;
     case 'extensions':
       return <SettingsExtensionsPanel />;
+    case 'prompt-wizard':
+      return (
+        <Suspense fallback={null}>
+          <SettingsPromptWizardPanel />
+        </Suspense>
+      );
     case 'maintenance':
       return (
         <div className="settings-form-stack">
@@ -898,7 +919,9 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
           </div>
         </div>
         <SettingsDialogActions
-          showChanges={activeDomain !== 'organization' || hasChanges}
+          showChanges={
+            (activeDomain !== 'organization' && activeDomain !== 'prompt-wizard') || hasChanges
+          }
           hasChanges={hasChanges}
           isSaving={isSaving}
           fileNameError={fileNameError}

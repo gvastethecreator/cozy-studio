@@ -16,12 +16,7 @@ import {
   subscribeProviderCapabilities,
   type VisualProviderCapability,
 } from '../domain/analysis/providers';
-import {
-  disconnectVisualClient,
-  hasVisualConnection,
-  inspectVisualClients,
-} from '../services/visualAnalysisClient';
-import { callLibrary } from '../services/storage';
+import { hasVisualConnection, inspectVisualClients } from '../services/visualAnalysisClient';
 import { useSettingsStore } from '../store/settingsStore';
 import { t, useT } from '../../../lib/i18n';
 import { Button } from './ui/Button';
@@ -32,7 +27,7 @@ const clientLabel = (id: string, fallback: string) =>
 const clientStatus = (capability: VisualProviderCapability) =>
   capability.id === 'manual'
     ? t('promptWizard.analysis.manual.status')
-    : providerStatusLabel(capability);
+    : providerStatusLabel(capability, t);
 
 export function useProviderCapabilities() {
   return useSyncExternalStore(
@@ -57,21 +52,22 @@ function OllamaModelPicker({
   return (
     <div className="space-y-2">
       <p className="studio-list-row px-3 py-2 text-xs leading-relaxed text-app-text">
-        <span className="font-semibold text-app-text">Privado:</span> Wizard solo envía la imagen a
-        Ollama en este equipo y bloquea los modelos remotos.
+        {t('promptWizard.settings.ollama.private')}
       </p>
       {ready && (
         <label className="block space-y-2">
-          <span className="font-semibold text-app-text">Modelo de visión local</span>
+          <span className="font-semibold text-app-text">
+            {t('promptWizard.settings.ollama.modelLabel')}
+          </span>
           <select
-            aria-label="Modelo de visión local"
+            aria-label={t('promptWizard.settings.ollama.modelLabel')}
             value={model ?? ''}
             disabled={disabled}
             onChange={(event) => updateGlobalSettings({ ollamaModel: event.target.value })}
             className="studio-field w-full"
           >
             <option value="" disabled>
-              Selecciona un modelo local
+              {t('promptWizard.settings.ollama.choose')}
             </option>
             {capability?.models?.map((name) => (
               <option key={name} value={name}>
@@ -79,29 +75,20 @@ function OllamaModelPicker({
               </option>
             ))}
           </select>
-          {saved && !model && (
-            <span>El modelo guardado ya no está disponible en modo privado.</span>
-          )}
+          {saved && !model && <span>{t('promptWizard.settings.ollama.modelGone')}</span>}
         </label>
       )}
       {capability?.availability === 'not-detected' && (
-        <p className="leading-relaxed">Instala Ollama desde ollama.com y vuelve a comprobar.</p>
+        <p className="leading-relaxed">{t('promptWizard.settings.ollama.install')}</p>
       )}
       {capability?.availability === 'detected' && capability.protocol === 'error' && (
-        <p className="leading-relaxed">
-          Inicia Ollama (<code>ollama serve</code> o la aplicación) y vuelve a comprobar.
-        </p>
+        <p className="leading-relaxed">{t('promptWizard.settings.ollama.start')}</p>
       )}
       {capability?.protocol === 'v1' && !ready && (
         <p className="leading-relaxed">
-          Wizard no encontró un modelo de visión local compatible. Puedes instalar uno, por ejemplo{' '}
-          {OLLAMA_SUGGESTED_VISION_MODELS.map((name, index) => (
-            <React.Fragment key={name}>
-              {index ? ', ' : ''}
-              <code>ollama pull {name}</code>
-            </React.Fragment>
-          ))}
-          . Prompt Wizard no descarga modelos.
+          {t('promptWizard.settings.ollama.noModel', {
+            models: OLLAMA_SUGGESTED_VISION_MODELS.map((name) => `ollama pull ${name}`).join(', '),
+          })}
         </p>
       )}
     </div>
@@ -129,9 +116,11 @@ export function AnalysisClientSelector({
   return (
     <div className="min-w-0 space-y-3 text-xs text-app-muted">
       <label className="block space-y-2">
-        <span className="font-semibold text-app-text">Cliente para analizar</span>
+        <span className="font-semibold text-app-text">
+          {t('promptWizard.settings.agent.label')}
+        </span>
         <select
-          aria-label="Cliente para analizar"
+          aria-label={t('promptWizard.settings.agent.label')}
           value={selected ?? ''}
           disabled={disabled}
           onChange={(event) => {
@@ -140,7 +129,9 @@ export function AnalysisClientSelector({
           }}
           className="studio-field w-full"
         >
-          {selected === undefined && <option value="">Cliente guardado no reconocido</option>}
+          {selected === undefined && (
+            <option value="">{t('promptWizard.settings.agent.unknown')}</option>
+          )}
           {choices.map((client) => (
             <option key={client.id} value={client.id}>
               {clientLabel(
@@ -156,20 +147,19 @@ export function AnalysisClientSelector({
           {selected === 'manual'
             ? t('promptWizard.analysis.manual.status')
             : capability
-              ? providerStatusLabel(capability)
-              : 'Compatibilidad sin comprobar'}
+              ? providerStatusLabel(capability, t)
+              : t('promptWizard.settings.agent.unchecked')}
         </span>
       </label>
       {selected === 'claude-code' && capability?.authentication === 'required' && (
-        <p className="text-xs leading-relaxed">
-          Ejecuta <code>claude auth login</code> en tu terminal y vuelve a comprobar la sesión.
-        </p>
+        <p className="text-xs leading-relaxed">{t('promptWizard.settings.agent.claudeLogin')}</p>
       )}
       {selected === 'ollama' && <OllamaModelPicker capability={capability} disabled={disabled} />}
     </div>
   );
 }
 
+/** The agent section of Prompt Wizard's settings: pick, check and read each agent's state. */
 export function AnalysisClientsSettings({
   settings,
   onUpdate,
@@ -177,121 +167,66 @@ export function AnalysisClientsSettings({
   settings: GlobalSettings;
   onUpdate: (settings: GlobalSettings) => void;
 }) {
+  useT();
   const capabilities = useProviderCapabilities();
-  const [library, setLibrary] = useState<{ location: string; libraryId: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  useEffect(() => {
-    void callLibrary<{ location: string; libraryId: string }>('status')
-      .then(setLibrary)
-      .catch((error) =>
-        setMessage(error instanceof Error ? error.message : 'No se pudo consultar la biblioteca.'),
-      );
-  }, []);
   const inspect = async () => {
     setBusy(true);
     setMessage('');
     try {
+      if (!hasVisualConnection()) throw new Error(t('promptWizard.settings.agent.needsConnection'));
       replaceProviderCapabilities(await inspectVisualClients());
-      setMessage('Comprobación terminada sin enviar imágenes. La cuota se verifica al analizar.');
+      setMessage(t('promptWizard.settings.agent.checked'));
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'No se pudieron comprobar los agentes.');
+      setMessage(
+        error instanceof Error ? error.message : t('promptWizard.settings.agent.checkFailed'),
+      );
     } finally {
       setBusy(false);
     }
   };
   return (
-    <div className="max-w-3xl space-y-6">
-      <section className="space-y-4 studio-list-row p-5 sm:p-7">
-        <h3 className="text-lg font-semibold text-app-text">Biblioteca local compartida</h3>
-        <p className="text-sm leading-relaxed text-app-muted">
-          Tus proyectos, imágenes e informes se guardan en este equipo. La pestaña de Cozy Studio y
-          la vista independiente usan la misma biblioteca.
-        </p>
-        {library && (
-          <dl className="space-y-2 text-xs">
-            <dt className="text-app-muted">Ubicación</dt>
-            <dd className="break-all font-mono text-app-text">{library.location}</dd>
-            <dt className="text-app-muted">Identificador de biblioteca</dt>
-            <dd className="break-all font-mono text-app-text">{library.libraryId}</dd>
-          </dl>
-        )}
-        <p className="text-xs leading-relaxed text-app-muted">
-          Puedes exportar y restaurar la biblioteca desde Datos, incluidas las imágenes que
-          guardaste desde Cozy.
-        </p>
+    <div className="settings-group space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3>{t('promptWizard.settings.agent.heading')}</h3>
         <Button
           variant="secondary"
-          onClick={() => {
-            replaceProviderCapabilities([]);
-            disconnectVisualClient();
-          }}
+          onClick={() => void inspect()}
+          isLoading={busy}
+          loadingText={t('promptWizard.settings.agent.checking')}
         >
-          Cerrar biblioteca
+          {t('promptWizard.settings.agent.check')}
         </Button>
-      </section>
-      <section className="space-y-4 studio-list-row p-5 sm:p-7">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-lg font-semibold text-app-text">Agente de análisis</h3>
-          <Button
-            variant="secondary"
-            onClick={() => void inspect()}
-            isLoading={busy}
-            loadingText="Comprobando…"
+      </div>
+      <AnalysisClientSelector
+        value={selectedAnalysisProviderId(settings.analysisProviderId)}
+        onChange={(value) => onUpdate({ ...settings, analysisProviderId: value })}
+      />
+      <p className="text-sm leading-relaxed text-app-muted">
+        {t('promptWizard.settings.agent.privacy')}
+      </p>
+      <div className="divide-y divide-white/10">
+        {capabilities.map((provider) => (
+          <div
+            key={provider.id}
+            className="flex flex-wrap items-start justify-between gap-2 py-3 text-xs"
           >
-            Comprobar agentes
-          </Button>
-        </div>
-        <AnalysisClientSelector
-          value={selectedAnalysisProviderId(settings.analysisProviderId)}
-          onChange={(value) => onUpdate({ ...settings, analysisProviderId: value })}
-        />
-        <p className="text-sm leading-relaxed text-app-muted">
-          Cada agente conserva su cuenta y su modelo. La imagen se envía sólo al iniciar el
-          análisis. Claude Code la envía a Anthropic. Ollama privado solo admite modelos instalados
-          que ejecuta en este equipo. Si el análisis falla, se conserva el agente elegido.
+            <span className="font-semibold text-app-text">
+              {clientLabel(provider.id, provider.label)}
+            </span>
+            <span className="text-app-muted">{clientStatus(provider)}</span>
+          </div>
+        ))}
+      </div>
+      {message && (
+        <p role="status" className="text-sm leading-relaxed text-app-text">
+          {message}
         </p>
-        <div className="divide-y divide-white/10">
-          {capabilities.map((provider) => (
-            <div
-              key={provider.id}
-              className="flex flex-wrap items-start justify-between gap-2 py-3 text-xs"
-            >
-              <span className="font-semibold text-app-text">
-                {clientLabel(provider.id, provider.label)}
-              </span>
-              <span className="text-app-muted">{clientStatus(provider)}</span>
-            </div>
-          ))}
-        </div>
-        {message && (
-          <p role="status" className="text-sm leading-relaxed text-app-text">
-            {message}
-          </p>
-        )}
-        <details className="text-sm text-app-muted">
-          <summary className="cursor-pointer text-app-text">Otros agentes y acceso MCP</summary>
-          <p className="mt-3 leading-relaxed">
-            Registra ejecutables ACP y sus argumentos en <code>agents.json</code>, junto a la
-            biblioteca. Las imágenes se habilitan después de negociar sus capacidades. Para
-            cualquier otro agente usa el intercambio manual.
-          </p>
-          <p className="mt-3 leading-relaxed">
-            El servidor <code>bun run mcp</code> ofrece herramientas a agentes externos. Empieza en
-            lectura; habilita escritura con <code>PROMPT_WIZARD_MCP_ACCESS=write</code> en la
-            configuración de ese agente. Usa el mismo directorio de biblioteca y consulta{' '}
-            <code>wizard_status</code> antes de operar.
-          </p>
-        </details>
-      </section>
-      <section className="space-y-3 studio-list-row p-5 sm:p-7">
-        <h3 className="font-semibold text-app-text">Generar con Cozy Studio</h3>
-        <p className="text-sm leading-relaxed text-app-muted">
-          Abre Cozy Studio y permite escritura en su acceso MCP. Desde cada prompt puedes enviar la
-          imagen analizada como referencia, recuperar una generación y conservar una copia para
-          verla con Cozy cerrado.
-        </p>
-      </section>
+      )}
+      <p className="text-xs leading-relaxed text-app-muted">
+        {t('promptWizard.settings.agent.otherAgents')}
+      </p>
     </div>
   );
 }

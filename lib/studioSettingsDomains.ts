@@ -8,6 +8,7 @@ export const STUDIO_SETTINGS_DOMAIN_TABS = [
   { id: 'library', labelKey: 'settings.nav.library' },
   { id: 'organization', labelKey: 'settings.nav.organization' },
   { id: 'extensions', labelKey: 'settings.nav.extensions' },
+  { id: 'prompt-wizard', labelKey: 'promptWizard.settings.nav' },
   { id: 'maintenance', labelKey: 'settings.nav.maintenance' },
   { id: 'help', labelKey: 'settings.nav.help' },
 ] as const satisfies readonly { id: string; labelKey: MessageKey }[];

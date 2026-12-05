@@ -1,3 +1,5 @@
+import type { MessageKey } from '../../../../lib/i18n/en';
+
 export const ANALYSIS_PROVIDER_IDS = [
   'claude-code',
   'codex',
@@ -65,7 +67,7 @@ export const ANALYSIS_PROVIDER_REGISTRY: readonly AnalysisProviderDefinition[] =
   },
   {
     id: 'ollama',
-    label: 'Local (privado) · Ollama',
+    label: 'Ollama (local)',
     transport: 'local-http',
     automaticAnalysis: true,
     manualTransfer: false,
@@ -289,12 +291,17 @@ export const providerReadyForAnalysis = (
   return capability.automaticAnalysis && capability.transport === 'local-cli';
 };
 
-const authLabel = (authentication: ProviderAuthentication): string =>
-  authentication === 'required'
-    ? 'necesita iniciar sesión'
-    : authentication === 'succeeded'
-      ? 'sesión verificada'
-      : 'sesión sin verificar';
+/** Cozy's `t`. Status lines go through it so they follow Cozy's language. */
+export type StatusTranslate = (key: MessageKey, params?: Record<string, string | number>) => string;
+
+const authLabel = (authentication: ProviderAuthentication, t: StatusTranslate): string =>
+  t(
+    authentication === 'required'
+      ? 'promptWizard.settings.status.auth.required'
+      : authentication === 'succeeded'
+        ? 'promptWizard.settings.status.auth.succeeded'
+        : 'promptWizard.settings.status.auth.unverified',
+  );
 
 /** Keep the user's explicit choice when it still identifies an available local vision model. */
 export const ollamaModelFor = (
@@ -304,57 +311,47 @@ export const ollamaModelFor = (
   typeof saved === 'string' && capability?.models?.includes(saved) ? saved : undefined;
 
 /** Not installed, not running, no vision model, ready. */
-const ollamaStatusLabel = (capability: VisualProviderCapability): string => {
+const ollamaStatusLabel = (capability: VisualProviderCapability, t: StatusTranslate): string => {
   if (providerReadyForAnalysis('ollama', [capability])) {
-    const count = capability.models?.length ?? 0;
-    return `${count} ${count === 1 ? 'modelo de visión local' : 'modelos de visión locales'}${capability.version ? ` · Ollama ${capability.version}` : ''}`;
+    return t('promptWizard.settings.status.ollamaModels', {
+      count: capability.models?.length ?? 0,
+      version: capability.version ? ` · Ollama ${capability.version}` : '',
+    });
   }
-  if (capability.availability === 'not-detected') return 'Ollama no instalado';
-  if (capability.protocol === 'error') return 'Ollama no está en ejecución';
+  if (capability.availability === 'not-detected')
+    return t('promptWizard.settings.status.ollamaMissing');
+  if (capability.protocol === 'error') return t('promptWizard.settings.status.ollamaStopped');
   if (capability.protocol === 'unsupported')
-    return `Actualiza a Ollama ${OLLAMA_MINIMUM_PRIVATE_VERSION} o superior`;
-  if (capability.protocol === 'v1') return 'Sin modelo de visión local compatible';
-  return 'Sin comprobar';
+    return t('promptWizard.settings.status.ollamaUpdate', {
+      version: OLLAMA_MINIMUM_PRIVATE_VERSION,
+    });
+  if (capability.protocol === 'v1') return t('promptWizard.settings.status.ollamaNoModel');
+  return t('promptWizard.settings.status.unchecked');
 };
 
-export const providerSelectionLabel = (
-  id: AnalysisProviderId,
-  label: string,
-  capability: VisualProviderCapability | undefined,
+/** The agent's state in one line, in Cozy's language: pass Cozy's `t`. */
+export const providerStatusLabel = (
+  capability: VisualProviderCapability,
+  t: StatusTranslate,
 ): string => {
-  if (!capability) return `${label} · sin comprobar`;
-  if (id === 'ollama') return `${label} · ${ollamaStatusLabel(capability)}`;
+  if (capability.id === 'ollama') return ollamaStatusLabel(capability, t);
   const version = capability.version ? ` · ${capability.version}` : '';
-  if (id === 'claude-code' && capability.automaticAnalysis)
-    return `${label}${version} · ${authLabel(capability.authentication)}`;
-  if (providerReadyForAnalysis(id, [capability]))
-    return `${label} · automático${version} · ${authLabel(capability.authentication)}`;
-  if (capability.availability === 'not-detected') return `${label} · no detectado`;
-  if (capability.transport === 'acp' && capability.protocol === 'error')
-    return `${label} · ACP sin respuesta válida`;
-  if (capability.availability === 'unsupported-client') return `${label} · ejecutable no admitido`;
-  if (capability.transport === 'acp' && capability.image === 'unsupported')
-    return `${label} · ACP sin imagen${version}`;
-  if (capability.availability === 'detected') return `${label} · intercambio manual${version}`;
-  return `${label} · sin comprobar`;
-};
-
-export const providerStatusLabel = (capability: VisualProviderCapability): string => {
-  if (capability.id === 'ollama') return ollamaStatusLabel(capability);
-  const version = capability.version ? ` · ${capability.version}` : '';
+  const auth = authLabel(capability.authentication, t);
   if (capability.id === 'claude-code' && capability.automaticAnalysis)
-    return `Detectado${version} · ${authLabel(capability.authentication)}`;
-  if (providerReadyForAnalysis(capability.id, [capability])) {
-    return `Detectado${version} · automático · ${authLabel(capability.authentication)}`;
-  }
+    return t('promptWizard.settings.status.detectedAuth', { version, auth });
+  if (providerReadyForAnalysis(capability.id, [capability]))
+    return t('promptWizard.settings.status.detectedAutomatic', { version, auth });
   if (capability.availability === 'detected' && capability.image === 'unsupported')
-    return `Detectado${version} · sin imagen`;
-  if (capability.availability === 'detected') return `Detectado${version} · intercambio manual`;
-  if (capability.availability === 'not-detected') return 'No detectado';
+    return t('promptWizard.settings.status.detectedNoImage', { version });
+  if (capability.availability === 'detected')
+    return t('promptWizard.settings.status.detectedManual', { version });
+  if (capability.availability === 'not-detected')
+    return t('promptWizard.settings.status.notDetected');
   if (capability.transport === 'acp' && capability.protocol === 'error')
-    return 'ACP sin respuesta válida';
-  if (capability.availability === 'unsupported-client') return 'Ejecutable no admitido';
-  return 'Sin comprobar';
+    return t('promptWizard.settings.status.acpError');
+  if (capability.availability === 'unsupported-client')
+    return t('promptWizard.settings.status.unsupportedClient');
+  return t('promptWizard.settings.status.unchecked');
 };
 
 export interface AnalysisClientChoice {
@@ -367,21 +364,19 @@ export const analysisClientChoices = (
   items: readonly VisualProviderCapability[] = capabilities,
 ): AnalysisClientChoice[] => {
   const byId = new Map(items.map((item) => [item.id, item]));
+  // The name only: the selector shows the state on its own line, through `providerStatusLabel`.
   const choices: AnalysisClientChoice[] = ANALYSIS_PROVIDER_REGISTRY.map((definition) => ({
     id: definition.id,
-    label: providerSelectionLabel(definition.id, definition.label, byId.get(definition.id)),
+    label: byId.get(definition.id)?.label ?? definition.label,
   }));
   for (const capability of items) {
     if (!isCustomAcpId(capability.id) || choices.some((choice) => choice.id === capability.id))
       continue;
-    choices.push({
-      id: capability.id,
-      label: providerSelectionLabel(capability.id, capability.label, capability),
-    });
+    choices.push({ id: capability.id, label: capability.label });
   }
   const parsed = parseAnalysisProviderId(current);
   if (parsed && !choices.some((choice) => choice.id === parsed)) {
-    choices.push({ id: parsed, label: providerSelectionLabel(parsed, parsed, byId.get(parsed)) });
+    choices.push({ id: parsed, label: byId.get(parsed)?.label ?? parsed });
   }
   return choices;
 };

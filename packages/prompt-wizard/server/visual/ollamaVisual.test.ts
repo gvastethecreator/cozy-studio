@@ -155,7 +155,9 @@ it('omits cloud tags from the picker and rejects explicit cloud syntax before ma
 });
 
 it('requires an installed model name for Ollama at the HTTP boundary and rejects one for other clients', () => {
-  const png = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0, 0, 0, 0, 0]).toString('base64');
+  const png = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0, 0, 0, 0, 0]).toString(
+    'base64',
+  );
   const input = {
     ...request,
     image: { mimeType: 'image/png' as const, base64: png },
@@ -184,11 +186,12 @@ it('tells ready, no vision model, not installed and not running apart, without p
     baseUrl: 'http://127.0.0.1:9',
     executable: path.join(tmpdir(), 'missing-ollama-fixture.exe'),
   });
-  expect(providerStatusLabel(missing)).toBe('Ollama no instalado');
+  const key = (name: string) => name;
+  expect(providerStatusLabel(missing, key)).toBe('promptWizard.settings.status.ollamaMissing');
   // Node answers --version, standing in for an installed but stopped Ollama.
   const stopped = await inspectOllama(descriptor, {
     baseUrl: 'http://127.0.0.1:9',
     executable: process.execPath,
   });
-  expect(providerStatusLabel(stopped)).toBe('Ollama no está en ejecución');
+  expect(providerStatusLabel(stopped, key)).toBe('promptWizard.settings.status.ollamaStopped');
 });

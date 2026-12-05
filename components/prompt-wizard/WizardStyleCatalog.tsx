@@ -1,11 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDialogFocus } from '../../hooks/useDialogFocus';
 import { useT } from '../../lib/i18n';
+import type { MessageKey } from '../../lib/i18n/en';
 import { StylePresetCatalogSearchSurface } from '../recipes/StylePresetCatalogSearchSurface';
 import type { StylePresetCatalogSearchResult } from '../recipes/stylePresetManifests';
 import { serializeWorkflowStyle } from '../recipes/stylePromptText';
 import { loadStyleRuntimePack } from '../recipes/stylesData';
 
+/** A failure the user can act on, shown with its own text. */
+class CatalogError extends Error {
+  constructor(readonly key: MessageKey) {
+    super(key);
+    this.name = 'CatalogError';
+  }
+}
+
+/** The one style catalog of Prompt Wizard, Cozy's Style Packs. The style text goes to the notes. */
 export default function WizardStyleCatalog({
   onClose,
   onApply,
@@ -23,20 +33,22 @@ export default function WizardStyleCatalog({
     if (pending.current) return;
     const attempt = new AbortController();
     pending.current = attempt;
-    setStatus({ message: 'Cargando estilo…' });
+    setStatus({ message: t('promptWizard.report.catalog.loading') });
     try {
       const pack = await loadStyleRuntimePack(result.packId);
       attempt.signal.throwIfAborted();
       const preset = pack?.presets.find((entry) => entry.id === result.id);
-      if (!preset) throw new Error('El estilo ya no está disponible.');
+      if (!preset) throw new CatalogError('promptWizard.report.catalog.gone');
       const directions = serializeWorkflowStyle(preset);
-      if (!directions) throw new Error('El estilo no contiene instrucciones visuales.');
+      if (!directions) throw new CatalogError('promptWizard.report.catalog.empty');
       await onApply(directions, attempt.signal);
       if (!attempt.signal.aborted) onClose();
     } catch (error) {
       if (!attempt.signal.aborted) {
         setStatus({
-          message: error instanceof Error ? error.message : 'No se pudo guardar el estilo.',
+          message: t(
+            error instanceof CatalogError ? error.key : 'promptWizard.report.catalog.failed',
+          ),
           error: true,
         });
       }
@@ -49,7 +61,7 @@ export default function WizardStyleCatalog({
     <dialog
       ref={dialog}
       aria-modal="true"
-      aria-label="Catálogo de estilos de Cozy"
+      aria-label={t('promptWizard.report.catalog.label')}
       tabIndex={-1}
       className="studio-modal studio-scrim fixed inset-0 p-0 sm:p-6"
       onClick={(event) => {

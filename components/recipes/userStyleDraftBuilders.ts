@@ -3,6 +3,7 @@ import type {
   CodexStyleReferenceImage,
   UserStyleDraftFieldId,
   UserStylePreset,
+  UserStylePresetAssets,
   UserStylePresetDraft,
   UserStylePresetSource,
   UserStyleVisualDna,
@@ -359,6 +360,7 @@ export function createUserStyleDraftFromUserStyle(style: UserStylePreset): UserS
 export function createUserStyleInputFromDraft(
   draft: UserStylePresetDraft,
   source: UserStylePresetSource | null,
+  assets?: UserStylePresetAssets,
 ): CreateUserStylePresetInput {
   return {
     name: draft.name,
@@ -367,6 +369,7 @@ export function createUserStyleInputFromDraft(
     supportedTasks: draft.supportedTasks,
     visualDna: createUserStyleVisualDna(draft.visualDna),
     avoidRules: draft.avoidRules,
+    ...(assets ? { assets } : {}),
     source,
   };
 }
@@ -375,13 +378,25 @@ export type UserStyleEditorIntent =
   | { kind: 'create' }
   | { kind: 'edit'; styleId: string }
   | { kind: 'clone'; preset: StyleRuntimePreset; packId: string; packName: string }
-  | { kind: 'blend'; slots: SelectedStyleSlot[]; layers: SelectedStyleLayer[] };
+  | { kind: 'blend'; slots: SelectedStyleSlot[]; layers: SelectedStyleLayer[] }
+  /** A draft made elsewhere (Prompt Wizard), reviewed and saved in the editor. */
+  | {
+      kind: 'draft';
+      draft: UserStylePresetDraft;
+      source: UserStylePresetSource;
+      assets: UserStylePresetAssets;
+      pendingFields: UserStyleVisualDnaKey[];
+    };
 
 export interface PreparedUserStyleEditorSession {
   mode: 'create' | 'edit';
   draft: UserStylePresetDraft;
   source: UserStylePresetSource | null;
   editingStyleId?: string;
+  /** Saved with a new style. */
+  assets?: UserStylePresetAssets;
+  /** Empty visual DNA fields the user must write before saving. */
+  pendingFields?: UserStyleVisualDnaKey[];
 }
 
 /** Prepare a draft only when the user opens the editor. */
@@ -445,6 +460,15 @@ export function prepareUserStyleEditorSession(
               })),
           },
         },
+      };
+      break;
+    case 'draft':
+      next = {
+        mode: 'create',
+        draft: intent.draft,
+        source: intent.source,
+        assets: intent.assets,
+        pendingFields: intent.pendingFields,
       };
       break;
   }

@@ -3,8 +3,10 @@ import { useLatestRef } from '../../hooks/useLatestRef';
 import { listUserStylePresets } from '../../services/studio-api/userStyles';
 import type {
   UserStylePreset,
+  UserStylePresetAssets,
   UserStylePresetDraft,
   UserStylePresetSource,
+  UserStyleVisualDnaKey,
 } from '../../packages/shared/src';
 import type { UserStyleEditorIntent } from './userStyleDraftBuilders';
 import { createUserStyleRuntimePack } from './userStyleRuntimeAdapter';
@@ -15,6 +17,8 @@ interface UserStyleEditorSession {
   draft: UserStylePresetDraft;
   source: UserStylePresetSource | null;
   editingStyleId?: string;
+  assets?: UserStylePresetAssets;
+  pendingFields?: UserStyleVisualDnaKey[];
 }
 
 /** Owns user-style reads and editor identity; browsing owns navigation and selection. */

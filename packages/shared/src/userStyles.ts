@@ -45,8 +45,17 @@ export interface UserStylePresetAssets {
   [key: string]: unknown;
 }
 
+export const USER_STYLE_SOURCE_KINDS = [
+  'manual',
+  'blend',
+  'clone',
+  'codex_assist',
+  /** Saved from a Prompt Wizard analysis; `data.sessionId` names the session. */
+  'prompt_wizard',
+] as const;
+
 export interface UserStylePresetSource {
-  kind: 'manual' | 'blend' | 'clone' | 'codex_assist';
+  kind: (typeof USER_STYLE_SOURCE_KINDS)[number];
   presetId?: string;
   packId?: string;
   note?: string;
@@ -195,13 +204,7 @@ function cleanRecord(value: unknown) {
 function cleanSource(value: unknown): UserStylePresetSource | null {
   if (value === null || value === undefined) return null;
   if (!isRecord(value)) return null;
-  const kind =
-    value.kind === 'manual' ||
-    value.kind === 'blend' ||
-    value.kind === 'clone' ||
-    value.kind === 'codex_assist'
-      ? value.kind
-      : 'manual';
+  const kind = USER_STYLE_SOURCE_KINDS.find((candidate) => candidate === value.kind) ?? 'manual';
 
   return {
     kind,

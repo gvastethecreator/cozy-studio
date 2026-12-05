@@ -1,14 +1,407 @@
-import type { Session } from '../types';
+import { useEffect, useId, useRef, useState } from 'react';
+import { useT } from '../../../lib/i18n';
+import { toStudioAssetUrl } from '../../../services/studio-api/assetUrls';
+import type { MessageKey } from '../../../lib/i18n/en';
+import type { CozyGenerationLink, CozyResultImage } from '../domain/integrations/cozy';
+import { cozyGeneration } from '../services/cozyGeneration';
+import { useReportFocus } from '../store/reportFocus';
+import { useWorkspaceStore } from '../store/workspaceStore';
+import { ELEMENT_KINDS, type ElementKind, type PromptElement, type Session } from '../types';
+import { IconCheck, IconCopy, IconPlus, IconSave, IconTrash } from './Icons';
+import { Button } from './ui/Button';
 
 export interface ElementsSectionProps {
   session: Session;
 }
 
+const KIND_LABELS: Record<ElementKind, MessageKey> = {
+  character: 'promptWizard.report.elements.kind.character',
+  object: 'promptWizard.report.elements.kind.object',
+  background: 'promptWizard.report.elements.kind.background',
+  texture: 'promptWizard.report.elements.kind.texture',
+};
+
+const KIND_GROUPS: Record<ElementKind, MessageKey> = {
+  character: 'promptWizard.report.elements.group.character',
+  object: 'promptWizard.report.elements.group.object',
+  background: 'promptWizard.report.elements.group.background',
+  texture: 'promptWizard.report.elements.group.texture',
+};
+
+/** Archive tag per kind, so the Prompts view can filter element prompts by kind. */
+const ARCHIVE_TAGS: Record<ElementKind, string> = {
+  character: 'personaje',
+  object: 'objeto',
+  background: 'fondo',
+  texture: 'textura',
+};
+
 /**
- * Pieces grouped by kind, each with checkbox, editable
- * prompt, copy and remove, "Añadir pieza", and "Generar seleccionadas" through `generateBatch`.
- * The piece focused from the image overlay comes from `store/reportFocus.ts`.
+ * The pieces of the reference, grouped by kind. Each one has a checkbox, an editable prompt,
+ * copy, save to Prompts and remove. The checked pieces are generated from the batch bar at the
+ * bottom of the view (`BatchGenerateBar`), which also follows their receipts; each image is linked
+ * to its piece by catalog id. A piece pressed on the image overlay is highlighted here through
+ * `reportFocus`.
  */
-export function ElementsSection(_props: ElementsSectionProps) {
-  return null;
+export function ElementsSection({ session }: ElementsSectionProps) {
+  const { t } = useT();
+  const headingId = useId();
+  const elements = session.elements;
+  const sessionId = session.id;
+  const allSelected = !!elements?.length && elements.every((element) => element.selected);
+  const toggleAll = () => {
+    for (const element of elements ?? [])
+      if (element.selected === allSelected)
+        void useWorkspaceStore
+          .getState()
+          .updateElement(sessionId, element.id, { selected: !allSelected });
+  };
+
+  return (
+    <section aria-labelledby={headingId} className="mt-8 border-t border-app-line pt-6">
+      <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h4 id={headingId} className="text-sm font-semibold text-app-text">
+          {t('promptWizard.report.elements.title')}
+          {elements?.length ? (
+            <span className="ml-2 font-normal text-app-muted">{elements.length}</span>
+          ) : null}
+        </h4>
+        {elements?.length ? (
+          <button type="button" className="studio-ghost-control text-xs" onClick={toggleAll}>
+            {allSelected
+              ? t('promptWizard.report.elements.selectNone')
+              : t('promptWizard.report.elements.selectAll')}
+          </button>
+        ) : null}
+      </header>
+
+      {!elements ? (
+        <p className="mb-4 text-sm text-app-muted">{t('promptWizard.report.elements.oldReport')}</p>
+      ) : elements.length === 0 ? (
+        <p className="mb-4 text-sm text-app-muted">{t('promptWizard.report.elements.none')}</p>
+      ) : (
+        <div className="space-y-5">
+          {ELEMENT_KINDS.map((kind) => {
+            const group = elements.filter((element) => element.kind === kind);
+            if (group.length === 0) return null;
+            return (
+              <div key={kind}>
+                <h5 className="mb-2 text-xs font-semibold uppercase tracking-wider text-app-muted">
+                  {t(KIND_GROUPS[kind])}
+                </h5>
+                <ul className="space-y-2">
+                  {group.map((element) => (
+                    <PieceRow key={element.id} sessionId={sessionId} element={element} />
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <AddPieceForm sessionId={sessionId} />
+
+      {elements?.length ? (
+        <p className="mt-3 text-xs text-app-muted">
+          {t('promptWizard.report.elements.useBatchBar')}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+function PieceRow({ sessionId, element }: { sessionId: string; element: PromptElement }) {
+  const { t } = useT();
+  const rowRef = useRef<HTMLLIElement>(null);
+  const promptId = useId();
+  const [draft, setDraft] = useState(element.prompt);
+  const [notice, setNotice] = useState<MessageKey | null>(null);
+  const focused = useReportFocus(
+    (state) => state.sessionId === sessionId && state.elementId === element.id,
+  );
+  const fromOverlay = useReportFocus((state) => state.source === 'overlay');
+  const store = useWorkspaceStore.getState;
+
+  useEffect(() => setDraft(element.prompt), [element.prompt]);
+
+  // A box pressed on the image overlay brings its piece into view.
+  useEffect(() => {
+    if (focused && fromOverlay)
+      rowRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [focused, fromOverlay]);
+
+  const focusPiece = () => {
+    if (!focused) useReportFocus.getState().focusElement(sessionId, element.id, 'elements');
+  };
+  const flash = (key: MessageKey) => {
+    setNotice(key);
+    window.setTimeout(() => setNotice((current) => (current === key ? null : current)), 2000);
+  };
+  const savePrompt = () => {
+    if (draft !== element.prompt)
+      void store().updateElement(sessionId, element.id, { prompt: draft });
+  };
+  const archive = () => {
+    savePrompt();
+    void store()
+      .saveToPromptArchive(
+        {
+          sessionId,
+          kind: 'element',
+          title: element.label,
+          text: draft.trim(),
+          source: { elementId: element.id },
+        },
+        [ARCHIVE_TAGS[element.kind]],
+      )
+      .then(
+        () => flash('promptWizard.report.elements.archived'),
+        () => flash('promptWizard.report.elements.archiveFailed'),
+      );
+  };
+
+  return (
+    <li
+      ref={rowRef}
+      data-element-id={element.id}
+      data-focused={focused || undefined}
+      onFocusCapture={focusPiece}
+      onPointerDown={focusPiece}
+      className={`rounded-lg border p-3 transition-colors ${focused ? 'border-app-accent bg-app-inset' : 'border-app-line'}`}
+    >
+      <div className="flex items-start gap-2">
+        <input
+          type="checkbox"
+          className="mt-1"
+          checked={element.selected}
+          aria-label={t('promptWizard.report.elements.include', { name: element.label })}
+          onChange={(event) =>
+            void store().updateElement(sessionId, element.id, { selected: event.target.checked })
+          }
+        />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium text-app-text [overflow-wrap:anywhere]">
+            {element.label}
+            <span className="ml-2 text-xs font-normal text-app-muted">
+              {t(KIND_LABELS[element.kind])}
+              {element.origin === 'user' && ` · ${t('promptWizard.report.elements.added')}`}
+            </span>
+          </p>
+          <label htmlFor={promptId} className="sr-only">
+            {t('promptWizard.report.elements.promptLabel', { name: element.label })}
+          </label>
+          <textarea
+            id={promptId}
+            className="studio-field mt-2 w-full text-sm"
+            rows={3}
+            value={draft}
+            placeholder={t('promptWizard.report.elements.promptPlaceholder')}
+            onChange={(event) => setDraft(event.target.value)}
+            onBlur={savePrompt}
+          />
+          <div className="mt-2 flex flex-wrap items-center gap-1">
+            <button
+              type="button"
+              className="studio-ghost-control text-xs"
+              disabled={!draft.trim()}
+              onClick={() => {
+                void navigator.clipboard.writeText(draft.trim());
+                flash('promptWizard.report.copied');
+              }}
+            >
+              <IconCopy className="size-3.5" aria-hidden="true" />
+              {t('promptWizard.report.copy')}
+            </button>
+            <button
+              type="button"
+              className="studio-ghost-control text-xs"
+              disabled={!draft.trim()}
+              onClick={archive}
+            >
+              <IconSave className="size-3.5" aria-hidden="true" />
+              {t('promptWizard.report.elements.archive')}
+            </button>
+            <button
+              type="button"
+              className="studio-ghost-control text-xs"
+              aria-label={t('promptWizard.report.elements.removeLabel', { name: element.label })}
+              onClick={() => void store().removeElement(sessionId, element.id)}
+            >
+              <IconTrash className="size-3.5" aria-hidden="true" />
+              {t('promptWizard.report.elements.remove')}
+            </button>
+            {notice && (
+              <span role="status" className="flex items-center gap-1 text-xs text-app-muted">
+                <IconCheck className="size-3" aria-hidden="true" />
+                {t(notice)}
+              </span>
+            )}
+          </div>
+          {element.generations.length > 0 && <PieceImages links={element.generations} />}
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function PieceImages({ links }: { links: CozyGenerationLink[] }) {
+  const { t } = useT();
+  const ids = [...new Set(links.flatMap((link) => link.catalogImageIds))];
+  const last = links[links.length - 1]!;
+  return (
+    <div className="mt-3 space-y-2">
+      {ids.length > 0 && (
+        <ul className="flex flex-wrap gap-2">
+          {ids.slice(-8).map((id) => (
+            <li key={id}>
+              <PieceThumb id={id} />
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="text-xs text-app-muted">
+        {t(`promptWizard.generate.status.${last.status}` as MessageKey)}
+        {ids.length > 0 && ` · ${t('promptWizard.generate.results', { count: ids.length })}`}
+      </p>
+    </div>
+  );
+}
+
+/** A Cozy Library image by catalog id. The Wizard keeps only the id. */
+function PieceThumb({ id }: { id: string }) {
+  const { t } = useT();
+  const [image, setImage] = useState<CozyResultImage | 'missing' | null>(null);
+  useEffect(() => {
+    let live = true;
+    cozyGeneration.image(id).then(
+      (found) => {
+        if (live) setImage(found);
+      },
+      () => {
+        if (live) setImage('missing');
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [id]);
+  if (image === 'missing')
+    return (
+      <span className="grid size-16 place-items-center rounded-md border border-app-line p-1 text-center text-[10px] text-app-muted">
+        {t('promptWizard.generate.imageMissing')}
+      </span>
+    );
+  return image ? (
+    <img
+      src={toStudioAssetUrl(image.thumbnailUrl ?? image.publicUrl)}
+      alt={t('promptWizard.generate.imageAlt')}
+      className="size-16 rounded-md border border-app-line object-cover"
+      loading="lazy"
+    />
+  ) : (
+    <span className="block size-16 animate-pulse rounded-md bg-app-inset" aria-hidden="true" />
+  );
+}
+
+function AddPieceForm({ sessionId }: { sessionId: string }) {
+  const { t } = useT();
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const [label, setLabel] = useState('');
+  const [kind, setKind] = useState<ElementKind>('object');
+  const [prompt, setPrompt] = useState('');
+  const [failed, setFailed] = useState(false);
+
+  if (!open)
+    return (
+      <Button
+        variant="secondary"
+        className="mt-3 w-full"
+        onClick={() => setOpen(true)}
+        icon={<IconPlus className="size-4" />}
+      >
+        {t('promptWizard.report.elements.add')}
+      </Button>
+    );
+
+  return (
+    <form
+      className="mt-3 space-y-2 rounded-lg border border-app-line p-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!label.trim()) return;
+        setFailed(false);
+        void useWorkspaceStore
+          .getState()
+          .addElement(sessionId, { kind, label, prompt: prompt.trim() })
+          .then(
+            () => {
+              setLabel('');
+              setPrompt('');
+              setOpen(false);
+            },
+            () => setFailed(true),
+          );
+      }}
+    >
+      <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+        <div className="space-y-1">
+          <label htmlFor={`${id}-label`} className="wizard-field-label">
+            {t('promptWizard.report.elements.name')}
+          </label>
+          <input
+            id={`${id}-label`}
+            className="studio-field w-full"
+            value={label}
+            required
+            maxLength={120}
+            onChange={(event) => setLabel(event.target.value)}
+          />
+        </div>
+        <div className="space-y-1">
+          <label htmlFor={`${id}-kind`} className="wizard-field-label">
+            {t('promptWizard.report.elements.kindLabel')}
+          </label>
+          <select
+            id={`${id}-kind`}
+            className="studio-field w-full"
+            value={kind}
+            onChange={(event) => setKind(event.target.value as ElementKind)}
+          >
+            {ELEMENT_KINDS.map((value) => (
+              <option key={value} value={value}>
+                {t(KIND_LABELS[value])}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <div className="space-y-1">
+        <label htmlFor={`${id}-prompt`} className="wizard-field-label">
+          {t('promptWizard.report.elements.newPrompt')}
+        </label>
+        <textarea
+          id={`${id}-prompt`}
+          className="studio-field w-full text-sm"
+          rows={3}
+          value={prompt}
+          onChange={(event) => setPrompt(event.target.value)}
+        />
+      </div>
+      {failed && (
+        <p role="alert" className="text-xs text-app-danger">
+          {t('promptWizard.report.elements.addFailed')}
+        </p>
+      )}
+      <div className="flex gap-2">
+        <Button type="submit" disabled={!label.trim()} icon={<IconPlus className="size-4" />}>
+          {t('promptWizard.report.elements.addConfirm')}
+        </Button>
+        <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+          {t('promptWizard.report.elements.cancel')}
+        </Button>
+      </div>
+    </form>
+  );
 }

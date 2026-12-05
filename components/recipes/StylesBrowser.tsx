@@ -76,7 +76,9 @@ import {
   USER_STYLE_PACK_ID,
   USER_STYLE_PACK_NAME,
   userStylePresetToRuntimePreset,
+  userStylePreviewImage,
 } from './userStyleRuntimeAdapter';
+import { clearStyleDraft, peekStyleDraft, subscribeStyleDraft } from '../../lib/styleDraftHandoff';
 import { useUserStyleLibrary } from './useUserStyleLibrary';
 import { useStyleComposition } from './useStyleComposition';
 import { appendWorkflowStyleToPrompt, serializeWorkflowStyle } from './stylePromptText';
@@ -239,7 +241,7 @@ function createStylePresetVisualState({
   const resultImages = images
     .filter((img) => hasStylePresetIdentity(img.config, preset.id))
     .sort((a, b) => b.createdAt - a.createdAt);
-  const defaultImage = getStyleThumbnail(preset.id);
+  const defaultImage = getStyleThumbnail(preset.id) ?? userStylePreviewImage(preset);
   const defaultImageVariants = resolveStyleDefaultImageVariantThumbnails(preset.id);
   const categoryImage = preset.category
     ? (getStyleThumbnail(styleCategoryImageKey(presetPackId, preset.category)) ??
@@ -1401,6 +1403,25 @@ function useStylesBrowserController({
   const handleCreateUserStyle = () => {
     void userStyles.open({ kind: 'create' });
   };
+  // A draft from Prompt Wizard opens the editor once; the user reviews and saves it there.
+  const openUserStyleEditor = userStyles.open;
+  useEffect(() => {
+    if (catalogOnly || workflowPromptOnly) return undefined;
+    let active = true;
+    const openWaitingDraft = () => {
+      const handoff = peekStyleDraft();
+      if (!handoff) return;
+      void openUserStyleEditor({ kind: 'draft', ...handoff }).then(() => {
+        if (active) clearStyleDraft(handoff);
+      });
+    };
+    openWaitingDraft();
+    const unsubscribe = subscribeStyleDraft(openWaitingDraft);
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [catalogOnly, openUserStyleEditor, workflowPromptOnly]);
   const handleSaveSelectedStyleBlend = () => {
     if (canSaveStyleBlend)
       void userStyles.open({ kind: 'blend', slots: selectedStyles, layers: selectedStyleLayers });
@@ -2025,6 +2046,8 @@ function StylesBrowserView({
                 mode={userStyleEditorSession.mode}
                 initialDraft={userStyleEditorSession.draft}
                 initialSource={userStyleEditorSession.source}
+                initialAssets={userStyleEditorSession.assets}
+                pendingFields={userStyleEditorSession.pendingFields}
                 editingStyleId={userStyleEditorSession.editingStyleId}
                 selectedStyleLayers={selectedStyleLayers}
                 onClose={userStyles.close}

@@ -1,34 +1,48 @@
-import React, { Fragment, ReactNode } from 'react';
+import React, { Fragment, ReactNode, useState } from 'react';
+import { useT } from '../../../lib/i18n';
+import { IconCheck, IconCopy } from './Icons';
 
 interface MarkdownRendererProps {
-  content: any;
+  content: unknown;
   className?: string;
+  /** Each heading gets a button that copies its section (the heading and what follows it). */
+  copySections?: boolean;
 }
 
 const INLINE_MARKUP = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g;
+const HEADING = /^(#{1,6})\s+(.*)$/;
+
+const HEADING_CLASSES = [
+  'text-base font-semibold text-app-text',
+  'text-base font-semibold text-app-text',
+  'text-sm font-semibold text-app-text',
+  'text-sm font-medium text-app-text',
+  'text-sm font-medium text-app-muted',
+  'text-sm font-medium text-app-muted',
+];
 
 const renderInline = (text: string): ReactNode[] =>
   text.split(INLINE_MARKUP).map((part, index) => {
-    if (part.startsWith('**') && part.endsWith('**')) {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
       return (
-        <strong key={index} className="font-bold text-app-text">
+        <strong key={index} className="font-semibold text-app-text">
           {part.slice(2, -2)}
         </strong>
       );
     }
-    if (part.startsWith('`') && part.endsWith('`')) {
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
       return (
         <code
           key={index}
-          className="rounded border border-app-line bg-app-surface px-1.5 py-0.5 text-xs text-app-accent"
+          className="rounded border border-app-line bg-app-inset px-1 py-0.5 font-mono text-[0.85em]"
         >
           {part.slice(1, -1)}
         </code>
       );
     }
-    if (part.startsWith('*') && part.endsWith('*')) {
+    if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
       return (
-        <em key={index} className="italic text-app-muted">
+        <em key={index} className="italic">
           {part.slice(1, -1)}
         </em>
       );
@@ -36,138 +50,137 @@ const renderInline = (text: string): ReactNode[] =>
     return <Fragment key={index}>{part}</Fragment>;
   });
 
-export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, className = '' }) => {
-  // Safety check: ensure content is a valid string before attempting string operations
-  const normalizedContent =
-    typeof content === 'string' ? content : content ? JSON.stringify(content, null, 2) : '';
+type Block = { kind: 'code'; language: string; text: string } | { kind: 'lines'; lines: string[] };
 
-  if (!normalizedContent) return null;
+/** Splits fenced code from text. An unclosed fence is read as text. */
+function toBlocks(source: string): Block[] {
+  return source.split(/(```[^\n]*\n[\s\S]*?```)/g).flatMap((part): Block[] => {
+    const fence = /^```([^\n]*)\n([\s\S]*?)```$/.exec(part);
+    if (fence) return [{ kind: 'code', language: fence[1]!.trim(), text: fence[2]! }];
+    return part ? [{ kind: 'lines', lines: part.split('\n') }] : [];
+  });
+}
 
-  // Split by code blocks first to avoid messing up internal formatting
-  const parts = normalizedContent.split(/(```(?:\w+)?[\s\S]*?```)/g);
+/** The text of a heading's section: from the heading to the next heading of the same or a higher level. */
+function sectionText(lines: string[], start: number, level: number) {
+  const out = [lines[start]!];
+  for (let index = start + 1; index < lines.length; index += 1) {
+    const heading = HEADING.exec(lines[index]!.trim());
+    if (heading && heading[1]!.length <= level) break;
+    out.push(lines[index]!);
+  }
+  return out.join('\n').trim();
+}
 
+/** Copies one section of the report. `label` names it for screen readers. */
+export function CopyButton({ text, label }: { text: string; label: string }) {
+  const { t } = useT();
+  const [copied, setCopied] = useState(false);
   return (
-    <div className={`font-mono text-sm space-y-2 ${className}`}>
-      {parts.map((part, index) => {
-        // Handle Code Blocks
-        if (part.startsWith('```') && part.endsWith('```')) {
-          const firstLineBreak = part.indexOf('\n');
-          let language = 'text';
-          let codeContent = '';
-
-          if (firstLineBreak > -1) {
-            language = part.substring(3, firstLineBreak).trim() || 'text';
-            codeContent = part.substring(firstLineBreak + 1, part.length - 3);
-          } else {
-            codeContent = part.substring(3, part.length - 3);
-          }
-
-          return (
-            <div
-              key={index}
-              className="my-4 rounded-lg overflow-hidden border border-app-line bg-app-surface shadow-2xl"
-            >
-              <div className="flex items-center justify-between px-3 py-2 bg-app-surface border-b border-app-line select-none">
-                <div className="flex items-center gap-1.5">
-                  <div className="w-2.5 h-2.5 rounded-full bg-app-danger/20 border border-app-danger/50"></div>
-                  <div className="w-2.5 h-2.5 rounded-full bg-yellow-500/20 border border-yellow-500/50"></div>
-                  <div className="w-2.5 h-2.5 rounded-full bg-app-success/20 border border-app-success/50"></div>
-                </div>
-                <div className="text-xs font-sans font-medium text-app-muted uppercase tracking-widest">
-                  {language}
-                </div>
-                <div className="w-8"></div>
-              </div>
-              <div className="p-4 overflow-x-auto custom-scrollbar">
-                <pre className="text-xs leading-relaxed text-app-accent font-mono whitespace-pre tab-4">
-                  <code>{codeContent}</code>
-                </pre>
-              </div>
-            </div>
-          );
-        }
-
-        return <div key={index}>{renderMarkdownLines(part)}</div>;
-      })}
-    </div>
+    <button
+      type="button"
+      className="studio-ghost-control shrink-0 text-xs"
+      aria-label={t('promptWizard.report.copySection', { name: label })}
+      onClick={() => {
+        void navigator.clipboard.writeText(text);
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 1500);
+      }}
+    >
+      {copied ? (
+        <IconCheck className="size-3.5" aria-hidden="true" />
+      ) : (
+        <IconCopy className="size-3.5" aria-hidden="true" />
+      )}
+      {copied ? t('promptWizard.report.copied') : t('promptWizard.report.copy')}
+    </button>
   );
-};
+}
 
-const renderMarkdownLines = (textBlock: string) => {
-  return textBlock.split('\n').map((line, i) => {
+function renderLines(lines: string[], copySections: boolean, keyPrefix: string) {
+  return lines.map((line, i) => {
+    const key = `${keyPrefix}-${i}`;
     const trimmed = line.trim();
-    if (!trimmed) return <div key={i} className="h-2" />;
+    if (!trimmed) return <div key={key} className="h-2" aria-hidden="true" />;
 
-    if (trimmed.startsWith('## ')) {
+    const heading = HEADING.exec(trimmed);
+    if (heading) {
+      const level = heading[1]!.length;
+      const title = heading[2]!;
+      const Tag = `h${Math.min(6, level + 2)}` as 'h3';
       return (
-        <h4
-          key={i}
-          className="text-app-accent font-bold mt-4 mb-2 text-sm uppercase tracking-wider"
-        >
-          {renderInline(trimmed.substring(3))}
-        </h4>
-      );
-    }
-    if (trimmed.startsWith('### ')) {
-      return (
-        <h5 key={i} className="text-app-text font-semibold mt-3 mb-1 text-xs">
-          {renderInline(trimmed.substring(4))}
-        </h5>
-      );
-    }
-
-    if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
-      return (
-        <div key={i} className="flex items-start gap-2 mb-1 ml-1">
-          <span className="text-app-accent mt-1.5 text-[6px] flex-shrink-0">•</span>
-          <span className="text-app-text">{renderInline(trimmed.substring(2))}</span>
+        <div key={key} className="mt-4 mb-1 flex items-center justify-between gap-2 first:mt-0">
+          <Tag className={HEADING_CLASSES[level - 1]}>{renderInline(title)}</Tag>
+          {copySections && (
+            <CopyButton text={sectionText(lines, i, level)} label={title.replace(/[*`]/g, '')} />
+          )}
         </div>
       );
     }
 
-    if (/^\d+\.\s/.test(trimmed)) {
-      const dotIndex = trimmed.indexOf('.');
-      const num = trimmed.substring(0, dotIndex);
-      const text = trimmed.substring(dotIndex + 1);
+    if (/^[-*•]\s+/.test(trimmed)) {
       return (
-        <div key={i} className="flex items-start gap-2 mb-1 ml-1">
-          <span className="text-app-muted font-mono text-xs mt-0.5">{num}.</span>
-          <span className="text-app-text">{renderInline(text)}</span>
+        <div key={key} className="ml-1 flex items-start gap-2">
+          <span className="mt-2 size-1 shrink-0 rounded-full bg-app-muted" aria-hidden="true" />
+          <span>{renderInline(trimmed.replace(/^[-*•]\s+/, ''))}</span>
+        </div>
+      );
+    }
+
+    const numbered = /^(\d+)[.)]\s+(.*)$/.exec(trimmed);
+    if (numbered) {
+      return (
+        <div key={key} className="ml-1 flex items-start gap-2">
+          <span className="shrink-0 tabular-nums text-app-muted">{numbered[1]}.</span>
+          <span>{renderInline(numbered[2]!)}</span>
         </div>
       );
     }
 
     if (trimmed.startsWith('> ')) {
       return (
-        <div
-          key={i}
-          className="border-l-2 border-brand-500/50 pl-3 py-1 my-2 italic text-app-muted bg-app-surface rounded-r"
-        >
-          {renderInline(trimmed.substring(2))}
-        </div>
+        <blockquote key={key} className="my-2 border-l-2 border-app-line pl-3 text-app-muted">
+          {renderInline(trimmed.slice(2))}
+        </blockquote>
       );
     }
 
-    if (trimmed.includes(':') && !trimmed.startsWith('http') && trimmed.length < 150) {
-      const firstColon = trimmed.indexOf(':');
-      const key = trimmed.substring(0, firstColon);
-      const value = trimmed.substring(firstColon + 1);
-      if (key.length < 40 && !key.includes('.')) {
-        return (
-          <p key={i} className="mb-1">
-            <span className="text-app-muted font-bold text-xs uppercase mr-1 tracking-wider">
-              {renderInline(key)}:
-            </span>
-            <span className="text-app-text">{renderInline(value)}</span>
-          </p>
-        );
-      }
-    }
-
     return (
-      <p key={i} className="mb-2 leading-relaxed text-app-text">
-        {renderInline(line)}
+      <p key={key} className="leading-relaxed">
+        {renderInline(trimmed)}
       </p>
     );
   });
+}
+
+/** Readable Markdown in the UI font: headings of any level, lists, quotes and code blocks. */
+export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
+  content,
+  className = '',
+  copySections = false,
+}) => {
+  const text =
+    typeof content === 'string' ? content : content ? JSON.stringify(content, null, 2) : '';
+  if (!text) return null;
+
+  return (
+    <div className={`space-y-1 text-sm text-app-text ${className}`}>
+      {toBlocks(text).map((block, index) =>
+        block.kind === 'code' ? (
+          <div key={index} className="my-3 overflow-hidden rounded-lg border border-app-line">
+            {block.language && (
+              <div className="border-b border-app-line bg-app-inset px-3 py-1 text-xs text-app-muted">
+                {block.language}
+              </div>
+            )}
+            <pre className="overflow-x-auto bg-app-inset p-3 font-mono text-xs leading-relaxed">
+              <code>{block.text}</code>
+            </pre>
+          </div>
+        ) : (
+          <Fragment key={index}>{renderLines(block.lines, copySections, String(index))}</Fragment>
+        ),
+      )}
+    </div>
+  );
 };

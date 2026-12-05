@@ -42,6 +42,21 @@ describe('user style contracts', () => {
     });
   });
 
+  it('keeps a Prompt Wizard source and its Library images', () => {
+    const result = sanitizeCreateUserStylePresetInput({
+      name: 'Wet neon',
+      visualDna: VISUAL_DNA,
+      assets: { referenceImage: '/library/ref.webp', previewImage: '/library/ref.webp' },
+      source: { kind: 'prompt_wizard', data: { sessionId: 'session-1' } },
+    });
+
+    expect(result.value?.source).toEqual({
+      kind: 'prompt_wizard',
+      data: { sessionId: 'session-1' },
+    });
+    expect(result.value?.assets).toMatchObject({ previewImage: '/library/ref.webp' });
+  });
+
   it('rejects missing required visual DNA fields', () => {
     const result = sanitizeCreateUserStylePresetInput({
       name: 'Broken Style',

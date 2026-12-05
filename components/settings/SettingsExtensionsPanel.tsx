@@ -1,6 +1,7 @@
 import { CozyLoader as LoaderCircle } from '../CozyMascot';
-import { Refresh as RefreshCw } from 'iconoir-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Refresh as RefreshCw, Trash } from 'iconoir-react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { useT } from '../../lib/i18n';
 import type { ExtensionManifest } from '../../packages/shared/src/extensions';
 import { WORKFLOW_MODULES, type WorkflowModuleId } from '../../packages/shared/src/workflowModules';
 import {
@@ -118,68 +119,10 @@ function InstalledPacksSection({
   );
 }
 
+/**
+ */
+
 /** Turns optional workflow modules on or off; the change applies after a reload (ADR 0011). */
-function WorkflowModulesSection({ onChanged }: { onChanged: () => void }) {
-  const [disabled, setDisabled] = useState<WorkflowModuleId[] | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    getEditableStudioSettings()
-      .then((settings) => setDisabled(settings.disabledWorkflowModules))
-      .catch((reason: unknown) => setError(errorText(reason)));
-  }, []);
-
-  const toggle = async (id: WorkflowModuleId, enabled: boolean) => {
-    if (!disabled) return;
-    const next = enabled ? disabled.filter((item) => item !== id) : [...disabled, id];
-    setSaving(true);
-    setError(null);
-    try {
-      const saved = await updateEditableStudioSettings({ disabledWorkflowModules: next });
-      setDisabled(saved.disabledWorkflowModules);
-      onChanged();
-    } catch (reason) {
-      setError(errorText(reason));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <details className="settings-disclosure">
-      <summary aria-label="Workflow modules">Workflow modules</summary>
-      <p className="text-xs studio-muted">
-        Hide workflows you don’t use. Existing jobs and images stay in the library. Create and
-        Styles are always on.
-      </p>
-      {error ? (
-        <p role="alert" className="text-xs text-[color:var(--wb-danger)]">
-          {error}
-        </p>
-      ) : null}
-      {WORKFLOW_MODULES.map((workflowModule) => (
-        <label
-          key={workflowModule.id}
-          className="studio-list-row flex items-start justify-between gap-3 p-3"
-        >
-          <span className="min-w-0">
-            <span className="block text-sm font-semibold">{workflowModule.title}</span>
-            <span className="block text-xs studio-muted">{workflowModule.description}</span>
-          </span>
-          <input
-            type="checkbox"
-            className="mt-1"
-            aria-label={`${workflowModule.title} on`}
-            checked={disabled ? !disabled.includes(workflowModule.id) : true}
-            disabled={!disabled || saving}
-            onChange={(event) => void toggle(workflowModule.id, event.target.checked)}
-          />
-        </label>
-      ))}
-    </details>
-  );
-}
 
 /** Unlocks a private pack hub with the link and password its owner shared. */
 function PrivateHubSection({ onChanged }: { onChanged: () => Promise<void> }) {

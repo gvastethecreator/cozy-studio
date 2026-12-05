@@ -39,12 +39,31 @@ export const validVisualAnalysisOutput: AnalysisProviderOutput = {
     title: 'Papel con luz lateral',
     content_t2i: 'Una hoja crema sobre una mesa recibe luz lateral difusa.',
     content_i2i: 'Conserva la posición de la hoja y suaviza la luz lateral.',
-    content_video: 'Cámara fija; una sombra suave avanza sobre el papel durante tres segundos.',
+    content_video: [
+      {
+        intensity: 'low',
+        text: 'A cream sheet on a table. A soft shadow drifts across the paper. Static camera. Calm, even pace.',
+        anchor: 'A cream sheet on a table.',
+        shots: [{ action: 'A soft shadow drifts across the paper.', camera: 'Static camera.', energy: 0.2 }],
+      },
+      {
+        intensity: 'medium',
+        text: 'A cream sheet on a table. The shadow slides over the paper and the edge lifts slightly. Slow push in. Steady pace.',
+        anchor: 'A cream sheet on a table.',
+        shots: [{ action: 'The shadow slides over the paper and the edge lifts slightly.', camera: 'Slow push in.', energy: 0.5 }],
+      },
+      {
+        intensity: 'high',
+        text: 'A cream sheet on a table. A gust lifts the sheet and the shadow sweeps past. Fast orbit. Quick pace.',
+        anchor: 'A cream sheet on a table.',
+        shots: [{ action: 'A gust lifts the sheet and the shadow sweeps past.', camera: 'Fast orbit.', energy: 0.9 }],
+      },
+    ],
     tags: ['papel', 'luz lateral'],
   }],
   detectedTags: ['papel', 'estudio'],
-  spatialData: [{
-    label: 'Papel', box_2d: [100, 150, 900, 850],
-    technical_specs: { material: 'papel', isolated_prompt: 'Una hoja crema aislada sobre fondo blanco.' },
+  elements: [{
+    kind: 'object', label: 'Papel', box_2d: [100, 150, 900, 850], confidence: 90,
+    prompt: 'Una hoja crema aislada sobre fondo blanco.',
   }],
 };

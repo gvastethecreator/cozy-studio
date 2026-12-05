@@ -1,5 +1,6 @@
 import {
   isAnalysisProviderId,
+  VISUAL_ANALYSIS_SCHEMA_VERSION,
   type AnalysisNormalizationOptions,
   type AnalysisProviderId,
   type AnalysisResult,
@@ -143,6 +144,8 @@ export function importAnalysisExchangeReport(
     throw new Error('Este paquete ya fue importado. Prepara otro para un análisis nuevo.');
   if (currentImageSha256 !== exchange.imageSha256)
     throw new Error('La imagen de la sesión cambió. Prepara un nuevo paquete.');
+  if (exchange.request.schemaVersion !== VISUAL_ANALYSIS_SCHEMA_VERSION)
+    throw new Error('Este paquete usa un informe anterior. Prepara un paquete nuevo.');
   if (new TextEncoder().encode(text).byteLength > MAX_ANALYSIS_OUTPUT_BYTES)
     throw new Error('El informe excede 2 MiB.');
   let value: unknown;

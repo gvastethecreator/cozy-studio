@@ -17,7 +17,7 @@ const temporaryDirectory = async () => {
   return directory;
 };
 const request = (providerId: VisualAnalysisRequest['providerId']): VisualAnalysisRequest => ({
-  schemaVersion: 1,
+  schemaVersion: 2,
   providerId,
   image: { mimeType: 'image/png', base64: 'iVBORw0KGgo=' },
   systemInstruction: 'Analyze only the image supplied by the user. Return the entire report.',

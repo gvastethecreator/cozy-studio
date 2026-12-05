@@ -6,6 +6,7 @@ import {
   type PromptDetailLevel,
   type PromptResult,
   type VisualAnalysis,
+  type VideoTargetSettings,
 } from '../../types';
 import { ensureBase64Data } from '../../utils/imageUtils';
 import { Intent } from '../../prompting/dsl/types';
@@ -51,6 +52,7 @@ export const analyzeMediaContent = async (
   generateTechnicalReport = true,
   generateGeneralPrompts = true,
   execution?: AnalysisExecutionOptions,
+  video?: Partial<VideoTargetSettings>,
 ): Promise<AnalysisResult> => {
   throwIfAborted(signal);
   if (!execution?.execute)
@@ -72,6 +74,7 @@ export const analyzeMediaContent = async (
     generateGeneralPrompts,
     existingPromptContents: existingPrompts.map(({ content }) => content),
     previousTechnicalAnalysis,
+    video,
   };
   const instructions = buildAnalysisInstructions(options);
   const request = buildVisualAnalysisRequest({
@@ -93,5 +96,6 @@ export const analyzeMediaContent = async (
     generateTechnicalReport,
     generateGeneralPrompts,
     expectedPromptCount: instructions.expectedPromptCount,
+    ...(video ? { video } : {}),
   });
 };

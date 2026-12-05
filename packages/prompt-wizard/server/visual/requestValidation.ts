@@ -1,4 +1,9 @@
-import type { VisualAnalysisRequest } from '../../domain/analysis/contracts';
+import {
+  VISUAL_ANALYSIS_SCHEMA_VERSION,
+  type VisualAnalysisRequest,
+} from '../../domain/analysis/contracts';
+import { VIDEO_FAMILIES } from '../../domain/video/generators';
+import type { VideoFamily } from '../../types/ai';
 import {
   isCustomAcpId,
   OLLAMA_MODEL_NAME,
@@ -60,7 +65,7 @@ export function validateVisualRequest(value: unknown): VisualAnalysisRequest {
   const providerId = record(value) ? parseAnalysisProviderId(value.providerId) : undefined;
   if (
     !record(value) ||
-    value.schemaVersion !== 1 ||
+    value.schemaVersion !== VISUAL_ANALYSIS_SCHEMA_VERSION ||
     !providerId ||
     (!localProviders.has(providerId) && !isCustomAcpId(providerId)) ||
     Object.keys(value).some(
@@ -146,13 +151,15 @@ export function validateVisualRequest(value: unknown): VisualAnalysisRequest {
     generateTechnicalReport: required.includes('technicalAnalysis'),
     generateGeneralPrompts: required.includes('prompts'),
   };
-  const canonical = createAnalysisOutputSchema({
-    ...options,
-    ...(typeof count === 'number' && prompts.maxItems === count
-      ? { expectedPromptCount: count }
-      : {}),
-  });
-  if (!isDeepStrictEqual(value.outputSchema, canonical))
+  const canonical = (videoFamily: VideoFamily) =>
+    createAnalysisOutputSchema({
+      ...options,
+      ...(typeof count === 'number' && prompts.maxItems === count
+        ? { expectedPromptCount: count }
+        : {}),
+      videoFamily,
+    });
+  if (!VIDEO_FAMILIES.some((family) => isDeepStrictEqual(value.outputSchema, canonical(family))))
     throw new Error('El esquema no coincide con la versión de Prompt Wizard instalada.');
   return value as unknown as VisualAnalysisRequest;
 }

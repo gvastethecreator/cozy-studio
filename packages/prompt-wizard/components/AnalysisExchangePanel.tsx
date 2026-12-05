@@ -13,6 +13,7 @@ import {
 } from '../domain/analysis/exchange';
 import { buildVisualAnalysisRequest, getExpectedPromptCount } from '../services/ai/analysisRequest';
 import { selectedAnalysisProviderId } from '../domain/analysis/providers';
+import { applyAnalysisResult } from '../domain/analysis/applyResult';
 import { ensureBase64Data } from '../utils/imageUtils';
 import { Button } from './ui/Button';
 
@@ -76,6 +77,7 @@ export function AnalysisExchangePanel() {
       selectedVariants: state.selectedVariants,
       generateTechnicalReport: state.generateTechnicalReport,
       generateGeneralPrompts: state.generateGeneralPrompts,
+      video: state.video,
     };
     const request = buildVisualAnalysisRequest(options);
     const prepared = await createAnalysisExchange(snapshot.id, request, {
@@ -87,6 +89,7 @@ export function AnalysisExchangePanel() {
       generateTechnicalReport: state.generateTechnicalReport,
       generateGeneralPrompts: state.generateGeneralPrompts,
       expectedPromptCount,
+      ...(state.video ? { video: state.video } : {}),
     });
     const files = await analysisExchangeFiles(prepared, base64);
     await useWorkspaceStore.getState().updateSessionById(snapshot.id, (session) => {
@@ -116,20 +119,7 @@ export function AnalysisExchangePanel() {
         throw new Error('La sesión o la solicitud cambió mientras se importaba.');
       }
       return {
-        ...session,
-        name: result.sessionTitle,
-        technicalAnalysis: result.technicalAnalysis ?? session.technicalAnalysis,
-        thinkingProcess: undefined,
-        visualAnalysis: result.visualAnalysis,
-        spatialData: result.spatialData,
-        sceneComposition: result.sceneComposition,
-        results: [...session.results, ...result.results],
-        detectedTags: Array.from(
-          new Set([...(session.detectedTags ?? []), ...result.detectedTags]),
-        ),
-        analysisProvenance: result.provenance,
-        isAnalyzed: true,
-        updatedAt: Date.now(),
+        ...applyAnalysisResult(session, result),
         manualAnalysis: { ...exchange, status: 'imported', importedAt: Date.now() },
       };
     });

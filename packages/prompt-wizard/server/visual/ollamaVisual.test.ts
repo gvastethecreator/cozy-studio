@@ -15,7 +15,7 @@ const digest = 'a'.repeat(64);
 const modelRef = `sha256-${digest}:local`;
 const tag = { name: model, model, digest };
 const request: VisualAnalysisRequest = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   providerId: 'ollama',
   model,
   image: { mimeType: 'image/png', base64: 'AAAA' },

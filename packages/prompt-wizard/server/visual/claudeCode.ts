@@ -1,6 +1,9 @@
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { VisualAnalysisRequest } from '../../domain/analysis/contracts';
+import {
+  VISUAL_ANALYSIS_SCHEMA_VERSION,
+  type VisualAnalysisRequest,
+} from '../../domain/analysis/contracts';
 import { parseStrictJson } from '../companion/strictJson';
 import {
   runIsolatedVisualProcess,
@@ -128,7 +131,7 @@ export async function inspectClaudeSession(
 
 export const createClaudeImageInput = (request: VisualAnalysisRequest): string => {
   if (
-    request.schemaVersion !== 1 ||
+    request.schemaVersion !== VISUAL_ANALYSIS_SCHEMA_VERSION ||
     request.providerId !== 'claude-code' ||
     !['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(request.image?.mimeType) ||
     typeof request.image?.base64 !== 'string' ||

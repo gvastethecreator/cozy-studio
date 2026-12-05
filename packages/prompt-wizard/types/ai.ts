@@ -1,3 +1,6 @@
+import type { TargetFamily } from '../prompting/dsl/types';
+import type { VideoGeneratorId } from '../domain/video/generators';
+
 export enum AnalysisPreset {
   GENERAL = 'General Analysis',
   REALISTIC = 'Photorealism & Optics',
@@ -9,18 +12,24 @@ export enum AnalysisPreset {
   CINEMATIC = 'Cinematic Composition',
   DIGITAL_ART = 'Digital Illustration',
   CONCEPT_ART = 'Concept Art (Game/Movie)',
-  CHARACTER_DESIGN = 'Catalog Pack Sheet',
+  CHARACTER_DESIGN = 'Character Design Sheet',
   ANIME_MANGA = 'Anime & Manga Production',
   PIXEL_ART = 'Pixel Art & Retro',
   UI_DESIGN = 'UI/UX Interface',
   LOGO_VECTOR = 'Logo & Vector Graphics',
   INFOGRAPHIC = 'Infographic & Data Viz',
   GAME_ASSET = 'Game Asset (Isometric/3D)',
-  VIDEO_GENERAL = 'Video General',
-  VIDEO_CINEMATIC = 'Video Cinematic Sequence',
-  VIDEO_ACTION = 'Video Action & Physics',
-  VIDEO_COMMERCIAL = 'Video Commercial/TVC',
+  /** Study a painting or print as an artwork (medium, technique, palette, materials). */
+  ARTWORK = 'Artwork Study',
 }
+
+/** Stored values of the four retired video presets. They are read as `GENERAL`. */
+export const RETIRED_VIDEO_PRESETS = [
+  'Video General',
+  'Video Cinematic Sequence',
+  'Video Action & Physics',
+  'Video Commercial/TVC',
+] as const;
 
 export enum PromptFormat {
   NATURAL = 'Natural Prose (Default)',
@@ -41,7 +50,8 @@ export enum PromptFormat {
   COMFY_UI_JSON = 'ComfyUI JSON Graph',
   TECHNICAL_LORA = 'LoRA Training Caption',
   IDEOGRAM_2 = 'Ideogram 2.0 (Typography)',
-  VIDEO_DIRECTOR = 'Video Director (Runway/Kling)',
+  /** Image-to-video prompt for a generator family. Settings live in `InspectorState.video`. */
+  VIDEO = 'Video',
   REACT_TAILWIND_CODE = 'React/Tailwind Component',
   JSON = 'JSON Data',
 }
@@ -113,7 +123,57 @@ export enum PromptDetailLevel {
   EXTREME = 'Extreme (Max Density)',
 }
 
+/** Stored value of the retired single video format. Read as `VIDEO` with the prose family. */
+export const LEGACY_VIDEO_DIRECTOR_FORMAT = 'Video Director (Runway/Kling)';
+
+// --- VIDEO ---
+
+/** Suave, media y fuerte. Changes the energy of action and camera, never the format. */
 export type MotionIntensity = 'low' | 'medium' | 'high';
+export const MOTION_INTENSITIES: readonly MotionIntensity[] = ['low', 'medium', 'high'];
+
+/** One template per family, in `services/strategies/video.ts`. */
+export type VideoFamily =
+  | TargetFamily.VIDEO_PROSE
+  | TargetFamily.VIDEO_SHOTLIST
+  | TargetFamily.VIDEO_MOTION_LINE;
+
+/** What the user picks in the inspector. The generator fixes the family. */
+export interface VideoTargetSettings {
+  generatorId: VideoGeneratorId;
+  /** Seconds, for the generator's own duration field. Never written into the prompt text. */
+  durationSeconds?: number;
+  /** MiniMax-H3 only: add bracketed camera tags such as `[pan]` after the prose. Off by default. */
+  cameraTags?: boolean;
+}
+
+/** One shot: one camera move. Ordered, without seconds. */
+export interface VideoShot {
+  id: string;
+  action: string;
+  camera: string;
+  /** Energy of action and camera, 0–1. Drawn as height in the shot timeline. */
+  energy: number;
+}
+
+/** The prompt for one intensity. Prose and one-sentence families have exactly one shot. */
+export interface VideoTake {
+  text: string;
+  /** Short identity anchor (only what persists). Empty for the one-sentence family. */
+  anchor: string;
+  shots: VideoShot[];
+}
+
+/** `PromptResult.contentVideo`. The three intensities are always stored together. */
+export interface VideoPromptSet {
+  family: VideoFamily;
+  generatorId: VideoGeneratorId;
+  durationSeconds?: number;
+  cameraTags: boolean;
+  /** Active generators of the same family, shown as "compatible with…". */
+  compatibleGeneratorIds: VideoGeneratorId[];
+  intensities: Record<MotionIntensity, VideoTake>;
+}
 
 export interface InspectorState {
   preset: AnalysisPreset;
@@ -122,7 +182,8 @@ export interface InspectorState {
   detailLevel: PromptDetailLevel;
   customInstructions: string;
   promptCount: number;
-  motionIntensity?: MotionIntensity;
+  /** Generator, duration and camera tags for `content_video`. Absent means the default generator. */
+  video?: VideoTargetSettings;
   includeSemanticTags: boolean;
 
   // Custom Generation Toggles

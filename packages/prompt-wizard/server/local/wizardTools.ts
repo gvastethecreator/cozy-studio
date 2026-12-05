@@ -5,8 +5,16 @@ import { parseAnalysisProviderId } from '../../domain/analysis/providers';
 import { createAnalysisOutputSchema } from '../../domain/analysis/schema';
 import { normalizeVisualAnalysisOutput } from '../../domain/analysis/validation';
 import { buildVisualAnalysisRequest } from '../../services/ai/analysisRequest';
-import { AnalysisPreset, PromptDetailLevel, PromptFormat } from '../../types/ai';
+import { applyAnalysisResult } from '../../domain/analysis/applyResult';
+import { resolveVideoTarget } from '../../domain/video/generators';
+import {
+  AnalysisPreset,
+  PromptDetailLevel,
+  PromptFormat,
+  type VideoTargetSettings,
+} from '../../types/ai';
 import { MediaType, SessionMode } from '../../types/core';
+import type { Session } from '../../types/session';
 import { LibraryError } from './errors';
 import { assertImageEdge, decodeBase64 } from './images';
 import type { LocalLibrary } from './library';
@@ -97,7 +105,15 @@ const summaries = (library: LocalLibrary) =>
       : [],
   }));
 
-function assertCanonicalRequest(request: Record_): void {
+/** The session's video target. `resolveVideoTarget` drops anything that is not a known value. */
+const inspectorVideo = (inspector: Record_): Partial<VideoTargetSettings> | undefined => {
+  const video = inspector.video;
+  return video && typeof video === 'object' && !Array.isArray(video)
+    ? (video as Partial<VideoTargetSettings>)
+    : undefined;
+};
+
+function assertCanonicalRequest(request: Record_, video?: Partial<VideoTargetSettings>): void {
   if (!parseAnalysisProviderId(request.providerId)) {
     throw new LibraryError('invalid', 'El cliente de la solicitud no es válido.');
   }
@@ -122,6 +138,7 @@ function assertCanonicalRequest(request: Record_): void {
     ...(typeof count === 'number' && record.properties.prompts.maxItems === count
       ? { expectedPromptCount: count }
       : {}),
+    videoFamily: resolveVideoTarget(video).generator.family,
   };
   if (!isDeepStrictEqual(schema, createAnalysisOutputSchema(options))) {
     throw new LibraryError(
@@ -268,6 +285,7 @@ export function runWizardTool(
             inspector.generateGeneralPrompts,
             isBool,
           ),
+          video: inspectorVideo(inspector),
         });
       } catch (error) {
         throw new LibraryError(
@@ -309,7 +327,7 @@ export function runWizardTool(
       ) {
         throw new LibraryError('invalid', 'El informe no corresponde a la sesión original.');
       }
-      assertCanonicalRequest(request);
+      assertCanonicalRequest(request, inspectorVideo((session.inspectorState ?? {}) as Record_));
       const image = request.image as { base64?: unknown } | undefined;
       const media = session.media as { data?: unknown; type?: unknown } | undefined;
       if (
@@ -345,6 +363,8 @@ export function runWizardTool(
             typeof count === 'number' && schema.properties?.prompts?.maxItems === count
               ? count
               : undefined,
+          // The workspace version check above guarantees the inspector is the one compose used.
+          video: inspectorVideo((session.inspectorState ?? {}) as Record_),
         });
       } catch (error) {
         throw new LibraryError(
@@ -352,27 +372,8 @@ export function runWizardTool(
           error instanceof Error ? error.message.slice(0, 500) : 'El informe no es válido.',
         );
       }
-      session.name = result.sessionTitle || session.name;
-      session.technicalAnalysis = result.technicalAnalysis ?? session.technicalAnalysis;
-      session.visualAnalysis = result.visualAnalysis;
-      session.sceneComposition = result.sceneComposition ?? session.sceneComposition;
-      session.results = [
-        ...(Array.isArray(session.results) ? session.results : []),
-        ...result.results,
-      ];
-      session.detectedTags = Array.from(
-        new Set([
-          ...(Array.isArray(session.detectedTags) ? (session.detectedTags as string[]) : []),
-          ...result.detectedTags,
-        ]),
-      );
-      session.spatialData = [
-        ...(Array.isArray(session.spatialData) ? session.spatialData : []),
-        ...(result.spatialData ?? []),
-      ];
-      session.analysisProvenance = result.provenance;
-      session.isAnalyzed = true;
-      session.updatedAt = now;
+      // `session` was read through validateWorkspace, so its lists are well-formed.
+      Object.assign(session, applyAnalysisResult(session as unknown as Session, result, now));
       workspace.updatedAt = now;
       library.saveWorkspace(workspace);
       return {

@@ -1,10 +1,18 @@
-import type { AnalysisPreset, PromptDetailLevel, PromptFormat, PromptStyle } from '../../types/ai';
 import type {
+  AnalysisPreset,
+  MotionIntensity,
+  PromptDetailLevel,
+  PromptFormat,
+  PromptStyle,
+  VideoTargetSettings,
+} from '../../types/ai';
+import type {
+  ElementKind,
   EnvironmentExtractionJSON,
+  PromptElement,
   PromptResult,
   SceneComposition,
   SceneGraph,
-  SpatialObject,
   StyleExtractionJSON,
   VisualAnalysis,
 } from '../../types/session';
@@ -18,7 +26,8 @@ import {
   type AnalysisProviderId,
 } from './providers';
 
-export const VISUAL_ANALYSIS_SCHEMA_VERSION = 1 as const;
+/** Version 2: `content_video` has three takes, plus `elements`, `transferableStyle` and the sheet fields. */
+export const VISUAL_ANALYSIS_SCHEMA_VERSION = 2 as const;
 
 export {
   ANALYSIS_PROVIDER_IDS,
@@ -69,12 +78,28 @@ export interface AnalysisExecutionOptions {
   execute?: (request: VisualAnalysisRequest, signal?: AbortSignal) => Promise<unknown>;
 }
 
+export interface AnalysisProviderVideoTake {
+  intensity: MotionIntensity;
+  text: string;
+  anchor: string;
+  shots: { action: string; camera: string; energy: number }[];
+}
+
 export interface AnalysisProviderPrompt {
   title: string;
   content_t2i: string;
   content_i2i: string;
-  content_video: string;
+  /** Exactly three takes, one per intensity. A list keeps the schema small for argv transports. */
+  content_video: AnalysisProviderVideoTake[];
   tags: string[];
+}
+
+export interface AnalysisProviderElement {
+  kind: ElementKind;
+  label: string;
+  prompt: string;
+  box_2d?: [number, number, number, number];
+  confidence?: number;
 }
 
 export interface AnalysisVisualOutput extends Partial<VisualAnalysis> {
@@ -93,7 +118,7 @@ export interface AnalysisProviderOutput {
   visualAnalysis: AnalysisVisualOutput;
   prompts?: AnalysisProviderPrompt[];
   detectedTags: string[];
-  spatialData: SpatialObject[];
+  elements?: AnalysisProviderElement[];
   sceneComposition?: SceneComposition;
 }
 
@@ -103,7 +128,8 @@ export interface AnalysisResult {
   visualAnalysis: VisualAnalysis;
   results: PromptResult[];
   detectedTags: string[];
-  spatialData: SpatialObject[];
+  /** Proposed pieces, with local ids, selected, no generations yet. */
+  elements: PromptElement[];
   sceneComposition?: SceneComposition;
   provenance: {
     schemaVersion: typeof VISUAL_ANALYSIS_SCHEMA_VERSION;
@@ -124,5 +150,7 @@ export interface AnalysisNormalizationOptions {
   generateTechnicalReport?: boolean;
   generateGeneralPrompts?: boolean;
   expectedPromptCount?: number;
+  /** Video target the request was built with. Absent means the default generator. */
+  video?: Partial<VideoTargetSettings>;
   now?: number;
 }

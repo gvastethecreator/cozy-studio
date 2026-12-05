@@ -22,7 +22,7 @@ describe('visual analysis transport selection', () => {
     const result = await analyze({ providerId: 'claude-code', execute });
     expect(result.provenance.providerId).toBe('claude-code');
     expect(result.results).toHaveLength(1);
-    expect(execute.mock.calls[0][0]).toMatchObject({ schemaVersion: 1, providerId: 'claude-code', image: { mimeType: 'image/png' } });
+    expect(execute.mock.calls[0][0]).toMatchObject({ schemaVersion: 2, providerId: 'claude-code', image: { mimeType: 'image/png' } });
     await expect(analyze(undefined)).rejects.toThrow(/transporte de análisis/);
   });
 

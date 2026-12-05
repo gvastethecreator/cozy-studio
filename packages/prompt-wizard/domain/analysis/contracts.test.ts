@@ -18,7 +18,7 @@ describe('provider-neutral visual analysis contract', () => {
       aspectRatio: '9:16', enableHighFidelity: true, selectedVariants: ['loop'],
       enableAgenticVision: true,
     });
-    expect(request.schemaVersion).toBe(1);
+    expect(request.schemaVersion).toBe(2);
     expect(request.providerId).toBe('claude-code');
     expect(request.image).toEqual(image);
     expect(request.outputSchema.type).toBe('object');
@@ -51,16 +51,27 @@ describe('provider-neutral visual analysis contract', () => {
 
   it('normalizes a complete report into existing UI sections and assigns local IDs and provenance', () => {
     const result = normalizeVisualAnalysisOutput(JSON.stringify(validVisualAnalysisOutput), { providerId: 'claude-code', now: 100, expectedPromptCount: 1 });
+    const source = validVisualAnalysisOutput.prompts![0];
     expect(result.results[0]).toMatchObject({
-      content: validVisualAnalysisOutput.prompts![0].content_t2i,
-      contentI2I: validVisualAnalysisOutput.prompts![0].content_i2i,
-      contentVideo: validVisualAnalysisOutput.prompts![0].content_video,
+      content: source.content_t2i,
+      contentI2I: source.content_i2i,
+      contentVideo: {
+        family: 'video_prose',
+        generatorId: 'veo-3.1',
+        cameraTags: false,
+        intensities: { low: { text: source.content_video[0].text, anchor: source.content_video[0].anchor } },
+      },
     });
+    expect(result.results[0].contentVideo?.compatibleGeneratorIds).toContain('kling-3.0');
+    expect(result.results[0].contentVideo?.intensities.high.shots[0]).toMatchObject({ id: 'shot-1-high-1', energy: 0.9 });
     expect(result.results[0].id).toMatch(/^prompt-100-/);
     expect(result.visualAnalysis.actors).toEqual([]);
     expect(result.visualAnalysis.extractedStyle).toEqual(validVisualAnalysisOutput.visualAnalysis.extractedStyle);
-    expect(result.spatialData[0].id).toMatch(/^spatial-100-/);
-    expect(result.provenance).toEqual({ schemaVersion: 1, providerId: 'claude-code', analyzedAt: 100 });
+    expect(result.elements[0]).toMatchObject({
+      kind: 'object', label: 'Papel', selected: true, origin: 'analysis', generations: [], box_2d: [100, 150, 900, 850],
+    });
+    expect(result.elements[0].id).toMatch(/^element-100-/);
+    expect(result.provenance).toEqual({ schemaVersion: 2, providerId: 'claude-code', analyzedAt: 100 });
     result.visualAnalysis.palette[0].hex = '#000000';
     expect(validVisualAnalysisOutput.visualAnalysis.palette[0].hex).toBe('#EEE8DD');
   });
@@ -70,12 +81,12 @@ describe('provider-neutral visual analysis contract', () => {
     raw.prompts = [raw.prompts![0], structuredClone(raw.prompts![0])];
     const result = normalizeVisualAnalysisOutput(raw, {
       providerId: 'codex', expectedPromptCount: 2,
-      formats: [PromptFormat.NATURAL, PromptFormat.VIDEO_DIRECTOR],
+      formats: [PromptFormat.NATURAL, PromptFormat.VIDEO],
     });
     expect(result.results[0].contentVideo).toBeTruthy();
     expect(isVideoGenerationPrompt(result.results[0])).toBe(false);
     expect(isVideoGenerationPrompt(result.results[1])).toBe(true);
-    expect(result.results[1].origin?.format).toBe(PromptFormat.VIDEO_DIRECTOR);
+    expect(result.results[1].origin?.format).toBe(PromptFormat.VIDEO);
     expect(isVideoGenerationPrompt({ ...result.results[0], title: 'BUCLE INFINITO' })).toBe(true);
     expect(isVideoGenerationPrompt({ ...result.results[0], trace: { templateId: 'I2V' } })).toBe(true);
   });
@@ -84,8 +95,12 @@ describe('provider-neutral visual analysis contract', () => {
     ['missing report', (value: any) => { delete value.technicalAnalysis; }],
     ['missing nested section', (value: any) => { delete value.visualAnalysis.extractedStyle.visual_dna; }],
     ['wrong palette value', (value: any) => { value.visualAnalysis.palette[0].hex = 'javascript:alert(1)'; }],
-    ['out-of-range box', (value: any) => { value.spatialData[0].box_2d = [-1, 0, 900, 900]; }],
-    ['inverted box', (value: any) => { value.spatialData[0].box_2d = [900, 0, 200, 900]; }],
+    ['out-of-range box', (value: any) => { value.elements[0].box_2d = [-1, 0, 900, 900]; }],
+    ['inverted box', (value: any) => { value.elements[0].box_2d = [900, 0, 200, 900]; }],
+    ['video text as a plain string', (value: any) => { value.prompts[0].content_video = 'A shadow moves.'; }],
+    ['two shots in a prose take', (value: any) => { value.prompts[0].content_video[0].shots.push(value.prompts[0].content_video[0].shots[0]); }],
+    ['shot energy above 1', (value: any) => { value.prompts[0].content_video[1].shots[0].energy = 1.5; }],
+    ['a repeated intensity', (value: any) => { value.prompts[0].content_video[2].intensity = 'low'; }],
     ['NaN physical parameter', (value: any) => { value.visualAnalysis.surfaces[0].roughness = NaN; }],
     ['unknown output field', (value: any) => { value.prompts[0].generatedImage = 'file:///secret.png'; }],
     ['inherited schema key', (value: any) => { value.prompts[0].toString = 'invalid field'; }],

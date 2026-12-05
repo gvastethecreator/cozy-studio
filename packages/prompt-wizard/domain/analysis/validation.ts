@@ -4,10 +4,18 @@ import {
   type AnalysisJsonSchema,
   type AnalysisNormalizationOptions,
   type AnalysisProviderOutput,
+  type AnalysisProviderPrompt,
   type AnalysisResult,
 } from './contracts';
-import { createAnalysisOutputSchema, SPATIAL_ROBOTICS_SCHEMA } from './schema';
-import type { SpatialObject, VisualAnalysis } from '../../types/session';
+import { createAnalysisOutputSchema } from './schema';
+import type { PromptElement, VisualAnalysis } from '../../types/session';
+import {
+  MOTION_INTENSITIES,
+  type MotionIntensity,
+  type VideoPromptSet,
+  type VideoTake,
+} from '../../types/ai';
+import { resolveVideoTarget, videoGeneratorsOfFamily } from '../video/generators';
 
 export const MAX_ANALYSIS_OUTPUT_BYTES = 2 * 1024 * 1024;
 
@@ -168,8 +176,9 @@ const assertBoxes = (objects: readonly { box_2d: number[] }[], path: string): vo
 function assertProviderOutput(
   input: unknown,
   options: AnalysisNormalizationOptions,
+  videoFamily: VideoPromptSet['family'],
 ): asserts input is AnalysisProviderOutput {
-  validateAnalysisSchema(input, createAnalysisOutputSchema(options));
+  validateAnalysisSchema(input, createAnalysisOutputSchema({ ...options, videoFamily }));
 }
 
 const createId = (prefix: string, now: number, index: number): string => {
@@ -178,14 +187,53 @@ const createId = (prefix: string, now: number, index: number): string => {
   return `${prefix}-${now}-${random}`;
 };
 
+/** Builds `contentVideo` from the agent's three takes and the target the request used. */
+const toVideoPromptSet = (
+  takes: AnalysisProviderPrompt['content_video'],
+  target: ReturnType<typeof resolveVideoTarget>,
+  promptIndex: number,
+): VideoPromptSet => {
+  const byLevel = new Map(takes.map((take) => [take.intensity, take]));
+  if (byLevel.size !== MOTION_INTENSITIES.length) {
+    fail(`result.prompts[${promptIndex}].content_video`, 'cada intensidad debe aparecer una vez.');
+  }
+  const intensity = (level: MotionIntensity): VideoTake => ({
+    text: byLevel.get(level)!.text,
+    anchor: byLevel.get(level)!.anchor,
+    shots: byLevel.get(level)!.shots.map((shot, index) => ({
+      id: `shot-${promptIndex + 1}-${level}-${index + 1}`,
+      action: shot.action,
+      camera: shot.camera,
+      energy: shot.energy,
+    })),
+  });
+  const { generator } = target;
+  return {
+    family: generator.family,
+    generatorId: generator.id,
+    ...(target.durationSeconds === undefined ? {} : { durationSeconds: target.durationSeconds }),
+    cameraTags: target.cameraTags,
+    compatibleGeneratorIds: videoGeneratorsOfFamily(generator.family).map(({ id }) => id),
+    intensities: Object.fromEntries(
+      MOTION_INTENSITIES.map((level) => [level, intensity(level)]),
+    ) as VideoPromptSet['intensities'],
+  };
+};
+
 export const normalizeVisualAnalysisOutput = (
   raw: unknown,
   options: AnalysisNormalizationOptions = {},
 ): AnalysisResult => {
   const input = parseOutput(raw);
-  assertProviderOutput(input, options);
+  const videoTarget = resolveVideoTarget(options.video);
+  assertProviderOutput(input, options, videoTarget.generator.family);
   const output = structuredClone(input);
-  assertBoxes(output.spatialData, 'result.spatialData');
+  assertBoxes(
+    (output.elements ?? []).filter(
+      (item): item is typeof item & { box_2d: [number, number, number, number] } => !!item.box_2d,
+    ),
+    'result.elements',
+  );
   assertBoxes(output.visualAnalysis.crops ?? [], 'result.visualAnalysis.crops');
   const nodes = output.visualAnalysis.sceneGraph.nodes;
   if (new Set(nodes.map(({ id }) => id)).size !== nodes.length) {
@@ -230,7 +278,7 @@ export const normalizeVisualAnalysisOutput = (
       content: prompt.content_t2i,
       contentT2I: prompt.content_t2i,
       contentI2I: prompt.content_i2i,
-      contentVideo: prompt.content_video,
+      contentVideo: toVideoPromptSet(prompt.content_video, videoTarget, index),
       timestamp: now,
       tags: [...new Set(prompt.tags)],
       trace: {
@@ -247,9 +295,16 @@ export const normalizeVisualAnalysisOutput = (
         styles: options.styles,
       },
     })),
-    spatialData: output.spatialData.map((item, index) => ({
-      ...item,
-      id: createId('spatial', now, index),
+    elements: (output.elements ?? []).map((item, index): PromptElement => ({
+      id: createId('element', now, index),
+      kind: item.kind,
+      label: item.label,
+      prompt: item.prompt,
+      selected: true,
+      ...(item.box_2d ? { box_2d: [...item.box_2d] as PromptElement['box_2d'] } : {}),
+      ...(item.confidence === undefined ? {} : { confidence: item.confidence }),
+      origin: 'analysis',
+      generations: [],
     })),
     detectedTags: [...new Set(output.detectedTags)],
     ...(output.sceneComposition ? { sceneComposition: output.sceneComposition } : {}),
@@ -260,16 +315,4 @@ export const normalizeVisualAnalysisOutput = (
       analyzedAt: now,
     },
   };
-};
-
-export const normalizeSpatialAnalysisOutput = (raw: unknown): SpatialObject[] => {
-  const input = parseOutput(raw);
-  validateAnalysisSchema(input, SPATIAL_ROBOTICS_SCHEMA);
-  const spatialData = (input as { spatialData: SpatialObject[] }).spatialData;
-  assertBoxes(spatialData, 'result.spatialData');
-  return spatialData.map(({ label, box_2d, technical_specs }) => ({
-    label,
-    box_2d: [...box_2d],
-    ...(technical_specs ? { technical_specs: { ...technical_specs } } : {}),
-  }));
 };

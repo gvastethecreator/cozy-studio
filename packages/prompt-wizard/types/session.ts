@@ -1,8 +1,9 @@
 import { UploadedMedia, SessionMode } from './core';
-import { InspectorState } from './ai';
+import type { InspectorState, MotionIntensity, VideoPromptSet } from './ai';
 import type { CozyGenerationLink } from '../domain/integrations/cozy';
 import type { AnalysisResult } from '../domain/analysis/contracts';
 import type { ManualAnalysisExchange } from '../domain/analysis/exchange';
+import type { VideoGeneratorId } from '../domain/video/generators';
 
 export interface PromptResult {
   cozyGenerations?: CozyGenerationLink[];
@@ -17,7 +18,12 @@ export interface PromptResult {
   generatedImage?: string;
   generatedImages?: string[];
   images?: string[];
-  contentVideo?: string;
+  /** Three intensities for one generator family. */
+  contentVideo?: VideoPromptSet;
+  /** Plain video text of a report made before the three intensities. Read only; analyze again. */
+  legacyVideoText?: string;
+  /** Slot for the agent's comparison of a generated result with the reference. */
+  comparison?: AnalysisComparison;
   /** Kept when an older video render was already stored. New renders are not produced here. */
   generatedVideo?: string;
   tags?: string[];
@@ -67,14 +73,141 @@ export interface TemporalSegment {
   recreation_prompt?: string;
 }
 
-export interface TextureAsset {
-  id: string;
-  label: string;
-  physical_properties: string;
-  macro_prompt: string;
-  tiling_logic?: string;
-  generatedImage?: string;
+// --- COMPARE RESULT WITH REFERENCE (slot) ---
+
+/** Agent text only. Delta E values are measured on demand and never stored. */
+export interface AnalysisComparison {
+  light_diff: string;
+  composition_diff: string;
+  corrected_prompt: string;
+  /** Catalog image that was compared with the reference. */
+  catalogImageId?: string;
+  comparedAt?: number;
 }
+
+// --- PROMPTS PER ELEMENT ---
+
+export const ELEMENT_KINDS = ['character', 'object', 'background', 'texture'] as const;
+export type ElementKind = (typeof ELEMENT_KINDS)[number];
+
+/** A piece of the image with its own prompt. The agent proposes them; the user removes or adds. */
+export interface PromptElement {
+  id: string;
+  kind: ElementKind;
+  label: string;
+  prompt: string;
+  /** Part of the next "Generate selected" batch. */
+  selected: boolean;
+  /** `[ymin, xmin, ymax, xmax]`, 0–1000, like `crops[]`. Absent on pieces the user adds. */
+  box_2d?: [number, number, number, number];
+  /** Agent confidence in the box, 0–100. */
+  confidence?: number;
+  origin: 'analysis' | 'user';
+  /** Cozy receipts of images made for this piece. Thumbnails are read by catalog id. */
+  generations: CozyGenerationLink[];
+}
+
+// --- TECHNICAL SHEET ---
+
+export const CAMERA_ANGLES = ['low', 'eye_level', 'high', 'overhead', 'dutch'] as const;
+export type CameraAngle = (typeof CAMERA_ANGLES)[number];
+export const CAMERA_FRAMINGS = ['detail', 'close_up', 'medium', 'wide'] as const;
+export type CameraFraming = (typeof CAMERA_FRAMINGS)[number];
+export const COMPOSITION_RULES = [
+  'thirds',
+  'centered',
+  'diagonal',
+  'golden_ratio',
+  'symmetry',
+  'leading_lines',
+  'frame_within_frame',
+  'other',
+] as const;
+export type CompositionRule = (typeof COMPOSITION_RULES)[number];
+
+/** Image coordinates are 0–1000 on both axes, like `box_2d`. */
+export interface FocalPoint {
+  x: number;
+  y: number;
+  label: string;
+  /** 0–100. */
+  confidence?: number;
+}
+
+export interface GuideLine {
+  /** Two to eight `[x, y]` points, 0–1000. */
+  points: [number, number][];
+  label?: string;
+  /** 0–100. */
+  confidence?: number;
+}
+
+/** Estimated by the agent. Every field is optional; the sheet falls back to the text fields. */
+export interface ImageComposition {
+  rule?: CompositionRule;
+  focal_points?: FocalPoint[];
+  guide_lines?: GuideLine[];
+  /** 0–100. */
+  confidence?: number;
+}
+
+/**
+ * Measured in the browser from the session image. Only the browser writes it, never the
+ * agent. Everything outside `measured` is an estimate.
+ */
+export interface MeasuredImage {
+  /** Dominant colors, largest area first. */
+  palette: { hex: string; area_pct: number }[];
+  /** 32 luma bins, each a share of the pixels (the bins sum to 1). */
+  histogram: number[];
+  /** Size of the measured, downscaled image. */
+  w: number;
+  h: number;
+}
+
+// --- ANALYSIS AS A COZY STYLE ---
+
+/** Rewritten by the agent to transfer to other images: nothing specific to this subject. */
+export interface TransferableStyle {
+  color_and_tone: string;
+  lighting_and_shadow: string;
+  camera_and_composition: string;
+  texture_and_material: string;
+  /** Proposed style name and tags. The style editor lets the user change them. */
+  name?: string;
+  tags?: string[];
+}
+
+// --- PROMPT ARCHIVE ---
+
+export type PromptArchiveKind = 'prompt' | 'element' | 'video';
+
+/** A prompt saved on purpose. Lives in its session; the Prompts view lists all sessions. */
+export interface PromptArchiveEntry {
+  id: string;
+  kind: PromptArchiveKind;
+  title: string;
+  text: string;
+  tags: string[];
+  /** `PromptFormat` value, when the prompt has one. */
+  format?: string;
+  isFavorite?: boolean;
+  createdAt: number;
+  source: {
+    resultId?: string;
+    elementId?: string;
+    intensity?: MotionIntensity;
+    generatorId?: VideoGeneratorId;
+  };
+}
+
+/** What `saveToPromptArchive` receives. Id, date and tags are added by the store. */
+export type PromptArchiveInput = Omit<PromptArchiveEntry, 'id' | 'createdAt' | 'tags'> & {
+  sessionId: string;
+};
+
+/** A piece the user adds: name and kind. Its prompt is typed or asked from the same agent. */
+export type NewPromptElement = Pick<PromptElement, 'kind' | 'label'> & { prompt?: string };
 
 // --- NEW JSON ASSET INTERFACES ---
 
@@ -225,6 +358,10 @@ export interface VisualAnalysis {
     falloff: string;
     global_illumination: string;
     confidence?: number;
+    /** Key light azimuth, 0–360 degrees; 0 = from the camera toward the subject. */
+    direction_deg?: number;
+    /** Key light elevation, 0–90 degrees above the horizon. */
+    elevation_deg?: number;
   };
   camera: {
     lens_mm: string;
@@ -236,7 +373,14 @@ export interface VisualAnalysis {
     sensor_format: string;
     film_stock: string;
     confidence?: number;
+    /** Estimated full-frame equivalent focal length, in mm. */
+    lens_mm_eq?: number;
+    /** Estimated f-number, such as 2.8. */
+    aperture_num?: number;
+    angle?: CameraAngle;
+    framing?: CameraFraming;
   };
+  composition?: ImageComposition;
   surfaces: TechnicalSurface[];
   crops?: {
     id: string;
@@ -265,7 +409,8 @@ export interface VisualAnalysis {
 
   // V2 Expansions
   characterDesigns?: CharacterDesignAsset[];
-  textures?: TextureAsset[];
+  /** Absent on reports made before it: the UI asks to analyze again. */
+  transferableStyle?: TransferableStyle;
 
   // Extraction Suite Upgrades V12.3
   extractedStyle?: StyleExtractionJSON;
@@ -290,19 +435,6 @@ export interface SceneComposition {
   visual_weight_distribution?: string;
 }
 
-export interface SpatialObject {
-  id?: string;
-  label: string;
-  box_2d: number[];
-  generatedImage?: string;
-  technical_specs?: {
-    material?: string;
-    lighting?: string;
-    narrative_signal?: string;
-    isolated_prompt?: string;
-  };
-}
-
 export interface Session {
   analysisProvenance?: AnalysisResult['provenance'];
   manualAnalysis?: ManualAnalysisExchange;
@@ -323,11 +455,18 @@ export interface Session {
   rawDescription?: string;
   visualMetadata?: any;
   inspectorState?: InspectorState;
-  spatialData?: SpatialObject[];
   detectedTags?: string[];
   visualAnalysis?: VisualAnalysis;
   sceneComposition?: SceneComposition;
   characterAnalysis?: any;
+  /** Pieces. Proposed by the last analysis plus the ones the user added. */
+  elements?: PromptElement[];
+  /** Measured in the browser when the session image is loaded or changed. */
+  measured?: MeasuredImage;
+  /** Send the analyzed image as reference when generating. Absent means yes. */
+  useSourceReference?: boolean;
+  /** Prompts saved on purpose (element prompts, video takes, edited prompts). */
+  promptArchive?: PromptArchiveEntry[];
   isLocalOnly?: boolean;
   isDeleted?: boolean;
 }

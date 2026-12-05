@@ -1,4 +1,12 @@
 import type { AnalysisJsonSchema } from './contracts';
+import { TargetFamily } from '../../prompting/dsl/types';
+import { MOTION_INTENSITIES, type VideoFamily } from '../../types/ai';
+import {
+  CAMERA_ANGLES,
+  CAMERA_FRAMINGS,
+  COMPOSITION_RULES,
+  ELEMENT_KINDS,
+} from '../../types/session';
 
 const string = (maxLength = 16_000): AnalysisJsonSchema => ({ type: 'string', maxLength });
 const number = (minimum = 0, maximum = 100): AnalysisJsonSchema => ({
@@ -29,22 +37,84 @@ const box: AnalysisJsonSchema = {
   maxItems: 4,
   description: '[ymin, xmin, ymax, xmax], normalized from 0 to 1000; minima must precede maxima.',
 };
-const spatial = object(
+const point: AnalysisJsonSchema = {
+  type: 'array',
+  items: number(0, 1000),
+  minItems: 2,
+  maxItems: 2,
+  description: '[x, y], normalized from 0 to 1000.',
+};
+const confidence = number();
+const filled = (maxLength = 16_000): AnalysisJsonSchema => ({ ...string(maxLength), minLength: 1 });
+
+/** One piece per entry. Local ids, selection and receipts are added after validation. */
+const element = object(
   {
-    label: { ...string(400), minLength: 1 },
+    kind: choice([...ELEMENT_KINDS]),
+    label: filled(400),
+    prompt: filled(24_000),
     box_2d: box,
-    technical_specs: object(
-      {
-        material: string(),
-        lighting: string(),
-        narrative_signal: string(),
-        isolated_prompt: string(),
-      },
-      [],
-    ),
+    confidence,
   },
-  ['label', 'box_2d'],
+  ['kind', 'label', 'prompt'],
 );
+
+/** Four fields rewritten to transfer to other images. */
+const transferableStyle = object(
+  {
+    color_and_tone: filled(),
+    lighting_and_shadow: filled(),
+    camera_and_composition: filled(),
+    texture_and_material: filled(),
+    name: string(120),
+    tags: strings(12),
+  },
+  ['color_and_tone', 'lighting_and_shadow', 'camera_and_composition', 'texture_and_material'],
+);
+
+/** Estimated composition overlay. */
+const composition = object(
+  {
+    rule: choice([...COMPOSITION_RULES]),
+    focal_points: array(
+      object({ x: number(0, 1000), y: number(0, 1000), label: filled(200), confidence }, [
+        'x',
+        'y',
+        'label',
+      ]),
+      12,
+    ),
+    guide_lines: array(
+      object({ points: { ...array(point, 8), minItems: 2 }, label: string(200), confidence }, [
+        'points',
+      ]),
+      12,
+    ),
+    confidence,
+  },
+  [],
+);
+
+/** One take per intensity. Shots are ordered and carry no seconds. */
+const videoTake = (maxShots: number): AnalysisJsonSchema =>
+  object({
+    intensity: choice([...MOTION_INTENSITIES]),
+    text: filled(8_000),
+    anchor: string(1_000),
+    shots: {
+      ...array(
+        object({ action: filled(2_000), camera: filled(400), energy: number(0, 1) }),
+        maxShots,
+      ),
+      minItems: 1,
+    },
+  });
+export const MAX_VIDEO_SHOTS = 6;
+const videoPrompt = (family: VideoFamily): AnalysisJsonSchema => {
+  const take = videoTake(family === TargetFamily.VIDEO_SHOTLIST ? MAX_VIDEO_SHOTS : 1);
+  // One take per intensity. Validation checks that each intensity appears once.
+  return { ...array(take, MOTION_INTENSITIES.length), minItems: MOTION_INTENSITIES.length };
+};
 
 /** All report sections are represented, including the existing extraction UI. */
 export const FULL_TECHNICAL_SCHEMA: AnalysisJsonSchema = object(
@@ -98,6 +168,8 @@ export const FULL_TECHNICAL_SCHEMA: AnalysisJsonSchema = object(
             falloff: string(),
             confidence: number(),
             shadow_softness: number(0, 1),
+            direction_deg: number(0, 360),
+            elevation_deg: number(0, 90),
           },
           [
             'direction',
@@ -119,9 +191,15 @@ export const FULL_TECHNICAL_SCHEMA: AnalysisJsonSchema = object(
             iso: string(),
             depth_of_field: string(),
             confidence: number(),
+            lens_mm_eq: number(1, 2_000),
+            aperture_num: number(0.5, 128),
+            angle: choice([...CAMERA_ANGLES]),
+            framing: choice([...CAMERA_FRAMINGS]),
           },
           ['lens_mm', 'aperture_f', 'focus_type', 'sensor_format', 'film_stock', 'depth_of_field'],
         ),
+        composition,
+        transferableStyle,
         surfaces: array(
           object(
             {
@@ -137,18 +215,6 @@ export const FULL_TECHNICAL_SCHEMA: AnalysisJsonSchema = object(
         ),
         crops: array(
           object({ id: string(200), label: string(), box_2d: box, isolated_prompt: string() }),
-        ),
-        textures: array(
-          object(
-            {
-              id: string(200),
-              label: string(),
-              physical_properties: string(),
-              macro_prompt: string(),
-              tiling_logic: string(),
-            },
-            ['id', 'label', 'physical_properties', 'macro_prompt'],
-          ),
         ),
         extractedStyle: object(
           {
@@ -322,13 +388,13 @@ export const FULL_TECHNICAL_SCHEMA: AnalysisJsonSchema = object(
         title: { ...string(400), minLength: 1 },
         content_t2i: { ...string(24_000), minLength: 1 },
         content_i2i: { ...string(24_000), minLength: 1 },
-        content_video: { ...string(24_000), minLength: 1 },
+        content_video: videoPrompt(TargetFamily.VIDEO_PROSE),
         tags: strings(64),
       }),
       48,
     ),
     detectedTags: strings(),
-    spatialData: array(spatial),
+    elements: array(element, 24),
     sceneComposition: object(
       {
         framing: string(),
@@ -342,25 +408,15 @@ export const FULL_TECHNICAL_SCHEMA: AnalysisJsonSchema = object(
       ['framing', 'perspective', 'focalPoints', 'geometry', 'vanishing_points'],
     ),
   },
-  ['sessionTitle', 'technicalAnalysis', 'visualAnalysis', 'prompts', 'detectedTags', 'spatialData'],
+  ['sessionTitle', 'technicalAnalysis', 'visualAnalysis', 'prompts', 'detectedTags'],
 );
-
-export const SPATIAL_ROBOTICS_SCHEMA: AnalysisJsonSchema = object({
-  spatialData: array(
-    object(
-      {
-        ...spatial.properties,
-        confidence: number(),
-      },
-      ['label', 'box_2d'],
-    ),
-  ),
-});
 
 export interface AnalysisSchemaOptions {
   generateTechnicalReport?: boolean;
   generateGeneralPrompts?: boolean;
   expectedPromptCount?: number;
+  /** Shapes `content_video`: one shot per take except for the shot-list family. */
+  videoFamily?: VideoFamily;
 }
 
 export const createAnalysisOutputSchema = (
@@ -371,6 +427,9 @@ export const createAnalysisOutputSchema = (
     schema.required = schema.required!.filter((key) => key !== 'technicalAnalysis');
   }
   const promptSchema = schema.properties!.prompts;
+  promptSchema.items!.properties!.content_video = videoPrompt(
+    options.videoFamily ?? TargetFamily.VIDEO_PROSE,
+  );
   if (options.expectedPromptCount !== undefined) {
     if (
       !Number.isInteger(options.expectedPromptCount) ||

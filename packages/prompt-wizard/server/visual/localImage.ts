@@ -1,4 +1,8 @@
-import type { AnalysisProviderId, VisualAnalysisRequest } from '../../domain/analysis/contracts';
+import {
+  VISUAL_ANALYSIS_SCHEMA_VERSION,
+  type AnalysisProviderId,
+  type VisualAnalysisRequest,
+} from '../../domain/analysis/contracts';
 import { VisualProviderError } from './claudeCode';
 
 const MIME_EXTENSION = {
@@ -15,7 +19,7 @@ export const assertLocalImageRequest = (
 ): { bytes: Buffer; extension: string } => {
   const extension = MIME_EXTENSION[request.image?.mimeType as keyof typeof MIME_EXTENSION];
   if (
-    request.schemaVersion !== 1 ||
+    request.schemaVersion !== VISUAL_ANALYSIS_SCHEMA_VERSION ||
     request.providerId !== providerId ||
     !extension ||
     typeof request.image?.base64 !== 'string' ||

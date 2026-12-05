@@ -11,7 +11,7 @@ vi.mock('./processRunner', async (importOriginal) => ({
 
 const run = vi.mocked(runIsolatedVisualProcess);
 const request: VisualAnalysisRequest = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   providerId: 'claude-code',
   image: { mimeType: 'image/png', base64: 'YWJj' },
   systemInstruction: 'Describe the image.',

@@ -78,7 +78,11 @@ import {
   userStylePresetToRuntimePreset,
   userStylePreviewImage,
 } from './userStyleRuntimeAdapter';
-import { clearStyleDraft, peekStyleDraft, subscribeStyleDraft } from '../../lib/styleDraftHandoff';
+import {
+  clearStyleDraft,
+  peekStyleDraft,
+  subscribeStyleDraft,
+} from '../../lib/styleDraftHandoff';
 import { useUserStyleLibrary } from './useUserStyleLibrary';
 import { useStyleComposition } from './useStyleComposition';
 import { appendWorkflowStyleToPrompt, serializeWorkflowStyle } from './stylePromptText';
@@ -1410,7 +1414,9 @@ function useStylesBrowserController({
     const openWaitingDraft = () => {
       const handoff = peekStyleDraft();
       if (!handoff) return;
-      void openUserStyleEditor({ kind: 'draft', ...handoff }).then(() => {
+      const { returnTo, ...draftIntent } = handoff;
+      void openUserStyleEditor({ kind: 'draft', ...draftIntent }).then(() => {
+        // The editor is open even if this effect was replaced meanwhile: the way back must exist.
         if (active) clearStyleDraft(handoff);
       });
     };
@@ -2047,6 +2053,8 @@ function StylesBrowserView({
                 initialSource={userStyleEditorSession.source}
                 initialAssets={userStyleEditorSession.assets}
                 pendingFields={userStyleEditorSession.pendingFields}
+                suggestedFields={userStyleEditorSession.suggestedFields}
+                requestFields={userStyleEditorSession.requestFields}
                 editingStyleId={userStyleEditorSession.editingStyleId}
                 selectedStyleLayers={selectedStyleLayers}
                 onClose={userStyles.close}
@@ -2060,6 +2068,7 @@ function StylesBrowserView({
     </>
   );
 }
+
 
 export const StylesBrowser: React.FC<StylesBrowserProps> = (props) => {
   const view = useStylesBrowserController(props);

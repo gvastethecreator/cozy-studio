@@ -12,6 +12,18 @@ export interface StyleDraftHandoff {
   draft: UserStylePresetDraft;
   /** Visual DNA fields the draft leaves empty. The editor marks them and asks before saving. */
   pendingFields: UserStyleVisualDnaKey[];
+  /** Fields the agent filled. The editor marks them until the user changes them. */
+  suggestedFields?: UserStyleVisualDnaKey[];
+  /**
+   * Asks the draft's agent for the missing fields alone («Pedir solo esa parte»). Absent
+   * when the draft crosses tabs: a function does not survive storage, and the editor hides the
+   * button.
+   */
+  requestFields?: (
+    fields: UserStyleVisualDnaKey[],
+  ) => Promise<Partial<Record<UserStyleVisualDnaKey, string>>>;
+  /** Takes the user back to where the draft came from, once the editor closes or saves. */
+  returnTo?: { label: string; run: () => void };
   source: UserStylePresetSource;
   /** Library URLs (`/library/...`), the same value a style card uses as `<img src>`. */
   assets: UserStylePresetAssets;
@@ -80,3 +92,14 @@ export function subscribeStyleDraft(listener: () => void) {
     window.removeEventListener('storage', fromOtherTab);
   };
 }
+
+
+const returnListeners = new Set<() => void>();
+const emitReturn = () => {
+  for (const listener of returnListeners) listener();
+};
+
+
+/** The style was saved: the bar says so. */
+
+

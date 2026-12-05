@@ -8,7 +8,7 @@ import type {
   UserStylePresetSource,
   UserStyleVisualDnaKey,
 } from '../../packages/shared/src';
-import type { UserStyleEditorIntent } from './userStyleDraftBuilders';
+import type { UserStyleEditorIntent, UserStyleFieldRequest } from './userStyleDraftBuilders';
 import { createUserStyleRuntimePack } from './userStyleRuntimeAdapter';
 
 interface UserStyleEditorSession {
@@ -19,6 +19,8 @@ interface UserStyleEditorSession {
   editingStyleId?: string;
   assets?: UserStylePresetAssets;
   pendingFields?: UserStyleVisualDnaKey[];
+  suggestedFields?: UserStyleVisualDnaKey[];
+  requestFields?: UserStyleFieldRequest;
 }
 
 /** Owns user-style reads and editor identity; browsing owns navigation and selection. */

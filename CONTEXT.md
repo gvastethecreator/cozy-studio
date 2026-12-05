@@ -209,7 +209,7 @@ Optional built-in workflow, such as Character Lab or Sprite Atlas, that the user
 _Avoid_: plugin, extension, feature flag
 
 **Prompt Wizard**:
-Built-in surface for reference image analysis and prompt preparation. Its workspace sessions and visual reports live in a dedicated local library. The Studio tab and the standalone entry open the same library.
+Built-in app for reference image analysis and prompt preparation. A local agent (Claude Code, Codex, OpenCode, Ollama or manual exchange) writes the report; Cozy generates the images and files them in the `Prompt Wizard` workspace. Sessions and reports live in its own SQLite library, which keeps catalog ids instead of image copies. The Studio tab (`#prompt-wizard`) and `prompt-wizard.html` open the same library, and `wizard_*` MCP tools use it. Rules: `packages/prompt-wizard/AGENTS.md`.
 
 **Codex Turn**:
 One `codex app-server` turn executed by the backend for a local image task.

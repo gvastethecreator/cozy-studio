@@ -1,5 +1,6 @@
 import {
   DEFAULT_ANALYSIS_PROVIDER_ID,
+  isRetiredAnalysisProviderId,
   OLLAMA_MODEL_NAME,
   parseAnalysisProviderId,
 } from '../../domain/analysis/providers';
@@ -223,7 +224,7 @@ export function validatePreferences(value: unknown): Record<string, unknown> {
   const preferences = { ...plainObject(value, 'Las preferencias están malformadas.') };
   for (const key of RETIRED_PREFERENCE_KEYS) delete preferences[key];
   assertNoSecrets(preferences);
-  if (preferences.analysisProviderId === 'gemini') {
+  if (isRetiredAnalysisProviderId(preferences.analysisProviderId)) {
     preferences.analysisProviderId = DEFAULT_ANALYSIS_PROVIDER_ID;
   }
   if (

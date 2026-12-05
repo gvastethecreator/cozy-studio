@@ -8,9 +8,8 @@ import {
   LibraryError,
   libraryHttpStatus,
 } from '../../../packages/prompt-wizard/server/local/errors';
-import type { LocalLibrary } from '../../../packages/prompt-wizard/server/local/library';
+import type { LibraryHolder } from '../../../packages/prompt-wizard/server/local/libraryHolder';
 import { runLibraryOperation } from '../../../packages/prompt-wizard/server/local/operations';
-import { resolveLibraryFile } from '../../../packages/prompt-wizard/server/local/paths';
 import { MAX_LIBRARY_HTTP_BYTES } from '../../../packages/prompt-wizard/server/local/validate';
 import type { VisualAnalysisRuntime } from '../../../packages/prompt-wizard/server/visual/analysisRuntime';
 import { VisualProviderError } from '../../../packages/prompt-wizard/server/visual/claudeCode';
@@ -34,23 +33,13 @@ export function getPromptWizardRequestIdleTimeout(method: string, pathname: stri
   return undefined;
 }
 
-export function createPromptWizardRoutes(runtime: VisualAnalysisRuntime) {
+export function createPromptWizardRoutes(runtime: VisualAnalysisRuntime, library: LibraryHolder) {
   const routes = new Hono<{ Variables: { wizardOrigin: string } }>();
   const secret = randomBytes(32);
   const tokenFor = (origin: string) =>
     createHmac('sha256', secret).update(origin).digest('base64url');
-  let library: Promise<LocalLibrary> | undefined;
   let activeAnalysis = false;
   const shutdown = new AbortController();
-  const libraryOperations = new Set<Promise<unknown>>();
-  const getLibrary = () =>
-    (library ??= import('../../../packages/prompt-wizard/server/local/library')
-      .then(({ openLibrary }) => openLibrary(resolveLibraryFile()))
-      .catch((error: unknown) => {
-        library = undefined;
-        throw error;
-      }));
-
   routes.use('*', async (context, next) => {
     const host = context.req.header('Host');
     // Vite preserves the browser-facing Host while Bun's Request URL uses the listener port.
@@ -96,8 +85,10 @@ export function createPromptWizardRoutes(runtime: VisualAnalysisRuntime) {
 
   routes.get('/library/revision', async (context) => {
     try {
-      const opened = await getLibrary();
-      return context.json({ schemaVersion: 1, revision: opened.revision() });
+      return context.json({
+        schemaVersion: 1,
+        revision: await library.run((opened) => opened.revision()),
+      });
     } catch {
       return context.json(
         { schemaVersion: 1, message: 'No se pudo abrir la biblioteca local.' },
@@ -145,17 +136,15 @@ export function createPromptWizardRoutes(runtime: VisualAnalysisRuntime) {
       if (shutdown.signal.aborted) {
         return context.json({ schemaVersion: 1, message: 'Cozy Studio se está cerrando.' }, 503);
       }
-      let pending: Promise<unknown> | undefined;
       try {
         const { operation } = body;
         const input = 'input' in body ? body.input : {};
-        const response = getLibrary().then(async (opened) => {
-          const result = await runLibraryOperation(opened, operation, input);
-          return { schemaVersion: 1, revision: opened.revision(), result };
-        });
-        pending = response;
-        libraryOperations.add(pending);
-        return context.json(await response);
+        return context.json(
+          await library.run(async (opened) => {
+            const result = await runLibraryOperation(opened, operation, input);
+            return { schemaVersion: 1, revision: opened.revision(), result };
+          }),
+        );
       } catch (error) {
         if (error instanceof LibraryError) {
           return context.json(
@@ -167,8 +156,6 @@ export function createPromptWizardRoutes(runtime: VisualAnalysisRuntime) {
           { schemaVersion: 1, message: 'La biblioteca local no pudo completar la operación.' },
           500,
         );
-      } finally {
-        if (pending) libraryOperations.delete(pending);
       }
     },
   );
@@ -219,7 +206,7 @@ export function createPromptWizardRoutes(runtime: VisualAnalysisRuntime) {
             400,
           );
         }
-        if (!visualTransportIsAutomatic(input.providerId) || input.providerId === 'grok') {
+        if (!visualTransportIsAutomatic(input.providerId)) {
           return context.json(
             { schemaVersion: 1, message: 'Este cliente usa el paquete de intercambio.' },
             400,
@@ -281,12 +268,7 @@ export function createPromptWizardRoutes(runtime: VisualAnalysisRuntime) {
     routes,
     async close() {
       shutdown.abort();
-      try {
-        await runtime.close();
-      } finally {
-        await Promise.allSettled(libraryOperations);
-        (await library?.catch(() => undefined))?.close();
-      }
+      await runtime.close();
     },
   };
 }

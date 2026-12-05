@@ -27,6 +27,7 @@ The `cozy-studio-mcp` tools operate the user's running Cozy Studio. Each tool's 
    | Generate, edit, import a reference, retry, cancel or compare                              | [generate-and-compare](references/generate-and-compare.md)       |
    | Find styles; install, update or remove packs                                              | [styles-and-packs](references/styles-and-packs.md)               |
    | Storage, disk use, the Archive                                                            | [maintenance-and-cleanup](references/maintenance-and-cleanup.md) |
+   | Prompt Wizard projects, sessions and analysis reports (`wizard_` tools)                   | [prompt-wizard](references/prompt-wizard.md)                     |
    | An error or an unexpected result                                                          | [troubleshooting](references/troubleshooting.md)                 |
    - One read call, such as a list of workspaces, needs no reference.
    - Done when you read the reference for each branch of the request.

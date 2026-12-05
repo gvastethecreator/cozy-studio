@@ -29,6 +29,11 @@ const storedName = (normalize: (name: string) => string, name: string) => {
 const empty = z.strictObject({});
 const referenceMimeType = z.enum(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
 
+const wizardId = z.string().min(1).max(200);
+/** Every wizard_ tool except wizard_status names the library it was read from. */
+const wizardTool = <T extends z.ZodRawShape>(shape: T) =>
+  z.strictObject({ libraryId: z.string().uuid(), ...shape });
+
 export const STUDIO_REFERENCE_IMPORT_MAX_BYTES = 8 * 1024 * 1024;
 export const STUDIO_REFERENCE_IMPORT_MAX_DIMENSION = 2048;
 export const STUDIO_REFERENCE_IMPORT_MAX_PIXELS = 40_000_000;
@@ -478,6 +483,81 @@ export const studioMcpTools = {
     schema: z.strictObject({
       commit: z.string().regex(/^[a-f0-9]{40,64}$/),
       force: z.boolean().default(false),
+    }),
+  },
+  wizard_status: {
+    access: 'read',
+    description:
+      'Prompt Wizard: read the local analysis library: libraryId, revision, location and the project and trash counts. Call it first: every other wizard_ tool needs this libraryId.',
+    schema: empty,
+  },
+  wizard_projects: {
+    access: 'read',
+    description:
+      'Prompt Wizard: action "list" returns the projects and their sessions without image bytes; action "get" with id returns one whole project.',
+    schema: wizardTool({ action: z.enum(['list', 'get']), id: wizardId.optional() }),
+  },
+  wizard_create_project: {
+    access: 'organize',
+    description:
+      'Prompt Wizard: create an empty project in the local library. Needs Organize or Full control access.',
+    schema: wizardTool({
+      name: z.string().trim().min(1).max(200),
+      description: z.string().max(2000).optional(),
+      color: z.string().max(32).optional(),
+    }),
+  },
+  wizard_create_session: {
+    access: 'organize',
+    description:
+      'Prompt Wizard: create an analysis session inside a project. Needs Organize or Full control access.',
+    schema: wizardTool({ workspaceId: wizardId, name: z.string().trim().max(200).optional() }),
+  },
+  wizard_attach_image: {
+    access: 'organize',
+    description:
+      'Prompt Wizard: attach an image (up to 2560 px on its longest edge and 8 MB) to a session as base64. Replaces the session image. Needs Organize or Full control access.',
+    schema: wizardTool({
+      workspaceId: wizardId,
+      sessionId: wizardId,
+      bytes: z.string().min(4).max(STUDIO_REFERENCE_IMPORT_MAX_BASE64_CHARS),
+      mimeType: referenceMimeType,
+      name: z.string().max(200).optional(),
+    }),
+  },
+  wizard_compose_request: {
+    access: 'read',
+    description:
+      'Prompt Wizard: compose the visual analysis request for a session and a named client (providerId, never inferred). Calls no provider and changes nothing. Run the request with that client, then save the JSON report with wizard_save_report.',
+    schema: wizardTool({
+      workspaceId: wizardId,
+      sessionId: wizardId,
+      providerId: z.string().min(1).max(64),
+      count: z.number().int().min(1).max(12).optional(),
+      formats: z.array(z.string().max(100)).max(12).optional(),
+      styles: z.array(z.string().max(100)).max(12).optional(),
+      detailLevel: z.string().max(64).optional(),
+      customInstructions: z
+        .string()
+        .max(64 * 1024)
+        .optional(),
+      enableHighFidelity: z.boolean().optional(),
+      aspectRatio: z.string().max(16).optional(),
+      preset: z.string().max(100).optional(),
+      selectedVariants: z.array(z.string().max(64)).max(6).optional(),
+      generateTechnicalReport: z.boolean().optional(),
+      generateGeneralPrompts: z.boolean().optional(),
+    }),
+  },
+  wizard_save_report: {
+    access: 'organize',
+    description:
+      'Prompt Wizard: save the complete JSON report of a wizard_compose_request into its session. Pass the request exactly as composed; it must match the session, its image and the project version. Needs Organize or Full control access.',
+    schema: wizardTool({
+      workspaceId: wizardId,
+      sessionId: wizardId,
+      request: z.record(z.string(), z.unknown()),
+      report: z.record(z.string(), z.unknown()),
     }),
   },
 } as const satisfies Record<

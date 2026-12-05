@@ -4,6 +4,8 @@ import {
   executeVisualAnalysis,
   inspectVisualProviders,
 } from '../../../packages/prompt-wizard/server/visual/providers';
+import { createLibraryHolder } from '../../../packages/prompt-wizard/server/local/libraryHolder';
+import { resolveCodexExecutable } from './codexExecutable';
 import { createMcpRoutes } from './mcpRoutes';
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
@@ -401,11 +403,13 @@ export async function createStudioApp(
     }
     await trackMutation(next);
   });
-  const visualAnalysis = new VisualAnalysisRuntime({
-    inspect: inspectVisualProviders,
-    analyze: executeVisualAnalysis,
-  });
-  const promptWizard = createPromptWizardRoutes(visualAnalysis);
+  // One owner of the Prompt Wizard library: the UI routes and the wizard_ MCP tools share it.
+  const wizardLibrary = createLibraryHolder();
+  const visualAnalysis = new VisualAnalysisRuntime(
+    { inspect: inspectVisualProviders, analyze: executeVisualAnalysis },
+    { codexExecutable: resolveCodexExecutable() },
+  );
+  const promptWizard = createPromptWizardRoutes(visualAnalysis, wizardLibrary);
   app.route(PROMPT_WIZARD_API_ROOT, promptWizard.routes);
   app.route('/api/updates', createRepositoryUpdateRoutes(updates, options.stop));
 
@@ -780,6 +784,7 @@ export async function createStudioApp(
     createMcpRoutes({
       request: async (path, init) => app.request(path, init),
       readSettings: () => readEditableStudioSettings(settingsStorage),
+      wizardLibrary,
       importReference: (input) =>
         guardMutation(() => {
           const library = ensureDefaultLibrary();
@@ -880,7 +885,7 @@ export async function createStudioApp(
               .then(() => workerController.shutdown())
               .finally(() => workflowRuns.drain()),
             Promise.resolve().then(() => stopLocalAppServer()),
-            promptWizard.close(),
+            promptWizard.close().then(() => wizardLibrary.close()),
           ]);
           const failures = results.flatMap((result) =>
             result.status === 'rejected' ? [result.reason] : [],

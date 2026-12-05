@@ -16,8 +16,8 @@ export interface BatchGenerationItem {
   prompt: string;
   /** Where each image is recorded once it exists (`cozyGenerations` or `recordElementGeneration`). */
   target: BatchTarget;
-  /** Catalog image used as reference, by id. */
-  referenceCatalogId?: string;
+  /** Catalog images used as references, by id. The analyzed image is added unless the session says no. */
+  referenceIds?: readonly string[];
   /** Images for this item, 1–16 ("Generar N de cada"). */
   count: number;
   /** Optional per item. Defaults: Cozy's provider choice, 1:1 and 1K. */
@@ -43,12 +43,6 @@ export interface BatchGenerationApi {
   generateBatch: (items: readonly BatchGenerationItem[]) => Promise<BatchGenerationReceipt>;
 }
 
-export const MAX_BATCH_ITEMS = 16;
+/** Prompts and pieces in one batch. Each goes to Cozy as its own request. */
+export const MAX_BATCH_ITEMS = 32;
 export const MAX_IMAGES_PER_ITEM = 16;
-
-export class BatchNotReadyError extends Error {
-  constructor() {
-    super('La generación en lote todavía no está disponible.');
-    this.name = 'BatchNotReadyError';
-  }
-}

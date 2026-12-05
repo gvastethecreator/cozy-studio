@@ -4,7 +4,6 @@ import { offerStyleDraft } from '../../../lib/styleDraftHandoff';
 import { createStyleDraft } from '../domain/analysis/styleDraft';
 import { cozyGeneration } from '../services/cozyGeneration';
 import type { Session } from '../types';
-import { ensureBase64Data } from '../utils/imageUtils';
 import { IconPalette } from './Icons';
 import { Button } from './ui/Button';
 
@@ -42,13 +41,7 @@ export function SaveAsStyleButton({ session }: { session: Session }) {
     try {
       const media = session.media;
       let image: string | undefined;
-      if (media?.mimeType.startsWith('image/')) {
-        const base64 = await ensureBase64Data(media);
-        image = await cozyGeneration.importReference({
-          name: media.name || 'prompt-wizard-reference',
-          dataUrl: `data:${media.mimeType};base64,${base64}`,
-        });
-      }
+      if (media?.mimeType.startsWith('image/')) image = await cozyGeneration.importReference(media);
       const standalone = isStandalonePage();
       offerStyleDraft(
         {

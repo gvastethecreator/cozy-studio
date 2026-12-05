@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { List } from 'iconoir-react';
+import { useMemo, useState } from 'react';
+import { List, Xmark } from 'iconoir-react';
 import { useT } from '../../../lib/i18n';
+import { openStudioSettings } from '../../../lib/studioSettingsDomains';
 import { requestStudioOpen } from '../../../hooks/useStudioOpenRequest';
 import { COZY_ASPECT_RATIOS, isCozyLinkSettled } from '../domain/integrations/cozy';
 import {
@@ -8,21 +9,23 @@ import {
   MAX_IMAGES_PER_ITEM,
   type BatchGenerationItem,
   type BatchGenerationPlan,
-  type BatchTarget,
 } from '../domain/generation/batch';
 import { isVideoGenerationPrompt } from '../domain/analysis/promptPresentation';
-import { toCozyGenerationError } from '../services/cozyGeneration';
+import { useCozyBatch } from '../hooks/useCozyBatch';
 import {
-  COZY_MONITOR_DELAY_MS,
-  observeBatchLink,
-  resubmitBatchLink,
+  describeBatchFailure,
+  receiptsOf,
+  retryReceipts,
   useCozyStore,
+  useSessionProvider,
+  type BatchBlocker,
+  type BatchFailure,
 } from '../store/cozyStore';
-import { useSettingsStore } from '../store/settingsStore';
 import { useWorkspaceStore } from '../store/workspaceStore';
-import type { CozyGenerationLink } from '../domain/integrations/cozy';
 import type { Session } from '../types';
 import { Button } from './ui/Button';
+
+type Translate = ReturnType<typeof useT>['t'];
 
 function useCurrentSession(): Session | undefined {
   return useWorkspaceStore((state) => {
@@ -38,18 +41,26 @@ function sessionAspectRatio(session: Session) {
   return ratio && (COZY_ASPECT_RATIOS as readonly string[]).includes(ratio) ? ratio : undefined;
 }
 
-/** What the batch would send: the selected prompts and the selected pieces. */
-export function selectedBatchItems(
+/**
+ * What the batch would send: the selected prompts and pieces. A selected piece without a prompt
+ * is not sent; its name goes to `empty`, so the bar can say why.
+ */
+function selectedBatchItems(
   session: Session,
   count: number,
   providerId?: string,
-): { items: BatchGenerationItem[]; names: Record<string, string> } {
+): { items: BatchGenerationItem[]; names: Record<string, string>; empty: string[] } {
   const names: Record<string, string> = {};
+  const empty: string[] = [];
   const aspectRatio = sessionAspectRatio(session);
   const items: BatchGenerationItem[] = [];
   for (const result of session.results) {
     const prompt = (result.contentT2I || result.content || '').trim();
-    if (!result.isSelected || !prompt || isVideoGenerationPrompt(result)) continue;
+    if (!result.isSelected || isVideoGenerationPrompt(result)) continue;
+    if (!prompt) {
+      empty.push(result.title);
+      continue;
+    }
     const key = `result:${result.id}`;
     names[key] = result.title;
     items.push({
@@ -63,7 +74,11 @@ export function selectedBatchItems(
     });
   }
   for (const element of session.elements ?? []) {
-    if (!element.selected || !element.prompt.trim()) continue;
+    if (!element.selected) continue;
+    if (!element.prompt.trim()) {
+      empty.push(element.label);
+      continue;
+    }
     const key = `element:${element.id}`;
     names[key] = element.label;
     items.push({
@@ -76,70 +91,116 @@ export function selectedBatchItems(
       aspectRatio,
     });
   }
-  return { items, names };
+  return { items, names, empty };
 }
 
-function linksOf(session: Session): { target: BatchTarget; link: CozyGenerationLink }[] {
-  return [
-    ...session.results.flatMap((result) =>
-      (result.cozyGenerations ?? []).map((link) => ({
-        target: { kind: 'result', resultId: result.id } as BatchTarget,
-        link,
-      })),
-    ),
-    ...(session.elements ?? []).flatMap((element) =>
-      element.generations.map((link) => ({
-        target: { kind: 'element', elementId: element.id } as BatchTarget,
-        link,
-      })),
-    ),
-  ];
+/** The cause in words. Shared by the bar and every prompt card. */
+export function batchBlockerMessage(t: Translate, blocker: BatchBlocker): string {
+  switch (blocker.code) {
+    case 'studio_checking':
+      return t('promptWizard.generate.checking');
+    case 'studio_unavailable':
+      return t('promptWizard.generate.error.unavailable');
+    case 'nothing_selected':
+      return t('promptWizard.batch.blocked.nothing');
+    case 'no_prompt':
+      return blocker.names.length
+        ? t('promptWizard.batch.blocked.noPrompt', {
+            count: blocker.names.length,
+            names: blocker.names.join(', '),
+          })
+        : t('promptWizard.generate.blocked.noPrompt');
+    case 'too_many':
+      return t('promptWizard.batch.blocked.tooMany', { max: blocker.max });
+    case 'busy':
+      return t('promptWizard.generate.blocked.busy');
+    case 'provider_missing':
+      return t('promptWizard.provider.missing');
+    case 'provider_sign_in':
+      return t('promptWizard.provider.signIn', { name: blocker.provider });
+    case 'provider_setup':
+      return t('promptWizard.provider.setup', { name: blocker.provider });
+  }
 }
 
-const needsObserve = (link: CozyGenerationLink) =>
-  Boolean(link.batchId) &&
-  (link.status === 'queued' ||
-    link.status === 'running' ||
-    ((link.status === 'completed' || link.status === 'partial') &&
-      link.catalogImageIds.length === 0));
+/** The cause, with a way out when the fix is in Cozy's Settings. */
+export function BatchBlockerText({ blocker }: { blocker: BatchBlocker }) {
+  const { t } = useT();
+  const settings = blocker.code === 'provider_sign_in' || blocker.code === 'provider_setup';
+  return (
+    <p role="status" className="min-w-0 text-xs leading-relaxed text-app-warning">
+      {batchBlockerMessage(t, blocker)}
+      {settings && (
+        <>
+          {' '}
+          <button
+            type="button"
+            onClick={() => openStudioSettings('providers')}
+            className="font-semibold text-app-accent underline underline-offset-2"
+          >
+            {t('promptWizard.provider.openSettings')}
+          </button>
+        </>
+      )}
+    </p>
+  );
+}
 
-/** "Generate N of each" over the selected prompts and pieces, with the plan first. */
+export function BatchFailureText({ failure }: { failure: BatchFailure }) {
+  const { t } = useT();
+  if (failure.kind === 'blocked') return <BatchBlockerText blocker={failure.blocker} />;
+  return (
+    <p role="alert" className="text-xs leading-relaxed text-app-danger">
+      {failure.kind === 'save'
+        ? t('promptWizard.generate.error.save')
+        : t(`promptWizard.generate.error.${failure.code}`)}
+    </p>
+  );
+}
+
+/** "1 prompt + 2 pieces = 3 images", with "× N" when each gets more than one. */
+function imageEquation(t: Translate, prompts: number, pieces: number, each: number) {
+  const parts = [
+    prompts ? t('promptWizard.batch.prompts', { count: prompts }) : null,
+    pieces ? t('promptWizard.batch.pieces', { count: pieces }) : null,
+  ]
+    .filter(Boolean)
+    .join(' + ');
+  const images = t('promptWizard.batch.images', { count: (prompts + pieces) * each });
+  return each > 1
+    ? t('promptWizard.batch.equationEach', { parts, each, images })
+    : t('promptWizard.batch.equation', { parts, images });
+}
+
+/**
+ * "Generate N of each" over the selected prompts and pieces, with the plan first. It is
+ * the session's one provider control and mounts the receipt monitor.
+ */
 export function BatchGenerateBar() {
   const { t } = useT();
   const session = useCurrentSession();
-  const studio = useCozyStore((state) => state.studio);
-  const remembered = useSettingsStore((state) => state.globalSettings.cozyProviderId);
+  useCozyBatch(session);
+  const {
+    providers,
+    provider,
+    blocker: providerCause,
+    setProvider,
+  } = useSessionProvider(session?.id);
   const [count, setCount] = useState(1);
-  const [providerOverride, setProviderOverride] = useState<string | null>(null);
   const [busy, setBusy] = useState<'plan' | 'send' | 'retry' | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<BatchFailure | null>(null);
   const [planned, setPlanned] = useState<{ signature: string; plan: BatchGenerationPlan } | null>(
     null,
   );
   const [sent, setSent] = useState<{ ok: number; failed: number } | null>(null);
-  const [visible, setVisible] = useState(
-    () => typeof document === 'undefined' || document.visibilityState !== 'hidden',
-  );
+  const [open, setOpen] = useState(false);
 
-  useEffect(() => {
-    if (useCozyStore.getState().studio.phase !== 'ready') void useCozyStore.getState().loadStudio();
-  }, []);
-  useEffect(() => {
-    const update = () => setVisible(document.visibilityState !== 'hidden');
-    document.addEventListener('visibilitychange', update);
-    return () => document.removeEventListener('visibilitychange', update);
-  }, []);
-
-  const providers = studio.phase === 'ready' ? studio.providers : [];
-  const providerId =
-    providerOverride ??
-    (providers.some((provider) => provider.providerId === remembered)
-      ? remembered
-      : studio.phase === 'ready'
-        ? studio.defaultProviderId
-        : undefined);
-  const { items, names } = useMemo(
-    () => (session ? selectedBatchItems(session, count, providerId) : { items: [], names: {} }),
+  const providerId = provider?.providerId;
+  const { items, names, empty } = useMemo(
+    () =>
+      session
+        ? selectedBatchItems(session, count, providerId)
+        : { items: [], names: {}, empty: [] },
     [session, count, providerId],
   );
   const signature = JSON.stringify(
@@ -148,48 +209,10 @@ export function BatchGenerateBar() {
   const plan = planned?.signature === signature ? planned.plan : null;
   const stale = planned !== null && planned.signature !== signature;
 
-  // Receipts of pieces have no card to watch them, so this bar reads their status.
-  const pending = useMemo(
-    () =>
-      session
-        ? linksOf(session).filter(
-            ({ target, link }) => target.kind === 'element' && needsObserve(link),
-          )
-        : [],
-    [session],
-  );
-  const pendingKey = pending.map(({ link }) => `${link.requestId}:${link.status}`).join('|');
-  const sessionId = session?.id;
-  const hydrated = useRef(new Set<string>());
-  useEffect(() => {
-    if (!visible || !sessionId || !pending.length) return undefined;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let stopped = false;
-    const run = async () => {
-      for (const { target, link } of pending) {
-        const settled = link.status !== 'queued' && link.status !== 'running';
-        if (settled && hydrated.current.has(link.requestId)) continue;
-        try {
-          await observeBatchLink(sessionId, target, link);
-        } catch {
-          // The next read tries again; a card shows its own errors.
-        }
-        if (settled) hydrated.current.add(link.requestId);
-      }
-      if (!stopped) timer = setTimeout(() => void run(), COZY_MONITOR_DELAY_MS);
-    };
-    void run();
-    return () => {
-      stopped = true;
-      clearTimeout(timer);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pendingKey, visible, sessionId]);
-
   const unconfirmed = useMemo(
     () =>
       session
-        ? linksOf(session).filter(
+        ? receiptsOf(session).filter(
             ({ link }) =>
               !link.batchId && link.status === 'unknown' && link.lastError?.code !== 'conflict',
           )
@@ -197,16 +220,27 @@ export function BatchGenerateBar() {
     [session],
   );
 
-  if (!session || (!items.length && !unconfirmed.length)) return null;
+  if (!session || (!session.results.length && !session.elements?.length && !unconfirmed.length))
+    return null;
+
+  const cause: BatchBlocker | null = empty.length
+    ? { code: 'no_prompt', names: empty }
+    : !items.length
+      ? { code: 'nothing_selected' }
+      : items.length > MAX_BATCH_ITEMS
+        ? { code: 'too_many', max: MAX_BATCH_ITEMS }
+        : providerCause;
+  const causeText = cause ? batchBlockerMessage(t, cause) : undefined;
 
   const run = async (name: 'plan' | 'send' | 'retry', action: () => Promise<void>) => {
     if (busy) return;
     setBusy(name);
-    setError(null);
+    setFailure(null);
     try {
       await action();
-    } catch (failure) {
-      setError(toCozyGenerationError(failure).code);
+    } catch (error) {
+      setFailure(describeBatchFailure(error));
+      setOpen(true);
     } finally {
       setBusy(null);
     }
@@ -217,6 +251,7 @@ export function BatchGenerateBar() {
       setSent(null);
       const result = await useCozyStore.getState().planBatch(items);
       setPlanned({ signature, plan: result });
+      setOpen(true);
     });
 
   const send = () =>
@@ -225,94 +260,152 @@ export function BatchGenerateBar() {
       const failed = receipt.items.filter((item) => !item.link.batchId).length;
       setSent({ ok: receipt.items.length - failed, failed });
       setPlanned(null);
+      setOpen(true);
     });
 
   const retry = () =>
     run('retry', async () => {
-      for (const { target, link } of unconfirmed) await resubmitBatchLink(session.id, target, link);
+      await retryReceipts(unconfirmed);
     });
 
-  const batchIds = linksOf(session)
+  const batchIds = receiptsOf(session)
     .filter(({ link }) => link.batchId && !isCozyLinkSettled(link))
     .map(({ link }) => link.batchId!);
   const total = items.reduce((sum, item) => sum + item.count, 0);
   const prompts = items.filter((item) => item.target.kind === 'result').length;
   const providerName = (id: string) =>
-    providers.find((provider) => provider.providerId === id)?.label ?? id;
+    providers.find((candidate) => candidate.providerId === id)?.label ?? id;
+  const floating = open && Boolean(plan || stale || sent || failure);
 
   return (
     <section
       aria-label={t('promptWizard.batch.region')}
-      className="sticky bottom-0 z-[60] space-y-2 border-t border-app-line bg-app-surface p-3 shadow-2xl"
+      className="sticky bottom-0 z-[60] border-t border-app-line bg-app-surface px-3 py-2 shadow-2xl"
     >
-      <div className="flex flex-wrap items-end gap-3">
-        {items.length > 0 && (
-          <p className="min-w-0 flex-1 text-xs text-app-text">
-            {t('promptWizard.batch.selected', { prompts, pieces: items.length - prompts })}
-          </p>
-        )}
-        {items.length > 0 && (
-          <>
-            <label className="text-xs text-app-muted">
-              {t('promptWizard.batch.each')}
-              <input
-                type="number"
-                min={1}
-                max={MAX_IMAGES_PER_ITEM}
-                value={count}
-                onChange={(event) =>
-                  setCount(
-                    Math.min(MAX_IMAGES_PER_ITEM, Math.max(1, Number(event.target.value) || 1)),
-                  )
-                }
-                className="mt-1 block min-h-11 w-20 rounded-lg border border-app-line bg-app-inset px-2 text-sm text-app-text"
-              />
-            </label>
-            {providers.length > 0 && (
-              <label className="text-xs text-app-muted">
-                {t('promptWizard.batch.provider')}
-                <select
-                  value={providerId}
-                  onChange={(event) => setProviderOverride(event.target.value)}
-                  className="mt-1 block min-h-11 rounded-lg border border-app-line bg-app-inset px-2 text-xs text-app-text"
-                >
-                  {providers.map((provider) => (
-                    <option
-                      key={provider.providerId}
-                      value={provider.providerId}
-                      disabled={!provider.canExecute}
-                    >
-                      {provider.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <Button
+      {floating && (
+        // The plan floats over the content above the bar and never pushes it.
+        <div
+          role="dialog"
+          aria-label={t('promptWizard.batch.planTitle')}
+          className="absolute right-3 bottom-full mb-2 max-h-[50vh] w-[min(28rem,calc(100%-1.5rem))] space-y-1 overflow-y-auto rounded-xl border border-app-line bg-app-surface p-3 text-xs text-app-text shadow-2xl"
+        >
+          <div className="flex items-start gap-2">
+            <p className="min-w-0 flex-1 font-semibold">
+              {plan ? t('promptWizard.batch.planTitle') : t('promptWizard.batch.region')}
+            </p>
+            <button
               type="button"
-              variant="secondary"
-              size="sm"
-              className="min-h-11"
-              onClick={() => void checkPlan()}
-              isLoading={busy === 'plan'}
-              disabled={Boolean(busy) || items.length > MAX_BATCH_ITEMS}
+              onClick={() => setOpen(false)}
+              aria-label={t('promptWizard.batch.close')}
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-app-muted hover:bg-app-inset hover:text-app-text"
             >
-              {busy === 'plan' ? t('promptWizard.batch.planning') : t('promptWizard.batch.plan')}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              className="min-h-11"
-              onClick={() => void send()}
-              isLoading={busy === 'send'}
-              disabled={Boolean(busy) || !plan}
-            >
-              {busy === 'send'
-                ? t('promptWizard.batch.sending')
-                : t('promptWizard.batch.generate', { count: total })}
-            </Button>
-          </>
+              <Xmark className="h-4 w-4" />
+            </button>
+          </div>
+          {plan && (
+            <>
+              <ul className="space-y-0.5">
+                {plan.items.map((item) => (
+                  <li key={item.key}>
+                    {t('promptWizard.batch.planLine', {
+                      name: names[item.key] ?? item.key,
+                      count: item.imageCount,
+                      provider: providerName(item.providerId),
+                    })}
+                  </li>
+                ))}
+              </ul>
+              <p className="font-semibold">
+                {imageEquation(t, prompts, items.length - prompts, count)}
+              </p>
+            </>
+          )}
+          {stale && <p className="text-app-warning/80">{t('promptWizard.batch.planStale')}</p>}
+          {sent && (
+            <p role="status" className="text-app-muted">
+              {sent.ok > 0 && t('promptWizard.batch.sent', { count: sent.ok })}{' '}
+              {sent.failed > 0 && t('promptWizard.batch.partial', { count: sent.failed })}
+            </p>
+          )}
+          {failure && <BatchFailureText failure={failure} />}
+        </div>
+      )}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="min-w-0 flex-1">
+          {cause ? (
+            <BatchBlockerText blocker={cause} />
+          ) : (
+            <p className="text-xs text-app-text">
+              {imageEquation(t, prompts, items.length - prompts, count)}
+            </p>
+          )}
+        </div>
+        {items.length > 0 && (
+          <label className="flex items-center gap-2 text-xs text-app-muted">
+            {t('promptWizard.batch.each')}
+            <input
+              type="number"
+              min={1}
+              max={MAX_IMAGES_PER_ITEM}
+              value={count}
+              onChange={(event) =>
+                setCount(
+                  Math.min(MAX_IMAGES_PER_ITEM, Math.max(1, Number(event.target.value) || 1)),
+                )
+              }
+              className="min-h-11 w-16 rounded-lg border border-app-line bg-app-inset px-2 text-sm text-app-text"
+            />
+          </label>
         )}
+        {providers.length > 0 && (
+          <label className="flex items-center gap-2 text-xs text-app-muted">
+            {t('promptWizard.batch.provider')}
+            <select
+              value={providerId ?? ''}
+              onChange={(event) => setProvider(event.target.value)}
+              disabled={Boolean(busy)}
+              className="min-h-11 max-w-48 rounded-lg border border-app-line bg-app-inset px-2 text-xs text-app-text"
+            >
+              {providers.map((option) => (
+                <option key={option.providerId} value={option.providerId}>
+                  {option.state === 'ready'
+                    ? option.label
+                    : t(
+                        option.state === 'sign_in'
+                          ? 'promptWizard.provider.optionSignIn'
+                          : 'promptWizard.generate.providerNotSetUp',
+                        { name: option.label },
+                      )}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          className="min-h-11"
+          onClick={() => void checkPlan()}
+          isLoading={busy === 'plan'}
+          disabled={Boolean(busy) || Boolean(cause)}
+          title={causeText}
+        >
+          {busy === 'plan' ? t('promptWizard.batch.planning') : t('promptWizard.batch.plan')}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          className="min-h-11"
+          onClick={() => void send()}
+          isLoading={busy === 'send'}
+          disabled={Boolean(busy) || Boolean(cause) || !plan}
+          title={causeText ?? (plan ? undefined : t('promptWizard.batch.planFirst'))}
+        >
+          {busy === 'send'
+            ? t('promptWizard.batch.sending')
+            : t('promptWizard.batch.generate', { count: total })}
+        </Button>
         {unconfirmed.length > 0 && (
           <Button
             type="button"
@@ -341,35 +434,6 @@ export function BatchGenerateBar() {
           </Button>
         )}
       </div>
-      {plan && (
-        <div className="space-y-1 rounded-lg border border-app-line bg-app-inset p-2 text-xs text-app-text">
-          <p className="font-semibold">{t('promptWizard.batch.planTitle')}</p>
-          <ul className="space-y-0.5">
-            {plan.items.map((item) => (
-              <li key={item.key}>
-                {t('promptWizard.batch.planLine', {
-                  name: names[item.key] ?? item.key,
-                  count: item.imageCount,
-                  provider: providerName(item.providerId),
-                })}
-              </li>
-            ))}
-          </ul>
-          <p>{t('promptWizard.batch.planTotal', { count: plan.totalImages })}</p>
-        </div>
-      )}
-      {stale && <p className="text-xs text-app-warning/80">{t('promptWizard.batch.planStale')}</p>}
-      {sent && (
-        <p role="status" className="text-xs text-app-muted">
-          {sent.ok > 0 && t('promptWizard.batch.sent', { count: sent.ok })}{' '}
-          {sent.failed > 0 && t('promptWizard.batch.partial', { count: sent.failed })}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="text-xs text-app-danger">
-          {t(`promptWizard.generate.error.${error}` as 'promptWizard.generate.error.http_error')}
-        </p>
-      )}
     </section>
   );
 }

@@ -18,7 +18,6 @@ import { ExplainTracePanel } from './ExplainTracePanel';
 import { VideoPromptTab } from './VideoPromptTab';
 import { useT } from '../../../lib/i18n';
 import { analysisPresetLabel, promptFormatLabel } from '../i18n/labels';
-import { saveBatchLink } from '../store/cozyStore';
 import { downloadWithMetadata } from '../services/metadataService';
 import { useAppStore } from '../contexts/AppContext';
 import { Button } from './ui/Button';
@@ -485,10 +484,6 @@ const ImageGeneratorCardComponent: React.FC<ImageGeneratorCardProps> = ({
             imageSize={imageSize}
             link={prompt.cozyGenerations?.at(-1)}
             disabled={isEditing}
-            onLinkChange={(link) => {
-              if (!link.analysisId) throw new Error('No session to save the generation.');
-              return saveBatchLink(link.analysisId, { kind: 'result', resultId: prompt.id }, link);
-            }}
           />
         </div>
       </div>

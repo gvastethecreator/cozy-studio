@@ -47,6 +47,25 @@ import {
   type CozyProvider,
   type CozyResultImage,
 } from '../domain/integrations/cozy';
+import type { UploadedMedia } from '../types';
+import { ensureBase64Data } from '../utils/imageUtils';
+
+/**
+ * What a provider needs before it can generate. `sign_in` is a subscription without a
+ * session (Studio Settings > Sign in); `setup` is anything else Cozy is missing.
+ */
+export type CozyProviderState = 'ready' | 'sign_in' | 'setup';
+
+export interface CozyProviderOption extends CozyProvider {
+  readonly state: CozyProviderState;
+}
+
+/** The analyzed image as Cozy needs it: a Library copy or the catalog image it came from. */
+export type CozyReferenceMedia = Pick<UploadedMedia, 'name' | 'mimeType' | 'catalogImageId'> &
+  Partial<Pick<UploadedMedia, 'data' | 'previewUrl'>>;
+
+/** Items Cozy's `/api/jobs/batches/plan` accepts in one call. */
+const COZY_PLAN_MAX_ITEMS = 16;
 
 /** The Studio API calls generation uses. Tests pass their own. */
 export interface CozyStudioApi {
@@ -229,7 +248,7 @@ export function createCozyGeneration(api: CozyStudioApi = studioApi) {
           api.listProviders(),
           api.readDefaultProviderId(),
         ]);
-        const listed: CozyProvider[] = providers
+        const listed: CozyProviderOption[] = providers
           .filter(
             (provider) =>
               provider.hasAdapter &&
@@ -240,15 +259,34 @@ export function createCozyGeneration(api: CozyStudioApi = studioApi) {
             providerId: provider.providerId,
             label: provider.label,
             canExecute: provider.canExecute,
+            state: provider.canExecute
+              ? 'ready'
+              : provider.subscriptionAuthState === 'not_applicable' ||
+                  provider.subscriptionAuthState === 'logged_in'
+                ? 'setup'
+                : 'sign_in',
           }));
         return { providers: listed, defaultProviderId };
       }),
 
-    /** Saves the image in Cozy's Library and returns its Library path. Same bytes, same path. */
-    importReference: (image: { name: string; dataUrl: string }) =>
+    /**
+     * The one way the analyzed image reaches Cozy. A Library image keeps its catalog file;
+     * any other image is saved once by the reference handoff (same bytes, same path). Returns
+     * the Library path that generation, Create and Styles use.
+     */
+    importReference: (media: CozyReferenceMedia) =>
       call(async () => {
+        if (media.catalogImageId)
+          return cozyLibraryUrl((await api.getCatalogImage(media.catalogImageId)).publicUrl);
+        const base64 = await ensureBase64Data(media as UploadedMedia);
         const saved = await api.handoff({
-          references: [{ name: image.name, dataUrl: image.dataUrl, strength: 1 }],
+          references: [
+            {
+              name: media.name || 'prompt-wizard-reference',
+              dataUrl: `data:${media.mimeType};base64,${base64}`,
+              strength: 1,
+            },
+          ],
         });
         const reference = saved.references[0];
         if (!reference) throw new CozyContractError();
@@ -257,15 +295,23 @@ export function createCozyGeneration(api: CozyStudioApi = studioApi) {
 
     batchItems,
 
-    /** Cozy's own plan for one job per request. It never spends and never creates a job. */
+    /**
+     * Cozy's own plan for one job per request. It never spends and never creates a job. Cozy
+     * plans at most `COZY_PLAN_MAX_ITEMS` at a time, so a longer batch is planned in parts.
+     */
     plan: async (requests: readonly CozyGenerateRequest[]) => {
       const items = await Promise.all(
-        requests.map((request) => batchItems({ ...request, count: 1 })),
+        requests.map(async (request) => (await batchItems({ ...request, count: 1 }))[0]!),
       );
-      const response = await call(() => api.planBatch(items.map((list) => list[0]!)));
-      if (!Array.isArray(response.items) || response.items.length !== requests.length)
-        throw new CozyGenerationError('invalid_response');
-      return response;
+      const planned: unknown[] = [];
+      for (let start = 0; start < items.length; start += COZY_PLAN_MAX_ITEMS) {
+        const part = items.slice(start, start + COZY_PLAN_MAX_ITEMS);
+        const response = await call(() => api.planBatch(part));
+        if (!Array.isArray(response.items) || response.items.length !== part.length)
+          throw new CozyGenerationError('invalid_response');
+        planned.push(...response.items);
+      }
+      return { items: planned };
     },
 
     /** Sends a saved request. Repeating it with the same request is safe: Cozy answers the same batch. */

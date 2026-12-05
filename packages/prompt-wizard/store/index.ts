@@ -1,4 +1,3 @@
-import { logger } from '../lib/logger';
 import { useWorkspaceStore } from './workspaceStore';
 import { useUIStore } from './uiStore';
 import { useSettingsStore } from './settingsStore';
@@ -13,9 +12,8 @@ import {
   selectedAnalysisProviderId,
   subscribeProviderCapabilities,
 } from '../domain/analysis/providers';
-import { apiClient } from '../services/apiClient';
 import { executeVisualAnalysis } from '../services/visualAnalysisClient';
-import { MediaType, PromptFormat, SessionMode, SessionUpdate, UploadedMedia } from '../types';
+import { PromptFormat, SessionMode, SessionUpdate, UploadedMedia } from '../types';
 import { navigateWizard, readWizardNavigation } from './navigation';
 import { runViewTransition } from '../utils/viewTransition';
 
@@ -41,15 +39,6 @@ export const useAppStore = () => {
   const performAnalysis = useCallback(
     async (params: any) => {
       if (!currentSession?.media) return ui.addToast('Primero carga un archivo.', 'info');
-      if (
-        currentSession.media.type === MediaType.VIDEO ||
-        currentSession.media.mimeType.startsWith('video/')
-      ) {
-        return ui.addToast(
-          'El análisis de video no está disponible. El archivo y el informe guardados siguen en la sesión.',
-          'info',
-        );
-      }
       const providerId = selectedAnalysisProviderId(settings.globalSettings.analysisProviderId);
       if (!providerReadyForAnalysis(providerId, providerCapabilities)) {
         return ui.addToast('Comprueba la disponibilidad y la sesión del agente elegido.', 'info');
@@ -212,22 +201,6 @@ export const useAppStore = () => {
     [currentSession, workspace, ui],
   );
 
-  const uploadAssetToCloud = useCallback(
-    async (base64: string, name: string, mime: string): Promise<string> => {
-      const isCloudEnabled = settings.globalSettings.cloudConfig?.isEnabled;
-      if (navigator.onLine && isCloudEnabled) {
-        try {
-          const res = await apiClient.uploadMedia(base64, name, 'media/generated', mime);
-          return res.url;
-        } catch (e) {
-          logger.warn('[Cloud] Subida fallida, usando fallback local:', e);
-        }
-      }
-      return base64;
-    },
-    [settings.globalSettings.cloudConfig],
-  );
-
   const createWorkspace = useCallback(
     async (name?: string, desc?: string, color?: string) => {
       const id = await workspace.createWorkspace(name, desc, color);
@@ -253,31 +226,12 @@ export const useAppStore = () => {
     );
   }, [workspace.startQuickAnalysis]);
 
-  const startMicroAnalysis = useCallback(async () => {
-    await workspace.startMicroAnalysis();
-    runViewTransition(() =>
-      navigateWizard({ ...readWizardNavigation(), view: SessionMode.ANALYZER }),
-    );
-  }, [workspace.startMicroAnalysis]);
-
   const updateSession = useCallback(
     (sessionOrUpdater: SessionUpdate) => {
       return workspace.handleUpdateSession(sessionOrUpdater, true);
     },
     [workspace.handleUpdateSession],
   );
-
-  const bootstrapCloud = useCallback(async () => {
-    const isCloudEnabled = settings.globalSettings.cloudConfig?.isEnabled;
-    if (isCloudEnabled && navigator.onLine) {
-      try {
-        await apiClient.warmupPing();
-        ui.addToast('Conectado a la nube correctamente', 'success');
-      } catch (e) {
-        logger.warn('[Cloud] Fallo de conexión a la nube durante el arranque:', e);
-      }
-    }
-  }, [settings.globalSettings.cloudConfig?.isEnabled, ui]);
 
   return {
     ...workspace,
@@ -288,12 +242,9 @@ export const useAppStore = () => {
     activeWorkspace,
     performAnalysis,
     handleMediaUpload,
-    uploadAssetToCloud,
     createWorkspace,
     createNewSession,
     startQuickAnalysis,
-    startMicroAnalysis,
     updateSession,
-    bootstrapCloud,
   };
 };

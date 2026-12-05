@@ -18,7 +18,6 @@ import {
   deleteFromTrash,
   clearTrashStore,
 } from '../services/storage';
-import { apiClient } from '../services/apiClient';
 
 // The library stores complete workspace snapshots. Serialize browser writes,
 // and evaluate session updaters only after the previous write commits or aborts.
@@ -106,7 +105,6 @@ interface WorkspaceState {
   deleteGeneratedImage: (sessionId: string, resultId: string, imageUrl: string) => Promise<void>;
 
   startQuickAnalysis: () => Promise<void>;
-  startMicroAnalysis: () => Promise<void>;
 
   loadTrash: () => Promise<void>;
   restoreTrashItem: (item: TrashItem) => Promise<void>;
@@ -339,46 +337,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }
   },
 
-  startMicroAnalysis: async () => {
-    const {
-      createNewSession,
-      handleUpdateSession,
-      activeWorkspaceId,
-      createWorkspace,
-      setActiveWorkspaceId,
-      setCurrentSessionId,
-    } = get();
-    if (!activeWorkspaceId) {
-      const newWsId = await createWorkspace('Micro Análisis');
-      setActiveWorkspaceId(newWsId);
-    }
-    const sessionId = await createNewSession();
-    if (sessionId) {
-      setCurrentSessionId(sessionId);
-      await handleUpdateSession(
-        (prev) => ({
-          ...prev,
-          mode: SessionMode.ANALYZER,
-          inspectorState: {
-            ...createDefaultInspectorState(),
-            ...prev.inspectorState,
-            generateTechnicalReport: false,
-            generateGeneralPrompts: false,
-            selectedVariants: [
-              'replica',
-              'action',
-              'loop',
-              'character_sheet',
-              'inversion',
-              'time_lapse',
-            ],
-          },
-        }),
-        true,
-      );
-    }
-  },
-
   deleteGeneratedImage: async (sessionId, resultId, imageUrl) => {
     const { handleUpdateSession } = get();
 
@@ -405,24 +363,14 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
           }
         : prev.visualAnalysis;
 
-      const newChat = prev.labChat?.map((msg) => {
-        if (msg.generatedImage === imageUrl) return { ...msg, generatedImage: undefined };
-        return msg;
-      });
-
       return {
         ...prev,
         results: newResults,
         spatialData: newSpatial,
         visualAnalysis: newVA,
-        labChat: newChat,
         updatedAt: Date.now(),
       };
     }, true);
-
-    if (imageUrl.includes('monster-cloud')) {
-      void apiClient.trashAsset(imageUrl);
-    }
   },
 
   updateInspectorState: (updates) => {

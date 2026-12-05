@@ -4,11 +4,8 @@ import { DEFAULT_ANALYSIS_PROVIDER_ID } from '../domain/analysis/providers';
 import { GlobalSettings } from '../types';
 
 const DEFAULT_SETTINGS: GlobalSettings = {
-  defaultThemeIndex: 0,
   enableHighFidelity: true,
   reduceMotion: false,
-  credits: 50.0,
-  cloudConfig: { isEnabled: false, apiBaseUrl: '', apiKey: '', autoSync: false, syncInterval: 0 },
   enableAntiSlop: true,
 };
 
@@ -18,7 +15,7 @@ interface SettingsState {
   updateGlobalSettings: (settings: Partial<GlobalSettings>) => void;
 }
 
-const blankSecrets = (settings: GlobalSettings): GlobalSettings => {
+const withDefaultProvider = (settings: GlobalSettings): GlobalSettings => {
   const storedProviderId = (settings as { analysisProviderId?: unknown }).analysisProviderId;
   return {
     ...settings,
@@ -29,15 +26,7 @@ const blankSecrets = (settings: GlobalSettings): GlobalSettings => {
       storedProviderId === ''
         ? DEFAULT_ANALYSIS_PROVIDER_ID
         : settings.analysisProviderId,
-    cloudConfig: { ...settings.cloudConfig, apiKey: '' },
   };
-};
-
-const withoutRetiredModelDefaults = (
-  value: Partial<GlobalSettings> & Record<string, unknown>,
-): Partial<GlobalSettings> => {
-  const { defaultAnalysisModel: _analysisModel, defaultImageModel: _imageModel, ...rest } = value;
-  return rest;
 };
 
 let pendingSettings: Promise<void> = Promise.resolve();
@@ -56,27 +45,24 @@ const persistSettings = async (updates: Partial<GlobalSettings>, edit: number): 
   }
 };
 
-/** The browser copy remains available for recovery after migration. */
+/** Loads the library preferences; the library drops retired keys. A new library keeps these. */
 export async function adoptLibrarySettings(): Promise<void> {
   await pendingSettings;
   const remote = await readLibrarySettings();
   if (remote === null) {
-    const local = blankSecrets(useSettingsStore.getState().globalSettings);
-    await saveLibrarySettings(local);
-    useSettingsStore.setState({ globalSettings: local, settingsError: null });
+    const saved = await saveLibrarySettings(
+      withDefaultProvider(useSettingsStore.getState().globalSettings),
+    );
+    useSettingsStore.setState({
+      globalSettings: withDefaultProvider({
+        ...DEFAULT_SETTINGS,
+        ...(saved as Partial<GlobalSettings>),
+      }),
+      settingsError: null,
+    });
     return;
   }
-  const cloud =
-    remote.cloudConfig &&
-    typeof remote.cloudConfig === 'object' &&
-    !Array.isArray(remote.cloudConfig)
-      ? (remote.cloudConfig as Partial<GlobalSettings['cloudConfig']>)
-      : {};
-  const next = blankSecrets({
-    ...DEFAULT_SETTINGS,
-    ...withoutRetiredModelDefaults(remote as Partial<GlobalSettings> & Record<string, unknown>),
-    cloudConfig: { ...DEFAULT_SETTINGS.cloudConfig, ...cloud, apiKey: '' },
-  });
+  const next = withDefaultProvider({ ...DEFAULT_SETTINGS, ...(remote as Partial<GlobalSettings>) });
   useSettingsStore.setState({ globalSettings: next, settingsError: null });
 }
 
@@ -85,17 +71,7 @@ const loadSettings = (): GlobalSettings => {
     const saved = localStorage.getItem('vpa-settings-v2');
     if (saved) {
       const parsed = JSON.parse(saved).globalSettings || {};
-      const hadLegacyCloudKey =
-        typeof parsed.cloudConfig?.apiKey === 'string' && parsed.cloudConfig.apiKey.length > 0;
-      const nextSettings = blankSecrets({
-        ...DEFAULT_SETTINGS,
-        ...withoutRetiredModelDefaults(parsed),
-        cloudConfig: { ...DEFAULT_SETTINGS.cloudConfig, ...parsed.cloudConfig, apiKey: '' },
-      });
-      if (hadLegacyCloudKey) {
-        localStorage.setItem('vpa-settings-v2', JSON.stringify({ globalSettings: nextSettings }));
-      }
-      return nextSettings;
+      return withDefaultProvider({ ...DEFAULT_SETTINGS, ...parsed });
     }
   } catch {}
   return DEFAULT_SETTINGS;
@@ -106,18 +82,10 @@ export const useSettingsStore = create<SettingsState>((set) => ({
   settingsError: null,
   updateGlobalSettings: (updates) => {
     const previous = useSettingsStore.getState().globalSettings;
-    const next = blankSecrets({
-      ...previous,
-      ...updates,
-      cloudConfig: { ...previous.cloudConfig, ...updates.cloudConfig, apiKey: '' },
-    });
+    const next = withDefaultProvider({ ...previous, ...updates });
     set({ globalSettings: next, settingsError: null });
     const edit = ++settingsEdit;
-    const patch = {
-      ...updates,
-      ...(updates.cloudConfig ? { cloudConfig: { ...updates.cloudConfig, apiKey: '' } } : {}),
-    };
-    pendingSettings = pendingSettings.then(() => persistSettings(patch, edit));
+    pendingSettings = pendingSettings.then(() => persistSettings(updates, edit));
     return pendingSettings;
   },
 }));

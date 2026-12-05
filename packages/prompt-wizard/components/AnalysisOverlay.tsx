@@ -1,8 +1,7 @@
-import React, { useEffect, useRef, useState, useLayoutEffect, useCallback } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { AnalysisLogEntry, AnalysisMetrics } from '../types';
 import { IconTerminal, IconSearch } from './Icons';
-import { ScanningHUD } from './ScanningHUD';
 import { SmartImage } from './ui/SmartImage';
 
 interface AnalysisOverlayProps {
@@ -65,17 +64,9 @@ export const AnalysisOverlay: React.FC<AnalysisOverlayProps> = ({
 }) => {
   const logScrollRef = useRef<HTMLDivElement>(null);
   const followLogsRef = useRef(true);
-  const imageRef = useRef<HTMLImageElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
-  const [overlayDims, setOverlayDims] = useState<{
-    width: number;
-    height: number;
-    top: number;
-    left: number;
-  } | null>(null);
   const [showForceClose, setShowForceClose] = useState(false);
 
   useEffect(() => {
@@ -151,70 +142,6 @@ export const AnalysisOverlay: React.FC<AnalysisOverlayProps> = ({
       returnFocusTarget?.focus({ preventScroll: true });
     };
   }, [onDismiss]);
-
-  // Callback kept for future logic if needed, but currently does nothing visual
-  const handlePassComplete = useCallback(() => {
-    // Animation loop managed internally by ScanningHUD now
-  }, []);
-
-  const updateOverlayDimensions = useCallback(() => {
-    if (!imageRef.current || !containerRef.current) return;
-
-    const img = imageRef.current;
-    const container = containerRef.current;
-
-    if (!img.naturalWidth || !img.naturalHeight) return;
-
-    const naturalRatio = img.naturalWidth / img.naturalHeight;
-    const containerRatio = container.clientWidth / container.clientHeight;
-
-    let renderWidth, renderHeight, top, left;
-
-    if (containerRatio > naturalRatio) {
-      renderHeight = container.clientHeight;
-      renderWidth = renderHeight * naturalRatio;
-      top = 0;
-      left = (container.clientWidth - renderWidth) / 2;
-    } else {
-      renderWidth = container.clientWidth;
-      renderHeight = renderWidth / naturalRatio;
-      left = 0;
-      top = (container.clientHeight - renderHeight) / 2;
-    }
-
-    const next = {
-      width: Math.floor(renderWidth),
-      height: Math.floor(renderHeight),
-      top: Math.floor(top),
-      left: Math.floor(left),
-    };
-
-    // Evitar actualizaciones de estado si los números son idénticos
-    setOverlayDims((prev) => {
-      if (
-        prev &&
-        prev.width === next.width &&
-        prev.height === next.height &&
-        prev.left === next.left &&
-        prev.top === next.top
-      ) {
-        return prev;
-      }
-      return next;
-    });
-  }, []);
-
-  useLayoutEffect(() => {
-    const observer = new ResizeObserver(() => updateOverlayDimensions());
-    if (containerRef.current) observer.observe(containerRef.current);
-
-    if (imageRef.current) {
-      if (imageRef.current.complete) updateOverlayDimensions();
-      else imageRef.current.onload = updateOverlayDimensions;
-    }
-
-    return () => observer.disconnect();
-  }, [mediaPreview, updateOverlayDimensions]);
 
   const logTone: Record<string, string> = {
     ANÁLISIS: 'text-app-accent',
@@ -298,30 +225,13 @@ export const AnalysisOverlay: React.FC<AnalysisOverlayProps> = ({
 
         <div className="wizard-analysis-body grid min-h-0 flex-1 gap-3">
           <div className="studio-well wizard-card wizard-analysis-media relative min-w-0">
-            <div
-              className="relative w-full h-full flex items-center justify-center bg-app-inset overflow-hidden"
-              ref={containerRef}
-            >
+            <div className="relative w-full h-full flex items-center justify-center bg-app-inset overflow-hidden">
               {mediaPreview ? (
-                <>
-                  <SmartImage
-                    ref={imageRef}
-                    src={mediaPreview}
-                    // FIX: Changed max-w/max-h to w-full h-full so object-contain centers it correctly relative to the wrapper
-                    className="w-full h-full object-contain transition-all duration-700 z-10 brightness-[0.4] grayscale"
-                    alt="Referencia de análisis"
-                    onLoad={updateOverlayDimensions}
-                  />
-                  {overlayDims && (
-                    <ScanningHUD
-                      isActive={true}
-                      imageUrl={mediaPreview}
-                      overlayDims={overlayDims}
-                      onPassComplete={handlePassComplete}
-                      progress={progress}
-                    />
-                  )}
-                </>
+                <SmartImage
+                  src={mediaPreview}
+                  className="w-full h-full object-contain z-10"
+                  alt="Referencia de análisis"
+                />
               ) : (
                 <div className="absolute inset-0 grid content-center justify-items-center gap-2 text-app-muted">
                   <IconSearch className="size-5" />

@@ -14,6 +14,7 @@ import type {
   UserStyleDraftAction,
   UserStyleDraftFieldId,
   UserStylePreset,
+  UserStylePresetAssets,
   UserStylePresetDraft,
   UserStylePresetSource,
   UserStylePresetTask,
@@ -27,6 +28,7 @@ import {
   duplicateUserStylePreset,
   updateUserStylePreset,
 } from '../../services/studio-api/userStyles';
+import { toStudioAssetUrl } from '../../services/studio-api/assetUrls';
 import {
   USER_STYLE_DNA_FIELDS,
   createUserStyleDraftFromReferenceImages,
@@ -35,7 +37,7 @@ import {
   createUserStyleVisualDna,
   mergeUserStyleDraftWithDisabledFields,
 } from './userStyleDraftBuilders';
-import { formatBytes } from '../../lib/i18n';
+import { formatBytes, useT } from '../../lib/i18n';
 
 type UserStyleEditorMode = 'create' | 'edit';
 
@@ -44,6 +46,9 @@ interface UserStyleEditorSurfaceProps {
   mode: UserStyleEditorMode;
   initialDraft: UserStylePresetDraft;
   initialSource: UserStylePresetSource | null;
+  initialAssets?: UserStylePresetAssets;
+  /** Visual DNA fields the draft leaves empty: marked, and required before saving. */
+  pendingFields?: UserStyleVisualDnaKey[];
   editingStyleId?: string;
   selectedStyleLayers?: unknown[];
   onClose: () => void;
@@ -59,6 +64,7 @@ const DRAFT_ACTIONS: Array<{ id: UserStyleDraftAction; label: string }> = [
 ];
 
 const MAX_REFERENCE_IMAGES = 12;
+const NO_PENDING_FIELDS: UserStyleVisualDnaKey[] = [];
 const DEFAULT_REFERENCE_ASSIST_PROMPT =
   'Distill these references into a transferable style preset. Extract visual DNA only; avoid source pose, exact composition, readable text, logos, or character likeness.';
 
@@ -137,6 +143,8 @@ function useUserStyleEditorSessionController({
   mode,
   initialDraft,
   initialSource,
+  initialAssets,
+  pendingFields = NO_PENDING_FIELDS,
   editingStyleId,
   selectedStyleLayers = [],
   onClose,
@@ -145,7 +153,9 @@ function useUserStyleEditorSessionController({
 }: UserStyleEditorSurfaceProps) {
   const [draft, setDraft] = useState<UserStylePresetDraft>(initialDraft);
   const sourceRef = useRef<UserStylePresetSource | null>(initialSource);
-  const [section, setSection] = useState<'basics' | 'dna' | 'references' | 'assistant'>('basics');
+  const [section, setSection] = useState<'basics' | 'dna' | 'references' | 'assistant'>(
+    pendingFields.length > 0 ? 'dna' : 'basics',
+  );
   const [referenceImages, setReferenceImages] = useState<ReferenceImageItem[]>([]);
   const [disabledDraftFields, setDisabledDraftFields] = useState<UserStyleDraftFieldId[]>([]);
   const [tagsText, setTagsText] = useState(() => initialDraft.tags.join(', '));
@@ -172,17 +182,23 @@ function useUserStyleEditorSessionController({
     [],
   );
 
-  const normalizedDraft = useMemo(
-    () => ({
+  // A pending field stays empty until the user writes it: no generic default text in its place.
+  const missingFields = useMemo(
+    () => pendingFields.filter((key) => !String(draft.visualDna[key] ?? '').trim()),
+    [draft.visualDna, pendingFields],
+  );
+  const normalizedDraft = useMemo(() => {
+    const visualDna = createUserStyleVisualDna(draft.visualDna);
+    for (const key of missingFields) visualDna[key] = '';
+    return {
       ...draft,
       tags: parseListText(tagsText),
       avoidRules: parseListText(avoidRulesText),
-      visualDna: createUserStyleVisualDna(draft.visualDna),
-    }),
-    [avoidRulesText, draft, tagsText],
-  );
+      visualDna,
+    };
+  }, [avoidRulesText, draft, missingFields, tagsText]);
 
-  const canSave = normalizedDraft.name.trim().length > 0 && !isSaving;
+  const canSave = normalizedDraft.name.trim().length > 0 && missingFields.length === 0 && !isSaving;
   const includedReferenceImages = useMemo(
     () => referenceImages.flatMap((image) => (image.included ? [stripReferenceImage(image)] : [])),
     [referenceImages],
@@ -347,19 +363,25 @@ function useUserStyleEditorSessionController({
       setTagsText(nextDraft.tags.join(', '));
       setAvoidRulesText(nextDraft.avoidRules.join('\n'));
       setAssistWarnings(uniqueTextList([...nextDraft.warnings, ...response.warnings]));
-      sourceRef.current = {
-        kind: 'codex_assist',
-        note:
-          includedReferenceImages.length > 0
-            ? 'Created or revised through style assist with visual references.'
-            : 'Created or revised through style assist.',
-        data: {
-          action: assistAction,
-          source: response.source,
-          referenceImages: includedReferenceImages,
-          disabledDraftFields,
-        },
+      const assistData = {
+        action: assistAction,
+        source: response.source,
+        referenceImages: includedReferenceImages,
+        disabledDraftFields,
       };
+      sourceRef.current =
+          ? {
+              ...sourceRef.current,
+              data: mergeSourceData(sourceRef.current.data, { assist: assistData }),
+            }
+          : {
+              kind: 'codex_assist',
+              note:
+                includedReferenceImages.length > 0
+                  ? 'Created or revised through style assist with visual references.'
+                  : 'Created or revised through style assist.',
+              data: assistData,
+            };
     } catch (assistError) {
       setError(getErrorMessage(assistError));
     } finally {
@@ -371,7 +393,11 @@ function useUserStyleEditorSessionController({
     setError(null);
     setIsSaving(true);
     try {
-      const input = createUserStyleInputFromDraft(normalizedDraft, createSourceForSave());
+      const input = createUserStyleInputFromDraft(
+        normalizedDraft,
+        createSourceForSave(),
+        mode === 'create' ? initialAssets : undefined,
+      );
       const saved =
         mode === 'edit' && editingStyleId
           ? await updateUserStylePreset(editingStyleId, input)
@@ -464,6 +490,11 @@ function useUserStyleEditorSessionController({
     error,
     handleSave,
     canSave,
+    missingFields,
+    pendingFields,
+    previewImage: initialAssets?.previewImage
+      ? toStudioAssetUrl(initialAssets.previewImage, { variant: 'thumb', maxEdge: 160 })
+      : undefined,
   };
 }
 
@@ -489,7 +520,13 @@ function UserStyleEditorSessionView({ model }: { model: UserStyleEditorSessionVi
     error,
     handleSave,
     canSave,
+    missingFields,
+    previewImage,
   } = model;
+  const { t } = useT();
+  const missingLabels = USER_STYLE_DNA_FIELDS.filter((field) =>
+    missingFields.includes(field.key),
+  ).map((field) => field.label);
 
   return (
     <dialog
@@ -501,7 +538,13 @@ function UserStyleEditorSessionView({ model }: { model: UserStyleEditorSessionVi
       className="studio-modal studio-style-editor flex flex-col"
     >
       <header className="user-style-header">
-        <div>
+        {previewImage && (
+          <img
+            src={previewImage}
+            className="size-12 shrink-0 rounded-[var(--wb-radius-sm)] object-cover"
+          />
+        )}
+        <div className="min-w-0 flex-1">
           <p>{mode === 'edit' ? 'Custom style' : 'New custom style'}</p>
           <h2>{draft.name || 'Untitled style'}</h2>
         </div>
@@ -590,6 +633,13 @@ function UserStyleEditorSessionView({ model }: { model: UserStyleEditorSessionVi
             {error}
           </p>
         )}
+        {missingLabels.length > 0 && (
+          <p role="status" className="text-[color:var(--wb-warning)]">
+              count: missingLabels.length,
+              fields: missingLabels.join(', '),
+            })}
+          </p>
+        )}
         <button
           type="button"
           className="studio-primary-control"
@@ -641,8 +691,11 @@ function UserStyleEditorForm({
     | 'handleAssist'
     | 'isAssisting'
     | 'isSaving'
+    | 'missingFields'
+    | 'pendingFields'
   >;
 }) {
+  const { t } = useT();
   const {
     section,
     draft,
@@ -667,6 +720,8 @@ function UserStyleEditorForm({
     handleAssist,
     isAssisting,
     isSaving,
+    missingFields,
+    pendingFields,
   } = model;
 
   return (
@@ -731,16 +786,33 @@ function UserStyleEditorForm({
         <>
           <h3>Define the visual language</h3>
           <div className="user-style-dna-fields">
-            {USER_STYLE_DNA_FIELDS.map((field) => (
-              <label key={field.key}>
-                {field.label}
-                <textarea
-                  value={draft.visualDna[field.key] ?? ''}
-                  onChange={(event) => updateVisualDna(field.key, event.target.value)}
-                  rows={3}
-                />
-              </label>
-            ))}
+            {USER_STYLE_DNA_FIELDS.map((field) => {
+              const pending = pendingFields.includes(field.key);
+              const missing = missingFields.includes(field.key);
+              return (
+                <label key={field.key}>
+                  <span>
+                    {field.label}
+                    {pending && (
+                      <span
+                        className={`ml-2 text-xs ${missing ? 'text-[color:var(--wb-warning)]' : 'text-[color:var(--wb-muted)]'}`}
+                      >
+                        {missing
+                      </span>
+                    )}
+                  </span>
+                  <textarea
+                    value={draft.visualDna[field.key] ?? ''}
+                    onChange={(event) => updateVisualDna(field.key, event.target.value)}
+                    rows={3}
+                    required={pending}
+                    aria-invalid={missing || undefined}
+                    placeholder={
+                    }
+                  />
+                </label>
+              );
+            })}
           </div>
           <label>
             Avoid

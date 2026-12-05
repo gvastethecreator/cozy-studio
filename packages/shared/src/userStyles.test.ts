@@ -42,6 +42,7 @@ describe('user style contracts', () => {
     });
   });
 
+
   it('rejects missing required visual DNA fields', () => {
     const result = sanitizeCreateUserStylePresetInput({
       name: 'Broken Style',

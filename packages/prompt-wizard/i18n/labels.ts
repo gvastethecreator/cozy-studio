@@ -2,6 +2,10 @@
 // English enum value ("Natural Prose (Default)", "General Analysis"); show these labels instead.
 // Model names (Midjourney, Flux…) stay as they are.
 import { AnalysisPreset, PromptFormat } from '../types/ai';
+import type {
+  AnalysisContractError,
+  AnalysisContractErrorCode,
+} from '../domain/analysis/contracts';
 import type { WizardMessageKey } from './index';
 
 type Translate = (key: WizardMessageKey) => string;
@@ -54,4 +58,39 @@ export function promptFormatLabel(format: string, t: Translate): string {
 
 export function analysisPresetLabel(preset: string, t: Translate): string {
   return t(analysisPresetLabelKey(preset));
+}
+
+const CONTRACT_ERRORS: Record<AnalysisContractErrorCode, WizardMessageKey> = {
+  no_transport: 'promptWizard.contract.error.noTransport',
+  invalid_provider: 'promptWizard.contract.error.invalidProvider',
+  invalid_session: 'promptWizard.contract.error.invalidSession',
+  invalid_scope_input: 'promptWizard.contract.error.invalidScopeInput',
+  invalid_variants: 'promptWizard.contract.error.invalidVariants',
+  invalid_count: 'promptWizard.contract.error.invalidCount',
+  invalid_aspect_ratio: 'promptWizard.contract.error.invalidAspectRatio',
+  invalid_format: 'promptWizard.contract.error.invalidFormat',
+  instruction_too_long: 'promptWizard.contract.error.instructionTooLong',
+  unsupported_media: 'promptWizard.contract.error.unsupportedMedia',
+  invalid_image: 'promptWizard.contract.error.invalidImage',
+  image_too_large: 'promptWizard.contract.error.imageTooLarge',
+  image_type_mismatch: 'promptWizard.contract.error.imageTypeMismatch',
+  image_changed: 'promptWizard.exchange.error.imageChanged',
+  already_imported: 'promptWizard.contract.error.alreadyImported',
+  outdated_package: 'promptWizard.contract.error.outdatedPackage',
+  scope_mismatch: 'promptWizard.contract.error.scopeMismatch',
+  report_too_large: 'promptWizard.exchange.error.tooBig',
+  not_json: 'promptWizard.contract.error.notJson',
+  not_object: 'promptWizard.contract.error.notObject',
+  request_mismatch: 'promptWizard.contract.error.requestMismatch',
+  package_too_large: 'promptWizard.contract.error.packageTooLarge',
+  invalid_file_name: 'promptWizard.contract.error.invalidFileName',
+  report_invalid: 'promptWizard.contract.error.reportInvalid',
+};
+
+/** The text a person reads for an analysis contract error, in Cozy's language. */
+export function analysisContractErrorText(
+  error: AnalysisContractError,
+  t: (key: WizardMessageKey, params?: Record<string, string | number>) => string,
+): string {
+  return t(CONTRACT_ERRORS[error.code], { detail: error.detail ?? '' });
 }

@@ -1,13 +1,25 @@
 import {
+  AnalysisContractError,
   isAnalysisProviderId,
   VISUAL_ANALYSIS_SCHEMA_VERSION,
   type AnalysisNormalizationOptions,
   type AnalysisProviderId,
   type AnalysisResult,
+  type ScopedAnalysisResult,
   type VisualAnalysisRequest,
 } from './contracts';
-import { MAX_ANALYSIS_OUTPUT_BYTES, normalizeVisualAnalysisOutput } from './validation';
+import {
+  MAX_ANALYSIS_OUTPUT_BYTES,
+  normalizeScopedAnalysisOutput,
+  normalizeVisualAnalysisOutput,
+} from './validation';
 import type { WizardMessageKey } from '../../i18n';
+
+/**
+ * Oldest report contract a prepared package may still import: a v2 report reads without its retired
+ * sections and its style stays at four fields. A v1 package must be prepared again.
+ */
+const OLDEST_IMPORTABLE_SCHEMA_VERSION = 2;
 
 /** Cozy's translator, passed in: the domain holds no UI text. */
 export type ExchangeTranslate = (
@@ -26,11 +38,19 @@ export interface ManualAnalysisExchange {
   createdAt: number;
   status: 'prepared' | 'imported';
   importedAt?: number;
-  request: Pick<
-    VisualAnalysisRequest,
-    'schemaVersion' | 'providerId' | 'systemInstruction' | 'outputSchema'
-  >;
+  /** `schemaVersion` is a number: a package prepared before v3 keeps its own. No `scope` means full. */
+  request: Pick<VisualAnalysisRequest, 'providerId' | 'systemInstruction' | 'outputSchema'> &
+    Partial<Pick<VisualAnalysisRequest, 'scope'>> & { schemaVersion: number };
   normalization: AnalysisNormalizationOptions;
+}
+
+/** A prepared package that can still take its answer. */
+export function isImportableExchange(exchange: ManualAnalysisExchange): boolean {
+  return (
+    exchange.status === 'prepared' &&
+    exchange.request.schemaVersion >= OLDEST_IMPORTABLE_SCHEMA_VERSION &&
+    exchange.request.schemaVersion <= VISUAL_ANALYSIS_SCHEMA_VERSION
+  );
 }
 
 export interface ExchangeFile {
@@ -45,7 +65,7 @@ export function decodeImageBytes(base64: string): Uint8Array {
     base64.length % 4 !== 0 ||
     !/^[A-Za-z0-9+/]+={0,2}$/.test(base64)
   ) {
-    throw new Error('La imagen del paquete no tiene una codificación válida.');
+    throw new AnalysisContractError('invalid_image');
   }
   const binary = atob(base64);
   return Uint8Array.from(binary, (character) => character.charCodeAt(0));
@@ -62,16 +82,16 @@ export async function createAnalysisExchange(
   request: VisualAnalysisRequest,
   normalization: AnalysisNormalizationOptions,
 ): Promise<ManualAnalysisExchange> {
-  if (!sessionId || sessionId.length > 200) throw new Error('Selecciona una sesión local.');
+  if (!sessionId || sessionId.length > 200) throw new AnalysisContractError('invalid_session');
   if (!isAnalysisProviderId(request.providerId))
-    throw new Error('El cliente de análisis no es válido.');
+    throw new AnalysisContractError('invalid_provider');
   const extension = {
     'image/png': 'png',
     'image/jpeg': 'jpg',
     'image/webp': 'webp',
     'image/gif': 'gif',
   }[request.image.mimeType];
-  if (!extension) throw new Error('El intercambio admite imágenes PNG, JPEG, WebP o GIF.');
+  if (!extension) throw new AnalysisContractError('unsupported_media');
   return {
     schemaVersion: 1,
     requestId: `analysis-${crypto.randomUUID()}`,
@@ -83,6 +103,7 @@ export async function createAnalysisExchange(
     status: 'prepared',
     request: {
       schemaVersion: request.schemaVersion,
+      scope: request.scope,
       providerId: request.providerId,
       systemInstruction: request.systemInstruction,
       outputSchema: structuredClone(request.outputSchema),
@@ -129,7 +150,7 @@ export async function analysisExchangeFiles(
   t: ExchangeTranslate,
 ): Promise<ExchangeFile[]> {
   if ((await imageDigest(imageBase64)) !== exchange.imageSha256)
-    throw new Error('La imagen cambió desde que se preparó el paquete.');
+    throw new AnalysisContractError('image_changed');
   const encoder = new TextEncoder();
   const responseSchema = {
     type: 'object',
@@ -150,27 +171,25 @@ export async function analysisExchangeFiles(
   ];
 }
 
-export function importAnalysisExchangeReport(
+/** Checks the answer's envelope against its package and returns the report inside. */
+function exchangeReport(
   text: string,
   exchange: ManualAnalysisExchange,
   currentImageSha256: string,
-): AnalysisResult {
-  if (exchange.status !== 'prepared')
-    throw new Error('Este paquete ya fue importado. Prepara otro para un análisis nuevo.');
-  if (currentImageSha256 !== exchange.imageSha256)
-    throw new Error('La imagen de la sesión cambió. Prepara un nuevo paquete.');
-  if (exchange.request.schemaVersion !== VISUAL_ANALYSIS_SCHEMA_VERSION)
-    throw new Error('Este paquete usa un informe anterior. Prepara un paquete nuevo.');
+): unknown {
+  if (exchange.status !== 'prepared') throw new AnalysisContractError('already_imported');
+  if (currentImageSha256 !== exchange.imageSha256) throw new AnalysisContractError('image_changed');
+  if (!isImportableExchange(exchange)) throw new AnalysisContractError('outdated_package');
   if (new TextEncoder().encode(text).byteLength > MAX_ANALYSIS_OUTPUT_BYTES)
-    throw new Error('El informe excede 2 MiB.');
+    throw new AnalysisContractError('report_too_large');
   let value: unknown;
   try {
     value = JSON.parse(text);
   } catch {
-    throw new Error('Importa el documento JSON completo, sin texto adicional.');
+    throw new AnalysisContractError('not_json');
   }
   if (!value || typeof value !== 'object' || Array.isArray(value))
-    throw new Error('El informe debe ser un objeto JSON.');
+    throw new AnalysisContractError('not_object');
   const response = value as Record<string, unknown>;
   if (
     Object.keys(response).some(
@@ -180,12 +199,34 @@ export function importAnalysisExchangeReport(
     response.requestId !== exchange.requestId ||
     response.imageSha256 !== exchange.imageSha256
   ) {
-    throw new Error('El informe corresponde a otra solicitud, imagen o versión del contrato.');
+    throw new AnalysisContractError('request_mismatch');
   }
-  return normalizeVisualAnalysisOutput(response.report, {
+  return response.report;
+}
+
+/** The answer to a full-report package. A v2 report reads (see `normalizeVisualAnalysisOutput`). */
+export function importAnalysisExchangeReport(
+  text: string,
+  exchange: ManualAnalysisExchange,
+  currentImageSha256: string,
+): AnalysisResult {
+  if ((exchange.request.scope ?? 'full') !== 'full')
+    throw new AnalysisContractError('scope_mismatch');
+  return normalizeVisualAnalysisOutput(exchangeReport(text, exchange, currentImageSha256), {
     ...exchange.normalization,
     providerId: exchange.providerId,
   });
+}
+
+/** The answer to a bounded package (`element`, `transferable_style` or `comparison`). */
+export function importScopedExchangeReport(
+  text: string,
+  exchange: ManualAnalysisExchange,
+  currentImageSha256: string,
+): ScopedAnalysisResult {
+  const scope = exchange.request.scope;
+  if (!scope || scope === 'full') throw new AnalysisContractError('scope_mismatch');
+  return normalizeScopedAnalysisOutput(exchangeReport(text, exchange, currentImageSha256), scope);
 }
 
 function crc32(bytes: Uint8Array): number {
@@ -203,13 +244,13 @@ export function createExchangeZip(files: ExchangeFile[]): Blob {
     files.length > 16 ||
     files.reduce((sum, file) => sum + file.data.length, 0) > 16 * 1024 * 1024
   )
-    throw new Error('El paquete excede el límite permitido.');
+    throw new AnalysisContractError('package_too_large');
   const local: Uint8Array[] = [];
   const central: Uint8Array[] = [];
   let offset = 0;
   for (const file of files) {
     if (!/^[a-zA-Z0-9_.-]{1,100}$/.test(file.name))
-      throw new Error('Nombre de archivo inválido en el paquete.');
+      throw new AnalysisContractError('invalid_file_name');
     const name = new TextEncoder().encode(file.name);
     const crc = crc32(file.data);
     const header = new Uint8Array(30 + name.length);

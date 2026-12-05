@@ -6,22 +6,26 @@ import {
   type UserStyleVisualDnaKey,
 } from '../../../shared/src/userStyles';
 import type { TransferableStyle } from '../../types/session';
+import { TRANSFERABLE_STYLE_V2_FIELDS, TRANSFERABLE_STYLE_V3_FIELDS } from './schema';
 
 export const STYLE_DRAFT_CATEGORY = 'Prompt Wizard';
 export const STYLE_DRAFT_TAG = 'prompt-wizard';
 
-/** The four transferable fields and the Cozy style field each one fills. */
-export const TRANSFERABLE_STYLE_FIELDS = {
-  color_and_tone: 'color_and_tone',
-  lighting_and_shadow: 'lighting_and_shadow',
-  camera_and_composition: 'camera_and_composition',
-  texture_and_material: 'texture_and_material',
-} as const satisfies Record<keyof Omit<TransferableStyle, 'name' | 'tags'>, UserStyleVisualDnaKey>;
+/** The eight `transferableStyle` fields carry the names of the Cozy style fields they fill. */
+export const TRANSFERABLE_STYLE_FIELDS = [
+  ...TRANSFERABLE_STYLE_V2_FIELDS,
+  ...TRANSFERABLE_STYLE_V3_FIELDS,
+] as const satisfies readonly (keyof TransferableStyle & UserStyleVisualDnaKey)[];
 
 export interface StyleDraftResult {
   draft: UserStylePresetDraft;
-  /** Cozy fields the analysis does not fill. Cozy needs them before it saves; the editor asks. */
+  /** Cozy fields the analysis did not fill. They stay empty and pending; never generic text. */
   missingVisualDna: UserStyleVisualDnaKey[];
+  /**
+   * The v3 fields (aesthetic, subject, mood, quality) the agent filled. The editor shows them
+   * filled and editable, marked "suggested by the agent" until the user changes them.
+   */
+  suggestedFields: UserStyleVisualDnaKey[];
 }
 
 /**
@@ -38,8 +42,9 @@ export function createStyleDraft(input: {
   const visualDna = Object.fromEntries(
     USER_STYLE_VISUAL_DNA_KEYS.map((key) => [key, '']),
   ) as UserStyleVisualDna;
-  for (const [field, key] of Object.entries(TRANSFERABLE_STYLE_FIELDS)) {
-    visualDna[key] = style[field as keyof typeof TRANSFERABLE_STYLE_FIELDS].trim();
+  for (const field of TRANSFERABLE_STYLE_FIELDS) {
+    const text = style[field];
+    if (typeof text === 'string') visualDna[field] = text.trim();
   }
   const tags = [
     ...new Set(
@@ -62,5 +67,6 @@ export function createStyleDraft(input: {
       warnings: [],
     },
     missingVisualDna: USER_STYLE_VISUAL_DNA_KEYS.filter((key) => !visualDna[key]),
+    suggestedFields: TRANSFERABLE_STYLE_V3_FIELDS.filter((key) => visualDna[key]),
   };
 }

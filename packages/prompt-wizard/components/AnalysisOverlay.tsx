@@ -2,7 +2,8 @@ import React, { useEffect, useRef } from 'react';
 import { AnalysisLogEntry, AnalysisMetrics } from '../types';
 import { IconTerminal, IconSearch, IconLoader } from './Icons';
 import { SmartImage } from './ui/SmartImage';
-import { useT } from '../../../lib/i18n';
+import { formatTime, useT } from '../../../lib/i18n';
+import type { WizardMessageKey } from '../i18n';
 import { analysisPhaseLabel, useAnalysisStore } from '../store/analysisStore';
 
 /** 102 s → 1:42. */
@@ -150,6 +151,13 @@ export const AnalysisOverlay: React.FC<AnalysisOverlayProps> = ({
     GENERACIÓN: 'text-app-warning',
     SISTEMA: 'text-app-success',
   };
+  // The subsystem is an internal id; the label follows Cozy's language.
+  const logLabel: Record<AnalysisLogEntry['subsystem'], WizardMessageKey> = {
+    ARCHIVO: 'promptWizard.analysis.log.file',
+    ANÁLISIS: 'promptWizard.analysis.log.analysis',
+    GENERACIÓN: 'promptWizard.analysis.log.generation',
+    SISTEMA: 'promptWizard.analysis.log.system',
+  };
 
   return (
     <div
@@ -247,13 +255,17 @@ export const AnalysisOverlay: React.FC<AnalysisOverlayProps> = ({
                 <div key={log.id} className="studio-list-row space-y-1 p-2">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className={logTone[log.subsystem] ?? 'text-app-muted'}>
-                      {log.subsystem}
+                      {t(logLabel[log.subsystem])}
                     </span>
                     <time
                       dateTime={new Date(log.timestamp).toISOString()}
                       className="font-mono text-app-muted"
                     >
-                      {new Date(log.timestamp).toLocaleTimeString()}
+                      {formatTime(log.timestamp, {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                      })}
                     </time>
                   </div>
                   <p className="text-xs text-app-text [overflow-wrap:anywhere]">{log.message}</p>

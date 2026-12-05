@@ -11,7 +11,7 @@ vi.mock('./processRunner', async (importOriginal) => ({
 
 const run = vi.mocked(runIsolatedVisualProcess);
 const request: VisualAnalysisRequest = {
-  schemaVersion: 2,
+  schemaVersion: 3,
   providerId: 'claude-code',
   scope: 'full',
   options: { generateTechnicalReport: true, generateGeneralPrompts: true },

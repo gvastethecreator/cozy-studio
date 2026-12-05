@@ -7,6 +7,7 @@ import { createAnalysisOutputSchema } from '../../domain/analysis/schema';
 import {
   CLAUDE_REQUIRED_FLAGS,
   CLAUDE_SCHEMA_ARGUMENT_LIMIT,
+  ClaudeAnalysisStream,
   createClaudeImageInput,
   executeClaudeAnalysis,
   parseClaudeAnalysisOutput,
@@ -31,7 +32,7 @@ const temporaryDirectory = async () => {
   return directory;
 };
 const request = (): VisualAnalysisRequest => ({
-  schemaVersion: 2,
+  schemaVersion: 3,
   providerId: 'claude-code',
   scope: 'full',
   options: { generateTechnicalReport: true, generateGeneralPrompts: true },
@@ -125,6 +126,15 @@ describe('Claude image transport', () => {
       ),
     );
     expect(parsed).toEqual(validVisualAnalysisOutput);
+    // The account's model reaches the route's log through the phase notice.
+    const phases: unknown[] = [];
+    const stream = new ClaudeAnalysisStream((...notice) => phases.push(notice));
+    stream.accept(JSON.stringify({ ...init, model: 'claude-sonnet-5-5' }));
+    stream.accept(JSON.stringify({ type: 'assistant', message: { content: [] } }));
+    expect(phases).toEqual([
+      ['thinking', { model: 'claude-sonnet-5-5' }],
+      ['writing', { model: 'claude-sonnet-5-5' }],
+    ]);
   });
 
   it('rejects successful text-only, partial, duplicate and ambiguous JSON outputs', () => {

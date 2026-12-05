@@ -3,6 +3,7 @@ import path from 'node:path';
 import {
   VISUAL_ANALYSIS_SCHEMA_VERSION,
   type AnalysisPhase,
+  type AnalysisPhaseListener,
   type VisualAnalysisRequest,
 } from '../../domain/analysis/contracts';
 import {
@@ -241,8 +242,10 @@ export class ClaudeAnalysisStream {
    * Claude Code sends each content block when it is complete. `init` means the model is working
    * (`thinking`); the first assistant block means its reasoning is done (`writing`).
    */
-  constructor(private readonly onPhase?: (phase: AnalysisPhase) => void) {}
+  constructor(private readonly onPhase?: AnalysisPhaseListener) {}
   private phase?: AnalysisPhase;
+  /** The model `init` names, such as `claude-sonnet-5-5`, for the route's log. */
+  private model?: string;
   private initialized = false;
   private sessionId?: string;
   private structuredToolSupported = false;
@@ -306,6 +309,8 @@ export class ClaudeAnalysisStream {
         throw new VisualProviderError('CLIENT_TOOL_ACTIVITY');
       }
       this.sessionId = event.session_id;
+      if (typeof event.model === 'string' && /^[A-Za-z0-9._:[\]-]{1,100}$/.test(event.model))
+        this.model = event.model;
       this.initialized = true;
       this.enterPhase('thinking');
     }
@@ -397,7 +402,7 @@ export class ClaudeAnalysisStream {
     if (this.phase === phase || this.phase === 'writing') return;
     this.phase = phase;
     try {
-      this.onPhase?.(phase);
+      this.onPhase?.(phase, this.model ? { model: this.model } : undefined);
     } catch {
       /* Progress reporting never fails an analysis. */
     }
@@ -426,7 +431,7 @@ export const executeClaudeAnalysis = async (
     signal?: AbortSignal;
     executable?: string;
     timeoutMs: number;
-    onPhase?: (phase: AnalysisPhase) => void;
+    onPhase?: AnalysisPhaseListener;
   },
 ): Promise<unknown> => {
   // Validate before spawning or creating temporary provider state.

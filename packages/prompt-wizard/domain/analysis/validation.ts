@@ -1,4 +1,5 @@
 import {
+  AnalysisContractError,
   isAnalysisProviderId,
   VISUAL_ANALYSIS_SCHEMA_VERSION,
   type AnalysisJsonSchema,
@@ -6,8 +7,16 @@ import {
   type AnalysisProviderOutput,
   type AnalysisProviderPrompt,
   type AnalysisResult,
+  type AnalysisScope,
+  type ScopedAnalysisResult,
 } from './contracts';
-import { createAnalysisOutputSchema } from './schema';
+import {
+  createAnalysisOutputSchema,
+  createRequestOutputSchema,
+  TRANSFERABLE_STYLE_V2_FIELDS,
+  TRANSFERABLE_STYLE_V3_FIELDS,
+  type BoundedAnalysisScope,
+} from './schema';
 import type { PromptElement, VisualAnalysis } from '../../types/session';
 import {
   MOTION_INTENSITIES,
@@ -19,15 +28,43 @@ import { resolveVideoTarget, videoGeneratorsOfFamily } from '../video/generators
 
 export const MAX_ANALYSIS_OUTPUT_BYTES = 2 * 1024 * 1024;
 
-export class VisualAnalysisValidationError extends Error {
-  constructor(message: string) {
-    super(`El informe del cliente no es válido: ${message}`);
+/**
+ * Report sections retired with schema v3. A v2 report that still has them reads; stored
+ * sessions drop them through `stripRetiredVisualAnalysisFields`.
+ */
+export const RETIRED_VISUAL_ANALYSIS_FIELDS = [
+  'temporal',
+  'harmony',
+  'actors',
+  'keywords',
+  'replication_guide',
+] as const;
+
+/** `path` and `reason` are English, for logs and the UI's detail line. They never carry content. */
+export class VisualAnalysisValidationError extends AnalysisContractError {
+  constructor(
+    readonly path: string,
+    readonly reason: string,
+  ) {
+    super('report_invalid', `${path}: ${reason}`);
     this.name = 'VisualAnalysisValidationError';
   }
 }
 
-function fail(path: string, message: string): never {
-  throw new VisualAnalysisValidationError(`${path}: ${message}`);
+function fail(path: string, reason: string): never {
+  throw new VisualAnalysisValidationError(path, reason);
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+
+/** A copy of a stored or received `visualAnalysis` without the sections v3 retired. */
+export function stripRetiredVisualAnalysisFields(
+  visualAnalysis: Record<string, unknown>,
+): Record<string, unknown> {
+  const next = { ...visualAnalysis };
+  for (const field of RETIRED_VISUAL_ANALYSIS_FIELDS) delete next[field];
+  return next;
 }
 
 /** Reject non-JSON objects before reading fields, including accessors and cycles. */
@@ -36,19 +73,19 @@ const assertBoundedJson = (input: unknown): void => {
   let nodes = 0;
   const ancestors = new Set<object>();
   const visit = (value: unknown, path: string, depth: number): void => {
-    if (++nodes > 40_000 || depth > 24) fail(path, 'estructura demasiado compleja.');
+    if (++nodes > 40_000 || depth > 24) fail(path, 'structure too complex');
     if (typeof value === 'string') bytes += new TextEncoder().encode(value).byteLength;
     else if (typeof value === 'number') {
-      if (!Number.isFinite(value)) fail(path, 'el número debe ser finito.');
+      if (!Number.isFinite(value)) fail(path, 'number must be finite');
       bytes += 24;
     } else if (value === null || typeof value === 'boolean') bytes += 5;
     else if (typeof value === 'object') {
-      if (ancestors.has(value)) fail(path, 'referencia circular.');
+      if (ancestors.has(value)) fail(path, 'circular reference');
       if (
         !Array.isArray(value) &&
         ![Object.prototype, null].includes(Object.getPrototypeOf(value))
       ) {
-        fail(path, 'se esperaba un objeto JSON simple.');
+        fail(path, 'expected a plain JSON object');
       }
       if (Array.isArray(value)) {
         const keys = Object.keys(value);
@@ -56,26 +93,24 @@ const assertBoundedJson = (input: unknown): void => {
           keys.length !== value.length ||
           keys.some((key) => !/^(0|[1-9]\d*)$/.test(key) || Number(key) >= value.length)
         ) {
-          fail(path, 'lista incompleta o con propiedades no JSON.');
+          fail(path, 'sparse list or non-JSON list property');
         }
       }
       ancestors.add(value);
       const descriptors = Object.getOwnPropertyDescriptors(value);
-      if (Reflect.ownKeys(value).some((key) => typeof key !== 'string'))
-        fail(path, 'clave no JSON.');
+      if (Reflect.ownKeys(value).some((key) => typeof key !== 'string')) fail(path, 'non-JSON key');
       for (const [key, descriptor] of Object.entries(descriptors)) {
         if (Array.isArray(value) && key === 'length') continue;
-        if (['__proto__', 'prototype', 'constructor'].includes(key))
-          fail(path, 'clave no permitida.');
+        if (['__proto__', 'prototype', 'constructor'].includes(key)) fail(path, 'forbidden key');
         if (!Object.prototype.hasOwnProperty.call(descriptor, 'value') || !descriptor.enumerable) {
-          fail(path, 'propiedad no JSON.');
+          fail(path, 'non-JSON property');
         }
         bytes += key.length + 4;
         visit(descriptor.value, `${path}.${key}`, depth + 1);
       }
       ancestors.delete(value);
-    } else fail(path, 'valor no JSON.');
-    if (bytes > MAX_ANALYSIS_OUTPUT_BYTES) fail(path, 'respuesta demasiado grande.');
+    } else fail(path, 'non-JSON value');
+    if (bytes > MAX_ANALYSIS_OUTPUT_BYTES) fail(path, 'answer too large');
   };
   visit(input, 'result', 0);
 };
@@ -87,30 +122,28 @@ export const validateAnalysisSchema = (
 ): void => {
   switch (schema.type) {
     case 'object': {
-      if (typeof input !== 'object' || input === null || Array.isArray(input))
-        fail(path, 'se esperaba un objeto.');
-      const value = input as Record<string, unknown>;
+      if (!isRecord(input)) fail(path, 'expected an object');
       for (const key of schema.required ?? []) {
-        if (!Object.prototype.hasOwnProperty.call(value, key))
-          fail(`${path}.${key}`, 'campo requerido.');
+        if (!Object.prototype.hasOwnProperty.call(input, key))
+          fail(`${path}.${key}`, 'required field');
       }
-      for (const [key, item] of Object.entries(value)) {
+      for (const [key, item] of Object.entries(input)) {
         const property =
           schema.properties && Object.prototype.hasOwnProperty.call(schema.properties, key)
             ? schema.properties[key]
             : undefined;
         if (!property && schema.additionalProperties === false)
-          fail(`${path}.${key}`, 'campo no reconocido.');
+          fail(`${path}.${key}`, 'unknown field');
         if (property) validateAnalysisSchema(item, property, `${path}.${key}`);
       }
       return;
     }
     case 'array': {
-      if (!Array.isArray(input)) fail(path, 'se esperaba una lista.');
+      if (!Array.isArray(input)) fail(path, 'expected a list');
       if (schema.minItems !== undefined && input.length < schema.minItems)
-        fail(path, 'faltan elementos.');
+        fail(path, 'too few items');
       if (schema.maxItems !== undefined && input.length > schema.maxItems)
-        fail(path, 'demasiados elementos.');
+        fail(path, 'too many items');
       if (schema.items)
         input.forEach((item, index) =>
           validateAnalysisSchema(item, schema.items!, `${path}[${index}]`),
@@ -118,40 +151,39 @@ export const validateAnalysisSchema = (
       return;
     }
     case 'string': {
-      if (typeof input !== 'string') fail(path, 'se esperaba texto.');
+      if (typeof input !== 'string') fail(path, 'expected text');
       if (schema.minLength !== undefined && input.trim().length < schema.minLength)
-        fail(path, 'texto vacío.');
+        fail(path, 'empty text');
       if (schema.maxLength !== undefined && input.length > schema.maxLength)
-        fail(path, 'texto demasiado largo.');
+        fail(path, 'text too long');
       if (schema.pattern && !new RegExp(schema.pattern).test(input))
-        fail(path, 'formato de texto incorrecto.');
+        fail(path, 'wrong text format');
       break;
     }
     case 'number':
     case 'integer': {
       if (typeof input !== 'number' || !Number.isFinite(input))
-        fail(path, 'se esperaba un número finito.');
-      if (schema.type === 'integer' && !Number.isInteger(input))
-        fail(path, 'se esperaba un entero.');
+        fail(path, 'expected a finite number');
+      if (schema.type === 'integer' && !Number.isInteger(input)) fail(path, 'expected an integer');
       if (schema.minimum !== undefined && input < schema.minimum)
-        fail(path, 'número inferior al mínimo.');
+        fail(path, 'number below minimum');
       if (schema.maximum !== undefined && input > schema.maximum)
-        fail(path, 'número superior al máximo.');
+        fail(path, 'number above maximum');
       break;
     }
     case 'boolean':
-      if (typeof input !== 'boolean') fail(path, 'se esperaba verdadero o falso.');
+      if (typeof input !== 'boolean') fail(path, 'expected true or false');
       break;
   }
-  if (schema.enum && !schema.enum.some((value) => value === input))
-    fail(path, 'valor no reconocido.');
+  if (schema.enum && !schema.enum.some((value) => value === input)) fail(path, 'unknown value');
 };
 
+/** Parses and bounds the answer, and returns a copy the caller may change. */
 const parseOutput = (raw: unknown): unknown => {
   let input = raw;
   if (typeof raw === 'string') {
     if (new TextEncoder().encode(raw).byteLength > MAX_ANALYSIS_OUTPUT_BYTES) {
-      fail('result', 'respuesta demasiado grande.');
+      fail('result', 'answer too large');
     }
     const trimmed = raw.trim();
     // Accept one complete fenced JSON document, never salvage a truncated report.
@@ -159,18 +191,46 @@ const parseOutput = (raw: unknown): unknown => {
     try {
       input = JSON.parse(fenced ? fenced[1] : trimmed);
     } catch {
-      fail('result', 'se esperaba un documento JSON completo.');
+      fail('result', 'expected one complete JSON document');
     }
   }
   assertBoundedJson(input);
-  return input;
+  return structuredClone(input);
 };
 
-const assertBoxes = (objects: readonly { box_2d: number[] }[], path: string): void => {
-  objects.forEach(({ box_2d: [top, left, bottom, right] }, index) => {
-    if (top >= bottom || left >= right)
-      fail(`${path}[${index}].box_2d`, 'los límites están invertidos o vacíos.');
-  });
+/**
+ * What a full report must have to be read. The agent's schema asks for all eight style fields; a
+ * report without `transferableStyle` or without the four v3 fields (a v2 report, a manual answer)
+ * still reads, and the missing fields stay pending in the style editor.
+ */
+const readingSchema = (
+  options: AnalysisNormalizationOptions,
+  videoFamily: VideoPromptSet['family'],
+): AnalysisJsonSchema => {
+  const schema = createAnalysisOutputSchema({ ...options, videoFamily });
+  const visual = schema.properties!.visualAnalysis;
+  visual.required = visual.required!.filter((key) => key !== 'transferableStyle');
+  visual.properties!.transferableStyle.required = [...TRANSFERABLE_STYLE_V2_FIELDS];
+  return schema;
+};
+
+/** Drops retired sections and the v3 style fields that are not usable text. Changes `input`. */
+const prepareReport = (input: unknown, schema: AnalysisJsonSchema): void => {
+  if (!isRecord(input) || !isRecord(input.visualAnalysis)) return;
+  const visual = stripRetiredVisualAnalysisFields(input.visualAnalysis);
+  const style = visual.transferableStyle;
+  if (isRecord(style)) {
+    const fields = schema.properties!.visualAnalysis.properties!.transferableStyle.properties!;
+    for (const field of TRANSFERABLE_STYLE_V3_FIELDS) {
+      if (!(field in style)) continue;
+      try {
+        validateAnalysisSchema(style[field], fields[field]);
+      } catch {
+        delete style[field];
+      }
+    }
+  }
+  input.visualAnalysis = visual;
 };
 
 function assertProviderOutput(
@@ -178,8 +238,16 @@ function assertProviderOutput(
   options: AnalysisNormalizationOptions,
   videoFamily: VideoPromptSet['family'],
 ): asserts input is AnalysisProviderOutput {
-  validateAnalysisSchema(input, createAnalysisOutputSchema({ ...options, videoFamily }));
+  const schema = readingSchema(options, videoFamily);
+  prepareReport(input, schema);
+  validateAnalysisSchema(input, schema);
 }
+
+const assertBox = (box: readonly number[] | undefined, path: string): void => {
+  if (!box) return;
+  const [top, left, bottom, right] = box;
+  if (top >= bottom || left >= right) fail(path, 'bounds are inverted or empty');
+};
 
 const createId = (prefix: string, now: number, index: number): string => {
   const random =
@@ -195,7 +263,7 @@ const toVideoPromptSet = (
 ): VideoPromptSet => {
   const byLevel = new Map(takes.map((take) => [take.intensity, take]));
   if (byLevel.size !== MOTION_INTENSITIES.length) {
-    fail(`result.prompts[${promptIndex}].content_video`, 'cada intensidad debe aparecer una vez.');
+    fail(`result.prompts[${promptIndex}].content_video`, 'each intensity must appear once');
   }
   const intensity = (level: MotionIntensity): VideoTake => ({
     text: byLevel.get(level)!.text,
@@ -220,59 +288,52 @@ const toVideoPromptSet = (
   };
 };
 
+/**
+ * Validates a full report (v3, or v2 without the retired sections) and turns it into the session's
+ * shape with local ids. Throws `VisualAnalysisValidationError` before anything can be stored.
+ */
 export const normalizeVisualAnalysisOutput = (
   raw: unknown,
   options: AnalysisNormalizationOptions = {},
 ): AnalysisResult => {
-  const input = parseOutput(raw);
+  const output = parseOutput(raw);
   const videoTarget = resolveVideoTarget(options.video);
-  assertProviderOutput(input, options, videoTarget.generator.family);
-  const output = structuredClone(input);
-  assertBoxes(
-    (output.elements ?? []).filter(
-      (item): item is typeof item & { box_2d: [number, number, number, number] } => !!item.box_2d,
-    ),
-    'result.elements',
+  assertProviderOutput(output, options, videoTarget.generator.family);
+  (output.elements ?? []).forEach((item, index) =>
+    assertBox(item.box_2d, `result.elements[${index}].box_2d`),
   );
-  assertBoxes(output.visualAnalysis.crops ?? [], 'result.visualAnalysis.crops');
+  (output.visualAnalysis.crops ?? []).forEach((crop, index) =>
+    assertBox(crop.box_2d, `result.visualAnalysis.crops[${index}].box_2d`),
+  );
   const nodes = output.visualAnalysis.sceneGraph.nodes;
   if (new Set(nodes.map(({ id }) => id)).size !== nodes.length) {
-    fail('result.visualAnalysis.sceneGraph.nodes', 'identificadores duplicados.');
+    fail('result.visualAnalysis.sceneGraph.nodes', 'duplicate ids');
   }
   const knownNodes = new Set(nodes.flatMap(({ id, label }) => [id, label]));
   for (const relationship of output.visualAnalysis.sceneGraph.relationships) {
     if (!knownNodes.has(relationship.source) || !knownNodes.has(relationship.target)) {
-      fail('result.visualAnalysis.sceneGraph.relationships', 'referencia a un nodo inexistente.');
+      fail('result.visualAnalysis.sceneGraph.relationships', 'unknown node');
     }
   }
   const providerId = options.providerId ?? 'claude-code';
-  if (!isAnalysisProviderId(providerId)) fail('providerId', 'cliente no reconocido.');
+  if (!isAnalysisProviderId(providerId)) fail('providerId', 'unknown client');
   const now = options.now ?? Date.now();
-  if (!Number.isFinite(now) || now < 0) fail('analyzedAt', 'fecha inválida.');
+  if (!Number.isFinite(now) || now < 0) fail('analyzedAt', 'invalid date');
   const visualAnalysis: VisualAnalysis = {
-    harmony: { scheme: '', description: '', psychological_impact: '' },
     aesthetic: { primary_style: '', fusion_technique: '', influences: [], visual_balance: '' },
     surfaces: [],
-    temporal: {
-      camera_movement: '',
-      pacing: '',
-      motion_intensity: '',
-      pre_event_inference: '',
-      post_event_prediction: '',
-      kinetic_energy: '',
-    },
-    actors: [],
-    keywords: [],
-    replication_guide: '',
     ...output.visualAnalysis,
   };
+  const prompts = output.prompts ?? [];
+  const variants = options.selectedVariants ?? [];
+  const firstVariant = prompts.length - variants.length;
   return {
     sessionTitle: output.sessionTitle,
     ...(output.technicalAnalysis !== undefined
       ? { technicalAnalysis: output.technicalAnalysis }
       : {}),
     visualAnalysis,
-    results: (output.prompts ?? []).map((prompt, index) => ({
+    results: prompts.map((prompt, index) => ({
       id: createId('prompt', now, index),
       title: prompt.title,
       content: prompt.content_t2i,
@@ -282,9 +343,13 @@ export const normalizeVisualAnalysisOutput = (
       timestamp: now,
       tags: [...new Set(prompt.tags)],
       trace: {
-        templateId: options.intent ?? 'visual-analysis-v1',
+        templateId: `visual-analysis-v${VISUAL_ANALYSIS_SCHEMA_VERSION}`,
         appliedMethods: ['visual-analysis', 'validated-output'],
         providerId,
+        // Variants come after the general prompts, in the order they were asked.
+        ...(firstVariant >= 0 && index >= firstVariant
+          ? { variant: variants[index - firstVariant] }
+          : {}),
       },
       origin: {
         preset: options.preset,
@@ -316,3 +381,54 @@ export const normalizeVisualAnalysisOutput = (
     },
   };
 };
+
+/** Validates the answer of a bounded scope. It carries no ids: the caller places it. */
+export const normalizeScopedAnalysisOutput = (
+  raw: unknown,
+  scope: BoundedAnalysisScope,
+): ScopedAnalysisResult => {
+  const output = parseOutput(raw);
+  validateAnalysisSchema(output, createRequestOutputSchema(scope));
+  switch (scope) {
+    case 'element': {
+      const { prompt, box_2d, confidence } = output as {
+        prompt: string;
+        box_2d?: [number, number, number, number];
+        confidence?: number;
+      };
+      assertBox(box_2d, 'result.box_2d');
+      return {
+        scope,
+        element: {
+          prompt,
+          ...(box_2d ? { box_2d } : {}),
+          ...(confidence === undefined ? {} : { confidence }),
+        },
+      };
+    }
+    case 'transferable_style':
+      return {
+        scope,
+        transferableStyle: output as Extract<
+          ScopedAnalysisResult,
+          { scope: 'transferable_style' }
+        >['transferableStyle'],
+      };
+    case 'comparison':
+      return {
+        scope,
+        comparison: output as Extract<ScopedAnalysisResult, { scope: 'comparison' }>['comparison'],
+      };
+  }
+};
+
+/** One entry for any scope: the route and the manual exchange validate through here. */
+export function normalizeAnalysisOutput(
+  raw: unknown,
+  scope: AnalysisScope,
+  options: AnalysisNormalizationOptions = {},
+): AnalysisResult | ScopedAnalysisResult {
+  return scope === 'full'
+    ? normalizeVisualAnalysisOutput(raw, options)
+    : normalizeScopedAnalysisOutput(raw, scope);
+}

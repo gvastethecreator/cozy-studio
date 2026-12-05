@@ -1,4 +1,4 @@
-import type { AnalysisJsonSchema } from './contracts';
+import type { AnalysisJsonSchema, AnalysisScope } from './contracts';
 import { TargetFamily } from '../../prompting/dsl/types';
 import { MOTION_INTENSITIES, type VideoFamily } from '../../types/ai';
 import {
@@ -59,17 +59,34 @@ const element = object(
   ['kind', 'label', 'prompt'],
 );
 
-/** Four fields rewritten to transfer to other images. */
+/**
+ * Version 3: the eight Cozy style fields, rewritten to transfer to other images. The first
+ * four came with v2; a report without the other four still reads (they stay pending in the editor).
+ */
+export const TRANSFERABLE_STYLE_V2_FIELDS = [
+  'color_and_tone',
+  'lighting_and_shadow',
+  'camera_and_composition',
+  'texture_and_material',
+] as const;
+export const TRANSFERABLE_STYLE_V3_FIELDS = [
+  'aesthetic',
+  'subject_treatment',
+  'atmosphere_and_mood',
+  'rendering_and_quality',
+] as const;
 const transferableStyle = object(
   {
-    color_and_tone: filled(),
-    lighting_and_shadow: filled(),
-    camera_and_composition: filled(),
-    texture_and_material: filled(),
+    ...Object.fromEntries(
+      [...TRANSFERABLE_STYLE_V2_FIELDS, ...TRANSFERABLE_STYLE_V3_FIELDS].map((field) => [
+        field,
+        filled(),
+      ]),
+    ),
     name: string(120),
     tags: strings(12),
   },
-  ['color_and_tone', 'lighting_and_shadow', 'camera_and_composition', 'texture_and_material'],
+  [...TRANSFERABLE_STYLE_V2_FIELDS, ...TRANSFERABLE_STYLE_V3_FIELDS],
 );
 
 /** Estimated composition overlay. */
@@ -143,11 +160,6 @@ export const FULL_TECHNICAL_SCHEMA: AnalysisJsonSchema = object(
           }),
           32,
         ),
-        harmony: object({
-          scheme: string(),
-          description: string(),
-          psychological_impact: string(),
-        }),
         aesthetic: object(
           {
             primary_style: string(),
@@ -321,46 +333,6 @@ export const FULL_TECHNICAL_SCHEMA: AnalysisJsonSchema = object(
             }),
           ),
         }),
-        temporal: object(
-          {
-            camera_movement: string(),
-            pacing: string(),
-            motion_intensity: string(),
-            pre_event_inference: string(),
-            post_event_prediction: string(),
-            kinetic_energy: string(),
-            segments: array(
-              object(
-                {
-                  timestamp_range: string(),
-                  action: string(),
-                  camera_behavior: string(),
-                  technical_note: string(),
-                  recreation_prompt: string(),
-                },
-                ['timestamp_range', 'action', 'camera_behavior', 'technical_note'],
-              ),
-            ),
-          },
-          [
-            'camera_movement',
-            'pacing',
-            'motion_intensity',
-            'pre_event_inference',
-            'post_event_prediction',
-            'kinetic_energy',
-          ],
-        ),
-        actors: array(
-          object({
-            identity: string(),
-            expression: string(),
-            pose_technical: string(),
-            attire_deconstruction: string(),
-          }),
-        ),
-        keywords: strings(),
-        replication_guide: string(),
         recreatePack: object({
           short_prompt: string(),
           technical_prompt: string(),
@@ -381,7 +353,15 @@ export const FULL_TECHNICAL_SCHEMA: AnalysisJsonSchema = object(
           software_suggestions: strings(),
         }),
       },
-      ['palette', 'lighting', 'camera', 'extractedStyle', 'extractedEnvironment', 'sceneGraph'],
+      [
+        'palette',
+        'lighting',
+        'camera',
+        'transferableStyle',
+        'extractedStyle',
+        'extractedEnvironment',
+        'sceneGraph',
+      ],
     ),
     prompts: array(
       object({
@@ -436,7 +416,7 @@ export const createAnalysisOutputSchema = (
       options.expectedPromptCount < 0 ||
       options.expectedPromptCount > 48
     ) {
-      throw new Error('La cantidad de prompts del contrato es inválida.');
+      throw new Error('Invalid prompt count for the report contract.');
     }
     promptSchema.minItems = options.expectedPromptCount;
     promptSchema.maxItems = options.expectedPromptCount;
@@ -448,3 +428,31 @@ export const createAnalysisOutputSchema = (
   }
   return schema;
 };
+
+/**
+ * Bounded analyses (`scope` other than `full`) answer one small object, never a report.
+ * - `element`: the prompt of one piece the user named, with its box when visible.
+ * - `transferable_style`: the eight style fields.
+ * - `comparison`: how a generated result differs from the reference, and a corrected prompt.
+ */
+const SCOPED_OUTPUT_SCHEMAS = {
+  element: object({ prompt: filled(24_000), box_2d: box, confidence }, ['prompt']),
+  transferable_style: transferableStyle,
+  comparison: object({
+    palette_diff: filled(),
+    light_diff: filled(),
+    composition_diff: filled(),
+    corrected_prompt: filled(24_000),
+  }),
+} as const satisfies Record<Exclude<AnalysisScope, 'full'>, AnalysisJsonSchema>;
+
+export type BoundedAnalysisScope = keyof typeof SCOPED_OUTPUT_SCHEMAS;
+
+/** The schema a request of this scope must carry. `full` follows its report options. */
+export const createRequestOutputSchema = (
+  scope: AnalysisScope,
+  options: AnalysisSchemaOptions = {},
+): AnalysisJsonSchema =>
+  scope === 'full'
+    ? createAnalysisOutputSchema(options)
+    : structuredClone(SCOPED_OUTPUT_SCHEMAS[scope]);

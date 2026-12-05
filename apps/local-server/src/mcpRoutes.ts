@@ -1,7 +1,4 @@
 import { createHash } from 'node:crypto';
-import {
-  LibraryError,
-  libraryHttpStatus,
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
@@ -40,6 +37,7 @@ import {
   type ChatgptModelCreditCost,
 } from '../../../packages/shared/src/chatgptUsage';
 import type { EditableStudioSettings } from '../../../packages/shared/src/studioSettings';
+import { findWorkflowModuleForMcpTool } from '../../../packages/shared/src/workflowModules';
 import { subscriptionProviderIdForGeneration } from '../../../packages/shared/src/subscriptionAuth';
 import type {
   JobBatchDetail,
@@ -297,6 +295,7 @@ export function createMcpRoutes({
     }
     const name = body.name as StudioMcpToolName;
     const settings = readSettings();
+    const workflowModule = findWorkflowModuleForMcpTool(name);
     if (!canCallStudioMcpTool(settings.mcpAccess, name)) {
       const required = studioMcpTools[name].access;
       return c.json(

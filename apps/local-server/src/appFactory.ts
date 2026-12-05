@@ -1,6 +1,3 @@
-import {
-  executeVisualAnalysis,
-  inspectVisualProviders,
 import { resolveCodexExecutable } from './codexExecutable';
 import { createMcpRoutes } from './mcpRoutes';
 import { randomUUID } from 'node:crypto';
@@ -69,6 +66,7 @@ import {
 } from './libraries';
 import { log } from './logger';
 import {
+  applyWorkflowModuleDefaults,
   readEditableStudioSettings,
   updateEditableStudioSettings,
   type StudioSettingsStorage,
@@ -393,10 +391,7 @@ export async function createStudioApp(
     }
     await trackMutation(next);
   });
-  const visualAnalysis = new VisualAnalysisRuntime(
-    { inspect: inspectVisualProviders, analyze: executeVisualAnalysis },
-    { codexExecutable: resolveCodexExecutable() },
-  );
+  // is on. One instance owns the library for the UI routes and the MCP tools.
   app.route('/api/updates', createRepositoryUpdateRoutes(updates, options.stop));
 
   app.route(

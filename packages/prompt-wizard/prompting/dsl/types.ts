@@ -29,8 +29,10 @@ export enum Intent {
 export enum TargetFamily {
   IMAGE_CLOSED = 'image_closed', // MJ, DALL-E 3
   IMAGE_OPEN = 'image_open', // SDXL, Flux
-  VIDEO_CLOSED = 'video_closed', // Sora, Veo
-  VIDEO_OPEN = 'video_open', // Wan, Kling
+  // Video families. Generators per family: `domain/video/generators.ts`.
+  VIDEO_PROSE = 'video_prose', // cinematic prose
+  VIDEO_SHOTLIST = 'video_shotlist', // ordered shots, no seconds
+  VIDEO_MOTION_LINE = 'video_motion_line', // one motion sentence
   CODE_LLM = 'code_llm',
   AUDIO_MUSIC = 'audio_music',
   TTS = 'tts',

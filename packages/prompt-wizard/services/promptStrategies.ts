@@ -12,7 +12,9 @@ import {
   DefaultStrategy,
 } from './strategies/visual';
 import { JsonStrategy, ReactTailwindStrategy } from './strategies/technical';
-import { VideoDirectorStrategy, NarrativeStrategy } from './strategies/narrative';
+import { NarrativeStrategy } from './strategies/narrative';
+import { VideoPromptStrategy } from './strategies/video';
+import { TargetFamily } from '../prompting/dsl/types';
 
 // --- STRATEGY REGISTRY ---
 
@@ -46,7 +48,8 @@ const strategies: Record<string, PromptStrategy> = {
   [PromptFormat.NATURAL]: new DefaultStrategy(),
   [PromptFormat.STORYTELLING]: new NarrativeStrategy(),
   [PromptFormat.IDEOGRAM_2]: new DefaultStrategy(),
-  [PromptFormat.VIDEO_DIRECTOR]: new VideoDirectorStrategy(),
+  // The analysis request picks the family from the generator (`videoStrategyFor`); prose by default.
+  [PromptFormat.VIDEO]: new VideoPromptStrategy(TargetFamily.VIDEO_PROSE),
   [PromptFormat.JSON]: new JsonStrategy(),
   [PromptFormat.REACT_TAILWIND_CODE]: new ReactTailwindStrategy(),
 };

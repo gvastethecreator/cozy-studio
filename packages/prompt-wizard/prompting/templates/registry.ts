@@ -70,7 +70,7 @@ You must populate the 'prompts' array in the JSON with exactly these 6 entries:
 
 2. TITLE: "ACCIÓN INFERIDA"
    - Intent: Text-to-Video (content_video)
-   - Goal: Predict the next 3 seconds of action.
+   - Goal: Predict the next beat of action.
    - Focus: Physics, Gravity, Reaction. What logical thing happens next?
 
 3. TITLE: "BUCLE INFINITO"
@@ -182,34 +182,16 @@ DPI_TARGET: 300
 {notes}
 `,
 
+  // Shots in order, without seconds: duration is a separate setting.
   tpl_t2v_storyboard_v1: `
 {
-  "format": "storyboard_v1",
-  "global": {
-    "duration_s": {duration_s},
-    "fps": {fps},
-    "resolution": "{resolution}",
-    "style_profile": "{style_profile}",
-    "camera_language": "{camera_language}"
-  },
+  "format": "storyboard_v2",
+  "anchor": "{anchor}",
   "shots": [
-    {
-      "shot_id": "S1",
-      "seconds": [0, 3],
-      "prompt": "{shot1_prompt}",
-      "camera": "{shot1_camera}",
-      "lighting": "{shot1_lighting}",
-      "constraints": "{shot1_constraints}"
-    },
-    {
-      "shot_id": "S2",
-      "seconds": [3, 8],
-      "prompt": "{shot2_prompt}",
-      "camera": "{shot2_camera}",
-      "lighting": "{shot2_lighting}",
-      "constraints": "{shot2_constraints}"
-    }
-  ]
+    { "action": "{shot1_action}", "camera": "{shot1_camera}", "energy": {shot1_energy} },
+    { "action": "{shot2_action}", "camera": "{shot2_camera}", "energy": {shot2_energy} }
+  ],
+  "rhythm": "{rhythm}"
 }
 `,
 

@@ -1,53 +1,8 @@
 import { PromptStrategy } from './interfaces';
 
-// 1. VIDEO DIRECTOR STRATEGY (Kling/Wan - Anchor & Release)
-export class VideoDirectorStrategy implements PromptStrategy {
-  getFormatInstruction(): string {
-    return `
-    **FORMAT: VIDEO DIRECTOR SYNTAX (Wan/Kling)**
-    Format: [Context/Anchor] + [Camera Move] + [Action/Release] + [Audio]
-    - Anchor: Describe the static scene first (The "Establishing Shot").
-    - Camera Moves: Explicitly state 'Dolly In', 'Truck Left', 'Orbit', 'Crane Up'.
-    - Action: Describe movement within the frame.
-    `;
-  }
+// Video prompts live in ./video.ts (one template per generator family).
 
-  getStyleGuidelines(_enableHighFidelity: boolean): string {
-    return `**TEMPORAL COHERENCE**: Use "Anchor & Release". Describe what EXISTS (Anchor) before describing what HAPPENS (Release) to prevent hallucinations.`;
-  }
-
-  adaptForVisualization(rawContent: string): string {
-    const parts = rawContent.split('+');
-    return parts[0].trim();
-  }
-}
-
-// 2. VIDEO PARAMS STRATEGY
-export class VideoParamsStrategy implements PromptStrategy {
-  getFormatInstruction(): string {
-    return `
-    **FORMAT: VIDEO GENERATION PARAMETERS**
-    Output a list of command-line style parameters for video generation.
-    Include:
-    --prompt "..."
-    --motion_bucket_id [1-255]
-    --fps [8-24]
-    --seed [random]
-    --aug_level [0.0-1.0]
-    `;
-  }
-
-  getStyleGuidelines(_enableHighFidelity: boolean): string {
-    return 'Set --motion_bucket_id higher (e.g. 180) for fluid action, lower (e.g. 40) for stable panning.';
-  }
-
-  adaptForVisualization(rawContent: string): string {
-    const match = rawContent.match(/--prompt "(.*?)"/);
-    return match ? match[1] : rawContent;
-  }
-}
-
-// 3. MARKETING COPY STRATEGY
+// 1. MARKETING COPY STRATEGY
 export class MarketingStrategy implements PromptStrategy {
   getFormatInstruction(): string {
     return `
@@ -67,7 +22,7 @@ export class MarketingStrategy implements PromptStrategy {
   }
 }
 
-// 4. SCREENPLAY STRATEGY
+// 2. SCREENPLAY STRATEGY
 export class ScreenplayStrategy implements PromptStrategy {
   getFormatInstruction(): string {
     return `
@@ -88,7 +43,7 @@ export class ScreenplayStrategy implements PromptStrategy {
   }
 }
 
-// 5. NARRATIVE / STORYTELLING STRATEGY
+// 3. NARRATIVE / STORYTELLING STRATEGY
 export class NarrativeStrategy implements PromptStrategy {
   getFormatInstruction(): string {
     return `
@@ -108,7 +63,7 @@ export class NarrativeStrategy implements PromptStrategy {
   }
 }
 
-// 6. DEFAULT STRATEGY
+// 4. DEFAULT STRATEGY
 export class DefaultStrategy implements PromptStrategy {
   getFormatInstruction(): string {
     return `

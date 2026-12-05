@@ -1,5 +1,10 @@
 import { Intent, TargetFamily, OutputType, TargetConfig } from '../dsl/types';
 import { UploadedMedia, MediaType, PromptFormat } from '../../types';
+import {
+  DEFAULT_VIDEO_GENERATOR_ID,
+  videoGenerator,
+  type VideoGeneratorId,
+} from '../../domain/video/generators';
 
 export class PromptRouter {
   static detectIntent(text: string, media?: UploadedMedia[]): Intent {
@@ -63,7 +68,12 @@ export class PromptRouter {
     return hasMedia ? Intent.I2I : Intent.T2I;
   }
 
-  static selectTargets(intent: Intent, text: string = ''): TargetConfig[] {
+  /** Video targets follow the generator's family; the default generator is Veo 3.1 (prose). */
+  static selectTargets(
+    intent: Intent,
+    text: string = '',
+    videoGeneratorId: VideoGeneratorId = DEFAULT_VIDEO_GENERATOR_ID,
+  ): TargetConfig[] {
     const targets: TargetConfig[] = [];
     const input = text.toLowerCase();
 
@@ -78,14 +88,20 @@ export class PromptRouter {
         });
         break;
       case Intent.T2V:
-      case Intent.I2V:
+      case Intent.I2V: {
+        const generator = videoGenerator(videoGeneratorId);
         targets.push({
           provider: 'local',
-          family: TargetFamily.VIDEO_CLOSED,
-          model: PromptFormat.VIDEO_DIRECTOR,
-          outputFormat: OutputType.STORYBOARD,
+          family: generator.family,
+          model: generator.id,
+          outputFormat:
+            generator.family === TargetFamily.VIDEO_SHOTLIST
+              ? OutputType.STORYBOARD
+              : OutputType.PROMPT_TEXT,
+          capabilities: { supportsNegativePrompt: false, supportsParams: false },
         });
         break;
+      }
       case Intent.AUDIO_MUSIC:
         targets.push({
           provider: 'external',

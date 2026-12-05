@@ -1,0 +1,58 @@
+/** Prompt cards, the Prompts view, batches and generation in Cozy. */
+export const promptsEn = {
+  'promptWizard.generate.region': 'Generate with Cozy Studio',
+  'promptWizard.generate.checking': 'Checking Cozy…',
+  'promptWizard.generate.ready': 'Ready to generate',
+  'promptWizard.generate.checkAgain': 'Check again',
+  'promptWizard.generate.status.pending': 'Saved, not sent yet',
+  'promptWizard.generate.status.unknown': 'Not confirmed yet',
+  'promptWizard.generate.status.rejected': 'Not accepted',
+  'promptWizard.generate.status.queued': 'In the queue',
+  'promptWizard.generate.status.running': 'Generating',
+  'promptWizard.generate.status.needs_review': 'Needs review in Jobs',
+  'promptWizard.generate.status.completed': 'Done',
+  'promptWizard.generate.status.partial': 'Partly done',
+  'promptWizard.generate.status.failed': 'Failed',
+  'promptWizard.generate.status.cancelled': 'Cancelled',
+  'promptWizard.generate.results': { one: '{count} image', other: '{count} images' },
+  'promptWizard.generate.provider': 'Image provider',
+  'promptWizard.generate.providerMissing': '{name} — not available',
+  'promptWizard.generate.providerNotSetUp': '{name} — not set up',
+  'promptWizard.generate.summary': '{ratio} · {size} · 1 image',
+  'promptWizard.generate.useReference': 'Use the analyzed image as reference',
+  'promptWizard.generate.promptChanged': 'The prompt changed. This request keeps the text it sent.',
+  'promptWizard.generate.needsReview': 'Open the job in Jobs and finish its review.',
+  'promptWizard.generate.generate': 'Generate in Cozy',
+  'promptWizard.generate.generateAnother': 'Generate another',
+  'promptWizard.generate.retry': 'Retry the same request',
+  'promptWizard.generate.cancel': 'Cancel',
+  'promptWizard.generate.showInJobs': 'Show in Jobs',
+  'promptWizard.generate.details': 'Details',
+  'promptWizard.generate.refresh': 'Refresh status',
+  'promptWizard.generate.requestId': 'Request',
+  'promptWizard.generate.jobIds': 'Jobs',
+  'promptWizard.generate.openImage': 'Open image {index} in the viewer',
+  'promptWizard.generate.imageAlt': 'Image generated in Cozy',
+  'promptWizard.generate.imageLoading': 'Loading image…',
+  'promptWizard.generate.imageMissing': 'This image is no longer in the Library.',
+  'promptWizard.generate.asReference': 'Reference',
+  'promptWizard.generate.moreResults': 'More images of this request are in the Library.',
+  'promptWizard.generate.error.invalid_request':
+    'The request is not valid. Check the prompt and the options.',
+  'promptWizard.generate.error.rejected':
+    'Cozy did not accept the request. Check the prompt, the options and the provider.',
+  'promptWizard.generate.error.conflict':
+    'Cozy has another request with this identity. Refresh its status.',
+  'promptWizard.generate.error.not_found': 'Cozy did not find this request.',
+  'promptWizard.generate.error.unavailable': 'Cozy Studio is not responding.',
+  'promptWizard.generate.error.uncertain':
+    'Cozy may have accepted the request. Refresh its status or retry the same request.',
+  'promptWizard.generate.error.cancelled': 'The action stopped before it finished.',
+  'promptWizard.generate.error.invalid_response':
+    'Cozy sent an answer Prompt Wizard does not understand. Refresh the status.',
+  'promptWizard.generate.error.http_error':
+    'Cozy returned an error. Check Jobs before you generate again.',
+  'promptWizard.generate.error.save': 'Could not save the request. Nothing was sent.',
+  'promptWizard.generate.error.invalidLink':
+    'The saved request is not valid. Check it in Jobs before you generate again.',
+} as const;

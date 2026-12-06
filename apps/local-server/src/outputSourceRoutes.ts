@@ -10,14 +10,14 @@ import {
 import type { StudioSettingsStorage } from './studioSettingsStore';
 import type { registerCatalogImage } from './catalog';
 import type { publishEvent } from './events';
-import type { getSettings } from './config';
+import type { StudioLibrary } from './libraries';
 import { ensureThumbnailVariant as ensureThumbnailVariantDefault } from './libraryAssetVariants';
 import type { EditableStudioSettings } from '../../../packages/shared/src';
 
 interface OutputSourceRoutesDependencies {
   settingsStorage: StudioSettingsStorage;
   readSettings: () => EditableStudioSettings;
-  readConfig: typeof getSettings;
+  readDefaultLibrary: () => Pick<StudioLibrary, 'id' | 'path'>;
   registerCatalogImage: typeof registerCatalogImage;
   publishEvent: typeof publishEvent;
   ensureThumbnailVariant?: typeof ensureThumbnailVariantDefault;
@@ -85,7 +85,7 @@ function decodeImportOutputSourceBody(rawBody: unknown) {
 export function createOutputSourceRoutes({
   settingsStorage,
   readSettings,
-  readConfig,
+  readDefaultLibrary,
   registerCatalogImage,
   publishEvent,
   ensureThumbnailVariant = ensureThumbnailVariantDefault,
@@ -97,7 +97,7 @@ export function createOutputSourceRoutes({
     return c.json({
       registry: readExternalOutputSourceRegistry(settingsStorage),
       candidates: detectExternalOutputSourceCandidates({
-        libraryDir: readConfig().libraryDir,
+        libraryDir: readDefaultLibrary().path,
         settings,
       }),
     });
@@ -132,7 +132,7 @@ export function createOutputSourceRoutes({
 
     const result = registerExternalOutputSource({
       storage: settingsStorage,
-      libraryDir: readConfig().libraryDir,
+      libraryDir: readDefaultLibrary().path,
       input: decodedBody.value,
     });
 
@@ -182,16 +182,17 @@ export function createOutputSourceRoutes({
       );
     }
 
+    const library = readDefaultLibrary();
     const result = await importExternalOutputSourceFiles({
       storage: settingsStorage,
       sourceId: c.req.param('id'),
-      libraryDir: readConfig().libraryDir,
+      libraryDir: library.path,
       input: decodedBody as {
         files: string[];
         limit?: number;
         workspaceId?: string | null;
       },
-      registerCatalogImage,
+      registerCatalogImage: (input) => registerCatalogImage({ ...input, libraryId: library.id }),
       ensureThumbnailVariant,
     });
     if (!result.ok) return c.json({ error: result.reason }, 400);

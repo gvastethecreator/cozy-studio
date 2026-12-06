@@ -515,7 +515,7 @@ export async function createStudioApp(
     createOutputSourceRoutes({
       settingsStorage,
       readSettings: () => readEditableStudioSettings(settingsStorage),
-      readConfig: getSettings,
+      readDefaultLibrary: ensureDefaultLibrary,
       registerCatalogImage: (input) => catalogStore.registerCatalogImage(input),
       ensureThumbnailVariant,
       publishEvent,

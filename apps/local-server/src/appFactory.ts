@@ -401,6 +401,8 @@ export async function createStudioApp(
     await trackMutation(next);
   });
   // is on. One instance owns the library for the UI routes and the MCP tools.
+  // V11: turning the module off closes its server (library, analysis, downloads, the local engine
+  // process). The next request after turning it on again loads a fresh one.
   app.route('/api/updates', createRepositoryUpdateRoutes(updates, options.stop));
 
   app.route(
@@ -449,12 +451,13 @@ export async function createStudioApp(
             : input.outputDirectory
               ? registerOutputDirectory(input.outputDirectory)
               : null;
-        return updateEditableStudioSettings(
+        const next = updateEditableStudioSettings(
           settingsStorage,
           patch,
           new Date().toISOString(),
           destination,
         );
+        return next;
       },
     }),
   );
@@ -587,7 +590,6 @@ export async function createStudioApp(
       })),
     };
   };
-
 
   const workflowRuns = createWorkflowRunReconciler({
     participants: [

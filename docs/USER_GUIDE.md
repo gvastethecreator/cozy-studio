@@ -255,7 +255,7 @@ Open the workflow picker in Create to switch between image, character, camera, a
 Prompt Wizard turns a reference image into a technical report and prompts. It starts off. Turn it on in **Settings → Styles & workflows → Workflow modules**; then its tab, its Library menu item and its Settings section appear.
 
 1. Drop an image, paste it, or pick one from the Library. An upload is filed in the Library workspace `Prompt Wizard`; a Library image stays where it is.
-2. Choose an analysis agent (Claude Code, Codex, OpenCode, Ollama or manual exchange). A failed agent is never replaced by another one. Settings shows which agents are ready.
+2. Choose an analysis agent (Claude Code, Codex, OpenCode, Ollama, Local model or manual exchange). A failed agent is never replaced by another one. Settings shows which agents are ready. **Local model** runs Qwen4 on your own NVIDIA GPU at no cost per report: install it in **Settings → Prompt Wizard → Local model**, either by downloading it or with **Use files I already have**. While ComfyUI or another program holds the GPU, the analysis waits; **Analyze without waiting** runs it now, slower. **Free the GPU** unloads the model.
 3. Read the report: light, camera, composition, palette and the pieces of the image. Palette area and the luma histogram are measured in your browser; everything the agent writes is marked as estimated.
 4. Copy prompts for the whole image or per piece, in image or video format. A video prompt starts from the image as its first frame, in three intensities.
 5. Generate from the bar at the bottom. Cozy makes the images and files them in `Prompt Wizard`. Compare a result with its reference, or save the analysis as a Cozy style in the style editor.

@@ -365,6 +365,8 @@ it('adds and removes collection membership for a mixed selection and preserves f
     removeFromCollection: 'Bosses',
   });
   const input = screen.getByRole('textbox', { name: 'New collection' }) as HTMLInputElement;
+  // The list reloads after each change; creating starts only once that reload has ended.
+  await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
   fireEvent.change(input, { target: { value: 'New album' } });
   fireEvent.click(screen.getByRole('button', { name: 'Create' }));
   expect(screen.getByRole('status').textContent).toBe('Saving collections…');

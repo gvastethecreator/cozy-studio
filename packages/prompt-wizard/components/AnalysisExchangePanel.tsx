@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { useAppStore } from '../contexts/AppContext';
+import { useCurrentSession } from '../store/currentSession';
+import { useSettingsStore } from '../store/settingsStore';
 import { useWorkspaceStore } from '../store/workspaceStore';
 import { MediaType, type PromptFormat, type PromptStyle } from '../types';
 import type { AnalysisImageMimeType } from '../domain/analysis/contracts';
@@ -40,7 +41,9 @@ function download(blob: Blob, filename: string) {
 
 export function AnalysisExchangePanel() {
   const { t } = useT();
-  const { currentSession, globalSettings, addToast } = useAppStore();
+  const currentSession = useCurrentSession();
+  const globalSettings = useSettingsStore((state) => state.globalSettings);
+  const addToast = useUIStore((state) => state.addToast);
   const capabilities = useProviderCapabilities();
   const providerId = useSessionProviderId(currentSession?.id);
   const [busy, setBusy] = useState(false);

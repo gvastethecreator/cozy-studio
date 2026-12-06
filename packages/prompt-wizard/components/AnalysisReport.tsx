@@ -1,6 +1,6 @@
 import React, { useId } from 'react';
 import { useT } from '../../../lib/i18n';
-import { useAppStore } from '../contexts/AppContext';
+import { useCurrentSessionSelect } from '../store/currentSession';
 import type { SceneComposition, VisualAnalysis } from '../types';
 import { IconChevronDown } from './Icons';
 import { ComparisonView } from './CompareWithReference';
@@ -33,15 +33,19 @@ const Section: React.FC<{
  * button per section, the scene, the style suffix and the language review. Palette, light, camera
  * and materials live in the technical sheet right above. "Save as style" opens first.
  */
-export const AnalysisReport: React.FC<{
+export const AnalysisReport = React.memo<{
   content: string;
   visualAnalysis?: VisualAnalysis;
   sceneComposition?: SceneComposition;
-}> = ({ content, visualAnalysis, sceneComposition }) => {
+}>(function AnalysisReport({ content, visualAnalysis, sceneComposition }) {
   const { t } = useT();
-  const { currentSession } = useAppStore();
+  const media = useCurrentSessionSelect((session) => session?.media);
+  const measured = useCurrentSessionSelect((session) => session?.measured);
+  const thinkingProcess = useCurrentSessionSelect((session) => session?.thinkingProcess);
+  const compared = useCurrentSessionSelect((session) =>
+    (session?.results ?? []).filter((result) => result.comparison),
+  );
   const { sceneGraph, antiSlop, extractedStyle } = visualAnalysis ?? {};
-  const compared = (currentSession?.results ?? []).filter((result) => result.comparison);
   const technicalJson = visualAnalysis
     ? JSON.stringify({ ...visualAnalysis, sceneComposition }, null, 2)
     : '';
@@ -73,7 +77,7 @@ export const AnalysisReport: React.FC<{
         </Section>
       )}
 
-      {currentSession && compared.length > 0 && (
+      {compared.length > 0 && (
         <Section title={t('promptWizard.compare.report.title')}>
           <p className="mb-3 text-xs text-app-muted">{t('promptWizard.compare.report.hint')}</p>
           <ul className="space-y-4">
@@ -82,7 +86,7 @@ export const AnalysisReport: React.FC<{
                 <h5 className="text-xs font-semibold text-app-text">
                   {t('promptWizard.compare.report.prompt', { title: result.title })}
                 </h5>
-                <ComparisonView comparison={result.comparison!} session={currentSession} />
+                <ComparisonView comparison={result.comparison!} media={media} measured={measured} />
               </li>
             ))}
           </ul>
@@ -128,7 +132,7 @@ export const AnalysisReport: React.FC<{
         </details>
       )}
 
-      {currentSession?.thinkingProcess && (
+      {thinkingProcess && (
         <details className="group border-t border-app-line pt-4 text-sm">
           <summary className="flex cursor-pointer items-center justify-between gap-2 text-app-text">
             {t('promptWizard.report.reasoning')}
@@ -138,7 +142,7 @@ export const AnalysisReport: React.FC<{
             />
           </summary>
           <p className="mt-3 max-h-96 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed text-app-muted custom-scrollbar">
-            {currentSession.thinkingProcess}
+            {thinkingProcess}
           </p>
         </details>
       )}
@@ -163,4 +167,4 @@ export const AnalysisReport: React.FC<{
       )}
     </div>
   );
-};
+});

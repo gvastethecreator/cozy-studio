@@ -1,6 +1,9 @@
 import React from 'react';
 import { useT } from '../../../lib/i18n';
-import { useAppStore } from '../contexts/AppContext';
+import { createSessionWithMedia, performAnalysis } from '../store';
+import { useAnalysisStore } from '../store/analysisStore';
+import { useUIStore } from '../store/uiStore';
+import { useWorkspaceStore } from '../store/workspaceStore';
 import { Button } from './ui/Button';
 import { MAX_AGENT_TIMEOUT_MS, isAnalysisTimeoutOverride } from '../domain/analysis/limits';
 
@@ -14,9 +17,11 @@ const clock = (seconds: number) =>
  */
 export const AnalysisErrorBanner: React.FC = () => {
   const { t } = useT();
-  const { analysisError, setAnalysisError, currentSession, isAnalyzing, performAnalysis } =
-    useAppStore();
-  if (!analysisError || isAnalyzing || analysisError.sessionId !== currentSession?.id) return null;
+  const analysisError = useUIStore((state) => state.analysisError);
+  const setAnalysisError = useUIStore((state) => state.setAnalysisError);
+  const currentSessionId = useWorkspaceStore((state) => state.currentSessionId);
+  const isAnalyzing = useAnalysisStore((state) => state.isAnalyzing);
+  if (!analysisError || isAnalyzing || analysisError.sessionId !== currentSessionId) return null;
   const { providerId, attempt, params } = analysisError;
   const retry = (next?: typeof attempt) => void performAnalysis(params, next ?? attempt);
   const canLighten =
@@ -83,7 +88,8 @@ export const AnalysisErrorBanner: React.FC = () => {
 /** Asks before a new image for an analyzed session opens another session. */
 export const NewSessionConfirm: React.FC = () => {
   const { t } = useT();
-  const { pendingMedia, setPendingMedia, createSessionWithMedia } = useAppStore();
+  const pendingMedia = useUIStore((state) => state.pendingMedia);
+  const setPendingMedia = useUIStore((state) => state.setPendingMedia);
   if (!pendingMedia) return null;
   const close = () => setPendingMedia(null);
   return (

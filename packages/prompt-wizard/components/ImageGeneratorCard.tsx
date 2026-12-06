@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { Suspense, lazy, useState, useMemo, useEffect, useRef } from 'react';
 import { PromptResult, UploadedMedia, AspectRatio, ImageSize } from '../types';
 import {
   IconCopy,
@@ -14,19 +14,27 @@ import {
   IconChevronRight,
 } from './Icons';
 import { MarkdownRenderer } from './MarkdownRenderer';
-import { ExplainTracePanel } from './ExplainTracePanel';
-import { VideoPromptTab } from './VideoPromptTab';
 import { useT } from '../../../lib/i18n';
 import { analysisPresetLabel, promptFormatLabel } from '../i18n/labels';
 import { downloadWithMetadata } from '../services/metadataService';
-import { useAppStore } from '../contexts/AppContext';
+import { useWorkspaceStore } from '../store/workspaceStore';
 import { Button } from './ui/Button';
 import { Select } from './ui/Form';
 import { Badge } from './ui/Badge';
 import { SmartImage } from './ui/SmartImage';
 import { CozyStudioPanel } from './CozyStudioPanel';
-import { CompareWithReference } from './CompareWithReference';
 import { isVideoGenerationPrompt } from '../domain/analysis/promptPresentation';
+
+// V4: the video tab, the trace and the comparison are opened on demand, so each has its own chunk.
+const ExplainTracePanel = lazy(() =>
+  import('./ExplainTracePanel').then((module) => ({ default: module.ExplainTracePanel })),
+);
+const VideoPromptTab = lazy(() =>
+  import('./VideoPromptTab').then((module) => ({ default: module.VideoPromptTab })),
+);
+const CompareWithReference = lazy(() =>
+  import('./CompareWithReference').then((module) => ({ default: module.CompareWithReference })),
+);
 
 interface ImageGeneratorCardProps {
   prompt: PromptResult;
@@ -74,7 +82,8 @@ const ImageGeneratorCardComponent: React.FC<ImageGeneratorCardProps> = ({
   layout = 'vertical',
 }) => {
   const { t } = useT();
-  const { deleteGeneratedImage, currentSessionId } = useAppStore();
+  const deleteGeneratedImage = useWorkspaceStore((state) => state.deleteGeneratedImage);
+  const currentSessionId = useWorkspaceStore((state) => state.currentSessionId);
 
   // --- HISTORY & CAROUSEL LOGIC ---
   const history = useMemo(() => {
@@ -360,12 +369,14 @@ const ImageGeneratorCardComponent: React.FC<ImageGeneratorCardProps> = ({
           </div>
 
           {activeTab === 'video' ? (
-            <VideoPromptTab
-              result={prompt}
-              sessionId={currentSessionId}
-              media={originalMedia}
-              onToast={onToast}
-            />
+            <Suspense fallback={null}>
+              <VideoPromptTab
+                result={prompt}
+                sessionId={currentSessionId}
+                media={originalMedia}
+                onToast={onToast}
+              />
+            </Suspense>
           ) : (
             <div
               className={`flex-1 p-6 min-h-[140px] transition-all relative ${isEditing ? 'bg-app-inset shadow-inner' : ''}`}
@@ -454,7 +465,9 @@ const ImageGeneratorCardComponent: React.FC<ImageGeneratorCardProps> = ({
 
           {showTrace && prompt.trace && (
             <div className="absolute inset-0 bg-app-surface z-40 overflow-y-auto custom-scrollbar animate-fade-in p-2">
-              <ExplainTracePanel trace={prompt.trace} onClose={() => setShowTrace(false)} />
+              <Suspense fallback={null}>
+                <ExplainTracePanel trace={prompt.trace} onClose={() => setShowTrace(false)} />
+              </Suspense>
             </div>
           )}
         </div>
@@ -498,12 +511,14 @@ const ImageGeneratorCardComponent: React.FC<ImageGeneratorCardProps> = ({
             disabled={isEditing}
           />
           {originalMedia && (prompt.cozyGenerations?.length || prompt.comparison) && (
-            <CompareWithReference
-              prompt={prompt}
-              promptText={currentEditableContent}
-              disabled={isEditing}
-              onUseCorrected={(corrected) => void applyCorrected(corrected)}
-            />
+            <Suspense fallback={null}>
+              <CompareWithReference
+                prompt={prompt}
+                promptText={currentEditableContent}
+                disabled={isEditing}
+                onUseCorrected={(corrected) => void applyCorrected(corrected)}
+              />
+            </Suspense>
           )}
         </div>
       </div>

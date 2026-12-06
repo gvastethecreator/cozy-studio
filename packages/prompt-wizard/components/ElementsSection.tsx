@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { memo, useEffect, useId, useRef, useState } from 'react';
 import { useT } from '../../../lib/i18n';
 import { toStudioAssetUrl } from '../../../services/studio-api/assetUrls';
 import type { WizardMessageKey as MessageKey } from '../i18n';
@@ -78,6 +78,11 @@ const askFailure = (error: unknown): string | null =>
       ? error.message
       : String(error);
 
+/** Only the pieces matter here: a save of anything else leaves the section as it is. */
+const sameElements = (previous: ElementsSectionProps, next: ElementsSectionProps) =>
+  previous.session === next.session ||
+  (previous.session.id === next.session.id && previous.session.elements === next.session.elements);
+
 /**
  * The pieces of the reference, grouped by kind. Each one has a checkbox, an editable prompt,
  * copy, save to Prompts and remove. The checked pieces are generated from the batch bar at the
@@ -85,7 +90,7 @@ const askFailure = (error: unknown): string | null =>
  * to its piece by catalog id. A piece pressed on the image overlay is highlighted here through
  * `reportFocus`.
  */
-export function ElementsSection({ session }: ElementsSectionProps) {
+export const ElementsSection = memo(function ElementsSection({ session }: ElementsSectionProps) {
   const { t } = useT();
   const headingId = useId();
   const elements = session.elements;
@@ -151,9 +156,15 @@ export function ElementsSection({ session }: ElementsSectionProps) {
       ) : null}
     </section>
   );
-}
+}, sameElements);
 
-function PieceRow({ sessionId, element }: { sessionId: string; element: PromptElement }) {
+const PieceRow = memo(function PieceRow({
+  sessionId,
+  element,
+}: {
+  sessionId: string;
+  element: PromptElement;
+}) {
   const { t } = useT();
   const rowRef = useRef<HTMLLIElement>(null);
   const promptId = useId();
@@ -312,7 +323,7 @@ function PieceRow({ sessionId, element }: { sessionId: string; element: PromptEl
       </div>
     </li>
   );
-}
+});
 
 function PieceImages({ links }: { links: CozyGenerationLink[] }) {
   const { t } = useT();

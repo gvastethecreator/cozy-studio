@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { useT } from '../../../lib/i18n';
 import type { Session } from '../types';
 import { CameraCard } from './report/charts/CameraCard';
@@ -17,12 +18,22 @@ const hasCameraNumbers = (camera: NonNullable<Session['visualAnalysis']>['camera
   Boolean(camera.angle) ||
   Boolean(camera.framing);
 
+/** A save hands over a new session object; the sheet repaints only when what it draws changed. */
+const sameSheet = (previous: TechnicalSheetProps, next: TechnicalSheetProps) =>
+  previous.session === next.session ||
+  (previous.session.id === next.session.id &&
+    previous.session.name === next.session.name &&
+    previous.session.media === next.session.media &&
+    previous.session.measured === next.session.measured &&
+    previous.session.visualAnalysis === next.session.visualAnalysis &&
+    previous.session.detectedTags === next.session.detectedTags);
+
 /**
  * Palette, light, camera, technique and materials. What `session.measured` holds is
  * "medido"; everything from `visualAnalysis` is "estimado" with the agent's confidence. Every
  * agent field is optional: a block without its numbers falls back to the text the agent wrote.
  */
-export function TechnicalSheet({ session }: TechnicalSheetProps) {
+export const TechnicalSheet = memo(function TechnicalSheet({ session }: TechnicalSheetProps) {
   const { t } = useT();
   const { measured, visualAnalysis: va } = session;
   if (!measured && !va) return null;
@@ -158,4 +169,4 @@ export function TechnicalSheet({ session }: TechnicalSheetProps) {
       )}
     </section>
   );
-}
+}, sameSheet);

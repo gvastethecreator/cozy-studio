@@ -1,23 +1,27 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { Suspense, lazy, memo, useCallback, useEffect, useId, useState } from 'react';
 import {
   WorkbenchSplitHandle,
   useWorkbenchPanelSize,
 } from '../../../components/ui/WorkbenchSplitHandle';
 import { IconSparkles, IconList, IconGrid, IconTerminal, IconCamera } from './Icons';
-import { AnalysisReport } from './AnalysisReport';
-import { ElementsSection } from './ElementsSection';
 import { SessionImage } from './SessionImage';
 import { ImageOverlayLayers } from './ImageOverlayLayers';
-import { TechnicalSheet } from './TechnicalSheet';
-import { measureSessionImage, useSessionProviderId } from '../store';
+import {
+  handleMediaUpload,
+  measureSessionImage,
+  performAnalysis,
+  useSessionProviderId,
+} from '../store';
+import { useCurrentSession } from '../store/currentSession';
+import { useAnalysisStore } from '../store/analysisStore';
+import { useSettingsStore } from '../store/settingsStore';
+import { useUIStore } from '../store/uiStore';
+import { useWorkspaceStore } from '../store/workspaceStore';
 import { analysisBlockReason } from '../store/analysisReason';
 import { analysisProviderName } from '../store/providerName';
-import { VideoFormatPicker } from './VideoFormatPicker';
 import { ImageGeneratorCard } from './ImageGeneratorCard';
-import { useAppStore } from '../contexts/AppContext';
 import { MediaUploader } from './MediaUploader';
 import { AnalysisClientSelector, useProviderCapabilities } from './AnalysisClientsSettings';
-import { AnalysisExchangePanel } from './AnalysisExchangePanel';
 import {
   providerReadyForAnalysis,
   ollamaModelFor,
@@ -30,6 +34,34 @@ import { useT } from '../../../lib/i18n';
 import { AnalysisErrorBanner, NewSessionConfirm } from './AnalysisFlowNotices';
 import { PromptFormat, type PromptStyle } from '../types';
 
+const VideoFormatPicker = lazy(() =>
+  import('./VideoFormatPicker').then((module) => ({ default: module.VideoFormatPicker })),
+);
+const AnalysisExchangePanel = lazy(() =>
+  import('./AnalysisExchangePanel').then((module) => ({ default: module.AnalysisExchangePanel })),
+);
+
+// V4: the written report is drawn after the first paint, from chunks of its own.
+const TechnicalSheet = lazy(() =>
+  import('./TechnicalSheet').then((module) => ({ default: module.TechnicalSheet })),
+);
+const AnalysisReport = lazy(() =>
+  import('./AnalysisReport').then((module) => ({ default: module.AnalysisReport })),
+);
+const ElementsSection = lazy(() =>
+  import('./ElementsSection').then((module) => ({ default: module.ElementsSection })),
+);
+
+/** The overlay reads the boxes, the composition and the id: a save of anything else skips it. */
+const ReferenceOverlay = memo(
+  ImageOverlayLayers,
+  (previous, next) =>
+    previous.session === next.session ||
+    (previous.session.id === next.session.id &&
+      previous.session.visualAnalysis === next.session.visualAnalysis &&
+      previous.session.elements === next.session.elements),
+);
+
 interface ImageAnalysisViewProps {
   resultsLayout: 'grid' | 'list';
   setResultsLayout: (layout: 'grid' | 'list') => void;
@@ -39,6 +71,11 @@ interface ImageAnalysisViewProps {
 const REPORT_MIN_WIDTH = 320;
 const REPORT_DEFAULT_WIDTH = 440;
 const REPORT_MAX_WIDTH = 680;
+
+/** Shown for a moment while the report sections load. */
+const ReportFallback = ({ label }: { label: string }) => (
+  <div role="status" aria-label={label} className="h-24 animate-pulse rounded-xl bg-app-inset" />
+);
 
 let lastAgentCheck = 0;
 /** Checking is read-only but starts a few processes, so a recent result is reused. */
@@ -54,18 +91,16 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
     REPORT_DEFAULT_WIDTH,
   );
   const reportSize = Math.min(REPORT_MAX_WIDTH, Math.max(REPORT_MIN_WIDTH, reportWidth));
-  const {
-    currentSession,
-    updateSession,
-    isAnalyzing,
-    performAnalysis,
-    handleMediaUpload,
-    globalSettings,
-    setSessionProvider,
-    updateInspectorState,
-    toggleInspector,
-    isInspectorOpen,
-  } = useAppStore();
+  // V3: each value comes from the one store that owns it, so a save or a tick of the analysis
+  // does not wake the whole view.
+  const currentSession = useCurrentSession();
+  const updateSession = useWorkspaceStore((state) => state.handleUpdateSession);
+  const updateInspectorState = useWorkspaceStore((state) => state.updateInspectorState);
+  const isAnalyzing = useAnalysisStore((state) => state.isAnalyzing);
+  const ollamaModel = useSettingsStore((state) => state.globalSettings.ollamaModel);
+  const setSessionProvider = useUIStore((state) => state.setSessionProvider);
+  const toggleInspector = useUIStore((state) => state.toggleInspector);
+  const isInspectorOpen = useUIStore((state) => state.isInspectorOpen);
   const { t } = useT();
   const capabilities = useProviderCapabilities();
   const providerId = useSessionProviderId(currentSession?.id);
@@ -98,6 +133,51 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
     return checkAgents(false);
   }, [sessionId]);
 
+  // The cards are `memo`: these handlers keep their identity, so a save repaints only its card.
+  const updatePrompt = useCallback(
+    (id: string, content: string, target: 't2i' | 'i2i', expectedContent: string) =>
+      updateSession((prev) => ({
+        ...prev,
+        results: prev.results.map((r) => {
+          if (r.id !== id) return r;
+          const current =
+            target === 't2i' ? r.contentT2I || r.content || '' : r.contentI2I || r.content || '';
+          if (current !== expectedContent)
+            throw new Error(t('promptWizard.analysis.view.promptChanged'));
+          // An edited prompt survives a new analysis.
+          const editedAt = Date.now();
+          return target === 't2i'
+            ? { ...r, content, contentT2I: content, editedAt }
+            : { ...r, contentI2I: content, editedAt };
+        }),
+      })),
+    [updateSession, t],
+  );
+  const deletePrompt = useCallback(
+    (id: string) =>
+      void updateSession((prev) => ({
+        ...prev,
+        results: prev.results.filter((r) => r.id !== id),
+      })),
+    [updateSession],
+  );
+  const toggleSelect = useCallback(
+    (id: string) =>
+      void updateSession((prev) => ({
+        ...prev,
+        results: prev.results.map((r) => (r.id === id ? { ...r, isSelected: !r.isSelected } : r)),
+      })),
+    [updateSession],
+  );
+  const toggleFavorite = useCallback(
+    (id: string) =>
+      void updateSession((prev) => ({
+        ...prev,
+        results: prev.results.map((r) => (r.id === id ? { ...r, isFavorite: !r.isFavorite } : r)),
+      })),
+    [updateSession],
+  );
+
   if (!currentSession) return null;
 
   const results = currentSession.results;
@@ -107,7 +187,7 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
     providerId === 'ollama' &&
     providerReady &&
     !ollamaModelFor(
-      globalSettings.ollamaModel,
+      ollamaModel,
       capabilities.find((capability) => capability.id === 'ollama'),
     );
   const ready = providerReady && !modelMissing;
@@ -139,10 +219,12 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
         onChange={(value) => setSessionProvider(currentSession.id, value)}
       />
       {videoSelected && inspectorState && (
-        <VideoFormatPicker
-          value={inspectorState.video}
-          onChange={(video) => updateInspectorState({ video })}
-        />
+        <Suspense fallback={null}>
+          <VideoFormatPicker
+            value={inspectorState.video}
+            onChange={(video) => updateInspectorState({ video })}
+          />
+        </Suspense>
       )}
       {automatic ? (
         <>
@@ -189,7 +271,9 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
           )}
         </>
       ) : (
-        <AnalysisExchangePanel />
+        <Suspense fallback={null}>
+          <AnalysisExchangePanel />
+        </Suspense>
       )}
       <Button
         variant="ghost"
@@ -301,16 +385,20 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
                   className="block max-h-[40vh] w-auto max-w-full"
                   alt={t('promptWizard.analysis.view.analyzedAlt')}
                 />
-                <ImageOverlayLayers session={currentSession} />
+                <ReferenceOverlay session={currentSession} />
               </div>
             </figure>
-            <TechnicalSheet session={currentSession} />
-            <AnalysisReport
-              content={currentSession.technicalAnalysis || ''}
-              visualAnalysis={currentSession.visualAnalysis}
-              sceneComposition={currentSession.sceneComposition}
-            />
-            <ElementsSection session={currentSession} />
+            <Suspense
+              fallback={<ReportFallback label={t('promptWizard.analysis.view.reportTitle')} />}
+            >
+              <TechnicalSheet session={currentSession} />
+              <AnalysisReport
+                content={currentSession.technicalAnalysis || ''}
+                visualAnalysis={currentSession.visualAnalysis}
+                sceneComposition={currentSession.sceneComposition}
+              />
+              <ElementsSection session={currentSession} />
+            </Suspense>
             <details className="mt-5 border-t border-app-line pt-4">
               <summary className="mb-4 cursor-pointer text-sm text-app-text">
                 {t('promptWizard.analysis.view.reanalyze')}
@@ -392,47 +480,10 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
                   key={p.id}
                   prompt={p}
                   originalMedia={uploadedMedia}
-                  onUpdate={(id, content, target, expectedContent) =>
-                    updateSession((prev) => ({
-                      ...prev,
-                      results: prev.results.map((r) => {
-                        if (r.id !== id) return r;
-                        const current =
-                          target === 't2i'
-                            ? r.contentT2I || r.content || ''
-                            : r.contentI2I || r.content || '';
-                        if (current !== expectedContent)
-                          throw new Error(t('promptWizard.analysis.view.promptChanged'));
-                        // An edited prompt survives a new analysis.
-                        const editedAt = Date.now();
-                        return target === 't2i'
-                          ? { ...r, content, contentT2I: content, editedAt }
-                          : { ...r, contentI2I: content, editedAt };
-                      }),
-                    }))
-                  }
-                  onDelete={(id) =>
-                    updateSession((prev) => ({
-                      ...prev,
-                      results: prev.results.filter((r) => r.id !== id),
-                    }))
-                  }
-                  onToggleSelect={(id) =>
-                    updateSession((prev) => ({
-                      ...prev,
-                      results: prev.results.map((r) =>
-                        r.id === id ? { ...r, isSelected: !r.isSelected } : r,
-                      ),
-                    }))
-                  }
-                  onToggleFavorite={(id) =>
-                    updateSession((prev) => ({
-                      ...prev,
-                      results: prev.results.map((r) =>
-                        r.id === id ? { ...r, isFavorite: !r.isFavorite } : r,
-                      ),
-                    }))
-                  }
+                  onUpdate={updatePrompt}
+                  onDelete={deletePrompt}
+                  onToggleSelect={toggleSelect}
+                  onToggleFavorite={toggleFavorite}
                   layout={resultsLayout === 'list' ? 'horizontal' : 'vertical'}
                 />
               );

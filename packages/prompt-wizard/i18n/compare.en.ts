@@ -17,6 +17,7 @@ export const compareEn = {
   'promptWizard.compare.error.imageMissing': 'The result image is no longer in the Library.',
   'promptWizard.compare.error.imageType':
     'This result is not a PNG, JPEG, WebP or GIF image (a dry run draws a placeholder), so it cannot be compared.',
+  'promptWizard.compare.detail': 'See detail',
   'promptWizard.compare.paletteDiff': 'Palette',
   'promptWizard.compare.lightDiff': 'Light',
   'promptWizard.compare.compositionDiff': 'Composition',

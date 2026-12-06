@@ -19,6 +19,7 @@ export const compareEs: ModuleDictionary<typeof compareEn> = {
   'promptWizard.compare.error.imageMissing': 'La imagen del resultado ya no está en la Library.',
   'promptWizard.compare.error.imageType':
     'Este resultado no es una imagen PNG, JPEG, WebP o GIF (una prueba en seco dibuja un marcador), así que no se puede comparar.',
+  'promptWizard.compare.detail': 'Ver detalle',
   'promptWizard.compare.paletteDiff': 'Paleta',
   'promptWizard.compare.lightDiff': 'Luz',
   'promptWizard.compare.compositionDiff': 'Composición',

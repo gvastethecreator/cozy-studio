@@ -1,14 +1,20 @@
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { useT } from '../../../lib/i18n';
-import { useAppStore } from '../contexts/AppContext';
 import { describeComparisonReference } from '../services/ai/analysisRequest';
 import { runScopedAnalysis } from '../services/ai/scopedAnalysisRun';
 import { describeAnalysisError } from '../store/analysisError';
 import { resultMedia, useCompareStore } from '../store/compareStore';
+import { getCurrentSession, useCurrentSessionSelect } from '../store/currentSession';
 import { sessionImageKey, useWorkspaceStore } from '../store/workspaceStore';
-import { MediaType, type AnalysisComparison, type PromptResult, type Session } from '../types';
+import {
+  MediaType,
+  type AnalysisComparison,
+  type MeasuredImage,
+  type PromptResult,
+  type UploadedMedia,
+} from '../types';
 import { CopyButton } from './MarkdownRenderer';
-import { CompareDeltaBars } from './report/charts/CompareDeltaBars';
+import { CompareDeltaBars, comparePalettes, deltaLevel } from './report/charts/CompareDeltaBars';
 import { Button } from './ui/Button';
 
 /** The three differences the agent found, in the order a person fixes them. */
@@ -19,20 +25,24 @@ const DIFFS = [
 ] as const;
 
 /**
- * The saved comparison of one result: what differs, the ΔE bars between the reference colors and
- * the colors of the compared result (measured now, never stored) and the corrected prompt.
+ * The saved comparison of one result. The summary is the overall ΔE between the reference colors
+ * and the colors of the compared result (measured now, never stored) and the corrected prompt;
+ * "See detail" opens what differs and the bar of each color.
  */
-export function ComparisonView({
+export const ComparisonView = memo(function ComparisonView({
   comparison,
-  session,
+  media,
+  measured,
   onUseCorrected,
 }: {
   comparison: AnalysisComparison;
-  session: Session;
+  /** The reference image of the session and what was measured on it when the session loaded. */
+  media: UploadedMedia | undefined;
+  measured: MeasuredImage | undefined;
   onUseCorrected?: (prompt: string) => void;
 }) {
   const { t } = useT();
-  const referenceKey = sessionImageKey(session.media);
+  const referenceKey = sessionImageKey(media);
   const resultKey = comparison.catalogImageId;
   const measureById = useCompareStore((state) => state.measureById);
   const reference = useCompareStore((state) =>
@@ -41,10 +51,10 @@ export function ComparisonView({
   const result = useCompareStore((state) => (resultKey ? state.images[resultKey] : undefined));
   useEffect(() => {
     // The reference was measured when the session loaded; read it again only when it was not.
-    if (referenceKey && !session.measured) void measureById(referenceKey);
+    if (referenceKey && !measured) void measureById(referenceKey);
     if (resultKey) void measureById(resultKey);
-  }, [measureById, referenceKey, resultKey, session.measured]);
-  const referenceMeasured = session.measured ?? reference?.measured;
+  }, [measureById, referenceKey, resultKey, measured]);
+  const referenceMeasured = measured ?? reference?.measured;
   const resultState = !resultKey
     ? 'failed'
     : !result || result.status === 'loading'
@@ -52,21 +62,28 @@ export function ComparisonView({
       : result.status === 'ready'
         ? 'ready'
         : 'failed';
+  const overall = useMemo(
+    () =>
+      referenceMeasured?.palette.length && result?.measured?.palette.length
+        ? comparePalettes(referenceMeasured.palette, result.measured.palette).overall
+        : null,
+    [referenceMeasured, result?.measured],
+  );
+  const [detailOpen, setDetailOpen] = useState(false);
   return (
     <div className="space-y-3">
-      <dl className="space-y-2 text-sm">
-        {DIFFS.map(([key, label]) => (
-          <div key={key} className="space-y-0.5">
-            <dt className="text-xs font-semibold text-app-muted">{t(label)}</dt>
-            <dd className="leading-relaxed text-app-text">{comparison[key]}</dd>
-          </div>
-        ))}
-      </dl>
-      <CompareDeltaBars
-        reference={referenceMeasured}
-        result={result?.measured}
-        state={resultState}
-      />
+      <p role="status" className="text-xs text-app-muted" data-testid="compare-summary-delta">
+        {overall !== null
+          ? t('promptWizard.compare.bars.total', {
+              value: overall.toFixed(3),
+              level: t(`promptWizard.compare.bars.level.${deltaLevel(overall)}`),
+            })
+          : t(
+              resultState === 'loading'
+                ? 'promptWizard.compare.bars.loading'
+                : 'promptWizard.compare.bars.failed',
+            )}
+      </p>
       <div className="space-y-1.5 rounded-lg border border-app-line bg-app-inset p-3">
         <div className="flex items-center justify-between gap-2">
           <h5 className="text-xs font-semibold text-app-text">
@@ -91,9 +108,31 @@ export function ComparisonView({
           </Button>
         )}
       </div>
+      <details onToggle={(event) => setDetailOpen(event.currentTarget.open)}>
+        <summary className="cursor-pointer text-xs text-app-accent">
+          {t('promptWizard.compare.detail')}
+        </summary>
+        {detailOpen && (
+          <div className="mt-3 space-y-3">
+            <dl className="space-y-2 text-sm">
+              {DIFFS.map(([key, label]) => (
+                <div key={key} className="space-y-0.5">
+                  <dt className="text-xs font-semibold text-app-muted">{t(label)}</dt>
+                  <dd className="leading-relaxed text-app-text">{comparison[key]}</dd>
+                </div>
+              ))}
+            </dl>
+            <CompareDeltaBars
+              reference={referenceMeasured}
+              result={result?.measured}
+              state={resultState}
+            />
+          </div>
+        )}
+      </details>
     </div>
   );
-}
+});
 
 export interface CompareWithReferenceProps {
   prompt: PromptResult;
@@ -111,7 +150,9 @@ export function CompareWithReference({
   onUseCorrected,
 }: CompareWithReferenceProps) {
   const { t } = useT();
-  const { currentSession } = useAppStore();
+  const media = useCurrentSessionSelect((session) => session?.media);
+  const measured = useCurrentSessionSelect((session) => session?.measured);
+  const hasSession = useCurrentSessionSelect((session) => session !== null);
   const resultIds = useMemo(
     () => [...(prompt.cozyGenerations?.at(-1)?.catalogImageIds ?? [])],
     [prompt.cozyGenerations],
@@ -121,9 +162,7 @@ export function CompareWithReference({
     picked && resultIds.includes(picked) ? picked : (resultIds[resultIds.length - 1] ?? null);
   const running = useCompareStore((state) => Boolean(state.running[prompt.id]));
   const error = useCompareStore((state) => state.errors[prompt.id] ?? null);
-  if (!currentSession) return null;
-  const session = currentSession;
-  const media = session.media;
+  if (!hasSession) return null;
   const blocked = !resultId
     ? t('promptWizard.compare.blocked.noResult')
     : !media || media.type !== MediaType.IMAGE || !sessionImageKey(media)
@@ -137,7 +176,8 @@ export function CompareWithReference({
         : null;
 
   const compare = async () => {
-    if (blocked || running || !resultId || !media) return;
+    const session = getCurrentSession();
+    if (blocked || running || !resultId || !media || !session) return;
     const store = useCompareStore.getState();
     store.setRunning(prompt.id, true);
     store.setError(prompt.id, null);
@@ -243,7 +283,8 @@ export function CompareWithReference({
       {prompt.comparison && (
         <ComparisonView
           comparison={prompt.comparison}
-          session={session}
+          media={media}
+          measured={measured}
           onUseCorrected={onUseCorrected}
         />
       )}

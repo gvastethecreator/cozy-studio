@@ -396,7 +396,8 @@ function useImageItem(props: ImageItemProps) {
       : null;
   const metaItems = [
     image.providerId ? providerBrandChipLabel(image.providerId) : null,
-    dimensionsLabel || image.config.aspectRatio,
+    // An imported image has no generation config: its default ratio is not a real size.
+    dimensionsLabel || (image.providerId ? image.config.aspectRatio : null),
     image.mimeType?.split('/')[1]?.toUpperCase(),
   ].filter(Boolean);
 

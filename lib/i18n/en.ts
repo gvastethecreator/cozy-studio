@@ -852,7 +852,32 @@ export const en = {
   'projectStyles.count': { one: '{count} style', other: '{count} styles' },
 
   // image toast, Cozy's style editor, the erase action (also with the module off) and the notice of
+  // The erase's own failures: Settings shows them with the module off.
   },
+  'nav.label': 'Studio navigation',
+  'nav.create': 'Create',
+  'nav.createOpen': 'Open create workspace',
+  'nav.library': 'Library',
+  'nav.libraryOpen': 'Open Library',
+  'nav.styles': 'Styles',
+  'imageMenu.useAsReference': 'Use as reference',
+  'imageMenu.removeFavorite': 'Remove favorite',
+  'imageMenu.addFavorite': 'Add favorite',
+  'imageMenu.tags': 'Tags',
+  'imageMenu.collections': 'Collections',
+  'imageMenu.copyPrompt': 'Copy prompt',
+  'imageMenu.copyImage': 'Copy image',
+  'imageMenu.openNewTab': 'Open image in new tab',
+  'imageMenu.noBrowserUrl': 'The original image is not available as a browser URL.',
+  'imageMenu.openFolder': 'Open containing folder',
+  'imageMenu.openFolderHint': 'Available locally when the original file exists.',
+  'imageMenu.openFolderFailed': 'Could not open containing folder.',
+  'imageMenu.download': 'Download',
+  'imageMenu.convert': 'Convert or compress',
+  'imageMenu.loadConfig': 'Load configuration',
+  'imageMenu.regenerate': 'Regenerate',
+  'imageMenu.trash': 'Move to trash',
+  'imageMenu.back': '← Back to image actions',
 } as const;
 
 export type MessageKey = keyof typeof en;

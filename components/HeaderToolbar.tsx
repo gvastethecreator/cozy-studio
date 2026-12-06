@@ -27,6 +27,7 @@ import type { StudioCommandCenterProjection } from '../lib/commandCenterProjecti
 import { getRecipeShellTitle } from '../lib/recipeShellMetadata';
 import type { GenerationProviderId } from '../packages/shared/src';
 import { useTheme } from '../hooks/useTheme';
+import { useT } from '../lib/i18n';
 import { CreateWorkflowPicker } from './create/CreateWorkflowPicker';
 import type { AppPageView, StudioSectionView } from '../hooks/useHashRouter';
 
@@ -84,6 +85,7 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps> = ({
   onSelectRecipe,
 }) => {
   const { appearance, toggleAppearance } = useTheme();
+  const { t } = useT();
   const activeRecipeAlias = resolveRecipeAlias(activeRecipeAliasId);
   const activeRecipeData = activeRecipe
     ? { name: activeRecipeAlias?.title ?? getRecipeShellTitle(activeRecipe) }
@@ -97,25 +99,25 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps> = ({
           <Logo isGenerating={isGenerating} />
           <nav
             className="flex min-w-0 items-center gap-0.5 overflow-x-auto sm:gap-1"
-            aria-label="Studio navigation"
+            aria-label={t('nav.label')}
           >
             <button
               type="button"
               className="studio-nav-tab studio-control"
-              aria-label="Open create workspace"
+              aria-label={t('nav.createOpen')}
               aria-current={currentView === 'recipes' ? 'page' : undefined}
               onClick={() => onViewChange('recipes')}
             >
-              <Sparks width={16} height={16} aria-hidden="true" /> Create
+              <Sparks width={16} height={16} aria-hidden="true" /> {t('nav.create')}
             </button>
             <button
               type="button"
               className="studio-nav-tab studio-control"
-              aria-label="Open Library"
+              aria-label={t('nav.libraryOpen')}
               aria-current={currentView === 'studio' ? 'page' : undefined}
               onClick={() => onViewChange('studio')}
             >
-              <BookStack width={16} height={16} aria-hidden="true" /> Library
+              <BookStack width={16} height={16} aria-hidden="true" /> {t('nav.library')}
             </button>
             <button
               type="button"
@@ -123,7 +125,7 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps> = ({
               aria-current={currentView === 'styles' ? 'page' : undefined}
               onClick={() => onViewChange('styles')}
             >
-              <Palette width={16} height={16} aria-hidden="true" /> Styles
+              <Palette width={16} height={16} aria-hidden="true" /> {t('nav.styles')}
             </button>
               <button
                 type="button"

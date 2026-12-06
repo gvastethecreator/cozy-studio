@@ -351,7 +351,16 @@ export function useStudioSettings({
             ...current,
             [sourceId]: removeImportedOutputSourceFiles(current[sourceId] ?? [], summary),
           }));
-          addToast?.(summary.toast.message, summary.toast.type);
+          if (summary.skippedCount > 0) {
+            const message = `${summary.toast.message}; ${summary.skippedCount} skipped.`;
+            const details = result.skipped
+              .map(({ sourceFile, reason }) => `${sourceFile}: ${reason}`)
+              .join('; ');
+            setError(`${message} ${details}`);
+            addToast?.(`${message} See details in Settings.`, summary.toast.type);
+          } else {
+            addToast?.(summary.toast.message, summary.toast.type);
+          }
         }
       } catch (importError) {
         const message =

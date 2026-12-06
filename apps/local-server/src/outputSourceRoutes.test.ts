@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -9,6 +9,7 @@ import {
 } from '../../../packages/shared/src';
 import type { StudioSettingsStorage } from './studioSettingsStore';
 import { createOutputSourceRoutes } from './outputSourceRoutes';
+import { toPublicAssetUrl } from './library';
 
 function createMemoryStorage(initial?: Record<string, string>): StudioSettingsStorage {
   const values = new Map(Object.entries(initial ?? {}));
@@ -39,7 +40,7 @@ describe('outputSourceRoutes', () => {
       const routes = createOutputSourceRoutes({
         settingsStorage: storage,
         readSettings: () => createDefaultEditableStudioSettings(),
-        readConfig: () => ({ libraryDir }) as ReturnType<typeof import('./config').getSettings>,
+        readDefaultLibrary: () => ({ id: 'library-1', path: libraryDir }),
         registerCatalogImage: () => {
           throw new Error('registerCatalogImage should not be called in this test');
         },
@@ -74,7 +75,7 @@ describe('outputSourceRoutes', () => {
     }
   });
 
-  it('imports files and publishes imported event', async () => {
+  it('imports into the catalog default library and publishes imported and skipped files', async () => {
     const root = mkdtempSync(path.join(os.tmpdir(), 'output-source-routes-import-'));
     const sourceDir = path.join(root, 'source');
     const libraryDir = path.join(root, 'library');
@@ -83,16 +84,21 @@ describe('outputSourceRoutes', () => {
       mkdirSync(sourceDir, { recursive: true });
       mkdirSync(libraryDir, { recursive: true });
       writeFileSync(path.join(sourceDir, 'hero.webp'), 'webp');
+      writeFileSync(path.join(sourceDir, 'failed.webp'), 'failed');
 
       const storage = createMemoryStorage();
       const publishEvent = vi.fn();
       const registerCatalogImage = vi.fn((input: any) => {
+        if (input.prompt.endsWith('failed.webp')) throw new Error('Catalog registration failed');
         const image = {
           id: 'catalog-1',
           libraryId: 'library-1',
           filePath: input.filePath,
           thumbnailPath: input.thumbnailPath ?? null,
-          publicUrl: '/library/fake',
+          publicUrl: toPublicAssetUrl(input.filePath, {
+            libraryId: input.libraryId,
+            rootPath: libraryDir,
+          }),
           thumbnailUrl: input.thumbnailPath ? '/library/fake.thumb.webp' : null,
           prompt: input.prompt ?? null,
           negativePrompt: null,
@@ -119,7 +125,7 @@ describe('outputSourceRoutes', () => {
       const routes = createOutputSourceRoutes({
         settingsStorage: storage,
         readSettings: () => createDefaultEditableStudioSettings(),
-        readConfig: () => ({ libraryDir }) as ReturnType<typeof import('./config').getSettings>,
+        readDefaultLibrary: () => ({ id: 'library-1', path: libraryDir }),
         registerCatalogImage,
         ensureThumbnailVariant: async (filePath) => `${filePath}.thumb.webp`,
         publishEvent,
@@ -139,21 +145,38 @@ describe('outputSourceRoutes', () => {
 
       const importResponse = await routes.request(`/${created.id}/import`, {
         method: 'POST',
-        body: JSON.stringify({ files: ['hero.webp'], workspaceId: 'workspace-1' }),
+        body: JSON.stringify({ files: ['hero.webp', 'failed.webp'], workspaceId: 'workspace-1' }),
         headers: { 'Content-Type': 'application/json' },
       });
 
       expect(importResponse.status).toBe(201);
       const payload = (await importResponse.json()) as {
-        imported: Array<{ sourceFile: string; catalogId: string }>;
+        imported: Array<{
+          sourceFile: string;
+          catalogId: string;
+          filePath: string;
+          publicUrl: string;
+        }>;
+        skipped: Array<{ sourceFile: string; reason: string }>;
       };
 
       expect(payload.imported).toEqual([
         expect.objectContaining({ sourceFile: 'hero.webp', catalogId: 'catalog-1' }),
       ]);
+      expect(path.dirname(payload.imported[0].filePath)).toBe(
+        path.join(libraryDir, 'outputs', 'external', created.id),
+      );
+      expect(readFileSync(payload.imported[0].filePath, 'utf8')).toBe('webp');
+      expect(payload.imported[0].publicUrl).toContain(
+        `/library/library-1/outputs/external/${created.id}/`,
+      );
+      expect(payload.skipped).toEqual([
+        { sourceFile: 'failed.webp', reason: 'Catalog registration failed' },
+      ]);
       expect(registerCatalogImage).toHaveBeenCalled();
       expect(registerCatalogImage).toHaveBeenCalledWith(
         expect.objectContaining({
+          libraryId: 'library-1',
           thumbnailPath: expect.stringContaining('.thumb.webp'),
         }),
       );
@@ -161,6 +184,7 @@ describe('outputSourceRoutes', () => {
         'output-source.imported',
         expect.objectContaining({
           imported: [expect.objectContaining({ sourceFile: 'hero.webp', catalogId: 'catalog-1' })],
+          skipped: [{ sourceFile: 'failed.webp', reason: 'Catalog registration failed' }],
         }),
       );
     } finally {
@@ -214,7 +238,7 @@ describe('outputSourceRoutes', () => {
       const routes = createOutputSourceRoutes({
         settingsStorage: storage,
         readSettings: () => createDefaultEditableStudioSettings(),
-        readConfig: () => ({ libraryDir }) as ReturnType<typeof import('./config').getSettings>,
+        readDefaultLibrary: () => ({ id: 'library-1', path: libraryDir }),
         registerCatalogImage,
         ensureThumbnailVariant: async (filePath) => `${filePath}.thumb.webp`,
         publishEvent,
@@ -275,7 +299,7 @@ describe('outputSourceRoutes', () => {
       const routes = createOutputSourceRoutes({
         settingsStorage: storage,
         readSettings: () => createDefaultEditableStudioSettings(),
-        readConfig: () => ({ libraryDir }) as ReturnType<typeof import('./config').getSettings>,
+        readDefaultLibrary: () => ({ id: 'library-1', path: libraryDir }),
         registerCatalogImage: () => {
           throw new Error('registerCatalogImage should not be called in this test');
         },

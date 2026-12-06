@@ -1,3 +1,6 @@
+import { once } from 'node:events';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { access, mkdir, mkdtemp, readFile, readdir, rm, writeFile, chmod } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -15,8 +18,10 @@ import {
   VisualProviderError,
 } from './claudeCode';
 import { executeCodexAnalysis } from './codexVisual';
-import { providerStatusLabel } from '../../domain/analysis/providers';
+import { LOCAL_MODEL_MAX_OUTPUT_TOKENS } from '../../domain/analysis/limits';
+import { providerReadyForAnalysis, providerStatusLabel } from '../../domain/analysis/providers';
 import { executeVisualAnalysis, inspectVisualProviders, listVisualProviders } from './providers';
+import { inspectLocalModel } from './openaiCompatibleVisual';
 import {
   assertVisualExecutable,
   runIsolatedVisualProcess,
@@ -425,6 +430,7 @@ describe('honest provider registration and doctor', () => {
       'codex',
       'opencode',
       'ollama',
+      'local-model',
       'manual',
     ]);
     expect(descriptors.find((item) => item.id === 'codex')).toMatchObject({
@@ -477,6 +483,7 @@ describe('honest provider registration and doctor', () => {
       'codex',
       'opencode',
       'ollama',
+      'local-model',
       'manual',
     ]);
     for (const descriptor of descriptors) {
@@ -485,7 +492,11 @@ describe('honest provider registration and doctor', () => {
         expect(descriptor.doctor).toBeUndefined();
         continue;
       }
-      if (descriptor.id === 'opencode' || descriptor.id === 'ollama') {
+      if (
+        descriptor.id === 'opencode' ||
+        descriptor.id === 'ollama' ||
+        descriptor.id === 'local-model'
+      ) {
         expect(descriptor).toMatchObject({
           availability: 'not-detected',
           automaticAnalysis: false,
@@ -522,7 +533,7 @@ describe('honest provider registration and doctor', () => {
     });
     const codex = descriptors.find((item) => item.id === 'codex')!;
     expect(codex).toMatchObject({ availability: 'not-detected', automaticAnalysis: false });
-    expect(codex.detail).toMatch(/Cozy no entreg/);
+    expect(codex.detail).toMatch(/Cozy did not provide/);
     expect(providerStatusLabel(codex, (key) => key)).toBe(
       'promptWizard.settings.status.notDetected',
     );
@@ -895,4 +906,101 @@ describe('Codex visual transport', () => {
     await expect(pending).rejects.toMatchObject({ code: 'PROCESS_CANCELLED' });
     expect(settled).toBe(false);
   }, 20_000);
+});
+
+describe('local model provider (llama.cpp)', () => {
+  const localModelRequest = (): VisualAnalysisRequest => ({
+    ...request(),
+    providerId: 'local-model',
+  });
+  const fakeManager = (baseUrl: string, state: string, done: () => void) =>
+    ({
+      ensureEngine: async () => ({
+        baseUrl,
+        apiKey: 'test-key',
+        modelId: 'qwen4-35b-a3b-iq4xs',
+        mode: 'gpu' as const,
+        done,
+      }),
+      engineStatus: () => ({ state }),
+    }) as never;
+
+  it('posts the image before the text, with the grammar and the key, then hands the handle back', async () => {
+    const seen: { auth?: string; body?: Record<string, any> } = {};
+    let reply: unknown = {
+      choices: [{ finish_reason: 'stop', message: { content: reportText() } }],
+    };
+    const server = createServer((incoming, outgoing) => {
+      seen.auth = incoming.headers.authorization;
+      let text = '';
+      incoming.on('data', (chunk) => (text += chunk));
+      incoming.on('end', () => {
+        seen.body = JSON.parse(text);
+        if (reply === 'destroy') return incoming.socket.destroy();
+        outgoing.setHeader('Content-Type', 'application/json');
+        outgoing.end(JSON.stringify(reply));
+      });
+    });
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const { port } = server.address() as AddressInfo;
+    let released = 0;
+    const done = () => (released += 1);
+    try {
+      const report = await executeVisualAnalysis(localModelRequest(), {
+        localModels: fakeManager(`http://127.0.0.1:${port}`, 'ready', done),
+      });
+      expect(report).toEqual(validVisualAnalysisOutput);
+      expect(seen.auth).toBe('Bearer test-key');
+      const content = seen.body?.messages[0].content;
+      expect(content.map((part: { type: string }) => part.type)).toEqual(['image_url', 'text']);
+      expect(content[0].image_url.url).toBe('data:image/png;base64,iVBORw0KGgo=');
+      expect(seen.body).toMatchObject({
+        model: 'qwen4-35b-a3b-iq4xs',
+        stream: false,
+        max_tokens: LOCAL_MODEL_MAX_OUTPUT_TOKENS,
+        chat_template_kwargs: { enable_thinking: false },
+        response_format: { type: 'json_schema', json_schema: { strict: true } },
+      });
+      expect(released).toBe(1);
+
+      // A report the output cap cut is never repaired.
+      reply = { choices: [{ finish_reason: 'length', message: { content: '{"a":' } }] };
+      await expect(
+        executeVisualAnalysis(localModelRequest(), {
+          localModels: fakeManager(`http://127.0.0.1:${port}`, 'ready', done),
+        }),
+      ).rejects.toMatchObject({ code: 'CLIENT_REPORT_MISSING' });
+
+      // The process falls mid-request: the manager reports `failed`, the error says so.
+      reply = 'destroy';
+      await expect(
+        executeVisualAnalysis(localModelRequest(), {
+          localModels: fakeManager(`http://127.0.0.1:${port}`, 'failed', done),
+        }),
+      ).rejects.toMatchObject({ name: 'LocalEngineError', code: 'crashed' });
+      expect(released).toBe(3);
+    } finally {
+      server.close();
+    }
+
+    // Without a manager the request fails before anything loads; detection reads the manager only.
+    await expect(executeVisualAnalysis(localModelRequest())).rejects.toMatchObject({
+      code: 'engine_missing',
+    });
+    const localDescriptor = listVisualProviders().find((item) => item.id === 'local-model')!;
+    const states = ['no_model', 'stopped', 'loading', 'ready'].map((state) => {
+      const descriptor = inspectLocalModel(
+        localDescriptor,
+        fakeManager('http://127.0.0.1:1', state, done),
+      );
+      return [state, providerReadyForAnalysis('local-model', [descriptor]), descriptor.localState];
+    });
+    expect(states).toEqual([
+      ['no_model', false, 'missing'],
+      ['stopped', true, 'ready'],
+      ['loading', true, 'loading'],
+      ['ready', true, 'in-use'],
+    ]);
+  });
 });

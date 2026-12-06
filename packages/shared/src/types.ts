@@ -585,7 +585,14 @@ export interface PromptWizardAnalysisProgressEventPayload {
   elapsedMs: number;
   /** On `starting`: the bytes the agent receives, the Library image's bytes and the sent size. */
   image?: { sentBytes: number; originalBytes: number; width?: number; height?: number };
+  /**
+   * On `starting`, local model only: the engine waits for the GPU (`waiting_gpu`, or
+   * `waiting_comfy` while a ComfyUI job runs) or loads the model (`loading`).
+   */
+  engine?: PromptWizardEngineProgress;
 }
+
+export type PromptWizardEngineProgress = 'waiting_gpu' | 'waiting_comfy' | 'loading';
 
 export type PromptWizardEvent =
   | {

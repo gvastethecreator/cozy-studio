@@ -5,6 +5,7 @@ import { SmartImage } from './ui/SmartImage';
 import { formatTime, useT } from '../../../lib/i18n';
 import type { WizardMessageKey } from '../i18n';
 import { analysisPhaseLabel, useAnalysisStore } from '../store/analysisStore';
+import { ElapsedClock } from './ElapsedClock';
 
 /** 102 s → 1:42. */
 const clock = (seconds: number) =>
@@ -76,6 +77,9 @@ export const AnalysisOverlay: React.FC<AnalysisOverlayProps> = ({
   const agentName = useAnalysisStore((state) => state.agentName);
   const phase = useAnalysisStore((state) => state.phase);
   const deadlineMs = useAnalysisStore((state) => state.deadlineMs);
+  const engine = useAnalysisStore((state) => state.engine);
+  const skipWait = useAnalysisStore((state) => state.skipWait);
+  const waitingForGpu = engine === 'waiting_gpu' || engine === 'waiting_comfy';
 
   useEffect(() => {
     const logScroll = logScrollRef.current;
@@ -184,10 +188,12 @@ export const AnalysisOverlay: React.FC<AnalysisOverlayProps> = ({
               {phase ? (
                 <p className="mt-1 text-xs text-app-muted">
                   <span role="status" className="font-semibold text-app-text">
-                    {analysisPhaseLabel(phase, agentName)}
+                    {engine
+                      ? t(`promptWizard.flow.engine.${engine}`)
+                      : analysisPhaseLabel(phase, agentName)}
                   </span>
                   {' · '}
-                  <span className="font-mono">{clock(metrics.elapsedTime)}</span>
+                  <ElapsedClock />
                 </p>
               ) : (
                 <p role="status" className="mt-1 text-xs text-app-muted [overflow-wrap:anywhere]">
@@ -202,6 +208,16 @@ export const AnalysisOverlay: React.FC<AnalysisOverlayProps> = ({
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {waitingForGpu && skipWait && (
+              <button
+                type="button"
+                onClick={skipWait}
+                title={t('promptWizard.flow.engine.skipWaitHint')}
+                className="studio-ghost-control"
+              >
+                {t('promptWizard.flow.engine.skipWait')}
+              </button>
+            )}
             <button
               type="button"
               onClick={onDismiss}

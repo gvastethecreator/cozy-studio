@@ -10,6 +10,7 @@ import { createLibraryHolder, type LibraryHolder } from './local/libraryHolder';
 import { resolveLibraryFile } from './local/paths';
 import { runWizardTool, WIZARD_TOOL_NAMES, type WizardToolName } from './local/wizardTools';
 import { PROMPT_WIZARD_API_ROOT } from '../domain/analysis/limits';
+import { createLocalModelManager } from './localModels';
 import { createPromptWizardRoutes } from './routes';
 import { VisualAnalysisRuntime } from './visual/analysisRuntime';
 import { executeVisualAnalysis, inspectVisualProviders } from './visual/providers';
@@ -23,6 +24,10 @@ export interface PromptWizardServerOptions {
   log?: (level: 'info' | 'warn', message: string) => void;
   /** Cozy's catalog: reads a Library image by id and imports a new reference. */
   catalog?: CozyCatalogAccess;
+  /** Cozy's Library roots; the local models folder may not be inside one. */
+  protectedRoots?: () => string[];
+  /** Running Cozy jobs that use the local GPU (ComfyUI), read only: the engine waits for them. */
+  cozyGpuJobs?: () => number;
 }
 
 export interface PromptWizardToolResult {
@@ -56,14 +61,26 @@ export function createPromptWizardServer(options: PromptWizardServerOptions): Pr
     run: (operation) => holder.run(operation),
     close: () => holder.close(),
   };
+  // The local model manager (plan 6.2). It starts no process and downloads nothing on its own.
+  const localModels = createLocalModelManager({
+    protectedRoots: options.protectedRoots,
+    cozyGpuJobs: options.cozyGpuJobs,
+    log: options.log,
+  });
+  // The local provider's client reaches the engine through `localModels.ensureEngine()`.
+  const engineAccess = { localModels };
   const runtime = new VisualAnalysisRuntime(
-    { inspect: inspectVisualProviders, analyze: executeVisualAnalysis },
+    {
+      inspect: (inspection) => inspectVisualProviders({ ...inspection, ...engineAccess }),
+      analyze: (request, run) => executeVisualAnalysis(request, { ...run, ...engineAccess }),
+    },
     { codexExecutable: options.codexExecutable ?? undefined },
   );
   const wizard = createPromptWizardRoutes(runtime, library, {
     publishEvent: options.publishEvent,
     log: options.log,
     catalog: options.catalog,
+    localModels,
   });
   let erasing: Promise<EraseLibraryResult> | null = null;
 
@@ -84,10 +101,10 @@ export function createPromptWizardServer(options: PromptWizardServerOptions): Pr
           for (const suffix of ['', '-wal', '-shm']) rmSync(`${file}${suffix}`, { force: true });
         } catch (error) {
           const reason = error instanceof Error ? ` (${error.message})` : '';
-          throw new LibraryError(
-            'invalid',
-            `The library could not be deleted${reason}. The backup copy is at ${backupPath}.`,
-          );
+          throw new LibraryError('invalid', 'libraryDeleteFailed', {
+            detail: reason,
+            path: backupPath,
+          });
         }
         return { erased: true, backupPath };
       } finally {
@@ -124,7 +141,14 @@ export function createPromptWizardServer(options: PromptWizardServerOptions): Pr
         return { status: 200, body };
       } catch (error) {
         if (error instanceof LibraryError) {
-          return { status: libraryHttpStatus(error), body: { error: error.message.slice(0, 500) } };
+          return {
+            status: libraryHttpStatus(error),
+            body: {
+              error: error.message.slice(0, 500),
+              reason: error.reason,
+              params: error.params,
+            },
+          };
         }
         return {
           status: 500,
@@ -133,8 +157,11 @@ export function createPromptWizardServer(options: PromptWizardServerOptions): Pr
       }
     },
     eraseLibrary,
+    // Shutdown and turning the module off (V11): routes, analysis, downloads, the engine process
+    // and the library all stop here.
     async close() {
       await wizard.close();
+      await localModels.close();
       await holder.close();
     },
   };
@@ -170,10 +197,7 @@ function backupLibraryFile(file: string): string {
       /* A locked partial copy must not hide the error below. */
     }
     const reason = error instanceof Error ? ` (${error.message})` : '';
-    throw new LibraryError(
-      'invalid',
-      `The backup copy ${target} could not be written${reason}. The library was not deleted.`,
-    );
+    throw new LibraryError('invalid', 'backupWriteFailed', { detail: reason, path: target });
   }
 }
 

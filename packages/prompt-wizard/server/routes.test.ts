@@ -220,7 +220,7 @@ describe('Prompt Wizard routes', () => {
     });
     await vi.waitFor(() => expect(analyze).toHaveBeenCalled());
     await closers.shift()!();
-    expect((await running).status).toBe(408);
+    expect((await running).status).toBe(409);
     expect(PROMPT_WIZARD_API_ROOT).toBe('/api/prompt-wizard/v1');
   });
 });

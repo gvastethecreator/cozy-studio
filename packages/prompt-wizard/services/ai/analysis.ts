@@ -69,6 +69,7 @@ async function execute(
   if (execution.model) request.model = execution.model;
   if (execution.effort) request.effort = execution.effort;
   if (execution.timeoutMs) request.timeoutMs = execution.timeoutMs;
+  if (execution.withoutWaiting) request.withoutWaiting = true;
   if (execution.sessionId) request.sessionId = execution.sessionId;
   const raw = await withAbort(execution.execute!(request, signal), signal);
   throwIfAborted(signal);

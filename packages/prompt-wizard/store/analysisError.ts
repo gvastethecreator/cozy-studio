@@ -22,6 +22,8 @@ type ErrorGroup =
   | 'codex'
   | 'ollamaDown'
   | 'ollamaModel'
+  | 'engineFailed'
+  | 'engineNoMemory'
   | 'busy'
   | 'manual'
   | 'invalid'
@@ -55,6 +57,8 @@ const GROUPS: Partial<Record<AnalysisRouteErrorCode, ErrorGroup>> = {
   codex_not_provided: 'codex',
   local_service_unavailable: 'ollamaDown',
   local_model_missing: 'ollamaModel',
+  local_engine_failed: 'engineFailed',
+  local_engine_no_memory: 'engineNoMemory',
   analysis_busy: 'busy',
   manual_transport: 'manual',
   invalid_request: 'invalid',
@@ -79,6 +83,8 @@ const KEYS: Record<ErrorGroup, MessageKey> = {
   codex: 'promptWizard.flow.error.codex',
   ollamaDown: 'promptWizard.flow.error.ollamaDown',
   ollamaModel: 'promptWizard.flow.error.ollamaModel',
+  engineFailed: 'promptWizard.flow.error.engineFailed',
+  engineNoMemory: 'promptWizard.flow.error.engineNoMemory',
   busy: 'promptWizard.flow.error.busy',
   manual: 'promptWizard.flow.error.manual',
   invalid: 'promptWizard.flow.error.invalid',

@@ -421,8 +421,11 @@ export async function createStudioApp(
   // Prompt Wizard's server loads on its first request or wizard_ tool call, only while its module
   // is on. One instance owns the library for the UI routes and the MCP tools.
   let promptWizardServer: Promise<PromptWizardServer> | undefined;
+  let promptWizardClosing: Promise<void> | undefined;
   const loadPromptWizardServer = () =>
-    (promptWizardServer ??= import('../../../packages/prompt-wizard/server/index')
+    (promptWizardServer ??= (promptWizardClosing ?? Promise.resolve())
+      .catch(() => undefined)
+      .then(() => import('../../../packages/prompt-wizard/server/index'))
       .then(({ createPromptWizardServer }) =>
         createPromptWizardServer({
           codexExecutable: resolveCodexExecutable(),
@@ -431,12 +434,41 @@ export async function createStudioApp(
           catalog: createPromptWizardCatalog({
             getCatalogImage: (id) => catalogStore.getCatalogImage(id),
           }),
+          protectedRoots: () => [
+            getSettings().libraryDir,
+            ...listLibraries().map((entry) => entry.path),
+          ],
+          // The Wizard's local engine never loads next to a running ComfyUI job (plan 6.4).
+          cozyGpuJobs: () =>
+            Number(
+              (
+                getDb()
+                  .query(
+                    "SELECT COUNT(*) AS n FROM jobs WHERE status = 'running' AND provider_id = 'comfy'",
+                  )
+                  .get() as { n: number } | null
+              )?.n ?? 0,
+            ),
         }),
       )
       .catch((error: unknown) => {
         promptWizardServer = undefined;
         throw error;
       }));
+  // V11: turning the module off closes its server (library, analysis, downloads, the local engine
+  // process). The next request after turning it on again loads a fresh one.
+  const closePromptWizardServer = () => {
+    const server = promptWizardServer;
+    if (!server) return promptWizardClosing ?? Promise.resolve();
+    promptWizardServer = undefined;
+    const closing = server
+      .then((loaded) => loaded.close())
+      .finally(() => {
+        if (promptWizardClosing === closing) promptWizardClosing = undefined;
+      });
+    promptWizardClosing = closing;
+    return closing;
+  };
   app.route('/api/updates', createRepositoryUpdateRoutes(updates, options.stop));
 
   app.route(
@@ -485,12 +517,17 @@ export async function createStudioApp(
             : input.outputDirectory
               ? registerOutputDirectory(input.outputDirectory)
               : null;
-        return updateEditableStudioSettings(
+        const next = updateEditableStudioSettings(
           settingsStorage,
           patch,
           new Date().toISOString(),
           destination,
         );
+        if (next.disabledWorkflowModules.includes('prompt-wizard'))
+          closePromptWizardServer().catch(() =>
+            appLogger('warn', 'prompt-wizard', 'closing the module server failed'),
+          );
+        return next;
       },
     }),
   );
@@ -658,10 +695,15 @@ export async function createStudioApp(
       return c.json(await (await loadPromptWizardServer()).eraseLibrary());
     } catch (error) {
       appLogger('warn', 'prompt-wizard', 'library erase failed');
+      // A LibraryError carries `reason` and `params`; the UI translates by `reason`.
+      const coded = error as { reason?: unknown; params?: unknown };
       return c.json(
         {
           code: 'erase_failed',
           error: error instanceof Error ? error.message.slice(0, 500) : 'The erase failed.',
+          ...(typeof coded?.reason === 'string'
+            ? { reason: coded.reason, params: coded.params }
+            : {}),
         },
         500,
       );
@@ -935,7 +977,7 @@ export async function createStudioApp(
               .then(() => workerController.shutdown())
               .finally(() => workflowRuns.drain()),
             Promise.resolve().then(() => stopLocalAppServer()),
-            promptWizardServer?.then((server) => server.close()),
+            closePromptWizardServer(),
           ]);
           const failures = results.flatMap((result) =>
             result.status === 'rejected' ? [result.reason] : [],

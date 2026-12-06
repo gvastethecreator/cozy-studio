@@ -9,6 +9,7 @@ import {
   updateEditableStudioSettings,
 } from '../../services/studio-api/settings';
 import { erasePromptWizardData, getPromptWizardData } from '../../services/studio-api/promptWizard';
+import { promptWizardEraseError } from './promptWizardErase';
 import { reloadInstalledStylePacks } from '../../lib/installedStylePacks';
 import { PackCoverGrid, PackDetail, type BrowsablePack } from './StylePackBrowser';
 import {
@@ -150,7 +151,7 @@ function PromptWizardDataRow() {
       );
       setPresent(false);
     } catch (reason) {
-      setMessage(`${t('promptWizard.settings.erase.failed')} ${errorText(reason)}`);
+      setMessage(promptWizardEraseError(reason));
     } finally {
       setBusy(false);
     }

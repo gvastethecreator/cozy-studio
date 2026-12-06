@@ -5,6 +5,7 @@ export const ANALYSIS_PROVIDER_IDS = [
   'codex',
   'opencode',
   'ollama',
+  'local-model',
   'manual',
 ] as const;
 
@@ -26,6 +27,11 @@ export type ProviderAvailability =
 export type ProviderAuthentication = 'not-checked' | 'succeeded' | 'required';
 export type ProviderSupport = 'supported' | 'unsupported' | 'not-checked';
 export type ProviderProtocol = 'not-checked' | 'v1' | 'unsupported' | 'error';
+/**
+ * What the model manager says about the `local-model` provider: nothing installed, this computer
+ * cannot run it, installed and idle, loading (or waiting for the GPU), using the GPU, or failed.
+ */
+export type LocalModelState = 'missing' | 'unsupported' | 'ready' | 'loading' | 'in-use' | 'failed';
 
 export interface AnalysisProviderDefinition {
   id: BuiltinAnalysisProviderId;
@@ -45,7 +51,7 @@ export const ANALYSIS_PROVIDER_REGISTRY: readonly AnalysisProviderDefinition[] =
     automaticAnalysis: true,
     manualTransfer: true,
     detail:
-      'Envía la imagen a Anthropic mediante la sesión de tu instalación de Claude Code. Wizard comprueba la sesión antes de analizar.',
+      'Sends the image to Anthropic through the session of your Claude Code installation. Wizard checks the session before it analyzes.',
   },
   {
     id: 'codex',
@@ -54,7 +60,7 @@ export const ANALYSIS_PROVIDER_REGISTRY: readonly AnalysisProviderDefinition[] =
     automaticAnalysis: false,
     manualTransfer: true,
     detail:
-      'Usa el Codex que Cozy instala, en modo de solo lectura y sin herramientas. Si Cozy no lo entrega, exporta el paquete e importa el informe a mano.',
+      'Uses the Codex that Cozy installs, read-only and without tools. If Cozy does not provide it, export the package and import the report by hand.',
   },
   {
     id: 'opencode',
@@ -63,7 +69,7 @@ export const ANALYSIS_PROVIDER_REGISTRY: readonly AnalysisProviderDefinition[] =
     automaticAnalysis: false,
     manualTransfer: true,
     detail:
-      'Transporte ACP con opencode acp --pure. Las herramientas se niegan en la configuración de ese proceso. La imagen se confirma con initialize, sin inferencia, y hasta entonces no está listo.',
+      'ACP transport with opencode acp --pure. Tools are denied in that process configuration. Image support is confirmed with initialize, without inference; until then it is not ready.',
   },
   {
     id: 'ollama',
@@ -72,23 +78,34 @@ export const ANALYSIS_PROVIDER_REGISTRY: readonly AnalysisProviderDefinition[] =
     automaticAnalysis: true,
     manualTransfer: false,
     detail:
-      'Usa un modelo de visión instalado en este equipo. Wizard bloquea modelos remotos y no descarga modelos.',
+      'Uses a vision model installed on this computer. Wizard blocks remote models and never pulls a model.',
+  },
+  {
+    // The model manager's own engine (llama.cpp), started on demand on loopback.
+    id: 'local-model',
+    label: 'Local model (llama.cpp)',
+    transport: 'local-http',
+    automaticAnalysis: true,
+    manualTransfer: false,
+    detail:
+      'Runs the model you downloaded in the local model manager, on this computer, through llama.cpp. It starts on the first analysis and never sends the image off this machine.',
   },
   {
     // Its own option: any agent, through an exported package and an imported JSON report.
     id: 'manual',
-    label: 'Intercambio manual',
+    label: 'Manual exchange',
     transport: 'manual',
     automaticAnalysis: false,
     manualTransfer: true,
     detail:
-      'Exporta un paquete con la imagen y las instrucciones, analízalo en el agente que quieras e importa su informe JSON. Wizard no ejecuta ningún cliente.',
+      'Export a package with the image and the instructions, analyze it in any agent you like and import its JSON report. Wizard runs no client.',
   },
 ];
 
 /**
  * Ollama library tags with vision support, the suggested base first (Qwen3.8-27B fits a 24 GB
- * GPU whole). Suggested only; never pulled automatically.
+ * GPU whole). Suggested only; never pulled automatically. Qwen3.8 stays the suggested local
+ * model; Qwen4 becomes the suggestion once its `local-model` client passes the 6F test.
  */
 export const OLLAMA_SUGGESTED_VISION_MODELS = [
   'qwen3.8:27b',
@@ -124,6 +141,8 @@ export interface VisualProviderCapability {
   version?: string;
   /** Installed local vision models (Ollama only). */
   models?: string[];
+  /** The model manager's engine state (`local-model` only). */
+  localState?: LocalModelState;
 }
 
 export interface VisualProviderDescriptor extends VisualProviderCapability {
@@ -148,6 +167,14 @@ const AVAILABILITY = new Set<ProviderAvailability>([
 const AUTHENTICATION = new Set<ProviderAuthentication>(['not-checked', 'succeeded', 'required']);
 const SUPPORT = new Set<ProviderSupport>(['supported', 'unsupported', 'not-checked']);
 const PROTOCOLS = new Set<ProviderProtocol>(['not-checked', 'v1', 'unsupported', 'error']);
+const LOCAL_STATES = new Set<LocalModelState>([
+  'missing',
+  'unsupported',
+  'ready',
+  'loading',
+  'in-use',
+  'failed',
+]);
 const VERSION = /^\d{1,4}\.\d{1,4}\.\d{1,6}(?:-[A-Za-z0-9.-]{1,40})?$/;
 
 export const parseAnalysisProviderId = (value: unknown): AnalysisProviderId | undefined => {
@@ -180,12 +207,13 @@ export const selectedAnalysisProviderId = (value: unknown): AnalysisProviderId =
   return parseAnalysisProviderId(value) ?? DEFAULT_ANALYSIS_PROVIDER_ID;
 };
 
-/** Claude Code, Cozy's Codex, OpenCode, Ollama, and a syntactically valid custom ACP id have a transport. */
+/** Claude Code, Cozy's Codex, OpenCode, Ollama, the local model and a valid custom ACP id have a transport. */
 export const visualTransportIsAutomatic = (id: AnalysisProviderId): boolean =>
   id === 'claude-code' ||
   id === 'codex' ||
   id === 'opencode' ||
   id === 'ollama' ||
+  id === 'local-model' ||
   isCustomAcpId(id);
 
 const choice = <T extends string>(value: unknown, allowed: Set<T>, fallback: T): T =>
@@ -209,6 +237,10 @@ export const readProviderCapability = (value: unknown): VisualProviderCapability
         .filter((name): name is string => typeof name === 'string' && OLLAMA_MODEL_NAME.test(name))
         .slice(0, 20)
     : undefined;
+  const localState =
+    id === 'local-model' && typeof record.localState === 'string'
+      ? choice<LocalModelState>(record.localState, LOCAL_STATES, 'missing')
+      : undefined;
   return {
     id,
     label: labelFor(id, record.label),
@@ -223,6 +255,7 @@ export const readProviderCapability = (value: unknown): VisualProviderCapability
     protocol: choice(record.protocol, PROTOCOLS, 'not-checked'),
     ...(version ? { version } : {}),
     ...(models ? { models } : {}),
+    ...(localState ? { localState } : {}),
   };
 };
 
@@ -294,6 +327,18 @@ export const providerReadyForAnalysis = (
       Boolean(capability.models?.length)
     );
   }
+  if (id === 'local-model') {
+    // A stopped or failed engine still starts on demand; only a missing model or an unsupported
+    // computer blocks the analysis.
+    return (
+      capability.automaticAnalysis &&
+      capability.protocol === 'v1' &&
+      capability.image === 'supported' &&
+      capability.localState !== undefined &&
+      capability.localState !== 'missing' &&
+      capability.localState !== 'unsupported'
+    );
+  }
   if (capability.transport === 'acp' || isCustomAcpId(id) || id === 'opencode') {
     return (
       capability.automaticAnalysis &&
@@ -343,12 +388,36 @@ const ollamaStatusLabel = (capability: VisualProviderCapability, t: StatusTransl
   return t('promptWizard.settings.status.unchecked');
 };
 
+/** No model, unsupported computer, ready, loading, using the GPU, failed. */
+const localModelStatusLabel = (
+  capability: VisualProviderCapability,
+  t: StatusTranslate,
+): string => {
+  switch (capability.localState) {
+    case 'ready':
+      return t('promptWizard.settings.status.localReady');
+    case 'loading':
+      return t('promptWizard.settings.status.localLoading');
+    case 'in-use':
+      return t('promptWizard.settings.status.localInUse');
+    case 'failed':
+      return t('promptWizard.settings.status.localFailed');
+    case 'unsupported':
+      return t('promptWizard.settings.status.localUnsupported');
+    case 'missing':
+      return t('promptWizard.settings.status.localMissing');
+    default:
+      return t('promptWizard.settings.status.unchecked');
+  }
+};
+
 /** The agent's state in one line, in Cozy's language: pass Cozy's `t`. */
 export const providerStatusLabel = (
   capability: VisualProviderCapability,
   t: StatusTranslate,
 ): string => {
   if (capability.id === 'ollama') return ollamaStatusLabel(capability, t);
+  if (capability.id === 'local-model') return localModelStatusLabel(capability, t);
   const version = capability.version ? ` · ${capability.version}` : '';
   const auth = authLabel(capability.authentication, t);
   if (capability.id === 'claude-code' && capability.automaticAnalysis)

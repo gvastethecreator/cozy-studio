@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { PromptWizardAnalysisPhase } from '../../shared/src';
+import type { PromptWizardAnalysisPhase, PromptWizardEngineProgress } from '../../shared/src';
 import { createStudioEventStream } from '../../../services/studioEventSource';
 import { t } from '../../../lib/i18n';
 import type { AnalysisLogEntry, AnalysisMetrics } from '../types';
@@ -23,6 +23,11 @@ interface AnalysisState {
   /** The session being analyzed, and the agent's current phase. */
   analysisSessionId: string | null;
   phase: AnalysisPhase | null;
+  /** The local engine's wait or load inside `starting`; null once the report is being written. */
+  engine: PromptWizardEngineProgress | null;
+  /** Retries the running local analysis without the GPU wait; null for other agents. */
+  skipWait: (() => void) | null;
+  setSkipWait: (skipWait: (() => void) | null) => void;
   /** The agent that runs this attempt, for the phase line. */
   agentName: string;
   /** How long the client waits for this attempt, in ms. */
@@ -31,7 +36,6 @@ interface AnalysisState {
   analysisLogs: AnalysisLogEntry[];
   metrics: AnalysisMetrics;
   abortController: AbortController | null;
-  progressInterval: ReturnType<typeof setInterval> | null;
   /** Closes the event stream lease of the running analysis. */
   progressStream: { close: () => void } | null;
   startTime: number;
@@ -55,6 +59,8 @@ export const useAnalysisStore = create<AnalysisState>((set, get) => ({
   isAnalyzing: false,
   analysisSessionId: null,
   phase: null,
+  engine: null,
+  skipWait: null,
   agentName: '',
   deadlineMs: 0,
   loadingProgress: 0,
@@ -65,7 +71,6 @@ export const useAnalysisStore = create<AnalysisState>((set, get) => ({
     currentStep: t('promptWizard.flow.idle.step'),
   },
   abortController: null,
-  progressInterval: null,
   progressStream: null,
   startTime: 0,
 
@@ -81,11 +86,11 @@ export const useAnalysisStore = create<AnalysisState>((set, get) => ({
     set((state) => ({
       metrics: typeof metrics === 'function' ? metrics(state.metrics) : metrics,
     })),
+  setSkipWait: (skipWait) => set({ skipWait }),
   isAnalysisCurrent: (signal) => get().abortController?.signal === signal && !signal.aborted,
 
   startAnalysis: (sessionId, agentName, deadlineMs) => {
     const previous = get();
-    if (previous.progressInterval) clearInterval(previous.progressInterval);
     previous.progressStream?.close();
     previous.abortController?.abort(
       new DOMException(t('promptWizard.flow.abort.replaced'), 'AbortError'),
@@ -97,10 +102,16 @@ export const useAnalysisStore = create<AnalysisState>((set, get) => ({
     const progressStream = createStudioEventStream();
     progressStream.onPromptWizardAnalysisProgress?.((event) => {
       if (event.sessionId !== sessionId || !get().isAnalysisCurrent(abortController.signal)) return;
+      // The local engine's wait and load: one line that changes, not a new phase.
+      if (event.engine) {
+        if (get().engine !== event.engine) set({ engine: event.engine, phase: event.phase });
+        return;
+      }
       if (get().phase === event.phase) return;
       const image = event.image;
       set((state) => ({
         phase: event.phase,
+        ...(event.phase === 'starting' ? {} : { engine: null, skipWait: null }),
         analysisLogs: [
           ...state.analysisLogs,
           // What the agent receives, as the server read and shrank it.
@@ -136,6 +147,8 @@ export const useAnalysisStore = create<AnalysisState>((set, get) => ({
       isAnalyzing: true,
       analysisSessionId: sessionId,
       phase: 'preparing',
+      engine: null,
+      skipWait: null,
       agentName,
       deadlineMs,
       loadingProgress: 5,
@@ -157,17 +170,7 @@ export const useAnalysisStore = create<AnalysisState>((set, get) => ({
         currentStep: t('promptWizard.flow.start.step'),
       },
     });
-    // Only elapsed time is estimated. Report stages are updated by actual work.
-    const interval = setInterval(() => {
-      if (!get().isAnalysisCurrent(abortController.signal)) {
-        clearInterval(interval);
-        return;
-      }
-      set((state) => ({
-        metrics: { ...state.metrics, elapsedTime: Math.round((Date.now() - startTime) / 1000) },
-      }));
-    }, 1000);
-    set({ progressInterval: interval });
+    // The clock is drawn by `ElapsedClock` from `startTime`: the store does not tick every second.
     return abortController.signal;
   },
 
@@ -176,7 +179,6 @@ export const useAnalysisStore = create<AnalysisState>((set, get) => ({
     // A cancelled or superseded request cannot finish a newer analysis.
     if (signal && state.abortController?.signal !== signal) return;
     if (!state.abortController) return;
-    if (state.progressInterval) clearInterval(state.progressInterval);
     state.progressStream?.close();
     if (outcome !== 'completed') {
       state.abortController.abort(
@@ -192,8 +194,9 @@ export const useAnalysisStore = create<AnalysisState>((set, get) => ({
       isAnalyzing: false,
       analysisSessionId: null,
       phase: null,
+      engine: null,
+      skipWait: null,
       loadingProgress: outcome === 'completed' ? 100 : state.loadingProgress,
-      progressInterval: null,
       progressStream: null,
       abortController: null,
       metrics: {

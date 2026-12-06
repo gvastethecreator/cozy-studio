@@ -10,6 +10,8 @@ export interface AnalysisAttempt {
   effort?: ClaudeCodeEffort;
   /** The agent's deadline in ms for this attempt ("more time"). */
   timeoutMs?: number;
+  /** Local model: load now beside what holds the GPU ("Analyze without waiting"). */
+  withoutWaiting?: true;
 }
 
 interface Toast {

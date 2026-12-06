@@ -31,7 +31,19 @@ export const PROVIDER_INSPECTION_MS = 25_000;
 /** The process runner refuses longer deadlines. */
 export const MAX_AGENT_TIMEOUT_MS = 600_000;
 
-export type AnalysisDeadlineAgent = 'claude-code' | 'codex' | 'opencode' | 'ollama' | 'acp';
+export type AnalysisDeadlineAgent =
+  | 'claude-code'
+  | 'codex'
+  | 'opencode'
+  | 'ollama'
+  | 'local-model'
+  | 'acp';
+
+/**
+ * Output tokens the local engine may spend on one report. A full report takes 2 800 to 8 800
+ * (6.3, measured); the cap leaves room for the longest one inside a 24 576 token slot.
+ */
+export const LOCAL_MODEL_MAX_OUTPUT_TOKENS = 12_000;
 
 /** How long the agent itself may run. Claude Code with reasoning needs minutes for a full report. */
 export const ANALYSIS_AGENT_TIMEOUT_MS: Readonly<Record<AnalysisDeadlineAgent, number>> = {
@@ -39,6 +51,7 @@ export const ANALYSIS_AGENT_TIMEOUT_MS: Readonly<Record<AnalysisDeadlineAgent, n
   codex: 300_000,
   opencode: 300_000,
   ollama: 480_000,
+  'local-model': 480_000,
   acp: 300_000,
 };
 
@@ -60,7 +73,8 @@ const deadlineAgent = (providerId: string): AnalysisDeadlineAgent =>
   providerId === 'claude-code' ||
   providerId === 'codex' ||
   providerId === 'opencode' ||
-  providerId === 'ollama'
+  providerId === 'ollama' ||
+  providerId === 'local-model'
     ? providerId
     : 'acp';
 
@@ -96,6 +110,9 @@ export const MAX_ANALYSIS_CLIENT_MS = MAX_AGENT_TIMEOUT_MS + ROUTE_MARGIN_MS + C
 /** Library operations through `POST /library`. */
 export const LIBRARY_REQUEST_MS = 60_000;
 
+/** `GET /local-models/events` is a long-lived event stream; the manager sends a heartbeat. */
+const LOCAL_MODELS_EVENTS_PATH = `${PROMPT_WIZARD_API_ROOT}/local-models/events`;
+
 /**
  * Bun's per-request idle timeout in seconds for Cozy's server entry. Bun caps it at 255 s, below
  * the analysis deadline, so the analyze route turns it off (0) and relies on its own deadline.
@@ -108,6 +125,7 @@ export function getPromptWizardRequestIdleTimeout(
     return PROVIDER_INSPECTION_MS / 1000 + 5;
   }
   if (method === 'POST' && pathname === `${PROMPT_WIZARD_API_ROOT}/visual/analyze`) return 0;
+  if (method === 'GET' && pathname === LOCAL_MODELS_EVENTS_PATH) return 0;
   if (method === 'POST' && pathname === `${PROMPT_WIZARD_API_ROOT}/library`) {
     return LIBRARY_REQUEST_MS / 1000 + 5;
   }

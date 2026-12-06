@@ -123,6 +123,11 @@ export interface VisualAnalysisRequest {
    * `MAX_AGENT_TIMEOUT_MS` (`isAnalysisTimeoutOverride`). Absent means the agent's default.
    */
   timeoutMs?: number;
+  /**
+   * `local-model` only: "Analyze without waiting". The engine runs with experts on the CPU
+   * instead of waiting for the GPU. Rejected for other clients.
+   */
+  withoutWaiting?: true;
 }
 
 export interface AnalysisExecutionOptions {
@@ -135,6 +140,8 @@ export interface AnalysisExecutionOptions {
   timeoutMs?: number;
   /** Wizard session id, for progress events. */
   sessionId?: string;
+  /** "Analyze without waiting"; see `VisualAnalysisRequest.withoutWaiting`. */
+  withoutWaiting?: true;
   execute?: (request: VisualAnalysisCall, signal?: AbortSignal) => Promise<unknown>;
 }
 
@@ -158,7 +165,14 @@ export type AnalysisPhase = 'starting' | 'thinking' | 'writing';
  * Phase notice from an agent adapter. `model` is the model the agent reports it runs (Claude Code
  * sends it in `init`), so the log names it when the request left the model to the account.
  */
-export type AnalysisPhaseListener = (phase: AnalysisPhase, detail?: { model?: string }) => void;
+export type AnalysisPhaseListener = (
+  phase: AnalysisPhase,
+  detail?: {
+    model?: string;
+    /** Local model, during `starting`: waiting for the GPU or loading the model. */
+    engine?: 'waiting_gpu' | 'waiting_comfy' | 'loading';
+  },
+) => void;
 
 /**
  * Error codes of the Prompt Wizard routes. Bodies are
@@ -213,6 +227,9 @@ export const ANALYSIS_ROUTE_ERROR_CODES = [
   'codex_not_provided',
   'local_service_unavailable',
   'local_model_missing',
+  // The local model manager's engine (llama-server)
+  'local_engine_failed',
+  'local_engine_no_memory',
   'report_invalid',
   'analysis_failed',
 ] as const;

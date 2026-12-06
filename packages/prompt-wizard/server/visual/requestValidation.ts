@@ -48,6 +48,7 @@ const REQUEST_KEYS = new Set([
   'model',
   'effort',
   'timeoutMs',
+  'withoutWaiting',
 ]);
 const OPTION_KEYS = new Set([
   'generateTechnicalReport',
@@ -55,7 +56,7 @@ const OPTION_KEYS = new Set([
   'expectedPromptCount',
   'video',
 ]);
-const LOCAL_PROVIDERS = new Set(['claude-code', 'codex', 'opencode', 'ollama']);
+const LOCAL_PROVIDERS = new Set(['claude-code', 'codex', 'opencode', 'ollama', 'local-model']);
 const SESSION_ID = /^[A-Za-z0-9._:-]{1,128}$/;
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -163,6 +164,12 @@ export function validateVisualRequest(value: unknown): VisualAnalysisCall {
     return invalid('effort');
   if (value.timeoutMs !== undefined && !isAnalysisTimeoutOverride(providerId, value.timeoutMs))
     return invalid('timeout');
+  // "Analyze without waiting" places the local engine; no other client has a GPU wait.
+  if (
+    value.withoutWaiting !== undefined &&
+    (value.withoutWaiting !== true || providerId !== 'local-model')
+  )
+    return invalid('withoutWaiting');
   const options = validateOptions(value.options);
   const image = validateImageRef(value.image);
   // A comparison carries its reference image; no other scope does.

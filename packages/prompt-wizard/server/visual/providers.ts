@@ -1,4 +1,4 @@
-import type { AnalysisPhase, VisualAnalysisRequest } from '../../domain/analysis/contracts';
+import type { AnalysisPhaseListener, VisualAnalysisRequest } from '../../domain/analysis/contracts';
 import { analysisDeadlines } from '../../domain/analysis/limits';
 import {
   ANALYSIS_PROVIDER_REGISTRY,
@@ -6,6 +6,7 @@ import {
   type BuiltinAnalysisProviderId,
   type VisualProviderDescriptor,
 } from '../../domain/analysis/providers';
+import type { LocalModelManager } from '../localModels';
 import { loadAcpAgents, type AcpAgentConfig } from './acpConfig';
 import {
   executeAcpAnalysis,
@@ -23,10 +24,11 @@ import {
   VisualProviderError,
 } from './claudeCode';
 import { codexVisualHelpConforms, executeCodexAnalysis } from './codexVisual';
+import { executeLocalModelAnalysis, inspectLocalModel } from './openaiCompatibleVisual';
 import { executeOllamaAnalysis, inspectOllama } from './ollamaVisual';
 import { runIsolatedVisualProcess, VisualProcessError } from './processRunner';
 
-type ProbedBuiltin = Exclude<BuiltinAnalysisProviderId, 'ollama' | 'manual'>;
+type ProbedBuiltin = Exclude<BuiltinAnalysisProviderId, 'ollama' | 'local-model' | 'manual'>;
 
 const blank = (
   definition: (typeof ANALYSIS_PROVIDER_REGISTRY)[number],
@@ -79,7 +81,7 @@ const customDescriptor = (agent: AcpAgentConfig): VisualProviderDescriptor => ({
   runtimeVerification: 'not-run',
   structuredOutput: 'manual-import',
   detail:
-    'Cliente ACP del archivo local. La imagen se confirma con initialize, sin sesión ni inferencia.',
+    'ACP client from the local file. Image support is confirmed with initialize, without a session or inference.',
 });
 
 export interface VisualProviderInspectionOptions {
@@ -88,6 +90,8 @@ export interface VisualProviderInspectionOptions {
   /** The Codex binary Cozy owns. Without it Codex is not detected. */
   codexExecutable?: string;
   ollamaBaseUrl?: string;
+  /** The model manager. Without it `local-model` reads as not installed. */
+  localModels?: LocalModelManager;
 }
 
 const applyAcpProbe = async (
@@ -155,7 +159,7 @@ const inspectTarget = async (
       ...(descriptor.id === 'codex'
         ? {
             detail:
-              'Cozy no entregó su ejecutable de Codex, así que no hay un Codex que Wizard pueda usar. Exporta el paquete e importa el informe a mano.',
+              'Cozy did not provide its Codex executable, so there is no Codex Wizard can use. Export the package and import the report by hand.',
           }
         : {}),
     };
@@ -249,10 +253,13 @@ export const inspectVisualProviders = async (
   const agents = (await loadAcpAgents()).slice(0, 8);
   const descriptors = listVisualProviders();
   const ollama = descriptors.find((descriptor) => descriptor.id === 'ollama')!;
+  const localModel = descriptors.find((descriptor) => descriptor.id === 'local-model')!;
   // Manual exchange runs no client, so there is nothing to probe.
   const manual = descriptors.find((descriptor) => descriptor.id === 'manual')!;
   const targets: ProbeTarget[] = descriptors
-    .filter((descriptor) => descriptor !== ollama && descriptor !== manual)
+    .filter(
+      (descriptor) => descriptor !== ollama && descriptor !== localModel && descriptor !== manual,
+    )
     .map((descriptor) => {
       const id = descriptor.id as ProbedBuiltin;
       const executable =
@@ -291,15 +298,18 @@ export const inspectVisualProviders = async (
     if (inspection.status === 'rejected') throw inspection.reason;
     return inspection.value;
   });
-  return [...inspected, manual];
+  // The manager's state is read from memory, so it never delays the other probes.
+  return [...inspected, inspectLocalModel(localModel, options.localModels), manual];
 };
 
 export interface VisualAnalysisRunOptions {
   signal?: AbortSignal;
   executable?: string;
   codexExecutable?: string;
-  /** Claude Code reports `thinking` and `writing`; other agents stay in `starting`. */
-  onPhase?: (phase: AnalysisPhase) => void;
+  /** Claude Code reports `thinking` and `writing`; the local model reports `writing`; others stay in `starting`. */
+  onPhase?: AnalysisPhaseListener;
+  /** The model manager the `local-model` provider runs its engine through. */
+  localModels?: LocalModelManager;
 }
 
 /** Runs one analysis with the agent's deadline from `limits.ts` (or the request's "more time"). */
@@ -326,6 +336,13 @@ export const executeVisualAnalysis = (
     });
   }
   if (request.providerId === 'ollama') return executeOllamaAnalysis(request, { signal, timeoutMs });
+  if (request.providerId === 'local-model')
+    return executeLocalModelAnalysis(request, {
+      signal,
+      timeoutMs,
+      localModels: options.localModels,
+      onPhase: options.onPhase,
+    });
   if (request.providerId === 'opencode' || isCustomAcpId(request.providerId))
     return executeAcpAnalysis(request, { signal, executable: options.executable, timeoutMs });
   return Promise.reject(new VisualProviderError('UNSUPPORTED_PROVIDER'));

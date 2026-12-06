@@ -11,7 +11,10 @@ Hard rules for any agent that changes `packages/prompt-wizard`. The root `AGENTS
 - The route answers failures with a code from `ANALYSIS_ROUTE_ERROR_CODES` (`domain/analysis/contracts.ts`) and an English detail. The UI translates the code. Logs carry the code and phase times, never image content.
 - The module is optional and starts off (ADR 0011). Cozy reaches the server only through `server/index.ts` (`createPromptWizardServer`), loaded lazily, and the UI only through `components/prompt-wizard/module.ts`.
 - Codex uses Cozy's own executable and doctor (`resolveCodexExecutable`, `codexRuntimeDoctor`), injected from `appFactory.ts`. This package imports nothing from `apps/`. There is no Codex pin and no `@openai/codex*` dependency.
-- `ollama` stays on loopback and never pulls a model. OpenCode and registered ACP clients run only with negotiated image support and tools denied.
+- `ollama` stays on loopback and never pulls a model.
+- The local model manager (`server/localModels/`) downloads only entries of its fixed catalog (pinned revision, size and SHA-256), only after the user clicks Download, into the folder the user chose. It verifies every file before use and never downloads from MCP, analysis or startup.
+- `llama-server` runs on demand on `127.0.0.1` with a per-start API key, one model at a time. It sleeps after idle and stops when the module is turned off and when Cozy shuts down. It never loads while the GPU lacks room unless the user picks Analyze without waiting (`withoutWaiting`, experts on the CPU), and it never stops a Cozy job to make room. The wait and the load are `starting` progress (`engine`), not new phases. Its binary comes from the pinned llama.cpp release and is checked against the catalog SHA-256.
+- OpenCode and registered ACP clients run only with negotiated image support and tools denied.
 - Manual exchange is its own option in the agent selector.
 - A failed agent never switches to another agent. A stored `gemini`, `grok` or `antigravity` selection becomes `claude-code`.
 - Detection is not authentication or a successful run.
@@ -52,7 +55,7 @@ Content (what to draw) stays separate from syntax (how to write it).
 - One image is a batch of one: every generation goes through `generateBatch`, and the analyzed image reaches Cozy only through `cozyGeneration.importReference(media)`. A batch saves its receipts in one `patchSession` per session before sending and one with the answers.
 - `hooks/useCozyBatch.ts` (mounted by the bar) is the only receipt monitor. It reads a batch when Cozy's event channel reports a job or image of it, once on subscribe, reconnect or a new receipt. No timer polling.
 - A Cozy Library reference keeps `media.catalogImageId`. Do not encode it in `storageUrl`.
-- Viewer, comparison, jobs, toasts, trash and language are Cozy's (`ImageCarousel`, `ImageComparison`, Jobs queue, `ToastContainer`, `TrashModal`, `lib/i18n`). Do not rebuild them here. Texts go through Cozy's `t()`, from `packages/prompt-wizard/i18n/<area>.{en,es}.ts`, which load with the module (`components/prompt-wizard/module.ts`). Add a key to `lib/i18n/{en,es}.ts` only when Cozy's shell shows it without the module. Styles go in `styles.css`, which also loads with the module; `theme.css` keeps only the Tailwind tokens.
+- Viewer, comparison, jobs, toasts and language are Cozy's (`ImageCarousel`, `ImageComparison`, Jobs queue, `ToastContainer`, `lib/i18n`). Do not rebuild them here. The trash of projects and sessions is the Wizard's own `TrashView.tsx` (Cozy's `TrashModal` holds images, not sessions). Texts go through Cozy's `t()`, from `packages/prompt-wizard/i18n/<area>.{en,es}.ts`, which load with the module (`components/prompt-wizard/module.ts`). Add a key to `lib/i18n/{en,es}.ts` only when Cozy's shell shows it without the module. Styles go in `styles.css`, which also loads with the module; `theme.css` keeps only the Tailwind tokens.
 
 ## Local library and agent tools
 
@@ -62,6 +65,7 @@ Content (what to draw) stays separate from syntax (how to write it).
   - Analysis sends a `VisualAnalysisCall` (an image id, no bytes). The route reads the bytes with `readSessionImage` and Cozy's `analysisCopy` makes the 1568 px copy the agent receives. Manual exchange and `wizard_compose_request` pack the Library image.
   - The session keeps its own analysis agent (`analysisProviderId`) and image provider (`imageProviderId`), saved with `patchSession`. Settings keep only the defaults.
   - Only sessions migrated from v3 without a catalog id keep their bytes, in the `images` table (`media.imageId`). Nothing new is written there.
+- `LibraryError(code, reason, params)` carries a `reason` key with an English text (`server/local/errors.ts`). The route sends `reason` and `params`; the UI translates `promptWizard.library.error.<reason>`. A reason without a translation shows the English text. Do not write UI language in server messages.
 - The one-time schema step in `LocalLibrary.open()` backs up the file and checks the copy before it changes anything.
 - `wizard_*` tools are declared in `packages/shared/src/studioMcp.ts`; Cozy's `apps/local-server/src/mcpRoutes.ts` runs them through `runTool` of `server/index.ts`, only while the module is on. They use the same validated operations as the UI (`server/local/operations.ts`). No arbitrary paths, commands or credentials. Generation uses `studio_generate`.
 

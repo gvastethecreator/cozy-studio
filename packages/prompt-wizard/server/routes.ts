@@ -31,6 +31,12 @@ import { runLibraryOperation } from './local/operations';
 import { IMAGE_ID_PATTERN, isImageMimeType, MAX_LIBRARY_HTTP_BYTES } from './local/validate';
 import { parseStrictJson } from './strictJson';
 import type { VisualAnalysisRuntime } from './visual/analysisRuntime';
+import {
+  LocalEngineError,
+  LocalModelsError,
+  type LocalModelManager,
+  type LocalModelsEvent,
+} from './localModels';
 import { VisualProviderError } from './visual/claudeCode';
 import { VisualProcessError } from './visual/processRunner';
 import {
@@ -48,7 +54,14 @@ export interface PromptWizardRouteOptions {
   log?: (level: 'info' | 'warn', message: string) => void;
   /** Cozy's catalog: session images are catalog ids. */
   catalog?: CozyCatalogAccess;
+  /** The local model manager behind `/local-models/*` (plan 6.2). */
+  localModels?: LocalModelManager;
 }
+
+/** Local-model bodies are small settings, ids and paths. */
+const LOCAL_MODELS_BODY_BYTES = 8 * 1024;
+/** Keeps the progress stream open through Bun's idle timeout. */
+const LOCAL_MODELS_HEARTBEAT_MS = 8_000;
 
 /** A reference name for Cozy's import: no folders, at most 200 characters. */
 const referenceName = (value: unknown) =>
@@ -57,7 +70,7 @@ const referenceName = (value: unknown) =>
     .trim()
     .slice(0, 200) || 'prompt-wizard-reference';
 
-type ErrorStatus = 400 | 403 | 404 | 408 | 409 | 413 | 429 | 500 | 502 | 503;
+type ErrorStatus = 400 | 403 | 404 | 409 | 413 | 429 | 500 | 502 | 503 | 504;
 
 const RETRYABLE = new Set<AnalysisRouteErrorCode>([
   'analysis_busy',
@@ -85,6 +98,9 @@ const ENGLISH: Partial<Record<AnalysisRouteErrorCode, string>> = {
   manual_transport: 'This client uses the manual exchange.',
   analysis_timeout: 'The analysis reached its deadline.',
   analysis_cancelled: 'The analysis was cancelled.',
+  local_model_missing: 'The local model or its engine is not installed.',
+  local_engine_failed: 'The local engine did not start or stopped unexpectedly.',
+  local_engine_no_memory: 'There is not enough free memory to load the local model.',
   report_invalid: 'The client did not return a valid report.',
   analysis_failed: 'The analysis failed.',
 };
@@ -111,14 +127,17 @@ const fail = (
 
 const lower = <T extends string>(code: T) => code.toLowerCase() as Lowercase<T>;
 
-/** Maps a failed run to its route code and status. */
+/**
+ * Maps a failed run to its route code and status. Never 408: Chromium resends a request that gets
+ * 408 on a reused connection, which would start the agent again unseen.
+ */
 function runFailure(error: unknown): { status: ErrorStatus; code: AnalysisRouteErrorCode } {
   if (error instanceof VisualProcessError) {
     switch (error.code) {
       case 'PROCESS_TIMEOUT':
-        return { status: 408, code: 'analysis_timeout' };
+        return { status: 504, code: 'analysis_timeout' };
       case 'PROCESS_CANCELLED':
-        return { status: 408, code: 'analysis_cancelled' };
+        return { status: 409, code: 'analysis_cancelled' };
       case 'INPUT_TOO_LARGE':
         return { status: 400, code: 'invalid_request' };
       case 'PROCESS_CLEANUP_FAILED':
@@ -140,6 +159,20 @@ function runFailure(error: unknown): { status: ErrorStatus; code: AnalysisRouteE
         return { status: 400, code: 'manual_transport' };
       default:
         return { status: 502, code: lower(error.code) };
+    }
+  }
+  if (error instanceof LocalEngineError) {
+    // The local engine's own codes; there is no automatic retry or switch to another agent.
+    switch (error.code) {
+      case 'cancelled':
+        return { status: 409, code: 'analysis_cancelled' };
+      case 'no_memory':
+        return { status: 503, code: 'local_engine_no_memory' };
+      case 'start_failed':
+      case 'crashed':
+        return { status: 502, code: 'local_engine_failed' };
+      default:
+        return { status: 409, code: 'local_model_missing' };
     }
   }
   return { status: 502, code: 'report_invalid' };
@@ -190,6 +223,56 @@ export function createPromptWizardRoutes(
       // A kept id is its content and never changes; a Library file can be converted in place.
       'Cache-Control': kept ? 'private, max-age=31536000, immutable' : 'private, max-age=300',
       'X-Content-Type-Options': 'nosniff',
+    });
+  });
+
+  // Local model progress (SSE). Before the header check because `EventSource` cannot send headers;
+  // it only reads. Cozy's own guard (loopback host, allowed origins) still runs first.
+  routes.get('/local-models/events', (context) => {
+    const manager = options.localModels;
+    if (!manager) return localModelsFail(context, 'unavailable');
+    if (shutdown.signal.aborted) return fail(context, 503, 'shutting_down');
+    const encoder = new TextEncoder();
+    let cleanup = () => {};
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        const send = (text: string) => {
+          try {
+            controller.enqueue(encoder.encode(text));
+          } catch {
+            cleanup();
+          }
+        };
+        const onEvent = (event: LocalModelsEvent) =>
+          send(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
+        const unsubscribe = manager.subscribe(onEvent);
+        const heartbeat = setInterval(() => send(': keep-alive\n\n'), LOCAL_MODELS_HEARTBEAT_MS);
+        const stop = () => cleanup();
+        cleanup = () => {
+          clearInterval(heartbeat);
+          unsubscribe();
+          shutdown.signal.removeEventListener('abort', stop);
+          context.req.raw.signal.removeEventListener('abort', stop);
+          try {
+            controller.close();
+          } catch {
+            /* Already closed. */
+          }
+        };
+        shutdown.signal.addEventListener('abort', stop, { once: true });
+        context.req.raw.signal.addEventListener('abort', stop, { once: true });
+        onEvent({ type: 'engine', engine: manager.engineStatus() });
+      },
+      cancel() {
+        cleanup();
+      },
+    });
+    return new Response(stream, {
+      headers: {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+      },
     });
   });
 
@@ -293,12 +376,12 @@ export function createPromptWizardRoutes(
         return context.json({ schemaVersion: 1, revision: answer.revision, result: answer.result });
       } catch (error) {
         if (error instanceof LibraryError) {
-          // The library's own text stays until its errors get codes.
+          // The English text is for logs and agents; the browser translates by `reason`.
           return fail(
             context,
             libraryHttpStatus(error) as ErrorStatus,
             `library_${error.code}` as AnalysisRouteErrorCode,
-            { message: error.message.slice(0, 500) },
+            { message: error.message.slice(0, 500), reason: error.reason, params: error.params },
           );
         }
         return fail(context, 500, 'library_failed');
@@ -318,7 +401,7 @@ export function createPromptWizardRoutes(
       return context.json({ schemaVersion: 1, providers });
     } catch {
       return signal.aborted
-        ? fail(context, 408, 'provider_inspection_timeout')
+        ? fail(context, 504, 'provider_inspection_timeout')
         : fail(context, 502, 'provider_inspection_failed');
     }
   });
@@ -415,6 +498,19 @@ export function createPromptWizardRoutes(
         let reportedModel: string | undefined;
         const enterPhase: AnalysisPhaseListener = (phase, detail) => {
           reportedModel ??= detail?.model;
+          // The local engine's wait and load: progress inside `starting`, not a new phase.
+          if (detail?.engine && phase === 'starting' && input.sessionId) {
+            publish({
+              type: 'prompt_wizard.analysis_progress',
+              payload: {
+                sessionId: input.sessionId,
+                phase,
+                elapsedMs: Math.round(performance.now() - startedAt),
+                engine: detail.engine,
+              },
+            });
+            return;
+          }
           if (phaseStarts[phase] !== undefined) return;
           const elapsedMs = Math.round(performance.now() - startedAt);
           phaseStarts[phase] = elapsedMs;
@@ -465,8 +561,8 @@ export function createPromptWizardRoutes(
           return context.json({ schemaVersion: 1, providerId: input.providerId, report });
         } catch (error) {
           let failure = runFailure(error);
-          if (deadline.aborted) failure = { status: 408, code: 'analysis_timeout' };
-          else if (signal.aborted) failure = { status: 408, code: 'analysis_cancelled' };
+          if (deadline.aborted) failure = { status: 504, code: 'analysis_timeout' };
+          else if (signal.aborted) failure = { status: 409, code: 'analysis_cancelled' };
           log(
             failure.code === 'analysis_cancelled' ? 'info' : 'warn',
             summary(`stopped (${failure.code})`),
@@ -484,6 +580,103 @@ export function createPromptWizardRoutes(
     },
   );
 
+  // Local model manager (plan 6.2). Downloads start only here, from the manager's screen.
+  const localBody = bodyLimit({
+    maxSize: LOCAL_MODELS_BODY_BYTES,
+    onError: (context) => localModelsFail(context, 'invalid_request'),
+  });
+  const withManager =
+    (handler: (manager: LocalModelManager, context: Context) => Promise<Response> | Response) =>
+    async (context: Context) => {
+      const manager = options.localModels;
+      if (!manager) return localModelsFail(context, 'unavailable');
+      try {
+        return await handler(manager, context);
+      } catch (error) {
+        if (error instanceof LocalModelsError)
+          return localModelsFail(context, error.code, error.status);
+        log(
+          'warn',
+          `local models request failed (${error instanceof Error ? error.name : 'error'})`,
+        );
+        return localModelsFail(context, 'failed', 500);
+      }
+    };
+  const readBody = async (context: Context): Promise<Record<string, unknown>> => {
+    let body: unknown;
+    try {
+      body = parseStrictJson(await context.req.text());
+    } catch {
+      throw new LocalModelsError('invalid_request');
+    }
+    if (!body || typeof body !== 'object' || Array.isArray(body))
+      throw new LocalModelsError('invalid_request');
+    return body as Record<string, unknown>;
+  };
+
+  routes.get(
+    '/local-models',
+    withManager(async (manager, context) => context.json(await manager.status())),
+  );
+  routes.patch(
+    '/local-models/settings',
+    localBody,
+    withManager(async (manager, context) =>
+      context.json({
+        schemaVersion: 1,
+        settings: await manager.updateSettings(await readBody(context)),
+      }),
+    ),
+  );
+  routes.post(
+    '/local-models/downloads',
+    localBody,
+    withManager(async (manager, context) => {
+      const body = await readBody(context);
+      if (Object.keys(body).some((key) => key !== 'entryId'))
+        throw new LocalModelsError('invalid_request');
+      return context.json({ schemaVersion: 1, job: manager.startDownload(body.entryId) }, 202);
+    }),
+  );
+  routes.post(
+    '/local-models/register',
+    localBody,
+    withManager(async (manager, context) => {
+      const body = await readBody(context);
+      if (Object.keys(body).some((key) => key !== 'path'))
+        throw new LocalModelsError('invalid_request');
+      return context.json({ schemaVersion: 1, job: manager.startRegister(body.path) }, 202);
+    }),
+  );
+  routes.delete(
+    '/local-models/job',
+    withManager((manager, context) => {
+      manager.cancelJob();
+      return context.json({ schemaVersion: 1 });
+    }),
+  );
+  routes.delete(
+    '/local-models/partials/:entryId',
+    withManager(async (manager, context) => {
+      await manager.deletePartial(context.req.param('entryId'));
+      return context.json({ schemaVersion: 1 });
+    }),
+  );
+  routes.delete(
+    '/local-models/entries/:entryId',
+    withManager(async (manager, context) => {
+      await manager.remove(context.req.param('entryId'));
+      return context.json({ schemaVersion: 1 });
+    }),
+  );
+  routes.post(
+    '/local-models/engine/release',
+    withManager(async (manager, context) => {
+      await manager.releaseGpu();
+      return context.json({ schemaVersion: 1, engine: manager.engineStatus() });
+    }),
+  );
+
   return {
     routes,
     async close() {
@@ -491,4 +684,25 @@ export function createPromptWizardRoutes(
       await runtime.close();
     },
   };
+}
+
+type LocalModelsRouteCode = LocalModelsError['code'] | 'unavailable' | 'failed';
+
+const LOCAL_MODELS_TEXT: Partial<Record<LocalModelsRouteCode, string>> = {
+  unavailable: 'The local model manager is not available.',
+  failed: 'The local model manager could not complete the request.',
+};
+
+/** `/local-models/*` errors: `{ code: 'local_models_<code>', error }`; the UI translates the code. */
+function localModelsFail(context: Context, code: LocalModelsRouteCode, status = 400) {
+  const known = code === 'unavailable' || code === 'failed' ? null : new LocalModelsError(code);
+  return context.json(
+    {
+      schemaVersion: 1,
+      code: `local_models_${code}`,
+      error: known?.message ?? LOCAL_MODELS_TEXT[code] ?? code,
+      retryable: code === 'job_running',
+    },
+    (code === 'unavailable' ? 503 : status) as 400 | 404 | 409 | 500 | 503,
+  );
 }

@@ -101,6 +101,12 @@ export const analysisEs: ModuleDictionary<typeof analysisEn> = {
   'promptWizard.flow.phase.starting': 'Iniciando {agent}',
   'promptWizard.flow.phase.thinking': 'Pensando',
   'promptWizard.flow.phase.writing': 'Escribiendo el informe',
+  'promptWizard.flow.engine.waiting_gpu': 'Esperando la GPU',
+  'promptWizard.flow.engine.waiting_comfy': 'Esperando la GPU (ComfyUI está generando)',
+  'promptWizard.flow.engine.loading': 'Cargando el modelo',
+  'promptWizard.flow.engine.skipWait': 'Analizar sin esperar',
+  'promptWizard.flow.engine.skipWaitHint':
+    'Carga el modelo ahora junto a lo que ocupa la GPU. Puede ir más lento y los dos pueden competir por la memoria.',
   'promptWizard.flow.overlay.limit': 'Se detiene a los {limit} si el agente no ha respondido.',
   'promptWizard.flow.reason.checking': 'Comprobando los agentes…',
   'promptWizard.flow.reason.notChecked':
@@ -155,6 +161,10 @@ export const analysisEs: ModuleDictionary<typeof analysisEn> = {
     'Ollama no responde. Inícialo con ollama serve o abre la aplicación, y reintenta.',
   'promptWizard.flow.error.ollamaModel':
     'Elige un modelo de visión local instalado en Ajustes → Prompt Wizard.',
+  'promptWizard.flow.error.engineFailed':
+    'El motor del modelo local se detuvo o no arrancó. Reintenta; si vuelve a fallar, revisa el motor en Ajustes → Prompt Wizard → Modelo local.',
+  'promptWizard.flow.error.engineNoMemory':
+    'No hay memoria libre suficiente en la GPU o en el sistema para cargar el modelo local. Cierra lo que la usa, o libera la GPU en Ajustes, y reintenta.',
   'promptWizard.flow.error.busy': 'Hay otro análisis en curso. Espera a que termine y reintenta.',
   'promptWizard.flow.error.manual':
     '{agent} usa intercambio manual. Exporta el paquete e importa su informe.',

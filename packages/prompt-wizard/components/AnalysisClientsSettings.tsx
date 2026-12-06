@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useSyncExternalStore } from 'react';
+import React, { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react';
 import type { GlobalSettings } from '../types';
 import type { AnalysisProviderId } from '../domain/analysis/contracts';
 import {
@@ -25,6 +25,9 @@ import { inspectVisualClients } from '../services/visualAnalysisClient';
 import { useSettingsStore } from '../store/settingsStore';
 import { t, useT } from '../../../lib/i18n';
 import { Button } from './ui/Button';
+
+/** Plan 6.4: the model manager's screen is its own chunk; it loads only with this section. */
+const LocalModelsPanel = lazy(() => import('./LocalModelsPanel'));
 
 /** Manual exchange is no installed client, so its name and line come from Cozy's i18n. */
 const clientLabel = (id: string, fallback: string) =>
@@ -348,6 +351,9 @@ export function AnalysisClientsSettings({
       <p className="text-xs leading-relaxed text-app-muted">
         {t('promptWizard.settings.agent.otherAgents')}
       </p>
+      <Suspense fallback={null}>
+        <LocalModelsPanel />
+      </Suspense>
     </div>
   );
 }

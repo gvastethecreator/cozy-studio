@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Download, Trash, Upload } from 'iconoir-react';
 import { useT } from '../../lib/i18n';
 import { AnalysisClientsSettings } from '../../packages/prompt-wizard/components/AnalysisClientsSettings';
+import { promptWizardEraseError } from './promptWizardErase';
 import {
   callLibrary,
   eraseWizardLibrary,
@@ -110,11 +111,7 @@ export function SettingsPromptWizardPanel() {
           : t('promptWizard.settings.erase.nothing'),
       );
     } catch (error) {
-      setEraseMessage(
-        error instanceof Error && error.message
-          ? `${t('promptWizard.settings.erase.failed')} ${error.message}`
-          : t('promptWizard.settings.erase.failed'),
-      );
+      setEraseMessage(promptWizardEraseError(error));
     } finally {
       setEraseBusy(false);
     }

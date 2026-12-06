@@ -310,7 +310,7 @@ export const buildOllamaChatRequest = (request: VisualAnalysisRequest) => {
 };
 
 /** Strict JSON first; then strip a Markdown fence or prose around a single object. The domain validator runs after this. */
-const parseReportText = (content: string): unknown => {
+export const parseReportText = (content: string): unknown => {
   try {
     return parseStrictJson(content);
   } catch {

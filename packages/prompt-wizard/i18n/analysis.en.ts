@@ -99,6 +99,12 @@ export const analysisEn = {
   'promptWizard.flow.phase.starting': 'Starting {agent}',
   'promptWizard.flow.phase.thinking': 'Thinking',
   'promptWizard.flow.phase.writing': 'Writing the report',
+  'promptWizard.flow.engine.waiting_gpu': 'Waiting for the GPU',
+  'promptWizard.flow.engine.waiting_comfy': 'Waiting for the GPU (ComfyUI is generating)',
+  'promptWizard.flow.engine.loading': 'Loading the model',
+  'promptWizard.flow.engine.skipWait': 'Analyze without waiting',
+  'promptWizard.flow.engine.skipWaitHint':
+    'Loads the model now beside what holds the GPU. It can be slower, and both may compete for memory.',
   'promptWizard.flow.overlay.limit': 'It stops after {limit} if the agent has not answered.',
   'promptWizard.flow.reason.checking': 'Checking the agents…',
   'promptWizard.flow.reason.notChecked':
@@ -153,6 +159,10 @@ export const analysisEn = {
     'Ollama does not answer. Start it with ollama serve or open the app, then retry.',
   'promptWizard.flow.error.ollamaModel':
     'Choose an installed local vision model in Settings → Prompt Wizard.',
+  'promptWizard.flow.error.engineFailed':
+    'The local model engine stopped or did not start. Retry; if it fails again, check the engine in Settings → Prompt Wizard → Local model.',
+  'promptWizard.flow.error.engineNoMemory':
+    'There is not enough free GPU or system memory to load the local model. Close what uses it, or release the GPU in Settings, then retry.',
   'promptWizard.flow.error.busy': 'Another analysis is running. Wait for it, then retry.',
   'promptWizard.flow.error.manual':
     '{agent} uses manual exchange. Export the package and import its report.',

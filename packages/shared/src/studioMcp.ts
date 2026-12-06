@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { validateCatalogCollectionName } from './catalogCollections';
+import { MAX_CATALOG_MOVE_IMAGES, validateCatalogCollectionName } from './catalogCollections';
 import { normalizeImageHashtag } from './catalogTags';
 import { EXTENSION_LAYERS } from './extensions';
 import { CATALOG_SORT_OPTIONS, JOB_LIST_STATUS_FILTERS } from './types';
@@ -378,6 +378,15 @@ export const studioMcpTools = {
       operationId: z
         .string()
         .regex(/^organize-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/),
+    }),
+  },
+  studio_move_images: {
+    access: 'write',
+    description:
+      'Move up to 100 existing images to another existing workspace, file and catalog entry together. Needs Full control access. Call it only when the user asked for the move. workspaceId must be an id from studio_workspaces: an unknown workspace is refused with nothing moved, and this tool never creates one. Each image keeps its tags and leaves the collections of its old workspace. Each image moves on its own: the result lists moved (id, new filePath), skipped (reason already_in_workspace, archived or not_found) and failed (error). A failed image did not move; send retryImageIds again. Safe to repeat. There is no undo: move images back with another call. Never deletes or archives images.',
+    schema: z.strictObject({
+      workspaceId: id,
+      imageIds: z.array(id).min(1).max(MAX_CATALOG_MOVE_IMAGES),
     }),
   },
   studio_plan_generation: {

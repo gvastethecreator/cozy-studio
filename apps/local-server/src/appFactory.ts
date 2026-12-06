@@ -34,7 +34,7 @@ import { createImageConversionRoutes } from './imageConversionRoutes';
 import { moveCatalogImageFile, updateCatalogImageFileSize } from './catalog';
 import {
   applyWorkspaceFolders,
-  moveImageToWorkspaceFolder,
+  moveImageToWorkspace,
   type WorkspaceFolderLayout,
 } from './workspaceFolders';
 import { createDefaultCatalogStore, type StudioCatalogStore } from './catalogStore';
@@ -330,9 +330,18 @@ export async function createStudioApp(
   const catalogCommands = createCatalogCommands({
     listCatalogImageIds: (...args) => catalogStore.listCatalogImageIds(...args),
     updateCatalogImage: (id, patch) => {
-      const image = catalogStore.updateCatalogImage(id, patch);
-      if (!image || patch.workspaceId === undefined) return image;
-      return moveImageToWorkspaceFolder(image, readWorkspaceFolderLayout(), moveCatalogImageFile);
+      const { workspaceId } = patch;
+      if (workspaceId === undefined) return catalogStore.updateCatalogImage(id, patch);
+      return moveImageToWorkspace(
+        id,
+        { ...patch, workspaceId },
+        {
+          layout: readWorkspaceFolderLayout(),
+          getImage: (imageId) => catalogStore.getCatalogImage(imageId),
+          updateImage: (imageId, update) => catalogStore.updateCatalogImage(imageId, update),
+          moveFile: moveCatalogImageFile,
+        },
+      );
     },
     softDeleteCatalogImage: (...args) => catalogStore.softDeleteCatalogImage(...args),
     restoreCatalogImage: (...args) => catalogStore.restoreCatalogImage(...args),

@@ -4,6 +4,7 @@ import {
   CATALOG_SORT_OPTIONS,
   CatalogOrganizeError,
   CatalogOrganizeConflict,
+  parseCatalogMoveInput,
   parseCatalogOrganizeInput,
   parseCatalogSmartRule,
   validateCatalogCollectionImageIds,
@@ -16,7 +17,12 @@ import {
   validateCollectionEmoji,
 } from '../../../packages/shared/src';
 
-import type { CatalogBatchCommandResult, CatalogCommandFilter } from '../../../packages/shared/src';
+import type {
+  CatalogBatchCommandResult,
+  CatalogCommandFilter,
+  CatalogMoveInput,
+  CatalogMoveResult,
+} from '../../../packages/shared/src';
 import type { CatalogCommandResult } from './catalogCommands';
 import type { StudioCatalogStore } from './catalogStore';
 import type { WorkspaceFoldersResult } from './workspaceFolders';
@@ -27,6 +33,7 @@ import type { updateCatalogImageFileSize as updateCatalogImageFileSizeFn } from 
 import { realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { getLibrary as getLibraryDefault } from './libraries';
+import { getWorkspace } from './db/workspaces';
 import { isPathInside } from './pathContainment';
 import { isLoopbackHostname } from './localApiSecurity';
 import { openContainingFolder as openContainingFolderDefault } from './openContainingFolder';
@@ -38,6 +45,7 @@ interface CatalogCommandsBoundary {
   ): CatalogCommandResult;
   softDelete(id: string): CatalogCommandResult;
   restore(id: string): CatalogCommandResult;
+  moveImages(input: CatalogMoveInput): CatalogMoveResult;
   archiveByFilter(filters: CatalogCommandFilter): CatalogBatchCommandResult;
   restoreByFilter(filters: CatalogCommandFilter): CatalogBatchCommandResult;
   purgeByFilter(filters: CatalogCommandFilter): CatalogBatchCommandResult;
@@ -376,6 +384,18 @@ export function createCatalogRoutes({
         // Input and organize errors are the caller's; a database failure is Studio's.
         error instanceof Error && error.name === 'SQLiteError' ? 500 : 400,
       );
+    }
+  });
+
+  // Moves only to an existing workspace and never creates one.
+  routes.post('/commands/move', async (c) => {
+    try {
+      const input = parseCatalogMoveInput(await c.req.json().catch(() => null));
+      if (input.workspaceId !== 'default' && !getWorkspace(input.workspaceId))
+        return c.json({ error: 'Unknown workspace.', code: 'unknown_workspace' }, 404);
+      return c.json(catalogCommands.moveImages(input));
+    } catch (error) {
+      return c.json(collectionError(error), 400);
     }
   });
 

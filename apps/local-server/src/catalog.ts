@@ -703,7 +703,7 @@ export function moveCatalogImageFile(id: string, targetPath: string, db?: Databa
   mkdirSync(path.dirname(targetPath), { recursive: true });
   renameSync(image.filePath, targetPath);
   const publicUrl = toPublicAssetUrl(targetPath, { libraryId: library.id, rootPath: library.path });
-  database.transaction(() => {
+  const repoint = database.transaction(() => {
     database
       .query('UPDATE catalog_images SET file_path = ?, public_url = ? WHERE id = ?')
       .run(targetPath, publicUrl, id);
@@ -718,7 +718,14 @@ export function moveCatalogImageFile(id: string, targetPath: string, db?: Databa
         'UPDATE jobs SET finalization_file_path = ? WHERE id = ? AND finalization_file_path = ?',
       )
       .run(targetPath, image.jobId, image.filePath);
-  })();
+  });
+  try {
+    repoint();
+  } catch (error) {
+    // The rows still name the old path, so the file goes back there.
+    renameSync(targetPath, image.filePath);
+    throw error;
+  }
   return getCatalogImage(id, database);
 }
 

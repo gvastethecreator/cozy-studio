@@ -651,6 +651,12 @@ export function createMcpRoutes({
           ...studioMcpTools.studio_organize_images.schema.parse(args),
           source: 'agent',
         });
+      case 'studio_move_images':
+        // Each image moves on its own; the result names the ones to retry.
+        return post(
+          '/api/catalog/commands/move',
+          studioMcpTools.studio_move_images.schema.parse(args),
+        );
       case 'studio_undo_organize': {
         const { operationId } = studioMcpTools.studio_undo_organize.schema.parse(args);
         return post(`/api/catalog/commands/organize/${operationId}/undo`);

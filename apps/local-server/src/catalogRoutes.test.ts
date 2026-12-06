@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { Database } from 'bun:sqlite';
@@ -6,7 +6,8 @@ import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CATALOG_PURGE_CONFIRMATION, type CatalogImage } from '../../../packages/shared/src';
-import { updateCatalogImageFileSize } from './catalog';
+import { moveCatalogImageFile, updateCatalogImageFileSize } from './catalog';
+import { moveImageToWorkspace } from './workspaceFolders';
 import { createCatalogRoutes } from './catalogRoutes';
 import { createCatalogCommands } from './catalogCommands';
 import {
@@ -136,12 +137,14 @@ function createRoutes(
     format: 'png' as const,
   }),
   openFolder?: (filePath: string) => Promise<void>,
+  updateImage: StudioCatalogStore['updateCatalogImage'] = (...args) =>
+    store.updateCatalogImage(...args),
 ) {
   return createCatalogRoutes({
     catalogStore: store,
     catalogCommands: createCatalogCommands({
       listCatalogImageIds: (...args) => store.listCatalogImageIds(...args),
-      updateCatalogImage: (...args) => store.updateCatalogImage(...args),
+      updateCatalogImage: updateImage,
       softDeleteCatalogImage: (...args) => store.softDeleteCatalogImage(...args),
       restoreCatalogImage: (...args) => store.restoreCatalogImage(...args),
       purgeCatalogImage: (...args) => store.purgeCatalogImage(...args),
@@ -653,6 +656,91 @@ describe('catalog routes', () => {
       expect.objectContaining({ name: 'boss', color: '#fb7185', imageCount: 1 }),
     ]);
     expect(members()).toEqual([]);
+  });
+
+  it('moves a selection file and row together, image by image, only to a known workspace', async () => {
+    const inDefault = (name: string) => path.join(libraryDir, 'default', name);
+    mkdirSync(path.join(libraryDir, 'default'));
+    writeFileSync(inDefault('a.png'), 'a');
+    writeFileSync(inDefault('locked.png'), 'b');
+    const store = await createStore([
+      catalogImage({ id: 'a', workspaceId: 'default', filePath: inDefault('a.png') }),
+      catalogImage({ id: 'locked', workspaceId: 'default', filePath: inDefault('locked.png') }),
+      catalogImage({ id: 'there', workspaceId: 'ws-b' }),
+      catalogImage({ id: 'archived', workspaceId: 'default', isDeleted: true }),
+    ]);
+    createWorkspaceInDb(testDb.current!, { id: 'ws-b', name: 'B' });
+    const layout = {
+      libraryId: 'library-1',
+      rootPath: libraryDir,
+      slugs: new Map([
+        ['default', 'default'],
+        ['ws-b', 'b'],
+      ]),
+    };
+    // The app's move path, with a row write that fails for one image.
+    const routes = createRoutes(store, undefined, undefined, (id, patch) =>
+      moveImageToWorkspace(
+        id,
+        { ...patch, workspaceId: patch.workspaceId ?? null },
+        {
+          layout,
+          getImage: (imageId) => store.getCatalogImage(imageId),
+          updateImage: (imageId, update) => {
+            if (imageId === 'locked') throw new Error('database is locked');
+            return store.updateCatalogImage(imageId, update);
+          },
+          moveFile: moveCatalogImageFile,
+        },
+      ),
+    );
+    const move = (body: unknown) =>
+      routes.request('/commands/move', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+
+    const unknown = await move({ workspaceId: 'missing', imageIds: ['a'] });
+    expect(unknown.status).toBe(404);
+    await expect(unknown.json()).resolves.toMatchObject({ code: 'unknown_workspace' });
+    const tooMany = await move({
+      workspaceId: 'ws-b',
+      imageIds: Array.from({ length: 101 }, (_, index) => `image-${index}`),
+    });
+    expect(tooMany.status).toBe(400);
+    await expect(tooMany.json()).resolves.toEqual({ error: 'Move 1 to 100 images per call.' });
+    expect(store.getCatalogImage('a')).toMatchObject({
+      workspaceId: 'default',
+      filePath: inDefault('a.png'),
+    });
+
+    const moved = await move({
+      workspaceId: 'ws-b',
+      imageIds: ['a', 'locked', 'there', 'archived', 'ghost'],
+    });
+    expect(moved.status).toBe(200);
+    const target = path.join(libraryDir, 'b', 'a.png');
+    await expect(moved.json()).resolves.toEqual({
+      workspaceId: 'ws-b',
+      moved: [{ id: 'a', filePath: target }],
+      skipped: [
+        { id: 'there', reason: 'already_in_workspace' },
+        { id: 'archived', reason: 'archived' },
+        { id: 'ghost', reason: 'not_found' },
+      ],
+      failed: [{ id: 'locked', error: 'database is locked' }],
+      retryImageIds: ['locked'],
+    });
+    expect(store.getCatalogImage('a')).toMatchObject({ workspaceId: 'ws-b', filePath: target });
+    expect(existsSync(target)).toBe(true);
+    // The failed image is whole where it was: its row and its file still agree.
+    expect(store.getCatalogImage('locked')).toMatchObject({
+      workspaceId: 'default',
+      filePath: inDefault('locked.png'),
+    });
+    expect(existsSync(inDefault('locked.png'))).toBe(true);
+    expect(existsSync(path.join(libraryDir, 'b', 'locked.png'))).toBe(false);
   });
 
   it('rejects an organize call before any write, so a bad image mid-batch changes nothing', async () => {

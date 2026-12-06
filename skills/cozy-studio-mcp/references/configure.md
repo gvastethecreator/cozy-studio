@@ -7,11 +7,11 @@ The user sets Agent access (MCP) in Settings > Advanced & maintenance. Studio re
 - Off (`off`): no Studio tool. Every call returns 403. `studio_guide` still works.
 - Read only (`read`), the default: every read tool, including `studio_plan_generation` and `studio_find_styles`.
 - Organize (`organize`): adds `studio_organize_images`, `studio_undo_organize` and `studio_save_smart_collection`. These change tags, manual collection membership or saved Smart Collection rules. They never delete, archive or move images and never use provider usage.
-- Full control (`write`): adds `studio_generate`, `studio_retry_batch`, `studio_cancel`, `studio_import_reference`, `studio_import_reference_file`, `studio_update_settings`, `studio_install_extension`, `studio_remove_extension` and `studio_apply_update`.
+- Full control (`write`): adds `studio_generate`, `studio_retry_batch`, `studio_cancel`, `studio_import_reference`, `studio_import_reference_file`, `studio_move_images`, `studio_update_settings`, `studio_install_extension`, `studio_remove_extension` and `studio_apply_update`.
 
 Rules:
 
-- Before a task, compare `mcpAccessLabel` with the level the task needs. Ask the user for the lowest level that works: Organize to organize images; Full control to generate, import, change settings, manage packs or update Studio.
+- Before a task, compare `mcpAccessLabel` with the level the task needs. Ask the user for the lowest level that works: Organize to organize images; Full control to generate, import, move images between workspaces, change settings, manage packs or update Studio.
 - A 403 returns `access` (the current level) and `required`. Tell the user to set `required` at Settings > Advanced & maintenance > Agent access (MCP).
 - No tool changes Agent access or Allowed import folders.
 

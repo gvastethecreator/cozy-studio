@@ -56,6 +56,7 @@ graph TD
 - **Export:** `lib/studioLegacyWorkspaceSnapshotExport.ts` derives the export-only legacy workspace JSON. There is no browser batch store, import or recovery path.
 - **Library Archive:** `SettingsLibraryArchivePanel` uses the workspace API to export originals and metadata as a ZIP, or import it into a new workspace. This does not import the legacy snapshot shape.
   - **Direct calls.** Generation calls Cozy's own studio API (`services/studio-api/`), and the server reads session images through the catalog Cozy injects. The package imports nothing from `apps/`. The HTTP and MCP gateway stays for external agents.
+  - **Local model.** The Wizard's server owns the local model manager (`server/localModels/`, ADR 0006): a pinned catalog, verified downloads, and one `llama-server` child process on `127.0.0.1` that starts with the first local analysis. Turning the module off closes the Wizard's server, which stops that process; Cozy's shutdown does the same. The manager reads Cozy's running ComfyUI jobs to wait for the GPU, and never stops one.
   - **Outputs.** The analysis report (contract v3) feeds prompts per piece, video takes, a comparison with the reference and a style draft for Cozy's style editor. Results are Catalog Entries.
 - **URL state:** `hooks/useLibraryUrlState.ts` owns the Library query parameters. `WorkspaceContext` resolves the URL workspace only after the workspace list loads. An unknown ID becomes `default`.
 

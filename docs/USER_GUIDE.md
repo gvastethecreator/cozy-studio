@@ -252,7 +252,6 @@ Open the workflow picker in Create to switch between image, character, camera, a
 
 
 
-2. Choose an analysis agent (Claude Code, Codex, OpenCode, Ollama or manual exchange). A failed agent is never replaced by another one. Settings shows which agents are ready.
 3. Read the report: light, camera, composition, palette and the pieces of the image. Palette area and the luma histogram are measured in your browser; everything the agent writes is marked as estimated.
 4. Copy prompts for the whole image or per piece, in image or video format. A video prompt starts from the image as its first frame, in three intensities.
 

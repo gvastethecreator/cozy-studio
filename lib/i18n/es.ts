@@ -81,6 +81,29 @@ export const es: Dictionary = {
     one: 'Convertir seleccionada ({count})',
     other: 'Convertir seleccionadas ({count})',
   },
+  'library.moveSelected': {
+    one: 'Mover a otro espacio… ({count} seleccionada)',
+    other: 'Mover a otro espacio… ({count} seleccionadas)',
+  },
+  'library.move.heading': 'Mover a otro espacio',
+  'library.move.description': {
+    one: 'Mueve {count} imagen y su archivo a otro espacio. Conserva sus etiquetas y sale de las colecciones de este espacio.',
+    other:
+      'Mueve {count} imágenes y sus archivos a otro espacio. Conservan sus etiquetas y salen de las colecciones de este espacio.',
+  },
+  'library.move.target': 'Espacio',
+  'library.move.loading': 'Cargando espacios…',
+  'library.move.noTargets': 'No hay otro espacio. Crea uno primero.',
+  'library.move.submit': 'Mover',
+  'library.move.moving': 'Moviendo…',
+  'library.move.cancel': 'Cancelar',
+  'library.move.done': {
+    one: 'Se movió {count} imagen a {workspace}.',
+    other: 'Se movieron {count} imágenes a {workspace}.',
+  },
+  'library.move.partial':
+    'Movidas a {workspace}: {moved}. Omitidas: {skipped}. Fallidas: {failed}; siguen aquí: selecciónalas y muévelas otra vez.',
+  'library.move.failed': 'No se pudieron mover las imágenes.',
   'library.archiveSelected': {
     one: 'Archivar seleccionada ({count})',
     other: 'Archivar seleccionadas ({count})',

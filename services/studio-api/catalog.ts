@@ -1,6 +1,8 @@
 import {
   CATALOG_PURGE_CONFIRMATION,
+  MAX_CATALOG_MOVE_IMAGES,
   type CatalogBatchCommandResult,
+  type CatalogMoveResult,
   type CatalogCollection,
   type CatalogCollectionPatch,
   type CatalogCollectionSelection,
@@ -97,6 +99,34 @@ export async function updateCatalogImage(
     method: 'PATCH',
     body: JSON.stringify(patch),
   });
+}
+
+/**
+ * Moves images to an existing workspace, file and catalog entry together, in calls of up to
+ * MAX_CATALOG_MOVE_IMAGES. A failed image did not move; its id is in retryImageIds.
+ */
+export async function moveCatalogImages(workspaceId: string, imageIds: string[]) {
+  const total: CatalogMoveResult = {
+    workspaceId,
+    moved: [],
+    skipped: [],
+    failed: [],
+    retryImageIds: [],
+  };
+  for (let start = 0; start < imageIds.length; start += MAX_CATALOG_MOVE_IMAGES) {
+    const result = await request<CatalogMoveResult>('/api/catalog/commands/move', {
+      method: 'POST',
+      body: JSON.stringify({
+        workspaceId,
+        imageIds: imageIds.slice(start, start + MAX_CATALOG_MOVE_IMAGES),
+      }),
+    });
+    total.moved.push(...result.moved);
+    total.skipped.push(...result.skipped);
+    total.failed.push(...result.failed);
+    total.retryImageIds.push(...result.retryImageIds);
+  }
+  return total;
 }
 
 /** Moves existing Output Folder images into their workspace folders. */

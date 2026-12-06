@@ -37,13 +37,45 @@ export function workspaceFolderTarget(image: CatalogImage, layout: WorkspaceFold
   return candidate;
 }
 
-export function moveImageToWorkspaceFolder(
-  image: CatalogImage,
-  layout: WorkspaceFolderLayout | null,
-  moveFile: (id: string, targetPath: string) => CatalogImage | null,
+/**
+ * Updates an image with a workspace patch and puts its file in that workspace folder. The file moves
+ * first and the row second; a failed row write moves the file back, so a failure leaves the image
+ * where it was. Images outside the Output Folder, or without a file, change only their row.
+ */
+export function moveImageToWorkspace(
+  id: string,
+  patch: { isFavorite?: boolean; workspaceId: string | null },
+  {
+    layout,
+    getImage,
+    updateImage,
+    moveFile,
+  }: {
+    layout: WorkspaceFolderLayout | null;
+    getImage: (id: string) => CatalogImage | null;
+    updateImage: (
+      id: string,
+      patch: { isFavorite?: boolean; workspaceId: string | null },
+    ) => CatalogImage | null;
+    moveFile: (id: string, targetPath: string) => CatalogImage | null;
+  },
 ) {
-  const target = layout && existsSync(image.filePath) && workspaceFolderTarget(image, layout);
-  return target ? (moveFile(image.id, target) ?? image) : image;
+  const image = getImage(id);
+  if (!image) return null;
+  const workspaceId = patch.workspaceId ?? 'default';
+  // An unknown workspace has no slug; the row write below rejects it before any file moves.
+  const target =
+    layout &&
+    layout.slugs.has(workspaceId) &&
+    existsSync(image.filePath) &&
+    workspaceFolderTarget({ ...image, workspaceId }, layout);
+  if (target) moveFile(id, target);
+  try {
+    return updateImage(id, patch);
+  } catch (error) {
+    if (target) moveFile(id, image.filePath);
+    throw error;
+  }
 }
 
 /** Moves every live Output Folder image into its workspace folder, yielding between chunks. */

@@ -205,6 +205,42 @@ export interface CatalogOrganizeInput {
   removeFromCollection?: string;
 }
 
+/** At most this many images move to another workspace in one call. */
+export const MAX_CATALOG_MOVE_IMAGES = 100;
+
+/** One move call: every image goes to workspaceId, one image at a time. */
+export interface CatalogMoveInput {
+  workspaceId: string;
+  imageIds: string[];
+}
+
+/**
+ * The outcome per image. A failed image did not move: its catalog row and its file stay where they
+ * were, so retryImageIds can be sent again as they are.
+ */
+export interface CatalogMoveResult {
+  workspaceId: string;
+  moved: { id: string; filePath: string }[];
+  skipped: { id: string; reason: 'already_in_workspace' | 'archived' | 'not_found' }[];
+  failed: { id: string; error: string }[];
+  retryImageIds: string[];
+}
+
+/** Throws on invalid input or more than MAX_CATALOG_MOVE_IMAGES images. */
+export function parseCatalogMoveInput(value: unknown): CatalogMoveInput {
+  if (
+    !isRecord(value) ||
+    Object.keys(value).some((key) => !['workspaceId', 'imageIds'].includes(key))
+  )
+    throw new Error('Send an object with only workspaceId, imageIds.');
+  if (Array.isArray(value.imageIds) && value.imageIds.length > MAX_CATALOG_MOVE_IMAGES)
+    throw new Error(`Move 1 to ${MAX_CATALOG_MOVE_IMAGES} images per call.`);
+  return {
+    workspaceId: validateCatalogCollectionWorkspaceId(value.workspaceId),
+    imageIds: validateCatalogCollectionImageIds(value.imageIds),
+  };
+}
+
 /** Metadata-only proposals for the newest unorganized images in one workspace. */
 export interface CatalogOrganizeSuggestion {
   total: number;

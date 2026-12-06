@@ -3,6 +3,8 @@ import type {
   CatalogBatchCommandResult,
   CatalogCommandFilter,
   CatalogImage,
+  CatalogMoveInput,
+  CatalogMoveResult,
 } from '../../../packages/shared/src';
 
 type CatalogUpdatePatch = {
@@ -117,6 +119,50 @@ export function createCatalogCommands({
     },
     restore(id: string) {
       return resultFor(restoreCatalogImage(id), publishEvent);
+    },
+    /**
+     * Moves each image on its own through updateCatalogImage, so one failure stops only that image.
+     * The caller checks that the workspace exists.
+     */
+    moveImages({ workspaceId, imageIds }: CatalogMoveInput): CatalogMoveResult {
+      const known = new Set(listCatalogImageIds({ ids: imageIds }));
+      const live = new Set(listCatalogImageIds({ ids: imageIds, isDeleted: false }));
+      const there = new Set(listCatalogImageIds({ ids: imageIds, workspaceId }));
+      const result: CatalogMoveResult = {
+        workspaceId,
+        moved: [],
+        skipped: [],
+        failed: [],
+        retryImageIds: [],
+      };
+      for (const id of imageIds) {
+        const reason = !known.has(id)
+          ? 'not_found'
+          : !live.has(id)
+            ? 'archived'
+            : there.has(id)
+              ? 'already_in_workspace'
+              : null;
+        if (reason) {
+          result.skipped.push({ id, reason });
+          continue;
+        }
+        try {
+          const image = updateCatalogImage(id, { workspaceId });
+          if (image) result.moved.push({ id, filePath: image.filePath });
+          else result.skipped.push({ id, reason: 'not_found' });
+        } catch (error) {
+          result.failed.push({ id, error: error instanceof Error ? error.message : String(error) });
+        }
+      }
+      result.retryImageIds = result.failed.map(({ id }) => id);
+      if (result.moved.length)
+        publishEvent('catalog.batch_changed', {
+          action: 'move',
+          changedCount: result.moved.length,
+          scope: { kind: 'selection' },
+        } satisfies CatalogBatchChangedEventPayload);
+      return result;
     },
     archiveByFilter(filters: CatalogCommandFilter) {
       if (!hasScopeFilter(filters)) {

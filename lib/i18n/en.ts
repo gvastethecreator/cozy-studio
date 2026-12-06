@@ -80,6 +80,29 @@ export const en = {
     one: 'Convert selected ({count})',
     other: 'Convert selected ({count})',
   },
+  'library.moveSelected': {
+    one: 'Move to workspace… ({count} selected)',
+    other: 'Move to workspace… ({count} selected)',
+  },
+  'library.move.heading': 'Move to workspace',
+  'library.move.description': {
+    one: 'Move {count} image and its file to another workspace. It keeps its tags and leaves the collections of this workspace.',
+    other:
+      'Move {count} images and their files to another workspace. They keep their tags and leave the collections of this workspace.',
+  },
+  'library.move.target': 'Workspace',
+  'library.move.loading': 'Loading workspaces…',
+  'library.move.noTargets': 'There is no other workspace. Create one first.',
+  'library.move.submit': 'Move',
+  'library.move.moving': 'Moving…',
+  'library.move.cancel': 'Cancel',
+  'library.move.done': {
+    one: 'Moved {count} image to {workspace}.',
+    other: 'Moved {count} images to {workspace}.',
+  },
+  'library.move.partial':
+    'Moved {moved} to {workspace}. {skipped} skipped, {failed} failed and stayed here: select them and move them again.',
+  'library.move.failed': 'Could not move the images.',
   'library.archiveSelected': {
     one: 'Archive selected ({count})',
     other: 'Archive selected ({count})',

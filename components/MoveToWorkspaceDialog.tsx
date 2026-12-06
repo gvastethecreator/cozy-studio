@@ -1,0 +1,136 @@
+import React, { useEffect, useEffectEvent, useState } from 'react';
+import { createPortal } from 'react-dom';
+import type { StudioWorkspace } from '../packages/shared/src';
+import { useToastUi } from '../contexts/GlobalContext';
+import { useDialogFocus } from '../hooks/useDialogFocus';
+import { useT } from '../lib/i18n';
+import { moveCatalogImages } from '../services/studio-api/catalog';
+import { listWorkspaces } from '../services/studio-api/workspaces';
+
+/** Moves the selected images, file and catalog entry, to another existing workspace. */
+export function MoveToWorkspaceDialog({
+  imageIds,
+  workspaceId,
+  onClose,
+  onMoved,
+}: {
+  imageIds: string[];
+  workspaceId: string;
+  onClose: () => void;
+  onMoved: () => void;
+}) {
+  const { t } = useT();
+  const { addToast } = useToastUi();
+  const dialogRef = useDialogFocus(true, onClose, undefined, 'select');
+  const [targets, setTargets] = useState<StudioWorkspace[] | null>(null);
+  const [target, setTarget] = useState('');
+  const [moving, setMoving] = useState(false);
+  const showLoadError = useEffectEvent((error: unknown) =>
+    addToast(error instanceof Error ? error.message : t('library.move.failed'), 'error'),
+  );
+  useEffect(() => {
+    let active = true;
+    listWorkspaces().then(
+      (workspaces) => {
+        if (!active) return;
+        const others = workspaces.filter(({ id }) => id !== workspaceId);
+        setTargets(others);
+        setTarget(others[0]?.id ?? '');
+      },
+      (error: unknown) => {
+        if (!active) return;
+        setTargets([]);
+        showLoadError(error);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [workspaceId]);
+  const move = async () => {
+    const name = targets?.find(({ id }) => id === target)?.name ?? target;
+    setMoving(true);
+    try {
+      const result = await moveCatalogImages(target, imageIds);
+      if (result.skipped.length || result.failed.length)
+        addToast(
+          t('library.move.partial', {
+            workspace: name,
+            moved: result.moved.length,
+            skipped: result.skipped.length,
+            failed: result.failed.length,
+          }),
+          result.failed.length ? 'error' : 'info',
+        );
+      else
+        addToast(
+          t('library.move.done', { count: result.moved.length, workspace: name }),
+          'success',
+        );
+      onMoved();
+      onClose();
+    } catch (error) {
+      addToast(error instanceof Error ? error.message : t('library.move.failed'), 'error');
+      setMoving(false);
+    }
+  };
+  return createPortal(
+    <dialog
+      ref={dialogRef}
+      aria-modal="true"
+      aria-label={t('library.move.heading')}
+      className="studio-modal fixed inset-0 z-110 flex items-center justify-center p-4"
+      onClick={(event) => event.stopPropagation()}
+    >
+      <div className="studio-scrim absolute inset-0" onClick={onClose} aria-hidden="true" />
+      <div className="studio-dialog relative w-full max-w-md p-5">
+        <h2 className="text-sm font-semibold">{t('library.move.heading')}</h2>
+        <p className="mt-1 text-xs text-[color:var(--wb-muted)]">
+          {t('library.move.description', { count: imageIds.length })}
+        </p>
+        {targets === null ? (
+          <p role="status" className="mt-4 text-xs">
+            {t('library.move.loading')}
+          </p>
+        ) : targets.length === 0 ? (
+          <p className="mt-4 text-xs">{t('library.move.noTargets')}</p>
+        ) : (
+          <label className="mt-4 block text-xs">
+            {t('library.move.target')}
+            <select
+              className="studio-well mt-1 w-full"
+              value={target}
+              disabled={moving}
+              onChange={(event) => setTarget(event.target.value)}
+            >
+              {targets.map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <div className="mt-5 flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={moving}
+            className="studio-ghost-control rounded border border-[color:var(--wb-line)] px-3 py-2 text-xs"
+          >
+            {t('library.move.cancel')}
+          </button>
+          <button
+            type="button"
+            onClick={() => void move()}
+            disabled={moving || !target}
+            className="studio-control rounded px-3 py-2 text-xs font-semibold"
+          >
+            {moving ? t('library.move.moving') : t('library.move.submit')}
+          </button>
+        </div>
+      </div>
+    </dialog>,
+    document.body,
+  );
+}

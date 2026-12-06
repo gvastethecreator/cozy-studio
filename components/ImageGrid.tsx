@@ -37,12 +37,14 @@ import {
   Square,
   ViewColumns2,
   FolderPlus,
+  ArrowRight,
 } from 'iconoir-react';
 import { ImageActionsMenu } from './ImageActionsMenu';
 import { COMPARE_MAX_IMAGES } from './ImageComparison';
 import { ImageTagsMenu, ImageCollectionsMenu } from './ImageCollectionsMenu';
 import { parseCatalogSearch } from '../packages/shared/src';
 import { ImageOrganizationDialog } from './ImageOrganizationDialog';
+import { MoveToWorkspaceDialog } from './MoveToWorkspaceDialog';
 import { OrganizeSuggestionsDialog } from './OrganizeSuggestionsDialog';
 import { DemandMountedGsapDropdown } from './ui/DemandMountedGsapDropdown';
 import { copyImageToClipboard, downloadImage, generateSmartFilename } from '../utils/fileUtils';
@@ -1834,6 +1836,7 @@ function ImageGridBulkActions({ model }: { model: ImageGridModel }) {
     openConversion,
     onDeleteSelected,
   } = model;
+  const [moveWorkspace, setMoveWorkspace] = useState<string | null>(null);
   return (
     <>
       {selectedImageCount === 0 && imageCount > 0 && !isPartialCatalog && (
@@ -1866,6 +1869,23 @@ function ImageGridBulkActions({ model }: { model: ImageGridModel }) {
             label={t('library.organizeSelected', { count: String(selectedImageCount) })}
             tooltipPosition="bottom"
           />
+          <ActionButton
+            onClick={() => setMoveWorkspace(model.workspaceId)}
+            icon={<ArrowRight width={16} height={16} />}
+            label={t('library.moveSelected', { count: String(selectedImageCount) })}
+            tooltipPosition="bottom"
+          />
+          {moveWorkspace === model.workspaceId && (
+            <MoveToWorkspaceDialog
+              imageIds={model.selectedImageIds}
+              workspaceId={model.workspaceId}
+              onClose={() => setMoveWorkspace(null)}
+              onMoved={() => {
+                model.onDeselectAll();
+                model.onRetryCatalog?.();
+              }}
+            />
+          )}
           {selectedImages.length >= 2 && onCompareSelected && (
             <ActionButton
               onClick={onCompareSelected}

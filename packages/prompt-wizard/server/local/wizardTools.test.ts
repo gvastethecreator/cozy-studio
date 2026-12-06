@@ -80,7 +80,7 @@ describe('Prompt Wizard MCP tools', () => {
     const ids = await sessionWithPrompt(library);
     await expect(
       call(library, 'wizard_attach_image', { ...ids, catalogImageId: 'gone' }),
-    ).rejects.toThrow(/no está en la biblioteca de Cozy/);
+    ).rejects.toThrow(/not in Cozy's library/);
     const attached = (await call(library, 'wizard_attach_image', {
       ...ids,
       catalogImageId: 'cat-1',
@@ -104,7 +104,7 @@ describe('Prompt Wizard MCP tools', () => {
 
     const revision = library.revision();
     await expect(call(library, 'wizard_compose_request', { ...ids, count: 1 })).rejects.toThrow(
-      /no se infiere/i,
+      /not inferred/i,
     );
     type Composed = {
       request: { providerId: string; options: Record<string, unknown>; image: { base64: string } };
@@ -134,7 +134,7 @@ describe('Prompt Wizard MCP tools', () => {
 
     await expect(
       save(composed, [{ op: 'replace', path: '/technicalAnalysis', value: 'parche' }]),
-    ).rejects.toThrow(/parche/);
+    ).rejects.toThrow(/not a patch/);
     const session = () =>
       library.readSession(ids.workspaceId, ids.sessionId) as {
         name: string;
@@ -155,10 +155,10 @@ describe('Prompt Wizard MCP tools', () => {
     expect(session().name).toBe('Retrato');
 
     // The save raised the session version, so the same request is now stale.
-    await expect(save(composed, report())).rejects.toThrow(/cambió/);
+    await expect(save(composed, report())).rejects.toThrow(/changed after the analysis/);
     await expect(
       save({ ...(await compose()), imageSha256: 'f'.repeat(64) }, report()),
-    ).rejects.toThrow(/no coincide/);
+    ).rejects.toThrow(/does not match/);
     await expect(
       call(library, 'wizard_save_report', {
         workspaceId: ids.workspaceId,
@@ -169,7 +169,7 @@ describe('Prompt Wizard MCP tools', () => {
         imageSha256: composed.imageSha256,
         report: report(),
       }),
-    ).rejects.toThrow(/sesión/);
+    ).rejects.toThrow(/session/i);
 
     // A second analysis joins its pieces with the stored ones by kind and name.
     const pieces = session().elements;

@@ -29,7 +29,7 @@ type Record_ = Record<string, unknown>;
 
 const text = (value: unknown, label: string): string => {
   if (typeof value !== 'string' || !value.trim() || value.length > 8_000) {
-    throw new LibraryError('invalid', `${label} no es válido.`);
+    throw new LibraryError('invalid', 'payload', { detail: `${label} is not valid.` });
   }
   return value;
 };
@@ -83,17 +83,14 @@ async function sessionImage(
   const media = session.media as { type?: unknown } | undefined;
   const image =
     media?.type === MediaType.IMAGE ? await readSessionImage(library, catalog, media) : null;
-  if (!image)
-    throw new LibraryError(
-      'invalid',
-      'La sesión no tiene una imagen adjunta, o ya no está en la biblioteca de Cozy.',
-    );
+  if (!image) throw new LibraryError('invalid', 'sessionImageGone');
   return { ...image, sha256: sha256Hex(image.bytes) };
 }
 
 /** The schema options the report was asked with, as `wizard_compose_request` returned them. */
 function requestOptions(value: unknown): VisualAnalysisRequestOptions {
-  if (!isRecord(value)) throw new LibraryError('invalid', 'Faltan las opciones de la solicitud.');
+  if (!isRecord(value))
+    throw new LibraryError('invalid', 'payload', { detail: 'The request options are missing.' });
   const count = value.expectedPromptCount;
   if (
     typeof value.generateTechnicalReport !== 'boolean' ||
@@ -101,7 +98,7 @@ function requestOptions(value: unknown): VisualAnalysisRequestOptions {
     (count !== undefined && (!Number.isInteger(count) || Number(count) < 1)) ||
     (value.video !== undefined && !isRecord(value.video))
   ) {
-    throw new LibraryError('invalid', 'Las opciones de la solicitud no son válidas.');
+    throw new LibraryError('invalid', 'payload', { detail: 'The request options are not valid.' });
   }
   return {
     generateTechnicalReport: value.generateTechnicalReport,
@@ -134,23 +131,22 @@ export async function runWizardTool(
     };
   }
   if (input.libraryId !== library.status().libraryId) {
-    throw new LibraryError(
-      'invalid',
-      'Indica el libraryId devuelto por wizard_status para esta biblioteca.',
-    );
+    throw new LibraryError('invalid', 'payload', {
+      detail: 'Pass the libraryId that wizard_status returned for this library.',
+    });
   }
   switch (name) {
     case 'wizard_projects': {
       if (input.action === 'list') return { projects: summaries(library) };
-      const project = library.readWorkspace(text(input.id, 'El proyecto'));
-      if (!project) throw new LibraryError('not_found', 'No se encontró el proyecto.');
+      const project = library.readWorkspace(text(input.id, 'The project'));
+      if (!project) throw new LibraryError('not_found', 'projectNotFound');
       return { project };
     }
     case 'wizard_create_project':
       return {
         project: library.saveWorkspace({
           id: `ws-${now}-${crypto.randomUUID().slice(0, 8)}`,
-          name: text(input.name, 'El nombre del proyecto'),
+          name: text(input.name, 'The project name'),
           description: typeof input.description === 'string' ? input.description : '',
           color: typeof input.color === 'string' && input.color ? input.color : '#3b82f6',
           version: 1,
@@ -159,7 +155,7 @@ export async function runWizardTool(
         }),
       };
     case 'wizard_create_session': {
-      const workspaceId = text(input.workspaceId, 'El proyecto');
+      const workspaceId = text(input.workspaceId, 'The project');
       const session = createDefaultSession(
         typeof input.name === 'string' && input.name.trim() ? input.name.trim() : 'New session',
         now,
@@ -167,13 +163,15 @@ export async function runWizardTool(
       return library.saveSession(workspaceId, session);
     }
     case 'wizard_attach_image': {
-      const workspaceId = text(input.workspaceId, 'El proyecto');
-      const session = library.readSession(workspaceId, text(input.sessionId, 'La sesión'));
-      const catalogImageId = text(input.catalogImageId, 'La imagen del catálogo');
-      if (!catalog) throw new LibraryError('invalid', 'La biblioteca de Cozy no está disponible.');
+      const workspaceId = text(input.workspaceId, 'The project');
+      const session = library.readSession(workspaceId, text(input.sessionId, 'The session'));
+      const catalogImageId = text(input.catalogImageId, 'The catalog image');
+      if (!catalog) throw new LibraryError('invalid', 'cozyLibraryUnavailable');
       const image = await catalog.readImage(catalogImageId);
       if (!image)
-        throw new LibraryError('not_found', 'La imagen no está en la biblioteca de Cozy.');
+        throw new LibraryError('not_found', 'payload', {
+          detail: "The image is not in Cozy's library.",
+        });
       const fileName =
         typeof input.name === 'string' && input.name.trim() ? input.name.trim() : 'reference';
       const saved = library.patchSession(workspaceId, session.id, {
@@ -202,13 +200,12 @@ export async function runWizardTool(
     case 'wizard_compose_request': {
       const providerId = parseAnalysisProviderId(input.providerId);
       if (!providerId) {
-        throw new LibraryError(
-          'invalid',
-          'Indica el cliente de análisis. No se infiere un proveedor.',
-        );
+        throw new LibraryError('invalid', 'payload', {
+          detail: 'Name the analysis client. A provider is not inferred.',
+        });
       }
-      const workspaceId = text(input.workspaceId, 'El proyecto');
-      const session = library.readSession(workspaceId, text(input.sessionId, 'La sesión'));
+      const workspaceId = text(input.workspaceId, 'The project');
+      const session = library.readSession(workspaceId, text(input.sessionId, 'The session'));
       const image = await sessionImage(library, catalog, session);
       const preferences = library.readSettings();
       const inspector = (session.inspectorState ?? {}) as Record_;
@@ -250,13 +247,13 @@ export async function runWizardTool(
             inspector.generateGeneralPrompts,
             isBool,
           ),
+          language: input.language === 'es' ? 'es' : 'en',
           video: inspectorVideo(inspector),
         });
       } catch (error) {
-        throw new LibraryError(
-          'invalid',
-          error instanceof Error ? error.message : 'No se pudo componer la solicitud.',
-        );
+        throw new LibraryError('invalid', 'payload', {
+          detail: error instanceof Error ? error.message : 'The request could not be composed.',
+        });
       }
       return {
         request: {
@@ -271,27 +268,33 @@ export async function runWizardTool(
       };
     }
     case 'wizard_save_report': {
-      const workspaceId = text(input.workspaceId, 'El proyecto');
-      const session = library.readSession(workspaceId, text(input.sessionId, 'La sesión'));
+      const workspaceId = text(input.workspaceId, 'The project');
+      const session = library.readSession(workspaceId, text(input.sessionId, 'The session'));
       if (
         Array.isArray(input.report) ||
         (isRecord(input.report) && 'op' in input.report && 'path' in input.report)
       ) {
-        throw new LibraryError('invalid', 'El informe debe ser el JSON completo, no un parche.');
+        throw new LibraryError('invalid', 'payload', {
+          detail: 'The report must be the complete JSON, not a patch.',
+        });
       }
       const providerId = parseAnalysisProviderId(input.providerId);
       if (!providerId)
-        throw new LibraryError('invalid', 'El cliente de la solicitud no es válido.');
+        throw new LibraryError('invalid', 'payload', {
+          detail: 'The request client is not valid.',
+        });
       const options = requestOptions(input.options);
       const image = await sessionImage(library, catalog, session);
       if (image.sha256 !== input.imageSha256) {
-        throw new LibraryError('invalid', 'La imagen del informe no coincide con la sesión.');
+        throw new LibraryError('invalid', 'payload', {
+          detail: 'The report image does not match the session.',
+        });
       }
       if (input.sessionVersion !== session.version) {
-        throw new LibraryError(
-          'conflict',
-          'La sesión cambió desde que se preparó el análisis. Obtén una solicitud nueva antes de guardar el informe.',
-        );
+        throw new LibraryError('conflict', 'payload', {
+          detail:
+            'The session changed after the analysis was prepared. Get a new request before saving the report.',
+        });
       }
       let result: ReturnType<typeof normalizeVisualAnalysisOutput>;
       try {
@@ -300,10 +303,9 @@ export async function runWizardTool(
           ...options,
         });
       } catch (error) {
-        throw new LibraryError(
-          'invalid',
-          error instanceof Error ? error.message.slice(0, 500) : 'El informe no es válido.',
-        );
+        throw new LibraryError('invalid', 'payload', {
+          detail: error instanceof Error ? error.message.slice(0, 500) : 'The report is not valid.',
+        });
       }
       // `session.save` checks the version again inside its transaction.
       const saved = library.saveSession(

@@ -22,7 +22,7 @@ Prompt Wizard is an optional module and starts off. While it is off, `tools/list
 
 1. Call `wizard_status` and pass its `libraryId` to every other `wizard_` tool.
 2. Create or pick a project and a session, then attach the image by its catalog image ID: one from `studio_catalog`, or, for a new image, the ID `studio_import_reference` returns (Full control).
-3. Call `wizard_compose_request` with the client the user chose. Never guess `providerId`.
+3. Call `wizard_compose_request` with the client the user chose and `language` set to the Studio UI language (`en` or `es`, from `studio_settings`). Never guess `providerId`.
 4. Run the returned request with that client yourself, then call `wizard_save_report` with the request exactly as composed and the full report (never a patch).
 
 A save fails with a conflict when the project changed after the request was composed: compose a new request.

@@ -18,6 +18,7 @@ import type { GeneratedImageWithConfig } from '../types';
 import { DemandMountedGsapDropdown } from './ui/DemandMountedGsapDropdown';
 import { ImageOrganizationPicker } from './ImageOrganizationPicker';
 import { useToastUi } from '../contexts/GlobalContext';
+import { useT } from '../lib/i18n';
 import { requestWizardAnalysis } from '../lib/catalogImageDrag';
 import * as promptWizardModule from './prompt-wizard/module';
 import { openCatalogImageFolder } from '../services/studio-api/catalog';
@@ -78,6 +79,7 @@ export function ImageActionsMenu({
   onSaved?: () => void;
 }) {
   const { addToast } = useToastUi();
+  const { t } = useT();
   const originalHref = originalImageHref(image);
   const hasOriginal = image.sourceExists !== false;
   const canOpenFolder = hasOriginal && Boolean(image.localPath) && isLocalStudio();
@@ -160,7 +162,7 @@ export function ImageActionsMenu({
         onClick={() => run(onReference)}
       >
         <PlusCircle width={15} />
-        Use as reference
+        {t('imageMenu.useAsReference')}
       </button>
       {promptWizardModule.enabled() ? (
         <button
@@ -170,12 +172,12 @@ export function ImageActionsMenu({
           onClick={() => run(() => requestWizardAnalysis(image.id))}
         >
           <MagicWand width={15} />
-          Analyze in Prompt Wizard
+          {t('imageMenu.analyze')}
         </button>
       ) : null}
       <button type="button" role="menuitem" onClick={() => run(onFavorite)}>
         <FavoriteIcon width={15} />
-        {image.isFavorite ? 'Remove favorite' : 'Add favorite'}
+        {image.isFavorite ? t('imageMenu.removeFavorite') : t('imageMenu.addFavorite')}
       </button>
       {(['tag', 'collection'] as const).map((kind) => (
         <button
@@ -196,14 +198,14 @@ export function ImageActionsMenu({
           }}
         >
           {kind === 'tag' ? <Hashtag width={15} /> : <Folder width={15} />}
-          {kind === 'tag' ? 'Tags' : 'Collections'}
+          {kind === 'tag' ? t('imageMenu.tags') : t('imageMenu.collections')}
           <NavArrowRight className="ml-auto" width={14} />
         </button>
       ))}
       <div className="organization-menu-separator" />
       <button type="button" role="menuitem" onClick={() => run(onCopyPrompt)}>
         <Copy width={15} />
-        Copy prompt
+        {t('imageMenu.copyPrompt')}
       </button>
       {onCopyImage && (
         <button
@@ -213,7 +215,7 @@ export function ImageActionsMenu({
           onClick={() => run(onCopyImage)}
         >
           <Copy width={15} />
-          Copy image
+          {t('imageMenu.copyImage')}
         </button>
       )}
       {originalHref ? (
@@ -225,29 +227,24 @@ export function ImageActionsMenu({
           onClick={closeMenu}
         >
           <MediaImage width={15} />
-          Open image in new tab
+          {t('imageMenu.openNewTab')}
         </a>
       ) : (
-        <button
-          type="button"
-          role="menuitem"
-          disabled
-          title="The original image is not available as a browser URL."
-        >
+        <button type="button" role="menuitem" disabled title={t('imageMenu.noBrowserUrl')}>
           <MediaImage width={15} />
-          Open image in new tab
+          {t('imageMenu.openNewTab')}
         </button>
       )}
       <button
         type="button"
         role="menuitem"
         disabled={!canOpenFolder}
-        title={canOpenFolder ? undefined : 'Available locally when the original file exists.'}
+        title={canOpenFolder ? undefined : t('imageMenu.openFolderHint')}
         onClick={() =>
           run(() => {
             void openCatalogImageFolder(image.id).catch((error: unknown) =>
               addToast(
-                error instanceof Error ? error.message : 'Could not open containing folder.',
+                error instanceof Error ? error.message : t('imageMenu.openFolderFailed'),
                 'error',
               ),
             );
@@ -255,11 +252,11 @@ export function ImageActionsMenu({
         }
       >
         <Folder width={15} />
-        Open containing folder
+        {t('imageMenu.openFolder')}
       </button>
       <button type="button" role="menuitem" disabled={!hasOriginal} onClick={() => run(onDownload)}>
         <Download width={15} />
-        Download
+        {t('imageMenu.download')}
       </button>
       {onConvert && (
         <button
@@ -269,27 +266,27 @@ export function ImageActionsMenu({
           onClick={() => run(onConvert)}
         >
           <MediaImage width={15} />
-          Convert or compress
+          {t('imageMenu.convert')}
         </button>
       )}
       <button type="button" role="menuitem" onClick={() => run(onLoadConfig)}>
         <Clock width={15} />
-        Load configuration
+        {t('imageMenu.loadConfig')}
       </button>
       <button type="button" role="menuitem" onClick={() => run(onRegenerate)}>
         <Refresh width={15} />
-        Regenerate
+        {t('imageMenu.regenerate')}
       </button>
       <button type="button" role="menuitem" className="is-danger" onClick={() => run(onDelete)}>
         <Trash width={15} />
-        Move to trash
+        {t('imageMenu.trash')}
       </button>
       {submenu && (
         <div
           ref={submenuRef}
           id={`${id}-${submenu}`}
           role="menu"
-          aria-label={submenu === 'tag' ? 'Tags' : 'Collections'}
+          aria-label={submenu === 'tag' ? t('imageMenu.tags') : t('imageMenu.collections')}
           className={`image-actions-submenu studio-popover is-${side}`}
           style={{ top }}
           onKeyDown={(event) => {
@@ -312,7 +309,7 @@ export function ImageActionsMenu({
                 (submenu === 'tag' ? tagRef : collectionRef).current?.focus();
               }}
             >
-              ← Back to image actions
+              {t('imageMenu.back')}
             </button>
           )}
           <ImageOrganizationPicker

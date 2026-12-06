@@ -139,30 +139,26 @@ export function PromptArchiveView() {
   /** One change in the row's session: its card or its saved entry. */
   const change = async (row: ArchiveRow, patch: { isFavorite?: boolean; tags?: string[] }) => {
     try {
-      await useWorkspaceStore.getState().updateSessionById(
-        row.sessionId,
-        (session) => ({
-          ...session,
-          updatedAt: Date.now(),
-          results:
-            row.origin.type === 'result'
-              ? session.results.map((result) =>
-                  result.id === (row.origin as { resultId: string }).resultId
-                    ? { ...result, ...patch }
-                    : result,
-                )
-              : session.results,
-          promptArchive:
-            row.origin.type === 'entry'
-              ? session.promptArchive?.map((entry) =>
-                  entry.id === (row.origin as { entryId: string }).entryId
-                    ? { ...entry, ...patch }
-                    : entry,
-                )
-              : session.promptArchive,
-        }),
-        true,
-      );
+      await useWorkspaceStore.getState().updateSessionById(row.sessionId, (session) => ({
+        ...session,
+        updatedAt: Date.now(),
+        results:
+          row.origin.type === 'result'
+            ? session.results.map((result) =>
+                result.id === (row.origin as { resultId: string }).resultId
+                  ? { ...result, ...patch }
+                  : result,
+              )
+            : session.results,
+        promptArchive:
+          row.origin.type === 'entry'
+            ? session.promptArchive?.map((entry) =>
+                entry.id === (row.origin as { entryId: string }).entryId
+                  ? { ...entry, ...patch }
+                  : entry,
+              )
+            : session.promptArchive,
+      }));
     } catch {
       say(row.id, t('promptWizard.archive.changeFailed'));
     }

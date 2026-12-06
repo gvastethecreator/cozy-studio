@@ -1,4 +1,5 @@
 import { logger } from '../lib/logger';
+import { t } from '../../../lib/i18n';
 
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { IconAlert, IconRotateCcw } from './Icons';
@@ -41,16 +42,16 @@ export class ErrorBoundary extends Component<Props, State> {
             <IconAlert className="w-10 h-10 text-app-danger" />
           </div>
           <h2 className="text-xl font-black uppercase tracking-widest text-app-text mb-2">
-            Error Crítico de Sistema
+            {t('promptWizard.shell.errorBoundary.title')}
           </h2>
           <p className="text-xs font-mono mb-6 max-w-md opacity-70">
-            {this.state.error?.message || 'Ocurrió un error inesperado en el renderizado.'}
+            {this.state.error?.message || t('promptWizard.shell.errorBoundary.fallback')}
           </p>
           <button
             onClick={() => window.location.reload()}
             className="flex items-center gap-2 px-6 py-3 bg-app-surface hover:bg-app-surface text-app-text text-xs font-black uppercase tracking-widest rounded-xl transition-all shadow-lg active:scale-95 border border-app-line"
           >
-            <IconRotateCcw className="w-4 h-4" /> Recargar Estación
+            <IconRotateCcw className="w-4 h-4" /> {t('promptWizard.shell.errorBoundary.reload')}
           </button>
         </div>
       );

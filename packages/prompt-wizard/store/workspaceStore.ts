@@ -145,16 +145,11 @@ interface WorkspaceState {
 
   createNewSession: (mode?: SessionMode) => Promise<string | undefined>;
   deleteSession: (sessionId: string, workspaceId?: string) => Promise<void>;
-  /** `forceDirty` has no effect since the library saves sessions one by one. */
-  handleUpdateSession: (
-    update: Session | ((prev: Session) => Session),
-    forceDirty?: boolean,
-  ) => Promise<void>;
-  /** Writes one session with `session.save`. `forceDirty` has no effect. */
+  handleUpdateSession: (update: Session | ((prev: Session) => Session)) => Promise<void>;
+  /** Writes one session with `session.save`. */
   updateSessionById: (
     sessionId: string,
     update: Session | ((prev: Session) => Session),
-    forceDirty?: boolean,
     signal?: AbortSignal,
   ) => Promise<void>;
   /** One `session.patch` for several keys or receipts. Same queue as the other writes. */
@@ -336,7 +331,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       }));
     }),
 
-  handleUpdateSession: async (update, forceDirty = false) => {
+  handleUpdateSession: async (update) => {
     const { currentSessionId, workspaces, updateSessionById } = get();
     const targetSessionId = typeof update === 'function' ? currentSessionId : update.id;
     if (
@@ -344,10 +339,10 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       !workspaces.some((w) => w.sessions.some((s) => s.id === targetSessionId))
     )
       return;
-    await updateSessionById(targetSessionId, update, forceDirty);
+    await updateSessionById(targetSessionId, update);
   },
 
-  updateSessionById: async (sessionId, update, _forceDirty = false, signal) =>
+  updateSessionById: async (sessionId, update, signal) =>
     serializeWorkspaceMutation(async () => {
       signal?.throwIfAborted();
       const parent = parentOf(get().workspaces, sessionId);

@@ -14,18 +14,25 @@ export function resolveLibraryDirectory(
   const override = env.PROMPT_WIZARD_DATA_DIR;
   if (override !== undefined) {
     if (!override || override.includes('\0') || !paths.isAbsolute(override)) {
-      throw new LibraryError('invalid', 'PROMPT_WIZARD_DATA_DIR debe ser una ruta absoluta.');
+      throw new LibraryError('invalid', 'payload', {
+        detail: 'PROMPT_WIZARD_DATA_DIR must be an absolute path.',
+      });
     }
     return override;
   }
   if (platform === 'win32') {
     const base = env.LOCALAPPDATA || paths.join(env.USERPROFILE || home, 'AppData', 'Local');
-    if (!base) throw new LibraryError('invalid', 'No se encontró LOCALAPPDATA para la biblioteca.');
+    if (!base)
+      throw new LibraryError('invalid', 'payload', {
+        detail: 'LOCALAPPDATA was not found for the library.',
+      });
     return paths.join(base, 'Prompt Wizard');
   }
   const userHome = env.HOME || env.USERPROFILE || home;
   if (!userHome)
-    throw new LibraryError('invalid', 'No se encontró el directorio personal para la biblioteca.');
+    throw new LibraryError('invalid', 'payload', {
+      detail: 'The home directory was not found for the library.',
+    });
   if (platform === 'darwin')
     return paths.join(userHome, 'Library', 'Application Support', 'Prompt Wizard');
   const xdg =

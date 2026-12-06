@@ -104,7 +104,7 @@ describe('local library', () => {
     const stale = library.readWorkspace('kept')!;
     library.importBackup({ workspaces: [project('kept')], trash: [] });
     expect(library.readSettings()).toMatchObject({ analysisProviderId: 'codex' });
-    expect(() => library.saveWorkspace(stale)).toThrow(/cambi|versión/i);
+    expect(() => library.saveWorkspace(stale)).toThrow(/changed in another/i);
   });
 
   it('saves one session at a time, rejects stale versions and patches receipts in one write', async () => {
@@ -117,7 +117,9 @@ describe('local library', () => {
     const saved = library.saveSession('shared', { ...first, technicalAnalysis: 'informe' });
     expect(saved.version).toBe(2);
     // A writer still holding version 1 does not overwrite the report.
-    expect(() => other.saveSession('shared', { ...first, name: 'Stale edit' })).toThrow(/cambió/);
+    expect(() => other.saveSession('shared', { ...first, name: 'Stale edit' })).toThrow(
+      /changed in another/,
+    );
     expect(other.readSession('shared', 'session-1').technicalAnalysis).toBe('informe');
 
     const receipt = (requestId: string, status: string) => ({ requestId, status, jobIds: [] });
@@ -150,7 +152,7 @@ describe('local library', () => {
       receipt('b', 'queued'),
     ]);
     expect(() => library.patchSession('shared', 'session-1', { version: 3, set: {} })).toThrow(
-      /cambió/,
+      /changed in another/,
     );
     expect(() => library.patchSession('shared', 'session-1', { set: { id: 'x' } })).toThrow(/id/);
     // A metadata save does not touch the sessions.
@@ -171,20 +173,20 @@ describe('local library', () => {
     const current = library.readSession('workspace-1', 'session-1');
     expect(() =>
       library.saveSession('workspace-1', { ...current, media: { ...media, data: PNG } }),
-    ).toThrow(/biblioteca de Cozy/);
+    ).toThrow(/Cozy's library/);
     // A kept-bytes id must already be in the library: only a v3 migration writes one.
     expect(() =>
       library.saveSession('workspace-1', {
         ...current,
         media: { name: 'a.png', mimeType: 'image/png', type: 'IMAGE', imageId: PNG_ID },
       }),
-    ).toThrow(/no está en la biblioteca/);
+    ).toThrow(/not in the library/);
     expect(() =>
       library.saveSession('workspace-1', {
         ...current,
         media: { name: 'a.png', mimeType: 'image/png', type: 'IMAGE' },
       }),
-    ).toThrow(/id válido/);
+    ).toThrow(/valid id/);
     library.saveSession('workspace-1', {
       ...current,
       media: { ...media, previewUrl: 'http://x/images/cat-1' },
@@ -246,12 +248,12 @@ describe('local library', () => {
     expect(deleted.sessions).toEqual([]);
     expect(deleted.deletedSessionIds).toEqual(['reported']);
     // A tab still showing the session cannot write it back.
-    expect(() => library.saveSession('project', reported)).toThrow(/papelera/);
+    expect(() => library.saveSession('project', reported)).toThrow(/moved to the trash/);
     const restored = library.restoreTrash('reported');
     expect(restored.sessions).toEqual([reported]);
     expect(restored.deletedSessionIds).toBeUndefined();
     library.trashSession('project', 'reported', Number(restored.version));
-    expect(() => library.saveSession('project', reported)).toThrow(/papelera/);
+    expect(() => library.saveSession('project', reported)).toThrow(/moved to the trash/);
     expect(library.readWorkspace('project')!.sessions).toEqual([]);
   });
 

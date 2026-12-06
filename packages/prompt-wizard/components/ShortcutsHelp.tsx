@@ -1,5 +1,6 @@
 import React from 'react';
 import { useDialogFocus } from '../../../hooks/useDialogFocus';
+import { useT } from '../../../lib/i18n';
 
 interface ShortcutsHelpProps {
   isOpen: boolean;
@@ -7,11 +8,12 @@ interface ShortcutsHelpProps {
 }
 
 const SHORTCUTS = [
-  { key: 'Ctrl / ⌘ + /', action: 'Mostrar atajos' },
-  { key: 'Esc', action: 'Cerrar el diálogo activo' },
+  { key: 'Ctrl / ⌘ + /', action: 'promptWizard.shell.shortcuts.show' as const },
+  { key: 'Esc', action: 'promptWizard.shell.shortcuts.closeDialog' as const },
 ];
 
 export const ShortcutsHelp: React.FC<ShortcutsHelpProps> = ({ isOpen, onClose }) => {
+  const { t } = useT();
   const dialogRef = useDialogFocus(isOpen, onClose, undefined, '[data-autofocus]');
 
   if (!isOpen) return null;
@@ -28,7 +30,7 @@ export const ShortcutsHelp: React.FC<ShortcutsHelpProps> = ({ isOpen, onClose })
     >
       <div className="studio-dialog relative w-full max-w-lg p-4 sm:p-6">
         <h2 id="shortcuts-title" className="studio-dialog-title mb-4 pr-10">
-          Atajos de Teclado
+          {t('promptWizard.shell.shortcuts.title')}
         </h2>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
@@ -38,7 +40,7 @@ export const ShortcutsHelp: React.FC<ShortcutsHelpProps> = ({ isOpen, onClose })
               className="flex items-center justify-between p-3 rounded-lg bg-app-surface border border-app-line group hover:border-brand-500/30 transition-colors"
             >
               <span className="text-app-muted font-medium group-hover:text-app-text">
-                {s.action}
+                {t(s.action)}
               </span>
               <kbd className="px-2 py-1 bg-app-surface border border-app-line rounded text-xs font-mono text-app-accent shadow-sm">
                 {s.key}
@@ -51,7 +53,7 @@ export const ShortcutsHelp: React.FC<ShortcutsHelpProps> = ({ isOpen, onClose })
           data-autofocus
           type="button"
           onClick={onClose}
-          aria-label="Cerrar ayuda de atajos"
+          aria-label={t('promptWizard.shell.shortcuts.close')}
           className="studio-ghost-control absolute right-3 top-3"
         >
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

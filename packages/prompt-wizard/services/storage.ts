@@ -146,9 +146,6 @@ export function watchLibraryRevision(): () => void {
   };
 }
 
-/** Kept for `App.tsx`: the library needs no session any more. */
-export function markLibraryReady(): void {}
-
 export const getWorkspacesFromDB = async (): Promise<Workspace[]> => {
   const workspaces = await callLibrary<Workspace[]>('workspace.list');
   return (workspaces ?? [])

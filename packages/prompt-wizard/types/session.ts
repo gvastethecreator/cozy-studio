@@ -497,7 +497,7 @@ export interface Workspace {
   syncedAt?: number;
 }
 
-export type TrashType = 'WORKSPACE' | 'SESSION' | 'ASSET';
+export type TrashType = 'WORKSPACE' | 'SESSION';
 
 export interface TrashItem {
   id: string;

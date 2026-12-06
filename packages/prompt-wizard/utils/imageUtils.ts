@@ -1,4 +1,5 @@
 import { logger } from '../lib/logger';
+import { t } from '../../../lib/i18n';
 
 import { AspectRatio, UploadedMedia } from '../types';
 
@@ -39,9 +40,11 @@ export async function ensureBase64Data(media: UploadedMedia): Promise<string> {
   if (media.previewUrl && media.previewUrl.startsWith('data:')) {
     return media.previewUrl.split(',')[1];
   }
-  if (!media.previewUrl) throw new Error('No hay datos ni URL de previsualización para el medio.');
+  if (!media.previewUrl) throw new Error(t('promptWizard.shell.media.noData'));
   try {
     const response = await fetch(media.previewUrl);
+    if (!response.ok)
+      throw new Error(t('promptWizard.shell.media.fetchFailed', { status: response.status }));
     const blob = await response.blob();
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -49,13 +52,11 @@ export async function ensureBase64Data(media: UploadedMedia): Promise<string> {
         const result = reader.result as string;
         resolve(result.split(',')[1]);
       };
-      reader.onerror = () => reject(new Error('Error al leer el blob de imagen.'));
+      reader.onerror = () => reject(new Error(t('promptWizard.shell.media.readFailed')));
       reader.readAsDataURL(blob);
     });
   } catch (error) {
     logger.error('[Utils] Error capturando base64 de recurso remoto:', error);
-    throw new Error(
-      'No se pudo procesar el recurso remoto. Verifique la conexión o permisos de CORS.',
-    );
+    throw new Error(t('promptWizard.shell.media.remoteFailed'));
   }
 }

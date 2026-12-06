@@ -53,6 +53,6 @@ export async function readSessionImage(
   const { imageId, catalogImageId } = media as { imageId?: unknown; catalogImageId?: unknown };
   if (typeof imageId === 'string') return library.readImage(imageId);
   if (typeof catalogImageId !== 'string') return null;
-  if (!catalog) throw new LibraryError('invalid', 'La biblioteca de Cozy no está disponible.');
+  if (!catalog) throw new LibraryError('invalid', 'cozyLibraryUnavailable');
   return catalog.readImage(catalogImageId);
 }

@@ -12,15 +12,14 @@ export function decodeBase64(value: string, maxBytes = MAX_IMAGE_BYTES, minBytes
     value.length % 4 !== 0 ||
     !/^[A-Za-z0-9+/]+={0,2}$/.test(value)
   ) {
-    throw new LibraryError('invalid', 'La imagen debe ir en base64, sin espacios ni rutas.');
+    throw new LibraryError('invalid', 'imageNotBase64');
   }
   const expected =
     (value.length / 4) * 3 - (value.endsWith('==') ? 2 : value.endsWith('=') ? 1 : 0);
-  if (expected > maxBytes)
-    throw new LibraryError('too_large', 'La imagen supera el tamaño permitido.');
+  if (expected > maxBytes) throw new LibraryError('too_large', 'imageTooLarge');
   const bytes = Buffer.from(value, 'base64');
   if (bytes.length !== expected || bytes.length < minBytes) {
-    throw new LibraryError('invalid', 'La codificación de la imagen no es válida.');
+    throw new LibraryError('invalid', 'imageEncodingInvalid');
   }
   return bytes;
 }
@@ -37,14 +36,14 @@ export function assertImageSignature(bytes: Buffer, mimeType: string): void {
           : mimeType === 'image/webp' &&
             bytes.subarray(0, 4).toString('ascii') === 'RIFF' &&
             bytes.subarray(8, 12).toString('ascii') === 'WEBP';
-  if (!ok) throw new LibraryError('invalid', 'El contenido de la imagen no coincide con su tipo.');
+  if (!ok) throw new LibraryError('invalid', 'imageContentMismatch');
 }
 
 export function imageSize(bytes: Buffer, mimeType: string): { width: number; height: number } {
   assertImageSignature(bytes, mimeType);
   if (mimeType === 'image/png') {
     if (bytes.length < 24 || bytes.subarray(12, 16).toString('ascii') !== 'IHDR') {
-      throw new LibraryError('invalid', 'El PNG no tiene un encabezado válido.');
+      throw new LibraryError('invalid', 'pngHeader');
     }
     return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
   }
@@ -62,7 +61,7 @@ export function assertImageEdge(
 ): { width: number; height: number } {
   const size = imageSize(bytes, mimeType);
   if (size.width < 1 || size.height < 1 || size.width > maxEdge || size.height > maxEdge) {
-    throw new LibraryError('invalid', `La imagen debe medir entre 1 y ${maxEdge} px por lado.`);
+    throw new LibraryError('invalid', 'imageDimensions', { maxEdge });
   }
   return size;
 }
@@ -70,7 +69,7 @@ export function assertImageEdge(
 function jpegSize(bytes: Buffer): { width: number; height: number } {
   let offset = 2;
   while (offset + 9 < bytes.length) {
-    if (bytes[offset] !== 0xff) throw new LibraryError('invalid', 'El JPEG está malformado.');
+    if (bytes[offset] !== 0xff) throw new LibraryError('invalid', 'jpegMalformed');
     const marker = bytes[offset + 1];
     if (marker === 0xd8 || marker === 0xd9) {
       offset += 2;
@@ -78,35 +77,34 @@ function jpegSize(bytes: Buffer): { width: number; height: number } {
     }
     const length = bytes.readUInt16BE(offset + 2);
     if (length < 2 || offset + 2 + length > bytes.length)
-      throw new LibraryError('invalid', 'El JPEG está malformado.');
+      throw new LibraryError('invalid', 'jpegMalformed');
     const startOfFrame = marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker);
     if (startOfFrame) {
       return { height: bytes.readUInt16BE(offset + 5), width: bytes.readUInt16BE(offset + 7) };
     }
     offset += 2 + length;
   }
-  throw new LibraryError('invalid', 'El JPEG no declara su tamaño.');
+  throw new LibraryError('invalid', 'jpegNoSize');
 }
 
 function webpSize(bytes: Buffer): { width: number; height: number } {
-  if (bytes.length < 30) throw new LibraryError('invalid', 'El WebP está malformado.');
+  if (bytes.length < 30) throw new LibraryError('invalid', 'webpMalformed');
   const chunk = bytes.subarray(12, 16).toString('ascii');
   if (chunk === 'VP8X') {
     return { width: 1 + bytes.readUIntLE(24, 3), height: 1 + bytes.readUIntLE(27, 3) };
   }
   if (chunk === 'VP8 ') {
     const start = bytes.indexOf(Buffer.from([0x9d, 0x01, 0x2a]), 20);
-    if (start < 0 || start + 7 > bytes.length)
-      throw new LibraryError('invalid', 'El WebP está malformado.');
+    if (start < 0 || start + 7 > bytes.length) throw new LibraryError('invalid', 'webpMalformed');
     return {
       width: bytes.readUInt16LE(start + 3) & 0x3fff,
       height: bytes.readUInt16LE(start + 5) & 0x3fff,
     };
   }
   if (chunk === 'VP8L') {
-    if (bytes[20] !== 0x2f) throw new LibraryError('invalid', 'El WebP está malformado.');
+    if (bytes[20] !== 0x2f) throw new LibraryError('invalid', 'webpMalformed');
     const packed = bytes.readUInt32LE(21);
     return { width: (packed & 0x3fff) + 1, height: ((packed >> 14) & 0x3fff) + 1 };
   }
-  throw new LibraryError('invalid', 'El WebP no declara su tamaño.');
+  throw new LibraryError('invalid', 'webpNoSize');
 }

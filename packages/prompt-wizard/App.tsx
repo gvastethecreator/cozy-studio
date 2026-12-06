@@ -13,7 +13,7 @@ import { AppHeader } from './components/AppHeader';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LocalLibraryGate } from './components/LocalLibraryGate';
 import { AppProvider, useAppStore } from './contexts/AppContext';
-import { markLibraryReady, watchLibraryRevision } from './services/storage';
+import { watchLibraryRevision } from './services/storage';
 import { SessionMode } from './types';
 import { IconLoader } from './components/Icons';
 import { WIZARD_ANALYZE_EVENT, takePendingWizardImage } from '../../lib/catalogImageDrag';
@@ -264,7 +264,7 @@ const MainLayout = ({ active, standalone }: { active: boolean; standalone: boole
                 catalogSessionId,
                 (session) => {
                   if (!session.inspectorState)
-                    throw new Error('La sesión ya no admite notas de análisis.');
+                    throw new Error(t('promptWizard.shell.sessionNoNotes'));
                   const current = session.inspectorState.customInstructions ?? '';
                   const customInstructions = current.includes(directions)
                     ? current
@@ -274,7 +274,6 @@ const MainLayout = ({ active, standalone }: { active: boolean; standalone: boole
                     inspectorState: { ...session.inspectorState, customInstructions },
                   };
                 },
-                true,
                 signal,
               )
             }
@@ -380,16 +379,10 @@ const MainLayout = ({ active, standalone }: { active: boolean; standalone: boole
 const LibraryShell = ({ active, standalone }: { active: boolean; standalone: boolean }) => {
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    const disconnected = () => setReady(false);
-    window.addEventListener('vpa-local-disconnected', disconnected);
-    return () => window.removeEventListener('vpa-local-disconnected', disconnected);
-  }, []);
-  useEffect(() => {
     if (!ready) return undefined;
     return watchLibraryRevision();
   }, [ready]);
   const onReady = useCallback(() => {
-    markLibraryReady();
     setReady(true);
   }, []);
   if (!ready) return <LocalLibraryGate onReady={onReady} />;

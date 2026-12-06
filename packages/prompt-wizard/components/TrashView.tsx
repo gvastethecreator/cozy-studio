@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useT } from '../../../lib/i18n';
 import { useAppStore } from '../contexts/AppContext';
 import { TrashItem } from '../types';
-import { IconTrash, IconRotateCcw, IconBox, IconCode, IconPhoto, IconHistory } from './Icons';
+import { IconTrash, IconRotateCcw, IconBox, IconCode, IconHistory } from './Icons';
 import { ConfirmDialog } from './ConfirmDialog';
 import { ViewHeader } from './ViewHeader';
 
@@ -22,19 +22,11 @@ export const TrashView: React.FC = () => {
 
   const getItemIcon = (item: TrashItem) => {
     if (item.type === 'WORKSPACE') return <IconBox className="w-6 h-6 text-app-accent" />;
-    if (item.type === 'SESSION') return <IconCode className="w-6 h-6 text-indigo-400" />;
-    return <IconPhoto className="w-6 h-6 text-app-success" />;
+    return <IconCode className="w-6 h-6 text-indigo-400" />;
   };
 
   const getItemName = (item: TrashItem) => {
-    if (item.type === 'WORKSPACE' || item.type === 'SESSION')
-      return item.data.name || t('promptWizard.shell.trash.unnamed');
-    if (item.type === 'ASSET' && item.data.url) {
-      if (item.data.url.startsWith('data:')) return t('promptWizard.shell.trash.localImage');
-      const parts = item.data.url.split('/');
-      return parts[parts.length - 1] || t('promptWizard.shell.trash.visualAsset');
-    }
-    return t('promptWizard.shell.trash.unknown');
+    return item.data.name || t('promptWizard.shell.trash.unnamed');
   };
 
   return (

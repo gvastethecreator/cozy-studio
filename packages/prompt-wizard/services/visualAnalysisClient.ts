@@ -4,7 +4,7 @@ import {
   LIBRARY_REQUEST_MS,
   PROVIDER_INSPECTION_MS,
 } from '../domain/analysis/limits';
-import { t } from '../../../lib/i18n';
+import { t, type TranslationKey } from '../../../lib/i18n';
 import { requestPromptWizard } from '../../../services/studio-api/promptWizard';
 import {
   isStudioOfflineError,
@@ -15,6 +15,18 @@ import {
 /** The browser waits this long after the server's own deadline, so it receives the server's error. */
 const CLIENT_MARGIN_MS = 5_000;
 export const LIBRARY_CLIENT_MS = LIBRARY_REQUEST_MS + CLIENT_MARGIN_MS;
+
+function libraryErrorText(payload: Record<string, unknown>): string {
+  const key = `promptWizard.library.error.${String(payload.reason)}` as TranslationKey;
+  const params: Record<string, string | number> = {};
+  if (payload.params && typeof payload.params === 'object') {
+    for (const [name, value] of Object.entries(payload.params)) {
+      if (typeof value === 'string' || typeof value === 'number') params[name] = value;
+    }
+  }
+  const text = typeof payload.reason === 'string' ? t(key, params) : key;
+  return (text === key ? String(payload.message) : text).slice(0, 500);
+}
 
 /**
  * One Prompt Wizard call through Cozy's `request()`, with a deadline. Errors stay
@@ -44,9 +56,10 @@ export async function wizardRequest(
         code: STUDIO_OFFLINE,
       });
     }
-    // Library errors keep the library's own text in `message` until they get keys.
+    // A library error carries a `reason` key; the browser shows it in the active language. A reason
+    // without a text (or none) shows the server's English message.
     if (error instanceof StudioApiError && typeof error.payload?.message === 'string') {
-      throw new StudioApiError(error.payload.message.slice(0, 500), {
+      throw new StudioApiError(libraryErrorText(error.payload), {
         status: error.status,
         code: error.code,
         reason: error.reason,

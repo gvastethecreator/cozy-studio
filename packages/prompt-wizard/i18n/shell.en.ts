@@ -101,15 +101,88 @@ export const shellEn = {
   'promptWizard.shell.trash.expiring': 'Expiring',
   'promptWizard.shell.trash.expiresIn': 'Expires in {days} d',
   'promptWizard.shell.trash.unnamed': 'Unnamed',
-  'promptWizard.shell.trash.localImage': 'Local image',
-  'promptWizard.shell.trash.visualAsset': 'Image',
-  'promptWizard.shell.trash.unknown': 'Unknown item',
   'promptWizard.shell.trash.kind.WORKSPACE': 'Project',
   'promptWizard.shell.trash.kind.SESSION': 'Session',
-  'promptWizard.shell.trash.kind.ASSET': 'Image',
 
   'promptWizard.shell.library.opening': 'Opening the library…',
   'promptWizard.shell.library.failedTitle': 'Could not open the library',
   'promptWizard.shell.library.failed': 'Could not open the local library.',
   'promptWizard.shell.library.retry': 'Retry',
+  'promptWizard.shell.errorBoundary.title': 'Critical error',
+  'promptWizard.shell.errorBoundary.fallback':
+    'An unexpected error happened while drawing the screen.',
+  'promptWizard.shell.errorBoundary.reload': 'Reload',
+  'promptWizard.shell.shortcuts.title': 'Keyboard shortcuts',
+  'promptWizard.shell.shortcuts.show': 'Show shortcuts',
+  'promptWizard.shell.shortcuts.closeDialog': 'Close the active dialog',
+  'promptWizard.shell.shortcuts.close': 'Close the shortcuts help',
+  'promptWizard.shell.media.noData': 'There is no data or preview URL for this image.',
+  'promptWizard.shell.media.readFailed': 'Could not read the image file.',
+  'promptWizard.shell.media.fetchFailed': 'Could not load the image ({status}).',
+  'promptWizard.shell.media.remoteFailed':
+    'Could not process the remote image. Check the connection or CORS permissions.',
+  'promptWizard.library.error.newerVersion':
+    'The library was saved by a newer version of Prompt Wizard. Nothing was changed.',
+  'promptWizard.library.error.revisionCorrupt':
+    'The saved revision is damaged and was not rewritten.',
+  'promptWizard.library.error.projectChangedRefresh':
+    'The project changed in another session. Refresh the library before saving; nothing was overwritten.',
+  'promptWizard.library.error.projectChanged':
+    'The project changed in another session. Nothing was overwritten.',
+  'promptWizard.library.error.inboxExists': 'The No project tray already exists.',
+  'promptWizard.library.error.projectNotFound': 'The project was not found.',
+  'promptWizard.library.error.pickTwoProjects': 'Pick two different projects.',
+  'promptWizard.library.error.sessionNotFound': 'The session was not found.',
+  'promptWizard.library.error.sessionOtherProject': 'The session belongs to another project.',
+  'promptWizard.library.error.sessionTrashed':
+    'That session was moved to the trash. Restore it before saving it.',
+  'promptWizard.library.error.patchMalformed': 'The session patch is malformed.',
+  'promptWizard.library.error.patchIdVersion': 'The patch cannot change the id or the version.',
+  'promptWizard.library.error.trashItemNotFound': 'The trash item was not found.',
+  'promptWizard.library.error.projectIdExists': 'A project with that id already exists.',
+  'promptWizard.library.error.sessionExists': 'That session already exists.',
+  'promptWizard.library.error.notProjectOrSession': 'This item is neither a project nor a session.',
+  'promptWizard.library.error.preferencesCorrupt':
+    'The saved preferences are damaged and were not rewritten.',
+  'promptWizard.library.error.backupNoVersion': 'The backup has no known library version.',
+  'promptWizard.library.error.backupMalformed': 'The backup is malformed.',
+  'promptWizard.library.error.backupMissingImage': 'The backup is missing an image of a session.',
+  'promptWizard.library.error.libraryChangedRestore':
+    'The library changed while the restore was prepared. Nothing was overwritten.',
+  'promptWizard.library.error.backupDuplicateIds': 'The backup contains duplicate ids.',
+  'promptWizard.library.error.libraryVersionCorrupt':
+    'The library version is damaged. Nothing was changed.',
+  'promptWizard.library.error.libraryBusy': 'The local library is busy. Retry the write.',
+  'promptWizard.library.error.copyVerifyFailed': 'The copy did not pass verification.',
+  'promptWizard.library.error.projectCorrupt':
+    'The saved project is damaged and was not rewritten.',
+  'promptWizard.library.error.sessionImageMissing': 'The session image is not in the library.',
+  'promptWizard.library.error.recordCorrupt': 'A saved record is damaged and was not rewritten.',
+  'promptWizard.library.error.receiptsInvalid': 'The patch receipts are not valid.',
+  'promptWizard.library.error.receiptMalformed': 'A patch receipt is malformed.',
+  'promptWizard.library.error.receiptNoRequestId': 'A patch receipt has no requestId.',
+  'promptWizard.library.error.receiptNeedsTarget': 'A receipt needs a resultId or an elementId.',
+  'promptWizard.library.error.imageTypeInvalid': 'The image type is not valid.',
+  'promptWizard.library.error.backupImageMalformed': 'An image in the backup is malformed.',
+  'promptWizard.library.error.backupImageIdMismatch':
+    'An image in the backup does not match its id.',
+  'promptWizard.library.error.sessionChangedElsewhere':
+    'The session changed in another tab or by an agent. Refresh before saving; nothing was overwritten.',
+  'promptWizard.library.error.backupCopyFailed':
+    'The backup copy {target} could not be created{detail}. The library did not change.',
+  'promptWizard.library.error.imageNotBase64': 'The image must be base64, without spaces or paths.',
+  'promptWizard.library.error.imageTooLarge': 'The image is over the allowed size.',
+  'promptWizard.library.error.imageEncodingInvalid': 'The image encoding is not valid.',
+  'promptWizard.library.error.imageContentMismatch': 'The image content does not match its type.',
+  'promptWizard.library.error.pngHeader': 'The PNG has no valid header.',
+  'promptWizard.library.error.imageDimensions':
+    'The image must be between 1 and {maxEdge} px per side.',
+  'promptWizard.library.error.jpegMalformed': 'The JPEG is malformed.',
+  'promptWizard.library.error.jpegNoSize': 'The JPEG does not declare its size.',
+  'promptWizard.library.error.webpMalformed': 'The WebP is malformed.',
+  'promptWizard.library.error.webpNoSize': 'The WebP does not declare its size.',
+  'promptWizard.library.error.cozyLibraryUnavailable': "Cozy's library is not available.",
+  'promptWizard.library.error.sessionImageGone':
+    "The session has no attached image, or it is no longer in Cozy's library.",
+  'promptWizard.shell.sessionNoNotes': 'This session no longer takes analysis notes.',
 } as const;

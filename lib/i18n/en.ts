@@ -868,6 +868,11 @@ export const en = {
   'promptWizard.settings.erase.done': 'Library erased. Backup copy: {path}',
   'promptWizard.settings.erase.nothing': 'There was no library to erase.',
   'promptWizard.settings.erase.failed': 'Could not erase the library.',
+  // The erase's own failures: Settings shows them with the module off.
+  'promptWizard.library.error.libraryDeleteFailed':
+    'The library could not be deleted{detail}. The backup copy is at {path}.',
+  'promptWizard.library.error.backupWriteFailed':
+    'The backup copy {path} could not be written{detail}. The library was not deleted.',
   'promptWizard.moduleOff.title': 'Prompt Wizard is turned off',
   'promptWizard.moduleOff.body':
     'Open Studio, go to Settings → Styles & workflows → Workflow modules, turn on Prompt Wizard and reload this page.',
@@ -892,6 +897,32 @@ export const en = {
     one: 'Write or ask for {fields} before you save.',
     other: 'Write or ask for these {count} fields before you save: {fields}.',
   },
+  'nav.label': 'Studio navigation',
+  'nav.create': 'Create',
+  'nav.createOpen': 'Open create workspace',
+  'nav.library': 'Library',
+  'nav.libraryOpen': 'Open Library',
+  'nav.styles': 'Styles',
+  'nav.promptWizard': 'Prompt Wizard',
+  'imageMenu.useAsReference': 'Use as reference',
+  'imageMenu.analyze': 'Analyze in Prompt Wizard',
+  'imageMenu.removeFavorite': 'Remove favorite',
+  'imageMenu.addFavorite': 'Add favorite',
+  'imageMenu.tags': 'Tags',
+  'imageMenu.collections': 'Collections',
+  'imageMenu.copyPrompt': 'Copy prompt',
+  'imageMenu.copyImage': 'Copy image',
+  'imageMenu.openNewTab': 'Open image in new tab',
+  'imageMenu.noBrowserUrl': 'The original image is not available as a browser URL.',
+  'imageMenu.openFolder': 'Open containing folder',
+  'imageMenu.openFolderHint': 'Available locally when the original file exists.',
+  'imageMenu.openFolderFailed': 'Could not open containing folder.',
+  'imageMenu.download': 'Download',
+  'imageMenu.convert': 'Convert or compress',
+  'imageMenu.loadConfig': 'Load configuration',
+  'imageMenu.regenerate': 'Regenerate',
+  'imageMenu.trash': 'Move to trash',
+  'imageMenu.back': '← Back to image actions',
 } as const;
 
 export type MessageKey = keyof typeof en;

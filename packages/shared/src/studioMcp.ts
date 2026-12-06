@@ -536,11 +536,12 @@ export const studioMcpTools = {
   wizard_compose_request: {
     access: 'read',
     description:
-      'Prompt Wizard: compose the visual analysis request for a session and a named client (providerId, never inferred). Reads the session image by its id. Calls no provider and changes nothing. Returns the request, sessionVersion and imageSha256. Run the request with that client, then save the JSON report with wizard_save_report.',
+      'Prompt Wizard: compose the visual analysis request for a session and a named client (providerId, never inferred). Reads the session image by its id. Calls no provider and changes nothing. Pass language (en or es, the Studio UI language from studio_settings) so the report text a person reads comes out in it; prompts stay English, and without language the report is in English. Returns the request, sessionVersion and imageSha256. Run the request with that client, then save the JSON report with wizard_save_report.',
     schema: wizardTool({
       workspaceId: wizardId,
       sessionId: wizardId,
       providerId: z.string().min(1).max(64),
+      language: z.enum(['en', 'es']).optional(),
       count: z.number().int().min(1).max(12).optional(),
       formats: z.array(z.string().max(100)).max(12).optional(),
       styles: z.array(z.string().max(100)).max(12).optional(),

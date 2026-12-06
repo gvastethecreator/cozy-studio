@@ -28,21 +28,23 @@ const OPERATIONS = new Set([
 function objectInput(input: unknown): Record<string, unknown> {
   if (input === undefined) return {};
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
-    throw new LibraryError('invalid', 'La operación necesita un objeto de entrada.');
+    throw new LibraryError('invalid', 'payload', {
+      detail: 'The operation needs an input object.',
+    });
   }
   return input as Record<string, unknown>;
 }
 
 function requiredId(value: unknown): string {
   if (typeof value !== 'string' || !value || value.length > 200) {
-    throw new LibraryError('invalid', 'El identificador no es válido.');
+    throw new LibraryError('invalid', 'payload', { detail: 'The id is not valid.' });
   }
   return value;
 }
 
 function requiredVersion(value: unknown): number {
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0)
-    throw new LibraryError('invalid', 'La versión del proyecto no es válida.');
+    throw new LibraryError('invalid', 'payload', { detail: 'The project version is not valid.' });
   return value;
 }
 
@@ -53,7 +55,9 @@ export async function runLibraryOperation(
   input: unknown,
 ): Promise<unknown> {
   if (!OPERATIONS.has(operation))
-    throw new LibraryError('invalid', 'La operación de biblioteca no existe.');
+    throw new LibraryError('invalid', 'payload', {
+      detail: 'The library operation does not exist.',
+    });
   const record = objectInput(input);
   switch (operation) {
     case 'status':
@@ -64,7 +68,7 @@ export async function runLibraryOperation(
       return library.listWorkspaces();
     case 'workspace.read': {
       const workspace = library.readWorkspace(requiredId(record.id));
-      if (!workspace) throw new LibraryError('not_found', 'No se encontró el proyecto.');
+      if (!workspace) throw new LibraryError('not_found', 'projectNotFound');
       return workspace;
     }
     case 'workspace.save':
@@ -117,6 +121,8 @@ export async function runLibraryOperation(
     case 'backup.import':
       return library.importBackup(input);
     default:
-      throw new LibraryError('invalid', 'La operación de biblioteca no existe.');
+      throw new LibraryError('invalid', 'payload', {
+        detail: 'The library operation does not exist.',
+      });
   }
 }

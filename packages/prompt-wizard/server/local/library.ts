@@ -4,7 +4,7 @@ import path from 'node:path';
 import { Database } from 'bun:sqlite';
 import { DEFAULT_ANALYSIS_PROVIDER_ID } from '../../domain/analysis/providers';
 import { stripRetiredVisualAnalysisFields } from '../../domain/analysis/validation';
-import { LibraryError } from './errors';
+import { LibraryError, type LibraryErrorReason } from './errors';
 import { assertImageEdge, decodeBase64 } from './images';
 import {
   IMAGE_ID_PATTERN,
@@ -135,10 +135,7 @@ export class LocalLibrary {
       .run('libraryId', crypto.randomUUID());
     const version = this.schemaVersion();
     if (version > LIBRARY_SCHEMA_VERSION) {
-      throw new LibraryError(
-        'invalid',
-        'La biblioteca la guardó una versión más nueva de Prompt Wizard. No se modificó.',
-      );
+      throw new LibraryError('invalid', 'newerVersion');
     }
     if (version === LIBRARY_SCHEMA_VERSION || !existing) {
       this.db.exec(SESSION_SCHEMA);
@@ -176,7 +173,7 @@ export class LocalLibrary {
     if (value === null) return 0;
     const parsed = Number(value);
     if (!Number.isInteger(parsed) || parsed < 0) {
-      throw new LibraryError('invalid', 'La revisión guardada está dañada y no se reescribió.');
+      throw new LibraryError('invalid', 'revisionCorrupt');
     }
     return parsed;
   }
@@ -217,10 +214,7 @@ export class LocalLibrary {
     const incoming = validateWorkspaceMeta(value) as WorkspaceMeta;
     const stored = this.readMeta(incoming.id);
     if (stored && stored.version !== incoming.version) {
-      throw new LibraryError(
-        'conflict',
-        'El proyecto cambió en otra sesión. Actualiza la biblioteca antes de guardar; no se sobrescribió nada.',
-      );
+      throw new LibraryError('conflict', 'projectChangedRefresh');
     }
     const next: WorkspaceMeta = { ...incoming, version: stored ? stored.version + 1 : 1 };
     // The tombstones and the tray mark belong to the library, not to the caller's copy.
@@ -230,7 +224,7 @@ export class LocalLibrary {
       delete next.inbox;
       if (stored.inbox) next.inbox = true;
     } else if (next.inbox) {
-      if (this.inboxId()) throw new LibraryError('conflict', 'Ya existe la bandeja Sin proyecto.');
+      if (this.inboxId()) throw new LibraryError('conflict', 'inboxExists');
     } else delete next.inbox;
     this.putDocument('workspace', next.id, next);
     return next;
@@ -238,12 +232,9 @@ export class LocalLibrary {
 
   private requireWorkspace(id: string, version?: unknown): WorkspaceMeta {
     const workspace = this.readMeta(id);
-    if (!workspace) throw new LibraryError('not_found', 'No se encontró el proyecto.');
+    if (!workspace) throw new LibraryError('not_found', 'projectNotFound');
     if (version !== undefined && workspace.version !== version) {
-      throw new LibraryError(
-        'conflict',
-        'El proyecto cambió en otra sesión. No se sobrescribió nada.',
-      );
+      throw new LibraryError('conflict', 'projectChanged');
     }
     return workspace;
   }
@@ -268,8 +259,7 @@ export class LocalLibrary {
     targetVersion: number,
     sourceVersion: number,
   ): JsonRecord {
-    if (targetId === sourceId)
-      throw new LibraryError('invalid', 'Selecciona dos proyectos distintos.');
+    if (targetId === sourceId) throw new LibraryError('invalid', 'pickTwoProjects');
     let saved!: JsonRecord;
     this.transaction(() => {
       const target = this.requireWorkspace(targetId, targetVersion);
@@ -304,7 +294,7 @@ export class LocalLibrary {
   readSession(workspaceId: string, sessionId: string): JsonRecord {
     const row = this.sessionRow(requireStoredId(sessionId));
     if (!row || row.workspace_id !== workspaceId)
-      throw new LibraryError('not_found', 'No se encontró la sesión.');
+      throw new LibraryError('not_found', 'sessionNotFound');
     return this.sessionFromRow(row);
   }
 
@@ -324,16 +314,13 @@ export class LocalLibrary {
       let position: number;
       if (row) {
         if (row.workspace_id !== projectId)
-          throw new LibraryError('conflict', 'La sesión pertenece a otro proyecto.');
+          throw new LibraryError('conflict', 'sessionOtherProject');
         if (row.version !== incoming.version) throw sessionConflict();
         version = row.version + 1;
         position = row.position;
       } else {
         if (workspace.deletedSessionIds?.includes(id)) {
-          throw new LibraryError(
-            'conflict',
-            'Esa sesión se movió a la papelera. Restáurala antes de guardarla.',
-          );
+          throw new LibraryError('conflict', 'sessionTrashed');
         }
         position = this.edgePosition(projectId, 'first') - 1;
       }
@@ -350,21 +337,20 @@ export class LocalLibrary {
   patchSession(workspaceId: unknown, sessionId: unknown, patch: unknown): SessionWrite {
     const projectId = requireStoredId(workspaceId);
     const id = requireStoredId(sessionId);
-    const input = objectValue(patch, 'El parche de la sesión está malformado.');
+    const input = objectValue(patch, 'patchMalformed');
     if (Object.keys(input).some((key) => !['version', 'set', 'receipts'].includes(key)))
-      throw new LibraryError('invalid', 'El parche de la sesión está malformado.');
+      throw new LibraryError('invalid', 'patchMalformed');
     let saved!: SessionWrite;
     this.transaction(() => {
       const row = this.sessionRow(id);
       if (!row || row.workspace_id !== projectId)
-        throw new LibraryError('not_found', 'No se encontró la sesión.');
+        throw new LibraryError('not_found', 'sessionNotFound');
       if (input.version !== undefined && input.version !== row.version) throw sessionConflict();
       const session = this.sessionFromRow(row);
       if (input.set !== undefined) {
-        const set = objectValue(input.set, 'El parche de la sesión está malformado.');
+        const set = objectValue(input.set, 'patchMalformed');
         for (const [key, value] of Object.entries(set)) {
-          if (PATCH_FORBIDDEN_KEYS.has(key))
-            throw new LibraryError('invalid', 'El parche no puede cambiar el id ni la versión.');
+          if (PATCH_FORBIDDEN_KEYS.has(key)) throw new LibraryError('invalid', 'patchIdVersion');
           if (value === null) delete session[key];
           else if (value !== undefined) session[key] = value;
         }
@@ -387,7 +373,7 @@ export class LocalLibrary {
       const workspace = this.requireWorkspace(workspaceId, version);
       const row = this.sessionRow(sessionId);
       if (!row || row.workspace_id !== workspaceId)
-        throw new LibraryError('not_found', 'No se encontró la sesión.');
+        throw new LibraryError('not_found', 'sessionNotFound');
       this.putDocument('trash', sessionId, {
         id: sessionId,
         type: 'SESSION',
@@ -423,10 +409,9 @@ export class LocalLibrary {
     let saved!: JsonRecord;
     this.transaction(() => {
       const item = this.readDocument('trash', requireStoredId(id));
-      if (!item) throw new LibraryError('not_found', 'No se encontró el elemento de la papelera.');
+      if (!item) throw new LibraryError('not_found', 'trashItemNotFound');
       if (item.type === 'WORKSPACE') {
-        if (this.readMeta(id))
-          throw new LibraryError('conflict', 'Ya existe un proyecto con ese identificador.');
+        if (this.readMeta(id)) throw new LibraryError('conflict', 'projectIdExists');
         const workspace = validateWorkspace(item.data);
         // A tray restored next to a newer tray becomes an ordinary project.
         if (workspace.inbox && this.inboxId()) delete workspace.inbox;
@@ -434,14 +419,14 @@ export class LocalLibrary {
         let position = 0;
         for (const session of workspace.sessions as JsonRecord[]) {
           if (this.sessionRow(String(session.id)))
-            throw new LibraryError('conflict', 'Ya existe esa sesión.');
+            throw new LibraryError('conflict', 'sessionExists');
           this.putSession(id, position++, Number(session.version) || 1, session, undefined);
         }
         saved = withSessions(meta, this.sessionsOf(id));
       } else if (item.type === 'SESSION') {
         const workspaceId = requireStoredId(item.workspaceId);
         const workspace = this.requireWorkspace(workspaceId);
-        if (this.sessionRow(id)) throw new LibraryError('conflict', 'Ya existe esa sesión.');
+        if (this.sessionRow(id)) throw new LibraryError('conflict', 'sessionExists');
         const session = validateSession(item.data);
         this.putSession(
           workspaceId,
@@ -456,7 +441,7 @@ export class LocalLibrary {
           deletedSessionIds: (workspace.deletedSessionIds ?? []).filter((item) => item !== id),
         });
         saved = withSessions(meta, this.sessionsOf(workspaceId));
-      } else throw new LibraryError('invalid', 'Este elemento no es un proyecto ni una sesión.');
+      } else throw new LibraryError('invalid', 'notProjectOrSession');
       this.db.prepare("DELETE FROM documents WHERE kind = 'trash' AND id = ?").run(id);
     });
     return saved;
@@ -503,10 +488,7 @@ export class LocalLibrary {
       return validatePreferences(JSON.parse(value) as unknown);
     } catch (error) {
       if (error instanceof LibraryError) throw error;
-      throw new LibraryError(
-        'invalid',
-        'Las preferencias guardadas están dañadas y no se reescribieron.',
-      );
+      throw new LibraryError('invalid', 'preferencesCorrupt');
     }
   }
 
@@ -573,15 +555,12 @@ export class LocalLibrary {
           ...parseLegacyBackup(JSON.stringify(value)),
           preferences: this.readSettings(),
         }
-      : objectValue(value, 'El backup está malformado.');
+      : objectValue(value, 'backupMalformed');
     if (!READABLE_BACKUP_VERSIONS.includes(Number(input.schemaVersion))) {
-      throw new LibraryError(
-        'invalid',
-        'El backup no tiene una versión conocida de la biblioteca.',
-      );
+      throw new LibraryError('invalid', 'backupNoVersion');
     }
     if (!Array.isArray(input.workspaces) || !Array.isArray(input.trash)) {
-      throw new LibraryError('invalid', 'El backup está malformado.');
+      throw new LibraryError('invalid', 'backupMalformed');
     }
     const preferences =
       input.preferences === null || input.preferences === undefined
@@ -607,15 +586,11 @@ export class LocalLibrary {
       .map((item) => validateTrash(item));
     const needed = referencedImageIds(workspaces, trash);
     for (const imageId of needed) {
-      if (!images.has(imageId))
-        throw new LibraryError('invalid', 'Al backup le falta una imagen de una sesión.');
+      if (!images.has(imageId)) throw new LibraryError('invalid', 'backupMissingImage');
     }
     this.transaction(() => {
       if (this.revision() !== startingRevision)
-        throw new LibraryError(
-          'conflict',
-          'La biblioteca cambió mientras se preparaba la restauración. No se sobrescribió nada.',
-        );
+        throw new LibraryError('conflict', 'libraryChangedRestore');
       this.db.prepare("DELETE FROM documents WHERE kind IN ('workspace', 'trash')").run();
       this.db.prepare('DELETE FROM sessions').run();
       this.db.prepare('DELETE FROM images').run();
@@ -626,8 +601,7 @@ export class LocalLibrary {
       const ids = new Set<string>();
       for (const workspace of workspaces) {
         const id = String(workspace.id);
-        if (ids.has(id))
-          throw new LibraryError('invalid', 'El backup contiene identificadores duplicados.');
+        if (ids.has(id)) throw new LibraryError('invalid', 'backupDuplicateIds');
         ids.add(id);
         const { sessions, ...meta } = workspace;
         meta.version = Math.max(startingRevision, Number(meta.version)) + 1;
@@ -635,14 +609,13 @@ export class LocalLibrary {
         let position = 0;
         for (const session of sessions as JsonRecord[]) {
           if (this.sessionRow(String(session.id)))
-            throw new LibraryError('invalid', 'El backup contiene identificadores duplicados.');
+            throw new LibraryError('invalid', 'backupDuplicateIds');
           this.putSession(id, position++, Number(session.version) || 1, session, undefined);
         }
       }
       const trashIds = new Set<string>();
       for (const item of trash) {
-        if (trashIds.has(String(item.id)))
-          throw new LibraryError('invalid', 'El backup contiene identificadores duplicados.');
+        if (trashIds.has(String(item.id))) throw new LibraryError('invalid', 'backupDuplicateIds');
         trashIds.add(String(item.id));
         this.putDocument('trash', String(item.id), item);
       }
@@ -660,7 +633,7 @@ export class LocalLibrary {
     if (value === null) return 1;
     const parsed = Number(value);
     if (!Number.isInteger(parsed) || parsed < 1) {
-      throw new LibraryError('invalid', 'La versión de la biblioteca está dañada. No se modificó.');
+      throw new LibraryError('invalid', 'libraryVersionCorrupt');
     }
     return parsed;
   }
@@ -683,10 +656,7 @@ export class LocalLibrary {
         /* A locked partial copy must not hide the error below. */
       }
       const reason = error instanceof Error ? ` (${error.message})` : '';
-      throw new LibraryError(
-        'invalid',
-        `No se pudo crear la copia de seguridad ${target}${reason}. La biblioteca no cambió.`,
-      );
+      throw new LibraryError('invalid', 'backupCopyFailed', { target, detail: reason });
     }
   }
 
@@ -791,10 +761,7 @@ export class LocalLibrary {
       if (error instanceof LibraryError) throw error;
       const message = error instanceof Error ? error.message : '';
       if (message.includes('SQLITE_BUSY') || message.includes('database is locked')) {
-        throw new LibraryError(
-          'conflict',
-          'La biblioteca local está ocupada. Reintenta la escritura.',
-        );
+        throw new LibraryError('conflict', 'libraryBusy');
       }
       throw error;
     }
@@ -814,7 +781,7 @@ export class LocalLibrary {
       counts.trash !== trash.length ||
       Number(storedSessions.n) !== sessions
     )
-      throw new LibraryError('invalid', 'La copia no superó la verificación.');
+      throw new LibraryError('invalid', 'copyVerifyFailed');
   }
 
   private counts(): { workspaces: number; trash: number } {
@@ -845,7 +812,7 @@ export class LocalLibrary {
   private readMeta(id: string): WorkspaceMeta | null {
     const meta = this.readDocument('workspace', id) as WorkspaceMeta | null;
     if (meta && !Number.isInteger(meta.version))
-      throw new LibraryError('invalid', 'El proyecto guardado está dañado y no se reescribió.');
+      throw new LibraryError('invalid', 'projectCorrupt');
     return meta;
   }
 
@@ -904,7 +871,7 @@ export class LocalLibrary {
     const media = session.media as { imageId?: string } | undefined;
     const imageId = media?.imageId ?? null;
     if (imageId && !this.imageExists(imageId))
-      throw new LibraryError('invalid', 'La imagen de la sesión no está en la biblioteca.');
+      throw new LibraryError('invalid', 'sessionImageMissing');
     const stored = { ...session, version };
     this.db
       .prepare(`
@@ -953,8 +920,7 @@ export class LocalLibrary {
 
   private parseStored(body: string): JsonRecord {
     const value = parseLoose(body);
-    if (!value)
-      throw new LibraryError('invalid', 'Un registro guardado está dañado y no se reescribió.');
+    if (!value) throw new LibraryError('invalid', 'recordCorrupt');
     return value;
   }
 
@@ -1006,10 +972,7 @@ function withSessions(meta: JsonRecord, sessions: JsonRecord[]): JsonRecord {
 }
 
 function sessionConflict(): LibraryError {
-  return new LibraryError(
-    'conflict',
-    'La sesión cambió en otra pestaña o por un agente. Actualiza antes de guardar; no se sobrescribió nada.',
-  );
+  return new LibraryError('conflict', 'sessionChangedElsewhere');
 }
 
 /** A session on its way in: the same normalization as the stored data, before validation. */
@@ -1024,21 +987,21 @@ function cleanSessionForWrite(value: unknown): unknown {
 /** Upserts receipts by `requestId`. Returns the prompt or piece ids that no longer exist. */
 function applyReceipts(session: JsonRecord, value: unknown): string[] {
   if (!Array.isArray(value) || value.length > 1_000)
-    throw new LibraryError('invalid', 'Los recibos del parche no son válidos.');
+    throw new LibraryError('invalid', 'receiptsInvalid');
   const missing = new Set<string>();
   for (const entry of value) {
-    const item = objectValue(entry, 'Un recibo del parche está malformado.');
-    const receipt = objectValue(item.receipt, 'Un recibo del parche está malformado.');
+    const item = objectValue(entry, 'receiptMalformed');
+    const receipt = objectValue(item.receipt, 'receiptMalformed');
     if (
       typeof receipt.requestId !== 'string' ||
       !receipt.requestId ||
       receipt.requestId.length > 200
     )
-      throw new LibraryError('invalid', 'Un recibo del parche no tiene requestId.');
+      throw new LibraryError('invalid', 'receiptNoRequestId');
     const byResult = typeof item.resultId === 'string';
     const targetId = byResult ? item.resultId : item.elementId;
     if (typeof targetId !== 'string' || (byResult && item.elementId !== undefined))
-      throw new LibraryError('invalid', 'Un recibo necesita resultId o elementId.');
+      throw new LibraryError('invalid', 'receiptNeedsTarget');
     const list = byResult ? session.results : session.elements;
     const key = byResult ? 'cozyGenerations' : 'generations';
     const target = Array.isArray(list)
@@ -1070,20 +1033,17 @@ interface PendingImage {
 type ExtractImage = (data: string, mimeType: unknown) => PendingImage;
 
 function decodePendingImage(data: string, mimeType: unknown): PendingImage {
-  if (!isImageMimeType(mimeType))
-    throw new LibraryError('invalid', 'El tipo de imagen no es válido.');
+  if (!isImageMimeType(mimeType)) throw new LibraryError('invalid', 'imageTypeInvalid');
   const bytes = decodeBase64(data);
   const size = assertImageEdge(bytes, mimeType);
   return { id: createHash('sha256').update(bytes).digest('hex'), mimeType, size, bytes };
 }
 
 function decodeBackupImage(value: unknown): PendingImage {
-  const image = objectValue(value, 'Una imagen del backup está malformada.');
-  if (typeof image.data !== 'string')
-    throw new LibraryError('invalid', 'Una imagen del backup está malformada.');
+  const image = objectValue(value, 'backupImageMalformed');
+  if (typeof image.data !== 'string') throw new LibraryError('invalid', 'backupImageMalformed');
   const pending = decodePendingImage(image.data, image.mimeType);
-  if (image.id !== pending.id)
-    throw new LibraryError('invalid', 'Una imagen del backup no coincide con su id.');
+  if (image.id !== pending.id) throw new LibraryError('invalid', 'backupImageIdMismatch');
   return pending;
 }
 
@@ -1204,15 +1164,15 @@ function cleanPreferences(value: unknown): unknown {
   return preferences;
 }
 
-function objectValue(value: unknown, message: string): JsonRecord {
+function objectValue(value: unknown, reason: LibraryErrorReason): JsonRecord {
   if (!value || typeof value !== 'object' || Array.isArray(value))
-    throw new LibraryError('invalid', message);
+    throw new LibraryError('invalid', reason);
   return value as JsonRecord;
 }
 
 function requireStoredId(value: unknown): string {
   if (typeof value !== 'string' || !value || value.length > 200) {
-    throw new LibraryError('invalid', 'El identificador no es válido.');
+    throw new LibraryError('invalid', 'payload', { detail: 'The id is not valid.' });
   }
   return value;
 }

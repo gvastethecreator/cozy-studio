@@ -400,7 +400,7 @@ function CarouselFilmstrip({
             className={`carousel-thumbnail relative shrink-0 rounded-[var(--wb-radius)] overflow-hidden border snap-center cursor-pointer transition-[border-color,box-shadow,opacity] duration-150
                             ${
                               idx === activeIndex
-                                ? 'ring-2 ring-[color:var(--control-edge)] bg-accent-tint border-transparent opacity-100'
+                                ? 'bg-accent-tint border-transparent opacity-100'
                                 : 'opacity-60 hover:opacity-100 border-transparent'
                             }
                         `}
@@ -409,9 +409,9 @@ function CarouselFilmstrip({
               src={img.thumbnail || img.src}
               draggable={false}
               alt=""
-              width={40}
-              height={40}
-              className="size-full object-cover"
+              width={96}
+              height={74}
+              className="size-full object-contain"
               loading="lazy"
               decoding="async"
             />

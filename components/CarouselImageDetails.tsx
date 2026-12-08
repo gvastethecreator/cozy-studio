@@ -68,7 +68,7 @@ export function CarouselImageDetails({
       aria-label="Image details"
     >
       <h2 className="text-sm font-semibold text-[color:var(--wb-ink)]">Image details</h2>
-      <dl className="carousel-metadata text-xs">
+      <dl className="carousel-metadata text-sm">
         {metadata
           .filter(([, value]) => value)
           .map(([label, value]) => (
@@ -165,7 +165,7 @@ export function CarouselImageDetails({
       {image.config.prompt && (
         <section className="carousel-detail-prompt" aria-label="Full image prompt">
           <header className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold text-[color:var(--wb-muted)]">Prompt</h3>
+            <h3 className="text-sm font-normal text-[color:var(--wb-ink)]">Prompt</h3>
             {onCopyPrompt && (
               <Button
                 variant="secondary"

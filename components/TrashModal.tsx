@@ -46,7 +46,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({
         {/* Header */}
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-4 sm:items-center sm:p-6">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="rounded-[var(--wb-radius)] bg-red-500/10 p-2.5 text-[color:var(--wb-danger)]">
+            <div className="rounded-[var(--wb-radius)] bg-[color:var(--wb-well)] p-2.5 text-[color:var(--wb-ink)]">
               <Trash2 width={20} height={20} />
             </div>
             <div className="min-w-0">
@@ -63,10 +63,10 @@ export const TrashModal: React.FC<TrashModalProps> = ({
             {trash.length > 0 && (
               <>
                 <Button
-                  variant="ghost"
+                  variant="default"
                   type="button"
                   onClick={onRestoreAll}
-                  className="flex items-center gap-2 rounded-[var(--wb-radius)] bg-accent-500/10 px-3 py-2 text-[length:var(--wbp-label)] font-semibold tracking-normal text-accent-400 transition-colors hover:bg-accent-500/20 sm:px-4 cursor-pointer"
+                  className="flex items-center gap-2 font-normal"
                 >
                   <RotateCcw width={14} height={14} />
                   <span>Restore All</span>
@@ -75,7 +75,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({
                   variant="ghost"
                   type="button"
                   onClick={onEmpty}
-                  className="flex items-center gap-2 rounded-[var(--wb-radius)] bg-red-500/10 px-3 py-2 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-danger)] transition-colors hover:bg-red-500/20 sm:px-4 cursor-pointer"
+                  className="flex items-center gap-2 font-normal text-[color:var(--wb-danger)] hover:text-[color:var(--wb-danger)]"
                 >
                   <Trash width={14} height={14} />
                   <span>Delete permanently</span>
@@ -117,11 +117,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({
                 >
                   <div className="size-20 rounded-[var(--wb-radius)] overflow-hidden bg-[color:var(--wb-well)] flex-shrink-0 border border-[color:var(--wb-line)]">
                     {group.thumbnail && (
-                      <img
-                        src={group.thumbnail}
-                        className="size-full object-cover opacity-60 group-hover:opacity-100 transition-opacity"
-                        alt=""
-                      />
+                      <img src={group.thumbnail} className="size-full object-cover " alt="" />
                     )}
                   </div>
 
@@ -150,14 +146,15 @@ export const TrashModal: React.FC<TrashModalProps> = ({
                   </div>
 
                   <Button
-                    variant="ghost"
+                    variant="secondary"
                     type="button"
                     aria-label={`Restore batch ${group.id}`}
                     onClick={() => onRestore(group.id)}
                     data-tooltip="Restore image group"
-                    className="flex h-11 w-full items-center justify-center rounded-[var(--wb-radius)] bg-accent-500/10 p-3 text-accent-400 transition-[color,background-color,scale] hover:bg-accent-500 hover:text-[color:var(--wb-ink)] studio-pressable sm:w-auto cursor-pointer"
+                    className="flex h-11 w-full items-center justify-center font-normal sm:w-auto"
                   >
                     <RotateCcw width={18} height={18} />
+                    <span>Restore</span>
                   </Button>
                 </div>
               ))}

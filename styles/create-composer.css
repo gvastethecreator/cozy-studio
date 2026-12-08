@@ -1,0 +1,110 @@
+/* Composer geometry is scoped to Create rather than the shared workspace shell. */
+.create-tool-body {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+.create-tool-primary {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 20px 0;
+}
+.create-workspace .create-tool-body .create-tool-scroll {
+  min-height: 100px;
+}
+.create-workspace .create-reference-list {
+  min-height: 56px;
+  flex-wrap: nowrap;
+}
+.create-workspace .create-reference-list > div {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.create-workspace .create-reference-list .reference-tray {
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+}
+.create-workspace .create-reference-list :is(.reference-item, .create-add-reference) {
+  width: 56px;
+  height: 56px;
+  flex: 0 0 56px;
+  min-width: 56px;
+}
+.create-workspace .create-tool-scroll {
+  gap: 8px;
+  padding-block: 8px;
+}
+.create-workspace .create-tool-primary .create-prompt-section {
+  flex: 0 0 auto;
+  min-height: 0;
+  gap: 4px;
+}
+.create-workspace .create-tool-primary .create-composer {
+  min-height: 0;
+}
+.create-workspace .create-tools .create-tool-body .create-prompt-input {
+  flex: 0 0 auto;
+  min-height: 96px;
+  max-height: clamp(96px, 13vh, 160px);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.create-workspace .create-reference-area {
+  padding: 6px 8px;
+}
+.create-workspace .create-reference-heading {
+  margin-bottom: 2px;
+}
+.create-workspace .create-tool-footer {
+  --create-control-gap: 6px;
+  padding-block: 8px;
+}
+.create-workspace .create-tool-footer .create-output-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.create-workspace .create-tool-footer .create-field {
+  min-width: 0;
+}
+.create-workspace .create-tool-footer .create-generate-button {
+  min-height: 44px;
+  padding: 6px 8px;
+  gap: 6px;
+  white-space: nowrap;
+}
+.create-workspace .create-tool-footer .create-generate-button:disabled {
+  background: var(--muted);
+  border-color: var(--wb-line);
+  color: var(--wb-muted);
+  opacity: 1;
+}
+.create-workspace .create-tool-footer .create-generate-button:disabled :is(span, svg) {
+  color: inherit;
+}
+.create-workspace .create-output-summary {
+  margin: 4px 0 0;
+  font-size: var(--type-xs);
+}
+.create-workspace .create-footer-meta {
+  margin-top: 6px;
+  align-items: flex-start;
+}
+.create-workspace .create-local-status {
+  line-height: 1.35;
+}
+.create-workspace .cs-heading h2 {
+  white-space: nowrap;
+}
+.create-workspace .cs-heading .cs-count {
+  white-space: nowrap;
+}
+.create-workspace .cs-heading .cs-browse button {
+  padding-inline: 2px;
+  gap: 3px;
+  font-weight: 400;
+}
+.animation-draft-preview [aria-label='Animation preview'] > div:first-child {
+  height: 76px;
+}

@@ -302,6 +302,7 @@ describe('CreateWorkspace', () => {
       target: { value: 'Keep this correction' },
     });
     fireEvent.click(screen.getAllByRole('tab', { name: 'Styles' }).at(-1)!);
+    expect(rail.closest('.create-workspace')?.getAttribute('data-layout')).toBe('split');
     expect(panel.closest('[inert]')).toBeTruthy();
     fireEvent.change(screen.getByRole('textbox', { name: 'Catalog search' }), {
       target: { value: 'forest' },

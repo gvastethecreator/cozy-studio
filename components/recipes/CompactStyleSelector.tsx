@@ -742,11 +742,16 @@ function CompactStyleSelectorView({ model }: { model: CompactStyleSelectorViewMo
 
   return (
     <div ref={rootRef} className="cs-root" data-compact-style-selector>
-      <div className="cs-heading">
-        <h2>Style mix</h2>
-        <span className="cs-count" aria-label={`${selectedCount} of ${maxSlots} style slots`}>
-          {selectedCount} / {maxSlots}
-        </span>
+      <div className="cs-heading flex-wrap">
+        <div className="flex shrink-0 items-center gap-2">
+          <h2 className="whitespace-nowrap">Style mix</h2>
+          <span
+            className="cs-count whitespace-nowrap shrink-0"
+            aria-label={`${selectedCount} of ${maxSlots} style slots`}
+          >
+            {selectedCount} / {maxSlots}
+          </span>
+        </div>
         <StyleBrowseSwitch
           catalogOpen={catalogOpen}
           expanded={catalogExpanded}

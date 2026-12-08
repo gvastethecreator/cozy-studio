@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { CatalogCardBackdrop } from '../CatalogCardBackdrop';
 import {
   NavArrowLeft as ChevronLeft,
@@ -73,23 +74,25 @@ function ProjectStylesEmptyCard({ projectStyles }: { projectStyles: WorkspacePro
         {suggestion ? ` ${t('projectStyles.suggestionHint', { pack: suggestion.packName })}` : ''}
       </span>
       {suggestion ? (
-        <button
+        <Button
+          variant="default"
           type="button"
-          className="studio-primary-control shrink-0 rounded px-3 py-1.5"
           data-project-styles-suggestion
           onClick={projectStyles.openEditor}
+          className=" shrink-0 rounded px-3 py-1.5"
         >
           {t('projectStyles.suggest', { pack: suggestion.packName })}
-        </button>
+        </Button>
       ) : null}
-      <button
+      <Button
+        variant="secondary"
         type="button"
-        className="studio-ghost-control shrink-0 rounded border border-[color:var(--wb-line)] px-3 py-1.5"
         data-project-styles-choose
         onClick={projectStyles.openEditor}
+        className=" shrink-0 rounded border border-[color:var(--wb-line)] px-3 py-1.5"
       >
         {t('projectStyles.choose')}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -151,7 +154,8 @@ function StyleFolderCard({
     [id, sourcePackIds, imageCandidates],
   );
   return (
-    <button
+    <Button
+      variant="ghost"
       type="button"
       data-style-folder-target={targetId}
       data-style-folder-highlighted={isHighlighted ? 'true' : 'false'}
@@ -160,10 +164,10 @@ function StyleFolderCard({
       onClick={onOpen}
       onPointerEnter={onPrefetch}
       onFocus={onPrefetch}
+      {...dataAttributes}
       className={`style-folder-card catalog-art-card group relative z-0 block aspect-[3/4] w-full cursor-pointer overflow-visible rounded-[var(--wb-radius)] text-left hover:z-20 focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--wb-ink)] ${
         isHighlighted ? 'z-30 brightness-[1.08]' : ''
       }`}
-      {...dataAttributes}
     >
       {isHighlighted && (
         <span className="pointer-events-none absolute -inset-2 z-[70] rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_22px_55px_rgba(255,255,255,0.10)]" />
@@ -232,7 +236,7 @@ function StyleFolderCard({
           <p>{description}</p>
         </CatalogCardBackdrop>
       </div>
-    </button>
+    </Button>
   );
 }
 function formatLandingFolderLabel(key: string) {
@@ -444,7 +448,8 @@ function StyleFolderPlaceholder({
   onPrefetch?: () => void;
 }) {
   return (
-    <button
+    <Button
+      variant="ghost"
       type="button"
       data-style-pack-folder-open="false"
       data-style-folder-target={targetId}
@@ -452,15 +457,15 @@ function StyleFolderPlaceholder({
       data-style-tab-url={`#${tabHash}`}
       aria-label={`Open ${title}`}
       onClick={onOpen}
+      {...dataAttributes}
       className={`group relative z-0 block aspect-[3/4] w-full cursor-pointer overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--wb-ink)] ${
         isHighlighted ? 'z-30 brightness-[1.08]' : ''
       }`}
-      {...dataAttributes}
     >
       <span className="absolute inset-x-3 bottom-3 truncate text-xs font-semibold text-[color:var(--wb-muted)]">
         {title}
       </span>
-    </button>
+    </Button>
   );
 }
 
@@ -655,16 +660,17 @@ function StyleNavigationPanel({
               Collections
             </p>
           </div>
-          <button
+          <Button
+            variant="ghost"
             type="button"
             onClick={onClose}
             data-style-landing-navigation-toggle
-            className="flex size-7 shrink-0 items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
             aria-label="Hide style map"
             data-tooltip="Hide style map"
+            className="flex size-7 shrink-0 items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
           >
             <ChevronLeft width={14} height={14} />
-          </button>
+          </Button>
         </div>
         <StyleNavigationTree
           label="Style collections and packs"
@@ -896,16 +902,17 @@ export function StyleCollectionsLandingSurface({
             data-style-landing-navigation-rail
             className="hidden min-h-0 min-w-0 items-start justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)]/70 p-1.5 lg:flex"
           >
-            <button
+            <Button
+              variant="ghost"
               type="button"
               onClick={onToggleNavigationPanel}
               data-style-landing-navigation-toggle
-              className="flex size-7 items-center justify-center rounded-[var(--wb-radius)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
               aria-label="Show style map"
               data-tooltip="Show style map"
+              className="flex size-7 items-center justify-center rounded-[var(--wb-radius)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
             >
               <ChevronRight width={14} height={14} />
-            </button>
+            </Button>
           </aside>
         )}
 
@@ -922,14 +929,15 @@ export function StyleCollectionsLandingSurface({
                 </h3>
                 <div className="h-px flex-1 bg-[color:var(--wb-line)]" />
                 {projectStyles?.collection ? (
-                  <button
+                  <Button
+                    variant="secondary"
                     type="button"
-                    className="studio-ghost-control shrink-0 rounded px-2 py-1 text-[length:var(--wbp-label)]"
                     data-project-styles-edit
                     onClick={projectStyles.openEditor}
+                    className=" shrink-0 rounded px-2 py-1 text-[length:var(--wbp-label)]"
                   >
                     {t('projectStyles.edit')}
-                  </button>
+                  </Button>
                 ) : null}
               </div>
               {/* Top-aligned, so a short empty-state button keeps its height beside a card. */}
@@ -957,15 +965,16 @@ export function StyleCollectionsLandingSurface({
                   const targetId = `collection:${collection.id}`;
                   if ((isUserStyles ? userStyleCount : favoritesCount) === 0)
                     return (
-                      <button
+                      <Button
+                        variant="secondary"
                         key={collection.id}
                         type="button"
-                        className="studio-ghost-control flex items-center justify-between gap-2 p-3 text-xs"
                         onClick={() => onNavigateToStyleTab(tabId)}
+                        className=" flex items-center justify-between gap-2 p-3 text-xs"
                       >
                         <span>{isUserStyles ? 'My styles' : 'Favorites'}</span>
                         <span className="text-[color:var(--wb-muted)]">0 styles</span>
-                      </button>
+                      </Button>
                     );
                   return (
                     <StyleCollectionCard

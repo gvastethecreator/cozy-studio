@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import React from 'react';
 import { Check, NavArrowDown as ChevronDown } from 'iconoir-react';
 
@@ -100,7 +101,8 @@ export function ProviderQuickSwitch({
           ))}
         </div>
         {onOpenSettings ? (
-          <button
+          <Button
+            variant="ghost"
             type="button"
             data-dropdown-item
             onClick={() => {
@@ -111,7 +113,7 @@ export function ProviderQuickSwitch({
             className="mt-2 w-full rounded-[var(--wb-radius)] border-t border-[color:var(--wb-line)] px-3 py-2 text-left text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)] transition-colors hover:text-[color:var(--wb-ink)]"
           >
             Provider settings and diagnostics
-          </button>
+          </Button>
         ) : null}
       </DemandMountedGsapDropdown>
     </div>
@@ -131,7 +133,8 @@ function ProviderOption({
 }) {
   const isUnavailable = !option.canExecute;
   return (
-    <button
+    <Button
+      variant="ghost"
       type="button"
       data-dropdown-item
       aria-pressed={isSelected}
@@ -145,7 +148,7 @@ function ProviderOption({
         isSelected
           ? 'border-accent-400/2 bg-accent-500/12 text-[color:var(--wb-ink)]'
           : 'border-transparent bg-[color-mix(in_srgb,var(--wb-ink)_3%,transparent)] text-[color:var(--wb-ink)] hover:border-[color:var(--wb-border)] hover:bg-white/[0.07]'
-      } disabled:cursor-not-allowed disabled:opacity-55`}
+      } disabled:cursor-not-allowed `}
     >
       <ProviderBrandMark
         providerId={option.id}
@@ -168,7 +171,7 @@ function ProviderOption({
         </span>
       </span>
       {isSelected ? <Check width={15} height={15} aria-hidden="true" /> : null}
-    </button>
+    </Button>
   );
 }
 
@@ -189,7 +192,8 @@ function ProviderTrigger({
 }) {
   const providerLabel = provider.id === 'codex' ? 'Codex' : provider.label;
   return (
-    <button
+    <Button
+      variant="ghost"
       ref={triggerRef}
       type="button"
       onClick={onToggle}
@@ -224,6 +228,6 @@ function ProviderTrigger({
             : `hidden shrink-0 transition-transform lg:block ${open ? 'rotate-180' : ''}`
         }
       />
-    </button>
+    </Button>
   );
 }

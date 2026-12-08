@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import React, { useEffect, useState } from 'react';
 import {
   Xmark as X,
@@ -79,25 +80,27 @@ const Toast: React.FC<ToastProps> = ({ toast, onDismiss }) => {
           </p>
         </div>
         {toast.action && (
-          <button
+          <Button
+            variant="secondary"
             type="button"
-            className="pointer-events-auto studio-control studio-ghost-control"
             onClick={() => {
               onDismiss(toast.id);
               void toast.action?.run();
             }}
+            className="pointer-events-auto  "
           >
             {toast.action.label}
-          </button>
+          </Button>
         )}
-        <button
+        <Button
+          variant="ghost"
           type="button"
           onClick={() => onDismiss(toast.id)}
-          className="pointer-events-auto p-1.5 -mr-1.5 -mt-1.5 rounded-full text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)] hover:bg-[color:color-mix(in_srgb,var(--wb-ink)_10%,transparent)] transition-colors flex-shrink-0"
           aria-label="Dismiss"
+          className="pointer-events-auto p-1.5 -mr-1.5 -mt-1.5 rounded-full text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)] hover:bg-[color:color-mix(in_srgb,var(--wb-ink)_10%,transparent)] transition-colors flex-shrink-0"
         >
           <X className="size-4" />
-        </button>
+        </Button>
       </div>
       {persistent ? null : (
         <div className="absolute bottom-0 left-0 h-1 w-full bg-[color:color-mix(in_srgb,var(--wb-ink)_12%,transparent)]">

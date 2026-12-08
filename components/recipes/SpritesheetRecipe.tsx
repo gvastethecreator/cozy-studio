@@ -1,3 +1,6 @@
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Textarea } from '@/components/ui/textarea';
 import { getGenerationRequirement } from '../../packages/shared/src/generationRequirements';
 import { getRecipeStringParam } from '../../lib/recipeIdentity';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -123,25 +126,27 @@ function SpritesheetSidebar({
           <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-ink)] tracking-normal">
             Edit Cells
           </span>
-          <button
+          <Button
+            variant="ghost"
             type="button"
             aria-label="Close cell editor"
             onClick={onClose}
             className="ml-auto text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
           >
             <X width={14} height={14} />
-          </button>
+          </Button>
         </div>
         <div className="flex-1 overflow-y-auto overscroll-contain p-3 space-y-2 custom-scrollbar">
           {Array.from({ length: cellCount }).map((_, i) => (
-            <button
+            <Button
+              variant="ghost"
               type="button"
               key={i}
               onClick={() => onSetEditingCell(i)}
-              className={`group w-full p-2.5 text-left rounded-[var(--wb-radius)] border transition-[color,background-color,border-color,opacity,box-shadow,transform] duration-200 cursor-pointer appearance-none
-                              ${hoveredCell === i || editingCell === i ? 'bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] border-[color:var(--wb-accent)]' : 'bg-[color:var(--wb-well)] border-[color:var(--wb-line)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)]'}\n                          `}
               onMouseEnter={() => onSetHoveredCell(i)}
               onMouseLeave={() => onSetHoveredCell(null)}
+              className={`group w-full p-2.5 text-left rounded-[var(--wb-radius)] border transition-[color,background-color,border-color,opacity,box-shadow,transform] duration-200 cursor-pointer appearance-none
+                              ${hoveredCell === i || editingCell === i ? 'bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] border-[color:var(--wb-accent)]' : 'bg-[color:var(--wb-well)] border-[color:var(--wb-line)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)]'}\n                          `}
             >
               <div className="flex items-center justify-between mb-1.5">
                 <span
@@ -153,21 +158,22 @@ function SpritesheetSidebar({
               <div className="text-[length:var(--wbp-label)] text-[color:var(--wb-muted)] truncate h-4">
                 {cellPrompts[i] || 'No prompt'}
               </div>
-            </button>
+            </Button>
           ))}
         </div>
       </div>
 
       {!isOpen && (
-        <button
+        <Button
+          variant="ghost"
           type="button"
           onClick={onOpen}
-          className="fixed right-3 z-50 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-3 text-[color:var(--wb-muted)] shadow-lg transition-[color,background-color,border-color,opacity,box-shadow,transform] hover:bg-[color:var(--wb-bar)] hover:text-[color:var(--wb-ink)] sm:absolute sm:right-0 sm:top-1/2 sm:-translate-y-1/2 sm:rounded-l-xl sm:p-2"
           style={{ bottom: 'calc(var(--studio-mobile-dock-height) + 0.75rem)' }}
           aria-label="Open cell editor"
+          className="fixed right-3 z-50 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-3 text-[color:var(--wb-muted)] shadow-lg transition-[color,background-color,border-color,opacity,box-shadow,transform] hover:bg-[color:var(--wb-bar)] hover:text-[color:var(--wb-ink)] sm:absolute sm:right-0 sm:top-1/2 sm:-translate-y-1/2 sm:rounded-l-xl sm:p-2"
         >
           <ChevronLeft width={16} height={16} />
-        </button>
+        </Button>
       )}
     </>
   );
@@ -245,29 +251,30 @@ function useSpritesheetRecipeController({
     () => (
       <>
         <div className="flex flex-wrap items-center gap-2">
-          <button
+          <Button
+            variant="secondary"
             type="button"
-            className="studio-ghost-control px-3 py-2"
             onClick={() =>
               setParams((p) => ({ ...p, view: 'Front View', style: 'Pixel Art (16-bit)' }))
             }
+            className=" px-3 py-2"
           >
             From prompt
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="secondary"
             type="button"
-            className="studio-ghost-control px-3 py-2"
             onClick={() =>
               setParams((p) => ({ ...p, view: 'Match Source', style: 'Preserve Style' }))
             }
+            className=" px-3 py-2"
           >
             Use source
-          </button>
+          </Button>
           <label className="flex items-center gap-2 text-xs">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={showGuides}
-              onChange={(event) => setShowGuides(event.target.checked)}
+              onCheckedChange={(nextChecked) => setShowGuides(nextChecked)}
             />
             Show guides (editor only)
           </label>
@@ -460,7 +467,7 @@ function SpritesheetRecipeView({ model }: { model: SpritesheetRecipeViewModel })
               >
                 {editingCell === i ? (
                   <div className="absolute inset-0 z-20 bg-[color:var(--wb-panel)]/95 flex flex-col p-1">
-                    <textarea
+                    <Textarea
                       ref={cellInputRef}
                       value={cellPrompts[i] || ''}
                       onChange={(e) => setCellPrompts((prev) => ({ ...prev, [i]: e.target.value }))}
@@ -481,7 +488,8 @@ function SpritesheetRecipeView({ model }: { model: SpritesheetRecipeViewModel })
                     />
                   </div>
                 ) : (
-                  <button
+                  <Button
+                    variant="ghost"
                     type="button"
                     ref={(node) => {
                       if (node && restoreCellFocus.current === i) {
@@ -493,8 +501,8 @@ function SpritesheetRecipeView({ model }: { model: SpritesheetRecipeViewModel })
                       e.stopPropagation();
                       setEditingCell(i);
                     }}
-                    className="absolute inset-0 flex cursor-text appearance-none flex-col items-center justify-center border-none bg-transparent p-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--wb-accent)]"
                     aria-label={`Edit cell ${i + 1} prompt`}
+                    className="absolute inset-0 flex cursor-text appearance-none flex-col items-center justify-center border-none bg-transparent p-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--wb-accent)]"
                   >
                     <span
                       className={`text-[length:var(--wbp-label)] font-semibold mb-0.5 rounded bg-[color:var(--wb-panel)] px-1 text-[color:var(--wb-ink)] ${showGuides ? '' : 'sr-only'}`}
@@ -513,7 +521,7 @@ function SpritesheetRecipeView({ model }: { model: SpritesheetRecipeViewModel })
                         className="rounded bg-[color:var(--wb-panel)] text-[color:var(--wb-ink)]"
                       />
                     )}
-                  </button>
+                  </Button>
                 )}
               </div>
             ))}

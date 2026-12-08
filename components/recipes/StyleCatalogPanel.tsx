@@ -1,3 +1,14 @@
+import { Field, FieldLabel } from '@/components/ui/field';
+import { Button } from '@/components/ui/button';
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from '@/components/ui/select';
+import { Slider } from '@/components/ui/Slider';
+import { Input } from '@/components/ui/input';
 import { getStyleCategoryDisplayName } from './styles/collections/categoryDisplayNames';
 import {
   NavArrowLeft as ChevronLeft,
@@ -386,19 +397,21 @@ function StyleCatalogDisplayOptions({
 
   return (
     <div className="relative">
-      <button
+      <Button
+        variant="secondary"
+        size="icon"
         ref={displayOptionsRef}
         type="button"
-        className="studio-ghost-control style-catalog-control style-catalog-icon"
         aria-label="Style display options"
         aria-haspopup="dialog"
         aria-expanded={isDisplayOptionsOpen}
         aria-controls={displayOptionsId}
         data-tooltip="Display options"
         onClick={() => setIsDisplayOptionsOpen((open) => !open)}
+        className=" style-catalog-control style-catalog-icon"
       >
         <SlidersHorizontal width={16} height={16} />
-      </button>
+      </Button>
       <DemandMountedGsapDropdown
         id={displayOptionsId}
         open={isDisplayOptionsOpen}
@@ -410,44 +423,63 @@ function StyleCatalogDisplayOptions({
         aria-label="Style display options"
         className="style-display-options"
       >
-        <label className="style-display-field">
-          <span>Sort</span>
-          <select
-            aria-label="Sort style cards"
-            value={sortOrder}
-            onChange={(event) =>
+        <Field className="style-display-field">
+          <FieldLabel aria-label="Sort style cards" className="block min-w-0">
+            Sort
+          </FieldLabel>
+          <Select<string>
+            modal={false}
+            value={String(sortOrder)}
+            onValueChange={(nextValue: string | null) =>
               updateFilters({
-                sortOrder: event.target.value as StyleBrowserSortOrder,
+                sortOrder: (nextValue ?? '') as StyleBrowserSortOrder,
               })
             }
+            items={[
+              ...[
+                STYLE_BROWSER_SORT_OPTIONS.map((option) => ({
+                  value: String(option.value),
+                  label: String(option.label),
+                })),
+              ]
+                .flat()
+                .filter((item) => item != null && typeof item === 'object'),
+            ]}
           >
-            {STYLE_BROWSER_SORT_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
+            <SelectTrigger aria-label="Sort style cards">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {STYLE_BROWSER_SORT_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={String(option.value)}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
         {!isGlobalStyleBrowseTab && (
           <div className="style-display-field">
             <span>Layout</span>
             <div className="style-display-layout" role="group" aria-label="Style card layout">
-              <button
+              <Button
+                variant="ghost"
                 type="button"
                 onClick={() => updateFilters({ viewMode: 'grouped' })}
                 aria-label="Show grouped style categories"
                 aria-pressed={activeStyleViewMode === 'grouped'}
               >
                 <Layers width={14} height={14} /> Categories
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
                 type="button"
                 onClick={() => updateFilters({ viewMode: 'flat' })}
                 aria-label="Show all style cards in one grid"
                 aria-pressed={activeStyleViewMode === 'flat'}
               >
                 <LayoutGrid width={14} height={14} /> Cards
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -455,31 +487,29 @@ function StyleCatalogDisplayOptions({
           <span>
             Columns <output>{gridColumns}</output>
           </span>
-          <input
-            type="range"
+          <Slider
             min={1}
             max={Math.max(1, fitColumns)}
             step={1}
             value={gridColumns}
             aria-label="Style grid columns"
-            onChange={(event) =>
-              (catalogExpanded ? setExplorerColumnPref : setGridColumnPref)(
-                Number(event.target.value),
-              )
+            onValueChange={(nextValue) =>
+              (catalogExpanded ? setExplorerColumnPref : setGridColumnPref)(nextValue)
             }
           />
         </div>
         {currentPackId !== FAVORITES_PACK_ID && (
-          <button
+          <Button
+            variant="ghost"
             type="button"
-            className="style-display-favorites"
             aria-label="Filter favorite styles"
             aria-pressed={showFavoritesOnly}
             onClick={() => toggleFavoritesOnly()}
+            className="style-display-favorites"
           >
             <Heart width={15} height={15} fill={showFavoritesOnly ? 'currentColor' : 'none'} />{' '}
             Favorites only
-          </button>
+          </Button>
         )}
       </DemandMountedGsapDropdown>
     </div>
@@ -520,7 +550,9 @@ function StyleCatalogManagement({
 
   return (
     <div className="relative">
-      <button
+      <Button
+        variant="secondary"
+        size="icon"
         ref={manageStylesButtonRef}
         type="button"
         aria-haspopup="menu"
@@ -529,10 +561,10 @@ function StyleCatalogManagement({
         aria-expanded={isManageStylesOpen}
         data-tooltip="Style actions"
         onClick={() => setIsManageStylesOpen((open) => !open)}
-        className="studio-ghost-control style-catalog-control style-catalog-icon"
+        className=" style-catalog-control style-catalog-icon"
       >
         <MoreHoriz width={18} height={18} aria-hidden="true" />
-      </button>
+      </Button>
       <DemandMountedGsapDropdown
         id={manageStylesMenuId}
         open={isManageStylesOpen}
@@ -611,7 +643,8 @@ function StyleCatalogTabs({
   return (
     <div className="styles-catalog-tabs vt-recipe-tabs vt-style-tabs">
       <div className="styles-catalog-tab-group">
-        <button
+        <Button
+          variant="ghost"
           type="button"
           onClick={() => navigateToStyleTab(ALL_STYLE_CARDS_TAB_ID)}
           data-style-tab-url={`#${getStyleTabHash(ALL_STYLE_CARDS_TAB_ID)}`}
@@ -623,8 +656,9 @@ function StyleCatalogTabs({
         >
           <LayoutGrid width={15} height={15} />
           All styles
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="ghost"
           type="button"
           onClick={() => navigateToStyleTab(STYLE_PACKS_TAB_ID)}
           data-style-tab-url={`#${getStyleTabHash(STYLE_PACKS_TAB_ID)}`}
@@ -634,8 +668,9 @@ function StyleCatalogTabs({
         >
           <Layers width={15} height={15} />
           Collections
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="ghost"
           type="button"
           onClick={() => navigateToStyleTab(USER_STYLE_PACK_ID)}
           data-style-pack-id={USER_STYLE_PACK_ID}
@@ -651,8 +686,9 @@ function StyleCatalogTabs({
         >
           <Sparkles width={15} height={15} />
           {USER_STYLE_PACK_NAME}
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="ghost"
           type="button"
           onClick={() => navigateToStyleTab(FAVORITES_PACK_ID)}
           data-style-tab-url={`#${getStyleTabHash(FAVORITES_PACK_ID)}`}
@@ -670,7 +706,7 @@ function StyleCatalogTabs({
             }
           />
           Favorites
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -754,7 +790,7 @@ function StyleCatalogHeader({
         </h2>
         <label className="styles-catalog-search">
           <Search width={16} height={16} aria-hidden="true" />
-          <input
+          <Input
             type="search"
             aria-label="Search styles"
             placeholder="Search styles…"
@@ -779,29 +815,31 @@ function StyleCatalogHeader({
           />
         )}
         {finishCatalog && (
-          <button
+          <Button
+            variant="default"
             type="button"
-            className={`styles-explorer-done ${selectionCount > 0 ? 'studio-primary-control' : 'studio-ghost-control'}`}
             onClick={finishCatalog}
+            className={`styles-explorer-done ${selectionCount > 0 ? '' : ''}`}
           >
             {selectionCount > 0
               ? t('styleExplorer.useSelected', { count: selectionCount })
               : t('styleExplorer.backToCreate')}
-          </button>
+          </Button>
         )}
         {!isPackLandingOpen && <StyleCatalogDisplayOptions model={model} />}
         <StyleCatalogManagement model={model} />
         {!standaloneCatalog && (
-          <button
+          <Button
+            variant="ghost"
             type="button"
-            className="styles-catalog-close"
             data-close-style-catalog
             aria-label="Close style catalog"
             onClick={closeStyleCatalog}
+            className="styles-catalog-close"
           >
             <X width={14} height={14} />
             Close
-          </button>
+          </Button>
         )}
         <StyleCatalogTabs model={model} />
       </div>
@@ -843,27 +881,29 @@ function StyleCatalogEmptyState({
         <>
           <Filter width={32} height={32} className="opacity-20" />
           <span className="text-xs font-bold tracking-normal">Could not load this style pack</span>
-          <button
+          <Button
+            variant="ghost"
             type="button"
             onClick={retryStylePacks}
             className="flex h-9 items-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-3 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
           >
             <Wand2 width={13} height={13} />
             Retry
-          </button>
+          </Button>
         </>
       ) : currentPackId === USER_STYLE_PACK_ID && userStyleError ? (
         <>
           <Filter width={32} height={32} className="opacity-20" />
           <span className="text-xs font-bold tracking-normal">Could not load styles</span>
-          <button
+          <Button
+            variant="ghost"
             type="button"
             onClick={() => void refreshUserStyles()}
             className="flex h-9 items-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-3 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
           >
             <Wand2 width={13} height={13} />
             Retry
-          </button>
+          </Button>
         </>
       ) : currentPackId === USER_STYLE_PACK_ID &&
         !isLoadingUserStyles &&
@@ -873,14 +913,15 @@ function StyleCatalogEmptyState({
           <span className="text-xs font-bold tracking-normal text-[color:var(--wb-muted)]">
             No custom styles yet
           </span>
-          <button
+          <Button
+            variant="ghost"
             type="button"
             onClick={handleCreateUserStyle}
             className="flex h-9 items-center gap-2 rounded-[var(--wb-radius)] border border-sky-400/2 bg-sky-500/10 px-3 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-info)]  transition-colors hover:bg-sky-500/16"
           >
             <Plus width={13} height={13} />
             Create Style
-          </button>
+          </Button>
         </>
       ) : (
         <>
@@ -960,22 +1001,24 @@ function StyleCatalogGroups({
           role="group"
           aria-label="Trading card atlas sections"
         >
-          <button
+          <Button
+            variant="ghost"
             type="button"
             onClick={() => setTcgCatalogView('visual')}
             aria-pressed={tcgCatalogView === 'visual'}
             className="rounded-[var(--wb-radius)] px-3 py-1.5 text-xs font-semibold text-[color:var(--wb-ink)] transition-colors aria-pressed:bg-[color-mix(in_srgb,var(--wb-ink)_12%,transparent)]"
           >
             Visual styles
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="ghost"
             type="button"
             onClick={() => setTcgCatalogView('components')}
             aria-pressed={tcgCatalogView === 'components'}
             className="rounded-[var(--wb-radius)] px-3 py-1.5 text-xs font-semibold text-[color:var(--wb-ink)] transition-colors aria-pressed:bg-[color-mix(in_srgb,var(--wb-ink)_12%,transparent)]"
           >
             Components · 42
-          </button>
+          </Button>
         </div>
       ) : null}
       {currentPackId === 'fixture_pack' && tcgCatalogView === 'components' ? (
@@ -1365,9 +1408,9 @@ function StyleCatalogFolder({
           className="flex items-center justify-between gap-2 p-3 text-xs text-[color:var(--wb-warning)] "
         >
           <span>{userStyleError} The list may be incomplete.</span>
-          <button type="button" onClick={() => void refreshUserStyles()}>
+          <Button variant="ghost" type="button" onClick={() => void refreshUserStyles()}>
             Retry
-          </button>
+          </Button>
         </div>
       ) : null}
       {/* Pack Header Info + Search Bar */}
@@ -1412,16 +1455,17 @@ function StyleCatalogFolder({
             data-style-detail-navigation-rail
             className="hidden min-h-0 min-w-0 items-start justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)]/70 p-1.5 lg:flex"
           >
-            <button
+            <Button
+              variant="ghost"
               type="button"
               onClick={() => toggleStylePanel('navigation')}
               data-style-detail-navigation-toggle
-              className="flex size-7 items-center justify-center rounded-[var(--wb-radius)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
               aria-label="Show style map"
               data-tooltip="Show style map"
+              className="flex size-7 items-center justify-center rounded-[var(--wb-radius)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
             >
               <ChevronRight width={14} height={14} />
-            </button>
+            </Button>
           </aside>
         )}
         {styleRuntimePackLoadRequest.loadAll && !onlyArchivedFavoritesSelected ? (
@@ -1516,7 +1560,9 @@ function StyleCategoryNavigation({
   };
   return (
     <div className="styles-category-navigation">
-      <button
+      <Button
+        variant="ghost"
+        size="icon"
         type="button"
         onClick={() => selectAdjacent(previous)}
         disabled={!previous}
@@ -1525,7 +1571,7 @@ function StyleCategoryNavigation({
         data-tooltip={previous ? `Previous: ${previous.label}` : undefined}
       >
         <ChevronLeft width={15} height={15} />
-      </button>
+      </Button>
       <StyleFilterCombobox
         className="styles-catalog-map-select"
         label="Browse collections, packs and categories"
@@ -1549,7 +1595,9 @@ function StyleCategoryNavigation({
           else navigateToStyleTab(value);
         }}
       />
-      <button
+      <Button
+        variant="ghost"
+        size="icon"
         type="button"
         onClick={() => selectAdjacent(next)}
         disabled={!next}
@@ -1558,7 +1606,7 @@ function StyleCategoryNavigation({
         data-tooltip={next ? `Next: ${next.label}` : undefined}
       >
         <ChevronRight width={15} height={15} />
-      </button>
+      </Button>
     </div>
   );
 }

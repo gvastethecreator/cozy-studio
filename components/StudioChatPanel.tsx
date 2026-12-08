@@ -1,3 +1,5 @@
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import { CozyLoader as Loader2 } from './CozyMascot';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -133,11 +135,12 @@ export const StudioChatPanel: React.FC<StudioChatPanelProps> = ({
       aria-modal="true"
       open
     >
-      <button
+      <Button
+        variant="ghost"
         type="button"
         aria-label="Close Codex chat"
-        className="absolute inset-0 h-full w-full studio-scrim backdrop-blur-sm"
         onClick={onClose}
+        className="absolute inset-0 h-full w-full studio-scrim backdrop-blur-sm"
       />
 
       <section className="studio-dialog absolute inset-x-3 bottom-3 top-3 mx-auto flex max-w-5xl overflow-hidden sm:inset-x-6 sm:bottom-6 sm:top-6">
@@ -161,14 +164,15 @@ export const StudioChatPanel: React.FC<StudioChatPanelProps> = ({
                 </p>
               </div>
             </div>
-            <button
+            <Button
+              variant="ghost"
               type="button"
               onClick={onClose}
-              className="rounded-full border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] p-2.5 text-[color:var(--wb-ink)] transition-colors hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
               aria-label="Close Codex chat"
+              className="rounded-full border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] p-2.5 text-[color:var(--wb-ink)] transition-colors hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
             >
               <X width={18} height={18} />
-            </button>
+            </Button>
           </header>
 
           <div className="grid min-h-0 flex-1 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px]">
@@ -212,7 +216,7 @@ export const StudioChatPanel: React.FC<StudioChatPanelProps> = ({
 
               <div className="border-t border-[color:var(--wb-line)] p-4 sm:p-5">
                 <div className="flex min-h-14 items-end gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-2">
-                  <textarea
+                  <Textarea
                     ref={textareaRef}
                     value={prompt}
                     onChange={(event) => setPrompt(event.target.value)}
@@ -227,19 +231,20 @@ export const StudioChatPanel: React.FC<StudioChatPanelProps> = ({
                     aria-label="Codex chat prompt"
                     className="custom-scrollbar max-h-40 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-sm leading-6 text-[color:var(--wb-ink)] outline-none placeholder:text-[color:var(--wb-dim)]"
                   />
-                  <button
+                  <Button
+                    variant="ghost"
                     type="button"
                     onClick={submit}
                     disabled={!prompt.trim()}
-                    className="grid size-11 shrink-0 place-items-center rounded-[var(--wb-radius)] border border-accent-500/2 bg-accent-600 text-[color:var(--wb-ink)] transition-colors hover:bg-accent-500 disabled:cursor-not-allowed disabled:border-[color:var(--wb-line)] disabled:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] disabled:text-[color:var(--wb-dim)]"
                     aria-label="Send generation prompt"
+                    className="grid size-11 shrink-0 place-items-center rounded-[var(--wb-radius)] border border-accent-500/2 bg-accent-600 text-[color:var(--wb-ink)] transition-colors hover:bg-accent-500 disabled:cursor-not-allowed disabled:border-[color:var(--wb-line)] disabled:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] disabled:text-[color:var(--wb-dim)]"
                   >
                     {isGenerating ? (
                       <Loader2 size={17} className="animate-spin" />
                     ) : (
                       <Send width={17} height={17} />
                     )}
-                  </button>
+                  </Button>
                 </div>
               </div>
             </main>

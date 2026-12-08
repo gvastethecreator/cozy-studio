@@ -1,3 +1,5 @@
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import React, { useId, useRef, useState } from 'react';
 import { Check, NavArrowDown as ChevronDown, ColorPicker as Pipette } from 'iconoir-react';
 
@@ -34,20 +36,21 @@ export const ControlDropdown: React.FC<ControlDropdownProps> = ({
         </span>
       )}
       <div className="relative">
-        <button
+        <Button
+          variant="secondary"
           ref={triggerRef}
           type="button"
           onClick={() => setIsOpen((open) => !open)}
-          className={`studio-control group border flex w-full min-w-0 items-center gap-2 px-3 transition-[background-color,border-color,color] ${
-            isOpen
-              ? 'border-[color:var(--wb-accent)] bg-[color:var(--wb-bar)] text-[color:var(--wb-ink)]'
-              : 'border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] text-[color:var(--wb-ink)] hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)]'
-          }`}
           aria-labelledby={title ? labelId : undefined}
           aria-label={title ? undefined : label}
           aria-haspopup="listbox"
           aria-expanded={isOpen}
           aria-controls={menuId}
+          className={` group border flex w-full min-w-0 items-center gap-2 px-3 transition-[background-color,border-color,color] ${
+            isOpen
+              ? 'border-[color:var(--wb-accent)] bg-[color:var(--wb-bar)] text-[color:var(--wb-ink)]'
+              : 'border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] text-[color:var(--wb-ink)] hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)]'
+          }`}
         >
           <span className="shrink-0 text-[color:var(--wb-muted)] transition-colors group-hover:text-[color:var(--wb-muted)]">
             {icon}
@@ -63,7 +66,7 @@ export const ControlDropdown: React.FC<ControlDropdownProps> = ({
             }`}
             aria-hidden="true"
           />
-        </button>
+        </Button>
         <DemandMountedGsapDropdown
           portal
           id={menuId}
@@ -118,16 +121,17 @@ export const MinimalColorPicker: React.FC<{ color: string; onChange: (c: string)
   const popoverId = useId();
   return (
     <div className="relative">
-      <button
+      <Button
+        variant="ghost"
         ref={triggerRef}
         type="button"
         onClick={() => setIsOpen((open) => !open)}
-        className="group relative flex h-10 w-12 items-center justify-center overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] transition-[border-color,scale] hover:border-emerald-500/2 studio-pressable"
         style={{ backgroundColor: color }}
         aria-label="Open color picker"
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         aria-controls={popoverId}
+        className="group relative flex h-10 w-12 items-center justify-center overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] transition-[border-color,scale] hover:border-emerald-500/2 studio-pressable"
       >
         <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-10 mix-blend-overlay" />
         <Pipette
@@ -135,7 +139,7 @@ export const MinimalColorPicker: React.FC<{ color: string; onChange: (c: string)
           height={14}
           className="text-[color:var(--wb-ink)] drop-shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
         />
-      </button>
+      </Button>
       <DemandMountedGsapDropdown
         portal
         id={popoverId}
@@ -147,15 +151,16 @@ export const MinimalColorPicker: React.FC<{ color: string; onChange: (c: string)
         aria-label="Color picker"
         className="recipe-control-popover absolute bottom-full left-1/2 z-50 mb-3 min-w-[200px] -translate-x-1/2 rounded-[var(--wb-radius)] p-3"
       >
-        <button
+        <Button
+          variant="ghost"
           type="button"
           data-dropdown-item
           onClick={() => nativePickerRef.current?.click()}
           className="flex h-8 w-full items-center justify-center gap-2 rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] text-[length:var(--wbp-label)] font-bold tracking-normal text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
         >
           <Pipette width={12} height={12} /> Custom Color
-        </button>
-        <input
+        </Button>
+        <Input
           ref={nativePickerRef}
           type="color"
           value={color}

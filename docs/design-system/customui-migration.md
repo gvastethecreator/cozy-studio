@@ -10,6 +10,14 @@ Phase 1 changes tokens, theme and visual layout only. It keeps the existing Reac
 
 Use the public [registry](https://ui.gvaste.dev/r) for future component installs. Review the item documentation, API, maturity and dependencies before each install. Inspect the proposed diff, including the transitive `custom-ui-theme` item, to avoid duplicate theme declarations or resets. Keep UI SDK as the only new primitive provider. Install its reviewed dependencies and its CSS layer before Tailwind when the first component needs them. Do not add an animation engine that the Studio does not use.
 
+## Status
+
+- **Phase 1 — Approved.** The tokens, appearance, type scale and spacing are the baseline for this phase.
+- **Phase 2 — Implemented; review pending.** Studio installs the reviewed customUI registry items and pins UI SDK to `0.1.0-beta.24`. The existing theme remains the source of tokens. Studio has no second theme reset or new animation engine.
+- Phase 2 replaces the shared ActionButton and Slider API, and uses customUI controls directly in the affected screens. The native picker part (`FileUploadInput`) comes from the updated local customUI registry. The reference tray still owns its files. Numeric text drafts retain their existing input behavior.
+- The output background uses a required ToggleGroup. Provider and model actions inside mixed popups use customUI controls, but the popup shell remains for Phase 3. The optional Prompt Wizard remains out of scope.
+- Review evidence is local: `.local/customui-phase2/`. Phase 3 has not started. Do not start it until the coordinator approves Phase 2.
+
 ## Component map
 
 Names in the customUI column are catalog or registry names unless the row says to keep a Studio component. Product components retain domain-specific orchestration and copy. Replace only their shared presentation and interaction parts.

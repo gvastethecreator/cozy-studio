@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { useState, useEffect, useRef, type ReactNode } from 'react';
 import type { StudioUsageSummary } from '../../lib/studioDiagnostics';
 import Tooltip from '../Tooltip';
@@ -62,16 +63,17 @@ export function UsageStatusCard({
   return (
     <div ref={root} className="studio-status-flyout-anchor relative">
       <Tooltip content={tooltip} position={popoverPlacement === 'top' ? 'top' : 'bottom'}>
-        <button
+        <Button
+          variant="ghost"
           type="button"
           ref={trigger}
           onClick={() => setIsOpen(!isOpen)}
           aria-expanded={isOpen}
-          className={className}
           aria-label={`${providerLabel} usage status${usage.usageCopy?.short ? `: ${usage.usageCopy.short}` : ''}`}
+          className={className}
         >
           {children}
-        </button>
+        </Button>
       </Tooltip>
       {isOpen && (
         <div
@@ -81,7 +83,8 @@ export function UsageStatusCard({
         >
           <div className="flex items-center justify-between">
             <strong>{providerLabel} account usage</strong>
-            <button
+            <Button
+              variant="ghost"
               type="button"
               aria-label="Close usage"
               onClick={() => {
@@ -90,7 +93,7 @@ export function UsageStatusCard({
               }}
             >
               Close
-            </button>
+            </Button>
           </div>
           <p className="my-3 text-sm text-[color:var(--wb-ink)]">{usage.tooltip}</p>
           {usage.usageCopy?.line ? (
@@ -108,16 +111,17 @@ export function UsageStatusCard({
           ))}
           {creditBalance ? <p className="my-2 text-sm">Credit balance: {creditBalance}</p> : null}
           {usage.usageStatus ? <ChatgptCreditCost className="mt-3" /> : null}
-          <button
+          <Button
+            variant="ghost"
             type="button"
-            className="mt-3 text-sm underline"
             onClick={() => {
               setIsOpen(false);
               onOpenDashboard();
             }}
+            className="mt-3 text-sm underline"
           >
             Studio summary
-          </button>
+          </Button>
         </div>
       )}
     </div>

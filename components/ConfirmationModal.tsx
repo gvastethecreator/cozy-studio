@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import React from 'react';
 import { AnimatePresence, MotionDiv } from '../lib/gsapMotion';
@@ -103,14 +104,15 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
                 </p>
               </div>
             </div>
-            <button
+            <Button
+              variant="ghost"
               type="button"
               aria-label="Close confirmation"
               onClick={onClose}
               className="rounded-[var(--wb-radius)] p-2 text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] hover:text-[color:var(--wb-ink)] cursor-pointer"
             >
               <X width={18} height={18} />
-            </button>
+            </Button>
           </div>
 
           {(details?.length || note) && (
@@ -137,20 +139,22 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
           )}
 
           <div className="flex items-center justify-end gap-3 p-6 bg-[color:var(--wb-well)]">
-            <button
+            <Button
+              variant="ghost"
               type="button"
               onClick={onClose}
               className="h-11 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-4 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] transition-[color,background-color,border-color,opacity,box-shadow,transform] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)] cursor-pointer"
             >
               {cancelLabel}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
               type="button"
               onClick={() => void onConfirm()}
               className={`h-11 rounded-[var(--wb-radius)] px-4 text-[length:var(--wbp-label)] font-semibold tracking-normal transition-[color,background-color,border-color,opacity,box-shadow,transform] cursor-pointer ${toneStyles.button}`}
             >
               {confirmLabel}
-            </button>
+            </Button>
           </div>
         </MotionDiv>
       </dialog>

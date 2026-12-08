@@ -1,3 +1,5 @@
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { organizeWithUndo } from '../hooks/useCatalogOrganization';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { parseImageHashtags, type CatalogTagChanges } from '../packages/shared/src/catalogTags';
@@ -102,25 +104,27 @@ export function ImageTagsEditor({
               </span>
             )}
             {count < imageTags.length && (
-              <button
+              <Button
+                variant="secondary"
                 type="button"
-                className="studio-ghost-control rounded px-1"
                 aria-label={t('library.picker.addTagToAll', { tag })}
                 disabled={saving}
                 onClick={() => void save({ addTags: [tag] })}
+                className=" rounded px-1"
               >
                 +
-              </button>
+              </Button>
             )}
-            <button
+            <Button
+              variant="secondary"
               type="button"
-              className="studio-ghost-control rounded px-1"
               aria-label={t('library.picker.removeTag', { tag })}
               disabled={saving}
               onClick={() => void save({ removeTags: [tag] })}
+              className=" rounded px-1"
             >
               ×
-            </button>
+            </Button>
           </span>
         ))}
       </div>
@@ -139,7 +143,7 @@ export function ImageTagsEditor({
         <label htmlFor={inputId} className="sr-only">
           {t('library.picker.addHashtags')}
         </label>
-        <input
+        <Input
           id={inputId}
           value={input}
           onChange={(event) => {
@@ -154,13 +158,14 @@ export function ImageTagsEditor({
           maxLength={2200}
           className="studio-well min-w-0 flex-1 px-2 py-2"
         />
-        <button
+        <Button
+          variant="secondary"
           type="submit"
           disabled={saving || !input.trim()}
-          className="studio-ghost-control rounded px-3 py-2"
+          className=" rounded px-3 py-2"
         >
           {saving ? t('library.picker.saving') : t('library.picker.addTags')}
-        </button>
+        </Button>
       </form>
       {error && (
         <p id={`${inputId}-error`} role="alert" className="text-[color:var(--wb-danger)]">

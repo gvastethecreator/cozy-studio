@@ -194,15 +194,14 @@ describe('StudioSettingsModal provider defaults', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Find duplicates in Test workspace' }));
     await screen.findByText('Checked 4 of 4 images');
     expect(
-      (screen.getByRole('checkbox', { name: 'Archive image keeper' }) as HTMLInputElement).checked,
-    ).toBe(false);
+      screen.getByRole('checkbox', { name: 'Archive image keeper' }).getAttribute('aria-checked'),
+    ).toBe('false');
     expect(
-      (screen.getByRole('checkbox', { name: 'Archive image favorite' }) as HTMLInputElement)
-        .checked,
-    ).toBe(false);
+      screen.getByRole('checkbox', { name: 'Archive image favorite' }).getAttribute('aria-checked'),
+    ).toBe('false');
     expect(
-      (screen.getByRole('checkbox', { name: 'Archive image copy' }) as HTMLInputElement).checked,
-    ).toBe(true);
+      screen.getByRole('checkbox', { name: 'Archive image copy' }).getAttribute('aria-checked'),
+    ).toBe('true');
     fireEvent.click(screen.getByRole('checkbox', { name: 'Archive image keeper' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Archive image favorite' }));
     expect(screen.getByText('Keep at least one image in each group.')).toBeTruthy();
@@ -363,9 +362,9 @@ describe('StudioSettingsModal provider defaults', () => {
     );
     expect(workspaceState.createWorkspace).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Accounts & models' }));
-    const radios = within(screen.getByRole('group', { name: 'Default provider' })).getAllByRole(
-      'radio',
-    );
+    const radios = within(
+      screen.getByRole('radiogroup', { name: 'Default provider' }),
+    ).getAllByRole('radio');
     expect(radios.length).toBeGreaterThan(1);
     // Each option shows its decorative provider brand mark.
     for (const radio of radios)

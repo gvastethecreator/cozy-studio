@@ -1,3 +1,6 @@
+import { Textarea } from '@/components/ui/textarea';
+import { Slider } from '@/components/ui/Slider';
+import { Button } from '@/components/ui/button';
 import { CozyLoader } from './CozyMascot';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import {
@@ -10,8 +13,6 @@ import {
 import React, { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { isImageEditorApplyDisabled } from '../lib/grokImagineUiPolicy';
 import type { Attachment } from '../types';
-import ActionButton from './ui/ActionButton';
-import Slider from './ui/Slider';
 import { useLatestRef } from '../hooks/useLatestRef';
 
 export interface ImageEditorDraft {
@@ -80,7 +81,7 @@ function ImageEditorControlsPanel({
         >
           Edit Prompt
         </label>
-        <textarea
+        <Textarea
           id="image-editor-prompt"
           ref={textareaRef}
           value={editPrompt}
@@ -92,38 +93,48 @@ function ImageEditorControlsPanel({
       </div>
 
       <div className="space-y-5 sm:space-y-8">
-        <Slider
-          icon={<Brush className="size-4 text-[color:var(--wb-dim)]" />}
-          label="Brush Size"
-          value={brushSize}
-          min={5}
-          max={180}
-          step={5}
-          onChange={onBrushSizeChange}
-        />
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            {<Brush className="size-4 text-[color:var(--wb-dim)]" />}
+            <span>{'Brush Size'}</span>
+          </div>
+          <Slider
+            showValue
+            aria-label="Brush Size"
+            value={brushSize}
+            min={5}
+            max={180}
+            step={5}
+            onValueChange={onBrushSizeChange}
+          />
+        </div>
 
         <div className="flex items-center gap-2">
-          <button
+          <Button
+            variant="ghost"
             type="button"
             onClick={onUndo}
             disabled={historyIndex < 0}
-            className="flex-1 h-11 flex items-center justify-center gap-2 bg-white/3 rounded-[var(--wb-radius)] text-[length:var(--wbp-label)] font-semibold tracking-normal hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] disabled:opacity-40 transition-[color,background-color,border-color,opacity,box-shadow,transform]"
+            className="flex-1 h-11 flex items-center justify-center gap-2 bg-white/3 rounded-[var(--wb-radius)] text-[length:var(--wbp-label)] font-semibold tracking-normal hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)]  transition-[color,background-color,border-color,opacity,box-shadow,transform]"
           >
             Undo
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="ghost"
             type="button"
             onClick={onReset}
             className="flex-1 h-11 flex items-center justify-center gap-2 bg-red-500/5 rounded-[var(--wb-radius)] text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-danger)] hover:text-[color:var(--wb-danger)] hover:bg-red-500/10 transition-[color,background-color,border-color,opacity,box-shadow,transform]"
           >
             Reset
-          </button>
+          </Button>
         </div>
       </div>
 
       {backgroundControl}
       <div className="mt-auto">
-        <button
+        <Button
+          variant="default"
+          size="icon"
           type="button"
           aria-label="Generate image edit"
           onClick={onGenerate}
@@ -133,11 +144,11 @@ function ImageEditorControlsPanel({
             historyIndex,
             requireMask,
           })}
-          className="studio-primary-control w-full h-10 disabled:opacity-40 disabled:cursor-not-allowed"
+          className=" w-full h-10  disabled:cursor-not-allowed"
         >
           {isGenerating ? <CozyLoader size={18} /> : <Sparkles width={18} height={18} />}
           {!isGenerating && <span>Generate edit</span>}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -501,17 +512,18 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <button type="button" onClick={discardDraft} disabled={isGenerating}>
+          <Button variant="ghost" type="button" onClick={discardDraft} disabled={isGenerating}>
             Discard draft
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="ghost"
             type="button"
             aria-label="Close image editor"
             onClick={handleClose}
             className="rounded-[var(--wb-radius)] bg-[color:var(--wb-panel)] p-3 text-[color:var(--wb-dim)] shadow-xl transition-[background-color,color] hover:bg-[color:var(--wb-bar)] hover:text-[color:var(--wb-ink)]"
           >
             <X width={24} height={24} />
-          </button>
+          </Button>
         </div>
       </div>
 

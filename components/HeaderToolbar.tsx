@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import React from 'react';
 import {
   Sparks,
@@ -170,20 +171,22 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps> = ({
             content={appearance === 'light' ? 'Dark appearance' : 'Light appearance'}
             position="bottom"
           >
-            <button
+            <Button
+              variant="secondary"
+              size="icon"
               type="button"
               onClick={toggleAppearance}
               aria-label={
                 appearance === 'light' ? 'Switch to dark appearance' : 'Switch to light appearance'
               }
-              className="studio-command-surface studio-control studio-hit-target flex size-8 items-center justify-center rounded"
+              className="studio-command-surface  studio-hit-target flex size-8 items-center justify-center rounded"
             >
               {appearance === 'light' ? (
                 <Moon width={15} height={15} />
               ) : (
                 <Sun width={15} height={15} />
               )}
-            </button>
+            </Button>
           </Tooltip>
           <WorkspaceMenu
             workspaces={workspaces}
@@ -200,14 +203,16 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps> = ({
             onOpenTrash={onOpenTrash}
           />
           <Tooltip content="Studio settings" position="bottom">
-            <button
+            <Button
+              variant="secondary"
+              size="icon"
               type="button"
               onClick={onOpenSettings}
               aria-label="Open Studio Settings"
-              className="studio-command-surface studio-control studio-hit-target hidden size-8 items-center justify-center rounded sm:flex"
+              className="studio-command-surface  studio-hit-target hidden size-8 items-center justify-center rounded sm:flex"
             >
               <Settings width={15} height={15} />
-            </button>
+            </Button>
           </Tooltip>
           <MobileCommands
             onOpenSettings={onOpenSettings}
@@ -254,7 +259,8 @@ function WorkspaceMenu({
   return (
     <div ref={workspaceRef} className="relative">
       <Tooltip content="Workspaces" position="bottom">
-        <button
+        <Button
+          variant="secondary"
           ref={workspaceButtonRef}
           type="button"
           onClick={() => setIsWorkspaceOpen((isOpen) => !isOpen)}
@@ -262,14 +268,14 @@ function WorkspaceMenu({
           aria-haspopup="menu"
           aria-expanded={isWorkspaceOpen}
           aria-controls="studio-workspace-menu"
-          className="studio-command-surface studio-control studio-hit-target flex h-8 w-auto cursor-pointer items-center justify-center gap-1.5 rounded px-2 transition-[color,background-color,border-color,opacity,transform]"
+          className="studio-command-surface  studio-hit-target flex h-8 w-auto cursor-pointer items-center justify-center gap-1.5 rounded px-2 transition-[color,background-color,border-color,opacity,transform]"
         >
           <Briefcase width={15} height={15} />
           <span className="hidden text-xs text-[color:var(--wb-muted)] lg:inline">Workspace</span>
           <span className="hidden max-w-28 truncate text-xs font-medium lg:inline">
             {workspaceLabel}
           </span>
-        </button>
+        </Button>
       </Tooltip>
       <DemandMountedGsapDropdown
         id="studio-workspace-menu"
@@ -418,7 +424,9 @@ function MobileCommands({
   return (
     <div ref={mobileCommandRef} className="relative sm:hidden">
       <Tooltip content="Commands" position="bottom">
-        <button
+        <Button
+          variant="secondary"
+          size="icon"
           ref={mobileCommandButtonRef}
           type="button"
           onClick={() => setIsMobileCommandOpen((isOpen) => !isOpen)}
@@ -426,10 +434,10 @@ function MobileCommands({
           aria-expanded={isMobileCommandOpen}
           aria-haspopup="menu"
           aria-controls="mobile-command-menu"
-          className="studio-command-surface studio-control studio-hit-target flex size-10 touch-manipulation items-center justify-center rounded"
+          className="studio-command-surface  studio-hit-target flex size-10 touch-manipulation items-center justify-center rounded"
         >
           <Menu2 width={15} height={15} />
-        </button>
+        </Button>
       </Tooltip>
       <DemandMountedGsapDropdown
         id="mobile-command-menu"
@@ -440,17 +448,19 @@ function MobileCommands({
         className="fixed left-2 right-2 top-12 z-[60] p-2"
       >
         <div className="mb-2 grid grid-cols-2 gap-2">
-          <button
+          <Button
+            variant="secondary"
             type="button"
             aria-label="Open Studio Settings"
             data-dropdown-item
             onClick={() => runMobileCommand(onOpenSettings)}
-            className="studio-ghost-control flex min-h-12 w-full items-center gap-2 px-3 text-left"
+            className=" flex min-h-12 w-full items-center gap-2 px-3 text-left"
           >
             <Settings width={15} height={15} />
             Settings
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="secondary"
             type="button"
             aria-label="Focus generation prompt"
             data-dropdown-item
@@ -459,27 +469,29 @@ function MobileCommands({
                 document.querySelector<HTMLTextAreaElement>('[aria-label="Prompt input"]')?.focus(),
               )
             }
-            className="studio-ghost-control flex min-h-12 w-full items-center gap-2 px-3 text-left"
+            className=" flex min-h-12 w-full items-center gap-2 px-3 text-left"
           >
             <MessageSquare width={15} height={15} />
             Compose
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="secondary"
             type="button"
             aria-label="Open studio activity"
             data-dropdown-item
             onClick={() => runMobileCommand(onToggleDebug)}
-            className="studio-ghost-control flex min-h-12 w-full items-center gap-2 px-3 text-left"
+            className=" flex min-h-12 w-full items-center gap-2 px-3 text-left"
           >
             <Activity width={15} height={15} />
             Activity
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="secondary"
             type="button"
             aria-label="Open archived images"
             data-dropdown-item
             onClick={() => runMobileCommand(onOpenTrash)}
-            className="studio-ghost-control relative flex min-h-12 items-center gap-2 px-3 text-left"
+            className=" relative flex min-h-12 items-center gap-2 px-3 text-left"
           >
             <Trash2 width={15} height={15} />
             Archive
@@ -488,26 +500,28 @@ function MobileCommands({
                 {trashCount}
               </span>
             )}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="secondary"
             type="button"
             aria-label="Open help and setup"
             data-dropdown-item
             onClick={() => runMobileCommand(onOpenOnboarding)}
-            className="studio-ghost-control flex min-h-12 w-full items-center gap-2 px-3 text-left"
+            className=" flex min-h-12 w-full items-center gap-2 px-3 text-left"
           >
             <CircleHelp width={15} height={15} />
             Help
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="secondary"
             type="button"
             aria-label="Support this project"
             data-dropdown-item
             onClick={() => runMobileCommand(onOpenSupport)}
-            className="studio-ghost-control flex min-h-12 w-full items-center gap-2 px-3 text-left"
+            className=" flex min-h-12 w-full items-center gap-2 px-3 text-left"
           >
             Support
-          </button>
+          </Button>
         </div>
       </DemandMountedGsapDropdown>
     </div>

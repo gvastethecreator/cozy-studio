@@ -151,9 +151,11 @@ describe('SpriteAtlasRecipe', () => {
 
     await screen.findByRole('heading', { name: 'Courier' });
     fireEvent.click(screen.getByRole('button', { name: 'Row details' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Row source image' }));
     expect((await screen.findByRole('option', { name: /^idle · / })).textContent).not.toContain(
       'Row:',
     );
+    fireEvent.keyDown(screen.getByRole('option', { name: /^idle · / }), { key: 'Escape' });
     fireEvent.click((await screen.findByText('run')).closest('button')!);
     const queue = screen.getByRole('button', { name: 'Queue with chatgpt' });
     // The previous row's prompt must not be sent while this row's prompt loads.

@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { getStyleCategoryDisplayName } from './styles/collections/categoryDisplayNames';
 import { getPackIcon } from './stylePackIcons';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -207,9 +208,9 @@ export function PagedStyleCatalog({
         aria-busy={!index || Boolean(unloadedPackKey)}
       >
         {error ? (
-          <button type="button" onClick={() => setAttempt((value) => value + 1)}>
+          <Button variant="ghost" type="button" onClick={() => setAttempt((value) => value + 1)}>
             Could not load styles · Retry
-          </button>
+          </Button>
         ) : !index ? (
           <p role="status">Loading styles…</p>
         ) : !results.length ? (

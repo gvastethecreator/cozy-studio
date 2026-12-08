@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import type { UseCatalogResult } from '../../hooks/useCatalogPage';
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -276,20 +277,21 @@ function WorkspaceImageMenu({
   };
   return (
     <>
-      <button
+      <Button
+        variant="secondary"
         ref={triggerRef}
         type="button"
         aria-label="More image actions"
         aria-haspopup="menu"
         aria-expanded={open}
-        className="studio-icon-action studio-ghost-control"
         onClick={() => {
           contextTriggerRef.current = null;
           onOpenChange(!open);
         }}
+        className="studio-icon-action "
       >
         •••
-      </button>
+      </Button>
       <React.Suspense fallback={null}>
         {open && (
           <ImageActionsMenu
@@ -442,7 +444,9 @@ function RecipeResultToolbar({
         <div className="result-view-controls">
           <div className="recipe-result-background" role="group" aria-label="Canvas background">
             <Tooltip content="Dark background">
-              <button
+              <Button
+                variant="ghost"
+                size="icon"
                 type="button"
                 aria-pressed={background === 'dark'}
                 aria-label="Dark background"
@@ -450,7 +454,9 @@ function RecipeResultToolbar({
               />
             </Tooltip>
             <Tooltip content="Light background">
-              <button
+              <Button
+                variant="ghost"
+                size="icon"
                 type="button"
                 aria-pressed={background === 'light'}
                 aria-label="Light background"
@@ -458,7 +464,9 @@ function RecipeResultToolbar({
               />
             </Tooltip>
             <Tooltip content="Checkered background">
-              <button
+              <Button
+                variant="ghost"
+                size="icon"
                 type="button"
                 aria-pressed={background === 'checkered'}
                 aria-label="Checkered background"
@@ -468,29 +476,42 @@ function RecipeResultToolbar({
           </div>
           <div className="recipe-result-zoom" role="group" aria-label="Zoom controls">
             <Tooltip content="Zoom out">
-              <button type="button" aria-label="Zoom out" onClick={panZoom.zoomOut}>
+              <Button
+                variant="ghost"
+                size="icon"
+                type="button"
+                aria-label="Zoom out"
+                onClick={panZoom.zoomOut}
+              >
                 <Minus width={14} height={14} />
-              </button>
+              </Button>
             </Tooltip>
             <Tooltip content="Reset zoom to 100%">
-              <button
+              <Button
+                variant="ghost"
                 type="button"
-                className="recipe-result-scale"
                 aria-label="Reset zoom to 100%"
                 onClick={panZoom.actualSize}
+                className="recipe-result-scale"
               >
                 {Math.round(panZoom.scale * 100)}%
-              </button>
+              </Button>
             </Tooltip>
             <Tooltip content="Fit image">
-              <button type="button" aria-label="Fit image" onClick={panZoom.fit}>
+              <Button variant="ghost" type="button" aria-label="Fit image" onClick={panZoom.fit}>
                 Fit
-              </button>
+              </Button>
             </Tooltip>
             <Tooltip content="Zoom in">
-              <button type="button" aria-label="Zoom in" onClick={panZoom.zoomIn}>
+              <Button
+                variant="ghost"
+                size="icon"
+                type="button"
+                aria-label="Zoom in"
+                onClick={panZoom.zoomIn}
+              >
                 <Plus width={14} height={14} />
-              </button>
+              </Button>
             </Tooltip>
           </div>
         </div>
@@ -594,28 +615,30 @@ function RecipeResultCanvasContents({ model }: { model: RecipeResultCanvasModel 
         <>
           {isStage && images.length > 1 ? (
             <>
-              <button
+              <Button
+                variant="ghost"
                 type="button"
-                className="recipe-result-nav is-prev"
                 aria-label="Previous result"
                 hidden={!showPrevNav}
                 disabled={selectedIndex <= 0}
                 onPointerDown={(event) => event.stopPropagation()}
                 onClick={() => selectIndex(selectedIndex - 1)}
+                className="recipe-result-nav is-prev"
               >
                 <ChevronLeft width={22} height={22} />
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
                 type="button"
-                className="recipe-result-nav is-next"
                 aria-label="Next result"
                 hidden={!showNextNav}
                 disabled={selectedIndex >= images.length - 1}
                 onPointerDown={(event) => event.stopPropagation()}
                 onClick={() => selectIndex(selectedIndex + 1)}
+                className="recipe-result-nav is-next"
               >
                 <ChevronRight width={22} height={22} />
-              </button>
+              </Button>
             </>
           ) : null}
           <RecipeResultImagePresentation model={model} />
@@ -659,29 +682,45 @@ function RecipeResultImageActions({
   return (
     <div className="result-image-controls" role="group" aria-label="Image actions">
       <Tooltip content="Copy image">
-        <button type="button" aria-label="Copy image" onClick={() => void handleCopy()}>
+        <Button
+          variant="ghost"
+          size="icon"
+          type="button"
+          aria-label="Copy image"
+          onClick={() => void handleCopy()}
+        >
           <Copy width={14} height={14} />
-        </button>
+        </Button>
       </Tooltip>
       <Tooltip content="Download image">
-        <button type="button" aria-label="Download image" onClick={() => void handleDownload()}>
+        <Button
+          variant="ghost"
+          size="icon"
+          type="button"
+          aria-label="Download image"
+          onClick={() => void handleDownload()}
+        >
           <Download width={14} height={14} />
-        </button>
+        </Button>
       </Tooltip>
       {openConversion && selected && !showReference && (
         <Tooltip content="Convert or compress image">
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
             type="button"
             aria-label="Convert or compress image"
             onClick={() => openConversion([selected])}
           >
             <Photo width={14} height={14} />
-          </button>
+          </Button>
         </Tooltip>
       )}
       {onToggleFavorite ? (
         <Tooltip content={selected?.isFavorite ? 'Remove from favorites' : 'Add to favorites'}>
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
             type="button"
             aria-label={selected?.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
             aria-pressed={Boolean(selected?.isFavorite)}
@@ -692,21 +731,33 @@ function RecipeResultImageActions({
             ) : (
               <Heart width={14} height={14} />
             )}
-          </button>
+          </Button>
         </Tooltip>
       ) : null}
       {onUseAsSource && selected ? (
         <Tooltip content="Use as source">
-          <button type="button" aria-label="Use as source" onClick={() => onUseAsSource(selected)}>
+          <Button
+            variant="ghost"
+            size="icon"
+            type="button"
+            aria-label="Use as source"
+            onClick={() => onUseAsSource(selected)}
+          >
             <Paperclip width={14} height={14} />
-          </button>
+          </Button>
         </Tooltip>
       ) : null}
       {onOpen && selected ? (
         <Tooltip content="Open result">
-          <button type="button" aria-label="Open result" onClick={() => onOpen(selected)}>
+          <Button
+            variant="ghost"
+            size="icon"
+            type="button"
+            aria-label="Open result"
+            onClick={() => onOpen(selected)}
+          >
             <OpenFull width={14} height={14} />
-          </button>
+          </Button>
         </Tooltip>
       ) : null}
     </div>
@@ -724,18 +775,19 @@ function RecipeResultHeading({
     <div className="recipe-result-heading">
       <span>{displayedReference || !selected ? 'Reference preview' : 'Result'}</span>
       {reference && selected && (
-        <button
+        <Button
+          variant="ghost"
           type="button"
           aria-pressed={showReference}
           onClick={() => setShowReference(!showReference)}
         >
           {showReference ? 'Show result' : 'Compare reference'}
-        </button>
+        </Button>
       )}
       {selected && !showReference && onOpen ? (
-        <button type="button" onClick={() => onOpen(selected)}>
+        <Button variant="ghost" type="button" onClick={() => onOpen(selected)}>
           Open result
-        </button>
+        </Button>
       ) : null}
     </div>
   );
@@ -774,7 +826,9 @@ function RecipeResultStrip({
               className="relative shrink-0"
               onContextMenu={(event) => onImageMenu(image, event)}
             >
-              <button
+              <Button
+                variant="ghost"
+                size="icon"
                 type="button"
                 draggable
                 onDragStart={(event) => writeCatalogImageDrag(event, image.id)}
@@ -783,7 +837,7 @@ function RecipeResultStrip({
                 onClick={() => selectIndex(resultIndex)}
               >
                 <img src={image.thumbnail || image.src} alt="" draggable={false} />
-              </button>
+              </Button>
             </div>
           );
         },
@@ -806,14 +860,16 @@ function RecipeResultContext({
       </span>
       {canCompare ? (
         <Tooltip content={showReference ? 'Show result' : 'Compare reference'}>
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
             type="button"
             aria-pressed={showReference}
             aria-label={showReference ? 'Show result' : 'Compare reference'}
             onClick={() => setShowReference((current) => !current)}
           >
             {showReference ? 'Result' : 'Compare'}
-          </button>
+          </Button>
         </Tooltip>
       ) : null}
     </div>

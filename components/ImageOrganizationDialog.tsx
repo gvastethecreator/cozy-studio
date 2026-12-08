@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { useDialogFocus } from '../hooks/useDialogFocus';
@@ -38,14 +39,15 @@ export function ImageOrganizationDialog({
                 : t('library.picker.organizeMany', { count: String(images.length) })}
             </p>
           </div>
-          <button
+          <Button
+            variant="secondary"
             type="button"
             aria-label={t('library.picker.close')}
-            className="studio-ghost-control rounded px-2 py-1"
             onClick={onClose}
+            className=" rounded px-2 py-1"
           >
             ×
-          </button>
+          </Button>
         </header>
         <div className="space-y-5">
           <ImageTagsEditor images={images} workspaceId={workspaceId} onSaved={onSaved} />
@@ -55,13 +57,14 @@ export function ImageOrganizationDialog({
             onSaved={onSaved}
           />
         </div>
-        <button
+        <Button
+          variant="secondary"
           type="button"
           onClick={onClose}
-          className="studio-ghost-control mt-5 w-full rounded border border-[color:var(--wb-line)] px-3 py-2 text-xs"
+          className=" mt-5 w-full rounded border border-[color:var(--wb-line)] px-3 py-2 text-xs"
         >
           {t('library.picker.done')}
-        </button>
+        </Button>
       </div>
     </dialog>,
     document.body,

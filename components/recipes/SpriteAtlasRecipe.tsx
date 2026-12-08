@@ -1,3 +1,13 @@
+import { Field, FieldLabel } from '@/components/ui/field';
+import { Button } from '@/components/ui/button';
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
 import { projectGenerationBackgroundParams } from '../../lib/generationBackground';
 import { CozyLoader as Loader2 } from '../CozyMascot';
 import {
@@ -869,7 +879,8 @@ function SpriteAtlasRecipeView({
               {runs.length > 0 ? (
                 <div className="grid gap-1.5">
                   {runs.slice(0, 12).map((run) => (
-                    <button
+                    <Button
+                      variant="ghost"
                       key={run.id}
                       type="button"
                       onClick={() => {
@@ -899,7 +910,7 @@ function SpriteAtlasRecipeView({
                         <span>{run.contract.presetId}</span>
                         <span>{formatUpdatedAt(run.updatedAt)}</span>
                       </div>
-                    </button>
+                    </Button>
                   ))}
                 </div>
               ) : (
@@ -954,19 +965,20 @@ const SelectField: React.FC<{
     >
       <span id={labelId}>{label}</span>
       <div className="relative">
-        <button
+        <Button
+          variant="ghost"
           ref={triggerRef}
           type="button"
           onClick={() => setIsOpen((open) => !open)}
+          aria-labelledby={labelId}
+          aria-haspopup="listbox"
+          aria-expanded={isOpen}
+          aria-controls={listboxId}
           className={`flex min-h-10 w-full items-center justify-between gap-2 rounded-[var(--wb-radius)] border px-2 text-left text-sm font-bold normal-case tracking-normal transition-[background-color,border-color,color,transform] ${
             isOpen
               ? 'border-[color:color-mix(in_srgb,var(--wb-info)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-info)_10%,transparent)] text-[color:var(--wb-ink)]'
               : 'border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] text-[color:var(--wb-ink)] hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)]'
           }`}
-          aria-labelledby={labelId}
-          aria-haspopup="listbox"
-          aria-expanded={isOpen}
-          aria-controls={listboxId}
         >
           <span className="truncate">{value}</span>
           <ChevronDown
@@ -977,7 +989,7 @@ const SelectField: React.FC<{
             }`}
             aria-hidden="true"
           />
-        </button>
+        </Button>
         <DemandMountedGsapDropdown
           portal
           id={listboxId}
@@ -1033,7 +1045,8 @@ function FilterChipButton<T extends string>({
   children: string;
 }) {
   return (
-    <button
+    <Button
+      variant="ghost"
       type="button"
       onClick={() => onSelect(value)}
       aria-pressed={active}
@@ -1044,7 +1057,7 @@ function FilterChipButton<T extends string>({
       }`}
     >
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -1067,15 +1080,16 @@ const IconButton: React.FC<{
           ? 'border-[color:color-mix(in_srgb,var(--wb-success)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-success)_10%,transparent)] text-[color:var(--wb-success)]  hover:bg-[color:color-mix(in_srgb,var(--wb-success)_15%,transparent)]'
           : 'border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] text-[color:var(--wb-ink)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]';
   return (
-    <button
+    <Button
+      variant="ghost"
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex min-h-9 items-center gap-2 rounded-[var(--wb-radius)] border px-3 text-xs font-bold tracking-normal transition disabled:cursor-not-allowed disabled:opacity-50 ${toneClass}`}
+      className={`inline-flex min-h-9 items-center gap-2 rounded-[var(--wb-radius)] border px-3 text-xs font-bold tracking-normal transition disabled:cursor-not-allowed  ${toneClass}`}
     >
       {children}
       {label}
-    </button>
+    </Button>
   );
 };
 
@@ -1182,7 +1196,8 @@ function AtlasRowDetails({
 
               <div className="mt-3 grid grid-cols-3 gap-1.5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_3%,transparent)] p-1.5">
                 {(['guide', 'prompt', 'artifacts'] as const).map((tab) => (
-                  <button
+                  <Button
+                    variant="ghost"
                     key={tab}
                     type="button"
                     onClick={() => setInspectorTab(tab)}
@@ -1194,7 +1209,7 @@ function AtlasRowDetails({
                     }`}
                   >
                     {tab}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>
@@ -1217,59 +1232,85 @@ function AtlasRowDetails({
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
-                    <button
+                    <Button
+                      variant="ghost"
                       type="button"
                       onClick={handleQueueRow}
                       disabled={!canQueue}
-                      className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-[color:color-mix(in_srgb,var(--wb-info)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-info)_10%,transparent)] px-3 text-xs font-semibold tracking-normal text-[color:var(--wb-info)]  hover:bg-[color:color-mix(in_srgb,var(--wb-info)_15%,transparent)] disabled:opacity-50"
+                      className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-[color:color-mix(in_srgb,var(--wb-info)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-info)_10%,transparent)] px-3 text-xs font-semibold tracking-normal text-[color:var(--wb-info)]  hover:bg-[color:color-mix(in_srgb,var(--wb-info)_15%,transparent)] "
                     >
                       <ClipboardList width={15} height={15} />
                       {activeProviderId
                         ? `${selectedRow.status === 'blocked' ? 'Retry' : 'Queue'} with ${activeProviderId}`
                         : 'Choose a provider'}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="ghost"
                       type="button"
                       onClick={handleBlockRow}
                       disabled={busy}
-                      className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-[color:color-mix(in_srgb,var(--wb-danger)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-danger)_10%,transparent)] px-3 text-xs font-bold tracking-normal text-[color:var(--wb-danger)]  hover:bg-[color:color-mix(in_srgb,var(--wb-danger)_15%,transparent)] disabled:opacity-50"
+                      className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-[color:color-mix(in_srgb,var(--wb-danger)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-danger)_10%,transparent)] px-3 text-xs font-bold tracking-normal text-[color:var(--wb-danger)]  hover:bg-[color:color-mix(in_srgb,var(--wb-danger)_15%,transparent)] "
                     >
                       <AlertTriangle width={15} height={15} />
                       Block
-                    </button>
+                    </Button>
                   </div>
 
                   <div className="flex items-end gap-2">
-                    <label className="grid min-w-0 flex-1 gap-1">
-                      <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-                        Source image
-                      </span>
-                      <select
+                    <Field className="grid min-w-0 flex-1 gap-1">
+                      <FieldLabel
                         aria-label="Row source image"
-                        value={rowCatalogImageId}
-                        onChange={(event) => setRowCatalogImageId(event.target.value)}
-                        className="min-h-10 w-full rounded-[var(--wb-radius)] bg-[color:var(--wb-panel)] px-2 text-sm text-[color:var(--wb-ink)]"
+                        className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]"
                       >
-                        <option value="">Choose a library image</option>
-                        {images.map((image) => (
-                          <option key={image.id} value={image.id}>
-                            {formatSourceImageLabel(image)}
-                          </option>
-                        ))}
-                      </select>
+                        Source image
+                      </FieldLabel>
+                      <Select<string>
+                        modal={false}
+                        value={String(rowCatalogImageId)}
+                        onValueChange={(nextValue: string | null) =>
+                          setRowCatalogImageId(nextValue ?? '')
+                        }
+                        items={[
+                          { value: String(''), label: 'Choose a library image' },
+                          ...[
+                            images.map((image) => ({
+                              value: String(image.id),
+                              label: String(formatSourceImageLabel(image)),
+                            })),
+                          ]
+                            .flat()
+                            .filter((item) => item != null && typeof item === 'object'),
+                        ]}
+                      >
+                        <SelectTrigger
+                          aria-label="Row source image"
+                          className="min-h-10 w-full rounded-[var(--wb-radius)] bg-[color:var(--wb-panel)] px-2 text-sm text-[color:var(--wb-ink)]"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value={String('')}>Choose a library image</SelectItem>
+                          {images.map((image) => (
+                            <SelectItem key={image.id} value={String(image.id)}>
+                              {formatSourceImageLabel(image)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       <span className="text-xs text-[color:var(--wb-muted)]">
                         Import external images through Settings → Data folder &amp; imports.
                       </span>
-                    </label>
-                    <button
+                    </Field>
+                    <Button
+                      variant="ghost"
                       type="button"
                       onClick={handleImportRow}
                       disabled={busy || !rowCatalogImageId}
-                      className="inline-flex min-h-10 items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] px-3 text-[color:var(--wb-ink)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] disabled:opacity-50"
                       aria-label="Import selected row"
+                      className="inline-flex min-h-10 items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] px-3 text-[color:var(--wb-ink)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] "
                     >
                       <FileImport width={15} height={15} />
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}
@@ -1386,7 +1427,8 @@ function AtlasConfiguration({
               {filteredPresets.map((preset) => {
                 const active = preset.id === contract.presetId;
                 return (
-                  <button
+                  <Button
+                    variant="ghost"
                     key={preset.id}
                     type="button"
                     onClick={() => selectPreset(preset)}
@@ -1417,7 +1459,7 @@ function AtlasConfiguration({
                     <p className="line-clamp-2 text-xs leading-relaxed text-[color:var(--wb-muted)]">
                       {preset.description}
                     </p>
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -1455,14 +1497,15 @@ function AtlasConfiguration({
               execute={handleCreateRun}
               disabled={busy || Boolean(prepareRequirement)}
             >
-              <button
+              <Button
+                variant="default"
                 type="button"
                 onClick={handleCreateRun}
                 disabled={busy || Boolean(prepareRequirement)}
                 aria-describedby={
                   prepareRequirement ? 'sprite-atlas-prepare-requirement' : undefined
                 }
-                className="studio-primary-control min-h-11 w-full disabled:cursor-not-allowed disabled:opacity-40"
+                className=" min-h-11 w-full disabled:cursor-not-allowed "
               >
                 {busy ? (
                   <Loader2 size={15} className="animate-spin" />
@@ -1470,7 +1513,7 @@ function AtlasConfiguration({
                   <Plus width={15} height={15} />
                 )}
                 Prepare Run
-              </button>
+              </Button>
               {prepareRequirement && (
                 <p
                   id="sprite-atlas-prepare-requirement"
@@ -1536,7 +1579,7 @@ function AtlasRunOutput({
               className="absolute left-3 top-1/2 -translate-y-1/2 text-[color:var(--wb-dim)]"
               aria-hidden="true"
             />
-            <input
+            <Input
               value={rowQuery}
               onChange={(event) => setRowQuery(event.target.value)}
               placeholder="Names, jobs, paths"
@@ -1576,7 +1619,8 @@ function AtlasRunOutput({
         {visibleRows.length > 0 ? (
           <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-2">
             {visibleRows.map((row) => (
-              <button
+              <Button
+                variant="ghost"
                 type="button"
                 key={row.id}
                 onClick={() => {
@@ -1612,7 +1656,7 @@ function AtlasRunOutput({
                     {row.blocked.userMessage}
                   </p>
                 )}
-              </button>
+              </Button>
             ))}
           </div>
         ) : (
@@ -1976,7 +2020,8 @@ function AtlasOutputPreview({
     <section className="mb-3 grid gap-3" aria-label="Atlas output">
       <div className="flex flex-wrap gap-1.5">
         {(['checker', 'black', 'gray', 'white'] as const).map((matte) => (
-          <button
+          <Button
+            variant="ghost"
             key={matte}
             type="button"
             onClick={() => setStageMatte(matte)}
@@ -1988,7 +2033,7 @@ function AtlasOutputPreview({
             }`}
           >
             {matte}
-          </button>
+          </Button>
         ))}
       </div>
       {selectedRow && (selectedRow.status === 'extracted' || activeRun.status === 'qa_passed') ? (
@@ -2000,13 +2045,14 @@ function AtlasOutputPreview({
               {selectedRow.id} frame {playbackFrame}
               {activeRun.qa?.mode === 'fixture_smoke' ? ' · Fixture' : ''}
             </span>
-            <button
+            <Button
+              variant="ghost"
               type="button"
-              className="min-h-8 px-2"
               onClick={() => setPlaybackFrame((frame) => (frame % selectedRow.frames) + 1)}
+              className="min-h-8 px-2"
             >
               Step
-            </button>
+            </Button>
           </div>
           <img
             src={getSpriteAtlasFrameUrl(activeRun.id, selectedRow.id, playbackFrame)}

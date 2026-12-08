@@ -1,3 +1,12 @@
+import { Field, FieldLabel } from '@/components/ui/field';
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import type {
   RepositoryUpdateChannel,
@@ -206,19 +215,34 @@ export function SettingsUpdatesPanel({
   return (
     <section className="settings-form-stack" aria-label="Studio updates">
       <h3 className="studio-dialog-title">Studio updates</h3>
-      <label className="settings-form-stack">
-        <span>{t('updates.channel')}</span>
-        <select
-          className="h-10 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-3 text-sm text-[color:var(--wb-ink)]"
-          aria-label={t('updates.channel')}
-          value={status?.source === 'release' ? 'releases' : channel}
+      <Field className="settings-form-stack">
+        <FieldLabel aria-label={t('updates.channel')} className="block min-w-0">
+          {t('updates.channel')}
+        </FieldLabel>
+        <Select<string>
+          modal={false}
+          value={String(status?.source === 'release' ? 'releases' : channel)}
           disabled={disabled || busy || updating || status?.source === 'release'}
-          onChange={(event) => onChannelChange(event.target.value as RepositoryUpdateChannel)}
+          onValueChange={(nextValue: string | null) =>
+            onChannelChange((nextValue ?? '') as RepositoryUpdateChannel)
+          }
+          items={[
+            { value: String('releases'), label: String(t('updates.releases')) },
+            { value: String('commits'), label: String(t('updates.commits')) },
+          ]}
         >
-          <option value="releases">{t('updates.releases')}</option>
-          <option value="commits">{t('updates.commits')}</option>
-        </select>
-      </label>
+          <SelectTrigger
+            className="h-10 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-3 text-sm text-[color:var(--wb-ink)]"
+            aria-label={t('updates.channel')}
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={String('releases')}>{t('updates.releases')}</SelectItem>
+            <SelectItem value={String('commits')}>{t('updates.commits')}</SelectItem>
+          </SelectContent>
+        </Select>
+      </Field>
       <p className="studio-muted text-xs">
         {t(status?.source === 'release' ? 'updates.portable' : 'updates.git')}
       </p>
@@ -227,31 +251,34 @@ export function SettingsUpdatesPanel({
       </p>
       {/* Details sit below the buttons, so lines that appear after a check never move them. */}
       <div className="flex flex-wrap gap-2">
-        <button
+        <Button
+          variant="secondary"
           type="button"
-          className="studio-ghost-control px-4 disabled:opacity-60"
           disabled={controlsDisabled || status?.phase === 'checking'}
           aria-label="Check for updates"
           onClick={() => void check()}
+          className=" px-4 "
         >
           Check for updates
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="default"
           type="button"
-          className="studio-primary-control disabled:opacity-60"
           disabled={controlsDisabled || !status?.canUpdate}
           onClick={() => status && setConfirmation({ action: 'update', status })}
+          className=" "
         >
           Update and restart
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="secondary"
           type="button"
-          className="studio-ghost-control px-4 disabled:opacity-60"
           disabled={controlsDisabled || !status?.canRestart}
           onClick={() => status && setConfirmation({ action: 'restart', status })}
+          className=" px-4 "
         >
           Restart Studio
-        </button>
+        </Button>
       </div>
       {hasUnsavedChanges && (
         <p className="studio-muted text-sm">Save your settings before updating or restarting.</p>

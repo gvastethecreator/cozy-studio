@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { organizeWithUndo } from '../hooks/useCatalogOrganization';
 import React, { useEffect, useRef, useState } from 'react';
 import { useT } from '../lib/i18n';
@@ -193,7 +194,8 @@ export function ImageOrganizationPicker({
       {(error || loadError) && (
         <p role="alert">
           {error || loadError}{' '}
-          <button
+          <Button
+            variant="ghost"
             type="button"
             onClick={() => {
               setError('');
@@ -202,7 +204,7 @@ export function ImageOrganizationPicker({
             }}
           >
             {t('library.picker.retry')}
-          </button>
+          </Button>
         </p>
       )}
     </div>

@@ -1,3 +1,6 @@
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
 import React, { useEffect, useState } from 'react';
 import { useT } from '../lib/i18n';
 import { createPortal } from 'react-dom';
@@ -227,15 +230,16 @@ export function OrganizeSuggestionsDialog({
               {t('library.suggestions.intro')}
             </p>
           </div>
-          <button
+          <Button
+            variant="secondary"
             type="button"
             aria-label={t('library.suggestions.close')}
             disabled={busy}
             onClick={close}
-            className="studio-ghost-control rounded px-2 py-1"
+            className=" rounded px-2 py-1"
           >
             ×
-          </button>
+          </Button>
         </header>
         {phase === 'loading' && !error && (
           <p role="status" className="py-6 text-sm">
@@ -249,13 +253,14 @@ export function OrganizeSuggestionsDialog({
           >
             <p>{error.message}</p>
             {error.action === 'load' && (
-              <button
+              <Button
+                variant="secondary"
                 type="button"
                 onClick={() => setRevision((value) => value + 1)}
-                className="studio-ghost-control mt-2 rounded px-3 py-2"
+                className=" mt-2 rounded px-3 py-2"
               >
                 {t('library.suggestions.retry')}
-              </button>
+              </Button>
             )}
             {error.conflict && <p className="mt-2">{t('library.suggestions.conflictHint')}</p>}
           </div>
@@ -322,11 +327,12 @@ export function OrganizeSuggestionsDialog({
                     {t('library.suggestions.group', { number: String(index + 1) })}
                   </legend>
                   <div className="flex items-center gap-3">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       aria-label={t('library.suggestions.include', { number: String(index + 1) })}
                       checked={group.included}
-                      onChange={(event) => updateGroup(index, { included: event.target.checked })}
+                      onCheckedChange={(nextChecked) =>
+                        updateGroup(index, { included: nextChecked })
+                      }
                     />
                     <label className="flex-1 text-xs">
                       {t('library.suggestions.collectionLabel')}{' '}
@@ -335,7 +341,7 @@ export function OrganizeSuggestionsDialog({
                           {t('library.suggestions.existing')}
                         </span>
                       )}
-                      <input
+                      <Input
                         aria-label={t('library.suggestions.collectionName', {
                           number: String(index + 1),
                         })}
@@ -359,7 +365,8 @@ export function OrganizeSuggestionsDialog({
                   <p className="mt-2 text-xs text-[color:var(--wb-muted)]">{group.reason}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     {group.tags.map((tag) => (
-                      <button
+                      <Button
+                        variant="secondary"
                         key={tag}
                         type="button"
                         aria-label={t('library.suggestions.removeTag', {
@@ -369,12 +376,12 @@ export function OrganizeSuggestionsDialog({
                         onClick={() =>
                           updateGroup(index, { tags: group.tags.filter((value) => value !== tag) })
                         }
-                        className="studio-ghost-control rounded border border-[color:var(--wb-line)] px-2 py-1 text-xs"
+                        className=" rounded border border-[color:var(--wb-line)] px-2 py-1 text-xs"
                       >
                         #{tag} ×
-                      </button>
+                      </Button>
                     ))}
-                    <input
+                    <Input
                       aria-label={t('library.suggestions.addTags', { number: String(index + 1) })}
                       value={group.tagDraft}
                       onChange={(event) => updateGroup(index, { tagDraft: event.target.value })}
@@ -420,46 +427,49 @@ export function OrganizeSuggestionsDialog({
         )}
         <footer className="mt-5 flex justify-end gap-2">
           {!!undoable.length && (
-            <button
+            <Button
+              variant="secondary"
               type="button"
               disabled={busy}
               onClick={() => void undo()}
-              className="studio-ghost-control rounded border border-[color:var(--wb-line)] px-3 py-2 text-xs"
+              className=" rounded border border-[color:var(--wb-line)] px-3 py-2 text-xs"
             >
               {phase === 'undoing'
                 ? t('library.suggestions.undoing')
                 : error?.action === 'undo'
                   ? t('library.suggestions.retryUndo')
                   : t('library.suggestions.undo')}
-            </button>
+            </Button>
           )}
           {!undoStarted &&
             !uncertainGroup &&
             (phase === 'review' || phase === 'applying') &&
             groups.length > 0 && (
-              <button
+              <Button
+                variant="secondary"
                 type="button"
                 disabled={busy || !pending.length}
                 onClick={() => void apply()}
-                className="studio-ghost-control rounded border border-[color:var(--wb-line)] px-3 py-2 text-xs"
+                className=" rounded border border-[color:var(--wb-line)] px-3 py-2 text-xs"
               >
                 {phase === 'applying'
                   ? t('library.suggestions.applying')
                   : error?.action === 'apply'
                     ? t('library.suggestions.retryApply')
                     : t('library.suggestions.apply')}
-              </button>
+              </Button>
             )}
-          <button
+          <Button
+            variant="secondary"
             type="button"
             disabled={busy}
             onClick={close}
-            className="studio-ghost-control rounded border border-[color:var(--wb-line)] px-3 py-2 text-xs"
+            className=" rounded border border-[color:var(--wb-line)] px-3 py-2 text-xs"
           >
             {uncertainGroup
               ? t('library.suggestions.closeToReview')
               : t('library.suggestions.done')}
-          </button>
+          </Button>
         </footer>
       </div>
     </dialog>,

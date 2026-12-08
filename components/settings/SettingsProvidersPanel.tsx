@@ -1,3 +1,12 @@
+import { Field, FieldLabel } from '@/components/ui/field';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from '@/components/ui/select';
 import {
   compareGenerationProviderPresentation,
   type GenerationProviderId,
@@ -99,28 +108,30 @@ export function SettingsProvidersPanel({
         <div className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
           Default provider
         </div>
-        <fieldset className="settings-provider-picker">
-          <legend className="sr-only">Default provider</legend>
+        <RadioGroup
+          className="settings-provider-picker"
+          name="default-provider"
+          aria-label="Default provider"
+          value={defaultProviderId}
+          onValueChange={(providerId) => {
+            if (providerOptions.includes(providerId as GenerationProviderId))
+              setFormState((prev) => ({
+                ...prev,
+                defaultProviderId: providerId as GenerationProviderId,
+              }));
+          }}
+        >
           {providerOptions.map((providerId) => {
             const isSelected = providerId === defaultProviderId;
             return (
               <label
                 key={providerId}
-                className="studio-ghost-control settings-provider-option"
+                className="settings-provider-option flex items-center rounded-lg border border-control-edge px-3 text-foreground"
                 data-selected={isSelected}
               >
-                <input
-                  type="radio"
-                  name="default-provider"
+                <RadioGroupItem
                   value={providerId}
-                  checked={isSelected}
-                  onChange={() =>
-                    setFormState((prev) => ({
-                      ...prev,
-                      defaultProviderId: providerId,
-                    }))
-                  }
-                  className="sr-only"
+                  aria-label={providerBrandChipLabel(providerId)}
                 />
                 <ProviderBrandMark
                   providerId={providerId}
@@ -138,7 +149,7 @@ export function SettingsProvidersPanel({
               </label>
             );
           })}
-        </fieldset>
+        </RadioGroup>
         {defaultCapability && !defaultCapability.canExecute ? (
           <p className="settings-provider-attention" role="status">
             {t('settings.providers.defaultNotReady', {
@@ -271,32 +282,52 @@ export function SettingsProvidersPanel({
                       />
                     ) : null}
                     {provider.providerId === 'chatgpt' ? (
-                      <label className="settings-row settings-provider-credit-policy">
-                        <span>
+                      <Field className="settings-row settings-provider-credit-policy">
+                        <FieldLabel
+                          aria-label="When the ChatGPT window is used up"
+                          className="block min-w-0"
+                        >
                           <strong>When the ChatGPT window is used up</strong>
                           <small>
                             ChatGPT then spends the account's credits, which cost money. Studio, MCP
                             and agents follow this setting.
                           </small>
-                        </span>
-                        <select
-                          className="studio-field"
-                          aria-label="When the ChatGPT window is used up"
-                          value={formState.chatgptCreditSpend}
-                          onChange={(event) =>
+                        </FieldLabel>
+                        <Select<string>
+                          modal={false}
+                          value={String(formState.chatgptCreditSpend)}
+                          onValueChange={(nextValue: string | null) =>
                             setFormState((current) => ({
                               ...current,
-                              chatgptCreditSpend: event.target.value as ChatgptCreditSpendPolicy,
+                              chatgptCreditSpend: (nextValue ?? '') as ChatgptCreditSpendPolicy,
                             }))
                           }
+                          items={[
+                            ...[
+                              CHATGPT_CREDIT_SPEND_POLICIES.map((policy) => ({
+                                value: String(policy),
+                                label: String(CHATGPT_CREDIT_SPEND_POLICY_LABELS[policy]),
+                              })),
+                            ]
+                              .flat()
+                              .filter((item) => item != null && typeof item === 'object'),
+                          ]}
                         >
-                          {CHATGPT_CREDIT_SPEND_POLICIES.map((policy) => (
-                            <option key={policy} value={policy}>
-                              {CHATGPT_CREDIT_SPEND_POLICY_LABELS[policy]}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
+                          <SelectTrigger
+                            className=""
+                            aria-label="When the ChatGPT window is used up"
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {CHATGPT_CREDIT_SPEND_POLICIES.map((policy) => (
+                              <SelectItem key={policy} value={String(policy)}>
+                                {CHATGPT_CREDIT_SPEND_POLICY_LABELS[policy]}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </Field>
                     ) : null}
                     <details className="settings-provider-details">
                       <summary>Connection details</summary>

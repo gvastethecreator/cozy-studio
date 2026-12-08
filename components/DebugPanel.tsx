@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import React from 'react';
 import { Brain as BrainCircuit, Xmark as X } from 'iconoir-react';
@@ -51,12 +52,13 @@ export const DebugPanel: React.FC<DebugPanelProps> = ({
       aria-label="Studio activity inspector"
       aria-modal="true"
     >
-      <button
+      <Button
+        variant="ghost"
         type="button"
         aria-label="Close activity inspector"
         tabIndex={-1}
-        className="absolute inset-0 h-full w-full studio-scrim backdrop-blur-sm"
         onClick={onClose}
+        className="absolute inset-0 h-full w-full studio-scrim backdrop-blur-sm"
       />
 
       <div className="studio-dialog absolute inset-y-3 right-3 left-3 lg:left-auto lg:w-[min(960px,90vw)] overflow-hidden">
@@ -67,14 +69,15 @@ export const DebugPanel: React.FC<DebugPanelProps> = ({
             </div>
             <h2 className="mt-1 text-xl font-semibold text-[color:var(--wb-ink)]">Job details</h2>
           </div>
-          <button
+          <Button
+            variant="ghost"
             type="button"
             aria-label="Close job inspector"
             onClick={onClose}
             className="rounded-full border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] p-2.5 text-[color:var(--wb-ink)] transition-colors hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
           >
             <X width={18} height={18} />
-          </button>
+          </Button>
         </div>
 
         <div className="flex h-[calc(100%-88px)] flex-col overflow-y-auto">

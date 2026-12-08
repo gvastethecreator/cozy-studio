@@ -1,3 +1,7 @@
+import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Button } from '@/components/ui/button';
+import { Slider } from '@/components/ui/Slider';
 import { useEffect, useState } from 'react';
 import { useBoundedNumberInput } from './animationSequenceNumberInput';
 
@@ -60,7 +64,7 @@ export function AnimationFramePreview({ frames, fps }: { frames: PreviewFrame[];
       <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
         <label>
           Preview FPS{' '}
-          <input
+          <Input
             aria-label="Preview FPS"
             type="number"
             min={1}
@@ -70,30 +74,26 @@ export function AnimationFramePreview({ frames, fps }: { frames: PreviewFrame[];
           />
         </label>
         <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={loop}
-            onChange={(event) => setLoop(event.target.checked)}
-          />
+          <Checkbox checked={loop} onCheckedChange={(nextChecked) => setLoop(nextChecked)} />
           Loop preview
         </label>
-        <button
+        <Button
+          variant="secondary"
           type="button"
-          className="studio-ghost-control px-3 py-2"
           disabled={available === 0 || frames.length < 2}
           onClick={() => setPlaying((value) => !value)}
+          className=" px-3 py-2"
         >
           {playing ? 'Pause preview' : 'Play preview'}
-        </button>
-        <input
+        </Button>
+        <Slider
           aria-label="Preview frame"
-          type="range"
           min={1}
           max={Math.max(1, frames.length)}
           value={currentIndex + 1}
-          onChange={(event) => {
+          onValueChange={(nextValue) => {
             setPlaying(false);
-            setIndex(Number(event.target.value) - 1);
+            setIndex(nextValue - 1);
           }}
         />
         <span>

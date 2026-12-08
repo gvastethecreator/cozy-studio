@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { organizeWithUndo } from '../hooks/useCatalogOrganization';
 import React, { useEffect, useRef, useState } from 'react';
 import { Folder, Hashtag } from 'iconoir-react';
@@ -257,23 +258,24 @@ function OrganizationMenu({
       }));
   return (
     <div className="relative">
-      <button
+      <Button
+        variant="secondary"
         ref={ref}
         type="button"
         aria-label={title}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="studio-control studio-ghost-control"
         onClick={() => {
           setOpen(!open);
           setLimit(15);
           if (!open) refresh();
         }}
+        className=" "
       >
         {active?.emoji ? <span>{active.emoji}</span> : <Icon width={16} height={16} />}
         <span className="hidden max-w-28 truncate text-xs lg:inline">{active?.name ?? title}</span>
         {isTag && search.tags.length > 0 && <span className="text-xs">{search.tags.length}</span>}
-      </button>
+      </Button>
       <DemandMountedGsapDropdown
         open={open}
         onOpenChange={setOpen}
@@ -371,9 +373,9 @@ function OrganizationMenu({
         {error && (
           <p role="alert">
             {error}{' '}
-            <button type="button" onClick={refresh}>
+            <Button variant="ghost" type="button" onClick={refresh}>
               {t('library.organize.retry')}
-            </button>
+            </Button>
           </p>
         )}
         <div className="organization-menu-separator" />

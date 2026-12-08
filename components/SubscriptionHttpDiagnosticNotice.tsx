@@ -1,3 +1,5 @@
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import React, { useState } from 'react';
 
 import { describeSubscriptionHttpDiagnostic } from '../lib/subscriptionHttpDiagnosticView';
@@ -47,13 +49,14 @@ export function SubscriptionHttpDiagnosticNotice({ value }: { value: unknown }) 
       <p className="text-[12px] leading-5 text-[color:var(--wb-muted)]">
         No recovery time is guaranteed.
       </p>
-      <button
+      <Button
+        variant="ghost"
         type="button"
         onClick={() => void copyDiagnostic()}
         className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] px-3 py-1.5 text-[12px] font-semibold text-[color:var(--wb-ink)]"
       >
         Copy diagnostic
-      </button>
+      </Button>
       <p
         role="status"
         aria-live="polite"
@@ -62,7 +65,7 @@ export function SubscriptionHttpDiagnosticNotice({ value }: { value: unknown }) 
         {status ?? ''}
       </p>
       {manualCopy ? (
-        <textarea
+        <Textarea
           readOnly
           value={view.copyText}
           aria-label="Quota diagnostic"

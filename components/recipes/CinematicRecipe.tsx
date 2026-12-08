@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import React, { useState, useRef, useMemo, useCallback } from 'react';
 import {
   Movie as Clapperboard,
@@ -179,7 +180,8 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
           </span>
           <div className="flex items-center gap-2 p-1 bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] rounded-[var(--wb-radius)] border border-[color:var(--wb-line)]">
             {FRAME_COUNTS.map((count) => (
-              <button
+              <Button
+                variant="ghost"
                 type="button"
                 key={count}
                 aria-pressed={params.frames === count}
@@ -194,7 +196,7 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
                 {count === 6 && <RectangleHorizontal width={14} height={14} />}
                 {count === 9 && <Grid3X3 width={14} height={14} />}
                 <span className="text-[length:var(--wbp-label)] font-semibold">{count} Scenes</span>
-              </button>
+              </Button>
             ))}
           </div>
         </div>
@@ -304,7 +306,8 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
           }}
         >
           {Array.from({ length: params.frames }).map((_, i) => (
-            <button
+            <Button
+              variant="ghost"
               type="button"
               aria-label={`Select scene ${i + 1}`}
               aria-pressed={activeFrame === i}
@@ -318,12 +321,13 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
               <span className="text-xs text-[color:var(--wb-muted)]">
                 {frameShots[i] || 'Auto'}
               </span>
-            </button>
+            </Button>
           ))}
         </div>
 
         {activeImage && (
-          <button
+          <Button
+            variant="ghost"
             type="button"
             aria-label="Remove cinematic reference"
             onClick={() =>
@@ -335,7 +339,7 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
             className="pointer-events-auto absolute right-2 top-2 z-20 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-popover)] p-1.5 text-[color:var(--wb-ink)] transition-[background-color,color] hover:text-[color:var(--wb-danger)]"
           >
             <X width={14} height={14} />
-          </button>
+          </Button>
         )}
       </div>
     </RecipeLayout>

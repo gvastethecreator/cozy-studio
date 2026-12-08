@@ -1,3 +1,15 @@
+import { Field, FieldLabel } from '@/components/ui/field';
+import { Switch } from '@/components/ui/switch';
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { CozyLoader as LoaderCircle } from './CozyMascot';
 import { useTheme } from '../hooks/useTheme';
 import { validateOutputTemplate } from '../packages/shared/src/outputLayout';
@@ -396,14 +408,13 @@ function SettingsDomainContent({
                 <strong>Notify me about updates</strong>
                 <small>Studio checks when it starts; this adds an hourly check.</small>
               </span>
-              <input
-                type="checkbox"
+              <Switch
                 aria-label="Notify me about updates"
                 checked={formState.notifyOnUpdates}
-                onChange={(event) =>
+                onCheckedChange={(nextChecked) =>
                   setFormState((current) => ({
                     ...current,
-                    notifyOnUpdates: event.target.checked,
+                    notifyOnUpdates: nextChecked,
                   }))
                 }
               />
@@ -436,35 +447,52 @@ function SettingsDomainContent({
           <fieldset className="settings-group" disabled={formDisabled}>
             <legend className="sr-only">{t('settings.agents.heading')}</legend>
             <h3>{t('settings.agents.heading')}</h3>
-            <label className="settings-row">
-              <span>
+            <Field className="settings-row">
+              <FieldLabel aria-label={t('settings.agents.access')} className="block min-w-0">
                 <strong>{t('settings.agents.access')}</strong>
                 <small>{t('settings.agents.accessHint')}</small>
-              </span>
-              <select
-                className="studio-field"
-                aria-label={t('settings.agents.access')}
-                value={formState.mcpAccess}
-                onChange={(event) =>
+              </FieldLabel>
+              <Select<string>
+                modal={false}
+                value={String(formState.mcpAccess)}
+                onValueChange={(nextValue: string | null) =>
                   setFormState((current) => ({
                     ...current,
-                    mcpAccess: event.target.value as StudioSettingsFormState['mcpAccess'],
+                    mcpAccess: (nextValue ?? '') as StudioSettingsFormState['mcpAccess'],
                   }))
                 }
+                items={[
+                  { value: String('off'), label: String(t('settings.agents.access.off')) },
+                  { value: String('read'), label: String(t('settings.agents.access.read')) },
+                  {
+                    value: String('organize'),
+                    label: String(t('settings.agents.access.organize')),
+                  },
+                  { value: String('write'), label: String(t('settings.agents.access.write')) },
+                ]}
               >
-                <option value="off">{t('settings.agents.access.off')}</option>
-                <option value="read">{t('settings.agents.access.read')}</option>
-                <option value="organize">{t('settings.agents.access.organize')}</option>
-                <option value="write">{t('settings.agents.access.write')}</option>
-              </select>
-            </label>
+                <SelectTrigger className="" aria-label={t('settings.agents.access')}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={String('off')}>{t('settings.agents.access.off')}</SelectItem>
+                  <SelectItem value={String('read')}>{t('settings.agents.access.read')}</SelectItem>
+                  <SelectItem value={String('organize')}>
+                    {t('settings.agents.access.organize')}
+                  </SelectItem>
+                  <SelectItem value={String('write')}>
+                    {t('settings.agents.access.write')}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
             <label className="settings-row">
               <span>
                 <strong>{t('settings.agents.importFolders')}</strong>
                 <small>{t('settings.agents.importFoldersHint')}</small>
               </span>
-              <textarea
-                className="studio-field"
+              <Textarea
+                className=""
                 aria-label={t('settings.agents.importFolders')}
                 rows={3}
                 value={formState.mcpAllowedImportRoots}
@@ -482,17 +510,19 @@ function SettingsDomainContent({
           <details className="settings-disclosure">
             <summary>{t('settings.maintenance.repairData')}</summary>
             <p className="studio-muted text-sm mb-3">{t('settings.maintenance.rebuildHint')}</p>
-            <button
+            <Button
+              variant="secondary"
+              size="icon"
               type="button"
-              className="studio-ghost-control px-3"
               aria-label={t('settings.maintenance.rebuild')}
               disabled={isResettingStudio || isSaving}
               onClick={() => void onResetStudio()}
+              className=" px-3"
             >
               {isResettingStudio
                 ? t('settings.maintenance.rebuilding')
                 : t('settings.maintenance.rebuild')}
-            </button>
+            </Button>
           </details>
         </div>
       );
@@ -531,14 +561,15 @@ function SettingsDomainContent({
                 <p className="my-2 text-xs studio-muted">
                   Exports settings only. Image files are not included; this is not a library backup.
                 </p>
-                <button
+                <Button
+                  variant="secondary"
                   type="button"
-                  className="studio-ghost-control px-3"
                   aria-label="Export workspace metadata"
                   onClick={onExportLegacyWorkspaceSnapshot}
+                  className=" px-3"
                 >
                   Export legacy snapshot
-                </button>
+                </Button>
               </details>
             </>
           )}
@@ -582,9 +613,9 @@ function SettingsSearch({
         inputRef.current?.focus();
       }}
     >
-      <input
+      <Input
         ref={inputRef}
-        className="studio-field"
+        className=""
         type="search"
         aria-label={t('settings.search.label')}
         aria-controls={query ? resultsId : undefined}
@@ -599,15 +630,16 @@ function SettingsSearch({
           aria-label={t('settings.search.results')}
         >
           {results.map((item) => (
-            <button
+            <Button
+              variant="ghost"
               key={item.labelKey}
               type="button"
-              className="studio-menu-item"
               onClick={() => onSelect(item.domain, item.target)}
+              className="studio-menu-item"
             >
               <strong>{t(item.labelKey)}</strong>
               <small>{t(item.descriptionKey)}</small>
-            </button>
+            </Button>
           ))}
           {results.length === 0 && <p role="status">{t('settings.search.empty')}</p>}
         </div>
@@ -646,13 +678,14 @@ function SettingsDialogActions({
             {fileNameError ? (
               <span className="text-[color:var(--wb-danger)]">
                 <span className="block">{fileNameError}</span>
-                <button
+                <Button
+                  variant="ghost"
                   type="button"
-                  className="studio-hit-target underline"
                   onClick={onFixFileName}
+                  className="studio-hit-target underline"
                 >
                   {t('settings.chrome.fixFilename')}
-                </button>
+                </Button>
               </span>
             ) : isSaving ? (
               t('settings.chrome.savingSettings')
@@ -660,33 +693,29 @@ function SettingsDialogActions({
               t('settings.chrome.unsaved')
             ) : null}
           </span>
-          <button
+          <Button
+            variant="secondary"
             type="button"
             disabled={!hasChanges || isSaving}
-            className="studio-ghost-control px-4"
             onClick={onDiscard}
+            className=" px-4"
           >
             {t('settings.chrome.discard')}
-          </button>
+          </Button>
         </>
       )}
-      <button type="button" onClick={onClose} className="studio-ghost-control px-4">
+      <Button variant="secondary" type="button" onClick={onClose} className=" px-4">
         {t('settings.chrome.close')}
-      </button>
+      </Button>
       {showChanges && (
-        <button
-          type="button"
-          onClick={onSave}
-          disabled={!canSave}
-          className="studio-primary-control disabled:opacity-60"
-        >
+        <Button variant="default" type="button" onClick={onSave} disabled={!canSave} className=" ">
           {isSaving ? (
             <LoaderCircle size={15} className="animate-spin" />
           ) : (
             <Save width={15} height={15} />
           )}
           {isSaving ? t('settings.chrome.saving') : t('settings.chrome.save')}
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -826,51 +855,81 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <button
+            <Button
+              variant="secondary"
+              size="icon"
               type="button"
               aria-label={t('settings.chrome.refresh')}
               onClick={() => void onRefresh()}
               disabled={isLoading}
-              className="studio-ghost-control disabled:opacity-60"
+              className=" "
             >
               {isLoading ? (
                 <LoaderCircle size={16} className="animate-spin" />
               ) : (
                 <RefreshCw width={16} height={16} />
               )}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="secondary"
+              size="icon"
               type="button"
               aria-label={t('settings.chrome.closeSettings')}
               onClick={requestClose}
-              className="studio-ghost-control"
+              className=""
             >
               <X width={18} height={18} />
-            </button>
+            </Button>
           </div>
         </div>
 
         <SettingsSearch value={search} onChange={setSearch} onSelect={selectSearchTarget} />
         <div className="studio-settings-layout">
-          <label className="studio-settings-section-select">
-            <span>{t('settings.chrome.section')}</span>
-            <select
-              className="studio-field"
-              aria-label={t('settings.chrome.sectionLabel')}
-              value={activeDomain}
-              onChange={(event) => setActiveDomain(event.target.value as StudioSettingsDomainId)}
+          <Field className="studio-settings-section-select">
+            <FieldLabel aria-label={t('settings.chrome.sectionLabel')} className="block min-w-0">
+              {t('settings.chrome.section')}
+            </FieldLabel>
+            <Select<string>
+              modal={false}
+              value={String(activeDomain)}
+              onValueChange={(nextValue: string | null) =>
+                setActiveDomain((nextValue ?? '') as StudioSettingsDomainId)
+              }
+              items={[
+                ...[
+                  visibleStudioSettingsDomainTabs().map((tab) => ({
+                    value: String(tab.id),
+                    label:
+                      String(t(tab.labelKey)) +
+                      ' ' +
+                      String(
+                        tab.id === 'output' && fileNameError
+                          ? ` ${t('settings.chrome.error')}`
+                          : '',
+                      ),
+                  })),
+                ]
+                  .flat()
+                  .filter((item) => item != null && typeof item === 'object'),
+              ]}
             >
-              {visibleStudioSettingsDomainTabs().map((tab) => (
-                <option key={tab.id} value={tab.id}>
-                  {t(tab.labelKey)}
-                  {tab.id === 'output' && fileNameError ? ` ${t('settings.chrome.error')}` : ''}
-                </option>
-              ))}
-            </select>
-          </label>
+              <SelectTrigger className="" aria-label={t('settings.chrome.sectionLabel')}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {visibleStudioSettingsDomainTabs().map((tab) => (
+                  <SelectItem key={tab.id} value={String(tab.id)}>
+                    {t(tab.labelKey)}
+                    {tab.id === 'output' && fileNameError ? ` ${t('settings.chrome.error')}` : ''}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
           <nav className="studio-settings-nav" aria-label={t('settings.chrome.sections')}>
             {visibleStudioSettingsDomainTabs().map((tab) => (
-              <button
+              <Button
+                variant="ghost"
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveDomain(tab.id)}
@@ -886,7 +945,7 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
                     </span>
                   </>
                 ) : null}
-              </button>
+              </Button>
             ))}
           </nav>
 

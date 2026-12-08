@@ -1,3 +1,6 @@
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Slider } from '@/components/ui/Slider';
 import React, { useCallback, useMemo } from 'react';
 import {
   SunLight as Sun,
@@ -126,22 +129,24 @@ export const RemasterRecipe: React.FC<RemasterRecipeProps> = ({
       <>
         <div className="create-tool-block">
           <div className="flex gap-2">
-            <button
+            <Button
+              variant="secondary"
               type="button"
-              className="studio-ghost-control px-3 py-2 aria-pressed:bg-[color:var(--wb-segment-selected)]"
               aria-pressed={restoresSource}
               onClick={() => setParams(DEFAULT_PARAMS)}
+              className=" px-3 py-2 aria-pressed:bg-[color:var(--wb-segment-selected)]"
             >
               Restore safely
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="secondary"
               type="button"
-              className="studio-ghost-control px-3 py-2 aria-pressed:bg-[color:var(--wb-segment-selected)]"
               aria-pressed={reinterpretsSource}
               onClick={() => setParams(REINTERPRET_PARAMS)}
+              className=" px-3 py-2 aria-pressed:bg-[color:var(--wb-segment-selected)]"
             >
               Reinterpret
-            </button>
+            </Button>
           </div>
           <p className="mt-2 text-xs text-[color:var(--wb-muted)]">
             {params.anatomy} · {params.text} · {params.lighting} · {params.color} · {params.camera}.
@@ -155,7 +160,7 @@ export const RemasterRecipe: React.FC<RemasterRecipeProps> = ({
           </div>
           <label className="flex items-center justify-between gap-2 text-xs">
             Fidelity
-            <input
+            <Input
               type="number"
               min={FIDELITY_RANGE.min}
               max={FIDELITY_RANGE.max}
@@ -174,15 +179,14 @@ export const RemasterRecipe: React.FC<RemasterRecipeProps> = ({
               className="w-16 rounded border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-1"
             />
           </label>
-          <input
-            type="range"
+          <Slider
             min={FIDELITY_RANGE.min}
             max={FIDELITY_RANGE.max}
             step={FIDELITY_RANGE.step}
             value={params.fidelity}
-            onChange={(e) => setParams({ fidelity: parseInt(e.target.value) })}
             aria-label="Fidelity"
-            className="studio-range"
+            className=""
+            onValueChange={(nextValue) => setParams({ fidelity: Math.trunc(nextValue) })}
           />
         </div>
         <div className="flex items-center gap-3 flex-wrap justify-center flex-1">

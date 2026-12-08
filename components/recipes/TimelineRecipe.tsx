@@ -1,3 +1,5 @@
+import { FileUploadInput } from '@/components/ui/file-upload';
+import { Button } from '@/components/ui/button';
 import { getRecipeStringParam } from '../../lib/recipeIdentity';
 import React, { useState, useEffect, useRef, useMemo, useCallback, useContext } from 'react';
 import {
@@ -223,7 +225,8 @@ function TimelineBottomDock({
           <div
             className={`absolute inset-y-1 w-1/2 bg-[color:var(--wb-segment-selected)] border border-[color:var(--wb-accent)] rounded-[var(--wb-radius)] motion-safe:transition-transform motion-safe:duration-300 ${direction === 'forward' ? 'translate-x-full' : 'translate-x-0'}`}
           />
-          <button
+          <Button
+            variant="ghost"
             type="button"
             disabled={!hasFrames}
             onClick={() => onSetDirection('backward')}
@@ -238,8 +241,9 @@ function TimelineBottomDock({
             <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal">
               Prev
             </span>
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="ghost"
             type="button"
             disabled={!hasFrames}
             onClick={() => onSetDirection('forward')}
@@ -254,7 +258,7 @@ function TimelineBottomDock({
               height={14}
               fill={direction === 'forward' ? 'currentColor' : 'none'}
             />
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -303,7 +307,8 @@ function TimelineBottomDock({
           <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-muted)] tracking-normal pl-1">
             Cam
           </span>
-          <button
+          <Button
+            variant="ghost"
             type="button"
             onClick={() => onSetCameraMode(cameraMode === 'locked' ? 'dynamic' : 'locked')}
             className={`flex min-w-25 items-center gap-2 rounded-[var(--wb-radius)] border px-4 transition-colors h-10 ${cameraMode === 'locked' ? 'bg-red-500/10 border-red-500/30 text-[color:var(--wb-danger)]' : 'bg-blue-500/10 border-blue-500/2 text-blue-400'}`}
@@ -316,24 +321,25 @@ function TimelineBottomDock({
             <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal">
               {cameraMode}
             </span>
-          </button>
+          </Button>
         </div>
 
         <div className="flex flex-col gap-1.5">
           <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-muted)] tracking-normal pl-1">
             View
           </span>
-          <button
+          <Button
+            variant="ghost"
             type="button"
             onClick={onToggleOnionSkin}
-            className={`h-10 px-4 rounded-[var(--wb-radius)] border flex items-center gap-2 transition-colors ${isOnionSkinEnabled ? 'bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] border-[color:var(--wb-line)] text-[color:var(--wb-ink)]' : 'bg-transparent border-[color:var(--wb-line)] text-[color:var(--wb-muted)]'}`}
             data-tooltip="Toggle Onion Skin"
+            className={`h-10 px-4 rounded-[var(--wb-radius)] border flex items-center gap-2 transition-colors ${isOnionSkinEnabled ? 'bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] border-[color:var(--wb-line)] text-[color:var(--wb-ink)]' : 'bg-transparent border-[color:var(--wb-line)] text-[color:var(--wb-muted)]'}`}
           >
             <Layers width={14} height={14} />
             <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal">
               Ghost
             </span>
-          </button>
+          </Button>
         </div>
       </div>
     </>
@@ -432,7 +438,8 @@ function TimelineCanvas({
                   {direction === 'forward' ? 'Next frame' : 'Previous frame'}
                 </span>
               </div>
-              <button
+              <Button
+                variant="ghost"
                 type="button"
                 aria-label="Replace keyframe"
                 onClick={() => fileInputRef.current?.click()}
@@ -442,9 +449,8 @@ function TimelineCanvas({
                   Replace
                 </span>
                 <Upload width={14} height={14} />
-              </button>
-              <input
-                type="file"
+              </Button>
+              <FileUploadInput
                 ref={fileInputRef}
                 onChange={(e) =>
                   e.target.files && onLocalUpload(Array.from(e.target.files) as File[])
@@ -456,7 +462,8 @@ function TimelineCanvas({
             </>
           ) : (
             <div className="flex size-full flex-col items-center justify-center">
-              <button
+              <Button
+                variant="ghost"
                 type="button"
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={handleDrop}
@@ -475,9 +482,8 @@ function TimelineCanvas({
                   subtitle="Choose an image to start the sequence"
                   maxTitleFontSize={20}
                 />
-              </button>
-              <input
-                type="file"
+              </Button>
+              <FileUploadInput
                 ref={fileInputRef}
                 onChange={(e) =>
                   e.target.files && onLocalUpload(Array.from(e.target.files) as File[])
@@ -486,9 +492,9 @@ function TimelineCanvas({
                 className="hidden"
                 accept="image/*"
               />
-              <button
+              <Button
+                variant="secondary"
                 type="button"
-                className="studio-ghost-control mb-6 px-4 py-2"
                 onClick={() => {
                   document
                     .querySelector<HTMLButtonElement>('[role="tab"][data-configure-tab]')
@@ -499,9 +505,10 @@ function TimelineCanvas({
                       ?.focus(),
                   );
                 }}
+                className=" mb-6 px-4 py-2"
               >
                 Create from prompt
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -565,13 +572,16 @@ function TimelineCanvas({
                   const isAnchor = sessionOrigin?.dataUrl === item.src;
 
                   return (
-                    <button
+                    <Button
+                      variant="ghost"
                       key={item.id}
                       type="button"
                       ref={(el) => {
                         if (el) itemRefs.current.set(item.id, el);
                         else itemRefs.current.delete(item.id);
                       }}
+                      aria-pressed={isActive}
+                      onClick={() => onItemClick(item)}
                       className={`group relative h-24 shrink-0 snap-center aspect-video overflow-hidden rounded-[var(--wb-radius)] border-2 bg-[color:var(--wb-panel)] transition-[color,background-color,border-color,opacity,box-shadow,transform] duration-500 ease-out-expo
                                             ${
                                               isActive
@@ -579,8 +589,6 @@ function TimelineCanvas({
                                                 : 'border-[color:var(--wb-line)] opacity-80 hover:opacity-100 focus-visible:opacity-100'
                                             }
                                         `}
-                      aria-pressed={isActive}
-                      onClick={() => onItemClick(item)}
                     >
                       <img
                         src={item.thumbnail}
@@ -599,7 +607,7 @@ function TimelineCanvas({
                       {isAnchor && !isActive && (
                         <div className="absolute inset-0 border-2 border-dashed border-[color:var(--wb-accent)] rounded-[var(--wb-radius)] pointer-events-none" />
                       )}
-                    </button>
+                    </Button>
                   );
                 })}
               </AnimatePresence>
@@ -991,13 +999,14 @@ export const TimelineRecipe: React.FC<TimelineRecipeProps> = ({
             {frames.hasError ? (
               <div role="alert" className="flex items-center gap-2">
                 <span>Could not load timeline frames.</span>
-                <button
+                <Button
+                  variant="secondary"
                   type="button"
-                  className="studio-ghost-control px-2 py-1"
                   onClick={frames.retry}
+                  className=" px-2 py-1"
                 >
                   Retry
-                </button>
+                </Button>
               </div>
             ) : frames.isLoading ? (
               <span role="status">Loading frames...</span>
@@ -1007,14 +1016,15 @@ export const TimelineRecipe: React.FC<TimelineRecipeProps> = ({
               </span>
             ) : null}
             {frames.hasMore && (
-              <button
+              <Button
+                variant="secondary"
                 type="button"
-                className="studio-ghost-control px-2 py-1"
                 disabled={frames.isLoading}
                 onClick={frames.loadMore}
+                className=" px-2 py-1"
               >
                 Load more frames
-              </button>
+              </Button>
             )}
           </div>
         }

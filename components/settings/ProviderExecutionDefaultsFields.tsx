@@ -1,3 +1,13 @@
+import { Field, FieldLabel } from '@/components/ui/field';
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import type { ProviderDefaultSettings } from '../../packages/shared/src/studioSettings';
 import { useId } from 'react';
 import { DIRECT_GIF_IMAGE_MODELS } from '../../packages/shared/src/openaiImageContract';
@@ -28,28 +38,59 @@ function ChatGptExecutionDefaults({
         ChatGPT HTTP · {CODEX_HTTP_MODEL.displayName}
       </p>
       <p className="text-xs text-[color:var(--wb-muted)]">Medium quality · Managed execution</p>
-      <label className="flex min-w-0 flex-col gap-2">
-        <span className="text-xs text-[color:var(--wb-dim)]">Image model</span>
-        <select
+      <Field className="flex min-w-0 flex-col gap-2">
+        <FieldLabel
           aria-label="ChatGPT default image model"
-          aria-describedby={aliasNoteId}
-          className="studio-input"
-          value={value.imageModel ?? ''}
-          onChange={(event) =>
+          className="text-xs text-[color:var(--wb-dim)]"
+        >
+          Image model
+        </FieldLabel>
+        <Select<string>
+          modal={false}
+          value={String(value.imageModel ?? '')}
+          onValueChange={(nextValue: string | null) =>
             onChange({
-              imageModel: isCodexHttpImageModel(event.target.value) ? event.target.value : null,
+              imageModel: nextValue !== null && isCodexHttpImageModel(nextValue) ? nextValue : null,
             })
           }
+          items={[
+            {
+              value: String(''),
+              label: 'Studio default (' + ' ' + String(CODEX_HTTP_IMAGE_DISPLAY_NAME) + ' ' + ')',
+            },
+            ...[
+              CODEX_HTTP_IMAGE_MODELS.map((model) => ({
+                value: String(model.id),
+                label:
+                  String(model.displayName) +
+                  ' ' +
+                  String(model.id.startsWith('gpt-image-2.6-') ? ' (requested alias)' : ''),
+              })),
+            ]
+              .flat()
+              .filter((item) => item != null && typeof item === 'object'),
+          ]}
         >
-          <option value="">Studio default ({CODEX_HTTP_IMAGE_DISPLAY_NAME})</option>
-          {CODEX_HTTP_IMAGE_MODELS.map((model) => (
-            <option key={model.id} value={model.id}>
-              {model.displayName}
-              {model.id.startsWith('gpt-image-2.6-') ? ' (requested alias)' : ''}
-            </option>
-          ))}
-        </select>
-      </label>
+          <SelectTrigger
+            aria-label="ChatGPT default image model"
+            aria-describedby={aliasNoteId}
+            className=""
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={String('')}>
+              Studio default ({CODEX_HTTP_IMAGE_DISPLAY_NAME})
+            </SelectItem>
+            {CODEX_HTTP_IMAGE_MODELS.map((model) => (
+              <SelectItem key={model.id} value={String(model.id)}>
+                {model.displayName}
+                {model.id.startsWith('gpt-image-2.6-') ? ' (requested alias)' : ''}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
       <p id={aliasNoteId} className="text-xs text-[color:var(--wb-muted)]">
         The 2.6 names request aliases. ChatGPT may report a generic image model instead.
       </p>
@@ -59,7 +100,8 @@ function ChatGptExecutionDefaults({
           generating.
         </p>
       ) : null}
-      <button
+      <Button
+        variant="ghost"
         type="button"
         onClick={() =>
           onChange({
@@ -71,7 +113,7 @@ function ChatGptExecutionDefaults({
         className="rounded bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] px-3 py-2 text-xs text-[color:var(--wb-ink)]"
       >
         Apply HTTP execution settings
-      </button>
+      </Button>
     </div>
   );
 }
@@ -100,36 +142,58 @@ function ProviderModelField({
     ? `${defaultSource} default (${providerDefaultModel})`
     : `${defaultSource} default`;
   return (
-    <label className="flex min-w-0 flex-col gap-2">
-      <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]">
+    <Field className="flex min-w-0 flex-col gap-2">
+      <FieldLabel
+        aria-label="Provider default model"
+        className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]"
+      >
         Model
-      </span>
+      </FieldLabel>
       {hasModels ? (
-        <select
-          value={value.model ?? ''}
-          onChange={(event) => onChange({ model: event.target.value.trim() || null })}
-          aria-label="Provider default model"
-          className="studio-field min-w-0 w-full font-mono"
+        <Select<string>
+          modal={false}
+          value={String(value.model ?? '')}
+          onValueChange={(nextValue: string | null) =>
+            onChange({ model: (nextValue ?? '').trim() || null })
+          }
+          items={[
+            { value: String(''), label: String(defaultLabel) },
+            ...[
+              unavailableModel
+                ? { value: String(storedModel), label: String(storedModel) + ' ' + '(unavailable)' }
+                : null,
+            ]
+              .flat()
+              .filter((item) => item != null && typeof item === 'object'),
+            ...[modelOptions.map((model) => ({ value: String(model), label: String(model) }))]
+              .flat()
+              .filter((item) => item != null && typeof item === 'object'),
+          ]}
         >
-          <option value="">{defaultLabel}</option>
-          {unavailableModel ? (
-            <option value={storedModel}>{storedModel} (unavailable)</option>
-          ) : null}
-          {modelOptions.map((model) => (
-            <option key={model} value={model}>
-              {model}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger aria-label="Provider default model" className=" min-w-0 w-full font-mono">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={String('')}>{defaultLabel}</SelectItem>
+            {unavailableModel ? (
+              <SelectItem value={String(storedModel)}>{storedModel} (unavailable)</SelectItem>
+            ) : null}
+            {modelOptions.map((model) => (
+              <SelectItem key={model} value={String(model)}>
+                {model}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       ) : (
         <>
-          <input
+          <Input
             value={value.model ?? ''}
             onChange={(event) => onChange({ model: event.target.value.trim() || null })}
             placeholder={isOpenAI ? defaultLabel : 'Provider default'}
             list={isOpenAI ? suggestionsId : undefined}
             aria-label="Provider default model"
-            className="studio-field min-w-0 w-full font-mono"
+            className=" min-w-0 w-full font-mono"
           />
           {isOpenAI ? (
             <datalist id={suggestionsId}>
@@ -149,7 +213,7 @@ function ProviderModelField({
           listed model.
         </p>
       ) : null}
-    </label>
+    </Field>
   );
 }
 
@@ -186,55 +250,82 @@ export function ProviderExecutionDefaultsFields({
         providerDefaultModel={providerDefaultModel}
         isAgentCli={isAgentCli}
       />
-      <label className="flex min-w-0 flex-col gap-2">
-        <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]">
+      <Field className="flex min-w-0 flex-col gap-2">
+        <FieldLabel
+          aria-label="Provider default reasoning effort"
+          className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]"
+        >
           Reasoning
-        </span>
+        </FieldLabel>
         {isAgentCli ? (
-          <select
-            value={value.reasoningEffort ?? ''}
-            onChange={(event) => onChange({ reasoningEffort: event.target.value.trim() || null })}
-            aria-label="Provider default reasoning effort"
-            className="studio-field min-w-0 w-full"
+          <Select<string>
+            modal={false}
+            value={String(value.reasoningEffort ?? '')}
+            onValueChange={(nextValue: string | null) =>
+              onChange({ reasoningEffort: (nextValue ?? '').trim() || null })
+            }
+            items={[
+              { value: String(''), label: 'Provider default' },
+              { value: String('low'), label: 'Low' },
+              { value: String('medium'), label: 'Medium' },
+              { value: String('high'), label: 'High' },
+            ]}
           >
-            <option value="">Provider default</option>
-            <option value="low">Low</option>
-            <option value="medium">Medium</option>
-            <option value="high">High</option>
-          </select>
+            <SelectTrigger
+              aria-label="Provider default reasoning effort"
+              className=" min-w-0 w-full"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={String('')}>Provider default</SelectItem>
+              <SelectItem value={String('low')}>Low</SelectItem>
+              <SelectItem value={String('medium')}>Medium</SelectItem>
+              <SelectItem value={String('high')}>High</SelectItem>
+            </SelectContent>
+          </Select>
         ) : (
-          <input
+          <Input
             value={value.reasoningEffort ?? ''}
             onChange={(event) => onChange({ reasoningEffort: event.target.value.trim() || null })}
             placeholder="Provider default"
             aria-label="Provider default reasoning effort"
-            className="studio-field min-w-0 w-full font-mono"
+            className=" min-w-0 w-full font-mono"
           />
         )}
-      </label>
+      </Field>
       {isAgentCli ? null : (
-        <label className="flex min-w-0 flex-col gap-2">
-          <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]">
+        <Field className="flex min-w-0 flex-col gap-2">
+          <FieldLabel
+            aria-label="Provider default service tier"
+            className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]"
+          >
             Service Tier
-          </span>
-          <select
-            value={value.serviceTier ?? ''}
-            onChange={(event) =>
+          </FieldLabel>
+          <Select<string>
+            modal={false}
+            value={String(value.serviceTier ?? '')}
+            onValueChange={(nextValue: string | null) =>
               onChange({
-                serviceTier:
-                  event.target.value === 'fast' || event.target.value === 'flex'
-                    ? event.target.value
-                    : null,
+                serviceTier: nextValue === 'fast' || nextValue === 'flex' ? nextValue : null,
               })
             }
-            aria-label="Provider default service tier"
-            className="studio-field min-w-0 w-full"
+            items={[
+              { value: String(''), label: 'Provider default' },
+              { value: String('fast'), label: 'Fast' },
+              { value: String('flex'), label: 'Flex' },
+            ]}
           >
-            <option value="">Provider default</option>
-            <option value="fast">Fast</option>
-            <option value="flex">Flex</option>
-          </select>
-        </label>
+            <SelectTrigger aria-label="Provider default service tier" className=" min-w-0 w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={String('')}>Provider default</SelectItem>
+              <SelectItem value={String('fast')}>Fast</SelectItem>
+              <SelectItem value={String('flex')}>Flex</SelectItem>
+            </SelectContent>
+          </Select>
+        </Field>
       )}
     </div>
   );

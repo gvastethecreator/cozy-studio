@@ -1,3 +1,15 @@
+import { Field, FieldLabel } from '@/components/ui/field';
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+  SelectGroup,
+  SelectLabel,
+} from '@/components/ui/select';
+import { Slider } from '@/components/ui/Slider';
+import { Switch } from '@/components/ui/switch';
 import type { Dispatch, SetStateAction } from 'react';
 import {
   WORKFLOW_CATEGORIES,
@@ -27,67 +39,116 @@ export function SettingsGeneralPanel({
     <section className="settings-form-stack">
       <div className="settings-group">
         <h3>{t('settings.language.heading')}</h3>
-        <label className="settings-row">
-          <span>
+        <Field className="settings-row">
+          <FieldLabel aria-label={t('settings.language.label')} className="block min-w-0">
             <strong>{t('settings.language.label')}</strong>
             <small>{t('settings.language.hint')}</small>
-          </span>
-          <select
-            className="studio-field"
-            aria-label={t('settings.language.label')}
-            lang={value.language}
-            value={value.language}
-            onChange={(event) =>
+          </FieldLabel>
+          <Select<string>
+            modal={false}
+            value={String(value.language)}
+            onValueChange={(nextValue: string | null) =>
               onChange((current) => ({
                 ...current,
-                language: event.target.value as StudioLanguage,
+                language: (nextValue ?? '') as StudioLanguage,
               }))
             }
+            items={[
+              ...[
+                LANGUAGE_OPTIONS.map((option) => ({
+                  value: String(option.value),
+                  label: String(option.label),
+                })),
+              ]
+                .flat()
+                .filter((item) => item != null && typeof item === 'object'),
+            ]}
           >
-            {LANGUAGE_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value} lang={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
+            <SelectTrigger
+              className=""
+              aria-label={t('settings.language.label')}
+              lang={value.language}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {LANGUAGE_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={String(option.value)} lang={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
       </div>
       <div className="settings-group">
         <h3>{t('settings.general.startup')}</h3>
-        <label className="settings-row">
-          <span>
+        <Field className="settings-row">
+          <FieldLabel aria-label={t('settings.general.startupWorkflow')} className="block min-w-0">
             <strong>{t('settings.general.startupWorkflow')}</strong>
             <small>{t('settings.general.startupWorkflowHint')}</small>
-          </span>
-          <select
-            className="studio-field"
-            aria-label={t('settings.general.startupWorkflow')}
-            value={value.preferredWorkflow}
-            onChange={(event) =>
+          </FieldLabel>
+          <Select<string>
+            modal={false}
+            value={String(value.preferredWorkflow)}
+            onValueChange={(nextValue: string | null) =>
               onChange((current) => ({
                 ...current,
-                preferredWorkflow: event.target.value as PreferredWorkflow,
+                preferredWorkflow: (nextValue ?? '') as PreferredWorkflow,
               }))
             }
+            items={[
+              ...[
+                WORKFLOW_CATEGORIES.map((category) => {
+                  // Workflows of turned-off modules are hidden, except the current choice.
+                  const workflows = category.workflows.filter(
+                    (id) => isWorkflowEnabled(id) || id === value.preferredWorkflow,
+                  );
+                  if (workflows.length === 0) return null;
+                  return {
+                    type: 'group' as const,
+                    label: category.label,
+                    items: [
+                      ...[
+                        workflows.map((id) => ({
+                          value: String(id),
+                          label: String(formatWorkflowOption(id, t)),
+                        })),
+                      ]
+                        .flat()
+                        .filter((item) => item != null && typeof item === 'object'),
+                    ],
+                  };
+                }),
+              ]
+                .flat()
+                .filter((item) => item != null && typeof item === 'object'),
+            ]}
           >
-            {WORKFLOW_CATEGORIES.map((category) => {
-              // Workflows of turned-off modules are hidden, except the current choice.
-              const workflows = category.workflows.filter(
-                (id) => isWorkflowEnabled(id) || id === value.preferredWorkflow,
-              );
-              if (workflows.length === 0) return null;
-              return (
-                <optgroup key={category.id} label={category.label}>
-                  {workflows.map((id) => (
-                    <option key={id} value={id}>
-                      {formatWorkflowOption(id, t)}
-                    </option>
-                  ))}
-                </optgroup>
-              );
-            })}
-          </select>
-        </label>
+            <SelectTrigger className="" aria-label={t('settings.general.startupWorkflow')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {WORKFLOW_CATEGORIES.map((category) => {
+                // Workflows of turned-off modules are hidden, except the current choice.
+                const workflows = category.workflows.filter(
+                  (id) => isWorkflowEnabled(id) || id === value.preferredWorkflow,
+                );
+                if (workflows.length === 0) return null;
+                return (
+                  <SelectGroup key={category.id}>
+                    <SelectLabel>{category.label}</SelectLabel>
+                    {workflows.map((id) => (
+                      <SelectItem key={id} value={String(id)}>
+                        {formatWorkflowOption(id, t)}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                );
+              })}
+            </SelectContent>
+          </Select>
+        </Field>
       </div>
       <div className="settings-group">
         <h3>{t('settings.general.styleDefaults')}</h3>
@@ -97,46 +158,60 @@ export function SettingsGeneralPanel({
             <small>{t('settings.general.styleIntensityHint')}</small>
           </span>
           <span className="flex items-center gap-2">
-            <input
-              type="range"
-              className="studio-range"
+            <Slider
+              className=""
               aria-label={t('settings.general.styleIntensity')}
               aria-valuetext={`${Math.round(value.defaultStyleIntensity * 100)}%`}
               min={0.1}
               max={1}
               step={0.05}
               value={value.defaultStyleIntensity}
-              onChange={(event) =>
+              onValueChange={(nextValue) =>
                 onChange((current) => ({
                   ...current,
-                  defaultStyleIntensity: Number(event.target.value),
+                  defaultStyleIntensity: nextValue,
                 }))
               }
             />
             <span>{Math.round(value.defaultStyleIntensity * 100)}%</span>
           </span>
         </label>
-        <label className="settings-row">
-          <span>
+        <Field className="settings-row">
+          <FieldLabel aria-label={t('settings.general.referenceMode')} className="block min-w-0">
             <strong>{t('settings.general.referenceMode')}</strong>
             <small>{t('settings.general.referenceModeHint')}</small>
-          </span>
-          <select
-            className="studio-field"
-            aria-label={t('settings.general.referenceMode')}
-            value={value.defaultStyleReferenceMode}
-            onChange={(event) =>
+          </FieldLabel>
+          <Select<string>
+            modal={false}
+            value={String(value.defaultStyleReferenceMode)}
+            onValueChange={(nextValue: string | null) =>
               onChange((current) => ({
                 ...current,
-                defaultStyleReferenceMode: event.target
-                  .value as StudioSettingsFormState['defaultStyleReferenceMode'],
+                defaultStyleReferenceMode: (nextValue ??
+                  '') as StudioSettingsFormState['defaultStyleReferenceMode'],
               }))
             }
+            items={[
+              { value: String('preserve'), label: String(t('settings.general.referencePreserve')) },
+              {
+                value: String('reinterpret'),
+                label: String(t('settings.general.referenceReinterpret')),
+              },
+            ]}
           >
-            <option value="preserve">{t('settings.general.referencePreserve')}</option>
-            <option value="reinterpret">{t('settings.general.referenceReinterpret')}</option>
-          </select>
-        </label>
+            <SelectTrigger className="" aria-label={t('settings.general.referenceMode')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={String('preserve')}>
+                {t('settings.general.referencePreserve')}
+              </SelectItem>
+              <SelectItem value={String('reinterpret')}>
+                {t('settings.general.referenceReinterpret')}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </Field>
       </div>
       <details className="settings-disclosure">
         <summary>{t('settings.general.advancedStyle')}</summary>
@@ -145,12 +220,11 @@ export function SettingsGeneralPanel({
             <strong>{t('settings.general.detailedInstructions')}</strong>
             <small>{t('settings.general.detailedInstructionsHint')}</small>
           </span>
-          <input
-            type="checkbox"
+          <Switch
             aria-label={t('settings.general.detailedInstructions')}
             checked={value.intentionalStylesV1}
-            onChange={(event) =>
-              onChange((current) => ({ ...current, intentionalStylesV1: event.target.checked }))
+            onCheckedChange={(nextChecked) =>
+              onChange((current) => ({ ...current, intentionalStylesV1: nextChecked }))
             }
           />
         </label>

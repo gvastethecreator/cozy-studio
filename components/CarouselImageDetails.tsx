@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import React, { useEffect, useState } from 'react';
 import { Copy, Check } from 'iconoir-react';
 import type { GeneratedImageWithConfig } from '../types';
@@ -85,9 +86,9 @@ export function CarouselImageDetails({
       {collectionError && (
         <p role="alert" className="text-xs">
           {collectionError}{' '}
-          <button type="button" onClick={() => setRevision((value) => value + 1)}>
+          <Button variant="ghost" type="button" onClick={() => setRevision((value) => value + 1)}>
             Retry
-          </button>
+          </Button>
         </p>
       )}
       {(['tag', 'collection'] as const).map((kind) => (
@@ -166,14 +167,16 @@ export function CarouselImageDetails({
           <header className="flex items-center justify-between">
             <h3 className="text-xs font-semibold text-[color:var(--wb-muted)]">Prompt</h3>
             {onCopyPrompt && (
-              <button
+              <Button
+                variant="secondary"
+                size="icon"
                 type="button"
-                className="studio-icon-action studio-ghost-control"
                 aria-label="Copy prompt"
                 onClick={onCopyPrompt}
+                className="studio-icon-action "
               >
                 {copiedPrompt ? <Check width={15} /> : <Copy width={15} />}
-              </button>
+              </Button>
             )}
           </header>
           <p key={image.config.prompt} className="image-metadata-enter">

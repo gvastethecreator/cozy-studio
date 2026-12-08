@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from 'react';
 import { MoreHoriz } from 'iconoir-react';
 
@@ -49,9 +50,9 @@ export function CatalogCardBackdrop({
           {title}
         </div>
         {interactive && children ? (
-          <button
+          <Button
+            variant="ghost"
             type="button"
-            className="catalog-backdrop-toggle"
             aria-label={`Actions for ${label}`}
             aria-expanded={expanded}
             aria-controls={id}
@@ -60,9 +61,10 @@ export function CatalogCardBackdrop({
               setExpanded(!expanded);
               onExpandedChange?.(!expanded);
             }}
+            className="catalog-backdrop-toggle"
           >
             <MoreHoriz width={16} height={16} />
-          </button>
+          </Button>
         ) : null}
       </div>
       {children ? (

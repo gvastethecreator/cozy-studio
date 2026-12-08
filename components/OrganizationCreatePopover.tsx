@@ -1,3 +1,5 @@
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import React, { useState } from 'react';
 import { useT } from '../lib/i18n';
 import { organizeWithUndo } from '../hooks/useCatalogOrganization';
@@ -87,7 +89,7 @@ export function OrganizationCreatePopover({
               })();
             }}
           >
-            <input
+            <Input
               aria-label={t(
                 kind === 'tag'
                   ? 'library.organize.newTagName'
@@ -109,13 +111,9 @@ export function OrganizationCreatePopover({
             ) : (
               <CollectionEmojiPicker value={appearance} onChange={setAppearance} />
             )}
-            <button
-              type="submit"
-              className="studio-primary-control"
-              disabled={busy || !name.trim()}
-            >
+            <Button variant="default" type="submit" disabled={busy || !name.trim()} className="">
               {busy ? t('library.organize.creating') : t('library.organize.create')}
-            </button>
+            </Button>
             {error && <p role="alert">{error}</p>}
           </form>
         </dialog>

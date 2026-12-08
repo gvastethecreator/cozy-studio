@@ -1,3 +1,6 @@
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { CozyLoader as Loader2 } from '../CozyMascot';
 import React, {
   memo,
@@ -469,7 +472,8 @@ function SelectField({
         {label}
       </span>
       <input type="hidden" name={fieldName} value={value} />
-      <button
+      <Button
+        variant="ghost"
         ref={triggerRef}
         type="button"
         name={fieldName}
@@ -478,15 +482,15 @@ function SelectField({
         aria-expanded={isOpen}
         aria-haspopup="listbox"
         onKeyDown={handleKeyDown}
+        onClick={() => {
+          if (isOpen) closeDropdown();
+          else openDropdown();
+        }}
         className={`character-lab-control-card flex min-h-12 w-full min-w-0 items-center gap-3 rounded-[var(--wb-radius)] border px-2.5 py-2 text-left outline-none transition-[background-color,border-color,color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-[color:var(--wb-accent-ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--wb-panel)] ${
           isOpen
             ? 'border-[color:var(--wb-accent)] bg-[color:var(--wb-segment-selected)] text-[color:var(--wb-ink)]'
             : 'border-[color:var(--wb-line)] bg-[color:var(--wb-well)] text-[color:var(--wb-ink)] hover:border-[color:var(--wb-border)] hover:bg-[color:color-mix(in_srgb,var(--wb-ink)_5%,transparent)]'
         }`}
-        onClick={() => {
-          if (isOpen) closeDropdown();
-          else openDropdown();
-        }}
       >
         <span className="grid size-9 shrink-0 place-items-center rounded-[var(--wb-radius)] bg-[color:var(--wb-canvas)]">
           <CharacterLabOptionIcon id={selectedIconId} fallbackId={fallbackIconId} size={27} />
@@ -507,7 +511,7 @@ function SelectField({
           }`}
           aria-hidden="true"
         />
-      </button>
+      </Button>
 
       <DemandMountedGsapDropdown
         portal
@@ -639,7 +643,8 @@ function AttachmentSetupSlot({
         attachment ? 'border-[color:var(--wb-line)]' : 'border-dashed border-[color:var(--wb-line)]'
       } ${disabled ? 'opacity-45' : 'hover:border-[color:var(--wb-border)]'}`}
     >
-      <button
+      <Button
+        variant="ghost"
         type="button"
         disabled={disabled}
         onClick={onClick}
@@ -652,8 +657,8 @@ function AttachmentSetupSlot({
           event.preventDefault();
           onDrop(Array.from(event.dataTransfer.files));
         }}
-        className="relative flex aspect-[4/5] w-full min-w-0 flex-col items-center justify-center overflow-hidden text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--wb-accent-ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--wb-panel)] disabled:cursor-not-allowed"
         aria-label={attachment ? `${label} attached` : `Add ${label}`}
+        className="relative flex aspect-[4/5] w-full min-w-0 flex-col items-center justify-center overflow-hidden text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--wb-accent-ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--wb-panel)] disabled:cursor-not-allowed"
       >
         {attachment ? (
           <img
@@ -672,20 +677,21 @@ function AttachmentSetupSlot({
         <span className="absolute bottom-1 left-1 rounded-[var(--wb-radius)] bg-[color:var(--wb-popover)] px-1.5 py-0.5 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)]">
           {label}
         </span>
-      </button>
+      </Button>
 
       {attachment && onRemove && (
-        <button
+        <Button
+          variant="ghost"
           type="button"
           onClick={(event) => {
             event.stopPropagation();
             onRemove();
           }}
-          className="absolute right-1 top-1 rounded-[var(--wb-radius)] bg-[color:var(--wb-popover)] p-1 text-[color:var(--wb-ink)] opacity-100 pointer-fine:opacity-0 transition-[opacity,color] duration-150 hover:text-[color:var(--wb-danger)]  group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--wb-accent-ink)]"
           aria-label={`Remove ${label}`}
+          className="absolute right-1 top-1 rounded-[var(--wb-radius)] bg-[color:var(--wb-popover)] p-1 text-[color:var(--wb-ink)] opacity-100 pointer-fine:opacity-0 transition-[opacity,color] duration-150 hover:text-[color:var(--wb-danger)]  group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--wb-accent-ink)]"
         >
           <X width={11} height={11} />
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -721,7 +727,7 @@ function SourcePreviewCard({ source }: { source: Attachment | null }) {
   );
 }
 
-const ActionButton = memo(function ActionButton({
+const CharacterLabActionCard = memo(function CharacterLabActionCard({
   action,
   selected,
   onSelect,
@@ -734,7 +740,8 @@ const ActionButton = memo(function ActionButton({
   const locked = action.capability !== 'ready';
 
   return (
-    <button
+    <Button
+      variant="ghost"
       type="button"
       onClick={() => onSelect(action)}
       data-tooltip={action.label}
@@ -784,7 +791,7 @@ const ActionButton = memo(function ActionButton({
           <Lock width={10} height={10} aria-hidden="true" />
         </span>
       )}
-    </button>
+    </Button>
   );
 });
 
@@ -1339,7 +1346,8 @@ function CharacterActionCatalog({
               .map((mode) => {
                 const active = selectedMode === mode.id;
                 return (
-                  <button
+                  <Button
+                    variant="ghost"
                     key={mode.id}
                     type="button"
                     aria-pressed={active}
@@ -1356,7 +1364,7 @@ function CharacterActionCatalog({
                   >
                     <CharacterLabIcon id={MODE_ICON_IDS[mode.id]} size={18} />
                     <span className="min-w-0 truncate">{mode.label.replace(' Sheets', '')}</span>
-                  </button>
+                  </Button>
                 );
               })}
           </div>
@@ -1368,7 +1376,7 @@ function CharacterActionCatalog({
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-[color:var(--wb-dim)]"
                 aria-hidden="true"
               />
-              <input
+              <Input
                 name="character-lab-action-search"
                 aria-label="Search character actions"
                 value={search}
@@ -1404,7 +1412,8 @@ function CharacterActionCatalog({
                     </span>
                   </div>
                   {batchCount > 0 && (
-                    <button
+                    <Button
+                      variant="ghost"
                       type="button"
                       onClick={() =>
                         runCategoryBatch(
@@ -1416,12 +1425,12 @@ function CharacterActionCatalog({
                     >
                       <CharacterLabIcon id="control:batch" size={16} />
                       Batch
-                    </button>
+                    </Button>
                   )}
                 </div>
                 <div className="grid grid-cols-[repeat(auto-fit,minmax(124px,1fr))] gap-2">
                   {actions.map((action) => (
-                    <ActionButton
+                    <CharacterLabActionCard
                       key={action.id}
                       action={action}
                       selected={action.id === selectedAction.id}
@@ -1521,7 +1530,7 @@ function CharacterSubjectControls({
             <span className="text-[length:var(--wbp-label)] font-bold tracking-normal text-[color:var(--wb-muted)]">
               Character Brief
             </span>
-            <textarea
+            <Textarea
               name="character-lab-brief"
               value={subject}
               onChange={(event) => setSubject(event.target.value)}
@@ -1542,17 +1551,18 @@ function CharacterSubjectControls({
             </details>
           )}
           <div className="mt-3 flex flex-wrap gap-3 text-xs">
-            <button
+            <Button
+              variant="secondary"
               type="button"
-              className="studio-control px-2 py-1"
               onClick={() => {
                 patchView(createCharacterLabViewDraft(selectedMode));
                 setSearch('');
                 setCapabilityNotice('');
               }}
+              className=" px-2 py-1"
             >
               Reset view
-            </button>
+            </Button>
             {aliasMode && (
               // react-doctor-disable-next-line react-doctor/anchor-target-exists -- useHashRouter resolves recipe-* hashes as app routes, not element IDs.
               <a className="self-center underline" href="#recipe-character-lab">
@@ -1596,13 +1606,14 @@ function CharacterExecutionControls({
             Exports a transparent PNG. Native transparency needs the ChatGPT provider.
           </p>
         )}
-      <button
+      <Button
+        variant="default"
         type="button"
         onClick={() => runAction(selectedAction)}
         disabled={Boolean(blockMessage)}
         data-character-lab-generate-button
         data-generate-active={isGenerating ? 'true' : 'false'}
-        className="studio-primary-control group relative min-h-11 w-full gap-2 py-2 text-left"
+        className=" group relative min-h-11 w-full gap-2 py-2 text-left"
       >
         <span className="grid size-8 shrink-0 place-items-center rounded-[var(--wb-radius)] bg-[color:var(--wb-canvas)]">
           {isGenerating ? (
@@ -1628,7 +1639,7 @@ function CharacterExecutionControls({
             {workflow.title}
           </span>
         </span>
-      </button>
+      </Button>
     </RecipePrimaryAction>
   );
 }
@@ -1665,7 +1676,8 @@ const CharacterLabControlField = memo(function CharacterLabControlField({
         </legend>
         <div className="grid grid-cols-4 gap-1.5">
           {characterLabGlobalOptions.palettes.map((palette) => (
-            <button
+            <Button
+              variant="ghost"
               key={palette.name}
               type="button"
               aria-label={`Background ${palette.name}`}
@@ -1682,7 +1694,7 @@ const CharacterLabControlField = memo(function CharacterLabControlField({
                   />
                 ))}
               </span>
-            </button>
+            </Button>
           ))}
         </div>
       </fieldset>

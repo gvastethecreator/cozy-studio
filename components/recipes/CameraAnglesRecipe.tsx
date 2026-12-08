@@ -1,3 +1,5 @@
+import { Slider } from '@/components/ui/Slider';
+import { Button } from '@/components/ui/button';
 import { RecipeControls } from './RecipeWorkbenchContext';
 import React, { useMemo } from 'react';
 import {
@@ -121,15 +123,14 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
             </div>
             <span className="text-[color:var(--wb-info)] font-mono">{Math.round(azimuth)}°</span>
           </div>
-          <input
-            type="range"
+          <Slider
             min={CAMERA_RANGES.azimuth.min}
             max={CAMERA_RANGES.azimuth.max}
             step={CAMERA_RANGES.azimuth.step}
             value={azimuth}
-            onChange={(e) => setAzimuth(parseInt(e.target.value))}
             aria-label="Azimuth"
-            className="studio-range"
+            className=""
+            onValueChange={(nextValue) => setAzimuth(Math.trunc(nextValue))}
           />
         </div>
 
@@ -143,15 +144,14 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
               {Math.round(elevation)}°
             </span>
           </div>
-          <input
-            type="range"
+          <Slider
             min={CAMERA_RANGES.elevation.min}
             max={CAMERA_RANGES.elevation.max}
             step={CAMERA_RANGES.elevation.step}
             value={elevation}
-            onChange={(e) => setElevation(parseInt(e.target.value))}
             aria-label="Elevation"
-            className="studio-range"
+            className=""
+            onValueChange={(nextValue) => setElevation(Math.trunc(nextValue))}
           />
         </div>
 
@@ -164,15 +164,14 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
               {Math.round(distance)}%
             </span>
           </div>
-          <input
-            type="range"
+          <Slider
             min={CAMERA_RANGES.distance.min}
             max={CAMERA_RANGES.distance.max}
             step={CAMERA_RANGES.distance.step}
             value={distance}
-            onChange={(e) => setDistance(parseInt(e.target.value))}
             aria-label="Zoom"
-            className="studio-range"
+            className=""
+            onValueChange={(nextValue) => setDistance(Math.trunc(nextValue))}
           />
         </div>
       </div>
@@ -238,13 +237,14 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
 
         <RecipeControls>
           <div className="w-full flex min-h-0 shrink-0 flex-col gap-4">
-            <button
+            <Button
+              variant="secondary"
               type="button"
-              className="studio-ghost-control self-start px-3 py-2"
               onClick={handleResetCamera}
+              className=" self-start px-3 py-2"
             >
               Reset camera
-            </button>
+            </Button>
             <details className="recipe-advanced">
               <summary>Virtual framing details</summary>
               <CameraAnglesInfoPanel hPos={hPos} vPos={vPos} framing={framing} />

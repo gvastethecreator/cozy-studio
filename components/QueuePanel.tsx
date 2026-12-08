@@ -1,3 +1,13 @@
+import { Field, FieldLabel } from '@/components/ui/field';
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { CozyLoader as Loader2 } from './CozyMascot';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -156,32 +166,53 @@ function QueueNavigation({
 }) {
   return (
     <div className="space-y-3 border-b border-[color:var(--wb-border)] px-3 pb-3">
-      <label className="block text-xs text-[color:var(--wb-muted)]">
-        <span className="sr-only">Workspace</span>
-        <select
-          aria-label="Job workspace"
-          value={workspaceFilter}
-          onChange={(event) => {
-            setWorkspaceFilter(event.target.value);
+      <Field className="block text-xs text-[color:var(--wb-muted)]">
+        <FieldLabel aria-label="Job workspace" className="sr-only">
+          Workspace
+        </FieldLabel>
+        <Select<string>
+          modal={false}
+          value={String(workspaceFilter)}
+          onValueChange={(nextValue: string | null) => {
+            setWorkspaceFilter(nextValue ?? '');
             setVisibleCount(20);
           }}
-          className="w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] p-2 text-xs text-[color:var(--wb-ink)]"
+          items={[
+            { value: String(''), label: 'All workspaces' },
+            ...[
+              jobHistory.workspaces.map((workspace) => ({
+                value: String(workspace.id),
+                label: String(workspace.name),
+              })),
+            ]
+              .flat()
+              .filter((item) => item != null && typeof item === 'object'),
+          ]}
         >
-          <option value="">All workspaces</option>
-          {jobHistory.workspaces.map((workspace) => (
-            <option key={workspace.id} value={workspace.id}>
-              {workspace.name}
-            </option>
-          ))}
-        </select>
-      </label>
+          <SelectTrigger
+            aria-label="Job workspace"
+            className="w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] p-2 text-xs text-[color:var(--wb-ink)]"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={String('')}>All workspaces</SelectItem>
+            {jobHistory.workspaces.map((workspace) => (
+              <SelectItem key={workspace.id} value={String(workspace.id)}>
+                {workspace.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
       <div
         role="group"
         aria-label="Job views"
         className="grid grid-cols-3 gap-1 rounded-[var(--wb-radius)] bg-[color:var(--wb-well)] p-1"
       >
         {(['active', 'review', 'history'] as const).map((item) => (
-          <button
+          <Button
+            variant="ghost"
             key={item}
             type="button"
             aria-pressed={view === item}
@@ -207,7 +238,7 @@ function QueueNavigation({
                 {item === 'active' ? activeJobs.length : reviewJobs.length}
               </span>
             ) : null}
-          </button>
+          </Button>
         ))}
       </div>
     </div>
@@ -231,31 +262,49 @@ function QueueHistoryFilters({
 }) {
   return (
     <>
-      <label className="block text-xs text-[color:var(--wb-muted)]">
-        Status
-        <select
-          aria-label="Job history status"
-          value={statusFilter}
-          onChange={(event) => setStatusFilter(event.target.value as TerminalJobStatus | '')}
-          className="mt-1 w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] p-2 text-xs text-[color:var(--wb-ink)]"
+      <Field className="block text-xs text-[color:var(--wb-muted)]">
+        <FieldLabel aria-label="Job history status" className="block">
+          Status
+        </FieldLabel>
+        <Select<string>
+          modal={false}
+          value={String(statusFilter)}
+          onValueChange={(nextValue: string | null) =>
+            setStatusFilter((nextValue ?? '') as TerminalJobStatus | '')
+          }
+          items={[
+            { value: String(''), label: 'All finished jobs' },
+            { value: String('completed'), label: 'Completed' },
+            { value: String('failed'), label: 'Failed' },
+            { value: String('cancelled'), label: 'Cancelled' },
+          ]}
         >
-          <option value="">All finished jobs</option>
-          <option value="completed">Completed</option>
-          <option value="failed">Failed</option>
-          <option value="cancelled">Cancelled</option>
-        </select>
-      </label>
+          <SelectTrigger
+            aria-label="Job history status"
+            className="mt-1 w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] p-2 text-xs text-[color:var(--wb-ink)]"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={String('')}>All finished jobs</SelectItem>
+            <SelectItem value={String('completed')}>Completed</SelectItem>
+            <SelectItem value={String('failed')}>Failed</SelectItem>
+            <SelectItem value={String('cancelled')}>Cancelled</SelectItem>
+          </SelectContent>
+        </Select>
+      </Field>
       {results.length > 0 ? (
         <details className="rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] p-2 text-xs text-[color:var(--wb-muted)]">
           <summary className="cursor-pointer py-1">Recent images · current workspace</summary>
           <div className="mt-2 grid grid-cols-4 gap-1">
             {results.map((result) => (
-              <button
+              <Button
+                variant="ghost"
                 type="button"
                 key={result.id}
                 onClick={() => onSelectResult(result.id)}
-                className="group relative overflow-hidden rounded border border-[color:var(--wb-border)]"
                 data-tooltip={result.prompt || 'Generated result'}
+                className="group relative overflow-hidden rounded border border-[color:var(--wb-border)]"
               >
                 <img
                   src={result.src}
@@ -269,7 +318,7 @@ function QueueHistoryFilters({
                 <span className="absolute inset-0 grid place-items-center text-[color:var(--wb-ink)] opacity-0 group-hover:bg-[color:var(--wb-well)] group-hover:opacity-100 group-focus-visible:opacity-100">
                   <Maximize2 width={14} height={14} />
                 </span>
-              </button>
+              </Button>
             ))}
           </div>
         </details>
@@ -473,14 +522,15 @@ function LinkedBatch({
       <div className="flex items-center justify-between text-[11px] text-[color:var(--wb-muted)]">
         <span>Batch from a link</span>
         {onDismiss ? (
-          <button
+          <Button
+            variant="ghost"
             type="button"
             aria-label="Close linked batch"
             onClick={onDismiss}
             className="studio-hit-target rounded p-1 hover:text-[color:var(--wb-ink)]"
           >
             <XCircle width={14} height={14} />
-          </button>
+          </Button>
         ) : null}
       </div>
       <QueueBatchCard batchId={batchId} revision={revision} />
@@ -576,7 +626,8 @@ function QueueJobList({
                     jobs
                   </p>
                   {selectReview ? (
-                    <button
+                    <Button
+                      variant="ghost"
                       type="button"
                       onClick={() => toggleReview(group.map((job) => job.id))}
                       className="min-h-8 rounded-[var(--wb-radius)] px-2 hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]"
@@ -584,7 +635,7 @@ function QueueJobList({
                       {group.every((job) => selectedReviewIds.has(job.id))
                         ? 'Clear group'
                         : 'Select group'}
-                    </button>
+                    </Button>
                   ) : null}
                 </div>
               )}
@@ -629,21 +680,23 @@ function QueueJobList({
         </p>
       ) : null}
       {view !== 'history' && jobs.length > visibleCount ? (
-        <button
+        <Button
+          variant="ghost"
           type="button"
           onClick={() => setVisibleCount((count) => count + 20)}
           className="min-h-9 w-full rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] px-2 text-xs text-[color:var(--wb-ink)]"
         >
           Show more · {visibleJobs.length} of {jobs.length}
-        </button>
+        </Button>
       ) : view === 'history' && jobHistory.nextCursor && !jobHistory.loading ? (
-        <button
+        <Button
+          variant="ghost"
           type="button"
           onClick={jobHistory.loadMore}
           className="min-h-9 w-full rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] px-2 text-xs text-[color:var(--wb-ink)]"
         >
           Load older jobs
-        </button>
+        </Button>
       ) : null}
     </>
   );
@@ -699,7 +752,8 @@ export const QueuePanel: React.FC<QueuePanelProps> = React.memo(
         <div className="flex items-center justify-between px-3 py-3">
           <h3 className="text-sm font-semibold text-[color:var(--wb-ink)]/90">Jobs</h3>
           <div className="flex shrink-0 items-center gap-1">
-            <button
+            <Button
+              variant="ghost"
               type="button"
               aria-label="Clear finished and review jobs"
               data-tooltip="Hide finished and review jobs; active jobs, images and records are kept"
@@ -707,9 +761,10 @@ export const QueuePanel: React.FC<QueuePanelProps> = React.memo(
               className="studio-hit-target rounded-[var(--wb-radius)] px-2 py-1.5 text-xs text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
             >
               Clear
-            </button>
+            </Button>
             {onClose ? (
-              <button
+              <Button
+                variant="ghost"
                 type="button"
                 aria-label="Close jobs"
                 data-tooltip="Close jobs"
@@ -717,18 +772,19 @@ export const QueuePanel: React.FC<QueuePanelProps> = React.memo(
                 className="studio-hit-target rounded-[var(--wb-radius)] p-1.5 text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
               >
                 <XCircle width={18} height={18} />
-              </button>
+              </Button>
             ) : null}
           </div>
         </div>
         {clearedAt > 0 || attentionClearedAt > 0 ? (
-          <button
+          <Button
+            variant="ghost"
             type="button"
             onClick={showAllHistory}
             className="border-b border-[color:var(--wb-border)] px-3 py-2 text-left text-xs text-[color:var(--wb-muted)] underline hover:text-[color:var(--wb-ink)]"
           >
             Show cleared jobs
-          </button>
+          </Button>
         ) : null}
         <QueueNavigation
           workspaceFilter={workspaceFilter}
@@ -751,9 +807,14 @@ export const QueuePanel: React.FC<QueuePanelProps> = React.memo(
               className="space-y-2 rounded-[var(--wb-radius)] border border-rose-500/20 p-3 text-xs text-[color:var(--wb-danger)] "
             >
               <p>{jobHistory.error}</p>
-              <button type="button" onClick={jobHistory.retry} className="min-h-8 underline">
+              <Button
+                variant="ghost"
+                type="button"
+                onClick={jobHistory.retry}
+                className="min-h-8 underline"
+              >
                 Refresh jobs
-              </button>
+              </Button>
             </div>
           ) : null}
           {link?.kind === 'batch' ? (
@@ -851,33 +912,36 @@ const RecentResultViewer: React.FC<{
         </div>
         <div className="flex items-center gap-1">
           {onInspect ? (
-            <button
+            <Button
+              variant="ghost"
               type="button"
               onClick={onInspect}
               className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-3 py-2 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
             >
               Inspect
-            </button>
+            </Button>
           ) : null}
-          <button
+          <Button
+            variant="ghost"
             type="button"
             onClick={onClose}
-            className="rounded-[var(--wb-radius)] p-2 text-[color:var(--wb-ink)]/50 transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
             aria-label="Close recent result"
+            className="rounded-[var(--wb-radius)] p-2 text-[color:var(--wb-ink)]/50 transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
           >
             <XCircle width={18} height={18} />
-          </button>
+          </Button>
         </div>
       </div>
       <div className="relative flex min-h-0 flex-1 items-center justify-center p-4">
-        <button
+        <Button
+          variant="ghost"
           type="button"
           onClick={onPrevious}
-          className="absolute left-3 z-10 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-2 text-[color:var(--wb-ink)]/65 transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
           aria-label="Previous recent result"
+          className="absolute left-3 z-10 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-2 text-[color:var(--wb-ink)]/65 transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
         >
           <ChevronLeft width={20} height={20} />
-        </button>
+        </Button>
         <img
           src={result.fullSrc || result.src}
           alt={result.prompt || 'Generated result'}
@@ -886,14 +950,15 @@ const RecentResultViewer: React.FC<{
           className="max-h-full max-w-full rounded-[var(--wb-radius)] object-contain shadow-2xl"
           decoding="async"
         />
-        <button
+        <Button
+          variant="ghost"
           type="button"
           onClick={onNext}
-          className="absolute right-3 z-10 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-2 text-[color:var(--wb-ink)]/65 transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
           aria-label="Next recent result"
+          className="absolute right-3 z-10 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-2 text-[color:var(--wb-ink)]/65 transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
         >
           <ChevronRight width={20} height={20} />
-        </button>
+        </Button>
       </div>
     </dialog>
   );
@@ -915,17 +980,19 @@ function JobItemActions({
   return (
     <div className="flex shrink-0 justify-end">
       {canCancel ? (
-        <button
+        <Button
+          variant="ghost"
           type="button"
           aria-label={`Cancel backend job ${job.id}`}
           onClick={onCancel}
           className="min-h-8 rounded-[var(--wb-radius)] px-2 text-xs text-[color:var(--wb-ink)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]"
         >
           Cancel
-        </button>
+        </Button>
       ) : null}
       {canRetry ? (
-        <button
+        <Button
+          variant="ghost"
           type="button"
           aria-label={`${canResume ? 'Resume' : 'Retry'} backend job ${job.id}`}
           onClick={onRetry}
@@ -934,7 +1001,7 @@ function JobItemActions({
         >
           <RotateCcw width={13} height={13} />
           {canResume ? 'Resume' : 'Retry'}
-        </button>
+        </Button>
       ) : null}
     </div>
   );
@@ -1003,7 +1070,8 @@ const ServerJobItem: React.FC<{
           : 'border-[color:var(--wb-border)] bg-white/[0.025]',
       )}
     >
-      <button
+      <Button
+        variant="ghost"
         type="button"
         onClick={onInspect}
         aria-label={`Inspect job: ${job.originalPrompt || 'Untitled job'}`}
@@ -1041,7 +1109,7 @@ const ServerJobItem: React.FC<{
             {promptText}
           </p>
         </div>
-      </button>
+      </Button>
       {waitReason ? (
         <p className="mt-2 text-xs text-[color:var(--wb-warning)] ">{waitReason}</p>
       ) : null}
@@ -1053,12 +1121,11 @@ const ServerJobItem: React.FC<{
       <div className="flex items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-2 truncate text-[11px] text-[color:var(--wb-muted)]">
           {selection ? (
-            <input
-              type="checkbox"
+            <Checkbox
               checked={selection.checked}
-              onChange={selection.onToggle}
               aria-label={`Select job: ${job.originalPrompt || 'Untitled job'}`}
               className="size-4 shrink-0"
+              onCheckedChange={selection.onToggle}
             />
           ) : null}
           {showRecipe ? recipeLabel : null}

@@ -38,14 +38,12 @@ describe('ImageConversionModal', () => {
     expect(screen.getByRole('group', { name: 'Conversion options' })).toBeDefined();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Lossless WebP' }));
     expect(screen.queryByRole('slider', { name: 'Image quality' })).toBeNull();
-    fireEvent.change(screen.getByRole('combobox', { name: 'Format' }), {
-      target: { value: 'png' },
-    });
+    fireEvent.click(screen.getByRole('combobox', { name: 'Format' }));
+    fireEvent.click(screen.getByRole('option', { name: 'PNG' }));
     expect(screen.queryByRole('slider', { name: 'Image quality' })).toBeNull();
     expect(screen.getByRole('slider', { name: 'PNG compression' }).getAttribute('max')).toBe('9');
-    fireEvent.change(screen.getByRole('combobox', { name: 'Format' }), {
-      target: { value: 'jpeg' },
-    });
+    fireEvent.click(screen.getByRole('combobox', { name: 'Format' }));
+    fireEvent.click(screen.getByRole('option', { name: 'JPG' }));
     fireEvent.change(screen.getByRole('slider', { name: 'Image quality' }), {
       target: { value: '72' },
     });
@@ -90,9 +88,8 @@ describe('ImageConversionModal', () => {
     const blob = new Blob(['converted'], { type: 'image/webp' });
     download.mockResolvedValue({ ...result, blob });
     render(<ImageConversionModal images={[images[0]]} onClose={vi.fn()} />);
-    fireEvent.change(screen.getByRole('combobox', { name: 'Destination' }), {
-      target: { value: 'download' },
-    });
+    fireEvent.click(screen.getByRole('combobox', { name: 'Destination' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Download' }));
     fireEvent.click(screen.getByRole('button', { name: 'Convert for download' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Download image' }));
     await waitFor(() => expect(downloadBlob).toHaveBeenCalledWith(blob, 'copy.webp'));

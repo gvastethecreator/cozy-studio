@@ -1,3 +1,4 @@
+import { Input } from '@/components/ui/input';
 import { Check, NavArrowDown } from 'iconoir-react';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useT } from '../../lib/i18n';
@@ -117,7 +118,7 @@ export function StyleFilterCombobox({
         }}
       >
         {selected?.icon && <span className="shrink-0 pl-2">{selected.icon}</span>}
-        <input
+        <Input
           ref={input}
           role="combobox"
           aria-label={label}

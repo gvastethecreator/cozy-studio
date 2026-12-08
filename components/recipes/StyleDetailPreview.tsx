@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { useEffect, useRef, useState } from 'react';
 import { Copy, Check, Plus, Xmark as X } from 'iconoir-react';
 import { resolveStyleFullCardUrl } from '../../lib/styleThumbnailCatalog';
@@ -157,17 +158,25 @@ function StyleDetailPreviewContent({
           </p>
           <h2>{name}</h2>
         </div>
-        <button ref={closeRef} type="button" aria-label="Close style preview" onClick={onClose}>
+        <Button
+          variant="ghost"
+          size="icon"
+          ref={closeRef}
+          type="button"
+          aria-label="Close style preview"
+          onClick={onClose}
+        >
           <X width={18} height={18} />
-        </button>
+        </Button>
       </header>
       <div className="style-detail-actions">
-        <button
+        <Button
+          variant="default"
           type="button"
-          className="studio-primary-control"
           aria-pressed={workflowPromptOnly ? undefined : selected}
           disabled={selectionDisabled}
           onClick={onApply}
+          className=""
         >
           {selected && !workflowPromptOnly ? (
             <Check width={15} height={15} />
@@ -175,24 +184,24 @@ function StyleDetailPreviewContent({
             <Plus width={15} height={15} />
           )}
           {workflowPromptOnly ? 'Add to workflow prompt' : selected ? 'Remove style' : 'Add style'}
-        </button>
-        <button type="button" onClick={onCopy}>
+        </Button>
+        <Button variant="ghost" type="button" onClick={onCopy}>
           <Copy width={15} height={15} />
           {copied ? 'Copied' : 'Copy prompt'}
-        </button>
+        </Button>
         {!workflowPromptOnly && (
-          <button type="button" onClick={onUsePrompt}>
+          <Button variant="ghost" type="button" onClick={onUsePrompt}>
             Use prompt
-          </button>
+          </Button>
         )}
         {onEdit ? (
-          <button type="button" onClick={onEdit}>
+          <Button variant="ghost" type="button" onClick={onEdit}>
             Edit custom style
-          </button>
+          </Button>
         ) : (
-          <button type="button" onClick={onClone}>
+          <Button variant="ghost" type="button" onClick={onClone}>
             Create custom copy
-          </button>
+          </Button>
         )}
       </div>
       {metadataError && <p role="alert">{metadataError}</p>}
@@ -200,27 +209,30 @@ function StyleDetailPreviewContent({
         <div className="style-detail-examples" aria-label="Style examples">
           {examples.map((example, index) => (
             <figure key={example.src}>
-              <button
+              <Button
+                variant="ghost"
                 type="button"
-                className="style-example-image"
                 aria-label={`Open ${name} example ${index + 1} at full size`}
                 onClick={() => setPreview(index)}
+                className="style-example-image"
               >
                 <img
                   src={example.thumbnail}
                   alt={`${name} example ${index + 1}`}
                   decoding="async"
                 />
-              </button>
+              </Button>
               <figcaption>
                 <span>{example.label}</span>
-                <button
+                <Button
+                  variant="ghost"
+                  size="icon"
                   type="button"
                   aria-label={`Copy prompt for example ${index + 1}`}
                   onClick={() => copyPrompt(example.prompt)}
                 >
                   <Copy width={15} />
-                </button>
+                </Button>
               </figcaption>
               {example.prompt && (
                 <div className="style-example-prompt">

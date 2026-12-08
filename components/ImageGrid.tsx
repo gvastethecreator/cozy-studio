@@ -1,3 +1,7 @@
+import { Toggle } from '@/components/ui/toggle';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Slider } from '@/components/ui/Slider';
 import { formatNumber, t, useT } from '../lib/i18n';
 import { OPEN_WORKSPACE_SWITCHER } from '../lib/workspaceLifecycle';
 import type { MessageKey } from '../lib/i18n/en';
@@ -49,7 +53,6 @@ import { OrganizeSuggestionsDialog } from './OrganizeSuggestionsDialog';
 import { DemandMountedGsapDropdown } from './ui/DemandMountedGsapDropdown';
 import { copyImageToClipboard, downloadImage, generateSmartFilename } from '../utils/fileUtils';
 import Tooltip from './Tooltip';
-import ActionButton from './ui/ActionButton';
 import { getCatalogImageDetail } from '../services/studio-api/catalog';
 import { STUDIO_OFFLINE_MESSAGE } from '../services/studio-api/http';
 import { buildGenerationConfigFromCatalogImage } from '../utils/catalogImageGenerationConfig';
@@ -129,7 +132,8 @@ const CompactActionButton: React.FC<CompactActionButtonProps> = ({
 
   return (
     <Tooltip content={label} position="bottom">
-      <button
+      <Button
+        variant="ghost"
         type="button"
         onClick={(event) => {
           event.stopPropagation();
@@ -143,7 +147,7 @@ const CompactActionButton: React.FC<CompactActionButtonProps> = ({
         {isActive && variant !== 'primary' && (
           <span className="absolute right-1 top-1 size-1.5 rounded-full bg-current" />
         )}
-      </button>
+      </Button>
     </Tooltip>
   );
 };
@@ -630,7 +634,8 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
           ${isSelected ? 'ring-2 ring-accent-500 ring-offset-2 ring-offset-black' : 'hover:border-[color:var(--wb-border)] hover:bg-[color:var(--wb-panel)]/85'}
         `}
       >
-        <button
+        <Button
+          variant="ghost"
           type="button"
           onClick={handleImageClick}
           aria-label={`Open image preview: ${image.config.prompt?.slice(0, 80) || image.id}`}
@@ -650,7 +655,7 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
             </span>
             <span className="mt-2 block">{metadataLine}</span>
           </span>
-        </button>
+        </Button>
         <div className="flex shrink-0 justify-end sm:max-w-[17.25rem]">
           {<ImageItemActions model={model} compact={false} />}
         </div>
@@ -685,7 +690,8 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
       }}
     >
       <div className="relative overflow-hidden rounded-t-[var(--wb-radius)]">
-        <button
+        <Button
+          variant="ghost"
           type="button"
           onClick={handleImageClick}
           aria-label={`Open image preview: ${image.config.prompt?.slice(0, 80) || image.id}`}
@@ -697,7 +703,7 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
               'block w-full overflow-hidden bg-[color:var(--wb-well)] ring-1 ring-inset ring-white/10',
             imageClassName: 'block h-full w-full cursor-pointer object-contain',
           })}
-        </button>
+        </Button>
         {isSelected ? (
           <span className="catalog-selected-mark" aria-label="Selected">
             <Check width={14} height={14} />
@@ -786,7 +792,8 @@ function ImageItemActions({ model, compact }: { model: ImageItemModel; compact: 
         />
       }
       <div className="library-card-menu">
-        <button
+        <Button
+          variant="ghost"
           ref={actionMenuTriggerRef}
           type="button"
           aria-label="More image actions"
@@ -800,7 +807,7 @@ function ImageItemActions({ model, compact }: { model: ImageItemModel; compact: 
           }}
         >
           •••
-        </button>
+        </Button>
         <ImageActionsMenu
           image={image}
           workspaceId={model.workspaceId}
@@ -1558,7 +1565,7 @@ function LibrarySearchInput({
     return () => clearTimeout(timer);
   }, [seen, text]);
   return (
-    <input
+    <Input
       type="search"
       aria-label={t('library.search')}
       placeholder={t('library.searchPlaceholder')}
@@ -1632,7 +1639,8 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
 
             return (
               <Tooltip key={value} content={`${label}: ${description}`} position="bottom">
-                <button
+                <Button
+                  variant="ghost"
                   type="button"
                   onClick={() => handleViewModeChange(value)}
                   aria-label={t('library.viewLabel', { view: label })}
@@ -1644,7 +1652,7 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
                   }`}
                 >
                   <Icon width={16} height={16} className="pointer-events-none" />
-                </button>
+                </Button>
               </Tooltip>
             );
           })}
@@ -1652,21 +1660,21 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
         <Tooltip content={t('library.thumbnailSize')} position="bottom">
           <label className="studio-control flex items-center gap-2 px-2 text-[color:var(--wb-muted)]">
             <Photo width={15} height={15} />
-            <input
-              type="range"
+            <Slider
               aria-label={t('library.thumbnailSize')}
               min={MIN_THUMBNAIL_SIZE}
               max={MAX_THUMBNAIL_SIZE}
               step={THUMBNAIL_SIZE_STEP}
               value={thumbnailSize}
-              onChange={(event) => setThumbnailSize(Number(event.target.value))}
-              className="studio-range"
+              className="w-24 min-w-24"
+              onValueChange={(nextValue) => setThumbnailSize(nextValue)}
             />
           </label>
         </Tooltip>
         <div className="relative">
           <Tooltip content={t('library.sortTooltip')} position="bottom">
-            <button
+            <Button
+              variant="secondary"
               ref={sortButtonRef}
               type="button"
               onClick={() => setIsSortMenuOpen((open) => !open)}
@@ -1674,7 +1682,7 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
               aria-haspopup="menu"
               aria-expanded={isSortMenuOpen}
               aria-controls={sortMenuId}
-              className={`studio-control studio-ghost-control ${
+              className={`  ${
                 isSortMenuOpen
                   ? 'border-[color:var(--wb-line)] bg-[color:var(--wb-bar)]/95 text-[color:var(--wb-ink)]'
                   : 'border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] hover:border-[color:var(--wb-border)] hover:bg-[color:var(--wb-bar)] hover:text-[color:var(--wb-ink)]'
@@ -1684,7 +1692,7 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
               <span className="hidden max-w-32 truncate text-[length:var(--wbp-label)] font-semibold tracking-normal lg:inline">
                 {t(activeSortOption.labelKey)}
               </span>
-            </button>
+            </Button>
           </Tooltip>
           <DemandMountedGsapDropdown
             id={sortMenuId}
@@ -1759,54 +1767,95 @@ function ImageGridActions({ model }: { model: ImageGridModel }) {
   return (
     <div className="flex items-center gap-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-1">
       {(imageCount > 1 || selectedImageCount > 0) && (
-        <ActionButton
-          onClick={
-            isAllSelected || imageCount === 0 ? onDeselectAll : () => onSelectAll(sortedImages)
-          }
-          icon={
-            isAllSelected ? (
-              <CheckSquare width={16} height={16} className="text-accent-400" />
-            ) : (
-              <Square width={16} height={16} />
-            )
-          }
-          label={
+        <Tooltip
+          content={
             isAllSelected || imageCount === 0
               ? t('library.deselectAll')
               : t('library.selectLoaded', { count: String(imageCount) })
           }
-          isActive={isAllSelected}
-          tooltipPosition="bottom"
-        />
+          position="bottom"
+        >
+          <Button
+            type="button"
+            variant={isAllSelected ? 'default' : 'secondary'}
+            size="icon"
+            aria-label={
+              isAllSelected || imageCount === 0
+                ? t('library.deselectAll')
+                : t('library.selectLoaded', { count: String(imageCount) })
+            }
+            aria-pressed={isAllSelected}
+            onClick={(event) => {
+              event.stopPropagation();
+              (isAllSelected || imageCount === 0
+                ? onDeselectAll
+                : () => onSelectAll(sortedImages))();
+            }}
+          >
+            {isAllSelected ? (
+              <CheckSquare width={16} height={16} className="text-accent-400" />
+            ) : (
+              <Square width={16} height={16} />
+            )}
+            {isAllSelected && (
+              <span className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-signal" />
+            )}
+          </Button>
+        </Tooltip>
       )}
-      <ActionButton
-        onClick={() => onLibraryFiltersChange({ favorites: !showFavoritesOnly })}
-        icon={
-          <Heart
-            width={16}
-            height={16}
-            fill={showFavoritesOnly ? 'currentColor' : 'none'}
-            strokeWidth={2.5}
-          />
-        }
-        label={t('library.favorites')}
-        isActive={showFavoritesOnly}
-        tooltipPosition="bottom"
-      />
-      <ActionButton
-        onClick={() => onLibraryFiltersChange({ unorganized: !showUnorganizedOnly })}
-        icon={<Label width={16} height={16} strokeWidth={2.5} />}
-        label={t('library.unorganized')}
-        isActive={showUnorganizedOnly}
-        tooltipPosition="bottom"
-      />
+      <Tooltip content={t('library.favorites')} position="bottom">
+        <Toggle
+          variant="default"
+          className="size-(--control-height) p-0"
+          aria-label={t('library.favorites')}
+          pressed={showFavoritesOnly}
+          onClick={(event) => event.stopPropagation()}
+          onPressedChange={(pressed) => onLibraryFiltersChange({ favorites: pressed })}
+        >
+          {
+            <Heart
+              width={16}
+              height={16}
+              fill={showFavoritesOnly ? 'currentColor' : 'none'}
+              strokeWidth={2.5}
+            />
+          }
+          {showFavoritesOnly && (
+            <span className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-signal" />
+          )}
+        </Toggle>
+      </Tooltip>
+      <Tooltip content={t('library.unorganized')} position="bottom">
+        <Toggle
+          variant="default"
+          className="size-(--control-height) p-0"
+          aria-label={t('library.unorganized')}
+          pressed={showUnorganizedOnly}
+          onClick={(event) => event.stopPropagation()}
+          onPressedChange={(pressed) => onLibraryFiltersChange({ unorganized: pressed })}
+        >
+          {<Label width={16} height={16} strokeWidth={2.5} />}
+          {showUnorganizedOnly && (
+            <span className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-signal" />
+          )}
+        </Toggle>
+      </Tooltip>
       {showUnorganizedOnly && imageCount > 0 && (
-        <ActionButton
-          onClick={() => setSuggestionsWorkspace(model.workspaceId)}
-          icon={<FolderPlus width={16} height={16} />}
-          label={t('library.suggest')}
-          tooltipPosition="bottom"
-        />
+        <Tooltip content={t('library.suggest')} position="bottom">
+          <Button
+            type="button"
+            variant="secondary"
+            size="icon"
+            aria-label={t('library.suggest')}
+            aria-pressed={false}
+            onClick={(event) => {
+              event.stopPropagation();
+              (() => setSuggestionsWorkspace(model.workspaceId))();
+            }}
+          >
+            {<FolderPlus width={16} height={16} />}
+          </Button>
+        </Tooltip>
       )}
       <ImageGridBulkActions model={model} />
       {suggestionsWorkspace === model.workspaceId && (
@@ -1842,40 +1891,89 @@ function ImageGridBulkActions({ model }: { model: ImageGridModel }) {
     <>
       {selectedImageCount === 0 && imageCount > 0 && !isPartialCatalog && (
         <>
-          <ActionButton
-            onClick={() => onDownloadAll(sortedImages)}
-            disabled={isExporting}
-            icon={<Download width={16} height={16} />}
-            label={
+          <Tooltip
+            content={
               isExporting
                 ? t('library.preparingDownload')
                 : t('library.downloadCount', { count: String(imageCount) })
             }
-            tooltipPosition="bottom"
-          />
-          <ActionButton
-            onClick={onClearWorkspace}
-            icon={<Trash2 width={16} height={16} />}
-            label={t('library.archiveWorkspace')}
-            variant="danger"
-            tooltipPosition="bottom"
-          />
+            position="bottom"
+          >
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon"
+              aria-label={
+                isExporting
+                  ? t('library.preparingDownload')
+                  : t('library.downloadCount', { count: String(imageCount) })
+              }
+              aria-pressed={false}
+              onClick={(event) => {
+                event.stopPropagation();
+                (() => onDownloadAll(sortedImages))();
+              }}
+              disabled={isExporting}
+            >
+              {<Download width={16} height={16} />}
+            </Button>
+          </Tooltip>
+          <Tooltip content={t('library.archiveWorkspace')} position="bottom">
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon"
+              className="text-destructive hover:text-destructive"
+              aria-label={t('library.archiveWorkspace')}
+              aria-pressed={false}
+              onClick={(event) => {
+                event.stopPropagation();
+                onClearWorkspace();
+              }}
+            >
+              {<Trash2 width={16} height={16} />}
+            </Button>
+          </Tooltip>
         </>
       )}
       {selectedImageCount > 0 && (
         <>
-          <ActionButton
-            onClick={() => model.setOrganizationImages(selectedImages)}
-            icon={<FolderPlus width={16} height={16} />}
-            label={t('library.organizeSelected', { count: String(selectedImageCount) })}
-            tooltipPosition="bottom"
-          />
-          <ActionButton
-            onClick={() => setMoveWorkspace(model.workspaceId)}
-            icon={<ArrowRight width={16} height={16} />}
-            label={t('library.moveSelected', { count: String(selectedImageCount) })}
-            tooltipPosition="bottom"
-          />
+          <Tooltip
+            content={t('library.organizeSelected', { count: String(selectedImageCount) })}
+            position="bottom"
+          >
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon"
+              aria-label={t('library.organizeSelected', { count: String(selectedImageCount) })}
+              aria-pressed={false}
+              onClick={(event) => {
+                event.stopPropagation();
+                (() => model.setOrganizationImages(selectedImages))();
+              }}
+            >
+              {<FolderPlus width={16} height={16} />}
+            </Button>
+          </Tooltip>
+          <Tooltip
+            content={t('library.moveSelected', { count: String(selectedImageCount) })}
+            position="bottom"
+          >
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon"
+              aria-label={t('library.moveSelected', { count: String(selectedImageCount) })}
+              aria-pressed={false}
+              onClick={(event) => {
+                event.stopPropagation();
+                (() => setMoveWorkspace(model.workspaceId))();
+              }}
+            >
+              {<ArrowRight width={16} height={16} />}
+            </Button>
+          </Tooltip>
           {moveWorkspace === model.workspaceId && (
             <MoveToWorkspaceDialog
               imageIds={model.selectedImageIds}
@@ -1888,44 +1986,100 @@ function ImageGridBulkActions({ model }: { model: ImageGridModel }) {
             />
           )}
           {selectedImages.length >= 2 && onCompareSelected && (
-            <ActionButton
-              onClick={onCompareSelected}
-              disabled={selectedImages.length > COMPARE_MAX_IMAGES}
-              icon={<ViewColumns2 width={16} height={16} />}
-              label={
+            <Tooltip
+              content={
                 selectedImages.length > COMPARE_MAX_IMAGES
                   ? t('library.compareLimit', { count: String(COMPARE_MAX_IMAGES) })
                   : t('library.compareCount', { count: String(selectedImages.length) })
               }
-              tooltipPosition="bottom"
-            />
+              position="bottom"
+            >
+              <Button
+                type="button"
+                variant="secondary"
+                size="icon"
+                aria-label={
+                  selectedImages.length > COMPARE_MAX_IMAGES
+                    ? t('library.compareLimit', { count: String(COMPARE_MAX_IMAGES) })
+                    : t('library.compareCount', { count: String(selectedImages.length) })
+                }
+                aria-pressed={false}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onCompareSelected();
+                }}
+                disabled={selectedImages.length > COMPARE_MAX_IMAGES}
+              >
+                {<ViewColumns2 width={16} height={16} />}
+              </Button>
+            </Tooltip>
           )}
-          <ActionButton
-            onClick={() => onDownloadSelected(selectedImages)}
-            disabled={isExporting}
-            icon={<Download width={16} height={16} />}
-            label={
+          <Tooltip
+            content={
               isExporting
                 ? t('library.preparingDownload')
                 : t('library.downloadSelected', { count: String(selectedImageCount) })
             }
-            tooltipPosition="bottom"
-          />
+            position="bottom"
+          >
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon"
+              aria-label={
+                isExporting
+                  ? t('library.preparingDownload')
+                  : t('library.downloadSelected', { count: String(selectedImageCount) })
+              }
+              aria-pressed={false}
+              onClick={(event) => {
+                event.stopPropagation();
+                (() => onDownloadSelected(selectedImages))();
+              }}
+              disabled={isExporting}
+            >
+              {<Download width={16} height={16} />}
+            </Button>
+          </Tooltip>
           {openConversion && (
-            <ActionButton
-              onClick={() => openConversion(selectedImages)}
-              icon={<Photo width={16} height={16} />}
-              label={t('library.convertSelected', { count: String(selectedImageCount) })}
-              tooltipPosition="bottom"
-            />
+            <Tooltip
+              content={t('library.convertSelected', { count: String(selectedImageCount) })}
+              position="bottom"
+            >
+              <Button
+                type="button"
+                variant="secondary"
+                size="icon"
+                aria-label={t('library.convertSelected', { count: String(selectedImageCount) })}
+                aria-pressed={false}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  (() => openConversion(selectedImages))();
+                }}
+              >
+                {<Photo width={16} height={16} />}
+              </Button>
+            </Tooltip>
           )}
-          <ActionButton
-            onClick={() => onDeleteSelected(selectedImages)}
-            icon={<Trash2 width={16} height={16} />}
-            label={t('library.archiveSelected', { count: String(selectedImageCount) })}
-            variant="danger"
-            tooltipPosition="bottom"
-          />
+          <Tooltip
+            content={t('library.archiveSelected', { count: String(selectedImageCount) })}
+            position="bottom"
+          >
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon"
+              className="text-destructive hover:text-destructive"
+              aria-label={t('library.archiveSelected', { count: String(selectedImageCount) })}
+              aria-pressed={false}
+              onClick={(event) => {
+                event.stopPropagation();
+                (() => onDeleteSelected(selectedImages))();
+              }}
+            >
+              {<Trash2 width={16} height={16} />}
+            </Button>
+          </Tooltip>
         </>
       )}
     </>
@@ -1947,13 +2101,14 @@ function ImageGridEmptyState({ model }: { model: ImageGridModel }) {
             {offline ? t('library.offlineHint') : catalogError}
           </div>
           {onRetryCatalog && (
-            <button
+            <Button
+              variant="ghost"
               type="button"
               onClick={onRetryCatalog}
               className="mt-3 rounded-[var(--wb-radius)] border border-rose-300/2 px-3 py-1.5 text-xs font-bold tracking-normal text-[color:var(--wb-danger)]  hover:bg-rose-300/10"
             >
               {t('library.retry')}
-            </button>
+            </Button>
           )}
         </div>
       ) : isCatalogLoading ? (
@@ -2092,24 +2247,26 @@ function ImageGridPagination({ model }: { model: ImageGridModel }) {
         <div className="max-w-lg text-xs text-[color:var(--wb-danger)] ">{catalogError}</div>
       )}
       {hasMore && onLoadMore && (
-        <button
+        <Button
+          variant="ghost"
           type="button"
           onClick={onLoadMore}
           disabled={isCatalogLoading}
-          className="inline-flex items-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-4 py-2 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-4 py-2 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] disabled:cursor-not-allowed "
         >
           {isCatalogLoading ? <Loader2 size={18} /> : <RefreshCw width={14} height={14} />}
           {isCatalogLoading ? t('library.loading') : t('library.loadMore')}
-        </button>
+        </Button>
       )}
       {!hasMore && catalogError && onRetryCatalog && (
-        <button
+        <Button
+          variant="ghost"
           type="button"
           onClick={onRetryCatalog}
           className="rounded-[var(--wb-radius)] border border-rose-300/2 bg-rose-500/10 px-4 py-2 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-danger)]  hover:bg-rose-500/20"
         >
           {t('library.retry')}
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -2135,16 +2292,17 @@ function ImageGridNoMatches({ model }: { model: ImageGridModel }) {
           {t('library.emptyWorkspaceHint', { images: formatNumber(otherWorkspaceImageCount) })}
         </p>
         <div className="flex flex-wrap justify-center gap-2">
-          <button
+          <Button
+            variant="default"
             type="button"
-            className="studio-primary-control px-4 py-2"
             onClick={() => window.dispatchEvent(new Event(OPEN_WORKSPACE_SWITCHER))}
+            className=" px-4 py-2"
           >
             {t('library.openWorkspaces')}
-          </button>
-          <button type="button" className="studio-ghost-control px-4 py-2" onClick={onCreate}>
+          </Button>
+          <Button variant="secondary" type="button" onClick={onCreate} className=" px-4 py-2">
             {t('library.createImage')}
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -2167,9 +2325,9 @@ function ImageGridNoMatches({ model }: { model: ImageGridModel }) {
                   : t('library.createFirst')}
       </p>
       {filtered ? (
-        <button
+        <Button
+          variant="secondary"
           type="button"
-          className="studio-ghost-control px-4 py-2"
           onClick={() => {
             onLibraryFiltersChange({
               q: '',
@@ -2178,15 +2336,16 @@ function ImageGridNoMatches({ model }: { model: ImageGridModel }) {
               collection: null,
             });
           }}
+          className=" px-4 py-2"
         >
           {collectionId && !searchQuery && !showFavoritesOnly && !showUnorganizedOnly
             ? t('library.showAll')
             : t('library.clearFilters')}
-        </button>
+        </Button>
       ) : (
-        <button type="button" className="studio-ghost-control px-4 py-2" onClick={onCreate}>
+        <Button variant="secondary" type="button" onClick={onCreate} className=" px-4 py-2">
           {t('library.createImage')}
-        </button>
+        </Button>
       )}
     </div>
   );

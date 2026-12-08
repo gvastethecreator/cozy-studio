@@ -1,3 +1,15 @@
+import { Field, FieldLabel } from '@/components/ui/field';
+import { Toggle } from '@/components/ui/toggle';
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
+import { Slider } from '@/components/ui/Slider';
+import { Switch } from '@/components/ui/switch';
 import type { Dispatch, SetStateAction } from 'react';
 import type { StudioSettingsFormState } from '../../lib/studioSettingsForm';
 import { ACCENT_PALETTES, useTheme } from '../../hooks/useTheme';
@@ -21,85 +33,101 @@ export function SettingsAppearancePanel({
     <div className="settings-form-stack">
       <div className="settings-group">
         <h3>Appearance</h3>
-        <label className="settings-row">
-          <span>
+        <Field className="settings-row">
+          <FieldLabel aria-label="Theme" className="block min-w-0">
             <strong>Theme</strong>
-          </span>
-          <select
-            className="studio-field"
-            aria-label="Theme"
-            value={preferences.appearance}
-            onChange={(event) =>
+          </FieldLabel>
+          <Select<string>
+            modal={false}
+            value={String(preferences.appearance)}
+            onValueChange={(nextValue: string | null) =>
               previewPreferences({
                 ...preferences,
-                appearance: event.target.value === 'light' ? 'light' : 'dark',
+                appearance: (nextValue ?? '') === 'light' ? 'light' : 'dark',
               })
             }
+            items={[
+              { value: String('dark'), label: 'Carbon' },
+              { value: String('light'), label: 'Paper' },
+            ]}
           >
-            <option value="dark">Carbon</option>
-            <option value="light">Paper</option>
-          </select>
-        </label>
+            <SelectTrigger className="" aria-label="Theme">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={String('dark')}>Carbon</SelectItem>
+              <SelectItem value={String('light')}>Paper</SelectItem>
+            </SelectContent>
+          </Select>
+        </Field>
         <fieldset className="settings-accent-picker">
           <legend>Accent color</legend>
           <div>
             {ACCENT_PALETTES.map((palette) => (
-              <button
+              <Toggle
+                variant="ghost"
                 key={palette.name}
-                type="button"
-                className="settings-accent-option"
+
                 aria-label={`Accent: ${palette.name}`}
-                aria-pressed={preferences.accent === palette.name}
+                pressed={preferences.accent === palette.name}
                 onClick={() => previewPreferences({ ...preferences, accent: palette.name })}
+                className="settings-accent-option"
               >
                 <span
                   style={{ backgroundColor: `rgb(${palette.colors[500]})` }}
                   aria-hidden="true"
                 />
                 {palette.name}
-              </button>
+              </Toggle>
             ))}
           </div>
         </fieldset>
-        <label className="settings-row">
-          <span>
+        <Field className="settings-row">
+          <FieldLabel aria-label="Motion preference" className="block min-w-0">
             <strong>Motion</strong>
             <small>Follow your system or reduce movement.</small>
-          </span>
-          <select
-            className="studio-field"
-            aria-label="Motion preference"
-            value={preferences.motion}
-            onChange={(event) =>
+          </FieldLabel>
+          <Select<string>
+            modal={false}
+            value={String(preferences.motion)}
+            onValueChange={(nextValue: string | null) =>
               previewPreferences({
                 ...preferences,
-                motion: event.target.value === 'reduced' ? 'reduced' : 'system',
+                motion: (nextValue ?? '') === 'reduced' ? 'reduced' : 'system',
               })
             }
+            items={[
+              { value: String('system'), label: 'System' },
+              { value: String('reduced'), label: 'Reduced' },
+            ]}
           >
-            <option value="system">System</option>
-            <option value="reduced">Reduced</option>
-          </select>
-        </label>
+            <SelectTrigger className="" aria-label="Motion preference">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={String('system')}>System</SelectItem>
+              <SelectItem value={String('reduced')}>Reduced</SelectItem>
+            </SelectContent>
+          </Select>
+        </Field>
         <label className="settings-row">
           <span>
             <strong>{t('settings.appearance.zoomSensitivity')}</strong>
             <small>{t('settings.appearance.zoomSensitivityHint')}</small>
           </span>
           <span className="flex items-center gap-2">
-            <input
-              type="range"
-              className="studio-range"
+            <Slider
+              className=""
               aria-label={t('settings.appearance.zoomSensitivity')}
               aria-valuetext={zoomPercent}
               min={IMAGE_WHEEL_ZOOM_MIN_SENSITIVITY}
               max={IMAGE_WHEEL_ZOOM_MAX_SENSITIVITY}
               step={0.05}
               value={preferences.zoomSensitivity}
-              onChange={(event) =>
+              onValueChange={(nextValue) =>
                 previewPreferences({
                   ...preferences,
-                  zoomSensitivity: Number(event.target.value),
+                  zoomSensitivity: nextValue,
                 })
               }
             />
@@ -115,34 +143,43 @@ export function SettingsAppearancePanel({
             { key: 'jobsPanelSide', label: 'Jobs panel position' },
           ] as const
         ).map(({ key, label }) => (
-          <label className="settings-row" key={key}>
-            <strong>{label}</strong>
-            <select
-              className="studio-field"
-              aria-label={label}
-              value={value[key]}
-              onChange={(event) =>
+          <Field className="settings-row" key={key}>
+            <FieldLabel aria-label={label} className="block">
+              <strong>{label}</strong>
+            </FieldLabel>
+            <Select<string>
+              modal={false}
+              value={String(value[key])}
+              onValueChange={(nextValue: string | null) =>
                 onChange((current) => ({
                   ...current,
-                  [key]: event.target.value as 'left' | 'right',
+                  [key]: (nextValue ?? '') as 'left' | 'right',
                 }))
               }
+              items={[
+                { value: String('left'), label: 'Left' },
+                { value: String('right'), label: 'Right' },
+              ]}
             >
-              <option value="left">Left</option>
-              <option value="right">Right</option>
-            </select>
-          </label>
+              <SelectTrigger className="" aria-label={label}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={String('left')}>Left</SelectItem>
+                <SelectItem value={String('right')}>Right</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
         ))}
         <label className="settings-row">
           <strong>Compact workspace controls</strong>
-          <input
-            type="checkbox"
+          <Switch
             aria-label="Compact workspace controls"
             checked={value.commandCenterCompactMode}
-            onChange={(event) =>
+            onCheckedChange={(nextChecked) =>
               onChange((current) => ({
                 ...current,
-                commandCenterCompactMode: event.target.checked,
+                commandCenterCompactMode: nextChecked,
               }))
             }
           />
@@ -155,14 +192,13 @@ export function SettingsAppearancePanel({
             <strong>Show all workspace results</strong>
             <small>Include results from every workflow in the carousel.</small>
           </span>
-          <input
-            type="checkbox"
+          <Switch
             aria-label="Show all workspace results"
             checked={value.showWorkspaceHistoryInCarousel}
-            onChange={(event) =>
+            onCheckedChange={(nextChecked) =>
               onChange((current) => ({
                 ...current,
-                showWorkspaceHistoryInCarousel: event.target.checked,
+                showWorkspaceHistoryInCarousel: nextChecked,
               }))
             }
           />
@@ -172,14 +208,13 @@ export function SettingsAppearancePanel({
             <strong>Clear review list on startup</strong>
             <small>Hide past review and failed jobs. Keep their records and images.</small>
           </span>
-          <input
-            type="checkbox"
+          <Switch
             aria-label="Clear review list on startup"
             checked={value.clearReviewJobsOnStartup}
-            onChange={(event) =>
+            onCheckedChange={(nextChecked) =>
               onChange((current) => ({
                 ...current,
-                clearReviewJobsOnStartup: event.target.checked,
+                clearReviewJobsOnStartup: nextChecked,
               }))
             }
           />

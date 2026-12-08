@@ -1,3 +1,7 @@
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useDefaultStylePack } from '../hooks/useDefaultStylePack';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import { CozyMascot, CozyLoader } from './CozyMascot';
@@ -204,8 +208,8 @@ function ImagesFolderRow({ isOpen }: { isOpen: boolean }) {
       <div className="min-w-0 flex-1">
         <h3>Images folder</h3>
         {editing ? (
-          <input
-            className="studio-field mt-2 w-full font-mono text-sm"
+          <Input
+            className=" mt-2 w-full font-mono text-sm"
             aria-label="Images folder"
             value={draft}
             placeholder="Absolute folder path"
@@ -228,35 +232,38 @@ function ImagesFolderRow({ isOpen }: { isOpen: boolean }) {
       </div>
       {editing ? (
         <div className="flex gap-2">
-          <button
+          <Button
+            variant="secondary"
             type="button"
-            className="studio-ghost-control onboarding-connections-button px-3"
             onClick={() => setEditing(false)}
             disabled={saving}
+            className=" onboarding-connections-button px-3"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="default"
             type="button"
-            className="studio-primary-control onboarding-connections-button px-3"
             onClick={() => void save()}
             disabled={saving || !draft.trim()}
+            className=" onboarding-connections-button px-3"
           >
             {saving ? 'Saving…' : 'Use this folder'}
-          </button>
+          </Button>
         </div>
       ) : (
-        <button
+        <Button
+          variant="secondary"
           type="button"
-          className="studio-ghost-control onboarding-connections-button px-3"
           onClick={() => {
             setDraft(folder ?? '');
             setEditing(true);
           }}
           disabled={folder === undefined && !error}
+          className=" onboarding-connections-button px-3"
         >
           Change
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -311,9 +318,15 @@ function OfflineRow({ onRefresh, isChecking }: { onRefresh: () => void; isChecki
       title={t('onboarding.offline.title')}
       status={{ tone: 'danger', label: t('onboarding.offline.status') }}
       actions={
-        <button type="button" disabled={isChecking} onClick={onRefresh} className={ROW_PRIMARY}>
+        <Button
+          variant="ghost"
+          type="button"
+          disabled={isChecking}
+          onClick={onRefresh}
+          className={ROW_PRIMARY}
+        >
           {t('onboarding.offline.refresh')}
-        </button>
+        </Button>
       }
     >
       <p>{t('onboarding.offline.detail')}</p>
@@ -406,29 +419,31 @@ function ChatGptRow({
 
   const actions = pending ? (
     <>
-      <button
+      <Button
+        variant="ghost"
         type="button"
         disabled={busy}
         onClick={() => void run(() => cancelSubscriptionAuth('codex'))}
         className={ROW_GHOST}
       >
         {t('onboarding.chatgpt.cancel')}
-      </button>
+      </Button>
       <a href={browserUrl ?? undefined} target="_blank" rel="noreferrer" className={ROW_PRIMARY}>
         <OpenNewWindow width={15} height={15} aria-hidden="true" />
         {t('onboarding.chatgpt.open')}
       </a>
     </>
   ) : state === 'logged_in' ? (
-    <button type="button" onClick={onOpenProviders} className={ROW_GHOST}>
+    <Button variant="ghost" type="button" onClick={onOpenProviders} className={ROW_GHOST}>
       {t('onboarding.manage')}
-    </button>
+    </Button>
   ) : state === null && !isLoadingStatus ? (
-    <button type="button" onClick={() => void loadStatus()} className={ROW_GHOST}>
+    <Button variant="ghost" type="button" onClick={() => void loadStatus()} className={ROW_GHOST}>
       {t('onboarding.retry')}
-    </button>
+    </Button>
   ) : (
-    <button
+    <Button
+      variant="ghost"
       type="button"
       disabled={busy || isLoadingStatus}
       onClick={() => void run(() => startSubscriptionAuth('codex'))}
@@ -437,7 +452,7 @@ function ChatGptRow({
       {state === 'refresh_failed'
         ? t('onboarding.chatgpt.signInAgain')
         : t('onboarding.chatgpt.signIn')}
-    </button>
+    </Button>
   );
 
   return (
@@ -451,18 +466,20 @@ function ChatGptRow({
       {pending?.userCode ? (
         <div className="onboarding-code">
           <code>{pending.userCode}</code>
-          <button
+          <Button
+            variant="secondary"
+            size="icon"
             type="button"
             onClick={() => void copyCode()}
             aria-label={t('onboarding.chatgpt.copyCode')}
-            className="studio-ghost-control onboarding-code-copy"
+            className=" onboarding-code-copy"
           >
             {copied ? (
               <ClipboardCheck width={16} height={16} />
             ) : (
               <Clipboard width={16} height={16} />
             )}
-          </button>
+          </Button>
           <span role="status" aria-live="polite" className="sr-only">
             {copied ? t('onboarding.chatgpt.codeCopied') : ''}
           </span>
@@ -474,9 +491,9 @@ function ChatGptRow({
         </p>
       ) : null}
       {pending || state === 'logged_in' ? null : (
-        <button type="button" onClick={onOpenProviders} className="onboarding-link">
+        <Button variant="ghost" type="button" onClick={onOpenProviders} className="onboarding-link">
           {t('onboarding.otherProvider')}
-        </button>
+        </Button>
       )}
     </SetupRow>
   );
@@ -504,9 +521,9 @@ function ProviderRow({
           : { tone: 'warning', label: t('onboarding.status.needsSetup') }
       }
       actions={
-        <button type="button" onClick={onOpenProviders} className={ROW_GHOST}>
+        <Button variant="ghost" type="button" onClick={onOpenProviders} className={ROW_GHOST}>
           {t('onboarding.manage')}
-        </button>
+        </Button>
       }
     >
       <p>
@@ -556,9 +573,14 @@ function StylePacksRow({ isOpen, onOpen }: { isOpen: boolean; onOpen: () => void
   }, [isOpen, essentialsInstalled]);
 
   const openPacks = (label: string, primary = false) => (
-    <button type="button" onClick={onOpen} className={primary ? ROW_PRIMARY : ROW_GHOST}>
+    <Button
+      variant="ghost"
+      type="button"
+      onClick={onOpen}
+      className={primary ? ROW_PRIMARY : ROW_GHOST}
+    >
       {label}
-    </button>
+    </Button>
   );
   const row = (
     detail: string,
@@ -591,10 +613,15 @@ function StylePacksRow({ isOpen, onOpen }: { isOpen: boolean; onOpen: () => void
             count: listing.unloaded.reduce((total, pack) => total + pack.styles, 0),
           }),
       { tone: 'warning', label: t('onboarding.status.reloadNeeded') },
-      <button type="button" onClick={() => window.location.reload()} className={ROW_PRIMARY}>
+      <Button
+        variant="ghost"
+        type="button"
+        onClick={() => window.location.reload()}
+        className={ROW_PRIMARY}
+      >
         <RefreshCw width={15} height={15} aria-hidden="true" />
         {t('onboarding.stylePacks.reload')}
-      </button>,
+      </Button>,
     );
   }
   if (listing.packs > 0)
@@ -646,19 +673,20 @@ function SetupPromptCard({ prompt }: { prompt: string }) {
             skill.
           </p>
         </div>
-        <button
+        <Button
+          variant="ghost"
           type="button"
           onClick={copyPrompt}
           className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-blue-400/2 bg-blue-500/12 px-3 text-sm font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:bg-blue-500/20 xl:h-9 xl:px-2.5"
         >
           <CopyIcon width={15} height={15} />
           {copyState === 'copied' ? 'Copied' : copyState === 'failed' ? 'Failed' : 'Copy'}
-        </button>
+        </Button>
       </div>
       <p className="mt-3 truncate rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2.5 py-1 font-mono text-sm text-[color:var(--wb-muted)] xl:mt-2 ">
         {COZY_STUDIO_SETUP_SKILL_PATH}
       </p>
-      <textarea
+      <Textarea
         readOnly
         value={prompt}
         aria-label="Cozy Studio setup prompt"
@@ -668,7 +696,7 @@ function SetupPromptCard({ prompt }: { prompt: string }) {
         <summary className="mt-2 cursor-pointer rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2.5 py-1.5 text-sm font-semibold tracking-normal text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] hover:text-[color:var(--wb-ink)]">
           Prompt preview
         </summary>
-        <textarea
+        <Textarea
           readOnly
           value={prompt}
           aria-label="Cozy Studio setup prompt preview"
@@ -695,7 +723,8 @@ function CopyCommandButton({ command, label }: { command: string; label: string 
   }, [command]);
 
   return (
-    <button
+    <Button
+      variant="ghost"
       type="button"
       onClick={copyCommand}
       className="flex min-h-11 min-w-0 items-center justify-between gap-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-3 text-left transition-colors hover:border-blue-400/2 hover:bg-blue-500/10 xl:min-h-9 xl:px-2.5"
@@ -709,7 +738,7 @@ function CopyCommandButton({ command, label }: { command: string; label: string 
         </span>
       </span>
       <CopyIcon width={15} height={15} className="shrink-0 text-[color:var(--wb-ink)]" />
-    </button>
+    </Button>
   );
 }
 
@@ -744,7 +773,7 @@ function InAppSetupForm({
       </p>
       <label className="mt-3 block xl:mt-2">
         <span className="sr-only">Studio data folder path</span>
-        <input
+        <Input
           type="text"
           value={libraryPath}
           onChange={(event) => onLibraryPathChange(event.target.value)}
@@ -754,11 +783,10 @@ function InAppSetupForm({
       </label>
       {cloudProvider ? (
         <label className="mt-3 flex items-start gap-2 text-sm leading-6 text-[color:var(--wb-warning)]  xl:mt-2  ">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={confirmCloudSync}
-            onChange={(event) => onConfirmCloudSyncChange(event.target.checked)}
             className="mt-1"
+            onCheckedChange={(nextChecked) => onConfirmCloudSyncChange(nextChecked)}
           />
           <span>
             This folder looks like it syncs through {cloudProvider}. SQLite and images can break if
@@ -767,11 +795,10 @@ function InAppSetupForm({
         </label>
       ) : null}
       <label className="mt-3 flex items-start gap-2 text-sm leading-6 text-[color:var(--wb-ink)] xl:mt-2  ">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={consent}
-          onChange={(event) => onConsentChange(event.target.checked)}
           className="mt-1"
+          onCheckedChange={(nextChecked) => onConsentChange(nextChecked)}
         />
         <span>
           Create this Studio data folder and write Bootstrap Configuration on this machine.
@@ -815,23 +842,25 @@ function OptionalGrokRow({
       </div>
       <div className="mt-3 flex flex-wrap gap-2 xl:mt-2">
         {needsLogin ? (
-          <button
+          <Button
+            variant="ghost"
             type="button"
             onClick={onLogin}
             disabled={busy}
-            className="inline-flex h-10 items-center rounded-[var(--wb-radius)] border border-accent-400/2 bg-accent-500/18 px-3 text-sm font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:bg-accent-500/28 disabled:cursor-not-allowed disabled:opacity-60 xl:h-9"
+            className="inline-flex h-10 items-center rounded-[var(--wb-radius)] border border-accent-400/2 bg-accent-500/18 px-3 text-sm font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:bg-accent-500/28 disabled:cursor-not-allowed  xl:h-9"
           >
             {busy ? 'Opening settings' : 'Sign in'}
-          </button>
+          </Button>
         ) : null}
         {needsInstall ? (
-          <button
+          <Button
+            variant="ghost"
             type="button"
             onClick={onInstall}
             className="inline-flex h-10 items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-3 text-sm font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] xl:h-9"
           >
             Install Grok Build
-          </button>
+          </Button>
         ) : null}
       </div>
     </div>
@@ -867,14 +896,15 @@ function CodexRuntimeRepairCard({
             {runtime.recommendedAction}
           </p>
         </div>
-        <button
+        <Button
+          variant="ghost"
           type="button"
           onClick={onRefresh}
           className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-3 text-sm font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)] xl:h-9"
         >
           <RefreshCw width={14} height={14} />
           Refresh
-        </button>
+        </Button>
       </div>
 
       <div className="mt-4 grid gap-2 xl:mt-3 xl:grid-cols-3">
@@ -1236,15 +1266,16 @@ function OnboardingPrimaryAction({
     isReady,
   );
   return (
-    <button
+    <Button
+      variant="default"
       type="button"
       onClick={onAction}
       disabled={disabled}
-      className="studio-primary-control onboarding-start disabled:cursor-not-allowed disabled:opacity-60"
+      className=" onboarding-start disabled:cursor-not-allowed "
     >
       {label}
       <ArrowRight width={17} height={17} />
-    </button>
+    </Button>
   );
 }
 
@@ -1295,19 +1326,21 @@ function OnboardingActions({
             onAction={handlePrimaryCta}
           />
           {!isReady && (
-            <button
+            <Button
+              variant="secondary"
               type="button"
               onClick={onClose}
-              className="studio-ghost-control onboarding-start"
+              className=" onboarding-start"
             >
               Explore first
-            </button>
+            </Button>
           )}
           {!isReady && (
-            <button
+            <Button
+              variant="secondary"
               type="button"
               onClick={() => void askAgent()}
-              className="studio-ghost-control onboarding-start"
+              className=" onboarding-start"
             >
               {promptCopy === 'copied' ? (
                 <ClipboardCheck width={16} height={16} aria-hidden="true" />
@@ -1315,18 +1348,19 @@ function OnboardingActions({
                 <Clipboard width={16} height={16} aria-hidden="true" />
               )}
               {promptCopy === 'copied' ? t('onboarding.askAgent.done') : t('onboarding.askAgent')}
-            </button>
+            </Button>
           )}
           {showLegacyStartAppServer ? (
-            <button
+            <Button
+              variant="ghost"
               type="button"
               onClick={onStartAppServer}
               disabled={isStartingAppServer}
-              className="inline-flex items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-blue-500/2 bg-blue-500/10 px-5 py-3 text-sm font-semibold text-[color:var(--wb-ink)] transition-colors hover:bg-blue-500/18 disabled:cursor-not-allowed disabled:opacity-60 xl:px-4 xl:py-2.5"
+              className="inline-flex items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-blue-500/2 bg-blue-500/10 px-5 py-3 text-sm font-semibold text-[color:var(--wb-ink)] transition-colors hover:bg-blue-500/18 disabled:cursor-not-allowed  xl:px-4 xl:py-2.5"
             >
               <Play width={16} height={16} />
               {isStartingAppServer ? 'Starting' : 'Start app-server'}
-            </button>
+            </Button>
           ) : null}
         </div>
         {promptCopy === 'idle' ? (
@@ -1550,23 +1584,25 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = (props) => {
               </div>
 
               <div className="flex items-center gap-2">
-                <button
+                <Button
+                  variant="ghost"
                   type="button"
                   onClick={onRefresh}
                   disabled={isChecking}
-                  className="hidden h-10 items-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-3 text-sm font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)] disabled:cursor-not-allowed disabled:opacity-60 sm:inline-flex"
+                  className="hidden h-10 items-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-3 text-sm font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)] disabled:cursor-not-allowed  sm:inline-flex"
                 >
                   {isChecking ? <CozyLoader size={18} /> : <RefreshCw width={14} height={14} />}
                   Refresh
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="ghost"
                   type="button"
                   onClick={onClose}
-                  className="grid size-10 place-items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
                   aria-label="Close onboarding"
+                  className="grid size-10 place-items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
                 >
                   <X width={18} height={18} />
-                </button>
+                </Button>
               </div>
             </header>
 

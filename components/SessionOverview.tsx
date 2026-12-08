@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { summarizePersistentJobs } from '../lib/persistentJobSummary';
 import React from 'react';
 import { Activity, Database, MultiplePagesEmpty as Layers3, Terminal } from 'iconoir-react';
@@ -167,7 +168,8 @@ export const SessionOverview: React.FC<SessionOverviewProps> = ({
               }
 
               return (
-                <button
+                <Button
+                  variant="ghost"
                   type="button"
                   key={job.id}
                   onClick={() => onInspectJob(job.id)}
@@ -179,7 +181,7 @@ export const SessionOverview: React.FC<SessionOverviewProps> = ({
                   )}
                 >
                   {content}
-                </button>
+                </Button>
               );
             })
           ) : (

@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import React, { useMemo, useState } from 'react';
 import {
   canMarkStudioJobFailed,
@@ -515,7 +516,8 @@ function TimelineItemCard({ item }: { item: JobInspectorTimelineItem }) {
         isExpanded ? 'border-[color:var(--wb-line)] bg-white/[0.055]' : toneForTimeline(item),
       )}
     >
-      <button
+      <Button
+        variant="ghost"
         type="button"
         onClick={() => setIsExpanded((value) => !value)}
         aria-expanded={isExpanded}
@@ -558,7 +560,7 @@ function TimelineItemCard({ item }: { item: JobInspectorTimelineItem }) {
         <div className="mt-1 shrink-0 rounded-full border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2.5 py-1 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)] transition-colors hover:border-[color:var(--wb-border)] hover:text-[color:var(--wb-ink)]">
           {isExpanded ? 'Hide' : 'Open'}
         </div>
-      </button>
+      </Button>
 
       {isExpanded ? (
         <div className="mt-3 space-y-3 border-t border-[color:var(--wb-line)] pt-3">
@@ -826,13 +828,14 @@ function MarkJobFailedAction({ jobId, prompt }: { jobId: string; prompt: string 
   };
   return (
     <>
-      <button
+      <Button
+        variant="ghost"
         type="button"
         onClick={() => setIsConfirming(true)}
         className="inline-flex items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-4 py-2.5 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] cursor-pointer"
       >
         Mark as failed
-      </button>
+      </Button>
       {error ? (
         <p role="alert" className="basis-full text-[12px] text-[color:var(--wb-danger)]">
           {error}
@@ -927,25 +930,27 @@ function JobInspectorHeader({
 
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           {onRetryJob && (canRetryStudioJob(detail.job) || canResumeStudioJob(detail.job)) ? (
-            <button
+            <Button
+              variant="ghost"
               type="button"
               onClick={() => onRetryJob(detail.job.id)}
               className="inline-flex items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-accent-500/2 bg-[color:var(--wb-well)] px-4 py-2.5 text-[length:var(--wbp-label)] font-semibold tracking-normal text-accent-100 transition-colors hover:border-accent-400/2 hover:bg-[color:var(--wb-well)] hover:text-[color:var(--wb-ink)] cursor-pointer"
             >
               <RotateCcw width={14} height={14} />
               <span>{canResumeStudioJob(detail.job) ? 'Resume job' : 'Retry job'}</span>
-            </button>
+            </Button>
           ) : null}
           {canMarkStudioJobFailed(detail.job) ? (
             <MarkJobFailedAction jobId={detail.job.id} prompt={titlePrompt} />
           ) : null}
-          <button
+          <Button
+            variant="ghost"
             type="button"
             onClick={onClearSelectedJob}
             className="shrink-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-4 py-2.5 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)] cursor-pointer"
           >
             Back to activity
-          </button>
+          </Button>
         </div>
       </div>
     </div>

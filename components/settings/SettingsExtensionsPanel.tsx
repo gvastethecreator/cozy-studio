@@ -1,3 +1,6 @@
+import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
+import { Input } from '@/components/ui/input';
 import { CozyLoader as LoaderCircle } from '../CozyMascot';
 import { Refresh as RefreshCw, Trash } from 'iconoir-react';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
@@ -167,38 +170,41 @@ function PromptWizardDataRow() {
             <div role="group" aria-label={t('promptWizard.settings.erase.confirmTitle')}>
               <p className="font-semibold">{t('promptWizard.settings.erase.confirmTitle')}</p>
               <div className="mt-2 flex flex-wrap gap-2">
-                <button
+                <Button
+                  variant="secondary"
                   type="button"
-                  className="studio-ghost-control px-3 text-[color:var(--wb-danger)]!"
                   onClick={() => void erase()}
+                  className=" px-3 text-[color:var(--wb-danger)]!"
                 >
                   <Trash className="size-4" aria-hidden="true" />{' '}
                   {t('promptWizard.settings.erase.confirm')}
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="secondary"
                   type="button"
-                  className="studio-ghost-control px-3"
                   onClick={() => setConfirm(false)}
+                  className=" px-3"
                 >
                   {t('promptWizard.settings.erase.cancel')}
-                </button>
+                </Button>
               </div>
             </div>
           ) : (
-            <button
+            <Button
+              variant="secondary"
               type="button"
-              className="studio-ghost-control justify-self-start px-3 text-[color:var(--wb-danger)]!"
               disabled={busy}
               onClick={() => {
                 setMessage('');
                 setConfirm(true);
               }}
+              className=" justify-self-start px-3 text-[color:var(--wb-danger)]!"
             >
               <Trash className="size-4" aria-hidden="true" />{' '}
               {busy
                 ? t('promptWizard.settings.erase.busy')
                 : t('promptWizard.settings.erase.button')}
-            </button>
+            </Button>
           )}
         </>
       ) : null}
@@ -258,13 +264,12 @@ function WorkflowModulesSection({ onChanged }: { onChanged: () => void }) {
               <span className="block text-sm font-semibold">{workflowModule.title}</span>
               <span className="block text-xs studio-muted">{workflowModule.description}</span>
             </span>
-            <input
-              type="checkbox"
+            <Switch
               className="mt-1"
               aria-label={`${workflowModule.title} on`}
               checked={disabled ? !disabled.includes(workflowModule.id) : true}
               disabled={!disabled || saving}
-              onChange={(event) => void toggle(workflowModule.id, event.target.checked)}
+              onCheckedChange={(nextChecked) => void toggle(workflowModule.id, nextChecked)}
             />
           </label>
           {workflowModule.id === 'prompt-wizard' && disabled?.includes(workflowModule.id) ? (
@@ -313,14 +318,15 @@ function PrivateHubSection({ onChanged }: { onChanged: () => Promise<void> }) {
           <span className="min-w-0 text-xs">
             Unlocked: <strong className="break-all">{hub.url}</strong>. Its packs show above.
           </span>
-          <button
+          <Button
+            variant="secondary"
             type="button"
-            className="studio-ghost-control px-3"
             disabled={busy}
             onClick={() => void act(forgetExtensionHub)}
+            className=" px-3"
           >
             Forget
-          </button>
+          </Button>
         </div>
       ) : (
         <form
@@ -333,8 +339,8 @@ function PrivateHubSection({ onChanged }: { onChanged: () => Promise<void> }) {
           <p className="text-xs studio-muted">
             Have a link and password for a private pack hub? Enter both to see its packs here.
           </p>
-          <input
-            className="studio-field"
+          <Input
+            className=""
             type="url"
             inputMode="url"
             autoComplete="off"
@@ -344,8 +350,8 @@ function PrivateHubSection({ onChanged }: { onChanged: () => Promise<void> }) {
             onChange={(event) => setUrl(event.target.value)}
             required
           />
-          <input
-            className="studio-field"
+          <Input
+            className=""
             type="password"
             autoComplete="off"
             placeholder="Password"
@@ -354,13 +360,14 @@ function PrivateHubSection({ onChanged }: { onChanged: () => Promise<void> }) {
             onChange={(event) => setPassword(event.target.value)}
             required
           />
-          <button
+          <Button
+            variant="secondary"
             type="submit"
-            className="studio-ghost-control justify-self-start px-3"
             disabled={busy}
+            className=" justify-self-start px-3"
           >
             {busy ? 'Checking…' : 'Unlock'}
-          </button>
+          </Button>
         </form>
       )}
       {error ? (
@@ -414,40 +421,41 @@ function RemotePackActions({
     <>
       {cardsLayer && canInstall ? (
         <label className="flex items-center gap-2 text-xs">
-          <input
-            type="checkbox"
+          <Switch
             checked={wantsCards}
             disabled={busyId !== null}
-            onChange={(event) =>
-              setWithCards((current) => ({ ...current, [extension.id]: event.target.checked }))
+            onCheckedChange={(nextChecked) =>
+              setWithCards((current) => ({ ...current, [extension.id]: nextChecked }))
             }
           />
           Full-quality cards ({formatBytes(cardsLayer.bytes)})
         </label>
       ) : null}
       {canInstall ? (
-        <button
+        <Button
+          variant="default"
           type="button"
-          className="studio-primary-control px-3"
           disabled={busyId !== null}
           onClick={() =>
             void run(extension.id, () => installExtension(source.id, extension.id, layers))
           }
+          className=" px-3"
         >
           {busy ? 'Installing…' : extension.installedVersion ? 'Update' : 'Install'}
-        </button>
+        </Button>
       ) : null}
       {canAddCards && cardsLayer ? (
-        <button
+        <Button
+          variant="secondary"
           type="button"
-          className="studio-ghost-control px-3"
           disabled={busyId !== null}
           onClick={() =>
             void run(extension.id, () => installExtension(source.id, extension.id, ['cards']))
           }
+          className=" px-3"
         >
           {busy ? 'Downloading…' : `Add full cards (${formatBytes(cardsLayer.bytes)})`}
-        </button>
+        </Button>
       ) : null}
     </>
   );
@@ -505,20 +513,20 @@ function BulkInstallControl({
     <>
       {count > 1 ? (
         <div className="studio-list-row flex flex-wrap items-center gap-3 p-3 text-xs">
-          <button
+          <Button
+            variant="secondary"
             type="button"
-            className="studio-ghost-control px-3"
             disabled={busyId !== null}
             onClick={() => void installAll()}
+            className=" px-3"
           >
             Install all {count} ({formatBytes(bulkBytes)})
-          </button>
+          </Button>
           <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
+            <Switch
               checked={bulkWithCards}
               disabled={busyId !== null}
-              onChange={(event) => setBulkWithCards(event.target.checked)}
+              onCheckedChange={(nextChecked) => setBulkWithCards(nextChecked)}
             />
             Include full-quality cards
           </label>
@@ -674,14 +682,15 @@ export function SettingsExtensionsPanel() {
 
   const installedActions = (extension: ExtensionManifest) =>
     installed?.origins[extension.id]?.from === 'download' ? (
-      <button
+      <Button
+        variant="secondary"
         type="button"
-        className="studio-ghost-control px-3"
         disabled={busyId !== null}
         onClick={() => void run(extension.id, () => removeExtension(extension.id))}
+        className=" px-3"
       >
         {busyId === extension.id ? 'Removing…' : 'Remove'}
-      </button>
+      </Button>
     ) : null;
 
   const openInstalled = installed?.extensions.find(
@@ -716,11 +725,12 @@ export function SettingsExtensionsPanel() {
             Packs add the styles you pick in Styles and Create. Open a pack to see its styles.
           </p>
         </div>
-        <button
+        <Button
+          variant="secondary"
           type="button"
-          className="studio-ghost-control flex items-center gap-2 px-3"
           onClick={() => void refresh()}
           disabled={loading}
+          className=" flex items-center gap-2 px-3"
         >
           {loading ? (
             <LoaderCircle size={13} className="animate-spin" />
@@ -728,19 +738,20 @@ export function SettingsExtensionsPanel() {
             <RefreshCw width={13} height={13} />
           )}
           Check again
-        </button>
+        </Button>
       </div>
 
       {needsReload ? (
         <div role="status" className="studio-list-row flex items-center justify-between gap-3 p-3">
           <span className="text-xs">Reload Studio to apply your changes.</span>
-          <button
+          <Button
+            variant="secondary"
             type="button"
-            className="studio-ghost-control px-3"
             onClick={() => window.location.reload()}
+            className=" px-3"
           >
             Reload now
-          </button>
+          </Button>
         </div>
       ) : null}
 

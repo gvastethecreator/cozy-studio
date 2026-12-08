@@ -1,3 +1,15 @@
+import { Toggle } from '@/components/ui/toggle';
+import { FileUploadInput } from '@/components/ui/file-upload';
+import { NumberField } from '@/components/ui/number-field';
+import { Button } from '@/components/ui/button';
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
 import { useLatestRef } from '../hooks/useLatestRef';
 import { RECIPE_PROMPT_PLACEHOLDERS } from '../lib/recipeShellMetadata';
 import {
@@ -480,8 +492,6 @@ function useToolbarController(props: ToolbarProps) {
     outputMimeType === 'image/gif'
       ? `${currentBatch} animated GIF${currentBatch === 1 ? '' : 's'}`
       : getGenerationOutputSummary(activeRecipe, generationConfig.recipeParams, currentBatch);
-  const nextBatchCount = Math.min(maxOutputCount, currentBatch + 1);
-  const previousBatchCount = Math.max(1, currentBatch - 1);
   const formatOrientation =
     RATIO_ORIENTATION_LABELS[getRatioOrientation(generationConfig.aspectRatio)];
   const shortcutHint =
@@ -624,9 +634,7 @@ function useToolbarController(props: ToolbarProps) {
     executionImageSizeOptions,
     handleSelectExecutionImageSize,
     currentBatch,
-    previousBatchCount,
     maxOutputCount,
-    nextBatchCount,
     iconBtnClass,
     activeRecipeIndicator,
     setIsMobileControlsOpen,
@@ -752,15 +760,16 @@ function ToolbarDraftPersistence({ model }: { model: ToolbarModel }) {
     >
       <p>{draftPersistenceError}</p>
       <div className="mt-2 flex gap-3">
-        <button type="button" onClick={() => void retryDraftPersistence()}>
+        <Button variant="ghost" type="button" onClick={() => void retryDraftPersistence()}>
           Retry saving draft
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="ghost"
           type="button"
           onClick={() => downloadDraftCopy(promptStore.get()?.value ?? model.localPrompt)}
         >
           Save draft copy
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -787,35 +796,45 @@ function ToolbarOutputFormat({ model }: { model: ToolbarModel }) {
   } = model;
   if (activeProviderId !== 'openai') return null;
   return (
-    <label className="create-field relative">
-      <select
-        aria-label="Output format"
-        className="studio-input"
-        style={{ paddingRight: 32, appearance: 'none' }}
-        value={outputMimeType}
-        onChange={(event) =>
+    <div className="create-field">
+      <Select<string>
+        modal={false}
+        value={String(outputMimeType)}
+        onValueChange={(nextValue: string | null) =>
           selectOutputMimeType(
-            event.target.value as NonNullable<ImageGenerationConfig['outputMimeType']>,
+            (nextValue ?? '') as NonNullable<ImageGenerationConfig['outputMimeType']>,
           )
         }
-        title={
-          canGenerateGif
-            ? 'Generate a static image or an animated GIF.'
-            : 'Animated GIF needs GPT Image 2.6 Flare or Sunburst through the OpenAI API, a normal generation without references, and Maintain background.'
-        }
+        items={[
+          { value: String('image/png'), label: 'Static image' },
+          {
+            value: String('image/gif'),
+            label: String(
+              gifModelAvailable ? 'Animated GIF' : 'Animated GIF · select GPT Image 2.6',
+            ),
+            disabled: !canGenerateGif,
+          },
+        ]}
       >
-        <option value="image/png">Static image</option>
-        <option value="image/gif" disabled={!canGenerateGif}>
-          {gifModelAvailable ? 'Animated GIF' : 'Animated GIF · select GPT Image 2.6'}
-        </option>
-      </select>
-      <ChevronDown
-        width={14}
-        height={14}
-        aria-hidden="true"
-        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2"
-      />
-    </label>
+        <SelectTrigger
+          aria-label="Output format"
+          className=""
+          title={
+            canGenerateGif
+              ? 'Generate a static image or an animated GIF.'
+              : 'Animated GIF needs GPT Image 2.6 Flare or Sunburst through the OpenAI API, a normal generation without references, and Maintain background.'
+          }
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={String('image/png')}>Static image</SelectItem>
+          <SelectItem value={String('image/gif')} disabled={!canGenerateGif}>
+            {gifModelAvailable ? 'Animated GIF' : 'Animated GIF · select GPT Image 2.6'}
+          </SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
   );
 }
 
@@ -883,16 +902,17 @@ function ToolbarDockPrompt({ model }: { model: ToolbarModel }) {
             {requirement?.message ?? 'Add a prompt or image.'}
           </div>
         )}
-        <button
+        <Button
+          variant="ghost"
           type="button"
           onClick={() => fileInputRef.current?.click()}
           disabled={isNearLimit}
           aria-label="Add image reference"
-          className={iconBtnClass}
           data-tooltip="Add Image"
+          className={iconBtnClass}
         >
           <PlusCircle width={17} height={17} />
-        </button>
+        </Button>
 
         {hasAttachments && (
           <ReferenceTray
@@ -973,11 +993,12 @@ function ToolbarGoogleExecutionOptions({ model }: { model: ToolbarModel }) {
       <section aria-labelledby="google-image-model-label">
         <h4 id="google-image-model-label">Image model</h4>
         <div className="create-execution-options">
-          <button
-            type="button"
-            className="studio-ghost-control create-execution-choice"
-            aria-pressed={!generationConfig.googleImageModel}
+          <Toggle
+            variant="default"
+
+            pressed={!generationConfig.googleImageModel}
             onClick={() => updateConfig('googleImageModel', undefined)}
+            className=" create-execution-choice"
           >
             <span className="create-execution-copy">
               <strong>Account default</strong>
@@ -985,24 +1006,25 @@ function ToolbarGoogleExecutionOptions({ model }: { model: ToolbarModel }) {
             {!generationConfig.googleImageModel && (
               <Check width={14} height={14} aria-hidden="true" />
             )}
-          </button>
+          </Toggle>
           {googleImageModels.map((imageModel) => {
             const isSelected = imageModel.id === generationConfig.googleImageModel;
             return (
-              <button
-                type="button"
+              <Toggle
+                variant="default"
+
                 key={imageModel.id}
                 data-google-image-model={imageModel.id}
-                aria-pressed={isSelected}
+                pressed={isSelected}
                 aria-label={imageModel.displayName}
                 onClick={() => handleSelectGoogleImageModel(imageModel)}
-                className="studio-ghost-control create-execution-choice"
+                className=" create-execution-choice"
               >
                 <span className="create-execution-copy">
                   <strong>{imageModel.displayName}</strong>
                 </span>
                 {isSelected && <Check width={14} height={14} aria-hidden="true" />}
-              </button>
+              </Toggle>
             );
           })}
         </div>
@@ -1011,19 +1033,20 @@ function ToolbarGoogleExecutionOptions({ model }: { model: ToolbarModel }) {
         <h4 id="google-image-size-label">Output size</h4>
         <div className="create-execution-sizes" role="group" aria-label="Google image size">
           {googleImageSizes.map((size) => (
-            <button
-              type="button"
+            <Toggle
+              variant="default"
+
               key={size}
               data-google-image-size={size}
-              aria-pressed={selectedGoogleImageSize === size}
+              pressed={selectedGoogleImageSize === size}
               aria-label={`Google image size: ${size}`}
               onClick={() => handleSelectGoogleImageSize(size)}
-              className="studio-ghost-control create-execution-choice"
+              className=" create-execution-choice"
             >
               <span className="create-execution-copy">
                 <strong>{size}</strong>
               </span>
-            </button>
+            </Toggle>
           ))}
         </div>
       </section>
@@ -1055,15 +1078,16 @@ function ToolbarExecutionOptions({ model }: { model: ToolbarModel }) {
               <h4 id="codex-image-size-label">Output size</h4>
               <div className="create-execution-sizes" role="group" aria-label="ChatGPT image size">
                 {executionImageSizeOptions.map((option) => (
-                  <button
-                    type="button"
+                  <Toggle
+                    variant="default"
+
                     key={option.tier}
                     data-codex-image-size={option.tier}
-                    aria-pressed={selectedExecutionImageSize?.tier === option.tier}
+                    pressed={selectedExecutionImageSize?.tier === option.tier}
                     aria-label={`${option.tier}: ${option.width}×${option.height}`}
                     data-tooltip={`${option.width}×${option.height}${option.experimental ? ' · experimental' : ''}`}
                     onClick={() => handleSelectExecutionImageSize(option.tier)}
-                    className="studio-ghost-control create-execution-choice"
+                    className=" create-execution-choice"
                   >
                     <span className="create-execution-copy">
                       <strong>{option.tier}</strong>
@@ -1071,7 +1095,7 @@ function ToolbarExecutionOptions({ model }: { model: ToolbarModel }) {
                         {option.width}×{option.height}
                       </small>
                     </span>
-                  </button>
+                  </Toggle>
                 ))}
               </div>
               {selectedExecutionImageSize?.experimental && (
@@ -1224,8 +1248,6 @@ function ToolbarDockOutputOptions({ model }: { model: ToolbarModel }) {
     isBatchOpen,
     batchCounts,
   } = model;
-  const choiceClass =
-    'rounded-[var(--wb-radius)] text-[color:var(--wb-ink)] transition-colors hover:bg-[color:var(--wb-well)] aria-checked:bg-[color:var(--wb-segment-selected)]';
   return (
     <div className="grid grid-cols-2 gap-2 sm:contents">
       {!isRail && (
@@ -1238,153 +1260,126 @@ function ToolbarDockOutputOptions({ model }: { model: ToolbarModel }) {
       )}
       {!isRail && !isContextOnly ? <ToolbarOutputFormat model={model} /> : null}
       {isRail || isContextOnly ? null : (
-        <div className="relative min-w-0">
-          <button
-            ref={aspectRatioButtonRef}
-            type="button"
-            onClick={() => {
-              setIsAspectRatioOpen(!isAspectRatioOpen);
+        <Select<string>
+          modal={false}
+          value={generationConfig.aspectRatio}
+          open={isAspectRatioOpen}
+          onOpenChange={(open) => {
+            setIsAspectRatioOpen(open);
+            if (open) {
               setIsExecutionOpen(false);
               setIsBatchOpen(false);
-            }}
+              setIsSizeOpen(false);
+            } else setPreviewRatio(null);
+          }}
+          items={currentRatios.map((option) => ({
+            value: option.ratio,
+            label: `${option.ratio} · ${option.label}`,
+          }))}
+          onValueChange={(value: string | null) => {
+            const option = currentRatios.find((candidate) => candidate.ratio === value);
+            if (option) {
+              updateConfig('aspectRatio', option.ratio);
+              setPreviewRatio(null);
+            }
+          }}
+        >
+          <SelectTrigger
+            ref={aspectRatioButtonRef}
             aria-label={`Aspect ratio: ${generationConfig.aspectRatio}`}
-            aria-haspopup="menu"
-            aria-expanded={isAspectRatioOpen}
-            className={btnClass}
+            className={`${btnClass} min-w-0`}
           >
             <AspectRatioIcon ratio={generationConfig.aspectRatio} />
             <span>{generationConfig.aspectRatio}</span>
-          </button>
-          <DemandMountedGsapDropdown
-            portal
-            data-toolbar-popup
-            open={isAspectRatioOpen}
-            onOpenChange={setIsAspectRatioOpen}
-            triggerRef={aspectRatioButtonRef}
-            placement="top-left"
-            className="studio-mobile-popover absolute bottom-full left-0 z-[100] mb-4 grid w-[270px] grid-cols-3 gap-2 p-3"
-          >
+          </SelectTrigger>
+          <SelectContent side="top" align="start" className="min-w-56">
             {currentRatios.map((option) => (
-              <button
-                type="button"
+              <SelectItem
                 key={option.ratio}
-                role="menuitemradio"
-                aria-checked={generationConfig.aspectRatio === option.ratio}
-                data-dropdown-item
-                onClick={() => {
-                  updateConfig('aspectRatio', option.ratio);
-                  setIsAspectRatioOpen(false);
-                  setPreviewRatio(null);
-                }}
-                onMouseEnter={() => setPreviewRatio(option.ratio)}
+                value={option.ratio}
+                onPointerEnter={() => setPreviewRatio(option.ratio)}
+                onPointerLeave={() => setPreviewRatio(null)}
                 data-tooltip={`${option.label}: ${option.size}`}
-                className={`aspect-square flex flex-col items-center justify-center gap-1 ${choiceClass}`}
               >
-                <AspectRatioIcon ratio={option.ratio} />
-                <span className="text-[length:var(--wbp-label)] font-semibold">{option.ratio}</span>
-                <span className="text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]">
-                  {option.size}
+                <span className="flex items-center gap-2">
+                  <AspectRatioIcon ratio={option.ratio} />
+                  <strong>{option.ratio}</strong>
+                  <small className="text-muted-foreground">{option.size}</small>
                 </span>
-              </button>
+              </SelectItem>
             ))}
-          </DemandMountedGsapDropdown>
-        </div>
+          </SelectContent>
+        </Select>
       )}
-
-      {/* Resolution */}
       {showSizeControl && !isRail ? (
-        <div className="relative min-w-0">
-          <button
+        <Select<string>
+          modal={false}
+          value={selectedExecutionImageSize?.tier ?? generationConfig.imageSize ?? '1K'}
+          open={isSizeOpen}
+          onOpenChange={(open) => {
+            setIsSizeOpen(open);
+            if (open) setIsExecutionOpen(false);
+          }}
+          items={currentSizes.map((option) => ({
+            value: option.tier,
+            label: `${option.tier}: ${option.width}×${option.height}`,
+          }))}
+          onValueChange={(value: string | null) => {
+            const option = currentSizes.find((candidate) => candidate.tier === value);
+            if (option) handleSelectExecutionImageSize(option.tier);
+          }}
+        >
+          <SelectTrigger
             ref={sizeButtonRef}
-            type="button"
-            onClick={() => {
-              setIsSizeOpen(!isSizeOpen);
-              setIsExecutionOpen(false);
-            }}
             aria-label={`Image size: ${generationConfig.imageSize || '1K'}`}
-            aria-haspopup="menu"
-            aria-expanded={isSizeOpen}
-            className={btnClass}
+            className={`${btnClass} min-w-0`}
           >
             <Monitor width={14} height={14} />
             <span>{generationConfig.imageSize || '1K'}</span>
-          </button>
-          <DemandMountedGsapDropdown
-            portal
-            data-toolbar-popup
-            open={isSizeOpen}
-            onOpenChange={setIsSizeOpen}
-            triggerRef={sizeButtonRef}
-            placement="top-left"
-            className="studio-mobile-popover absolute bottom-full left-0 z-[100] mb-4 flex min-w-24 flex-col gap-1 p-2"
-          >
+          </SelectTrigger>
+          <SelectContent side="top" align="start">
             {currentSizes.map((option) => (
-              <button
-                type="button"
-                key={option.tier}
-                role="menuitemradio"
-                aria-checked={selectedExecutionImageSize?.tier === option.tier}
-                data-dropdown-item
-                onClick={() => {
-                  handleSelectExecutionImageSize(option.tier);
-                  setIsSizeOpen(false);
-                }}
-                className={`min-h-10 w-full px-3 text-left text-[length:var(--wbp-label)] font-semibold ${choiceClass}`}
-              >
-                {option.tier}
-                <span className="mt-0.5 block text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]">
+              <SelectItem key={option.tier} value={option.tier}>
+                <strong>{option.tier}</strong>
+                <small className="block text-muted-foreground">
                   {option.width}×{option.height}
-                </span>
-              </button>
+                </small>
+              </SelectItem>
             ))}
-          </DemandMountedGsapDropdown>
-        </div>
+          </SelectContent>
+        </Select>
       ) : null}
-
       {isRail || isContextOnly ? null : (
-        <div className="relative min-w-0">
-          <button
+        <Select<string>
+          modal={false}
+          value={String(generationConfig.batchCount || 1)}
+          open={isBatchOpen}
+          onOpenChange={(open) => {
+            setIsBatchOpen(open);
+            if (open) setIsExecutionOpen(false);
+          }}
+          items={batchCounts.map((count) => ({ value: String(count), label: String(count) }))}
+          onValueChange={(value: string | null) => {
+            const count = batchCounts.find((candidate) => String(candidate) === value);
+            if (count !== undefined) updateConfig('batchCount', count);
+          }}
+        >
+          <SelectTrigger
             ref={batchButtonRef}
-            type="button"
-            onClick={() => {
-              setIsBatchOpen(!isBatchOpen);
-              setIsExecutionOpen(false);
-            }}
             aria-label={`Batch count: ${generationConfig.batchCount || 1}`}
-            aria-haspopup="menu"
-            aria-expanded={isBatchOpen}
-            className={btnClass}
+            className={`${btnClass} min-w-0`}
           >
             <Layers width={14} height={14} />
             <span>{generationConfig.batchCount || 1}x</span>
-          </button>
-          <DemandMountedGsapDropdown
-            portal
-            data-toolbar-popup
-            open={isBatchOpen}
-            onOpenChange={setIsBatchOpen}
-            triggerRef={batchButtonRef}
-            placement="top-left"
-            className="studio-mobile-popover absolute bottom-full left-0 z-[100] mb-4 flex gap-2 p-2"
-          >
+          </SelectTrigger>
+          <SelectContent side="top" align="start">
             {batchCounts.map((count) => (
-              <button
-                type="button"
-                key={count}
-                role="menuitemradio"
-                aria-checked={generationConfig.batchCount === count}
-                data-dropdown-item
-                onClick={() => {
-                  updateConfig('batchCount', count);
-                  setIsBatchOpen(false);
-                }}
-                className={`flex size-10 touch-manipulation items-center justify-center text-[length:var(--wbp-label)] font-semibold ${choiceClass}`}
-              >
+              <SelectItem key={count} value={String(count)}>
                 {count}
-              </button>
+              </SelectItem>
             ))}
-          </DemandMountedGsapDropdown>
-        </div>
+          </SelectContent>
+        </Select>
       )}
 
       <ToolbarProviderControls model={model} />
@@ -1413,7 +1408,8 @@ function ToolbarControls({ model }: { model: ToolbarModel }) {
       }
     >
       {isRail ? null : (
-        <button
+        <Button
+          variant="ghost"
           type="button"
           onClick={() => {
             closeAllMenus();
@@ -1426,7 +1422,7 @@ function ToolbarControls({ model }: { model: ToolbarModel }) {
         >
           <SlidersHorizontal width={14} height={14} />
           <span>{isContextOnly ? 'Context' : 'Controls'}</span>
-        </button>
+        </Button>
       )}
 
       {isRail && !isContextOnly ? <ToolbarRailOutput model={model} /> : null}
@@ -1464,81 +1460,77 @@ function ToolbarRailRatioField({ model }: { model: ToolbarModel }) {
       <span className="create-field-label" id="create-format-label">
         Format
       </span>
-      <button
-        ref={aspectRatioButtonRef}
-        type="button"
-        className="create-select-field"
-        aria-haspopup="listbox"
-        aria-expanded={isAspectRatioOpen}
-        aria-label={`Format: ${generationConfig.aspectRatio}, ${formatOrientation}`}
-        onClick={() => {
-          setIsAspectRatioOpen(!isAspectRatioOpen);
-          setIsExecutionOpen(false);
-          setIsSizeOpen(false);
-          setIsBatchOpen(false);
+      <Select<string>
+        modal={false}
+        value={generationConfig.aspectRatio}
+        open={isAspectRatioOpen}
+        onOpenChange={(open) => {
+          setIsAspectRatioOpen(open);
+          if (open) {
+            setIsExecutionOpen(false);
+            setIsSizeOpen(false);
+            setIsBatchOpen(false);
+          } else setPreviewRatio(null);
+        }}
+        items={currentRatios.map((option) => ({
+          value: option.ratio,
+          label: `${option.ratio} · ${RATIO_ORIENTATION_LABELS[getRatioOrientation(option.ratio)]}`,
+        }))}
+        onValueChange={(value: string | null) => {
+          const option = currentRatios.find((candidate) => candidate.ratio === value);
+          if (!option) return;
+          updateConfig('aspectRatio', option.ratio);
+          setPreviewRatio(null);
         }}
       >
-        <span className="create-ratio-symbol" aria-hidden="true">
-          <span
-            className="create-ratio-shape"
-            style={getRatioShapeStyle(generationConfig.aspectRatio)}
-          />
-        </span>
-        <span className="create-select-value">
-          <strong id="create-format-value">{generationConfig.aspectRatio}</strong>
-          <small id="create-format-orientation">{formatOrientation}</small>
-        </span>
-        <ChevronDown width={14} height={14} aria-hidden="true" />
-      </button>
-      <DemandMountedGsapDropdown
-        portal
-        data-toolbar-popup
-        open={isAspectRatioOpen}
-        onOpenChange={setIsAspectRatioOpen}
-        triggerRef={aspectRatioButtonRef}
-        placement="bottom-left"
-        role="listbox"
-        aria-label="Output format"
-        className="create-format-popover"
-      >
-        <div className="create-popover-title">Output format</div>
-        <div className="create-ratio-grid">
-          {currentRatios.map((option) => {
-            const selected = generationConfig.aspectRatio === option.ratio;
-            const orientation = RATIO_ORIENTATION_LABELS[getRatioOrientation(option.ratio)];
-            return (
-              <button
-                type="button"
-                key={option.ratio}
-                role="option"
-                aria-selected={selected}
-                aria-label={`${option.ratio} · ${orientation}`}
-                className={`create-ratio-choice${selected ? ' is-selected' : ''}`}
-                onClick={() => {
-                  updateConfig('aspectRatio', option.ratio);
-                  setIsAspectRatioOpen(false);
-                  setPreviewRatio(null);
-                }}
-                onMouseEnter={() => setPreviewRatio(option.ratio)}
-                onMouseLeave={() => setPreviewRatio(null)}
-              >
+        <SelectTrigger
+          ref={aspectRatioButtonRef}
+          className="create-select-field min-w-0"
+          aria-label={`Format: ${generationConfig.aspectRatio}, ${formatOrientation}`}
+        >
+          <span className="create-ratio-symbol" aria-hidden="true">
+            <span
+              className="create-ratio-shape"
+              style={getRatioShapeStyle(generationConfig.aspectRatio)}
+            />
+          </span>
+          <span className="create-select-value">
+            <strong id="create-format-value">{generationConfig.aspectRatio}</strong>
+            <small id="create-format-orientation">{formatOrientation}</small>
+          </span>
+        </SelectTrigger>
+        <SelectContent align="start" className="min-w-56" aria-label="Output format">
+          {currentRatios.map((option) => (
+            <SelectItem
+              key={option.ratio}
+              value={option.ratio}
+              aria-label={`${option.ratio} · ${RATIO_ORIENTATION_LABELS[getRatioOrientation(option.ratio)]}`}
+              onPointerEnter={() => setPreviewRatio(option.ratio)}
+              onPointerLeave={() => setPreviewRatio(null)}
+            >
+              <span className="flex items-center gap-3">
                 <span className="create-ratio-symbol" aria-hidden="true">
                   <span
                     className="create-ratio-shape"
                     style={getRatioShapeStyle(option.ratio, 31, 27)}
                   />
                 </span>
-                <span className="create-ratio-label">{option.ratio}</span>
-              </button>
-            );
-          })}
-        </div>
-        <div className="create-popover-note">
-          {showSizeControl
-            ? 'Aspect ratio. Choose 1K, 2K, or 4K next to it.'
-            : 'Aspect ratio, not resolution.'}
-        </div>
-      </DemandMountedGsapDropdown>
+                <span>
+                  <strong>{option.ratio}</strong>
+                  <small className="ml-2 text-muted-foreground">
+                    {RATIO_ORIENTATION_LABELS[getRatioOrientation(option.ratio)]}
+                  </small>
+                </span>
+              </span>
+            </SelectItem>
+          ))}
+          <p className="px-2 py-1 text-xs text-muted-foreground">
+            {showSizeControl
+              ? 'Aspect ratio. Choose 1K, 2K, or 4K next to it.'
+              : 'Aspect ratio, not resolution.'}
+          </p>
+        </SelectContent>
+      </Select>
     </div>
   );
 }
@@ -1561,132 +1553,87 @@ function ToolbarRailSizeField({ model }: { model: ToolbarModel }) {
       <span className="create-field-label" id="create-size-label">
         Size
       </span>
-      <button
-        ref={sizeButtonRef}
-        type="button"
-        className="create-select-field"
-        aria-haspopup="listbox"
-        aria-expanded={isSizeOpen}
-        aria-label={`Image size: ${selectedExecutionImageSize?.tier ?? generationConfig.imageSize ?? '1K'}`}
-        onClick={() => {
-          setIsSizeOpen(!isSizeOpen);
-          setIsAspectRatioOpen(false);
-          setIsExecutionOpen(false);
-          setIsBatchOpen(false);
+      <Select<string>
+        modal={false}
+        value={selectedExecutionImageSize?.tier ?? generationConfig.imageSize ?? '1K'}
+        open={isSizeOpen}
+        onOpenChange={(open) => {
+          setIsSizeOpen(open);
+          if (open) {
+            setIsAspectRatioOpen(false);
+            setIsExecutionOpen(false);
+            setIsBatchOpen(false);
+          }
+        }}
+        items={executionImageSizeOptions.map((option) => ({
+          value: option.tier,
+          label: `${option.tier}: ${option.width}×${option.height}`,
+        }))}
+        onValueChange={(value: string | null) => {
+          const option = executionImageSizeOptions.find((candidate) => candidate.tier === value);
+          if (option) handleSelectExecutionImageSize(option.tier);
         }}
       >
-        <span className="create-select-value">
-          <strong>{selectedExecutionImageSize?.tier ?? '1K'}</strong>
-          <small>
-            {selectedExecutionImageSize
-              ? `${selectedExecutionImageSize.width}×${selectedExecutionImageSize.height}`
-              : 'Default'}
-          </small>
-        </span>
-        <ChevronDown width={14} height={14} aria-hidden="true" />
-      </button>
-      <DemandMountedGsapDropdown
-        portal
-        data-toolbar-popup
-        open={isSizeOpen}
-        onOpenChange={setIsSizeOpen}
-        triggerRef={sizeButtonRef}
-        placement="bottom-left"
-        role="listbox"
-        aria-label="Image size"
-        className="create-format-popover"
-      >
-        <div className="create-popover-title">Image size</div>
-        <div className="flex flex-col gap-1.5">
-          {executionImageSizeOptions.map((option) => {
-            const selected = selectedExecutionImageSize?.tier === option.tier;
-            return (
-              <button
-                type="button"
-                key={option.tier}
-                role="option"
-                aria-selected={selected}
-                aria-label={`${option.tier}: ${option.width}×${option.height}`}
-                className={`create-size-choice${selected ? ' is-selected' : ''}`}
-                onClick={() => {
-                  handleSelectExecutionImageSize(option.tier);
-                  setIsSizeOpen(false);
-                }}
-              >
-                <span className="create-select-value">
-                  <strong>{option.tier}</strong>
-                  <small>
-                    {option.width}×{option.height}
-                    {option.experimental ? ' · experimental' : ''}
-                  </small>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-        {selectedExecutionImageSize?.experimental ? (
-          <div className="create-popover-note">
-            ChatGPT marks output above 2560×1440 as experimental.
-          </div>
-        ) : (
-          <div className="create-popover-note">
-            Available with ChatGPT Sign in and GPT Image models.
-          </div>
-        )}
-      </DemandMountedGsapDropdown>
+        <SelectTrigger
+          ref={sizeButtonRef}
+          className="create-select-field min-w-0"
+          aria-label={`Image size: ${selectedExecutionImageSize?.tier ?? generationConfig.imageSize ?? '1K'}`}
+        >
+          <span className="create-select-value">
+            <strong>{selectedExecutionImageSize?.tier ?? '1K'}</strong>
+            <small>
+              {selectedExecutionImageSize
+                ? `${selectedExecutionImageSize.width}×${selectedExecutionImageSize.height}`
+                : 'Default'}
+            </small>
+          </span>
+        </SelectTrigger>
+        <SelectContent align="start" className="min-w-56" aria-label="Image size">
+          {executionImageSizeOptions.map((option) => (
+            <SelectItem
+              key={option.tier}
+              value={option.tier}
+              aria-label={`${option.tier}: ${option.width}×${option.height}`}
+            >
+              <span className="create-select-value">
+                <strong>{option.tier}</strong>
+                <small>
+                  {option.width}×{option.height}
+                  {option.experimental ? ' · experimental' : ''}
+                </small>
+              </span>
+            </SelectItem>
+          ))}
+          <p className="px-2 py-1 text-xs text-muted-foreground">
+            {selectedExecutionImageSize?.experimental
+              ? 'ChatGPT marks output above 2560×1440 as experimental.'
+              : 'Available with ChatGPT Sign in and GPT Image models.'}
+          </p>
+        </SelectContent>
+      </Select>
     </div>
   );
 }
 
 function ToolbarRailCountField({ model }: { model: ToolbarModel }) {
-  const { currentBatch, previousBatchCount, updateConfig, maxOutputCount, nextBatchCount } = model;
+  const { currentBatch, updateConfig, maxOutputCount } = model;
   return (
     <div className="create-field">
       <label className="create-field-label" htmlFor="create-quantity-input">
         Images
       </label>
-      <div className="create-stepper">
-        <button
-          type="button"
-          className="create-step-button"
-          aria-label="Decrease image count"
-          disabled={currentBatch === previousBatchCount}
-          onClick={() => updateConfig('batchCount', previousBatchCount)}
-        >
-          <Minus width={16} height={16} />
-        </button>
-        <input
-          id="create-quantity-input"
-          className="create-quantity-input"
-          type="text"
-          inputMode="numeric"
-          value={String(currentBatch)}
-          role="spinbutton"
-          aria-valuemin={1}
-          aria-valuemax={maxOutputCount}
-          aria-valuenow={currentBatch}
-          aria-label="Image count"
-          autoComplete="off"
-          onChange={(event) => {
-            const rawValue = event.target.value.trim();
-            if (!/^\d+$/.test(rawValue)) return;
-            const value = Number.parseInt(rawValue, 10);
-            if (Number.isInteger(value) && value >= 1 && value <= maxOutputCount) {
-              updateConfig('batchCount', value);
-            }
-          }}
-          onBlur={() => updateConfig('batchCount', currentBatch)}
-        />
-        <button
-          type="button"
-          className="create-step-button"
-          aria-label="Increase image count"
-          disabled={currentBatch === nextBatchCount}
-          onClick={() => updateConfig('batchCount', nextBatchCount)}
-        >
-          <Plus width={16} height={16} />
-        </button>
-      </div>
+      <NumberField
+        id="create-quantity-input"
+        aria-label="Image count"
+        decrementAriaLabel="Decrease image count"
+        incrementAriaLabel="Increase image count"
+        value={currentBatch}
+        min={1}
+        max={maxOutputCount}
+        step={1}
+        onValueChange={(value: number) => updateConfig('batchCount', value)}
+        autoComplete="off"
+      />
     </div>
   );
 }
@@ -1730,28 +1677,30 @@ function ToolbarImageModels({ model }: { model: ToolbarModel }) {
     <section aria-labelledby="codex-image-model-label">
       <h4 id="codex-image-model-label">Image model</h4>
       <div className="create-execution-options">
-        <button
-          type="button"
-          className="studio-ghost-control create-execution-choice"
-          aria-pressed={!generationConfig.codexImageModel}
+        <Toggle
+          variant="default"
+
+          pressed={!generationConfig.codexImageModel}
           onClick={() => updateConfig('codexImageModel', undefined)}
+          className=" create-execution-choice"
         >
           <span className="create-execution-copy">
             <strong>Account default</strong>
           </span>
           {!generationConfig.codexImageModel && <Check width={14} height={14} aria-hidden="true" />}
-        </button>
+        </Toggle>
         {executionImageModels.map((imageModel) => {
           const isSelected = imageModel.id === generationConfig.codexImageModel;
           return (
-            <button
-              type="button"
+            <Toggle
+              variant="default"
+
               key={imageModel.id}
               data-codex-image-model={imageModel.id}
-              aria-pressed={isSelected}
+              pressed={isSelected}
               aria-label={`${imageModel.displayName}${imageModel.id.startsWith('gpt-image-2.6-') ? ' (requested alias)' : ''}`}
               onClick={() => handleSelectExecutionImageModel(imageModel)}
-              className="studio-ghost-control create-execution-choice"
+              className=" create-execution-choice"
             >
               <span className="create-execution-copy">
                 <strong>{imageModel.displayName}</strong>
@@ -1763,7 +1712,7 @@ function ToolbarImageModels({ model }: { model: ToolbarModel }) {
                 <span className="create-execution-badge">Requested alias</span>
               ) : null}
               {isSelected && <Check width={14} height={14} aria-hidden="true" />}
-            </button>
+            </Toggle>
           );
         })}
       </div>
@@ -1788,18 +1737,19 @@ function ToolbarExecutionTuning({ model }: { model: ToolbarModel }) {
             const isManaged = effort === 'provider_default';
             const label = isManaged ? 'Auto' : effort.charAt(0).toUpperCase() + effort.slice(1);
             return (
-              <button
-                type="button"
+              <Toggle
+                variant="default"
+
                 key={effort}
                 aria-label={`Reasoning: ${isManaged ? 'Managed' : effort}`}
-                aria-pressed={generationConfig.executionReasoningEffort === effort}
+                pressed={generationConfig.executionReasoningEffort === effort}
                 onClick={() => {
                   if (!isManaged) updateConfig('executionReasoningEffort', effort);
                 }}
-                className="studio-ghost-control create-execution-choice"
+                className=" create-execution-choice"
               >
                 {label}
-              </button>
+              </Toggle>
             );
           })}
         </div>
@@ -1808,16 +1758,17 @@ function ToolbarExecutionTuning({ model }: { model: ToolbarModel }) {
         <h4 id="codex-speed-label">Speed</h4>
         <div className="create-execution-segments">
           {executionSpeedOptions.map((speed) => (
-            <button
-              type="button"
+            <Toggle
+              variant="default"
+
               key={speed}
               aria-label={`Speed: ${formatCodexSpeedLabel(speed)}`}
-              aria-pressed={generationConfig.executionSpeed === speed}
+              pressed={generationConfig.executionSpeed === speed}
               onClick={() => handleSelectExecutionSpeed(speed)}
-              className="studio-ghost-control create-execution-choice"
+              className=" create-execution-choice"
             >
               {formatCodexSpeedLabel(speed)}
-            </button>
+            </Toggle>
           ))}
         </div>
       </section>
@@ -1835,9 +1786,9 @@ function ToolbarNegativePromptButton({ model }: { model: ToolbarModel }) {
   } = model;
   return showCodexPromptTools ? (
     <Tooltip content="Negative prompt">
-      <button
+      <Button
+        variant="ghost"
         type="button"
-        className={`create-icon-button ${isNegativeOpen || generationConfig.negativePrompt ? 'is-active' : ''}`}
         aria-label="Toggle negative prompt"
         aria-expanded={isNegativeOpen}
         aria-controls="create-negative-input"
@@ -1845,9 +1796,10 @@ function ToolbarNegativePromptButton({ model }: { model: ToolbarModel }) {
           setIsNegativeOpen(!isNegativeOpen);
           if (!isNegativeOpen) requestAnimationFrame(() => negativeInputRef.current?.focus());
         }}
+        className={`create-icon-button ${isNegativeOpen || generationConfig.negativePrompt ? 'is-active' : ''}`}
       >
         <Ban width={15} height={15} aria-hidden="true" />
-      </button>
+      </Button>
     </Tooltip>
   ) : null;
 }
@@ -1862,12 +1814,12 @@ function ToolbarNegativePromptInput({ model }: { model: ToolbarModel }) {
     setIsNegativeOpen,
   } = model;
   return showCodexPromptTools && isNegativeOpen ? (
-    <input
+    <Input
       ref={negativeInputRef}
       id="create-negative-input"
       aria-label="Negative prompt"
       type="text"
-      className="studio-input mt-1 w-full"
+      className=" mt-1 w-full"
       style={{ height: 30, minHeight: 30 }}
       value={generationConfig.negativePrompt || ''}
       onChange={(event) => updateConfig('negativePrompt', event.target.value)}
@@ -1882,8 +1834,7 @@ function ToolbarNegativePromptInput({ model }: { model: ToolbarModel }) {
 function ToolbarUploadInput({ model }: { model: ToolbarModel }) {
   const { fileInputRef, onFileSelect } = model;
   return (
-    <input
-      type="file"
+    <FileUploadInput
       ref={fileInputRef}
       onChange={onFileSelect}
       aria-label="Upload images"
@@ -1977,9 +1928,9 @@ function ToolbarReferences({ model }: { model: ToolbarModel }) {
     <div className="create-reference-area" aria-label="Reference images">
       <div className="create-reference-heading">
         <Tooltip content="Drop an image or paste it into the prompt.">
-          <button type="button" className="cursor-help text-inherit">
+          <Button variant="ghost" type="button" className="cursor-help text-inherit">
             {sourceFirst ? 'Source image' : 'References'}
-          </button>
+          </Button>
         </Tooltip>
         <span className="create-reference-count">
           {generationConfig.attachments.length} / {maxAttachments}
@@ -2239,9 +2190,9 @@ function ToolbarRailContext({ model }: { model: ToolbarModel }) {
       <section className="create-tool-block" aria-label="Attachments">
         <div className="create-section-header">
           <Tooltip content="Drop an image or paste it into the prompt.">
-            <button type="button" className="cursor-help text-inherit">
+            <Button variant="ghost" type="button" className="cursor-help text-inherit">
               References
-            </button>
+            </Button>
           </Tooltip>
           <span className="create-reference-count">
             {generationConfig.attachments.length} / {maxAttachments}
@@ -2373,7 +2324,8 @@ function ToolbarExecutionPicker({ model }: { model: ToolbarModel }) {
   } = model;
   return (
     <div className="relative min-w-0">
-      <button
+      <Button
+        variant="ghost"
         ref={executionButtonRef}
         type="button"
         onClick={() => {
@@ -2401,7 +2353,7 @@ function ToolbarExecutionPicker({ model }: { model: ToolbarModel }) {
           </span>
         )}
         {isRail ? <ChevronDown width={12} height={12} aria-hidden="true" /> : null}
-      </button>
+      </Button>
       <DemandMountedGsapDropdown
         portal
         data-toolbar-popup
@@ -2421,14 +2373,16 @@ function ToolbarExecutionPicker({ model }: { model: ToolbarModel }) {
           {activeProviderId === 'codex' && isLoadingCodexModelCatalog && (
             <Loader2 size={14} className="animate-spin" />
           )}
-          <button
+          <Button
+            variant="secondary"
+            size="icon"
             type="button"
-            className="studio-ghost-control"
             aria-label="Close generation settings"
             onClick={() => setIsExecutionOpen(false)}
+            className=""
           >
             <X width={14} height={14} />
-          </button>
+          </Button>
         </header>
         <ToolbarExecutionOptions model={model} />
 
@@ -2469,17 +2423,19 @@ function ToolbarMobileControls({ model }: { model: ToolbarModel }) {
         <div className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-muted)]">
           {isContextOnly ? 'Frame context' : 'Generation'}
         </div>
-        <button
+        <Button
+          variant="secondary"
+          size="icon"
           type="button"
           onClick={() => {
             closeAllMenus();
             setIsMobileControlsOpen(false);
           }}
           aria-label="Close generation controls"
-          className="studio-ghost-control size-10"
+          className=" size-10"
         >
           <X width={14} height={14} />
-        </button>
+        </Button>
       </div>
 
       <ToolbarDockOutputOptions model={model} />
@@ -2511,15 +2467,16 @@ function ToolbarReferenceList({ model }: { model: ToolbarModel }) {
         />
       ) : null}
       {isNearLimit ? null : (
-        <button
+        <Button
+          variant="ghost"
           type="button"
-          className="create-add-reference"
           onClick={() => fileInputRef.current?.click()}
           aria-label="Add image reference"
+          className="create-add-reference"
         >
           <Plus width={16} height={16} aria-hidden="true" />
           <span>Add</span>
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -2536,7 +2493,9 @@ function ToolbarGenerateButton({ model }: { model: ToolbarModel }) {
     outputSummary,
   } = model;
   return (
-    <button
+    <Button
+      variant="default"
+      size="icon"
       type="button"
       onClick={handleTriggerGenerate}
       disabled={Boolean(generateBlock)}
@@ -2550,7 +2509,7 @@ function ToolbarGenerateButton({ model }: { model: ToolbarModel }) {
       className={
         isRail
           ? `create-generate-button ${isGenerating ? 'is-busy' : ''}`
-          : 'studio-primary-control h-10 min-w-[8.75rem] cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 sm:ml-1'
+          : ' h-10 min-w-[8.75rem] cursor-pointer disabled:cursor-not-allowed  sm:ml-1'
       }
     >
       {isGenerating ? (
@@ -2566,7 +2525,7 @@ function ToolbarGenerateButton({ model }: { model: ToolbarModel }) {
           <span>Generate</span>
         </>
       )}
-    </button>
+    </Button>
   );
 }
 
@@ -2581,15 +2540,15 @@ const ToolbarTextModelOption = React.memo(function ToolbarTextModelOption({
 }) {
   const modelLabel = formatCodexModelLabel(model.id, model.displayName);
   return (
-    <button
-      type="button"
+    <Toggle
+      variant="default"
 
       data-codex-model={model.id}
-      aria-pressed={isSelected}
+      pressed={isSelected}
       aria-label={modelLabel}
       data-tooltip={model.description || modelLabel}
       onClick={() => onSelect(model)}
-      className="studio-ghost-control create-execution-choice"
+      className=" create-execution-choice"
     >
       <span className="create-execution-copy">
         <strong>{model.displayName || modelLabel}</strong>
@@ -2599,6 +2558,6 @@ const ToolbarTextModelOption = React.memo(function ToolbarTextModelOption({
         <span className="create-execution-badge">Fast</span>
       )}
       {isSelected && <Check width={14} height={14} aria-hidden="true" />}
-    </button>
+    </Toggle>
   );
 });

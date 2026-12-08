@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import type { UseCatalogResult } from '../../hooks/useCatalogPage';
 import React, { Suspense, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
@@ -216,13 +217,14 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
           >
             {workflowName && (
               <div className="create-panel-launchers">
-                <button
+                <Button
+                  variant="ghost"
                   type="button"
                   aria-expanded={pane === 'workflow'}
                   onClick={() => selectPane(pane === 'workflow' ? 'prompt' : 'workflow')}
                 >
                   {workflowName}
-                </button>
+                </Button>
               </div>
             )}
             {hasGenerationDock ? (
@@ -286,7 +288,8 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
                     ))}
                 </div>
               ) : null}
-              <button
+              <Button
+                variant="ghost"
                 type="button"
                 aria-label="Close controls panel"
                 onClick={() => {
@@ -295,7 +298,7 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
                 }}
               >
                 ×
-              </button>
+              </Button>
             </div>
             {workflowName && (
               <div

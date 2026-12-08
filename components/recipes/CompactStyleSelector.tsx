@@ -1,3 +1,6 @@
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Slider } from '@/components/ui/Slider';
 import { AnimatePresence } from '../../lib/gsapMotion';
 import {
   Check,
@@ -535,9 +538,9 @@ function useCompactStyleSelectorController({
     const fav = favorites.includes(result.id);
     return (
       <div key={result.id} className="cs-option-wrap group">
-        <button
+        <Button
+          variant="ghost"
           type="button"
-          className="cs-choice cs-style-choice"
           data-preview={result.id}
           aria-pressed={chosen}
           aria-disabled={full ? 'true' : undefined}
@@ -555,16 +558,17 @@ function useCompactStyleSelectorController({
             if (keyboardRef.current) queuePreview(result, event.currentTarget, 0);
           }}
           onBlur={deferHidePreview}
+          className="cs-choice cs-style-choice"
         >
           <span className="cs-check">{chosen ? <Check width={14} height={14} /> : null}</span>
           <span className="cs-option-text">
             {result.name}
             {query.trim() ? <span className="cs-option-sub">{result.categoryName}</span> : null}
           </span>
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="ghost"
           type="button"
-          className="cs-peek"
           aria-label={`Preview ${result.name}`}
           onClick={() => {
             const choice = listRef.current?.querySelector<HTMLElement>(
@@ -572,37 +576,41 @@ function useCompactStyleSelectorController({
             );
             if (choice) void showPreview(result, choice, true);
           }}
+          className="cs-peek"
         >
           <Eye width={13} height={13} />
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="ghost"
           type="button"
-          className="cs-favorite-option"
           aria-label={`${fav ? 'Unfavorite' : 'Favorite'} ${result.name}`}
           aria-pressed={fav}
           onClick={() => onToggleFavorite(result.id)}
+          className="cs-favorite-option"
         >
           <Heart width={13} height={13} fill={fav ? 'currentColor' : 'none'} />
-        </button>
+        </Button>
         {onCopyPrompt && (
-          <button
+          <Button
+            variant="ghost"
             type="button"
-            className="cs-prompt-action"
             aria-label={`Copy prompt for ${result.name}`}
             onClick={() => onCopyPrompt(result)}
+            className="cs-prompt-action"
           >
             Copy
-          </button>
+          </Button>
         )}
         {onUsePrompt && (
-          <button
+          <Button
+            variant="ghost"
             type="button"
-            className="cs-prompt-action"
             aria-label={`Use ${result.name} as prompt`}
             onClick={() => onUsePrompt(result)}
+            className="cs-prompt-action"
           >
             Prompt
-          </button>
+          </Button>
         )}
       </div>
     );
@@ -810,19 +818,20 @@ function CompactStyleSelectorView({ model }: { model: CompactStyleSelectorViewMo
       </div>
       <div className="cs-rows">
         {selectedCount === 0 ? (
-          <button
+          <Button
+            variant="ghost"
             type="button"
-            className="cs-empty"
             data-add
             aria-haspopup="dialog"
             aria-expanded={menuOpen}
             aria-controls={popoverId}
             onClick={() => (menuOpen ? closeMenu(false) : openMenu())}
+            className="cs-empty"
           >
             <Plus width={14} height={14} />
             Add a style
             <ChevronDown width={14} height={14} />
-          </button>
+          </Button>
         ) : (
           selectedStyles.map((slot) => {
             const name = getStyleRuntimePresetDisplayName(slot.preset);
@@ -845,17 +854,18 @@ function CompactStyleSelectorView({ model }: { model: CompactStyleSelectorViewMo
                 data-style-id={slot.preset.id}
                 data-enabled={String(enabled)}
               >
-                <button
+                <Button
+                  variant="ghost"
                   type="button"
-                  className="cs-enable"
                   aria-pressed={enabled}
                   aria-label={`${enabled ? 'Pause' : 'Enable'} ${name}`}
                   data-tooltip={`${enabled ? 'Pause' : 'Enable'} style`}
                   onClick={() => onToggleEnabled(slot.preset.id)}
+                  className="cs-enable"
                 />
-                <button
+                <Button
+                  variant="ghost"
                   type="button"
-                  className="cs-name"
                   data-preview={slot.preset.id}
                   aria-label={`Preview ${name}`}
                   onClick={(event) => void showPreview(result, event.currentTarget, true)}
@@ -864,6 +874,7 @@ function CompactStyleSelectorView({ model }: { model: CompactStyleSelectorViewMo
                     queuePreview(result, event.currentTarget);
                   }}
                   onPointerLeave={() => deferHidePreview()}
+                  className="cs-name"
                 >
                   {getStyleThumbnail(slot.preset.id) ? (
                     <img src={getStyleThumbnail(slot.preset.id)} alt="" loading="lazy" />
@@ -875,10 +886,10 @@ function CompactStyleSelectorView({ model }: { model: CompactStyleSelectorViewMo
                   <span className="cs-name-text" data-tooltip={name}>
                     {name}
                   </span>
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="ghost"
                   type="button"
-                  className="cs-strength"
                   data-strength={slot.preset.id}
                   aria-haspopup="dialog"
                   aria-expanded={weightId === slot.preset.id}
@@ -889,36 +900,39 @@ function CompactStyleSelectorView({ model }: { model: CompactStyleSelectorViewMo
                     closePreview();
                     setWeightId((current) => (current === slot.preset.id ? null : slot.preset.id));
                   }}
+                  className="cs-strength"
                 >
                   {formatCompactStyleStrength(slot.strength)}
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="ghost"
                   type="button"
-                  className="cs-remove"
                   aria-label={`Remove ${name}`}
                   onClick={() => onRemove(slot.preset.id)}
+                  className="cs-remove"
                 >
                   <X width={13} height={13} />
-                </button>
+                </Button>
               </div>
             );
           })
         )}
       </div>
-      <button
+      <Button
+        variant="ghost"
         type="button"
-        className="cs-add"
         data-add
         hidden={selectedCount === 0}
         aria-haspopup="dialog"
         aria-expanded={menuOpen}
         aria-controls={popoverId}
         onClick={() => (menuOpen ? closeMenu(false) : openMenu())}
+        className="cs-add"
       >
         <Plus width={13} height={13} />
         Add
         <ChevronDown width={11} height={11} />
-      </button>
+      </Button>
       <div className="cs-live sr-only" role="status" aria-live="polite" aria-atomic="true">
         {selectedCount} of {maxSlots} styles selected
       </div>
@@ -1041,7 +1055,7 @@ function CompactCatalogMenu({
     >
       <div className="cs-search">
         <Search width={15} height={15} aria-hidden="true" />
-        <input
+        <Input
           ref={searchRef}
           type="search"
           autoComplete="off"
@@ -1061,36 +1075,44 @@ function CompactCatalogMenu({
           }}
         />
         {query ? (
-          <button
+          <Button
+            variant="ghost"
             type="button"
-            className="cs-search-clear"
             aria-label="Clear search"
             onClick={() => {
               setQuery('');
               searchRef.current?.focus();
             }}
+            className="cs-search-clear"
           >
             <X width={12} height={12} />
-          </button>
+          </Button>
         ) : null}
       </div>
       <div className="cs-breadcrumb">
         {showBack ? (
-          <button type="button" className="cs-back" aria-label="Go back" onClick={goBack}>
+          <Button
+            variant="ghost"
+            type="button"
+            aria-label="Go back"
+            onClick={goBack}
+            className="cs-back"
+          >
             <ChevronLeft width={13} height={13} />
-          </button>
+          </Button>
         ) : null}
         {!query.trim() && 'packId' in route && getPackIcon(route.packId, 13)}
         <strong data-tooltip={title}>{title}</strong>
         {browseLabel ? (
-          <button
+          <Button
+            variant="ghost"
             type="button"
-            className="cs-browse-link"
             onClick={() => navigate({ view: route.view === 'all' ? 'packs' : 'all' })}
+            className="cs-browse-link"
           >
             {browseLabel}
             <ChevronRight width={12} height={12} />
-          </button>
+          </Button>
         ) : null}
       </div>
       <CompactCatalogChoices model={model} />
@@ -1098,21 +1120,22 @@ function CompactCatalogMenu({
         <div className="cs-limit-note">{maxSlots} styles selected. Remove one to add another.</div>
       ) : null}
       <div className="cs-footer">
-        <button
+        <Button
+          variant="ghost"
           type="button"
-          className="cs-favorites-view"
           aria-pressed={route.view === 'favorites'}
           onClick={() => navigate({ view: route.view === 'favorites' ? 'all' : 'favorites' })}
+          className="cs-favorites-view"
         >
           <Heart width={12} height={12} />
           Favorites
-        </button>
+        </Button>
         <span className="cs-footer-status" aria-live="polite">
           {selectedCount} / {maxSlots} selected
         </span>
-        <button type="button" className="cs-done" onClick={() => closeMenu()}>
+        <Button variant="ghost" type="button" onClick={() => closeMenu()} className="cs-done">
           Done
-        </button>
+        </Button>
       </div>
     </dialog>
   );
@@ -1164,26 +1187,24 @@ function CompactStyleIntensity({
     >
       <div className="cs-weight-head">
         <strong>Intensity</strong>
-        <button
+        <Button
+          variant="ghost"
           type="button"
           disabled={weightSlot.strength === DEFAULT_SELECTED_STYLE_STRENGTH}
           onClick={() => onSetStrength(weightSlot.preset.id, DEFAULT_SELECTED_STYLE_STRENGTH)}
         >
           Reset
-        </button>
+        </Button>
       </div>
       <p className="cs-weight-name">{weightName}</p>
       <div className="cs-range-line">
-        <input
-          type="range"
+        <Slider
           min={10}
           max={100}
           step={1}
           value={Math.round(weightSlot.strength * 100)}
           aria-label={`Intensity for ${weightName}`}
-          onChange={(event) =>
-            onSetStrength(weightSlot.preset.id, Number(event.target.value) / 100)
-          }
+          onValueChange={(nextValue) => onSetStrength(weightSlot.preset.id, nextValue / 100)}
         />
         <output>{formatCompactStyleStrength(weightSlot.strength)}</output>
       </div>
@@ -1192,10 +1213,11 @@ function CompactStyleIntensity({
         <span>100%</span>
       </div>
       <div className="cs-weight-bottom">
-        <button
+        <Button
+          variant="ghost"
           type="button"
-          className="cs-pause-button"
           onClick={() => onToggleEnabled(weightSlot.preset.id)}
+          className="cs-pause-button"
         >
           {weightSlot.enabled === false ? (
             <Play width={12} height={12} />
@@ -1203,29 +1225,33 @@ function CompactStyleIntensity({
             <Pause width={12} height={12} />
           )}
           {weightSlot.enabled === false ? 'Enable style' : 'Pause style'}
-        </button>
+        </Button>
         <div
           className="cs-order"
           role="group"
           aria-label="Style order"
           hidden={selectedStyles.length < 2}
         >
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
             type="button"
             aria-label="Move style up"
             disabled={weightIndex <= 0}
             onClick={() => onMove(weightSlot.preset.id, -1)}
           >
             <ChevronUp width={12} height={12} />
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
             type="button"
             aria-label="Move style down"
             disabled={weightIndex >= selectedStyles.length - 1}
             onClick={() => onMove(weightSlot.preset.id, 1)}
           >
             <ChevronDown width={12} height={12} />
-          </button>
+          </Button>
         </div>
       </div>
     </dialog>
@@ -1297,14 +1323,15 @@ function CompactProjectChoices({ model }: { model: CompactChoicesModel }) {
       <CompactCategoryChoices model={model} />
       {model.onEditProjectStyles ? (
         <div className="cs-option-wrap">
-          <button
+          <Button
+            variant="ghost"
             type="button"
-            className="cs-choice"
             data-project-styles-edit
             onClick={model.onEditProjectStyles}
+            className="cs-choice"
           >
             <span className="cs-option-text">{t('projectStyles.edit')}</span>
-          </button>
+          </Button>
         </div>
       ) : null}
     </>
@@ -1316,33 +1343,35 @@ function CompactProjectEntry({ model }: { model: CompactChoicesModel }) {
   if (hasProjectScope)
     return (
       <div className="cs-option-wrap">
-        <button
+        <Button
+          variant="ghost"
           type="button"
-          className="cs-choice"
           data-project-styles-entry
           onClick={() => navigate({ view: 'project' })}
+          className="cs-choice"
         >
           <Folder width={13} height={13} />
           <span className="cs-option-text">{t('projectStyles.title')}</span>
           <ChevronRight width={13} height={13} />
-        </button>
+        </Button>
       </div>
     );
   if (!projectSuggestion || !onEditProjectStyles) return null;
   return (
     <div className="cs-option-wrap">
-      <button
+      <Button
+        variant="ghost"
         type="button"
-        className="cs-choice"
         data-project-styles-suggestion
         data-tooltip={t('projectStyles.suggestionHint', { pack: projectSuggestion.packName })}
         onClick={onEditProjectStyles}
+        className="cs-choice"
       >
         <Plus width={13} height={13} />
         <span className="cs-option-text">
           {t('projectStyles.suggest', { pack: projectSuggestion.packName })}
         </span>
-      </button>
+      </Button>
     </div>
   );
 }
@@ -1354,17 +1383,18 @@ function CompactPackChoices({ model }: { model: CompactChoicesModel }) {
       <CompactProjectEntry model={model} />
       {packs.map((pack) => (
         <div key={pack.id} className="cs-option-wrap">
-          <button
+          <Button
+            variant="ghost"
             type="button"
-            className="cs-choice"
             aria-label={`${pack.name}, ${pack.presetCount} ${pack.presetCount === 1 ? 'style' : 'styles'}`}
             onClick={() => navigate({ view: 'categories', packId: pack.id })}
+            className="cs-choice"
           >
             {getPackIcon(pack.id, 13)}
             <span className="cs-option-text">{pack.name}</span>
             <span className="cs-dir-count">{pack.presetCount}</span>
             <ChevronRight width={13} height={13} />
-          </button>
+          </Button>
         </div>
       ))}
     </>
@@ -1490,14 +1520,15 @@ function CompactStylePreview({
       onPointerEnter={() => window.clearTimeout(hideTimerRef.current)}
       onPointerLeave={() => deferHidePreview()}
     >
-      <button
+      <Button
+        variant="ghost"
         type="button"
-        className="cs-preview-close"
         aria-label="Close preview"
         onClick={() => closePreview(true)}
+        className="cs-preview-close"
       >
         <X width={14} height={14} />
-      </button>
+      </Button>
       <div className="cs-preview-image">
         {preview.src ? (
           <img src={preview.src} alt="" />

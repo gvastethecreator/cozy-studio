@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { CozyLoader as LoaderCircle } from '../CozyMascot';
 import { Database, MediaImage as FileImage, Refresh as RefreshCw } from 'iconoir-react';
 import { useMemo, useState } from 'react';
@@ -230,12 +231,14 @@ export function SettingsMaintenancePanel({ maintenance }: SettingsMaintenancePan
             {t('settings.maintenance.hint')}
           </p>
         </div>
-        <button
+        <Button
+          variant="secondary"
+          size="icon"
           type="button"
           aria-label={t('settings.maintenance.audit')}
           onClick={() => void refreshAudit()}
           disabled={isLoadingAudit}
-          className="studio-ghost-control disabled:opacity-40"
+          className=" "
         >
           {isLoadingAudit ? (
             <LoaderCircle size={13} className="animate-spin" />
@@ -243,7 +246,7 @@ export function SettingsMaintenancePanel({ maintenance }: SettingsMaintenancePan
             <RefreshCw width={13} height={13} />
           )}
           {t('settings.maintenance.audit')}
-        </button>
+        </Button>
       </div>
 
       {audit ? (
@@ -297,24 +300,27 @@ export function SettingsMaintenancePanel({ maintenance }: SettingsMaintenancePan
             {t('settings.maintenance.databaseHint')}
           </p>
           <div className="flex flex-wrap gap-2">
-            <button
+            <Button
+              variant="secondary"
+              size="icon"
               type="button"
               aria-label={t('settings.maintenance.planCleanup')}
               onClick={() => void compactStorage()}
               disabled={isCompactRunning}
-              className="studio-ghost-control disabled:opacity-40"
+              className=" "
             >
               {isCompactRunning ? <LoaderCircle size={13} className="animate-spin" /> : null}
               {t('settings.maintenance.previewCleanup')}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="secondary"
               type="button"
               onClick={handleWriteCompact}
               disabled={isCompactRunning || compactResult?.mode !== 'dry-run' || compactRows === 0}
-              className="studio-ghost-control [color:var(--wb-warning)] disabled:opacity-40"
+              className=" [color:var(--wb-warning)] "
             >
               {t('settings.maintenance.applyPlan')}
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -327,17 +333,20 @@ export function SettingsMaintenancePanel({ maintenance }: SettingsMaintenancePan
             {t('settings.maintenance.thumbnailsHint')}
           </p>
           <div className="flex flex-wrap gap-2">
-            <button
+            <Button
+              variant="secondary"
+              size="icon"
               type="button"
               aria-label={t('settings.maintenance.planThumbnails')}
               onClick={() => void backfillThumbnails({ limit: 1000 })}
               disabled={isThumbnailRunning}
-              className="studio-ghost-control disabled:opacity-40"
+              className=" "
             >
               {isThumbnailRunning ? <LoaderCircle size={13} className="animate-spin" /> : null}
               {t('settings.maintenance.previewRepair')}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="secondary"
               type="button"
               onClick={handleWriteThumbnails}
               disabled={
@@ -345,10 +354,10 @@ export function SettingsMaintenancePanel({ maintenance }: SettingsMaintenancePan
                 thumbnailBackfillResult?.mode !== 'dry-run' ||
                 thumbnailBackfillResult.plannedRows === 0
               }
-              className="studio-ghost-control disabled:opacity-40"
+              className=" "
             >
               {t('settings.maintenance.applyPlan')}
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -357,7 +366,9 @@ export function SettingsMaintenancePanel({ maintenance }: SettingsMaintenancePan
             <RefreshCw width={14} height={14} className="text-[color:var(--wb-muted)]" />
             {t('settings.maintenance.diagnosticLogs')}
           </div>
-          <button
+          <Button
+            variant="secondary"
+            size="icon"
             type="button"
             onClick={() =>
               setConfirmation({
@@ -369,11 +380,11 @@ export function SettingsMaintenancePanel({ maintenance }: SettingsMaintenancePan
             }
             aria-label={t('settings.maintenance.pruneLogs')}
             disabled={isPruneRunning}
-            className="studio-ghost-control disabled:opacity-40"
+            className=" "
           >
             {isPruneRunning ? <LoaderCircle size={13} className="animate-spin" /> : null}
             {t('settings.maintenance.removeOldLogs')}
-          </button>
+          </Button>
         </div>
       </div>
 

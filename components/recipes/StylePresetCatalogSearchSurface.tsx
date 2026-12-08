@@ -1,3 +1,5 @@
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { CozyLoader as LoaderCircle } from '../CozyMascot';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -228,14 +230,15 @@ function StylePresetCatalogSearchSurfaceView({
           </div>
         </div>
 
-        <button
+        <Button
+          variant="ghost"
           type="button"
           onClick={onClose}
-          className="flex size-9 items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
           aria-label={t('styleCatalog.close')}
+          className="flex size-9 items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
         >
           <X width={16} height={16} />
-        </button>
+        </Button>
       </div>
 
       <StyleCatalogSearchFilters model={model} />
@@ -254,13 +257,15 @@ function StylePresetCatalogSearchSurfaceView({
         >
           <div className="flex items-center justify-between gap-4 p-4">
             <h3>{information.name}</h3>
-            <button
+            <Button
+              variant="ghost"
+              size="icon"
               type="button"
               aria-label={t('styleCatalog.closeInfo')}
               onClick={() => informationRef.current?.close()}
             >
               <X width={16} height={16} />
-            </button>
+            </Button>
           </div>
           <div className="p-4 space-y-3">
             <p>
@@ -268,7 +273,8 @@ function StylePresetCatalogSearchSurfaceView({
             </p>
             <p>{information.styleAnchors?.join(', ') || information.tags.join(', ')}</p>
             <p>{t('styleCatalog.supports', { tasks: information.supportedTasks.join(', ') })}</p>
-            <button
+            <Button
+              variant="ghost"
               type="button"
               onClick={() => {
                 onSelectPreset(information);
@@ -276,7 +282,7 @@ function StylePresetCatalogSearchSurfaceView({
               }}
             >
               <ArrowRight width={14} height={14} /> {t('styleCatalog.browseCategory')}
-            </button>
+            </Button>
           </div>
         </dialog>
       )}
@@ -314,7 +320,7 @@ function StyleCatalogSearchFilters({
     <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-[color:var(--wb-line)] px-6 py-4">
       <div className="flex min-w-0 flex-1 basis-70 items-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-3 py-2">
         <Search width={15} height={15} className="text-[color:var(--wb-muted)]" />
-        <input
+        <Input
           data-style-catalog-search-input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -324,7 +330,9 @@ function StyleCatalogSearchFilters({
           ref={searchInputRef}
         />
         {query && (
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
             type="button"
             onClick={() => setQuery('')}
             aria-label={t('styleCatalog.clearSearch')}
@@ -334,7 +342,7 @@ function StyleCatalogSearchFilters({
               height={13}
               className="text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
             />
-          </button>
+          </Button>
         )}
       </div>
 
@@ -353,7 +361,8 @@ function StyleCatalogSearchFilters({
 
       <div className="flex max-w-full flex-wrap items-center gap-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-1">
         {STYLE_SEARCH_TASK_FILTERS.map((filter) => (
-          <button
+          <Button
+            variant="ghost"
             type="button"
             key={filter.id || 'all'}
             onClick={() => setTask(filter.id)}
@@ -361,7 +370,7 @@ function StyleCatalogSearchFilters({
             className="h-8 rounded-[var(--wb-radius)] px-2.5 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)] aria-pressed:bg-[color:var(--wb-segment-selected)] aria-pressed:text-[color:var(--wb-ink)]"
           >
             {t(filter.labelKey)}
-          </button>
+          </Button>
         ))}
       </div>
     </div>
@@ -427,13 +436,14 @@ function StyleCatalogSearchResults({
             <p role="alert" className="text-sm">
               {t('styleCatalog.loadError')}
             </p>
-            <button
+            <Button
+              variant="ghost"
               type="button"
               onClick={() => setLoadAttempt((attempt) => attempt + 1)}
               className="rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] px-4 py-2 text-sm font-semibold text-[color:var(--wb-ink)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               {t('styleCatalog.retry')}
-            </button>
+            </Button>
           </div>
         ) : !searchIndex ? (
           <div
@@ -469,9 +479,9 @@ function StyleCatalogSearchResults({
                   data-style-catalog-result-id={result.id}
                   className="group relative flex min-w-0 gap-4 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_3%,transparent)] p-3 transition-colors hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)]"
                 >
-                  <button
+                  <Button
+                    variant="ghost"
                     type="button"
-                    className="catalog-card-hit"
                     aria-label={
                       applyPresetLabel?.(result.name) ??
                       (workflowPromptOnly
@@ -494,6 +504,7 @@ function StyleCatalogSearchResults({
                       !selectedIds?.has(result.id)
                     }
                     onClick={() => onApplyPreset(result)}
+                    className="catalog-card-hit"
                   />
                   {selectedIds?.has(result.id) && (
                     <span className="catalog-selected-mark" aria-hidden="true">
@@ -556,15 +567,19 @@ function StyleCatalogSearchResults({
                     </div>
 
                     <div className="catalog-hover-actions relative z-10 mt-4 flex flex-wrap items-center gap-2">
-                      <button
+                      <Button
+                        variant="ghost"
+                        size="icon"
                         type="button"
                         aria-label={t('styleCatalog.info', { name: result.name })}
                         onClick={() => setInformation(result)}
                       >
                         <Info width={16} height={16} />
-                      </button>
+                      </Button>
                       {onToggleFavorite && (
-                        <button
+                        <Button
+                          variant="ghost"
+                          size="icon"
                           type="button"
                           aria-label={t(
                             favoriteIds.has(result.id)
@@ -582,25 +597,29 @@ function StyleCatalogSearchResults({
                             height={16}
                             fill={favoriteIds.has(result.id) ? 'currentColor' : 'none'}
                           />
-                        </button>
+                        </Button>
                       )}
                       {onCopyPrompt && (
-                        <button
+                        <Button
+                          variant="ghost"
+                          size="icon"
                           type="button"
                           aria-label={t('styleCatalog.copy', { name: result.name })}
                           onClick={() => onCopyPrompt(result)}
                         >
                           <Copy width={16} height={16} />
-                        </button>
+                        </Button>
                       )}
                       {onUsePrompt && (
-                        <button
+                        <Button
+                          variant="ghost"
+                          size="icon"
                           type="button"
                           aria-label={t('styleCatalog.usePrompt', { name: result.name })}
                           onClick={() => onUsePrompt(result)}
                         >
                           <TextPlus width={16} height={16} />
-                        </button>
+                        </Button>
                       )}
                     </div>
                   </div>
@@ -620,14 +639,15 @@ function StyleCatalogSearchResults({
           aria-label={t('styleCatalog.pages')}
           className="studio-bar flex shrink-0 items-center justify-between gap-2 border-t border-[color:var(--wb-line)] px-3 py-2 sm:px-6"
         >
-          <button
+          <Button
+            variant="secondary"
             type="button"
-            className="studio-control px-3"
             disabled={currentPage === 0}
             onClick={() => changePage(currentPage - 1)}
+            className=" px-3"
           >
             {t('styleCatalog.previous')}
-          </button>
+          </Button>
           <span
             aria-live="polite"
             className="text-center text-xs tabular-nums text-[color:var(--wb-muted)]"
@@ -638,14 +658,15 @@ function StyleCatalogSearchResults({
               total: results.length,
             })}
           </span>
-          <button
+          <Button
+            variant="secondary"
             type="button"
-            className="studio-control px-3"
             disabled={currentPage + 1 >= pageCount}
             onClick={() => changePage(currentPage + 1)}
+            className=" px-3"
           >
             {t('styleCatalog.next')}
-          </button>
+          </Button>
         </nav>
       )}
     </>

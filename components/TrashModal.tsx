@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import React from 'react';
 import { AnimatePresence, MotionDiv } from '../lib/gsapMotion';
@@ -74,32 +75,35 @@ export const TrashModal: React.FC<TrashModalProps> = ({
             <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
               {trash.length > 0 && (
                 <>
-                  <button
+                  <Button
+                    variant="ghost"
                     type="button"
                     onClick={onRestoreAll}
                     className="flex items-center gap-2 rounded-[var(--wb-radius)] bg-accent-500/10 px-3 py-2 text-[length:var(--wbp-label)] font-semibold tracking-normal text-accent-400 transition-colors hover:bg-accent-500/20 sm:px-4 cursor-pointer"
                   >
                     <RotateCcw width={14} height={14} />
                     <span>Restore All</span>
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="ghost"
                     type="button"
                     onClick={onEmpty}
                     className="flex items-center gap-2 rounded-[var(--wb-radius)] bg-red-500/10 px-3 py-2 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-danger)] transition-colors hover:bg-red-500/20 sm:px-4 cursor-pointer"
                   >
                     <Trash width={14} height={14} />
                     <span>Delete permanently</span>
-                  </button>
+                  </Button>
                 </>
               )}
-              <button
+              <Button
+                variant="ghost"
                 type="button"
                 aria-label="Close archive"
                 onClick={onClose}
                 className="p-2 rounded-[var(--wb-radius)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)] transition-colors cursor-pointer"
               >
                 <X width={20} height={20} />
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -158,15 +162,16 @@ export const TrashModal: React.FC<TrashModalProps> = ({
                       </div>
                     </div>
 
-                    <button
+                    <Button
+                      variant="ghost"
                       type="button"
                       aria-label={`Restore batch ${group.id}`}
                       onClick={() => onRestore(group.id)}
-                      className="flex h-11 w-full items-center justify-center rounded-[var(--wb-radius)] bg-accent-500/10 p-3 text-accent-400 transition-[color,background-color,scale] hover:bg-accent-500 hover:text-[color:var(--wb-ink)] studio-pressable sm:w-auto cursor-pointer"
                       data-tooltip="Restore image group"
+                      className="flex h-11 w-full items-center justify-center rounded-[var(--wb-radius)] bg-accent-500/10 p-3 text-accent-400 transition-[color,background-color,scale] hover:bg-accent-500 hover:text-[color:var(--wb-ink)] studio-pressable sm:w-auto cursor-pointer"
                     >
                       <RotateCcw width={18} height={18} />
-                    </button>
+                    </Button>
                   </div>
                 ))}
               </div>

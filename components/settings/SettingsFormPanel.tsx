@@ -1,3 +1,6 @@
+import { Field, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
 import { SettingsAppearancePanel } from './SettingsAppearancePanel';
 import { SettingsOutputPanel } from './SettingsOutputPanel';
 import type React from 'react';
@@ -42,13 +45,13 @@ export function SettingsFormPanel({
           <h3>Studio data folder</h3>
           <p className="settings-path">{libraryDir ?? 'Loading data folder…'}</p>
           <h3>Import discovery</h3>
-          <label className="settings-row">
-            <span>
+          <Field className="settings-row">
+            <FieldLabel className="block">
               <strong>{EXTERNAL_SCAN_PATH_LABEL}</strong>
               <small>{EXTERNAL_SCAN_PATH_HELP}</small>
-            </span>
-            <input
-              className="studio-field"
+            </FieldLabel>
+            <Input
+              className=""
               value={formState.preferredOutputPath}
               aria-label={EXTERNAL_SCAN_PATH_LABEL}
               placeholder="D:/images"
@@ -56,15 +59,14 @@ export function SettingsFormPanel({
                 setFormState((prev) => ({ ...prev, preferredOutputPath: event.target.value }))
               }
             />
-          </label>
+          </Field>
           <label className="settings-row">
             <strong>Discover external images</strong>
-            <input
-              type="checkbox"
+            <Switch
               aria-label="Discover external images"
               checked={formState.autoDetectOutputSources}
-              onChange={(event) =>
-                setFormState((prev) => ({ ...prev, autoDetectOutputSources: event.target.checked }))
+              onCheckedChange={(nextChecked) =>
+                setFormState((prev) => ({ ...prev, autoDetectOutputSources: nextChecked }))
               }
             />
           </label>

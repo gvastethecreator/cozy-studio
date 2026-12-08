@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { useEffect, useRef, useState } from 'react';
 import type { JobBatchSummary, RetryJobBatchRequest } from '../packages/shared/src';
 import { getStudioJobBatchSummary, retryStudioJobBatch } from '../services/studio-api/jobs';
@@ -86,13 +87,14 @@ export function QueueBatchCard({ batchId, revision }: { batchId: string; revisio
       {error ? (
         <p role="alert">
           {error}{' '}
-          <button
+          <Button
+            variant="ghost"
             type="button"
-            className="underline"
             onClick={() => setRefresh((value) => value + 1)}
+            className="underline"
           >
             Refresh batch
-          </button>
+          </Button>
         </p>
       ) : null}
       {retryError ? (
@@ -101,18 +103,19 @@ export function QueueBatchCard({ batchId, revision }: { batchId: string; revisio
         </p>
       ) : null}
       {batch && (batch.retryable.length > 0 || retryRequest.current) ? (
-        <button
+        <Button
+          variant="ghost"
           type="button"
           disabled={busy || Boolean(error)}
           onClick={() => void retryFailed()}
-          className="rounded bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] px-2 py-1 disabled:opacity-50"
+          className="rounded bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] px-2 py-1 "
         >
           {busy
             ? 'Queuing retry…'
             : retryRequest.current
               ? 'Retry request'
               : `Retry failed (${batch.retryable.length})`}
-        </button>
+        </Button>
       ) : null}
     </section>
   );

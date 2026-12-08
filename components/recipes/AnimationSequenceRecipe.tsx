@@ -1,3 +1,14 @@
+import { Field, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import { projectGenerationBackgroundParams } from '../../lib/generationBackground';
 import { CozyLoader as Loader2 } from '../CozyMascot';
 import {
@@ -272,7 +283,7 @@ function NumberField({
       <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
         {label}
       </span>
-      <input
+      <Input
         type="number"
         min={min}
         max={max}
@@ -295,22 +306,32 @@ function SelectField({
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="grid gap-1.5">
-      <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
+    <Field className="grid gap-1.5">
+      <FieldLabel className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
         {label}
-      </span>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-9 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 text-xs font-bold tracking-normal text-[color:var(--wb-ink)] outline-none transition-colors focus-visible:outline-2 focus-visible:outline-[color:var(--wb-accent-ink)]"
+      </FieldLabel>
+      <Select<string>
+        modal={false}
+        value={String(value)}
+        onValueChange={(nextValue: string | null) => onChange(nextValue ?? '')}
+        items={[
+          ...[options.map((option) => ({ value: String(option), label: String(option) }))]
+            .flat()
+            .filter((item) => item != null && typeof item === 'object'),
+        ]}
       >
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
-    </label>
+        <SelectTrigger className="h-9 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 text-xs font-bold tracking-normal text-[color:var(--wb-ink)] outline-none transition-colors focus-visible:outline-2 focus-visible:outline-[color:var(--wb-accent-ink)]">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((option) => (
+            <SelectItem key={option} value={String(option)}>
+              {option}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </Field>
   );
 }
 
@@ -324,7 +345,8 @@ function ToggleField({
   onChange: (value: boolean) => void;
 }) {
   return (
-    <button
+    <Button
+      variant="ghost"
       type="button"
       onClick={() => onChange(!value)}
       aria-pressed={value}
@@ -336,36 +358,7 @@ function ToggleField({
     >
       {label}
       <span className={`size-2 rounded-full ${value ? 'bg-amber-300' : 'bg-zinc-700'}`} />
-    </button>
-  );
-}
-
-function ActionButton({
-  children,
-  onClick,
-  disabled,
-  tone = 'default',
-  className = '',
-}: {
-  children: React.ReactNode;
-  onClick: () => void;
-  disabled?: boolean;
-  tone?: 'default' | 'primary';
-  className?: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className={`inline-flex h-9 items-center justify-center gap-2 rounded-[var(--wb-radius)] border px-3 text-[length:var(--wbp-label)] font-semibold tracking-normal transition-[background-color,border-color,color,opacity] disabled:cursor-not-allowed disabled:opacity-45 ${
-        tone === 'primary'
-          ? 'studio-primary-control'
-          : 'border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] text-[color:var(--wb-ink)] hover:border-[color:var(--wb-border)] hover:bg-[color:color-mix(in_srgb,var(--wb-ink)_7%,transparent)]'
-      } ${className}`}
-    >
-      {children}
-    </button>
+    </Button>
   );
 }
 
@@ -1075,7 +1068,7 @@ function AnimationFrameDetails({
         </div>
 
         <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto p-3">
-          <textarea
+          <Textarea
             aria-label="Animation frame prompt"
             value={
               isPromptLoading
@@ -1099,13 +1092,14 @@ function AnimationFrameDetails({
               className="mt-2 rounded-[var(--wb-radius)] border border-[color:color-mix(in_srgb,var(--wb-danger)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-danger)_10%,transparent)] p-2 text-xs text-[color:var(--wb-danger)] "
             >
               <div>{promptLoadError}</div>
-              <button
+              <Button
+                variant="ghost"
                 type="button"
                 onClick={() => setPromptReloadVersion((version) => version + 1)}
                 className="mt-2 h-8 rounded-[var(--wb-radius)] border border-[color:color-mix(in_srgb,var(--wb-danger)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-danger)_10%,transparent)] px-3 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-danger)] "
               >
                 Retry prompt
-              </button>
+              </Button>
             </div>
           ) : null}
 
@@ -1209,7 +1203,7 @@ function AnimationSequenceControls({
               <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
                 Identity anchor
               </span>
-              <input
+              <Input
                 value={
                   typeof params.identityAnchor === 'string'
                     ? params.identityAnchor
@@ -1224,7 +1218,7 @@ function AnimationSequenceControls({
               <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
                 Motion driver
               </span>
-              <input
+              <Input
                 value={
                   typeof params.motionDriver === 'string'
                     ? params.motionDriver
@@ -1304,7 +1298,7 @@ function AnimationSequenceControls({
                 <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
                   Matte
                 </span>
-                <input
+                <Input
                   type="color"
                   disabled={contract.background !== 'solid'}
                   aria-label="Solid background color"
@@ -1330,8 +1324,9 @@ function AnimationSequenceControls({
 
             {!activeRun && (
               <RecipePrimaryAction execute={handleCreateRun} disabled={busy || !prompt.trim()}>
-                <ActionButton
-                  tone="primary"
+                <Button
+                  type="button"
+                  variant="default"
                   onClick={handleCreateRun}
                   disabled={busy || !prompt.trim()}
                   className="mt-3 w-full"
@@ -1342,7 +1337,7 @@ function AnimationSequenceControls({
                     <Sparkles width={13} height={13} />
                   )}
                   Prepare
-                </ActionButton>
+                </Button>
               </RecipePrimaryAction>
             )}
 
@@ -1428,32 +1423,38 @@ function AnimationSequenceStage({
           </h3>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <ActionButton
+          <Button
+            type="button"
+            variant="secondary"
             onClick={() => {
               setActiveRun(null);
               setSelectedFrameId(null);
             }}
           >
             New sequence
-          </ActionButton>
-          <ActionButton onClick={syncRun} disabled={!activeRun || busy}>
+          </Button>
+          <Button type="button" variant="secondary" onClick={syncRun} disabled={!activeRun || busy}>
             <RefreshCw width={13} height={13} />
             Sync
-          </ActionButton>
-          <ActionButton
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
             onClick={() => nextFrameId && setSelectedFrameId(nextFrameId)}
             disabled={!activeRun || !nextFrameId || busy}
           >
             <Play width={13} height={13} />
             Next frame
-          </ActionButton>
-          <ActionButton
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
             onClick={exportGif}
             disabled={!activeRun || generatedCount < (activeRun?.frames.length ?? 1) || busy}
           >
             <Download width={13} height={13} />
             GIF
-          </ActionButton>
+          </Button>
         </div>
       </div>
 
@@ -1511,8 +1512,9 @@ function AnimationFrameActions({
 >): React.ReactElement {
   return (
     <div className="mt-3 grid gap-2">
-      <ActionButton
-        tone="primary"
+      <Button
+        type="button"
+        variant="default"
         onClick={() => generateFrame(false)}
         disabled={
           !activeRun ||
@@ -1524,8 +1526,10 @@ function AnimationFrameActions({
       >
         <Play width={13} height={13} />
         {selectedFrame?.status === 'blocked' ? 'Retry' : 'Generate'}
-      </ActionButton>
-      <ActionButton
+      </Button>
+      <Button
+        type="button"
+        variant="secondary"
         onClick={() => generateFrame(true)}
         disabled={
           !activeRun ||
@@ -1537,11 +1541,16 @@ function AnimationFrameActions({
       >
         <Sparkles width={13} height={13} />
         Correct
-      </ActionButton>
-      <ActionButton onClick={attachSelectedGeneratedFrame} disabled={!selectedCatalogMatch || busy}>
+      </Button>
+      <Button
+        type="button"
+        variant="secondary"
+        onClick={attachSelectedGeneratedFrame}
+        disabled={!selectedCatalogMatch || busy}
+      >
         <RefreshCw width={13} height={13} />
         Attach
-      </ActionButton>
+      </Button>
     </div>
   );
 }
@@ -1573,13 +1582,14 @@ function AnimationFrameJobStatus({
         </span>
       </div>
       {selectedFrameImage && onSelectImage ? (
-        <button
+        <Button
+          variant="ghost"
           type="button"
           onClick={() => onSelectImage(selectedFrameImage)}
           className="mt-2 h-8 w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)]"
         >
           Preview
-        </button>
+        </Button>
       ) : null}
     </div>
   );
@@ -1645,7 +1655,8 @@ function AnimationFrameGrid({
               : getFrameDisplayStatus(planFrame, state);
           const blockedNote = state?.blocked ? `: ${state.blocked.userMessage}` : '';
           return (
-            <button
+            <Button
+              variant="ghost"
               key={planFrame.id}
               type="button"
               onClick={() => setSelectedFrameId(planFrame.id)}
@@ -1683,7 +1694,7 @@ function AnimationFrameGrid({
                   {planFrame.semanticPhase} · {frameStatus}
                 </div>
               </div>
-            </button>
+            </Button>
           );
         })}
       </div>
@@ -1757,10 +1768,10 @@ function AnimationSequenceStatus({
             </span>
           ) : null}
         </div>
-        <ActionButton onClick={runQa} disabled={!activeRun || busy}>
+        <Button type="button" variant="secondary" onClick={runQa} disabled={!activeRun || busy}>
           <Check width={13} height={13} />
           QA
-        </ActionButton>
+        </Button>
       </div>
       <AnimationActionFeedback message={message} error={error} />
     </div>
@@ -1799,13 +1810,14 @@ function AnimationRecentRuns({
               className="rounded-[var(--wb-radius)] border border-[color:color-mix(in_srgb,var(--wb-danger)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-danger)_10%,transparent)] p-3 text-xs text-[color:var(--wb-danger)] "
             >
               <div>{runsLoadError}</div>
-              <button
+              <Button
+                variant="ghost"
                 type="button"
                 onClick={() => void refreshRuns().catch(() => {})}
                 className="mt-2 h-8 rounded-[var(--wb-radius)] border border-[color:color-mix(in_srgb,var(--wb-danger)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-danger)_10%,transparent)] px-3 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-danger)] "
               >
                 Retry runs
-              </button>
+              </Button>
             </div>
           ) : null}
           {!isRunsLoading && !runsLoadError && runs.length === 0 ? (
@@ -1814,7 +1826,8 @@ function AnimationRecentRuns({
             </div>
           ) : null}
           {runs.map((run) => (
-            <button
+            <Button
+              variant="ghost"
               key={run.id}
               type="button"
               onClick={() => setActiveRun(run)}
@@ -1838,7 +1851,7 @@ function AnimationRecentRuns({
               <div className="mt-1 truncate font-mono text-[length:var(--wbp-label)] text-[color:var(--wb-dim)]">
                 {run.id}
               </div>
-            </button>
+            </Button>
           ))}
         </div>
       </div>

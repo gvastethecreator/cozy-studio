@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Heart, HeartSolid } from 'iconoir-react';
 import { useDialogFocus } from '../hooks/useDialogFocus';
@@ -125,12 +126,14 @@ const CompareCell = React.memo(function CompareCell({
             </React.Fragment>
           ))}
         </dl>
-        <button
+        <Button
+          variant="secondary"
+          size="icon"
           type="button"
-          className="studio-ghost-control shrink-0 rounded"
           aria-pressed={picked}
           aria-label={t('compare.pickImage', { number })}
           onClick={() => onPick(image)}
+          className=" shrink-0 rounded"
         >
           {image.isFavorite ? (
             <HeartSolid aria-hidden="true" width={14} height={14} />
@@ -138,7 +141,7 @@ const CompareCell = React.memo(function CompareCell({
             <Heart aria-hidden="true" width={14} height={14} />
           )}
           {t('compare.pick')}
-        </button>
+        </Button>
       </figcaption>
     </figure>
   );
@@ -239,41 +242,44 @@ export function ImageComparison({
             {(['compare.sideBySide', 'compare.oneAtATime'] as const).map((labelKey) => {
               const pressed = (labelKey === 'compare.oneAtATime') === single;
               return (
-                <button
+                <Button
+                  variant="ghost"
                   key={labelKey}
                   type="button"
-                  className={`studio-tab ${pressed ? 'is-active' : ''}`}
                   aria-pressed={pressed}
                   onClick={() => setSingle(labelKey === 'compare.oneAtATime')}
+                  className={`studio-tab ${pressed ? 'is-active' : ''}`}
                 >
                   {t(labelKey)}
-                </button>
+                </Button>
               );
             })}
           </div>
           {single && (
             <div role="group" aria-label={t('compare.shownImage')} className="flex flex-wrap">
               {images.map((image, index) => (
-                <button
+                <Button
+                  variant="ghost"
                   key={image.id}
                   type="button"
-                  className={`studio-tab tabular-nums ${shown === index ? 'is-active' : ''}`}
                   aria-pressed={shown === index}
                   aria-label={t('compare.showImage', { number: index + 1 })}
                   onClick={() => setShown(index)}
+                  className={`studio-tab tabular-nums ${shown === index ? 'is-active' : ''}`}
                 >
                   {index + 1}
-                </button>
+                </Button>
               ))}
             </div>
           )}
-          <button
+          <Button
+            variant="secondary"
             type="button"
-            className="studio-ghost-control ml-auto rounded px-3 py-2"
             onClick={onClose}
+            className=" ml-auto rounded px-3 py-2"
           >
             {t('compare.close')}
-          </button>
+          </Button>
         </div>
         <p className="text-sm">
           {single ? t('compare.singleHint') : t('compare.gridHint')} {t('compare.gestureHint')}
@@ -307,39 +313,43 @@ export function ImageComparison({
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <button
+          <Button
+            variant="secondary"
             type="button"
-            className="studio-ghost-control rounded px-3 py-2"
             onClick={zoom.zoomOut}
             aria-label={t('compare.zoomOut')}
+            className=" rounded px-3 py-2"
           >
             −
-          </button>
+          </Button>
           <span className="text-sm tabular-nums" title={t('compare.zoomHint')}>
             {Math.round(zoom.scale * 100)}%
           </span>
-          <button
+          <Button
+            variant="secondary"
             type="button"
-            className="studio-ghost-control rounded px-3 py-2"
             onClick={zoom.zoomIn}
             aria-label={t('compare.zoomIn')}
+            className=" rounded px-3 py-2"
           >
             +
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="secondary"
             type="button"
-            className="studio-ghost-control rounded px-3 py-2"
             onClick={zoom.fit}
+            className=" rounded px-3 py-2"
           >
             {t('compare.fit')}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="secondary"
             type="button"
-            className="studio-ghost-control rounded px-3 py-2"
             onClick={zoom.actualSize}
+            className=" rounded px-3 py-2"
           >
             {t('compare.actualSize')}
-          </button>
+          </Button>
           <p role="status" className="ml-auto text-sm">
             {pickIndex >= 0 ? t('compare.picked', { number: pickIndex + 1 }) : ''}
           </p>

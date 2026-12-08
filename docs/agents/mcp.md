@@ -43,6 +43,17 @@ For another workspace, use the absolute-path registration above in that workspac
 
 To check the connection without generating an image, confirm the client lists Studio's tools and call `studio_guide` with topic `overview`. With Studio running and **Agent access (MCP)** set to Read only, call `studio_status`. You can also call `studio_plan_generation` to check intake without creating a job or spending provider usage. At Off, `studio_guide` remains available and `studio_status` is denied. See [Access](#access).
 
+### Antigravity
+
+Register the stdio server in Antigravity CLI with an absolute script path:
+
+```sh
+agy mcp add cozy-studio-mcp bun /absolute/path/to/cozy-studio/scripts/studio-mcp.ts
+agy mcp list
+```
+
+Open a new session after a change to the MCP schemas. Ask Antigravity to call `studio_status` and then `studio_guide` with topic `overview`. Approve only those read-only calls if Antigravity asks for permission. A headless permission denial is not a schema error; do not disable permission checks to test the connection.
+
 ### Find the API port
 
 The API listens on 17223 unless `STUDIO_SERVER_PORT` changes it. When that port is taken, the server moves to the next free port. After it binds, it writes `server.json` in the Studio data folder, and it removes the file on a clean exit:

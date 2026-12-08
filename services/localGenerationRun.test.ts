@@ -118,6 +118,26 @@ describe('localGenerationRun', () => {
     });
   });
 
+  it('passes all native upscaling sources as input assets and captures the Google operation', async () => {
+    const config: ImageGenerationConfig = {
+      ...DEFAULT_GENERATION_CONFIG,
+      googleImageModel: 'gemini-nano-banana-3',
+      googleImageOptions: { operation: 'upscale' },
+      imageSize: '8K',
+      attachments: [
+        { id: 'source-1', name: 'first.png', dataUrl: 'data:image/png;base64,AAA', strength: 1 },
+        { id: 'source-2', name: 'second.png', dataUrl: 'data:image/png;base64,BBB', strength: 1 },
+      ],
+    };
+    expect(
+      (await buildJobAssets({ config, providerId: 'google' })).map((asset) => asset.role),
+    ).toEqual(['input', 'input']);
+    expect(resolveGenerationExecutionOverride('google', config)).toMatchObject({
+      model: 'gemini-nano-banana-3',
+      providerOptions: { google: { operation: 'upscale' } },
+    });
+  });
+
   it('uses the fixed HTTP contract while preserving app-server choices in the draft', () => {
     const config: ImageGenerationConfig = {
       ...DEFAULT_GENERATION_CONFIG,

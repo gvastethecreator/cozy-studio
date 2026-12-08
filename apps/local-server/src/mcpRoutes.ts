@@ -15,6 +15,13 @@ import {
   resolveGenerationExecutionOverride,
 } from '../../../packages/shared/src/codexExecutionContract';
 import {
+  GOOGLE_NANO_BANANA_3_MODEL,
+  GOOGLE_EXTENDED_IMAGE_RATIOS,
+  GOOGLE_IMAGE_MODELS,
+  isGoogleImageModel,
+} from '../../../packages/shared/src/googleImageContract';
+import { buildGenerationBackgroundInstruction } from '../../../packages/shared/src/generationContracts';
+import {
   studioMcpTools,
   STUDIO_MCP_ACCESS_LABELS,
   STUDIO_REFERENCE_IMPORT_MAX_BASE64_CHARS,
@@ -141,9 +148,65 @@ async function buildGenerationRequest(
     execution = resolveGenerationExecutionOverride('chatgpt', { codexImageModel: input.model });
   } else if (input.model && input.providerId === 'codex') {
     execution = resolveGenerationExecutionOverride('codex', { executionModel: input.model });
+  } else if (input.providerId === 'google') {
+    if (input.model && !isGoogleImageModel(input.model))
+      return {
+        error: `Unknown Google image model. Use one of: ${GOOGLE_IMAGE_MODELS.join(', ')}.`,
+      };
+    const model = input.model ?? settings.providerDefaults.google?.model;
+    if ((input.googleOptions || input.maskReferenceId) && model !== GOOGLE_NANO_BANANA_3_MODEL)
+      return { error: 'Native Google options and masks require model gemini-nano-banana-3.' };
+    execution = resolveGenerationExecutionOverride('google', {
+      googleImageModel: input.model,
+      googleImageOptions: input.googleOptions,
+    });
   } else if (input.model) {
     return { error: 'This provider uses its Settings default model.' };
   }
+  if (
+    input.providerId !== 'google' &&
+    (input.googleOptions ||
+      input.maskReferenceId ||
+      input.imageSize === '8K' ||
+      (GOOGLE_EXTENDED_IMAGE_RATIOS as readonly string[]).includes(input.aspectRatio))
+  )
+    return { error: 'These image options require a supported Google image model.' };
+  if (
+    input.maskReferenceId &&
+    (input.task !== 'image_edit' ||
+      input.referenceIds.length !== 1 ||
+      input.referenceIds.includes(input.maskReferenceId) ||
+      input.recipeId ||
+      input.styles)
+  )
+    return {
+      error:
+        'Hard-mask editing requires task image_edit, exactly one base image, a separate mask, and no workflow or style overrides.',
+    };
+  if (
+    input.googleOptions?.operation === 'upscale' &&
+    (input.task !== 'image_edit' ||
+      (input.referenceIds.length === 0 && !input.googleOptions.previousInteractionId) ||
+      input.maskReferenceId ||
+      input.recipeId ||
+      input.styles ||
+      input.googleOptions.thinkingLevel ||
+      !['2K', '4K', '8K'].includes(input.imageSize))
+  )
+    return {
+      error:
+        'Direct upscaling requires one or more source images, task image_edit, 2K/4K/8K and no mask, styles, workflow or thinking level.',
+    };
+  if (
+    input.googleOptions?.previousInteractionId &&
+    (input.maskReferenceId ||
+      input.googleOptions.operation === 'svg_layering' ||
+      (input.googleOptions.operation === 'upscale' && input.referenceIds.length > 0))
+  )
+    return {
+      error:
+        'Previous Google interactions cannot be combined with a mask, SVG layering or explicit upscaling sources.',
+    };
   // Normalized before hashing, so #Cover and cover give the same batch.
   let libraryOrganization: LibraryOrganization | null;
   try {
@@ -167,6 +230,20 @@ async function buildGenerationRequest(
       localPath: image.filePath,
       strength: 1,
     });
+  }
+  let maskImage: CatalogImage | null = null;
+  if (input.maskReferenceId) {
+    maskImage = await getCatalogImage(get, input.maskReferenceId);
+    if (
+      !maskImage ||
+      maskImage.isDeleted ||
+      maskImage.sourceExists === false ||
+      maskImage.mimeType !== 'image/png'
+    )
+      return {
+        error: 'Mask reference must be an available PNG catalog image.',
+        imageId: input.maskReferenceId,
+      };
   }
   let recipeId = recipe?.targetRecipeId ?? null;
   let recipeParams = recipe
@@ -204,10 +281,44 @@ async function buildGenerationRequest(
         attachments,
         aspectRatio: input.aspectRatio,
         imageSize: input.imageSize,
+        ...(input.outputBackground === 'transparent' && {
+          outputBackground: 'transparent' as const,
+        }),
         ...(input.outputFormat === 'gif' && { outputMimeType: 'image/gif' as const }),
       },
       libraryOrganization,
     });
+    if (input.outputBackground) {
+      sourceSpec.output.background = input.outputBackground;
+      if (sourceSpec.quality)
+        sourceSpec.quality.constraints[0] = buildGenerationBackgroundInstruction(
+          input.outputBackground,
+          attachments.length > 0,
+        );
+    }
+    if (
+      input.task === 'image_edit' &&
+      input.providerId === 'google' &&
+      sourceSpec.assets.length > 0 &&
+      !sourceSpec.assets.some((asset) => asset.role === 'input' || asset.role === 'external_output')
+    ) {
+      sourceSpec.assets[0]!.role = 'input';
+      const baseRole = sourceSpec.quality?.referenceRoles[0];
+      if (baseRole) baseRole.role = 'input';
+    }
+    if (maskImage) {
+      sourceSpec.assets.push({
+        role: 'mask',
+        name: maskImage.id,
+        catalogId: maskImage.id,
+        localPath: maskImage.filePath,
+      });
+      sourceSpec.quality?.referenceRoles.push({
+        role: 'mask',
+        assetName: maskImage.id,
+        instruction: 'White pixels are editable; black pixels must be preserved.',
+      });
+    }
   } catch (error) {
     return { error: error instanceof Error ? error.message : 'Invalid generation workflow' };
   }
@@ -564,6 +675,13 @@ export function createMcpRoutes({
         // An allowlist, never a spread: transcripts and provider payloads stay in Studio.
         const { job, events, catalogImages } = (await response.json()) as JobDetailResponse;
         const { model, reportedImageModel } = jobImageMetadata(job);
+        const googleInteractionId =
+          job.providerId === 'google' &&
+          job.status === 'completed' &&
+          job.remoteExecution?.providerId === 'google' &&
+          job.remoteExecution.phase === 'completed'
+            ? job.remoteExecution.interactionId
+            : undefined;
         return c.json({
           id: job.id,
           status: job.status,
@@ -582,6 +700,7 @@ export function createMcpRoutes({
             .map(({ message }) => message),
           model,
           reportedImageModel,
+          ...(typeof googleInteractionId === 'string' && { googleInteractionId }),
           libraryOrganization: job.sourceSpec?.metadata.libraryOrganization ?? null,
           events: events
             .slice(-20)
@@ -718,6 +837,8 @@ export function createMcpRoutes({
           model: plan.model,
           task: plan.kind,
           ...(input.outputFormat && { outputFormat: input.outputFormat }),
+          ...(input.googleOptions && { googleOptions: input.googleOptions }),
+          ...(input.outputBackground && { outputBackground: input.outputBackground }),
           recipeId: plan.recipeId,
           workspace,
           filing: {

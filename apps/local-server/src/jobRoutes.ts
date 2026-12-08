@@ -197,7 +197,7 @@ export function createJobRoutes({
       return c.json(
         {
           error: canResumeStudioJob(job)
-            ? 'Resume this job instead. Studio can still read its remote result.'
+            ? 'Resume this job instead. Studio can still read its saved or remote result.'
             : 'Only a job in Review can be marked as failed.',
           code: 'invalid_mark_failed_status',
           status: job.status,
@@ -247,8 +247,9 @@ export function createJobRoutes({
 
     const providerId = resolveJobProviderId(job);
     if (
-      (providerId === 'codex' && !job.execution?.providerOptions?.codex) ||
-      (providerId === 'chatgpt' && !job.execution?.providerOptions?.chatgpt)
+      job.finalization?.outputIndex === undefined &&
+      ((providerId === 'codex' && !job.execution?.providerOptions?.codex) ||
+        (providerId === 'chatgpt' && !job.execution?.providerOptions?.chatgpt))
     ) {
       return c.json(
         {
@@ -277,7 +278,7 @@ export function createJobRoutes({
       if (creditBlock) return c.json(creditBlock.body, creditBlock.status);
     }
 
-    if (providerId === 'grok') {
+    if (providerId === 'grok' && job.finalization?.outputIndex === undefined) {
       const grokIssues = collectGrokImagineJobIssues({
         sourceSpec: job.sourceSpec,
         execution: job.execution,

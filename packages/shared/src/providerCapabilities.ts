@@ -6,6 +6,7 @@ import type {
 import type { EditableStudioSettings } from './studioSettings';
 import { CODEX_HTTP_MAX_INPUT_IMAGES } from './codexExecutionContract';
 import { MAX_GROK_IMAGINE_SOURCE_IMAGES } from './grokImagineContract';
+import { GOOGLE_MAX_REFERENCE_IMAGES } from './googleImageContract';
 
 export type ProviderCapabilityStatus = 'active' | 'planned' | 'not_configured';
 export type ProviderSecretState = 'not_required' | 'configured' | 'missing';
@@ -55,7 +56,7 @@ export interface GenerationProviderRuntimePreflightResponse {
   providers: GenerationProviderRuntimePreflight[];
 }
 
-export type StudioImageSize = '512px' | '1K' | '2K' | '4K';
+export type StudioImageSize = '512px' | '1K' | '2K' | '4K' | '8K';
 
 /** Fixed, non-secret facts about one built-in provider. The UI derives its labels and limits from these. */
 export interface ProviderFacts {
@@ -108,9 +109,10 @@ export const PROVIDER_FACTS: Readonly<Record<BuiltInGenerationProvider, Provider
     maxInputImages: MAX_GROK_IMAGINE_SOURCE_IMAGES,
     maxOutputCount: 1,
   }),
-  google: providerFacts('Nano Banana 2.1', 'Google', {
+  google: providerFacts('Nano Banana', 'Google', {
+    maxInputImages: GOOGLE_MAX_REFERENCE_IMAGES,
     maxOutputCount: 1,
-    imageSizes: ['512px', '1K', '2K', '4K'],
+    imageSizes: ['512px', '1K', '2K', '4K', '8K'],
   }),
   antigravity: providerFacts('Antigravity', 'Antigravity', {
     compactLabel: 'AGY',
@@ -192,8 +194,8 @@ export const BUILT_IN_PROVIDER_CAPABILITIES = [
     runtimeKind: 'hosted_api',
     hasAdapter: true,
     requiresSecret: true,
-    activeDetail: 'Nano Banana 2.1 is ready through the Gemini API.',
-    subscriptionReadyDetail: 'Google OAuth is connected for direct Nano Banana 2.1 requests.',
+    activeDetail: 'Nano Banana is ready through the Gemini API.',
+    subscriptionReadyDetail: 'Google OAuth is connected for direct Nano Banana requests.',
     plannedDetail: 'Google Nano Banana adapter is available.',
     missingDetail: 'Add a Gemini API key or connect Google Cloud OAuth in Studio Settings.',
   },

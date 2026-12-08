@@ -41,7 +41,7 @@ describe('SpritesheetRecipe', () => {
     );
     const { rerender } = render(renderRecipe('workflow'));
     fireEvent.click(screen.getByText('Advanced appearance'));
-    const background = screen.getByRole('button', { name: 'Background' });
+    const background = screen.getByRole('combobox', { name: 'Background' });
 
     expect(background.closest('fieldset')?.disabled).toBe(false);
     rerender(renderRecipe('transparent'));

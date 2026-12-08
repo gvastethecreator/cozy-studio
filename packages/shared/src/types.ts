@@ -55,6 +55,12 @@ export type CodexRuntimeDoctorIssueCode =
   | 'codex_cli_legacy'
   | 'codex_app_server_unsupported';
 
+export interface GoogleImageExecutionOptions {
+  thinkingLevel?: 'minimal' | 'medium' | 'high';
+  operation?: 'upscale' | 'svg_layering';
+  previousInteractionId?: string;
+}
+
 export interface JobExecutionOptions {
   model: string;
   reasoningEffort: CodexReasoningEffort;
@@ -62,6 +68,7 @@ export interface JobExecutionOptions {
   providerOptions?: {
     codex?: CodexExecutionPolicy;
     chatgpt?: Omit<CodexExecutionPolicy, 'transport'>;
+    google?: GoogleImageExecutionOptions;
   };
 }
 
@@ -87,6 +94,9 @@ export interface JobFinalization {
   filePath: string | null;
   assetId: string | null;
   catalogId: string | null;
+  /** Present only for provider results with more than one output, in provider order. */
+  outputIndex?: number;
+  pendingSourcePaths?: string[];
 }
 
 export interface CodexModelReasoningOption {
@@ -270,7 +280,17 @@ export interface SubscriptionHttpSubmission {
   reportedImageModel?: string;
   reportedImageModelSource?: 'image_generation_call' | 'response.tools';
 }
-export type JobRemoteExecution = ComfyRemoteExecution | SubscriptionHttpSubmission;
+/** A paid Interactions POST must not be repeated after an uncertain acknowledgement. */
+export interface GoogleInteractionSubmission {
+  providerId: 'google';
+  phase: 'submitting' | 'completed' | 'failed';
+  startedAt: number;
+  interactionId?: string;
+}
+export type JobRemoteExecution =
+  | ComfyRemoteExecution
+  | SubscriptionHttpSubmission
+  | GoogleInteractionSubmission;
 
 export interface JobSummary {
   id: string;
@@ -285,6 +305,7 @@ export interface JobSummary {
   status: JobStatus;
   execution: JobExecutionOptions | null;
   remoteExecution?: JobRemoteExecution | null;
+  finalization?: Pick<JobFinalization, 'outputIndex'> | null;
   error: string | null;
   promptPreview: string;
   createdAt: string;

@@ -1488,7 +1488,7 @@ button.studio-status-provider:hover {
 }
 .create-execution-menu {
   width: min(420px, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px);
+  max-height: min(calc(100dvh - 24px), var(--available-height, calc(100dvh - 24px)));
   overflow-y: auto;
   overscroll-behavior: contain;
   color: var(--wb-ink);

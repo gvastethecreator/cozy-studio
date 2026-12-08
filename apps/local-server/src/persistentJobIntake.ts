@@ -36,6 +36,15 @@ import { resolveEffectiveJobExecutionOptions } from './providerExecutionPolicy';
 import { resolveBootstrapProviderExecutionOptions } from './providers/providerExecutionDefaults';
 import { isRecord } from '../../../packages/shared/src/types';
 import { checkChatgptCreditSpend } from './chatgptCreditPolicy';
+import {
+  GOOGLE_NANO_BANANA_3_MODEL,
+  GOOGLE_EXTENDED_IMAGE_RATIOS,
+  isGoogleImageModel,
+  isGoogleImageSizeSupported,
+  normalizeGoogleImageSizeTier,
+  resolveGoogleMaxReferenceImages,
+  supportsGoogleExtendedImageRatios,
+} from '../../../packages/shared/src/googleImageContract';
 
 interface ProcessReferencesResult {
   augmentedPrompt: string;
@@ -66,6 +75,7 @@ export interface PersistentJobIntakeDependencies {
     prompt: string,
     references: CreateJobRequest['references'],
     libraryDir: string,
+    options?: { preserveOriginals: boolean; maxCount?: number },
   ) => Promise<ProcessReferencesResult>;
   hydrateSourceSpecAssetPaths: (
     sourceSpec: GenerationTaskSpec | null,
@@ -355,6 +365,113 @@ export function createPersistentJobIntake({
         error: { status: 400, body: providerBlocker as Record<string, unknown> },
       };
     }
+    const execution = resolveEffectiveJobExecutionOptions({
+      providerId,
+      explicit: request.execution,
+      settings: readEditableSettings(),
+      bootstrap:
+        providerId === 'chatgpt'
+          ? CODEX_HTTP_EXECUTION_DEFAULTS
+          : resolveBootstrapExecution(providerId),
+    });
+    const googleOptions = execution.providerOptions?.google;
+    const isNanoBanana3 = providerId === 'google' && execution.model === GOOGLE_NANO_BANANA_3_MODEL;
+    const output = sourceSpec?.output;
+    const assets = sourceSpec?.assets ?? [];
+    const googleIssue = (() => {
+      if (providerId !== 'google')
+        return request.execution?.providerOptions?.google !== undefined
+          ? 'Google image options require the Google provider.'
+          : null;
+      if (!isGoogleImageModel(execution.model))
+        return `Unsupported Google image model: ${execution.model}.`;
+      if (googleOptions !== undefined) {
+        if (!isNanoBanana3) return 'Native Google image options require Nano Banana 3.';
+        if (
+          !isRecord(googleOptions) ||
+          Object.keys(googleOptions).some(
+            (key) => !['thinkingLevel', 'operation', 'previousInteractionId'].includes(key),
+          )
+        )
+          return 'Invalid Google image options.';
+        if (
+          googleOptions.thinkingLevel !== undefined &&
+          (typeof googleOptions.thinkingLevel !== 'string' ||
+            !['minimal', 'medium', 'high'].includes(googleOptions.thinkingLevel))
+        )
+          return 'Invalid Google thinking level.';
+        if (
+          googleOptions.operation !== undefined &&
+          (typeof googleOptions.operation !== 'string' ||
+            !['upscale', 'svg_layering'].includes(googleOptions.operation))
+        )
+          return 'Invalid Google image operation.';
+        if (
+          googleOptions.previousInteractionId !== undefined &&
+          (typeof googleOptions.previousInteractionId !== 'string' ||
+            !/^[A-Za-z0-9._~=-]{1,512}$/.test(googleOptions.previousInteractionId))
+        )
+          return 'Invalid previous Google interaction ID.';
+      }
+      const size = normalizeGoogleImageSizeTier(output?.imageSize);
+      if (size && !isGoogleImageSizeSupported(execution.model, size))
+        return `Google image model ${execution.model} does not support ${size}.`;
+      if (
+        output?.aspectRatio &&
+        (GOOGLE_EXTENDED_IMAGE_RATIOS as readonly string[]).includes(output.aspectRatio) &&
+        !supportsGoogleExtendedImageRatios(execution.model)
+      )
+        return 'The selected Google model does not support that aspect ratio.';
+      if (assets.length > resolveGoogleMaxReferenceImages(execution.model))
+        return 'Too many source images for the selected Google model.';
+      const masks = assets.filter((asset) => asset.role === 'mask');
+      if (
+        googleOptions?.previousInteractionId &&
+        (masks.length > 0 ||
+          googleOptions.operation === 'svg_layering' ||
+          (googleOptions.operation === 'upscale' && assets.length > 0))
+      )
+        return 'Previous Google interactions cannot be combined with hard masks, SVG layering or explicit upscaling sources.';
+      if (
+        masks.length > 0 &&
+        (!isNanoBanana3 ||
+          masks.length !== 1 ||
+          sourceSpec?.task !== 'image_edit' ||
+          assets.length !== 2 ||
+          !assets.some((asset) => asset.role === 'input' || asset.role === 'external_output'))
+      )
+        return 'Hard-mask editing requires Nano Banana 3, one base image, and one matching PNG mask.';
+      if (
+        googleOptions?.operation === 'upscale' &&
+        ((assets.length === 0 && !googleOptions.previousInteractionId) ||
+          masks.length > 0 ||
+          sourceSpec?.task !== 'image_edit' ||
+          !size ||
+          !['2K', '4K', '8K'].includes(size) ||
+          googleOptions.thinkingLevel !== undefined)
+      )
+        return 'Native upscaling requires source images, an image edit task, 2K/4K/8K, and no thinking option.';
+      if (googleOptions?.operation === 'svg_layering' && masks.length > 0)
+        return 'Layered SVG and hard-mask editing are separate operations.';
+      return null;
+    })();
+    if (googleIssue)
+      return {
+        ok: false,
+        error: { status: 400, body: { error: googleIssue, code: 'google_execution_unsupported' } },
+      };
+    if (output?.background === 'transparent' && providerId !== 'chatgpt' && !isNanoBanana3) {
+      return {
+        ok: false,
+        error: {
+          status: 400,
+          body: {
+            error: 'Native transparent output requires ChatGPT or Google Nano Banana 3.',
+            code: 'transparent_background_unavailable',
+          },
+        },
+      };
+    }
     // Before references are saved, so a stopped job leaves nothing behind.
     if (providerId === 'chatgpt') {
       const creditBlock = await checkCreditSpend(request.confirmCreditSpend === true);
@@ -368,11 +485,12 @@ export function createPersistentJobIntake({
     };
     try {
       const libraryDir = libraryContext.rootPath;
-      const processedReferences = await processReferences(
-        prompt,
-        request.references || [],
-        libraryDir,
-      );
+      const processedReferences = isNanoBanana3
+        ? await processReferences(prompt, request.references || [], libraryDir, {
+            preserveOriginals: true,
+            maxCount: resolveGoogleMaxReferenceImages(execution.model),
+          })
+        : await processReferences(prompt, request.references || [], libraryDir);
       finalPrompt = processedReferences.augmentedPrompt;
       sourceSpec = hydrateSourceSpecAssetPaths(
         sourceSpec,
@@ -421,28 +539,6 @@ export function createPersistentJobIntake({
       }
     }
 
-    const execution = resolveEffectiveJobExecutionOptions({
-      providerId,
-      explicit: request.execution,
-      settings: readEditableSettings(),
-      bootstrap:
-        providerId === 'chatgpt'
-          ? CODEX_HTTP_EXECUTION_DEFAULTS
-          : resolveBootstrapExecution(providerId),
-    });
-    if (sourceSpec?.output.background === 'transparent' && providerId !== 'chatgpt') {
-      return {
-        ok: false,
-        error: {
-          status: 400,
-          body: {
-            error:
-              'Native transparent output requires a supported GPT Image model through the ChatGPT HTTP provider.',
-            code: 'transparent_background_unavailable',
-          },
-        },
-      };
-    }
     if (providerId === 'codex' || providerId === 'chatgpt') {
       const transport = providerId === 'chatgpt' ? 'subscription_http' : 'codex_app_server';
       if (

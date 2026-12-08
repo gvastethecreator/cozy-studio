@@ -1,7 +1,6 @@
 import { Sheet, SheetContent } from '@/components/ui/sheet';
-import { Toggle } from '@/components/ui/toggle';
 import { FileUploadInput } from '@/components/ui/file-upload';
-import { NumberField } from '@/components/ui/number-field';
+import { InputNumberField } from '@/components/ui/number-field';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -28,12 +27,10 @@ import {
   getGenerationRequirement,
   getGenerationOutputSummary,
 } from '../packages/shared/src/generationRequirements';
-import { ReferenceTray } from './ReferenceTray';
 import { useGenerationDraft } from '../contexts/GenerationContext';
 import {
   Prohibition as Ban,
   Brain as BrainCircuit,
-  Check,
   NavArrowDown as ChevronDown,
   MultiplePages as Layers,
   Computer as Monitor,
@@ -51,13 +48,12 @@ import {
 import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import {
   formatCodexModelLabel,
-  formatCodexSpeedLabel,
-  getCodexSpeedOptions,
   normalizeCodexReasoningEffort,
   normalizeCodexSpeed,
 } from '../lib/codexExecution';
 import {
   buildComposerProviderProjection,
+  resolveProviderAspectRatio,
   resolveProviderImageSize,
   resolveProviderSupportsTransparentBackground,
 } from '../lib/composerProviderProjection';
@@ -77,6 +73,7 @@ import type {
 } from '../packages/shared/src/codexExecutionContract';
 import { resolveCodexHttpImageModel } from '../packages/shared/src/codexExecutionContract';
 import {
+  GOOGLE_NANO_BANANA_3_MODEL,
   resolveGoogleImageModel,
   type GoogleImageModelOption,
   type GoogleImageSize,
@@ -88,13 +85,18 @@ import {
   getRatioShapeStyle,
   RATIO_ORIENTATION_LABELS,
 } from '../utils/imageGenSizing';
-import KeyPopover from './KeyPopover';
 import Tooltip from './StudioTooltip';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import type { StudioCommandCenterProjection } from '../lib/commandCenterProjection';
 import { ProviderQuickSwitch } from './header/ProviderQuickSwitch';
 
 import { GenerationElapsedStatus, LivePromptTextarea } from './ToolbarLiveStatus';
+
+const ToolbarExecutionOptions = React.lazy(() => import('./ToolbarExecutionOptions'));
+const KeyPopover = React.lazy(() => import('./KeyPopover'));
+const ReferenceTray = React.lazy(() =>
+  import('./ReferenceTray').then(({ ReferenceTray }) => ({ default: ReferenceTray })),
+);
 
 export interface ToolbarProps {
   generationConfig: ImageGenerationConfig;
@@ -329,19 +331,40 @@ function useToolbarController(props: ToolbarProps) {
 
   const removesBackground =
     resolveGenerationBackground({ ...generationConfig, recipeId: activeRecipe }) === 'transparent';
-  const canRemoveBackground = resolveProviderSupportsTransparentBackground(activeProviderId);
+  const isGoogleUpscale =
+    selectedGoogleImageModel?.id === GOOGLE_NANO_BANANA_3_MODEL &&
+    generationConfig.googleImageOptions?.operation === 'upscale';
+  const canRemoveBackground =
+    resolveProviderSupportsTransparentBackground(activeProviderId, selectedGoogleImageModel?.id) &&
+    !isGoogleUpscale;
   useEffect(() => {
     if (canRemoveBackground || !removesBackground) return;
     updateConfig('outputBackground', 'workflow');
-    addToast('Remove background needs ChatGPT. Background set to Maintain background.', 'info');
-  }, [addToast, canRemoveBackground, removesBackground, updateConfig]);
+    addToast(
+      isGoogleUpscale
+        ? 'Upscaling preserves the source background.'
+        : 'Remove background needs ChatGPT or Nano Banana 3. Background set to Maintain background.',
+      'info',
+    );
+  }, [addToast, canRemoveBackground, isGoogleUpscale, removesBackground, updateConfig]);
+  useEffect(() => {
+    const ratio = resolveProviderAspectRatio(
+      activeProviderId,
+      generationConfig.aspectRatio,
+      selectedGoogleImageModel?.id,
+    );
+    if (ratio !== generationConfig.aspectRatio) updateConfig('aspectRatio', ratio);
+  }, [activeProviderId, generationConfig.aspectRatio, selectedGoogleImageModel?.id, updateConfig]);
 
-  const requirement = getGenerationRequirement({
-    ...generationConfig,
-    recipeId: activeRecipe,
-    prompt: localPrompt,
-    referenceCount: generationConfig.attachments.length,
-  });
+  const requirement =
+    isGoogleUpscale && generationConfig.googleImageOptions?.previousInteractionId?.trim()
+      ? null
+      : getGenerationRequirement({
+          ...generationConfig,
+          recipeId: activeRecipe,
+          prompt: localPrompt,
+          referenceCount: generationConfig.attachments.length,
+        });
   const sourceFirst =
     activeRecipe === 'remaster' || activeRecipe === 'camera' || activeRecipe === 'character-lab';
 
@@ -392,6 +415,7 @@ function useToolbarController(props: ToolbarProps) {
               googleImageModel: resolveGoogleImageModel(
                 generationConfig.googleImageModel ?? props.providerDefaultImageModel,
               ),
+              googleImageOptions: generationConfig.googleImageOptions,
             }
           : {}),
       },
@@ -412,6 +436,7 @@ function useToolbarController(props: ToolbarProps) {
     outputMimeType,
     generationConfig.codexImageModel,
     generationConfig.googleImageModel,
+    generationConfig.googleImageOptions,
     selectedGoogleImageSize,
     props.providerDefaultImageModel,
     maxOutputCount,
@@ -489,10 +514,16 @@ function useToolbarController(props: ToolbarProps) {
   const isRail = layout === 'rail';
   const currentBatch = Math.min(generationConfig.batchCount || 1, maxOutputCount);
   const batchCounts = BATCH_COUNTS.filter((count) => count <= maxOutputCount);
-  const outputSummary =
-    outputMimeType === 'image/gif'
-      ? `${currentBatch} animated GIF${currentBatch === 1 ? '' : 's'}`
-      : getGenerationOutputSummary(activeRecipe, generationConfig.recipeParams, currentBatch);
+  const outputSummary = isGoogleUpscale
+    ? generationConfig.googleImageOptions?.previousInteractionId?.trim()
+      ? 'upscaled previous outputs'
+      : `${generationConfig.attachments.length} upscaled image${generationConfig.attachments.length === 1 ? '' : 's'}`
+    : selectedGoogleImageModel?.id === GOOGLE_NANO_BANANA_3_MODEL &&
+        generationConfig.googleImageOptions?.operation === 'svg_layering'
+      ? 'layered SVG · with PNG preview'
+      : outputMimeType === 'image/gif'
+        ? `${currentBatch} animated GIF${currentBatch === 1 ? '' : 's'}`
+        : getGenerationOutputSummary(activeRecipe, generationConfig.recipeParams, currentBatch);
   const formatOrientation =
     RATIO_ORIENTATION_LABELS[getRatioOrientation(generationConfig.aspectRatio)];
   const shortcutHint =
@@ -572,6 +603,7 @@ function useToolbarController(props: ToolbarProps) {
   );
 
   return {
+    isGoogleUpscale,
     draftPersistence,
     showCodexPromptTools,
     isNegativeOpen,
@@ -685,7 +717,7 @@ function useToolbarController(props: ToolbarProps) {
     onSelectKey,
   };
 }
-type ToolbarModel = ReturnType<typeof useToolbarController>;
+export type ToolbarModel = ReturnType<typeof useToolbarController>;
 function ToolbarLayout({ model }: { model: ToolbarModel }) {
   const {
     containerRef,
@@ -699,6 +731,8 @@ function ToolbarLayout({ model }: { model: ToolbarModel }) {
     onOpenKeySelector,
     onSelectKey,
   } = model;
+  const [hasOpenedKeyPopover, setHasOpenedKeyPopover] = useState(isKeyPopoverOpen);
+  if (isKeyPopoverOpen && !hasOpenedKeyPopover) setHasOpenedKeyPopover(true);
 
   return (
     <div
@@ -744,12 +778,22 @@ function ToolbarLayout({ model }: { model: ToolbarModel }) {
       </div>
 
       {/* Key Selector Popover (External) */}
-      <KeyPopover
-        isOpen={isKeyPopoverOpen}
-        anchor={containerRef.current}
-        onClose={onOpenKeySelector}
-        onSelectKey={onSelectKey}
-      />
+      {hasOpenedKeyPopover && (
+        <React.Suspense
+          fallback={
+            <span role="status" className="sr-only">
+              Loading local session…
+            </span>
+          }
+        >
+          <KeyPopover
+            isOpen={isKeyPopoverOpen}
+            anchor={containerRef.current}
+            onClose={onOpenKeySelector}
+            onSelectKey={onSelectKey}
+          />
+        </React.Suspense>
+      )}
     </div>
   );
 }
@@ -870,6 +914,7 @@ function ToolbarRail({ model }: { model: ToolbarModel }) {
         <OutputBackgroundControl
           config={{ ...generationConfig, recipeId: activeRecipe }}
           providerId={activeProviderId}
+          googleImageModel={model.selectedGoogleImageModel?.id}
           transport={selectedCodexTransport}
           onChange={(value) => updateConfig('outputBackground', value)}
         />
@@ -924,7 +969,7 @@ function ToolbarDockPrompt({ model }: { model: ToolbarModel }) {
         </Button>
 
         {hasAttachments && (
-          <ReferenceTray
+          <DeferredReferenceTray
             attachments={generationConfig.attachments}
             persistenceErrors={model.draftPersistence.referencePersistenceErrors}
             onRetryPersistence={model.draftPersistence.retryReferencePersistence}
@@ -983,142 +1028,6 @@ function ToolbarDockPrompt({ model }: { model: ToolbarModel }) {
         </div>
       </div>
       <ToolbarNegativePromptInput model={model} />
-    </div>
-  );
-}
-
-function ToolbarGoogleExecutionOptions({ model }: { model: ToolbarModel }) {
-  const {
-    googleImageModels,
-    googleImageSizes,
-    selectedGoogleImageSize,
-    handleSelectGoogleImageModel,
-    handleSelectGoogleImageSize,
-    generationConfig,
-    updateConfig,
-  } = model;
-  return (
-    <div className="create-execution-body">
-      <section aria-labelledby="google-image-model-label">
-        <h4 id="google-image-model-label">Image model</h4>
-        <div className="create-execution-options">
-          <Toggle
-            variant="default"
-
-            pressed={!generationConfig.googleImageModel}
-            onClick={() => updateConfig('googleImageModel', undefined)}
-            className=" create-execution-choice"
-          >
-            <span className="create-execution-copy">
-              <strong>Account default</strong>
-            </span>
-            {!generationConfig.googleImageModel && (
-              <Check width={14} height={14} aria-hidden="true" />
-            )}
-          </Toggle>
-          {googleImageModels.map((imageModel) => {
-            const isSelected = imageModel.id === generationConfig.googleImageModel;
-            return (
-              <Toggle
-                variant="default"
-
-                key={imageModel.id}
-                data-google-image-model={imageModel.id}
-                pressed={isSelected}
-                aria-label={imageModel.displayName}
-                onClick={() => handleSelectGoogleImageModel(imageModel)}
-                className=" create-execution-choice"
-              >
-                <span className="create-execution-copy">
-                  <strong>{imageModel.displayName}</strong>
-                </span>
-                {isSelected && <Check width={14} height={14} aria-hidden="true" />}
-              </Toggle>
-            );
-          })}
-        </div>
-      </section>
-      <section aria-labelledby="google-image-size-label">
-        <h4 id="google-image-size-label">Output size</h4>
-        <div className="create-execution-sizes" role="group" aria-label="Google image size">
-          {googleImageSizes.map((size) => (
-            <Toggle
-              variant="default"
-
-              key={size}
-              data-google-image-size={size}
-              pressed={selectedGoogleImageSize === size}
-              aria-label={`Google image size: ${size}`}
-              onClick={() => handleSelectGoogleImageSize(size)}
-              className=" create-execution-choice"
-            >
-              <span className="create-execution-copy">
-                <strong>{size}</strong>
-              </span>
-            </Toggle>
-          ))}
-        </div>
-      </section>
-    </div>
-  );
-}
-
-function ToolbarExecutionOptions({ model }: { model: ToolbarModel }) {
-  const {
-    activeProviderId,
-    selectedCodexTransport,
-    showSizeControl,
-    executionImageSizeOptions,
-    selectedExecutionImageSize,
-    handleSelectExecutionImageSize,
-  } = model;
-  if (activeProviderId === 'google') {
-    return <ToolbarGoogleExecutionOptions model={model} />;
-  }
-  return (
-    <div className="create-execution-body">
-      <ToolbarTextModels model={model} />
-
-      {selectedCodexTransport === 'subscription_http' ? (
-        <>
-          <ToolbarImageModels model={model} />
-          {showSizeControl && (
-            <section aria-labelledby="codex-image-size-label">
-              <h4 id="codex-image-size-label">Output size</h4>
-              <div className="create-execution-sizes" role="group" aria-label="ChatGPT image size">
-                {executionImageSizeOptions.map((option) => (
-                  <Toggle
-                    variant="default"
-
-                    key={option.tier}
-                    data-codex-image-size={option.tier}
-                    pressed={selectedExecutionImageSize?.tier === option.tier}
-                    aria-label={`${option.tier}: ${option.width}×${option.height}`}
-                    data-tooltip={`${option.width}×${option.height}${option.experimental ? ' · experimental' : ''}`}
-                    onClick={() => handleSelectExecutionImageSize(option.tier)}
-                    className=" create-execution-choice"
-                  >
-                    <span className="create-execution-copy">
-                      <strong>{option.tier}</strong>
-                      <small>
-                        {option.width}×{option.height}
-                      </small>
-                    </span>
-                  </Toggle>
-                ))}
-              </div>
-              {selectedExecutionImageSize?.experimental && (
-                <p className="create-execution-note">
-                  ChatGPT marks output above 2560×1440 as experimental.
-                </p>
-              )}
-            </section>
-          )}
-          <p className="create-execution-note">Reasoning and speed are managed by ChatGPT.</p>
-        </>
-      ) : (
-        <ToolbarExecutionTuning model={model} />
-      )}
     </div>
   );
 }
@@ -1265,6 +1174,7 @@ function ToolbarDockOutputOptions({ model }: { model: ToolbarModel }) {
         <OutputBackgroundControl
           config={{ ...generationConfig, recipeId: activeRecipe }}
           providerId={activeProviderId}
+          googleImageModel={model.selectedGoogleImageModel?.id}
           transport={selectedCodexTransport}
           onChange={(value) => updateConfig('outputBackground', value)}
         />
@@ -1273,6 +1183,7 @@ function ToolbarDockOutputOptions({ model }: { model: ToolbarModel }) {
       {isRail || isContextOnly ? null : (
         <Select<string>
           modal={false}
+          disabled={model.isGoogleUpscale}
           value={generationConfig.aspectRatio}
           open={isAspectRatioOpen}
           onOpenChange={(open) => {
@@ -1297,11 +1208,15 @@ function ToolbarDockOutputOptions({ model }: { model: ToolbarModel }) {
         >
           <SelectTrigger
             ref={aspectRatioButtonRef}
-            aria-label={`Aspect ratio: ${generationConfig.aspectRatio}`}
+            aria-label={
+              model.isGoogleUpscale
+                ? 'Aspect ratio: match source'
+                : `Aspect ratio: ${generationConfig.aspectRatio}`
+            }
             className={`${btnClass} min-w-0`}
           >
             <AspectRatioIcon ratio={generationConfig.aspectRatio} />
-            <span>{generationConfig.aspectRatio}</span>
+            <span>{model.isGoogleUpscale ? 'Match source' : generationConfig.aspectRatio}</span>
           </SelectTrigger>
           <SelectContent side="top" align="start" className="min-w-56">
             {currentRatios.map((option) => (
@@ -1478,6 +1393,7 @@ function ToolbarRailRatioField({ model }: { model: ToolbarModel }) {
       </span>
       <Select<string>
         modal={false}
+        disabled={model.isGoogleUpscale}
         value={generationConfig.aspectRatio}
         open={isAspectRatioOpen}
         onOpenChange={(open) => {
@@ -1502,7 +1418,11 @@ function ToolbarRailRatioField({ model }: { model: ToolbarModel }) {
         <SelectTrigger
           ref={aspectRatioButtonRef}
           className="create-select-field min-w-0"
-          aria-label={`Format: ${generationConfig.aspectRatio}, ${formatOrientation}`}
+          aria-label={
+            model.isGoogleUpscale
+              ? 'Format: Match source'
+              : `Format: ${generationConfig.aspectRatio}, ${formatOrientation}`
+          }
         >
           <span className="create-ratio-symbol" aria-hidden="true">
             <span
@@ -1511,8 +1431,12 @@ function ToolbarRailRatioField({ model }: { model: ToolbarModel }) {
             />
           </span>
           <span className="create-select-value">
-            <strong id="create-format-value">{generationConfig.aspectRatio}</strong>
-            <small id="create-format-orientation">{formatOrientation}</small>
+            <strong id="create-format-value">
+              {model.isGoogleUpscale ? 'Match source' : generationConfig.aspectRatio}
+            </strong>
+            <small id="create-format-orientation">
+              {model.isGoogleUpscale ? 'Original format' : formatOrientation}
+            </small>
           </span>
         </SelectTrigger>
         <SelectContent align="start" className="min-w-56" aria-label="Output format">
@@ -1638,7 +1562,7 @@ function ToolbarRailCountField({ model }: { model: ToolbarModel }) {
       <label className="create-field-label" htmlFor="create-quantity-input">
         Images
       </label>
-      <NumberField
+      <InputNumberField
         id="create-quantity-input"
         aria-label="Image count"
         decrementAriaLabel="Decrease image count"
@@ -1650,144 +1574,6 @@ function ToolbarRailCountField({ model }: { model: ToolbarModel }) {
         onValueChange={(value: number) => updateConfig('batchCount', value)}
         autoComplete="off"
       />
-    </div>
-  );
-}
-
-function ToolbarTextModels({ model }: { model: ToolbarModel }) {
-  const {
-    selectedCodexTransport,
-    selectedExecutionModel,
-    generationConfig,
-    codexModels,
-    handleSelectExecutionModel,
-  } = model;
-  return (
-    <section aria-labelledby="codex-execution-model-label">
-      <h4 id="codex-execution-model-label">Text model</h4>
-      {selectedCodexTransport === 'subscription_http' ? (
-        <div className="create-execution-managed">
-          <strong>{selectedExecutionModel?.displayName || generationConfig.executionModel}</strong>
-          <span>Managed by ChatGPT</span>
-        </div>
-      ) : (
-        <div className="create-execution-model-list">
-          {codexModels.map((model) => (
-            <ToolbarTextModelOption
-              key={model.id}
-              model={model}
-              isSelected={model.id === selectedExecutionModel?.id}
-              onSelect={handleSelectExecutionModel}
-            />
-          ))}
-        </div>
-      )}
-    </section>
-  );
-}
-
-function ToolbarImageModels({ model }: { model: ToolbarModel }) {
-  const { executionImageModels, handleSelectExecutionImageModel, generationConfig, updateConfig } =
-    model;
-  return (
-    <section aria-labelledby="codex-image-model-label">
-      <h4 id="codex-image-model-label">Image model</h4>
-      <div className="create-execution-options">
-        <Toggle
-          variant="default"
-
-          pressed={!generationConfig.codexImageModel}
-          onClick={() => updateConfig('codexImageModel', undefined)}
-          className=" create-execution-choice"
-        >
-          <span className="create-execution-copy">
-            <strong>Account default</strong>
-          </span>
-          {!generationConfig.codexImageModel && <Check width={14} height={14} aria-hidden="true" />}
-        </Toggle>
-        {executionImageModels.map((imageModel) => {
-          const isSelected = imageModel.id === generationConfig.codexImageModel;
-          return (
-            <Toggle
-              variant="default"
-
-              key={imageModel.id}
-              data-codex-image-model={imageModel.id}
-              pressed={isSelected}
-              aria-label={`${imageModel.displayName}${imageModel.id.startsWith('gpt-image-2.6-') ? ' (requested alias)' : ''}`}
-              onClick={() => handleSelectExecutionImageModel(imageModel)}
-              className=" create-execution-choice"
-            >
-              <span className="create-execution-copy">
-                <strong>{imageModel.displayName}</strong>
-              </span>
-              {imageModel.lifecycle === 'previous' && (
-                <span className="create-execution-badge">Previous</span>
-              )}
-              {imageModel.id.startsWith('gpt-image-2.6-') ? (
-                <span className="create-execution-badge">Requested alias</span>
-              ) : null}
-              {isSelected && <Check width={14} height={14} aria-hidden="true" />}
-            </Toggle>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
-function ToolbarExecutionTuning({ model }: { model: ToolbarModel }) {
-  const {
-    executionReasoningOptions,
-    generationConfig,
-    updateConfig,
-    executionSpeedOptions,
-    handleSelectExecutionSpeed,
-  } = model;
-  return (
-    <div className="create-execution-tuning">
-      <section aria-labelledby="codex-reasoning-label">
-        <h4 id="codex-reasoning-label">Reasoning</h4>
-        <div className="create-execution-segments">
-          {executionReasoningOptions.map((effort) => {
-            const isManaged = effort === 'provider_default';
-            const label = isManaged ? 'Auto' : effort.charAt(0).toUpperCase() + effort.slice(1);
-            return (
-              <Toggle
-                variant="default"
-
-                key={effort}
-                aria-label={`Reasoning: ${isManaged ? 'Managed' : effort}`}
-                pressed={generationConfig.executionReasoningEffort === effort}
-                onClick={() => {
-                  if (!isManaged) updateConfig('executionReasoningEffort', effort);
-                }}
-                className=" create-execution-choice"
-              >
-                {label}
-              </Toggle>
-            );
-          })}
-        </div>
-      </section>
-      <section aria-labelledby="codex-speed-label">
-        <h4 id="codex-speed-label">Speed</h4>
-        <div className="create-execution-segments">
-          {executionSpeedOptions.map((speed) => (
-            <Toggle
-              variant="default"
-
-              key={speed}
-              aria-label={`Speed: ${formatCodexSpeedLabel(speed)}`}
-              pressed={generationConfig.executionSpeed === speed}
-              onClick={() => handleSelectExecutionSpeed(speed)}
-              className=" create-execution-choice"
-            >
-              {formatCodexSpeedLabel(speed)}
-            </Toggle>
-          ))}
-        </div>
-      </section>
     </div>
   );
 }
@@ -2027,6 +1813,7 @@ function useToolbarProvider(props: ToolbarProps) {
         googleImageModel: resolveGoogleImageModel(
           generationConfig.googleImageModel ?? providerDefaultImageModel,
         ),
+        googleImageOptions: generationConfig.googleImageOptions,
         executionModel: generationConfig.executionModel,
         executionReasoningEffort: generationConfig.executionReasoningEffort,
         executionSpeed: generationConfig.executionSpeed,
@@ -2041,6 +1828,7 @@ function useToolbarProvider(props: ToolbarProps) {
       codexAvailableTransports,
       generationConfig.codexImageModel,
       generationConfig.googleImageModel,
+      generationConfig.googleImageOptions,
       providerDefaultImageModel,
       selectedCodexTransport,
       generationConfig.aspectRatio,
@@ -2250,6 +2038,7 @@ function ToolbarRailContext({ model }: { model: ToolbarModel }) {
       <OutputBackgroundControl
         config={{ ...generationConfig, recipeId: activeRecipe }}
         providerId={activeProviderId}
+        googleImageModel={model.selectedGoogleImageModel?.id}
         transport={selectedCodexTransport}
         onChange={(value) => updateConfig('outputBackground', value)}
       />
@@ -2338,6 +2127,8 @@ function ToolbarExecutionPicker({ model }: { model: ToolbarModel }) {
     isLoadingCodexModelCatalog,
     executionSourceMessage,
   } = model;
+  const [hasOpened, setHasOpened] = useState(isExecutionOpen);
+  if (isExecutionOpen && !hasOpened) setHasOpened(true);
   return (
     <div className="relative min-w-0">
       <Popover
@@ -2401,7 +2192,17 @@ function ToolbarExecutionPicker({ model }: { model: ToolbarModel }) {
               <X width={14} height={14} />
             </Button>
           </header>
-          <ToolbarExecutionOptions model={model} />
+          {hasOpened && (
+            <React.Suspense
+              fallback={
+                <div className="create-execution-body" role="status">
+                  Loading generation settings…
+                </div>
+              }
+            >
+              <ToolbarExecutionOptions model={model} />
+            </React.Suspense>
+          )}
 
           {executionSourceMessage && (
             <div className="create-execution-warning">{executionSourceMessage}</div>
@@ -2485,6 +2286,31 @@ function ToolbarMobileControls({ model }: { model: ToolbarModel }) {
   );
 }
 
+function DeferredReferenceTray(props: React.ComponentProps<typeof ReferenceTray>) {
+  const thumbs = props.density === 'thumbs';
+  return (
+    <React.Suspense
+      fallback={
+        <div className="reference-tray" role="status">
+          <span className="sr-only">Loading image references…</span>
+          {props.attachments.map((attachment) => (
+            <div
+              className={`reference-item${thumbs ? ' is-thumb' : ''}`}
+              key={attachment.id}
+              aria-hidden="true"
+            >
+              <span className="reference-item-preview" />
+              {!thumbs && <span>{attachment.name}</span>}
+            </div>
+          ))}
+        </div>
+      }
+    >
+      <ReferenceTray {...props} />
+    </React.Suspense>
+  );
+}
+
 function ToolbarReferenceList({ model }: { model: ToolbarModel }) {
   const {
     hasAttachments,
@@ -2498,7 +2324,7 @@ function ToolbarReferenceList({ model }: { model: ToolbarModel }) {
   return (
     <div className="create-reference-list">
       {hasAttachments ? (
-        <ReferenceTray
+        <DeferredReferenceTray
           attachments={generationConfig.attachments}
           persistenceErrors={model.draftPersistence.referencePersistenceErrors}
           onRetryPersistence={model.draftPersistence.retryReferencePersistence}
@@ -2570,36 +2396,3 @@ function ToolbarGenerateButton({ model }: { model: ToolbarModel }) {
     </Button>
   );
 }
-
-const ToolbarTextModelOption = React.memo(function ToolbarTextModelOption({
-  model,
-  isSelected,
-  onSelect,
-}: {
-  model: CodexModel;
-  isSelected: boolean;
-  onSelect: (model: CodexModel) => void;
-}) {
-  const modelLabel = formatCodexModelLabel(model.id, model.displayName);
-  return (
-    <Toggle
-      variant="default"
-
-      data-codex-model={model.id}
-      pressed={isSelected}
-      aria-label={modelLabel}
-      data-tooltip={model.description || modelLabel}
-      onClick={() => onSelect(model)}
-      className=" create-execution-choice"
-    >
-      <span className="create-execution-copy">
-        <strong>{model.displayName || modelLabel}</strong>
-      </span>
-      {model.isDefault && <span className="create-execution-badge">Default</span>}
-      {getCodexSpeedOptions(model).includes('fast') && (
-        <span className="create-execution-badge">Fast</span>
-      )}
-      {isSelected && <Check width={14} height={14} aria-hidden="true" />}
-    </Toggle>
-  );
-});

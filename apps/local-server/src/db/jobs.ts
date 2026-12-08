@@ -65,6 +65,10 @@ function mapJobFinalization(row: Record<string, unknown>): JobFinalization | nul
     filePath: nullableString(row.finalization_file_path),
     assetId: nullableString(row.finalization_asset_id),
     catalogId: nullableString(row.finalization_catalog_id),
+    ...parseJson<Pick<JobFinalization, 'outputIndex' | 'pendingSourcePaths'>>(
+      row.finalization_outputs_json,
+      {},
+    ),
   };
 }
 
@@ -113,6 +117,9 @@ export function mapJobRow(row: Record<string, unknown>): Job {
 export function mapJobSummaryRow(row: Record<string, unknown>): JobSummary {
   return {
     remoteExecution: parseJson<JobRemoteExecution | null>(row.remote_execution_json, null),
+    ...(typeof row.finalization_output_index === 'number'
+      ? { finalization: { outputIndex: row.finalization_output_index } }
+      : {}),
     id: String(row.id),
     attempt: Number(row.attempt ?? 1),
     attemptQueuedAt: nullableString(row.attempt_queued_at) ?? undefined,
@@ -279,7 +286,7 @@ export function updateJobFinalization(id: string, finalization: JobFinalization,
     .query(
       `UPDATE jobs
        SET finalization_state = ?, finalization_source_path = ?, finalization_file_path = ?,
-           finalization_asset_id = ?, finalization_catalog_id = ?, updated_at = ?
+           finalization_asset_id = ?, finalization_catalog_id = ?, finalization_outputs_json = ?, updated_at = ?
        WHERE id = ?`,
     )
     .run(
@@ -288,6 +295,12 @@ export function updateJobFinalization(id: string, finalization: JobFinalization,
       finalization.filePath,
       finalization.assetId,
       finalization.catalogId,
+      finalization.outputIndex === undefined
+        ? null
+        : JSON.stringify({
+            outputIndex: finalization.outputIndex,
+            pendingSourcePaths: finalization.pendingSourcePaths ?? [],
+          }),
       now(),
       id,
     );
@@ -367,7 +380,7 @@ export function markReviewJobFailed(id: string, db?: Database) {
     const result = database
       .query(
         `UPDATE jobs SET status = 'failed', error = ?, updated_at = ?, completed_at = COALESCE(completed_at, ?),
-       remote_execution_json = CASE WHEN json_extract(remote_execution_json, '$.providerId') IN ('chatgpt', 'codex')
+       remote_execution_json = CASE WHEN json_extract(remote_execution_json, '$.providerId') IN ('chatgpt', 'codex', 'google')
          THEN json_set(remote_execution_json, '$.phase', 'failed') ELSE remote_execution_json END
        WHERE id = ? AND status = 'needs_review'`,
       )
@@ -440,6 +453,7 @@ export function getJobStatus(id: string, db?: Database) {
 
 export const JOB_SUMMARY_COLUMNS = `id, attempt, attempt_queued_at, workspace_id, recipe_id, batch_id, aspect_ratio,
   kind, provider_id, status, execution_json, remote_execution_json,
+  json_extract(finalization_outputs_json, '$.outputIndex') AS finalization_output_index,
   substr(COALESCE(NULLIF(trim(final_prompt_used), ''), original_prompt, ''), 1, 160) AS prompt_preview,
   error, created_at, updated_at, completed_at`;
 const OPEN_JOB_SQL = "status IN ('queued', 'running', 'needs_review')";

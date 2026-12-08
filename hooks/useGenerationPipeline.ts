@@ -74,6 +74,9 @@ export function buildEditGenerationConfig({
     prompt: trimmedPrompt,
     recipeId: null,
     recipeParams: null,
+    googleImageOptions: generationConfig.googleImageOptions?.thinkingLevel
+      ? { thinkingLevel: generationConfig.googleImageOptions.thinkingLevel }
+      : undefined,
     batchCount: 1,
     attachments: maskAttachments,
   };

@@ -374,7 +374,7 @@ function providerFor(
       );
   const blocked = providerBlocker(provider);
   if (blocked || !provider) throw new BatchBlockedError(blocked ?? { code: 'provider_missing' });
-  return provider.providerId;
+  return provider;
 }
 
 /** The analyzed image goes as reference unless the session says no. */
@@ -393,9 +393,11 @@ function buildRequests(
 ) {
   return items.map((item) => {
     const sourceUrl = sourceUrls.get(item.sessionId) ?? null;
+    const provider = providerFor(item, studio);
     return createCozyGenerateRequest({
       prompt: item.prompt,
-      providerId: providerFor(item, studio),
+      providerId: provider.providerId,
+      googleImageModel: provider.googleImageModel,
       workspaceId,
       aspectRatio: item.aspectRatio,
       imageSize: item.imageSize,

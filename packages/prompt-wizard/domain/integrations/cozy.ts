@@ -1,4 +1,13 @@
 /** Generation receipts for images Prompt Wizard asks Cozy Studio to make. */
+import {
+  GOOGLE_EXTENDED_IMAGE_RATIOS,
+  isGoogleImageModel,
+  isGoogleImageSizeSupported,
+  resolveGoogleImageModel,
+  resolveGoogleMaxReferenceImages,
+  supportsGoogleExtendedImageRatios,
+  type GoogleImageModel,
+} from '../../../shared/src/googleImageContract';
 export const COZY_LINK_SCHEMA_VERSION = 2;
 /** Cozy workspace found or created by name. Never a Prompt Wizard library id. */
 export const COZY_WORKSPACE_NAME = 'Prompt Wizard';
@@ -15,8 +24,9 @@ export const COZY_ASPECT_RATIOS = [
   '9:16',
   '16:9',
   '21:9',
+  ...GOOGLE_EXTENDED_IMAGE_RATIOS,
 ] as const;
-export const COZY_IMAGE_SIZES = ['512px', '1K', '2K', '4K'] as const;
+export const COZY_IMAGE_SIZES = ['512px', '1K', '2K', '4K', '8K'] as const;
 export const COZY_JOB_STATUSES = [
   'queued',
   'running',
@@ -74,6 +84,7 @@ export interface CozyGenerateRequest {
   readonly requestId: string;
   readonly prompt: string;
   readonly providerId: string;
+  readonly googleImageModel?: GoogleImageModel;
   readonly task: 'image_generate' | 'image_edit';
   /** Existing Cozy workspace. Mutually exclusive with workspaceName. */
   readonly workspaceId?: string;
@@ -192,6 +203,7 @@ export function parseCozyGenerateRequest(value: unknown): CozyGenerateRequest {
     'requestId',
     'prompt',
     'providerId',
+    'googleImageModel',
     'task',
     'workspaceId',
     'workspaceName',
@@ -221,10 +233,18 @@ export function parseCozyGenerateRequest(value: unknown): CozyGenerateRequest {
   const referenceUrls =
     input.referenceUrls === undefined ? [] : unique(input.referenceUrls, 16, cozyLibraryUrl);
   if (referenceIds.length + referenceUrls.length > 16) throw new CozyContractError();
+  if (
+    input.googleImageModel !== undefined &&
+    (input.providerId !== 'google' || !isGoogleImageModel(input.googleImageModel))
+  )
+    throw new CozyContractError();
   const request: CozyGenerateRequest = {
     requestId,
     prompt: cozyString(input.prompt, 32000),
     providerId: cozyId(input.providerId, 100),
+    ...(isGoogleImageModel(input.googleImageModel)
+      ? { googleImageModel: input.googleImageModel }
+      : {}),
     task: cozyEnum(input.task, ['image_generate', 'image_edit']),
     ...(input.workspaceId === undefined ? {} : { workspaceId: cozyId(input.workspaceId) }),
     ...(input.workspaceName === undefined
@@ -244,6 +264,16 @@ export function parseCozyGenerateRequest(value: unknown): CozyGenerateRequest {
   if (request.task === 'image_edit' && !referenceIds.length && !referenceUrls.length) {
     throw new CozyContractError('An edit needs a reference image.');
   }
+  const model = request.googleImageModel;
+  if (model && !isGoogleImageSizeSupported(model, request.imageSize)) throw new CozyContractError();
+  if (model && referenceIds.length + referenceUrls.length > resolveGoogleMaxReferenceImages(model))
+    throw new CozyContractError();
+  if (request.imageSize === '8K' && !model) throw new CozyContractError();
+  if (
+    GOOGLE_EXTENDED_IMAGE_RATIOS.some((ratio) => ratio === request.aspectRatio) &&
+    (!model || !supportsGoogleExtendedImageRatios(model))
+  )
+    throw new CozyContractError();
   return Object.freeze(request);
 }
 
@@ -251,6 +281,7 @@ export function createCozyGenerateRequest(
   input: {
     prompt: string;
     providerId: string;
+    googleImageModel?: GoogleImageModel;
     workspaceId: string;
     aspectRatio?: string;
     imageSize?: string;
@@ -266,6 +297,9 @@ export function createCozyGenerateRequest(
     requestId,
     prompt: input.prompt,
     providerId: input.providerId,
+    ...(input.providerId === 'google'
+      ? { googleImageModel: resolveGoogleImageModel(input.googleImageModel) }
+      : {}),
     task: referenceIds.length || referenceUrls.length ? 'image_edit' : 'image_generate',
     workspaceId: input.workspaceId,
     tags: [...COZY_FILING_TAGS],

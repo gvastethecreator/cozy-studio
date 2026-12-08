@@ -4,6 +4,11 @@ import {
   type FiledSourceSpec,
 } from '../../../lib/filedBatchItems';
 import { parseLibraryOrganization } from '../../../packages/shared/src/catalogCollections';
+import {
+  getGoogleImageModelOption,
+  resolveGoogleImageModel,
+  type GoogleImageModel,
+} from '../../../packages/shared/src/googleImageContract';
 import type {
   CatalogImage,
   CatalogPage,
@@ -58,6 +63,7 @@ export type CozyProviderState = 'ready' | 'sign_in' | 'setup';
 
 export interface CozyProviderOption extends CozyProvider {
   readonly state: CozyProviderState;
+  readonly googleImageModel?: GoogleImageModel;
 }
 
 /** The analyzed image as Cozy needs it: a Library copy or the catalog image it came from. */
@@ -70,7 +76,7 @@ const COZY_PLAN_MAX_ITEMS = 16;
 /** The Studio API calls generation uses. Tests pass their own. */
 export interface CozyStudioApi {
   listProviders(): Promise<GenerationProviderCapabilitiesResponse>;
-  readDefaultProviderId(): Promise<string>;
+  readProviderDefaults(): Promise<{ defaultProviderId: string; googleImageModel?: string | null }>;
   listWorkspaces(): Promise<StudioWorkspace[]>;
   createWorkspace(input: { id: string; name: string }): Promise<StudioWorkspace>;
   handoff(input: ReferenceHandoffRequest): Promise<ReferenceHandoffResponse>;
@@ -89,7 +95,13 @@ export interface CozyStudioApi {
 
 const studioApi: CozyStudioApi = {
   listProviders: getGenerationProviderCapabilities,
-  readDefaultProviderId: async () => (await getEditableStudioSettings()).defaultProviderId,
+  readProviderDefaults: async () => {
+    const settings = await getEditableStudioSettings();
+    return {
+      defaultProviderId: settings.defaultProviderId,
+      googleImageModel: settings.providerDefaults.google?.model,
+    };
+  },
   listWorkspaces,
   createWorkspace,
   handoff: createReferenceHandoff,
@@ -235,29 +247,46 @@ export function createCozyGeneration(api: CozyStudioApi = studioApi) {
     } catch {
       throw new CozyGenerationError('invalid_request');
     }
-    return filedBatchItems(sourceSpec, { workspaceId, providerId, count: request.count });
+    return filedBatchItems(sourceSpec, { workspaceId, providerId, count: request.count }).map(
+      (item) =>
+        request.googleImageModel
+          ? {
+              ...item,
+              execution: {
+                model: request.googleImageModel,
+                reasoningEffort: 'minimal',
+                serviceTier: null,
+              },
+            }
+          : item,
+    );
   };
 
   return {
     ensureWorkspace,
 
-    /** Providers to offer and Cozy's default. Google stays out; dry run only as Cozy's default. */
+    /** Providers to offer and Cozy's default. Google uses Studio's configured model. */
     providers: () =>
       call(async () => {
-        const [{ providers }, defaultProviderId] = await Promise.all([
+        const [{ providers }, { defaultProviderId, googleImageModel }] = await Promise.all([
           api.listProviders(),
-          api.readDefaultProviderId(),
+          api.readProviderDefaults(),
         ]);
         const listed: CozyProviderOption[] = providers
           .filter(
             (provider) =>
               provider.hasAdapter &&
-              provider.providerId !== 'google' &&
               (provider.providerId !== 'dry_run' || defaultProviderId === 'dry_run'),
           )
           .map((provider) => ({
             providerId: provider.providerId,
-            label: provider.label,
+            label:
+              provider.providerId === 'google'
+                ? getGoogleImageModelOption(googleImageModel).displayName
+                : provider.label,
+            ...(provider.providerId === 'google'
+              ? { googleImageModel: resolveGoogleImageModel(googleImageModel) }
+              : {}),
             canExecute: provider.canExecute,
             state: provider.canExecute
               ? 'ready'

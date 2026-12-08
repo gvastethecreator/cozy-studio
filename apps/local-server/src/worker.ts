@@ -239,11 +239,19 @@ export function createWorkerController({
   function buildCatalogGenerationConfigFromJob(job: Job) {
     const remote = job.remoteExecution;
     const reportedImageModel =
-      remote && remote.providerId !== 'comfy' ? remote.reportedImageModel : undefined;
+      remote && (remote.providerId === 'chatgpt' || remote.providerId === 'codex')
+        ? remote.reportedImageModel
+        : undefined;
     const imageModelMetadata = {
       ...(job.providerId === 'chatgpt'
         ? {
             codexImageModel: job.execution?.providerOptions?.chatgpt?.image?.model,
+          }
+        : {}),
+      ...(job.providerId === 'google'
+        ? {
+            googleImageModel: job.execution?.model,
+            googleImageOptions: job.execution?.providerOptions?.google,
           }
         : {}),
       ...(reportedImageModel ? { reportedImageModel } : {}),
@@ -360,6 +368,23 @@ export function createWorkerController({
     });
   }
 
+  function captureFinalizationOutputs(job: Job, sourcePaths: string[]): Job {
+    // Save the complete list before importing the first result. Only the next local asset
+    // is processed on recovery, so the provider is never asked to generate it again.
+    if (sourcePaths.length <= 1) return job;
+    const checkpoint: NonNullable<Job['finalization']> = {
+      state: 'moving_asset',
+      sourcePath: sourcePaths[0]!,
+      filePath: null,
+      assetId: null,
+      catalogId: null,
+      outputIndex: 0,
+      pendingSourcePaths: sourcePaths.slice(1),
+    };
+    updateJobFinalizationFn(job.id, checkpoint);
+    return { ...job, finalization: checkpoint };
+  }
+
   function runCodexJob(job: Job, signal?: AbortSignal) {
     return providerOperation(
       Effect.gen(function* () {
@@ -415,7 +440,10 @@ export function createWorkerController({
         }
 
         yield* assetFinalizer.finalizeJobAsset({
-          job,
+          job: captureFinalizationOutputs(
+            job,
+            result.assets.map((asset) => asset.sourcePath),
+          ),
           catalogContext,
           discoveredImagePath,
           providerId: 'codex',
@@ -455,6 +483,8 @@ export function createWorkerController({
           transcript: result.transcript,
           durationMs: result.durationMs,
           assetCount: result.assets.length,
+          ...(providerId === 'google' &&
+            result.googleInteractionId && { googleInteractionId: result.googleInteractionId }),
         });
 
         const discoveredImagePath = result.assets[0]?.sourcePath ?? null;
@@ -471,7 +501,10 @@ export function createWorkerController({
         }
 
         yield* assetFinalizer.finalizeJobAsset({
-          job,
+          job: captureFinalizationOutputs(
+            job,
+            result.assets.map((asset) => asset.sourcePath),
+          ),
           catalogContext,
           discoveredImagePath,
           providerId,
@@ -536,6 +569,14 @@ export function createWorkerController({
   }
 
   function handleJobFailure(job: Job, error: unknown) {
+    if (getJobFn(job.id)?.finalization?.outputIndex !== undefined) {
+      const message = `Could not import every provider output. Resume this job to finish the saved result without another provider request. ${formatWorkerErrorMessage(error)}`;
+      updateJobStatusFn(job.id, 'needs_review', message);
+      publishEventFn('job.progress', getJobFn(job.id));
+      recordJobEvent(job.id, 'job.needs_review', message);
+      logger('warn', 'worker', message, job.id);
+      return;
+    }
     const stopReason = runningJobAbortReasons.get(job.id);
     const remote = job.remoteExecution;
     if (

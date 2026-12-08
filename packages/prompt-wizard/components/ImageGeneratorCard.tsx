@@ -18,6 +18,12 @@ import { useT } from '../../../lib/i18n';
 import { analysisPresetLabel, promptFormatLabel } from '../i18n/labels';
 import { downloadWithMetadata } from '../services/metadataService';
 import { useWorkspaceStore } from '../store/workspaceStore';
+import { useSessionProvider } from '../store/cozyStore';
+import {
+  GOOGLE_EXTENDED_IMAGE_RATIOS,
+  getGoogleImageModelOption,
+  supportsGoogleExtendedImageRatios,
+} from '../../../packages/shared/src/googleImageContract';
 import { Button } from './ui/Button';
 import { Select } from './ui/Form';
 import { Badge } from './ui/Badge';
@@ -84,6 +90,8 @@ const ImageGeneratorCardComponent: React.FC<ImageGeneratorCardProps> = ({
   const { t } = useT();
   const deleteGeneratedImage = useWorkspaceStore((state) => state.deleteGeneratedImage);
   const currentSessionId = useWorkspaceStore((state) => state.currentSessionId);
+  const { provider } = useSessionProvider(currentSessionId);
+  const googleModel = provider?.providerId === 'google' ? provider.googleImageModel : undefined;
 
   // --- HISTORY & CAROUSEL LOGIC ---
   const history = useMemo(() => {
@@ -118,6 +126,18 @@ const ImageGeneratorCardComponent: React.FC<ImageGeneratorCardProps> = ({
   const [isDeletingAsset, setIsDeletingAsset] = useState(false);
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>(originalMedia?.aspectRatio || '1:1');
   const [imageSize, setImageSize] = useState<ImageSize>('1K');
+  const sizes = googleModel
+    ? getGoogleImageModelOption(googleModel).sizes
+    : (['1K', '2K', '4K'] as const);
+  const ratios =
+    googleModel && supportsGoogleExtendedImageRatios(googleModel)
+      ? [
+          ...FULL_ASPECT_RATIOS,
+          ...GOOGLE_EXTENDED_IMAGE_RATIOS.map((ratio) => ({ label: ratio, value: ratio })),
+        ]
+      : FULL_ASPECT_RATIOS;
+  const outputSize = sizes.some((size) => size === imageSize) ? imageSize : '1K';
+  const outputRatio = ratios.some((ratio) => ratio.value === aspectRatio) ? aspectRatio : '1:1';
   const [copyFeedback, setCopyFeedback] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const hasVideo = Boolean(prompt.contentVideo || prompt.legacyVideoText);
@@ -482,21 +502,17 @@ const ImageGeneratorCardComponent: React.FC<ImageGeneratorCardProps> = ({
             <Select
               label={t('promptWizard.card.ratio')}
               aria-label={t('promptWizard.card.ratioAria')}
-              value={aspectRatio}
+              value={outputRatio}
               onChange={(event) => setAspectRatio(event.target.value as AspectRatio)}
-              options={FULL_ASPECT_RATIOS}
+              options={ratios}
               className="min-h-11 !bg-app-inset !text-xs"
             />
             <Select
               label={t('promptWizard.card.size')}
               aria-label={t('promptWizard.card.sizeAria')}
-              value={imageSize}
+              value={outputSize}
               onChange={(event) => setImageSize(event.target.value as ImageSize)}
-              options={[
-                { label: '1K', value: '1K' },
-                { label: '2K', value: '2K' },
-                { label: '4K', value: '4K' },
-              ]}
+              options={sizes.map((size) => ({ label: size, value: size }))}
               className="min-h-11 !bg-app-inset !text-xs"
             />
           </div>
@@ -505,8 +521,8 @@ const ImageGeneratorCardComponent: React.FC<ImageGeneratorCardProps> = ({
             promptId={prompt.id}
             prompt={currentEditableContent}
             analysisId={currentSessionId}
-            aspectRatio={aspectRatio}
-            imageSize={imageSize}
+            aspectRatio={outputRatio}
+            imageSize={outputSize}
             link={prompt.cozyGenerations?.at(-1)}
             disabled={isEditing}
           />

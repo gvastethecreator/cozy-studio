@@ -19,12 +19,12 @@ it('edits the selected scene in Workflow and keeps selection valid after reducin
   );
   fireEvent.click(screen.getByRole('button', { name: 'Select scene 9' }));
   expect(
-    screen.getByRole('button', { name: 'Scene 9 shot' }).closest('.recipe-parameters'),
+    screen.getByRole('combobox', { name: 'Scene 9 shot' }).closest('.recipe-parameters'),
   ).not.toBeNull();
   fireEvent.click(screen.getByRole('button', { name: '3 Scenes' }));
   expect(screen.getByRole('button', { name: 'Select scene 3' }).getAttribute('aria-pressed')).toBe(
     'true',
   );
-  expect(screen.getByRole('button', { name: 'Scene 3 shot' })).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Scene 9 shot' })).toBeNull();
+  expect(screen.getByRole('combobox', { name: 'Scene 3 shot' })).toBeTruthy();
+  expect(screen.queryByRole('combobox', { name: 'Scene 9 shot' })).toBeNull();
 });

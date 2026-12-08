@@ -75,6 +75,10 @@ export function buildGenerationToolbarProps({
   provider,
   startTransition = (callback) => callback(),
 }: BuildGenerationToolbarPropsArgs): ToolbarProps {
+  const providerMaxAttachments = resolveProviderMaxInputImages(
+    provider.activeProviderId,
+    config.generationConfig.googleImageModel ?? provider.providerDefaultImageModel,
+  );
   return {
     generationConfig: config.generationConfig,
     updateConfig: config.updateConfig,
@@ -84,10 +88,7 @@ export function buildGenerationToolbarProps({
     generationStartTime: actions.generationStartTime,
     onFileSelect: config.onFileSelect,
     onFilesDrop: (files, replaceId) => {
-      const cap = Math.min(
-        config.maxAttachments,
-        resolveProviderMaxInputImages(provider.activeProviderId),
-      );
+      const cap = Math.min(config.maxAttachments, providerMaxAttachments);
       if (replaceId) {
         config.onFilesDrop(files.slice(0, 1), replaceId);
         return;
@@ -109,10 +110,7 @@ export function buildGenerationToolbarProps({
       await sync.verifyCodexSession();
       startTransition(() => ui.setIsKeyPopoverOpen(false));
     },
-    maxAttachments: Math.min(
-      config.maxAttachments,
-      resolveProviderMaxInputImages(provider.activeProviderId),
-    ),
+    maxAttachments: Math.min(config.maxAttachments, providerMaxAttachments),
     activeProviderId: provider.activeProviderId,
     providerDefaultImageModel: provider.providerDefaultImageModel,
     commandCenter: provider.commandCenter,

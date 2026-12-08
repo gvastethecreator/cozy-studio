@@ -60,6 +60,7 @@ The agent choice is separate from prompt syntax and from the image provider. The
 
 - Generation goes through Cozy's studio API (`services/cozyGeneration.ts`). Cozy owns provider credentials and image jobs. Prompt Wizard has no model SDK and no second picker.
 - Each session keeps its image provider (`session.imageProviderId`), chosen in the batch bar; a new session starts with the last one used.
+- Google uses the image model configured in Cozy Settings. The model is recorded in each request, and Nano Banana 3 offers its native 8K size and extended ratios. Older models keep their own size and ratio limits.
 - The reference is imported once; the request is saved with its `requestId` before submit. A retry reuses the same request.
 - Outputs go to the Cozy workspace `Prompt Wizard`, with tags `prompt-wizard` and `generated` and the collection `Prompt Wizard`.
 - Viewer, comparison, jobs, toasts and trash are Cozy's.

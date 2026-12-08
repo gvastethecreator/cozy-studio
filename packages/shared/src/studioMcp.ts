@@ -122,10 +122,50 @@ export const generationInput = z.strictObject({
   recipeParams: z.record(z.string(), z.json()).optional(),
   negativePrompt: z.string().max(16000).optional(),
   referenceIds: z.array(id).max(16).default([]),
+  maskReferenceId: id
+    .optional()
+    .describe(
+      'Nano Banana 3 hard-mask edit: catalog ID of a binary PNG matching the base image dimensions. Set task to image_edit and referenceIds to exactly one base image.',
+    ),
   aspectRatio: z
-    .enum(['1:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9'])
+    .enum([
+      '1:1',
+      '2:3',
+      '3:2',
+      '3:4',
+      '4:3',
+      '4:5',
+      '5:4',
+      '9:16',
+      '16:9',
+      '21:9',
+      '1:4',
+      '4:1',
+      '1:8',
+      '8:1',
+    ])
     .default('1:1'),
-  imageSize: z.enum(['512px', '1K', '2K', '4K']).default('1K'),
+  imageSize: z.enum(['512px', '1K', '2K', '4K', '8K']).default('1K'),
+  outputBackground: z
+    .enum(['auto', 'opaque', 'transparent'])
+    .optional()
+    .describe('Native output background. Transparent requires a supporting model and PNG.'),
+  googleOptions: z
+    .strictObject({
+      thinkingLevel: z.enum(['minimal', 'medium', 'high']).optional(),
+      operation: z.enum(['upscale', 'svg_layering']).optional(),
+      previousInteractionId: z
+        .string()
+        .regex(/^[A-Za-z0-9._~=-]{1,512}$/)
+        .optional()
+        .describe(
+          'Prior Nano Banana 3 interaction ID from studio_job detail; provider-side context retention applies.',
+        ),
+    })
+    .optional()
+    .describe(
+      'Nano Banana 3 only. Upscale uses one or more reference images and requires 2K, 4K or 8K. SVG layering returns an editable SVG and PNG preview.',
+    ),
   count: z.number().int().min(1).max(16).default(1),
   styles: z
     .array(
@@ -162,7 +202,7 @@ export const generationInput = z.strictObject({
     .max(200)
     .optional()
     .describe(
-      'Model for this call only, without changing Settings. chatgpt: a GPT Image model id such as gpt-image-2.5-flare. codex: a Codex model. Omit model for other providers; they use their Settings default.',
+      'Model for this call only, without changing Settings. chatgpt: a GPT Image model ID. codex: a Codex model. google: a Gemini image model ID such as gemini-nano-banana-3. Omit to use the provider Settings default.',
     ),
   confirmCreditSpend: z
     .boolean()

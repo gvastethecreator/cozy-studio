@@ -10,6 +10,7 @@ import {
   responseSnippet,
   storeHostedImageResult,
   storeInlineImageResult,
+  storeInlineImageResults,
 } from './externalProviderResults';
 
 const PNG_B64 =
@@ -22,6 +23,47 @@ function inputToUrl(input: string | URL | Request) {
 }
 
 describe('external provider results', () => {
+  it('validates an entire ordered image group before saving distinct raster assets', () => {
+    const writes: string[] = [];
+    const input = {
+      providerId: 'google',
+      providerSlug: 'google',
+      model: 'gemini-nano-banana-3',
+      endpointBase: 'https://provider.example',
+      job: { id: 'job-layers' },
+      compiledInput: { sourceSpecId: 'spec-1', task: 'image_edit' as const },
+      responseJson: {},
+      requestAttempts: 1,
+      startedAt: 0,
+      files: {
+        resolveLibraryPath: (...segments: string[]) => `D:/studio-library/${segments.join('/')}`,
+        mkdir: (() => undefined) as typeof import('node:fs').mkdirSync,
+        writeFile: ((filePath) =>
+          writes.push(String(filePath))) as typeof import('node:fs').writeFileSync,
+        now: () => 1,
+      },
+    };
+    const png = { data: PNG_B64, mimeType: 'image/png' };
+    expect(() =>
+      Effect.runSync(
+        Effect.scoped(
+          storeInlineImageResults({
+            ...input,
+            images: [png, { data: 'AQID', mimeType: 'image/png' }],
+          }),
+        ),
+      ),
+    ).toThrow(ExternalProviderImageError);
+    expect(writes).toEqual([]);
+    const result = Effect.runSync(
+      Effect.scoped(storeInlineImageResults({ ...input, images: [png, png] })),
+    );
+    expect(result.assets.map((asset) => asset.sourcePath)).toEqual([
+      'D:/studio-library/assets/job-layers-google-1-1.png',
+      'D:/studio-library/assets/job-layers-google-1-2.png',
+    ]);
+    expect(writes).toHaveLength(3);
+  });
   it('finds hosted image URLs across common provider response shapes', () => {
     expect(findFirstHostedImageUrl({ images: [{ url: 'https://cdn.example/a.png' }] })).toBe(
       'https://cdn.example/a.png',

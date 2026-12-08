@@ -33,7 +33,8 @@ export type AspectRatio =
   | '4:5'
   | '2:3'
   | '3:4'
-  | '9:16';
+  | '9:16'
+  | import('./packages/shared/src').GoogleExtendedImageRatio;
 
 export type ImageSize = StudioImageSize;
 
@@ -68,6 +69,7 @@ export interface ImageGenerationConfig {
   executionSpeed: CodexServiceTier;
   codexImageModel?: CodexHttpImageModel;
   googleImageModel?: import('./packages/shared/src').GoogleImageModel;
+  googleImageOptions?: import('./packages/shared/src').GoogleImageExecutionOptions;
   antigravityModel?: string;
   codexTransport?: import('./packages/shared/src').CodexExecutionTransport;
   batchCount: number;

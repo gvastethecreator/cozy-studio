@@ -85,6 +85,13 @@ export interface StoreInlineImageResultInput {
   files: ExternalProviderFileDependencies;
 }
 
+export interface StoreInlineImageResultsInput extends Omit<
+  StoreInlineImageResultInput,
+  'image' | 'requireAnimation'
+> {
+  images: InlineImageData[];
+}
+
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
@@ -298,6 +305,7 @@ function extensionFromMime(mimeType: string | null) {
   if (mimeType === 'image/webp') return '.webp';
   if (mimeType === 'image/gif') return '.gif';
   if (mimeType === 'image/png') return '.png';
+  if (mimeType === 'image/svg+xml') return '.svg';
   return null;
 }
 
@@ -334,21 +342,38 @@ function imageMimeFromBytes(buffer: Buffer) {
   return null;
 }
 
-function decodeAndValidateInlineImage(data: string, declaredMime: string | null) {
+function decodeInlineImageBytes(data: string, maxBytes = MAX_IMAGE_BYTES) {
   const normalized = data.replace(/\s+/g, '');
   if (!normalized || normalized.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(normalized)) {
     throw new ExternalProviderImageError('Provider returned invalid base64 image data.');
   }
-  if (normalized.length > Math.ceil((MAX_IMAGE_BYTES * 4) / 3) + 4) {
-    throw new ExternalProviderImageError('Provider image exceeded the 25 MB limit.');
+  if (normalized.length > Math.ceil((maxBytes * 4) / 3) + 4) {
+    throw new ExternalProviderImageError(
+      `Provider image exceeded the ${maxBytes / 1024 / 1024} MB limit.`,
+    );
   }
   const buffer = Buffer.from(normalized, 'base64');
-  return validateImageBuffer(buffer, declaredMime);
+  if (buffer.length > maxBytes) {
+    throw new ExternalProviderImageError(
+      `Provider image exceeded the ${maxBytes / 1024 / 1024} MB limit.`,
+    );
+  }
+  return buffer;
 }
 
-function validateImageBuffer(buffer: Buffer, declaredMime: string | null) {
-  if (buffer.length > MAX_IMAGE_BYTES) {
-    throw new ExternalProviderImageError('Provider image exceeded the 25 MB limit.');
+function decodeAndValidateInlineImage(data: string, declaredMime: string | null) {
+  return validateImageBuffer(decodeInlineImageBytes(data), declaredMime);
+}
+
+function validateImageBuffer(
+  buffer: Buffer,
+  declaredMime: string | null,
+  maxBytes = MAX_IMAGE_BYTES,
+) {
+  if (buffer.length > maxBytes) {
+    throw new ExternalProviderImageError(
+      `Provider image exceeded the ${maxBytes / 1024 / 1024} MB limit.`,
+    );
   }
   const detectedMime = imageMimeFromBytes(buffer);
   if (!detectedMime) {
@@ -552,6 +577,109 @@ export function storeInlineImageResult({
 
       return {
         assets: [{ type: 'file', sourcePath: outputPath, mimeType }],
+        transcript: transcriptPath,
+        turnId: null,
+        threadId: null,
+        durationMs: Math.max(0, files.now() - startedAt),
+      };
+    }),
+  );
+}
+
+/** Nano Banana 3 can produce several ordered raster layers or a PNG and an editable SVG. */
+export function storeInlineImageResults({
+  providerId,
+  providerSlug,
+  model,
+  endpointBase,
+  job,
+  compiledInput,
+  responseJson,
+  images,
+  requestAttempts,
+  startedAt,
+  diagnostics,
+  files,
+}: StoreInlineImageResultsInput): ProviderEffect<TurnResult> {
+  return providerOperation(
+    Effect.gen(function* () {
+      if (!images.length || images.length > 14) {
+        throw new ExternalProviderImageError(
+          'Provider returned an unsupported number of image outputs.',
+        );
+      }
+      // Large 8K PNGs can exceed the normal hosted-adapter limit. Bound the entire request's outputs.
+      const maxBytes = 128 * 1024 * 1024;
+      const maxTotalBytes = 256 * 1024 * 1024;
+      let total = 0;
+      const validated = [];
+      for (const image of images) {
+        const mime = image.mimeType?.split(';')[0]?.trim() ?? null;
+        const buffer = decodeInlineImageBytes(image.data, maxBytes);
+        total += buffer.byteLength;
+        if (total > maxTotalBytes) {
+          throw new ExternalProviderImageError('Provider image group exceeded the 256 MB limit.');
+        }
+        if (mime === 'image/svg+xml') {
+          // Only accept SVG that the local image decoder recognizes. The library serves SVG with a sandbox CSP.
+          const metadata = yield* providerPromise(async () => {
+            const text = new TextDecoder('utf-8', { fatal: true }).decode(buffer);
+            if (/<!DOCTYPE|<!ENTITY/i.test(text))
+              throw new ExternalProviderImageError(
+                'Provider SVG contains an unsupported document declaration.',
+              );
+            const { authoringSharp } = await import('../sharpAuthoringAdapter');
+            return authoringSharp(buffer).metadata();
+          });
+          if (metadata.format !== 'svg' || !metadata.width || !metadata.height)
+            throw new ExternalProviderImageError('Provider returned invalid SVG image data.');
+          validated.push({ buffer, mimeType: mime });
+        } else {
+          validated.push(validateImageBuffer(buffer, mime, maxBytes));
+        }
+      }
+      // Validate every result before writing any output. Names encode the provider's stable output order.
+      const safeJobId = sanitizeFilePart(job.id);
+      const timestamp = files.now();
+      const assets = validated.map((image, index) => {
+        const ext = extensionFromMime(image.mimeType) ?? '.png';
+        const sourcePath = files.resolveLibraryPath(
+          'assets',
+          `${safeJobId}-${providerSlug}-${timestamp}-${index + 1}${ext}`,
+        );
+        files.mkdir(path.dirname(sourcePath), { recursive: true });
+        files.writeFile(sourcePath, image.buffer);
+        return { type: 'file' as const, sourcePath, mimeType: image.mimeType };
+      });
+      const transcriptDir = files.resolveLibraryPath('transcripts', safeJobId);
+      const transcriptPath = path.join(transcriptDir, `${providerSlug}.json`);
+      try {
+        files.mkdir(transcriptDir, { recursive: true });
+        files.writeFile(
+          transcriptPath,
+          JSON.stringify(
+            {
+              providerId,
+              model,
+              endpointBase,
+              sourceSpecId: compiledInput.sourceSpecId,
+              task: compiledInput.task,
+              outputPaths: assets.map((asset) => asset.sourcePath),
+              requestAttempts,
+              imageAttempts: 0,
+              ...(diagnostics ? { diagnostics } : {}),
+              responseShape: isRecord(responseJson) ? Object.keys(responseJson).sort() : [],
+            },
+            null,
+            2,
+          ),
+          'utf8',
+        );
+      } catch {
+        /* The images remain available if the diagnostic transcript cannot be written. */
+      }
+      return {
+        assets,
         transcript: transcriptPath,
         turnId: null,
         threadId: null,

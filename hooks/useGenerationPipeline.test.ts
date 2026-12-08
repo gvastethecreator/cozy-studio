@@ -57,6 +57,7 @@ describe('buildEditGenerationConfig', () => {
       generationConfig: {
         ...DEFAULT_GENERATION_CONFIG,
         outputBackground: 'transparent',
+        googleImageOptions: { operation: 'upscale', thinkingLevel: 'high' },
         attachments: [
           {
             id: 'att-old',
@@ -78,6 +79,7 @@ describe('buildEditGenerationConfig', () => {
 
     expect(config.prompt).toBe('keep the face and change only the jacket');
     expect(config.outputBackground).toBe('transparent');
+    expect(config.googleImageOptions).toEqual({ thinkingLevel: 'high' });
     expect(config.attachments).toHaveLength(1);
     expect(config.attachments[0]?.id.startsWith('mask-')).toBe(true);
     expect(config.attachments[0]?.dataUrl).toBe('data:image/png;base64,MASK');

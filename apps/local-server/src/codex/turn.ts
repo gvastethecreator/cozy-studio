@@ -46,6 +46,7 @@ export interface TurnResult {
   turnId: string | null;
   threadId: string | null;
   durationMs: number;
+  googleInteractionId?: string;
 }
 
 export interface CodexTurn {

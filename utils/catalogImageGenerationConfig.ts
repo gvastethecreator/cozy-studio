@@ -2,6 +2,12 @@ import type { CatalogImage } from '../packages/shared/src/types';
 import { parsePromptTransport } from '../packages/shared/src/promptTransport';
 import { getGenerationRequirement } from '../packages/shared/src/generationRequirements';
 import { isCodexHttpImageModel } from '../packages/shared/src/codexExecutionContract';
+import {
+  GOOGLE_NANO_BANANA_3_MODEL,
+  GOOGLE_INTERACTION_ID_PATTERN,
+  isGoogleImageModel,
+  supportsGoogleExtendedImageRatios,
+} from '../packages/shared/src/googleImageContract';
 import { DEFAULT_GENERATION_CONFIG, MODELS } from '../constants';
 import type { Attachment, ImageGenerationConfig, ImageSize, RecipeId } from '../types';
 import { normalizeImageGenRatio } from './imageGenSizing';
@@ -11,7 +17,7 @@ import { isRecord } from '../packages/shared/src/types';
 
 type RecordLike = Record<string, unknown>;
 
-const VALID_IMAGE_SIZES = new Set<ImageSize>(['512px', '1K', '2K', '4K']);
+const VALID_IMAGE_SIZES = new Set<ImageSize>(['512px', '1K', '2K', '4K', '8K']);
 
 function readString(record: RecordLike | null, key: string) {
   const value = record?.[key];
@@ -45,6 +51,21 @@ function normalizeExecutionSpeed(value: unknown): ImageGenerationConfig['executi
   return value === 'fast' || value === 'flex' || value === 'standard'
     ? value
     : DEFAULT_GENERATION_CONFIG.executionSpeed;
+}
+
+function readGoogleImageOptions(value: unknown): ImageGenerationConfig['googleImageOptions'] {
+  if (!isRecord(value)) return undefined;
+  const { thinkingLevel, operation, previousInteractionId } = value;
+  return {
+    ...(thinkingLevel === 'minimal' || thinkingLevel === 'medium' || thinkingLevel === 'high'
+      ? { thinkingLevel }
+      : {}),
+    ...(operation === 'upscale' || operation === 'svg_layering' ? { operation } : {}),
+    ...(typeof previousInteractionId === 'string' &&
+    GOOGLE_INTERACTION_ID_PATTERN.test(previousInteractionId)
+      ? { previousInteractionId }
+      : {}),
+  };
 }
 
 /** Old entries carry the recipe id only inside a stored or prompt-embedded recipe context. */
@@ -116,8 +137,12 @@ export function buildGenerationConfigFromCatalogImage(asset: CatalogImage): Imag
     asset.negativePrompt ||
     parsedPrompt.negativePrompt ||
     '';
+  const googleImageModel = isGoogleImageModel(storedConfig?.googleImageModel)
+    ? storedConfig.googleImageModel
+    : undefined;
   const aspectRatio = normalizeImageGenRatio(
     readString(storedConfig, 'aspectRatio') || asset.aspectRatio || parsedPrompt.aspectRatio,
+    asset.providerId === 'google' && supportsGoogleExtendedImageRatios(googleImageModel),
   );
   const batchCount = Math.max(1, readNumber(storedConfig, 'batchCount') || 1);
   const temperature =
@@ -136,6 +161,10 @@ export function buildGenerationConfigFromCatalogImage(asset: CatalogImage): Imag
     ...DEFAULT_GENERATION_CONFIG,
     ...(isCodexHttpImageModel(storedConfig?.codexImageModel)
       ? { codexImageModel: storedConfig.codexImageModel }
+      : {}),
+    ...(googleImageModel ? { googleImageModel } : {}),
+    ...(googleImageModel === GOOGLE_NANO_BANANA_3_MODEL
+      ? { googleImageOptions: readGoogleImageOptions(storedConfig?.googleImageOptions) }
       : {}),
     outputMimeType:
       storedConfig?.outputMimeType === 'image/gif' ||

@@ -606,7 +606,7 @@ describe('Toolbar composer chrome', () => {
     expect(updateConfig).not.toHaveBeenCalled();
   });
 
-  it('can remove a reference thumbnail from the Create rail', () => {
+  it('can remove a reference thumbnail from the Create rail', async () => {
     const onRemoveAttachment = vi.fn();
     renderToolbar({
       onRemoveAttachment,
@@ -622,7 +622,7 @@ describe('Toolbar composer chrome', () => {
       }),
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Remove hero.png' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove hero.png' }));
     expect(onRemoveAttachment).toHaveBeenCalledWith('ref-1');
   });
 
@@ -709,7 +709,7 @@ describe('Toolbar composer chrome', () => {
     expect(updateConfig).toHaveBeenCalledWith('batchCount', 4);
   });
 
-  it('hides unreliable size controls while keeping ChatGPT model selection', () => {
+  it('hides unreliable size controls while keeping ChatGPT model selection', async () => {
     const updateConfig = vi.fn();
     const view = renderToolbar({
       activeProviderId: 'chatgpt',
@@ -733,8 +733,8 @@ describe('Toolbar composer chrome', () => {
     expect(imageModelChip().querySelector('.create-engine-name')?.textContent).toBe('2.6 Sunburst');
 
     fireEvent.click(screen.getByRole('button', { name: /chatgpt task execution/i }));
+    expect(await screen.findByRole('heading', { name: 'Text model' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Connection' })).toBeNull();
-    expect(screen.getByRole('heading', { name: 'Text model' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Image model' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'GPT Image 2.6 Flare (requested alias)' }));
     expect(updateConfig).toHaveBeenCalledWith('codexImageModel', 'gpt-image-2.6-flare');
@@ -783,7 +783,40 @@ describe('Toolbar composer chrome', () => {
     );
   });
 
-  it('hides ChatGPT size choices on Codex app-server', () => {
+  it('shows Nano Banana 3 native options only for the selected Google model', async () => {
+    const updateConfig = vi.fn();
+    const view = renderToolbar({
+      activeProviderId: 'google',
+      activeProviderReadiness: { canExecute: true },
+      generationConfig: config({ googleImageModel: 'gemini-nano-banana-2.1', imageSize: '1K' }),
+      updateConfig,
+    });
+    fireEvent.click(screen.getByRole('button', { name: /google task execution/i }));
+    const nanoBanana3 = await screen.findByRole('button', { name: 'Nano Banana 3' });
+    expect(screen.queryByRole('heading', { name: 'Nano Banana 3 operation' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Google image size: 8K' })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Remove background' }).getAttribute('aria-disabled'),
+    ).toBe('true');
+    fireEvent.click(nanoBanana3);
+    expect(updateConfig).toHaveBeenCalledWith('googleImageModel', 'gemini-nano-banana-3');
+    view.rerender(
+      <Toolbar
+        {...view.props}
+        generationConfig={config({ googleImageModel: 'gemini-nano-banana-3', imageSize: '1K' })}
+      />,
+    );
+    expect(screen.getByRole('heading', { name: 'Nano Banana 3 operation' })).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Remove background' }).getAttribute('aria-disabled'),
+    ).not.toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Google image size: 8K' }));
+    expect(updateConfig).toHaveBeenCalledWith('imageSize', '8K');
+    fireEvent.click(screen.getByRole('button', { name: 'Upscale sources' }));
+    expect(updateConfig).toHaveBeenCalledWith('googleImageOptions', { operation: 'upscale' });
+  });
+
+  it('hides ChatGPT size choices on Codex app-server', async () => {
     renderToolbar({
       activeProviderId: 'codex',
       codexTransport: 'codex_app_server',
@@ -791,7 +824,7 @@ describe('Toolbar composer chrome', () => {
     });
     expect(screen.queryByRole('button', { name: 'Image size: 1K' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /codex task execution/i }));
-    expect(screen.getByRole('heading', { name: 'Reasoning' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Reasoning' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Speed' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Image model' })).toBeNull();
   });

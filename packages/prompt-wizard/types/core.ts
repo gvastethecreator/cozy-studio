@@ -15,8 +15,9 @@ export type AspectRatio =
   | '3:2'
   | '2:3'
   | '5:4'
-  | '4:5';
-export type ImageSize = '1K' | '2K' | '4K';
+  | '4:5'
+  | import('../../shared/src/googleImageContract').GoogleExtendedImageRatio;
+export type ImageSize = '512px' | '1K' | '2K' | '4K' | '8K';
 
 export interface UploadedMedia {
   name: string;

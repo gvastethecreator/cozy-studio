@@ -696,7 +696,8 @@ function useMeterMotion(animationEngine?: AnimationEngine, motion?: MotionPrefer
   };
 }
 
-function InputNumberField({
+/** Single-value input; callers that never use ranges or rolling steppers can import it directly. */
+export function InputNumberField({
   meter,
   bipolar = false,
   error,

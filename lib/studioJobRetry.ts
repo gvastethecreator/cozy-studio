@@ -17,7 +17,9 @@ export function canRetryStudioJob(
 }
 
 /** Review jobs Studio cannot resume; the user may mark them failed to get the normal Retry. */
-export function canMarkStudioJobFailed(job: Pick<Job, 'status' | 'remoteExecution'>) {
+export function canMarkStudioJobFailed(
+  job: Pick<Job, 'status' | 'remoteExecution' | 'finalization'>,
+) {
   return job.status === 'needs_review' && !canResumeStudioJob(job);
 }
 

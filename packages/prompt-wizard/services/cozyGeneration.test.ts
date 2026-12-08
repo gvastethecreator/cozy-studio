@@ -11,7 +11,7 @@ import { createCozyGeneration, type CozyStudioApi } from './cozyGeneration';
 function fakeApi(overrides: Partial<CozyStudioApi> = {}) {
   return {
     listProviders: vi.fn(),
-    readDefaultProviderId: vi.fn(),
+    readProviderDefaults: vi.fn(),
     listWorkspaces: vi.fn(async () => []),
     createWorkspace: vi.fn(),
     handoff: vi.fn(),
@@ -28,6 +28,36 @@ function fakeApi(overrides: Partial<CozyStudioApi> = {}) {
 }
 
 describe('Cozy generation adapter', () => {
+  it('captures the configured Nano Banana 3 model and 8K request before a receipt is retried', async () => {
+    const request = createCozyGenerateRequest({
+      prompt: 'A panoramic landscape',
+      providerId: 'google',
+      googleImageModel: 'gemini-nano-banana-3',
+      workspaceId: 'ws-prompt-wizard',
+      imageSize: '8K',
+      aspectRatio: '8:1',
+    });
+    const restored = parseCozyGenerationLink(
+      JSON.parse(JSON.stringify(createCozyGenerationLink({ promptId: 'prompt-1', request }))),
+    );
+    const generation = createCozyGeneration(fakeApi());
+    const [item] = await generation.batchItems(restored.request);
+    expect(item).toMatchObject({
+      providerId: 'google',
+      execution: { model: 'gemini-nano-banana-3' },
+      sourceSpec: { output: { imageSize: '8K', aspectRatio: '8:1' } },
+    });
+    expect(() =>
+      createCozyGenerateRequest({
+        prompt: 'landscape',
+        providerId: 'google',
+        googleImageModel: 'gemini-nano-banana-2.1',
+        workspaceId: 'ws-prompt-wizard',
+        imageSize: '8K',
+      }),
+    ).toThrow();
+  });
+
   it('retries an uncertain submission with the same request identity and items', async () => {
     const request = createCozyGenerateRequest({
       prompt: 'A red fox in falling snow, 35mm lens',

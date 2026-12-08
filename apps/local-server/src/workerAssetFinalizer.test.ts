@@ -9,6 +9,7 @@ import type { PromptTransportSnapshot } from '../../../packages/shared/src/promp
 import type { EmbedResult, ImageGenMetadata } from './metadataEmbedder';
 import { createWorkerAssetFinalizer } from './workerAssetFinalizer';
 import { jobImageMetadata } from './providers/jobImageMetadata';
+import { moveGeneratedAssetToPath } from './workerAssetPathing';
 
 function createJob(overrides: Partial<Job> = {}): Job {
   return {
@@ -307,154 +308,209 @@ describe('workerAssetFinalizer', () => {
     },
   );
 
-  it('resumes after an Asset checkpoint without duplicating Asset or Catalog rows', async () => {
-    const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'worker-asset-resume-'));
-    const organizedPath = path.join(tempRoot, 'outputs', 'final.png');
-    mkdirSync(path.dirname(organizedPath), { recursive: true });
-    writeFileSync(organizedPath, 'png', 'utf8');
-    const existingAsset = {
-      id: 'asset-existing',
-      workspaceId: 'default',
-      jobId: 'job-finalizer-1',
-      filePath: organizedPath,
-      thumbnailPath: null,
-      publicUrl: '/library/library-1/outputs/final.png',
-      prompt: 'prompt',
-      width: null,
-      height: null,
-      mimeType: 'image/png',
-      createdAt: new Date().toISOString(),
-      deletedAt: null,
-    };
-    const existingCatalog = {
-      id: 'catalog-existing',
-      libraryId: 'library-1',
-      filePath: organizedPath,
-      thumbnailPath: null,
-      publicUrl: existingAsset.publicUrl,
-      thumbnailUrl: null,
-      prompt: 'prompt',
-      negativePrompt: null,
-      aspectRatio: null,
-      imageSize: null,
-      width: null,
-      height: null,
-      mimeType: 'image/png',
-      fileSizeBytes: 3,
-      jobId: 'job-finalizer-1',
-      workspaceId: null,
-      batchId: null,
-      recipeId: null,
-      isFavorite: false,
-      isDeleted: false,
-      deletedAt: null,
-      tags: [],
-      generationConfig: null,
-      createdAt: new Date().toISOString(),
-    };
-    const addAsset = vi.fn();
-    const registerCatalogImage = vi.fn();
-    const publishEvent = vi.fn();
-    const updateJobStatus = vi.fn();
-    const updateJobFinalization = vi.fn();
-    const job = createJob({
-      providerId: 'google',
-      execution: { model: 'gemini-image', reasoningEffort: 'medium' },
-      sourceSpec: createGenerationTaskSpec({
-        id: 'job-finalizer-1',
-        providerId: 'google',
-        task: 'image_generate',
-        prompt: 'prompt',
-        metadata: { variationBrief: 'Warm light' },
-        negativePrompt: 'text',
-      }),
-      libraryContext: { libraryId: 'library-1', rootPath: tempRoot },
-      finalization: {
-        state: 'asset_recorded',
-        sourcePath: 'D:/provider/result.png',
+  it.each([false, true])(
+    'resumes after an Asset checkpoint without duplicating rows (multiple outputs: %s)',
+    async (multiOutput) => {
+      const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'worker-asset-resume-'));
+      const organizedPath = path.join(tempRoot, 'outputs', 'final.png');
+      mkdirSync(path.dirname(organizedPath), { recursive: true });
+      writeFileSync(organizedPath, 'png', 'utf8');
+      const svgSource = path.join(tempRoot, 'provider.svg');
+      const svgTarget = path.join(tempRoot, 'outputs', 'final.svg');
+      writeFileSync(svgSource, '<svg xmlns="http://www.w3.org/2000/svg"/>', 'utf8');
+      const existingAsset = {
+        id: 'asset-existing',
+        workspaceId: 'default',
+        jobId: 'job-finalizer-1',
         filePath: organizedPath,
-        assetId: existingAsset.id,
-        catalogId: null,
-      },
-    });
-    const embedMetadata = vi.fn(async () => {
-      writeFileSync(organizedPath, 'png with metadata', 'utf8');
-      return { filePath: organizedPath, bytesWritten: 17, format: 'png' as const };
-    });
-    const updateCatalogImageFileSize = vi.fn(() => ({ ...existingCatalog, fileSizeBytes: 17 }));
-    const finalizer = createWorkerAssetFinalizer({
-      registerCatalogImage,
-      getCatalogImageByJobId: vi.fn(() => existingCatalog),
-      updateCatalogImageFileSize,
-      addAsset,
-      getAssetByJobId: vi.fn(() => existingAsset),
-      addJobEvent: vi.fn(),
-      updateJobStatus,
-      updateJobFinalization,
-      publishEvent,
-      getJob: vi.fn(() => job),
-      toPublicAssetUrl: vi.fn(() => existingAsset.publicUrl),
-      logger: vi.fn(),
-      embedMetadata,
-      parsePromptTransport: vi.fn(() => ({
+        thumbnailPath: null,
+        publicUrl: '/library/library-1/outputs/final.png',
         prompt: 'prompt',
-        negativePrompt: '',
+        width: null,
+        height: null,
+        mimeType: 'image/png',
+        createdAt: new Date().toISOString(),
+        deletedAt: null,
+      };
+      const existingCatalog = {
+        id: 'catalog-existing',
+        libraryId: 'library-1',
+        filePath: organizedPath,
+        thumbnailPath: null,
+        publicUrl: existingAsset.publicUrl,
+        thumbnailUrl: null,
+        prompt: 'prompt',
+        negativePrompt: null,
         aspectRatio: null,
         imageSize: null,
+        width: null,
+        height: null,
+        mimeType: 'image/png',
+        fileSizeBytes: 3,
+        jobId: 'job-finalizer-1',
+        workspaceId: null,
+        batchId: null,
         recipeId: null,
-        recipeContext: '',
-      })),
-      resolveCatalogGenerationConfig: vi.fn(() => ({})),
-      resolveGeneratedAssetTargetPath: vi.fn(() => organizedPath),
-      moveGeneratedAssetToPath: vi.fn(() => organizedPath),
-      inferGeneratedAssetMimeType: vi.fn(() => 'image/png'),
-      ensureThumbnailVariant: vi.fn(async () => organizedPath),
-    });
-
-    try {
-      await Effect.runPromise(
-        Effect.scoped(
-          finalizer.finalizeJobAsset({
-            job,
-            catalogContext: {
-              workspaceId: 'project-1',
-              batchId: null,
-              organization: { tags: ['cover'], collection: 'Covers' },
-            },
-            discoveredImagePath: organizedPath,
-            providerId: 'google',
-            options: { logPrefix: 'Recovered' },
-          }),
+        isFavorite: false,
+        isDeleted: false,
+        deletedAt: null,
+        tags: [],
+        generationConfig: null,
+        createdAt: new Date().toISOString(),
+      };
+      const addAsset = vi.fn((input) => ({ ...existingAsset, ...input, id: 'asset-svg' }));
+      const registerCatalogImage = vi.fn((input) => ({
+        ...existingCatalog,
+        ...input,
+        id: 'catalog-svg',
+      }));
+      const publishEvent = vi.fn();
+      const updateJobStatus = vi.fn();
+      const updateJobFinalization = vi.fn();
+      const job = createJob({
+        providerId: 'google',
+        execution: { model: 'gemini-image', reasoningEffort: 'medium' },
+        sourceSpec: createGenerationTaskSpec({
+          id: 'job-finalizer-1',
+          providerId: 'google',
+          task: 'image_generate',
+          prompt: 'prompt',
+          metadata: { variationBrief: 'Warm light' },
+          negativePrompt: 'text',
+        }),
+        libraryContext: { libraryId: 'library-1', rootPath: tempRoot },
+        finalization: {
+          state: 'asset_recorded',
+          sourcePath: 'D:/provider/result.png',
+          filePath: organizedPath,
+          assetId: existingAsset.id,
+          catalogId: null,
+          ...(multiOutput ? { outputIndex: 0, pendingSourcePaths: [svgSource] } : {}),
+        },
+      });
+      const embedMetadata = vi.fn(async () => {
+        writeFileSync(organizedPath, 'png with metadata', 'utf8');
+        return { filePath: organizedPath, bytesWritten: 17, format: 'png' as const };
+      });
+      const updateCatalogImageFileSize = vi.fn(() => ({ ...existingCatalog, fileSizeBytes: 17 }));
+      const finalizer = createWorkerAssetFinalizer({
+        registerCatalogImage,
+        getCatalogImageByJobId: vi.fn((_jobId, filePath) =>
+          filePath === organizedPath ? existingCatalog : null,
         ),
-      );
+        updateCatalogImageFileSize,
+        addAsset,
+        getAssetByJobId: vi.fn((_jobId, filePath) =>
+          filePath === organizedPath ? existingAsset : null,
+        ),
+        addJobEvent: vi.fn(),
+        updateJobStatus,
+        updateJobFinalization,
+        publishEvent,
+        getJob: vi.fn(() => job),
+        toPublicAssetUrl: vi.fn(() => existingAsset.publicUrl),
+        logger: vi.fn(),
+        embedMetadata,
+        parsePromptTransport: vi.fn(() => ({
+          prompt: 'prompt',
+          negativePrompt: '',
+          aspectRatio: null,
+          imageSize: null,
+          recipeId: null,
+          recipeContext: '',
+        })),
+        resolveCatalogGenerationConfig: vi.fn(() => ({})),
+        resolveGeneratedAssetTargetPath: vi.fn(() => svgTarget),
+        moveGeneratedAssetToPath: vi.fn((source, target) => {
+          if (target === organizedPath) return organizedPath;
+          if (!resumeSvg) throw new Error('Output destination unavailable');
+          return moveGeneratedAssetToPath(source, target);
+        }),
+        inferGeneratedAssetMimeType: vi.fn((filePath) =>
+          filePath === svgTarget ? 'image/svg+xml' : 'image/png',
+        ),
+        ensureThumbnailVariant: vi.fn(async () => organizedPath),
+      });
 
-      expect(addAsset).not.toHaveBeenCalled();
-      expect(registerCatalogImage).not.toHaveBeenCalled();
-      expect(embedMetadata).toHaveBeenCalledWith(
-        organizedPath,
-        expect.objectContaining({
-          prompt: 'prompt\n\nVariation brief:\nWarm light\n\nAvoid: text',
-          model: 'gemini-image',
-        }),
-      );
-      expect(updateCatalogImageFileSize).toHaveBeenCalledWith('catalog-existing', 17);
-      expect(publishEvent).toHaveBeenCalledWith(
-        'catalog.updated',
-        expect.objectContaining({ fileSizeBytes: 17 }),
-      );
-      expect(publishEvent).not.toHaveBeenCalledWith('asset.created', expect.anything());
-      expect(publishEvent).not.toHaveBeenCalledWith('catalog.created', expect.anything());
-      expect(updateJobFinalization).toHaveBeenLastCalledWith(
-        'job-finalizer-1',
-        expect.objectContaining({
-          state: 'completed',
-          assetId: 'asset-existing',
-          catalogId: 'catalog-existing',
-        }),
-      );
-      expect(updateJobStatus).toHaveBeenCalledWith('job-finalizer-1', 'completed');
-    } finally {
-      rmSync(tempRoot, { recursive: true, force: true });
-    }
-  });
+      let resumeSvg = false;
+      try {
+        const run = (currentJob: Job, discoveredImagePath: string) =>
+          Effect.runPromise(
+            Effect.scoped(
+              finalizer.finalizeJobAsset({
+                job: currentJob,
+                catalogContext: {
+                  workspaceId: 'project-1',
+                  batchId: null,
+                  organization: { tags: ['cover'], collection: 'Covers' },
+                },
+                discoveredImagePath,
+                providerId: 'google',
+                options: { logPrefix: 'Recovered' },
+              }),
+            ),
+          );
+
+        if (multiOutput) {
+          await expect(run(job, organizedPath)).rejects.toThrow('Output destination unavailable');
+          expect(updateJobStatus).not.toHaveBeenCalled();
+          expect(addAsset).not.toHaveBeenCalled();
+          expect(registerCatalogImage).not.toHaveBeenCalled();
+          const checkpoint = updateJobFinalization.mock.lastCall?.[1];
+          expect(checkpoint).toMatchObject({
+            state: 'moving_asset',
+            sourcePath: svgSource,
+            filePath: svgTarget,
+            outputIndex: 1,
+            pendingSourcePaths: [],
+          });
+          resumeSvg = true;
+          await run({ ...job, finalization: checkpoint }, svgSource);
+          expect(addAsset).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({
+              filePath: svgTarget,
+              mimeType: 'image/svg+xml',
+            }),
+          );
+          expect(registerCatalogImage).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({
+              filePath: svgTarget,
+              generationConfig: { providerOutputIndex: 1, providerOutputCount: 2 },
+            }),
+          );
+          expect(readFileSync(svgTarget, 'utf8')).toContain('<svg');
+        } else {
+          await run(job, organizedPath);
+          expect(addAsset).not.toHaveBeenCalled();
+          expect(registerCatalogImage).not.toHaveBeenCalled();
+          expect(publishEvent).not.toHaveBeenCalledWith('asset.created', expect.anything());
+          expect(publishEvent).not.toHaveBeenCalledWith('catalog.created', expect.anything());
+        }
+
+        expect(embedMetadata).toHaveBeenCalledWith(
+          organizedPath,
+          expect.objectContaining({
+            prompt: 'prompt\n\nVariation brief:\nWarm light\n\nAvoid: text',
+            model: 'gemini-image',
+          }),
+        );
+        expect(updateCatalogImageFileSize).toHaveBeenCalledWith('catalog-existing', 17);
+        expect(publishEvent).toHaveBeenCalledWith(
+          'catalog.updated',
+          expect.objectContaining({ fileSizeBytes: 17 }),
+        );
+        expect(updateJobFinalization).toHaveBeenLastCalledWith(
+          'job-finalizer-1',
+          expect.objectContaining({
+            state: 'completed',
+            assetId: multiOutput ? 'asset-svg' : 'asset-existing',
+            catalogId: multiOutput ? 'catalog-svg' : 'catalog-existing',
+          }),
+        );
+        expect(updateJobStatus).toHaveBeenCalledWith('job-finalizer-1', 'completed');
+      } finally {
+        rmSync(tempRoot, { recursive: true, force: true });
+      }
+    },
+  );
 });

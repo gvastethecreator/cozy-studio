@@ -16,7 +16,11 @@ import type {
   GenerationProviderId,
 } from '../packages/shared/src';
 import type { AspectRatio, Attachment, ImageGenerationConfig, ImageSize, RecipeId } from '../types';
-import { IMAGE_GEN_RATIO_OPTIONS } from '../utils/imageGenSizing';
+import {
+  GOOGLE_EXTENDED_RATIO_OPTIONS,
+  IMAGE_GEN_RATIO_OPTIONS,
+  normalizeImageGenRatio,
+} from '../utils/imageGenSizing';
 import { providerBrandChipLabel } from './providerBrand';
 import { getRecipeModule, isRecipeProviderSupported } from './recipeModules';
 import {
@@ -33,8 +37,13 @@ import {
 } from '../packages/shared/src/codexExecutionContract';
 import {
   GOOGLE_IMAGE_MODEL_OPTIONS,
+  GOOGLE_INTERACTION_ID_PATTERN,
+  GOOGLE_NANO_BANANA_3_MODEL,
   getGoogleImageModelOption,
   normalizeGoogleImageSizeTier,
+  resolveGoogleMaxReferenceImages,
+  supportsGoogleExtendedImageRatios,
+  supportsGoogleTransparentBackground,
   type GoogleImageModelOption,
   type GoogleImageSize,
 } from '../packages/shared/src/googleImageContract';
@@ -61,11 +70,19 @@ export function resolveProviderMaxOutputCount(providerId: GenerationProviderId):
   return factsFor(providerId).maxOutputCount;
 }
 
-export function resolveProviderMaxInputImages(providerId: GenerationProviderId): number {
+export function resolveProviderMaxInputImages(
+  providerId: GenerationProviderId,
+  googleModel?: string | null,
+): number {
+  if (providerId === 'google') return resolveGoogleMaxReferenceImages(googleModel);
   return factsFor(providerId).maxInputImages;
 }
 
-export function resolveProviderSupportsTransparentBackground(providerId?: string | null) {
+export function resolveProviderSupportsTransparentBackground(
+  providerId?: string | null,
+  googleModel?: string | null,
+) {
+  if (providerId === 'google') return supportsGoogleTransparentBackground(googleModel);
   return getProviderFacts(providerId)?.supportsTransparentBackground ?? false;
 }
 
@@ -73,9 +90,26 @@ export function resolveProviderSupportsTransparentBackground(providerId?: string
 export function resolveProviderImageSize(
   providerId: GenerationProviderId,
   imageSize: ImageSize | undefined,
+  googleModel?: string | null,
 ): ImageSize | undefined {
+  if (providerId === 'google' && googleModel) {
+    return !imageSize || getGoogleImageModelOption(googleModel).sizes.includes(imageSize)
+      ? imageSize
+      : '1K';
+  }
   if (!imageSize || factsFor(providerId).imageSizes.includes(imageSize)) return imageSize;
   return '1K';
+}
+
+export function resolveProviderAspectRatio(
+  providerId: GenerationProviderId,
+  ratio: AspectRatio,
+  googleModel?: string | null,
+): AspectRatio {
+  return normalizeImageGenRatio(
+    ratio,
+    providerId === 'google' && supportsGoogleExtendedImageRatios(googleModel),
+  );
 }
 
 export function resolveRecipeProviderBlock(
@@ -158,6 +192,7 @@ export function buildComposerProviderProjection({
   executionSpeed,
   codexImageModel,
   googleImageModel,
+  googleImageOptions,
   imageSize,
   catalogError,
 }: {
@@ -174,6 +209,7 @@ export function buildComposerProviderProjection({
   executionSpeed: ImageGenerationConfig['executionSpeed'];
   codexImageModel?: ImageGenerationConfig['codexImageModel'];
   googleImageModel?: ImageGenerationConfig['googleImageModel'];
+  googleImageOptions?: ImageGenerationConfig['googleImageOptions'];
   imageSize?: ImageGenerationConfig['imageSize'];
   catalogError: string | null;
 }): ComposerProviderProjection {
@@ -203,14 +239,21 @@ export function buildComposerProviderProjection({
   const selectedImageModel = isHttp ? getCodexHttpImageModelOption(codexImageModel) : null;
   const googleImageModels = isGoogle ? GOOGLE_IMAGE_MODEL_OPTIONS : [];
   const selectedGoogleImageModel = isGoogle ? getGoogleImageModelOption(googleImageModel) : null;
-  const googleImageSizes = selectedGoogleImageModel?.sizes ?? [];
+  const isGoogleUpscale =
+    selectedGoogleImageModel?.id === GOOGLE_NANO_BANANA_3_MODEL &&
+    googleImageOptions?.operation === 'upscale';
+  const googleImageSizes = isGoogleUpscale
+    ? selectedGoogleImageModel.sizes.filter((size) => size !== '1K')
+    : (selectedGoogleImageModel?.sizes ?? []);
   const normalizedGoogleSize = normalizeGoogleImageSizeTier(imageSize);
   const selectedGoogleImageSize: GoogleImageSize | null = selectedGoogleImageModel
     ? normalizedGoogleSize && googleImageSizes.includes(normalizedGoogleSize)
       ? normalizedGoogleSize
-      : googleImageSizes.includes('1K')
-        ? '1K'
-        : (googleImageSizes[0] ?? '1K')
+      : isGoogleUpscale
+        ? '2K'
+        : googleImageSizes.includes('1K')
+          ? '1K'
+          : (googleImageSizes[0] ?? '1K')
     : null;
   const imageSizeOptions = isHttp ? listCodexHttpImageSizeOptions(aspectRatio) : [];
   const selectedImageSizeTier = resolveCodexHttpImageSizeTier(imageSize);
@@ -293,11 +336,37 @@ export function buildComposerProviderProjection({
           code: 'google_not_ready',
           message: 'Add a Gemini API key in Settings → Accounts & models to generate.',
         }
-      : null;
+      : selectedGoogleImageModel?.id === GOOGLE_NANO_BANANA_3_MODEL &&
+          googleImageOptions?.previousInteractionId &&
+          !GOOGLE_INTERACTION_ID_PATTERN.test(googleImageOptions.previousInteractionId.trim())
+        ? {
+            code: 'google_invalid_interaction',
+            message: 'Enter a valid previous Google interaction ID.',
+          }
+        : isGoogleUpscale &&
+            attachments.length === 0 &&
+            !googleImageOptions?.previousInteractionId?.trim()
+          ? {
+              code: 'google_upscale_source_required',
+              message: 'Add images or a previous interaction ID to upscale.',
+            }
+          : isGoogleUpscale &&
+              attachments.length > 0 &&
+              googleImageOptions?.previousInteractionId?.trim()
+            ? {
+                code: 'google_upscale_source_conflict',
+                message: 'Choose either source images or a previous interaction, not both.',
+              }
+            : null;
 
   return {
     kind,
-    ratios: kind === 'grok' ? listGrokImagineRatioOptions() : IMAGE_GEN_RATIO_OPTIONS,
+    ratios:
+      kind === 'grok'
+        ? listGrokImagineRatioOptions()
+        : isGoogle && supportsGoogleExtendedImageRatios(googleImageModel)
+          ? [...IMAGE_GEN_RATIO_OPTIONS, ...GOOGLE_EXTENDED_RATIO_OPTIONS]
+          : IMAGE_GEN_RATIO_OPTIONS,
     showCodexPromptTools: kind !== 'grok',
     showCodexModelChrome: kind === 'codex' || kind === 'chatgpt',
     showGoogleModelChrome: isGoogle,

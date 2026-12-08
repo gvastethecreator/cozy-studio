@@ -767,8 +767,10 @@ export async function createStudioApp(
         }),
       updateJobFinalPrompt: (jobId, finalPrompt) =>
         jobStore.updateJobFinalPrompt(jobId, finalPrompt),
-      processReferences: (prompt, references, libraryDir) =>
-        processReferences(prompt, references ?? [], libraryDir),
+      processReferences: (prompt, references, libraryDir, options) =>
+        options
+          ? processReferences(prompt, references ?? [], libraryDir, options)
+          : processReferences(prompt, references ?? [], libraryDir),
       hydrateSourceSpecAssetPaths: (
         sourceSpec,
         references,

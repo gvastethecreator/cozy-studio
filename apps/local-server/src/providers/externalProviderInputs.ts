@@ -15,6 +15,7 @@ import {
   serializeRecipeProviderDirectives,
 } from '../../../../packages/shared/src/recipeProviderDirectives';
 import type { GenerationProviderJob } from './types';
+import type { GoogleImageExecutionOptions } from '../../../../packages/shared/src/types';
 
 export type HostedImageApiProviderId = 'google' | 'fal' | 'openai' | 'replicate';
 
@@ -31,6 +32,7 @@ export interface ProviderAssetInputRef {
 export interface HostedImageApiCompiledPayload {
   apiFamily: 'google_image' | 'fal_image' | 'openai_image' | 'replicate_image';
   model: string | null;
+  googleOptions?: GoogleImageExecutionOptions;
   prompt: string;
   negativePrompt: string | null;
   output: GenerationOutputContract;
@@ -204,6 +206,9 @@ function compileHostedImageApiInput({
   const payload: HostedImageApiCompiledPayload = {
     apiFamily,
     model: job.execution?.model ?? null,
+    ...(providerId === 'google' && job.execution?.providerOptions?.google
+      ? { googleOptions: job.execution.providerOptions.google }
+      : {}),
     prompt,
     negativePrompt: sourceSpec.negativePrompt,
     output: sourceSpec.output,

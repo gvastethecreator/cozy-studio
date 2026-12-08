@@ -216,7 +216,10 @@ export async function buildJobAssets({
       throw new Error('Wait for reference images to finish loading before generating.');
     }
     assets.push({
-      role: getQueuedAttachmentAssetRole({ config, attachment, index }),
+      role:
+        providerId === 'google' && config.googleImageOptions?.operation === 'upscale'
+          ? 'input'
+          : getQueuedAttachmentAssetRole({ config, attachment, index }),
       name: attachment.name,
       ...resolveAttachmentAssetLocation(attachment),
       strength: attachment.strength,
@@ -322,7 +325,10 @@ async function buildLocalJobRequest({
   const sourceSpec = buildGenerationTaskSpecFromRecipe({
     id: createLocalRunTaskSpecId({ batchId, batchIndex }),
     providerId,
-    task: inputImage ? 'image_edit' : undefined,
+    task:
+      inputImage || (providerId === 'google' && config.googleImageOptions?.operation === 'upscale')
+        ? 'image_edit'
+        : undefined,
     config: {
       ...config,
       prompt: taskPrompt,

@@ -22,6 +22,10 @@ export const RATIO_MAP: Record<AspectRatio, number> = {
   '2:3': 2 / 3,
   '3:4': 3 / 4,
   '9:16': 9 / 16,
+  '4:1': 4,
+  '8:1': 8,
+  '1:4': 1 / 4,
+  '1:8': 1 / 8,
 };
 
 const SYSTEM_INSTRUCTIONS = {

@@ -589,6 +589,7 @@ describe('database migrations', () => {
         'finalization_file_path',
         'finalization_asset_id',
         'finalization_catalog_id',
+        'finalization_outputs_json',
         'workspace_id',
         'recipe_id',
         'batch_id',
@@ -679,8 +680,14 @@ describe('database migrations', () => {
           filePath: asset.filePath,
           assetId: asset.id,
           catalogId: null,
+          outputIndex: 0,
+          pendingSourcePaths: ['D:/provider/layer2.png', 'D:/provider/companion.svg'],
         },
         database,
+      );
+      const checkpointPage = listJobSummaries({}, database);
+      const checkpointSummary = [...checkpointPage.open, ...checkpointPage.history].find(
+        (job) => job.id === 'job-sentinel',
       );
       // A new database is built in one transaction: a failure in the last step leaves no schema.
       const rollbackDatabase = new Database(':memory:');
@@ -737,6 +744,10 @@ describe('database migrations', () => {
         recoverableCheckpoint:
           checkpoint?.finalization?.state === 'asset_recorded' &&
           checkpoint.finalization.assetId === asset.id &&
+          checkpoint.finalization.outputIndex === 0 &&
+          checkpoint.finalization.pendingSourcePaths?.join() ===
+            'D:/provider/layer2.png,D:/provider/companion.svg' &&
+          checkpointSummary?.finalization?.outputIndex === 0 &&
           recoverableJobs.some(
             (job) =>
               job.id === 'job-sentinel' &&

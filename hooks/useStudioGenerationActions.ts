@@ -81,6 +81,7 @@ interface UseStudioGenerationActionsProps {
   onEditSettled?: () => void;
   activeProviderId: GenerationProviderId;
   defaultCodexTransport?: CodexExecutionTransport;
+  defaultGoogleImageModel?: string | null;
   activeProviderReadiness: ProviderReadiness;
   activeRecipe: RecipeId;
 }
@@ -105,6 +106,7 @@ export function useStudioGenerationActions({
   onEditSettled,
   activeProviderId,
   defaultCodexTransport,
+  defaultGoogleImageModel,
   activeProviderReadiness,
   activeRecipe,
 }: UseStudioGenerationActionsProps) {
@@ -138,6 +140,7 @@ export function useStudioGenerationActions({
         configOverrides: requestConfigOverrides,
         providerId: activeProviderId,
         defaultCodexTransport,
+        defaultGoogleImageModel,
         providerReadiness: activeProviderReadiness,
       });
 
@@ -169,6 +172,7 @@ export function useStudioGenerationActions({
       setGenerationConfig,
       activeProviderId,
       defaultCodexTransport,
+      defaultGoogleImageModel,
       activeProviderReadiness,
       activeRecipe,
     ],

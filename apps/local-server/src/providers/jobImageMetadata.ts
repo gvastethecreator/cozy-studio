@@ -11,7 +11,9 @@ export function jobImageMetadata(job: Job) {
     provider === 'chatgpt' ||
     (provider === 'codex' && options?.codex?.transport === 'subscription_http');
   const reportedImageModel =
-    http && job.remoteExecution && job.remoteExecution.providerId !== 'comfy'
+    http &&
+    job.remoteExecution &&
+    (job.remoteExecution.providerId === 'chatgpt' || job.remoteExecution.providerId === 'codex')
       ? job.remoteExecution.reportedImageModel
       : undefined;
   let prompt = job.finalPromptUsed;

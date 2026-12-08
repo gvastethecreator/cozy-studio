@@ -11,7 +11,7 @@ import React, { useEffect, useEffectEvent, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { StudioWorkspace } from '../packages/shared/src';
 import { useToastUi } from '../contexts/GlobalContext';
-import { useDialogFocus } from '../hooks/useDialogFocus';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useT } from '../lib/i18n';
 import { moveCatalogImages } from '../services/studio-api/catalog';
 import { listWorkspaces } from '../services/studio-api/workspaces';
@@ -20,7 +20,7 @@ import { listWorkspaces } from '../services/studio-api/workspaces';
 export function MoveToWorkspaceDialog({
   imageIds,
   workspaceId,
-  onClose,
+  onClose: onClosed,
   onMoved,
 }: {
   imageIds: string[];
@@ -28,9 +28,11 @@ export function MoveToWorkspaceDialog({
   onClose: () => void;
   onMoved: () => void;
 }) {
+  const [dialogOpen, setDialogOpen] = React.useState(true);
+  const onClose = () => setDialogOpen(false);
+
   const { t } = useT();
   const { addToast } = useToastUi();
-  const dialogRef = useDialogFocus(true, onClose, undefined, 'select');
   const [targets, setTargets] = useState<StudioWorkspace[] | null>(null);
   const [target, setTarget] = useState('');
   const [moving, setMoving] = useState(false);
@@ -84,15 +86,22 @@ export function MoveToWorkspaceDialog({
     }
   };
   return createPortal(
-    <dialog
-      ref={dialogRef}
-      aria-modal="true"
-      aria-label={t('library.move.heading')}
-      className="studio-modal fixed inset-0 z-110 flex items-center justify-center p-4"
-      onClick={(event) => event.stopPropagation()}
+    <Dialog
+      open={dialogOpen}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+      onOpenChangeComplete={(next) => {
+        if (!next) onClosed();
+      }}
     >
-      <div className="studio-scrim absolute inset-0" onClick={onClose} aria-hidden="true" />
-      <div className="studio-dialog relative w-full max-w-md p-5">
+      <DialogContent
+        showCloseButton={false}
+        initialFocus={'select'}
+        aria-label={t('library.move.heading')}
+        onClick={(event) => event.stopPropagation()}
+        className="max-w-md sm:max-w-md gap-0 p-5"
+      >
         <h2 className="text-sm font-semibold">{t('library.move.heading')}</h2>
         <p className="mt-1 text-xs text-[color:var(--wb-muted)]">
           {t('library.move.description', { count: imageIds.length })}
@@ -150,8 +159,8 @@ export function MoveToWorkspaceDialog({
             {moving ? t('library.move.moving') : t('library.move.submit')}
           </Button>
         </div>
-      </div>
-    </dialog>,
+      </DialogContent>
+    </Dialog>,
     document.body,
   );
 }

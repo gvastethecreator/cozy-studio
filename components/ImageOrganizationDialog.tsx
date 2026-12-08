@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button';
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { useDialogFocus } from '../hooks/useDialogFocus';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useT } from '../lib/i18n';
 import type { GeneratedImage } from '../types';
 import { ImageTagsEditor } from './ImageTagsEditor';
@@ -10,7 +10,7 @@ import { ImageCollectionsEditor } from './ImageCollectionsEditor';
 export function ImageOrganizationDialog({
   images,
   workspaceId,
-  onClose,
+  onClose: onClosed,
   onSaved,
 }: {
   images: GeneratedImage[];
@@ -18,18 +18,27 @@ export function ImageOrganizationDialog({
   onClose: () => void;
   onSaved?: () => void;
 }) {
+  const [dialogOpen, setDialogOpen] = React.useState(true);
+  const onClose = () => setDialogOpen(false);
+
   const { t } = useT();
-  const dialogRef = useDialogFocus(true, onClose, undefined, 'input');
   return createPortal(
-    <dialog
-      ref={dialogRef}
-      aria-modal="true"
-      aria-label={t('library.picker.heading')}
-      className="studio-modal fixed inset-0 z-110 flex items-center justify-center p-4"
-      onClick={(event) => event.stopPropagation()}
+    <Dialog
+      open={dialogOpen}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+      onOpenChangeComplete={(next) => {
+        if (!next) onClosed();
+      }}
     >
-      <div className="studio-scrim absolute inset-0" onClick={onClose} aria-hidden="true" />
-      <div className="studio-dialog relative max-h-[85vh] w-full max-w-md overflow-y-auto p-5">
+      <DialogContent
+        showCloseButton={false}
+        initialFocus={'input'}
+        aria-label={t('library.picker.heading')}
+        onClick={(event) => event.stopPropagation()}
+        className="max-w-md sm:max-w-md max-h-[85vh] overflow-y-auto gap-0 p-5"
+      >
         <header className="mb-5 flex items-start justify-between gap-3">
           <div>
             <h2 className="text-sm font-semibold">{t('library.picker.heading')}</h2>
@@ -65,8 +74,8 @@ export function ImageOrganizationDialog({
         >
           {t('library.picker.done')}
         </Button>
-      </div>
-    </dialog>,
+      </DialogContent>
+    </Dialog>,
     document.body,
   );
 }

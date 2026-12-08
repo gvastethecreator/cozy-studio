@@ -1,3 +1,4 @@
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { CozyLoader as Loader2 } from './CozyMascot';
@@ -27,6 +28,7 @@ type GenerateFromChat = (
 
 interface StudioChatPanelProps {
   isOpen: boolean;
+  onOpenChangeComplete?: (open: boolean) => void;
   onClose: () => void;
   onGenerate: GenerateFromChat;
   isGenerating: boolean;
@@ -73,6 +75,7 @@ function getStatusClass(status: StudioJob['status']) {
 
 export const StudioChatPanel: React.FC<StudioChatPanelProps> = ({
   isOpen,
+  onOpenChangeComplete,
   onClose,
   onGenerate,
   isGenerating,
@@ -91,7 +94,6 @@ export const StudioChatPanel: React.FC<StudioChatPanelProps> = ({
   ]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const onCloseRef = useLatestRef(onClose);
 
   const latestJobs = useMemo(
     () => studioJobs.toSorted((a, b) => getJobTime(b) - getJobTime(a)).slice(0, 6),
@@ -101,20 +103,8 @@ export const StudioChatPanel: React.FC<StudioChatPanelProps> = ({
   const latestLogs = useMemo(() => logs.slice(-5).reverse(), [logs]);
 
   useEffect(() => {
-    if (!isOpen) return undefined;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onCloseRef.current();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    requestAnimationFrame(() => textareaRef.current?.focus({ preventScroll: true }));
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onCloseRef]);
-
-  useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
   }, [messages.length]);
-
-  if (!isOpen) return null;
 
   const submit = () => {
     const trimmed = prompt.trim();
@@ -129,21 +119,19 @@ export const StudioChatPanel: React.FC<StudioChatPanelProps> = ({
   };
 
   return (
-    <dialog
-      className="fixed inset-0 z-50 m-0 h-full w-full max-h-none max-w-none bg-transparent p-0"
-      aria-labelledby="studio-chat-panel-title"
-      aria-modal="true"
-      open
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      onOpenChangeComplete={onOpenChangeComplete}
     >
-      <Button
-        variant="ghost"
-        type="button"
-        aria-label="Close Codex chat"
-        onClick={onClose}
-        className="absolute inset-0 h-full w-full studio-scrim backdrop-blur-sm"
-      />
-
-      <section className="studio-dialog absolute inset-x-3 bottom-3 top-3 mx-auto flex max-w-5xl overflow-hidden sm:inset-x-6 sm:bottom-6 sm:top-6">
+      <DialogContent
+        aria-labelledby="studio-chat-panel-title"
+        initialFocus="textarea"
+        showCloseButton={false}
+        className="h-[calc(100dvh-1.5rem)] max-w-5xl sm:max-w-5xl flex-row gap-0 p-0 overflow-hidden"
+      >
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="flex items-center justify-between border-b border-[color:var(--wb-line)] px-5 py-4 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
@@ -319,7 +307,7 @@ export const StudioChatPanel: React.FC<StudioChatPanelProps> = ({
             </aside>
           </div>
         </div>
-      </section>
-    </dialog>
+      </DialogContent>
+    </Dialog>
   );
 };

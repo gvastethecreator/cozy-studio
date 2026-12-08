@@ -17,9 +17,11 @@ export const StudioWorkspaceOverlays: React.FC<StudioWorkspaceOverlaysProps> = (
   restoreAllFromTrash,
   emptyTrash,
 }) => {
+  const [present, setPresent] = React.useState(isTrashModalOpen);
+  if (isTrashModalOpen && !present) setPresent(true);
   return (
     <AnimatePresence>
-      {isTrashModalOpen && (
+      {present && (
         <ErrorBoundary fallbackMessage="Could not load archived images.">
           <Suspense
             fallback={
@@ -31,6 +33,9 @@ export const StudioWorkspaceOverlays: React.FC<StudioWorkspaceOverlaysProps> = (
           >
             <TrashModal
               isOpen={isTrashModalOpen}
+              onOpenChangeComplete={(open) => {
+                if (!open) setPresent(false);
+              }}
               onClose={closeTrash}
               trash={trash}
               onRestore={restoreFromTrash}

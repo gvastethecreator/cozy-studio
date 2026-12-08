@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { useDialogFocus } from '../hooks/useDialogFocus';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import React from 'react';
 import {
   Xmark as X,
@@ -14,6 +14,7 @@ import type { Workspace } from '../types';
 interface DashboardModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onOpenChangeComplete?: (open: boolean) => void;
   imagesCount: number;
   workspaces: Workspace[];
 }
@@ -21,21 +22,24 @@ interface DashboardModalProps {
 export const DashboardModal: React.FC<DashboardModalProps> = ({
   isOpen,
   onClose,
+  onOpenChangeComplete,
   imagesCount,
   workspaces,
 }) => {
-  const dialogRef = useDialogFocus<HTMLDialogElement>(isOpen, onClose);
-  if (!isOpen) return null;
-
   return (
-    <dialog
-      aria-modal="true"
-      ref={dialogRef}
-      aria-label="Studio summary"
-      tabIndex={-1}
-      className="studio-modal fixed inset-0 z-100 flex items-center justify-center studio-scrim p-0 sm:p-4"
+    <Dialog
+      open={isOpen}
+      closeOnOutsidePress={false}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+      onOpenChangeComplete={onOpenChangeComplete}
     >
-      <div className="vt-dashboard-modal studio-dialog flex h-full w-full max-w-xl flex-col overflow-hidden sm:h-auto sm:max-h-[88vh] sm:rounded-[var(--wb-radius)]">
+      <DialogContent
+        showCloseButton={false}
+        aria-label="Studio summary"
+        className="vt-dashboard-modal max-w-xl sm:max-w-xl max-h-[88vh] overflow-hidden gap-0 p-0"
+      >
         <div className="flex shrink-0 items-center justify-between border-b border-[color:var(--wb-line)] p-4 sm:p-6">
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-[var(--wb-radius)] bg-accent-500/10 text-accent-400">
@@ -118,7 +122,7 @@ export const DashboardModal: React.FC<DashboardModalProps> = ({
             </p>
           </div>
         </div>
-      </div>
-    </dialog>
+      </DialogContent>
+    </Dialog>
   );
 };

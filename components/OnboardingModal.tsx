@@ -3,10 +3,10 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useDefaultStylePack } from '../hooks/useDefaultStylePack';
-import { useDialogFocus } from '../hooks/useDialogFocus';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { CozyMascot, CozyLoader } from './CozyMascot';
 import React from 'react';
-import { AnimatePresence, MotionDiv } from '../lib/gsapMotion';
+import { MotionDiv } from '../lib/gsapMotion';
 import {
   ArrowRight,
   CheckCircle as CheckCircle2,
@@ -100,6 +100,7 @@ interface OnboardingModalProps {
   status: OnboardingStatus;
   isDesktopRuntime: boolean;
   isOpen: boolean;
+  onOpenChangeComplete?: (open: boolean) => void;
   onClose: () => void;
   onComplete: () => void;
   onRefresh: () => void;
@@ -1491,11 +1492,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = (props) => {
   const isChecking = status === 'checking';
   const isReady = status === 'ready';
   const isStartingAppServer = status === 'starting';
-  const dialogRef = useDialogFocus<HTMLDialogElement>(
-    isOpen,
-    onClose,
-    '[aria-label^="Open runtime status:"]',
-  );
 
   const { primaryAction, connectedProvider, showLegacyStartAppServer } = onboardingConnectionState({
     error,
@@ -1545,159 +1541,147 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = (props) => {
   }, [onComplete, onOpenSettings, onStartAppServer, primaryAction, runSetup]);
 
   return (
-    <AnimatePresence>
-      {isOpen ? (
-        <dialog
-          aria-modal="true"
-          ref={dialogRef}
-          aria-label="Cozy Studio"
-          tabIndex={-1}
-          className="studio-modal fixed inset-0 z-120 grid place-items-center p-3 sm:p-4"
-        >
-          <MotionDiv
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={onClose}
-            className="absolute inset-0 studio-scrim"
-          />
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      onOpenChangeComplete={props.onOpenChangeComplete}
+    >
+      <DialogContent
+        aria-label="Cozy Studio"
+        showCloseButton={false}
+        finalFocus='[aria-label^="Open runtime status:"]'
+        className="studio-onboarding max-w-[min(960px,calc(100%-2rem))] sm:max-w-[min(960px,calc(100%-2rem))] gap-0 p-0 overflow-hidden"
+      >
+        <header className="onboarding-header flex shrink-0 items-center justify-between border-b border-[color:var(--wb-line)] px-5 py-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="grid size-10 place-items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] text-[color:var(--wb-ink)] xl:size-9 xl:rounded-[var(--wb-radius)]">
+              <CozyMascot compact size={34} />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-lg font-semibold tracking-normal text-[color:var(--wb-ink)] xl:text-base">
+                Cozy <span className="font-semibold text-[color:var(--wb-muted)]">Studio</span>
+              </p>
+              <p className="mt-0.5 text-sm font-semibold tracking-normal text-[color:var(--wb-ink)]">
+                {runtimeLabel}
+              </p>
+            </div>
+          </div>
 
-          <MotionDiv
-            initial={{ opacity: 0, scale: 0.98, y: 16 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.98, y: 16 }}
-            className="studio-dialog studio-onboarding relative z-10 flex flex-col overflow-hidden"
-          >
-            <header className="onboarding-header flex shrink-0 items-center justify-between border-b border-[color:var(--wb-line)] px-5 py-4 sm:px-6">
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="grid size-10 place-items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] text-[color:var(--wb-ink)] xl:size-9 xl:rounded-[var(--wb-radius)]">
-                  <CozyMascot compact size={34} />
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate text-lg font-semibold tracking-normal text-[color:var(--wb-ink)] xl:text-base">
-                    Cozy <span className="font-semibold text-[color:var(--wb-muted)]">Studio</span>
-                  </p>
-                  <p className="mt-0.5 text-sm font-semibold tracking-normal text-[color:var(--wb-ink)]">
-                    {runtimeLabel}
-                  </p>
-                </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              type="button"
+              onClick={onRefresh}
+              disabled={isChecking}
+              className="hidden h-10 items-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-3 text-sm font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)] disabled:cursor-not-allowed  sm:inline-flex"
+            >
+              {isChecking ? <CozyLoader size={18} /> : <RefreshCw width={14} height={14} />}
+              Refresh
+            </Button>
+            <Button
+              variant="ghost"
+              type="button"
+              onClick={onClose}
+              aria-label="Close onboarding"
+              className="grid size-10 place-items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
+            >
+              <X width={18} height={18} />
+            </Button>
+          </div>
+        </header>
+
+        <main className="onboarding-main custom-scrollbar min-h-0 overflow-y-auto overflow-x-hidden">
+          <div className="w-full">
+            <section className="onboarding-hero">
+              <div>
+                <h2>{headline}</h2>
+                <p>
+                  {offline
+                    ? "Setup can't be checked until the local server answers."
+                    : error
+                      ? 'Studio could not reach the local backend. Check the setup details below.'
+                      : intro}
+                </p>
               </div>
-
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="ghost"
-                  type="button"
-                  onClick={onRefresh}
-                  disabled={isChecking}
-                  className="hidden h-10 items-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-3 text-sm font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)] disabled:cursor-not-allowed  sm:inline-flex"
+              <CozyMascot size="clamp(96px, 14vw, 152px)" state="welcome" />
+            </section>
+            <div className="onboarding-steps" aria-label="Three steps to your first image">
+              {[
+                {
+                  title: 'Pick a workflow',
+                  detail: 'Create, restyle, or work on a character.',
+                  Icon: MediaImage,
+                },
+                {
+                  title: 'Add your idea',
+                  detail: 'Write a prompt or drop a reference.',
+                  Icon: Sparkles,
+                },
+                {
+                  title: 'Keep creating',
+                  detail: 'Generate, then reuse results from the Library.',
+                  Icon: Folder,
+                },
+              ].map(({ title, detail, Icon }, index) => (
+                <MotionDiv
+                  key={title}
+                  className="onboarding-step"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.16, delay: index * 0.06 }}
                 >
-                  {isChecking ? <CozyLoader size={18} /> : <RefreshCw width={14} height={14} />}
-                  Refresh
-                </Button>
-                <Button
-                  variant="ghost"
-                  type="button"
-                  onClick={onClose}
-                  aria-label="Close onboarding"
-                  className="grid size-10 place-items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
-                >
-                  <X width={18} height={18} />
-                </Button>
-              </div>
-            </header>
+                  <span className="onboarding-step-marker">
+                    <Icon width={20} height={20} />
+                    <span>{index + 1}</span>
+                  </span>
+                  <h3>{title}</h3>
+                  <p>{detail}</p>
+                </MotionDiv>
+              ))}
+            </div>
+            <section className="onboarding-setup">
+              {offline ? (
+                <OfflineRow onRefresh={onRefresh} isChecking={isChecking} />
+              ) : connectedProvider === 'chatgpt' ? (
+                <ChatGptRow
+                  isReady={isReady}
+                  usage={props.chatgptUsage ?? null}
+                  onRefresh={onRefresh}
+                  onOpenProviders={onOpenSettings}
+                />
+              ) : (
+                <ProviderRow
+                  providerId={connectedProvider}
+                  isReady={isReady}
+                  onOpenProviders={onOpenSettings}
+                />
+              )}
+              {offline ? null : (
+                <>
+                  <StylePacksRow isOpen={isOpen} onOpen={onOpenStylePacks} />
+                  <ImagesFolderRow isOpen={isOpen} />
+                  <OnboardingDiagnostics modal={props} setup={setup} />
+                </>
+              )}
+            </section>
+          </div>
+        </main>
 
-            <main className="onboarding-main custom-scrollbar min-h-0 overflow-y-auto overflow-x-hidden">
-              <div className="w-full">
-                <section className="onboarding-hero">
-                  <div>
-                    <h2>{headline}</h2>
-                    <p>
-                      {offline
-                        ? "Setup can't be checked until the local server answers."
-                        : error
-                          ? 'Studio could not reach the local backend. Check the setup details below.'
-                          : intro}
-                    </p>
-                  </div>
-                  <CozyMascot size="clamp(96px, 14vw, 152px)" state="welcome" />
-                </section>
-                <div className="onboarding-steps" aria-label="Three steps to your first image">
-                  {[
-                    {
-                      title: 'Pick a workflow',
-                      detail: 'Create, restyle, or work on a character.',
-                      Icon: MediaImage,
-                    },
-                    {
-                      title: 'Add your idea',
-                      detail: 'Write a prompt or drop a reference.',
-                      Icon: Sparkles,
-                    },
-                    {
-                      title: 'Keep creating',
-                      detail: 'Generate, then reuse results from the Library.',
-                      Icon: Folder,
-                    },
-                  ].map(({ title, detail, Icon }, index) => (
-                    <MotionDiv
-                      key={title}
-                      className="onboarding-step"
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.16, delay: index * 0.06 }}
-                    >
-                      <span className="onboarding-step-marker">
-                        <Icon width={20} height={20} />
-                        <span>{index + 1}</span>
-                      </span>
-                      <h3>{title}</h3>
-                      <p>{detail}</p>
-                    </MotionDiv>
-                  ))}
-                </div>
-                <section className="onboarding-setup">
-                  {offline ? (
-                    <OfflineRow onRefresh={onRefresh} isChecking={isChecking} />
-                  ) : connectedProvider === 'chatgpt' ? (
-                    <ChatGptRow
-                      isReady={isReady}
-                      usage={props.chatgptUsage ?? null}
-                      onRefresh={onRefresh}
-                      onOpenProviders={onOpenSettings}
-                    />
-                  ) : (
-                    <ProviderRow
-                      providerId={connectedProvider}
-                      isReady={isReady}
-                      onOpenProviders={onOpenSettings}
-                    />
-                  )}
-                  {offline ? null : (
-                    <>
-                      <StylePacksRow isOpen={isOpen} onOpen={onOpenStylePacks} />
-                      <ImagesFolderRow isOpen={isOpen} />
-                      <OnboardingDiagnostics modal={props} setup={setup} />
-                    </>
-                  )}
-                </section>
-              </div>
-            </main>
-
-            <OnboardingActions
-              primaryAction={primaryAction}
-              isStartingAppServer={isStartingAppServer}
-              canSubmitSetup={canSubmitSetup}
-              setupBusy={setupBusy}
-              isReady={isReady}
-              handlePrimaryCta={handlePrimaryCta}
-              onClose={onClose}
-              setupPrompt={setup.setupPrompt}
-              showLegacyStartAppServer={showLegacyStartAppServer}
-              onStartAppServer={onStartAppServer}
-            />
-          </MotionDiv>
-        </dialog>
-      ) : null}
-    </AnimatePresence>
+        <OnboardingActions
+          primaryAction={primaryAction}
+          isStartingAppServer={isStartingAppServer}
+          canSubmitSetup={canSubmitSetup}
+          setupBusy={setupBusy}
+          isReady={isReady}
+          handlePrimaryCta={handlePrimaryCta}
+          onClose={onClose}
+          setupPrompt={setup.setupPrompt}
+          showLegacyStartAppServer={showLegacyStartAppServer}
+          onStartAppServer={onStartAppServer}
+        />
+      </DialogContent>
+    </Dialog>
   );
 };

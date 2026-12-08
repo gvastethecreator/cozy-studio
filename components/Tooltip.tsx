@@ -99,7 +99,7 @@ export function ControlTooltips() {
       );
       const next =
         control &&
-        !control.hasAttribute('data-tooltip-off') &&
+        !control.closest('[data-tooltip-off]') &&
         !control.closest('.tooltip, [role="tooltip"]')
           ? control
           : null;

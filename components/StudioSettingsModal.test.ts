@@ -305,7 +305,7 @@ describe('StudioSettingsModal provider defaults', () => {
       },
       onImportOutputSourceFiles: importFiles,
     });
-    expect(document.querySelector('.studio-dialog')).not.toBeNull();
+    expect(screen.getByRole('dialog')).toBeTruthy();
     const nav = screen.getByRole('navigation', { name: 'Settings sections' });
     expect(
       within(nav)

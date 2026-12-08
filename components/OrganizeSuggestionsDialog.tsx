@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import React, { useEffect, useState } from 'react';
 import { useT } from '../lib/i18n';
 import { createPortal } from 'react-dom';
-import { useDialogFocus } from '../hooks/useDialogFocus';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import {
   parseImageHashtags,
   parseCatalogOrganizeInput,
@@ -32,13 +32,16 @@ type DialogError = { action: 'load' | 'apply' | 'undo'; message: string; conflic
 
 export function OrganizeSuggestionsDialog({
   workspaceId,
-  onClose,
+  onClose: onClosed,
   onCatalogChanged,
 }: {
   workspaceId: string;
   onClose: () => void;
   onCatalogChanged?: () => void;
 }) {
+  const [dialogOpen, setDialogOpen] = React.useState(true);
+  const onClose = () => setDialogOpen(false);
+
   const { t } = useT();
   const [phase, setPhase] = useState<Phase>('loading');
   const [groups, setGroups] = useState<ReviewGroup[]>([]);
@@ -56,7 +59,6 @@ export function OrganizeSuggestionsDialog({
   const close = () => {
     if (!busy) onClose();
   };
-  const dialogRef = useDialogFocus(true, close, undefined, 'input');
 
   useEffect(() => {
     let cancelled = false;
@@ -214,15 +216,22 @@ export function OrganizeSuggestionsDialog({
   };
 
   return createPortal(
-    <dialog
-      ref={dialogRef}
-      aria-modal="true"
-      aria-label={t('library.suggestions.title')}
-      className="studio-modal fixed inset-0 z-110 flex items-center justify-center p-4"
-      onClick={(event) => event.stopPropagation()}
+    <Dialog
+      open={dialogOpen}
+      onOpenChange={(next) => {
+        if (!next) close();
+      }}
+      onOpenChangeComplete={(next) => {
+        if (!next) onClosed();
+      }}
     >
-      <div className="studio-scrim absolute inset-0" onClick={close} aria-hidden="true" />
-      <div className="studio-dialog relative max-h-[85vh] w-full max-w-2xl overflow-y-auto p-5">
+      <DialogContent
+        showCloseButton={false}
+        initialFocus={'input'}
+        aria-label={t('library.suggestions.title')}
+        onClick={(event) => event.stopPropagation()}
+        className="max-w-2xl sm:max-w-2xl max-h-[85vh] overflow-y-auto gap-0 p-5"
+      >
         <header className="mb-4 flex items-start justify-between gap-3">
           <div>
             <h2 className="text-sm font-semibold">{t('library.suggestions.title')}</h2>
@@ -471,8 +480,8 @@ export function OrganizeSuggestionsDialog({
               : t('library.suggestions.done')}
           </Button>
         </footer>
-      </div>
-    </dialog>,
+      </DialogContent>
+    </Dialog>,
     document.body,
   );
 }

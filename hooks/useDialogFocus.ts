@@ -8,18 +8,31 @@ const dialogListeners = new Set<() => void>();
 
 function subscribeDialogLayer(listener: () => void) {
   dialogListeners.add(listener);
+  const observer = new MutationObserver(listener);
+  observer.observe(document.body, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ['data-open', 'data-closed', 'aria-modal', 'open'],
+  });
   return () => {
     dialogListeners.delete(listener);
+    observer.disconnect();
   };
 }
 
-/** Interactive overlays must belong to the active modal's native focus and paint layer. */
+function activeDialogHost() {
+  // UI SDK places modal content in the browser top layer. Notifications need the
+  // same DOM owner to remain visible and keyboard reachable during a modal.
+  const registry = Array.from(
+    document.querySelectorAll<HTMLElement>('[aria-modal="true"][data-open]'),
+  ).at(-1);
+  return registry ?? activeDialogs.at(-1) ?? null;
+}
+
+/** Interactive notifications belong to the active modal's focus and paint layer. */
 export function useDialogPortalHost() {
-  return useSyncExternalStore(
-    subscribeDialogLayer,
-    () => activeDialogs.at(-1) ?? null,
-    () => null,
-  );
+  return useSyncExternalStore(subscribeDialogLayer, activeDialogHost, () => null);
 }
 
 export function useDialogFocus<T extends HTMLDialogElement = HTMLDialogElement>(

@@ -42,6 +42,12 @@ export function TooltipBubble({
     const node = ref.current;
     if (!node || !displayedAnchor) return;
     const anchor = displayedAnchor;
+    // A registry modal can establish its own fixed containing block. Native manual
+    // popovers paint above it in viewport coordinates without consuming Escape.
+    if (typeof node.showPopover === 'function' && !node.matches(':popover-open')) {
+      node.setAttribute('popover', 'manual');
+      node.showPopover();
+    }
     let frameId = 0;
     const update = () => {
       const rect = anchor.getBoundingClientRect();

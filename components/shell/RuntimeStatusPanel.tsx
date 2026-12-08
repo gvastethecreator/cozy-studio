@@ -1,5 +1,6 @@
+import { PopoverContent } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { Xmark as X } from 'iconoir-react';
 
 import type { StudioCommandCenterProjection } from '../../lib/commandCenterProjection';
@@ -65,7 +66,6 @@ export function RuntimeStatusPanel({
   onOpenSetupGuide: () => void;
   onOpenJobs: () => void;
 }) {
-  const panelRef = useRef<HTMLDivElement>(null);
   const worker = useWorkerDiagnostics();
   const backend = details.statusItems.find((item) => item.key === 'backend');
   const serverUp = backend?.tone === 'success';
@@ -77,17 +77,13 @@ export function RuntimeStatusPanel({
     return line ? [{ id, line, label }] : [];
   });
 
-  useEffect(() => {
-    panelRef.current?.focus({ preventScroll: true });
-  }, []);
-
   return (
-    <div
-      ref={panelRef}
-      role="dialog"
+    <PopoverContent
+      side="top"
+      align="end"
+      initialFocus="content"
       aria-label="Studio status"
-      tabIndex={-1}
-      className="studio-status-flyout absolute right-0 bottom-9 z-[100] flex max-h-[min(70vh,560px)] w-[min(22rem,calc(100vw-1.5rem))] flex-col gap-2 overflow-y-auto rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] p-3 text-xs text-[color:var(--wb-ink)] shadow-xl"
+      className="studio-status-flyout max-h-[min(70vh,560px)] w-[min(22rem,calc(100vw-1.5rem))] gap-2 overflow-y-auto p-3"
     >
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold">Studio status</h3>
@@ -204,6 +200,6 @@ export function RuntimeStatusPanel({
           </Button>
         ) : null}
       </div>
-    </div>
+    </PopoverContent>
   );
 }

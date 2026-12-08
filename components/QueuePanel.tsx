@@ -29,7 +29,7 @@ import { canRetryStudioJob, canResumeStudioJob, readableJobError } from '../lib/
 import type { StudioQueueResultPreview } from '../lib/studioQueueResults';
 import type { ShellActivityJob as StudioJob } from '../lib/shellActivityJob';
 import { cn } from '../lib/utils';
-import { useDialogFocus } from '../hooks/useDialogFocus';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useLatestRef } from '../hooks/useLatestRef';
 import { isRegisteredRecipeId } from '../lib/recipeIds';
 import { useJobHistory } from '../hooks/useJobHistory';
@@ -892,84 +892,94 @@ const RecentResultViewer: React.FC<{
   onPrevious: () => void;
   onNext: () => void;
   onInspect?: () => void;
-}> = ({ result, index, total, onClose, onPrevious, onNext, onInspect }) => {
-  const dialogRef = useDialogFocus<HTMLDialogElement>(true, onClose);
+}> = ({ result, index, total, onClose: onClosed, onPrevious, onNext, onInspect }) => {
+  const [dialogOpen, setDialogOpen] = React.useState(true);
+  const onClose = () => setDialogOpen(false);
 
   return (
-    <dialog
-      ref={dialogRef}
-      aria-modal="true"
-      aria-label="Recent result viewer"
-      tabIndex={-1}
-      onKeyDown={(event) => {
-        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-          event.preventDefault();
-          if (event.key === 'ArrowLeft') onPrevious();
-          else onNext();
-        }
+    <Dialog
+      open={dialogOpen}
+      closeOnOutsidePress={false}
+      onOpenChange={(open) => {
+        if (!open) onClose();
       }}
-      className="studio-modal fixed inset-0 z-50 flex flex-col bg-[color:var(--wba-bg)] backdrop-blur-md"
+      onOpenChangeComplete={(open) => {
+        if (!open) onClosed();
+      }}
     >
-      <div className="flex h-14 shrink-0 items-center justify-between border-b border-[color:var(--wb-line)] px-3">
-        <div className="min-w-0">
-          <p className="truncate text-xs font-semibold text-[color:var(--wb-ink)]/90">
-            {result.prompt || 'Generated result'}
-          </p>
-          <p className="text-[length:var(--wbp-label)] font-bold tracking-normal text-[color:var(--wb-ink)]/35">
-            {index + 1} / {total}
-          </p>
-        </div>
-        <div className="flex items-center gap-1">
-          {onInspect ? (
+      <DialogContent
+        showCloseButton={false}
+        aria-label="Recent result viewer"
+        className="inset-0 m-0 h-dvh w-screen max-h-none max-w-none sm:max-w-none rounded-none gap-0 p-0 bg-[color:var(--wba-bg)]"
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            event.preventDefault();
+            if (event.key === 'ArrowLeft') onPrevious();
+            else onNext();
+          }
+        }}
+      >
+        <div className="flex h-14 shrink-0 items-center justify-between border-b border-[color:var(--wb-line)] px-3">
+          <div className="min-w-0">
+            <p className="truncate text-xs font-semibold text-[color:var(--wb-ink)]/90">
+              {result.prompt || 'Generated result'}
+            </p>
+            <p className="text-[length:var(--wbp-label)] font-bold tracking-normal text-[color:var(--wb-ink)]/35">
+              {index + 1} / {total}
+            </p>
+          </div>
+          <div className="flex items-center gap-1">
+            {onInspect ? (
+              <Button
+                variant="ghost"
+                type="button"
+                onClick={onInspect}
+                className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-3 py-2 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
+              >
+                Inspect
+              </Button>
+            ) : null}
             <Button
               variant="ghost"
               type="button"
-              onClick={onInspect}
-              className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-3 py-2 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
+              onClick={onClose}
+              aria-label="Close recent result"
+              className="rounded-[var(--wb-radius)] p-2 text-[color:var(--wb-ink)]/50 transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
             >
-              Inspect
+              <XCircle width={18} height={18} />
             </Button>
-          ) : null}
+          </div>
+        </div>
+        <div className="relative flex min-h-0 flex-1 items-center justify-center p-4">
           <Button
             variant="ghost"
             type="button"
-            onClick={onClose}
-            aria-label="Close recent result"
-            className="rounded-[var(--wb-radius)] p-2 text-[color:var(--wb-ink)]/50 transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
+            onClick={onPrevious}
+            aria-label="Previous recent result"
+            className="absolute left-3 z-10 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-2 text-[color:var(--wb-ink)]/65 transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
           >
-            <XCircle width={18} height={18} />
+            <ChevronLeft width={20} height={20} />
+          </Button>
+          <img
+            src={result.fullSrc || result.src}
+            alt={result.prompt || 'Generated result'}
+            width={1024}
+            height={1024}
+            className="max-h-full max-w-full rounded-[var(--wb-radius)] object-contain shadow-2xl"
+            decoding="async"
+          />
+          <Button
+            variant="ghost"
+            type="button"
+            onClick={onNext}
+            aria-label="Next recent result"
+            className="absolute right-3 z-10 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-2 text-[color:var(--wb-ink)]/65 transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
+          >
+            <ChevronRight width={20} height={20} />
           </Button>
         </div>
-      </div>
-      <div className="relative flex min-h-0 flex-1 items-center justify-center p-4">
-        <Button
-          variant="ghost"
-          type="button"
-          onClick={onPrevious}
-          aria-label="Previous recent result"
-          className="absolute left-3 z-10 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-2 text-[color:var(--wb-ink)]/65 transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
-        >
-          <ChevronLeft width={20} height={20} />
-        </Button>
-        <img
-          src={result.fullSrc || result.src}
-          alt={result.prompt || 'Generated result'}
-          width={1024}
-          height={1024}
-          className="max-h-full max-w-full rounded-[var(--wb-radius)] object-contain shadow-2xl"
-          decoding="async"
-        />
-        <Button
-          variant="ghost"
-          type="button"
-          onClick={onNext}
-          aria-label="Next recent result"
-          className="absolute right-3 z-10 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-2 text-[color:var(--wb-ink)]/65 transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
-        >
-          <ChevronRight width={20} height={20} />
-        </Button>
-      </div>
-    </dialog>
+      </DialogContent>
+    </Dialog>
   );
 };
 

@@ -1,3 +1,4 @@
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CozyLoader as LoaderCircle } from '../CozyMascot';
@@ -78,10 +79,6 @@ function useStylePresetCatalogSearchSurfaceController({
   const favoriteIds = useMemo(() => new Set(favorites), [favorites]);
   const [query, setQuery] = useState('');
   const [information, setInformation] = useState<StylePresetCatalogSearchResult | null>(null);
-  const informationRef = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    if (information) informationRef.current?.showModal();
-  }, [information]);
   const [packId, setPackId] = useState('');
   const [task, setTask] = useState('');
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -168,7 +165,6 @@ function useStylePresetCatalogSearchSurfaceController({
     onCopyPrompt,
     onUsePrompt,
     information,
-    informationRef,
     onSelectPreset,
   };
 }
@@ -191,7 +187,6 @@ function StylePresetCatalogSearchSurfaceView({
     onClose,
     setInformation,
     information,
-    informationRef,
     onSelectPreset,
   } = model;
 
@@ -247,45 +242,54 @@ function StylePresetCatalogSearchSurfaceView({
         key={JSON.stringify([model.query, model.packId, model.task])}
         model={model}
       />
-      {information && (
-        <dialog
-          ref={informationRef}
-          className="style-detail-dialog"
-          aria-label={t('styleCatalog.info', { name: information.name })}
-          onClose={() => setInformation(null)}
-          onCancel={() => setInformation(null)}
+      <Dialog
+        open={Boolean(information)}
+        onOpenChange={(open) => {
+          if (!open) setInformation(null);
+        }}
+      >
+        <DialogContent
+          showCloseButton={false}
+          aria-label={information ? t('styleCatalog.info', { name: information.name }) : undefined}
+          className="style-detail-dialog gap-0 p-0"
         >
-          <div className="flex items-center justify-between gap-4 p-4">
-            <h3>{information.name}</h3>
-            <Button
-              variant="ghost"
-              size="icon"
-              type="button"
-              aria-label={t('styleCatalog.closeInfo')}
-              onClick={() => informationRef.current?.close()}
-            >
-              <X width={16} height={16} />
-            </Button>
-          </div>
-          <div className="p-4 space-y-3">
-            <p>
-              {information.packName} · {information.categoryName}
-            </p>
-            <p>{information.styleAnchors?.join(', ') || information.tags.join(', ')}</p>
-            <p>{t('styleCatalog.supports', { tasks: information.supportedTasks.join(', ') })}</p>
-            <Button
-              variant="ghost"
-              type="button"
-              onClick={() => {
-                onSelectPreset(information);
-                setInformation(null);
-              }}
-            >
-              <ArrowRight width={14} height={14} /> {t('styleCatalog.browseCategory')}
-            </Button>
-          </div>
-        </dialog>
-      )}
+          {information && (
+            <>
+              <div className="flex items-center justify-between gap-4 p-4">
+                <h3>{information.name}</h3>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  type="button"
+                  aria-label={t('styleCatalog.closeInfo')}
+                  onClick={() => setInformation(null)}
+                >
+                  <X width={16} height={16} />
+                </Button>
+              </div>
+              <div className="p-4 space-y-3">
+                <p>
+                  {information.packName} · {information.categoryName}
+                </p>
+                <p>{information.styleAnchors?.join(', ') || information.tags.join(', ')}</p>
+                <p>
+                  {t('styleCatalog.supports', { tasks: information.supportedTasks.join(', ') })}
+                </p>
+                <Button
+                  variant="ghost"
+                  type="button"
+                  onClick={() => {
+                    onSelectPreset(information);
+                    setInformation(null);
+                  }}
+                >
+                  <ArrowRight width={14} height={14} /> {t('styleCatalog.browseCategory')}
+                </Button>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

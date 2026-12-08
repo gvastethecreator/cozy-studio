@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { useDialogFocus } from '../hooks/useDialogFocus';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import React from 'react';
 import { Brain as BrainCircuit, Xmark as X } from 'iconoir-react';
 
@@ -12,6 +12,7 @@ import { SessionOverview } from './SessionOverview';
 interface DebugPanelProps {
   isOpen: boolean;
   onClose: () => void;
+  onOpenChangeComplete?: (open: boolean) => void;
   logs: LogEntry[];
   workspaces: Workspace[];
   studioJobs: StudioJob[];
@@ -27,6 +28,7 @@ interface DebugPanelProps {
 export const DebugPanel: React.FC<DebugPanelProps> = ({
   isOpen,
   onClose,
+  onOpenChangeComplete,
   logs,
   workspaces,
   studioJobs,
@@ -38,30 +40,19 @@ export const DebugPanel: React.FC<DebugPanelProps> = ({
   onClearSelectedJob,
   onRetryJob,
 }) => {
-  const dialogRef = useDialogFocus<HTMLDialogElement>(isOpen, onClose);
-
-  if (!isOpen) {
-    return null;
-  }
-
   return (
-    <dialog
-      ref={dialogRef}
-      tabIndex={-1}
-      className="studio-modal fixed inset-0 z-50 m-0 h-full w-full max-h-none max-w-none bg-transparent p-0"
-      aria-label="Studio activity inspector"
-      aria-modal="true"
+    <Dialog
+      open={isOpen}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+      onOpenChangeComplete={onOpenChangeComplete}
     >
-      <Button
-        variant="ghost"
-        type="button"
-        aria-label="Close activity inspector"
-        tabIndex={-1}
-        onClick={onClose}
-        className="absolute inset-0 h-full w-full studio-scrim backdrop-blur-sm"
-      />
-
-      <div className="studio-dialog absolute inset-y-3 right-3 left-3 lg:left-auto lg:w-[min(960px,90vw)] overflow-hidden">
+      <DialogContent
+        showCloseButton={false}
+        aria-label="Studio activity inspector"
+        className="inset-y-3 right-3 left-auto h-[calc(100dvh-1.5rem)] w-[min(960px,calc(100vw-1.5rem))] max-w-none sm:max-w-none overflow-hidden gap-0 p-0"
+      >
         <div className="flex items-center justify-between border-b border-[color:var(--wb-line)] px-6 py-5">
           <div>
             <div className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
@@ -121,7 +112,7 @@ export const DebugPanel: React.FC<DebugPanelProps> = ({
             )}
           </main>
         </div>
-      </div>
-    </dialog>
+      </DialogContent>
+    </Dialog>
   );
 };

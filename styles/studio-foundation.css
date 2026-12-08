@@ -161,11 +161,11 @@ react-scan-overlay,
       animation-iteration-count: 1 !important;
       scroll-behavior: auto !important;
     }
-    :not([data-motion-surface], [data-gsap-dropdown]) {
+    :not([data-motion-surface]) {
       transition-property:
         opacity, color, background-color, border-color, outline-color, fill, stroke !important;
     }
-    :is([data-motion-surface], [data-gsap-dropdown]) {
+    :is([data-motion-surface]) {
       transition-property: color, background-color, border-color !important;
     }
   }
@@ -239,8 +239,7 @@ react-scan-overlay,
   }
 
   .vt-top-toolbar .studio-command-group,
-  .vt-top-toolbar .studio-command-surface,
-  .vt-top-toolbar [data-gsap-dropdown] {
+  .vt-top-toolbar .studio-command-surface {
     border: var(--wb-border-width) solid var(--wb-border) !important;
     box-shadow: none !important;
   }

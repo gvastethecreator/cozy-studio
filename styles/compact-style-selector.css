@@ -284,12 +284,6 @@
 .cs-popover,
 .cs-weight,
 .cs-preview {
-  position: fixed;
-  z-index: 60;
-  border: var(--wb-border-width) solid var(--wb-border);
-  border-radius: 8px;
-  background: var(--wb-panel);
-  box-shadow: var(--floating-shadow);
   max-width: calc(100vw - 16px);
   color: var(--wb-ink);
 }
@@ -645,7 +639,6 @@
 
 .cs-preview {
   width: 228px;
-  z-index: 80;
   padding: 7px;
 }
 

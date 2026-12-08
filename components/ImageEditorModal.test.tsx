@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import React from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ImageEditorModal, type ImageEditorDraft } from './ImageEditorModal';
 import { StudioImageOverlays } from './overlays/StudioImageOverlays';
@@ -82,8 +82,8 @@ describe('image editor draft', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open source' }));
     const prompt = await screen.findByRole('textbox', { name: 'Edit prompt' });
     fireEvent.change(prompt, { target: { value: 'source A draft' } });
-    fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
-    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
     fireEvent.click(screen.getByRole('button', { name: 'Open other' }));
     expect(
@@ -91,6 +91,7 @@ describe('image editor draft', () => {
     ).toBe('');
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'other A draft' } });
     fireEvent.click(screen.getByRole('button', { name: 'Close image editor' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     draftScope.key = 'workspace-b:studio';
     view.rerender(<Shell />);
     fireEvent.click(screen.getByRole('button', { name: 'Open source' }));
@@ -98,6 +99,7 @@ describe('image editor draft', () => {
       ((await screen.findByRole('textbox', { name: 'Edit prompt' })) as HTMLTextAreaElement).value,
     ).toBe('');
     fireEvent.click(screen.getByRole('button', { name: 'Close image editor' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
     draftScope.key = 'workspace-a:studio';
     view.rerender(<Shell />);
@@ -112,7 +114,7 @@ describe('image editor draft', () => {
     ).toBe('other A draft');
   });
 
-  it('keeps instruction and mask on dialog cancellation and explicitly discards the draft', () => {
+  it('keeps instruction and mask on dialog cancellation and explicitly discards the draft', async () => {
     vi.stubGlobal('CSS', { escape: (value: string) => value });
     vi.stubGlobal(
       'Image',
@@ -169,8 +171,8 @@ describe('image editor draft', () => {
     expect(draft?.mask).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(draft?.mask).toBe(mask);
-    fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
-    expect(props.onClose).toHaveBeenCalledOnce();
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    await waitFor(() => expect(props.onClose).toHaveBeenCalledOnce());
     expect(draft?.prompt).toBe('keep this edit');
     expect(draft?.mask).toBe(mask);
     first.unmount();

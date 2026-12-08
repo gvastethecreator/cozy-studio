@@ -9,7 +9,7 @@ import type { GenerationProviderId } from '../../packages/shared/src';
 import { isUntestedGenerationProvider } from '../../packages/shared/src/generationContracts';
 import { ProviderBrandMark, ProviderUntestedBadge } from '../ProviderBrandMark';
 import Tooltip from '../Tooltip';
-import { DemandMountedGsapDropdown } from '../ui/DemandMountedGsapDropdown';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 
 export interface ProviderQuickSwitchProps {
   provider: CommandCenterProviderProjection;
@@ -39,7 +39,6 @@ export function ProviderQuickSwitch({
   variant = 'toolbar',
 }: ProviderQuickSwitchProps) {
   const [open, setOpen] = React.useState(false);
-  const triggerRef = React.useRef<HTMLButtonElement>(null);
   const isRail = variant === 'rail';
 
   const selectProvider = React.useCallback(
@@ -53,69 +52,65 @@ export function ProviderQuickSwitch({
 
   return (
     <div className={cn('relative min-w-0', isRail ? 'flex w-full min-w-0' : null, className)}>
-      <Tooltip
-        content="Change image generation provider"
-        position="top"
-        hidden={open || isRail}
-        className="flex w-full min-w-0"
-      >
-        <ProviderTrigger
-          provider={provider}
-          compactMode={compactMode}
-          triggerClassName={triggerClassName}
-          showLabel={showLabel}
-          isRail={isRail}
-          triggerRef={triggerRef}
-          open={open}
-          onToggle={() => setOpen((value) => !value)}
-        />
-      </Tooltip>
-      <DemandMountedGsapDropdown
-        id="provider-quick-switch"
-        open={open}
-        onOpenChange={setOpen}
-        triggerRef={triggerRef}
-        placement={placement}
-        portal
-        role="dialog"
-        aria-label="Image generation provider"
-        className="w-72 p-2"
-      >
-        <div className="px-2 pb-2 pt-1">
-          <div className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-            Image provider
+      <Popover open={open} onOpenChange={setOpen}>
+        <Tooltip
+          content="Change image generation provider"
+          position="top"
+          hidden={open || isRail}
+          className="flex w-full min-w-0"
+        >
+          <ProviderTrigger
+            provider={provider}
+            compactMode={compactMode}
+            triggerClassName={triggerClassName}
+            showLabel={showLabel}
+            isRail={isRail}
+            open={open}
+          />
+        </Tooltip>
+        <PopoverContent
+          id="provider-quick-switch"
+          side={placement.startsWith('top') ? 'top' : 'bottom'}
+          align={placement.endsWith('right') ? 'end' : 'start'}
+          aria-label="Image generation provider"
+          className="w-72 gap-1 p-2"
+        >
+          <div className="px-2 pb-2 pt-1">
+            <div className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
+              Image provider
+            </div>
+            <div className="mt-1 text-[11px] font-semibold text-[color:var(--wb-ink)]">
+              Applies to the next generation.
+            </div>
           </div>
-          <div className="mt-1 text-[11px] font-semibold text-[color:var(--wb-ink)]">
-            Applies to the next generation.
+          <div className="space-y-1">
+            {providerOptions.map((option) => (
+              <ProviderOption
+                key={option.id}
+                option={option}
+                isSelected={option.id === provider.id}
+                isProviderSaving={isProviderSaving}
+                selectProvider={selectProvider}
+              />
+            ))}
           </div>
-        </div>
-        <div className="space-y-1">
-          {providerOptions.map((option) => (
-            <ProviderOption
-              key={option.id}
-              option={option}
-              isSelected={option.id === provider.id}
-              isProviderSaving={isProviderSaving}
-              selectProvider={selectProvider}
-            />
-          ))}
-        </div>
-        {onOpenSettings ? (
-          <Button
-            variant="ghost"
-            type="button"
-            data-dropdown-item
-            onClick={() => {
-              setOpen(false);
-              requestStudioSettingsDomain('providers');
-              onOpenSettings();
-            }}
-            className="mt-2 w-full rounded-[var(--wb-radius)] border-t border-[color:var(--wb-line)] px-3 py-2 text-left text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)] transition-colors hover:text-[color:var(--wb-ink)]"
-          >
-            Provider settings and diagnostics
-          </Button>
-        ) : null}
-      </DemandMountedGsapDropdown>
+          {onOpenSettings ? (
+            <Button
+              variant="ghost"
+              type="button"
+              data-dropdown-item
+              onClick={() => {
+                setOpen(false);
+                requestStudioSettingsDomain('providers');
+                onOpenSettings();
+              }}
+              className="mt-2 w-full rounded-[var(--wb-radius)] border-t border-[color:var(--wb-line)] px-3 py-2 text-left text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)] transition-colors hover:text-[color:var(--wb-ink)]"
+            >
+              Provider settings and diagnostics
+            </Button>
+          ) : null}
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }
@@ -181,22 +176,16 @@ function ProviderTrigger({
   triggerClassName,
   showLabel,
   isRail,
-  triggerRef,
   open,
-  onToggle,
 }: Pick<ProviderQuickSwitchProps, 'provider' | 'compactMode' | 'triggerClassName' | 'showLabel'> & {
   isRail: boolean;
-  triggerRef: React.RefObject<HTMLButtonElement | null>;
   open: boolean;
-  onToggle: () => void;
 }) {
   const providerLabel = provider.id === 'codex' ? 'Codex' : provider.label;
   return (
-    <Button
-      variant="ghost"
-      ref={triggerRef}
+    <PopoverTrigger
+      render={<Button variant="ghost" />}
       type="button"
-      onClick={onToggle}
       aria-label={`Image generation provider: ${providerLabel}. Change provider`}
       aria-haspopup="dialog"
       aria-expanded={open}
@@ -228,6 +217,6 @@ function ProviderTrigger({
             : `hidden shrink-0 transition-transform lg:block ${open ? 'rotate-180' : ''}`
         }
       />
-    </Button>
+    </PopoverTrigger>
   );
 }

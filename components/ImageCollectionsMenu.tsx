@@ -15,7 +15,7 @@ import {
 } from '../packages/shared/src';
 import { openStudioSettings } from '../lib/studioSettingsDomains';
 import { useT } from '../lib/i18n';
-import { DemandMountedGsapDropdown } from './ui/DemandMountedGsapDropdown';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { OrganizationCreatePopover } from './OrganizationCreatePopover';
 import {
   deleteCatalogCollection,
@@ -258,150 +258,153 @@ function OrganizationMenu({
       }));
   return (
     <div className="relative">
-      <Button
-        variant="secondary"
-        ref={ref}
-        type="button"
-        aria-label={title}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => {
-          setOpen(!open);
-          setLimit(15);
-          if (!open) refresh();
-        }}
-        className=" "
-      >
-        {active?.emoji ? <span>{active.emoji}</span> : <Icon width={16} height={16} />}
-        <span className="hidden max-w-28 truncate text-xs lg:inline">{active?.name ?? title}</span>
-        {isTag && search.tags.length > 0 && <span className="text-xs">{search.tags.length}</span>}
-      </Button>
-      <DemandMountedGsapDropdown
+      <Popover
         open={open}
-        onOpenChange={setOpen}
-        triggerRef={ref}
-        portal
-        placement="bottom-left"
-        className="organization-toolbar-menu studio-popover"
-        aria-label={title}
+        onOpenChange={(next) => {
+          setOpen(next);
+          setLimit(15);
+          if (next) refresh();
+        }}
       >
-        <OrganizationCreatePopover
-          kind={kind}
-          workspaceId={workspaceId}
-          imageIds={selectedImageIds}
-          onCreated={(value) => {
-            refresh();
-            if (!isTag && value.id) {
-              onOpenCollection?.(value.id);
-              setOpen(false);
-            }
-          }}
-        />
-        {!isTag && (
+        <PopoverTrigger
+          render={<Button variant="secondary" />}
+          ref={ref}
+          type="button"
+          aria-label={title}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          className=" "
+        >
+          {active?.emoji ? <span>{active.emoji}</span> : <Icon width={16} height={16} />}
+          <span className="hidden max-w-28 truncate text-xs lg:inline">
+            {active?.name ?? title}
+          </span>
+          {isTag && search.tags.length > 0 && <span className="text-xs">{search.tags.length}</span>}
+        </PopoverTrigger>
+        <PopoverContent
+          side="bottom"
+          align="start"
+          className="organization-toolbar-menu"
+          aria-label={title}
+        >
+          <OrganizationCreatePopover
+            kind={kind}
+            workspaceId={workspaceId}
+            imageIds={selectedImageIds}
+            onCreated={(value) => {
+              refresh();
+              if (!isTag && value.id) {
+                onOpenCollection?.(value.id);
+                setOpen(false);
+              }
+            }}
+          />
+          {!isTag && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                setSmartDialog(null);
+              }}
+            >
+              ＋ {t('smartCollection.new')}
+            </button>
+          )}
           <button
             type="button"
             role="menuitem"
             onClick={() => {
+              if (isTag) onQueryChange?.(search.text);
+              else onOpenCollection?.(null);
               setOpen(false);
-              setSmartDialog(null);
             }}
           >
-            ＋ {t('smartCollection.new')}
+            {t('library.organize.allImages')}
           </button>
-        )}
-        <button
-          type="button"
-          role="menuitem"
-          onClick={() => {
-            if (isTag) onQueryChange?.(search.text);
-            else onOpenCollection?.(null);
-            setOpen(false);
-          }}
-        >
-          {t('library.organize.allImages')}
-        </button>
-        <div
-          className="organization-scroll"
-          onScroll={(event) => {
-            const node = event.currentTarget;
-            if (node.scrollHeight - node.scrollTop - node.clientHeight < 64)
-              setLimit((value) => value + 15);
-          }}
-        >
-          {items.slice(0, limit).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role={isTag ? 'menuitemcheckbox' : 'menuitemradio'}
-              aria-checked={item.selected}
-              onClick={() => {
-                if (isTag) {
-                  const next = item.selected
-                    ? search.tags.filter((tag) => tag !== item.id)
-                    : [...search.tags, item.id];
-                  onQueryChange?.(
-                    [search.text, ...next.map(formatCatalogSearchTag)].filter(Boolean).join(' '),
-                  );
-                } else {
-                  onOpenCollection?.(item.id);
-                  setOpen(false);
-                }
-              }}
-            >
-              <span
-                aria-hidden="true"
-                className="organization-mark"
-                style={item.color ? { backgroundColor: item.color } : undefined}
+          <div
+            className="organization-scroll"
+            onScroll={(event) => {
+              const node = event.currentTarget;
+              if (node.scrollHeight - node.scrollTop - node.clientHeight < 64)
+                setLimit((value) => value + 15);
+            }}
+          >
+            {items.slice(0, limit).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role={isTag ? 'menuitemcheckbox' : 'menuitemradio'}
+                aria-checked={item.selected}
+                onClick={() => {
+                  if (isTag) {
+                    const next = item.selected
+                      ? search.tags.filter((tag) => tag !== item.id)
+                      : [...search.tags, item.id];
+                    onQueryChange?.(
+                      [search.text, ...next.map(formatCatalogSearchTag)].filter(Boolean).join(' '),
+                    );
+                  } else {
+                    onOpenCollection?.(item.id);
+                    setOpen(false);
+                  }
+                }}
               >
-                {item.emoji ?? (isTag ? '' : '📁')}
-              </span>
-              <span className="min-w-0 flex-1 truncate">{item.name}</span>
-              {item.smart && (
-                <span className="text-[var(--wb-muted)]">{t('smartCollection.marker')}</span>
-              )}
-              <span className="text-[var(--wb-dim)]">{item.count}</span>
-              {item.selected && <span aria-hidden="true">✓</span>}
-            </button>
-          ))}
-          {limit < items.length && (
-            <button type="button" role="menuitem" onClick={() => setLimit((value) => value + 15)}>
-              {t('library.organize.showMore')}
-            </button>
+                <span
+                  aria-hidden="true"
+                  className="organization-mark"
+                  style={item.color ? { backgroundColor: item.color } : undefined}
+                >
+                  {item.emoji ?? (isTag ? '' : '📁')}
+                </span>
+                <span className="min-w-0 flex-1 truncate">{item.name}</span>
+                {item.smart && (
+                  <span className="text-[var(--wb-muted)]">{t('smartCollection.marker')}</span>
+                )}
+                <span className="text-[var(--wb-dim)]">{item.count}</span>
+                {item.selected && <span aria-hidden="true">✓</span>}
+              </button>
+            ))}
+            {limit < items.length && (
+              <button type="button" role="menuitem" onClick={() => setLimit((value) => value + 15)}>
+                {t('library.organize.showMore')}
+              </button>
+            )}
+          </div>
+          {loading && <p role="status">{t('library.organize.loading')}</p>}
+          {error && (
+            <p role="alert">
+              {error}{' '}
+              <Button variant="ghost" type="button" onClick={refresh}>
+                {t('library.organize.retry')}
+              </Button>
+            </p>
           )}
-        </div>
-        {loading && <p role="status">{t('library.organize.loading')}</p>}
-        {error && (
-          <p role="alert">
-            {error}{' '}
-            <Button variant="ghost" type="button" onClick={refresh}>
-              {t('library.organize.retry')}
-            </Button>
-          </p>
-        )}
-        <div className="organization-menu-separator" />
-        <OrganizationMenuFooter
-          history={history}
-          historyError={historyError}
-          active={active}
-          selectedImageIds={selectedImageIds}
-          busy={busy}
-          kind={kind}
-          onChange={changeCollection}
-          onEditRules={() => {
-            setOpen(false);
-            setSmartDialog(active);
-          }}
-          onManage={() => {
-            setOpen(false);
-            openStudioSettings('organization');
-          }}
-          onDelete={() => {
-            setOpen(false);
-            setConfirmDelete(true);
-          }}
-        />
-        {actionError && <p role="alert">{actionError}</p>}
-      </DemandMountedGsapDropdown>
+          <div className="organization-menu-separator" />
+          <OrganizationMenuFooter
+            history={history}
+            historyError={historyError}
+            active={active}
+            selectedImageIds={selectedImageIds}
+            busy={busy}
+            kind={kind}
+            onChange={changeCollection}
+            onEditRules={() => {
+              setOpen(false);
+              setSmartDialog(active);
+            }}
+            onManage={() => {
+              setOpen(false);
+              openStudioSettings('organization');
+            }}
+            onDelete={() => {
+              setOpen(false);
+              setConfirmDelete(true);
+            }}
+          />
+          {actionError && <p role="alert">{actionError}</p>}
+        </PopoverContent>
+      </Popover>
       {smartDialog !== undefined && (!smartDialog || smartDialog.workspaceId === workspaceId) && (
         <SmartCollectionDialog
           key={`${workspaceId}-${smartDialog?.id ?? 'new'}`}

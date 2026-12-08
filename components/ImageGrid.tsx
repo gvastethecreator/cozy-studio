@@ -50,7 +50,7 @@ import { parseCatalogSearch } from '../packages/shared/src';
 import { ImageOrganizationDialog } from './ImageOrganizationDialog';
 import { MoveToWorkspaceDialog } from './MoveToWorkspaceDialog';
 import { OrganizeSuggestionsDialog } from './OrganizeSuggestionsDialog';
-import { DemandMountedGsapDropdown } from './ui/DemandMountedGsapDropdown';
+import { Menu, MenuContent, MenuTrigger, MenuRadioGroup, MenuRadioItem } from './ui/menu';
 import { copyImageToClipboard, downloadImage, generateSmartFilename } from '../utils/fileUtils';
 import Tooltip from './Tooltip';
 import { getCatalogImageDetail } from '../services/studio-api/catalog';
@@ -1672,76 +1672,72 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
           </label>
         </Tooltip>
         <div className="relative">
-          <Tooltip content={t('library.sortTooltip')} position="bottom">
-            <Button
-              variant="secondary"
-              ref={sortButtonRef}
-              type="button"
-              onClick={() => setIsSortMenuOpen((open) => !open)}
-              aria-label={t('library.sortActive', { label: t(activeSortOption.labelKey) })}
-              aria-haspopup="menu"
-              aria-expanded={isSortMenuOpen}
-              aria-controls={sortMenuId}
-              className={`  ${
-                isSortMenuOpen
-                  ? 'border-[color:var(--wb-line)] bg-[color:var(--wb-bar)]/95 text-[color:var(--wb-ink)]'
-                  : 'border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] hover:border-[color:var(--wb-border)] hover:bg-[color:var(--wb-bar)] hover:text-[color:var(--wb-ink)]'
-              }`}
+          <Menu open={isSortMenuOpen} onOpenChange={setIsSortMenuOpen} modal={false}>
+            <Tooltip content={t('library.sortTooltip')} position="bottom">
+              <MenuTrigger
+                render={<Button variant="secondary" />}
+                ref={sortButtonRef}
+                type="button"
+                aria-label={t('library.sortActive', { label: t(activeSortOption.labelKey) })}
+                aria-haspopup="menu"
+                aria-expanded={isSortMenuOpen}
+                aria-controls={sortMenuId}
+                className={`  ${
+                  isSortMenuOpen
+                    ? 'border-[color:var(--wb-line)] bg-[color:var(--wb-bar)]/95 text-[color:var(--wb-ink)]'
+                    : 'border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] hover:border-[color:var(--wb-border)] hover:bg-[color:var(--wb-bar)] hover:text-[color:var(--wb-ink)]'
+                }`}
+              >
+                <ArrowUpDown width={16} height={16} />
+                <span className="hidden max-w-32 truncate text-[length:var(--wbp-label)] font-semibold tracking-normal lg:inline">
+                  {t(activeSortOption.labelKey)}
+                </span>
+              </MenuTrigger>
+            </Tooltip>
+            <MenuContent
+              id={sortMenuId}
+              side="bottom"
+              align="end"
+              className="w-64 overflow-hidden p-1.5"
             >
-              <ArrowUpDown width={16} height={16} />
-              <span className="hidden max-w-32 truncate text-[length:var(--wbp-label)] font-semibold tracking-normal lg:inline">
-                {t(activeSortOption.labelKey)}
-              </span>
-            </Button>
-          </Tooltip>
-          <DemandMountedGsapDropdown
-            id={sortMenuId}
-            open={isSortMenuOpen}
-            onOpenChange={setIsSortMenuOpen}
-            triggerRef={sortButtonRef}
-            placement="bottom-right"
-            className="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-64 overflow-hidden p-1.5"
-          >
-            <div className="px-2 pb-1 pt-1 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]">
-              {t('library.sortHeading')}
-            </div>
-            <div className="grid gap-1">
-              {IMAGE_GRID_SORT_OPTIONS.map((option) => {
-                const selected = option.value === sortOrder;
+              <div className="px-2 pb-1 pt-1 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]">
+                {t('library.sortHeading')}
+              </div>
+              <MenuRadioGroup
+                value={sortOrder}
+                onValueChange={(value) =>
+                  onLibraryFiltersChange({ sort: value as typeof sortOrder })
+                }
+                className="grid gap-1"
+              >
+                {IMAGE_GRID_SORT_OPTIONS.map((option) => {
+                  const selected = option.value === sortOrder;
 
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={selected}
-                    data-dropdown-item
-                    onClick={() => {
-                      onLibraryFiltersChange({ sort: option.value });
-                      setIsSortMenuOpen(false);
-                    }}
-                    className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-[var(--wb-radius)] px-2.5 text-left transition-[background-color,color,transform] ${
-                      selected
-                        ? 'bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] text-[color:var(--wb-ink)]'
-                        : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]'
-                    }`}
-                  >
-                    <span className="min-w-0">
-                      <span className="block truncate text-[length:var(--wbp-label)] font-semibold tracking-normal">
-                        {t(option.labelKey)}
+                  return (
+                    <MenuRadioItem
+                      key={option.value}
+                      value={option.value}
+                      label={t(option.labelKey)}
+                      className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-[var(--wb-radius)] pl-8 pr-2.5 text-left transition-[background-color,color,transform] ${
+                        selected
+                          ? 'bg-accent-tint text-[color:var(--wb-ink)]'
+                          : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]'
+                      }`}
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate text-[length:var(--wbp-label)] font-normal tracking-normal">
+                          {t(option.labelKey)}
+                        </span>
+                        <span className="mt-0.5 block truncate text-[length:var(--wbp-label)] font-normal normal-case tracking-normal text-[color:var(--wb-dim)]">
+                          {t(option.descriptionKey)}
+                        </span>
                       </span>
-                      <span className="mt-0.5 block truncate text-[length:var(--wbp-label)] font-semibold normal-case tracking-normal text-[color:var(--wb-dim)]">
-                        {t(option.descriptionKey)}
-                      </span>
-                    </span>
-                    {selected ? (
-                      <Check width={14} height={14} className="shrink-0 text-accent-ink" />
-                    ) : null}
-                  </button>
-                );
-              })}
-            </div>
-          </DemandMountedGsapDropdown>
+                    </MenuRadioItem>
+                  );
+                })}
+              </MenuRadioGroup>
+            </MenuContent>
+          </Menu>
         </div>
       </div>
     </div>

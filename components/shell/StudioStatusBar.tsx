@@ -1,5 +1,6 @@
+import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { LayoutRight as SidebarRight } from 'iconoir-react';
 
 import type { UseCatalogResult } from '../../hooks/useCatalogPage';
@@ -47,26 +48,6 @@ export function StudioStatusBar({
   runtimeDetails = NO_RUNTIME_DETAILS,
 }: StudioStatusBarProps) {
   const [isStatusOpen, setIsStatusOpen] = useState(false);
-  const statusRoot = useRef<HTMLDivElement>(null);
-  const statusTrigger = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!isStatusOpen) return;
-    const keydown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      setIsStatusOpen(false);
-      statusTrigger.current?.focus();
-    };
-    const pointerdown = (event: PointerEvent) => {
-      if (event.target instanceof Node && !statusRoot.current?.contains(event.target))
-        setIsStatusOpen(false);
-    };
-    document.addEventListener('keydown', keydown);
-    document.addEventListener('pointerdown', pointerdown);
-    return () => {
-      document.removeEventListener('keydown', keydown);
-      document.removeEventListener('pointerdown', pointerdown);
-    };
-  }, [isStatusOpen]);
   const closeStatusThen = (action: () => void) => () => {
     setIsStatusOpen(false);
     action();
@@ -211,28 +192,25 @@ export function StudioStatusBar({
 
       <div className="studio-status-spacer" />
 
-      <div ref={statusRoot} className="studio-status-flyout-anchor relative shrink-0">
-        <Tooltip content={runtimeStatus.tooltip} position="top" hidden={isStatusOpen}>
-          <Button
-            variant="ghost"
-            ref={statusTrigger}
-            type="button"
-            onClick={() => setIsStatusOpen(!isStatusOpen)}
-            aria-expanded={isStatusOpen}
-            aria-label={`Open runtime status: ${runtimeStatus.label}`}
-            className={`studio-command-surface studio-hit-target flex min-h-0 h-7 shrink-0 items-center justify-center rounded-[var(--wb-radius)] border border-transparent px-2 ${runtimeStatus.tone === 'success' ? 'text-[color:var(--wb-success)]' : 'text-[color:var(--wb-danger)]'}`}
-          >
-            <CozyStatusCup healthy={runtimeStatus.tone === 'success'} />
-          </Button>
-        </Tooltip>
-        {isStatusOpen ? (
+      <div className="studio-status-flyout-anchor relative shrink-0">
+        <Popover open={isStatusOpen} onOpenChange={setIsStatusOpen}>
+          <Tooltip content={runtimeStatus.tooltip} position="top" hidden={isStatusOpen}>
+            <PopoverTrigger
+              render={<Button variant="ghost" />}
+              type="button"
+              aria-expanded={isStatusOpen}
+              aria-label={`Open runtime status: ${runtimeStatus.label}`}
+              className={`studio-command-surface studio-hit-target flex min-h-0 h-7 shrink-0 items-center justify-center rounded-[var(--wb-radius)] border border-transparent px-2 ${runtimeStatus.tone === 'success' ? 'text-[color:var(--wb-success)]' : 'text-[color:var(--wb-danger)]'}`}
+            >
+              <CozyStatusCup healthy={runtimeStatus.tone === 'success'} />
+            </PopoverTrigger>
+          </Tooltip>
           <RuntimeStatusPanel
             commandCenter={commandCenter}
             providerUsage={providerUsage}
             details={runtimeDetails}
             onClose={() => {
               setIsStatusOpen(false);
-              statusTrigger.current?.focus();
             }}
             onOpenSettings={onOpenSettings && closeStatusThen(onOpenSettings)}
             onOpenSetupGuide={closeStatusThen(onOpenOnboarding)}
@@ -240,7 +218,7 @@ export function StudioStatusBar({
               if (!isQueueOpen) onToggleQueue();
             })}
           />
-        ) : null}
+        </Popover>
       </div>
 
       <Tooltip

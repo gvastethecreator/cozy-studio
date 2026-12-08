@@ -678,16 +678,8 @@ button.studio-status-provider:hover {
   padding: 0;
   overflow: hidden;
 }
-.create-workflow-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 69;
-  background: rgb(0 0 0 / 48%);
-  backdrop-filter: blur(4px) saturate(0.35);
-}
 .create-tools,
 .create-tool-scroll,
-.create-workflow-popover,
 .create-format-popover,
 .create-prompt-input {
   scrollbar-width: thin;
@@ -764,7 +756,6 @@ button.studio-status-provider:hover {
 .create-workflow-chevron.is-open {
   transform: rotate(180deg);
 }
-.create-workflow-popover,
 .create-format-popover {
   z-index: 70;
   overflow: auto;
@@ -774,26 +765,6 @@ button.studio-status-provider:hover {
   border-radius: 6px;
   background: var(--create-raised);
   box-shadow: var(--shadow-overlay);
-}
-.create-workflow-block.is-header .create-workflow-popover {
-  position: fixed;
-  top: var(--create-workflow-popover-top);
-  left: 50%;
-  right: auto;
-  width: min(940px, calc(100vw - 32px));
-  max-height: min(780px, calc(100dvh - var(--create-workflow-popover-top) - 24px));
-  padding: 18px;
-  border-radius: 16px;
-  transform: translateX(-50%);
-  transform-origin: top center;
-  clip-path: inset(0 round 16px);
-}
-@starting-style {
-  .create-workflow-block.is-header
-    .create-workflow-popover:is([data-entry='pointer'], [data-entry='keyboard']) {
-    opacity: 0;
-    transform: translate(-50%, -8px) scale(0.97);
-  }
 }
 .create-workflow-popover-heading {
   display: flex;
@@ -832,7 +803,7 @@ button.studio-status-provider:hover {
   font-size: var(--wbp-label, 12px);
   line-height: 1.5;
 }
-.create-workflow-popover [role='option'] {
+.create-workflow-options-shell [role='option'] {
   border-radius: 8px;
 }
 .create-workflow-options {
@@ -913,10 +884,6 @@ button.studio-status-provider:hover {
   }
 }
 @media (max-width: 640px) {
-  .create-workflow-block.is-header .create-workflow-popover {
-    width: calc(100vw - 20px);
-    padding: 16px;
-  }
   .create-workflow-options {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
@@ -928,7 +895,6 @@ button.studio-status-provider:hover {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .create-workflow-popover[data-entry='pointer'],
   .create-workflow-chevron {
     transition: none;
   }
@@ -2665,6 +2631,8 @@ button.studio-status-provider:hover {
 /* Shared action metrics and stable workbench surfaces. */
 .studio-tooltip {
   position: fixed;
+  margin: 0;
+  inset: auto;
   z-index: 2147483647;
   pointer-events: none;
   max-width: min(360px, calc(100vw - 16px));
@@ -2675,25 +2643,24 @@ button.studio-status-provider:hover {
   border-radius: var(--wb-radius, 6px);
   background: var(--wb-panel);
   color: var(--wb-ink);
-  box-shadow: 0 4px 16px #0004;
+  box-shadow: var(--shadow-overlay);
   font: 12px/1.4 var(--font-sans);
   overflow-wrap: anywhere;
   translate: 0 3px;
-  clip-path: inset(100% 0 0 round var(--wb-radius));
+  opacity: 0;
   transition:
-    translate 140ms var(--wb-ease),
-    clip-path 140ms var(--wb-ease);
+    translate 140ms var(--motion-ease-out),
+    opacity 140ms var(--motion-ease-out);
 }
 .studio-tooltip[data-side='bottom'] {
   translate: 0 -3px;
-  clip-path: inset(0 0 100% round var(--wb-radius));
 }
 .studio-tooltip[data-open='true'] {
   translate: 0 0;
-  clip-path: inset(0 round var(--wb-radius));
+  opacity: 1;
   @starting-style {
     translate: 0 3px;
-    clip-path: inset(100% 0 0 round var(--wb-radius));
+    opacity: 0;
   }
 }
 
@@ -3731,89 +3698,7 @@ html[data-theme='paper'] .cozy-mark {
   flex: 0 1 220px;
   min-width: min(170px, 100%);
 }
-.style-filter-field {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  min-height: 34px;
-  align-items: center;
-  gap: 6px;
-  padding-inline-end: 8px;
-  border: var(--wb-border-width) solid var(--wb-line);
-  border-radius: var(--wb-radius);
-  color: var(--wb-muted);
-  background: var(--wb-well);
-  cursor: text;
-}
-.style-filter-field:focus-within {
-  border-color: var(--wb-accent);
-}
-.style-filter-field input {
-  flex: 1;
-  min-width: 0;
-  min-height: 32px;
-  padding: 4px 8px;
-  border: 0;
-  outline: 0;
-  color: var(--wb-ink);
-  background: transparent;
-  font-size: var(--wbp-label, 12px);
-}
-.style-filter-popup {
-  position: absolute;
-  z-index: 60;
-  inset-block-start: calc(100% + 4px);
-  inset-inline: 0;
-  max-height: min(20rem, 45dvh);
-  overflow: auto;
-  padding: 4px;
-  border: var(--wb-border-width) solid var(--wb-line);
-  border-radius: var(--wb-radius);
-  background: var(--wb-panel);
-  box-shadow: 0 12px 24px color-mix(in srgb, black 25%, transparent);
-}
-.style-filter-popup[data-placement='above'] {
-  inset-block: auto calc(100% + 4px);
-}
-.style-filter-popup [role='option'] > svg {
-  flex-shrink: 0;
-}
-.style-filter-popup [role='option'] {
-  display: flex;
-  min-height: 32px;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 8px;
-  border-radius: var(--wb-radius);
-  color: var(--wb-ink);
-  font-size: var(--wbp-label, 12px);
-  cursor: pointer;
-}
-.style-filter-popup [role='option']:is([data-active='true'], :hover) {
-  background: color-mix(in srgb, var(--wb-ink) 10%, transparent);
-}
-.style-filter-popup [role='option'][aria-selected='true'] {
-  color: var(--wb-accent-ink);
-  background: var(--accent-tint);
-  font-weight: 600;
-}
-.style-filter-popup [role='option'][data-active='true'] {
-  background: var(--accent-tint);
-  box-shadow: inset 2px 0 var(--control-edge);
-}
-.style-filter-popup [role='option'] > span {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.style-filter-popup [role='option'] > span > small {
-  display: block;
-}
-.style-filter-popup small,
-.style-filter-popup p {
-  color: var(--wb-muted);
-  font-size: var(--wbp-label, 12px);
-}
+
 .style-filter-popup p {
   padding: 6px 8px;
 }
@@ -4601,24 +4486,6 @@ html[data-theme='paper'] .cozy-mark {
   .studio-status-mobile-jobs {
     display: none;
   }
-}
-
-.create-workflow-popover[data-entry] {
-  transition:
-    transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 220ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-.create-workflow-block.is-header .create-workflow-popover[data-entry='exit'] {
-  transform: translate(-50%, -8px) scale(0.97);
-  opacity: 0;
-  pointer-events: none;
-}
-.create-workflow-backdrop[data-open='false'] {
-  pointer-events: none;
-  opacity: 0;
-}
-.create-workflow-popover[data-reduced-motion='true'] {
-  transition: none !important;
 }
 
 .create-workspace[data-animation-engine] .create-side-panel {

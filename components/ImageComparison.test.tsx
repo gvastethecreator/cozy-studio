@@ -122,6 +122,6 @@ it('compares originals in a grid at one zoom and position, picks a favorite and 
     'true',
   );
 
-  fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
-  expect(close).toHaveBeenCalledOnce();
+  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+  await waitFor(() => expect(close).toHaveBeenCalledOnce());
 });

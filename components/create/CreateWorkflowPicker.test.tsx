@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { CreateWorkflowPicker } from './CreateWorkflowPicker';
@@ -32,7 +32,7 @@ describe('CreateWorkflowPicker', () => {
     fireEvent.click(trigger);
     const listbox = screen.getByRole('listbox', { name: 'Workflows' });
     expect(listbox).toBeTruthy();
-    expect(listbox.className).toContain('custom-scrollbar');
+    expect(screen.getByRole('dialog').className).toContain('custom-scrollbar');
     const options = await screen.findAllByRole('option');
     expect(options).toHaveLength(WORKFLOW_CATEGORIES.flatMap((group) => group.workflows).length);
     const scenes = options.map((option) => {
@@ -95,9 +95,9 @@ describe('CreateWorkflowPicker', () => {
     const selected = await screen.findByRole('option', { name: 'Open character poses' });
     expect(screen.getByRole('group', { name: 'Character' }).contains(selected)).toBe(true);
     expect(selected.getAttribute('aria-selected')).toBe('true');
-    expect(document.activeElement).toBe(selected);
-    expect(screen.getByRole('listbox').getAttribute('data-entry')).toBe('keyboard');
-    expect(document.querySelector('.create-workflow-backdrop')).not.toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(selected));
+    expect(screen.getByRole('dialog').getAttribute('data-entry')).toBe('css');
+    expect(document.querySelector('[data-name=overlay-backdrop]')).not.toBeNull();
     fireEvent.keyDown(selected, { key: 'ArrowDown' });
     expect(document.activeElement).toBe(
       screen.getByRole('option', { name: 'Open character sprites' }),
@@ -109,14 +109,17 @@ describe('CreateWorkflowPicker', () => {
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     expect(screen.queryByRole('listbox')).toBeNull();
     expect(document.activeElement).toBe(trigger);
-    expect(document.querySelector('.create-workflow-backdrop')?.getAttribute('data-open')).toBe(
-      'false',
+    await waitFor(() =>
+      expect(document.querySelector('[data-name=overlay-backdrop][data-open]')).toBeNull(),
     );
     fireEvent.click(trigger);
-    fireEvent.pointerDown(document.querySelector('.create-workflow-backdrop')!);
-    expect(screen.queryByRole('listbox')).toBeNull();
-    expect(document.querySelector('.create-workflow-backdrop')?.getAttribute('data-open')).toBe(
-      'false',
+    const backdrop = document.querySelector('[data-name=overlay-backdrop]')!;
+    fireEvent.pointerDown(backdrop, { button: 0, pointerId: 1, isPrimary: true });
+    fireEvent.pointerUp(backdrop, { button: 0, pointerId: 1, isPrimary: true });
+    fireEvent.click(backdrop);
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+    await waitFor(() =>
+      expect(document.querySelector('[data-name=overlay-backdrop][data-open]')).toBeNull(),
     );
     expect(document.activeElement).toBe(trigger);
   });

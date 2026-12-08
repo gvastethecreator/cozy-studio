@@ -1,7 +1,7 @@
+import { Popover, PopoverContent } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/Slider';
-import { AnimatePresence } from '../../lib/gsapMotion';
 import {
   Check,
   NavArrowDown as ChevronDown,
@@ -146,8 +146,8 @@ function useCompactStyleSelectorController({
   const rootRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const popRef = useRef<HTMLDialogElement>(null);
-  const weightRef = useRef<HTMLDialogElement>(null);
+  const popRef = useRef<HTMLDivElement>(null);
+  const weightRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const previewAnchorRef = useRef<HTMLElement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -302,80 +302,16 @@ function useCompactStyleSelectorController({
     const root = rootRef.current;
     if (!pop || !root || !menuOpen) return;
     const tray = root.closest<HTMLElement>('.create-tools') ?? root;
-    const trayRect = tray.getBoundingClientRect();
     const rootRect = root.getBoundingClientRect();
-    const vw = document.documentElement.clientWidth;
-    const vh = window.innerHeight;
-    const width = Math.min(Math.max(rootRect.width, 400), vw - 16);
-    pop.style.width = `${width}px`;
-    const availableHeight = vh - 16;
-    const height = Math.min(Math.max(trayRect.height, 560), availableHeight);
-    const top = clamp(trayRect.top, 8, vh - height - 8);
-    pop.style.height = `${height}px`;
-    let left = trayRect.right + 8;
-    if (left + width > vw - 8) {
-      left = Math.max(8, trayRect.left - width - 8);
-    }
-    pop.style.transformOrigin = left >= trayRect.right ? 'top left' : 'top right';
-    pop.style.left = `${clamp(left, 8, Math.max(8, vw - width - 8))}px`;
-    pop.style.top = `${top}px`;
+    pop.style.width = `${Math.min(Math.max(rootRect.width, 400), document.documentElement.clientWidth - 16)}px`;
+    pop.style.height = `${Math.min(Math.max(tray.getBoundingClientRect().height, 560), window.innerHeight - 16)}px`;
   }, [menuOpen]);
-
-  const positionWeight = useCallback(() => {
-    const panel = weightRef.current;
-    const root = rootRef.current;
-    if (!panel || !root || !weightId) return;
-    const anchor = root.querySelector<HTMLElement>(`[data-strength="${CSS.escape(weightId)}"]`);
-    if (!anchor) return;
-    const rect = anchor.getBoundingClientRect();
-    const vw = document.documentElement.clientWidth;
-    const vh = window.innerHeight;
-    const width = panel.offsetWidth;
-    const height = panel.offsetHeight;
-    panel.style.left = `${clamp(rect.right - width, 8, Math.max(8, vw - width - 8))}px`;
-    panel.style.top = `${clamp(
-      rect.bottom + height + 7 <= vh - 8 ? rect.bottom + 7 : rect.top - height - 7,
-      8,
-      Math.max(8, vh - height - 8),
-    )}px`;
-  }, [weightId]);
-
-  const positionPreview = useCallback(() => {
-    const panel = previewRef.current;
-    const anchor = previewAnchorRef.current;
-    if (!panel || !anchor || !preview.result) return;
-    const a = anchor.getBoundingClientRect();
-    const dockToMenu = Boolean(menuOpen && popRef.current?.contains(anchor));
-    const boundary = dockToMenu
-      ? popRef.current!.getBoundingClientRect()
-      : (rootRef.current?.getBoundingClientRect() ?? a);
-    const vw = document.documentElement.clientWidth;
-    const vh = window.innerHeight;
-    const width = panel.offsetWidth;
-    const height = panel.offsetHeight;
-    let left: number;
-    if (boundary.right + 10 + width <= vw - 8) {
-      left = boundary.right + 10;
-    } else if (boundary.left - 10 - width >= 8) {
-      left = boundary.left - 10 - width;
-    } else {
-      left = clamp(a.left, 8, vw - width - 8);
-    }
-    const top = clamp(a.top + a.height / 2 - height / 2, 8, Math.max(8, vh - height - 8));
-    panel.style.left = `${clamp(left, 8, Math.max(8, vw - width - 8))}px`;
-    panel.style.top = `${top}px`;
-  }, [menuOpen, preview.result]);
-
   useLayoutEffect(() => {
     positionPopover();
-    positionWeight();
-    positionPreview();
-  }, [positionPopover, positionPreview, positionWeight, results.length, route, query, catalog]);
+  }, [positionPopover, results.length, route, query, catalog]);
 
   const positionOverlays = useEffectEvent(() => {
     positionPopover();
-    positionWeight();
-    positionPreview();
   });
 
   useEffect(() => {
@@ -423,7 +359,7 @@ function useCompactStyleSelectorController({
         previewAnchorRef.current?.removeAttribute('aria-describedby');
         previewAnchorRef.current = anchor;
         anchor.setAttribute('aria-describedby', previewId);
-        positionPreview();
+        setPreview((current) => ({ ...current }));
         return;
       }
       if (preview.result) {
@@ -434,7 +370,7 @@ function useCompactStyleSelectorController({
         if (anchor.isConnected) void showPreview(result, anchor, false);
       }, delay);
     },
-    [positionPreview, preview.result, previewId, showPreview],
+    [preview.result, previewId, showPreview],
   );
 
   const deferHidePreview = useCallback(() => {
@@ -621,6 +557,7 @@ function useCompactStyleSelectorController({
         <CompactCatalogMenu
           model={{
             portalProps: portalProps,
+            rootRef: rootRef,
             popRef: popRef,
             popoverId: popoverId,
             menuOpen: menuOpen,
@@ -654,17 +591,24 @@ function useCompactStyleSelectorController({
       )
     : null;
 
-  const weightSlot = weightId ? selectedSlot(weightId) : null;
+  const [lastWeightId, setLastWeightId] = useState(weightId);
+  if (weightId && weightId !== lastWeightId) setLastWeightId(weightId);
+  const displayedWeightId = weightId ?? lastWeightId;
+  const weightSlot = displayedWeightId ? selectedSlot(displayedWeightId) : null;
   const weightName = weightSlot ? getStyleRuntimePresetDisplayName(weightSlot.preset) : '';
   const weightIndex = weightSlot
     ? selectedStyles.findIndex((slot) => slot.preset.id === weightSlot.preset.id)
     : -1;
   const weight = createPortal(
-    <AnimatePresence>
+    <>
       {weightSlot ? (
         <CompactStyleIntensity
           model={{
             portalProps: portalProps,
+            rootRef: rootRef,
+            weightId: displayedWeightId,
+            weightOpen: Boolean(weightId),
+            closeWeight: closeWeight,
             weightRef: weightRef,
             weightIdAttr: weightIdAttr,
             keyboardRef: keyboardRef,
@@ -678,7 +622,7 @@ function useCompactStyleSelectorController({
           }}
         />
       ) : null}
-    </AnimatePresence>,
+    </>,
     document.body,
   );
 
@@ -686,6 +630,9 @@ function useCompactStyleSelectorController({
   const previewPanel = createPortal(
     <CompactStylePreview
       portalProps={portalProps}
+      rootRef={rootRef}
+      popRef={popRef}
+      previewAnchorRef={previewAnchorRef}
       previewRef={previewRef}
       previewId={previewId}
       keyboardRef={keyboardRef}
@@ -747,11 +694,13 @@ function useCompactStyleSelectorController({
     renderStyleChoice,
     results,
     weightRef,
+    weightOpen: Boolean(weightId),
     weightSlot,
     onSetStrength,
     weightName,
     weightIndex,
     onMove,
+    previewAnchorRef,
     previewRef,
     previewId,
     preview,
@@ -954,6 +903,7 @@ function CompactCatalogMenu({
   model: Pick<
     CompactStyleSelectorViewModel,
     | 'portalProps'
+    | 'rootRef'
     | 'popRef'
     | 'popoverId'
     | 'menuOpen'
@@ -985,6 +935,7 @@ function CompactCatalogMenu({
 }): React.ReactElement {
   const {
     portalProps,
+    rootRef,
     popRef,
     popoverId,
     menuOpen,
@@ -1006,138 +957,147 @@ function CompactCatalogMenu({
   } = model;
 
   return (
-    <dialog
-      open
-      aria-modal="false"
-      {...portalProps}
-      ref={popRef}
-      id={popoverId}
-      className={`${portalProps.className} studio-panel-dialog cs-popover`}
-      hidden={!menuOpen}
-      inert={!menuOpen}
-      data-keyboard={keyboardRef.current || undefined}
-      aria-label="Add styles"
-      onKeyDown={(event) => {
-        const choices = [
-          ...(listRef.current?.querySelectorAll<HTMLButtonElement>('.cs-choice') ?? []),
-        ];
-        const index = choices.indexOf(document.activeElement as HTMLButtonElement);
-        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-          if (!choices.length) return;
-          event.preventDefault();
-          const next =
-            index < 0
-              ? event.key === 'ArrowDown'
-                ? 0
-                : choices.length - 1
-              : clamp(index + (event.key === 'ArrowDown' ? 1 : -1), 0, choices.length - 1);
-          choices[next]?.focus({ preventScroll: true });
-          choices[next]?.scrollIntoView({ block: 'nearest' });
-          return;
+    <Popover open={menuOpen} dismissible={false} modal={false}>
+      <PopoverContent
+        anchor={
+          rootRef.current?.closest<HTMLElement>('.create-tools') ?? rootRef.current ?? undefined
         }
-        if ((event.key === 'Home' || event.key === 'End') && index >= 0) {
-          event.preventDefault();
-          choices[event.key === 'Home' ? 0 : choices.length - 1]?.focus({
-            preventScroll: true,
-          });
-          return;
-        }
-        if (event.key === 'ArrowLeft' && index >= 0 && (query.trim() || route.view !== 'packs')) {
-          event.preventDefault();
-          goBack();
-          return;
-        }
-        if (event.key === 'ArrowRight' && index >= 0 && route.view === 'packs') {
-          event.preventDefault();
-          choices[index]?.click();
-        }
-      }}
-    >
-      <div className="cs-search">
-        <Search width={15} height={15} aria-hidden="true" />
-        <Input
-          ref={searchRef}
-          type="search"
-          autoComplete="off"
-          spellCheck={false}
-          placeholder="Search styles…"
-          aria-label="Search all styles"
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            closePreview();
-            if (listRef.current) listRef.current.scrollTop = 0;
-          }}
-          onKeyDown={(event) => {
-            if (event.key !== 'Enter') return;
+        side="right"
+        align="start"
+        initialFocus="input"
+        finalFocus="none"
+        keepMounted
+
+        {...portalProps}
+        ref={popRef}
+        id={popoverId}
+        className={`${portalProps.className.replace(' studio-popover', '')} cs-popover gap-0 p-0`}
+        data-keyboard={keyboardRef.current || undefined}
+        aria-label="Add styles"
+        onKeyDown={(event) => {
+          const choices = [
+            ...(listRef.current?.querySelectorAll<HTMLButtonElement>('.cs-choice') ?? []),
+          ];
+          const index = choices.indexOf(document.activeElement as HTMLButtonElement);
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            if (!choices.length) return;
             event.preventDefault();
-            listRef.current?.querySelector<HTMLButtonElement>('.cs-choice')?.click();
-          }}
-        />
-        {query ? (
-          <Button
-            variant="ghost"
-            type="button"
-            aria-label="Clear search"
-            onClick={() => {
-              setQuery('');
-              searchRef.current?.focus();
+            const next =
+              index < 0
+                ? event.key === 'ArrowDown'
+                  ? 0
+                  : choices.length - 1
+                : clamp(index + (event.key === 'ArrowDown' ? 1 : -1), 0, choices.length - 1);
+            choices[next]?.focus({ preventScroll: true });
+            choices[next]?.scrollIntoView({ block: 'nearest' });
+            return;
+          }
+          if ((event.key === 'Home' || event.key === 'End') && index >= 0) {
+            event.preventDefault();
+            choices[event.key === 'Home' ? 0 : choices.length - 1]?.focus({
+              preventScroll: true,
+            });
+            return;
+          }
+          if (event.key === 'ArrowLeft' && index >= 0 && (query.trim() || route.view !== 'packs')) {
+            event.preventDefault();
+            goBack();
+            return;
+          }
+          if (event.key === 'ArrowRight' && index >= 0 && route.view === 'packs') {
+            event.preventDefault();
+            choices[index]?.click();
+          }
+        }}
+      >
+        <div className="cs-search">
+          <Search width={15} height={15} aria-hidden="true" />
+          <Input
+            ref={searchRef}
+            type="search"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="Search styles…"
+            aria-label="Search all styles"
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              closePreview();
+              if (listRef.current) listRef.current.scrollTop = 0;
             }}
-            className="cs-search-clear"
-          >
-            <X width={12} height={12} />
-          </Button>
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter') return;
+              event.preventDefault();
+              listRef.current?.querySelector<HTMLButtonElement>('.cs-choice')?.click();
+            }}
+          />
+          {query ? (
+            <Button
+              variant="ghost"
+              type="button"
+              aria-label="Clear search"
+              onClick={() => {
+                setQuery('');
+                searchRef.current?.focus();
+              }}
+              className="cs-search-clear"
+            >
+              <X width={12} height={12} />
+            </Button>
+          ) : null}
+        </div>
+        <div className="cs-breadcrumb">
+          {showBack ? (
+            <Button
+              variant="ghost"
+              type="button"
+              aria-label="Go back"
+              onClick={goBack}
+              className="cs-back"
+            >
+              <ChevronLeft width={13} height={13} />
+            </Button>
+          ) : null}
+          {!query.trim() && 'packId' in route && getPackIcon(route.packId, 13)}
+          <strong data-tooltip={title}>{title}</strong>
+          {browseLabel ? (
+            <Button
+              variant="ghost"
+              type="button"
+              onClick={() => navigate({ view: route.view === 'all' ? 'packs' : 'all' })}
+              className="cs-browse-link"
+            >
+              {browseLabel}
+              <ChevronRight width={12} height={12} />
+            </Button>
+          ) : null}
+        </div>
+        <CompactCatalogChoices model={model} />
+        {selectedCount >= maxSlots ? (
+          <div className="cs-limit-note">
+            {maxSlots} styles selected. Remove one to add another.
+          </div>
         ) : null}
-      </div>
-      <div className="cs-breadcrumb">
-        {showBack ? (
+        <div className="cs-footer">
           <Button
             variant="ghost"
             type="button"
-            aria-label="Go back"
-            onClick={goBack}
-            className="cs-back"
+            aria-pressed={route.view === 'favorites'}
+            onClick={() => navigate({ view: route.view === 'favorites' ? 'all' : 'favorites' })}
+            className="cs-favorites-view"
           >
-            <ChevronLeft width={13} height={13} />
+            <Heart width={12} height={12} />
+            Favorites
           </Button>
-        ) : null}
-        {!query.trim() && 'packId' in route && getPackIcon(route.packId, 13)}
-        <strong data-tooltip={title}>{title}</strong>
-        {browseLabel ? (
-          <Button
-            variant="ghost"
-            type="button"
-            onClick={() => navigate({ view: route.view === 'all' ? 'packs' : 'all' })}
-            className="cs-browse-link"
-          >
-            {browseLabel}
-            <ChevronRight width={12} height={12} />
+          <span className="cs-footer-status" aria-live="polite">
+            {selectedCount} / {maxSlots} selected
+          </span>
+          <Button variant="ghost" type="button" onClick={() => closeMenu()} className="cs-done">
+            Done
           </Button>
-        ) : null}
-      </div>
-      <CompactCatalogChoices model={model} />
-      {selectedCount >= maxSlots ? (
-        <div className="cs-limit-note">{maxSlots} styles selected. Remove one to add another.</div>
-      ) : null}
-      <div className="cs-footer">
-        <Button
-          variant="ghost"
-          type="button"
-          aria-pressed={route.view === 'favorites'}
-          onClick={() => navigate({ view: route.view === 'favorites' ? 'all' : 'favorites' })}
-          className="cs-favorites-view"
-        >
-          <Heart width={12} height={12} />
-          Favorites
-        </Button>
-        <span className="cs-footer-status" aria-live="polite">
-          {selectedCount} / {maxSlots} selected
-        </span>
-        <Button variant="ghost" type="button" onClick={() => closeMenu()} className="cs-done">
-          Done
-        </Button>
-      </div>
-    </dialog>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -1147,6 +1107,10 @@ function CompactStyleIntensity({
   model: Pick<
     CompactStyleSelectorViewModel,
     | 'portalProps'
+    | 'rootRef'
+    | 'weightId'
+    | 'weightOpen'
+    | 'closeWeight'
     | 'weightRef'
     | 'weightIdAttr'
     | 'keyboardRef'
@@ -1161,6 +1125,10 @@ function CompactStyleIntensity({
 }): React.ReactElement | null {
   const {
     portalProps,
+    rootRef,
+    weightId,
+    weightOpen,
+    closeWeight,
     weightRef,
     weightIdAttr,
     keyboardRef,
@@ -1175,86 +1143,103 @@ function CompactStyleIntensity({
 
   if (!weightSlot) return null;
   return (
-    <dialog
-      open
-      aria-modal="false"
-      {...portalProps}
-      ref={weightRef}
-      id={weightIdAttr}
-      className={`${portalProps.className} studio-panel-dialog cs-weight`}
-      data-keyboard={keyboardRef.current || undefined}
-      aria-label="Style intensity"
+    <Popover
+      open={weightOpen}
+      dismissible={false}
+      modal={false}
+      onOpenChange={(open) => {
+        if (!open) closeWeight();
+      }}
     >
-      <div className="cs-weight-head">
-        <strong>Intensity</strong>
-        <Button
-          variant="ghost"
-          type="button"
-          disabled={weightSlot.strength === DEFAULT_SELECTED_STYLE_STRENGTH}
-          onClick={() => onSetStrength(weightSlot.preset.id, DEFAULT_SELECTED_STYLE_STRENGTH)}
-        >
-          Reset
-        </Button>
-      </div>
-      <p className="cs-weight-name">{weightName}</p>
-      <div className="cs-range-line">
-        <Slider
-          min={10}
-          max={100}
-          step={1}
-          value={Math.round(weightSlot.strength * 100)}
-          aria-label={`Intensity for ${weightName}`}
-          onValueChange={(nextValue) => onSetStrength(weightSlot.preset.id, nextValue / 100)}
-        />
-        <output>{formatCompactStyleStrength(weightSlot.strength)}</output>
-      </div>
-      <div className="cs-range-labels">
-        <span>10%</span>
-        <span>100%</span>
-      </div>
-      <div className="cs-weight-bottom">
-        <Button
-          variant="ghost"
-          type="button"
-          onClick={() => onToggleEnabled(weightSlot.preset.id)}
-          className="cs-pause-button"
-        >
-          {weightSlot.enabled === false ? (
-            <Play width={12} height={12} />
-          ) : (
-            <Pause width={12} height={12} />
-          )}
-          {weightSlot.enabled === false ? 'Enable style' : 'Pause style'}
-        </Button>
-        <div
-          className="cs-order"
-          role="group"
-          aria-label="Style order"
-          hidden={selectedStyles.length < 2}
-        >
+      <PopoverContent
+        anchor={
+          rootRef.current?.querySelector<HTMLElement>(
+            `[data-strength="${CSS.escape(weightId ?? '')}"]`,
+          ) ?? undefined
+        }
+        side="bottom"
+        align="end"
+        initialFocus="none"
+        finalFocus="none"
+
+        {...portalProps}
+        ref={weightRef}
+        id={weightIdAttr}
+        className={`${portalProps.className.replace(' studio-popover', '')} cs-weight gap-0`}
+        data-keyboard={keyboardRef.current || undefined}
+        aria-label="Style intensity"
+      >
+        <div className="cs-weight-head">
+          <strong>Intensity</strong>
           <Button
             variant="ghost"
-            size="icon"
             type="button"
-            aria-label="Move style up"
-            disabled={weightIndex <= 0}
-            onClick={() => onMove(weightSlot.preset.id, -1)}
+            disabled={weightSlot.strength === DEFAULT_SELECTED_STYLE_STRENGTH}
+            onClick={() => onSetStrength(weightSlot.preset.id, DEFAULT_SELECTED_STYLE_STRENGTH)}
           >
-            <ChevronUp width={12} height={12} />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            type="button"
-            aria-label="Move style down"
-            disabled={weightIndex >= selectedStyles.length - 1}
-            onClick={() => onMove(weightSlot.preset.id, 1)}
-          >
-            <ChevronDown width={12} height={12} />
+            Reset
           </Button>
         </div>
-      </div>
-    </dialog>
+        <p className="cs-weight-name">{weightName}</p>
+        <div className="cs-range-line">
+          <Slider
+            min={10}
+            max={100}
+            step={1}
+            value={Math.round(weightSlot.strength * 100)}
+            aria-label={`Intensity for ${weightName}`}
+            onValueChange={(nextValue) => onSetStrength(weightSlot.preset.id, nextValue / 100)}
+          />
+          <output>{formatCompactStyleStrength(weightSlot.strength)}</output>
+        </div>
+        <div className="cs-range-labels">
+          <span>10%</span>
+          <span>100%</span>
+        </div>
+        <div className="cs-weight-bottom">
+          <Button
+            variant="ghost"
+            type="button"
+            onClick={() => onToggleEnabled(weightSlot.preset.id)}
+            className="cs-pause-button"
+          >
+            {weightSlot.enabled === false ? (
+              <Play width={12} height={12} />
+            ) : (
+              <Pause width={12} height={12} />
+            )}
+            {weightSlot.enabled === false ? 'Enable style' : 'Pause style'}
+          </Button>
+          <div
+            className="cs-order"
+            role="group"
+            aria-label="Style order"
+            hidden={selectedStyles.length < 2}
+          >
+            <Button
+              variant="ghost"
+              size="icon"
+              type="button"
+              aria-label="Move style up"
+              disabled={weightIndex <= 0}
+              onClick={() => onMove(weightSlot.preset.id, -1)}
+            >
+              <ChevronUp width={12} height={12} />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              type="button"
+              aria-label="Move style down"
+              disabled={weightIndex >= selectedStyles.length - 1}
+              onClick={() => onMove(weightSlot.preset.id, 1)}
+            >
+              <ChevronDown width={12} height={12} />
+            </Button>
+          </div>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -1484,10 +1469,13 @@ function CompactSearchChoices({ model }: { model: CompactChoicesModel }) {
 
 function CompactStylePreview({
   portalProps,
+  rootRef,
+  popRef,
+  previewAnchorRef,
   previewRef,
   previewId,
   keyboardRef,
-  preview,
+  preview: currentPreview,
   previewVisible,
   hideTimerRef,
   deferHidePreview,
@@ -1495,6 +1483,9 @@ function CompactStylePreview({
 }: Pick<
   CompactStyleSelectorViewModel,
   | 'portalProps'
+  | 'rootRef'
+  | 'popRef'
+  | 'previewAnchorRef'
   | 'previewRef'
   | 'previewId'
   | 'keyboardRef'
@@ -1504,48 +1495,68 @@ function CompactStylePreview({
   | 'deferHidePreview'
   | 'closePreview'
 >): React.ReactElement {
+  const [lastPreview, setLastPreview] = useState(currentPreview);
+  if (currentPreview.result && currentPreview !== lastPreview) setLastPreview(currentPreview);
+  const preview = currentPreview.result ? currentPreview : lastPreview;
+  const anchor = previewAnchorRef.current;
+  const boundary = anchor && popRef.current?.contains(anchor) ? popRef.current : rootRef.current;
+  const positionAnchor =
+    anchor && boundary
+      ? {
+          getBoundingClientRect: () => {
+            const rect = boundary.getBoundingClientRect();
+            const row = anchor.getBoundingClientRect();
+            return new DOMRect(rect.left, row.top, rect.width, row.height);
+          },
+        }
+      : undefined;
   return (
-    <div
-      {...portalProps}
-      ref={previewRef}
-      id={previewId}
-      className={`${portalProps.className} cs-preview`}
-      data-keyboard={keyboardRef.current || undefined}
-      data-pinned={String(preview.pinned)}
-      data-visible={String(previewVisible)}
-      hidden={!previewVisible}
-      role={preview.pinned ? 'dialog' : 'tooltip'}
-      aria-hidden={previewVisible ? undefined : true}
-      aria-label={preview.pinned && preview.result ? `Preview ${preview.result.name}` : undefined}
-      onPointerEnter={() => window.clearTimeout(hideTimerRef.current)}
-      onPointerLeave={() => deferHidePreview()}
-    >
-      <Button
-        variant="ghost"
-        type="button"
-        aria-label="Close preview"
-        onClick={() => closePreview(true)}
-        className="cs-preview-close"
+    <Popover open={previewVisible} dismissible={false} modal={false}>
+      <PopoverContent
+        anchor={positionAnchor}
+        keepMounted
+        side="right"
+        align="center"
+        initialFocus="none"
+        finalFocus="none"
+        {...portalProps}
+        ref={previewRef}
+        id={previewId}
+        className={`${portalProps.className.replace(' studio-popover', '')} cs-preview gap-0`}
+        data-keyboard={keyboardRef.current || undefined}
+        data-pinned={String(preview.pinned)}
+        role={preview.pinned ? 'dialog' : 'tooltip'}
+        aria-label={preview.pinned && preview.result ? `Preview ${preview.result.name}` : undefined}
+        onPointerEnter={() => window.clearTimeout(hideTimerRef.current)}
+        onPointerLeave={() => deferHidePreview()}
       >
-        <X width={14} height={14} />
-      </Button>
-      <div className="cs-preview-image">
-        {preview.src ? (
-          <img src={preview.src} alt="" />
-        ) : (
-          <span className="cs-no-preview">
-            {preview.status === 'loading' ? 'Loading preview…' : 'No preview available'}
-          </span>
-        )}
-      </div>
-      <div className="cs-preview-body">
-        <h3>{preview.result?.name ?? ''}</h3>
-        <p>
-          {preview.result?.packName}
-          {preview.result ? <br /> : null}
-          {preview.result?.categoryName}
-        </p>
-      </div>
-    </div>
+        <Button
+          variant="ghost"
+          type="button"
+          aria-label="Close preview"
+          onClick={() => closePreview(true)}
+          className="cs-preview-close"
+        >
+          <X width={14} height={14} />
+        </Button>
+        <div className="cs-preview-image">
+          {preview.src ? (
+            <img src={preview.src} alt="" />
+          ) : (
+            <span className="cs-no-preview">
+              {preview.status === 'loading' ? 'Loading preview…' : 'No preview available'}
+            </span>
+          )}
+        </div>
+        <div className="cs-preview-body">
+          <h3>{preview.result?.name ?? ''}</h3>
+          <p>
+            {preview.result?.packName}
+            {preview.result ? <br /> : null}
+            {preview.result?.categoryName}
+          </p>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }

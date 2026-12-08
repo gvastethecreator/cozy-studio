@@ -1,5 +1,6 @@
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
-import { useState, useEffect, useRef, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { StudioUsageSummary } from '../../lib/studioDiagnostics';
 import Tooltip from '../Tooltip';
 import { formatChatgptCreditBalance } from '../../packages/shared/src/chatgptUsage';
@@ -28,26 +29,6 @@ export function UsageStatusCard({
   children,
 }: UsageStatusCardProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const root = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!isOpen) return;
-    const keydown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsOpen(false);
-        trigger.current?.focus();
-      }
-    };
-    const pointerdown = (event: PointerEvent) => {
-      if (event.target instanceof Node && !root.current?.contains(event.target)) setIsOpen(false);
-    };
-    document.addEventListener('keydown', keydown);
-    document.addEventListener('pointerdown', pointerdown);
-    return () => {
-      document.removeEventListener('keydown', keydown);
-      document.removeEventListener('pointerdown', pointerdown);
-    };
-  }, [isOpen]);
   const tooltip =
     usage.limits.length > 0
       ? `${usage.tooltip} · ${usage.limits
@@ -61,25 +42,24 @@ export function UsageStatusCard({
   const creditBalance = usage.usageStatus ? formatChatgptCreditBalance(usage.usageStatus) : null;
 
   return (
-    <div ref={root} className="studio-status-flyout-anchor relative">
-      <Tooltip content={tooltip} position={popoverPlacement === 'top' ? 'top' : 'bottom'}>
-        <Button
-          variant="ghost"
-          type="button"
-          ref={trigger}
-          onClick={() => setIsOpen(!isOpen)}
-          aria-expanded={isOpen}
-          aria-label={`${providerLabel} usage status${usage.usageCopy?.short ? `: ${usage.usageCopy.short}` : ''}`}
-          className={className}
-        >
-          {children}
-        </Button>
-      </Tooltip>
-      {isOpen && (
-        <div
-          role="region"
+    <div className="studio-status-flyout-anchor relative">
+      <Popover open={isOpen} onOpenChange={setIsOpen}>
+        <Tooltip content={tooltip} position={popoverPlacement === 'top' ? 'top' : 'bottom'}>
+          <PopoverTrigger
+            render={<Button variant="ghost" />}
+            type="button"
+            aria-expanded={isOpen}
+            aria-label={`${providerLabel} usage status${usage.usageCopy?.short ? `: ${usage.usageCopy.short}` : ''}`}
+            className={className}
+          >
+            {children}
+          </PopoverTrigger>
+        </Tooltip>
+        <PopoverContent
+          side={popoverPlacement}
+          align="start"
           aria-label={`${providerLabel} account usage`}
-          className={`studio-status-flyout absolute left-0 z-[100] w-80 rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] p-4 shadow-xl ${popoverPlacement === 'top' ? 'bottom-9' : 'top-11'}`}
+          className="studio-status-flyout w-80 gap-1 p-4"
         >
           <div className="flex items-center justify-between">
             <strong>{providerLabel} account usage</strong>
@@ -89,7 +69,6 @@ export function UsageStatusCard({
               aria-label="Close usage"
               onClick={() => {
                 setIsOpen(false);
-                trigger.current?.focus();
               }}
             >
               Close
@@ -122,8 +101,8 @@ export function UsageStatusCard({
           >
             Studio summary
           </Button>
-        </div>
-      )}
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }

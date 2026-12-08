@@ -2,7 +2,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Slider } from '@/components/ui/Slider';
 import { Button } from '@/components/ui/button';
 import { CozyLoader } from './CozyMascot';
-import { useDialogFocus } from '../hooks/useDialogFocus';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import {
   DesignPencil as Brush,
   Sparks as Sparkles,
@@ -448,7 +448,7 @@ function useImageEditor({
 
 export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
   isOpen,
-  onClose,
+  onClose: onClosed,
   image,
   onGenerate,
   isGenerating,
@@ -458,6 +458,8 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
   draft,
   onDraftChange,
 }) => {
+  const [dialogOpen, setDialogOpen] = React.useState(true);
+  const onClose = () => setDialogOpen(false);
   const {
     canvasRef,
     containerRef,
@@ -478,107 +480,112 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
     discardDraft,
   } = useImageEditor({ isOpen, onClose, image, onGenerate, isGenerating, draft, onDraftChange });
 
-  const dialogRef = useDialogFocus<HTMLDialogElement>(
-    isOpen,
-    handleClose,
-    image ? `[aria-label="Edit ${CSS.escape(image.name)}"]` : undefined,
-    '#image-editor-prompt',
-  );
-  if (!isOpen) return null;
-
   return (
-    <dialog
-      ref={dialogRef}
-      aria-modal="true"
-      tabIndex={-1}
-      aria-label="Image editor"
-      className="studio-modal fixed inset-0 z-100 m-0 flex h-full w-full flex-col border-none bg-[color:var(--wba-bg)] p-0 backdrop-blur-3xl studio-image-editor"
+    <Dialog
+      open={isOpen && dialogOpen}
+      closeOnOutsidePress={false}
+      onOpenChange={(open) => {
+        if (!open) handleClose();
+      }}
+      onOpenChangeComplete={(open) => {
+        if (!open) onClosed();
+      }}
     >
-      <div className="studio-bar flex shrink-0 min-h-16 w-full items-center justify-between gap-3 border-b border-[color:var(--wb-line)] px-4 py-3 sm:h-20 sm:px-10 sm:py-0">
-        <div className="flex min-w-0 items-center gap-3 sm:gap-5">
-          <div className="rounded-[var(--wb-radius)] bg-accent-500/10 p-2 sm:p-2.5">
-            <Sparkles width={18} height={18} className="text-accent-400 sm:size-5" />
+      <DialogContent
+        showCloseButton={false}
+        initialFocus="#image-editor-prompt"
+        finalFocus={image ? `[aria-label="Edit ${CSS.escape(image.name)}"]` : undefined}
+        aria-label="Image editor"
+        className="inset-0 m-0 h-dvh w-screen max-h-none max-w-none sm:max-w-none rounded-none border-0 bg-[color:var(--wba-bg)] gap-0 p-0 studio-image-editor"
+      >
+        <div className="studio-bar flex shrink-0 min-h-16 w-full items-center justify-between gap-3 border-b border-[color:var(--wb-line)] px-4 py-3 sm:h-20 sm:px-10 sm:py-0">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-5">
+            <div className="rounded-[var(--wb-radius)] bg-accent-500/10 p-2 sm:p-2.5">
+              <Sparkles width={18} height={18} className="text-accent-400 sm:size-5" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="truncate text-xs font-semibold tracking-normal text-[color:var(--wb-ink)] sm:text-sm">
+                {requireMask ? 'Precision Inpaint' : 'Prompt Edit'}
+              </h2>
+              <p className="hidden text-[length:var(--wbp-label)] text-[color:var(--wb-dim)] font-bold tracking-tight sm:block">
+                {requireMask
+                  ? 'Edit masked area and regenerate'
+                  : 'Describe the change, then apply'}
+              </p>
+              <p className="text-xs text-[color:var(--wb-muted)]">
+                Closing keeps this image's draft in this tab. Discard draft clears it.
+              </p>
+            </div>
           </div>
-          <div className="min-w-0">
-            <h2 className="truncate text-xs font-semibold tracking-normal text-[color:var(--wb-ink)] sm:text-sm">
-              {requireMask ? 'Precision Inpaint' : 'Prompt Edit'}
-            </h2>
-            <p className="hidden text-[length:var(--wbp-label)] text-[color:var(--wb-dim)] font-bold tracking-tight sm:block">
-              {requireMask ? 'Edit masked area and regenerate' : 'Describe the change, then apply'}
-            </p>
-            <p className="text-xs text-[color:var(--wb-muted)]">
-              Closing keeps this image's draft in this tab. Discard draft clears it.
-            </p>
+          <div className="flex items-center gap-3">
+            <Button variant="ghost" type="button" onClick={discardDraft} disabled={isGenerating}>
+              Discard draft
+            </Button>
+            <Button
+              variant="ghost"
+              type="button"
+              aria-label="Close image editor"
+              onClick={handleClose}
+              className="rounded-[var(--wb-radius)] bg-[color:var(--wb-panel)] p-3 text-[color:var(--wb-dim)] shadow-xl transition-[background-color,color] hover:bg-[color:var(--wb-bar)] hover:text-[color:var(--wb-ink)]"
+            >
+              <X width={24} height={24} />
+            </Button>
           </div>
         </div>
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" type="button" onClick={discardDraft} disabled={isGenerating}>
-            Discard draft
-          </Button>
-          <Button
-            variant="ghost"
-            type="button"
-            aria-label="Close image editor"
-            onClick={handleClose}
-            className="rounded-[var(--wb-radius)] bg-[color:var(--wb-panel)] p-3 text-[color:var(--wb-dim)] shadow-xl transition-[background-color,color] hover:bg-[color:var(--wb-bar)] hover:text-[color:var(--wb-ink)]"
-          >
-            <X width={24} height={24} />
-          </Button>
-        </div>
-      </div>
 
-      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <div
-          className="relative flex min-h-[42vh] min-w-0 flex-1 items-center justify-center overflow-hidden bg-[color:var(--wb-canvas)] p-6"
-          ref={containerRef}
-        >
-          {image && (
-            <img
-              src={image.dataUrl}
-              alt=""
-              className="absolute inset-6 object-contain pointer-events-none opacity-100"
+        <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+          <div
+            className="relative flex min-h-[42vh] min-w-0 flex-1 items-center justify-center overflow-hidden bg-[color:var(--wb-canvas)] p-6"
+            ref={containerRef}
+          >
+            {image && (
+              <img
+                src={image.dataUrl}
+                alt=""
+                className="absolute inset-6 object-contain pointer-events-none opacity-100"
+                style={{
+                  width: 'calc(100% - 48px)',
+                  height: 'calc(100% - 48px)',
+                }}
+              />
+            )}
+            <canvas
+              ref={canvasRef}
+              onPointerDown={startDrawing}
+              onPointerMove={draw}
+              onPointerUp={stopDrawing}
+              onPointerCancel={stopDrawing}
+              onPointerLeave={stopDrawing}
+              className="relative z-10 cursor-none touch-none opacity-50 shadow-[0_0_100px_rgba(255,255,255,0.05)]"
+            />
+            <div
+              ref={brushCursorRef}
+              className="fixed pointer-events-none border border-[color:var(--wb-line)] shadow-2xl rounded-full mix-blend-difference z-110"
               style={{
-                width: 'calc(100% - 48px)',
-                height: 'calc(100% - 48px)',
+                width: brushSize,
+                height: brushSize,
+                transform: `translate(-50%, -50%)`,
               }}
             />
-          )}
-          <canvas
-            ref={canvasRef}
-            onPointerDown={startDrawing}
-            onPointerMove={draw}
-            onPointerUp={stopDrawing}
-            onPointerCancel={stopDrawing}
-            onPointerLeave={stopDrawing}
-            className="relative z-10 cursor-none touch-none opacity-50 shadow-[0_0_100px_rgba(255,255,255,0.05)]"
-          />
-          <div
-            ref={brushCursorRef}
-            className="fixed pointer-events-none border border-[color:var(--wb-line)] shadow-2xl rounded-full mix-blend-difference z-110"
-            style={{
-              width: brushSize,
-              height: brushSize,
-              transform: `translate(-50%, -50%)`,
-            }}
+          </div>
+
+          <ImageEditorControlsPanel
+            editPrompt={editPrompt}
+            onEditPromptChange={setEditPrompt}
+            textareaRef={textareaRef}
+            brushSize={brushSize}
+            onBrushSizeChange={setBrushSize}
+            historyIndex={historyIndex}
+            isGenerating={isGenerating}
+            onUndo={handleUndo}
+            onReset={handleReset}
+            onGenerate={handleGenerate}
+            notice={notice}
+            requireMask={requireMask}
+            backgroundControl={backgroundControl}
           />
         </div>
-
-        <ImageEditorControlsPanel
-          editPrompt={editPrompt}
-          onEditPromptChange={setEditPrompt}
-          textareaRef={textareaRef}
-          brushSize={brushSize}
-          onBrushSizeChange={setBrushSize}
-          historyIndex={historyIndex}
-          isGenerating={isGenerating}
-          onUndo={handleUndo}
-          onReset={handleReset}
-          onGenerate={handleGenerate}
-          notice={notice}
-          requireMask={requireMask}
-          backgroundControl={backgroundControl}
-        />
-      </div>
-    </dialog>
+      </DialogContent>
+    </Dialog>
   );
 };

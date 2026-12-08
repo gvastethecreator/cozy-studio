@@ -154,6 +154,7 @@ describe('Style catalog loading', () => {
     const packFilter = screen.getByRole('combobox', { name: 'Filter style catalog by pack' });
     const ancestorEscape = vi.fn();
     packFilter.closest('[data-style-catalog-root]')?.addEventListener('keydown', ancestorEscape);
+    packFilter.focus();
     fireEvent.focus(packFilter);
     fireEvent.keyDown(packFilter, { key: 'Escape' });
     expect(ancestorEscape).not.toHaveBeenCalled();
@@ -161,6 +162,7 @@ describe('Style catalog loading', () => {
     fireEvent.focus(packFilter);
     fireEvent.change(packFilter, { target: { value: 'second' } });
     expect(screen.getAllByRole('option')).toHaveLength(1);
+    await waitFor(() => expect(packFilter.getAttribute('aria-activedescendant')).toBeTruthy());
     fireEvent.keyDown(packFilter, { key: 'Enter' });
     await ready();
     await act(async () => rejectInitial(new Error('Old request failed')));

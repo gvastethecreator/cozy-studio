@@ -9,7 +9,7 @@ import { preloadRecipeComponent } from '../../lib/recipeRouteModules';
 import { buildRecipeIntentPreloadPlan } from '../../lib/routePreloadBudget';
 import { preloadStudioViewportSurface } from '../../lib/studioViewportRouteSurfaces';
 import type { RecipeId } from '../../types';
-import Tooltip from '../Tooltip';
+import Tooltip from '../StudioTooltip';
 
 const loadWorkflowCards = () => import('../recipes/RecipeDiscoveryList');
 const RecipeDiscoveryList = lazy(() =>

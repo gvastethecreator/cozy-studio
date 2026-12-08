@@ -8,7 +8,7 @@ import type { CommandCenterProviderProjection } from '../../lib/commandCenterPro
 import type { GenerationProviderId } from '../../packages/shared/src';
 import { isUntestedGenerationProvider } from '../../packages/shared/src/generationContracts';
 import { ProviderBrandMark, ProviderUntestedBadge } from '../ProviderBrandMark';
-import Tooltip from '../Tooltip';
+import Tooltip from '../StudioTooltip';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 
 export interface ProviderQuickSwitchProps {

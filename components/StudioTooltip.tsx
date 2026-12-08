@@ -1,0 +1,198 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Tooltip as TooltipRoot, TooltipContent } from './ui/tooltip';
+
+/** Studio delegates native help to one anchored customUI tooltip per active control. */
+function AnchoredTooltip({
+  anchor,
+  content,
+  position = 'top',
+  className,
+  delay = 300,
+}: {
+  anchor: HTMLElement | null;
+  content: React.ReactNode;
+  position?: 'top' | 'bottom';
+  className?: string;
+  delay?: number;
+}) {
+  const [shown, setShown] = useState<{ anchor: HTMLElement; content: React.ReactNode } | null>(
+    null,
+  );
+  const latestContent = useRef(content);
+  latestContent.current = content;
+  const [open, setOpen] = useState(false);
+  const popup = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    setOpen(false);
+    if (!anchor) return;
+    const timer = window.setTimeout(() => {
+      if (anchor.isConnected) {
+        setShown({ anchor, content: latestContent.current });
+        setOpen(true);
+      }
+    }, delay);
+    return () => window.clearTimeout(timer);
+  }, [anchor, delay]);
+  const visible = open && shown?.anchor === anchor && !!anchor?.isConnected;
+  React.useLayoutEffect(() => {
+    if (!visible || !anchor || !popup.current) return;
+    const previous = anchor.getAttribute('aria-describedby');
+    anchor.setAttribute('aria-describedby', [previous, popup.current.id].filter(Boolean).join(' '));
+    return () => {
+      if (previous) anchor.setAttribute('aria-describedby', previous);
+      else anchor.removeAttribute('aria-describedby');
+    };
+  }, [visible, anchor]);
+  if (!shown) return null;
+  return (
+    <TooltipRoot
+      open={visible}
+      onOpenChange={setOpen}
+      onOpenChangeComplete={(next) => {
+        if (!next) setShown(null);
+      }}
+      disableHoverablePopup
+    >
+      <TooltipContent ref={popup} anchor={shown?.anchor} side={position} className={className}>
+        {anchor === shown?.anchor ? content : shown?.content}
+      </TooltipContent>
+    </TooltipRoot>
+  );
+}
+
+interface TooltipProps {
+  content: React.ReactNode;
+  children: React.ReactNode;
+  position?: 'top' | 'bottom';
+  className?: string;
+  contentClassName?: string;
+  hidden?: boolean;
+  delay?: number;
+}
+
+const Tooltip: React.FC<TooltipProps> = ({
+  content,
+  children,
+  position = 'top',
+  className = '',
+  contentClassName = '',
+  hidden = false,
+  delay,
+}) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const root = ref.current;
+    const close = () => setOpen(false);
+    root?.addEventListener('click', close);
+    root?.addEventListener('contextmenu', close, true);
+    return () => {
+      root?.removeEventListener('click', close);
+      root?.removeEventListener('contextmenu', close, true);
+    };
+  }, []);
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('keydown', close, true);
+    return () => document.removeEventListener('keydown', close, true);
+  }, [open]);
+  return (
+    <div
+      ref={ref}
+      className={`tooltip inline-flex ${className}`}
+      onPointerEnter={(event) => {
+        if (event.pointerType !== 'touch') setOpen(true);
+      }}
+      onPointerLeave={() => {
+        if (!ref.current?.contains(document.activeElement)) setOpen(false);
+      }}
+      onFocus={(event) => {
+        if (event.target.matches(':focus-visible')) setOpen(true);
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+    >
+      {children}
+      <AnchoredTooltip
+        anchor={
+          open && !hidden
+            ? (ref.current?.querySelector<HTMLElement>('button, a, input, [tabindex]') ??
+              ref.current)
+            : null
+        }
+        content={content}
+        position={position}
+        className={contentClassName}
+        delay={delay}
+      />
+    </div>
+  );
+};
+
+export default Tooltip;
+
+/** Native controls share one help surface; explicit Tooltip owns rich content. */
+export function ControlTooltips() {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const activeAnchor = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    activeAnchor.current = anchor;
+  }, [anchor]);
+  useEffect(() => {
+    const enter = (event: Event) => {
+      if ('pointerType' in event && event.pointerType === 'touch') return;
+      const target = event.target instanceof Element ? event.target : null;
+      // Focus moved by a click or by a dialog is not keyboard navigation.
+      if (event.type === 'focusin' && !target?.matches(':focus-visible')) return;
+      const control = target?.closest<HTMLElement>(
+        '[data-tooltip], button, [role="button"][aria-label], input[aria-label], select[aria-label]',
+      );
+      const next =
+        control &&
+        !control.closest('[data-tooltip-off]') &&
+        !control.closest('.tooltip, [role="tooltip"]')
+          ? control
+          : null;
+      activeAnchor.current = next;
+      setAnchor(next);
+    };
+    const leave = (event: Event) => {
+      const related = 'relatedTarget' in event ? event.relatedTarget : null;
+      if (related instanceof Node && activeAnchor.current?.contains(related)) return;
+      activeAnchor.current = null;
+      setAnchor(null);
+    };
+    const key = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && activeAnchor.current) {
+        setAnchor(null);
+      }
+    };
+    document.addEventListener('pointerover', enter);
+    document.addEventListener('focusin', enter);
+    document.addEventListener('pointerout', leave);
+    document.addEventListener('focusout', leave);
+    document.addEventListener('click', leave);
+    document.addEventListener('contextmenu', leave, true);
+    document.addEventListener('keydown', key, true);
+    return () => {
+      document.removeEventListener('pointerover', enter);
+      document.removeEventListener('focusin', enter);
+      document.removeEventListener('pointerout', leave);
+      document.removeEventListener('focusout', leave);
+      document.removeEventListener('click', leave);
+      document.removeEventListener('contextmenu', leave, true);
+      document.removeEventListener('keydown', key, true);
+    };
+  }, []);
+  const content =
+    anchor?.dataset.tooltip || anchor?.getAttribute('aria-label') || anchor?.textContent?.trim();
+  return (
+    <AnchoredTooltip anchor={anchor?.isConnected && content ? anchor : null} content={content} />
+  );
+}

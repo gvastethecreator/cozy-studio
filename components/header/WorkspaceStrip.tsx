@@ -18,7 +18,7 @@ import {
 } from 'iconoir-react';
 import { isDefaultWorkspace } from '../../lib/workspaceLifecycle';
 import type { Workspace } from '../../types';
-import Tooltip from '../Tooltip';
+import Tooltip from '../StudioTooltip';
 import { Popover, PopoverContent } from '../ui/popover';
 import { Menu, MenuContent, MenuItem } from '../ui/menu';
 import { formatBytes, formatDate, formatNumber, useT } from '../../lib/i18n';

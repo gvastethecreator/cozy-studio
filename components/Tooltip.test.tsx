@@ -2,7 +2,7 @@
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import Tooltip, { ControlTooltips } from './Tooltip';
+import Tooltip, { ControlTooltips } from './StudioTooltip';
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {

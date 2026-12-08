@@ -191,18 +191,73 @@ const BACKDROP_CLASS =
 const BACKDROP_INSTANT_CLASS =
   'data-[entry=instant]:transition-none data-[entry=instant]:data-starting-style:opacity-100';
 
+// A viewport modal stack contributes one scrim. Keep every native backdrop
+// mounted (outside-press and top-layer ownership stay with UI SDK).
+const modalScrims = new WeakMap<Document, Set<HTMLElement>>();
+function trackModalScrim(node: HTMLElement) {
+  const doc = node.ownerDocument;
+  let stack = modalScrims.get(doc);
+  if (!stack) modalScrims.set(doc, (stack = new Set()));
+  const entries = stack;
+  const sync = () => {
+    let painted = false;
+    for (const scrim of entries) {
+      const active =
+        !scrim.hidden &&
+        (scrim.hasAttribute('data-open') || scrim.hasAttribute('data-ending-style'));
+      scrim.toggleAttribute('data-scrim-covered', active && painted);
+      if (active) painted = true;
+    }
+  };
+  const update = () => {
+    if (node.hasAttribute('data-open')) {
+      if (!entries.has(node)) entries.add(node);
+    } else if (node.hidden || !node.hasAttribute('data-ending-style')) {
+      entries.delete(node);
+      node.removeAttribute('data-scrim-covered');
+    }
+    sync();
+  };
+  const observer = new MutationObserver(update);
+  observer.observe(node, {
+    attributes: true,
+    attributeFilter: ['data-open', 'data-ending-style', 'hidden'],
+  });
+  update();
+  return () => {
+    observer.disconnect();
+    entries.delete(node);
+    node.removeAttribute('data-scrim-covered');
+    sync();
+  };
+}
+
 function OverlayBackdrop({
   className,
+  ref,
+  viewport = true,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.DialogBackdrop>) {
+}: React.ComponentProps<typeof DialogPrimitive.DialogBackdrop> & { viewport?: boolean }) {
   const { modal } = React.useContext(OverlayInteractionContext);
-  const base = cn(BACKDROP_CLASS, modal !== true && 'pointer-events-none');
+  const base = cn(
+    BACKDROP_CLASS,
+    modal !== true && 'pointer-events-none',
+    'data-scrim-covered:bg-transparent! data-scrim-covered:backdrop-blur-none!',
+  );
+  const track = React.useCallback(
+    (node: HTMLElement | null) => {
+      if (node && modal === true && viewport) return trackModalScrim(node);
+    },
+    [modal, viewport],
+  );
+  const setRef = useMergedRef(track, ref);
   const Part = React.useContext(OverlayNativeAlertContext)
     ? AlertPrimitive.AlertDialogBackdrop
     : DialogPrimitive.DialogBackdrop;
   return (
     <Part
       data-name="overlay-backdrop"
+      ref={setRef}
       className={
         typeof className === 'function'
           ? (state) => cn(base, className(state))
@@ -305,6 +360,7 @@ function OverlayLiveContent({
     <>
       <OverlayBackdrop
         data-entry={entry.mode}
+        viewport={!inline}
         className={cn(BACKDROP_INSTANT_CLASS, inline ? 'pointer-events-none absolute' : 'fixed')}
       />
       <Part

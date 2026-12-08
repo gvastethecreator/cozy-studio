@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button';
 import React from 'react';
 import { Suitcase as Briefcase, SunLight as Sun, HalfMoon as Moon } from 'iconoir-react';
-import Tooltip from './Tooltip';
+import Tooltip from './StudioTooltip';
 import { TopToolbar } from './ui/TopToolbar';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from './ui/sheet';
 import { resolveRecipeAlias, type RecipeAliasId } from '../lib/recipeAliases';

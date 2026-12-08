@@ -12,7 +12,7 @@ import { providerRuntimeStatusDotClass } from '../../lib/providerBrand';
 import { UsageStatusCard } from '../header/UsageStatusCard';
 import { CozyStatusCup } from '../CozyMascot';
 import { ProviderBrandMark } from '../ProviderBrandMark';
-import Tooltip from '../Tooltip';
+import Tooltip from '../StudioTooltip';
 import { RuntimeStatusPanel, type RuntimeStatusDetails } from './RuntimeStatusPanel';
 
 export interface StudioStatusBarProps {

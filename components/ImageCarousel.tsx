@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import Tooltip from '@/components/Tooltip';
+import Tooltip from '@/components/StudioTooltip';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { t } from '../lib/i18n';

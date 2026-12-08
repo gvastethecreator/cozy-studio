@@ -89,7 +89,7 @@ import {
   RATIO_ORIENTATION_LABELS,
 } from '../utils/imageGenSizing';
 import KeyPopover from './KeyPopover';
-import Tooltip from './Tooltip';
+import Tooltip from './StudioTooltip';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import type { StudioCommandCenterProjection } from '../lib/commandCenterProjection';
 import { ProviderQuickSwitch } from './header/ProviderQuickSwitch';

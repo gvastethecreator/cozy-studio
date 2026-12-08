@@ -235,7 +235,7 @@ react-scan-overlay,
 
   .vt-top-toolbar.studio-toolbar-shell {
     border-bottom: var(--wb-border-width) solid var(--wb-line) !important;
-    box-shadow: none !important;
+    box-shadow: var(--control-shadow) !important;
   }
 
   .vt-top-toolbar .studio-command-group,

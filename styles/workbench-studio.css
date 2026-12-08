@@ -6,9 +6,9 @@
   min-height: calc(var(--control-height-sm) + var(--space-4));
   padding: var(--space-2) var(--space-4);
   gap: var(--wbp-gap, 12px);
-  background: var(--wb-bar);
+  background: var(--wb-panel);
   border-bottom: var(--wb-border-width) solid var(--wb-line) !important;
-  box-shadow: none !important;
+  box-shadow: var(--control-shadow) !important;
   color: var(--wb-ink);
 }
 
@@ -109,7 +109,7 @@
   border: var(--wb-border-width) solid var(--wb-line);
   border-radius: 5px;
   background: var(--wb-panel);
-  box-shadow: none;
+  box-shadow: var(--shadow-raised);
 }
 
 .studio-experience .create-stage {
@@ -160,6 +160,7 @@
 
 .studio-experience .create-composer {
   border-radius: 6px;
+  box-shadow: var(--well-shadow);
 }
 
 .studio-experience .create-format-popover,
@@ -249,6 +250,24 @@
   --amb-albedo: var(--wb-popover);
   background: var(--wb-popover);
   border-color: var(--wb-border);
+  box-shadow: var(--shadow-overlay);
+}
+
+/* The Ambient kernel supplies the base albedo, but each structural role keeps its elevation. */
+.wb-ambient[data-ambient-enabled='true'] .studio-dialog {
+  --amb-albedo: var(--wb-popover);
+  background: var(--wb-popover);
+  box-shadow: var(--shadow-overlay);
+}
+
+.wb-ambient[data-ambient-enabled='true'] .create-tools {
+  --amb-albedo: var(--wb-panel);
+  box-shadow: var(--shadow-raised);
+}
+
+.studio-operations-rail {
+  background: var(--wb-panel);
+  box-shadow: var(--control-shadow);
 }
 
 .wb-ambient[data-ambient-enabled='true'] :is(.create-composer, .studio-well, .create-stage) {
@@ -279,7 +298,7 @@
 .studio-dialog {
   border: var(--wb-border-width) solid var(--wb-line);
   border-radius: 6px;
-  background: var(--wb-panel);
+  background: var(--wb-popover);
   color: var(--wb-ink);
   box-shadow: var(--shadow-overlay);
   font-size: var(--wb-font-size);
@@ -473,7 +492,8 @@
   overflow-y: auto;
   padding: var(--space-4) var(--space-3);
   border-right: var(--wb-border-width) solid var(--wb-line);
-  background: var(--wb-canvas);
+  background: var(--wb-panel);
+  box-shadow: var(--control-shadow);
 }
 .studio-settings-nav .studio-tab {
   flex-shrink: 0;

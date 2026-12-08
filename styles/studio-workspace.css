@@ -658,7 +658,7 @@ button.studio-status-provider:hover {
   border: var(--wb-border-width) solid var(--create-line);
   border-radius: var(--create-radius);
   background: var(--create-panel);
-  box-shadow: none;
+  box-shadow: var(--shadow-raised);
 }
 .create-recipe-controls {
   display: flex;
@@ -3529,6 +3529,10 @@ html[data-theme='paper'] .cozy-mark {
 .library-card:is(:hover, :focus-within, [data-menu-open='true'])[data-toolbar='caption']
   .library-card-toolbar {
   pointer-events: auto;
+}
+.library-card {
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-raised);
 }
 .library-card-caption {
   display: flex;

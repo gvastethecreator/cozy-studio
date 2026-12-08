@@ -183,20 +183,26 @@
      writes the tinted values; this token states the share for code that mixes its own surface). */
   --surface-tint: calc(var(--surface-tint-strength) * 12%);
   /* Depth: lit top edges, recessed wells and raised controls instead of grey borders. */
-  --edge-highlight: inset 0 1px 0 oklch(1 0 0 / 0.75);
-  --edge-shade: 0 1px 0 oklch(0 0 0 / 0.08);
+  --edge-highlight: inset 0 1px 0
+    color-mix(in oklab, var(--highlight-color) calc(65% * min(var(--depth), 1)), transparent);
+  --edge-shade: 0 1px 0 oklch(from var(--shadow-color) l c h / calc(0.05 * var(--drop-alpha)));
   --control-top: oklch(1 0 0);
   --control-bottom: oklch(0.955 0 0);
   --control-shadow:
     var(--edge-highlight),
-    0 0 0 var(--border-size) oklch(0 0 0 / calc(0.1 * var(--border-strength))),
-    0 calc(1px * var(--drop-y)) calc(2px * var(--drop-blur))
-      oklch(from var(--shadow-color) l c h / calc(0.08 * var(--drop-alpha)));
-  --control-shadow-press: inset 0 1px 2px oklch(0 0 0 / 0.16);
+    0 calc(1px * var(--drop-y)) calc(3px * var(--drop-blur)) calc(-1px * var(--shadow-blur-scale))
+      oklch(from var(--shadow-color) l c h / calc(0.14 * var(--drop-alpha))),
+    0 calc(2px * var(--drop-y)) calc(6px * var(--drop-blur)) calc(-3px * var(--shadow-blur-scale))
+      oklch(from var(--shadow-color) l c h / calc(0.12 * var(--drop-alpha)));
+  --control-shadow-press: inset 0 1px 3px
+    oklch(from var(--shadow-color) l c h / calc(0.12 * var(--drop-alpha)));
   --well: oklch(0.93 0 0);
   /* The opaque well: Glass paints --well as a tint, so fills mixed from the well read this one. */
   --well-solid: oklch(0.93 0 0);
-  --well-shadow: inset 0 1px 2px oklch(0 0 0 / 0.16), 0 1px 0 oklch(1 0 0 / 0.8);
+  --well-shadow:
+    inset 0 1px 3px oklch(from var(--shadow-color) l c h / calc(0.1 * var(--drop-alpha))),
+    0 1px 0
+      color-mix(in oklab, var(--highlight-color) calc(55% * min(var(--depth), 1)), transparent);
   /* The released keys' ink in a puck group (Toggle): 55 % foreground over the well. Glass sets it
      to the muted foreground, since its well is a tint over whatever shows through. Then the inks no longer
      hold 3:1 apart, so Glass also rings the puck in the muted ink (--puck-edge). */
@@ -205,17 +211,18 @@
   --shadow-raised:
     var(--edge-highlight), var(--surface-finish-shadow),
     0 0 0 var(--border-size) var(--surface-border-strong),
-    0 0 0 var(--border-size) oklch(0 0 0 / calc(0.08 * var(--border-strength))),
-    0 calc(12px * var(--drop-y)) calc(28px * var(--drop-blur))
-      calc(-18px * var(--shadow-blur-scale))
-      oklch(from var(--shadow-color) l c h / calc(0.3 * var(--drop-alpha)));
+    0 calc(2px * var(--drop-y)) calc(5px * var(--drop-blur)) calc(-1px * var(--shadow-blur-scale))
+      oklch(from var(--shadow-color) l c h / calc(0.13 * var(--drop-alpha))),
+    0 calc(8px * var(--drop-y)) calc(20px * var(--drop-blur)) calc(-7px * var(--shadow-blur-scale))
+      oklch(from var(--shadow-color) l c h / calc(0.16 * var(--drop-alpha)));
   --shadow-overlay:
     var(--edge-highlight), var(--surface-finish-shadow),
     0 0 0 var(--border-size) var(--surface-border-strong),
-    0 0 0 var(--border-size) oklch(0 0 0 / calc(0.1 * var(--border-strength))),
-    0 calc(24px * var(--drop-y)) calc(48px * var(--drop-blur))
+    0 calc(4px * var(--drop-y)) calc(10px * var(--drop-blur)) calc(-2px * var(--shadow-blur-scale))
+      oklch(from var(--shadow-color) l c h / calc(0.15 * var(--drop-alpha))),
+    0 calc(20px * var(--drop-y)) calc(40px * var(--drop-blur))
       calc(-12px * var(--shadow-blur-scale))
-      oklch(from var(--shadow-color) l c h / calc(0.3 * var(--drop-alpha)));
+      oklch(from var(--shadow-color) l c h / calc(0.23 * var(--drop-alpha)));
   /* Signal: the one accent for live state (on, active value, recording). It follows the primary
      unless the theme sets a signal color; in the default it is a deep neutral in light and a bright
      neutral glow in dark. --signal-text is its text grade. */
@@ -341,9 +348,9 @@
   --animation-transform-origin: center center;
   --interaction-transform-origin: center center;
   --background-layer: oklch(1 0 0);
-  --background: oklch(1 0 0);
+  --background: oklch(0.985 0 0);
   --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
+  --card: oklch(0.995 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
@@ -385,12 +392,8 @@
   --info: oklch(0.63 0.16 244);
   --info-foreground: oklch(0.145 0 0);
   --info-text: oklch(0.5 0.16 244);
-  --surface-elevated: color-mix(
-    in oklab,
-    var(--card) 92%,
-    color-mix(in oklab, var(--accent) 8%, transparent)
-  );
-  --surface-panel: color-mix(in oklab, var(--card) 82%, var(--accent));
+  --surface-elevated: var(--card);
+  --surface-panel: color-mix(in oklab, var(--background), var(--card) 55%);
   --surface-overlay: color-mix(in oklab, var(--background) 96%, transparent);
   --surface-overlay-strong: color-mix(in oklab, var(--background) 99%, transparent);
   --surface-card-gradient: none;
@@ -419,11 +422,9 @@
   --surface-border-strong: oklch(from var(--border) l c h / 1%);
   --floating-background: color-mix(in oklab, var(--popover) 96%, transparent);
   --floating-border: oklch(from var(--border) l c h / 1%);
-  --floating-shadow:
-    0 28px 72px -38px color-mix(in oklab, var(--foreground) 18%, transparent),
-    inset 0 1px 0 color-mix(in oklab, white 8%, transparent);
+  --floating-shadow: var(--shadow-overlay);
   --overlay-color: color-mix(in oklab, var(--foreground) 46%, transparent);
-  --shadow-elevated: 0 18px 48px -32px color-mix(in oklab, var(--foreground) 42%, transparent);
+  --shadow-elevated: var(--shadow-raised);
   --shadow-code: inset 0 1px 0 color-mix(in oklab, white 8%, transparent);
   --radius-concentric-sm: max(calc(var(--radius-sm) - var(--border-size)), 0px);
   --radius-concentric-md: max(calc(var(--radius-md) - var(--border-size)), 0px);
@@ -479,53 +480,54 @@
   --info: oklch(0.63 0.16 244);
   --info-foreground: oklch(0.145 0 0);
   --info-text: oklch(0.63 0.16 244);
-  --surface-elevated: color-mix(
-    in oklab,
-    var(--card) 92%,
-    color-mix(in oklab, var(--accent) 10%, transparent)
-  );
-  --surface-panel: color-mix(in oklab, var(--card) 82%, var(--accent));
+  --surface-elevated: var(--card);
+  --surface-panel: color-mix(in oklab, var(--background), var(--card) 55%);
   --surface-overlay: color-mix(in oklab, var(--background) 96%, transparent);
   --surface-overlay-strong: color-mix(in oklab, var(--background) 99%, transparent);
   --surface-code: oklch(0.14 0 0);
   --surface-code-foreground: oklch(0.94 0 0);
   --surface-border-strong: oklch(from var(--border) l c h / 1%);
   --overlay-color: color-mix(in oklab, black 56%, transparent);
-  --shadow-elevated: 0 18px 48px -32px color-mix(in oklab, black 54%, transparent);
+  --shadow-elevated: var(--shadow-raised);
   --shadow-code: inset 0 1px 0 color-mix(in oklab, white 10%, transparent);
   --floating-background: color-mix(in oklab, var(--popover) 96%, transparent);
   --floating-border: oklch(from var(--border) l c h / 1%);
-  --floating-shadow:
-    0 28px 72px -38px color-mix(in oklab, black 68%, transparent),
-    inset 0 1px 0 color-mix(in oklab, white 14%, transparent);
+  --floating-shadow: var(--shadow-overlay);
   --card-header-background: var(--surface-elevated);
-  --edge-highlight: inset 0 1px 0 oklch(1 0 0 / 0.085);
-  --edge-shade: 0 1px 0 oklch(0 0 0 / 0.65);
+  --edge-highlight: inset 0 1px 0
+    color-mix(in oklab, var(--highlight-color) calc(13% * min(var(--depth), 1)), transparent);
+  --edge-shade: 0 1px 0 oklch(from var(--shadow-color) l c h / calc(0.2 * var(--drop-alpha)));
   --control-top: oklch(0.3 0 0);
   --control-bottom: oklch(0.25 0 0);
   --control-shadow:
-    var(--edge-highlight), var(--edge-shade),
-    0 calc(3px * var(--drop-y)) calc(8px * var(--drop-blur)) calc(-3px * var(--shadow-blur-scale))
-      oklch(from var(--shadow-color) l c h / calc(0.7 * var(--drop-alpha)));
-  --control-shadow-press: inset 0 1px 3px oklch(0 0 0 / 0.55);
+    var(--edge-highlight),
+    0 calc(1px * var(--drop-y)) calc(3px * var(--drop-blur)) calc(-1px * var(--shadow-blur-scale))
+      oklch(from var(--shadow-color) l c h / calc(0.28 * var(--drop-alpha))),
+    0 calc(2px * var(--drop-y)) calc(6px * var(--drop-blur)) calc(-3px * var(--shadow-blur-scale))
+      oklch(from var(--shadow-color) l c h / calc(0.3 * var(--drop-alpha)));
+  --control-shadow-press: inset 0 1px 3px
+    oklch(from var(--shadow-color) l c h / calc(0.3 * var(--drop-alpha)));
   --well: oklch(0.13 0 0);
   --well-solid: oklch(0.13 0 0);
-  --well-shadow: inset 0 1px 3px oklch(0 0 0 / 0.85), 0 1px 0 oklch(1 0 0 / 0.06);
+  --well-shadow:
+    inset 0 1px 3px oklch(from var(--shadow-color) l c h / calc(0.32 * var(--drop-alpha))),
+    0 1px 0 color-mix(in oklab, var(--highlight-color) calc(9% * min(var(--depth), 1)), transparent);
   --track-deep: oklch(0 0 0);
   --shadow-raised:
     var(--edge-highlight), var(--surface-finish-shadow),
     0 0 0 var(--border-size) var(--surface-border-strong),
-    0 0 0 var(--border-size) oklch(0 0 0 / calc(0.6 * var(--border-strength))),
-    0 calc(12px * var(--drop-y)) calc(28px * var(--drop-blur))
-      calc(-18px * var(--shadow-blur-scale))
-      oklch(from var(--shadow-color) l c h / calc(0.85 * var(--drop-alpha)));
+    0 calc(2px * var(--drop-y)) calc(5px * var(--drop-blur)) calc(-1px * var(--shadow-blur-scale))
+      oklch(from var(--shadow-color) l c h / calc(0.25 * var(--drop-alpha))),
+    0 calc(8px * var(--drop-y)) calc(20px * var(--drop-blur)) calc(-7px * var(--shadow-blur-scale))
+      oklch(from var(--shadow-color) l c h / calc(0.3 * var(--drop-alpha)));
   --shadow-overlay:
-    inset 0 1px 0 oklch(1 0 0 / 0.1), var(--surface-finish-shadow),
+    var(--edge-highlight), var(--surface-finish-shadow),
     0 0 0 var(--border-size) var(--surface-border-strong),
-    0 0 0 var(--border-size) oklch(0 0 0 / calc(0.7 * var(--border-strength))),
-    0 calc(24px * var(--drop-y)) calc(48px * var(--drop-blur))
+    0 calc(4px * var(--drop-y)) calc(10px * var(--drop-blur)) calc(-2px * var(--shadow-blur-scale))
+      oklch(from var(--shadow-color) l c h / calc(0.32 * var(--drop-alpha))),
+    0 calc(20px * var(--drop-y)) calc(40px * var(--drop-blur))
       calc(-12px * var(--shadow-blur-scale))
-      oklch(from var(--shadow-color) l c h / calc(0.8 * var(--drop-alpha)));
+      oklch(from var(--shadow-color) l c h / calc(0.48 * var(--drop-alpha)));
   --signal: oklch(0.92 0 0);
   --signal-foreground: oklch(0.145 0 0);
   --signal-text: oklch(0.92 0 0);

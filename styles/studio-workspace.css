@@ -564,13 +564,13 @@ button.studio-status-provider:hover {
   position: relative;
   display: grid;
   grid-template-columns: minmax(320px, 384px) minmax(0, 1fr);
-  gap: 12px;
+  gap: var(--space-4);
   flex: 1 1 0%;
   width: auto;
   min-width: 0;
   min-height: 0;
   height: 100%;
-  padding: 8px 12px 12px;
+  padding: var(--space-3) var(--space-4) var(--space-4);
   background: transparent;
 }
 .create-tray-stack {
@@ -946,16 +946,16 @@ button.studio-status-provider:hover {
 .create-tool-scroll {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--field-group-gap);
   min-height: 0;
-  padding: 12px 16px 16px;
+  padding: var(--space-4) 20px;
   overflow-x: hidden;
   overflow-y: auto;
 }
 .create-tool-block {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--field-gap);
 }
 .create-tool-hint {
   margin: 0;
@@ -979,7 +979,7 @@ button.studio-status-provider:hover {
 }
 .create-section-header label,
 .create-section-header > span:first-child {
-  font-size: 14px;
+  font-size: var(--type-sm);
   font-weight: 600;
   letter-spacing: -0.15px;
 }
@@ -1037,11 +1037,11 @@ button.studio-status-provider:hover {
   width: 100%;
   flex: 1;
   resize: none;
-  padding: 12px;
+  padding: var(--space-4);
   border: 0;
   background: transparent;
   color: var(--create-text);
-  font-size: 14px;
+  font-size: var(--type-sm);
   font-weight: 400;
   line-height: 1.65;
   letter-spacing: -0.12px;
@@ -1214,7 +1214,7 @@ button.studio-status-provider:hover {
   display: block;
   margin-bottom: 6px;
   color: var(--create-secondary);
-  font-size: 12px;
+  font-size: var(--type-xs);
   font-weight: 500;
 }
 .create-select-field {
@@ -1232,7 +1232,7 @@ button.studio-status-provider:hover {
 .create-select-field:hover,
 .create-select-field[aria-expanded='true'] {
   border-color: var(--create-line-hover);
-  background: #181818;
+  background: var(--create-hover);
 }
 .create-ratio-symbol {
   display: flex;
@@ -1255,7 +1255,7 @@ button.studio-status-provider:hover {
   gap: 1px;
 }
 .create-select-value strong {
-  font-size: 13px;
+  font-size: var(--type-ui);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -1412,11 +1412,11 @@ button.studio-status-provider:hover {
   padding-bottom: 3px;
 }
 .create-tool-footer {
-  --create-control-gap: 12px;
+  --create-control-gap: var(--space-3);
   display: flex;
   flex-direction: column;
   gap: 0;
-  padding: 14px 18px 13px;
+  padding: var(--space-4) 20px;
   border-top: var(--wb-border-width) solid var(--create-line);
   background: var(--create-panel);
   flex-shrink: 0;
@@ -1674,7 +1674,7 @@ button.studio-status-provider:hover {
   background: var(--primary);
   box-shadow: none;
   color: var(--primary-foreground);
-  font-size: 12px;
+  font-size: var(--type-sm);
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
@@ -2514,10 +2514,10 @@ button.studio-status-provider:hover {
   display: none;
 }
 .create-workspace[data-layout='wide'] {
-  grid-template-columns: 320px minmax(0, 1fr);
+  grid-template-columns: 376px minmax(0, 1fr);
 }
 .create-workspace[data-layout='wide']:has(.create-side-panel:not([hidden])) {
-  grid-template-columns: 320px 440px minmax(0, 1fr);
+  grid-template-columns: 376px 440px minmax(0, 1fr);
 }
 .create-workspace[data-layout='split'] {
   grid-template-columns: 320px minmax(0, 1fr);
@@ -3115,9 +3115,9 @@ html[data-theme='paper'] .cozy-mark {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
+  gap: var(--space-3) var(--space-4);
   flex-shrink: 0;
-  padding: 8px 16px;
+  padding: var(--space-3) var(--space-4);
   border-bottom: var(--wb-border-width) solid var(--wb-line);
 }
 .library-search {
@@ -3142,6 +3142,11 @@ html[data-theme='paper'] .cozy-mark {
 }
 .library-toolbar-actions .studio-range {
   width: 96px;
+}
+@media (min-width: 640px) {
+  .library-toolbar {
+    padding-inline: var(--space-8);
+  }
 }
 @media (max-width: 639px) {
   .library-toolbar-actions {
@@ -3540,9 +3545,9 @@ html[data-theme='paper'] .cozy-mark {
   -webkit-line-clamp: 2;
   line-clamp: 2;
   overflow: hidden;
-  font-size: 11px;
+  font-size: var(--type-xs);
   font-weight: 600;
-  line-height: 15px;
+  line-height: 1.25;
   color: var(--wb-ink);
 }
 /* Grid and Mosaic: one muted line so the image leads; the meta line shows on hover or focus. */

@@ -5,7 +5,7 @@
 Cozy Studio adopts customUI as its design system. See [ADR 0013](../adr/0013-customui-design-system.md) and [Design system and UX](../DESIGN.md).
 
 
-**Source:** customUI revision `eec5cfd33acdac3ca53c3a653677039bcf39be23`, from the local source checkout. The standalone `styles/tokens.css` and the inline Tailwind theme map from `styles/globals.css` live in `styles/customui-tokens.css` and `styles/customui-theme.css`. The files use Cozy's formatter but retain the upstream token values. The two variable fonts use the exact Fontsource version from this revision.
+**Source:** customUI revision `d4b7ce23457eb8c7d22da9004f34b8735dd51095` plus the local Warm Paper preset. The standalone `styles/tokens.css` lives in `styles/customui-tokens.css`; the inline Tailwind map from `styles/globals.css` and the official Warm Paper export live in `styles/customui-theme.css`. Warm Paper restores the warm light palette and provides larger type and roomier fields in both appearances. The existing Studio accent and motion preferences still apply.
 
 Use the public [registry](https://ui.gvaste.dev/r) for future component installs. Review the item documentation, API, maturity and dependencies before each install. Inspect the proposed diff, including the transitive `custom-ui-theme` item, to avoid duplicate theme declarations or resets. Keep UI SDK as the only new primitive provider. Install its reviewed dependencies and its CSS layer before Tailwind when the first component needs them. Do not add an animation engine that the Studio does not use.
 

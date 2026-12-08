@@ -14,13 +14,13 @@
   --wbp-font-heading: var(--wbp-font-ui);
   --wbp-font-caption: var(--wbp-font-ui);
   --wbp-scale: 1;
-  --wbp-row: var(--row-height);
+  --wbp-row: var(--control-height-sm);
   --wbp-dial: 86px;
   --wbp-text: var(--type-ui);
   --wbp-label: var(--type-xs);
   --wbp-thumb: 12px;
-  --wbp-gap: 12px;
-  --wbp-pad: 18px;
+  --wbp-gap: var(--space-3);
+  --wbp-pad: var(--space-6);
   --wbp-radius: var(--radius-control);
 }
 
@@ -84,7 +84,7 @@
 
 .wbp-system[data-wbp-size='md'],
 .wbp[data-size='md'] {
-  --wbp-row: var(--row-height);
+  --wbp-row: var(--control-height-sm);
   --wbp-dial: 90px;
   --wbp-text: var(--type-ui);
   --wbp-label: var(--type-xs);

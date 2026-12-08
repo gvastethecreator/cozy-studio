@@ -50,17 +50,17 @@ export const es: Dictionary = {
   'library.loading': 'Cargando',
   'library.loadMore': 'Cargar más',
   'library.noMatches': 'No hay imágenes que coincidan',
-  'library.startHere': 'Tu biblioteca empieza aquí',
+  'library.startHere': 'Aún no hay imágenes',
   'library.emptyWorkspace': 'Este espacio está vacío',
   'library.emptyWorkspaceHint':
     'Tus otros espacios tienen {images} imágenes. Abre uno o crea una imagen aquí.',
   'library.openWorkspaces': 'Abrir espacios',
   'library.unorganizedFilterHint':
-    'El filtro Sin organizar oculta todas las imágenes con etiquetas o una colección. Desactívalo para ver estas imágenes.',
+    'Desactiva Sin organizar para ver imágenes etiquetadas o en colecciones.',
   'library.emptyCollection': 'No hay imágenes en esta colección.',
   'library.noFavoritesView': 'No hay imágenes favoritas en esta vista.',
   'library.allOrganized': 'Todas las imágenes de este espacio tienen etiquetas o una colección.',
-  'library.createFirst': 'Crea una imagen para añadir tu primer resultado a este espacio.',
+  'library.createFirst': 'Crea tu primera imagen para empezar.',
   'library.showAll': 'Mostrar todas las imágenes',
   'library.clearFilters': 'Quitar filtros',
   'library.selectLoaded': {
@@ -589,11 +589,10 @@ export const es: Dictionary = {
   'settings.general.workflowTurnedOff': '{name} (desactivado)',
   'settings.general.styleDefaults': 'Valores para estilos nuevos',
   'settings.general.styleIntensity': 'Intensidad de estilo predeterminada',
-  'settings.general.styleIntensityHint':
-    'Para los estilos que añadas. Los estilos existentes conservan sus ajustes.',
+  'settings.general.styleIntensityHint': 'Solo se aplica a los estilos nuevos.',
   'settings.general.referenceMode': 'Modo de referencia predeterminado',
   'settings.general.referenceModeHint':
-    'Conservar sigue de cerca la referencia. Reinterpretar da más libertad.',
+    'Conservar sigue la referencia; Reinterpretar da más libertad.',
   'settings.general.referencePreserve': 'Conservar',
   'settings.general.referenceReinterpret': 'Reinterpretar',
   'settings.general.advancedStyle': 'Opciones avanzadas de estilo',

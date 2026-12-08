@@ -2,9 +2,10 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { CozyLoader as LoaderCircle } from '../CozyMascot';
-import { Refresh as RefreshCw, Trash } from 'iconoir-react';
+import { Refresh as RefreshCw, Search, Trash } from 'iconoir-react';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { useT } from '../../lib/i18n';
+import { AnimatePresence, MotionDiv } from '../../lib/gsapMotion';
 import type { ExtensionManifest } from '../../packages/shared/src/extensions';
 import { WORKFLOW_MODULES, type WorkflowModuleId } from '../../packages/shared/src/workflowModules';
 import {
@@ -89,13 +90,13 @@ function InstalledPacksSection({
     <section className="grid gap-2" aria-label="Installed style packs">
       {extensions.length === 0 ? (
         <p className="studio-list-row p-3 text-xs">
-          No style packs yet. Styles stays empty until you install a pack from a source below.
+          No style packs yet. Styles stays empty until you install a pack from Discover.
         </p>
       ) : (
         <>
           <p className="text-xs">
             {formatCount(extensions.length, 'pack', 'packs')} ·{' '}
-            {formatCount(styleCount, 'style', 'styles')}
+            {formatCount(styleCount, 'style', 'styles')} included before deduplication
           </p>
           {localFolders.map((folder) => (
             <p key={folder} className="text-xs studio-muted">
@@ -103,7 +104,13 @@ function InstalledPacksSection({
               remove these packs in that folder.
             </p>
           ))}
-          <PackCoverGrid packs={packs} onOpen={onOpen} />
+          {packs.length ? (
+            <PackCoverGrid packs={packs} onOpen={onOpen} compact />
+          ) : (
+            <p role="status" className="studio-muted">
+              No installed packs match your search.
+            </p>
+          )}
         </>
       )}
       {invalid.length > 0 ? (
@@ -246,8 +253,8 @@ function WorkflowModulesSection({ onChanged }: { onChanged: () => void }) {
   };
 
   return (
-    <details className="settings-disclosure">
-      <summary aria-label="Workflow modules">Workflow modules</summary>
+    <section className="grid gap-3" aria-label="Workflow modules">
+      <h3 className="text-sm font-semibold">Workflow modules</h3>
       <p className="text-xs studio-muted">
         Hide workflows you don’t use. Existing jobs and images stay in the library. Create and
         Styles are always on.
@@ -277,7 +284,7 @@ function WorkflowModulesSection({ onChanged }: { onChanged: () => void }) {
           ) : null}
         </Fragment>
       ))}
-    </details>
+    </section>
   );
 }
 
@@ -465,8 +472,10 @@ function AvailablePackSources({
   sources,
   remotePacks,
   onOpen,
+  searching,
 }: {
   sources: AvailableExtensionSource[] | null;
+  searching: boolean;
   remotePacks: Map<string, BrowsablePack[]>;
   onOpen: (pack: BrowsablePack) => void;
 }) {
@@ -481,7 +490,9 @@ function AvailablePackSources({
             <p className="text-xs studio-muted">This source has not published any packs yet.</p>
           ) : !remotePacks.get(source.id)?.length ? (
             <p className="text-xs studio-muted">
-              You have every pack from this source, up to date.
+              {searching
+                ? 'No packs match your search.'
+                : 'No packs in this section from this source.'}
             </p>
           ) : (
             <PackCoverGrid packs={remotePacks.get(source.id) ?? []} onOpen={onOpen} />
@@ -550,6 +561,14 @@ export function SettingsExtensionsPanel() {
   const [bulkWithCards, setBulkWithCards] = useState(false);
   const [bulkProgress, setBulkProgress] = useState<string | null>(null);
   const [openKey, setOpenKey] = useState<string | null>(null);
+  const [section, setSection] = useState<'installed' | 'discover' | 'updates' | 'modules'>(
+    'installed',
+  );
+  const [query, setQuery] = useState('');
+  const matches = (pack: BrowsablePack) =>
+    `${pack.title} ${pack.packId} ${pack.subtitle}`
+      .toLowerCase()
+      .includes(query.trim().toLowerCase());
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -608,13 +627,11 @@ export function SettingsExtensionsPanel() {
           packId: extension.stylePack.id,
           version: extension.version,
           title: extension.title,
-          subtitle: `${
+          subtitle: `${formatCount(count, 'style', 'styles')} included${
             hidden > 0
-              ? `${count - hidden} of ${formatCount(count, 'style', 'styles')} shown`
-              : formatCount(count, 'style', 'styles')
-          } · ${
-            origin?.from === 'download' ? 'Installed' : 'Local'
-          }${hasCards ? ' · full cards' : ''}`,
+              ? ` · ${Math.max(0, count - hidden)} unique here · ${hidden} already in other installed packs`
+              : ''
+          } · Installed${origin?.from === 'download' ? '' : ' locally'} · ${hasCards ? 'full cards' : 'previews only'}`,
           loadPreview: () => getInstalledPackPreview(extension.id),
         };
       }),
@@ -641,9 +658,35 @@ export function SettingsExtensionsPanel() {
     [sources],
   );
 
+  const discoveryCount = (sources ?? [])
+    .flatMap((source) => source.extensions)
+    .filter((extension) => !extension.installedVersion).length;
+  const updateCount = (sources ?? [])
+    .flatMap((source) => source.extensions)
+    .filter((extension) => extension.updateAvailable).length;
+  const sectionMatches = (extension: AvailableExtension) =>
+    section === 'updates' ? extension.updateAvailable : !extension.installedVersion;
+  const sectionRemotePacks = new Map(
+    (sources ?? []).map((source) => [
+      source.id,
+      (remotePacks.get(source.id) ?? []).filter(
+        (pack) =>
+          source.extensions.some(
+            (extension) =>
+              pack.key === `remote:${source.id}:${extension.id}` && sectionMatches(extension),
+          ) && matches(pack),
+      ),
+    ]),
+  );
   const installable = (sources ?? []).flatMap((source) =>
     source.extensions
-      .filter((extension) => !extension.installedVersion || extension.updateAvailable)
+      .filter(
+        (extension) =>
+          sectionMatches(extension) &&
+          sectionRemotePacks
+            .get(source.id)
+            ?.some((pack) => pack.key === `remote:${source.id}:${extension.id}`),
+      )
       .map((extension) => ({ source, extension })),
   );
   // An update keeps full cards that are already installed; installing replaces the pack folder.
@@ -761,55 +804,119 @@ export function SettingsExtensionsPanel() {
         </p>
       ) : null}
 
-      {openPack ? (
-        <PackDetail pack={openPack} onBack={() => setOpenKey(null)} actions={packActions} />
-      ) : (
-        <>
-          <InstalledPacksSection
-            listing={installed}
-            packs={installedPacks}
-            onOpen={(pack) => setOpenKey(pack.key)}
-          />
-
-          <section
-            className="grid gap-2 border-t border-[color:var(--wb-line)] pt-4"
-            aria-label="Get more packs"
+      <AnimatePresence mode="wait">
+        {openPack ? (
+          <MotionDiv
+            key={openPack.key}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 6 }}
+            transition={{ duration: 0.15 }}
           >
-            <div>
-              <h3 className="text-sm font-semibold">Get more packs</h3>
-              <p className="mt-1 text-xs studio-muted">
-                Install packs published on GitHub or in a private hub. Studio checks each download
-                before it replaces the installed version.
-                {tokenConfigured ? ' A GitHub token is set for private sources.' : null}
-              </p>
+            <PackDetail pack={openPack} onBack={() => setOpenKey(null)} actions={packActions} />
+          </MotionDiv>
+        ) : (
+          <MotionDiv
+            key="pack-list"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+            className="grid gap-4"
+          >
+            <div className="sticky top-0 z-10 grid gap-3 bg-[color:var(--wb-panel)] py-2">
+              <nav aria-label="Pack sections" className="flex flex-wrap gap-2">
+                {(
+                  [
+                    ['installed', `Installed (${installed?.extensions.length ?? '…'})`],
+                    ['discover', `Discover (${sources ? discoveryCount : '…'})`],
+                    ['updates', `Updates (${sources ? updateCount : '…'})`],
+                    ['modules', 'Modules'],
+                  ] as const
+                ).map(([id, label]) => (
+                  <Button
+                    key={id}
+                    type="button"
+                    variant="secondary"
+                    aria-pressed={section === id}
+                    data-pack-section={id}
+                    className="min-h-11 font-normal aria-pressed:bg-[color:var(--accent-tint)]"
+                    onClick={() => setSection(id)}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </nav>
+              {section !== 'modules' && (
+                <div className="styles-catalog-search">
+                  <Input
+                    type="search"
+                    aria-label="Search packs"
+                    placeholder="Search packs by name or status…"
+                    leading={<Search width={16} height={16} aria-hidden="true" />}
+                    containerClassName="styles-catalog-search-well"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    onClear={() => setQuery('')}
+                  />
+                </div>
+              )}
             </div>
+            {section === 'installed' && (
+              <InstalledPacksSection
+                listing={installed}
+                packs={installedPacks.filter(matches)}
+                onOpen={(pack) => setOpenKey(pack.key)}
+              />
+            )}
 
-            <BulkInstallControl
-              count={installable.length}
-              bulkBytes={bulkBytes}
-              busyId={busyId}
-              installAll={installAll}
-              bulkWithCards={bulkWithCards}
-              setBulkWithCards={setBulkWithCards}
-              bulkProgress={bulkProgress}
-            />
+            {(section === 'discover' || section === 'updates') && (
+              <section
+                className="grid gap-2 border-t border-[color:var(--wb-line)] pt-4"
+                aria-label="Get more packs"
+              >
+                <div>
+                  <h3 className="text-sm font-semibold">
+                    {section === 'updates' ? 'Pack updates' : 'Discover packs'}
+                  </h3>
+                  <p className="mt-1 text-xs studio-muted">
+                    Install packs published on GitHub or in a private hub. Studio checks each
+                    download before it replaces the installed version.
+                    {tokenConfigured ? ' A GitHub token is set for private sources.' : null}
+                  </p>
+                </div>
 
-            {sources === null && !error ? (
-              <p className="text-xs studio-muted">Checking sources…</p>
-            ) : null}
+                <BulkInstallControl
+                  count={installable.length}
+                  bulkBytes={bulkBytes}
+                  busyId={busyId}
+                  installAll={installAll}
+                  bulkWithCards={bulkWithCards}
+                  setBulkWithCards={setBulkWithCards}
+                  bulkProgress={bulkProgress}
+                />
 
-            <AvailablePackSources
-              sources={sources}
-              remotePacks={remotePacks}
-              onOpen={(pack) => setOpenKey(pack.key)}
-            />
+                {sources === null && !error ? (
+                  <p className="text-xs studio-muted">Checking sources…</p>
+                ) : null}
 
-            <PrivateHubSection onChanged={refresh} />
-          </section>
+                <AvailablePackSources
+                  sources={sources}
+                  remotePacks={sectionRemotePacks}
+                  searching={Boolean(query.trim())}
+                  onOpen={(pack) => setOpenKey(pack.key)}
+                />
 
-          <WorkflowModulesSection onChanged={() => setNeedsReload(true)} />
-        </>
-      )}
+                {section === 'discover' && <PrivateHubSection onChanged={refresh} />}
+              </section>
+            )}
+
+            {section === 'modules' && (
+              <WorkflowModulesSection onChanged={() => setNeedsReload(true)} />
+            )}
+          </MotionDiv>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

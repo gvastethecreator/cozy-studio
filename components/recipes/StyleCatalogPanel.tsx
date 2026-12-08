@@ -773,9 +773,10 @@ function StyleCatalogHeader({
         <h2 className="styles-catalog-title">
           {catalogExpanded && !standaloneCatalog ? 'Style explorer' : 'Styles'}
         </h2>
-        <label className="styles-catalog-search">
-          <Search width={16} height={16} aria-hidden="true" />
+        <div className="styles-catalog-search">
           <Input
+            leading={<Search width={16} height={16} aria-hidden="true" />}
+            containerClassName="styles-catalog-search-well"
             type="search"
             aria-label="Search styles"
             placeholder="Search styles…"
@@ -790,7 +791,7 @@ function StyleCatalogHeader({
               } else updateFilters({ searchQuery: nextQuery });
             }}
           />
-        </label>
+        </div>
         {!standaloneCatalog && (
           <StyleBrowseSwitch
             catalogOpen

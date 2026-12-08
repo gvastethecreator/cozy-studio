@@ -193,13 +193,7 @@ export const StylePresetCard = React.memo(function StylePresetCard({
         data-style-source-category={sourceProvenance?.sourceCategory ?? ''}
         data-style-collection-role={sourceProvenance?.collectionRole ?? ''}
         data-selected={active}
-        className="style-preset-tile group relative overflow-hidden rounded-[var(--wb-radius)] text-left"
-        style={
-          {
-            contentVisibility: 'auto',
-            containIntrinsicSize: '210px 344px',
-          } as React.CSSProperties
-        }
+        className="style-preset-tile group relative rounded-[var(--wb-radius)] text-left"
       >
         <div className="style-card-media">
           <StylePresetResultButton

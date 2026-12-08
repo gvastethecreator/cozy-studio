@@ -84,7 +84,15 @@ function usePackPreview(pack: BrowsablePack, eager = false) {
   return { ref, state, retry };
 }
 
-function PackCover({ pack, onOpen }: { pack: BrowsablePack; onOpen: () => void }) {
+function PackCover({
+  pack,
+  onOpen,
+  compact,
+}: {
+  pack: BrowsablePack;
+  onOpen: () => void;
+  compact: boolean;
+}) {
   const { ref, state } = usePackPreview(pack);
   const cover =
     state.status === 'ready' && state.value.preview.cover
@@ -99,15 +107,18 @@ function PackCover({ pack, onOpen }: { pack: BrowsablePack; onOpen: () => void }
       type="button"
       onClick={onOpen}
       aria-label={`Open ${pack.title}`}
-      className="studio-list-row group grid overflow-hidden text-left"
+      data-pack-cover={compact ? 'compact' : 'grid'}
+      className={`studio-list-row group grid min-w-0 h-auto overflow-hidden text-left ${compact ? 'grid-cols-[56px_minmax(0,1fr)] items-center gap-2 p-2' : 'p-0'}`}
     >
-      <span className="relative block aspect-[4/3] overflow-hidden bg-[color:var(--wb-well)]">
+      <span
+        className={`relative block overflow-hidden bg-[color:var(--wb-well)] ${compact ? 'size-14 rounded-[var(--wb-radius)]' : 'aspect-[4/3]'}`}
+      >
         {cover ? (
           <img
             src={cover}
             alt=""
             loading="lazy"
-            className="size-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
+            className="size-full object-cover transition-transform duration-200 motion-safe:group-hover:scale-[1.03]"
           />
         ) : (
           <span className="grid size-full place-items-center text-[color:var(--wb-muted)]">
@@ -121,7 +132,9 @@ function PackCover({ pack, onOpen }: { pack: BrowsablePack; onOpen: () => void }
         </span>
         <span className="grid min-w-0 gap-0.5">
           <span className="line-clamp-2 text-sm font-semibold">{pack.title}</span>
-          <span className="truncate text-xs studio-muted">{pack.subtitle}</span>
+          <span className="whitespace-normal break-words text-xs studio-muted">
+            {pack.subtitle}
+          </span>
         </span>
       </span>
     </Button>
@@ -131,14 +144,16 @@ function PackCover({ pack, onOpen }: { pack: BrowsablePack; onOpen: () => void }
 export function PackCoverGrid({
   packs,
   onOpen,
+  compact = false,
 }: {
   packs: readonly BrowsablePack[];
+  compact?: boolean;
   onOpen: (pack: BrowsablePack) => void;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+    <div className={compact ? 'grid gap-2' : 'grid grid-cols-2 gap-2 sm:grid-cols-3'}>
       {packs.map((pack) => (
-        <PackCover key={pack.key} pack={pack} onOpen={() => onOpen(pack)} />
+        <PackCover key={pack.key} pack={pack} compact={compact} onOpen={() => onOpen(pack)} />
       ))}
     </div>
   );

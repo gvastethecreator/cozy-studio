@@ -322,32 +322,19 @@ function StyleCatalogSearchFilters({
 
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-[color:var(--wb-line)] px-6 py-4">
-      <div className="flex min-w-0 flex-1 basis-70 items-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-3 py-2">
-        <Search width={15} height={15} className="text-[color:var(--wb-muted)]" />
+      <div className="styles-catalog-search">
         <Input
+          leading={<Search width={16} height={16} aria-hidden="true" />}
+          containerClassName="styles-catalog-search-well"
           data-style-catalog-search-input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder={t('styleCatalog.searchHint')}
           aria-label={t('styleCatalog.search')}
-          className="w-full border-none bg-transparent text-xs font-medium text-[color:var(--wb-ink)] outline-none placeholder:text-[color:var(--wb-dim)]"
+          onClear={() => setQuery('')}
+          clearLabel={t('styleCatalog.clearSearch')}
           ref={searchInputRef}
         />
-        {query && (
-          <Button
-            variant="ghost"
-            size="icon"
-            type="button"
-            onClick={() => setQuery('')}
-            aria-label={t('styleCatalog.clearSearch')}
-          >
-            <X
-              width={13}
-              height={13}
-              className="text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
-            />
-          </Button>
-        )}
       </div>
 
       <StyleFilterCombobox
@@ -570,7 +557,7 @@ function StyleCatalogSearchResults({
                       ))}
                     </div>
 
-                    <div className="catalog-hover-actions relative z-10 mt-4 flex flex-wrap items-center gap-2">
+                    <div className="style-search-result-actions relative z-10 mt-4 flex flex-wrap items-center gap-2">
                       <Button
                         variant="ghost"
                         size="icon"

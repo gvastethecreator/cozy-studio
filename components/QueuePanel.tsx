@@ -1066,7 +1066,7 @@ const ServerJobItem: React.FC<{
       className={cn(
         'overflow-hidden rounded-[var(--wb-radius)] border p-2.5',
         isSelected
-          ? 'border-accent-500/50 bg-accent-500/10'
+          ? 'border-[color:var(--border)] bg-accent-tint'
           : 'border-[color:var(--wb-border)] bg-white/[0.025]',
       )}
     >

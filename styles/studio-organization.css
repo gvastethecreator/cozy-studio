@@ -234,7 +234,7 @@
   --amb-albedo: color-mix(in srgb, var(--workflow-color) 24%, var(--wb-panel));
   /* Mixed toward the theme ink so every hue stays above 4.5:1 on its tinted fill. */
   color: color-mix(in oklab, var(--workflow-color) 70%, var(--wb-ink));
-  border-color: color-mix(in srgb, var(--workflow-color) 45%, var(--wb-line));
+  border-color: var(--border);
   background: var(--amb-albedo);
 }
 .create-workflow-quiet-select[data-workflow-accent='amber'] {

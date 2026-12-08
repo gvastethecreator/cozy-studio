@@ -31,7 +31,7 @@ const checkboxVariants = cva(
     'not-data-checked:not-data-indeterminate:hover:border-[color-mix(in_oklab,var(--control-edge),var(--foreground)_30%)] not-data-checked:not-data-indeterminate:aria-invalid:border-destructive',
     // One signal says "checked": the fill and its mark. The glow joins them where the theme's State
     // light is "Fill and LED" (`--state-led`).
-    'data-checked:border-signal data-checked:bg-signal data-checked:shadow-[var(--edge-highlight),0_0_10px_-1px_color-mix(in_oklab,var(--signal-glow)_calc(var(--state-led,0)*100%),transparent)] data-indeterminate:border-signal data-indeterminate:bg-signal data-indeterminate:shadow-[var(--edge-highlight),0_0_10px_-1px_color-mix(in_oklab,var(--signal-glow)_calc(var(--state-led,0)*100%),transparent)]',
+    'data-checked:border-control-edge data-checked:bg-signal data-checked:shadow-[var(--edge-highlight),0_0_10px_-1px_color-mix(in_oklab,var(--signal-glow)_calc(var(--state-led,0)*100%),transparent)] data-indeterminate:border-control-edge data-indeterminate:bg-signal data-indeterminate:shadow-[var(--edge-highlight),0_0_10px_-1px_color-mix(in_oklab,var(--signal-glow)_calc(var(--state-led,0)*100%),transparent)]',
     'data-disabled:pointer-events-none data-disabled:cursor-not-allowed data-disabled:opacity-(--disabled-opacity)',
     'motion-reduce:transform-none motion-reduce:translate-none motion-reduce:scale-none motion-reduce:transition-none',
   ].join(' '),

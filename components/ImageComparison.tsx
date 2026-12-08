@@ -77,7 +77,7 @@ const CompareCell = React.memo(function CompareCell({
     >
       <div
         data-pan-zoom-cell
-        className={`relative min-h-32 flex-1 touch-none overflow-hidden rounded bg-black/40 ${picked ? 'ring-2 ring-[color:var(--wb-accent)]' : ''}`}
+        className={`relative min-h-32 flex-1 touch-none overflow-hidden rounded bg-black/40 ${picked ? 'ring-2 ring-[color:var(--control-edge)] bg-accent-tint' : ''}`}
       >
         {/* ponytail: originals in every cell; load thumbnails at fit if 9 large originals stall. */}
         <div

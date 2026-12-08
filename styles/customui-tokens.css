@@ -231,6 +231,7 @@
   --signal-text: oklch(0.28 0 0);
   /* A soft "on" fill: the signal over the well at 52 %, raised by the runtime until it holds 3:1. */
   --signal-soft: oklch(0.592 0 0);
+  --accent-tint: color-mix(in oklab, var(--signal) 20%, var(--card));
   --signal-glow: color-mix(in oklab, var(--signal) calc(var(--glow) * 100%), transparent);
   /* The destructive light's glow (a clip light, an error LED), at the same Glow strength. */
   --destructive-glow: color-mix(in oklab, var(--destructive) calc(var(--glow) * 100%), transparent);
@@ -532,4 +533,5 @@
   --signal-foreground: oklch(0.145 0 0);
   --signal-text: oklch(0.92 0 0);
   --signal-soft: oklch(0.541 0 0);
+  --accent-tint: color-mix(in oklab, var(--signal) 20%, var(--card));
 }

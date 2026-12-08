@@ -630,8 +630,8 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
         onMouseLeave={() => setIsActionSurfaceActive(false)}
         onFocusCapture={handleFocusCapture}
         onBlurCapture={handleBlurCapture}
-        className={`group flex min-w-0 flex-col gap-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-2 text-left transition-[border-color,background-color,opacity,transform,box-shadow] sm:flex-row sm:items-center
-          ${isSelected ? 'ring-2 ring-accent-500 ring-offset-2 ring-offset-black' : 'hover:border-[color:var(--wb-border)] hover:bg-[color:var(--wb-panel)]/85'}
+        className={`group flex min-w-0 flex-col gap-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] p-2 text-left transition-[border-color,background-color,opacity,transform,box-shadow] sm:flex-row sm:items-center
+          ${isSelected ? 'bg-accent-tint ring-1 ring-[color:var(--control-edge)]' : 'bg-[color:var(--wb-panel)] hover:border-[color:var(--wb-border)] hover:bg-[color:var(--wb-panel)]/85'}
         `}
       >
         <Button
@@ -681,9 +681,9 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
       data-toolbar={toolbarPlacement}
       data-menu-open={isActionMenuOpen}
       data-caption={compactCaption ? 'compact' : 'full'}
-      className={`catalog-art-card library-card group relative flex min-w-0 flex-col rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] text-left transition-[border-color,box-shadow]
+      className={`catalog-art-card library-card group relative flex min-w-0 flex-col rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] text-left transition-[border-color,box-shadow]
         ${isMosaicView ? 'masonry-item mb-4' : ''}
-        ${isSelected ? 'ring-2 ring-accent-500 ring-offset-2 ring-offset-black z-10' : 'hover:border-[color:var(--wb-border)]'}
+        ${isSelected ? 'bg-accent-tint ring-1 ring-[color:var(--control-edge)] z-10' : 'bg-[color:var(--wb-panel)] hover:border-[color:var(--wb-border)]'}
       `}
       style={{
         ['--library-caption-height' as string]: `${captionHeight}px`,

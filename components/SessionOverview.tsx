@@ -158,7 +158,7 @@ export const SessionOverview: React.FC<SessionOverviewProps> = ({
                     className={cn(
                       'rounded-[var(--wb-radius)] border px-3 py-2.5',
                       isSelected
-                        ? 'border-accent-500/2 bg-accent-500/10'
+                        ? 'border-[color:var(--control-edge)] bg-accent-tint'
                         : 'border-[color:var(--wb-line)] bg-[color:var(--wb-well)]',
                     )}
                   >
@@ -176,7 +176,7 @@ export const SessionOverview: React.FC<SessionOverviewProps> = ({
                   className={cn(
                     'w-full rounded-[var(--wb-radius)] border px-3 py-2.5 text-left transition-colors',
                     isSelected
-                      ? 'border-accent-500/2 bg-accent-500/10'
+                      ? 'border-[color:var(--control-edge)] bg-accent-tint'
                       : 'border-[color:var(--wb-line)] bg-[color:var(--wb-well)] hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)]',
                   )}
                 >

@@ -422,7 +422,7 @@ function SelectItem({
 }
 
 const SELECT_ITEM_CLASS =
-  "group/item relative flex w-full cursor-default items-center gap-2 rounded-md px-2 py-2 text-[13px]/5 outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-[calc(var(--disabled-opacity)*0.9)] data-highlighted:bg-foreground/7 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground";
+  "group/item relative flex w-full cursor-default items-center gap-2 rounded-md px-2 py-2 text-[13px]/5 outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-[calc(var(--disabled-opacity)*0.9)] data-highlighted:bg-foreground/7 data-selected:bg-accent-tint data-selected:font-semibold [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground";
 const SELECT_ITEM_LIGHT_CLASS =
   'size-[5px] shrink-0 rounded-full bg-signal opacity-15 transition-[opacity,box-shadow] duration-(--motion-duration-fast) ease-(--motion-ease-out) group-data-selected/item:opacity-100 group-data-selected/item:shadow-[0_0_9px_var(--signal-glow)] motion-reduce:transition-none';
 

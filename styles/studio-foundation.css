@@ -247,7 +247,9 @@ react-scan-overlay,
 
   .vt-top-toolbar .studio-command-active {
     border: var(--wb-border-width) solid var(--wb-border) !important;
-    box-shadow: inset 0 -2px var(--wb-accent) !important;
+    box-shadow: none !important;
+    background: var(--accent-tint);
+    font-weight: 600;
   }
 
   .vt-top-toolbar .studio-command-danger {

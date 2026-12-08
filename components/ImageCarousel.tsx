@@ -400,7 +400,7 @@ function CarouselFilmstrip({
             className={`carousel-thumbnail relative shrink-0 rounded-[var(--wb-radius)] overflow-hidden border snap-center cursor-pointer transition-[border-color,box-shadow,opacity] duration-150
                             ${
                               idx === activeIndex
-                                ? 'ring-2 ring-[var(--wb-accent)] border-transparent opacity-100'
+                                ? 'ring-2 ring-[color:var(--control-edge)] bg-accent-tint border-transparent opacity-100'
                                 : 'opacity-60 hover:opacity-100 border-transparent'
                             }
                         `}

@@ -32,7 +32,7 @@ const radioItemVariants = cva(
     'transition-[translate,scale,box-shadow,background-color,border-color] duration-(--motion-spring-duration) ease-(--motion-spring)',
     'motion-safe:active:translate-y-(--interaction-press-translate) motion-safe:active:scale-(--interaction-press-scale) active:duration-(--motion-press-duration) active:ease-(--motion-ease-out)',
     'focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-solid focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-focus-ring',
-    'hover:border-[color-mix(in_oklab,var(--control-edge),var(--foreground)_30%)] aria-invalid:border-destructive data-checked:border-signal',
+    'hover:border-[color-mix(in_oklab,var(--control-edge),var(--foreground)_30%)] aria-invalid:border-destructive data-checked:bg-accent-tint',
     'data-disabled:pointer-events-none data-disabled:cursor-not-allowed data-disabled:opacity-(--disabled-opacity)',
     'motion-reduce:transform-none motion-reduce:translate-none motion-reduce:scale-none motion-reduce:transition-none',
   ].join(' '),

@@ -40,13 +40,13 @@ const switchVariants = cva(
       variant: {
         // On: the track fills with the signal.
         default:
-          'bg-(--track) shadow-(--well-shadow) data-checked:border-signal data-checked:bg-signal data-checked:shadow-[inset_0_1px_2px_color-mix(in_oklab,var(--shadow-color)_30%,transparent),0_0_12px_-4px_var(--signal-glow)]',
-        // On: the edge takes the signal and the LED lights; the track stays clear.
+          'bg-(--track) shadow-(--well-shadow) data-checked:bg-signal data-checked:shadow-[inset_0_1px_2px_color-mix(in_oklab,var(--shadow-color)_30%,transparent),0_0_12px_-4px_var(--signal-glow)]',
+        // On: the track takes a subtle accent tint while the neutral edge remains.
         outline:
-          'bg-transparent data-checked:border-signal data-checked:shadow-[0_0_12px_-4px_var(--signal-glow)]',
+          'bg-transparent data-checked:bg-accent-tint data-checked:shadow-[0_0_12px_-4px_var(--signal-glow)]',
         // On: a signal tint over the well (`--signal-soft`: 52 % or more, so it keeps 3:1, or
         // 4.5:1 at high contrast, on every page surface in every theme), no LED.
-        soft: 'bg-(--track) shadow-(--well-shadow) data-checked:border-(--signal-soft) data-checked:bg-(--signal-soft)',
+        soft: 'bg-(--track) shadow-(--well-shadow) data-checked:bg-(--signal-soft)',
       },
       size: {
         sm: 'h-5 w-9 [--switch-led-inset:0.4375rem] [--switch-thumb-size:1rem]',

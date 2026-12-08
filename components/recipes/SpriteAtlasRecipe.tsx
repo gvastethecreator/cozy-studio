@@ -151,7 +151,7 @@ function getPresetTone(assetKind: SpriteAtlasAssetKind) {
     return 'border-[color:color-mix(in_srgb,var(--wb-warning)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-warning)_10%,transparent)] text-[color:var(--wb-warning)] ';
   if (assetKind === 'asset') return 'border-pink-500/2 bg-pink-500/10 text-pink-200';
   if (assetKind === 'custom')
-    return 'border-[color:var(--wb-accent)] bg-[color:var(--wb-segment-selected)] text-[color:var(--wb-accent-ink)]';
+    return 'border-[color:var(--border)] bg-[color:var(--wb-segment-selected)] text-[color:var(--wb-accent-ink)]';
   return 'border-[color:color-mix(in_srgb,var(--wb-info)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-info)_10%,transparent)] text-[color:var(--wb-info)] ';
 }
 

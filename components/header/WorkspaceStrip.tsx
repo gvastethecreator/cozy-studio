@@ -187,7 +187,7 @@ export function WorkspaceStrip({
         const tooltipContent = `${workspaceName} - ${formattedImageCount} images - updated ${updatedLabel}`;
         const workspaceButtonClassName = `studio-command-surface studio-hit-target min-h-10 ${isCompact ? 'w-full min-w-0 max-w-none' : 'min-w-[8.5rem] max-w-[11rem]'} rounded-[var(--wb-radius)] border transition-[color,background-color,border-color,opacity,transform,box-shadow] relative flex items-center gap-2 overflow-hidden px-1.5 pr-2 text-left cursor-pointer ${
           isActive
-            ? 'border-accent-500/2 bg-accent-500/12 text-[color:var(--wb-ink)] shadow-[0_0_18px_rgba(var(--accent-500),0.12)]'
+            ? 'border-[color:var(--border)] bg-accent-tint text-[color:var(--wb-ink)] shadow-[0_0_18px_rgba(var(--accent-500),0.12)]'
             : 'border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] text-[color:var(--wb-muted)] opacity-75 hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)] hover:opacity-100'
         }`;
 
@@ -308,7 +308,7 @@ export function WorkspaceStrip({
                 }}
                 className={`studio-command-surface studio-hit-target flex size-10 cursor-pointer items-center justify-center rounded-[var(--wb-radius)] border transition-[color,background-color,border-color,opacity] ${
                   contextMenuWorkspaceId === workspace.id
-                    ? 'border-accent-400/2 bg-accent-500/15 text-accent-100'
+                    ? 'border-[color:var(--border)] bg-accent-tint text-accent-100'
                     : 'border-[color:var(--wb-line)] bg-white/[0.035] text-[color:var(--wb-muted)] opacity-75 hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)] hover:opacity-100'
                 }`}
               >

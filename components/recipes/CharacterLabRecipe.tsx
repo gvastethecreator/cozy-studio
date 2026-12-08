@@ -488,7 +488,7 @@ function SelectField({
         }}
         className={`character-lab-control-card flex min-h-12 w-full min-w-0 items-center gap-3 rounded-[var(--wb-radius)] border px-2.5 py-2 text-left outline-none transition-[background-color,border-color,color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-[color:var(--wb-accent-ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--wb-panel)] ${
           isOpen
-            ? 'border-[color:var(--wb-accent)] bg-[color:var(--wb-segment-selected)] text-[color:var(--wb-ink)]'
+            ? 'border-[color:var(--border)] bg-[color:var(--wb-segment-selected)] text-[color:var(--wb-ink)]'
             : 'border-[color:var(--wb-line)] bg-[color:var(--wb-well)] text-[color:var(--wb-ink)] hover:border-[color:var(--wb-border)] hover:bg-[color:color-mix(in_srgb,var(--wb-ink)_5%,transparent)]'
         }`}
       >
@@ -1358,7 +1358,7 @@ function CharacterActionCatalog({
                     }}
                     className={`character-lab-control-card flex h-10 min-w-[76px] flex-none items-center justify-center gap-1.5 rounded-[var(--wb-radius)] border px-2 text-[length:var(--wbp-label)] font-semibold transition-[background-color,border-color,color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--wb-accent-ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--wb-panel)] ${
                       active
-                        ? 'border-[color:var(--wb-accent)] bg-[color:var(--wb-segment-selected)] text-[color:var(--wb-ink)]'
+                        ? 'border-[color:var(--border)] bg-[color:var(--wb-segment-selected)] text-[color:var(--wb-ink)]'
                         : 'border-[color:var(--wb-line)] bg-[color:var(--wb-well)] text-[color:var(--wb-muted)] hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] hover:text-[color:var(--wb-ink)]'
                     }`}
                   >
@@ -1421,7 +1421,7 @@ function CharacterActionCatalog({
                             ?.actions ?? actions,
                         )
                       }
-                      className="flex h-7 items-center gap-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-accent)] bg-[color:var(--wb-segment-selected)] px-2 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-accent-ink)] transition-[background-color,border-color] duration-150 hover:bg-[color:var(--wb-segment-selected)] hover:text-[color:var(--wb-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--wb-accent-ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--wb-panel)]"
+                      className="flex h-7 items-center gap-1 rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-segment-selected)] px-2 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-accent-ink)] transition-[background-color,border-color] duration-150 hover:bg-[color:var(--wb-segment-selected)] hover:text-[color:var(--wb-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--wb-accent-ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--wb-panel)]"
                     >
                       <CharacterLabIcon id="control:batch" size={16} />
                       Batch

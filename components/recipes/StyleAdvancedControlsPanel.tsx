@@ -103,7 +103,7 @@ export const StyleAdvancedControlsPanel: React.FC<StyleAdvancedControlsPanelProp
                       onClick={() => onSetAvoidRulesMode(slot.preset.id, mode.id)}
                       className={`h-7 rounded-[var(--wb-radius)] border px-2 text-[length:var(--wbp-label)] font-semibold tracking-normal transition-colors ${
                         active
-                          ? 'border-accent-400/2 bg-accent-500/15 text-accent-100'
+                          ? 'border-[color:var(--border)] bg-accent-tint text-accent-100'
                           : 'border-[color:var(--wb-line)] bg-white/[0.05] text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]'
                       }`}
                     >

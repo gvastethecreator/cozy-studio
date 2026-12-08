@@ -53,9 +53,11 @@
 }
 
 .studio-toolbar-shell .studio-nav-tab[aria-current='page'] {
+  --amb-albedo: var(--accent-tint);
   color: var(--wb-ink);
-  background: var(--wb-bar);
-  box-shadow: inset 0 -2px var(--wb-accent) !important;
+  background: var(--accent-tint);
+  box-shadow: none !important;
+  font-weight: 600;
 }
 
 .workbench-tabs {
@@ -81,9 +83,10 @@
 }
 
 .workbench-tabs [role='tab'][aria-selected='true'] {
-  background: var(--wb-bar);
+  background: var(--accent-tint);
   color: var(--wb-ink);
-  box-shadow: inset 0 -2px var(--wb-accent);
+  box-shadow: none;
+  font-weight: 600;
 }
 
 .studio-experience .studio-status-bar,
@@ -358,7 +361,9 @@
 .studio-tab[aria-selected='true'],
 .studio-tab.is-active {
   color: var(--wb-ink);
-  box-shadow: inset 0 -2px var(--wb-accent);
+  box-shadow: none;
+  background: var(--accent-tint);
+  font-weight: 600;
 }
 
 .studio-field,
@@ -451,9 +456,10 @@
 }
 
 .studio-segment[aria-pressed='true'] {
-  background: var(--wb-segment-selected);
+  background: var(--accent-tint);
   color: var(--wb-ink);
   box-shadow: none;
+  font-weight: 600;
 }
 
 .studio-menu-item {
@@ -509,9 +515,10 @@
 }
 .studio-settings-nav .studio-tab.is-active {
   border-color: transparent;
-  background: var(--wb-segment-selected);
+  background: var(--accent-tint);
   color: var(--wb-ink);
   box-shadow: none;
+  font-weight: 600;
 }
 .studio-settings-content {
   min-width: 0;
@@ -696,9 +703,10 @@
   border-radius: 50%;
 }
 .settings-accent-option[aria-pressed='true'] {
-  border-color: var(--wb-accent);
-  background: color-mix(in srgb, var(--wb-accent) 14%, transparent);
-  box-shadow: inset 0 0 0 1px var(--wb-accent);
+  border-color: var(--control-edge);
+  background: var(--accent-tint);
+  box-shadow: none;
+  font-weight: 600;
 }
 .settings-folder-levels {
   display: flex;
@@ -834,8 +842,10 @@
   overflow-wrap: anywhere;
 }
 .settings-provider-option[data-selected='true'] {
-  border-color: var(--wb-accent);
+  border-color: var(--border);
   color: var(--wb-ink);
+  background: var(--accent-tint);
+  font-weight: 600;
 }
 .settings-provider-option:focus-within {
   outline: 2px solid var(--wb-accent);
@@ -1194,8 +1204,9 @@
 }
 .wb .studio-icon-action.is-active {
   color: var(--wb-ink);
-  border-color: var(--wb-accent);
-  background: color-mix(in srgb, var(--wb-accent) 16%, var(--wb-panel));
+  border-color: var(--control-edge);
+  background: var(--accent-tint);
+  font-weight: 600;
 }
 .wb .studio-icon-action.is-danger {
   color: var(--wb-danger);

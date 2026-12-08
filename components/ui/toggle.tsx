@@ -34,7 +34,7 @@ const toggleVariants = cva(
     'transition-[translate,scale,box-shadow,filter,background-color,color] duration-(--motion-spring-duration) ease-(--motion-spring)',
     'motion-safe:active:translate-y-(--interaction-press-translate) motion-safe:active:scale-(--interaction-press-scale) active:duration-(--motion-press-duration) active:ease-(--motion-ease-out)',
     'hover:text-foreground focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-solid focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-focus-ring',
-    'data-pressed:text-foreground disabled:pointer-events-none disabled:opacity-(--disabled-opacity)',
+    'data-pressed:text-foreground data-pressed:font-semibold disabled:pointer-events-none disabled:opacity-(--disabled-opacity)',
     'motion-reduce:transform-none motion-reduce:translate-none motion-reduce:scale-none motion-reduce:transition-none',
     "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   ].join(' '),
@@ -42,11 +42,11 @@ const toggleVariants = cva(
     variants: {
       variant: {
         default:
-          'bg-[linear-gradient(var(--control-top),var(--control-bottom))] shadow-(--control-shadow) hover:brightness-[1.12] data-pressed:bg-well data-pressed:bg-none data-pressed:shadow-(--control-shadow-press) data-pressed:hover:brightness-100',
+          'bg-[linear-gradient(var(--control-top),var(--control-bottom))] shadow-(--control-shadow) hover:brightness-[1.12] data-pressed:bg-accent-tint data-pressed:bg-none data-pressed:shadow-(--control-shadow-press) data-pressed:hover:brightness-100',
         outline:
-          'bg-transparent shadow-[inset_0_0_0_var(--border-size)_color-mix(in_oklab,var(--foreground)_calc(15%*var(--border-strength)),transparent)] hover:bg-foreground/5 data-pressed:bg-well data-pressed:shadow-(--control-shadow-press)',
+          'bg-transparent shadow-[inset_0_0_0_var(--border-size)_color-mix(in_oklab,var(--foreground)_calc(15%*var(--border-strength)),transparent)] hover:bg-foreground/5 data-pressed:bg-accent-tint data-pressed:shadow-(--control-shadow-press)',
         ghost:
-          'bg-transparent hover:bg-foreground/7 data-pressed:bg-well data-pressed:shadow-(--control-shadow-press)',
+          'bg-transparent hover:bg-foreground/7 data-pressed:bg-accent-tint data-pressed:shadow-(--control-shadow-press)',
       },
       size: {
         sm: 'h-(--control-height-sm) min-w-(--control-height-sm) px-2',
@@ -146,7 +146,7 @@ function Toggle({
             'z-(--layer-raised) min-w-0 rounded-md bg-none shadow-none hover:bg-foreground/5 data-pressed:bg-transparent',
           group?.attached &&
             !puck &&
-            'data-pressed:bg-[linear-gradient(var(--control-top),var(--control-bottom))] data-pressed:shadow-(--control-shadow)',
+            'data-pressed:bg-accent-tint data-pressed:shadow-(--control-shadow)',
           puck && 'active:translate-y-0 active:scale-100',
           ledOnly && LED_ONLY_PRESSED[group?.attached ? 'attached' : resolvedVariant],
           // When the fill says "on", a pressed key's tone sits close to a released one, so it draws
@@ -389,7 +389,7 @@ function ToggleGroup({
           aria-hidden="true"
           data-slot="toggle-group-puck"
           data-animation-engine={effectiveAnimationEngine}
-          className="pointer-events-none absolute start-(--puck-inset) top-(--puck-inset) rounded-md bg-[linear-gradient(var(--control-top),var(--control-bottom))] opacity-0 shadow-(--control-shadow) inset-ring-(length:--border-size) inset-ring-(color:--puck-edge)"
+          className="pointer-events-none absolute start-(--puck-inset) top-(--puck-inset) rounded-md bg-accent-tint opacity-0 shadow-(--control-shadow) inset-ring-(length:--border-size) inset-ring-(color:--puck-edge)"
         />
       )}
       <ToggleGroupContext.Provider value={contextValue}>{children}</ToggleGroupContext.Provider>

@@ -48,7 +48,7 @@ export const ControlDropdown: React.FC<ControlDropdownProps> = ({
           aria-controls={menuId}
           className={` group border flex w-full min-w-0 items-center gap-2 px-3 transition-[background-color,border-color,color] ${
             isOpen
-              ? 'border-[color:var(--wb-accent)] bg-[color:var(--wb-bar)] text-[color:var(--wb-ink)]'
+              ? 'border-[color:var(--border)] bg-accent-tint text-[color:var(--wb-ink)]'
               : 'border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] text-[color:var(--wb-ink)] hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)]'
           }`}
         >
@@ -94,7 +94,7 @@ export const ControlDropdown: React.FC<ControlDropdownProps> = ({
                 }}
                 className={`flex min-h-10 w-full items-center justify-between gap-3 rounded-[var(--wb-radius)] border px-3 py-2.5 text-left text-[length:var(--wbp-label)] font-bold transition-[background-color,border-color,color,transform] ${
                   selected
-                    ? 'text-[color:var(--wb-accent)] bg-[color-mix(in_srgb,var(--wb-accent)_12%,transparent)] border-[color:var(--wb-accent)]'
+                    ? 'text-[color:var(--wb-accent)] bg-accent-tint border-[color:var(--control-edge)]'
                     : 'border-transparent text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] hover:text-[color:var(--wb-ink)]'
                 }`}
               >

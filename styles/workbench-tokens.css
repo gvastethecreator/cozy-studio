@@ -21,8 +21,8 @@
   --wb-border: var(--border);
   --wb-control-border: var(--control-edge);
   --wb-border-width: var(--border-size);
-  --wb-segment-selected: color-mix(in oklab, var(--primary) 18%, var(--card));
-  --wb-item-ring: inset 0 0 0 2px var(--ring);
+  --wb-segment-selected: var(--accent-tint);
+  --wb-item-ring: inset 0 0 0 var(--border-size) var(--control-edge);
   --wb-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23777777' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   --wb-radius: var(--radius-control);
   --wb-control-height: var(--control-height-sm);

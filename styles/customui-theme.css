@@ -38,6 +38,7 @@
   --color-destructive-foreground: var(--destructive-foreground);
   /* Text-grade state colors: 4.5:1 on card, popover, muted and well. */
   --color-signal-text: var(--signal-text);
+  --color-accent-tint: var(--accent-tint);
   --color-success-text: var(--success-text);
   --color-warning-text: var(--warning-text);
   --color-info-text: var(--info-text);

@@ -146,7 +146,7 @@ function SpritesheetSidebar({
               onMouseEnter={() => onSetHoveredCell(i)}
               onMouseLeave={() => onSetHoveredCell(null)}
               className={`group w-full p-2.5 text-left rounded-[var(--wb-radius)] border transition-[color,background-color,border-color,opacity,box-shadow,transform] duration-200 cursor-pointer appearance-none
-                              ${hoveredCell === i || editingCell === i ? 'bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] border-[color:var(--wb-accent)]' : 'bg-[color:var(--wb-well)] border-[color:var(--wb-line)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)]'}\n                          `}
+                              ${hoveredCell === i || editingCell === i ? 'bg-accent-tint border-[color:var(--control-edge)]' : 'bg-[color:var(--wb-well)] border-[color:var(--wb-line)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)]'}\n                          `}
             >
               <div className="flex items-center justify-between mb-1.5">
                 <span
@@ -462,7 +462,7 @@ function SpritesheetRecipeView({ model }: { model: SpritesheetRecipeViewModel })
                 }}
                 className={`relative flex min-h-0 min-w-0 items-center justify-center overflow-hidden transition-[box-shadow] duration-200 group
                                 ${getBackgroundClass(params.background)}
-                                ${hoveredCell === i || editingCell === i ? 'ring-2 ring-[color:var(--wb-accent)] z-10' : 'hover:ring-1 hover:ring-[color:var(--wb-accent)]'}
+                                ${hoveredCell === i || editingCell === i ? 'ring-2 ring-[color:var(--control-edge)] bg-accent-tint z-10' : 'hover:ring-1 hover:ring-[color:var(--wb-accent)]'}
                             `}
               >
                 {editingCell === i ? (

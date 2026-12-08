@@ -188,7 +188,7 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
                 onClick={() => handleFrameChange(count)}
                 className={`h-9 px-4 rounded-[var(--wb-radius)] flex items-center gap-2 transition-[background-color,color,box-shadow,transform] ${
                   params.frames === count
-                    ? 'bg-[color:var(--wb-segment-selected)] text-[color:var(--wb-accent-ink)] ring-1 ring-current'
+                    ? 'bg-[color:var(--wb-segment-selected)] text-[color:var(--wb-accent-ink)] ring-1 ring-[color:var(--control-edge)]'
                     : 'text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)]'
                 }`}
               >
@@ -313,7 +313,7 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
               aria-pressed={activeFrame === i}
               onClick={() => setSelectedFrame(i)}
               key={i}
-              className="relative min-w-0 bg-[color:color-mix(in_srgb,var(--wb-ink)_3%,transparent)] backdrop-blur-[1px] flex flex-col items-center justify-center border border-[color:var(--wb-line)] group/cell pointer-events-auto aria-pressed:bg-[color:var(--wb-segment-selected)] aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-[color:var(--wb-accent)] focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--wb-accent-ink)]"
+              className="relative min-w-0 bg-[color:color-mix(in_srgb,var(--wb-ink)_3%,transparent)] backdrop-blur-[1px] flex flex-col items-center justify-center border border-[color:var(--wb-line)] group/cell pointer-events-auto aria-pressed:bg-[color:var(--wb-segment-selected)] aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-[color:var(--control-edge)] focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--wb-accent-ink)]"
             >
               <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-muted)] group-hover/cell:text-[color:var(--wb-ink)] tracking-normal transition-colors group-aria-pressed/cell:text-[color:var(--wb-accent-ink)] mb-1">
                 {i === 0 ? 'START' : i === params.frames - 1 ? 'END' : `SCENE ${i + 1}`}

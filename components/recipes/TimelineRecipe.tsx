@@ -223,7 +223,7 @@ function TimelineBottomDock({
         </span>
         <div className="flex items-center p-1 bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] relative">
           <div
-            className={`absolute inset-y-1 w-1/2 bg-[color:var(--wb-segment-selected)] border border-[color:var(--wb-accent)] rounded-[var(--wb-radius)] motion-safe:transition-transform motion-safe:duration-300 ${direction === 'forward' ? 'translate-x-full' : 'translate-x-0'}`}
+            className={`absolute inset-y-1 w-1/2 bg-[color:var(--wb-segment-selected)] border border-[color:var(--border)] rounded-[var(--wb-radius)] motion-safe:transition-transform motion-safe:duration-300 ${direction === 'forward' ? 'translate-x-full' : 'translate-x-0'}`}
           />
           <Button
             variant="ghost"
@@ -585,7 +585,7 @@ function TimelineCanvas({
                       className={`group relative h-24 shrink-0 snap-center aspect-video overflow-hidden rounded-[var(--wb-radius)] border-2 bg-[color:var(--wb-panel)] transition-[color,background-color,border-color,opacity,box-shadow,transform] duration-500 ease-out-expo
                                             ${
                                               isActive
-                                                ? 'border-[color:var(--wb-accent)] z-20 ring-1 ring-[color:var(--wb-accent)]'
+                                                ? 'border-[color:var(--border)] z-20 ring-1 ring-[color:var(--control-edge)] bg-accent-tint'
                                                 : 'border-[color:var(--wb-line)] opacity-80 hover:opacity-100 focus-visible:opacity-100'
                                             }
                                         `}
@@ -599,7 +599,7 @@ function TimelineCanvas({
 
                       {/* Frame Number Tag */}
                       <div
-                        className={`absolute top-1 left-1 px-1.5 py-0.5 rounded text-[7px] font-semibold font-mono border backdrop-blur-md tracking-normal ${isActive ? 'bg-[color:var(--wb-accent-fill)] text-[color:var(--wb-on-fill)] border-[color:var(--wb-accent)]' : 'bg-[color:var(--wb-panel)] text-[color:var(--wb-ink)] border-[color:var(--wb-line)]'}`}
+                        className={`absolute top-1 left-1 px-1.5 py-0.5 rounded text-[7px] font-semibold font-mono border backdrop-blur-md tracking-normal ${isActive ? 'bg-[color:var(--wb-accent-fill)] text-[color:var(--wb-on-fill)] border-[color:var(--border)]' : 'bg-[color:var(--wb-panel)] text-[color:var(--wb-ink)] border-[color:var(--wb-line)]'}`}
                       >
                         {item.isOrigin ? 'ORIGIN' : `SEQ.${item.index}`}
                       </div>

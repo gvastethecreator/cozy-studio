@@ -70,8 +70,9 @@
 }
 
 .cs-browse button[aria-pressed='true'] {
-  background: var(--wb-segment-selected);
+  background: var(--accent-tint);
   color: var(--wb-ink);
+  font-weight: 600;
 }
 
 .cs-browse button:focus-visible {
@@ -968,8 +969,9 @@
 
 .styles-catalog-tab.is-active {
   border-color: transparent;
-  background: var(--wb-segment-selected);
+  background: var(--accent-tint);
   color: var(--wb-ink);
+  font-weight: 600;
 }
 
 .styles-catalog-map-select {
@@ -1111,8 +1113,10 @@
   color: var(--wb-ink);
 }
 .style-image-control[aria-pressed='true'] {
-  border-color: var(--wb-accent);
+  border-color: var(--control-edge);
   color: var(--wb-accent);
+  background: var(--accent-tint);
+  font-weight: 600;
 }
 .style-card-select > button:disabled,
 .style-tile-action:disabled {
@@ -1164,8 +1168,10 @@
 }
 .style-catalog-control[aria-pressed='true'],
 .style-catalog-control[aria-expanded='true'] {
-  border-color: var(--wb-accent);
+  border-color: var(--border);
   color: var(--wb-ink);
+  background: var(--accent-tint);
+  font-weight: 600;
 }
 .style-catalog-control:disabled {
   opacity: 0.4;

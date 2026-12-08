@@ -146,7 +146,7 @@ function ProviderOption({
       onClick={() => selectProvider(option.id)}
       className={`flex min-h-12 w-full items-center gap-3 rounded-[var(--wb-radius)] border px-3 py-2 text-left transition-[color,background-color,border-color,opacity,transform] ${
         isSelected
-          ? 'border-accent-400/2 bg-accent-500/12 text-[color:var(--wb-ink)]'
+          ? 'border-[color:var(--border)] bg-accent-tint text-[color:var(--wb-ink)]'
           : 'border-transparent bg-[color-mix(in_srgb,var(--wb-ink)_3%,transparent)] text-[color:var(--wb-ink)] hover:border-[color:var(--wb-border)] hover:bg-white/[0.07]'
       } disabled:cursor-not-allowed `}
     >

@@ -60,6 +60,7 @@ function mapWorkspace(row: Record<string, unknown>): StudioWorkspace {
     filter: parseJson(typeof row.filter_json === 'string' ? row.filter_json : null),
     sortOrder: readSortOrder(row.sort_order),
     styleScope: readStyleScope(row.style_scope_json),
+    displayOrder: typeof row.display_order === 'number' ? row.display_order : undefined,
     createdAt: String(row.created_at),
     updatedAt: typeof row.updated_at === 'string' ? row.updated_at : String(row.created_at),
   };
@@ -98,7 +99,7 @@ export function ensureDefaultWorkspaceRow(database: Database) {
 export function listWorkspacesFromDb(database: Database) {
   ensureDefaultWorkspaceRow(database);
   return database
-    .query('SELECT * FROM workspaces ORDER BY created_at ASC')
+    .query('SELECT * FROM workspaces ORDER BY display_order ASC, created_at ASC, id ASC')
     .all()
     .map((row) => mapWorkspace(row as Record<string, unknown>));
 }
@@ -119,14 +120,19 @@ export function createWorkspaceInDb(
     filter: input.filter ?? {},
     sortOrder: input.sortOrder ?? 'newest',
     styleScope: [],
+    displayOrder: (
+      database
+        .query('SELECT COALESCE(MAX(display_order), -1) + 1 AS next FROM workspaces')
+        .get() as { next: number }
+    ).next,
     createdAt: timestamp,
     updatedAt: timestamp,
   };
   database
     .query(
       `INSERT INTO workspaces
-       (id, name, filter_json, sort_order, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+       (id, name, filter_json, sort_order, created_at, updated_at, display_order)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       workspace.id,
@@ -135,8 +141,26 @@ export function createWorkspaceInDb(
       workspace.sortOrder,
       workspace.createdAt,
       workspace.updatedAt,
+      workspace.displayOrder!,
     );
   return workspace;
+}
+
+/** All positions are assigned together; a stale roster never partially reorders rows. */
+export function reorderWorkspacesInDb(database: Database, ids: readonly string[]) {
+  return database.transaction(() => {
+    const current = listWorkspacesFromDb(database);
+    const unique = new Set(ids);
+    if (
+      ids.length !== current.length ||
+      unique.size !== ids.length ||
+      current.some((workspace) => !unique.has(workspace.id))
+    )
+      return null;
+    const update = database.query('UPDATE workspaces SET display_order = ? WHERE id = ?');
+    ids.forEach((id, index) => update.run(index, id));
+    return listWorkspacesFromDb(database);
+  })();
 }
 
 export function updateWorkspaceInDb(

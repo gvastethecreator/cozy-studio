@@ -5,6 +5,8 @@ import { useStudioShell } from '../hooks/useStudioShell';
 import { hasMountedStudioOverlay } from '../lib/studioOverlayVisibility';
 
 import { HeaderToolbar } from './HeaderToolbar';
+import { AnimatePresence } from '../lib/gsapMotion';
+import { StudioNavigationRail } from './shell/StudioNavigationRail';
 import { SupportProjectPage } from './SupportProjectPage';
 import { StudioOperationsRail } from './studio/StudioOperationsRail';
 import { StudioViewport } from './shell/StudioViewport';
@@ -235,6 +237,7 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
     isCreate,
     hasActiveOverlay,
   } = model;
+  const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const activeWorkspaceId = shell.headerToolbar.props.activeWorkspaceId;
   const {
     handleLoadRecipe,
@@ -342,40 +345,54 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
         <ToastContainer />
         <ControlTooltips />
 
-        {shell.headerToolbar.isVisible && <HeaderToolbar {...shell.headerToolbar.props} />}
-        <SupportProjectPage isOpen={shell.support.isOpen} onClose={shell.support.close} />
+        <div className="studio-shell-layout flex flex-1 min-h-0 min-w-0">
+          {shell.headerToolbar.isVisible && (
+            <StudioNavigationRail {...shell.headerToolbar.props} workspaceOpen={workspaceOpen} />
+          )}
+          <div className="flex flex-col flex-1 min-w-0 min-h-0">
+            {shell.headerToolbar.isVisible && (
+              <HeaderToolbar
+                {...shell.headerToolbar.props}
+                workspaceOpen={workspaceOpen}
+                setWorkspaceOpen={setWorkspaceOpen}
+              />
+            )}
+            <SupportProjectPage isOpen={shell.support.isOpen} onClose={shell.support.close} />
 
-        {isWorkspace && (
-          <WorkspaceTabs
-            isRecipe={isRecipe}
-            isNarrowWorkbench={isNarrowWorkbench}
-            workspaceTab={workspaceTab}
-            setWorkspaceTab={setWorkspaceTab}
-          />
-        )}
-        <AppWorkbench model={model} />
+            {isWorkspace && (
+              <WorkspaceTabs
+                isRecipe={isRecipe}
+                isNarrowWorkbench={isNarrowWorkbench}
+                workspaceTab={workspaceTab}
+                setWorkspaceTab={setWorkspaceTab}
+              />
+            )}
+            <AppWorkbench model={model} />
 
-        {hasGenerationDock && !isRecipe && !isCreate ? (
-          <Suspense fallback={<StudioGenerationDockFallback />}>
-            <StudioGenerationDock {...shell.generationDock} />
-          </Suspense>
-        ) : null}
+            {hasGenerationDock && !isRecipe && !isCreate ? (
+              <Suspense fallback={<StudioGenerationDockFallback />}>
+                <StudioGenerationDock {...shell.generationDock} />
+              </Suspense>
+            ) : null}
 
-        {shell.headerToolbar.isVisible ? (
-          <StudioStatusBar
-            providerUsage={shell.headerToolbar.providerUsage}
-            commandCenter={shell.headerToolbar.props.commandCenter}
-            imageHistory={isWorkspace ? shell.history : undefined}
-            isQueueOpen={shell.headerToolbar.props.isQueueOpen}
-            onToggleQueue={shell.headerToolbar.props.onToggleQueue}
-            onOpenDashboard={shell.headerToolbar.props.onOpenDashboard}
-            onOpenOnboarding={shell.headerToolbar.props.onOpenOnboarding}
-            onOpenSettings={shell.headerToolbar.props.onOpenSettings}
-            runtimeDetails={shell.headerToolbar.runtimeDetails}
-          />
-        ) : null}
-
-        {hasActiveOverlay ? <AppOverlayBoundary model={model} /> : null}
+            {shell.headerToolbar.isVisible ? (
+              <StudioStatusBar
+                providerUsage={shell.headerToolbar.providerUsage}
+                commandCenter={shell.headerToolbar.props.commandCenter}
+                imageHistory={isWorkspace ? shell.history : undefined}
+                isQueueOpen={shell.headerToolbar.props.isQueueOpen}
+                onToggleQueue={shell.headerToolbar.props.onToggleQueue}
+                onOpenDashboard={shell.headerToolbar.props.onOpenDashboard}
+                onOpenOnboarding={shell.headerToolbar.props.onOpenOnboarding}
+                onOpenSettings={shell.headerToolbar.props.onOpenSettings}
+                runtimeDetails={shell.headerToolbar.runtimeDetails}
+              />
+            ) : null}
+          </div>
+        </div>
+        <AnimatePresence>
+          {hasActiveOverlay ? <AppOverlayBoundary key="studio-overlays" model={model} /> : null}
+        </AnimatePresence>
       </div>
     </RecipeWorkbenchContext>
   );

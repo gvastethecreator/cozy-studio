@@ -109,11 +109,15 @@ describe('CreateWorkflowPicker', () => {
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     expect(screen.queryByRole('listbox')).toBeNull();
     expect(document.activeElement).toBe(trigger);
-    expect(document.querySelector('.create-workflow-backdrop')).toBeNull();
+    expect(document.querySelector('.create-workflow-backdrop')?.getAttribute('data-open')).toBe(
+      'false',
+    );
     fireEvent.click(trigger);
     fireEvent.pointerDown(document.querySelector('.create-workflow-backdrop')!);
     expect(screen.queryByRole('listbox')).toBeNull();
-    expect(document.querySelector('.create-workflow-backdrop')).toBeNull();
+    expect(document.querySelector('.create-workflow-backdrop')?.getAttribute('data-open')).toBe(
+      'false',
+    );
     expect(document.activeElement).toBe(trigger);
   });
 });

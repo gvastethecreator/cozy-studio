@@ -375,8 +375,17 @@ function useQueuePanelData(
   const jobHistory = useJobHistory(serverJobs, workspaceFilter, statusFilter);
   const worker = useWorkerDiagnostics();
   const waitReasons = new Map(worker.status?.waiting.map((entry) => [entry.jobId, entry]) ?? []);
-  const [view, setView] = useState<'active' | 'review' | 'history'>('active');
-  const [autoSelectedView, setAutoSelectedView] = useState(false);
+  const [savedView] = useState<'active' | 'review' | 'history' | null>(() => {
+    const saved = sessionStorage.getItem('cozy-studio-jobs-view');
+    return saved === 'active' || saved === 'review' || saved === 'history' ? saved : null;
+  });
+  const [view, setView] = useState<'active' | 'review' | 'history'>(savedView ?? 'active');
+  const [autoSelectedView, setAutoSelectedView] = useState(savedView !== null);
+  const selectView: typeof setView = (next) => {
+    const value = typeof next === 'function' ? next(view) : next;
+    sessionStorage.setItem('cozy-studio-jobs-view', value);
+    setView(value);
+  };
   // A link can arrive while the panel is already open, so it switches the view when it changes.
   const [appliedLink, setAppliedLink] = useState<QueuePanelProps['link']>(null);
   if (link !== appliedLink) {
@@ -485,7 +494,7 @@ function useQueuePanelData(
     worker,
     waitReasons,
     view,
-    setView,
+    setView: selectView,
     visibleCount,
     setVisibleCount,
     clearListedJobs,

@@ -23,6 +23,17 @@ export function visibleStudioSettingsDomainTabs() {
 
 export type StudioSettingsDomainId = (typeof STUDIO_SETTINGS_DOMAIN_TABS)[number]['id'];
 
+export const STUDIO_SETTINGS_GROUPS = [
+  { labelKey: 'settings.group.studio', domains: ['general', 'appearance'] },
+  { labelKey: 'settings.group.generation', domains: ['providers', 'output'] },
+  { labelKey: 'settings.group.library', domains: ['library', 'organization'] },
+  { labelKey: 'settings.group.extensions', domains: ['extensions', 'prompt-wizard'] },
+  { labelKey: 'settings.group.system', domains: ['maintenance', 'help'] },
+] as const satisfies readonly {
+  labelKey: MessageKey;
+  domains: readonly StudioSettingsDomainId[];
+}[];
+
 let requestedDomain: StudioSettingsDomainId | null = null;
 
 /** Asks Studio Settings to show this domain the next time it opens. */

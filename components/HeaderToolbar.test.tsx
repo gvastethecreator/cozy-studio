@@ -28,6 +28,7 @@ import type { StudioCommandCenterProjection } from '../lib/commandCenterProjecti
 import type { StudioUsageSummary } from '../lib/studioDiagnostics';
 import { ThemeProvider } from '../hooks/useTheme';
 import { HeaderToolbar, type HeaderToolbarProps } from './HeaderToolbar';
+import { StudioNavigationRail } from './shell/StudioNavigationRail';
 import {
   RecipeWorkbenchContext,
   createWorkflowPromptStore,
@@ -37,6 +38,7 @@ afterEach(() => {
   cleanup();
   window.localStorage.removeItem('cozy-studio-appearance');
   window.localStorage.removeItem('cozy-studio-theme-index');
+  window.localStorage.removeItem('cozy-studio-navigation-expanded');
   document.documentElement.removeAttribute('data-theme');
   document.documentElement.removeAttribute('data-appearance');
 });
@@ -75,12 +77,22 @@ function renderHeader(
 ) {
   const props: HeaderToolbarProps = {
     isGenerating: false,
-    workspaces: [{ id: 'default', name: 'Shots', createdAt: 1, imageCount: 3 }],
+    workspaces: [
+      {
+        id: 'default',
+        name: 'Shots',
+        createdAt: 1,
+        imageCount: 3,
+        totalFileSizeBytes: 0,
+        knownFileSizeCount: 0,
+      },
+    ],
     activeWorkspaceId: 'default',
     onSwitchWorkspace: vi.fn(),
     onAddWorkspace: vi.fn(),
     onDeleteWorkspace: vi.fn(),
     onRenameWorkspace: vi.fn(),
+    onReorderWorkspaces: vi.fn(),
     routeView: 'recipes',
     currentView: 'recipes',
     onViewChange: vi.fn(),
@@ -116,7 +128,8 @@ function renderHeader(
           promptStore: createWorkflowPromptStore(),
         }}
       >
-        <HeaderToolbar {...props} />
+        <StudioNavigationRail {...props} workspaceOpen={false} />
+        <HeaderToolbar {...props} workspaceOpen={false} setWorkspaceOpen={vi.fn()} />
       </RecipeWorkbenchContext>
     </ThemeProvider>,
   );
@@ -132,15 +145,13 @@ describe('HeaderToolbar chrome', () => {
     expect(screen.getByRole('button', { name: 'Workflow: Default' })).toBeTruthy();
     expect(document.querySelector('.create-workflow-block.is-header')).toBeTruthy();
     const nav = screen.getByRole('navigation', { name: 'Studio navigation' });
-    expect([...nav.querySelectorAll('button')]).toEqual([
-      screen.getByRole('button', { name: 'Open create workspace' }),
-      screen.getByRole('button', { name: 'Open Library' }),
-      screen.getByRole('button', { name: 'Styles' }),
-      screen.getByRole('button', { name: 'Prompt Wizard' }),
-    ]);
+    expect(nav.contains(screen.getByRole('button', { name: 'Open create workspace' }))).toBe(true);
     expect(nav.contains(screen.getByRole('button', { name: 'Workflow: Default' }))).toBe(false);
     expect(screen.queryByRole('button', { name: /change provider/i })).toBeNull();
-    expect(screen.queryByRole('button', { name: /open jobs/i })).toBeNull();
+    expect(nav.contains(screen.getByRole('button', { name: /open jobs/i }))).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Expand navigation labels' }));
+    expect(nav.getAttribute('data-expanded')).toBe('true');
+    expect(localStorage.getItem('cozy-studio-navigation-expanded')).toBe('true');
     expect(document.querySelector('.studio-toolbar-shell.studio-bar')).toBeTruthy();
   });
 
@@ -152,12 +163,25 @@ describe('HeaderToolbar chrome', () => {
     expect(document.documentElement.getAttribute('data-theme')).toBe('paper');
   });
 
-  it('paints Tools with Workbench popover chrome', async () => {
-    renderHeader();
-    fireEvent.click(screen.getByRole('button', { name: 'Open tools' }));
-    const help = await screen.findByRole('menuitem', { name: 'Open help and setup' });
-    expect(help.className).toContain('studio-menu-item');
-    expect(document.querySelector('.studio-popover')).toBeTruthy();
+  it('opens Help and Archive directly from navigation', () => {
+    const onOpenOnboarding = vi.fn();
+    const onOpenTrash = vi.fn();
+    renderHeader({ onOpenOnboarding, onOpenTrash });
+    fireEvent.click(screen.getByRole('button', { name: 'Open help and setup' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open archived images' }));
+    expect(onOpenOnboarding).toHaveBeenCalledOnce();
+    expect(onOpenTrash).toHaveBeenCalledOnce();
+  });
+
+  it('opens the workflow picker explicitly from Library and chooses Default', async () => {
+    const onCloseRecipe = vi.fn();
+    renderHeader({ currentView: 'studio', routeView: 'studio', onCloseRecipe });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Create with workflow…' }));
+      await vi.dynamicImportSettled();
+    });
+    fireEvent.click(await screen.findByRole('option', { name: 'Default' }));
+    expect(onCloseRecipe).toHaveBeenCalledOnce();
   });
 
   it('keeps Compare off the header', () => {

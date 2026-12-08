@@ -3,6 +3,7 @@ import type { UseCatalogResult } from '../../hooks/useCatalogPage';
 import React, { Suspense, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { useGenerationDraft } from '../../contexts/GenerationContext';
+import { useAnimationEngine } from '../../lib/animation';
 import { buildRoutePreloadPlan, type RoutePreloadPlan } from '../../lib/routePreloadBudget';
 import { preloadRecipeComponent } from '../../lib/recipeRouteModules';
 import { preloadStudioViewportSurface } from '../../lib/studioViewportRouteSurfaces';
@@ -72,6 +73,7 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
   onNarrowChange,
   onSidePanelTarget,
 }) => {
+  const { reduceMotion, animationEngine } = useAnimationEngine();
   const workspaceRef = useRef<HTMLDivElement>(null);
   const [layout, setLayout] = useState<'wide' | 'split' | 'single'>('split');
   const context = useContext(RecipeWorkbenchContext);
@@ -179,6 +181,8 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
         className="create-workspace"
         data-route-key={routeKey}
         data-layout={layout}
+        data-animation-engine={animationEngine}
+        data-reduced-motion={reduceMotion}
         data-catalog-pane={pane !== 'prompt'}
         data-active-pane={pane}
         data-catalog-expanded={panelExpanded}

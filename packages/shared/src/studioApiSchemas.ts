@@ -18,6 +18,7 @@ export const StudioWorkspaceSchema = Schema.Struct({
   filter: Schema.Record(Schema.String, Schema.Unknown),
   sortOrder: StudioWorkspaceSortOrderSchema,
   styleScope: Schema.Array(WorkspaceStyleRefSchema),
+  displayOrder: Schema.optional(Schema.Number),
   createdAt: Schema.String,
   updatedAt: Schema.String,
 });
@@ -34,6 +35,10 @@ export const UpdateStudioWorkspaceRequestSchema = Schema.Struct({
   filter: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)),
   sortOrder: Schema.optional(StudioWorkspaceSortOrderSchema),
   styleScope: Schema.optional(Schema.Array(WorkspaceStyleRefSchema)),
+});
+
+export const ReorderStudioWorkspacesRequestSchema = Schema.Struct({
+  ids: Schema.Array(Schema.String),
 });
 
 export const CreateJobRequestBoundarySchema = Schema.Struct({

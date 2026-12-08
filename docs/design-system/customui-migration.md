@@ -76,3 +76,9 @@ Each phase is a separate review. Keep the same data fixtures and compare the aff
 - Preserve domain boundaries and the Catalog render budget. Do not change provider calls, Library data, generation settings or user storage in a visual migration.
 - Preserve native image preview backgrounds. Preserve the existing accent preferences and reduced-motion settings.
 - Phase 1 ends at the review handoff. Do not start Phase 2 until the coordinator authorizes it.
+
+### Phase 4 — Compact navigation rail
+
+The Studio shell composes the installed customUI Button and Separator and migrates the upstream Sheet component (only its close icon uses Studio's icon library). It keeps Studio's existing tooltip and overlay contracts. The rail uses the shell's single navigation controller; it does not add routes or change draft, workspace, or catalog ownership. The mobile labeled navigation and right-side Workspaces panel use the customUI Sheet with the UI SDK dialog contract. No customUI source or registry item is changed.
+
+The contextual header, grouped Settings navigation, pack-management deep link and last Jobs list selection are part of this phase. Workspaces adds list/grid, thumbnail previews, search, filters and durable order. CSS is the default shell animation engine; reduced motion follows Studio and the system preference. Keep the existing Settings domains, style hashes, job actions and demand-mounted overlays.

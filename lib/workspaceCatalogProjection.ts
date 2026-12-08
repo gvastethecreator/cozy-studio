@@ -1,10 +1,12 @@
 import type { CatalogImage, CatalogWorkspaceSummary } from '../packages/shared/src';
 import type { Workspace } from '../types';
 import { resolveCatalogEntryThumbnailUrl } from './studioCatalogImageAdapter';
+import { toStudioAssetUrl } from '../services/studio-api/assetUrls';
 import type { StudioCatalogView } from './studioCatalogView';
 
 export interface WorkspaceWithThumbs extends Workspace {
   lastImage?: string;
+  recentThumbnails?: string[];
   imageCount: number;
   totalFileSizeBytes: number;
   knownFileSizeCount: number;
@@ -32,6 +34,7 @@ interface WorkspaceCatalogSummary {
   imageCount: number;
   isExactCount: boolean;
   lastImage?: string;
+  recentThumbnails?: string[];
   totalFileSizeBytes: number;
   knownFileSizeCount: number;
   locationPath?: string;
@@ -50,6 +53,9 @@ function buildWorkspaceCatalogSummaries(
       imageCount: summary.imageCount,
       isExactCount: true,
       lastImage: summary.lastImage ? resolveCatalogThumb(summary.lastImage) : undefined,
+      recentThumbnails: (summary.recentImages ?? (summary.lastImage ? [summary.lastImage] : []))
+        .slice(0, 3)
+        .flatMap((entry) => (entry.thumbnailUrl ? [toStudioAssetUrl(entry.thumbnailUrl)] : [])),
       totalFileSizeBytes: summary.totalFileSizeBytes,
       knownFileSizeCount: summary.knownFileSizeCount,
       locationPath: summary.sampleFilePath ?? undefined,
@@ -73,6 +79,12 @@ function buildWorkspaceCatalogSummaries(
         existing.knownFileSizeCount += entry.fileSizeBytes === null ? 0 : 1;
       }
       existing.lastImage ??= resolveCatalogThumb(entry);
+      if (
+        !existing.isExactCount &&
+        entry.thumbnailUrl &&
+        (existing.recentThumbnails?.length ?? 0) < 3
+      )
+        (existing.recentThumbnails ??= []).push(toStudioAssetUrl(entry.thumbnailUrl));
       existing.locationPath ??= entry.filePath;
       existing.latestImageCreatedAt ??= entry.createdAt;
       continue;
@@ -82,6 +94,7 @@ function buildWorkspaceCatalogSummaries(
       imageCount: 1,
       isExactCount: false,
       lastImage: resolveCatalogThumb(entry),
+      recentThumbnails: entry.thumbnailUrl ? [toStudioAssetUrl(entry.thumbnailUrl)] : [],
       totalFileSizeBytes: entry.fileSizeBytes ?? 0,
       knownFileSizeCount: entry.fileSizeBytes === null ? 0 : 1,
       locationPath: entry.filePath,
@@ -152,6 +165,7 @@ export function buildWorkspacesWithThumbs({
       return {
         ...workspace,
         lastImage: summary?.lastImage,
+        recentThumbnails: summary?.recentThumbnails ?? [],
         imageCount: summary?.imageCount ?? 0,
         totalFileSizeBytes: summary?.totalFileSizeBytes ?? 0,
         knownFileSizeCount: summary?.knownFileSizeCount ?? 0,

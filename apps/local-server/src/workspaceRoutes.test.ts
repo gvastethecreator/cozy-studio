@@ -5,6 +5,8 @@ import {
   createWorkspaceInDb,
   deleteWorkspaceFromDb,
   getWorkspaceFromDb,
+  listWorkspacesFromDb,
+  reorderWorkspacesInDb,
   updateWorkspaceInDb,
 } from './db/workspaces';
 import { createWorkspaceRoutes, type WorkspaceRoutesDependencies } from './workspaceRoutes';
@@ -66,6 +68,31 @@ describe('Workspace API shared boundary', () => {
     await expect(response.json()).resolves.toMatchObject({ code: 'invalid_request_body' });
     expect(createCatalogWorkspace).not.toHaveBeenCalled();
   });
+});
+
+it('persists a complete workspace reorder and rejects stale or duplicate lists', async () => {
+  const db = openTestDatabase();
+  createWorkspaceInDb(db, { id: 'a', name: 'A' });
+  createWorkspaceInDb(db, { id: 'b', name: 'B' });
+  const routes = createWorkspaceRoutes({
+    trashWorkspaceImages: vi.fn(),
+    reorderCatalogWorkspaces: (ids) => reorderWorkspacesInDb(db, ids),
+  });
+  const response = await routes.request('/order', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids: ['b', 'default', 'a'] }),
+  });
+  expect(response.status).toBe(200);
+  expect((await response.json()).map((workspace: { id: string }) => workspace.id)).toEqual([
+    'b',
+    'default',
+    'a',
+  ]);
+  expect(reorderWorkspacesInDb(db, ['a', 'a', 'default'])).toBeNull();
+  createWorkspaceInDb(db, { id: 'c', name: 'C' });
+  expect(reorderWorkspacesInDb(db, ['a', 'b', 'default'])).toBeNull();
+  expect(listWorkspacesFromDb(db).map((w) => w.id)).toEqual(['b', 'default', 'a', 'c']);
 });
 
 describe('updateWorkspaceInDb', () => {

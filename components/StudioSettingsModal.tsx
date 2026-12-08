@@ -57,6 +57,7 @@ import {
 } from '../lib/studioSettingsForm';
 import {
   STUDIO_SETTINGS_DOMAIN_TABS,
+  STUDIO_SETTINGS_GROUPS,
   visibleStudioSettingsDomainTabs,
   takeRequestedStudioSettingsDomain,
   type StudioSettingsDomainId,
@@ -927,25 +928,39 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
             </Select>
           </Field>
           <nav className="studio-settings-nav" aria-label={t('settings.chrome.sections')}>
-            {visibleStudioSettingsDomainTabs().map((tab) => (
-              <Button
-                variant="ghost"
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveDomain(tab.id)}
-                aria-current={activeDomain === tab.id ? 'page' : undefined}
-                className={`studio-tab ${activeDomain === tab.id ? 'is-active' : ''}`}
+            {STUDIO_SETTINGS_GROUPS.map((group) => (
+              <div
+                key={group.labelKey}
+                className="studio-settings-nav-group"
+                role="group"
+                aria-label={t(group.labelKey)}
               >
-                {t(tab.labelKey)}
-                {tab.id === 'output' && fileNameError ? (
-                  <>
-                    {' '}
-                    <span className="text-[color:var(--wb-danger)]">
-                      {t('settings.chrome.error')}
-                    </span>
-                  </>
-                ) : null}
-              </Button>
+                <h3>{t(group.labelKey)}</h3>
+                {visibleStudioSettingsDomainTabs()
+                  .filter((tab) =>
+                    (group.domains as readonly StudioSettingsDomainId[]).includes(tab.id),
+                  )
+                  .map((tab) => (
+                    <Button
+                      variant="ghost"
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setActiveDomain(tab.id)}
+                      aria-current={activeDomain === tab.id ? 'page' : undefined}
+                      className={`studio-tab ${activeDomain === tab.id ? 'is-active' : ''}`}
+                    >
+                      {t(tab.labelKey)}
+                      {tab.id === 'output' && fileNameError ? (
+                        <>
+                          {' '}
+                          <span className="text-[color:var(--wb-danger)]">
+                            {t('settings.chrome.error')}
+                          </span>
+                        </>
+                      ) : null}
+                    </Button>
+                  ))}
+              </div>
             ))}
           </nav>
 

@@ -243,7 +243,12 @@ export function StudioStatusBar({
         ) : null}
       </div>
 
-      <Tooltip content={`Jobs · ${queueLabel}`} position="top" hidden className="shrink-0">
+      <Tooltip
+        content={`Jobs · ${queueLabel}`}
+        position="top"
+        hidden
+        className="studio-status-mobile-jobs shrink-0"
+      >
         <Button
           variant="ghost"
           type="button"

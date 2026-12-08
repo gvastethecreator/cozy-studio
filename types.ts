@@ -108,6 +108,7 @@ export interface Workspace {
   id: string;
   name?: string; // Optional custom name
   createdAt: number;
+  updatedAt?: string;
   lastImage?: string; // Cache for the thumbnail
   /** Styles linked to this workspace's project; see Workspace Style Scope in CONTEXT.md. */
   styleScope?: WorkspaceStyleRef[];

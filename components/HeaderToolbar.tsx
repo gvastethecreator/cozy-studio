@@ -1,29 +1,13 @@
 import { Button } from '@/components/ui/button';
 import React from 'react';
-import {
-  Sparks,
-  BookStack,
-  Trash as Trash2,
-  HelpCircle as CircleHelp,
-  Activity,
-  Suitcase as Briefcase,
-  Menu as Menu2,
-  ChatBubble as MessageSquare,
-  Settings,
-  Palette,
-  MagicWand,
-  SunLight as Sun,
-  HalfMoon as Moon,
-} from 'iconoir-react';
+import { Suitcase as Briefcase, SunLight as Sun, HalfMoon as Moon } from 'iconoir-react';
 import Tooltip from './Tooltip';
-import { wizardTabDropProps } from '../lib/catalogImageDrag';
-import * as promptWizardModule from './prompt-wizard/module';
-import Logo from './Logo';
 import { TopToolbar } from './ui/TopToolbar';
-import { DemandMountedGsapDropdown } from './ui/DemandMountedGsapDropdown';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from './ui/sheet';
 import { resolveRecipeAlias, type RecipeAliasId } from '../lib/recipeAliases';
 import type { StudioUsageSummary } from '../lib/studioDiagnostics';
-import type { Workspace, RecipeId } from '../types';
+import type { RecipeId } from '../types';
+import type { WorkspaceWithThumbs } from '../lib/workspaceCatalogProjection';
 import { WorkspaceStrip } from './header/WorkspaceStrip';
 import { OPEN_WORKSPACE_SWITCHER } from '../lib/workspaceLifecycle';
 import type { StudioCommandCenterProjection } from '../lib/commandCenterProjection';
@@ -36,12 +20,13 @@ import type { AppPageView, StudioSectionView } from '../hooks/useHashRouter';
 
 export interface HeaderToolbarProps {
   isGenerating: boolean;
-  workspaces: (Workspace & { imageCount?: number })[];
+  workspaces: WorkspaceWithThumbs[];
   activeWorkspaceId: string;
   onSwitchWorkspace: (id: string) => void;
   onAddWorkspace: () => void;
   onDeleteWorkspace: (id: string) => void;
   onRenameWorkspace: (id: string, name: string) => void;
+  onReorderWorkspaces: (ids: readonly string[]) => Promise<void>;
   routeView: AppPageView;
   currentView: StudioSectionView;
   onViewChange: (view: StudioSectionView) => void;
@@ -65,26 +50,26 @@ export interface HeaderToolbarProps {
   onSelectRecipe: (id: RecipeId, aliasId?: RecipeAliasId | null) => void;
 }
 
-const HeaderToolbarFn: React.FC<HeaderToolbarProps> = ({
-  isGenerating,
+export interface WorkspaceSheetState {
+  workspaceOpen: boolean;
+  setWorkspaceOpen: (open: boolean) => void;
+}
+
+const HeaderToolbarFn: React.FC<HeaderToolbarProps & WorkspaceSheetState> = ({
+  workspaceOpen,
+  setWorkspaceOpen,
   workspaces,
   activeWorkspaceId,
   onSwitchWorkspace,
   onAddWorkspace,
   onDeleteWorkspace,
   onRenameWorkspace,
+  onReorderWorkspaces,
   routeView,
   currentView,
-  onViewChange,
   activeRecipe,
   activeRecipeAliasId = null,
   onCloseRecipe,
-  onOpenOnboarding,
-  onOpenSupport,
-  onOpenTrash,
-  trashCount,
-  onToggleDebug,
-  onOpenSettings,
   onSelectRecipe,
 }) => {
   const { appearance, toggleAppearance } = useTheme();
@@ -97,56 +82,20 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps> = ({
 
   return (
     <TopToolbar className="studio-toolbar-shell studio-bar w-full min-h-10 flex items-center px-2 py-1 z-40 shrink-0">
-      <div className="relative z-50 grid w-full grid-cols-[1fr_auto_1fr] items-center gap-1 sm:gap-2">
-        <div className="flex min-w-0 flex-nowrap items-center gap-1 sm:gap-1.5 lg:gap-2">
-          <Logo isGenerating={isGenerating} />
-          <nav
-            className="flex min-w-0 items-center gap-0.5 overflow-x-auto sm:gap-1"
-            aria-label={t('nav.label')}
-          >
-            <button
-              type="button"
-              className="studio-nav-tab studio-control"
-              aria-label={t('nav.createOpen')}
-              aria-current={currentView === 'recipes' ? 'page' : undefined}
-              onClick={() => onViewChange('recipes')}
-            >
-              <Sparks width={16} height={16} aria-hidden="true" /> {t('nav.create')}
-            </button>
-            <button
-              type="button"
-              className="studio-nav-tab studio-control"
-              aria-label={t('nav.libraryOpen')}
-              aria-current={currentView === 'studio' ? 'page' : undefined}
-              onClick={() => onViewChange('studio')}
-            >
-              <BookStack width={16} height={16} aria-hidden="true" /> {t('nav.library')}
-            </button>
-            <button
-              type="button"
-              className="studio-nav-tab studio-control"
-              aria-current={currentView === 'styles' ? 'page' : undefined}
-              onClick={() => onViewChange('styles')}
-            >
-              <Palette width={16} height={16} aria-hidden="true" /> {t('nav.styles')}
-            </button>
-            {promptWizardModule.enabled() ? (
-              <button
-                type="button"
-                className="studio-nav-tab studio-control"
-                aria-current={currentView === 'prompt-wizard' ? 'page' : undefined}
-                onClick={() => onViewChange('prompt-wizard')}
-                {...wizardTabDropProps()}
-              >
-                <MagicWand width={16} height={16} aria-hidden="true" /> {t('nav.promptWizard')}
-              </button>
-            ) : null}
-          </nav>
-        </div>
-
+      <div className="studio-context-header relative z-50 flex w-full items-center gap-3">
+        <h1 className="min-w-0 truncate text-base font-semibold">
+          {currentView === 'studio'
+            ? t('nav.library')
+            : currentView === 'recipes'
+              ? t('nav.create')
+              : currentView === 'styles'
+                ? t('nav.styles')
+                : t('nav.promptWizard')}
+        </h1>
         <div className="studio-toolbar-workflow flex min-w-0 justify-center">
           {currentView === 'studio' || currentView === 'recipes' ? (
             <CreateWorkflowPicker
+              explicitCreate={currentView === 'studio'}
               selectedId={
                 isRecipeView && activeRecipe !== 'styles'
                   ? (activeRecipeAliasId ?? activeRecipe)
@@ -159,8 +108,7 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps> = ({
               }
               onSelectRecipe={onSelectRecipe}
               onSelectDefault={() => {
-                if (isRecipeView) onCloseRecipe();
-                else if (currentView === 'studio') onViewChange('recipes');
+                if (isRecipeView || currentView === 'studio') onCloseRecipe();
               }}
             />
           ) : null}
@@ -189,38 +137,15 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps> = ({
             </Button>
           </Tooltip>
           <WorkspaceMenu
+            workspaceOpen={workspaceOpen}
+            setWorkspaceOpen={setWorkspaceOpen}
             workspaces={workspaces}
             activeWorkspaceId={activeWorkspaceId}
             onSwitchWorkspace={onSwitchWorkspace}
             onAddWorkspace={onAddWorkspace}
             onDeleteWorkspace={onDeleteWorkspace}
             onRenameWorkspace={onRenameWorkspace}
-          />
-          <DesktopTools
-            onOpenOnboarding={onOpenOnboarding}
-            onOpenSupport={onOpenSupport}
-            onToggleDebug={onToggleDebug}
-            onOpenTrash={onOpenTrash}
-          />
-          <Tooltip content="Studio settings" position="bottom">
-            <Button
-              variant="secondary"
-              size="icon"
-              type="button"
-              onClick={onOpenSettings}
-              aria-label="Open Studio Settings"
-              className="studio-command-surface  studio-hit-target hidden size-8 items-center justify-center rounded sm:flex"
-            >
-              <Settings width={15} height={15} />
-            </Button>
-          </Tooltip>
-          <MobileCommands
-            onOpenSettings={onOpenSettings}
-            onToggleDebug={onToggleDebug}
-            onOpenTrash={onOpenTrash}
-            onOpenOnboarding={onOpenOnboarding}
-            onOpenSupport={onOpenSupport}
-            trashCount={trashCount}
+            onReorderWorkspaces={onReorderWorkspaces}
           />
         </div>
       </div>
@@ -231,12 +156,15 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps> = ({
 export const HeaderToolbar = React.memo(HeaderToolbarFn);
 
 function WorkspaceMenu({
+  workspaceOpen: isWorkspaceOpen,
+  setWorkspaceOpen: setIsWorkspaceOpen,
   workspaces,
   activeWorkspaceId,
   onSwitchWorkspace,
   onAddWorkspace,
   onDeleteWorkspace,
   onRenameWorkspace,
+  onReorderWorkspaces,
 }: Pick<
   HeaderToolbarProps,
   | 'workspaces'
@@ -245,29 +173,33 @@ function WorkspaceMenu({
   | 'onAddWorkspace'
   | 'onDeleteWorkspace'
   | 'onRenameWorkspace'
->) {
-  const [isWorkspaceOpen, setIsWorkspaceOpen] = React.useState(false);
-  const workspaceRef = React.useRef<HTMLDivElement>(null);
-  const workspaceButtonRef = React.useRef<HTMLButtonElement>(null);
+  | 'onReorderWorkspaces'
+> &
+  WorkspaceSheetState) {
+  const openerRef = React.useRef<HTMLElement | null>(null);
+  const openWorkspace = React.useCallback(() => {
+    openerRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setIsWorkspaceOpen(true);
+  }, [setIsWorkspaceOpen]);
   const workspaceLabel =
     workspaces.find((workspace) => workspace.id === activeWorkspaceId)?.name || 'Studio';
   React.useEffect(() => {
-    const open = () => setIsWorkspaceOpen(true);
+    const open = () => openWorkspace();
     window.addEventListener(OPEN_WORKSPACE_SWITCHER, open);
     return () => window.removeEventListener(OPEN_WORKSPACE_SWITCHER, open);
-  }, []);
+  }, [openWorkspace]);
   return (
-    <div ref={workspaceRef} className="relative">
+    <div className="relative">
       <Tooltip content="Workspaces" position="bottom">
         <Button
           variant="secondary"
-          ref={workspaceButtonRef}
           type="button"
-          onClick={() => setIsWorkspaceOpen((isOpen) => !isOpen)}
+          onClick={openWorkspace}
           aria-label={`Open workspace switcher: ${workspaceLabel}`}
-          aria-haspopup="menu"
+          aria-haspopup="dialog"
           aria-expanded={isWorkspaceOpen}
-          aria-controls="studio-workspace-menu"
+          aria-controls="studio-workspace-sheet"
           className="studio-command-surface  studio-hit-target flex h-8 w-auto cursor-pointer items-center justify-center gap-1.5 rounded px-2 transition-[color,background-color,border-color,opacity,transform]"
         >
           <Briefcase width={15} height={15} />
@@ -277,253 +209,37 @@ function WorkspaceMenu({
           </span>
         </Button>
       </Tooltip>
-      <DemandMountedGsapDropdown
-        id="studio-workspace-menu"
-        open={isWorkspaceOpen}
-        onOpenChange={setIsWorkspaceOpen}
-        triggerRef={workspaceButtonRef}
-        placement="bottom-right"
-        role="menu"
-        aria-label="Workspace switcher"
-        className="absolute right-0 top-full z-50 mt-1.5 p-1.5"
-      >
-        <WorkspaceStrip
-          layout="compact"
-          workspaces={workspaces}
-          activeWorkspaceId={activeWorkspaceId}
-          onSwitchWorkspace={(id) => {
-            onSwitchWorkspace(id);
-            setIsWorkspaceOpen(false);
-          }}
-          onAddWorkspace={() => {
-            onAddWorkspace();
-            setIsWorkspaceOpen(false);
-          }}
-          onDeleteWorkspace={onDeleteWorkspace}
-          onRenameWorkspace={onRenameWorkspace}
-        />
-      </DemandMountedGsapDropdown>
-    </div>
-  );
-}
-function DesktopTools({
-  onOpenOnboarding,
-  onOpenSupport,
-  onToggleDebug,
-  onOpenTrash,
-}: Pick<
-  HeaderToolbarProps,
-  'onOpenOnboarding' | 'onOpenSupport' | 'onToggleDebug' | 'onOpenTrash'
->) {
-  const [isToolsOpen, setIsToolsOpen] = React.useState(false);
-  const toolsButtonRef = React.useRef<HTMLButtonElement>(null);
-  return (
-    <div className="relative hidden sm:block">
-      <button
-        ref={toolsButtonRef}
-        type="button"
-        className="studio-nav-tab studio-control"
-        aria-label="Open tools"
-        aria-haspopup="menu"
-        aria-expanded={isToolsOpen}
-        aria-controls="studio-tools-menu"
-        onClick={() => setIsToolsOpen((isOpen) => !isOpen)}
-      >
-        Tools
-      </button>
-      <DemandMountedGsapDropdown
-        id="studio-tools-menu"
-        open={isToolsOpen}
-        onOpenChange={setIsToolsOpen}
-        triggerRef={toolsButtonRef}
-        portal
-        placement="bottom-right"
-        role="menu"
-        aria-label="Tools"
-        className="studio-popover grid w-48 gap-2 p-3"
-      >
-        <button
-          type="button"
-          role="menuitem"
-          data-dropdown-item
-          className="studio-menu-item rounded p-2 text-left"
-          onClick={() => {
-            setIsToolsOpen(false);
-            onOpenOnboarding();
-          }}
-          aria-label="Open help and setup"
+      <Sheet open={isWorkspaceOpen} onOpenChange={(open) => setIsWorkspaceOpen(open)} side="right">
+        <SheetContent
+          id="studio-workspace-sheet"
+          className="studio-workspace-sheet"
+          motion={{ duration: 220, fastDuration: 200, ease: [0.16, 1, 0.3, 1] }}
+          finalFocus={() => openerRef.current}
         >
-          Help &amp; setup
-        </button>
-        <button
-          type="button"
-          role="menuitem"
-          data-dropdown-item
-          className="studio-menu-item rounded p-2 text-left"
-          onClick={() => {
-            setIsToolsOpen(false);
-            onOpenSupport();
-          }}
-          aria-label="Support this project"
-        >
-          Support this project
-        </button>
-        <button
-          type="button"
-          role="menuitem"
-          data-dropdown-item
-          className="studio-menu-item rounded p-2 text-left"
-          onClick={() => {
-            setIsToolsOpen(false);
-            onToggleDebug();
-          }}
-          aria-label="Open studio activity"
-        >
-          Activity
-        </button>
-        <button
-          type="button"
-          role="menuitem"
-          data-dropdown-item
-          className="studio-menu-item rounded p-2 text-left"
-          onClick={() => {
-            setIsToolsOpen(false);
-            onOpenTrash();
-          }}
-          aria-label="Open archived images"
-        >
-          Archive
-        </button>
-      </DemandMountedGsapDropdown>
-    </div>
-  );
-}
-function MobileCommands({
-  onOpenSettings,
-  onToggleDebug,
-  onOpenTrash,
-  onOpenOnboarding,
-  onOpenSupport,
-  trashCount,
-}: Pick<
-  HeaderToolbarProps,
-  | 'onOpenSettings'
-  | 'onToggleDebug'
-  | 'onOpenTrash'
-  | 'onOpenOnboarding'
-  | 'onOpenSupport'
-  | 'trashCount'
->) {
-  const [isMobileCommandOpen, setIsMobileCommandOpen] = React.useState(false);
-  const mobileCommandRef = React.useRef<HTMLDivElement>(null);
-  const mobileCommandButtonRef = React.useRef<HTMLButtonElement>(null);
-  const runMobileCommand = (action: () => void) => {
-    setIsMobileCommandOpen(false);
-    action();
-  };
-  return (
-    <div ref={mobileCommandRef} className="relative sm:hidden">
-      <Tooltip content="Commands" position="bottom">
-        <Button
-          variant="secondary"
-          size="icon"
-          ref={mobileCommandButtonRef}
-          type="button"
-          onClick={() => setIsMobileCommandOpen((isOpen) => !isOpen)}
-          aria-label="Open mobile commands"
-          aria-expanded={isMobileCommandOpen}
-          aria-haspopup="menu"
-          aria-controls="mobile-command-menu"
-          className="studio-command-surface  studio-hit-target flex size-10 touch-manipulation items-center justify-center rounded"
-        >
-          <Menu2 width={15} height={15} />
-        </Button>
-      </Tooltip>
-      <DemandMountedGsapDropdown
-        id="mobile-command-menu"
-        open={isMobileCommandOpen}
-        onOpenChange={setIsMobileCommandOpen}
-        triggerRef={mobileCommandButtonRef}
-        placement="bottom-right"
-        className="fixed left-2 right-2 top-12 z-[60] p-2"
-      >
-        <div className="mb-2 grid grid-cols-2 gap-2">
-          <Button
-            variant="secondary"
-            type="button"
-            aria-label="Open Studio Settings"
-            data-dropdown-item
-            onClick={() => runMobileCommand(onOpenSettings)}
-            className=" flex min-h-12 w-full items-center gap-2 px-3 text-left"
-          >
-            <Settings width={15} height={15} />
-            Settings
-          </Button>
-          <Button
-            variant="secondary"
-            type="button"
-            aria-label="Focus generation prompt"
-            data-dropdown-item
-            onClick={() =>
-              runMobileCommand(() =>
-                document.querySelector<HTMLTextAreaElement>('[aria-label="Prompt input"]')?.focus(),
-              )
-            }
-            className=" flex min-h-12 w-full items-center gap-2 px-3 text-left"
-          >
-            <MessageSquare width={15} height={15} />
-            Compose
-          </Button>
-          <Button
-            variant="secondary"
-            type="button"
-            aria-label="Open studio activity"
-            data-dropdown-item
-            onClick={() => runMobileCommand(onToggleDebug)}
-            className=" flex min-h-12 w-full items-center gap-2 px-3 text-left"
-          >
-            <Activity width={15} height={15} />
-            Activity
-          </Button>
-          <Button
-            variant="secondary"
-            type="button"
-            aria-label="Open archived images"
-            data-dropdown-item
-            onClick={() => runMobileCommand(onOpenTrash)}
-            className=" relative flex min-h-12 items-center gap-2 px-3 text-left"
-          >
-            <Trash2 width={15} height={15} />
-            Archive
-            {trashCount > 0 && (
-              <span className="ml-auto rounded-full bg-red-500/20 px-1.5 py-0.5 text-[9px] text-[color:var(--wb-danger)]">
-                {trashCount}
-              </span>
-            )}
-          </Button>
-          <Button
-            variant="secondary"
-            type="button"
-            aria-label="Open help and setup"
-            data-dropdown-item
-            onClick={() => runMobileCommand(onOpenOnboarding)}
-            className=" flex min-h-12 w-full items-center gap-2 px-3 text-left"
-          >
-            <CircleHelp width={15} height={15} />
-            Help
-          </Button>
-          <Button
-            variant="secondary"
-            type="button"
-            aria-label="Support this project"
-            data-dropdown-item
-            onClick={() => runMobileCommand(onOpenSupport)}
-            className=" flex min-h-12 w-full items-center gap-2 px-3 text-left"
-          >
-            Support
-          </Button>
-        </div>
-      </DemandMountedGsapDropdown>
+          <SheetHeader>
+            <SheetTitle>Workspaces</SheetTitle>
+            <SheetDescription className="sr-only">
+              Switch, create or manage a workspace without leaving the current view.
+            </SheetDescription>
+          </SheetHeader>
+          <WorkspaceStrip
+            layout="compact"
+            workspaces={workspaces}
+            activeWorkspaceId={activeWorkspaceId}
+            onSwitchWorkspace={(id) => {
+              onSwitchWorkspace(id);
+              setIsWorkspaceOpen(false);
+            }}
+            onAddWorkspace={() => {
+              onAddWorkspace();
+              setIsWorkspaceOpen(false);
+            }}
+            onDeleteWorkspace={onDeleteWorkspace}
+            onRenameWorkspace={onRenameWorkspace}
+            onReorderWorkspaces={onReorderWorkspaces}
+          />
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

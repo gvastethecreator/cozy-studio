@@ -8,19 +8,9 @@ import React, {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { useGSAP } from '@gsap/react';
-
-import gsap from '../../lib/motionRuntime';
-import {
-  MOTION_EASE,
-  REDUCED_MOTION_EASE,
-  motionDuration,
-  prefersReducedMotion,
-} from '../../lib/motionPreference';
+import { useAnimationEngine } from '../../lib/animation';
 import { cn } from '../../lib/utils';
 import { workbenchAmbientPortalProps } from '../../lib/workbenchAmbient';
-
-gsap.registerPlugin(useGSAP);
 
 type DropdownPlacement = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
 
@@ -151,6 +141,7 @@ export const GsapDropdown = React.forwardRef<HTMLDivElement, GsapDropdownProps>(
     },
     forwardedRef,
   ) => {
+    const { reduceMotion, animationEngine } = useAnimationEngine();
     const generatedId = useId();
     const dropdownId = id ?? generatedId;
     const panelRef = useRef<HTMLDivElement | null>(null);
@@ -252,7 +243,7 @@ export const GsapDropdown = React.forwardRef<HTMLDivElement, GsapDropdownProps>(
       const handleKeyDown = (event: KeyboardEvent) => {
         const origin = event.target instanceof HTMLElement ? event.target : null;
         const dialog = origin?.closest('[role="dialog"]');
-        if (dialog && dialog !== panelRef.current) return;
+        if (dialog && dialog !== panelRef.current && !dialog.contains(panelRef.current)) return;
         if (
           event.key !== 'Escape' &&
           origin?.closest('input, textarea, select, [contenteditable="true"]')
@@ -321,56 +312,11 @@ export const GsapDropdown = React.forwardRef<HTMLDivElement, GsapDropdownProps>(
       };
     }, [open, role, triggerRef]);
 
-    useGSAP(
-      () => {
-        const panel = panelRef.current;
-        if (!panel || !isMounted) return;
-
-        // Keyboard opens skip motion; reduced motion keeps a short fade with no travel or scale.
-        const keyboard = keyboardInput.current;
-        const reduceMotion = prefersReducedMotion();
-        const still = keyboard || reduceMotion;
-        const fade = motionDuration('--dur-fast');
-        const ease = reduceMotion ? REDUCED_MOTION_EASE : MOTION_EASE;
-        gsap.killTweensOf(panel);
-
-        if (open) {
-          if (!panel.style.opacity)
-            gsap.set(panel, {
-              autoAlpha: 0,
-              scale: still ? 1 : 0.985,
-              y: still ? 0 : resolveOffset(placement, true),
-              transformOrigin: resolveTransformOrigin(placement),
-              willChange: 'transform, opacity',
-            });
-          // Opening controls must be focusable before the first animation frame.
-          gsap.set(panel, { visibility: 'inherit' });
-          gsap.to(panel, {
-            autoAlpha: 1,
-            scale: 1,
-            y: 0,
-            duration: keyboard ? 0 : reduceMotion ? fade : motionDuration('--dur-base'),
-            ease,
-            overwrite: 'auto',
-            clearProps: 'visibility',
-            onComplete: () => gsap.set(panel, { willChange: 'auto' }),
-          });
-
-          return;
-        }
-
-        gsap.to(panel, {
-          autoAlpha: 0,
-          scale: still ? 1 : 0.99,
-          y: still ? 0 : resolveOffset(placement, false),
-          duration: keyboard ? 0 : fade,
-          ease,
-          overwrite: 'auto',
-          onComplete: () => setIsMounted(false),
-        });
-      },
-      { dependencies: [isMounted, open, placement], scope: panelRef },
-    );
+    useEffect(() => {
+      if (open || !isMounted) return;
+      const timer = window.setTimeout(() => setIsMounted(false), reduceMotion ? 0 : 220);
+      return () => window.clearTimeout(timer);
+    }, [isMounted, open, reduceMotion]);
 
     // Initialize animation styles before moving focus into the panel.
     useLayoutEffect(() => {
@@ -410,11 +356,20 @@ export const GsapDropdown = React.forwardRef<HTMLDivElement, GsapDropdownProps>(
         ref={setRefs}
         role={role}
         data-gsap-dropdown
+        data-animation-engine={animationEngine}
+        data-reduced-motion={reduceMotion}
         data-dropdown-parent={portalParentId}
         data-state={open ? 'open' : 'closed'}
         inert={!open}
         aria-hidden={!open || undefined}
-        style={portal ? { ...style, ...PORTAL_LAYOUT_STYLE, ...portalStyle } : style}
+        style={
+          {
+            ...style,
+            ...(portal ? { ...PORTAL_LAYOUT_STYLE, ...portalStyle } : {}),
+            transformOrigin: resolveTransformOrigin(placement),
+            '--dropdown-motion-offset': `${resolveOffset(placement, true)}px`,
+          } as React.CSSProperties
+        }
         className={cn(
           ambient.className,
           'origin-top-right rounded-md border border-[color:var(--wb-border)] outline-none',
@@ -432,7 +387,7 @@ export const GsapDropdown = React.forwardRef<HTMLDivElement, GsapDropdownProps>(
       const owner =
         fullscreen && fullscreen.contains(trigger)
           ? fullscreen
-          : (trigger?.closest('dialog:modal') ?? document.body);
+          : (trigger?.closest('dialog:modal, [data-name=sheet-content]') ?? document.body);
       return createPortal(dropdown, owner);
     }
 

@@ -28,6 +28,7 @@ export function mapStudioWorkspaceToUi(workspace: StudioWorkspace): Workspace {
     name: workspace.name,
     createdAt: Number.isFinite(createdAtMs) ? createdAtMs : Date.now(),
     styleScope: normalizeWorkspaceStyleScope(workspace.styleScope),
+    updatedAt: workspace.updatedAt,
   };
 }
 
@@ -49,6 +50,13 @@ export async function loadDurableWorkspacesFromApi(): Promise<{
         ? storedActiveId
         : DEFAULT_WORKSPACE_ID,
   };
+}
+
+export async function reorderWorkspaces(ids: readonly string[]) {
+  return request<StudioWorkspace[]>('/api/workspaces/order', {
+    method: 'PUT',
+    body: JSON.stringify({ ids }),
+  });
 }
 
 export async function exportLibraryArchive(workspaceId: string) {

@@ -999,6 +999,18 @@ describe('catalog routes', () => {
           createdAt: '2026-05-25T00:00:00.000Z',
         }),
         catalogImage({
+          id: 'default-older',
+          workspaceId: 'default',
+          fileSizeBytes: 512,
+          createdAt: '2026-05-22T00:00:00.000Z',
+        }),
+        catalogImage({
+          id: 'default-oldest',
+          workspaceId: 'default',
+          fileSizeBytes: 512,
+          createdAt: '2026-05-21T00:00:00.000Z',
+        }),
+        catalogImage({
           id: 'concept-a',
           workspaceId: 'concepts',
           filePath: 'D:/library/outputs/image-1.png',
@@ -1021,12 +1033,17 @@ describe('catalog routes', () => {
     await expect(response.json()).resolves.toEqual([
       {
         workspaceId: 'default',
-        imageCount: 2,
-        totalFileSizeBytes: 3072,
-        knownFileSizeCount: 2,
-        firstCreatedAt: '2026-05-24T00:00:00.000Z',
+        imageCount: 4,
+        totalFileSizeBytes: 4096,
+        knownFileSizeCount: 4,
+        firstCreatedAt: '2026-05-21T00:00:00.000Z',
         latestCreatedAt: '2026-05-25T00:00:00.000Z',
         sampleFilePath: 'D:/library/outputs/default-new.png',
+        recentImages: [
+          expect.objectContaining({ id: 'default-new' }),
+          expect.objectContaining({ id: 'default-old' }),
+          expect.objectContaining({ id: 'default-older' }),
+        ],
         lastImage: expect.objectContaining({
           id: 'default-new',
           generationConfig: null,
@@ -1040,6 +1057,7 @@ describe('catalog routes', () => {
         firstCreatedAt: '2026-05-23T00:00:00.000Z',
         latestCreatedAt: '2026-05-23T00:00:00.000Z',
         sampleFilePath: 'D:/library/outputs/image-1.png',
+        recentImages: [expect.objectContaining({ id: 'concept-a' })],
         lastImage: expect.objectContaining({
           id: 'concept-a',
           generationConfig: null,

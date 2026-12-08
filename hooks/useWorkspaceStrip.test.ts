@@ -130,6 +130,10 @@ describe('buildWorkspacesWithThumbs', () => {
       },
     ]);
     expect(result[0].lastImage).toContain('/thumbs/new-default.webp');
+    expect(result[0].recentThumbnails).toEqual([
+      expect.stringContaining('/thumbs/new-default.webp'),
+    ]);
+    expect(result[1].recentThumbnails).toEqual([]);
   });
 
   it('uses workspace summaries for exact counts and storage beyond the loaded page', () => {

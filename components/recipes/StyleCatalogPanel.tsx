@@ -1,3 +1,4 @@
+import { openStudioSettings } from '../../lib/studioSettingsDomains';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Button } from '@/components/ui/button';
 import {
@@ -822,11 +823,22 @@ function StyleCatalogHeader({
             className={`styles-explorer-done ${selectionCount > 0 ? '' : ''}`}
           >
             {selectionCount > 0
-              ? t('styleExplorer.useSelected', { count: selectionCount })
+              ? t(standaloneCatalog ? 'styleExplorer.useInCreate' : 'styleExplorer.useSelected', {
+                  count: selectionCount,
+                })
               : t('styleExplorer.backToCreate')}
           </Button>
         )}
         {!isPackLandingOpen && <StyleCatalogDisplayOptions model={model} />}
+        {standaloneCatalog && !isPackLandingOpen && (
+          <Button
+            variant="secondary"
+            type="button"
+            onClick={() => openStudioSettings('extensions')}
+          >
+            Manage packs
+          </Button>
+        )}
         <StyleCatalogManagement model={model} />
         {!standaloneCatalog && (
           <Button

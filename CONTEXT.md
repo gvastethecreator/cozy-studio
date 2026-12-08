@@ -311,7 +311,7 @@ Its Codex diagnostics combine App-Server Lifecycle and Local Codex Session facts
 _Avoid_: simple health boolean, account check, deep diagnostic command
 
 **Command Center**:
-Top toolbar surface for global studio status, provider/runtime usage, queue awareness, workspace switching, and entry points to configuration or diagnostics.
+Shell controls for primary navigation, contextual workspace switching, global status, provider/runtime usage, queue awareness, and entry points to configuration or diagnostics.
 _Avoid_: floating status panel, scattered global controls, dashboard-only command surface
 
 **Demand-Mounted Surface**:

@@ -2,7 +2,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Button } from '@/components/ui/button';
 import { useState, type ReactNode } from 'react';
 import type { StudioUsageSummary } from '../../lib/studioDiagnostics';
-import Tooltip from '../Tooltip';
+import Tooltip from '../StudioTooltip';
 import { formatChatgptCreditBalance } from '../../packages/shared/src/chatgptUsage';
 import { ChatgptCreditCost } from './ChatgptCreditCost';
 

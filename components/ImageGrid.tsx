@@ -52,7 +52,7 @@ import { MoveToWorkspaceDialog } from './MoveToWorkspaceDialog';
 import { OrganizeSuggestionsDialog } from './OrganizeSuggestionsDialog';
 import { Menu, MenuContent, MenuTrigger, MenuRadioGroup, MenuRadioItem } from './ui/menu';
 import { copyImageToClipboard, downloadImage, generateSmartFilename } from '../utils/fileUtils';
-import Tooltip from './Tooltip';
+import Tooltip from './StudioTooltip';
 import { getCatalogImageDetail } from '../services/studio-api/catalog';
 import { STUDIO_OFFLINE_MESSAGE } from '../services/studio-api/http';
 import { buildGenerationConfigFromCatalogImage } from '../utils/catalogImageGenerationConfig';

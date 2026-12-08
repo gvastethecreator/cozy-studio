@@ -20,7 +20,7 @@ import {
 } from './recipes/recipeWorkbenchContextState';
 import ToastContainer from './ToastContainer';
 import { materializeCatalogEntryImageWithConfig } from '../lib/studioCatalogImageAdapter';
-import { ControlTooltips } from './Tooltip';
+import { ControlTooltips } from './StudioTooltip';
 import { getRecipeShellTitle } from '../lib/recipeShellMetadata';
 import { resolveRecipeAlias } from '../lib/recipeAliases';
 import { StudioStatusBar } from './shell/StudioStatusBar';

@@ -77,6 +77,9 @@ Each phase is a separate review. Keep the same data fixtures and compare the aff
 - Preserve native image preview backgrounds. Preserve the existing accent preferences and reduced-motion settings.
 - Phase 1 ends at the review handoff. Do not start Phase 2 until the coordinator authorizes it.
 
+### Phase 3 follow-up — Tooltip and modal scrim
+
+
 ### Phase 4 — Compact navigation rail
 
 The Studio shell composes the installed customUI Button and Separator and migrates the upstream Sheet component (only its close icon uses Studio's icon library). It keeps Studio's existing tooltip and overlay contracts. The rail uses the shell's single navigation controller; it does not add routes or change draft, workspace, or catalog ownership. The mobile labeled navigation and right-side Workspaces panel use the customUI Sheet with the UI SDK dialog contract. No customUI source or registry item is changed.

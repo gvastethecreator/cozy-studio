@@ -1,6 +1,6 @@
 # Design system and UX
 
-Cozy Studio must feel like a professional creative tool. It is precise and technical, and it stays clear for new users. Keep the current visual identity: Carbon and Paper themes, runtime accent colors, Workbench controls and the shared canvas layout.
+Cozy Studio must feel like a professional creative tool. It is precise and technical, and it stays clear for new users. Use customUI as the design system. Retain the runtime accent preference, current controls and shared canvas layout while the components migrate.
 
 This guide owns the visual rules and the CSS ownership map. It is not a token catalog. The token files are the source of truth for values.
 
@@ -15,44 +15,44 @@ This guide owns the visual rules and the CSS ownership map. It is not a token ca
 
 ## Palette
 
-Studio chrome uses Workbench UI 0.4.0 tokens (`--wb-*` and `--wbp-*`) with **Ambient Carbon Comfortable** and a Paper appearance.
+customUI owns light and dark surfaces, state colors, borders, shape, depth, typography and motion. See [the migration plan](design-system/customui-migration.md) for source and scope.
 
-- Carbon (dark): background `#0a0a0a`, panels `#161616`, controls `#2a2a2a`, wells `#0d0d0d`. Catalog Carbon (`#202020` / `#282828`) is not used.
-- Paper (light): background `#efece4`, panels `#e4e0d6`, controls `#d8d2c4`, wells `#f6f3eb`.
-- The accent starts as Violet (`#8b6cff`, the landing page accent) on `--wb-accent`, `--wba-accent` and `--wbp-accent`. The logo cycles palettes for Generate, tabs and selection. The cup mark follows that scale. The catalog signature coral `#e79a72` is not the Studio default.
-- Precision density is `comfortable` (`--wbp-gap` 18px, `--wbp-pad` 24px). The Create Generate cluster keeps `--create-control-gap: 12px`.
-- Edges are `soft`. Presentation is `utility`: Studio does not ship Compose instrument editors, knobs or Workbench.js.
-- Lighting paints `.studio-surface`, `.studio-control`, `.studio-well`, `.studio-bar`, `.studio-popover`, `.studio-dialog` and the 0.4 dial and thumb targets when `supportsWorkbenchLighting()` is true. Otherwise `data-ambient-fallback="unsupported-css"` keeps flat Carbon or Paper colors.
-
-Do not treat the Create rail as a cream panel in Carbon. Generate uses a darkened accent fill so that its label stays readable. Overlays (Settings, Jobs, Trash, Activity, workflows) use the same `--wb-*` tokens and the same `studio-dialog`, `studio-field` and `studio-list-row` chrome as Create.
+- The root switches the customUI `.dark` class with the existing appearance preference. Carbon and Paper remain names of the existing Workbench scopes, not independent palettes.
+- The accent starts as Violet (`#8b6cff`). The logo cycles the existing preferences. The hook writes customUI's primary, ring, brand and signal roles. The existing shade inputs still serve consumers such as the mascot.
+- Workbench and Create roles resolve to customUI tokens. Keep only roles with current consumers. Use semantic customUI tokens directly in new components.
+- The current control layout remains comfortable. Use the customUI row height, type scale and control radius. The ambient scopes use customUI control and well paint.
+- Image viewing backgrounds remain independent of UI appearance when an image is present.
 
 ## Typography
 
-- The typography preset is `neutral`. `--wbp-font-label` and `--wbp-font-heading` use Manrope, then system UI.
-- `--wbp-font-value` is monospace for IDs, ports, logs and status numbers.
-- Controls use 13px text, captions 12px and section headings 14px.
+- Use Inter Tight Variable for UI text and JetBrains Mono Variable for readouts.
+- Controls use the customUI UI step (13px at the default type scale). Captions use the XS step (12px).
+- Preserve Studio layout and content roles.
 
 ## CSS load order and owners
 
-`index.html` loads the Manrope font, `index.css` and `main.tsx`. `index.css` imports these sources in this order:
+`index.html` loads `index.css` and `main.tsx`. The stylesheet imports the two local Fontsource packages. `index.css` imports these sources in this order:
 
-| Source                              | Owns                                                                                         |
-| ----------------------------------- | -------------------------------------------------------------------------------------------- |
-| `tailwindcss`                       | Theme, one Preflight reset, generated utilities and Tailwind layers                          |
-| `styles/workbench-tokens.css`       | Theme colors, semantic aliases, ambient inputs and the shared action height                  |
-| `styles/workbench-precision.css`    | Control size, typography, density and edge tokens                                            |
-| `styles/workbench-ambient.css`      | Workbench material and lighting paint                                                        |
-| `styles/workbench-studio.css`       | Studio-specific Workbench controls and ambient specificity bridges                           |
-| `styles/compact-style-selector.css` | Compact style selection, catalogs, tiles and disclosures                                     |
-| `styles/studio-foundation.css`      | Tailwind theme extensions, base defaults, shared utilities and CSS motion primitives         |
-| `styles/studio-workspace.css`       | Create and workflow composition, responsive rails, result tools, Library and viewer surfaces |
-| `styles/studio-organization.css`    | Tag and collection menus, organization editors and the carousel details panel                |
+| Source                                                                    | Owns                                                                                         |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `tailwindcss`                                                             | Theme, one Preflight reset, generated utilities and Tailwind layers                          |
+| `@fontsource-variable/inter-tight`, `@fontsource-variable/jetbrains-mono` | Self-hosted variable fonts                                                                   |
+| `styles/customui-tokens.css`                                              | customUI semantic token values and light/dark themes                                         |
+| `styles/customui-theme.css`                                               | customUI Tailwind inline theme map and dark variant                                          |
+| `styles/workbench-tokens.css`                                             | Current component roles mapped to customUI and remaining scoped geometry                     |
+| `styles/workbench-precision.css`                                          | Control size, typography, density and edge tokens                                            |
+| `styles/workbench-ambient.css`                                            | Scoped Workbench roles using customUI material and shadow tokens                             |
+| `styles/workbench-studio.css`                                             | Studio-specific Workbench controls and ambient specificity bridges                           |
+| `styles/compact-style-selector.css`                                       | Compact style selection, catalogs, tiles and disclosures                                     |
+| `styles/studio-foundation.css`                                            | Tailwind theme extensions, base defaults, shared utilities and CSS motion primitives         |
+| `styles/studio-workspace.css`                                             | Create and workflow composition, responsive rails, result tools, Library and viewer surfaces |
+| `styles/studio-organization.css`                                          | Tag and collection menus, organization editors and the carousel details panel                |
 
 Vite uses the React and `@tailwindcss/vite` plugins. All CSS goes into one eager stylesheet that the lazy workflow routes share. Workflow components do not import CSS. There is no second Preflight, Sass pipeline, CSS Modules build or runtime CSS-in-JS engine.
 
 Import order is a contract. Workbench and workspace component rules are unlayered. The foundation keeps its `base` and `utilities` layers. Unlayered normal rules win over normal layered utilities. Do not move the component sheets into a new layer or reorder the imports during routine cleanup.
 
-`!important` declarations reverse that layer priority. The toolbar and global keyboard-focus rules in the foundation's utilities layer can win over unlayered Workbench rules. Change those rules at their owner. Keep the Ambient kernel's scoped rules, third-party notice and license intact.
+`!important` declarations reverse that layer priority. The toolbar and global keyboard-focus rules in the foundation's utilities layer can win over unlayered Workbench rules. Change those rules at their owner. Keep the third-party notice and license for retained Ambient code.
 
 The landing site owns its styles under `landing/`. The Studio entry point does not import them. Generated reports and embedded HTML previews are separate documents, not Studio themes.
 
@@ -70,8 +70,8 @@ The landing site owns its styles under `landing/`. The Studio entry point does n
 
 ## Component geometry
 
-- Single-line controls use a 32px row with 13px text. Two-line output selectors use 40px. Settings inherits this scale. Change these values only at their token owners.
-- `studio-field` owns the text input and select insets: 6px vertical and 12px horizontal. `studio-ghost-control` owns labeled action padding and an 8px icon gap. Icon-only SVG actions keep compact equal insets. `--wb-control-border` gives a neutral edge in both themes. These two primitives do not use Ambient bevel paint; the surrounding shell keeps its material.
+- Single-line controls use the customUI row height (36px at default density) and UI type step (13px). Two-line output selectors use 40px. Settings inherits this scale. Change these values only at their token owners.
+- `studio-field` owns the text input and select insets: 6px vertical and 12px horizontal. `studio-ghost-control` owns labeled action padding and an 8px icon gap. Icon-only SVG actions keep compact equal insets. `--wb-control-border` gives a neutral edge in both themes. These two primitives use the same customUI control edge as the current Studio chrome.
 - The Create generation action uses content height, a 48px minimum and 10px vertical padding. Do not squeeze a two-line action and its thumbnail into a fixed 36px row. `studio-workspace.css` owns that geometry; `workbench-studio.css` owns its theme paint and type.
 - Settings is a 1120 × 760 dialog, bounded by the viewport. The header, section navigation and footer stay fixed; only the content scrolls. Narrow screens use a section selector. Desktop content, header and footer share 24px edge insets; narrow layouts use 16px. Provider account cards use two columns when space permits and one on narrow screens. Setup guidance wraps; it is not clamped. The narrow footer keeps a row for the save status above the actions. `workbench-studio.css` owns the shared label, help and control rows, the modal scrim and the Cozy layout rules.
 - Onboarding is a centered, content-sized dialog up to 960px wide and 800px high, bounded by the viewport. Body text starts at 14px and the introduction uses 16px. Setup diagnostics stay collapsed when Studio is ready. Provider names use the existing brand marks.
@@ -85,7 +85,7 @@ The landing site owns its styles under `landing/`. The Studio entry point does n
 - Animate state, reveal and feedback. Do not add motion for its own sake.
 - Prefer `transform` and `opacity`. Press feedback does not scale whole cards or images.
 - `lib/motionRuntime.ts` owns GSAP. `lib/gsapMotion.tsx` owns shared presence and route and dialog motion. No other motion engine is installed. `components/ui/GsapDropdown.tsx` owns dropdown animation, portal placement, interruption and cleanup. Exiting surfaces become inert, and focus returns through the existing handlers. CSS selectors exclude motion-owned surfaces where the shared adapter writes transforms.
-- Each surface has one entry owner: native route transitions, CSS panel transitions or GSAP. GSAP surfaces do not also use CSS opacity or geometry transitions. Presence keeps closing surfaces for the 120 ms CSS exit. `TooltipBubble` owns the shared 300 ms tooltip delay.
+- Each surface has one entry owner: native route transitions, CSS panel transitions or GSAP. GSAP surfaces do not also use CSS opacity or geometry transitions. Presence keeps closing surfaces for the fast motion token (150 ms by default). `TooltipBubble` owns the shared 300 ms tooltip delay.
 - `hooks/useTheme.ts` writes the accent custom properties and handles theme motion. CSS owns hover and focus paint, spinners and small disclosure transitions.
 - Reduced motion has a CSS path and a JavaScript path. Keep their durations, easing, transform ownership and completion behavior together. Do not infer animation completion from screenshots.
 - Modal scrims use a translucent theme surface with `blur(12px) saturate(0.25)`. Settings opens and closes through the GSAP presence adapter at about 160 ms and 100 ms. Do not animate the Settings height. `useDialogFocus` owns focus, nested Escape, body scroll locks and inert background branches.

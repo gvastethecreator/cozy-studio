@@ -17,8 +17,7 @@
   }
 }
 
-@theme {
-  --font-sans: 'Manrope', system-ui, sans-serif;
+@theme inline {
   --color-accent-50: rgb(var(--accent-50));
   --color-accent-100: rgb(var(--accent-100));
   --color-accent-200: rgb(var(--accent-200));
@@ -33,7 +32,7 @@
   --color-accent-ink: var(--wb-accent-ink);
 
   --ease-out-expo: var(--ease-ui);
-  --ease-in-out-smooth: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-in-out-smooth: var(--motion-ease-out);
 
   --animate-scan-line: scan 4s linear infinite;
 
@@ -98,47 +97,35 @@ react-scan-overlay,
 
 @layer base {
   :root {
-    /* The one motion token set. GSAP reads these through lib/motionPreference.ts. */
-    --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
-    --dur-fast: 120ms;
-    --dur-base: 180ms;
-    --dur-route: 220ms;
+    /* Studio motion roles use the customUI motion preset. */
+    --ease-ui: var(--motion-ease-out);
+    --dur-fast: var(--motion-duration-fast);
+    --dur-base: var(--motion-duration);
+    --dur-route: var(--motion-duration);
     --ease-out-expo: var(--ease-ui);
-    --ease-in-out-smooth: cubic-bezier(0.65, 0, 0.35, 1);
+    --ease-in-out-smooth: var(--motion-ease-out);
     --dropdown-open-dur: var(--dur-base);
     --dropdown-close-dur: var(--dur-fast);
     --dropdown-pre-scale: 0.97;
     --dropdown-closing-scale: 0.99;
     --dropdown-ease: var(--ease-ui);
     --studio-route-dur: var(--dur-route);
-    --studio-route-exit-dur: 170ms;
+    --studio-route-exit-dur: var(--motion-duration-fast);
     --studio-route-ease: var(--ease-ui);
-    --studio-route-distance: 12px;
+    --studio-route-distance: var(--motion-enter-distance);
     --studio-mobile-safe-bottom: env(safe-area-inset-bottom, 0px);
     --studio-mobile-header-height: 104px;
     --studio-mobile-dock-height: calc(106px + var(--studio-mobile-safe-bottom));
     --studio-recipe-dock-space: 11rem;
     --studio-chrome-block: 350px;
-
-    --accent-50: 245 243 255;
-    --accent-100: 237 233 254;
-    --accent-200: 221 214 254;
-    --accent-300: 196 181 253;
-    --accent-400: 167 139 250;
-    --accent-500: 139 108 255;
-    --accent-600: 124 58 237;
-    --accent-700: 109 40 217;
-    --accent-800: 91 33 182;
-    --accent-900: 76 29 149;
-    --accent-950: 46 16 101;
   }
 
   html,
   body {
     overflow: hidden;
-    font-family: 'Manrope', sans-serif;
-    background-color: var(--wba-bg, #0a0a0a);
-    color: var(--wb-ink, #ededed);
+    font-family: var(--app-font-family);
+    background-color: var(--background);
+    color: var(--foreground);
     margin: 0;
     padding: 0;
   }
@@ -149,8 +136,8 @@ react-scan-overlay,
   }
 
   ::selection {
-    background-color: rgb(var(--accent-500) / 0.35);
-    color: #fff;
+    background-color: color-mix(in oklab, var(--primary) 35%, transparent);
+    color: var(--foreground);
   }
 
   *,
@@ -160,7 +147,7 @@ react-scan-overlay,
   }
 
   :focus-visible {
-    outline: 2px solid rgb(var(--accent-500));
+    outline: var(--focus-ring-width) solid var(--ring);
     outline-offset: 2px;
   }
 
@@ -188,7 +175,7 @@ react-scan-overlay,
   .ghost-btn {
     transition-property: color, background-color, opacity, transform, border-color;
     transition-timing-function: var(--ease-in-out-smooth);
-    transition-duration: 200ms;
+    transition-duration: var(--motion-duration);
   }
 
   button:not(:disabled),
@@ -521,14 +508,14 @@ react-scan-overlay,
 
   .tooltip-content {
     position: absolute;
-    background: rgba(10, 10, 12, 0.95);
+    background: var(--popover);
     backdrop-filter: blur(12px);
-    color: #e5e7eb;
+    color: var(--popover-foreground);
     padding: 6px 12px;
     border-radius: 8px;
     font-size: var(--wbp-label, 12px);
     white-space: nowrap;
-    z-index: 100;
+    z-index: var(--layer-tooltip);
     pointer-events: none;
     opacity: 0;
     transform: scale(0.95);
@@ -536,8 +523,8 @@ react-scan-overlay,
       opacity 150ms var(--ease-out-expo),
       transform 150ms var(--ease-out-expo);
     transition-delay: 0ms;
-    border: 1px solid rgb(255 255 255 / 2%);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    border: var(--border-size) solid var(--border);
+    box-shadow: var(--floating-shadow);
   }
   .tooltip:hover .tooltip-content,
   .tooltip:has(:focus-visible) .tooltip-content {

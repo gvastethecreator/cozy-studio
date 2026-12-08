@@ -521,6 +521,8 @@ export interface CatalogWorkspaceSummary {
   latestCreatedAt: string | null;
   sampleFilePath: string | null;
   lastImage: CatalogImageSummary | null;
+  /** At most three latest live entries for thumbnail-only workspace previews. */
+  recentImages?: CatalogImageSummary[];
 }
 
 export interface CatalogCommandFilter {

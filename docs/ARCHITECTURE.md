@@ -43,6 +43,10 @@ graph TD
 - **Catalog-first:** the Image Catalog is the durable and UI truth for images. The former workspace snapshot shape exists only as an explicit export.
 - **Provider-aware:** built-in providers run behind backend adapters and do not change the product center. ChatGPT uses its subscription HTTP endpoint and creates no Codex threads. Codex uses local `codex app-server`.
 
+### Shell navigation
+
+`StudioNavigationRail` renders the primary destinations and shell actions from the same controller projection as `HeaderToolbar`. The header is contextual. `AppContent` places both next to the workbench, so the existing Create resize observer measures the available workspace after both navigation and operations rails. Settings domain requests and style hashes keep their existing contracts. Jobs stays demand-mounted; its last list selection is a browser-session preference. Workspaces uses a right-side customUI Sheet. The workspace order is persisted atomically by `PUT /api/workspaces/order` and the SQLite `display_order` field (migration 27); the catalog workspace summary returns up to three recent entries for thumbnail-only previews. Tags and collections are read through their existing workspace-scoped endpoints.
+
 ## Frontend seams
 
 - **Shell:** `hooks/useStudioShell.ts` composes the shell. The cross-domain policies live in `hooks/useGenerationQueueController.ts`, `hooks/useCatalogModalDetailHydration.ts` and `hooks/useStudioReset.ts`.

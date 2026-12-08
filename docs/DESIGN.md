@@ -26,8 +26,18 @@ customUI owns light and dark surfaces, state colors, borders, shape, depth, typo
 ## Typography
 
 - Use Inter Tight Variable for UI text and JetBrains Mono Variable for readouts.
-- Controls use the customUI UI step (13px at the default type scale). Captions use the XS step (12px).
+- Controls use the customUI UI step (15px at the default type scale). Captions use the XS step (12px).
 - Preserve Studio layout and content roles.
+
+## Studio navigation
+
+The navigation rail is the primary desktop navigation. It is 64px wide when collapsed and 204px wide with labels. The browser remembers the choice. Destinations have accessible names and an accent-tint selection, without an accent border. Jobs is a panel, not a route. Archive, Activity, Settings and Help stay direct actions. On narrow screens the labeled navigation opens as a modal sheet, with Jobs still available in the status bar.
+
+Workspaces opens a customUI Sheet from the right, without changing the route. The Sheet contains the workspace list/grid, search, filters, drag and keyboard reorder, and a thumbnail-only preview of the hovered or focused workspace. The list/grid choice is a browser preference; the order is saved by Studio. The header keeps the active section, workspace, appearance and contextual workflow picker. Library offers **Create with workflow…** instead of a global workflow selector. Create measures its actual available width, including the space taken by the rail and Jobs.
+
+Settings groups the existing domains by intention. Styles separates discovery, using styles in Create, and managing packs in Settings. The Jobs rail signals pending work and remembers the last selected list during the browser session.
+
+Shell surface motion uses the customUI runtime with CSS as the default, a 220ms transform/opacity transition, and the existing reduced-motion preference.
 
 ## CSS load order and owners
 

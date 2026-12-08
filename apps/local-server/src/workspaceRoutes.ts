@@ -4,6 +4,7 @@ import { Exit, Schema } from 'effect';
 import {
   CreateStudioWorkspaceRequestSchema,
   UpdateStudioWorkspaceRequestSchema,
+  ReorderStudioWorkspacesRequestSchema,
 } from '../../../packages/shared/src/studioApiSchemas';
 import type { CatalogBatchCommandResult } from '../../../packages/shared/src/types';
 import type { WorkspaceStyleRef } from '../../../packages/shared/src/workspaceContracts';
@@ -13,6 +14,7 @@ import {
   deleteWorkspaceFromDb,
   getWorkspaceFromDb,
   listWorkspacesFromDb,
+  reorderWorkspacesInDb,
   updateWorkspaceInDb,
   type DeleteWorkspaceResult,
 } from './db/workspaces';
@@ -55,6 +57,7 @@ export interface WorkspaceRoutesDependencies {
   deleteCatalogWorkspace: (id: string) => DeleteWorkspaceResult | boolean;
   /** Moves the workspace's live images to Archived Images through the soft-delete path. */
   trashWorkspaceImages: (workspaceId: string) => CatalogBatchCommandResult;
+  reorderCatalogWorkspaces: (ids: readonly string[]) => ReturnType<typeof reorderWorkspacesInDb>;
 }
 
 function normalizeWorkspaceBoundaryAliases(body: unknown) {
@@ -88,11 +91,22 @@ export function createWorkspaceRoutes(
     createCatalogWorkspace: createWorkspace = createCatalogWorkspace,
     updateCatalogWorkspace: updateWorkspace = updateCatalogWorkspace,
     trashWorkspaceImages,
+    reorderCatalogWorkspaces = (ids) => reorderWorkspacesInDb(getDb(), ids),
     deleteCatalogWorkspace: deleteWorkspace = (id: string) =>
       deleteWorkspaceFromDb(getDb(), id, trashWorkspaceImages),
   } = dependencies;
   const routes = new Hono();
   routes.get('/', (c) => c.json(listWorkspaces()));
+  routes.put('/order', async (c) => {
+    const decoded = Schema.decodeUnknownExit(ReorderStudioWorkspacesRequestSchema)(
+      await c.req.json().catch(() => null),
+    );
+    if (Exit.isFailure(decoded)) return invalidWorkspaceBody(c);
+    const ordered = reorderCatalogWorkspaces(decoded.value.ids);
+    return ordered
+      ? c.json(ordered)
+      : c.json({ error: 'Workspace list changed. Refresh and try again.' }, 409);
+  });
   routes.post('/', async (c) => {
     const rawBody = await c.req.json().catch(() => null);
     const decoded = Schema.decodeUnknownExit(CreateStudioWorkspaceRequestSchema)(

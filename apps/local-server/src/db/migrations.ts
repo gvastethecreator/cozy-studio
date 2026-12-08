@@ -370,6 +370,19 @@ const DATABASE_MIGRATIONS = [
       );
     },
   },
+  {
+    version: 27,
+    name: 'workspace-display-order',
+    migrate(database: Database) {
+      const columns = database.query('PRAGMA table_info(workspaces)').all() as { name: string }[];
+      if (!columns.some((column) => column.name === 'display_order')) {
+        database.run('ALTER TABLE workspaces ADD COLUMN display_order INTEGER NOT NULL DEFAULT 0');
+        database.run(`WITH ranked AS (
+          SELECT id, ROW_NUMBER() OVER (ORDER BY created_at, id) - 1 AS position FROM workspaces
+        ) UPDATE workspaces SET display_order = (SELECT position FROM ranked WHERE ranked.id = workspaces.id)`);
+      }
+    },
+  },
 ] as const;
 
 export const LATEST_DATABASE_SCHEMA_VERSION =

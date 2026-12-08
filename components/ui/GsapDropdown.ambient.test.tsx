@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { GsapDropdown } from './GsapDropdown';
+import { AnimationProvider } from '../../lib/animation';
 
 afterEach(cleanup);
 afterAll(() => vi.unstubAllGlobals());
@@ -196,7 +197,8 @@ describe('GsapDropdown Workbench Ambient', () => {
     expect(menu?.hasAttribute('inert')).toBe(true);
     expect(menu?.getAttribute('aria-hidden')).toBe('true');
     rerender(<GsapDropdown open>Item</GsapDropdown>);
-    await waitFor(() => expect((menu as HTMLElement).style.opacity).toBe('1'));
+    expect(menu?.getAttribute('data-state')).toBe('open');
+    expect(menu?.getAttribute('data-animation-engine')).toBe('css');
     expect(menu?.hasAttribute('inert')).toBe(false);
     expect(container.querySelector('[data-gsap-dropdown]')).toBe(menu);
 
@@ -205,10 +207,15 @@ describe('GsapDropdown Workbench Ambient', () => {
       // Reduced motion keeps a short fade with no travel or scale, then unmounts.
       rerender(<GsapDropdown open={false}>Item</GsapDropdown>);
       await waitFor(() => expect(container.querySelector('[data-gsap-dropdown]')).toBeNull());
-      rerender(<GsapDropdown open>Item</GsapDropdown>);
+      rerender(
+        <AnimationProvider motion="still">
+          <GsapDropdown open>Item</GsapDropdown>
+        </AnimationProvider>,
+      );
       const reopened = container.querySelector('[data-gsap-dropdown]') as HTMLElement;
       expect(reopened.style.transform).not.toMatch(/scale\(0\.|translate\(0px, -?[1-9]/);
-      await waitFor(() => expect(reopened.style.opacity).toBe('1'));
+      expect(reopened.getAttribute('data-reduced-motion')).toBe('true');
+      expect(reopened.getAttribute('data-state')).toBe('open');
     } finally {
       delete document.documentElement.dataset.motion;
     }

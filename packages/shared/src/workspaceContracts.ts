@@ -21,6 +21,8 @@ export interface StudioWorkspace {
   sortOrder: StudioWorkspaceSortOrder;
   /** The styles the user linked to this workspace's project, in order. Empty means none. */
   styleScope: WorkspaceStyleRef[];
+  /** Position in the Studio workspace switcher, independent of Library sort. */
+  displayOrder?: number;
   createdAt: string;
   updatedAt: string;
 }

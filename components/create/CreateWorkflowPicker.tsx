@@ -18,6 +18,7 @@ import { buildRecipeIntentPreloadPlan } from '../../lib/routePreloadBudget';
 import { preloadStudioViewportSurface } from '../../lib/studioViewportRouteSurfaces';
 import type { RecipeId } from '../../types';
 import Tooltip from '../Tooltip';
+import { useAnimationEngine } from '../../lib/animation';
 
 const loadWorkflowCards = () => import('../recipes/RecipeDiscoveryList');
 const RecipeDiscoveryList = lazy(() =>
@@ -31,6 +32,7 @@ export interface CreateWorkflowPickerProps {
   onPreviewRecipe?: (id: RecipeId) => void;
   onSelectDefault?: () => void;
   selectedLabel?: string;
+  explicitCreate?: boolean;
   selectedId?: string | null;
 }
 
@@ -49,9 +51,18 @@ export const CreateWorkflowPicker: React.FC<CreateWorkflowPickerProps> = ({
   onPreviewRecipe,
   onSelectDefault,
   selectedLabel = 'Default',
+  explicitCreate = false,
   selectedId,
 }) => {
   const [open, setOpen] = useState<'pointer' | 'keyboard' | null>(null);
+  const { reduceMotion, animationEngine } = useAnimationEngine();
+  const [retained, setRetained] = useState(false);
+  if (open && !retained) setRetained(true);
+  useEffect(() => {
+    if (open || !retained) return;
+    const timer = window.setTimeout(() => setRetained(false), reduceMotion ? 0 : 220);
+    return () => window.clearTimeout(timer);
+  }, [open, retained, reduceMotion]);
   const rootRef = useRef<HTMLDivElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
@@ -125,15 +136,22 @@ export const CreateWorkflowPicker: React.FC<CreateWorkflowPickerProps> = ({
 
   return (
     <section className="create-workflow-block is-header" aria-label="Workflow">
-      {open && <div ref={backdropRef} className="create-workflow-backdrop" aria-hidden="true" />}
+      {retained && (
+        <div
+          ref={backdropRef}
+          className="create-workflow-backdrop"
+          data-open={Boolean(open)}
+          aria-hidden="true"
+        />
+      )}
       <div ref={rootRef} className="create-workflow-row">
-        <Tooltip content="Workflow" position="bottom">
+        <Tooltip content={explicitCreate ? 'Create with workflow…' : 'Workflow'} position="bottom">
           <Button
             variant="secondary"
             type="button"
             data-workflow-accent={active?.accentColor ?? 'purple'}
             data-workflow-icon={activeId ?? 'default'}
-            aria-label={`Workflow: ${selectedLabel}`}
+            aria-label={explicitCreate ? 'Create with workflow…' : `Workflow: ${selectedLabel}`}
             aria-haspopup="listbox"
             aria-expanded={Boolean(open)}
             aria-controls="create-workflow-list"
@@ -151,8 +169,14 @@ export const CreateWorkflowPicker: React.FC<CreateWorkflowPickerProps> = ({
             <Suspense fallback={<MediaImage width={16} height={16} aria-hidden="true" />}>
               <WorkflowIcon id={activeId ?? 'default'} />
             </Suspense>
-            <span className="text-[color:var(--wb-muted)]">Workflow</span>
-            <span id="create-workflow-value">{selectedLabel}</span>
+            {explicitCreate ? (
+              <span>Create with workflow…</span>
+            ) : (
+              <>
+                <span className="text-[color:var(--wb-muted)]">Workflow</span>
+                <span id="create-workflow-value">{selectedLabel}</span>
+              </>
+            )}
             <NavArrowDown
               width={14}
               height={14}
@@ -161,14 +185,18 @@ export const CreateWorkflowPicker: React.FC<CreateWorkflowPickerProps> = ({
             />
           </Button>
         </Tooltip>
-        {open ? (
+        {retained ? (
           <div
             ref={popoverRef}
             id="create-workflow-list"
             role="listbox"
             aria-label="Workflows"
             className="create-workflow-popover custom-scrollbar"
-            data-entry={open}
+            data-entry={open ?? 'exit'}
+            data-animation-engine={animationEngine}
+            data-reduced-motion={reduceMotion}
+            inert={!open}
+            aria-hidden={!open || undefined}
             onKeyDown={(event) => {
               const options = Array.from(
                 event.currentTarget.querySelectorAll<HTMLButtonElement>('[role=option]'),

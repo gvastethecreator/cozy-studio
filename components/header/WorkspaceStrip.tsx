@@ -1,5 +1,11 @@
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { useLocalStorage } from '../../hooks/useLocalStorage';
+import { INSTALLED_STYLE_PACK_SUMMARIES } from '../../lib/installedStylePacks';
+import { useAnimationEngine } from '../../lib/animation';
+import { AnimatePresence } from '../../lib/gsapMotion';
+import { listCatalogTags, listCatalogCollections } from '../../services/studio-api/catalog';
+import { NavArrowUp, NavArrowDown, ViewGrid, ListSelect, Drag } from 'iconoir-react';
 import React from 'react';
 import {
   Clock,
@@ -18,6 +24,7 @@ import { formatBytes, formatDate, formatNumber, useT } from '../../lib/i18n';
 
 interface WorkspaceStripWorkspace extends Workspace {
   lastImage?: string;
+  recentThumbnails?: string[];
   imageCount?: number;
   totalFileSizeBytes?: number;
   knownFileSizeCount?: number;
@@ -33,6 +40,7 @@ interface WorkspaceStripProps {
   onAddWorkspace: () => void;
   onDeleteWorkspace: (id: string) => void;
   onRenameWorkspace: (id: string, name: string) => void;
+  onReorderWorkspaces: (ids: readonly string[]) => Promise<void>;
   layout?: 'desktop' | 'compact';
 }
 
@@ -105,6 +113,7 @@ export function WorkspaceStrip({
   onAddWorkspace,
   onDeleteWorkspace,
   onRenameWorkspace,
+  onReorderWorkspaces,
   layout = 'desktop',
 }: WorkspaceStripProps) {
   const {
@@ -122,6 +131,30 @@ export function WorkspaceStrip({
   // Rendered under a memoized header: subscribe so dates and sizes follow the language.
   const { t } = useT();
   const [filter, setFilter] = React.useState('');
+  const [view, setView] = useLocalStorage<'list' | 'grid'>('cozy-studio-workspaces-view', 'list');
+  const [quickFilter, setQuickFilter] = React.useState<
+    'all' | 'images' | 'empty' | 'styles' | 'recent'
+  >('all');
+  const [previewId, setPreviewId] = React.useState(activeWorkspaceId);
+  const [dragId, setDragId] = React.useState<string | null>(null);
+  const [savingOrder, setSavingOrder] = React.useState(false);
+  const { reduceMotion, animationEngine } = useAnimationEngine();
+  const move = async (id: string, targetId: string) => {
+    if (savingOrder || id === targetId) return;
+    const ids = workspaces.map((workspace) => workspace.id);
+    const index = ids.indexOf(targetId);
+    if (index < 0 || !ids.includes(id)) return;
+    ids.splice(ids.indexOf(id), 1);
+    ids.splice(index, 0, id);
+    setSavingOrder(true);
+    try {
+      await onReorderWorkspaces(ids);
+    } catch {
+      /* Workspace context reports API failures. */
+    } finally {
+      setSavingOrder(false);
+    }
+  };
   const filterRef = React.useRef<HTMLInputElement>(null);
   React.useEffect(() => {
     if (!isCompact) return;
@@ -130,258 +163,534 @@ export function WorkspaceStrip({
     return () => cancelAnimationFrame(frame);
   }, [isCompact]);
   const query = filter.trim().toLocaleLowerCase();
-  const matches = (workspace: Workspace, index: number) =>
-    !query ||
-    getWorkspaceDisplayName(workspace, getWorkspaceLabel(workspace, index))
-      .toLocaleLowerCase()
-      .includes(query);
-  const firstMatch = workspaces.find(matches);
+  const matches = (workspace: WorkspaceStripWorkspace, index: number) =>
+    (!query ||
+      getWorkspaceDisplayName(workspace, getWorkspaceLabel(workspace, index))
+        .toLocaleLowerCase()
+        .includes(query)) &&
+    (quickFilter === 'all' ||
+      (quickFilter === 'images' && (workspace.imageCount ?? 0) > 0) ||
+      (quickFilter === 'empty' && !workspace.imageCount) ||
+      (quickFilter === 'styles' && Boolean(workspace.styleScope?.length)) ||
+      (quickFilter === 'recent' &&
+        Date.now() -
+          Math.max(
+            Date.parse(workspace.latestImageCreatedAt ?? '') || 0,
+            Date.parse(workspace.updatedAt ?? '') || 0,
+          ) <=
+          7 * 86400000));
+  const visible = workspaces.filter(matches);
+  const firstMatch = visible[0];
+  const preview = visible.find((workspace) => workspace.id === previewId) ?? firstMatch;
 
   return (
     <div
-      className={`vt-workspace-list gap-1 px-1 ${isCompact ? 'grid max-h-[min(70vh,26rem)] w-[min(82vw,22rem)] overflow-x-hidden overflow-y-auto py-1 custom-scrollbar' : 'hidden max-w-[44vw] items-center overflow-x-auto py-0.5 no-scrollbar md:flex xl:max-w-[52vw]'}`}
+      className="workspace-sheet-layout"
+      data-animation-engine={animationEngine}
+      data-reduced-motion={reduceMotion}
     >
-      {isCompact ? (
-        <div className="sticky top-0 z-10 bg-[color:var(--wb-panel)] pb-1">
-          <Input
-            ref={filterRef}
-            type="search"
-            value={filter}
-            onChange={(event) => setFilter(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key !== 'Enter' || !firstMatch) return;
-              event.preventDefault();
-              onSwitchWorkspace(firstMatch.id);
-            }}
-            aria-label={t('workspaces.filterLabel')}
-            placeholder={t('workspaces.filterPlaceholder')}
-            className=" h-9 w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2.5 text-[12px] text-[color:var(--wb-ink)] placeholder:text-[color:var(--wb-muted)]"
-          />
-          {query && !firstMatch ? (
-            <p role="status" className="px-1 pt-2 text-[12px] text-[color:var(--wb-muted)]">
-              {t('workspaces.noMatch')}
-            </p>
-          ) : null}
+      {isCompact && (
+        <div className="workspace-preview-frame">
+          <AnimatePresence>
+            <WorkspacePreview
+              key={preview?.id ?? 'empty'}
+              workspace={preview}
+              reduced={reduceMotion}
+            />
+          </AnimatePresence>
         </div>
-      ) : null}
-      {workspaces.map((workspace, index) => {
-        if (!matches(workspace, index)) return null;
-        const label = getWorkspaceLabel(workspace, index);
-        const gradientClass = getWorkspaceGradient(index);
-        const isActive = activeWorkspaceId === workspace.id;
-        const workspaceName = getWorkspaceDisplayName(workspace, label);
-        const imageCount = workspace.imageCount ?? 0;
-        const formattedImageCount = formatWorkspaceImageCount(imageCount);
-        const canDeleteWorkspace = workspaces.length > 1 && !isDefaultWorkspace(workspace.id);
-        const workspaceLocation = getWorkspaceLocationLabel(workspace.locationPath);
-        const storageLabel = formatWorkspaceStorage(
-          workspace.totalFileSizeBytes,
-          workspace.knownFileSizeCount,
-        );
-        const updatedLabel = formatWorkspaceDate(
-          workspace.latestImageCreatedAt ?? workspace.createdAt,
-        );
-        const createdLabel = formatWorkspaceDate(
-          workspace.firstImageCreatedAt ?? workspace.createdAt,
-        );
-        const tooltipContent = `${workspaceName} - ${formattedImageCount} images - updated ${updatedLabel}`;
-        const workspaceButtonClassName = `studio-command-surface studio-hit-target min-h-10 ${isCompact ? 'w-full min-w-0 max-w-none' : 'min-w-[8.5rem] max-w-[11rem]'} rounded-[var(--wb-radius)] border transition-[color,background-color,border-color,opacity,transform,box-shadow] relative flex items-center gap-2 overflow-hidden px-1.5 pr-2 text-left cursor-pointer ${
-          isActive
-            ? 'border-[color:var(--border)] bg-accent-tint text-[color:var(--wb-ink)] shadow-[0_0_18px_rgba(var(--accent-500),0.12)]'
-            : 'border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] text-[color:var(--wb-muted)] opacity-75 hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)] hover:opacity-100'
-        }`;
-
-        return (
-          <div
-            key={workspace.id}
-            className={`relative group flex shrink-0 items-center gap-1 ${isCompact ? 'w-full min-w-0' : ''}`}
-          >
-            <Tooltip
-              content={tooltipContent}
-              className={isCompact ? 'min-w-0 flex-1' : ''}
-              contentClassName={contextMenuWorkspaceId === workspace.id ? 'hidden' : ''}
-              position="bottom"
-            >
-              <Button
-                variant="ghost"
-                type="button"
-                aria-current={isActive ? 'page' : undefined}
-                aria-expanded={contextMenuWorkspaceId === workspace.id ? true : undefined}
-                aria-haspopup="menu"
-                aria-label={
-                  isActive
-                    ? `Rename workspace ${workspaceName}`
-                    : `Switch to workspace ${workspaceName}`
-                }
-                onClick={() => {
-                  if (isActive) {
-                    setWorkspaceUi({
-                      editingWorkspaceId: workspace.id,
-                      contextMenuWorkspaceId: null,
-                    });
-                    setEditingName(workspaceName);
-                  } else {
-                    setWorkspaceUi({
-                      editingWorkspaceId: null,
-                      contextMenuWorkspaceId: null,
-                    });
-                    onSwitchWorkspace(workspace.id);
-                  }
-                }}
-                onContextMenu={(event) => {
-                  event.preventDefault();
-                  openContextMenu(workspace.id, event.currentTarget, {
-                    x: event.clientX,
-                    y: event.clientY,
-                  });
-                }}
+      )}
+      <div
+        className={`vt-workspace-list gap-1 px-1 ${isCompact ? 'grid max-h-[min(70vh,26rem)] w-[min(82vw,22rem)] overflow-x-hidden overflow-y-auto py-1 custom-scrollbar' : 'hidden max-w-[44vw] items-center overflow-x-auto py-0.5 no-scrollbar md:flex xl:max-w-[52vw]'}`}
+      >
+        {isCompact ? (
+          <div className="workspace-panel-toolbar sticky top-0 z-10 bg-[color:var(--wb-panel)] pb-1">
+            <div className="workspace-search-row">
+              <Input
+                ref={filterRef}
+                type="search"
+                value={filter}
+                onChange={(event) => setFilter(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
-                    event.preventDefault();
-                    openContextMenu(workspace.id, event.currentTarget);
-                  }
-                }}
-                className={workspaceButtonClassName}
-              >
-                <span className="size-6 shrink-0 overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)]">
-                  {workspace.lastImage ? (
-                    <img
-                      src={workspace.lastImage}
-                      className="size-full object-cover"
-                      alt=""
-                      width={24}
-                      height={24}
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  ) : (
-                    <span
-                      className={`flex size-full items-center justify-center bg-linear-to-br ${gradientClass}`}
-                    >
-                      <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-ink)] drop-shadow-md">
-                        {label}
-                      </span>
-                    </span>
-                  )}
-                </span>
-                <span className="min-w-0 flex-1 truncate text-[length:var(--wbp-label)] font-semibold tracking-normal">
-                  {workspaceName}
-                </span>
-                <span
-                  aria-label={`${imageCount} images`}
-                  className={`shrink-0 rounded-[var(--wb-radius)] px-1.5 py-0.5 text-[length:var(--wbp-label)] font-semibold tabular-nums ${
-                    isActive
-                      ? 'bg-accent-400/18 text-accent-100'
-                      : 'bg-[color:var(--wb-well)] text-[color:var(--wb-muted)]'
-                  }`}
-                >
-                  {formattedImageCount}
-                </span>
-              </Button>
-            </Tooltip>
-            <Tooltip
-              content="Workspace menu"
-              className="shrink-0"
-              contentClassName={contextMenuWorkspaceId === workspace.id ? 'hidden' : ''}
-              position="bottom"
-            >
-              <Button
-                variant="ghost"
-                type="button"
-                aria-label={`Open workspace menu for ${workspaceName}`}
-                aria-expanded={contextMenuWorkspaceId === workspace.id ? true : undefined}
-                aria-haspopup="menu"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  if (contextMenuWorkspaceId === workspace.id) {
-                    setWorkspaceUi({ editingWorkspaceId: null, contextMenuWorkspaceId: null });
-                    return;
-                  }
-                  openContextMenu(workspace.id, event.currentTarget);
-                }}
-                onContextMenu={(event) => {
+                  if (event.key !== 'Enter' || !firstMatch) return;
                   event.preventDefault();
-                  openContextMenu(workspace.id, event.currentTarget, {
-                    x: event.clientX,
-                    y: event.clientY,
-                  });
+                  onSwitchWorkspace(firstMatch.id);
                 }}
-                className={`studio-command-surface studio-hit-target flex size-10 cursor-pointer items-center justify-center rounded-[var(--wb-radius)] border transition-[color,background-color,border-color,opacity] ${
-                  contextMenuWorkspaceId === workspace.id
-                    ? 'border-[color:var(--border)] bg-accent-tint text-accent-100'
-                    : 'border-[color:var(--wb-line)] bg-white/[0.035] text-[color:var(--wb-muted)] opacity-75 hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)] hover:opacity-100'
-                }`}
-              >
-                <DotsVertical width={15} height={15} />
-              </Button>
-            </Tooltip>
-            {editingWorkspaceId === workspace.id && (
-              <WorkspaceRename
-                workspaceId={workspace.id}
-                editingName={editingName}
-                setEditingName={setEditingName}
-                onSubmit={handleRenameSubmit}
-                onClose={() => setWorkspaceUi((prev) => ({ ...prev, editingWorkspaceId: null }))}
+                aria-label={t('workspaces.filterLabel')}
+                placeholder={t('workspaces.filterPlaceholder')}
+                className=" h-9 w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2.5 text-[12px] text-[color:var(--wb-ink)] placeholder:text-[color:var(--wb-muted)]"
               />
-            )}
-            {contextMenuWorkspaceId === workspace.id && (
-              <DemandMountedGsapDropdown
-                open={contextMenuWorkspaceId === workspace.id}
-                onOpenChange={(open) => {
-                  if (!open) setWorkspaceUi((prev) => ({ ...prev, contextMenuWorkspaceId: null }));
-                }}
-                triggerRef={contextMenuTriggerRef}
-                anchorPoint={contextMenuPoint}
-                portal
-                portalOffset={6}
-                role="menu"
-                aria-label={`Workspace actions for ${workspaceName}`}
-                className="max-h-[min(80vh,420px)] w-80 overflow-y-auto rounded-[var(--wb-radius)] p-2"
-              >
-                <WorkspaceInformation
-                  workspace={workspace}
-                  workspaceName={workspaceName}
-                  formattedImageCount={formattedImageCount}
-                  workspaceLocation={workspaceLocation}
-                  storageLabel={storageLabel}
-                  updatedLabel={updatedLabel}
-                  createdLabel={createdLabel}
-                />
-                <button
-                  type="button"
-                  role="menuitem"
-                  disabled={!canDeleteWorkspace}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    if (!canDeleteWorkspace) return;
-                    setWorkspaceUi((prev) => ({ ...prev, contextMenuWorkspaceId: null }));
-                    onDeleteWorkspace(workspace.id);
-                  }}
-                  className="flex w-full items-center gap-2 rounded-[var(--wb-radius)] px-2 py-1.5 text-left text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-danger)] transition-colors hover:bg-red-500/10 hover:text-[color:var(--wb-danger)] disabled:cursor-not-allowed disabled:text-[color:var(--wb-danger)] disabled:hover:bg-transparent"
+              <div className="workspace-view-toolbar">
+                <Button
+                  variant="ghost"
+                  aria-label="List view"
+                  data-tooltip="List view"
+                  size="icon"
+                  aria-pressed={view === 'list'}
+                  onClick={() => setView('list')}
                 >
-                  <Trash2 width={13} height={13} />
-                  <span>{canDeleteWorkspace ? 'Delete workspace' : 'Default locked'}</span>
-                </button>
-              </DemandMountedGsapDropdown>
-            )}
+                  <ListSelect aria-hidden="true" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  aria-label="Grid view"
+                  data-tooltip="Grid view"
+                  size="icon"
+                  aria-pressed={view === 'grid'}
+                  onClick={() => setView('grid')}
+                >
+                  <ViewGrid aria-hidden="true" />
+                </Button>
+              </div>
+            </div>
+            <div className="workspace-filter-toolbar" aria-label="Quick filters">
+              {(['all', 'images', 'empty', 'styles', 'recent'] as const).map((value) => (
+                <Button
+                  key={value}
+                  variant="ghost"
+                  size="sm"
+                  aria-pressed={quickFilter === value}
+                  aria-label={
+                    {
+                      all: 'All',
+                      images: 'Has images',
+                      empty: 'Empty',
+                      styles: 'Linked styles',
+                      recent: 'Recent activity',
+                    }[value]
+                  }
+                  onClick={() => setQuickFilter(value)}
+                >
+                  {
+                    {
+                      all: 'All',
+                      images: 'Images',
+                      empty: 'Empty',
+                      styles: 'Styles',
+                      recent: 'Recent',
+                    }[value]
+                  }
+                </Button>
+              ))}
+            </div>
+            {!firstMatch ? (
+              <p role="status" className="px-1 pt-2 text-[12px] text-[color:var(--wb-muted)]">
+                {t('workspaces.noMatch')}
+              </p>
+            ) : null}
           </div>
-        );
-      })}
-      <Tooltip content="Create workspace" position="bottom">
-        <Button
-          variant="ghost"
-          type="button"
-          onClick={() => {
-            setWorkspaceUi((prev) => ({ ...prev, contextMenuWorkspaceId: null }));
-            onAddWorkspace();
-          }}
-          aria-label="Create workspace"
-          className={`studio-command-surface studio-hit-target flex size-10 cursor-pointer items-center justify-center rounded-[var(--wb-radius)] border border-dashed border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] text-[color:var(--wb-dim)] transition-[color,background-color,border-color,opacity,transform] hover:bg-accent-500/20 hover:text-[color:var(--wb-ink)] ${isCompact ? 'w-full' : ''}`}
-        >
-          <Plus width={16} height={16} />
-        </Button>
-      </Tooltip>
+        ) : null}
+        <div className="workspace-card-layout" data-view={view}>
+          {workspaces.map((workspace, index) => {
+            if (!matches(workspace, index)) return null;
+            const label = getWorkspaceLabel(workspace, index);
+            const gradientClass = getWorkspaceGradient(index);
+            const isActive = activeWorkspaceId === workspace.id;
+            const workspaceName = getWorkspaceDisplayName(workspace, label);
+            const imageCount = workspace.imageCount ?? 0;
+            const formattedImageCount = formatWorkspaceImageCount(imageCount);
+            const canDeleteWorkspace = workspaces.length > 1 && !isDefaultWorkspace(workspace.id);
+            const workspaceLocation = getWorkspaceLocationLabel(workspace.locationPath);
+            const storageLabel = formatWorkspaceStorage(
+              workspace.totalFileSizeBytes,
+              workspace.knownFileSizeCount,
+            );
+            const updatedLabel = formatWorkspaceDate(
+              workspace.latestImageCreatedAt ?? workspace.createdAt,
+            );
+            const createdLabel = formatWorkspaceDate(
+              workspace.firstImageCreatedAt ?? workspace.createdAt,
+            );
+            const tooltipContent = `${workspaceName} - ${formattedImageCount} images - updated ${updatedLabel}`;
+            const workspaceButtonClassName = `studio-command-surface studio-hit-target min-h-10 ${isCompact ? 'w-full min-w-0 max-w-none' : 'min-w-[8.5rem] max-w-[11rem]'} rounded-[var(--wb-radius)] border transition-[color,background-color,border-color,opacity,transform,box-shadow] relative flex items-center gap-2 overflow-hidden px-1.5 pr-2 text-left cursor-pointer ${
+              isActive
+                ? 'border-[color:var(--border)] bg-accent-tint text-[color:var(--wb-ink)] shadow-[0_0_18px_rgba(var(--accent-500),0.12)]'
+                : 'border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] text-[color:var(--wb-muted)] opacity-75 hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)] hover:opacity-100'
+            }`;
+
+            return (
+              <div
+                key={workspace.id}
+                data-workspace-card={workspace.id}
+                onPointerEnter={() => setPreviewId(workspace.id)}
+                onFocusCapture={() => setPreviewId(workspace.id)}
+                onDragOver={(event) => {
+                  if (dragId) {
+                    event.preventDefault();
+                    event.dataTransfer.dropEffect = 'move';
+                  }
+                }}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  if (dragId) void move(dragId, workspace.id);
+                  setDragId(null);
+                }}
+                className={`workspace-organized-card relative group flex shrink-0 items-center gap-1 ${isCompact ? 'w-full min-w-0' : ''}`}
+              >
+                <Tooltip
+                  content={tooltipContent}
+                  className={isCompact ? 'min-w-0 flex-1' : ''}
+                  contentClassName={contextMenuWorkspaceId === workspace.id ? 'hidden' : ''}
+                  position="bottom"
+                >
+                  <Button
+                    variant="ghost"
+                    type="button"
+                    aria-current={isActive ? 'page' : undefined}
+                    aria-expanded={contextMenuWorkspaceId === workspace.id ? true : undefined}
+                    aria-haspopup="menu"
+                    aria-label={
+                      isActive
+                        ? `Rename workspace ${workspaceName}`
+                        : `Switch to workspace ${workspaceName}`
+                    }
+                    onClick={() => {
+                      if (isActive) {
+                        setWorkspaceUi({
+                          editingWorkspaceId: workspace.id,
+                          contextMenuWorkspaceId: null,
+                        });
+                        setEditingName(workspaceName);
+                      } else {
+                        setWorkspaceUi({
+                          editingWorkspaceId: null,
+                          contextMenuWorkspaceId: null,
+                        });
+                        onSwitchWorkspace(workspace.id);
+                      }
+                    }}
+                    onContextMenu={(event) => {
+                      event.preventDefault();
+                      openContextMenu(workspace.id, event.currentTarget, {
+                        x: event.clientX,
+                        y: event.clientY,
+                      });
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+                        event.preventDefault();
+                        openContextMenu(workspace.id, event.currentTarget);
+                      }
+                    }}
+                    className={workspaceButtonClassName}
+                  >
+                    {!isCompact && (
+                      <span className="workspace-original-avatar size-6 shrink-0 overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)]">
+                        {workspace.lastImage ? (
+                          <img
+                            src={workspace.lastImage}
+                            className="size-full object-cover"
+                            alt=""
+                            width={24}
+                            height={24}
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        ) : (
+                          <span
+                            className={`flex size-full items-center justify-center bg-linear-to-br ${gradientClass}`}
+                          >
+                            <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-ink)] drop-shadow-md">
+                              {label}
+                            </span>
+                          </span>
+                        )}
+                      </span>
+                    )}
+                    <span className="min-w-0 flex-1 truncate text-[length:var(--wbp-label)] font-semibold tracking-normal">
+                      {workspaceName}
+                    </span>
+                    <span
+                      aria-label={`${imageCount} images`}
+                      className={`shrink-0 rounded-[var(--wb-radius)] px-1.5 py-0.5 text-[length:var(--wbp-label)] font-semibold tabular-nums ${
+                        isActive
+                          ? 'bg-accent-tint text-[color:var(--wb-ink)]'
+                          : 'bg-[color:var(--wb-well)] text-[color:var(--wb-muted)]'
+                      }`}
+                    >
+                      {formattedImageCount}
+                    </span>
+                  </Button>
+                </Tooltip>
+                <Tooltip
+                  content="Workspace menu"
+                  className="shrink-0"
+                  contentClassName={contextMenuWorkspaceId === workspace.id ? 'hidden' : ''}
+                  position="bottom"
+                >
+                  <Button
+                    variant="ghost"
+                    type="button"
+                    aria-label={`Open workspace menu for ${workspaceName}`}
+                    aria-expanded={contextMenuWorkspaceId === workspace.id ? true : undefined}
+                    aria-haspopup="menu"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      if (contextMenuWorkspaceId === workspace.id) {
+                        setWorkspaceUi({ editingWorkspaceId: null, contextMenuWorkspaceId: null });
+                        return;
+                      }
+                      openContextMenu(workspace.id, event.currentTarget);
+                    }}
+                    onContextMenu={(event) => {
+                      event.preventDefault();
+                      openContextMenu(workspace.id, event.currentTarget, {
+                        x: event.clientX,
+                        y: event.clientY,
+                      });
+                    }}
+                    className={`studio-command-surface studio-hit-target flex size-10 cursor-pointer items-center justify-center rounded-[var(--wb-radius)] border transition-[color,background-color,border-color,opacity] ${
+                      contextMenuWorkspaceId === workspace.id
+                        ? 'border-[color:var(--border)] bg-accent-tint text-accent-100'
+                        : 'border-[color:var(--wb-line)] bg-white/[0.035] text-[color:var(--wb-muted)] opacity-75 hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)] hover:opacity-100'
+                    }`}
+                  >
+                    <DotsVertical width={15} height={15} />
+                  </Button>
+                </Tooltip>
+                <div className="workspace-recent-thumbnails" aria-label="Latest images">
+                  {(workspace.recentThumbnails ?? []).slice(0, 3).map((src, i) => (
+                    <img key={src + i} src={src} alt="" loading="lazy" decoding="async" />
+                  ))}
+                  {!workspace.recentThumbnails?.length && (
+                    <span>{imageCount ? 'No thumbnails available' : 'No images yet'}</span>
+                  )}
+                </div>
+                <div className="workspace-order-controls">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Drag to reorder ${workspaceName}`}
+                    draggable={!savingOrder}
+                    onDragStart={(event) => {
+                      setDragId(workspace.id);
+                      event.dataTransfer.effectAllowed = 'move';
+                      event.dataTransfer.setData('text/plain', workspace.id);
+                    }}
+                    onDragEnd={() => setDragId(null)}
+                  >
+                    <Drag />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Move ${workspaceName} up`}
+                    disabled={savingOrder || visible.indexOf(workspace) === 0}
+                    onClick={() =>
+                      void move(workspace.id, visible[visible.indexOf(workspace) - 1].id)
+                    }
+                  >
+                    <NavArrowUp />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Move ${workspaceName} down`}
+                    disabled={savingOrder || visible.indexOf(workspace) === visible.length - 1}
+                    onClick={() =>
+                      void move(workspace.id, visible[visible.indexOf(workspace) + 1].id)
+                    }
+                  >
+                    <NavArrowDown />
+                  </Button>
+                </div>
+                {editingWorkspaceId === workspace.id && (
+                  <WorkspaceRename
+                    workspaceId={workspace.id}
+                    editingName={editingName}
+                    setEditingName={setEditingName}
+                    onSubmit={handleRenameSubmit}
+                    onClose={() =>
+                      setWorkspaceUi((prev) => ({ ...prev, editingWorkspaceId: null }))
+                    }
+                  />
+                )}
+                {contextMenuWorkspaceId === workspace.id && (
+                  <DemandMountedGsapDropdown
+                    open={contextMenuWorkspaceId === workspace.id}
+                    onOpenChange={(open) => {
+                      if (!open)
+                        setWorkspaceUi((prev) => ({ ...prev, contextMenuWorkspaceId: null }));
+                    }}
+                    triggerRef={contextMenuTriggerRef}
+                    anchorPoint={contextMenuPoint}
+                    portal
+                    portalOffset={6}
+                    role="menu"
+                    aria-label={`Workspace actions for ${workspaceName}`}
+                    className="max-h-[min(80vh,420px)] w-80 overflow-y-auto rounded-[var(--wb-radius)] p-2"
+                  >
+                    <WorkspaceInformation
+                      workspace={workspace}
+                      workspaceName={workspaceName}
+                      formattedImageCount={formattedImageCount}
+                      workspaceLocation={workspaceLocation}
+                      storageLabel={storageLabel}
+                      updatedLabel={updatedLabel}
+                      createdLabel={createdLabel}
+                    />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      disabled={!canDeleteWorkspace}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        if (!canDeleteWorkspace) return;
+                        setWorkspaceUi((prev) => ({ ...prev, contextMenuWorkspaceId: null }));
+                        onDeleteWorkspace(workspace.id);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-[var(--wb-radius)] px-2 py-1.5 text-left text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-danger)] transition-colors hover:bg-red-500/10 hover:text-[color:var(--wb-danger)] disabled:cursor-not-allowed disabled:text-[color:var(--wb-danger)] disabled:hover:bg-transparent"
+                    >
+                      <Trash2 width={13} height={13} />
+                      <span>{canDeleteWorkspace ? 'Delete workspace' : 'Default locked'}</span>
+                    </button>
+                  </DemandMountedGsapDropdown>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <Tooltip content="Create workspace" position="bottom">
+          <Button
+            variant="ghost"
+            type="button"
+            onClick={() => {
+              setWorkspaceUi((prev) => ({ ...prev, contextMenuWorkspaceId: null }));
+              onAddWorkspace();
+            }}
+            aria-label="Create workspace"
+            className={`studio-command-surface studio-hit-target flex size-10 cursor-pointer items-center justify-center rounded-[var(--wb-radius)] border border-dashed border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] text-[color:var(--wb-dim)] transition-[color,background-color,border-color,opacity,transform] hover:bg-accent-500/20 hover:text-[color:var(--wb-ink)] ${isCompact ? 'w-full' : ''}`}
+          >
+            <Plus width={16} height={16} /> Create workspace
+          </Button>
+        </Tooltip>
+      </div>
     </div>
+  );
+}
+
+function WorkspacePreview({
+  workspace,
+  reduced,
+}: {
+  workspace?: WorkspaceStripWorkspace;
+  reduced: boolean;
+}) {
+  const [metadata, setMetadata] = React.useState<{
+    id: string;
+    tags: string[];
+    collections: string[];
+    error?: boolean;
+  } | null>(null);
+  React.useEffect(() => {
+    if (!workspace) return;
+    let active = true;
+    void Promise.all([listCatalogTags(workspace.id), listCatalogCollections(workspace.id)])
+      .then(([tags, collections]) => {
+        if (active)
+          setMetadata({
+            id: workspace.id,
+            tags: tags
+              .slice()
+              .sort((a, b) => (b.imageCount ?? 0) - (a.imageCount ?? 0))
+              .slice(0, 8)
+              .map((tag) => tag.name),
+            collections: collections.slice(0, 8).map((collection) => collection.name),
+          });
+      })
+      .catch(() => {
+        if (active) setMetadata({ id: workspace.id, tags: [], collections: [], error: true });
+      });
+    return () => {
+      active = false;
+    };
+  }, [workspace?.id]);
+  if (!workspace) return <section className="workspace-preview">No matching workspace.</section>;
+  const details = metadata?.id === workspace.id ? metadata : null;
+  return (
+    <section
+      className="workspace-preview"
+      data-reduced-motion={reduced}
+      aria-label="Workspace preview"
+      key={workspace.id}
+      data-workspace-preview={workspace.id}
+    >
+      <h2>{workspace.name ?? 'Default'}</h2>
+      <p>
+        {workspace.imageCount ?? 0} images · Last activity{' '}
+        {formatWorkspaceDate(
+          Math.max(
+            Date.parse(workspace.latestImageCreatedAt ?? '') || 0,
+            Date.parse(workspace.updatedAt ?? '') || 0,
+            workspace.createdAt,
+          ),
+        )}
+      </p>
+      {workspace.recentThumbnails?.length ? (
+        <div className="workspace-preview-mosaic">
+          {workspace.recentThumbnails.map((src, i) => (
+            <img key={src + i} src={src} alt="" loading="lazy" decoding="async" />
+          ))}
+        </div>
+      ) : (
+        <div className="workspace-preview-empty">
+          <Photo width={38} height={38} />
+          <strong>{workspace.imageCount ? 'No thumbnails available' : 'No images yet'}</strong>
+          <span>
+            {workspace.imageCount
+              ? 'The original images are not loaded into this preview.'
+              : 'Images created or imported into this workspace will appear here.'}
+          </span>
+        </div>
+      )}
+      <dl className="workspace-preview-details">
+        <div>
+          <dt>Project styles</dt>
+          <dd>
+            {workspace.styleScope
+              ?.map((ref) =>
+                [
+                  INSTALLED_STYLE_PACK_SUMMARIES.find((pack) => pack.id === ref.packId)?.name ??
+                    ref.packId,
+                  ref.category,
+                  ref.presetId,
+                ]
+                  .filter(Boolean)
+                  .join(' / '),
+              )
+              .join(', ') || 'None linked'}
+          </dd>
+        </div>
+        <div>
+          <dt>Top tags</dt>
+          <dd>
+            {details?.error
+              ? 'Unavailable'
+              : details
+                ? details.tags.join(', ') || 'None'
+                : 'Loading…'}
+          </dd>
+        </div>
+        <div>
+          <dt>Collections</dt>
+          <dd>
+            {details?.error
+              ? 'Unavailable'
+              : details
+                ? details.collections.join(', ') || 'None'
+                : 'Loading…'}
+          </dd>
+        </div>
+        <div>
+          <dt>Storage</dt>
+          <dd>
+            {workspace.imageCount
+              ? formatWorkspaceStorage(workspace.totalFileSizeBytes, workspace.knownFileSizeCount)
+              : formatBytes(0)}
+          </dd>
+        </div>
+      </dl>
+    </section>
   );
 }
 

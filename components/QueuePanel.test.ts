@@ -18,6 +18,7 @@ vi.mock('../services/studio-api/jobs', () => ({
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  window.sessionStorage.removeItem('cozy-studio-jobs-view');
   window.localStorage.removeItem('studio-jobs-history-cleared-at');
   window.localStorage.removeItem('studio-jobs-attention-cleared-at');
 });

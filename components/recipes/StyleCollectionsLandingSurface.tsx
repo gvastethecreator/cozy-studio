@@ -1,3 +1,4 @@
+import { openStudioSettings } from '../../lib/studioSettingsDomains';
 import { Button } from '@/components/ui/button';
 import { CatalogCardBackdrop } from '../CatalogCardBackdrop';
 import {
@@ -581,7 +582,15 @@ function StyleSourcePacksSection({
       >
         <Layers width={16} height={16} />
         Source Packs
-        <span className="ml-auto rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 py-1 text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]">
+        <Button
+          variant="secondary"
+          type="button"
+          className="ml-auto"
+          onClick={() => openStudioSettings('extensions')}
+        >
+          Manage packs
+        </Button>
+        <span className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 py-1 text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]">
           {STYLE_RUNTIME_PACK_SUMMARIES.length}
         </span>
       </div>

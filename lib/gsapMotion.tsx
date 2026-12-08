@@ -1,3 +1,4 @@
+import { useAnimationEngine } from './animation';
 import {
   MOTION_EASE,
   REDUCED_MOTION_EASE,
@@ -357,12 +358,13 @@ function PresenceItem({
   custom,
 }: PropsWithChildren<PresenceConfig & { present: boolean; onExit: () => void }>) {
   const parent = use(PresenceConfigContext);
+  const { reduceMotion, animationEngine } = useAnimationEngine();
   const finish = useEffectEvent(onExit);
   useEffect(() => {
     if (present) return;
-    const timer = window.setTimeout(finish, motionDuration('--dur-fast') * 1000);
+    const timer = window.setTimeout(finish, reduceMotion ? 0 : 220);
     return () => window.clearTimeout(timer);
-  }, [present]);
+  }, [present, reduceMotion]);
   const active = present && parent.present !== false;
   const value = useMemo(() => ({ initial, custom, present: active }), [initial, custom, active]);
   return (
@@ -370,6 +372,8 @@ function PresenceItem({
       <div
         className="studio-presence"
         data-state={present ? 'open' : 'closed'}
+        data-animation-engine={animationEngine}
+        data-reduced-motion={reduceMotion}
         inert={!present}
         aria-hidden={!present || undefined}
       >

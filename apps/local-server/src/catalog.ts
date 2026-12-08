@@ -561,19 +561,20 @@ export function queryCatalogWorkspaceSummaries(
           latest_image.${CATALOG_IMAGE_SUMMARY_COLUMNS.replaceAll(', ', ', latest_image.')}
         FROM summaries
         LEFT JOIN catalog_images AS latest_image
-          ON latest_image.id = (
+          ON latest_image.id IN (
             SELECT candidate.id
             FROM catalog_images AS candidate
             WHERE ${latestClauses.join(' AND ')}
             ORDER BY candidate.created_at DESC, candidate.id DESC
-            LIMIT 1
+            LIMIT 3
           )
-        ORDER BY summaries.latest_created_at DESC
+        ORDER BY summaries.latest_created_at DESC, summaries.normalized_workspace_id, latest_image.created_at DESC, latest_image.id DESC
       `,
     )
     .all(...params, ...latestParams) as any[];
 
-  return rows.map((row) => {
+  const grouped = new Map<string, CatalogWorkspaceSummary>();
+  for (const row of rows) {
     const lastImage: CatalogWorkspaceSummary['lastImage'] = row.id
       ? {
           ...mapCatalogImage(row, { includeGenerationConfig: false, summary: true }),
@@ -581,7 +582,12 @@ export function queryCatalogWorkspaceSummaries(
         }
       : null;
 
-    return {
+    const existing = grouped.get(row.normalized_workspace_id);
+    if (existing) {
+      if (lastImage) existing.recentImages?.push(lastImage);
+      continue;
+    }
+    grouped.set(row.normalized_workspace_id, {
       workspaceId: row.normalized_workspace_id,
       imageCount: row.image_count ?? 0,
       totalFileSizeBytes: row.total_file_size_bytes ?? 0,
@@ -590,8 +596,10 @@ export function queryCatalogWorkspaceSummaries(
       latestCreatedAt: row.latest_created_at ?? null,
       sampleFilePath: lastImage?.filePath ?? null,
       lastImage,
-    };
-  });
+      recentImages: lastImage ? [lastImage] : [],
+    });
+  }
+  return [...grouped.values()];
 }
 
 export function listCatalogImageIds(filters: CatalogCommandFilter = {}, db?: Database) {

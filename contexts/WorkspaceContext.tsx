@@ -18,6 +18,7 @@ import {
   deleteWorkspace as deleteWorkspaceApi,
   loadDurableWorkspacesFromApi,
   updateWorkspace as updateWorkspaceApi,
+  reorderWorkspaces as reorderWorkspacesApi,
 } from '../services/studio-api/workspaces';
 import { CATALOG_WORKSPACE_SEEN } from '../services/studio-api/catalog';
 import { isStudioOfflineError, STUDIO_OFFLINE_MESSAGE } from '../services/studio-api/http';
@@ -38,6 +39,7 @@ type WorkspaceAction =
   | { type: 'RESET' }
   | { type: 'CREATE'; workspace: Workspace; activate?: boolean }
   | { type: 'DELETE'; id: string }
+  | { type: 'REORDER'; ids: readonly string[] }
   | { type: 'RENAME'; id: string; name: string }
   | { type: 'SET_STYLE_SCOPE'; id: string; styleScope: WorkspaceStyleRef[] };
 
@@ -89,6 +91,16 @@ function workspaceReducer(state: WorkspaceState, action: WorkspaceAction): Works
           state.activeWorkspaceId === action.id ? DEFAULT_WORKSPACE_ID : state.activeWorkspaceId,
       };
     }
+    case 'REORDER': {
+      const byId = new Map(state.workspaces.map((workspace) => [workspace.id, workspace]));
+      return {
+        ...state,
+        workspaces: [
+          ...action.ids.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : [])),
+          ...state.workspaces.filter((workspace) => !action.ids.includes(workspace.id)),
+        ],
+      };
+    }
     case 'RENAME':
       return {
         ...state,
@@ -117,6 +129,7 @@ export interface WorkspaceContextValue {
   adoptWorkspace: (workspace: Workspace, options?: { activate?: boolean }) => void;
   deleteWorkspace: (id: string) => void;
   renameWorkspace: (id: string, name: string) => void;
+  reorderWorkspaces: (ids: readonly string[]) => Promise<void>;
   /** Saves the styles linked to a workspace's project. Never changes a draft or a generation. */
   setWorkspaceStyleScope: (id: string, styleScope: WorkspaceStyleRef[]) => void;
   activeWorkspaceId: string;
@@ -314,6 +327,19 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
     [addToast, state.workspaces],
   );
 
+  const reorderWorkspaces = useCallback(
+    async (ids: readonly string[]) => {
+      try {
+        const ordered = await reorderWorkspacesApi(ids);
+        dispatch({ type: 'REORDER', ids: ordered.map((workspace) => workspace.id) });
+      } catch (error) {
+        addToast(error instanceof Error ? error.message : 'Unable to reorder workspaces.', 'error');
+        throw error;
+      }
+    },
+    [addToast],
+  );
+
   const renameWorkspace = useCallback(
     (id: string, name: string) => {
       const previousName = state.workspaces.find((workspace) => workspace.id === id)?.name;
@@ -379,6 +405,7 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
       adoptWorkspace,
       deleteWorkspace,
       renameWorkspace,
+      reorderWorkspaces,
       setWorkspaceStyleScope,
       activeWorkspaceId,
       libraryFilters,
@@ -397,6 +424,7 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
       adoptWorkspace,
       deleteWorkspace,
       renameWorkspace,
+      reorderWorkspaces,
       setWorkspaceStyleScope,
       setActiveWorkspace,
       resetWorkspaces,

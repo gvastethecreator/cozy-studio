@@ -26,9 +26,10 @@ export function addToastToStore(
   type: ToastType = 'info',
   duration = 4000,
   action?: ToastMessage['action'],
+  placement?: ToastMessage['placement'],
 ): string {
   const id = Math.random().toString(36).slice(2, 11);
-  toasts = [...toasts, { id, message: msg, type, duration, action }];
+  toasts = [...toasts, { id, message: msg, type, duration, action, placement }];
   emit();
   if (duration > 0 && typeof window !== 'undefined') {
     const timer = setTimeout(() => {

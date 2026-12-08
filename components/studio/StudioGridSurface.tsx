@@ -15,6 +15,7 @@ export interface StudioGridSurfaceProps {
   libraryFilters: LibraryFilters;
   onLibraryFiltersChange: (filters: Partial<LibraryFilters>) => void;
   onCreate?: () => void;
+  onOpenJobs?: () => void;
   activeWorkspaceId: string;
   allImages: GeneratedImage[];
   imagesWithConfig: GeneratedImageWithConfig[];
@@ -63,6 +64,7 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
   libraryFilters,
   onLibraryFiltersChange,
   onCreate,
+  onOpenJobs,
   activeWorkspaceId,
   allImages,
   imagesWithConfig,
@@ -230,6 +232,7 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
             onLibraryFiltersChange={onLibraryFiltersChange}
             workspaceId={activeWorkspaceId}
             onCreate={onCreate}
+            onOpenJobs={onOpenJobs}
             key={activeWorkspaceId}
             images={imagesWithConfig}
             selectedImageIds={selectedImageIds}

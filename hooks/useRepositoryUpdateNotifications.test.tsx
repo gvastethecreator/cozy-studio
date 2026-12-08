@@ -98,5 +98,12 @@ it('announces a release version for portable updates', async () => {
     'Studio version 0.1.2 is available. Open Settings → Help & updates to update and restart.',
     'info',
     0,
+    expect.objectContaining({ label: 'Help & updates', run: expect.any(Function) }),
+    'status',
   );
+  const onOpen = vi.fn();
+  window.addEventListener('studio:open-settings', onOpen);
+  addToast.mock.calls[0][3].run();
+  expect(onOpen).toHaveBeenCalledTimes(1);
+  window.removeEventListener('studio:open-settings', onOpen);
 });

@@ -227,9 +227,7 @@ const IMAGE_GRID_VIEW_OPTIONS = [
   Icon: React.ElementType<{ size?: number; className?: string }>;
 }>;
 
-type GridItem =
-  | { type: 'placeholder'; placeholder: StudioGenerationPlaceholder }
-  | { type: 'image'; image: GeneratedImageWithConfig };
+type GridItem = { image: GeneratedImageWithConfig };
 
 type GridRow = {
   key: string;
@@ -238,46 +236,8 @@ type GridRow = {
 };
 
 function getGridItemKey(item: GridItem) {
-  return item.type === 'image' ? item.image.id : item.placeholder.id;
+  return item.image.id;
 }
-
-function toCssAspectRatio(aspectRatio: string) {
-  return /^\d+:\d+$/.test(aspectRatio) ? aspectRatio.replace(':', ' / ') : '1 / 1';
-}
-
-const GenerationPlaceholderItem: React.FC<{
-  placeholder: StudioGenerationPlaceholder;
-  viewMode: ImageGridViewMode;
-}> = React.memo(({ placeholder, viewMode }) => (
-  <div
-    className={`masonry-item overflow-hidden rounded-[var(--wb-radius)] border border-accent-400/2 bg-[color:var(--wb-panel)] ${viewMode === 'mosaic' ? 'mb-4' : ''}`}
-  >
-    <output
-      aria-label={`Generation job ${placeholder.status}`}
-      className="relative block overflow-hidden rounded-[var(--wb-radius)] bg-[color:var(--wb-panel)]"
-      style={
-        viewMode === 'list'
-          ? { minHeight: 104 }
-          : {
-              aspectRatio:
-                viewMode === 'grid' ? '1 / 1' : toCssAspectRatio(placeholder.aspectRatio),
-            }
-      }
-    >
-      <div className="absolute inset-0 bg-linear-to-br from-[color:var(--wb-segment-selected)] to-[color:var(--wb-well)] motion-safe:animate-pulse" />
-      <div className="absolute left-2 top-2 flex max-w-[calc(100%-1rem)] items-center gap-1.5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-bar)] px-2 py-1 text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-ink)]">
-        <Loader2
-          size={12}
-          className={placeholder.status === 'running' ? 'motion-safe:animate-spin' : ''}
-        />
-        <span className="truncate">{placeholder.status}</span>
-      </div>
-      <div className="absolute inset-x-2 bottom-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 py-1.5 text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-ink)] backdrop-blur-md">
-        <div className="truncate">{placeholder.prompt}</div>
-      </div>
-    </output>
-  </div>
-));
 
 export interface ImageGridProps {
   images: GeneratedImageWithConfig[];
@@ -306,6 +266,7 @@ export interface ImageGridProps {
   libraryFilters: LibraryFilters;
   onLibraryFiltersChange: (filters: Partial<LibraryFilters>) => void;
   onCreate?: () => void;
+  onOpenJobs?: () => void;
   catalogTotal?: number;
   hasMore?: boolean;
   isCatalogLoading?: boolean;
@@ -871,6 +832,7 @@ function useImageGrid(props: ImageGridProps) {
     },
     onLibraryFiltersChange,
     onCreate,
+    onOpenJobs,
     catalogTotal,
     hasMore = false,
     isCatalogLoading = false,
@@ -978,14 +940,8 @@ function useImageGrid(props: ImageGridProps) {
   const sortedImages = images;
 
   const gridItems = useMemo<GridItem[]>(
-    () => [
-      ...generationPlaceholders.map((placeholder) => ({
-        type: 'placeholder' as const,
-        placeholder,
-      })),
-      ...sortedImages.map((image) => ({ type: 'image' as const, image })),
-    ],
-    [generationPlaceholders, sortedImages],
+    () => sortedImages.map((image) => ({ image })),
+    [sortedImages],
   );
 
   React.useEffect(() => {
@@ -1109,10 +1065,6 @@ function useImageGrid(props: ImageGridProps) {
         });
       }
 
-      if (item.type === 'placeholder') {
-        return viewMode === 'grid' ? gridItemWidth : gridItemWidth + 112;
-      }
-
       return estimateImageGridCardItemHeight({
         image: item.image,
         itemWidth: gridItemWidth,
@@ -1124,11 +1076,9 @@ function useImageGrid(props: ImageGridProps) {
 
   const estimateMosaicItemHeight = React.useCallback(
     (item: GridItem) =>
-      item.type === 'placeholder'
-        ? gridItemWidth + IMAGE_GRID_COLUMN_GAP
-        : estimateImageGridItemHeight({ image: item.image, thumbnailSize: gridItemWidth }) +
-          IMAGE_GRID_CAPTION_HEIGHT +
-          IMAGE_GRID_COLUMN_GAP,
+      estimateImageGridItemHeight({ image: item.image, thumbnailSize: gridItemWidth }) +
+      IMAGE_GRID_CAPTION_HEIGHT +
+      IMAGE_GRID_COLUMN_GAP,
     [gridItemWidth],
   );
 
@@ -1186,14 +1136,14 @@ function useImageGrid(props: ImageGridProps) {
       for (const bucket of columnBuckets) {
         let top = 0;
         for (const item of bucket) {
-          if (item.type === 'image') tops.set(item.image.id, top);
+          tops.set(item.image.id, top);
           top += estimateMosaicItemHeight(item);
         }
       }
     } else {
       let top = 0;
       for (const row of gridRows) {
-        for (const item of row.items) if (item.type === 'image') tops.set(item.image.id, top);
+        for (const item of row.items) tops.set(item.image.id, top);
         top += row.estimatedHeight;
       }
     }
@@ -1290,9 +1240,7 @@ function useImageGrid(props: ImageGridProps) {
       const priorityItemLimit = Math.max(safeColumnCount, safeColumnCount * priorityRows);
 
       gridItems.slice(0, priorityItemLimit).forEach((item) => {
-        if (item.type === 'image') {
-          ids.add(item.image.id);
-        }
+        ids.add(item.image.id);
       });
 
       return ids;
@@ -1302,22 +1250,17 @@ function useImageGrid(props: ImageGridProps) {
       let estimatedTop = 0;
 
       for (const item of bucket) {
-        if (item.type === 'image') {
-          if (shouldPriorityLoadImageGridItem({ estimatedTop, viewportHeight })) {
-            ids.add(item.image.id);
-          }
-
-          estimatedTop +=
-            estimateImageGridItemHeight({
-              image: item.image,
-              thumbnailSize: gridItemWidth,
-            }) +
-            IMAGE_GRID_CAPTION_HEIGHT +
-            IMAGE_GRID_COLUMN_GAP;
-          continue;
+        if (shouldPriorityLoadImageGridItem({ estimatedTop, viewportHeight })) {
+          ids.add(item.image.id);
         }
 
-        estimatedTop += gridItemWidth + IMAGE_GRID_COLUMN_GAP;
+        estimatedTop +=
+          estimateImageGridItemHeight({
+            image: item.image,
+            thumbnailSize: gridItemWidth,
+          }) +
+          IMAGE_GRID_CAPTION_HEIGHT +
+          IMAGE_GRID_COLUMN_GAP;
       }
     }
 
@@ -1419,6 +1362,7 @@ function useImageGrid(props: ImageGridProps) {
     workspaceId,
     onLibraryFiltersChange,
     onCreate,
+    onOpenJobs,
     selectedImageCount,
     hiddenSelectedImageCount,
     totalCount,
@@ -1466,39 +1410,38 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
     totalCount,
     scrollContainerRef,
     handleScroll,
-    showFavoritesOnly,
     autoLoadSentinelRef,
     hasMore,
-    isCatalogLoading,
     catalogError,
     sourceImageCount,
   } = model;
 
-  const emptyContent =
-    imageCount === 0 && generationPlaceholders.length === 0 ? (
-      <ImageGridEmptyState model={model} />
-    ) : null;
+  const emptyContent = imageCount === 0 ? <ImageGridEmptyState model={model} /> : null;
 
   return (
-    <div className="w-full h-full relative flex min-h-0 flex-col">
-      {/* The live region always announces; it only shows on screen while something is selected. */}
-      <p
-        className={
-          selectedImageCount > 0
-            ? 'absolute bottom-2 left-3 z-30 rounded bg-[color:var(--wb-panel)] px-2 py-1 text-xs'
-            : 'sr-only'
-        }
-        role="status"
-      >
-        {t('library.selectionStatus', {
-          selected: selectedImageCount,
-          loaded: imageCount,
-          count: totalCount,
-        })}
-        {hiddenSelectedImageCount > 0 &&
-          t('library.hiddenSelected', { count: String(hiddenSelectedImageCount) })}
-      </p>
+    <div className="library-surface w-full h-full relative flex min-h-0 flex-col">
       <ImageGridToolbar model={model} />
+      {generationPlaceholders.length > 0 && (
+        <div className="library-job-summary" role="status">
+          <Loader2 size={18} />
+          <span>{generationPlaceholders.length} jobs in progress</span>
+          {model.onOpenJobs && (
+            <Button variant="ghost" type="button" onClick={model.onOpenJobs}>
+              Open Jobs
+            </Button>
+          )}
+        </div>
+      )}
+      {catalogError && imageCount > 0 && (
+        <div className="library-job-summary library-catalog-error" role="alert">
+          <span>{catalogError}</span>
+          {model.onRetryCatalog && (
+            <Button variant="secondary" onClick={model.onRetryCatalog}>
+              {t('library.retry')}
+            </Button>
+          )}
+        </div>
+      )}
       {model.organizationImages && (
         <ImageOrganizationDialog
           images={model.organizationImages}
@@ -1512,22 +1455,32 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
           ref={scrollContainerRef}
           onScroll={handleScroll}
           style={{ overflowAnchor: 'none' }}
-          className={`custom-scrollbar relative min-h-0 flex-1 overflow-y-auto px-3 pt-3 sm:px-8 ${selectedImageCount > 0 ? 'pb-12' : 'pb-8'}`}
+          className="custom-scrollbar relative min-h-0 flex-1 overflow-y-auto px-3 pt-3 pb-8 sm:px-8"
         >
-          {showFavoritesOnly && imageCount === 0 && generationPlaceholders.length === 0 && (
-            <div className="flex min-h-[45vh] items-center justify-center text-center">
-              <div className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_3%,transparent)] px-4 py-3 text-xs font-semibold text-[color:var(--wb-muted)]">
-                {t('library.noFavoritesWorkspace')}
-              </div>
-            </div>
-          )}
           <ImageGridVirtualCells model={model} />
           <div ref={autoLoadSentinelRef} className="h-px w-full" aria-hidden="true" />
-          {(hasMore || isCatalogLoading || catalogError || totalCount > sourceImageCount) && (
-            <ImageGridPagination model={model} />
-          )}
+          {hasMore && model.onLoadMore && <ImageGridPagination model={model} />}
         </div>
       )}
+      <div className="library-bulk-bar">
+        <p className="library-selection-status" role="status">
+          {selectedImageCount > 0
+            ? t('library.selectionStatus', {
+                selected: selectedImageCount,
+                loaded: imageCount,
+                count: totalCount,
+              })
+            : t('library.loadedCount', {
+                loaded: String(sourceImageCount),
+                total: String(totalCount),
+              })}
+          {hiddenSelectedImageCount > 0 &&
+            t('library.hiddenSelected', { count: String(hiddenSelectedImageCount) })}
+        </p>
+        <div className="library-bulk-actions" role="toolbar" aria-label={t('library.actions')}>
+          <ImageGridBulkActions model={model} />
+        </div>
+      </div>
     </div>
   );
 }
@@ -1603,12 +1556,15 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
     sortOrder,
   } = model;
   return (
-    <div className="library-toolbar studio-bar" aria-label={t('library.controls')}>
-      <label className="library-search">
-        <span className="sr-only">{t('library.search')}</span>
-        <LibrarySearchInput query={searchQuery} onCommit={(q) => onLibraryFiltersChange({ q })} />
-      </label>
-      <div className="library-toolbar-actions" role="toolbar" aria-label={t('library.actions')}>
+    <div
+      className="library-toolbar library-toolbar-stable studio-bar"
+      aria-label={t('library.controls')}
+    >
+      <div className="library-filter-row">
+        <label className="library-search">
+          <span className="sr-only">{t('library.search')}</span>
+          <LibrarySearchInput query={searchQuery} onCommit={(q) => onLibraryFiltersChange({ q })} />
+        </label>
         <ImageTagsMenu
           workspaceId={model.workspaceId}
           query={searchQuery}
@@ -1626,6 +1582,8 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
           }
           onCatalogChanged={model.onRetryCatalog}
         />
+      </div>
+      <div className="library-toolbar-actions" role="toolbar" aria-label={t('library.actions')}>
         <ImageGridActions model={model} />
         <div
           role="group"
@@ -1666,7 +1624,7 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
               max={MAX_THUMBNAIL_SIZE}
               step={THUMBNAIL_SIZE_STEP}
               value={thumbnailSize}
-              className="w-24 min-w-24"
+              className="w-20 min-w-16"
               onValueChange={(nextValue) => setThumbnailSize(nextValue)}
             />
           </label>
@@ -1689,7 +1647,7 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
                 }`}
               >
                 <ArrowUpDown width={16} height={16} />
-                <span className="hidden max-w-32 truncate text-[length:var(--wbp-label)] font-semibold tracking-normal lg:inline">
+                <span className="library-sort-label max-w-32 truncate font-normal">
                   {t(activeSortOption.labelKey)}
                 </span>
               </MenuTrigger>
@@ -1773,7 +1731,8 @@ function ImageGridActions({ model }: { model: ImageGridModel }) {
         >
           <Button
             type="button"
-            variant={isAllSelected ? 'default' : 'secondary'}
+            variant={isAllSelected ? 'ghost' : 'secondary'}
+            className={isAllSelected ? 'bg-accent-tint text-[color:var(--wb-ink)]' : undefined}
             size="icon"
             aria-label={
               isAllSelected || imageCount === 0
@@ -1789,7 +1748,7 @@ function ImageGridActions({ model }: { model: ImageGridModel }) {
             }}
           >
             {isAllSelected ? (
-              <CheckSquare width={16} height={16} className="text-accent-400" />
+              <CheckSquare width={16} height={16} />
             ) : (
               <Square width={16} height={16} />
             )}
@@ -1853,7 +1812,6 @@ function ImageGridActions({ model }: { model: ImageGridModel }) {
           </Button>
         </Tooltip>
       )}
-      <ImageGridBulkActions model={model} />
       {suggestionsWorkspace === model.workspaceId && (
         <OrganizeSuggestionsDialog
           key={suggestionsWorkspace}
@@ -2087,7 +2045,7 @@ function ImageGridEmptyState({ model }: { model: ImageGridModel }) {
   const { catalogError, onRetryCatalog, isCatalogLoading } = model;
   const offline = catalogError === STUDIO_OFFLINE_MESSAGE;
   return (
-    <div className="flex h-full w-full items-center justify-center px-6 text-center">
+    <div className="flex min-h-0 flex-1 w-full items-center justify-center px-6 text-center">
       {catalogError ? (
         <div className="max-w-md rounded-[var(--wb-radius)] border border-rose-500/2 bg-rose-950/20 p-4 text-sm text-[color:var(--wb-danger)] ">
           <div className="font-semibold">
@@ -2139,37 +2097,30 @@ function ImageGridVirtualCells({ model }: { model: ImageGridModel }) {
     gridRows,
   } = model;
 
-  const renderGridItem = (item: GridItem) =>
-    item.type === 'placeholder' ? (
-      <GenerationPlaceholderItem
-        key={item.placeholder.id}
-        placeholder={item.placeholder}
+  const renderGridItem = (item: GridItem) => (
+    <div
+      key={item.image.id}
+      className={activeModalImageId === item.image.id ? 'opacity-0' : 'opacity-100'}
+    >
+      <ImageItem
+        workspaceId={model.workspaceId}
+        image={item.image}
+        isSelected={selectedImageIdSet.has(item.image.id)}
+        onImageClick={onImageClick}
+        onSelectionChange={onSelectionChange}
+        onRegenerate={onRegenerate}
+        onAddToContext={onAddToContext}
+        onLoadConfig={onLoadConfig}
+        onDelete={onDelete}
+        onToggleFavorite={onToggleFavorite}
+        transitionName={transitioningImageId === item.image.id ? 'master-canvas' : undefined}
+        alwaysShowActions={alwaysShowCardActions}
+        priorityLoad={priorityImageIds.has(item.image.id)}
         viewMode={viewMode}
+        thumbnailSize={thumbnailSize}
       />
-    ) : (
-      <div
-        key={item.image.id}
-        className={activeModalImageId === item.image.id ? 'opacity-0' : 'opacity-100'}
-      >
-        <ImageItem
-          workspaceId={model.workspaceId}
-          image={item.image}
-          isSelected={selectedImageIdSet.has(item.image.id)}
-          onImageClick={onImageClick}
-          onSelectionChange={onSelectionChange}
-          onRegenerate={onRegenerate}
-          onAddToContext={onAddToContext}
-          onLoadConfig={onLoadConfig}
-          onDelete={onDelete}
-          onToggleFavorite={onToggleFavorite}
-          transitionName={transitioningImageId === item.image.id ? 'master-canvas' : undefined}
-          alwaysShowActions={alwaysShowCardActions}
-          priorityLoad={priorityImageIds.has(item.image.id)}
-          viewMode={viewMode}
-          thumbnailSize={thumbnailSize}
-        />
-      </div>
-    );
+    </div>
+  );
   return (
     <div
       ref={gridMeasureRef}
@@ -2224,24 +2175,10 @@ function ImageGridVirtualCells({ model }: { model: ImageGridModel }) {
 
 function ImageGridPagination({ model }: { model: ImageGridModel }) {
   const { t } = useT();
-  const {
-    sourceImageCount,
-    totalCount,
-    catalogError,
-    hasMore,
-    onLoadMore,
-    isCatalogLoading,
-    onRetryCatalog,
-  } = model;
+  const { hasMore, onLoadMore, isCatalogLoading } = model;
 
   return (
     <div className="flex flex-col items-center gap-3 py-6 text-center">
-      <div className="text-[length:var(--wbp-label)] font-semibold tabular-nums tracking-normal text-[color:var(--wb-muted)]">
-        {t('library.loadedCount', { loaded: String(sourceImageCount), total: String(totalCount) })}
-      </div>
-      {catalogError && (
-        <div className="max-w-lg text-xs text-[color:var(--wb-danger)] ">{catalogError}</div>
-      )}
       {hasMore && onLoadMore && (
         <Button
           variant="ghost"
@@ -2252,16 +2189,6 @@ function ImageGridPagination({ model }: { model: ImageGridModel }) {
         >
           {isCatalogLoading ? <Loader2 size={18} /> : <RefreshCw width={14} height={14} />}
           {isCatalogLoading ? t('library.loading') : t('library.loadMore')}
-        </Button>
-      )}
-      {!hasMore && catalogError && onRetryCatalog && (
-        <Button
-          variant="ghost"
-          type="button"
-          onClick={onRetryCatalog}
-          className="rounded-[var(--wb-radius)] border border-rose-300/2 bg-rose-500/10 px-4 py-2 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-danger)]  hover:bg-rose-500/20"
-        >
-          {t('library.retry')}
         </Button>
       )}
     </div>

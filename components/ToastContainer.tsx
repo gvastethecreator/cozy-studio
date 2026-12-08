@@ -30,14 +30,16 @@ const ToastContainer: React.FC = () => {
     <div
       role="region"
       aria-label="Notifications"
-      className={`pointer-events-none fixed right-4 z-[200] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-3 ${
-        overlay ? 'top-20' : 'top-[calc(var(--studio-mobile-header-height)+1rem)] sm:top-16'
+      className={`studio-toast-region pointer-events-none fixed right-4 z-[200] flex w-[calc(100%-2rem)] max-w-md flex-col gap-2 ${
+        overlay ? 'bottom-4' : 'bottom-16'
       }`}
     >
       <AnimatePresence>
-        {toasts.map((toast) => (
-          <Toast key={toast.id} toast={toast} onDismiss={removeToast} />
-        ))}
+        {toasts
+          .filter((toast) => toast.placement !== 'status')
+          .map((toast) => (
+            <Toast key={toast.id} toast={toast} onDismiss={removeToast} />
+          ))}
       </AnimatePresence>
     </div>,
     overlay ?? document.body,

@@ -516,6 +516,10 @@ export const en = {
     'Studio will download version {version}, verify it and restart. Your images, settings and Studio data folder stay where they are. This page will reconnect automatically.',
   'updates.confirmGitRelease':
     'Studio will update to release {version}, install dependencies and restart. This page will reconnect automatically.',
+  'updates.statusAvailable': 'Update available',
+  'library.organize.searchTags': 'Search tags',
+  'library.organize.searchCollections': 'Search collections',
+  'library.organize.noMatch': 'No matches.',
   'updates.notice':
     'Studio version {version} is available. Open Settings → Help & updates to update and restart.',
   'smartCollection.new': 'New smart collection',

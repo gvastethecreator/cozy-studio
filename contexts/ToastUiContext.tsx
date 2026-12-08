@@ -20,6 +20,8 @@ export interface ToastUiActionsValue {
     msg: string,
     type?: 'success' | 'error' | 'info' | 'warning',
     duration?: number,
+    action?: ToastMessage['action'],
+    placement?: ToastMessage['placement'],
   ) => void;
   removeToast: (id: string) => void;
   isDebugPanelOpen: boolean;
@@ -42,8 +44,14 @@ export const ToastUiProvider: React.FC<{ children: ReactNode }> = ({ children })
   const { isDebugPanelOpen, toggleDebugPanel, openDebugPanel, closeDebugPanel } = usePanelManager();
 
   const addToast = useCallback(
-    (msg: string, type: 'success' | 'error' | 'info' | 'warning' = 'info', duration = 4000) => {
-      addToastToStore(msg, type, duration);
+    (
+      msg: string,
+      type: ToastMessage['type'] = 'info',
+      duration = 4000,
+      action?: ToastMessage['action'],
+      placement?: ToastMessage['placement'],
+    ) => {
+      addToastToStore(msg, type, duration, action, placement);
     },
     [],
   );

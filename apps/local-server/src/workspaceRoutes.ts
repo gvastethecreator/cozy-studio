@@ -102,10 +102,20 @@ export function createWorkspaceRoutes(
       await c.req.json().catch(() => null),
     );
     if (Exit.isFailure(decoded)) return invalidWorkspaceBody(c);
-    const ordered = reorderCatalogWorkspaces(decoded.value.ids);
-    return ordered
-      ? c.json(ordered)
-      : c.json({ error: 'Workspace list changed. Refresh and try again.' }, 409);
+    try {
+      const ordered = reorderCatalogWorkspaces(decoded.value.ids);
+      return ordered
+        ? c.json(ordered)
+        : c.json({ error: 'Workspace list changed. Refresh and try again.' }, 409);
+    } catch (error) {
+      const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
+      if (code === 'SQLITE_BUSY' || code.startsWith('SQLITE_BUSY_')) {
+        return c.json({ error: 'Database is busy. Try reordering workspaces again.' }, 503, {
+          'Retry-After': '1',
+        });
+      }
+      throw error;
+    }
   });
   routes.post('/', async (c) => {
     const rawBody = await c.req.json().catch(() => null);

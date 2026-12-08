@@ -148,19 +148,21 @@ export function createWorkspaceInDb(
 
 /** All positions are assigned together; a stale roster never partially reorders rows. */
 export function reorderWorkspacesInDb(database: Database, ids: readonly string[]) {
-  return database.transaction(() => {
-    const current = listWorkspacesFromDb(database);
-    const unique = new Set(ids);
-    if (
-      ids.length !== current.length ||
-      unique.size !== ids.length ||
-      current.some((workspace) => !unique.has(workspace.id))
-    )
-      return null;
-    const update = database.query('UPDATE workspaces SET display_order = ? WHERE id = ?');
-    ids.forEach((id, index) => update.run(index, id));
-    return listWorkspacesFromDb(database);
-  })();
+  return database
+    .transaction(() => {
+      const current = listWorkspacesFromDb(database);
+      const unique = new Set(ids);
+      if (
+        ids.length !== current.length ||
+        unique.size !== ids.length ||
+        current.some((workspace) => !unique.has(workspace.id))
+      )
+        return null;
+      const update = database.query('UPDATE workspaces SET display_order = ? WHERE id = ?');
+      ids.forEach((id, index) => update.run(index, id));
+      return listWorkspacesFromDb(database);
+    })
+    .immediate();
 }
 
 export function updateWorkspaceInDb(

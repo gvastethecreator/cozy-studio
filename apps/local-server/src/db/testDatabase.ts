@@ -14,10 +14,9 @@ export function openTestDatabase(): Database {
     run: (sql: string, ...params: SQLInputValue[]) =>
       params.length ? sqlite.prepare(sql).run(...params) : sqlite.exec(sql),
     query: (sql: string) => sqlite.prepare(sql),
-    transaction:
-      <T>(work: () => T) =>
-      () => {
-        sqlite.exec('BEGIN');
+    transaction: <T>(work: () => T) => {
+      const transact = (begin: string) => {
+        sqlite.exec(begin);
         try {
           const result = work();
           sqlite.exec('COMMIT');
@@ -26,7 +25,11 @@ export function openTestDatabase(): Database {
           sqlite.exec('ROLLBACK');
           throw error;
         }
-      },
+      };
+      return Object.assign(() => transact('BEGIN'), {
+        immediate: () => transact('BEGIN IMMEDIATE'),
+      });
+    },
   } as unknown as Database;
   migrateDatabase(database);
   return database;

@@ -751,7 +751,7 @@ describe('database migrations', () => {
           summary.aspectRatio === '2:3' &&
           summary.promptPreview === 'sentinel prompt' &&
           !summary.workspaceId?.includes('{'),
-        schemaVersion: LATEST_DATABASE_SCHEMA_VERSION,
+        schemaVersion: migrationRows.at(-1)?.version,
         completeJobHistory: inspectJobHistory(),
         jobsSummary: inspectJobsSummary(),
         atomicBatchRecovery: await inspectJobBatches(),
@@ -769,7 +769,7 @@ describe('database migrations', () => {
         preBaselineRefused: true,
         recoverableCheckpoint: true,
         summaryProjection: true,
-        schemaVersion: 26,
+        schemaVersion: LATEST_DATABASE_SCHEMA_VERSION,
         completeJobHistory: true,
         jobsSummary: true,
         executionPolicyPreserved: true,

@@ -8,6 +8,7 @@ import {
   WarningTriangle as AlertTriangle,
 } from 'iconoir-react';
 import type { ToastMessage } from '../hooks/useToasts';
+import { MotionDiv } from '../lib/gsapMotion';
 
 interface ToastProps {
   toast: ToastMessage;
@@ -66,16 +67,20 @@ const Toast: React.FC<ToastProps> = ({ toast, onDismiss }) => {
   }, [toast.id, onDismiss, duration, persistent]);
 
   return (
-    <div
-      className={`relative w-full max-w-md bg-[color:var(--wb-panel)]/95 backdrop-blur-xl rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.5)] p-5 border-l-4 ${borderColors[toast.type]} studio-toast overflow-hidden`}
+    <MotionDiv
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 8 }}
+      transition={{ duration: 0.2 }}
+      className={`relative w-full max-w-md bg-[color:var(--wb-panel)]/95 backdrop-blur-xl rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.5)] p-3 border ${borderColors[toast.type]} studio-toast overflow-hidden`}
       role={toast.type === 'error' ? 'alert' : 'status'}
       aria-live={toast.type === 'error' ? 'assertive' : 'polite'}
       aria-atomic="true"
     >
-      <div className="flex items-start gap-4">
+      <div className="flex items-center gap-3">
         <div className="flex-shrink-0 mt-0.5">{icons[toast.type]}</div>
-        <div className="flex-grow flex flex-col justify-center min-h-[1.5rem]">
-          <p className="text-base text-[color:var(--wb-ink)] font-medium leading-snug">
+        <div className="min-w-0 flex-grow flex flex-col justify-center min-h-[1.5rem]">
+          <p className="text-[15px] text-[color:var(--wb-ink)] font-normal leading-snug">
             {toast.message}
           </p>
         </div>
@@ -97,7 +102,7 @@ const Toast: React.FC<ToastProps> = ({ toast, onDismiss }) => {
           type="button"
           onClick={() => onDismiss(toast.id)}
           aria-label="Dismiss"
-          className="pointer-events-auto p-1.5 -mr-1.5 -mt-1.5 rounded-full text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)] hover:bg-[color:color-mix(in_srgb,var(--wb-ink)_10%,transparent)] transition-colors flex-shrink-0"
+          className="pointer-events-auto size-11 shrink-0 rounded-md text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)] hover:bg-[color:color-mix(in_srgb,var(--wb-ink)_10%,transparent)] transition-colors flex-shrink-0"
         >
           <X className="size-4" />
         </Button>
@@ -110,7 +115,7 @@ const Toast: React.FC<ToastProps> = ({ toast, onDismiss }) => {
           />
         </div>
       )}
-    </div>
+    </MotionDiv>
   );
 };
 

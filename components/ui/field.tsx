@@ -460,10 +460,10 @@ const fieldLabelVariants = cva(
   {
     variants: {
       variant: {
-        default: 'text-[13px]/5 font-medium text-foreground',
+        default: 'text-[13px]/5 font-normal text-foreground',
         muted: 'text-xs text-muted-foreground',
         /** A medium-weight caption, for instrument panels and dense settings. */
-        readout: 'text-xs font-medium text-muted-foreground',
+        readout: 'text-xs font-normal text-muted-foreground',
       },
     },
     defaultVariants: { variant: 'default' },
@@ -603,8 +603,8 @@ function FieldLegend({
       data-variant={variant}
       className={cn(
         variant === 'legend'
-          ? 'text-[15px] font-semibold tracking-(--title-tracking) text-balance'
-          : 'text-xs font-medium text-muted-foreground',
+          ? 'text-[15px] font-medium tracking-(--title-tracking) text-balance'
+          : 'text-xs font-normal text-muted-foreground',
         className,
       )}
       {...props}
@@ -636,7 +636,7 @@ function FieldSeparator({ children, className, ...props }: React.ComponentProps<
       {children && (
         <span
           data-slot="field-separator-content"
-          className="relative mx-auto block w-fit bg-card px-2 text-xs font-medium text-muted-foreground"
+          className="relative mx-auto block w-fit bg-card px-2 text-xs font-normal text-muted-foreground"
         >
           {children}
         </span>

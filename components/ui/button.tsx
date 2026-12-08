@@ -29,11 +29,11 @@ import type { MotionPreference } from '@/lib/animation/motion';
 // Filled and outlined buttons also carry the theme's edge (width and style; the color is the base
 // `--border`), so an installed button matches the stage. Ghost and link stay edgeless.
 const finishLayerClass =
-  'border isolate after:pointer-events-none after:absolute after:inset-0 after:z-(--layer-below) after:rounded-[inherit] after:bg-(image:--surface-button-gradient) after:shadow-(--surface-button-shadow) hover:after:shadow-(--surface-button-shadow-hover) active:after:shadow-(--surface-button-shadow-press) aria-disabled:hover:after:shadow-(--surface-button-shadow) aria-disabled:active:after:shadow-(--surface-button-shadow)';
+  'border border-border isolate after:pointer-events-none after:absolute after:inset-0 after:z-(--layer-below) after:rounded-[inherit] after:bg-(image:--surface-button-gradient) after:shadow-(--surface-button-shadow) hover:after:shadow-(--surface-button-shadow-hover) active:after:shadow-(--surface-button-shadow-press) aria-disabled:hover:after:shadow-(--surface-button-shadow) aria-disabled:active:after:shadow-(--surface-button-shadow)';
 
 const buttonVariants = cva(
   [
-    'relative inline-flex shrink-0 touch-manipulation items-center justify-center gap-2 rounded-lg align-middle text-sm font-semibold whitespace-nowrap [font-variant-numeric:tabular-nums] outline-hidden select-none',
+    'relative inline-flex shrink-0 touch-manipulation items-center justify-center gap-2 rounded-lg align-middle text-sm font-normal whitespace-nowrap [font-variant-numeric:tabular-nums] outline-hidden select-none',
     // Feedback colors. Variants override them; only the `feedback` layers read them.
     '[--button-glow:var(--signal)] [--button-ink:var(--signal-glow)] [--button-plinth:var(--well)]',
     // Status tone: the ring, the edge and, on quiet surfaces, the status icon.
@@ -63,7 +63,7 @@ const buttonVariants = cva(
       variant: {
         default: `${finishLayerClass} bg-primary bg-[linear-gradient(color-mix(in_oklab,var(--primary),var(--highlight-color)_22%),var(--primary))] text-primary-foreground shadow-[inset_0_1px_0_color-mix(in_oklab,var(--highlight-color)_45%,transparent),var(--edge-shade),0_calc(8px*var(--drop-y))_calc(20px*var(--drop-blur))_calc(-8px*var(--shadow-blur-scale))_oklch(from_var(--primary-drop)_l_c_h/calc(alpha*var(--drop-alpha)))] [--button-ink:color-mix(in_oklab,var(--highlight-color)_55%,transparent)] [--button-plinth:color-mix(in_oklab,var(--primary),var(--shadow-color)_50%)] [--button-status-ink:currentColor] active:shadow-[inset_0_1px_3px_color-mix(in_oklab,var(--shadow-color)_35%,transparent),0_2px_8px_-4px_oklch(from_var(--primary-drop)_l_c_h/calc(alpha*0.82*var(--drop-alpha)))]`,
         destructive: `${finishLayerClass} bg-destructive bg-[linear-gradient(color-mix(in_oklab,var(--destructive),var(--highlight-color)_16%),var(--destructive))] text-destructive-foreground shadow-[inset_0_1px_0_color-mix(in_oklab,var(--highlight-color)_32%,transparent),var(--edge-shade),0_calc(8px*var(--drop-y))_calc(20px*var(--drop-blur))_calc(-10px*var(--shadow-blur-scale))_oklch(from_var(--destructive-drop)_l_c_h/calc(alpha*var(--drop-alpha)))] [--button-glow:var(--destructive)] [--button-ink:color-mix(in_oklab,var(--highlight-color)_45%,transparent)] [--button-plinth:color-mix(in_oklab,var(--destructive),var(--shadow-color)_50%)] [--button-status-ink:currentColor] active:shadow-[inset_0_1px_3px_color-mix(in_oklab,var(--shadow-color)_35%,transparent)]`,
-        outline: `${finishLayerClass} bg-transparent text-foreground shadow-[inset_0_0_0_var(--border-size)_color-mix(in_oklab,var(--foreground)_calc(16%*var(--border-strength)),transparent)] hover:bg-foreground/5 active:shadow-(--control-shadow-press) aria-disabled:hover:bg-transparent`,
+        outline: `${finishLayerClass} bg-transparent text-foreground hover:bg-foreground/5 active:shadow-(--control-shadow-press) aria-disabled:hover:bg-transparent`,
         secondary: `${finishLayerClass} bg-[linear-gradient(var(--control-top),var(--control-bottom))] text-foreground shadow-(--control-shadow) active:shadow-(--control-shadow-press)`,
         ghost:
           'text-foreground hover:bg-foreground/7 active:bg-foreground/10 aria-disabled:hover:bg-transparent aria-disabled:active:bg-transparent',

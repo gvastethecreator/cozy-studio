@@ -653,7 +653,7 @@ function NumberWell({
             }}
             onKeyDown={onKeyDown}
             className={cn(
-              '[field-sizing:content] max-w-full min-w-[2ch] bg-transparent text-center text-[0.8125rem]/5 font-medium text-foreground tabular-nums outline-hidden selection:bg-signal/30 selection:text-foreground placeholder:text-muted-foreground',
+              '[field-sizing:content] max-w-full min-w-[2ch] bg-transparent text-center text-[0.8125rem]/5 font-normal text-foreground tabular-nums outline-hidden selection:bg-signal/30 selection:text-foreground placeholder:text-muted-foreground',
               scrub && interactive && 'cursor-ew-resize focus:cursor-text',
               scrubbing && 'text-signal',
             )}
@@ -1100,7 +1100,7 @@ function StepperNumberField({
                 [inputAriaDescribedBy, error ? errorId : undefined].filter(Boolean).join(' ') ||
                 undefined
               }
-              className="absolute inset-0 z-(--layer-raised) size-full appearance-none bg-transparent text-center font-mono text-sm font-medium text-transparent tabular-nums caret-signal outline-hidden [-moz-appearance:textfield] focus:bg-well focus:text-foreground [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              className="absolute inset-0 z-(--layer-raised) size-full appearance-none bg-transparent text-center font-mono text-sm font-normal text-transparent tabular-nums caret-signal outline-hidden [-moz-appearance:textfield] focus:bg-well focus:text-foreground [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               onChange={(event) => {
                 const nextValue = event.currentTarget.valueAsNumber;
                 if (Number.isFinite(nextValue)) setCurrentValue(clampValue(nextValue, min, max));
@@ -1138,7 +1138,7 @@ function StepperNumberField({
               aria-hidden="true"
               data-slot="number-field-track"
               className={cn(
-                'pointer-events-none absolute inset-x-0 top-0 text-center font-mono text-sm font-medium text-foreground tabular-nums',
+                'pointer-events-none absolute inset-x-0 top-0 text-center font-mono text-sm font-normal text-foreground tabular-nums',
                 slotProps?.track?.className,
               )}
               style={slotProps?.track?.style}

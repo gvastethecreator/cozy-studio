@@ -117,7 +117,7 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
     () => (
       <div className="w-full flex flex-wrap items-center gap-4">
         <div className="flex-1 min-w-45 space-y-3">
-          <div className="flex justify-between text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
+          <div className="flex justify-between text-[length:var(--wbp-label)] font-normal tracking-normal text-[color:var(--wb-muted)]">
             <div className="flex items-center gap-2">
               <RotateCw width={12} height={12} className="text-[color:var(--wb-info)]" /> Azimuth
             </div>
@@ -135,7 +135,7 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
         </div>
 
         <div className="flex-1 min-w-45 space-y-3">
-          <div className="flex justify-between text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
+          <div className="flex justify-between text-[length:var(--wbp-label)] font-normal tracking-normal text-[color:var(--wb-muted)]">
             <div className="flex items-center gap-2">
               <ArrowUpFromLine width={12} height={12} className="text-[color:var(--wb-danger)]" />{' '}
               Elevation
@@ -156,7 +156,7 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
         </div>
 
         <div className="flex-1 min-w-45 space-y-3">
-          <div className="flex justify-between text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
+          <div className="flex justify-between text-[length:var(--wbp-label)] font-normal tracking-normal text-[color:var(--wb-muted)]">
             <div className="flex items-center gap-2">
               <ZoomIn width={12} height={12} className="text-[color:var(--wb-warning)]" /> Zoom
             </div>

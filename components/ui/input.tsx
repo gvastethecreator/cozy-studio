@@ -29,9 +29,9 @@ const inputVariants = cva(
     variants: {
       variant: {
         default:
-          'border border-control-edge bg-well shadow-(--well-shadow) hover:border-[color-mix(in_oklab,var(--control-edge),var(--foreground)_30%)]',
+          'border border-control-edge bg-well shadow-(--well-shadow) hover:border-[color-mix(in_oklab,var(--control-edge),var(--foreground)_12%)]',
         outline:
-          'border border-control-edge bg-transparent hover:border-[color-mix(in_oklab,var(--control-edge),var(--foreground)_30%)]',
+          'border border-control-edge bg-transparent hover:border-[color-mix(in_oklab,var(--control-edge),var(--foreground)_12%)]',
         // Ghost fields are for inline editing inside a bordered context; they show an edge on hover.
         ghost:
           'border border-transparent bg-transparent hover:border-control-edge hover:bg-foreground/5',

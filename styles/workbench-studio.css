@@ -633,7 +633,7 @@
 }
 .settings-row strong {
   font-size: var(--wb-font-size);
-  font-weight: 600;
+  font-weight: var(--app-font-weight);
 }
 .settings-row small {
   margin-top: 4px;
@@ -654,7 +654,7 @@
 .settings-accent-picker legend {
   margin-bottom: 12px;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: var(--app-font-weight);
 }
 .settings-accent-picker > div {
   display: flex;
@@ -1017,7 +1017,7 @@
 }
 .settings-google-field-label {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: var(--app-font-weight);
   color: var(--wb-ink);
 }
 .settings-google-link {

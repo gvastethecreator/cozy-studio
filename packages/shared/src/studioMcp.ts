@@ -50,7 +50,8 @@ export const referenceImportInput = z.strictObject({
     .string()
     .min(1)
     .max(200)
-    .regex(/^(?!\.\.?$)[^\\/\0]+$/),
+    .regex(/^[^\\/\0]+$/)
+    .refine((value) => value !== '.' && value !== '..', 'Name cannot be . or ..'),
   mimeType: referenceMimeType,
   base64: z
     .string()
@@ -271,7 +272,8 @@ export const studioMcpTools = {
       path: z
         .string()
         .max(500)
-        .regex(/^(?!.*\.\.)(?!\/)[a-zA-Z0-9_./-]+\.json$/),
+        .regex(/^[a-zA-Z0-9_.-][a-zA-Z0-9_./-]*\.json$/)
+        .refine((value) => !value.includes('..'), 'Path cannot contain ..'),
     }),
   },
   studio_user_styles: { access: 'read', description: 'List saved user styles.', schema: empty },

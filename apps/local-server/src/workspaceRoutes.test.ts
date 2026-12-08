@@ -70,19 +70,31 @@ describe('Workspace API shared boundary', () => {
   });
 });
 
-it('persists a complete workspace reorder and rejects stale or duplicate lists', async () => {
+it('persists a complete workspace reorder after a busy response and rejects stale or duplicate lists', async () => {
   const db = openTestDatabase();
   createWorkspaceInDb(db, { id: 'a', name: 'A' });
   createWorkspaceInDb(db, { id: 'b', name: 'B' });
   const routes = createWorkspaceRoutes({
     trashWorkspaceImages: vi.fn(),
-    reorderCatalogWorkspaces: (ids) => reorderWorkspacesInDb(db, ids),
+    reorderCatalogWorkspaces: vi
+      .fn((ids: readonly string[]) => reorderWorkspacesInDb(db, ids))
+      .mockImplementationOnce(() => {
+        throw Object.assign(new Error('database is locked'), { code: 'SQLITE_BUSY' });
+      }),
   });
-  const response = await routes.request('/order', {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ids: ['b', 'default', 'a'] }),
+  const reorder = () =>
+    routes.request('/order', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids: ['b', 'default', 'a'] }),
+    });
+  const busy = await reorder();
+  expect(busy.status).toBe(503);
+  expect(busy.headers.get('Retry-After')).toBe('1');
+  await expect(busy.json()).resolves.toEqual({
+    error: 'Database is busy. Try reordering workspaces again.',
   });
+  const response = await reorder();
   expect(response.status).toBe(200);
   expect((await response.json()).map((workspace: { id: string }) => workspace.id)).toEqual([
     'b',

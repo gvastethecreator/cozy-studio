@@ -133,6 +133,12 @@ function JobFailureBanner({ detail }: { detail: JobDetailResponse }) {
             <p className="mt-2 text-[13px] leading-6 text-[color:var(--wb-danger)]  [overflow-wrap:anywhere]">
               {body}
             </p>
+            {isFailure && canRetryStudioJob(detail.job) ? (
+              <p className="mt-2 text-sm leading-snug text-[color:var(--wb-ink)]">
+                Retry sends the same request again. If the input needs changing, correct it in
+                Create before sending a new job.
+              </p>
+            ) : null}
             {isFailure && diagnostic ? (
               <SubscriptionHttpDiagnosticNotice value={diagnostic} />
             ) : null}

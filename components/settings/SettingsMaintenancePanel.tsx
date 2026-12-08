@@ -233,12 +233,11 @@ export function SettingsMaintenancePanel({ maintenance }: SettingsMaintenancePan
         </div>
         <Button
           variant="secondary"
-          size="icon"
           type="button"
           aria-label={t('settings.maintenance.audit')}
           onClick={() => void refreshAudit()}
           disabled={isLoadingAudit}
-          className=" "
+          className="w-auto shrink-0 gap-2 px-4"
         >
           {isLoadingAudit ? (
             <LoaderCircle size={13} className="animate-spin" />
@@ -302,7 +301,6 @@ export function SettingsMaintenancePanel({ maintenance }: SettingsMaintenancePan
           <div className="flex flex-wrap gap-2">
             <Button
               variant="secondary"
-              size="icon"
               type="button"
               aria-label={t('settings.maintenance.planCleanup')}
               onClick={() => void compactStorage()}
@@ -335,7 +333,6 @@ export function SettingsMaintenancePanel({ maintenance }: SettingsMaintenancePan
           <div className="flex flex-wrap gap-2">
             <Button
               variant="secondary"
-              size="icon"
               type="button"
               aria-label={t('settings.maintenance.planThumbnails')}
               onClick={() => void backfillThumbnails({ limit: 1000 })}
@@ -368,7 +365,6 @@ export function SettingsMaintenancePanel({ maintenance }: SettingsMaintenancePan
           </div>
           <Button
             variant="secondary"
-            size="icon"
             type="button"
             onClick={() =>
               setConfirmation({

@@ -32,8 +32,40 @@ function OrganizationRow({
   const [draft, setDraft] = useState(name);
   const [value, setValue] = useState(appearance);
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [error, setError] = useState('');
   const changed = draft !== name || value !== appearance;
+  if (!editing) {
+    return (
+      <div className="organization-edit-row">
+        {kind === 'tag' ? (
+          <span
+            className="organization-mark"
+            style={{ backgroundColor: appearance ?? 'var(--wb-dim)' }}
+          />
+        ) : (
+          <span className="shrink-0">{appearance ?? '📁'}</span>
+        )}
+        <span className="min-w-0 flex-1 break-words">{name}</span>
+        {smart && (
+          <span className="text-xs text-[color:var(--wb-muted)]">
+            {t('smartCollection.marker')}
+          </span>
+        )}
+        <span className="organization-count" aria-label={`${count} images`}>
+          {count}
+        </span>
+        <Button
+          variant="ghost"
+          type="button"
+          aria-label={`Edit ${kind} ${name}`}
+          onClick={() => setEditing(true)}
+        >
+          Edit
+        </Button>
+      </div>
+    );
+  }
   return (
     <form
       className="organization-edit-row"
@@ -45,6 +77,7 @@ function OrganizationRow({
         try {
           await onSave(draft, value);
           notifyCatalogOrganizationChanged();
+          setEditing(false);
         } catch (cause) {
           setError(cause instanceof Error ? cause.message : 'Could not save.');
         } finally {
@@ -82,6 +115,7 @@ function OrganizationRow({
       <Input
         className="studio-well min-w-0 flex-1"
         aria-label={`Rename ${kind} ${name}`}
+        autoFocus
         value={draft}
         maxLength={kind === 'tag' ? 64 : 80}
         onChange={(event) => setDraft(event.target.value)}
@@ -100,21 +134,20 @@ function OrganizationRow({
       >
         {busy ? 'Saving…' : 'Save'}
       </Button>
-      {changed && (
-        <Button
-          variant="secondary"
-          type="button"
-          disabled={busy}
-          onClick={() => {
-            setDraft(name);
-            setValue(appearance);
-            setError('');
-          }}
-          className=""
-        >
-          Cancel
-        </Button>
-      )}
+      <Button
+        variant="secondary"
+        type="button"
+        disabled={busy}
+        onClick={() => {
+          setDraft(name);
+          setValue(appearance);
+          setError('');
+          setEditing(false);
+        }}
+        className=""
+      >
+        Cancel
+      </Button>
       {error && <p role="alert">{error}</p>}
     </form>
   );
@@ -123,6 +156,10 @@ function OrganizationRow({
 export function SettingsOrganizationPanel() {
   const { workspaces, activeWorkspaceId } = useWorkspaceState();
   const { tags, collections, errors, loading, refresh } = useCatalogOrganization(activeWorkspaceId);
+  const [kind, setKind] = useState<'tag' | 'collection'>('tag');
+  const [query, setQuery] = useState('');
+  const matches = (name: string) =>
+    name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
   const error = Object.values(errors).filter(Boolean).join(' ');
   const workspace =
     workspaces.find((item) => item.id === activeWorkspaceId)?.name || activeWorkspaceId;
@@ -134,23 +171,51 @@ export function SettingsOrganizationPanel() {
           Each workspace has its own tags and collections. Switch workspaces to edit another one.
         </p>
       </div>
-      {(['tag', 'collection'] as const).map((kind) => (
-        <section
-          className="settings-group"
-          key={kind}
-          aria-label={kind === 'tag' ? 'Manage tags' : 'Manage collections'}
-        >
-          <header className="mb-4 flex items-center justify-between">
-            <h3>{kind === 'tag' ? 'Tags' : 'Collections'}</h3>
-            <OrganizationCreatePopover
-              kind={kind}
-              workspaceId={activeWorkspaceId}
-              onCreated={refresh}
-            />
-          </header>
-          <div className="organization-edit-list">
-            {kind === 'tag'
-              ? tags.map((tag) => (
+      <div
+        className="flex flex-wrap items-center gap-2"
+        role="group"
+        aria-label="Organization type"
+      >
+        {(['tag', 'collection'] as const).map((option) => (
+          <Button
+            key={option}
+            variant="ghost"
+            type="button"
+            aria-pressed={kind === option}
+            className="studio-segment settings-organization-tab"
+            onClick={() => {
+              setKind(option);
+              setQuery('');
+            }}
+          >
+            {option === 'tag' ? `Tags (${tags.length})` : `Collections (${collections.length})`}
+          </Button>
+        ))}
+      </div>
+      <Input
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        aria-label={kind === 'tag' ? 'Search tags' : 'Search collections'}
+        placeholder={kind === 'tag' ? 'Search tags…' : 'Search collections…'}
+      />
+      <section
+        className="settings-group"
+        key={kind}
+        aria-label={kind === 'tag' ? 'Manage tags' : 'Manage collections'}
+      >
+        <header className="flex items-center justify-between">
+          <h3>{kind === 'tag' ? 'Tags' : 'Collections'}</h3>
+          <OrganizationCreatePopover
+            kind={kind}
+            workspaceId={activeWorkspaceId}
+            onCreated={refresh}
+          />
+        </header>
+        <div className="organization-edit-list">
+          {kind === 'tag'
+            ? tags
+                .filter((tag) => matches(tag.name))
+                .map((tag) => (
                   <OrganizationRow
                     key={`${tag.name}-${tag.color}`}
                     kind={kind}
@@ -165,7 +230,9 @@ export function SettingsOrganizationPanel() {
                     }
                   />
                 ))
-              : collections.map((collection) => (
+            : collections
+                .filter((collection) => matches(collection.name))
+                .map((collection) => (
                   <OrganizationRow
                     key={`${collection.id}-${collection.name}-${collection.emoji}`}
                     kind={kind}
@@ -178,9 +245,14 @@ export function SettingsOrganizationPanel() {
                     }
                   />
                 ))}
-          </div>
-        </section>
-      ))}
+          {!(kind === 'tag' ? tags : collections).some((item) => matches(item.name)) &&
+            !loading && (
+              <p className="py-3 text-sm text-[color:var(--wb-muted)]">
+                No matching {kind === 'tag' ? 'tags' : 'collections'}.
+              </p>
+            )}
+        </div>
+      </section>
       {loading && <p role="status">Loading…</p>}
       {error && (
         <p role="alert">

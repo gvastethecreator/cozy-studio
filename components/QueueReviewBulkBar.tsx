@@ -98,6 +98,9 @@ export function QueueReviewBulkBar({
           </Button>
         ) : null}
       </div>
+      <p className="text-sm leading-snug text-[color:var(--wb-muted)]">
+        Select jobs to resume an existing result or mark unconfirmed results as failed.
+      </p>
       {error ? (
         <p role="alert" className="text-[color:var(--wb-danger)]">
           {error}

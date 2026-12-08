@@ -49,17 +49,16 @@ export const en = {
   'library.loading': 'Loading',
   'library.loadMore': 'Load more',
   'library.noMatches': 'No matching images',
-  'library.startHere': 'Your library starts here',
+  'library.startHere': 'No images yet',
   'library.emptyWorkspace': 'This workspace is empty',
   'library.emptyWorkspaceHint':
     'Your other workspaces have {images} images. Open one, or create an image here.',
   'library.openWorkspaces': 'Open workspaces',
-  'library.unorganizedFilterHint':
-    'The Unorganized filter hides every image with a tag or a collection. Turn it off to see these images.',
+  'library.unorganizedFilterHint': 'Turn off Unorganized to see images with tags or collections.',
   'library.emptyCollection': 'No images in this collection.',
   'library.noFavoritesView': 'No favorite images in this view.',
   'library.allOrganized': 'Every image in this workspace has tags or a collection.',
-  'library.createFirst': 'Create an image to add your first result to this workspace.',
+  'library.createFirst': 'Create your first image to get started.',
   'library.showAll': 'Show all images',
   'library.clearFilters': 'Clear filters',
   'library.selectLoaded': {
@@ -577,11 +576,10 @@ export const en = {
   'settings.general.workflowTurnedOff': '{name} (turned off)',
   'settings.general.styleDefaults': 'New style defaults',
   'settings.general.styleIntensity': 'Default style intensity',
-  'settings.general.styleIntensityHint':
-    'For newly added styles. Existing styles keep their settings.',
+  'settings.general.styleIntensityHint': 'Applies to new styles only.',
   'settings.general.referenceMode': 'Default style reference mode',
   'settings.general.referenceModeHint':
-    'Preserve follows the reference closely. Reinterpret allows more freedom.',
+    'Preserve stays close to the reference; Reinterpret allows more freedom.',
   'settings.general.referencePreserve': 'Preserve',
   'settings.general.referenceReinterpret': 'Reinterpret',
   'settings.general.advancedStyle': 'Advanced style options',

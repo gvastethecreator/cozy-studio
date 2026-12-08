@@ -51,14 +51,14 @@ export const DebugPanel: React.FC<DebugPanelProps> = ({
       <DialogContent
         showCloseButton={false}
         aria-label="Studio activity inspector"
-        className="inset-y-3 right-3 left-auto h-[calc(100dvh-1.5rem)] w-[min(960px,calc(100vw-1.5rem))] max-w-none sm:max-w-none overflow-hidden gap-0 p-0"
+        className="inset-y-3 right-3 left-auto h-[calc(100dvh-1.5rem)] w-[min(960px,calc(100vw-1.5rem))] max-w-none sm:max-w-none overflow-hidden gap-0 p-0 flex flex-col"
       >
-        <div className="flex items-center justify-between border-b border-[color:var(--wb-line)] px-6 py-5">
+        <div className="flex items-center justify-between border-b border-[color:var(--wb-line)] px-6 py-4 shrink-0">
           <div>
             <div className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
               Studio activity
             </div>
-            <h2 className="mt-1 text-xl font-semibold text-[color:var(--wb-ink)]">Job details</h2>
+            <h2 className="mt-1 text-xl font-semibold text-[color:var(--wb-ink)]">Job activity</h2>
           </div>
           <Button
             variant="ghost"
@@ -71,9 +71,11 @@ export const DebugPanel: React.FC<DebugPanelProps> = ({
           </Button>
         </div>
 
-        <div className="flex h-[calc(100%-88px)] flex-col overflow-y-auto">
-          <details className="custom-scrollbar overflow-y-auto border-b border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-5 py-5 xl:border-b-0 xl:border-r xl:px-6">
-            <summary className="cursor-pointer text-sm">Workspace activity and logs</summary>
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(260px,1fr)_minmax(0,1.65fr)] overflow-hidden">
+          <aside
+            aria-label="Job list"
+            className="custom-scrollbar min-h-0 overflow-y-auto border-r border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-4"
+          >
             <SessionOverview
               variant="drawer"
               workspaces={workspaces}
@@ -84,9 +86,9 @@ export const DebugPanel: React.FC<DebugPanelProps> = ({
               selectedJobId={selectedJobDetail?.job.id ?? null}
               onInspectJob={onInspectJob}
             />
-          </details>
+          </aside>
 
-          <main className="custom-scrollbar overflow-y-auto px-5 py-5 xl:px-6">
+          <main className="custom-scrollbar min-h-0 min-w-0 overflow-y-auto p-5">
             {selectedJobDetail ? (
               <JobInspectorDetail
                 detail={selectedJobDetail}
@@ -104,9 +106,8 @@ export const DebugPanel: React.FC<DebugPanelProps> = ({
                   Pick a job to inspect
                 </h3>
                 <p className="mt-3 max-w-2xl text-sm leading-7 text-[color:var(--wb-muted)]">
-                  Select any backend job from the session rail to open a readable timeline with
-                  formatted transcript steps, structured event facts, and any images or file
-                  references we can detect from the recorded payloads.
+                  Choose a job from the list on the left to inspect its timeline, transcript, events
+                  and available image or file references.
                 </p>
               </div>
             )}

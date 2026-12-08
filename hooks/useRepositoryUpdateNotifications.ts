@@ -8,6 +8,8 @@ import {
 } from '../services/studio-api/updates';
 import { useLatestRef } from './useLatestRef';
 import { t } from '../lib/i18n';
+import { openStudioSettings } from '../lib/studioSettingsDomains';
+import type { ToastUiActionsValue } from '../contexts/ToastUiContext';
 
 const STARTUP_POLL_MS = 3000;
 const STARTUP_POLL_LIMIT = 20;
@@ -28,7 +30,7 @@ async function isStudioUiReachable() {
 
 export function useRepositoryUpdateNotifications(
   enabled: boolean,
-  addToast: (message: string, type?: 'info' | 'error', duration?: number) => void,
+  addToast: ToastUiActionsValue['addToast'],
 ) {
   const notifiedCommit = useRef<string | null>(null);
   const notify = (result: RepositoryUpdateStatus) => {
@@ -40,7 +42,9 @@ export function useRepositoryUpdateNotifications(
         ? t('updates.notice', { version: result.latestVersion ?? '' })
         : `A Studio update is available (${result.behind} new commit${result.behind === 1 ? '' : 's'}). Open Settings → Help & updates to update and restart.`,
       'info',
-      0, // Stays until dismissed: an update notice is easy to miss in a timed toast.
+      0, // Stays in the status bar until dismissed or opened.
+      { label: t('settings.nav.help'), run: () => openStudioSettings('help') },
+      'status',
     );
   };
   const notifyRef = useLatestRef(notify);

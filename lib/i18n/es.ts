@@ -529,6 +529,10 @@ export const es: Dictionary = {
     'Studio descargará la versión {version}, la verificará y se reiniciará. Tus imágenes, ajustes y carpeta de datos de Studio permanecerán donde están. Esta página se reconectará automáticamente.',
   'updates.confirmGitRelease':
     'Studio se actualizará a la versión {version}, instalará las dependencias y se reiniciará. Esta página se reconectará automáticamente.',
+  'updates.statusAvailable': 'Actualización disponible',
+  'library.organize.searchTags': 'Buscar etiquetas',
+  'library.organize.searchCollections': 'Buscar colecciones',
+  'library.organize.noMatch': 'Sin coincidencias.',
   'updates.notice':
     'La versión {version} de Studio está disponible. Abre Ajustes → Ayuda y actualizaciones para actualizar y reiniciar.',
   'smartCollection.new': 'Nueva colección inteligente',

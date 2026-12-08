@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { organizeWithUndo } from '../hooks/useCatalogOrganization';
 import React, { useEffect, useRef, useState } from 'react';
 import { Folder, Hashtag } from 'iconoir-react';
@@ -54,46 +55,48 @@ function OrganizationMenuFooter({
   const { t } = useT();
   return (
     <>
-      <section aria-label={t('library.organize.recent')} className="px-2 py-2 text-xs">
-        <p className="mb-2 text-[var(--wb-muted)]">{t('library.organize.recent')}</p>
-        {historyError && <p role="alert">{historyError}</p>}
-        {!historyError && history.length === 0 && <p>{t('library.organize.noRecent')}</p>}
-        {history.slice(0, 5).map((entry) => {
-          const summary = summarizeOrganizeCounts(entry.counts);
-          const newest = history.find((change) => !change.undoneAt);
-          return (
-            <div key={entry.operationId} className="mb-2">
-              <p>
-                <time dateTime={entry.createdAt}>
-                  {new Date(entry.createdAt).toLocaleTimeString([], {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
-                </time>{' '}
-                · {entry.source === 'ui' ? t('library.organize.you') : t('library.organize.agent')}{' '}
-                · {summary}
-              </p>
-              {entry.undoneAt ? (
-                <span>{t('library.organize.undone')}</span>
-              ) : (
-                newest?.operationId === entry.operationId && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    disabled={busy}
-                    aria-label={t('library.organize.undoLabel', { summary })}
-                    onClick={() =>
-                      void onChange(() => undoOrganization(entry.operationId, summary))
-                    }
-                  >
-                    {t('library.organize.undo')}
-                  </button>
-                )
-              )}
-            </div>
-          );
-        })}
-      </section>
+      {(history.length > 0 || historyError) && (
+        <section aria-label={t('library.organize.recent')} className="px-2 py-2 text-xs">
+          <p className="mb-2 text-[var(--wb-muted)]">{t('library.organize.recent')}</p>
+          {historyError && <p role="alert">{historyError}</p>}
+          {history.slice(0, 5).map((entry) => {
+            const summary = summarizeOrganizeCounts(entry.counts);
+            const newest = history.find((change) => !change.undoneAt);
+            return (
+              <div key={entry.operationId} className="mb-2">
+                <p>
+                  <time dateTime={entry.createdAt}>
+                    {new Date(entry.createdAt).toLocaleTimeString([], {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </time>{' '}
+                  ·{' '}
+                  {entry.source === 'ui' ? t('library.organize.you') : t('library.organize.agent')}{' '}
+                  · {summary}
+                </p>
+                {entry.undoneAt ? (
+                  <span>{t('library.organize.undone')}</span>
+                ) : (
+                  newest?.operationId === entry.operationId && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      disabled={busy}
+                      aria-label={t('library.organize.undoLabel', { summary })}
+                      onClick={() =>
+                        void onChange(() => undoOrganization(entry.operationId, summary))
+                      }
+                    >
+                      {t('library.organize.undo')}
+                    </button>
+                  )
+                )}
+              </div>
+            );
+          })}
+        </section>
+      )}
       {active?.kind === 'smart' && (
         <button type="button" role="menuitem" disabled={busy} onClick={onEditRules}>
           {t('smartCollection.editRules')}
@@ -212,6 +215,7 @@ function OrganizationMenu({
     };
   }, [workspaceId, open, t]);
   const [limit, setLimit] = useState(15);
+  const [filter, setFilter] = useState('');
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -256,6 +260,12 @@ function OrganizationMenu({
         selected: collection.id === collectionId,
         smart: collection.kind === 'smart',
       }));
+  const filtered = items.filter((item) =>
+    item.name.toLocaleLowerCase().includes(filter.trim().toLocaleLowerCase()),
+  );
+  const filterLabel = t(
+    isTag ? 'library.organize.searchTags' : 'library.organize.searchCollections',
+  );
   return (
     <div className="relative">
       <Popover
@@ -263,6 +273,7 @@ function OrganizationMenu({
         onOpenChange={(next) => {
           setOpen(next);
           setLimit(15);
+          setFilter('');
           if (next) refresh();
         }}
       >
@@ -322,6 +333,16 @@ function OrganizationMenu({
           >
             {t('library.organize.allImages')}
           </button>
+          <Input
+            type="search"
+            aria-label={filterLabel}
+            placeholder={filterLabel}
+            value={filter}
+            onChange={(event) => {
+              setFilter(event.target.value);
+              setLimit(15);
+            }}
+          />
           <div
             className="organization-scroll"
             onScroll={(event) => {
@@ -330,7 +351,7 @@ function OrganizationMenu({
                 setLimit((value) => value + 15);
             }}
           >
-            {items.slice(0, limit).map((item) => (
+            {filtered.slice(0, limit).map((item) => (
               <button
                 key={item.id}
                 type="button"
@@ -365,7 +386,12 @@ function OrganizationMenu({
                 {item.selected && <span aria-hidden="true">✓</span>}
               </button>
             ))}
-            {limit < items.length && (
+            {!loading && !error && filtered.length === 0 && (
+              <p role="status" className="px-2 py-3 text-xs text-[var(--wb-muted)]">
+                {t('library.organize.noMatch')}
+              </p>
+            )}
+            {limit < filtered.length && (
               <button type="button" role="menuitem" onClick={() => setLimit((value) => value + 15)}>
                 {t('library.organize.showMore')}
               </button>

@@ -1,12 +1,19 @@
 import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
-import React, { useState } from 'react';
+import React, { useState, useSyncExternalStore } from 'react';
+import {
+  getToastsSnapshot,
+  removeToastFromStore,
+  subscribeToasts,
+} from '../../contexts/toastStore';
+import { Xmark } from 'iconoir-react';
 import { LayoutRight as SidebarRight } from 'iconoir-react';
 
 import type { UseCatalogResult } from '../../hooks/useCatalogPage';
 import type { StudioCommandCenterProjection } from '../../lib/commandCenterProjection';
 import type { StudioUsageSummary } from '../../lib/studioDiagnostics';
 import { cn } from '../../lib/utils';
+import { useT } from '../../lib/i18n';
 import { formatChatgptCreditBalance } from '../../packages/shared/src/chatgptUsage';
 import { providerRuntimeStatusDotClass } from '../../lib/providerBrand';
 import { UsageStatusCard } from '../header/UsageStatusCard';
@@ -35,6 +42,44 @@ const NO_RUNTIME_DETAILS: RuntimeStatusDetails = {
   stuckJobCount: 0,
   lastJobError: null,
 };
+
+function StatusNotices() {
+  const { t } = useT();
+  const toasts = useSyncExternalStore(subscribeToasts, getToastsSnapshot, getToastsSnapshot);
+  return toasts
+    .filter((toast) => toast.placement === 'status')
+    .map((toast) => (
+      <div key={toast.id} className="flex min-w-0 shrink-0 items-center gap-1 text-xs">
+        <span role="status" className="sr-only">
+          {toast.message}
+        </span>
+        {toast.action && (
+          <Button
+            variant="ghost"
+            type="button"
+            data-tooltip={toast.message}
+            aria-label={toast.message + ' ' + toast.action.label}
+            className="h-7 min-h-0 whitespace-nowrap px-2 text-accent-ink"
+            onClick={() => {
+              removeToastFromStore(toast.id);
+              void toast.action?.run();
+            }}
+          >
+            {toast.action.label} · {t('updates.statusAvailable')}
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          type="button"
+          aria-label="Dismiss update notice"
+          className="size-7 min-h-0 p-0"
+          onClick={() => removeToastFromStore(toast.id)}
+        >
+          <Xmark width={14} height={14} />
+        </Button>
+      </div>
+    ));
+}
 
 export function StudioStatusBar({
   providerUsage,
@@ -191,6 +236,7 @@ export function StudioStatusBar({
       )}
 
       <div className="studio-status-spacer" />
+      <StatusNotices />
 
       <div className="studio-status-flyout-anchor relative shrink-0">
         <Popover open={isStatusOpen} onOpenChange={setIsStatusOpen}>

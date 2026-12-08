@@ -1,3 +1,5 @@
+import { Checkbox } from '@/components/ui/checkbox';
+import { Button } from '@/components/ui/button';
 import React, { useState } from 'react';
 import { ConfirmationModal } from './ConfirmationModal';
 import { canResumeStudioJob } from '../lib/studioJobRetry';
@@ -62,14 +64,11 @@ export function QueueReviewBulkBar({
     <div className="space-y-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] p-2 text-xs text-[color:var(--wb-ink)]">
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex min-h-8 items-center gap-2">
-          <input
-            type="checkbox"
+          <Checkbox
             aria-label="Select all jobs in Review"
             checked={allSelected}
-            ref={(input) => {
-              if (input) input.indeterminate = selected.length > 0 && !allSelected;
-            }}
-            onChange={() =>
+            indeterminate={selected.length > 0 && !allSelected}
+            onCheckedChange={() =>
               onSelectionChange(new Set(allSelected ? [] : jobs.map((job) => job.id)))
             }
           />
@@ -77,19 +76,26 @@ export function QueueReviewBulkBar({
         </label>
         <span className="flex-1" />
         {onResume && resumable.length > 0 ? (
-          <button type="button" disabled={isWorking} onClick={resume} className={BUTTON}>
+          <Button
+            variant="ghost"
+            type="button"
+            disabled={isWorking}
+            onClick={resume}
+            className={BUTTON}
+          >
             Resume {resumable.length}
-          </button>
+          </Button>
         ) : null}
         {failable.length > 0 ? (
-          <button
+          <Button
+            variant="ghost"
             type="button"
             disabled={isWorking}
             onClick={() => setIsConfirming(true)}
             className={BUTTON}
           >
             {isWorking ? 'Marking…' : `Mark ${failable.length} as failed`}
-          </button>
+          </Button>
         ) : null}
       </div>
       {error ? (

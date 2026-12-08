@@ -1,3 +1,5 @@
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import React, { useState } from 'react';
 import { useWorkspaceState } from '../../contexts/WorkspaceContext';
 import { useCatalogOrganization } from '../../hooks/useCatalogOrganization';
@@ -68,7 +70,7 @@ function OrganizationRow({
           )}
         </div>
       </details>
-      <input
+      <Input
         className="studio-well min-w-0 flex-1"
         aria-label={`Rename ${kind} ${name}`}
         value={draft}
@@ -81,26 +83,28 @@ function OrganizationRow({
       {smart && (
         <span className="text-xs text-[color:var(--wb-muted)]">{t('smartCollection.marker')}</span>
       )}
-      <button
+      <Button
+        variant="secondary"
         type="submit"
-        className="studio-ghost-control"
         disabled={!changed || busy || !draft.trim()}
+        className=""
       >
         {busy ? 'Saving…' : 'Save'}
-      </button>
+      </Button>
       {changed && (
-        <button
+        <Button
+          variant="secondary"
           type="button"
-          className="studio-ghost-control"
           disabled={busy}
           onClick={() => {
             setDraft(name);
             setValue(appearance);
             setError('');
           }}
+          className=""
         >
           Cancel
-        </button>
+        </Button>
       )}
       {error && <p role="alert">{error}</p>}
     </form>
@@ -172,9 +176,9 @@ export function SettingsOrganizationPanel() {
       {error && (
         <p role="alert">
           {error}{' '}
-          <button type="button" onClick={refresh}>
+          <Button variant="ghost" type="button" onClick={refresh}>
             Retry
-          </button>
+          </Button>
         </p>
       )}
     </div>

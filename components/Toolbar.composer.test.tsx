@@ -271,13 +271,10 @@ describe('Toolbar composer chrome', () => {
       generationConfig: config({ recipeId: null }),
       updateConfig,
     });
-    expect(screen.getByRole('combobox', { name: 'Output background' })).toHaveProperty(
-      'value',
-      'transparent',
-    );
-    fireEvent.change(screen.getByRole('combobox', { name: 'Output background' }), {
-      target: { value: 'workflow' },
-    });
+    expect(
+      screen.getByRole('button', { name: 'Remove background' }).getAttribute('aria-pressed'),
+    ).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Maintain background' }));
     expect(updateConfig).toHaveBeenCalledWith('outputBackground', 'workflow');
     view.unmount();
     renderToolbar({
@@ -285,10 +282,9 @@ describe('Toolbar composer chrome', () => {
       activeProviderId: 'chatgpt',
       generationConfig: config({ recipeId: null, outputBackground: 'workflow' }),
     });
-    expect(screen.getByRole('combobox', { name: 'Output background' })).toHaveProperty(
-      'value',
-      'workflow',
-    );
+    expect(
+      screen.getByRole('button', { name: 'Maintain background' }).getAttribute('aria-pressed'),
+    ).toBe('true');
   });
 
   it('resets Remove background when the provider has no native transparency', () => {
@@ -298,12 +294,12 @@ describe('Toolbar composer chrome', () => {
       generationConfig: config({ outputBackground: 'transparent' }),
       updateConfig,
     });
-    const background = screen.getByRole('combobox', { name: 'Output background' });
-    expect(background).toHaveProperty('value', 'workflow');
-    expect(screen.getByRole('option', { name: 'Remove background' })).toHaveProperty(
-      'disabled',
-      true,
-    );
+    expect(
+      screen.getByRole('button', { name: 'Maintain background' }).getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(
+      screen.getByRole('button', { name: 'Remove background' }).getAttribute('aria-disabled'),
+    ).toBe('true');
     expect(updateConfig).toHaveBeenCalledWith('outputBackground', 'workflow');
   });
 
@@ -315,8 +311,16 @@ describe('Toolbar composer chrome', () => {
       generationConfig: draft,
     });
     const format = () => screen.getByRole('combobox', { name: 'Output format' });
-    const chooseGif = () => fireEvent.change(format(), { target: { value: 'image/gif' } });
-    expect(format()).toHaveProperty('value', 'image/png');
+    const chooseGif = () => {
+      fireEvent.click(format());
+      fireEvent.click(screen.getByRole('option', { name: 'Animated GIF' }));
+    };
+    const expectGifDisabled = (name: string) => {
+      fireEvent.click(format());
+      expect(screen.getByRole('option', { name }).getAttribute('aria-disabled')).toBe('true');
+      fireEvent.keyDown(format(), { key: 'Escape' });
+    };
+    expect(format().textContent).toContain('Static image');
     chooseGif();
     fireEvent.click(screen.getByRole('button', { name: 'Generate 1 animated GIF' }));
     expect(view.props.onGenerate).toHaveBeenCalledWith(
@@ -332,7 +336,7 @@ describe('Toolbar composer chrome', () => {
         providerDefaultImageModel="gpt-image-2.6-sunburst"
       />,
     );
-    expect(format()).toHaveProperty('value', 'image/png');
+    expect(format().textContent).toContain('Static image');
     chooseGif();
     fireEvent.click(screen.getByRole('button', { name: 'Generate 1 animated GIF' }));
     expect(view.props.onGenerate).toHaveBeenLastCalledWith(
@@ -341,12 +345,10 @@ describe('Toolbar composer chrome', () => {
       { preventModal: true },
     );
     view.rerender(<Toolbar {...view.props} providerDefaultImageModel="gpt-image-2" />);
-    expect(format()).toHaveProperty('value', 'image/png');
-    expect(
-      screen.getByRole('option', { name: 'Animated GIF · select GPT Image 2.6' }),
-    ).toHaveProperty('disabled', true);
+    expect(format().textContent).toContain('Static image');
+    expectGifDisabled('Animated GIF · select GPT Image 2.6');
     view.rerender(<Toolbar {...view.props} generationConfig={draft} />);
-    expect(format()).toHaveProperty('value', 'image/png');
+    expect(format().textContent).toContain('Static image');
     chooseGif();
     view.rerender(
       <Toolbar
@@ -357,18 +359,18 @@ describe('Toolbar composer chrome', () => {
         }}
       />,
     );
-    expect(format()).toHaveProperty('value', 'image/png');
-    expect(screen.getByRole('option', { name: 'Animated GIF' })).toHaveProperty('disabled', true);
+    expect(format().textContent).toContain('Static image');
+    expectGifDisabled('Animated GIF');
     view.rerender(
       <Toolbar {...view.props} generationConfig={{ ...draft, outputBackground: 'transparent' }} />,
     );
-    expect(screen.getByRole('option', { name: 'Animated GIF' })).toHaveProperty('disabled', true);
+    expectGifDisabled('Animated GIF');
     view.rerender(<Toolbar {...view.props} activeProviderId="chatgpt" generationConfig={draft} />);
     expect(screen.queryByRole('combobox', { name: 'Output format' })).toBeNull();
     view.rerender(<Toolbar {...view.props} activeProviderId="codex" generationConfig={draft} />);
     expect(screen.queryByRole('combobox', { name: 'Output format' })).toBeNull();
     view.rerender(<Toolbar {...view.props} activeRecipe="remaster" generationConfig={draft} />);
-    expect(screen.getByRole('option', { name: 'Animated GIF' })).toHaveProperty('disabled', true);
+    expectGifDisabled('Animated GIF');
   });
 
   it('blocks Remaster click and shortcut until a source is attached', () => {
@@ -540,8 +542,8 @@ describe('Toolbar composer chrome', () => {
         ?.nextElementSibling?.querySelector('[data-studio-generate-button]'),
     ).toBe(generate);
     expect(generate.getAttribute('data-studio-generate-button')).not.toBeNull();
-    expect(screen.getByRole('button', { name: 'Format: 1:1, Square' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Aspect ratio: 1:1' })).toBeNull();
+    expect(screen.getByRole('combobox', { name: 'Format: 1:1, Square' })).toBeTruthy();
+    expect(screen.queryByRole('combobox', { name: 'Aspect ratio: 1:1' })).toBeNull();
     expect(screen.getByText('Model')).toBeTruthy();
     expect(screen.getByText('5.4 Codex')).toBeTruthy();
     expect(screen.queryByRole('group', { name: 'Landscape' })).toBeNull();

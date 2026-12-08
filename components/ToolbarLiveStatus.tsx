@@ -1,3 +1,4 @@
+import { Textarea } from '@/components/ui/textarea';
 import { CozyMascot } from './CozyMascot';
 import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 
@@ -85,7 +86,8 @@ export function LivePromptTextarea({
   }, [displayedPrompt, textareaRef, variant]);
 
   return (
-    <textarea
+    <Textarea
+      variant="ghost"
       ref={textareaRef}
       id={id}
       value={displayedPrompt}

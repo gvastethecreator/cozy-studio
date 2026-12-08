@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Copy, Download, Xmark, Minus, Plus } from 'iconoir-react';
@@ -38,19 +39,38 @@ export function StyleExampleModal({
       <header className="studio-bar">
         <strong>{example.label}</strong>
         <div className="flex items-center gap-2">
-          <button type="button" aria-label="Zoom out" onClick={panZoom.zoomOut}>
+          <Button
+            variant="ghost"
+            size="icon"
+            type="button"
+            aria-label="Zoom out"
+            onClick={panZoom.zoomOut}
+          >
             <Minus width={16} />
-          </button>
-          <button type="button" aria-label="Actual size" onClick={panZoom.actualSize}>
+          </Button>
+          <Button
+            variant="ghost"
+            type="button"
+            aria-label="Actual size"
+            onClick={panZoom.actualSize}
+          >
             100%
-          </button>
-          <button type="button" aria-label="Fit image" onClick={panZoom.fit}>
+          </Button>
+          <Button variant="ghost" type="button" aria-label="Fit image" onClick={panZoom.fit}>
             Fit
-          </button>
-          <button type="button" aria-label="Zoom in" onClick={panZoom.zoomIn}>
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            type="button"
+            aria-label="Zoom in"
+            onClick={panZoom.zoomIn}
+          >
             <Plus width={16} />
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
             type="button"
             aria-label="Download image"
             onClick={() => {
@@ -64,10 +84,16 @@ export function StyleExampleModal({
             }}
           >
             <Download width={17} />
-          </button>
-          <button type="button" aria-label="Close image preview" onClick={onClose}>
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            type="button"
+            aria-label="Close image preview"
+            onClick={onClose}
+          >
             <Xmark width={20} />
-          </button>
+          </Button>
         </div>
       </header>
       <div className="style-example-modal-body">
@@ -103,7 +129,9 @@ export function StyleExampleModal({
             <section>
               <header className="flex items-center justify-between">
                 <h3>{example.promptLabel}</h3>
-                <button
+                <Button
+                  variant="ghost"
+                  size="icon"
                   type="button"
                   aria-label="Copy image prompt"
                   onClick={async () => {
@@ -116,7 +144,7 @@ export function StyleExampleModal({
                   }}
                 >
                   <Copy width={16} />
-                </button>
+                </Button>
               </header>
               <p className="whitespace-pre-wrap break-words text-xs">{example.prompt}</p>
             </section>

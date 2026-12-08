@@ -1,3 +1,5 @@
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { OpenNewWindow } from 'iconoir-react';
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 
@@ -14,8 +16,8 @@ const AI_STUDIO_KEY_URL = 'https://aistudio.google.com/apikey';
 
 const controlBase =
   'inline-flex h-9 items-center justify-center gap-2 rounded-[var(--wb-radius)] px-3 text-[11px] font-semibold transition-[color,background-color,border-color,scale] studio-pressable disabled:cursor-not-allowed disabled:opacity-60';
-const controlPrimary = `${controlBase} studio-primary-control`;
-const controlGhost = `${controlBase} studio-ghost-control`;
+const controlPrimary = `${controlBase}`;
+const controlGhost = `${controlBase}`;
 const controlQuiet = `${controlBase} border border-[color:var(--wb-line)] bg-transparent text-[color:var(--wb-muted)] hover:border-rose-500/2 hover:bg-rose-500/10 hover:text-[color:var(--wb-danger)]`;
 
 function validateApiKeyInput(raw: string): string | null {
@@ -233,7 +235,8 @@ export function GoogleProviderAuthControls({
         </div>
         {!isLoading && credentials?.apiKeySource === 'store' && !editingApiKey ? (
           <div className="settings-google-actions">
-            <button
+            <Button
+              variant="ghost"
               type="button"
               disabled={isBusy}
               onClick={() => {
@@ -246,15 +249,16 @@ export function GoogleProviderAuthControls({
               className={controlGhost}
             >
               Replace
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
               type="button"
               disabled={isBusy}
               onClick={() => void handleRemoveApiKey()}
               className={controlQuiet}
             >
               {busyAction === 'clear-key' ? 'Removing…' : 'Remove'}
-            </button>
+            </Button>
           </div>
         ) : null}
       </div>
@@ -287,7 +291,7 @@ export function GoogleProviderAuthControls({
             </a>
           </div>
           <div className="settings-google-input-row">
-            <input
+            <Input
               id={apiKeyInputId}
               type={showApiKey ? 'text' : 'password'}
               value={apiKeyInput}
@@ -301,9 +305,10 @@ export function GoogleProviderAuthControls({
               placeholder="AIza…"
               aria-invalid={Boolean(apiKeyValidationError) || undefined}
               aria-describedby={apiKeyValidationError ? apiKeyErrorId : apiKeyHintId}
-              className="studio-field settings-google-input"
+              className=" settings-google-input"
             />
-            <button
+            <Button
+              variant="ghost"
               type="button"
               aria-pressed={showApiKey}
               aria-label={showApiKey ? 'Hide Gemini API key' : 'Show Gemini API key'}
@@ -311,7 +316,7 @@ export function GoogleProviderAuthControls({
               className={controlGhost}
             >
               {showApiKey ? 'Hide' : 'Show'}
-            </button>
+            </Button>
           </div>
           {apiKeyValidationError ? (
             <p id={apiKeyErrorId} className="settings-field-error">
@@ -323,11 +328,12 @@ export function GoogleProviderAuthControls({
             </p>
           )}
           <div className="settings-google-actions">
-            <button type="submit" disabled={isBusy} className={controlPrimary}>
+            <Button variant="default" type="submit" disabled={isBusy} className={controlPrimary}>
               {busyAction === 'save-key' ? 'Verifying…' : 'Save & verify'}
-            </button>
+            </Button>
             {editingApiKey ? (
-              <button
+              <Button
+                variant="ghost"
                 type="button"
                 disabled={isBusy}
                 onClick={() => {
@@ -340,7 +346,7 @@ export function GoogleProviderAuthControls({
                 className={controlGhost}
               >
                 Cancel
-              </button>
+              </Button>
             ) : null}
           </div>
         </form>
@@ -385,7 +391,8 @@ export function GoogleProviderAuthControls({
               </p>
               {credentials.oauthSource === 'store' && !editingOAuth ? (
                 <div className="settings-google-actions">
-                  <button
+                  <Button
+                    variant="ghost"
                     type="button"
                     disabled={isBusy}
                     onClick={() => {
@@ -398,15 +405,16 @@ export function GoogleProviderAuthControls({
                     className={controlGhost}
                   >
                     Edit OAuth config
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="ghost"
                     type="button"
                     disabled={isBusy}
                     onClick={() => void handleClearOAuth()}
                     className={controlQuiet}
                   >
                     {busyAction === 'clear-oauth' ? 'Removing…' : 'Clear OAuth config'}
-                  </button>
+                  </Button>
                 </div>
               ) : null}
             </>
@@ -421,7 +429,7 @@ export function GoogleProviderAuthControls({
               <label htmlFor={oauthClientInputId} className="settings-google-field-label">
                 OAuth Client ID
               </label>
-              <input
+              <Input
                 id={oauthClientInputId}
                 type="text"
                 value={oauthClientIdInput}
@@ -434,7 +442,7 @@ export function GoogleProviderAuthControls({
                 placeholder="1234567890-abc.apps.googleusercontent.com"
                 aria-invalid={Boolean(oauthClientError) || undefined}
                 aria-describedby={oauthClientError ? oauthClientErrorId : undefined}
-                className="studio-field settings-google-input"
+                className=" settings-google-input"
               />
               {oauthClientError ? (
                 <p id={oauthClientErrorId} className="settings-field-error">
@@ -445,7 +453,7 @@ export function GoogleProviderAuthControls({
               <label htmlFor={cloudProjectInputId} className="settings-google-field-label">
                 Google Cloud Project ID
               </label>
-              <input
+              <Input
                 id={cloudProjectInputId}
                 type="text"
                 value={cloudProjectInput}
@@ -458,7 +466,7 @@ export function GoogleProviderAuthControls({
                 placeholder="my-gemini-project"
                 aria-invalid={Boolean(cloudProjectError) || undefined}
                 aria-describedby={cloudProjectError ? cloudProjectErrorId : undefined}
-                className="studio-field settings-google-input"
+                className=" settings-google-input"
               />
               {cloudProjectError ? (
                 <p id={cloudProjectErrorId} className="settings-field-error">
@@ -469,7 +477,7 @@ export function GoogleProviderAuthControls({
               <label htmlFor={oauthSecretInputId} className="settings-google-field-label">
                 Client Secret (optional)
               </label>
-              <input
+              <Input
                 id={oauthSecretInputId}
                 type="password"
                 value={oauthSecretInput}
@@ -479,15 +487,16 @@ export function GoogleProviderAuthControls({
                 autoCorrect="off"
                 autoCapitalize="none"
                 placeholder="Optional for Desktop clients"
-                className="studio-field settings-google-input"
+                className=" settings-google-input"
               />
 
               <div className="settings-google-actions">
-                <button type="submit" disabled={isBusy} className={controlGhost}>
+                <Button variant="ghost" type="submit" disabled={isBusy} className={controlGhost}>
                   {busyAction === 'save-oauth' ? 'Saving…' : 'Save OAuth config'}
-                </button>
+                </Button>
                 {editingOAuth ? (
-                  <button
+                  <Button
+                    variant="ghost"
                     type="button"
                     disabled={isBusy}
                     onClick={() => {
@@ -497,7 +506,7 @@ export function GoogleProviderAuthControls({
                     className={controlQuiet}
                   >
                     Cancel
-                  </button>
+                  </Button>
                 ) : null}
               </div>
             </form>

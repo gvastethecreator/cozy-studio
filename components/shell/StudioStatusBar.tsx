@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import React, { useEffect, useRef, useState } from 'react';
 import { LayoutRight as SidebarRight } from 'iconoir-react';
 
@@ -192,7 +193,8 @@ export function StudioStatusBar({
             {imageHistory.isLoading ? 'Loading images…' : `${imageHistory.total} images`}
           </span>
           {imageHistory.error && (
-            <button
+            <Button
+              variant="ghost"
               type="button"
               aria-label="Retry loading images"
               onClick={() =>
@@ -202,7 +204,7 @@ export function StudioStatusBar({
               }
             >
               Retry
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -211,16 +213,17 @@ export function StudioStatusBar({
 
       <div ref={statusRoot} className="studio-status-flyout-anchor relative shrink-0">
         <Tooltip content={runtimeStatus.tooltip} position="top" hidden={isStatusOpen}>
-          <button
+          <Button
+            variant="ghost"
             ref={statusTrigger}
             type="button"
             onClick={() => setIsStatusOpen(!isStatusOpen)}
             aria-expanded={isStatusOpen}
             aria-label={`Open runtime status: ${runtimeStatus.label}`}
-            className={`studio-command-surface studio-hit-target flex h-7 shrink-0 items-center justify-center rounded-[var(--wb-radius)] border border-transparent px-2 ${runtimeStatus.tone === 'success' ? 'text-[color:var(--wb-success)]' : 'text-[color:var(--wb-danger)]'}`}
+            className={`studio-command-surface studio-hit-target flex min-h-0 h-7 shrink-0 items-center justify-center rounded-[var(--wb-radius)] border border-transparent px-2 ${runtimeStatus.tone === 'success' ? 'text-[color:var(--wb-success)]' : 'text-[color:var(--wb-danger)]'}`}
           >
             <CozyStatusCup healthy={runtimeStatus.tone === 'success'} />
-          </button>
+          </Button>
         </Tooltip>
         {isStatusOpen ? (
           <RuntimeStatusPanel
@@ -241,13 +244,14 @@ export function StudioStatusBar({
       </div>
 
       <Tooltip content={`Jobs · ${queueLabel}`} position="top" hidden className="shrink-0">
-        <button
+        <Button
+          variant="ghost"
           type="button"
           onClick={onToggleQueue}
           aria-label={`${isQueueOpen ? 'Close' : 'Open'} jobs (${queueLabel})`}
           aria-pressed={isQueueOpen}
           className={cn(
-            'studio-command-surface studio-hit-target flex h-7 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[var(--wb-radius)] border px-2 text-xs transition-colors',
+            'studio-command-surface studio-hit-target flex min-h-0 h-7 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[var(--wb-radius)] border px-2 text-xs transition-colors',
             isQueueOpen
               ? 'border-[color:var(--wb-accent)] bg-[color-mix(in_srgb,var(--wb-accent)_18%,transparent)] text-[color:var(--wb-ink)]'
               : 'border-[color:var(--wb-border)] text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]',
@@ -267,7 +271,7 @@ export function StudioStatusBar({
               <span className="studio-status-job-caption"> review</span>
             </span>
           ) : null}
-        </button>
+        </Button>
       </Tooltip>
     </footer>
   );

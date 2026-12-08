@@ -1,3 +1,5 @@
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { NavArrowDown, NavArrowRight } from 'iconoir-react';
@@ -69,27 +71,28 @@ function PackRow({
   return (
     <li className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)]">
       <div className="flex items-center gap-2 px-2 py-1.5">
-        <button
+        <Button
+          variant="secondary"
+          size="icon"
           type="button"
-          className="studio-ghost-control flex size-6 shrink-0 items-center justify-center rounded-[var(--wb-radius)]"
           aria-expanded={open}
           aria-label={t('projectStyles.showCategories', { pack: title })}
           onClick={() => setOpen((value) => !value)}
+          className=" flex size-6 shrink-0 items-center justify-center rounded-[var(--wb-radius)]"
         >
           {open ? (
             <NavArrowDown width={13} height={13} />
           ) : (
             <NavArrowRight width={13} height={13} />
           )}
-        </button>
+        </Button>
         <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-xs">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={wholePack}
-            ref={(input) => {
-              if (input) input.indeterminate = !wholePack && linkedCategories.size > 0;
-            }}
-            onChange={(event) => onChange(setStylePackLinked(scope, pack.id, event.target.checked))}
+            indeterminate={!wholePack && linkedCategories.size > 0}
+            onCheckedChange={(nextChecked) =>
+              onChange(setStylePackLinked(scope, pack.id, nextChecked))
+            }
           />
           <span className="shrink-0 text-[color:var(--wb-muted)]">{getPackIcon(pack.id, 15)}</span>
           <span className="min-w-0 truncate font-semibold text-[color:var(--wb-ink)]">{title}</span>
@@ -120,17 +123,16 @@ function PackRow({
               {load.categories.map((category) => (
                 <li key={category}>
                   <label className="flex cursor-pointer items-center gap-2 text-xs text-[color:var(--wb-ink)]">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={wholePack || linkedCategories.has(category)}
-                      onChange={(event) =>
+                      onCheckedChange={(nextChecked) =>
                         onChange(
                           setStyleCategoryLinked(
                             scope,
                             pack.id,
                             load.categories,
                             category,
-                            event.target.checked,
+                            nextChecked,
                           ),
                         )
                       }
@@ -212,14 +214,15 @@ export function WorkspaceStyleScopeDialog({
               {t('projectStyles.dialogHint')}
             </p>
           </div>
-          <button
+          <Button
+            variant="secondary"
             type="button"
             aria-label={t('projectStyles.cancel')}
-            className="studio-ghost-control rounded px-2 py-1"
             onClick={onClose}
+            className=" rounded px-2 py-1"
           >
             ×
-          </button>
+          </Button>
         </header>
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
           {missingPackIds.map((packId) => (
@@ -243,33 +246,36 @@ export function WorkspaceStyleScopeDialog({
           </section>
         </div>
         <footer className="flex items-center justify-between gap-3 border-t border-[color:var(--wb-line)] p-4">
-          <button
+          <Button
+            variant="secondary"
             type="button"
-            className="studio-ghost-control rounded px-3 py-2 text-xs"
             disabled={draft.length === 0}
             onClick={() => setDraft([])}
+            className=" rounded px-3 py-2 text-xs"
           >
             {t('projectStyles.clear')}
-          </button>
+          </Button>
           <div className="flex gap-2">
-            <button
+            <Button
+              variant="secondary"
               type="button"
-              className="studio-ghost-control rounded border border-[color:var(--wb-line)] px-3 py-2 text-xs"
               onClick={onClose}
+              className=" rounded border border-[color:var(--wb-line)] px-3 py-2 text-xs"
             >
               {t('projectStyles.cancel')}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="default"
               type="button"
-              className="studio-primary-control rounded px-3 py-2 text-xs"
               data-workspace-style-scope-save
               onClick={() => {
                 onSave(draft);
                 onClose();
               }}
+              className=" rounded px-3 py-2 text-xs"
             >
               {t('projectStyles.save')}
-            </button>
+            </Button>
           </div>
         </footer>
       </div>

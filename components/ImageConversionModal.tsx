@@ -1,3 +1,15 @@
+import { Field, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from '@/components/ui/select';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Slider } from '@/components/ui/Slider';
+import { Button } from '@/components/ui/button';
 import React, { useRef, useState } from 'react';
 import { Xmark as X } from 'iconoir-react';
 import type { GeneratedImage } from '../types';
@@ -11,7 +23,6 @@ import {
   downloadConvertedCatalogImage,
 } from '../services/studio-api/imageConversion';
 import { useDialogFocus } from '../hooks/useDialogFocus';
-import Slider from './ui/Slider';
 import { downloadBlob } from '../utils/fileUtils';
 import { formatBytes } from '../lib/i18n';
 
@@ -61,45 +72,63 @@ function ConversionOptionsFields({
     <fieldset disabled={started} className="space-y-5 disabled:opacity-70">
       <legend className="sr-only">Conversion options</legend>
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="space-y-2 text-sm">
-          <span className="block">Format</span>
-          <select
+        <Field className="space-y-2 text-sm">
+          <FieldLabel className="block">Format</FieldLabel>
+          <Select<string>
+            modal={false}
             name="conversion-format"
-            className={fieldClass}
-            value={options.format}
-            onChange={(event) =>
+            value={String(options.format)}
+            onValueChange={(nextValue: string | null) =>
               setOptions((current) => ({
                 ...current,
-                format: event.target.value as ImageConversionOptions['format'],
+                format: (nextValue ?? '') as ImageConversionOptions['format'],
               }))
             }
+            items={[
+              { value: String('jpeg'), label: 'JPG' },
+              { value: String('webp'), label: 'WebP' },
+              { value: String('png'), label: 'PNG' },
+            ]}
           >
-            <option value="jpeg">JPG</option>
-            <option value="webp">WebP</option>
-            <option value="png">PNG</option>
-          </select>
-        </label>
-        <label className="space-y-2 text-sm">
-          <span className="block">Destination</span>
-          <select
-            className={fieldClass}
-            value={destination}
-            onChange={(event) =>
-              setDestination(event.target.value as ImageConversionRequest['destination'])
+            <SelectTrigger className={fieldClass}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={String('jpeg')}>JPG</SelectItem>
+              <SelectItem value={String('webp')}>WebP</SelectItem>
+              <SelectItem value={String('png')}>PNG</SelectItem>
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field className="space-y-2 text-sm">
+          <FieldLabel className="block">Destination</FieldLabel>
+          <Select<string>
+            modal={false}
+            value={String(destination)}
+            onValueChange={(nextValue: string | null) =>
+              setDestination((nextValue ?? '') as ImageConversionRequest['destination'])
             }
+            items={[
+              { value: String('library'), label: 'Save copies in Library' },
+              { value: String('download'), label: 'Download' },
+            ]}
           >
-            <option value="library">Save copies in Library</option>
-            <option value="download">Download</option>
-          </select>
-        </label>
+            <SelectTrigger className={fieldClass}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={String('library')}>Save copies in Library</SelectItem>
+              <SelectItem value={String('download')}>Download</SelectItem>
+            </SelectContent>
+          </Select>
+        </Field>
       </div>
       {options.format === 'webp' && (
         <label className="flex items-center gap-3 text-sm">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={options.lossless}
-            onChange={(event) =>
-              setOptions((current) => ({ ...current, lossless: event.target.checked }))
+            onCheckedChange={(nextChecked) =>
+              setOptions((current) => ({ ...current, lossless: nextChecked }))
             }
           />{' '}
           Lossless WebP
@@ -107,13 +136,19 @@ function ConversionOptionsFields({
       )}
       {options.format === 'jpeg' || (options.format === 'webp' && !options.lossless) ? (
         <div className="space-y-2">
-          <Slider
-            label="Image quality"
-            value={options.quality}
-            min={1}
-            max={100}
-            onChange={(quality) => setOptions((current) => ({ ...current, quality }))}
-          />
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span>{'Image quality'}</span>
+            </div>
+            <Slider
+              showValue
+              aria-label="Image quality"
+              value={options.quality}
+              min={1}
+              max={100}
+              onValueChange={(quality) => setOptions((current) => ({ ...current, quality }))}
+            />
+          </div>
           <p className="text-xs text-[color:var(--wb-muted)]">
             Lower quality usually produces smaller files and changes image detail.
           </p>
@@ -121,15 +156,21 @@ function ConversionOptionsFields({
       ) : null}
       {options.format === 'png' && (
         <div className="space-y-2">
-          <Slider
-            label="PNG compression"
-            value={options.pngCompressionLevel}
-            min={0}
-            max={9}
-            onChange={(pngCompressionLevel) =>
-              setOptions((current) => ({ ...current, pngCompressionLevel }))
-            }
-          />
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span>{'PNG compression'}</span>
+            </div>
+            <Slider
+              showValue
+              aria-label="PNG compression"
+              value={options.pngCompressionLevel}
+              min={0}
+              max={9}
+              onValueChange={(pngCompressionLevel) =>
+                setOptions((current) => ({ ...current, pngCompressionLevel }))
+              }
+            />
+          </div>
           <p className="text-xs text-[color:var(--wb-muted)]">
             Lossless: preserves image detail and transparency. Level 9 uses more time to compress.
             An already optimized PNG may not get smaller.
@@ -145,7 +186,7 @@ function ConversionOptionsFields({
       {options.format === 'jpeg' && (
         <label className="flex flex-wrap items-center gap-3 text-sm">
           <span>JPG background</span>
-          <input
+          <Input
             type="color"
             aria-label="JPG background"
             value={options.background}
@@ -160,13 +201,12 @@ function ConversionOptionsFields({
         </label>
       )}
       <label className="flex items-start gap-3 text-sm">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={options.preserveMetadata}
-          onChange={(event) =>
-            setOptions((current) => ({ ...current, preserveMetadata: event.target.checked }))
-          }
           className="mt-1"
+          onCheckedChange={(nextChecked) =>
+            setOptions((current) => ({ ...current, preserveMetadata: nextChecked }))
+          }
         />
         <span>
           Preserve image metadata
@@ -286,16 +326,18 @@ function ConversionActions({
 }) {
   return (
     <div className="flex flex-wrap justify-end gap-3 border-t border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-6">
-      <button
+      <Button
+        variant="ghost"
         type="button"
         onClick={close}
         disabled={stopping || preparingDownload}
         className={buttonClass}
       >
         {busy ? 'Stop after current' : started ? 'Done' : 'Cancel'}
-      </button>
+      </Button>
       {destination === 'download' && completed.length > 0 && !busy && (
-        <button
+        <Button
+          variant="ghost"
           type="button"
           onClick={() => void download()}
           disabled={preparingDownload}
@@ -306,17 +348,18 @@ function ConversionActions({
             : completed.length === 1
               ? 'Download image'
               : `Download ${completed.length} images (ZIP)`}
-        </button>
+        </Button>
       )}
       {remaining.length > 0 && (
-        <button
+        <Button
+          variant="ghost"
           type="button"
           onClick={() => void convert()}
           disabled={busy || preparingDownload}
           className={`${buttonClass} bg-accent-500/15 text-accent-100`}
         >
           {conversionActionLabel(busy, started, failed, remaining, destination, imageCount)}
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -448,7 +491,8 @@ export default function ImageConversionModal({
               unchanged.
             </p>
           </div>
-          <button
+          <Button
+            variant="ghost"
             type="button"
             aria-label={busy ? 'Stop after current image' : 'Close image conversion'}
             onClick={close}
@@ -456,7 +500,7 @@ export default function ImageConversionModal({
             className="rounded-[var(--wb-radius)] p-2 hover:bg-white/5"
           >
             <X width={18} height={18} />
-          </button>
+          </Button>
         </div>
         <div className="min-h-0 overflow-y-auto p-6 space-y-5">
           <ConversionOptionsFields

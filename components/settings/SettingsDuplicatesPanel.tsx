@@ -1,3 +1,5 @@
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useEffect, useRef, useState } from 'react';
 import { useWorkspaceState } from '../../contexts/WorkspaceContext';
 import { useT } from '../../lib/i18n';
@@ -110,14 +112,15 @@ function WorkspaceDuplicatesPanel({
     >
       <h3 className="text-sm font-semibold">{t('settings.duplicates.heading')}</h3>
       <p className="studio-muted text-sm">{t('settings.duplicates.hint')}</p>
-      <button
+      <Button
+        variant="secondary"
         type="button"
-        className="studio-ghost-control mt-3 px-3"
         disabled={busy}
         onClick={() => void scan()}
+        className=" mt-3 px-3"
       >
         {t('settings.duplicates.scan', { workspace: workspaceName })}
-      </button>
+      </Button>
       <div role="status" aria-live="polite" className="studio-muted mt-2 text-sm">
         {phase === 'scanning' && !result && t('settings.duplicates.starting')}
         {result &&
@@ -175,14 +178,13 @@ function WorkspaceDuplicatesPanel({
                       />
                     </a>
                     <label className="mt-2 flex items-start gap-2">
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={selected.has(image.id)}
                         aria-label={t('settings.duplicates.select', { id: image.id })}
-                        onChange={(event) =>
+                        onCheckedChange={(nextChecked) =>
                           setSelected((current) => {
                             const next = new Set(current);
-                            if (event.target.checked) next.add(image.id);
+                            if (nextChecked) next.add(image.id);
                             else next.delete(image.id);
                             return next;
                           })
@@ -219,16 +221,17 @@ function WorkspaceDuplicatesPanel({
               {t('settings.duplicates.keepOne')}
             </p>
           )}
-          <button
+          <Button
+            variant="secondary"
             type="button"
-            className="studio-ghost-control justify-self-start px-3"
             disabled={!canArchive}
             onClick={() => setConfirming(true)}
+            className=" justify-self-start px-3"
           >
             {phase === 'archiving'
               ? t('settings.duplicates.archiving')
               : t('settings.duplicates.move', { count: selected.size })}
-          </button>
+          </Button>
         </div>
       )}
       <ConfirmationModal

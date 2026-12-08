@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 
 const SUPPORT_LINKS = [
@@ -25,12 +26,13 @@ export function SupportProjectPage({ isOpen, onClose }: { isOpen: boolean; onClo
       tabIndex={-1}
       className="studio-modal fixed inset-0 z-120 flex items-start justify-center overflow-y-auto p-4 sm:items-center"
     >
-      <button
+      <Button
+        variant="ghost"
         type="button"
-        className="absolute inset-0 studio-scrim"
         tabIndex={-1}
         aria-label="Close support page"
         onClick={onClose}
+        className="absolute inset-0 studio-scrim"
       />
       <div className="studio-dialog relative z-10 w-full max-w-lg rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-6">
         <h2 id="support-project-title" className="text-xl font-semibold text-[color:var(--wb-ink)]">
@@ -70,13 +72,14 @@ export function SupportProjectPage({ isOpen, onClose }: { isOpen: boolean; onClo
           </a>
           , improving documentation, or sharing what you make.
         </p>
-        <button
+        <Button
+          variant="secondary"
           type="button"
           onClick={onClose}
-          className="studio-ghost-control mt-5 inline-flex h-10 items-center rounded-[var(--wb-radius)] px-4 text-sm font-semibold"
+          className=" mt-5 inline-flex h-10 items-center rounded-[var(--wb-radius)] px-4 text-sm font-semibold"
         >
           Back
-        </button>
+        </Button>
       </div>
     </dialog>
   );

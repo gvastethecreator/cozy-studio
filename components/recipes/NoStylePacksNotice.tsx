@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { Palette, Refresh } from 'iconoir-react';
 import { useDefaultStylePack } from '../../hooks/useDefaultStylePack';
 import { useT } from '../../lib/i18n';
@@ -36,14 +37,15 @@ export function NoStylePacksNotice({ compact = false }: { compact?: boolean }) {
         <p className="text-xs text-balance text-[color:var(--wb-muted)]">{message}</p>
       </div>
       {installing ? null : (
-        <button
+        <Button
+          variant="default"
           type="button"
           onClick={() => (installed ? window.location.reload() : openStudioSettings('extensions'))}
-          className="studio-primary-control px-3"
+          className=" px-3"
         >
           {installed ? <Refresh width={14} height={14} aria-hidden="true" /> : null}
           {installed ? t('onboarding.stylePacks.reload') : t('onboarding.stylePacks.get')}
-        </button>
+        </Button>
       )}
     </div>
   );

@@ -1756,3 +1756,25 @@
     width: 100%;
   }
 }
+
+/* Keep disabled actions recognizable in both Studio appearances. */
+[data-slot='button'] {
+  --disabled-opacity: 0.75;
+}
+
+.settings-row > [data-slot='select-trigger'] {
+  min-width: 0;
+  width: 100%;
+}
+.settings-row > [data-slot='switch'] {
+  justify-self: end;
+}
+.settings-row [data-slot='slider'] {
+  flex: 1;
+  min-width: 64px;
+}
+
+.studio-status-provider[data-slot='button'] {
+  min-height: 0;
+  padding-block: 0;
+}

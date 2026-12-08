@@ -1,3 +1,4 @@
+@import '@ui-sdk/core/layer.css';
 @import 'tailwindcss';
 @import '@fontsource-variable/inter-tight';
 @import '@fontsource-variable/jetbrains-mono';

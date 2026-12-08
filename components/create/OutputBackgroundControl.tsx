@@ -1,4 +1,4 @@
-import { NavArrowDown } from 'iconoir-react';
+import { Toggle, ToggleGroup } from '@/components/ui/toggle';
 import { resolveProviderSupportsTransparentBackground } from '../../lib/composerProviderProjection';
 import { resolveGenerationBackground } from '../../lib/generationBackground';
 import type { ImageGenerationConfig } from '../../types';
@@ -16,25 +16,29 @@ export function OutputBackgroundControl({
   const supported = resolveProviderSupportsTransparentBackground(providerId);
   const removing = supported && resolveGenerationBackground(config) === 'transparent';
   return (
-    <label className="create-field output-background-control relative">
-      <select
+    <div className="create-field output-background-control">
+      <ToggleGroup
         aria-label="Output background"
-        className="studio-input"
-        style={{ paddingRight: 32, appearance: 'none' }}
-        value={removing ? 'transparent' : 'workflow'}
-        onChange={(event) => onChange(event.target.value as 'workflow' | 'transparent')}
+        required
+        value={removing ? ['transparent'] : ['workflow']}
+        onValueChange={(values) => {
+          const next = values[0];
+          if (next === 'workflow' || (next === 'transparent' && supported)) onChange(next);
+        }}
+        className="w-full"
       >
-        <option value="workflow">Maintain background</option>
-        <option value="transparent" disabled={!supported}>
-          Remove background
-        </option>
-      </select>
-      <NavArrowDown
-        width={14}
-        height={14}
-        aria-hidden="true"
-        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2"
-      />
-    </label>
+        <Toggle value="workflow" aria-label="Maintain background" className="flex-1">
+          Maintain
+        </Toggle>
+        <Toggle
+          value="transparent"
+          aria-label="Remove background"
+          disabled={!supported}
+          className="flex-1"
+        >
+          Remove
+        </Toggle>
+      </ToggleGroup>
+    </div>
   );
 }

@@ -1,3 +1,14 @@
+import { FileUploadInput } from '@/components/ui/file-upload';
+import { Button } from '@/components/ui/button';
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
 import { useMemo, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import type { GeneratedImageWithConfig } from '../../../types';
@@ -385,7 +396,8 @@ function CatalogGroup({ title, count, entries, selectedId, onSelect }: CatalogGr
       </h4>
       <div className="max-h-80 space-y-1 overflow-y-auto pr-1">
         {entries.map((entry) => (
-          <button
+          <Button
+            variant="ghost"
             key={entry.id}
             type="button"
             aria-pressed={entry.id === selectedId}
@@ -399,7 +411,7 @@ function CatalogGroup({ title, count, entries, selectedId, onSelect }: CatalogGr
             <span className="mt-0.5 block text-[10px] leading-relaxed text-[color:var(--wb-muted)]">
               {entry.summary}
             </span>
-          </button>
+          </Button>
         ))}
       </div>
     </section>
@@ -490,18 +502,35 @@ function TcgRecipePicker({
       >
         {t('tcg.recipe.label')}
       </label>
-      <select
+      <Select<string>
+        modal={false}
         id="tcg-recipe"
-        value={recipeId}
-        onChange={(event) => setRecipe(event.currentTarget.value as TcgRecipe['id'])}
-        className="w-full rounded border border-[color:var(--wb-line)] bg-[color:var(--wb-bg)] px-3 py-2 text-sm text-[color:var(--wb-ink)]"
+        value={String(recipeId)}
+        onValueChange={(nextValue: string | null) =>
+          setRecipe((nextValue ?? '') as TcgRecipe['id'])
+        }
+        items={[
+          ...[
+            TCG_RECIPES.map((recipe) => ({
+              value: String(recipe.id),
+              label: String(recipe.name) + ' ' + '—' + ' ' + String(recipe.id),
+            })),
+          ]
+            .flat()
+            .filter((item) => item != null && typeof item === 'object'),
+        ]}
       >
-        {TCG_RECIPES.map((recipe) => (
-          <option key={recipe.id} value={recipe.id}>
-            {recipe.name} — {recipe.id}
-          </option>
-        ))}
-      </select>
+        <SelectTrigger className="w-full rounded border border-[color:var(--wb-line)] bg-[color:var(--wb-bg)] px-3 py-2 text-sm text-[color:var(--wb-ink)]">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {TCG_RECIPES.map((recipe) => (
+            <SelectItem key={recipe.id} value={String(recipe.id)}>
+              {recipe.name} — {recipe.id}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       <p className="text-xs leading-relaxed text-[color:var(--wb-muted)]">
         {selectedRecipe.summary}
       </p>
@@ -514,7 +543,7 @@ function TcgRecipePicker({
       >
         {t('tcg.recipe.subject')}
       </label>
-      <textarea
+      <Textarea
         id="tcg-subject"
         value={subjectPrompt}
         onChange={(event) => setSubjectPrompt(event.currentTarget.value)}
@@ -528,14 +557,15 @@ function TcgRecipePicker({
         </p>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
-        <button
+        <Button
+          variant="ghost"
           type="button"
           onClick={handleGenerate}
           disabled={isGenerating}
-          className="rounded border border-[color:var(--wb-ink)] bg-[color:var(--wb-ink)] px-3 py-2 text-xs font-semibold text-[color:var(--wb-bg)] disabled:cursor-not-allowed disabled:opacity-55"
+          className="rounded border border-[color:var(--wb-ink)] bg-[color:var(--wb-ink)] px-3 py-2 text-xs font-semibold text-[color:var(--wb-bg)] disabled:cursor-not-allowed "
         >
           {isGenerating ? t('tcg.recipe.generating') : t('tcg.recipe.generate')}
-        </button>
+        </Button>
         <span className="text-[10px] text-[color:var(--wb-dim)]">{t('tcg.recipe.promptNote')}</span>
       </div>
       <div className="flex flex-wrap items-start justify-between gap-2 border-t border-[color:var(--wb-line)] pt-3">
@@ -545,7 +575,8 @@ function TcgRecipePicker({
             layout: recipeResolution.layout.name,
           })}
         </p>
-        <button
+        <Button
+          variant="ghost"
           type="button"
           onClick={() => {
             setFinishId(selectedRecipe.finishId);
@@ -554,7 +585,7 @@ function TcgRecipePicker({
           className="rounded border border-[color:var(--wb-line)] px-2 py-1 text-[10px] font-medium text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
         >
           {t('tcg.recipe.restore')}
-        </button>
+        </Button>
       </div>
     </section>
   );
@@ -613,21 +644,36 @@ function TcgLayoutControls({
       >
         {t('tcg.layout.label')}
       </label>
-      <select
+      <Select<string>
+        modal={false}
         id="tcg-layout"
-        value={layoutId}
-        onChange={(event) => {
-          setLayoutId(event.currentTarget.value as TcgLayout['id']);
+        value={String(layoutId)}
+        onValueChange={(nextValue: string | null) => {
+          setLayoutId((nextValue ?? '') as TcgLayout['id']);
           setActiveFace(0);
         }}
-        className="w-full rounded border border-[color:var(--wb-line)] bg-[color:var(--wb-bg)] px-3 py-2 text-sm text-[color:var(--wb-ink)]"
+        items={[
+          ...[
+            TCG_LAYOUTS.map((layout) => ({
+              value: String(layout.id),
+              label: String(layout.name) + ' ' + '—' + ' ' + String(layout.id),
+            })),
+          ]
+            .flat()
+            .filter((item) => item != null && typeof item === 'object'),
+        ]}
       >
-        {TCG_LAYOUTS.map((layout) => (
-          <option key={layout.id} value={layout.id}>
-            {layout.name} — {layout.id}
-          </option>
-        ))}
-      </select>
+        <SelectTrigger className="w-full rounded border border-[color:var(--wb-line)] bg-[color:var(--wb-bg)] px-3 py-2 text-sm text-[color:var(--wb-ink)]">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {TCG_LAYOUTS.map((layout) => (
+            <SelectItem key={layout.id} value={String(layout.id)}>
+              {layout.name} — {layout.id}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       <p className="text-xs leading-relaxed text-[color:var(--wb-muted)]">
         {selectedLayout.summary}
       </p>
@@ -639,36 +685,49 @@ function TcgLayoutControls({
           >
             {t('tcg.layout.gridColumns')}
           </label>
-          <select
+          <Select<string>
+            modal={false}
             id="tcg-panorama-columns"
-            value={panoramaColumns}
-            onChange={(event) => setPanoramaColumns(Number(event.currentTarget.value) as 2 | 3)}
-            className="rounded border border-[color:var(--wb-line)] bg-[color:var(--wb-bg)] px-2 py-1 text-xs text-[color:var(--wb-ink)]"
+            value={String(panoramaColumns)}
+            onValueChange={(nextValue: string | null) =>
+              setPanoramaColumns(Number(nextValue ?? '') as 2 | 3)
+            }
+            items={[
+              { value: String(2), label: String(t('tcg.layout.columns', { count: 2 })) },
+              { value: String(3), label: String(t('tcg.layout.columns', { count: 3 })) },
+            ]}
           >
-            <option value={2}>{t('tcg.layout.columns', { count: 2 })}</option>
-            <option value={3}>{t('tcg.layout.columns', { count: 3 })}</option>
-          </select>
+            <SelectTrigger className="rounded border border-[color:var(--wb-line)] bg-[color:var(--wb-bg)] px-2 py-1 text-xs text-[color:var(--wb-ink)]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={String(2)}>{t('tcg.layout.columns', { count: 2 })}</SelectItem>
+              <SelectItem value={String(3)}>{t('tcg.layout.columns', { count: 3 })}</SelectItem>
+            </SelectContent>
+          </Select>
           <p className="text-[10px] text-[color:var(--wb-dim)]">{t('tcg.layout.panoramaNote')}</p>
         </div>
       ) : null}
       {layoutId === 'TCG-L009' ? (
         <div className="flex flex-wrap gap-2" aria-label={t('tcg.layout.faceSelect')}>
-          <button
+          <Button
+            variant="ghost"
             type="button"
             aria-pressed={activeFace === 0}
             onClick={() => setActiveFace(0)}
             className={faceButtonClass(activeFace === 0)}
           >
             {t('tcg.slot.faceA')}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="ghost"
             type="button"
             aria-pressed={activeFace === 1}
             onClick={() => setActiveFace(1)}
             className={faceButtonClass(activeFace === 1)}
           >
             {t('tcg.slot.faceB')}
-          </button>
+          </Button>
           <span className="self-center text-[10px] text-[color:var(--wb-dim)]">
             {t('tcg.layout.faceExportNote')}
           </span>
@@ -689,18 +748,35 @@ function TcgLayoutControls({
         >
           {t('tcg.finish.label')}
         </label>
-        <select
+        <Select<string>
+          modal={false}
           id="tcg-finish"
-          value={finishId}
-          onChange={(event) => setFinishId(event.currentTarget.value as TcgFinish['id'])}
-          className="w-full rounded border border-[color:var(--wb-line)] bg-[color:var(--wb-bg)] px-3 py-2 text-sm text-[color:var(--wb-ink)]"
+          value={String(finishId)}
+          onValueChange={(nextValue: string | null) =>
+            setFinishId((nextValue ?? '') as TcgFinish['id'])
+          }
+          items={[
+            ...[
+              TCG_FINISHES.map((finish) => ({
+                value: String(finish.id),
+                label: String(finish.name) + ' ' + '—' + ' ' + String(finish.id),
+              })),
+            ]
+              .flat()
+              .filter((item) => item != null && typeof item === 'object'),
+          ]}
         >
-          {TCG_FINISHES.map((finish) => (
-            <option key={finish.id} value={finish.id}>
-              {finish.name} — {finish.id}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger className="w-full rounded border border-[color:var(--wb-line)] bg-[color:var(--wb-bg)] px-3 py-2 text-sm text-[color:var(--wb-ink)]">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {TCG_FINISHES.map((finish) => (
+              <SelectItem key={finish.id} value={String(finish.id)}>
+                {finish.name} — {finish.id}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <p className="mt-2 text-xs leading-relaxed text-[color:var(--wb-muted)]">
           {selectedFinish.summary}
         </p>
@@ -784,37 +860,63 @@ function TcgArtworkControls({
             >
               {t('tcg.art.generatedImage')}
             </label>
-            <select
+            <Select<string>
+              modal={false}
               id={`${slotId}-generated`}
-              value={sourceSelectValue}
-              onChange={(event) => {
-                const value = event.currentTarget.value;
+              value={String(sourceSelectValue)}
+              onValueChange={(nextValue: string | null) => {
+                const value = nextValue ?? '';
                 if (value === '__uploaded__') return;
                 updateArtworkChoice(index, value ? { kind: 'generated', imageId: value } : null);
               }}
-              className="w-full rounded border border-[color:var(--wb-line)] bg-[color:var(--wb-bg)] px-2 py-2 text-xs text-[color:var(--wb-ink)]"
+              items={[
+                { value: String(''), label: String(t('tcg.art.none')) },
+                ...[
+                  choice?.kind === 'upload'
+                    ? {
+                        value: String('__uploaded__'),
+                        label: String(t('tcg.art.localFile', { file: choice.fileName })),
+                      }
+                    : null,
+                ]
+                  .flat()
+                  .filter((item) => item != null && typeof item === 'object'),
+                ...[
+                  images.map((image, imageIndex) => ({
+                    value: String(image.id),
+                    label: String(getGeneratedImageLabel(image, imageIndex)),
+                  })),
+                ]
+                  .flat()
+                  .filter((item) => item != null && typeof item === 'object'),
+              ]}
             >
-              <option value="">{t('tcg.art.none')}</option>
-              {choice?.kind === 'upload' ? (
-                <option value="__uploaded__">
-                  {t('tcg.art.localFile', { file: choice.fileName })}
-                </option>
-              ) : null}
-              {images.map((image, imageIndex) => (
-                <option key={`${image.id}-${imageIndex}`} value={image.id}>
-                  {getGeneratedImageLabel(image, imageIndex)}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger className="w-full rounded border border-[color:var(--wb-line)] bg-[color:var(--wb-bg)] px-2 py-2 text-xs text-[color:var(--wb-ink)]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={String('')}>{t('tcg.art.none')}</SelectItem>
+                {choice?.kind === 'upload' ? (
+                  <SelectItem value={String('__uploaded__')}>
+                    {t('tcg.art.localFile', { file: choice.fileName })}
+                  </SelectItem>
+                ) : null}
+                {images.map((image, imageIndex) => (
+                  <SelectItem key={`${image.id}-${imageIndex}`} value={String(image.id)}>
+                    {getGeneratedImageLabel(image, imageIndex)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <label
               htmlFor={`${slotId}-file`}
               className="block text-[11px] font-medium text-[color:var(--wb-muted)]"
             >
               {t('tcg.art.orUpload')}
             </label>
-            <input
+            <FileUploadInput
               id={`${slotId}-file`}
-              type="file"
+
               accept="image/*"
               onChange={(event) => {
                 void handleArtworkUpload(index, event);
@@ -837,7 +939,7 @@ function TcgArtworkControls({
                 >
                   {t('tcg.art.name')}
                 </label>
-                <input
+                <Input
                   id={`${slotId}-name`}
                   value={cardFields[index]?.name ?? ''}
                   maxLength={90}
@@ -850,7 +952,7 @@ function TcgArtworkControls({
                 >
                   {t('tcg.art.type')}
                 </label>
-                <input
+                <Input
                   id={`${slotId}-type`}
                   value={cardFields[index]?.type ?? ''}
                   maxLength={90}
@@ -863,7 +965,7 @@ function TcgArtworkControls({
                 >
                   {t('tcg.art.rules')}
                 </label>
-                <textarea
+                <Textarea
                   id={`${slotId}-rules`}
                   value={cardFields[index]?.rules ?? ''}
                   maxLength={600}
@@ -926,9 +1028,9 @@ function TcgMaskInputs({
               >
                 {t('tcg.mask.required', { key })}
               </label>
-              <input
+              <FileUploadInput
                 id={id}
-                type="file"
+
                 accept="image/png,.png"
                 onChange={(event) => {
                   void handleMaskUpload(key, event);
@@ -980,15 +1082,16 @@ function TcgCompositionPreview({
         <h3 id="tcg-preview-heading" className="text-sm font-semibold text-[color:var(--wb-ink)]">
           {t('tcg.preview.heading')}
         </h3>
-        <button
+        <Button
+          variant="ghost"
           type="button"
           onClick={exportPng}
           disabled={!canExport}
           title={canExport ? t('tcg.preview.exportTitle') : selectedReasons.join(' ')}
-          className="rounded border border-[color:var(--wb-ink)] px-3 py-2 text-xs font-semibold text-[color:var(--wb-ink)] disabled:cursor-not-allowed disabled:opacity-45"
+          className="rounded border border-[color:var(--wb-ink)] px-3 py-2 text-xs font-semibold text-[color:var(--wb-ink)] disabled:cursor-not-allowed "
         >
           {t('tcg.preview.export')}
-        </button>
+        </Button>
       </div>
       <p className="text-[11px] leading-relaxed text-[color:var(--wb-muted)]">
         {layoutId === 'TCG-L007'

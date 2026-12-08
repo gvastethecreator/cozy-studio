@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import React from 'react';
 import {
@@ -44,14 +45,15 @@ export const DashboardModal: React.FC<DashboardModalProps> = ({
               Studio summary
             </h2>
           </div>
-          <button
+          <Button
+            variant="ghost"
             type="button"
             aria-label="Close dashboard"
             onClick={onClose}
             className="p-2 rounded-[var(--wb-radius)] text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] transition-colors cursor-pointer"
           >
             <X width={20} height={20} />
-          </button>
+          </Button>
         </div>
 
         <div className="custom-scrollbar flex flex-1 flex-col gap-6 overflow-y-auto p-4 sm:gap-8 sm:p-8">

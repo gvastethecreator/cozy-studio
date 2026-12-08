@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { useCallback, useEffect, useState } from 'react';
 
 import {
@@ -15,8 +16,8 @@ export const ANTIGRAVITY_REFRESHED_EVENT = 'cozy:antigravity-refreshed';
 
 const controlBase =
   'inline-flex h-9 items-center justify-center gap-2 rounded-[var(--wb-radius)] px-3 text-[11px] font-semibold transition-[color,background-color,border-color,scale] studio-pressable disabled:cursor-not-allowed disabled:opacity-60';
-const controlPrimary = `${controlBase} studio-primary-control`;
-const controlGhost = `${controlBase} studio-ghost-control`;
+const controlPrimary = `${controlBase}`;
+const controlGhost = `${controlBase}`;
 
 function summarizeAntigravityUsageLine(usage: AntigravityUsageStatus | null): string | null {
   if (!usage?.available) return null;
@@ -132,23 +133,25 @@ export function AntigravityProviderControls({
       {usageLine ? <p className="settings-google-meta">{usageLine}</p> : null}
       <div className="settings-google-actions">
         {showLoginButton ? (
-          <button
+          <Button
+            variant="default"
             type="button"
             disabled={busyAction !== null}
             onClick={() => void handleLaunchLogin()}
             className={controlPrimary}
           >
             {busyAction === 'login' ? 'Opening terminal…' : 'Sign in with Antigravity'}
-          </button>
+          </Button>
         ) : null}
-        <button
+        <Button
+          variant="ghost"
           type="button"
           disabled={busyAction !== null}
           onClick={() => void handleRefresh()}
           className={controlGhost}
         >
           {busyAction === 'refresh' ? 'Refreshing…' : 'Refresh status'}
-        </button>
+        </Button>
       </div>
       <p
         role="status"

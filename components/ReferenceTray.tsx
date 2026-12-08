@@ -1,3 +1,5 @@
+import { FileUploadInput } from '@/components/ui/file-upload';
+import { Button } from '@/components/ui/button';
 import React, { useState } from 'react';
 import { EditPencil as Pencil, Refresh, Xmark as X } from 'iconoir-react';
 import type { Attachment } from '../types';
@@ -38,12 +40,13 @@ export function ReferenceTray({
               key={attachment.id}
               data-tooltip={`${attachment.name} · ${statusLabel}`}
             >
-              <button
+              <Button
+                variant="ghost"
                 type="button"
-                className="reference-item-preview"
                 onClick={() => onEdit(attachment)}
                 disabled={attachment.isProcessing}
                 aria-label={`Edit ${attachment.name}`}
+                className="reference-item-preview"
               >
                 <img
                   src={attachment.dataUrl}
@@ -54,10 +57,12 @@ export function ReferenceTray({
                     )
                   }
                 />
-              </button>
+              </Button>
               {isThumbs ? (
                 <div className="reference-item-actions is-overlay">
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="icon"
                     type="button"
                     onClick={() => onEdit(attachment)}
                     disabled={attachment.isProcessing}
@@ -65,11 +70,10 @@ export function ReferenceTray({
                     data-tooltip="Edit"
                   >
                     <Pencil width={11} height={11} />
-                  </button>
+                  </Button>
                   <label className="relative inline-flex size-5 cursor-pointer items-center justify-center">
                     <Refresh width={11} height={11} aria-hidden="true" />
-                    <input
-                      type="file"
+                    <FileUploadInput
                       accept="image/*"
                       aria-label={`Replace ${attachment.name}`}
                       className="absolute inset-0 w-full opacity-0 cursor-pointer"
@@ -81,15 +85,16 @@ export function ReferenceTray({
                       }}
                     />
                   </label>
-                  <button
+                  <Button
+                    variant="ghost"
                     type="button"
-                    className="reference-item-remove"
                     onClick={() => onRemove(attachment.id)}
                     aria-label={`Remove ${attachment.name}`}
                     data-tooltip="Remove"
+                    className="reference-item-remove"
                   >
                     <X width={11} height={11} />
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 <div className="min-w-0 flex-1">
@@ -103,7 +108,8 @@ export function ReferenceTray({
                     {statusLabel}
                   </span>
                   <div className="reference-item-actions flex gap-3 text-xs">
-                    <button
+                    <Button
+                      variant="ghost"
                       type="button"
                       onClick={() => onEdit(attachment)}
                       disabled={attachment.isProcessing}
@@ -113,11 +119,10 @@ export function ReferenceTray({
                     >
                       <Pencil width={14} height={14} />
                       {isCompact ? null : <span className="sr-only">Edit</span>}
-                    </button>
+                    </Button>
                     <label className="relative inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]">
                       <Refresh width={14} height={14} aria-hidden="true" />
-                      <input
-                        type="file"
+                      <FileUploadInput
                         accept="image/*"
                         aria-label={`Replace ${attachment.name}`}
                         className="absolute inset-0 w-full opacity-0 cursor-pointer"
@@ -129,7 +134,8 @@ export function ReferenceTray({
                         }}
                       />
                     </label>
-                    <button
+                    <Button
+                      variant="ghost"
                       type="button"
                       onClick={() => onRemove(attachment.id)}
                       aria-label={`Remove ${attachment.name}`}
@@ -137,7 +143,7 @@ export function ReferenceTray({
                       className="inline-flex size-7 items-center justify-center rounded-md text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
                     >
                       <X width={14} height={14} />
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}
@@ -157,13 +163,14 @@ export function ReferenceTray({
               {attachment.name}: {persistenceErrors?.[attachment.id]}
             </p>
             <div className="flex gap-3">
-              <button
+              <Button
+                variant="ghost"
                 type="button"
                 disabled={attachment.isProcessing || !onRetryPersistence}
                 onClick={() => void onRetryPersistence?.(attachment.id)}
               >
                 {attachment.isProcessing ? 'Saving…' : 'Retry saving'}
-              </button>
+              </Button>
               <a href={attachment.dataUrl} download={attachment.name}>
                 Save a copy
               </a>

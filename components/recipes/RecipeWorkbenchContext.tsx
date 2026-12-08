@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { RecipeWorkbenchContext, type WorkflowPrompt } from './recipeWorkbenchContextState';
 import React, { useContext, useEffect, useLayoutEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -170,16 +171,17 @@ export function RecipeOptionsPanel({
   return (
     <>
       <RecipeControls>
-        <button
+        <Button
+          variant="ghost"
           ref={triggerRef}
           type="button"
-          className="recipe-options-toggle"
           aria-expanded={open}
           aria-controls={id}
           onClick={() => setOpen(!open)}
+          className="recipe-options-toggle"
         >
           {title}
-        </button>
+        </Button>
       </RecipeControls>
       <RecipeControls>
         <div
@@ -194,7 +196,8 @@ export function RecipeOptionsPanel({
         >
           <div className="create-side-panel-head">
             <strong>{title}</strong>
-            <button
+            <Button
+              variant="ghost"
               type="button"
               aria-label={`Close ${title.toLowerCase()}`}
               onClick={() => {
@@ -203,7 +206,7 @@ export function RecipeOptionsPanel({
               }}
             >
               ×
-            </button>
+            </Button>
           </div>
           <div className="create-side-panel-body custom-scrollbar">{children}</div>
         </div>

@@ -1,18 +1,28 @@
 import React from 'react';
 import { GlobalProvider } from './contexts/GlobalContext';
 import { GenerationProvider } from './contexts/GenerationContext';
-import { ThemeProvider } from './hooks/useTheme';
+import { ThemeProvider, useTheme } from './hooks/useTheme';
+import { AnimationProvider } from './lib/animation';
 import { AppContent } from './components/AppContent';
 import { ImageConversionProvider } from './contexts/ImageConversionContext';
+
+function StudioContent() {
+  const { preferences } = useTheme();
+  return (
+    <AnimationProvider motion={preferences.motion === 'reduced' ? 'still' : undefined}>
+      <ImageConversionProvider>
+        <AppContent />
+      </ImageConversionProvider>
+    </AnimationProvider>
+  );
+}
 
 const App: React.FC = () => {
   return (
     <GlobalProvider>
       <GenerationProvider>
         <ThemeProvider>
-          <ImageConversionProvider>
-            <AppContent />
-          </ImageConversionProvider>
+          <StudioContent />
         </ThemeProvider>
       </GenerationProvider>
     </GlobalProvider>

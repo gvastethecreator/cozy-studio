@@ -1,3 +1,5 @@
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { CozyLoader as LoaderCircle } from '../CozyMascot';
 import { MediaImage as FileImage, FolderPlus, Upload } from 'iconoir-react';
 import { useState } from 'react';
@@ -140,11 +142,12 @@ export function SettingsOutputSourcesPanel({
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <button
+                  <Button
+                    variant="secondary"
                     type="button"
                     onClick={() => void onLoadOutputSourceFiles(source.id)}
                     disabled={isScanning || isImporting}
-                    className="studio-ghost-control disabled:opacity-40"
+                    className=" "
                   >
                     {isScanning ? (
                       <LoaderCircle size={13} className="animate-spin" />
@@ -152,12 +155,13 @@ export function SettingsOutputSourcesPanel({
                       <FileImage width={13} height={13} />
                     )}
                     Scan
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="default"
                     type="button"
                     onClick={() => void handleImportSelected(source.id)}
                     disabled={isImporting || isScanning || selected.length === 0}
-                    className="studio-primary-control disabled:opacity-40"
+                    className=" "
                   >
                     {isImporting ? (
                       <LoaderCircle size={13} className="animate-spin" />
@@ -165,7 +169,7 @@ export function SettingsOutputSourcesPanel({
                       <Upload width={13} height={13} />
                     )}
                     Import {selected.length || ''}
-                  </button>
+                  </Button>
                 </div>
               </div>
 
@@ -180,31 +184,33 @@ export function SettingsOutputSourcesPanel({
               </p>
               {files.length > 0 ? (
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-[color:var(--wb-muted)]">
-                  <button
+                  <Button
+                    variant="secondary"
                     type="button"
                     disabled={isImporting || isScanning}
                     aria-label={`Select all files from ${source.label}`}
-                    className="studio-ghost-control disabled:opacity-40"
                     onClick={() =>
                       setSelectedOutputFiles((current) => ({
                         ...current,
                         [source.id]: files.map((file) => file.relativePath),
                       }))
                     }
+                    className=" "
                   >
                     Select all
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="secondary"
                     type="button"
                     disabled={isImporting || isScanning || selected.length === 0}
                     aria-label={`Clear file selection from ${source.label}`}
-                    className="studio-ghost-control disabled:opacity-40"
                     onClick={() =>
                       setSelectedOutputFiles((current) => ({ ...current, [source.id]: [] }))
                     }
+                    className=" "
                   >
                     Clear selection
-                  </button>
+                  </Button>
                   <span>
                     {selected.length} of {files.length} selected
                   </span>
@@ -218,13 +224,12 @@ export function SettingsOutputSourcesPanel({
                       className="flex cursor-pointer items-center justify-between gap-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-3 py-2 transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]"
                     >
                       <span className="flex min-w-0 items-center gap-2">
-                        <input
-                          type="checkbox"
+                        <Checkbox
                           checked={selectedSet.has(file.relativePath)}
                           disabled={isImporting || isScanning}
-                          onChange={() => toggleOutputFile(source.id, file.relativePath)}
                           aria-label={`Select ${file.relativePath}`}
                           className="size-3.5 shrink-0 accent-[var(--wb-accent)]"
+                          onCheckedChange={() => toggleOutputFile(source.id, file.relativePath)}
                         />
                         <span className="break-all font-mono text-[length:var(--wbp-label)] text-[color:var(--wb-ink)]">
                           {file.relativePath}
@@ -255,7 +260,8 @@ export function SettingsOutputSourcesPanel({
                 {candidate.path}
               </div>
             </div>
-            <button
+            <Button
+              variant="secondary"
               type="button"
               aria-label={`Register output source ${candidate.label}`}
               onClick={() => handleRegisterOutputSource(candidate)}
@@ -264,10 +270,10 @@ export function SettingsOutputSourcesPanel({
                 candidate.status !== 'detected' ||
                 candidate.isInsideStudioLibrary
               }
-              className="studio-ghost-control disabled:opacity-40"
+              className=" "
             >
               Register
-            </button>
+            </Button>
           </div>
         ))}
 

@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { Compass, BookStack as Library } from 'iconoir-react';
 
 export function StyleBrowseSwitch({
@@ -15,7 +16,8 @@ export function StyleBrowseSwitch({
 }) {
   return (
     <div className="cs-browse" role="group" aria-label="Style browsing">
-      <button
+      <Button
+        variant="ghost"
         type="button"
         data-open-style-catalog={focusReturn ? '' : undefined}
         aria-label="Open style catalog"
@@ -24,8 +26,9 @@ export function StyleBrowseSwitch({
       >
         <Library width={14} height={14} />
         <span>Catalog</span>
-      </button>
-      <button
+      </Button>
+      <Button
+        variant="ghost"
         type="button"
         aria-label="Explore styles"
         aria-pressed={catalogOpen && expanded}
@@ -33,7 +36,7 @@ export function StyleBrowseSwitch({
       >
         <Compass width={14} height={14} />
         <span>Explore</span>
-      </button>
+      </Button>
     </div>
   );
 }

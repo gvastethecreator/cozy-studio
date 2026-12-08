@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { Check, Copy as CopyIcon, OpenNewWindow } from 'iconoir-react';
 import { useCallback, useEffect, useState } from 'react';
 
@@ -21,8 +22,8 @@ import {
 
 const controlBase =
   'inline-flex h-9 items-center justify-center gap-2 rounded-[var(--wb-radius)] px-3 text-[11px] font-semibold transition-[color,background-color,border-color,scale] studio-pressable disabled:cursor-not-allowed disabled:opacity-60';
-const controlPrimary = `${controlBase} studio-primary-control`;
-const controlGhost = `${controlBase} studio-ghost-control`;
+const controlPrimary = `${controlBase}`;
+const controlGhost = `${controlBase}`;
 const controlQuiet = `${controlBase} border border-[color:var(--wb-line)] bg-transparent text-[color:var(--wb-muted)] hover:border-rose-500/2 hover:bg-rose-500/10 hover:text-[color:var(--wb-danger)] `;
 
 export function useSubscriptionAuth(providerId: SubscriptionProviderId) {
@@ -176,14 +177,15 @@ function PendingSubscriptionAuth({
           <code className="min-w-0 flex-1 truncate rounded-[var(--wb-radius)] bg-[color:var(--wb-well)] px-3 py-2 font-mono text-sm tracking-normal text-[color:var(--wb-ink)]">
             {status.userCode}
           </code>
-          <button
+          <Button
+            variant="ghost"
             type="button"
             onClick={() => void copyCode()}
             aria-label="Copy user code"
             className={`${controlGhost} size-9 shrink-0 px-0`}
           >
             {copied ? <Check width={15} height={15} /> : <CopyIcon width={15} height={15} />}
-          </button>
+          </Button>
         </div>
       ) : null}
       <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
@@ -191,14 +193,15 @@ function PendingSubscriptionAuth({
           <OpenNewWindow width={14} height={14} />
           {subscriptionAuthOpenLabel(providerId)}
         </a>
-        <button
+        <Button
+          variant="ghost"
           type="button"
           disabled={busy}
           onClick={() => void run(() => cancelSubscriptionAuth(providerId))}
           className={controlGhost}
         >
           Cancel
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -219,32 +222,35 @@ function SubscriptionAccountAction({
   return (
     <>
       {status?.status === 'logged_in' ? (
-        <button
+        <Button
+          variant="ghost"
           type="button"
           disabled={busy}
           onClick={() => void run(() => logoutSubscriptionAuth(providerId))}
           className={controlQuiet}
         >
           Sign out
-        </button>
+        </Button>
       ) : status === null ? (
-        <button
+        <Button
+          variant="ghost"
           type="button"
           disabled={busy || isLoadingStatus}
           onClick={() => void loadStatus()}
           className={controlGhost}
         >
           {isLoadingStatus ? 'Loading status' : 'Retry status'}
-        </button>
+        </Button>
       ) : (
-        <button
+        <Button
+          variant="default"
           type="button"
           disabled={signInDisabled}
           onClick={() => void run(() => startSubscriptionAuth(providerId))}
           className={controlPrimary}
         >
           Sign in
-        </button>
+        </Button>
       )}
     </>
   );

@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { WarningTriangle as AlertTriangle } from 'iconoir-react';
 import { runtimeLogger } from '../utils/runtimeLogger';
@@ -49,7 +50,8 @@ export class ErrorBoundary extends Component<Props, State> {
             {this.props.fallbackMessage ||
               'A critical error occurred while rendering this component. Review the session logs or devtools output for details.'}
           </p>
-          <button
+          <Button
+            variant="ghost"
             type="button"
             onClick={() =>
               this.props.onDismiss
@@ -59,15 +61,16 @@ export class ErrorBoundary extends Component<Props, State> {
             className="mt-6 px-4 py-2 bg-red-500/10 text-[color:var(--wb-danger)] hover:bg-red-500/20 rounded-[var(--wb-radius)] text-xs font-bold tracking-normal transition-colors"
           >
             {this.props.onDismiss ? 'Reload Studio' : 'Retry'}
-          </button>
+          </Button>
           {this.props.onDismiss && (
-            <button
+            <Button
+              variant="secondary"
               type="button"
               onClick={this.props.onDismiss}
-              className="studio-ghost-control mt-3"
+              className=" mt-3"
             >
               Close and return to Studio
-            </button>
+            </Button>
           )}
         </div>
       );

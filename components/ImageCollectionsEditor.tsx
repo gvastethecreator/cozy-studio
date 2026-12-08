@@ -1,3 +1,5 @@
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { organizeWithUndo } from '../hooks/useCatalogOrganization';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { useT } from '../lib/i18n';
@@ -84,7 +86,8 @@ export function ImageCollectionsEditor({
             const some = collection.selectedImageCount > 0;
             return (
               <div key={collection.id} className="flex items-center gap-1">
-                <button
+                <Button
+                  variant="secondary"
                   type="button"
                   role="checkbox"
                   aria-checked={all ? true : some ? 'mixed' : false}
@@ -99,7 +102,7 @@ export function ImageCollectionsEditor({
                       ),
                     )
                   }
-                  className="studio-ghost-control flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded px-2 text-left"
+                  className=" flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded px-2 text-left"
                 >
                   <span
                     aria-hidden="true"
@@ -114,21 +117,22 @@ export function ImageCollectionsEditor({
                       {collection.selectedImageCount}/{imageIds.length}
                     </span>
                   )}
-                </button>
+                </Button>
                 {some && !all && (
-                  <button
+                  <Button
+                    variant="secondary"
                     type="button"
                     aria-label={t('library.picker.removeSelectedFromCollection', {
                       name: collection.name,
                     })}
                     disabled={busy}
-                    className="studio-ghost-control rounded px-2 py-1"
                     onClick={() =>
                       void save(() => organize({ removeFromCollection: collection.name }))
                     }
+                    className=" rounded px-2 py-1"
                   >
                     ×
-                  </button>
+                  </Button>
                 )}
               </div>
             );
@@ -148,7 +152,7 @@ export function ImageCollectionsEditor({
         <label htmlFor={inputId} className="sr-only">
           {t('library.picker.newCollection')}
         </label>
-        <input
+        <Input
           id={inputId}
           value={name}
           maxLength={80}
@@ -157,26 +161,28 @@ export function ImageCollectionsEditor({
           placeholder={t('library.picker.newCollection')}
           className="studio-well min-w-0 flex-1 px-2 py-2"
         />
-        <button
+        <Button
+          variant="secondary"
           type="submit"
           disabled={busy || !collections || !name.trim()}
-          className="studio-ghost-control rounded px-3 py-2"
+          className=" rounded px-3 py-2"
         >
           {t('library.picker.create')}
-        </button>
+        </Button>
       </form>
       {busy && <p role="status">{t('library.picker.savingCollections')}</p>}
       {error && (
         <div role="alert" className="text-[color:var(--wb-danger)]">
           {error}
           {!collections && (
-            <button
+            <Button
+              variant="secondary"
               type="button"
-              className="studio-ghost-control ml-2 rounded px-2 py-1"
               onClick={() => setRevision((value) => value + 1)}
+              className=" ml-2 rounded px-2 py-1"
             >
               {t('library.picker.retry')}
-            </button>
+            </Button>
           )}
         </div>
       )}

@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import type { LibraryFilters } from '../../hooks/useLibraryUrlState';
 import React, { useCallback, useRef, useState } from 'react';
 
@@ -201,22 +202,24 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
         >
           <span>{exportState.message}</span>
           {exportState.failedImages.length > 0 && (
-            <button
+            <Button
+              variant="secondary"
               type="button"
-              className="studio-ghost-control rounded px-3 py-2"
               onClick={() => void exportImages(exportState.failedImages)}
+              className=" rounded px-3 py-2"
             >
               Retry missing images
-            </button>
+            </Button>
           )}
           {!exportState.running && (
-            <button
+            <Button
+              variant="secondary"
               type="button"
-              className="studio-ghost-control rounded px-3 py-2"
               onClick={() => setExportState(null)}
+              className=" rounded px-3 py-2"
             >
               Dismiss
-            </button>
+            </Button>
           )}
         </div>
       )}

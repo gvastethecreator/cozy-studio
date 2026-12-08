@@ -1,3 +1,15 @@
+import { Field, FieldLabel } from '@/components/ui/field';
+import { FileUploadInput } from '@/components/ui/file-upload';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from '@/components/ui/select';
 import { buildStylePromptText } from './stylePromptText';
 import {
   Copy,
@@ -598,9 +610,15 @@ function UserStyleEditorSessionView({ model }: { model: UserStyleEditorSessionVi
           <p>{mode === 'edit' ? 'Custom style' : 'New custom style'}</p>
           <h2>{draft.name || 'Untitled style'}</h2>
         </div>
-        <button type="button" aria-label="Close style editor" onClick={onClose}>
+        <Button
+          variant="ghost"
+          size="icon"
+          type="button"
+          aria-label="Close style editor"
+          onClick={onClose}
+        >
           <X width={18} height={18} />
-        </button>
+        </Button>
       </header>
       <div className="user-style-workspace">
         <nav
@@ -667,14 +685,24 @@ function UserStyleEditorSessionView({ model }: { model: UserStyleEditorSessionVi
         <div className="user-style-chip-list">
           {mode === 'edit' && (
             <>
-              <button type="button" onClick={handleDuplicate} disabled={isSaving || isAssisting}>
+              <Button
+                variant="ghost"
+                type="button"
+                onClick={handleDuplicate}
+                disabled={isSaving || isAssisting}
+              >
                 <Copy width={14} height={14} />
                 Duplicate
-              </button>
-              <button type="button" onClick={handleArchive} disabled={isSaving || isAssisting}>
+              </Button>
+              <Button
+                variant="ghost"
+                type="button"
+                onClick={handleArchive}
+                disabled={isSaving || isAssisting}
+              >
                 <Trash2 width={14} height={14} />
                 Archive
-              </button>
+              </Button>
             </>
           )}
         </div>
@@ -690,15 +718,16 @@ function UserStyleEditorSessionView({ model }: { model: UserStyleEditorSessionVi
             })}
           </p>
         )}
-        <button
+        <Button
+          variant="default"
           type="button"
-          className="studio-primary-control"
           onClick={handleSave}
           disabled={!canSave || isAssisting}
+          className=""
         >
           <Save width={16} height={16} />
           {isSaving ? 'Saving…' : 'Save style'}
-        </button>
+        </Button>
       </footer>
     </dialog>
   );
@@ -796,7 +825,7 @@ function UserStyleEditorForm({
           <h3>Give your style an identity</h3>
           <label>
             Name
-            <input
+            <Input
               value={draft.name}
               onChange={(event) => updateDraft('name', event.target.value)}
               maxLength={160}
@@ -804,14 +833,14 @@ function UserStyleEditorForm({
           </label>
           <label>
             Category
-            <input
+            <Input
               value={draft.category}
               onChange={(event) => updateDraft('category', event.target.value)}
             />
           </label>
           <label>
             Tags
-            <input
+            <Input
               value={tagsText}
               onChange={(event) => setTagsText(event.target.value)}
               placeholder="Separate tags with commas"
@@ -819,7 +848,7 @@ function UserStyleEditorForm({
           </label>
           <label>
             Creative brief
-            <textarea
+            <Textarea
               value={draft.visualDna.creative_brief ?? ''}
               onChange={(event) => updateVisualDna('creative_brief', event.target.value)}
               rows={4}
@@ -829,14 +858,15 @@ function UserStyleEditorForm({
             <legend>Use this style for</legend>
             <div className="user-style-chip-list">
               {USER_STYLE_SUPPORTED_TASKS.map((task) => (
-                <button
+                <Button
+                  variant="ghost"
                   key={task}
                   type="button"
                   aria-pressed={draft.supportedTasks.includes(task)}
                   onClick={() => toggleTask(task)}
                 >
                   {taskLabel(task)}
-                </button>
+                </Button>
               ))}
             </div>
           </fieldset>
@@ -847,13 +877,14 @@ function UserStyleEditorForm({
           <h3>Define the visual language</h3>
           {missingFields.length > 0 && canRequestFields && (
             <div className="user-style-chip-list">
-              <button
+              <Button
+                variant="ghost"
                 type="button"
                 disabled={isRequesting || isSaving}
                 onClick={() => void handleRequestFields()}
               >
                 {isRequesting
-              </button>
+              </Button>
             </div>
           )}
           {requestError && (
@@ -880,7 +911,7 @@ function UserStyleEditorForm({
                       </span>
                     )}
                   </span>
-                  <textarea
+                  <Textarea
                     value={draft.visualDna[field.key] ?? ''}
                     onChange={(event) => updateVisualDna(field.key, event.target.value)}
                     rows={3}
@@ -895,7 +926,7 @@ function UserStyleEditorForm({
           </div>
           <label>
             Avoid
-            <textarea
+            <Textarea
               value={avoidRulesText}
               onChange={(event) => setAvoidRulesText(event.target.value)}
               rows={3}
@@ -909,8 +940,7 @@ function UserStyleEditorForm({
           <label className="user-style-upload">
             <Upload width={24} height={24} />
             Add reference images
-            <input
-              type="file"
+            <FileUploadInput
               accept="image/*"
               multiple
               aria-label="Add style reference images"
@@ -932,14 +962,16 @@ function UserStyleEditorForm({
                   {image.sizeBytes ? ` · ${formatBytes(image.sizeBytes)}` : ''}
                 </p>
                 <div className="user-style-chip-list">
-                  <button
+                  <Button
+                    variant="ghost"
                     type="button"
                     aria-pressed={image.included}
                     onClick={() => updateReferenceImage(image.id, { included: !image.included })}
                   >
                     {image.included ? 'Included' : 'Excluded'}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="ghost"
                     type="button"
                     onClick={() =>
                       updateReferenceImage(image.id, {
@@ -949,18 +981,20 @@ function UserStyleEditorForm({
                     }
                   >
                     {image.role === 'avoid_reference' ? 'Avoid' : 'Style reference'}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
                     type="button"
                     aria-label={`Remove ${image.name}`}
                     onClick={() => handleRemoveReferenceImage(image.id)}
                   >
                     <X width={14} height={14} />
-                  </button>
+                  </Button>
                 </div>
                 <label>
                   Reference notes
-                  <input
+                  <Input
                     value={image.notes ?? ''}
                     onChange={(event) =>
                       updateReferenceImage(image.id, { notes: event.target.value })
@@ -975,22 +1009,40 @@ function UserStyleEditorForm({
       {section === 'assistant' && (
         <>
           <h3>Develop your style</h3>
-          <label>
-            Action
-            <select
-              value={assistAction}
-              onChange={(event) => setAssistAction(event.target.value as UserStyleDraftAction)}
+          <Field>
+            <FieldLabel className="block">Action</FieldLabel>
+            <Select<string>
+              modal={false}
+              value={String(assistAction)}
+              onValueChange={(nextValue: string | null) =>
+                setAssistAction((nextValue ?? '') as UserStyleDraftAction)
+              }
+              items={[
+                ...[
+                  DRAFT_ACTIONS.map((action) => ({
+                    value: String(action.id),
+                    label: String(action.label),
+                  })),
+                ]
+                  .flat()
+                  .filter((item) => item != null && typeof item === 'object'),
+              ]}
             >
-              {DRAFT_ACTIONS.map((action) => (
-                <option key={action.id} value={action.id}>
-                  {action.label}
-                </option>
-              ))}
-            </select>
-          </label>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {DRAFT_ACTIONS.map((action) => (
+                  <SelectItem key={action.id} value={String(action.id)}>
+                    {action.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
           <label>
             Instructions
-            <textarea
+            <Textarea
               aria-label="Style assistant instructions"
               value={assistPrompt}
               onChange={(event) => setAssistPrompt(event.target.value)}
@@ -1002,26 +1054,28 @@ function UserStyleEditorForm({
             <summary>Fields the assistant can change</summary>
             <div className="user-style-chip-list">
               {DRAFT_FIELD_SWITCHES.map((field) => (
-                <button
+                <Button
+                  variant="ghost"
                   key={field.id}
                   type="button"
                   aria-pressed={!disabledDraftFieldSet.has(field.id)}
                   onClick={() => toggleDraftField(field.id)}
                 >
                   {field.label}
-                </button>
+                </Button>
               ))}
             </div>
           </details>
-          <button
+          <Button
+            variant="default"
             type="button"
-            className="studio-primary-control"
             onClick={handleAssist}
             disabled={isAssisting || isSaving}
+            className=""
           >
             <Sparkles width={16} height={16} />
             {isAssisting ? 'Working…' : 'Apply assistant draft'}
-          </button>
+          </Button>
         </>
       )}
     </section>

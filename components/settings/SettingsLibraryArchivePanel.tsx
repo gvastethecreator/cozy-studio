@@ -1,3 +1,5 @@
+import { FileUploadInput } from '@/components/ui/file-upload';
+import { Button } from '@/components/ui/button';
 import { useRef, useState } from 'react';
 import { useToastUi, useWorkspaceState } from '../../contexts/GlobalContext';
 import { LIBRARY_ARCHIVE_MAX_BYTES } from '../../packages/shared/src/libraryArchive';
@@ -69,26 +71,28 @@ export function SettingsLibraryArchivePanel() {
         workspace. Up to 1 GiB.
       </p>
       <div className="flex flex-wrap gap-2">
-        <button
+        <Button
+          variant="secondary"
           type="button"
-          className="studio-ghost-control px-3"
           disabled={busy}
           onClick={() => void exportWorkspace()}
           aria-label="Export this workspace"
+          className=" px-3"
         >
           Export this workspace
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="secondary"
           type="button"
-          className="studio-ghost-control px-3"
           disabled={busy}
           onClick={() => picker.current?.click()}
+          className=" px-3"
         >
           Import a Library archive
-        </button>
-        <input
+        </Button>
+        <FileUploadInput
           ref={picker}
-          type="file"
+
           accept=".zip,application/zip"
           className="hidden"
           aria-label="Library archive ZIP"

@@ -1,3 +1,5 @@
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import React from 'react';
 import {
   Clock,
@@ -141,7 +143,7 @@ export function WorkspaceStrip({
     >
       {isCompact ? (
         <div className="sticky top-0 z-10 bg-[color:var(--wb-panel)] pb-1">
-          <input
+          <Input
             ref={filterRef}
             type="search"
             value={filter}
@@ -153,7 +155,7 @@ export function WorkspaceStrip({
             }}
             aria-label={t('workspaces.filterLabel')}
             placeholder={t('workspaces.filterPlaceholder')}
-            className="studio-field h-9 w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2.5 text-[12px] text-[color:var(--wb-ink)] placeholder:text-[color:var(--wb-muted)]"
+            className=" h-9 w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2.5 text-[12px] text-[color:var(--wb-ink)] placeholder:text-[color:var(--wb-muted)]"
           />
           {query && !firstMatch ? (
             <p role="status" className="px-1 pt-2 text-[12px] text-[color:var(--wb-muted)]">
@@ -200,7 +202,8 @@ export function WorkspaceStrip({
               contentClassName={contextMenuWorkspaceId === workspace.id ? 'hidden' : ''}
               position="bottom"
             >
-              <button
+              <Button
+                variant="ghost"
                 type="button"
                 aria-current={isActive ? 'page' : undefined}
                 aria-expanded={contextMenuWorkspaceId === workspace.id ? true : undefined}
@@ -274,7 +277,7 @@ export function WorkspaceStrip({
                 >
                   {formattedImageCount}
                 </span>
-              </button>
+              </Button>
             </Tooltip>
             <Tooltip
               content="Workspace menu"
@@ -282,7 +285,8 @@ export function WorkspaceStrip({
               contentClassName={contextMenuWorkspaceId === workspace.id ? 'hidden' : ''}
               position="bottom"
             >
-              <button
+              <Button
+                variant="ghost"
                 type="button"
                 aria-label={`Open workspace menu for ${workspaceName}`}
                 aria-expanded={contextMenuWorkspaceId === workspace.id ? true : undefined}
@@ -309,7 +313,7 @@ export function WorkspaceStrip({
                 }`}
               >
                 <DotsVertical width={15} height={15} />
-              </button>
+              </Button>
             </Tooltip>
             {editingWorkspaceId === workspace.id && (
               <WorkspaceRename
@@ -364,7 +368,8 @@ export function WorkspaceStrip({
         );
       })}
       <Tooltip content="Create workspace" position="bottom">
-        <button
+        <Button
+          variant="ghost"
           type="button"
           onClick={() => {
             setWorkspaceUi((prev) => ({ ...prev, contextMenuWorkspaceId: null }));
@@ -374,7 +379,7 @@ export function WorkspaceStrip({
           className={`studio-command-surface studio-hit-target flex size-10 cursor-pointer items-center justify-center rounded-[var(--wb-radius)] border border-dashed border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] text-[color:var(--wb-dim)] transition-[color,background-color,border-color,opacity,transform] hover:bg-accent-500/20 hover:text-[color:var(--wb-ink)] ${isCompact ? 'w-full' : ''}`}
         >
           <Plus width={16} height={16} />
-        </button>
+        </Button>
       </Tooltip>
     </div>
   );
@@ -480,7 +485,7 @@ function WorkspaceRename({
       aria-label="Rename workspace"
       className="absolute left-1/2 top-full z-50 mt-1.5 flex -translate-x-1/2 gap-2 rounded-[var(--wb-radius)] p-1.5"
     >
-      <input
+      <Input
         ref={(el) => el?.focus()}
         value={editingName}
         onChange={(event) => setEditingName(event.target.value)}

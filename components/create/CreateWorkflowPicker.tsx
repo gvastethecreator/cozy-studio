@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import React, {
   lazy,
   Suspense,
@@ -127,9 +128,9 @@ export const CreateWorkflowPicker: React.FC<CreateWorkflowPickerProps> = ({
       {open && <div ref={backdropRef} className="create-workflow-backdrop" aria-hidden="true" />}
       <div ref={rootRef} className="create-workflow-row">
         <Tooltip content="Workflow" position="bottom">
-          <button
+          <Button
+            variant="secondary"
             type="button"
-            className="create-workflow-quiet-select studio-control"
             data-workflow-accent={active?.accentColor ?? 'purple'}
             data-workflow-icon={activeId ?? 'default'}
             aria-label={`Workflow: ${selectedLabel}`}
@@ -145,6 +146,7 @@ export const CreateWorkflowPicker: React.FC<CreateWorkflowPickerProps> = ({
                 setOpen('keyboard');
               }
             }}
+            className="create-workflow-quiet-select "
           >
             <Suspense fallback={<MediaImage width={16} height={16} aria-hidden="true" />}>
               <WorkflowIcon id={activeId ?? 'default'} />
@@ -157,7 +159,7 @@ export const CreateWorkflowPicker: React.FC<CreateWorkflowPickerProps> = ({
               className={`create-workflow-chevron${open ? ' is-open' : ''}`}
               aria-hidden="true"
             />
-          </button>
+          </Button>
         </Tooltip>
         {open ? (
           <div

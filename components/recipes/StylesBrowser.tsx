@@ -1,3 +1,6 @@
+import { FileUploadInput } from '@/components/ui/file-upload';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { RecipeWorkbenchContext } from './recipeWorkbenchContextState';
 import { getStyleCategoryDisplayName } from './styles/collections/categoryDisplayNames';
 import { runtimeLogger } from '../../utils/runtimeLogger';
@@ -2012,8 +2015,7 @@ function StylesBrowserView({
           {explorerOpen && !catalogExpanded && inspectedStyle ? styleDetail : <RecipeResults />}
         </RecipeLayout>
       )}
-      <input
-        type="file"
+      <FileUploadInput
         ref={fileInputRef}
         aria-label="Upload reference images"
         onChange={(e) => {
@@ -2165,7 +2167,8 @@ function StyleCompositionControls({
         <div className="style-prompt-notice" role="status">
           {promptNotice}
           {previousPrompt !== null && (
-            <button
+            <Button
+              variant="ghost"
               type="button"
               onClick={() => {
                 updateConfig('prompt', previousPrompt);
@@ -2174,7 +2177,7 @@ function StyleCompositionControls({
               }}
             >
               Undo
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -2202,9 +2205,9 @@ function StyleCompositionControls({
         />
       </React.Suspense>
       {selectedStyles.length > 0 ? (
-        <button
+        <Button
+          variant="ghost"
           type="button"
-          className="cs-advanced-toggle"
           data-style-advanced-toggle
           aria-expanded={advancedOpen}
           aria-controls="style-advanced-panel"
@@ -2212,10 +2215,11 @@ function StyleCompositionControls({
             setAdvancedOpen((open) => !open);
             openStyleCatalog();
           }}
+          className="cs-advanced-toggle"
         >
           <span>Advanced layers</span>
           <SlidersHorizontal width={13} height={13} />
-        </button>
+        </Button>
       ) : null}
       {advancedOpen && selectedStyles.length > 0 ? (
         <RecipeSidePanel>
@@ -2229,7 +2233,9 @@ function StyleCompositionControls({
             <div className="create-side-panel-head">
               <strong>Advanced layers</strong>
               <span className="create-side-panel-count">{selectedStyles.length} active</span>
-              <button
+              <Button
+                variant="ghost"
+                size="icon"
                 type="button"
                 aria-label="Close advanced layers"
                 onClick={() => {
@@ -2238,7 +2244,7 @@ function StyleCompositionControls({
                 }}
               >
                 <X width={14} height={14} />
-              </button>
+              </Button>
             </div>
             <div className="create-side-panel-body custom-scrollbar">
               <React.Suspense fallback={<LazySurfaceFallback label="Loading advanced controls" />}>
@@ -2268,7 +2274,8 @@ function StyleCompositionControls({
           ) : null}
         </div>
       ) : null}
-      <button
+      <Button
+        variant="ghost"
         type="button"
         onClick={handleGenerateSelectedStyles}
         disabled={activeSelectedStyleCount === 0 || Boolean(grokGenerateBlock)}
@@ -2280,7 +2287,7 @@ function StyleCompositionControls({
       >
         <Play width={16} height={16} />
         {isGenerating ? 'Queue' : 'Generate'}
-      </button>
+      </Button>
     </RecipeControls>
   );
 }
@@ -2397,13 +2404,13 @@ function StyleTargetFields({
   return fields.map(({ key, label, placeholder }) => (
     <label key={key} className="block space-y-1 text-xs font-semibold">
       <span>{label}</span>
-      <input
+      <Input
         type="text"
         value={styleTargets[key] ?? ''}
         placeholder={placeholder}
         maxLength={1000}
         onChange={(event) => setStyleTarget(key, event.target.value)}
-        className="studio-input w-full text-xs font-normal"
+        className=" w-full text-xs font-normal"
       />
     </label>
   ));
@@ -2424,13 +2431,14 @@ function StyleApplicationMode({
         const isActive = intentionalMode === mode;
 
         return (
-          <button
+          <Button
+            variant="default"
             key={mode}
             type="button"
             aria-pressed={isActive}
             onClick={() => setIntentionalMode(mode)}
             className={`${
-              isActive ? 'studio-primary-control' : 'studio-ghost-control'
+              isActive ? '' : ''
             } min-h-8 flex-1 gap-1.5 px-2 text-xs font-semibold capitalize transition-[background-color,border-color,color,box-shadow]`}
           >
             <Check
@@ -2441,7 +2449,7 @@ function StyleApplicationMode({
               className={isActive ? 'opacity-100' : 'opacity-0'}
             />
             <span>{mode}</span>
-          </button>
+          </Button>
         );
       })}
     </div>

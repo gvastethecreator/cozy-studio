@@ -23,3 +23,20 @@ if (typeof window !== 'undefined') {
   const { configure } = await import('@testing-library/react');
   configure({ asyncUtilTimeout: 3000 });
 }
+
+// UI SDK presence and top-layer primitives require browser APIs that jsdom does not implement.
+// Real focus, animation and placement still belong to the browser evidence.
+if (typeof document !== 'undefined' && typeof HTMLElement !== 'undefined') {
+  HTMLElement.prototype.showPopover = function () {};
+  HTMLElement.prototype.hidePopover = function () {};
+  Element.prototype.getAnimations = () => [];
+  Element.prototype.scrollIntoView = function () {};
+  Element.prototype.checkVisibility = () => true;
+  document.elementFromPoint = () => null;
+  document.elementsFromPoint = () => [];
+  document.head.append(
+    Object.assign(document.createElement('style'), {
+      textContent: '[popover]:not([hidden]) { display: block !important }',
+    }),
+  );
+}

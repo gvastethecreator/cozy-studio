@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { ArrowLeft, MediaImage } from 'iconoir-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { previewImageUrl } from '../../services/studio-api/extensions';
@@ -90,14 +91,15 @@ function PackCover({ pack, onOpen }: { pack: BrowsablePack; onOpen: () => void }
       ? previewImageUrl(state.value.imageBase, state.value.preview.cover)
       : null;
   return (
-    <button
+    <Button
+      variant="ghost"
       ref={(element) => {
         ref.current = element;
       }}
       type="button"
       onClick={onOpen}
-      className="studio-list-row group grid overflow-hidden text-left"
       aria-label={`Open ${pack.title}`}
+      className="studio-list-row group grid overflow-hidden text-left"
     >
       <span className="relative block aspect-[4/3] overflow-hidden bg-[color:var(--wb-well)]">
         {cover ? (
@@ -122,7 +124,7 @@ function PackCover({ pack, onOpen }: { pack: BrowsablePack; onOpen: () => void }
           <span className="truncate text-xs studio-muted">{pack.subtitle}</span>
         </span>
       </span>
-    </button>
+    </Button>
   );
 }
 
@@ -157,14 +159,15 @@ export function PackDetail({
   return (
     <section className="grid gap-3" aria-label={`${pack.title} preview`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <button
+        <Button
+          variant="secondary"
           type="button"
           onClick={onBack}
-          className="studio-ghost-control flex items-center gap-2 px-3"
+          className=" flex items-center gap-2 px-3"
         >
           <ArrowLeft width={14} height={14} />
           Back to packs
-        </button>
+        </Button>
         {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
       </div>
       <div>
@@ -192,14 +195,15 @@ export function PackDetail({
           <p role="alert" className="text-xs text-[color:var(--wb-danger)]">
             {state.message}
           </p>
-          <button
+          <Button
+            variant="secondary"
             type="button"
             onClick={retry}
-            className="studio-ghost-control px-3"
             aria-label={`Retry loading ${pack.title} preview`}
+            className=" px-3"
           >
             Retry
-          </button>
+          </Button>
         </div>
       ) : null}
       {preview ? (

@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import {
   Check,
   Copy,
@@ -92,9 +93,9 @@ function StylePresetResultButton({
 }: StylePresetResultButtonProps) {
   const name = getStyleRuntimePresetDisplayName(preset);
   return (
-    <button
+    <Button
+      variant="ghost"
       type="button"
-      className="style-card-image-hit"
       aria-label={
         onPreview
           ? `Preview style ${name}`
@@ -105,6 +106,7 @@ function StylePresetResultButton({
       aria-pressed={onPreview || workflowPromptOnly ? undefined : active}
       disabled={!onPreview && selectionDisabled}
       onClick={() => (onPreview ? onPreview() : onApply(preset))}
+      className="style-card-image-hit"
     >
       {activeCardImage ? (
         <FadeImageComponent
@@ -134,7 +136,7 @@ function StylePresetResultButton({
           <Check width={14} height={14} />
         </span>
       )}
-    </button>
+    </Button>
   );
 }
 
@@ -213,9 +215,9 @@ export const StylePresetCard = React.memo(function StylePresetCard({
         </div>
 
         <div className="style-card-footer">
-          <button
+          <Button
+            variant="ghost"
             type="button"
-            className="style-tile-caption"
             onClick={() => onApply(preset)}
             disabled={selectionDisabled}
             aria-pressed={workflowPromptOnly ? undefined : active}
@@ -225,9 +227,10 @@ export const StylePresetCard = React.memo(function StylePresetCard({
                 : `${active ? 'Remove' : 'Select'} style ${presetDisplayName}`
             }
             data-tooltip={presetDisplayName}
+            className="style-tile-caption"
           >
             <span>{presetDisplayName}</span>
-          </button>
+          </Button>
           <StylePresetCardActions
             preset={preset}
             favorite={favorite}
@@ -258,15 +261,19 @@ function StylePresetCardActions({
   const presetDisplayName = getStyleRuntimePresetDisplayName(preset);
   return (
     <div className="style-card-actions">
-      <button
+      <Button
+        variant="ghost"
+        size="icon"
         type="button"
         aria-label={`${favorite ? 'Unfavorite' : 'Favorite'} ${presetDisplayName}`}
         aria-pressed={favorite}
         onClick={() => onToggleFavorite(preset.id)}
       >
         {favorite ? <HeartSolid width={14} height={14} /> : <Heart width={14} height={14} />}
-      </button>
-      <button
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon"
         type="button"
         aria-label={`Information about ${presetDisplayName}`}
         onClick={(event) => {
@@ -275,8 +282,10 @@ function StylePresetCardActions({
         }}
       >
         <Eye width={16} height={16} />
-      </button>
-      <button
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon"
         type="button"
         aria-label={
           copied ? `Prompt copied for ${presetDisplayName}` : `Copy prompt for ${presetDisplayName}`
@@ -284,9 +293,11 @@ function StylePresetCardActions({
         onClick={(event) => onCopy(event, preset)}
       >
         {copied ? <Check width={16} height={16} /> : <Copy width={16} height={16} />}
-      </button>
+      </Button>
       {onUsePrompt && (
-        <button
+        <Button
+          variant="ghost"
+          size="icon"
           type="button"
           aria-label={`Use ${presetDisplayName} as prompt`}
           onClick={(event) => {
@@ -295,7 +306,7 @@ function StylePresetCardActions({
           }}
         >
           <TextPlus width={16} height={16} />
-        </button>
+        </Button>
       )}
     </div>
   );

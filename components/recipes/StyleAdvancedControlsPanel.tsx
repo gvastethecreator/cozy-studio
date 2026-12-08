@@ -1,3 +1,5 @@
+import { Button } from '@/components/ui/button';
+import { Slider } from '@/components/ui/Slider';
 import { Check } from 'iconoir-react';
 import React from 'react';
 import { getStyleRuntimePresetDisplayName, type StyleRuntimePreset } from './stylesData';
@@ -74,7 +76,8 @@ export const StyleAdvancedControlsPanel: React.FC<StyleAdvancedControlsPanelProp
                     {presetName}
                   </div>
                 </div>
-                <button
+                <Button
+                  variant="ghost"
                   type="button"
                   onClick={() => onToggleStyleEnabled(slot.preset.id)}
                   aria-pressed={enabled}
@@ -86,14 +89,15 @@ export const StyleAdvancedControlsPanel: React.FC<StyleAdvancedControlsPanelProp
                 >
                   <Check width={11} height={11} />
                   {enabled ? 'On' : 'Off'}
-                </button>
+                </Button>
               </div>
 
               <div className="mb-2 flex flex-wrap gap-1">
                 {STYLE_AVOID_RULE_MODES.map((mode) => {
                   const active = (slot.avoidRulesMode ?? 'merge') === mode.id;
                   return (
-                    <button
+                    <Button
+                      variant="ghost"
                       type="button"
                       key={mode.id}
                       onClick={() => onSetAvoidRulesMode(slot.preset.id, mode.id)}
@@ -104,7 +108,7 @@ export const StyleAdvancedControlsPanel: React.FC<StyleAdvancedControlsPanelProp
                       }`}
                     >
                       {mode.label}
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
@@ -118,7 +122,8 @@ export const StyleAdvancedControlsPanel: React.FC<StyleAdvancedControlsPanelProp
                       key={field.id}
                       className="grid grid-cols-[4.9rem_minmax(0,1fr)] items-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-black/22 p-1.5"
                     >
-                      <button
+                      <Button
+                        variant="ghost"
                         type="button"
                         onClick={() => onToggleField(slot.preset.id, field.id)}
                         aria-pressed={fieldEnabled}
@@ -129,24 +134,19 @@ export const StyleAdvancedControlsPanel: React.FC<StyleAdvancedControlsPanelProp
                         }`}
                       >
                         {field.label}
-                      </button>
+                      </Button>
                       <div className="flex min-w-0 items-center gap-1.5">
-                        <input
-                          type="range"
+                        <Slider
                           min={0.1}
                           max={1}
                           step={0.05}
                           disabled={!fieldEnabled}
                           value={fieldState.weight}
-                          onChange={(event) =>
-                            onUpdateFieldWeight(
-                              slot.preset.id,
-                              field.id,
-                              Number(event.target.value),
-                            )
-                          }
-                          className="studio-range"
+                          className=""
                           aria-label={`${field.label} weight ${presetName}`}
+                          onValueChange={(nextValue) =>
+                            onUpdateFieldWeight(slot.preset.id, field.id, nextValue)
+                          }
                         />
                         <span className="w-7 text-right text-[length:var(--wbp-label)] font-semibold tabular-nums text-[color:var(--wb-muted)]">
                           {formatStyleLayerFieldWeight(fieldState.weight)}

@@ -1,3 +1,5 @@
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import React from 'react';
 import { useT } from '../lib/i18n';
 
@@ -51,7 +53,9 @@ export function TagColorPicker({
   return (
     <div className="organization-color-picker" aria-label={t('library.picker.tagColor')}>
       {COLORS.map((color) => (
-        <button
+        <Button
+          variant="ghost"
+          size="icon"
           key={color}
           type="button"
           aria-label={t('library.picker.color', { color })}
@@ -62,20 +66,21 @@ export function TagColorPicker({
       ))}
       <label className="organization-custom-color" title={t('library.picker.customColor')}>
         <span className="sr-only">{t('library.picker.customTagColor')}</span>
-        <input
+        <Input
           type="color"
           aria-label={t('library.picker.customTagColor')}
           value={value ?? '#818cf8'}
           onChange={(event) => onChange(event.target.value)}
         />
       </label>
-      <button
+      <Button
+        variant="ghost"
         type="button"
         aria-label={t('library.picker.clearTagColor')}
         onClick={() => onChange(null)}
       >
         ×
-      </button>
+      </Button>
     </div>
   );
 }
@@ -92,7 +97,9 @@ export function CollectionEmojiPicker({
     <div className="organization-emoji-picker">
       <div role="group" aria-label={t('library.picker.collectionEmoji')}>
         {EMOJIS.map((emoji) => (
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
             key={emoji}
             type="button"
             aria-label={t('library.picker.emoji', { emoji })}
@@ -100,12 +107,12 @@ export function CollectionEmojiPicker({
             onClick={() => onChange(emoji)}
           >
             {emoji}
-          </button>
+          </Button>
         ))}
       </div>
       <label className="flex items-center gap-2 text-xs">
         {t('library.picker.customEmoji')}
-        <input
+        <Input
           className="studio-well min-w-0 flex-1"
           aria-label={t('library.picker.customCollectionEmoji')}
           value={value ?? ''}

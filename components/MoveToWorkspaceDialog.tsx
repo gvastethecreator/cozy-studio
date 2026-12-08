@@ -1,3 +1,12 @@
+import { Field, FieldLabel } from '@/components/ui/field';
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
 import React, { useEffect, useEffectEvent, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { StudioWorkspace } from '../packages/shared/src';
@@ -95,39 +104,51 @@ export function MoveToWorkspaceDialog({
         ) : targets.length === 0 ? (
           <p className="mt-4 text-xs">{t('library.move.noTargets')}</p>
         ) : (
-          <label className="mt-4 block text-xs">
-            {t('library.move.target')}
-            <select
-              className="studio-well mt-1 w-full"
-              value={target}
+          <Field className="mt-4 block text-xs">
+            <FieldLabel className="block">{t('library.move.target')}</FieldLabel>
+            <Select<string>
+              modal={false}
+              value={String(target)}
               disabled={moving}
-              onChange={(event) => setTarget(event.target.value)}
+              onValueChange={(nextValue: string | null) => setTarget(nextValue ?? '')}
+              items={[
+                ...[targets.map(({ id, name }) => ({ value: String(id), label: String(name) }))]
+                  .flat()
+                  .filter((item) => item != null && typeof item === 'object'),
+              ]}
             >
-              {targets.map(({ id, name }) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
+              <SelectTrigger className="studio-well mt-1 w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {targets.map(({ id, name }) => (
+                  <SelectItem key={id} value={String(id)}>
+                    {name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
         )}
         <div className="mt-5 flex justify-end gap-2">
-          <button
+          <Button
+            variant="secondary"
             type="button"
             onClick={onClose}
             disabled={moving}
-            className="studio-ghost-control rounded border border-[color:var(--wb-line)] px-3 py-2 text-xs"
+            className=" rounded border border-[color:var(--wb-line)] px-3 py-2 text-xs"
           >
             {t('library.move.cancel')}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="secondary"
             type="button"
             onClick={() => void move()}
             disabled={moving || !target}
-            className="studio-control rounded px-3 py-2 text-xs font-semibold"
+            className=" rounded px-3 py-2 text-xs font-semibold"
           >
             {moving ? t('library.move.moving') : t('library.move.submit')}
-          </button>
+          </Button>
         </div>
       </div>
     </dialog>,

@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Xmark as X } from 'iconoir-react';
 
@@ -90,14 +91,15 @@ export function RuntimeStatusPanel({
     >
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold">Studio status</h3>
-        <button
+        <Button
+          variant="ghost"
           type="button"
           aria-label="Close status"
           onClick={onClose}
           className="studio-hit-target rounded-[var(--wb-radius)] p-1 text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
         >
           <X width={16} height={16} />
-        </button>
+        </Button>
       </div>
 
       <Section title="Server">
@@ -165,9 +167,9 @@ export function RuntimeStatusPanel({
           <span>
             {activeCount} active · {reviewCount} need review
           </span>
-          <button type="button" onClick={onOpenJobs} className="underline">
+          <Button variant="ghost" type="button" onClick={onOpenJobs} className="underline">
             Open jobs
-          </button>
+          </Button>
         </div>
         {details.stuckJobCount > 0 ? (
           <p className="py-1 text-[color:var(--wb-warning)]">
@@ -193,13 +195,13 @@ export function RuntimeStatusPanel({
       ) : null}
 
       <div className="flex flex-wrap justify-end gap-2 border-t border-[color:var(--wb-line)] pt-2">
-        <button type="button" onClick={onOpenSetupGuide} className={BUTTON}>
+        <Button variant="ghost" type="button" onClick={onOpenSetupGuide} className={BUTTON}>
           Setup guide
-        </button>
+        </Button>
         {onOpenSettings ? (
-          <button type="button" onClick={onOpenSettings} className={BUTTON}>
+          <Button variant="ghost" type="button" onClick={onOpenSettings} className={BUTTON}>
             Settings
-          </button>
+          </Button>
         ) : null}
       </div>
     </div>

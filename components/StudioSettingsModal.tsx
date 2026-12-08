@@ -1,3 +1,4 @@
+import './settings/settings-compact.css';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
 import {

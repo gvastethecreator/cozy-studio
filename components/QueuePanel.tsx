@@ -221,9 +221,9 @@ function QueueNavigation({
               setVisibleCount(20);
             }}
             className={cn(
-              'min-h-9 rounded-[var(--wb-radius)] px-1 text-xs transition-colors',
+              'min-h-11 rounded-[var(--wb-radius)] px-1 text-xs transition-colors',
               view === item
-                ? 'bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] text-[color:var(--wb-ink)]'
+                ? 'bg-accent-tint text-[color:var(--wb-ink)]'
                 : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] hover:text-[color:var(--wb-ink)]',
             )}
           >
@@ -629,24 +629,34 @@ function QueueJobList({
           return (
             <div key={groupId} className="space-y-2">
               {group.length > 1 && (
-                <div className="flex items-center justify-between gap-2 pt-3 text-xs text-[color:var(--wb-ink)]">
-                  <p data-tooltip={opening || undefined}>
-                    {resolveQueueRecipeLabel(group[0].recipeId, group[0].kind)} · {group.length}{' '}
-                    jobs
-                  </p>
-                  {selectReview ? (
-                    <Button
-                      variant="ghost"
-                      type="button"
-                      onClick={() => toggleReview(group.map((job) => job.id))}
-                      className="min-h-8 rounded-[var(--wb-radius)] px-2 hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]"
-                    >
-                      {group.every((job) => selectedReviewIds.has(job.id))
-                        ? 'Clear group'
-                        : 'Select group'}
-                    </Button>
-                  ) : null}
-                </div>
+                <header className="space-y-1 pt-2">
+                  <div className="flex items-center justify-between gap-2 text-sm text-[color:var(--wb-ink)]">
+                    <p>
+                      {resolveQueueRecipeLabel(group[0].recipeId, group[0].kind)} · {group.length}{' '}
+                      jobs
+                    </p>
+                    {selectReview ? (
+                      <Button
+                        variant="ghost"
+                        type="button"
+                        onClick={() => toggleReview(group.map((job) => job.id))}
+                        className="min-h-8 rounded-[var(--wb-radius)] px-2 hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]"
+                      >
+                        {group.every((job) => selectedReviewIds.has(job.id))
+                          ? 'Clear group'
+                          : 'Select group'}
+                      </Button>
+                    ) : null}
+                  </div>
+                  {opening && (
+                    <div className="rounded-[var(--wb-radius)] bg-[color:var(--wb-well)] px-3 py-2 text-sm">
+                      <span className="text-xs text-[color:var(--wb-muted)]">Shared prompt</span>
+                      <p className="line-clamp-3 break-words" data-tooltip={opening}>
+                        {opening}
+                      </p>
+                    </div>
+                  )}
+                </header>
               )}
               {group.map((job, index) => (
                 <ServerJobItem
@@ -654,7 +664,7 @@ function QueueJobList({
                   job={job}
                   showBatch={index === 0}
                   showRecipe={group.length === 1}
-                  promptText={tails[index]}
+                  promptText={opening ? `Variation: ${tails[index]}` : tails[index]}
                   waitReason={
                     job.status === 'queued' && waitReasons.has(job.id)
                       ? formatWaitReason(waitReasons.get(job.id)!)
@@ -1004,7 +1014,7 @@ function JobItemActions({
           type="button"
           aria-label={`Cancel backend job ${job.id}`}
           onClick={onCancel}
-          className="min-h-8 rounded-[var(--wb-radius)] px-2 text-xs text-[color:var(--wb-ink)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]"
+          className="min-h-11 rounded-[var(--wb-radius)] px-2 text-xs text-[color:var(--wb-ink)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]"
         >
           Cancel
         </Button>
@@ -1016,7 +1026,7 @@ function JobItemActions({
           aria-label={`${canResume ? 'Resume' : 'Retry'} backend job ${job.id}`}
           onClick={onRetry}
           data-tooltip={canResume ? 'Resume existing remote job' : 'Retry this job'}
-          className="flex min-h-8 items-center gap-1.5 rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-2 text-xs text-[color:var(--wb-ink)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]"
+          className="flex min-h-11 items-center gap-1.5 rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-2 text-xs text-[color:var(--wb-ink)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]"
         >
           <RotateCcw width={13} height={13} />
           {canResume ? 'Resume' : 'Retry'}
@@ -1079,78 +1089,98 @@ const ServerJobItem: React.FC<{
   const statusLabel =
     job.status === 'needs_review' ? 'Needs review' : formatQueueTaskLabel(job.status);
   const errorText = readableJobError(job);
+  const needsReview = job.status === 'needs_review';
+  const isActive = job.status === 'queued' || job.status === 'running';
+  const recoveryHint = needsReview
+    ? canResumeStudioJob(job)
+      ? 'Resume checks the existing remote result.'
+      : 'Inspect the result first. If no image arrived, mark as failed to enable Retry.'
+    : null;
 
   return (
     <article
       className={cn(
-        'overflow-hidden rounded-[var(--wb-radius)] border p-2.5',
+        'overflow-hidden rounded-[var(--wb-radius)] border p-2',
         isSelected
           ? 'border-[color:var(--border)] bg-accent-tint'
           : 'border-[color:var(--wb-border)] bg-white/[0.025]',
       )}
     >
-      <Button
-        variant="ghost"
-        type="button"
-        onClick={onInspect}
-        aria-label={`Inspect job: ${job.originalPrompt || 'Untitled job'}`}
-        className="block w-full rounded text-left"
-      >
-        <div className="mb-2 flex items-center justify-between gap-2 text-[11px]">
-          <span className={cn('flex items-center gap-1.5', getServerStatusColor(job.status))}>
-            <JobStatusIcon status={job.status} />
-            {statusLabel}
-          </span>
-          <time
-            dateTime={job.createdAt}
-            title={formatDateTime(job.createdAt)}
-            className="shrink-0 tabular-nums text-[color:var(--wb-muted)]"
-          >
-            {jobTimeLabel(job, nowMs, createdAtMs)}
-          </time>
-        </div>
-        <div className="flex items-start gap-2">
-          {previewSrc ? (
-            <img
-              src={previewSrc}
-              alt=""
-              width={36}
-              height={36}
-              className="size-9 shrink-0 rounded object-cover"
-              loading="lazy"
-              decoding="async"
-            />
+      <div className={cn('flex gap-2', isActive ? 'items-center' : 'items-start')}>
+        {selection ? (
+          <Checkbox
+            checked={selection.checked}
+            aria-label={`Select job: ${job.originalPrompt || 'Untitled job'}`}
+            className="mt-3 size-4 shrink-0"
+            onCheckedChange={selection.onToggle}
+          />
+        ) : null}
+        <Button
+          variant="ghost"
+          type="button"
+          onClick={onInspect}
+          aria-label={`Inspect job: ${job.originalPrompt || 'Untitled job'}`}
+          className="block h-auto min-h-11 min-w-0 flex-1 whitespace-normal rounded px-2 py-1.5 text-left"
+        >
+          <div className="mb-1 flex items-center justify-between gap-2 text-xs">
+            <span className={cn('flex items-center gap-1.5', getServerStatusColor(job.status))}>
+              <JobStatusIcon status={job.status} />
+              {statusLabel}
+            </span>
+            <time
+              dateTime={job.createdAt}
+              title={formatDateTime(job.createdAt)}
+              className="shrink-0 tabular-nums text-[color:var(--wb-muted)]"
+            >
+              {jobTimeLabel(job, nowMs, createdAtMs)}
+            </time>
+          </div>
+          <div className="flex items-start gap-2">
+            {previewSrc ? (
+              <img
+                src={previewSrc}
+                alt=""
+                width={36}
+                height={36}
+                className="size-9 shrink-0 rounded object-cover"
+                loading="lazy"
+                decoding="async"
+              />
+            ) : null}
+            <p
+              data-tooltip={job.originalPrompt || undefined}
+              className="line-clamp-2 min-w-0 break-words text-sm leading-snug text-[color:var(--wb-ink)]"
+            >
+              {promptText}
+            </p>
+          </div>
+          {needsReview || job.status === 'failed' ? (
+            <span className="mt-1 block text-sm text-[color:var(--wb-ink)] underline underline-offset-2">
+              Inspect details
+            </span>
           ) : null}
-          <p
-            data-tooltip={job.originalPrompt || undefined}
-            className="line-clamp-2 text-xs leading-relaxed text-[color:var(--wb-ink)]"
-          >
-            {promptText}
-          </p>
-        </div>
-      </Button>
+        </Button>
+        {isActive && <JobItemActions job={job} onCancel={onCancel} />}
+      </div>
       {waitReason ? (
         <p className="mt-2 text-xs text-[color:var(--wb-warning)] ">{waitReason}</p>
       ) : null}
       {errorText ? (
-        <p className="mt-2 line-clamp-2 text-[11px] leading-relaxed text-[color:var(--wb-danger)] ">
+        <p className="mt-2 break-words text-sm leading-snug text-[color:var(--wb-danger)]">
           {errorText}
         </p>
       ) : null}
-      <div className="flex items-center justify-between gap-2">
-        <span className="flex min-w-0 items-center gap-2 truncate text-[11px] text-[color:var(--wb-muted)]">
-          {selection ? (
-            <Checkbox
-              checked={selection.checked}
-              aria-label={`Select job: ${job.originalPrompt || 'Untitled job'}`}
-              className="size-4 shrink-0"
-              onCheckedChange={selection.onToggle}
-            />
-          ) : null}
-          {showRecipe ? recipeLabel : null}
-        </span>
-        <JobItemActions job={job} onRetry={onRetry} onCancel={onCancel} />
-      </div>
+      {recoveryHint && (
+        <p className="mt-1 text-sm leading-snug text-[color:var(--wb-muted)]">{recoveryHint}</p>
+      )}
+      {(!isActive || showRecipe) && (
+        <div className="flex items-center justify-between gap-2">
+          <span className="min-w-0 truncate text-xs text-[color:var(--wb-muted)]">
+            {showRecipe ? recipeLabel : null}
+          </span>
+          {!isActive && <JobItemActions job={job} onRetry={onRetry} onCancel={onCancel} />}
+        </div>
+      )}
       {job.batchId && showBatch ? (
         <details
           onToggle={(event) => setBatchOpen(event.currentTarget.open)}

@@ -395,7 +395,7 @@ function TimelineCanvas({
             aspectRatio: ratioValue,
             width: `min(86vw, 72vh, calc((100dvh - var(--studio-chrome-block)) * ${ratioValue}))`,
             maxWidth: '100%',
-            maxHeight: 'calc(100dvh - var(--studio-chrome-block))',
+            maxHeight: '100%',
           }}
         >
           {activeImage ? (
@@ -461,14 +461,14 @@ function TimelineCanvas({
               />
             </>
           ) : (
-            <div className="flex size-full flex-col items-center justify-center">
+            <div className="flex size-full min-h-0 flex-col items-center justify-center gap-3 overflow-y-auto p-4">
               <Button
                 variant="ghost"
                 type="button"
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={handleDrop}
                 onClick={() => fileInputRef.current?.click()}
-                className="group flex size-full cursor-pointer flex-col items-center justify-center gap-6 bg-[color:color-mix(in_srgb,var(--wb-ink)_2%,transparent)] transition-colors hover:bg-[color:color-mix(in_srgb,var(--wb-ink)_6%,transparent)] appearance-none border-none p-0 m-0"
+                className="group flex h-auto w-full shrink-0 cursor-pointer flex-col items-center justify-center gap-3 bg-[color:color-mix(in_srgb,var(--wb-ink)_2%,transparent)] transition-colors hover:bg-[color:color-mix(in_srgb,var(--wb-ink)_6%,transparent)] appearance-none border-none p-0 m-0"
               >
                 <div className="size-20 rounded-full bg-[color:var(--wb-panel)] border border-[color:var(--wb-line)] flex items-center justify-center group-hover:scale-110 transition-transform shadow-2xl">
                   <Clock
@@ -505,7 +505,7 @@ function TimelineCanvas({
                       ?.focus(),
                   );
                 }}
-                className=" mb-6 px-4 py-2"
+                className="shrink-0 px-4 py-2"
               >
                 Create from prompt
               </Button>
@@ -542,7 +542,7 @@ function TimelineCanvas({
           </div>
         </div>
 
-        <div className="w-full h-28 relative group">
+        <div className={`w-full relative group ${timelineItems.length ? 'h-28' : 'h-12'}`}>
           {/* Playhead Indicator (Absolute Center) */}
           <div className="absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-0.5 bg-teal-500 z-30 pointer-events-none shadow-[0_0_15px_rgba(20,184,166,1)]">
             <div className="absolute top-0 left-1/2 size-0 -translate-x-1/2 border-r-[6px] border-r-transparent border-l-[6px] border-l-transparent border-t-8 border-t-teal-500/2" />
@@ -561,7 +561,7 @@ function TimelineCanvas({
 
             <div className="flex items-center gap-4 px-4">
               {timelineItems.length === 0 && (
-                <div className="h-20 w-48 flex items-center justify-center text-[length:var(--wbp-label)] text-[color:var(--wb-dim)] font-bold tracking-normal border border-[color:var(--wb-line)] rounded-[var(--wb-radius)] snap-center mx-auto border-dashed">
+                <div className="h-9 w-48 flex items-center justify-center text-[length:var(--wbp-label)] text-[color:var(--wb-dim)] font-bold tracking-normal border border-[color:var(--wb-line)] rounded-[var(--wb-radius)] snap-center mx-auto border-dashed">
                   Sequence Empty
                 </div>
               )}

@@ -847,7 +847,6 @@ function ToolbarOutputFormat({ model }: { model: ToolbarModel }) {
 function ToolbarRail({ model }: { model: ToolbarModel }) {
   const {
     toolScrollRef,
-    sourceFirst,
     isContextOnly,
     railTools,
     generationConfig,
@@ -856,25 +855,29 @@ function ToolbarRail({ model }: { model: ToolbarModel }) {
     selectedCodexTransport,
     updateConfig,
   } = model;
-  return (
-    <div ref={toolScrollRef} className="create-tool-scroll min-h-0 flex-1">
-      {!sourceFirst || isContextOnly ? railTools : null}
-      {isContextOnly ? (
+  if (isContextOnly) {
+    return (
+      <div ref={toolScrollRef} className="create-tool-scroll min-h-0 flex-1">
+        {railTools}
         <ToolbarRailContext model={model} />
-      ) : (
-        <>
-          <ToolbarRailPrompt model={model} />
-
-          {sourceFirst ? railTools : null}
-          <OutputBackgroundControl
-            config={{ ...generationConfig, recipeId: activeRecipe }}
-            providerId={activeProviderId}
-            transport={selectedCodexTransport}
-            onChange={(value) => updateConfig('outputBackground', value)}
-          />
-          <ToolbarOutputFormat model={model} />
-        </>
-      )}
+      </div>
+    );
+  }
+  return (
+    <div className="create-tool-body min-h-0 flex-1">
+      <div className="create-tool-primary">
+        <ToolbarRailPrompt model={model} />
+        <OutputBackgroundControl
+          config={{ ...generationConfig, recipeId: activeRecipe }}
+          providerId={activeProviderId}
+          transport={selectedCodexTransport}
+          onChange={(value) => updateConfig('outputBackground', value)}
+        />
+      </div>
+      <div ref={toolScrollRef} className="create-tool-scroll min-h-0 flex-1">
+        <ToolbarOutputFormat model={model} />
+        {railTools}
+      </div>
     </div>
   );
 }
@@ -1197,7 +1200,9 @@ function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
   );
   return (
     <div className="create-footer-meta">
-      <span className={`create-local-status${showsUsageNotice ? ' is-warning' : ''}`}>
+      <span
+        className={`create-local-status${showsUsageNotice || generateBlock || requirement ? ' is-warning' : ''}`}
+      >
         <span className="create-status-dot" aria-hidden="true" />
         <span
           id={
@@ -1440,6 +1445,11 @@ function ToolbarControls({ model }: { model: ToolbarModel }) {
         </p>
       ) : null}
       {isRail ? railAction : null}
+      {isRail && !isContextOnly && model.outputSummary.includes(' · ') ? (
+        <p className="create-output-summary studio-muted text-center text-sm">
+          {model.outputSummary}
+        </p>
+      ) : null}
       {!isContextOnly ? <ToolbarGenerateAction model={model} /> : null}
       {isRail && !isContextOnly ? <ToolbarFooterStatus model={model} /> : null}
     </div>
@@ -2549,7 +2559,7 @@ function ToolbarGenerateButton({ model }: { model: ToolbarModel }) {
       ) : isRail ? (
         <>
           <Sparkles width={17} height={17} aria-hidden="true" />
-          <span>{`Generate ${outputSummary}`}</span>
+          <span>{`Generate ${outputSummary.split(' · ')[0]}`}</span>
         </>
       ) : (
         <>

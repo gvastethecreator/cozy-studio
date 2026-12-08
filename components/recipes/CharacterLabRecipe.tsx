@@ -1392,7 +1392,6 @@ function CharacterSubjectControls({
     | 'workflow'
     | 'selectedAction'
     | 'sourceLabel'
-    | 'selectedAccent'
     | 'capabilityLabel'
     | 'subject'
     | 'setSubject'
@@ -1410,7 +1409,6 @@ function CharacterSubjectControls({
     workflow,
     selectedAction,
     sourceLabel,
-    selectedAccent,
     capabilityLabel,
     subject,
     setSubject,
@@ -1441,7 +1439,8 @@ function CharacterSubjectControls({
               </p>
             </div>
             <span
-              className={`rounded-[var(--wb-radius)] border px-2 py-1 text-[length:var(--wbp-label)] font-semibold tracking-normal ${selectedAccent.border} ${selectedAccent.text}`}
+              role="status"
+              className={`rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] px-2 py-1 text-[length:var(--wbp-label)] font-normal ${capabilityLabel === 'Ready' ? 'text-[color:var(--wb-success)]' : 'text-[color:var(--wb-warning)]'}`}
             >
               {capabilityLabel}
             </span>
@@ -1538,7 +1537,7 @@ function CharacterExecutionControls({
           </p>
         )}
       <Button
-        variant="default"
+        variant={blockMessage ? 'secondary' : 'default'}
         type="button"
         onClick={() => runAction(selectedAction)}
         disabled={Boolean(blockMessage)}
@@ -1566,7 +1565,7 @@ function CharacterExecutionControls({
                     : 'Generate'}{' '}
             {selectedAction.label}
           </span>
-          <span className="mt-0.5 block truncate text-[length:var(--wbp-label)] font-bold tracking-normal text-[color:var(--wb-on-fill)]">
+          <span className="mt-0.5 block truncate text-[length:var(--wbp-label)] font-bold tracking-normal text-current">
             {workflow.title}
           </span>
         </span>

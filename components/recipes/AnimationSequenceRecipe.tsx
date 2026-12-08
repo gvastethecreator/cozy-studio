@@ -1413,7 +1413,7 @@ function AnimationSequenceStage({
       data-recipe-stage
       className="flex min-h-0 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] xl:min-h-0"
     >
-      <div className="flex items-center justify-between gap-3 border-b border-[color:var(--wb-line)] p-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[color:var(--wb-line)] p-3">
         <div className="min-w-0">
           <div className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
             {activeRun ? 'Selected sequence' : 'New sequence draft'}
@@ -1422,7 +1422,7 @@ function AnimationSequenceStage({
             {activeRun?.title ?? 'Draft plan'}
           </h3>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <Button
             type="button"
             variant="secondary"
@@ -1453,7 +1453,7 @@ function AnimationSequenceStage({
             disabled={!activeRun || generatedCount < (activeRun?.frames.length ?? 1) || busy}
           >
             <Download width={13} height={13} />
-            GIF
+            Export GIF
           </Button>
         </div>
       </div>
@@ -1617,22 +1617,30 @@ function AnimationFrameGrid({
 >): React.ReactElement {
   return (
     <div className="custom-scrollbar overflow-y-auto p-3">
-      <AnimationFramePreview
-        key={activeRun?.id ?? 'draft'}
-        fps={activeRun?.contract.fps ?? contract.fps}
-        frames={framePlan.frames.map((frame) => {
-          const catalogImageId = activeRun?.frames.find(
-            (item) => item.id === frame.id,
-          )?.catalogImageId;
-          const image = resolveFrameImage(catalogImageId);
-          return {
-            id: frame.id,
-            catalogImageId,
-            src: image ? (image.preview ?? image.src) : undefined,
-            unavailable: image === null,
-          };
-        })}
-      />
+      <div
+        className={
+          activeRun?.frames.some((frame) => frame.catalogImageId)
+            ? undefined
+            : 'animation-draft-preview'
+        }
+      >
+        <AnimationFramePreview
+          key={activeRun?.id ?? 'draft'}
+          fps={activeRun?.contract.fps ?? contract.fps}
+          frames={framePlan.frames.map((frame) => {
+            const catalogImageId = activeRun?.frames.find(
+              (item) => item.id === frame.id,
+            )?.catalogImageId;
+            const image = resolveFrameImage(catalogImageId);
+            return {
+              id: frame.id,
+              catalogImageId,
+              src: image ? (image.preview ?? image.src) : undefined,
+              unavailable: image === null,
+            };
+          })}
+        />
+      </div>
       {activeRun && gifExport ? (
         <a
           className="mb-3 inline-block text-xs underline"
@@ -1643,7 +1651,7 @@ function AnimationFrameGrid({
         </a>
       ) : null}
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(112px,1fr))] gap-2">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(148px,1fr))] gap-2">
         {framePlan.frames.map((planFrame) => {
           const state = activeRun?.frames.find((frame) => frame.id === planFrame.id) ?? null;
           const generatedImage = resolveFrameImage(state?.catalogImageId);
@@ -1662,10 +1670,8 @@ function AnimationFrameGrid({
               onClick={() => setSelectedFrameId(planFrame.id)}
               aria-label={`Select ${frameLabel}, ${frameStatus}${blockedNote}`}
               aria-pressed={selected}
-              className={`group min-h-28 overflow-hidden rounded-[var(--wb-radius)] border text-left transition-colors ${
-                selected
-                  ? 'border-[color:color-mix(in_srgb,var(--wb-warning)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-warning)_10%,transparent)]'
-                  : getFrameTone(state)
+              className={`group flex h-auto min-h-28 min-w-0 flex-col items-stretch justify-start whitespace-normal overflow-hidden p-0 rounded-[var(--wb-radius)] border text-left transition-colors ${
+                selected ? 'border-[color:var(--wb-line)] bg-accent-tint' : getFrameTone(state)
               }`}
             >
               <div className="aspect-video bg-[color:var(--wb-well)]">
@@ -1691,7 +1697,8 @@ function AnimationFrameGrid({
                   {frameLabel}
                 </div>
                 <div className="mt-0.5 break-words text-[length:var(--wbp-label)] font-semibold tracking-normal opacity-70">
-                  {planFrame.semanticPhase} · {frameStatus}
+                  <span className="block">{planFrame.semanticPhase}</span>
+                  <span className="block">{frameStatus}</span>
                 </div>
               </div>
             </Button>
@@ -1731,7 +1738,7 @@ function AnimationSequenceStatus({
   return (
     <div className="border-t border-[color:var(--wb-line)] p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[length:var(--wbp-label)] font-normal tracking-normal text-[color:var(--wb-muted)]">
           <span className={activeRun ? 'text-[color:var(--wb-success)]' : ''}>1 Plan</span>
           <span
             className={

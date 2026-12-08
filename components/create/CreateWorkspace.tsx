@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import '../../styles/create-composer.css';
 import type { UseCatalogResult } from '../../hooks/useCatalogPage';
 import React, { Suspense, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
@@ -75,7 +76,7 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
 }) => {
   const { reduceMotion, animationEngine } = useAnimationEngine();
   const workspaceRef = useRef<HTMLDivElement>(null);
-  const [layout, setLayout] = useState<'wide' | 'split' | 'single'>('split');
+  const [workspaceWidth, setWorkspaceWidth] = useState(720);
   const context = useContext(RecipeWorkbenchContext);
   const [pane, setPane] = useState<'prompt' | 'workflow' | 'styles'>(
     workflowName ? 'workflow' : 'prompt',
@@ -120,6 +121,13 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
     setPanelExpanded(false);
     restoreControlsFocus(catalogTrigger.current, true);
   }, [panelExpanded, restoreControlsFocus]);
+  const layout =
+    workspaceWidth >=
+    (pane === 'styles' ? 1520 : routeKey === 'recipe-animation-sequence' ? 1380 : 1120)
+      ? 'wide'
+      : workspaceWidth >= 720
+        ? 'split'
+        : 'single';
   const promptHidden = panelExpanded || (layout !== 'wide' && pane !== 'prompt');
   const singlePane = layout === 'single' ? workspaceTab : null;
   const tabs = ['prompt', 'workflow', 'styles'] as const;
@@ -158,7 +166,7 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
     if (!element) return;
     const resize = () => {
       const width = element.clientWidth;
-      setLayout(width >= 1120 ? 'wide' : width >= 720 ? 'split' : 'single');
+      setWorkspaceWidth(width);
       onNarrowChange?.(width < 720);
     };
     resize();

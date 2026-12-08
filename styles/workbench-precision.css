@@ -4,29 +4,24 @@
    sliders/knobs/faders/XY pads, Compose editors, or Workbench.js. */
 
 :where(.wb, .wbp-system) {
-  --wbp-font-ui: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --wbp-font-ui: var(--app-font-family);
   --wbp-font-condensed:
     'Bahnschrift SemiCondensed', 'Roboto Condensed', 'Arial Narrow', 'Liberation Sans Narrow',
     sans-serif;
-  --wbp-font-mono: var(--wb-mono, ui-monospace, 'SF Mono', Consolas, monospace);
+  --wbp-font-mono: var(--app-font-mono);
   --wbp-font-label: var(--wbp-font-ui);
   --wbp-font-value: var(--wbp-font-mono);
   --wbp-font-heading: var(--wbp-font-ui);
   --wbp-font-caption: var(--wbp-font-ui);
   --wbp-scale: 1;
-  --wbp-accent: var(--wb-accent, #8b6cff);
-  --wbp-modulation: #b9a3d0;
-  --wbp-track: var(--wb-well, #0d0d0d);
-  --wbp-ink: var(--wb-ink, #e3e3e3);
-  --wbp-muted: var(--wb-muted, #a4a4a4);
-  --wbp-row: 32px;
+  --wbp-row: var(--row-height);
   --wbp-dial: 86px;
-  --wbp-text: 13px;
-  --wbp-label: 12px;
+  --wbp-text: var(--type-ui);
+  --wbp-label: var(--type-xs);
   --wbp-thumb: 12px;
   --wbp-gap: 12px;
   --wbp-pad: 18px;
-  --wbp-radius: 4px;
+  --wbp-radius: var(--radius-control);
 }
 
 :where(.wbp-system)[data-wbp-density='compact'] {
@@ -74,7 +69,7 @@
   --wbp-row: 24px;
   --wbp-dial: 54px;
   --wbp-text: 11px;
-  --wbp-label: 12px;
+  --wbp-label: var(--type-xs);
   --wbp-thumb: 10px;
 }
 
@@ -82,17 +77,17 @@
 .wbp[data-size='sm'] {
   --wbp-row: 28px;
   --wbp-dial: 70px;
-  --wbp-text: 13px;
-  --wbp-label: 12px;
+  --wbp-text: var(--type-ui);
+  --wbp-label: var(--type-xs);
   --wbp-thumb: 11px;
 }
 
 .wbp-system[data-wbp-size='md'],
 .wbp[data-size='md'] {
-  --wbp-row: 32px;
+  --wbp-row: var(--row-height);
   --wbp-dial: 90px;
-  --wbp-text: 13px;
-  --wbp-label: 12px;
+  --wbp-text: var(--type-ui);
+  --wbp-label: var(--type-xs);
   --wbp-thumb: 13px;
 }
 
@@ -101,7 +96,7 @@
   --wbp-row: 40px;
   --wbp-dial: 116px;
   --wbp-text: 15px;
-  --wbp-label: 12px;
+  --wbp-label: var(--type-xs);
   --wbp-thumb: 16px;
 }
 

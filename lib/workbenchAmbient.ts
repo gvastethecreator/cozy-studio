@@ -86,6 +86,7 @@ export function applyWorkbenchAmbientToDocument(
     if (key === 'className' || typeof value !== 'string') continue;
     root.setAttribute(key, value);
   }
+  root.classList.toggle('dark', props['data-appearance'] === 'dark');
   root.style.colorScheme = props['data-appearance'] === 'light' ? 'light' : 'dark';
   if (!('data-ambient-fallback' in props)) {
     root.removeAttribute('data-ambient-fallback');

@@ -28,11 +28,11 @@ it('retains exiting surfaces without interaction and cancels removal on rapid re
   expect(screen.getByRole('button', { name: 'Settings' })).toBeTruthy();
   view.rerender(surface(false));
   act(() => {
-    vi.advanceTimersByTime(100);
+    vi.advanceTimersByTime(149);
   });
   expect(screen.getByText('Settings').closest('[inert]')).toBeTruthy();
   act(() => {
-    vi.advanceTimersByTime(20);
+    vi.advanceTimersByTime(1);
   });
   expect(screen.queryByText('Settings')).toBeNull();
   view.rerender(
@@ -47,7 +47,7 @@ it('retains exiting surfaces without interaction and cancels removal on rapid re
   );
   expect(screen.queryByRole('button', { name: 'Second' })).toBeNull();
   act(() => {
-    vi.advanceTimersByTime(120);
+    vi.advanceTimersByTime(150);
   });
   expect(screen.getByRole('button', { name: 'Second' })).toBeTruthy();
 });

@@ -1,158 +1,53 @@
-/* Workbench UI 0.4.0 tokens — Studio Carbon (near-black) + Paper.
-   Catalog Carbon is #202020/#282828; Studio keeps #0a0a0a/#161616.
-   Precision size/gap/type live in workbench-precision.css (`--wbp-*`). */
-
-:root {
-  --wb-accent: #8b6cff;
-  --wb-on-accent: #f4f4f4;
-  --wba-accent: #8b6cff;
-  --wb-accent-fill: color-mix(in srgb, var(--wb-accent) 50%, #0a0a0a);
-  --wb-on-fill: #f4f4f4;
-  --studio-action-height: var(--wb-control-height);
-}
-
+/* Studio Workbench roles consumed by the current components.
+   customUI owns the palette, typography, surface, shape and motion values. */
 :root,
 .wb {
-  --wb-bg: #0a0a0a;
-  --wb-panel: #161616;
-  --wb-popover: #080808;
-  --wb-bar: #1a1a1a;
-  --wb-canvas: #0d0d0d;
-  --wb-well: #0d0d0d;
-  --wb-ink: #ededed;
-  --wb-muted: #a6a6a6;
-  --wb-dim: #a0a0a0;
-  --wb-disabled: #777;
-  --wb-accent-ink: rgb(var(--accent-300));
-  --wb-line: var(--wb-border);
-  --wb-border: color-mix(in srgb, var(--wb-ink) 5%, transparent);
-  --wb-control-border: var(--wb-border);
-  --wb-border-width: 2px;
-  --wb-selection: #626262;
-  /* Selection: segments and navigation take the tint, items in a set take the inset ring.
-     The solid accent fill is reserved for the primary action. */
-  --wb-segment-selected: color-mix(in srgb, var(--wb-accent) 22%, transparent);
-  --wb-item-ring: inset 0 0 0 2px var(--wb-accent);
-  /* NavArrowDown at the muted color, for styled native selects. */
-  --wb-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a6a6a6' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-  --wb-radius: 4px;
-  --wb-control-height: 32px;
-  --wb-font-size: 12px;
-  --wb-success: #8fd5ae;
-  --wb-warning: #edc47d;
-  --wb-danger: #f5a3b1;
-  --wb-info: #a0c9f5;
-  --wb-font: var(--wbp-font-ui, system-ui, sans-serif);
-  --wb-mono: ui-monospace, 'SF Mono', Consolas, monospace;
-  --wb-fast: var(--dur-fast);
-  --wb-ease: var(--ease-ui);
-  --amb-light-x: -0.65;
-  --amb-light-y: -0.8;
-  --amb-key-light-intensity: 0.85;
-  --amb-fill-light-intensity: 0.76;
-  --amb-light-hue: 0;
-  --amb-light-saturation: 0%;
-  --amb-curve-scale: 0.55;
-  --wba-depth: 0.65;
-  --wba-panel-albedo: #161616;
-  --wba-control-albedo: #2a2a2a;
-  --wba-knob-albedo: #909090;
-  --wba-well-albedo: #0d0d0d;
-  --wba-bg: #0a0a0a;
-  --wba-control-shiny: 0.12;
-  color-scheme: dark;
+  --wb-bg: var(--background);
+  --wb-panel: var(--surface-panel);
+  --wb-popover: var(--popover);
+  --wb-bar: var(--surface-elevated);
+  --wb-canvas: var(--background);
+  --wb-well: var(--well);
+  --wb-ink: var(--foreground);
+  --wb-muted: var(--muted-foreground);
+  --wb-dim: var(--muted-foreground);
+  --wb-disabled: color-mix(in oklab, var(--muted-foreground) 65%, var(--background));
+  --wb-accent: var(--primary);
+  --wb-accent-ink: var(--signal-text);
+  --wb-on-accent: var(--primary-foreground);
+  --wb-accent-fill: var(--primary);
+  --wb-on-fill: var(--primary-foreground);
+  --wb-line: var(--border);
+  --wb-border: var(--border);
+  --wb-control-border: var(--control-edge);
+  --wb-border-width: var(--border-size);
+  --wb-segment-selected: color-mix(in oklab, var(--primary) 18%, var(--card));
+  --wb-item-ring: inset 0 0 0 2px var(--ring);
+  --wb-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23777777' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  --wb-radius: var(--radius-control);
+  --wb-control-height: var(--control-height-sm);
+  --wb-font-size: var(--type-ui);
+  --wb-success: var(--success-text);
+  --wb-warning: var(--warning-text);
+  --wb-danger: var(--destructive-text);
+  --wb-info: var(--info-text);
+  --wb-font: var(--app-font-family);
+  --wb-mono: var(--app-font-mono);
+  --wb-ease: var(--motion-ease-out);
+  --studio-action-height: var(--wb-control-height);
+  --wba-panel-albedo: var(--surface-panel);
+  --wba-control-albedo: var(--secondary);
+  --wba-knob-albedo: var(--muted-foreground);
+  --wba-well-albedo: var(--well);
+  --wba-bg: var(--background);
 }
 
-.wb[data-density='comfortable'] {
-  --wb-control-height: calc(var(--wbp-row, 30px) * var(--wbp-scale, 1));
-  --wb-font-size: calc(var(--wbp-text, 12px) * var(--wbp-scale, 1));
-}
-
-.wb[data-theme='carbon'],
-.wb-ambient[data-theme='carbon'] {
-  --wb-bg: #0a0a0a;
-  --wb-panel: #161616;
-  --wb-popover: #080808;
-  --wb-bar: #1a1a1a;
-  --wb-canvas: #0d0d0d;
-  --wb-well: #0d0d0d;
-  --wb-ink: #ededed;
-  --wb-muted: #a6a6a6;
-  --wb-dim: #a0a0a0;
-  --wb-disabled: #777;
-  --wb-accent-ink: rgb(var(--accent-300));
-  --wb-line: var(--wb-border);
-  --wb-border: color-mix(in srgb, var(--wb-ink) 5%, transparent);
-  --wba-bg: #0a0a0a;
-  --wba-panel-albedo: #161616;
-  --wba-control-albedo: #2a2a2a;
-  --wba-well-albedo: #0d0d0d;
-  --wba-knob-albedo: #909090;
-  color-scheme: dark;
-}
-
-.wb[data-theme='paper'],
-.wb-ambient[data-theme='paper'] {
-  --wb-bg: #efece4;
-  --wb-panel: #e4e0d6;
-  --wb-popover: #d8d3c9;
-  --wb-bar: #e4e0d6;
-  --wb-canvas: #f6f3eb;
-  --wb-well: #f6f3eb;
-  --wb-ink: #1c1b18;
-  --wb-muted: #55524c;
-  --wb-dim: #5a554c;
-  --wb-disabled: #8a857c;
-  --wb-accent-ink: rgb(var(--accent-800));
-  --wb-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2355524c' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-  --wb-line: var(--wb-border);
-  --wb-border: color-mix(in srgb, var(--wb-ink) 5%, transparent);
-  --wb-selection: #c9c2b4;
-  --wb-success: #24683f;
-  --wb-warning: #805500;
-  --wb-danger: #a02943;
-  --wb-info: #245d91;
-  --wba-bg: #efece4;
-  --wba-panel-albedo: #e4e0d6;
-  --wba-control-albedo: #d8d2c4;
-  --wba-well-albedo: #f6f3eb;
-  --wba-knob-albedo: #8a857c;
+:root {
   color-scheme: light;
 }
 
-.wb-ambient {
-  --amb-light-x: -0.65;
-  --amb-light-y: -0.8;
-  --amb-key-light-intensity: 0.85;
-  --amb-fill-light-intensity: 0.76;
-  --amb-light-hue: 0;
-  --amb-light-saturation: 0%;
-  --amb-curve-scale: 0.55;
-  --wba-depth: 0.65;
-  --wba-control-shiny: 0.12;
-}
-
-.wb-ambient[data-ambient-enabled='true'] {
-  --wb-bg: var(--wba-bg);
-  --wb-panel: var(--wba-panel-albedo);
-  --wb-bar: var(--wba-panel-albedo);
-  --wb-canvas: var(--wba-well-albedo);
-  --wb-well: var(--wba-well-albedo);
-  background-color: var(--wba-bg);
-}
-
-.wb-ambient[data-theme='carbon'][data-ambient-enabled='true'] {
-  --wb-border: color-mix(in srgb, var(--wb-ink) 5%, transparent);
-  --wb-line: var(--wb-border);
-  --wb-ink: #eee;
-  --wb-muted: #acacac;
-}
-
-.wb-ambient[data-theme='paper'][data-ambient-enabled='true'] {
-  --wb-border: color-mix(in srgb, var(--wb-ink) 5%, transparent);
-  --wb-line: var(--wb-border);
-  --wb-ink: #1c1b18;
-  --wb-muted: #55524c;
+:root.dark {
+  color-scheme: dark;
 }
 
 :root,

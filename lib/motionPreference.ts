@@ -8,12 +8,12 @@ export function prefersReducedMotion() {
   );
 }
 
-/** GSAP curve for the CSS `--ease-ui` token, cubic-bezier(0.22, 1, 0.36, 1). */
-export const MOTION_EASE = 'power3.out';
+/** GSAP curve for the CSS `--ease-ui` token, cubic-bezier(0.16, 1, 0.3, 1). */
+export const MOTION_EASE = 'power2.out';
 /** Reduced motion keeps only a short opacity fade with this curve. */
 export const REDUCED_MOTION_EASE = 'power1.out';
 
-const MOTION_DURATION_FALLBACK_MS = { '--dur-fast': 120, '--dur-base': 180 } as const;
+const MOTION_DURATION_FALLBACK_MS = { '--dur-fast': 150, '--dur-base': 200 } as const;
 
 /** Read a CSS duration token from `styles/studio-foundation.css`, in seconds. */
 export function motionDuration(token: keyof typeof MOTION_DURATION_FALLBACK_MS) {

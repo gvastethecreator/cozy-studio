@@ -598,7 +598,7 @@ button.studio-status-provider:hover {
   border: var(--wb-border-width) solid var(--wb-line);
   border-radius: var(--wb-radius);
   background: var(--wb-panel);
-  box-shadow: 0 16px 40px color-mix(in srgb, #000 40%, transparent);
+  box-shadow: var(--shadow-overlay);
 }
 .create-side-panel-head {
   display: flex;
@@ -772,7 +772,7 @@ button.studio-status-provider:hover {
   border: 1px solid #666;
   border-radius: 6px;
   background: var(--create-raised);
-  box-shadow: 0 8px 30px #0009;
+  box-shadow: var(--shadow-overlay);
 }
 .create-workflow-block.is-header .create-workflow-popover {
   position: fixed;
@@ -821,7 +821,7 @@ button.studio-status-provider:hover {
   background: var(--create-raised, #3d3d3d);
   border: 1px solid #666;
   border-radius: 6px;
-  box-shadow: 0 8px 30px #0009;
+  box-shadow: var(--shadow-overlay);
 }
 .create-popover-title {
   padding: 7px 9px 10px;
@@ -1671,9 +1671,9 @@ button.studio-status-provider:hover {
   border: 1px solid transparent;
   border-radius: var(--create-radius);
   --amb-albedo: var(--wb-accent-fill);
-  background: var(--wb-accent-fill, color-mix(in srgb, var(--wb-accent) 50%, #0a0a0a));
+  background: var(--primary);
   box-shadow: none;
-  color: var(--wb-on-fill, #f4f4f4);
+  color: var(--primary-foreground);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0;
@@ -1685,11 +1685,11 @@ button.studio-status-provider:hover {
 }
 .create-tool-footer .create-generate-button span,
 .create-tool-footer .create-generate-button svg {
-  color: var(--wb-on-fill, #f4f4f4);
+  color: var(--primary-foreground);
 }
 .create-tool-footer .create-generate-button:hover:not(:disabled) {
-  --amb-albedo: color-mix(in srgb, var(--wb-accent) 62%, #0a0a0a);
-  background: color-mix(in srgb, var(--wb-accent) 62%, #0a0a0a);
+  --amb-albedo: color-mix(in oklab, var(--primary) 90%, var(--foreground));
+  background: color-mix(in oklab, var(--primary) 90%, var(--foreground));
   transform: none;
 }
 .create-tool-footer .create-generate-button:disabled {
@@ -1698,7 +1698,7 @@ button.studio-status-provider:hover {
 }
 .create-tool-footer .create-generate-button.is-busy {
   border-color: var(--create-line-hover);
-  background: #30302e;
+  background: var(--muted);
   color: var(--create-text);
   transform: none;
 }
@@ -1783,9 +1783,9 @@ button.studio-status-provider:hover {
   flex-direction: column;
   overflow: hidden;
   border: var(--wb-border-width) solid var(--wb-line, rgb(255 255 255 / 0.12));
-  border-radius: 6px;
+  border-radius: var(--radius-surface);
   background: var(--create-panel, var(--wb-panel));
-  box-shadow: 0 20px 100px color-mix(in srgb, #000 45%, transparent);
+  box-shadow: var(--shadow-overlay);
   color: var(--create-text, var(--wb-ink));
 }
 .create-dialog-header,
@@ -1921,6 +1921,11 @@ button.studio-status-provider:hover {
     0 12px,
     12px -12px,
     -12px 0;
+}
+/* Without an image, the canvas is workspace chrome, not a viewing backdrop. */
+.recipe-result-stage .recipe-result-image:not([tabindex]) {
+  background: var(--background);
+  cursor: default;
 }
 .recipe-result-toolbar {
   display: flex;
@@ -2280,7 +2285,7 @@ button.studio-status-provider:hover {
   }
   .create-side-panel {
     position: absolute;
-    z-index: 40;
+    z-index: var(--layer-overlay);
     inset-block: 8px 12px;
     left: 10px;
     width: min(360px, calc(100% - 20px));

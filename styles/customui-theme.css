@@ -1,0 +1,153 @@
+/* customUI Tailwind map, from globals.css at eec5cfd33acdac3ca53c3a653677039bcf39be23. */
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-surface-panel: var(--surface-panel);
+  --color-surface-overlay: var(--surface-overlay);
+  --color-surface-code: var(--surface-code);
+  --color-surface-code-foreground: var(--surface-code-foreground);
+  --color-surface-code-border: var(--surface-code-border);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-focus-ring: var(--focus-ring-color);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-control-edge: var(--control-edge);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  /* Text-grade state colors: 4.5:1 on card, popover, muted and well. */
+  --color-signal-text: var(--signal-text);
+  --color-success-text: var(--success-text);
+  --color-warning-text: var(--warning-text);
+  --color-info-text: var(--info-text);
+  --color-destructive-text: var(--destructive-text);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  /* Surface tint lives in the neutral tokens themselves (src/components/theme/theme-palette.ts);
+     Material only sets how opaque a surface is. */
+  --color-popover: color-mix(in oklab, var(--popover) var(--surface-alpha), transparent);
+  /* Anchored popups (popover, menu, select, combobox, tooltip): Floating opacity on top of the
+     material, so Glass at 62 % and Floating opacity at 90 % give 56 %. */
+  --color-floating: color-mix(
+    in oklab,
+    var(--popover) calc(var(--surface-alpha) * var(--floating-opacity)),
+    transparent
+  );
+  /* Modal panels (dialog, alert dialog, sheet): the floating surface, frosted by Backdrop blur
+     (`--backdrop-frost` turns it up to a fifth more see-through, so the blur shows), and never
+     under 72 % opaque: its text holds 4.5:1 over the dimmed stage behind it (Glass at the
+     strongest Backdrop blur read 3.99:1, Surface opacity at 40 % 3.39:1). */
+  --color-modal: color-mix(
+    in oklab,
+    var(--popover)
+      max(calc(var(--surface-alpha) * var(--floating-opacity) * var(--backdrop-frost)), 72%),
+    transparent
+  );
+  --color-card-foreground: var(--card-foreground);
+  --color-card: color-mix(in oklab, var(--card) var(--surface-alpha), transparent);
+  --color-signal: var(--signal);
+  --color-signal-foreground: var(--signal-foreground);
+  --color-well: var(--well);
+  --font-sans: var(--app-font-family);
+  --font-mono: var(--app-font-mono);
+  /* The type scale follows the theme's Typography: sizes are steps of --app-font-size (1rem by
+     default, so Tailwind's values hold), line heights scale with --app-line-height (1.5 by
+     default), and weights step from --app-font-weight. A theme scope (the stage) resolves them at
+     its own values, so Typography reaches every part that names a size or a weight. Each step
+     reads its `--type-*` pair from the token block below, where every size is a whole pixel and
+     every line height sits on the 4 px grid at any base size. `text-2xs` (11 px) and
+     `text-ui` (13 px) are the two in-between steps the catalog uses. */
+  --text-2xs: var(--type-2xs);
+  --text-2xs--line-height: var(--type-2xs-leading);
+  --text-xs: var(--type-xs);
+  --text-xs--line-height: var(--type-xs-leading);
+  --text-ui: var(--type-ui);
+  --text-ui--line-height: var(--type-ui-leading);
+  --text-sm: var(--type-sm);
+  --text-sm--line-height: var(--type-sm-leading);
+  --text-base: calc(var(--app-font-px) * 1px);
+  --text-base--line-height: var(--app-leading);
+  --text-lg: var(--type-lg);
+  --text-lg--line-height: var(--type-lg-leading);
+  --text-xl: var(--type-xl);
+  --text-xl--line-height: var(--type-xl-leading);
+  --text-2xl: var(--type-2xl);
+  --text-2xl--line-height: var(--type-2xl-leading);
+  --text-3xl: var(--type-3xl);
+  --text-3xl--line-height: var(--type-3xl-leading);
+  /* The display steps write their rule here: a step costs the stylesheet only where a part uses it,
+     and nothing in the catalog sets these yet. */
+  --text-4xl: calc(round(var(--app-font-px) * 2.25, 1) * 1px);
+  --text-4xl--line-height: calc(
+    max(round(var(--app-lead-px) * 2.5, 4), round(up, round(var(--app-font-px) * 2.25, 1), 4)) /
+      round(var(--app-font-px) * 2.25, 1)
+  );
+  --text-5xl: calc(var(--app-font-px) * 3px);
+  --text-5xl--line-height: calc(
+    max(round(var(--app-lead-px) * 3, 4), round(up, var(--app-font-px) * 3, 4)) /
+      (var(--app-font-px) * 3)
+  );
+  --text-6xl: calc(round(var(--app-font-px) * 3.75, 1) * 1px);
+  --text-6xl--line-height: calc(
+    max(round(var(--app-lead-px) * 3.75, 4), round(up, round(var(--app-font-px) * 3.75, 1), 4)) /
+      round(var(--app-font-px) * 3.75, 1)
+  );
+  --font-weight-normal: clamp(100, var(--app-font-weight), 900);
+  --font-weight-medium: clamp(100, calc(var(--app-font-weight) + 100), 900);
+  --font-weight-semibold: clamp(100, calc(var(--app-font-weight) + 200), 900);
+  --font-weight-bold: clamp(100, calc(var(--app-font-weight) + 300), 900);
+  /* Radius scale on an 8px base: 4, 6, 8, 12, 16, 20, 24. */
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.5);
+  --radius-2xl: calc(var(--radius) * 2);
+  --radius-3xl: calc(var(--radius) * 2.5);
+  --radius-4xl: calc(var(--radius) * 3);
+  /* Radius per role (Instrument section 2), so a part names its job instead of a size:
+     rounded-control, rounded-control-sm, rounded-thumb, rounded-popup, rounded-surface, rounded-stage. */
+  --radius-control: var(--radius);
+  --radius-control-sm: calc(var(--radius) * 0.75);
+  --radius-thumb: calc(var(--radius) * 0.5);
+  --radius-popup: var(--radius);
+  --radius-surface: calc(var(--radius) * 1.5);
+  --radius-stage: calc(var(--radius) * 2);
+  /* Every bare `border`, `border-x`, `divide-y` … draws at the theme's Border width, so a hairline
+     follows the panel with no class of its own. */
+  --default-border-width: var(--border-size);
+  /* Tailwind's default transition and named eases read the motion tokens (Instrument section 3),
+     so `transition-colors` or `ease-out` follow the motion preset, Tempo and reduced motion. */
+  --default-transition-duration: var(--motion-duration-fast);
+  --default-transition-timing-function: var(--motion-ease-out);
+  --ease-in: var(--motion-ease-out);
+  --ease-out: var(--motion-ease-out);
+  --ease-in-out: var(--motion-ease-out);
+}

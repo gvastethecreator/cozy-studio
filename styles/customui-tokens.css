@@ -1,0 +1,533 @@
+/**
+ * customUI design tokens — standalone layer.
+ *
+ * Pure CSS custom properties consumed by customUI components. Copy/import this file into your
+ * project so that token-driven components resolve --background, --primary, --surface-*, --fx-*,
+ * radii, shadows, and motion controls in light and dark appearances.
+ *
+ * Import in your global CSS, after the two bundled fonts the tokens name:
+ *   @import "@fontsource-variable/inter-tight";
+ *   @import "@fontsource-variable/jetbrains-mono";
+ *   @import "custom-ui/styles/tokens.css";
+ *
+ * Kept equal to the :root and .dark blocks of styles/globals.css (tokens.test.ts checks it).
+ *
+ * With Tailwind v4, also declare `@theme inline { --default-border-width: var(--border-size); }`
+ * (the registry theme ships it), so every bare `border` and `divide-*` follows Border width.
+ */
+:root {
+  --radius: 0.5rem;
+  --radius-full: 9999px;
+  /* The radius scale and roles, so a raw `var(--radius-*)` follows the theme's radius. */
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.5);
+  --radius-2xl: calc(var(--radius) * 2);
+  --radius-3xl: calc(var(--radius) * 2.5);
+  --radius-4xl: calc(var(--radius) * 3);
+  --radius-control: var(--radius);
+  --radius-control-sm: calc(var(--radius) * 0.75);
+  --radius-thumb: calc(var(--radius) * 0.5);
+  --radius-popup: var(--radius);
+  --radius-surface: calc(var(--radius) * 1.5);
+  --radius-stage: calc(var(--radius) * 2);
+  /* The space scale on the 4 px grid; Tailwind's numeric spacing (p-1 … p-12) is the same scale. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  /* Stacking layers: use `z-(--layer-*)`, never a bare number. `--layer-below` puts a part's own
+     paint (a glow, a fill) under its content inside an `isolate` parent. */
+  --layer-below: -1;
+  --layer-raised: 10;
+  --layer-sticky: 20;
+  --layer-overlay: 40;
+  --layer-popup: 50;
+  --layer-toast: 60;
+  --layer-tooltip: 70;
+  /* The factory default (Graphite) is neutral grey in both appearances: chroma 0 surfaces, and a
+     neutral primary, signal and ring. src/components/theme/theme-palette.ts derives every color
+     below; tokens.test.ts keeps these first-paint values equal to it. */
+  --brand: oklch(0.205 0 0);
+  /* The stack the theme runtime writes for the default face (theme-data.ts FONT_PRESETS[0], with
+     the metric fallback), so Copy theme and an installed theme render like the first paint. */
+  --app-font-family: 'Inter Tight Variable', 'Inter Tight Fallback', system-ui, sans-serif;
+  --app-font-size: 1rem;
+  --app-font-weight: 400;
+  --app-line-height: 1.5;
+  --app-letter-spacing: 0px;
+  --app-font-mono:
+    'JetBrains Mono Variable', 'JetBrains Mono Fallback', ui-monospace, 'Cascadia Mono', monospace;
+  /* Figures in prose; data sets lining tabular figures in every face. */
+  --app-figures: normal;
+  /* State light: 1 lights the LED of Toggles and Tabs that follow the theme beside their fill. */
+  --state-led: 0;
+  /* Type: tight titles, mono labels for readouts. A title's leading is 1.1 of its own size, rounded
+     up to the 4 px grid (an 18 px dialog title sets 20 px, not 19.8). */
+  --title-tracking: -0.025em;
+  --title-leading: round(up, 1.1em, 4px);
+  --display-tracking: -0.035em;
+  --label-size: 0.625rem;
+  --label-tracking: 0.09em;
+  /* The type scale. --app-font-px is the base size as a whole number of px (CSS cannot
+     divide lengths, so tan(atan2()) turns --app-font-size into a number). Each step is a whole
+     pixel, round(base × ratio), and its leading is round(base × Tailwind's leading × line height /
+     1.5) on the 4 px grid, never under the size, written as a ratio of the two so it inherits as
+     Tailwind's does. At the 16 px default every value equals Tailwind's; at 15 px the small steps
+     are 10, 11, 12, 13, 15 and 17 px instead of 10.31, 11.25, 12.19, 13.13, 15 and 16.88. With
+     Tailwind v4, map each step in `@theme inline` (text-sm to var(--type-sm), its line height to
+     var(--type-sm-leading)); the registry theme ships that map. */
+  --app-font-px: round(tan(atan2(var(--app-font-size), 1px)), 1);
+  /* One leading unit: Line height over 1.5, in px of the base (Tailwind's leadings are steps of it). */
+  --app-lead-px: calc(var(--app-font-px) * var(--app-line-height) / 1.5);
+  --app-leading: calc(
+    max(round(var(--app-lead-px) * 1.5, 4), round(up, var(--app-font-px), 4)) / var(--app-font-px)
+  );
+  --type-2xs-px: round(var(--app-font-px) * 0.6875, 1);
+  --type-2xs: calc(var(--type-2xs-px) * 1px);
+  --type-2xs-leading: calc(
+    max(round(var(--app-lead-px), 4), round(up, var(--type-2xs-px), 4)) / var(--type-2xs-px)
+  );
+  --type-xs-px: round(var(--app-font-px) * 0.75, 1);
+  --type-xs: calc(var(--type-xs-px) * 1px);
+  --type-xs-leading: calc(
+    max(round(var(--app-lead-px), 4), round(up, var(--type-xs-px), 4)) / var(--type-xs-px)
+  );
+  --type-ui-px: round(var(--app-font-px) * 0.8125, 1);
+  --type-ui: calc(var(--type-ui-px) * 1px);
+  --type-ui-leading: calc(
+    max(round(var(--app-lead-px) * 1.25, 4), round(up, var(--type-ui-px), 4)) / var(--type-ui-px)
+  );
+  --type-sm-px: round(var(--app-font-px) * 0.875, 1);
+  --type-sm: calc(var(--type-sm-px) * 1px);
+  --type-sm-leading: calc(
+    max(round(var(--app-lead-px) * 1.25, 4), round(up, var(--type-sm-px), 4)) / var(--type-sm-px)
+  );
+  --type-lg-px: round(var(--app-font-px) * 1.125, 1);
+  --type-lg: calc(var(--type-lg-px) * 1px);
+  --type-lg-leading: calc(
+    max(round(var(--app-lead-px) * 1.75, 4), round(up, var(--type-lg-px), 4)) / var(--type-lg-px)
+  );
+  --type-xl-px: round(var(--app-font-px) * 1.25, 1);
+  --type-xl: calc(var(--type-xl-px) * 1px);
+  --type-xl-leading: calc(
+    max(round(var(--app-lead-px) * 1.75, 4), round(up, var(--type-xl-px), 4)) / var(--type-xl-px)
+  );
+  --type-2xl-px: round(var(--app-font-px) * 1.5, 1);
+  --type-2xl: calc(var(--type-2xl-px) * 1px);
+  --type-2xl-leading: calc(
+    max(round(var(--app-lead-px) * 2, 4), round(up, var(--type-2xl-px), 4)) / var(--type-2xl-px)
+  );
+  --type-3xl-px: round(var(--app-font-px) * 1.875, 1);
+  --type-3xl: calc(var(--type-3xl-px) * 1px);
+  --type-3xl-leading: calc(
+    max(round(var(--app-lead-px) * 2.25, 4), round(up, var(--type-3xl-px), 4)) / var(--type-3xl-px)
+  );
+  /* The inset of the pressed key inside a segmented group or tab list: a named optical nudge,
+     the one 2 px step outside the 4 px grid. */
+  --puck-inset: 2px;
+  --surface-padding: 24px;
+  --section-gap: 24px;
+  --item-gap: 10px;
+  --control-height: 40px;
+  --control-height-sm: 36px;
+  --control-height-lg: 44px;
+  /* Borders: the width of every hairline, its style, and a strength that multiplies every edge
+     color (the theme writes the palette's edges at that strength; alpha edges multiply by it). */
+  --border-size: 1px;
+  --border-style: solid;
+  --border-strength: 1;
+  --border-angle: 135deg;
+  /* The second stop of the gradient and split border paint: the hairline's own neutral, so the
+     paint runs from the primary to a quiet edge and reads even when the primary is a grey. */
+  --border-accent: var(--border);
+  --border-intensity: 0.8;
+  --surface-shadow: 0 10px 30px oklch(0 0 0 / 0.12);
+  --shadow-color: #000000;
+  /* The shadow colour's pair: the white of lit top edges, inks and shines on filled keys. (No
+     token name with a colon in these comments: the registry build reads declarations by pattern.) */
+  --highlight-color: #ffffff;
+  --shadow-opacity: 0.12;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.06);
+  --shadow-md: 0 10px 24px rgb(0 0 0 / 0.12);
+  /* Instrument controls the theme panel drives (Material, Depth, Light, Density). */
+  --depth: 1;
+  --glow: 0.4;
+  --surface-alpha: 100%;
+  --surface-blur: 0px;
+  --density: 1;
+  --control-padding-x: calc(0.75rem * var(--density));
+  --control-padding-y: calc(0.625rem * var(--density));
+  --row-height: calc(2.25rem * var(--density));
+  /* Spacing: Section gap parts card sections and field groups; Item gap parts a label from its
+     control and a card title from its description. Both follow Density. */
+  --section-space: calc(var(--section-gap) * var(--density));
+  --card-gap: calc(var(--section-space) * 0.5);
+  --field-group-gap: calc(var(--section-space) * 5 / 6);
+  --field-gap: calc(var(--item-gap) * 0.8 * var(--density));
+  /* Surface padding pads cards and panels (dialog, sheet, popover); it follows Density too. */
+  --surface-space: calc(var(--surface-padding) * var(--density));
+  --card-padding: calc(var(--surface-space) * 0.5);
+  /* Shadow controls refine the Depth drop: offset, blur and opacity scale it, colour tints it. */
+  --shadow-y-scale: 1;
+  --shadow-blur-scale: 1;
+  --shadow-alpha-scale: 1;
+  --drop-y: calc(var(--depth) * var(--shadow-y-scale));
+  --drop-blur: calc(var(--depth) * var(--shadow-blur-scale));
+  --drop-alpha: calc(var(--depth) * var(--shadow-alpha-scale));
+  /* Surface tint: the neutral tokens lean toward the primary's hue by this share (the palette
+     writes the tinted values; this token states the share for code that mixes its own surface). */
+  --surface-tint: calc(var(--surface-tint-strength) * 12%);
+  /* Depth: lit top edges, recessed wells and raised controls instead of grey borders. */
+  --edge-highlight: inset 0 1px 0 oklch(1 0 0 / 0.75);
+  --edge-shade: 0 1px 0 oklch(0 0 0 / 0.08);
+  --control-top: oklch(1 0 0);
+  --control-bottom: oklch(0.955 0 0);
+  --control-shadow:
+    var(--edge-highlight),
+    0 0 0 var(--border-size) oklch(0 0 0 / calc(0.1 * var(--border-strength))),
+    0 calc(1px * var(--drop-y)) calc(2px * var(--drop-blur))
+      oklch(from var(--shadow-color) l c h / calc(0.08 * var(--drop-alpha)));
+  --control-shadow-press: inset 0 1px 2px oklch(0 0 0 / 0.16);
+  --well: oklch(0.93 0 0);
+  /* The opaque well: Glass paints --well as a tint, so fills mixed from the well read this one. */
+  --well-solid: oklch(0.93 0 0);
+  --well-shadow: inset 0 1px 2px oklch(0 0 0 / 0.16), 0 1px 0 oklch(1 0 0 / 0.8);
+  /* The released keys' ink in a puck group (Toggle): 55 % foreground over the well. Glass sets it
+     to the muted foreground, since its well is a tint over whatever shows through. Then the inks no longer
+     hold 3:1 apart, so Glass also rings the puck in the muted ink (--puck-edge). */
+  --puck-ink: color-mix(in oklab, var(--foreground) 55%, var(--well));
+  --puck-edge: transparent;
+  --shadow-raised:
+    var(--edge-highlight), var(--surface-finish-shadow),
+    0 0 0 var(--border-size) var(--surface-border-strong),
+    0 0 0 var(--border-size) oklch(0 0 0 / calc(0.08 * var(--border-strength))),
+    0 calc(12px * var(--drop-y)) calc(28px * var(--drop-blur))
+      calc(-18px * var(--shadow-blur-scale))
+      oklch(from var(--shadow-color) l c h / calc(0.3 * var(--drop-alpha)));
+  --shadow-overlay:
+    var(--edge-highlight), var(--surface-finish-shadow),
+    0 0 0 var(--border-size) var(--surface-border-strong),
+    0 0 0 var(--border-size) oklch(0 0 0 / calc(0.1 * var(--border-strength))),
+    0 calc(24px * var(--drop-y)) calc(48px * var(--drop-blur))
+      calc(-12px * var(--shadow-blur-scale))
+      oklch(from var(--shadow-color) l c h / calc(0.3 * var(--drop-alpha)));
+  /* Signal: the one accent for live state (on, active value, recording). It follows the primary
+     unless the theme sets a signal color; in the default it is a deep neutral in light and a bright
+     neutral glow in dark. --signal-text is its text grade. */
+  --signal: oklch(0.28 0 0);
+  --signal-foreground: oklch(0.985 0 0);
+  --signal-text: oklch(0.28 0 0);
+  /* A soft "on" fill: the signal over the well at 52 %, raised by the runtime until it holds 3:1. */
+  --signal-soft: oklch(0.592 0 0);
+  --signal-glow: color-mix(in oklab, var(--signal) calc(var(--glow) * 100%), transparent);
+  /* The destructive light's glow (a clip light, an error LED), at the same Glow strength. */
+  --destructive-glow: color-mix(in oklab, var(--destructive) calc(var(--glow) * 100%), transparent);
+  /* Glow in light: a filled key's drop is the raised surfaces' neutral drop, not a halo of
+     its own colour, at every preset's Glow; above 80 % Glow its colour returns (full at 100 %). The
+     dark block keeps the coloured drop. */
+  --key-glow: clamp(0, (var(--glow) - 0.8) * 5, 1);
+  --primary-drop: color-mix(
+    in oklab,
+    oklch(from var(--primary) l c h / 0.55) calc(var(--key-glow) * 100%),
+    oklch(from var(--shadow-color) l c h / 0.3)
+  );
+  --destructive-drop: color-mix(
+    in oklab,
+    oklch(from var(--destructive) l c h / 0.65) calc(var(--key-glow) * 100%),
+    oklch(from var(--shadow-color) l c h / 0.3)
+  );
+  /* Motion: generated from the Instrument preset in src/lib/animation/motion.ts. The theme
+     rewrites these from its motion config; components read them on the CSS route. */
+  --motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-spring: linear(
+    0,
+    0.0244,
+    0.087,
+    0.1738,
+    0.274,
+    0.3791,
+    0.4828,
+    0.5807,
+    0.6699,
+    0.7489,
+    0.8168,
+    0.8736,
+    0.92,
+    0.9567,
+    0.9848,
+    1.0055,
+    1.02,
+    1.0292,
+    1.0344,
+    1.0364,
+    1.0361,
+    1.0341,
+    1.031,
+    1.0272,
+    1.0232,
+    1.0191,
+    1.0153,
+    1.0117,
+    1.0085,
+    1.0058,
+    1.0034,
+    1.0015,
+    1
+  );
+  --motion-spring-duration: 280ms;
+  --motion-duration: 200ms;
+  --motion-duration-fast: 150ms;
+  --motion-press-duration: 60ms;
+  --motion-stagger: 40ms;
+  --motion-enter-distance: 6px;
+  --motion-enter-scale: 0.97;
+
+  /* Tactile response, from the same config. */
+  --interaction-press-translate: 1.5px;
+  --interaction-press-scale: 0.985;
+  --interaction-hover-translate: 0px;
+  --interaction-hover-scale: 1;
+
+  /* Focus outline (Instrument section 4): never thinner than 2 px, never under 3:1. Components draw
+     it with outline-(length:--focus-ring-width) outline-focus-ring outline-offset-(--focus-ring-offset). */
+  --focus-ring-width: 2px;
+  --focus-ring-opacity: 0.9;
+  --focus-ring-color: oklch(0.28 0 0 / 0.9);
+  --focus-ring-offset: 2px;
+  --default-ring-width: var(--focus-ring-width);
+  --focus-ring-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+  --theme-transition-duration: 200ms;
+  --theme-transition-easing: cubic-bezier(0.16, 1, 0.3, 1);
+  --backdrop-blur: 0px;
+  /* How opaque a modal panel stays under Backdrop blur: 1 at 0 px, 0.8 at 40 px. */
+  --backdrop-frost: 1;
+  --bg-opacity: 1;
+  /* Opacity: a disabled control or item, and a multiplier on unfilled tracks, rails and scrollbars.
+     A track is the well at Track strength: under 1 it fades toward clear, over 1 it deepens toward
+     --track-deep (the text in light, black in dark). At 1 it is the well itself. */
+  --disabled-opacity: 0.5;
+  --track-strength: 1;
+  --track-deep: var(--foreground);
+  --track: color-mix(
+    in oklab,
+    var(--well) calc(min(var(--track-strength), 1) * 100%),
+    var(--track-deep) calc(max(var(--track-strength) - 1, 0) * 50%)
+  );
+  --overlay-blur: 2px;
+  --floating-opacity: 0.96;
+  --floating-blur: 16px;
+  --pattern-bg: none;
+  --pattern-bg-image: none;
+  --pattern-bg-size: auto;
+  --pattern-bg-position: 0 0;
+  --pattern-bg-repeat: repeat;
+  --pattern-opacity: 0.2;
+  --slider-track-size: 6px;
+  --slider-segment-gap: 2px;
+  --slider-thumb-width: 0.875rem;
+  --slider-thumb-height: 1.5rem;
+  --slider-thumb-radius: calc(var(--radius) * 0.5);
+  --slider-thumb-border-width: var(--border-size);
+  --slider-thumb-adornment-width: 2px;
+  --slider-thumb-adornment-height: 0.875rem;
+  --slider-thumb-adornment-radius: 1px;
+  --slider-thumb-adornment-bg: var(--signal);
+  --slider-thumb-adornment-shadow: 0 0 6px var(--signal-glow);
+  --animation-transform-origin: center center;
+  --interaction-transform-origin: center center;
+  --background-layer: oklch(1 0 0);
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.28 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.96 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.965 0 0);
+  --muted-foreground: oklch(0.46 0 0);
+  --accent: oklch(0.94 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.487 0.17 27.325);
+  --destructive-foreground: oklch(0.985 0 0);
+  --destructive-text: oklch(0.487 0.17 27.325);
+  --border: oklch(0.88 0 0);
+  --input: oklch(0.9 0 0);
+  /* Control boundaries at 3:1 on every page surface (WCAG 1.4.11). */
+  --control-edge: oklch(0.6 0 0);
+  --ring: oklch(0.28 0 0);
+  --chart-1: oklch(0.28 0 0);
+  --chart-2: oklch(0.62 0.1 34);
+  --chart-3: oklch(0.56 0.1 332);
+  --chart-4: oklch(0.68 0.08 86);
+  --chart-5: oklch(0.64 0.08 152);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.28 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.95 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.28 0 0);
+  --success: oklch(0.64 0.12 150);
+  --success-foreground: oklch(0.145 0 0);
+  --success-text: oklch(0.5 0.12 150);
+  --warning: oklch(0.74 0.17 76);
+  --warning-foreground: oklch(0.145 0 0);
+  --warning-text: oklch(0.52 0.17 76);
+  --info: oklch(0.63 0.16 244);
+  --info-foreground: oklch(0.145 0 0);
+  --info-text: oklch(0.5 0.16 244);
+  --surface-elevated: color-mix(
+    in oklab,
+    var(--card) 92%,
+    color-mix(in oklab, var(--accent) 8%, transparent)
+  );
+  --surface-panel: color-mix(in oklab, var(--card) 82%, var(--accent));
+  --surface-overlay: color-mix(in oklab, var(--background) 96%, transparent);
+  --surface-overlay-strong: color-mix(in oklab, var(--background) 99%, transparent);
+  --surface-card-gradient: none;
+  /* Surface style finish: inset bevel or sheen inside raised and overlay shadows. */
+  --surface-finish-shadow: inset 0 0 0 0 transparent;
+  /* Surface style finish on Button: a paint layer over the variant fill and an inset bevel for
+     rest, hover and press. Ghost and link take none. */
+  --surface-button-gradient: none;
+  --surface-button-shadow: inset 0 0 0 0 transparent;
+  --surface-button-shadow-hover: inset 0 0 0 0 transparent;
+  --surface-button-shadow-press: inset 0 0 0 0 transparent;
+  --surface-tint-strength: 0;
+  --surface-border-contrast: 0.01;
+  --card-header-style: solid;
+  --card-header-tint-strength: 0.36;
+  --card-header-background: var(--surface-elevated);
+  --card-header-gradient: none;
+  /* Code blocks are a neutral well of the current appearance, never the other one. */
+  --surface-code: oklch(0.965 0 0);
+  --surface-code-foreground: oklch(0.205 0 0);
+  --surface-code-border: color-mix(
+    in oklab,
+    var(--foreground) calc(12% * var(--border-strength)),
+    transparent
+  );
+  --surface-border-strong: oklch(from var(--border) l c h / 1%);
+  --floating-background: color-mix(in oklab, var(--popover) 96%, transparent);
+  --floating-border: oklch(from var(--border) l c h / 1%);
+  --floating-shadow:
+    0 28px 72px -38px color-mix(in oklab, var(--foreground) 18%, transparent),
+    inset 0 1px 0 color-mix(in oklab, white 8%, transparent);
+  --overlay-color: color-mix(in oklab, var(--foreground) 46%, transparent);
+  --shadow-elevated: 0 18px 48px -32px color-mix(in oklab, var(--foreground) 42%, transparent);
+  --shadow-code: inset 0 1px 0 color-mix(in oklab, white 8%, transparent);
+  --radius-concentric-sm: max(calc(var(--radius-sm) - var(--border-size)), 0px);
+  --radius-concentric-md: max(calc(var(--radius-md) - var(--border-size)), 0px);
+  --radius-concentric-lg: max(calc(var(--radius-lg) - var(--border-size)), 0px);
+}
+
+.dark {
+  /* Keep the static first paint aligned with defaultTheme. */
+  --background-layer: color-mix(in oklab, var(--background) 100%, transparent);
+  --background: oklch(0.165 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.225 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.92 0 0);
+  --primary-foreground: oklch(0.145 0 0);
+  --secondary: oklch(0.28 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.24 0 0);
+  --muted-foreground: oklch(0.74 0 0);
+  --accent: oklch(0.32 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.487 0.17 27.325);
+  --destructive-foreground: oklch(0.985 0 0);
+  --destructive-text: oklch(0.647 0.17 27.325);
+  --border: oklch(0.34 0 0 / 0.55);
+  --input: oklch(0.3 0 0 / 0.9);
+  --control-edge: oklch(0.56 0 0);
+  --ring: oklch(0.92 0 0);
+  --focus-ring-color: oklch(0.92 0 0 / 0.9);
+  /* In dark a filled key keeps its coloured drop (the halo stays in light only). */
+  --key-glow: 1;
+  --chart-1: oklch(0.92 0 0);
+  --chart-2: oklch(0.74 0.1 36);
+  --chart-3: oklch(0.7 0.1 332);
+  --chart-4: oklch(0.76 0.08 92);
+  --chart-5: oklch(0.72 0.08 154);
+  --sidebar: oklch(0.185 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.92 0 0);
+  --sidebar-primary-foreground: oklch(0.145 0 0);
+  --sidebar-accent: oklch(0.28 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(0.34 0 0 / 0.55);
+  --sidebar-ring: oklch(0.92 0 0);
+  --success: oklch(0.64 0.12 150);
+  --success-foreground: oklch(0.145 0 0);
+  --success-text: oklch(0.64 0.12 150);
+  --warning: oklch(0.74 0.17 76);
+  --warning-foreground: oklch(0.145 0 0);
+  --warning-text: oklch(0.74 0.17 76);
+  --info: oklch(0.63 0.16 244);
+  --info-foreground: oklch(0.145 0 0);
+  --info-text: oklch(0.63 0.16 244);
+  --surface-elevated: color-mix(
+    in oklab,
+    var(--card) 92%,
+    color-mix(in oklab, var(--accent) 10%, transparent)
+  );
+  --surface-panel: color-mix(in oklab, var(--card) 82%, var(--accent));
+  --surface-overlay: color-mix(in oklab, var(--background) 96%, transparent);
+  --surface-overlay-strong: color-mix(in oklab, var(--background) 99%, transparent);
+  --surface-code: oklch(0.14 0 0);
+  --surface-code-foreground: oklch(0.94 0 0);
+  --surface-border-strong: oklch(from var(--border) l c h / 1%);
+  --overlay-color: color-mix(in oklab, black 56%, transparent);
+  --shadow-elevated: 0 18px 48px -32px color-mix(in oklab, black 54%, transparent);
+  --shadow-code: inset 0 1px 0 color-mix(in oklab, white 10%, transparent);
+  --floating-background: color-mix(in oklab, var(--popover) 96%, transparent);
+  --floating-border: oklch(from var(--border) l c h / 1%);
+  --floating-shadow:
+    0 28px 72px -38px color-mix(in oklab, black 68%, transparent),
+    inset 0 1px 0 color-mix(in oklab, white 14%, transparent);
+  --card-header-background: var(--surface-elevated);
+  --edge-highlight: inset 0 1px 0 oklch(1 0 0 / 0.085);
+  --edge-shade: 0 1px 0 oklch(0 0 0 / 0.65);
+  --control-top: oklch(0.3 0 0);
+  --control-bottom: oklch(0.25 0 0);
+  --control-shadow:
+    var(--edge-highlight), var(--edge-shade),
+    0 calc(3px * var(--drop-y)) calc(8px * var(--drop-blur)) calc(-3px * var(--shadow-blur-scale))
+      oklch(from var(--shadow-color) l c h / calc(0.7 * var(--drop-alpha)));
+  --control-shadow-press: inset 0 1px 3px oklch(0 0 0 / 0.55);
+  --well: oklch(0.13 0 0);
+  --well-solid: oklch(0.13 0 0);
+  --well-shadow: inset 0 1px 3px oklch(0 0 0 / 0.85), 0 1px 0 oklch(1 0 0 / 0.06);
+  --track-deep: oklch(0 0 0);
+  --shadow-raised:
+    var(--edge-highlight), var(--surface-finish-shadow),
+    0 0 0 var(--border-size) var(--surface-border-strong),
+    0 0 0 var(--border-size) oklch(0 0 0 / calc(0.6 * var(--border-strength))),
+    0 calc(12px * var(--drop-y)) calc(28px * var(--drop-blur))
+      calc(-18px * var(--shadow-blur-scale))
+      oklch(from var(--shadow-color) l c h / calc(0.85 * var(--drop-alpha)));
+  --shadow-overlay:
+    inset 0 1px 0 oklch(1 0 0 / 0.1), var(--surface-finish-shadow),
+    0 0 0 var(--border-size) var(--surface-border-strong),
+    0 0 0 var(--border-size) oklch(0 0 0 / calc(0.7 * var(--border-strength))),
+    0 calc(24px * var(--drop-y)) calc(48px * var(--drop-blur))
+      calc(-12px * var(--shadow-blur-scale))
+      oklch(from var(--shadow-color) l c h / calc(0.8 * var(--drop-alpha)));
+  --signal: oklch(0.92 0 0);
+  --signal-foreground: oklch(0.145 0 0);
+  --signal-text: oklch(0.92 0 0);
+  --signal-soft: oklch(0.541 0 0);
+}

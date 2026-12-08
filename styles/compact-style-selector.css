@@ -288,7 +288,7 @@
   border: var(--wb-border-width) solid var(--wb-border);
   border-radius: 8px;
   background: var(--wb-panel);
-  box-shadow: 0 14px 45px color-mix(in srgb, #000 55%, transparent);
+  box-shadow: var(--floating-shadow);
   max-width: calc(100vw - 16px);
   color: var(--wb-ink);
 }

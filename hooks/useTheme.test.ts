@@ -23,16 +23,16 @@ afterEach(() => {
 });
 
 describe('accent palettes', () => {
-  it('starts with the landing violet and maps 500 onto Workbench accent tokens', () => {
+  it('starts with the landing violet and maps 500 onto customUI semantic accent tokens', () => {
     expect(ACCENT_PALETTES[0].name).toBe('Violet');
     expect(ACCENT_PALETTES[0].colors[500]).toBe('139 108 255');
     applyAccentPaletteToDocument(ACCENT_PALETTES[0]);
-    expect(document.documentElement.style.getPropertyValue('--wb-accent')).toBe('#8b6cff');
-    expect(document.documentElement.style.getPropertyValue('--wba-accent')).toBe('#8b6cff');
-    expect(document.documentElement.style.getPropertyValue('--wbp-accent')).toBe('#8b6cff');
-    expect(document.documentElement.style.getPropertyValue('--create-primary')).toBe('#8b6cff');
+    expect(document.documentElement.style.getPropertyValue('--primary')).toBe('#8b6cff');
+    expect(document.documentElement.style.getPropertyValue('--brand')).toBe('#8b6cff');
+    expect(document.documentElement.style.getPropertyValue('--ring')).toBe('#8b6cff');
+    expect(document.documentElement.style.getPropertyValue('--signal')).toBe('#8b6cff');
     expect(document.documentElement.style.getPropertyValue('--accent-500')).toBe('139 108 255');
-    expect(document.documentElement.style.getPropertyValue('--wb-on-accent')).toBe(
+    expect(document.documentElement.style.getPropertyValue('--primary-foreground')).toBe(
       accentOnColor('139 108 255'),
     );
   });
@@ -60,10 +60,10 @@ describe('accent palettes', () => {
     for (const palette of [...ACCENT_PALETTES.slice(1), ACCENT_PALETTES[0]]) {
       fireEvent.click(logo);
       expect(logo.getAttribute('aria-label')).toContain(`current: ${palette.name}`);
-      expect(document.documentElement.style.getPropertyValue('--wb-accent')).toBe(
+      expect(document.documentElement.style.getPropertyValue('--primary')).toBe(
         rgbTripletToHex(palette.colors[500]),
       );
-      expect(document.documentElement.style.getPropertyValue('--wba-accent')).toBe(
+      expect(document.documentElement.style.getPropertyValue('--brand')).toBe(
         rgbTripletToHex(palette.colors[500]),
       );
       for (const [shade, rgb] of Object.entries(palette.colors)) {

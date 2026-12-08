@@ -44,8 +44,12 @@ export function accentOnColor(rgb: string): string {
     .trim()
     .split(/\s+/)
     .map((part) => Number.parseInt(part, 10));
-  const y = ((r || 0) * 299 + (g || 0) * 587 + (b || 0) * 114) / 1000;
-  return y >= 150 ? '#141414' : '#f4f4f4';
+  const linear = (channel: number) => {
+    const value = (channel || 0) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+  return luminance > 0.179 ? '#000000' : '#ffffff';
 }
 
 // Violet first: its 500 is the landing page accent, so a new Studio matches the site.
@@ -206,12 +210,17 @@ export function applyAccentPaletteToDocument(
   });
   const hex = rgbTripletToHex(palette.colors[500]);
   const onAccent = accentOnColor(palette.colors[500]);
-  style.setProperty('--wb-accent', hex);
-  style.setProperty('--wba-accent', hex);
-  style.setProperty('--wbp-accent', hex);
-  style.setProperty('--create-primary', hex);
-  style.setProperty('--wb-on-accent', onAccent);
-  style.setProperty('--create-on-primary', onAccent);
+  style.setProperty('--brand', hex);
+  style.setProperty('--primary', hex);
+  style.setProperty('--primary-foreground', onAccent);
+  style.setProperty('--ring', hex);
+  style.setProperty('--focus-ring-color', hex);
+  style.setProperty('--signal', hex);
+  style.setProperty('--signal-foreground', onAccent);
+  style.setProperty('--signal-text', 'color-mix(in oklab, var(--primary) 40%, var(--foreground))');
+  style.setProperty('--sidebar-primary', hex);
+  style.setProperty('--sidebar-primary-foreground', onAccent);
+  style.setProperty('--sidebar-ring', hex);
 }
 
 export interface AppearancePreferences {

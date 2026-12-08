@@ -295,7 +295,7 @@
   background: var(--wb-panel);
   border: 1px solid var(--wb-line);
   border-radius: var(--wb-radius);
-  box-shadow: 0 0 0 100vmax #000b;
+  box-shadow: 0 0 0 100vmax var(--overlay-color);
   overflow: hidden;
 }
 .style-example-modal > header {

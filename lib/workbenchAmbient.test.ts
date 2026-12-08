@@ -50,6 +50,7 @@ describe('workbenchAmbient', () => {
     expect(document.documentElement.classList.contains('wb-ambient')).toBe(true);
     expect(document.documentElement.classList.contains('wbp-system')).toBe(true);
     expect(document.documentElement.getAttribute('data-theme')).toBe('carbon');
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
     expect(document.documentElement.getAttribute('data-density')).toBe('comfortable');
     expect(document.documentElement.getAttribute('data-wbp-density')).toBe('comfortable');
     expect(document.documentElement.getAttribute('data-wbp-typography')).toBe('neutral');
@@ -64,5 +65,6 @@ describe('workbenchAmbient', () => {
     applyWorkbenchAmbientToDocument(document, 'light');
     expect(document.documentElement.getAttribute('data-theme')).toBe('paper');
     expect(document.documentElement.style.colorScheme).toBe('light');
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
   });
 });

@@ -1,9 +1,10 @@
 import type { GenerationTaskSpec } from './generationContracts';
-import { isGoogleImageModel } from './googleImageContract';
+import { GOOGLE_NANO_BANANA_3_MODEL, isGoogleImageModel } from './googleImageContract';
 import type {
   CodexModel,
   CodexReasoningEffort,
   CodexServiceTier,
+  GoogleImageExecutionOptions,
   JobExecutionOptions,
 } from './types';
 
@@ -132,6 +133,7 @@ export interface GenerationExecutionChoice {
   executionSpeed: CodexServiceTier;
   codexImageModel?: string | null;
   googleImageModel?: string | null;
+  googleImageOptions?: GoogleImageExecutionOptions;
   antigravityModel?: string | null;
 }
 
@@ -163,7 +165,14 @@ export function resolveGenerationExecutionOverride(
   }
   if (providerId === 'google') {
     const model = choice.googleImageModel?.trim();
-    return model && isGoogleImageModel(model) ? { model } : undefined;
+    const options =
+      !model || model === GOOGLE_NANO_BANANA_3_MODEL ? choice.googleImageOptions : undefined;
+    return (model && isGoogleImageModel(model)) || options
+      ? {
+          ...(model && isGoogleImageModel(model) ? { model } : {}),
+          ...(options ? { providerOptions: { google: options } } : {}),
+        }
+      : undefined;
   }
   if (providerId === 'antigravity') {
     const model = choice.antigravityModel?.trim();

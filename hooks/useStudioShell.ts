@@ -448,6 +448,10 @@ export function useStudioShell(): StudioShellController {
       onEditSettled,
       activeProviderId,
       defaultCodexTransport: codexDefaultTransport,
+      defaultGoogleImageModel:
+        studioSettings.data.settingsDomain.settings?.providerDefaults.google?.model ??
+        providerRuntimePreflight?.providers.find((provider) => provider.providerId === 'google')
+          ?.defaultModel,
       activeRecipe: recipe.activeRecipe,
       activeProviderReadiness,
     });

@@ -43,6 +43,68 @@ const styleExtension = {
 };
 
 describe('Studio MCP boundary', () => {
+  it('captures Nano Banana 3 model, output options and a distinct mask through normal intake', async () => {
+    const settings = createDefaultEditableStudioSettings();
+    settings.mcpAccess = 'write';
+    let request: unknown;
+    const app = createMcpRoutes({
+      readSettings: () => settings,
+      request: async (path, init) => {
+        if (path === '/api/workspaces/default')
+          return Response.json({ id: 'default', name: 'Default' });
+        if (path === '/api/catalog/base' || path === '/api/catalog/mask') {
+          const id = path.split('/').at(-1)!;
+          return Response.json({ id, mimeType: 'image/png', filePath: `/managed/${id}.png` });
+        }
+        if (path === '/api/jobs/batches') {
+          request = JSON.parse(typeof init?.body === 'string' ? init.body : '{}');
+          return Response.json({ ok: true });
+        }
+        return Response.json({}, { status: 404 });
+      },
+    });
+    const input = {
+      requestId: 'batch-nb3-mask',
+      task: 'image_edit',
+      prompt: 'Recolor only this area',
+      workspaceId: 'default',
+      tags: ['edit'],
+      collection: null,
+      providerId: 'google',
+      model: 'gemini-nano-banana-3',
+      referenceIds: ['base'],
+      maskReferenceId: 'mask',
+      imageSize: '8K',
+      outputBackground: 'transparent',
+      googleOptions: { thinkingLevel: 'high' },
+    };
+    const call = (args: unknown) =>
+      app.request('/call', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'studio_generate', arguments: args }),
+      });
+    expect((await call({ ...input, model: 'gemini-nano-banana-2.1' })).status).toBe(400);
+    expect((await call(input)).status).toBe(200);
+    expect(request).toMatchObject({
+      items: [
+        {
+          execution: {
+            model: 'gemini-nano-banana-3',
+            providerOptions: { google: { thinkingLevel: 'high' } },
+          },
+          sourceSpec: {
+            output: { imageSize: '8K', background: 'transparent' },
+            assets: [
+              { role: 'input', localPath: '/managed/base.png' },
+              { role: 'mask', localPath: '/managed/mask.png' },
+            ],
+          },
+        },
+      ],
+    });
+  });
+
   it('saves smart collections with organize access and refuses manual name collisions', async () => {
     const settings = createDefaultEditableStudioSettings();
     const collections: {

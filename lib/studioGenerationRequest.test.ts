@@ -17,6 +17,63 @@ function attachment(id: string): Attachment {
 }
 
 describe('prepareStudioGenerationRequest', () => {
+  it('preserves Nano Banana 3 native upscaling options and all fourteen references', () => {
+    const request = prepareStudioGenerationRequest({
+      providerId: 'google',
+      defaultGoogleImageModel: 'gemini-nano-banana-3',
+      generationConfig: {
+        ...DEFAULT_GENERATION_CONFIG,
+        prompt: '',
+        aspectRatio: '1:8',
+        imageSize: '8K',
+        googleImageOptions: { operation: 'upscale' },
+        attachments: Array.from({ length: 14 }, (_, index) => attachment(String(index))),
+      },
+    });
+    expect(request).toMatchObject({
+      ok: true,
+      finalConfig: {
+        googleImageModel: 'gemini-nano-banana-3',
+        googleImageOptions: { operation: 'upscale' },
+        aspectRatio: '1:8',
+        imageSize: '8K',
+      },
+    });
+    expect(request.ok && request.finalConfig.attachments).toHaveLength(14);
+    const noSources = prepareStudioGenerationRequest({
+      providerId: 'google',
+      defaultGoogleImageModel: 'gemini-nano-banana-3',
+      generationConfig: {
+        ...DEFAULT_GENERATION_CONFIG,
+        googleImageOptions: { operation: 'upscale' },
+      },
+    });
+    expect(noSources).toMatchObject({
+      ok: false,
+      message: 'Add images or a previous interaction ID to upscale.',
+    });
+    const continuation = prepareStudioGenerationRequest({
+      providerId: 'google',
+      defaultGoogleImageModel: 'gemini-nano-banana-3',
+      generationConfig: {
+        ...DEFAULT_GENERATION_CONFIG,
+        prompt: '',
+        googleImageOptions: {
+          operation: 'upscale',
+          previousInteractionId: 'interaction-42',
+          thinkingLevel: 'high',
+        },
+      },
+    });
+    expect(continuation).toMatchObject({
+      ok: true,
+      finalConfig: {
+        googleImageOptions: { operation: 'upscale', previousInteractionId: 'interaction-42' },
+        imageSize: '2K',
+      },
+    });
+  });
+
   it('uses the same reference influence from the Styles button and the composer', () => {
     const generationConfig = {
       ...DEFAULT_GENERATION_CONFIG,

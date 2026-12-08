@@ -6,14 +6,20 @@ import type { ImageGenerationConfig } from '../../types';
 export function OutputBackgroundControl({
   config,
   providerId,
+  googleImageModel,
   onChange,
 }: {
   config: ImageGenerationConfig;
   providerId?: string;
+  googleImageModel?: string;
   transport?: string;
   onChange: (value: 'workflow' | 'transparent') => void;
 }) {
-  const supported = resolveProviderSupportsTransparentBackground(providerId);
+  const supported =
+    resolveProviderSupportsTransparentBackground(
+      providerId,
+      googleImageModel ?? config.googleImageModel,
+    ) && !(providerId === 'google' && config.googleImageOptions?.operation === 'upscale');
   const removing = supported && resolveGenerationBackground(config) === 'transparent';
   return (
     <div className="create-field output-background-control">

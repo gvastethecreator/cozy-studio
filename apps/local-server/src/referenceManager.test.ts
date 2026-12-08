@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -8,6 +9,7 @@ import { resolveLibraryPathFromRoot } from './library';
 import {
   hydrateSourceSpecAssetPaths,
   prepareReferencesForPersistence,
+  processReferences,
   ReferenceProcessingError,
 } from './referenceManager';
 
@@ -24,6 +26,31 @@ function processedRef(pathValue: string, name = path.basename(pathValue), streng
 }
 
 describe('referenceManager', () => {
+  it('preserves the original binary PNG and dimensions for native Google references', async () => {
+    const libraryDir = mkdtempSync(path.join(tmpdir(), 'cozy-native-google-ref-'));
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      'base64',
+    );
+    try {
+      const { persistedRefs } = await processReferences(
+        'mask',
+        [
+          {
+            name: 'mask.png',
+            dataUrl: `data:image/png;base64,${png.toString('base64')}`,
+            strength: 1,
+          },
+        ],
+        libraryDir,
+        { preserveOriginals: true, maxCount: 14 },
+      );
+      expect(persistedRefs[0]).toMatchObject({ mimeType: 'image/png', width: 1, height: 1 });
+      expect(readFileSync(persistedRefs[0]!.path)).toEqual(png);
+    } finally {
+      rmSync(libraryDir, { recursive: true, force: true });
+    }
+  });
   it('rejects reference payloads that exceed count or byte budgets before persistence', () => {
     const smallReference = {
       name: 'ref.png',

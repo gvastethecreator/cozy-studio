@@ -11,18 +11,20 @@ export interface RawReference {
   strength: number;
 }
 
-export interface ProcessedReference {
+type ReferenceMimeType = 'image/webp' | 'image/png' | 'image/jpeg';
+
+export interface ProcessedReference<Mime extends ReferenceMimeType = ReferenceMimeType> {
   name: string;
   path: string;
   strength: number;
-  mimeType: 'image/webp';
+  mimeType: Mime;
   fileSizeBytes: number;
   width: number | null;
   height: number | null;
 }
 
-export interface ReferenceResult {
-  persistedRefs: ProcessedReference[];
+export interface ReferenceResult<Mime extends ReferenceMimeType = ReferenceMimeType> {
+  persistedRefs: ProcessedReference<Mime>[];
   augmentedPrompt: string;
 }
 
@@ -194,33 +196,82 @@ export async function processReferences(
   prompt: string,
   references: RawReference[],
   libraryDir: string,
+): Promise<ReferenceResult<'image/webp'>>;
+export async function processReferences(
+  prompt: string,
+  references: RawReference[],
+  libraryDir: string,
+  options: { preserveOriginals: boolean; maxCount?: number },
+): Promise<ReferenceResult>;
+export async function processReferences(
+  prompt: string,
+  references: RawReference[],
+  libraryDir: string,
+  options?: { preserveOriginals: boolean; maxCount?: number },
 ): Promise<ReferenceResult> {
   if (references.length === 0) {
     return { persistedRefs: [], augmentedPrompt: prompt };
   }
 
-  const decodedReferences = prepareReferencesForPersistence(references);
+  const limits = {
+    ...DEFAULT_REFERENCE_PAYLOAD_LIMITS,
+    ...(options?.maxCount !== undefined && { maxCount: options.maxCount }),
+  };
+  const decodedReferences = prepareReferencesForPersistence(references, limits);
   const normalizedReferences = await Promise.all(
-    decodedReferences.map((decoded) =>
-      normalizeReferenceForContext(decoded, DEFAULT_REFERENCE_PAYLOAD_LIMITS),
+    decodedReferences.map(
+      async (decoded): Promise<NormalizedReference & { mimeType: ReferenceMimeType }> => {
+        if (!options?.preserveOriginals)
+          return {
+            ...(await normalizeReferenceForContext(decoded, limits)),
+            mimeType: 'image/webp' as const,
+          };
+        const mime = decoded.mimeType;
+        if (mime !== 'image/png' && mime !== 'image/jpeg' && mime !== 'image/webp')
+          throw new ReferenceProcessingError(
+            decoded.reference.name,
+            'Nano Banana 3 original references must be PNG, JPEG or WebP',
+          );
+        try {
+          const { authoringSharp } = await import('./sharpAuthoringAdapter');
+          const metadata = await authoringSharp(decoded.bytes, {
+            limitInputPixels: 8192 * 8192,
+          }).metadata();
+          if (`image/${metadata.format}` !== mime || !metadata.width || !metadata.height)
+            throw new Error('invalid image');
+          const rotated = [5, 6, 7, 8].includes(metadata.orientation ?? 1);
+          return {
+            bytes: decoded.bytes,
+            width: rotated ? metadata.height : metadata.width,
+            height: rotated ? metadata.width : metadata.height,
+            mimeType: mime,
+          };
+        } catch {
+          throw new ReferenceProcessingError(
+            decoded.reference.name,
+            'invalid original image or dimensions exceed the native image limit',
+          );
+        }
+      },
     ),
   );
 
   const persistedRefs = decodedReferences.map(({ reference }, index): ProcessedReference => {
     const normalized = normalizedReferences[index]!;
     const sha256 = createHash('sha256').update(normalized.bytes).digest('hex');
+    const extension = normalized.mimeType === 'image/jpeg' ? 'jpg' : normalized.mimeType.slice(6);
     const filePath = resolveLibraryPathFromRoot(
       libraryDir,
       'references',
       'content',
-      `${sha256}.webp`,
+      `${sha256}.${extension}`,
     );
     placeManagedFile(filePath, normalized.bytes);
     return {
-      name: reference.name || `reference-${index + 1}.webp`,
+      name: reference.name || `reference-${index + 1}.${extension}`,
       path: filePath,
       strength: Math.max(0, Math.min(1, Number(reference.strength) || 0)),
-      mimeType: 'image/webp',
+      mimeType: normalized.mimeType,
       fileSizeBytes: normalized.bytes.length,
       width: normalized.width,
       height: normalized.height,

@@ -10,6 +10,7 @@ import type {
 import { DEFAULT_GENERATION_CONFIG } from '../constants';
 import { useScopedGenerationDraft } from './useScopedGenerationDraft';
 import { normalizeImageGenRatio } from '../utils/imageGenSizing';
+import { GOOGLE_MAX_REFERENCE_IMAGES } from '../packages/shared/src/googleImageContract';
 import { formatErrorMessage } from '../utils/runtimeLogger';
 import { resolveStudioApiBase } from '../services/studioRuntime';
 import {
@@ -294,7 +295,9 @@ export const useGenerationConfig = ({
     };
   }, []);
 
-  const maxAttachments = 10;
+  // The draft can retain all supported references across provider switches.
+  // Toolbar and request preparation enforce the selected provider's actual cap.
+  const maxAttachments = GOOGLE_MAX_REFERENCE_IMAGES;
 
   useEffect(() => {
     if (generationConfig.attachments.length > maxAttachments) {
@@ -307,15 +310,13 @@ export const useGenerationConfig = ({
   }, [generationConfig.attachments.length, logRef, maxAttachments, setGenerationConfig]);
 
   useEffect(() => {
-    const normalizedRatio = normalizeImageGenRatio(generationConfig.aspectRatio);
+    const normalizedRatio = normalizeImageGenRatio(generationConfig.aspectRatio, true);
     if (normalizedRatio !== generationConfig.aspectRatio) {
       setGenerationConfig((prev) => ({
         ...prev,
-        aspectRatio: normalizeImageGenRatio(prev.aspectRatio),
+        aspectRatio: normalizeImageGenRatio(prev.aspectRatio, true),
       }));
-      logRef.current(
-        `Aspect ratio normalized to ${normalizedRatio} for Codex ImageGen compatibility.`,
-      );
+      logRef.current(`Aspect ratio normalized to ${normalizedRatio}.`);
     }
   }, [generationConfig.aspectRatio, logRef, setGenerationConfig]);
 

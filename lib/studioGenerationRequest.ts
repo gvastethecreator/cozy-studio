@@ -2,6 +2,12 @@ import type { GenerationProviderId } from '../packages/shared/src/generationCont
 import type { CodexExecutionTransport } from '../packages/shared/src/codexExecutionContract';
 import type { ImageGenerationConfig } from '../types';
 import {
+  GOOGLE_NANO_BANANA_3_MODEL,
+  GOOGLE_INTERACTION_ID_PATTERN,
+  resolveGoogleImageModel,
+} from '../packages/shared/src/googleImageContract';
+import {
+  resolveProviderAspectRatio,
   resolveProviderImageSize,
   resolveProviderMaxInputImages,
   resolveRecipeProviderBlock,
@@ -38,6 +44,7 @@ export function prepareStudioGenerationRequest({
   configOverrides,
   providerId = 'codex',
   defaultCodexTransport,
+  defaultGoogleImageModel,
   providerReadiness = { canExecute: true },
 }: {
   generationConfig: ImageGenerationConfig;
@@ -45,6 +52,7 @@ export function prepareStudioGenerationRequest({
   configOverrides?: Partial<ImageGenerationConfig>;
   providerId?: GenerationProviderId;
   defaultCodexTransport?: CodexExecutionTransport;
+  defaultGoogleImageModel?: string | null;
   /** Readiness of `providerId`; omitted means ready. */
   providerReadiness?: ProviderReadiness;
 }): StudioGenerationRequest {
@@ -61,7 +69,42 @@ export function prepareStudioGenerationRequest({
     generationConfig.recipeId,
   );
   const recipe = effectiveRecipeId ? RECIPE_REFERENCE_RULES[effectiveRecipeId] : undefined;
-  const maxAttachments = recipe?.maxReferences ?? resolveProviderMaxInputImages(providerId);
+  const googleImageModel =
+    providerId === 'google'
+      ? resolveGoogleImageModel(
+          configOverrides?.googleImageModel ??
+            generationConfig.googleImageModel ??
+            defaultGoogleImageModel,
+        )
+      : undefined;
+  const requestedGoogleImageOptions =
+    googleImageModel === GOOGLE_NANO_BANANA_3_MODEL
+      ? (configOverrides?.googleImageOptions ?? generationConfig.googleImageOptions)
+      : undefined;
+  const previousInteractionId = requestedGoogleImageOptions?.previousInteractionId?.trim();
+  if (previousInteractionId && !GOOGLE_INTERACTION_ID_PATTERN.test(previousInteractionId)) {
+    return { ok: false, message: 'Enter a valid previous Google interaction ID.' };
+  }
+  const googleImageOptions =
+    requestedGoogleImageOptions?.operation === 'upscale'
+      ? {
+          operation: 'upscale' as const,
+          ...(previousInteractionId ? { previousInteractionId } : {}),
+        }
+      : requestedGoogleImageOptions
+        ? {
+            ...requestedGoogleImageOptions,
+            previousInteractionId:
+              requestedGoogleImageOptions.operation === 'svg_layering'
+                ? undefined
+                : previousInteractionId || undefined,
+          }
+        : undefined;
+  const providerMaxReferences = resolveProviderMaxInputImages(providerId, googleImageModel);
+  const maxAttachments = Math.min(
+    recipe?.maxReferences ?? providerMaxReferences,
+    providerMaxReferences,
+  );
   const finalAttachments = baseAttachments.slice(0, maxAttachments);
   if (finalAttachments.some((attachment) => attachment.isProcessing)) {
     return { ok: false, message: 'Wait for reference images to finish loading before generating.' };
@@ -73,7 +116,21 @@ export function prepareStudioGenerationRequest({
   const referenceStrength = recipe?.referenceStrength?.(recipeParams);
   const hasReferenceImage = finalAttachments.length > 0;
 
-  if (!finalPrompt && !hasReferenceImage) {
+  if (googleImageOptions?.operation === 'upscale') {
+    if (!hasReferenceImage && !previousInteractionId)
+      return { ok: false, message: 'Add images or a previous interaction ID to upscale.' };
+    if (hasReferenceImage && previousInteractionId)
+      return {
+        ok: false,
+        message: 'Choose either source images or a previous interaction, not both.',
+      };
+  }
+
+  if (
+    !finalPrompt &&
+    !hasReferenceImage &&
+    !(googleImageOptions?.operation === 'upscale' && previousInteractionId)
+  ) {
     return { ok: false, message: 'Type a prompt before generating' };
   }
 
@@ -101,10 +158,24 @@ export function prepareStudioGenerationRequest({
         ...attachment,
         strength: referenceStrength ?? attachment.strength,
       })),
-      prompt: finalPrompt,
+      prompt:
+        finalPrompt || (googleImageOptions?.operation === 'upscale' ? 'Upscale sources.' : ''),
+      aspectRatio: resolveProviderAspectRatio(
+        providerId,
+        configOverrides?.aspectRatio ?? generationConfig.aspectRatio,
+        googleImageModel,
+      ),
+      googleImageModel,
+      googleImageOptions,
       imageSize: resolveProviderImageSize(
         providerId,
-        configOverrides?.imageSize ?? generationConfig.imageSize,
+        googleImageOptions?.operation === 'upscale' &&
+          !['2K', '4K', '8K'].includes(
+            configOverrides?.imageSize ?? generationConfig.imageSize ?? '',
+          )
+          ? '2K'
+          : (configOverrides?.imageSize ?? generationConfig.imageSize),
+        googleImageModel,
       ),
     },
     shouldClearComposerAttachments: false,

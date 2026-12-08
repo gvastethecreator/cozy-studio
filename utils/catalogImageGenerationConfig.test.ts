@@ -117,6 +117,23 @@ describe('buildGenerationConfigFromCatalogImage', () => {
       }),
     );
     expect(alias.codexImageModel).toBe('gpt-image-2.6-sunburst');
+    const nanoBanana = buildGenerationConfigFromCatalogImage(
+      createCatalogImage({
+        providerId: 'google',
+        generationConfig: {
+          googleImageModel: 'gemini-nano-banana-3',
+          googleImageOptions: { operation: 'svg_layering', thinkingLevel: 'high' },
+          aspectRatio: '8:1',
+          imageSize: '8K',
+        },
+      }),
+    );
+    expect(nanoBanana).toMatchObject({
+      googleImageModel: 'gemini-nano-banana-3',
+      googleImageOptions: { operation: 'svg_layering', thinkingLevel: 'high' },
+      aspectRatio: '8:1',
+      imageSize: '8K',
+    });
     expect(config.outputMimeType).toBe('image/gif');
     const sourceSpec = buildGenerationTaskSpecFromRecipe({
       id: 'regenerate-gif',

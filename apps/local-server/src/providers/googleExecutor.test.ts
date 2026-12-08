@@ -1,9 +1,14 @@
 import { Effect } from 'effect';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { createGenerationTaskSpec } from '../../../../packages/shared/src';
+import {
+  createGenerationTaskSpec,
+  type GoogleImageExecutionOptions,
+} from '../../../../packages/shared/src';
 import { compileGoogleImageApiInput } from './externalProviderInputs';
-import { createGoogleImageExecutor } from './googleExecutor';
+import { createGoogleImageExecutor, createGoogleInteractionsRequestBody } from './googleExecutor';
+import { uploadGoogleInteractionFile } from './googleFilesApi';
+import { authoringSharp } from '../sharpAuthoringAdapter';
 import { getExternalProviderRuntimePreflight } from './runtimeConfig';
 
 const PNG_B64 =
@@ -38,6 +43,7 @@ function createGoogleContext(
   overrides: {
     env?: Record<string, string | undefined>;
     model?: string;
+    googleOptions?: GoogleImageExecutionOptions;
     sourceSpec?: Partial<Parameters<typeof createGenerationTaskSpec>[0]>;
   } = {},
 ) {
@@ -52,6 +58,12 @@ function createGoogleContext(
   });
   const env = overrides.env ?? { GOOGLE_API_KEY: 'secret-google-value' };
   const model = overrides.model ?? 'gemini-nano-banana-2.1';
+  const execution = {
+    model,
+    reasoningEffort: 'minimal' as const,
+    serviceTier: null,
+    ...(overrides.googleOptions ? { providerOptions: { google: overrides.googleOptions } } : {}),
+  };
 
   return {
     providerId: 'google' as const,
@@ -60,23 +72,16 @@ function createGoogleContext(
       workspaceId: 'workspace-1',
       providerId: 'google' as const,
       prompt: 'fallback prompt',
-      execution: {
-        model,
-        reasoningEffort: 'minimal' as const,
-        serviceTier: null,
-      },
+      execution,
       sourceSpec,
+      checkpointRemoteExecution: vi.fn(),
     },
     compiledInput: compileGoogleImageApiInput({
       id: 'job-google',
       workspaceId: 'workspace-1',
       providerId: 'google',
       prompt: 'fallback prompt',
-      execution: {
-        model,
-        reasoningEffort: 'minimal',
-        serviceTier: null,
-      },
+      execution,
       sourceSpec,
     }),
     preflight: getExternalProviderRuntimePreflight('google', env)!,
@@ -319,6 +324,384 @@ describe('google executor', () => {
       responseModalities: ['IMAGE'],
       imageConfig: { aspectRatio: '16:9', imageSize: '512px' },
     });
+  });
+
+  it('uses Nano Banana 3 Interactions with native 8K PNG options and keeps only final output images', async () => {
+    const calls: Array<{ input: string; init?: RequestInit }> = [];
+    const writes: Array<{ filePath: string; content: unknown }> = [];
+    const png = await authoringSharp({
+      create: {
+        width: 2,
+        height: 2,
+        channels: 4,
+        background: { r: 30, g: 50, b: 100, alpha: 0.5 },
+      },
+    })
+      .png()
+      .toBuffer();
+    const outputBlock = { type: 'image', mime_type: 'image/png', data: png.toString('base64') };
+    const executor = createGoogleImageExecutor({
+      env: { GOOGLE_API_KEY: 'secret-google-value' },
+      fetch: async (input, init) => {
+        calls.push({ input: inputToUrl(input), init });
+        return new Response(
+          JSON.stringify({
+            id: 'v1_mock-interaction=',
+            status: 'completed',
+            steps: [
+              {
+                type: 'thought',
+                content: [{ type: 'image', mime_type: 'image/png', data: 'do not import' }],
+              },
+              {
+                type: 'model_output',
+                content: [{ type: 'text', text: 'Done' }, outputBlock, outputBlock],
+              },
+            ],
+          }),
+        );
+      },
+      resolveLibraryPath: (...segments) => `D:/studio-library/${segments.join('/')}`,
+      mkdir: (() => undefined) as typeof import('node:fs').mkdirSync,
+      writeFile: ((filePath, content) =>
+        writes.push({
+          filePath: String(filePath),
+          content,
+        })) as typeof import('node:fs').writeFileSync,
+      now: () => 1000,
+    });
+    const result = await Effect.runPromise(
+      Effect.scoped(
+        executor(
+          createGoogleContext({
+            model: 'gemini-nano-banana-3',
+            googleOptions: { thinkingLevel: 'high' },
+            sourceSpec: {
+              output: { background: 'transparent', imageSize: '8K', aspectRatio: '8:1', count: 1 },
+            },
+          }),
+        ),
+      ),
+    );
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0].input).toBe('https://generativelanguage.googleapis.com/v1beta/interactions');
+    expect(calls[0].init?.headers).toMatchObject({
+      'Api-Revision': '2026-05-20',
+      'x-goog-api-key': 'secret-google-value',
+    });
+    expect(parseJsonBody(calls[0].init?.body)).toEqual({
+      model: 'gemini-nano-banana-3',
+      input: [{ type: 'text', text: 'small brass key\n\nAvoid: blur' }],
+      store: true,
+      generation_config: { thinking_level: 'high' },
+      response_format: {
+        type: 'image',
+        background: 'transparent',
+        mime_type: 'image/png',
+        aspect_ratio: '8:1',
+        image_size: '8K',
+      },
+    });
+    expect(result.assets.map((asset) => asset.mimeType)).toEqual(['image/png', 'image/png']);
+    expect(result.googleInteractionId).toBe('v1_mock-interaction=');
+    expect(new Set(result.assets.map((asset) => asset.sourcePath)).size).toBe(2);
+    expect(
+      writes.filter(({ filePath }) => filePath.endsWith('.png')).map(({ content }) => content),
+    ).toEqual([png, png]);
+    expect(JSON.stringify(writes)).not.toContain('do not import');
+    expect(JSON.stringify(writes)).not.toContain('secret-google-value');
+  });
+
+  it('constructs hard-mask, upsampling and SVG requests using their documented native contracts', async () => {
+    const png = await authoringSharp({
+      create: { width: 32, height: 32, channels: 3, background: 'white' },
+    })
+      .png()
+      .toBuffer();
+    const readFile = () => png;
+    const base = { role: 'input' as const, name: 'base.png', localPath: 'D:/inputs/base.png' };
+    const mask = { role: 'mask' as const, name: 'mask.png', localPath: 'D:/inputs/mask.png' };
+    const model = 'gemini-nano-banana-3';
+    const masked = createGoogleContext({
+      model,
+      sourceSpec: { task: 'image_edit', assets: [mask, base] },
+    }).compiledInput;
+    const maskRequest = await createGoogleInteractionsRequestBody(
+      masked.payload,
+      masked.task,
+      readFile,
+      model,
+    );
+    expect(maskRequest.input?.slice(0, 2)).toMatchObject([
+      {
+        type: 'image',
+        mime_type: 'image/png',
+        annotations: [{ type: 'image_metadata', reference_type: 'base_image' }],
+      },
+      {
+        type: 'image',
+        mime_type: 'image/png',
+        annotations: [{ type: 'image_metadata', reference_type: 'mask' }],
+      },
+    ]);
+    expect(maskRequest.response_format.mime_type).toBe('image/png');
+    const wrongSize = await authoringSharp({
+      create: { width: 16, height: 16, channels: 3, background: 'white' },
+    })
+      .png()
+      .toBuffer();
+    await expect(
+      createGoogleInteractionsRequestBody(
+        masked.payload,
+        masked.task,
+        (path) => (path.includes('mask') ? wrongSize : png),
+        model,
+      ),
+    ).rejects.toThrow('matching the oriented base image dimensions');
+
+    const upscale = createGoogleContext({
+      model,
+      googleOptions: { operation: 'upscale', thinkingLevel: 'high' },
+      sourceSpec: {
+        task: 'image_edit',
+        // Upscaling is order-sensitive, even with mixed input/reference roles.
+        assets: [{ role: 'reference', name: 'ref.png', localPath: 'D:/inputs/ref.png' }, base],
+        output: { aspectRatio: '1:1', imageSize: '4K', mimeType: 'image/png' },
+      },
+    }).compiledInput;
+    const upscaleRequest = await createGoogleInteractionsRequestBody(
+      upscale.payload,
+      upscale.task,
+      (path) => (path.includes('ref') ? wrongSize : png),
+      model,
+    );
+    expect(upscaleRequest).toEqual({
+      model,
+      input: [
+        { type: 'image', mime_type: 'image/png', data: wrongSize.toString('base64') },
+        { type: 'image', mime_type: 'image/png', data: png.toString('base64') },
+      ],
+      store: true,
+      generation_config: { image_config: { task: 'upscale' } },
+      response_format: { type: 'image', mime_type: 'image/png', image_size: '4K' },
+    });
+    await expect(
+      createGoogleInteractionsRequestBody(
+        { ...upscale.payload, output: { ...upscale.payload.output, imageSize: '8K' } },
+        upscale.task,
+        readFile,
+        model,
+      ),
+    ).rejects.toThrow('requires a 2K-tier input');
+    await expect(
+      createGoogleInteractionsRequestBody(
+        upscale.payload,
+        upscale.task,
+        () => new Uint8Array(),
+        model,
+      ),
+    ).rejects.toThrow('is empty');
+
+    const svg = createGoogleContext({
+      model,
+      googleOptions: { operation: 'svg_layering', thinkingLevel: 'medium' },
+    }).compiledInput;
+    expect(
+      await createGoogleInteractionsRequestBody(svg.payload, svg.task, readFile, model),
+    ).toMatchObject({
+      response_modalities: ['text', 'image'],
+      generation_config: { image_config: { task: 'svg_layering' }, thinking_level: 'medium' },
+    });
+
+    const continued = createGoogleContext({
+      model,
+      googleOptions: { previousInteractionId: 'v1_prev=' },
+      sourceSpec: { task: 'image_edit', assets: [] },
+    }).compiledInput;
+    expect(
+      await createGoogleInteractionsRequestBody(continued.payload, continued.task, readFile, model),
+    ).toMatchObject({
+      previous_interaction_id: 'v1_prev=',
+      store: true,
+      input: [{ type: 'text' }],
+    });
+    const priorUpscale = createGoogleContext({
+      model,
+      googleOptions: { operation: 'upscale', previousInteractionId: 'v1_prev=' },
+      sourceSpec: { task: 'image_edit', assets: [], output: { imageSize: '8K' } },
+    }).compiledInput;
+    expect(
+      await createGoogleInteractionsRequestBody(
+        priorUpscale.payload,
+        priorUpscale.task,
+        readFile,
+        model,
+      ),
+    ).toEqual({
+      model,
+      previous_interaction_id: 'v1_prev=',
+      store: true,
+      generation_config: { image_config: { task: 'upscale' } },
+      response_format: { type: 'image', image_size: '8K' },
+    });
+    await expect(
+      createGoogleInteractionsRequestBody(
+        {
+          ...svg.payload,
+          googleOptions: { operation: 'svg_layering', previousInteractionId: 'v1_prev=' },
+        },
+        svg.task,
+        readFile,
+        model,
+      ),
+    ).rejects.toThrow('does not support previous interactions');
+  });
+
+  it('uploads large Nano Banana 3 inputs through Gemini Files before one interaction request', async () => {
+    const png = await authoringSharp({
+      create: { width: 2304, height: 2304, channels: 3, background: 'white' },
+    })
+      .png({ compressionLevel: 0 })
+      .toBuffer();
+    expect((png.byteLength * 4) / 3).toBeGreaterThan(20_000_000);
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    const writes: unknown[] = [];
+    const uploadUrl =
+      'https://generativelanguage.googleapis.com/upload/v1beta/files?upload_id=sensitive-upload-session';
+    const remoteUri = 'https://generativelanguage.googleapis.com/v1beta/files/mock-file';
+    const executor = createGoogleImageExecutor({
+      env: { GOOGLE_API_KEY: 'secret-google-value' },
+      readFile: () => png,
+      fetch: async (input, init) => {
+        const url = inputToUrl(input);
+        calls.push({ url, init });
+        if (url.endsWith('/upload/v1beta/files'))
+          return new Response(null, { headers: { 'X-Goog-Upload-URL': uploadUrl } });
+        if (url === uploadUrl)
+          return new Response(
+            JSON.stringify({
+              file: { name: 'files/mock-file', mimeType: 'image/png', state: 'PROCESSING' },
+            }),
+          );
+        if (url === remoteUri)
+          return new Response(
+            JSON.stringify({
+              name: 'files/mock-file',
+              uri: remoteUri,
+              mimeType: 'image/png',
+              state: 'ACTIVE',
+            }),
+          );
+        return new Response(
+          JSON.stringify({
+            id: 'v1_uploaded',
+            status: 'completed',
+            steps: [
+              {
+                type: 'model_output',
+                content: [{ type: 'image', mime_type: 'image/png', data: PNG_B64 }],
+              },
+            ],
+          }),
+        );
+      },
+      sleep: () => Effect.void,
+      resolveLibraryPath: (...segments) => `D:/studio-library/${segments.join('/')}`,
+      mkdir: (() => undefined) as typeof import('node:fs').mkdirSync,
+      writeFile: ((_path, content) =>
+        writes.push(content)) as typeof import('node:fs').writeFileSync,
+    });
+    const context = createGoogleContext({
+      model: 'gemini-nano-banana-3',
+      sourceSpec: {
+        task: 'image_edit',
+        assets: [{ role: 'input', name: 'large.png', localPath: 'D:/inputs/large.png' }],
+      },
+    });
+    const result = await Effect.runPromise(Effect.scoped(executor(context)));
+    expect(calls.map(({ url }) => url)).toEqual([
+      'https://generativelanguage.googleapis.com/upload/v1beta/files',
+      uploadUrl,
+      remoteUri,
+      'https://generativelanguage.googleapis.com/v1beta/interactions',
+    ]);
+    expect(calls[0].init?.headers).toMatchObject({
+      'x-goog-api-key': 'secret-google-value',
+      'X-Goog-Upload-Protocol': 'resumable',
+      'X-Goog-Upload-Command': 'start',
+      'X-Goog-Upload-Header-Content-Length': String(png.byteLength),
+    });
+    expect(new Headers(calls[1].init?.headers).has('x-goog-api-key')).toBe(false);
+    const uploadBody = calls[1].init?.body;
+    expect(uploadBody).toBeInstanceOf(Blob);
+    if (!(uploadBody instanceof Blob)) throw new Error('Missing uploaded body.');
+    expect(uploadBody.size).toBe(png.byteLength);
+    expect(calls[2].init?.headers).toMatchObject({ 'x-goog-api-key': 'secret-google-value' });
+    expect(parseJsonBody(calls[3].init?.body)).toMatchObject({
+      input: [{ type: 'image', mime_type: 'image/png', uri: remoteUri }, { type: 'text' }],
+    });
+    expect(result.googleInteractionId).toBe('v1_uploaded');
+    expect(JSON.stringify(writes)).not.toContain('sensitive-upload-session');
+    expect(JSON.stringify(writes)).not.toContain('secret-google-value');
+  });
+
+  it('rejects a Files upload session URL off the configured API origin before sending any image bytes', async () => {
+    const endpoints: string[] = [];
+    const upload = uploadGoogleInteractionFile(
+      {
+        apiBase: 'https://generativelanguage.googleapis.com/v1beta',
+        authHeaders: { 'x-goog-api-key': 'secret-key' },
+        fetch: async (input) => {
+          endpoints.push(inputToUrl(input));
+          return new Response(null, {
+            headers: {
+              'X-Goog-Upload-URL': 'https://untrusted.example/upload/v1beta/files?upload_id=x',
+            },
+          });
+        },
+        sleep: () => Effect.void,
+      },
+      'image/png',
+      Buffer.from(PNG_B64, 'base64'),
+    );
+    await expect(Effect.runPromise(Effect.scoped(upload))).rejects.toThrow(
+      'unsafe upload session URL',
+    );
+    expect(endpoints).toEqual(['https://generativelanguage.googleapis.com/upload/v1beta/files']);
+  });
+
+  it('does not retry an ambiguous Nano Banana 3 submission', async () => {
+    let attempts = 0;
+    const executor = createGoogleImageExecutor({
+      env: { GOOGLE_API_KEY: 'secret-google-value' },
+      fetch: async () => {
+        attempts++;
+        throw new Error('connection lost');
+      },
+      maxAttempts: 3,
+    });
+    const context = createGoogleContext({ model: 'gemini-nano-banana-3' });
+    await expect(Effect.runPromise(Effect.scoped(executor(context)))).rejects.toThrow(
+      'connection lost',
+    );
+    expect(context.job.checkpointRemoteExecution).toHaveBeenCalledWith(
+      expect.objectContaining({ providerId: 'google', phase: 'submitting' }),
+    );
+    await expect(
+      Effect.runPromise(
+        Effect.scoped(
+          executor({
+            ...context,
+            job: {
+              ...context.job,
+              remoteExecution: { providerId: 'google', phase: 'submitting', startedAt: 1 },
+            },
+          }),
+        ),
+      ),
+    ).rejects.toThrow('earlier Google submission');
+    expect(attempts).toBe(1);
   });
 
   it('throws SubscriptionHttpError on OAuth 401 so the worker pauses instead of failing jobs', async () => {

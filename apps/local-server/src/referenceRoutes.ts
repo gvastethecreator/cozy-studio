@@ -13,7 +13,7 @@ interface ReferenceRoutesDependencies {
     prompt: string,
     references: RawReference[],
     libraryDir: string,
-  ) => Promise<{ persistedRefs: ProcessedReference[] }>;
+  ) => Promise<{ persistedRefs: ProcessedReference<'image/webp'>[] }>;
   readLibraryDir: () => string;
   toPublicAssetUrl: (filePath: string) => string;
   isReferenceProcessingError: (error: unknown) => error is ReferenceProcessingError;

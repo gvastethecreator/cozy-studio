@@ -75,6 +75,11 @@ describe('workerAssetPathing', () => {
       expect(path.basename(earlierPath)).toContain('_000009_');
       expect(path.basename(laterPath)).toContain('_000010_');
       expect(pathing.resolveGeneratedAssetTargetPath(ninth, 'chatgpt', '.png')).toBe(earlierPath);
+      const secondOutput = pathing.resolveGeneratedAssetTargetPath(ninth, 'chatgpt', '.png', 1);
+      expect(secondOutput).toBe(earlierPath.replace('.png', '-2.png'));
+      expect(pathing.resolveGeneratedAssetTargetPath(ninth, 'chatgpt', '.png', 1)).toBe(
+        secondOutput,
+      );
       expect(allocateOutputGeneration).toHaveBeenCalledWith('job:ninth');
 
       const atlasGeneration = vi.fn(() => 11);

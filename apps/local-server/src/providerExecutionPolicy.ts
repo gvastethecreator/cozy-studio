@@ -56,6 +56,8 @@ export function resolveEffectiveJobExecutionOptions({
             },
           },
         }
-      : {}),
+      : providerId === 'google' && explicit?.providerOptions?.google !== undefined
+        ? { providerOptions: { google: explicit.providerOptions.google } }
+        : {}),
   };
 }

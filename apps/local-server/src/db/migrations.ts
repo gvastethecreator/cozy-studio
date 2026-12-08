@@ -383,6 +383,16 @@ const DATABASE_MIGRATIONS = [
       }
     },
   },
+  {
+    version: 28,
+    name: 'job-multi-output-finalization',
+    migrate(database: Database) {
+      const columns = database.query('PRAGMA table_info(jobs)').all() as { name: string }[];
+      if (!columns.some((column) => column.name === 'finalization_outputs_json')) {
+        database.run('ALTER TABLE jobs ADD COLUMN finalization_outputs_json TEXT');
+      }
+    },
+  },
 ] as const;
 
 export const LATEST_DATABASE_SCHEMA_VERSION =

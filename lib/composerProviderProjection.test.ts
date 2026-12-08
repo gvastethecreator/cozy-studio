@@ -4,6 +4,7 @@ import {
   buildComposerProviderProjection,
   resolveProviderImageSize,
   resolveProviderMaxInputImages,
+  resolveProviderSupportsTransparentBackground,
 } from './composerProviderProjection';
 
 const emptyAttachments: never[] = [];
@@ -221,6 +222,15 @@ describe('composerProviderProjection', () => {
     expect(ready.execution.summary).toBe('Gemini 3.1 Flash Image · 512px');
     expect(resolveProviderImageSize('google', '512px')).toBe('512px');
     expect(resolveProviderImageSize('google', '4K')).toBe('4K');
+    expect(resolveProviderImageSize('google', '8K', 'gemini-nano-banana-3')).toBe('8K');
+    expect(resolveProviderImageSize('google', '8K', 'gemini-nano-banana-2.1')).toBe('1K');
+    expect(resolveProviderMaxInputImages('google', 'gemini-nano-banana-3')).toBe(14);
+    expect(resolveProviderSupportsTransparentBackground('google', 'gemini-nano-banana-3')).toBe(
+      true,
+    );
+    expect(resolveProviderSupportsTransparentBackground('google', 'gemini-nano-banana-2.1')).toBe(
+      false,
+    );
 
     const unready = buildComposerProviderProjection({
       providerId: 'google',

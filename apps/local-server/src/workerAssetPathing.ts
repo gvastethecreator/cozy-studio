@@ -112,7 +112,12 @@ export function createWorkerAssetPathing({
   listWorkspaces,
   allocateOutputGeneration = getOutputGeneration,
 }: CreateWorkerAssetPathingDependencies) {
-  function resolveGeneratedAssetTargetPath(job: Job, providerId: string | null, extension: string) {
+  function resolveGeneratedAssetTargetPath(
+    job: Job,
+    providerId: string | null,
+    extension: string,
+    outputIndex = 0,
+  ) {
     const executionOptions = resolveExecutionOptions(job.execution);
     const settings = job.libraryContext?.outputOrganization
       ? { outputOrganization: job.libraryContext.outputOrganization }
@@ -156,7 +161,7 @@ export function createWorkerAssetPathing({
       root,
       targetPath,
       resolveLibraryPath('state', 'output-reservations'),
-      job.id,
+      outputIndex === 0 ? job.id : `${job.id}:output:${outputIndex}`,
     );
   }
 

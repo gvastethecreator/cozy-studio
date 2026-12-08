@@ -980,7 +980,7 @@ button.studio-status-provider:hover {
 .create-section-header label,
 .create-section-header > span:first-child {
   font-size: var(--type-sm);
-  font-weight: 600;
+  font-weight: var(--app-font-weight);
   letter-spacing: -0.15px;
 }
 .create-icon-button {
@@ -1256,7 +1256,7 @@ button.studio-status-provider:hover {
 }
 .create-select-value strong {
   font-size: var(--type-ui);
-  font-weight: 600;
+  font-weight: var(--app-font-weight);
   font-variant-numeric: tabular-nums;
 }
 .create-select-value small {
@@ -1675,7 +1675,7 @@ button.studio-status-provider:hover {
   box-shadow: none;
   color: var(--primary-foreground);
   font-size: var(--type-sm);
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   letter-spacing: 0;
   text-transform: none;
   cursor: pointer;

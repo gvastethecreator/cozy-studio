@@ -37,7 +37,7 @@ const trackVariants = cva(
 );
 
 const thumbVariants = cva(
-  'group relative block shrink-0 cursor-grab border border-foreground/[calc(12%*var(--border-strength))] bg-[linear-gradient(var(--control-top),var(--control-bottom))] text-signal shadow-(--control-shadow) outline-hidden transition-[filter,border-color,background-color] duration-(--motion-duration-fast) ease-(--motion-ease-out) hover:brightness-[1.15] disabled:pointer-events-none disabled:opacity-(--disabled-opacity) has-[:focus-visible]:outline-(length:--focus-ring-width) has-[:focus-visible]:outline-offset-(--focus-ring-offset) has-[:focus-visible]:outline-focus-ring has-[:focus-visible]:outline-solid data-dragging:cursor-grabbing data-dragging:brightness-[1.15] motion-reduce:transition-none',
+  'group relative block shrink-0 cursor-grab border border-control-edge bg-background text-signal outline-hidden transition-[filter,border-color,background-color] duration-(--motion-duration-fast) ease-(--motion-ease-out) hover:shadow-xs disabled:pointer-events-none disabled:opacity-(--disabled-opacity) has-[:focus-visible]:outline-(length:--focus-ring-width) has-[:focus-visible]:outline-offset-(--focus-ring-offset) has-[:focus-visible]:outline-focus-ring has-[:focus-visible]:outline-solid data-dragging:cursor-grabbing data-dragging:shadow-xs motion-reduce:transition-none',
   {
     variants: {
       thumbVariant: {
@@ -51,8 +51,7 @@ const thumbVariants = cva(
         capsule: 'h-5 w-10 rounded-full border',
         solid: 'size-6 rounded-full border border-primary bg-primary text-primary-foreground',
         ring: 'size-6 rounded-full border-[3px] border-primary bg-transparent',
-        glass:
-          'h-6 w-9 rounded-md border border-foreground/[calc(25%*var(--border-strength))] bg-background/55 backdrop-blur-md',
+        glass: 'h-6 w-9 rounded-md border border-control-edge bg-background/85 backdrop-blur-md',
       },
     },
     defaultVariants: {
@@ -134,9 +133,7 @@ function renderThumbAdornment(thumbVariant: ResolvedSliderThumbVariant) {
     );
   }
 
-  return (
-    <span className="pointer-events-none block size-2.5 rounded-full bg-primary shadow-[0_0_10px_color-mix(in_oklab,var(--primary)_28%,transparent)]" />
-  );
+  return <span className="pointer-events-none block size-1.5 rounded-full border border-primary" />;
 }
 
 function renderMotionThumbAdornment(variant: string) {
@@ -156,7 +153,7 @@ function renderMotionThumbAdornment(variant: string) {
       return <span className="pointer-events-none block h-1.5 w-6 rounded-full bg-primary/60" />;
     default:
       return (
-        <span className="pointer-events-none block size-2.5 rounded-full bg-primary shadow-[0_0_10px_color-mix(in_oklab,var(--primary)_28%,transparent)]" />
+        <span className="pointer-events-none block size-1.5 rounded-full border border-primary" />
       );
   }
 }
@@ -800,7 +797,7 @@ function SdkSlider({
                 thumbVariantClass,
                 sliderThumbClassName,
                 thumbSlotClassName,
-                dragIndex === index && 'cursor-grabbing brightness-[1.15]',
+                dragIndex === index && 'cursor-grabbing shadow-xs',
                 deferEdge && 'invisible',
               )}
               style={{ ...thumbStyle, ...thumbSlotStyle }}
@@ -1246,8 +1243,7 @@ function MotionSlider({
       diamond: 'size-5 rotate-45 rounded-sm border',
       capsule: 'h-5 w-10 rounded-full border',
       solid: 'size-6 rounded-full border border-primary bg-primary text-primary-foreground',
-      glass:
-        'h-6 w-9 rounded-md border border-foreground/[calc(25%*var(--border-strength))] bg-background/55 backdrop-blur-md',
+      glass: 'h-6 w-9 rounded-md border border-control-edge bg-background/85 backdrop-blur-md',
     }[effectiveVariant] || defaultHandlerClasses;
   const formattedValue = valueFormat ? valueFormat(currentValue) : String(currentValue);
 
@@ -1364,7 +1360,7 @@ function MotionSlider({
           )}
           <div
             className={cn(
-              'flex h-full w-full items-center justify-center border-primary/30 bg-background/95 text-primary backdrop-blur-sm transition-[transform,translate,scale,rotate,box-shadow,border-color,background-color] duration-(--motion-duration) hover:[box-shadow:0_12px_28px_-16px_color-mix(in_oklab,var(--primary)_42%,transparent)] focus-visible:ring-0 focus-visible:outline-hidden motion-reduce:transition-none',
+              'flex h-full w-full items-center justify-center border-control-edge bg-background text-primary backdrop-blur-sm transition-[transform,translate,scale,rotate,box-shadow,border-color,background-color] duration-(--motion-duration) hover:[box-shadow:0_12px_28px_-16px_color-mix(in_oklab,var(--primary)_42%,transparent)] focus-visible:ring-0 focus-visible:outline-hidden motion-reduce:transition-none',
               handlerClasses,
               theme.sliderElasticity && isDragging
                 ? 'scale-[0.85] border-primary/60 bg-primary/20 backdrop-blur-md'
@@ -1734,7 +1730,7 @@ function PanelSlider({
               data-slot="slider-panel-label"
               aria-hidden="true"
               className={cn(
-                'pointer-events-none absolute top-1/2 left-3 z-(--layer-raised) -translate-y-1/2 truncate font-medium text-(--slider-panel-label)',
+                'pointer-events-none absolute top-1/2 left-3 z-(--layer-raised) -translate-y-1/2 truncate font-normal text-(--slider-panel-label)',
                 labelClassName,
               )}
               // Near the start the edge-aligned first thumb would cover the label, so it rides just past it.
@@ -1757,7 +1753,7 @@ function PanelSlider({
               data-slot="slider-panel-value"
               aria-hidden="true"
               className={cn(
-                'pointer-events-none absolute top-1/2 right-3 z-(--layer-raised) -translate-y-1/2 font-mono font-medium text-(--slider-panel-value) tabular-nums',
+                'pointer-events-none absolute top-1/2 right-3 z-(--layer-raised) -translate-y-1/2 font-mono font-normal text-(--slider-panel-value) tabular-nums',
                 valueClassName,
               )}
               // Near the end the value rides just before the last thumb instead of hiding under it.

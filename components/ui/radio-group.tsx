@@ -27,7 +27,7 @@ const radioItemVariants = cva(
     // The ring carries a `--control-edge` boundary (3:1 on every page surface); checked, the edge
     // takes the signal around the lit dot. A 1 px circle never draws one full pixel at device
     // scale 1, so the ring is 1.5 × Border width and keeps the edge's own 3:1.
-    'relative grid aspect-square size-4.5 shrink-0 touch-manipulation place-items-center rounded-full border-[length:calc(var(--border-size)*1.5)] border-control-edge outline-hidden',
+    'relative grid aspect-square size-4.5 shrink-0 touch-manipulation place-items-center rounded-full border-[length:var(--border-size)] border-control-edge outline-hidden',
     // Release springs back; press sinks fast (same feel as Button).
     'transition-[translate,scale,box-shadow,background-color,border-color] duration-(--motion-spring-duration) ease-(--motion-spring)',
     'motion-safe:active:translate-y-(--interaction-press-translate) motion-safe:active:scale-(--interaction-press-scale) active:duration-(--motion-press-duration) active:ease-(--motion-ease-out)',

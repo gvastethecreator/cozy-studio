@@ -30,7 +30,7 @@ import { useMotion } from '@/lib/animation/runtime';
  */
 const toggleVariants = cva(
   [
-    'group/toggle relative inline-flex shrink-0 touch-manipulation items-center justify-center gap-2 rounded-lg text-[13px]/5 font-medium whitespace-nowrap text-muted-foreground outline-hidden select-none',
+    'group/toggle relative inline-flex shrink-0 touch-manipulation items-center justify-center gap-2 rounded-lg text-[13px]/5 font-normal whitespace-nowrap text-muted-foreground outline-hidden select-none',
     'transition-[translate,scale,box-shadow,filter,background-color,color] duration-(--motion-spring-duration) ease-(--motion-spring)',
     'motion-safe:active:translate-y-(--interaction-press-translate) motion-safe:active:scale-(--interaction-press-scale) active:duration-(--motion-press-duration) active:ease-(--motion-ease-out)',
     'hover:text-foreground focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-solid focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-focus-ring',

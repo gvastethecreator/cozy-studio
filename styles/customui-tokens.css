@@ -333,11 +333,11 @@
   --slider-thumb-height: 1.5rem;
   --slider-thumb-radius: calc(var(--radius) * 0.5);
   --slider-thumb-border-width: var(--border-size);
-  --slider-thumb-adornment-width: 2px;
+  --slider-thumb-adornment-width: 1px;
   --slider-thumb-adornment-height: 0.875rem;
   --slider-thumb-adornment-radius: 1px;
   --slider-thumb-adornment-bg: var(--signal);
-  --slider-thumb-adornment-shadow: 0 0 6px var(--signal-glow);
+  --slider-thumb-adornment-shadow: none;
   --animation-transform-origin: center center;
   --interaction-transform-origin: center center;
   --background-layer: oklch(1 0 0);

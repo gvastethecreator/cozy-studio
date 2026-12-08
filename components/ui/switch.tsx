@@ -302,7 +302,7 @@ function Switch({
             <span
               aria-hidden="true"
               data-slot="switch-track-content"
-              className="pointer-events-none absolute inset-0 flex items-center justify-between px-2 text-xs/4 font-semibold"
+              className="pointer-events-none absolute inset-0 flex items-center justify-between px-2 text-xs/4 font-normal"
             >
               {trackContent}
             </span>
@@ -321,10 +321,7 @@ function Switch({
                   className="flex size-full items-center justify-center [&_svg]:size-3.5"
                 >
                   {thumbContent == null ? (
-                    <span
-                      data-slot="switch-thumb-grip"
-                      className="h-[38%] w-[3px] border-x-1 border-s-foreground/18 border-e-(color:--shadow-color)/35"
-                    />
+                    <span data-slot="switch-thumb-grip" className="h-[38%] w-px bg-control-edge" />
                   ) : typeof thumbContent === 'function' ? (
                     thumbContent(state)
                   ) : (
@@ -334,7 +331,7 @@ function Switch({
               </SwitchThumb>
             )}
             className={cn(
-              'pointer-events-none relative z-(--layer-raised) block size-(--switch-thumb-size) shrink-0 rounded-[calc(var(--radius)*0.6)] bg-[linear-gradient(var(--control-top),var(--control-bottom))] text-foreground shadow-(--control-shadow) group-[:hover:not([data-disabled])]/switch:brightness-[1.15] motion-reduce:transition-none',
+              'pointer-events-none relative z-(--layer-raised) block size-(--switch-thumb-size) shrink-0 rounded-[calc(var(--radius)*0.6)] bg-background text-foreground inset-ring-1 inset-ring-control-edge group-[:hover:not([data-disabled])]/switch:shadow-xs motion-reduce:transition-none',
               // Forced colours drop its fill and shadow: a system-colour edge keeps the thumb in view.
               'forced-colors:border forced-colors:border-solid',
               thumbClassName,

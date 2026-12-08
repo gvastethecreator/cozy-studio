@@ -4,7 +4,6 @@ import {
 } from './recipes/recipeWorkbenchContextState';
 /** @vitest-environment jsdom */
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const workspaceState = vi.hoisted(() => ({ activeWorkspaceId: 'workspace-a' }));
@@ -34,25 +33,6 @@ vi.mock('../services/studio-api/catalog', () => ({
     width: 1024,
     height: 1024,
   })),
-}));
-
-vi.mock('./ui/DemandMountedGsapDropdown', () => ({
-  DemandMountedGsapDropdown: ({
-    open,
-    children,
-    role,
-    'aria-label': ariaLabel,
-  }: {
-    open: boolean;
-    children: ReactNode;
-    role?: string;
-    'aria-label'?: string;
-  }) =>
-    open ? (
-      <div role={role ?? 'dialog'} aria-label={ariaLabel}>
-        {children}
-      </div>
-    ) : null,
 }));
 
 import { MODELS } from '../constants';

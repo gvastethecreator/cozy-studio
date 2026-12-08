@@ -63,7 +63,6 @@ import {
   runSpriteAtlasQa,
 } from '../../services/studio-api/spriteAtlas';
 import { createStudioEventStream } from '../../services/studioEventSource';
-import { DemandMountedGsapDropdown } from '../ui/DemandMountedGsapDropdown';
 import { formatDateTime } from '../../lib/i18n';
 
 interface SpriteAtlasRecipeProps {
@@ -954,81 +953,32 @@ const SelectField: React.FC<{
   onChange: (value: string) => void;
   className?: string;
 }> = ({ label, value, options, onChange, className = '' }) => {
-  const [isOpen, setIsOpen] = React.useState(false);
-  const triggerRef = React.useRef<HTMLButtonElement>(null);
   const labelId = React.useId();
-  const listboxId = React.useId();
 
   return (
     <div
       className={`grid gap-1 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)] ${className}`}
     >
       <span id={labelId}>{label}</span>
-      <div className="relative">
-        <Button
-          variant="ghost"
-          ref={triggerRef}
-          type="button"
-          onClick={() => setIsOpen((open) => !open)}
-          aria-labelledby={labelId}
-          aria-haspopup="listbox"
-          aria-expanded={isOpen}
-          aria-controls={listboxId}
-          className={`flex min-h-10 w-full items-center justify-between gap-2 rounded-[var(--wb-radius)] border px-2 text-left text-sm font-bold normal-case tracking-normal transition-[background-color,border-color,color,transform] ${
-            isOpen
-              ? 'border-[color:color-mix(in_srgb,var(--wb-info)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-info)_10%,transparent)] text-[color:var(--wb-ink)]'
-              : 'border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] text-[color:var(--wb-ink)] hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)]'
-          }`}
-        >
-          <span className="truncate">{value}</span>
-          <ChevronDown
-            width={14}
-            height={14}
-            className={`shrink-0 text-[color:var(--wb-muted)] transition-[color,transform] ${
-              isOpen ? 'rotate-180 text-[color:var(--wb-info)] ' : ''
-            }`}
-            aria-hidden="true"
-          />
-        </Button>
-        <DemandMountedGsapDropdown
-          portal
-          id={listboxId}
-          open={isOpen}
-          onOpenChange={setIsOpen}
-          triggerRef={triggerRef}
-          placement="bottom-left"
-          role="listbox"
-          aria-labelledby={labelId}
-          className="max-h-64 w-[var(--dropdown-trigger-width)] min-w-40 overflow-y-auto overscroll-contain rounded-[var(--wb-radius)] p-1"
-        >
-          {options.map((option) => {
-            const selected = option === value;
-            return (
-              <button
-                key={option}
-                type="button"
-                role="option"
-                aria-selected={selected}
-                data-dropdown-item
-                onClick={() => {
-                  onChange(option);
-                  setIsOpen(false);
-                }}
-                className={`flex min-h-9 w-full items-center justify-between gap-2 rounded-[var(--wb-radius)] px-2 py-1.5 text-left text-xs font-bold normal-case tracking-normal transition-[background-color,color] ${
-                  selected
-                    ? 'bg-sky-500/18 text-[color:var(--wb-ink)]'
-                    : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]'
-                }`}
-              >
-                <span className="truncate">{option}</span>
-                {selected ? (
-                  <Check width={12} height={12} className="shrink-0 text-[color:var(--wb-info)] " />
-                ) : null}
-              </button>
-            );
-          })}
-        </DemandMountedGsapDropdown>
-      </div>
+      <Select<string>
+        modal={false}
+        value={value}
+        onValueChange={(next: string | null) => {
+          if (next !== null) onChange(next);
+        }}
+        items={options.map((option) => ({ value: option, label: option }))}
+      >
+        <SelectTrigger aria-labelledby={labelId} className="w-full min-h-10">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent align="start" className="max-h-64 min-w-40">
+          {options.map((option) => (
+            <SelectItem key={option} value={option}>
+              {option}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </div>
   );
 };

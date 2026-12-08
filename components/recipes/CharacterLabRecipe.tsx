@@ -67,7 +67,7 @@ import {
 import { RecipeWorkbenchContext } from './recipeWorkbenchContextState';
 import { RecipeLayout } from './RecipeLayout';
 import { t } from '../../lib/i18n';
-import { DemandMountedGsapDropdown } from '../ui/DemandMountedGsapDropdown';
+import { Select, SelectContent, SelectItem, SelectTrigger } from '../ui/select';
 
 interface CharacterLabRecipeProps {
   recipeAliasId?: RecipeAliasId | null;
@@ -430,38 +430,10 @@ function SelectField({
   className?: string;
 }) {
   const fieldName = label.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-  const [isOpen, setIsOpen] = useState(false);
-  const selectedIndex = Math.max(
-    0,
-    options.findIndex((option) => option === value),
-  );
-  const [activeIndex, setActiveIndex] = useState(selectedIndex);
-  const triggerRef = useRef<HTMLButtonElement>(null);
   const labelId = useId();
-  const listboxId = useId();
   const selectedText = getDropdownOptionText(kind, value);
   const selectedIconId = getOptionIconId(kind, value);
   const fallbackIconId = FIELD_ICON_IDS[kind];
-
-  const openDropdown = useCallback(() => {
-    setActiveIndex(selectedIndex);
-    setIsOpen(true);
-  }, [selectedIndex]);
-
-  const closeDropdown = useCallback(() => {
-    setIsOpen(false);
-  }, []);
-  const chooseOption = (option: string) => {
-    onChange(option);
-    closeDropdown();
-  };
-
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault();
-      openDropdown();
-    }
-  };
 
   return (
     <div className={`relative flex min-w-0 flex-col gap-1.5 ${className}`}>
@@ -472,108 +444,67 @@ function SelectField({
         {label}
       </span>
       <input type="hidden" name={fieldName} value={value} />
-      <Button
-        variant="ghost"
-        ref={triggerRef}
-        type="button"
-        name={fieldName}
-        aria-labelledby={labelId}
-        aria-controls={listboxId}
-        aria-expanded={isOpen}
-        aria-haspopup="listbox"
-        onKeyDown={handleKeyDown}
-        onClick={() => {
-          if (isOpen) closeDropdown();
-          else openDropdown();
+      <Select<string>
+        value={value}
+        modal={false}
+        onValueChange={(next: string | null) => {
+          if (next !== null) onChange(next);
         }}
-        className={`character-lab-control-card flex min-h-12 w-full min-w-0 items-center gap-3 rounded-[var(--wb-radius)] border px-2.5 py-2 text-left outline-none transition-[background-color,border-color,color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-[color:var(--wb-accent-ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--wb-panel)] ${
-          isOpen
-            ? 'border-[color:var(--border)] bg-[color:var(--wb-segment-selected)] text-[color:var(--wb-ink)]'
-            : 'border-[color:var(--wb-line)] bg-[color:var(--wb-well)] text-[color:var(--wb-ink)] hover:border-[color:var(--wb-border)] hover:bg-[color:color-mix(in_srgb,var(--wb-ink)_5%,transparent)]'
-        }`}
+        items={options.map((option) => ({
+          value: option,
+          label: getDropdownOptionText(kind, option).primary,
+        }))}
       >
-        <span className="grid size-9 shrink-0 place-items-center rounded-[var(--wb-radius)] bg-[color:var(--wb-canvas)]">
-          <CharacterLabOptionIcon id={selectedIconId} fallbackId={fallbackIconId} size={27} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[12px] font-semibold leading-tight text-[color:var(--wb-ink)]">
-            {selectedText.primary}
+        <SelectTrigger
+          aria-labelledby={labelId}
+          name={fieldName}
+          className="character-lab-control-card flex min-h-12 w-full min-w-0 items-center gap-3 px-2.5 py-2 text-left"
+        >
+          <span className="grid size-9 shrink-0 place-items-center rounded-[var(--wb-radius)] bg-[color:var(--wb-canvas)]">
+            <CharacterLabOptionIcon id={selectedIconId} fallbackId={fallbackIconId} size={27} />
           </span>
-          <span className="mt-0.5 block truncate text-[length:var(--wbp-label)] font-bold leading-tight text-[color:var(--wb-dim)]">
-            {selectedText.detail}
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[12px] font-semibold leading-tight text-[color:var(--wb-ink)]">
+              {selectedText.primary}
+            </span>
+            <span className="mt-0.5 block truncate text-[length:var(--wbp-label)] font-bold leading-tight text-[color:var(--wb-dim)]">
+              {selectedText.detail}
+            </span>
           </span>
-        </span>
-        <ChevronDown
-          width={15}
-          height={15}
-          className={`shrink-0 text-[color:var(--wb-muted)] transition-[transform,color] duration-150 ${
-            isOpen ? 'rotate-180 text-[color:var(--wb-accent-ink)]' : ''
-          }`}
-          aria-hidden="true"
-        />
-      </Button>
+        </SelectTrigger>
+        <SelectContent
+          align="start"
+          aria-labelledby={labelId}
+          className="min-w-[280px] max-h-64 overflow-y-auto"
+        >
+          {options.map((option) => {
+            const selected = option === value;
+            const optionText = getDropdownOptionText(kind, option);
+            const optionIconId = getOptionIconId(kind, option);
 
-      <DemandMountedGsapDropdown
-        portal
-        id={listboxId}
-        open={isOpen}
-        onOpenChange={(nextOpen) => {
-          if (nextOpen) openDropdown();
-          else closeDropdown();
-        }}
-        triggerRef={triggerRef}
-        placement="bottom-left"
-        role="listbox"
-        aria-labelledby={labelId}
-        className="custom-scrollbar w-[var(--dropdown-trigger-width)] min-w-[280px] max-h-64 overflow-y-auto overscroll-contain rounded-[var(--wb-radius)] p-1.5"
-      >
-        {options.map((option, index) => {
-          const selected = option === value;
-          const active = index === activeIndex;
-          const optionText = getDropdownOptionText(kind, option);
-          const optionIconId = getOptionIconId(kind, option);
-
-          return (
-            <button
-              id={`${listboxId}-${index}`}
-              key={option}
-              type="button"
-              role="option"
-              aria-selected={selected}
-              data-dropdown-item
-              onMouseEnter={() => setActiveIndex(index)}
-              onFocus={() => setActiveIndex(index)}
-              onClick={() => chooseOption(option)}
-              className={`flex min-h-12 w-full min-w-0 items-center gap-3 rounded-[var(--wb-radius)] px-2 py-2 text-left transition-[background-color,color,transform] duration-150 ${
-                selected
-                  ? 'bg-violet-500/15 text-[color:var(--wb-ink)]'
-                  : active
-                    ? 'bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] text-[color:var(--wb-ink)]'
-                    : 'text-[color:var(--wb-muted)] hover:bg-[color:color-mix(in_srgb,var(--wb-ink)_5%,transparent)] hover:text-[color:var(--wb-ink)]'
-              }`}
-            >
-              <span className="grid size-8 shrink-0 place-items-center rounded-[var(--wb-radius)] bg-[color:var(--wb-canvas)]">
-                <CharacterLabOptionIcon id={optionIconId} fallbackId={fallbackIconId} size={24} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[length:var(--wbp-label)] font-semibold leading-tight">
-                  {optionText.primary}
+            return (
+              <SelectItem
+                key={option}
+                value={option}
+                label={optionText.primary}
+                className={`min-h-12 gap-3 pl-8 py-2 ${selected ? 'bg-accent-tint text-foreground' : ''}`}
+              >
+                <span className="grid size-8 shrink-0 place-items-center rounded-[var(--wb-radius)] bg-[color:var(--wb-canvas)]">
+                  <CharacterLabOptionIcon id={optionIconId} fallbackId={fallbackIconId} size={24} />
                 </span>
-                <span className="mt-0.5 block truncate text-[length:var(--wbp-label)] font-bold leading-tight text-[color:var(--wb-dim)]">
-                  {optionText.detail}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[length:var(--wbp-label)] font-semibold leading-tight">
+                    {optionText.primary}
+                  </span>
+                  <span className="mt-0.5 block truncate text-[length:var(--wbp-label)] font-bold leading-tight text-[color:var(--wb-dim)]">
+                    {optionText.detail}
+                  </span>
                 </span>
-              </span>
-              {selected && (
-                <Check
-                  width={14}
-                  height={14}
-                  className="shrink-0 text-[color:var(--wb-accent-ink)]"
-                />
-              )}
-            </button>
-          );
-        })}
-      </DemandMountedGsapDropdown>
+              </SelectItem>
+            );
+          })}
+        </SelectContent>
+      </Select>
     </div>
   );
 }

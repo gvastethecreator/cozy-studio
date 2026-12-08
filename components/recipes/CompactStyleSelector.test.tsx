@@ -165,7 +165,9 @@ describe('CompactStyleSelector', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Add styles' })).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add a style' }));
-    expect(document.querySelector('.cs-popover')?.hasAttribute('inert')).toBe(true);
+    await waitFor(() =>
+      expect(document.querySelector('.cs-popover')?.hasAttribute('data-closed')).toBe(true),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Add a style' }));
     expect(screen.getByRole('dialog', { name: 'Add styles' }).hasAttribute('inert')).toBe(false);
     expect(await screen.findByRole('button', { name: 'Add Silver Grain' })).toBeTruthy();

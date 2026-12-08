@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { MenuItem } from '@/components/ui/menu';
 import { organizeWithUndo } from '../hooks/useCatalogOrganization';
 import React, { useEffect, useRef, useState } from 'react';
 import { useT } from '../lib/i18n';
@@ -16,11 +17,13 @@ export function ImageOrganizationPicker({
   workspaceId,
   images,
   onSaved,
+  inMenu = false,
 }: {
   kind: 'tag' | 'collection';
   workspaceId: string;
   images: GeneratedImage[];
   onSaved?: () => void;
+  inMenu?: boolean;
 }) {
   const { t } = useT();
   const {
@@ -137,6 +140,7 @@ export function ImageOrganizationPicker({
   return (
     <div className="organization-picker">
       <OrganizationCreatePopover
+        inMenu={inMenu}
         kind={kind}
         workspaceId={workspaceId}
         imageIds={kind === 'collection' ? images.map((image) => image.id) : []}
@@ -156,39 +160,48 @@ export function ImageOrganizationPicker({
             setLimit((value) => value + 15);
         }}
       >
-        {items.slice(0, limit).map((item) => (
-          <button
-            type="button"
-            key={item.id}
-            role="menuitemcheckbox"
-            aria-checked={item.count === images.length ? true : item.count > 0 ? 'mixed' : false}
-            disabled={busy}
-            onClick={() =>
-              void save(() =>
-                kind === 'tag'
-                  ? applyTag(item.id, item.count === images.length)
-                  : toggleCollection(item.name, item.count === images.length),
-              )
-            }
-          >
-            <span
-              aria-hidden="true"
-              className="organization-mark"
-              style={item.color ? { backgroundColor: item.color } : undefined}
+        {items.slice(0, limit).map((item) => {
+          const Entry = inMenu ? MenuItem : 'button';
+          const toggle = () =>
+            void save(() =>
+              kind === 'tag'
+                ? applyTag(item.id, item.count === images.length)
+                : toggleCollection(item.name, item.count === images.length),
+            );
+          return (
+            <Entry
+              key={item.id}
+              {...(inMenu
+                ? { closeOnSelect: false, label: item.name, onSelect: toggle }
+                : { type: 'button' as const, onClick: toggle })}
+              role="menuitemcheckbox"
+              aria-checked={item.count === images.length ? true : item.count > 0 ? 'mixed' : false}
+              disabled={busy}
             >
-              {item.emoji ?? (kind === 'tag' ? '' : '📁')}
-            </span>
-            <span className="min-w-0 flex-1 truncate">{item.name}</span>
-            <span aria-hidden="true">
-              {item.count === images.length ? '✓' : item.count > 0 ? '−' : ''}
-            </span>
-          </button>
-        ))}
-        {limit < items.length && (
-          <button type="button" role="menuitem" onClick={() => setLimit((value) => value + 15)}>
-            {t('library.picker.showMore')}
-          </button>
-        )}
+              <span
+                aria-hidden="true"
+                className="organization-mark"
+                style={item.color ? { backgroundColor: item.color } : undefined}
+              >
+                {item.emoji ?? (kind === 'tag' ? '' : '📁')}
+              </span>
+              <span className="min-w-0 flex-1 truncate">{item.name}</span>
+              <span aria-hidden="true">
+                {item.count === images.length ? '✓' : item.count > 0 ? '−' : ''}
+              </span>
+            </Entry>
+          );
+        })}
+        {limit < items.length &&
+          (inMenu ? (
+            <MenuItem closeOnSelect={false} onSelect={() => setLimit((value) => value + 15)}>
+              {t('library.picker.showMore')}
+            </MenuItem>
+          ) : (
+            <button type="button" role="menuitem" onClick={() => setLimit((value) => value + 15)}>
+              {t('library.picker.showMore')}
+            </button>
+          ))}
       </div>
       {loading && <p role="status">{t('library.picker.loading')}</p>}
       {(error || loadError) && (

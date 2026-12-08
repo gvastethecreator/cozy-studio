@@ -218,11 +218,10 @@ export default defineConfig({
                 },
                 {
                   regex:
-                    '(^|/)(ui/GsapDropdown|studio/StudioGridSurface|RecipesView|RecipePage|QueuePanel)(\.[cm]?[jt]sx?)?$',
+                    '(^|/)(studio/StudioGridSurface|RecipesView|RecipePage|QueuePanel)(\.[cm]?[jt]sx?)?$',
                   importNamePattern: '.',
                   allowTypeImports: true,
-                  message:
-                    'Lazy-load route pages and the queue panel; use DemandMountedGsapDropdown for menus.',
+                  message: 'Lazy-load route pages and the queue panel.',
                 },
               ],
             },

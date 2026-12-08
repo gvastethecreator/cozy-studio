@@ -1,3 +1,4 @@
+import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { Toggle } from '@/components/ui/toggle';
 import { FileUploadInput } from '@/components/ui/file-upload';
 import { NumberField } from '@/components/ui/number-field';
@@ -89,7 +90,7 @@ import {
 } from '../utils/imageGenSizing';
 import KeyPopover from './KeyPopover';
 import Tooltip from './Tooltip';
-import { DemandMountedGsapDropdown } from './ui/DemandMountedGsapDropdown';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import type { StudioCommandCenterProjection } from '../lib/commandCenterProjection';
 import { ProviderQuickSwitch } from './header/ProviderQuickSwitch';
 
@@ -743,7 +744,12 @@ function ToolbarLayout({ model }: { model: ToolbarModel }) {
       </div>
 
       {/* Key Selector Popover (External) */}
-      <KeyPopover isOpen={isKeyPopoverOpen} onClose={onOpenKeySelector} onSelectKey={onSelectKey} />
+      <KeyPopover
+        isOpen={isKeyPopoverOpen}
+        anchor={containerRef.current}
+        onClose={onOpenKeySelector}
+        onSelectKey={onSelectKey}
+      />
     </div>
   );
 }
@@ -2324,72 +2330,74 @@ function ToolbarExecutionPicker({ model }: { model: ToolbarModel }) {
   } = model;
   return (
     <div className="relative min-w-0">
-      <Button
-        variant="ghost"
-        ref={executionButtonRef}
-        type="button"
-        onClick={() => {
-          setIsExecutionOpen(!isExecutionOpen);
-          setIsAspectRatioOpen(false);
-          setIsSizeOpen(false);
-          setIsBatchOpen(false);
-        }}
-        aria-label={`${activeProviderId === 'chatgpt' ? 'ChatGPT' : activeProviderId === 'google' ? 'Google' : 'Codex'} task execution: ${executionSummary}`}
-        aria-haspopup="dialog"
-        aria-expanded={isExecutionOpen}
-        className={isRail ? 'create-tool-chip' : btnClass}
-      >
-        {isRail ? null : <BrainCircuit width={14} height={14} />}
-        {isRail ? (
-          <span className="create-engine-copy">
-            {activeProviderId !== 'chatgpt' && activeProviderId !== 'google' && (
-              <span className="create-engine-kicker">Model</span>
-            )}
-            <span className="create-engine-name">{executionChipLabel}</span>
-          </span>
-        ) : (
-          <span className="min-w-0 truncate text-[length:var(--wbp-label)]">
-            {executionSummary}
-          </span>
-        )}
-        {isRail ? <ChevronDown width={12} height={12} aria-hidden="true" /> : null}
-      </Button>
-      <DemandMountedGsapDropdown
-        portal
-        data-toolbar-popup
+      <Popover
         open={isExecutionOpen}
-        onOpenChange={setIsExecutionOpen}
-        triggerRef={executionButtonRef}
-        placement="top-right"
-        role="dialog"
-        aria-label="Image generation settings"
-        className="create-execution-menu"
+        onOpenChange={(open) => {
+          setIsExecutionOpen(open);
+          if (open) {
+            setIsAspectRatioOpen(false);
+            setIsSizeOpen(false);
+            setIsBatchOpen(false);
+          }
+        }}
       >
-        <header className="create-execution-header">
-          <div>
-            <h3>Generation settings</h3>
-            <p>Applies to the next image.</p>
-          </div>
-          {activeProviderId === 'codex' && isLoadingCodexModelCatalog && (
-            <Loader2 size={14} className="animate-spin" />
+        <PopoverTrigger
+          render={<Button variant="ghost" />}
+          ref={executionButtonRef}
+          type="button"
+          aria-label={`${activeProviderId === 'chatgpt' ? 'ChatGPT' : activeProviderId === 'google' ? 'Google' : 'Codex'} task execution: ${executionSummary}`}
+          aria-haspopup="dialog"
+          aria-expanded={isExecutionOpen}
+          className={isRail ? 'create-tool-chip' : btnClass}
+        >
+          {isRail ? null : <BrainCircuit width={14} height={14} />}
+          {isRail ? (
+            <span className="create-engine-copy">
+              {activeProviderId !== 'chatgpt' && activeProviderId !== 'google' && (
+                <span className="create-engine-kicker">Model</span>
+              )}
+              <span className="create-engine-name">{executionChipLabel}</span>
+            </span>
+          ) : (
+            <span className="min-w-0 truncate text-[length:var(--wbp-label)]">
+              {executionSummary}
+            </span>
           )}
-          <Button
-            variant="secondary"
-            size="icon"
-            type="button"
-            aria-label="Close generation settings"
-            onClick={() => setIsExecutionOpen(false)}
-            className=""
-          >
-            <X width={14} height={14} />
-          </Button>
-        </header>
-        <ToolbarExecutionOptions model={model} />
+          {isRail ? <ChevronDown width={12} height={12} aria-hidden="true" /> : null}
+        </PopoverTrigger>
+        <PopoverContent
+          data-toolbar-popup
+          side="top"
+          align="end"
+          aria-label="Image generation settings"
+          className="create-execution-menu"
+        >
+          <header className="create-execution-header">
+            <div>
+              <h3>Generation settings</h3>
+              <p>Applies to the next image.</p>
+            </div>
+            {activeProviderId === 'codex' && isLoadingCodexModelCatalog && (
+              <Loader2 size={14} className="animate-spin" />
+            )}
+            <Button
+              variant="secondary"
+              size="icon"
+              type="button"
+              aria-label="Close generation settings"
+              onClick={() => setIsExecutionOpen(false)}
+              className=""
+            >
+              <X width={14} height={14} />
+            </Button>
+          </header>
+          <ToolbarExecutionOptions model={model} />
 
-        {executionSourceMessage && (
-          <div className="create-execution-warning">{executionSourceMessage}</div>
-        )}
-      </DemandMountedGsapDropdown>
+          {executionSourceMessage && (
+            <div className="create-execution-warning">{executionSourceMessage}</div>
+          )}
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }
@@ -2397,49 +2405,73 @@ function ToolbarExecutionPicker({ model }: { model: ToolbarModel }) {
 function ToolbarMobileControls({ model }: { model: ToolbarModel }) {
   const { isRail, isMobileControlsOpen, isContextOnly, closeAllMenus, setIsMobileControlsOpen } =
     model;
-  return (
-    <div
-      className={
-        isRail
-          ? 'create-tool-execution'
-          : `${isMobileControlsOpen ? 'fixed' : 'hidden'} studio-popover custom-scrollbar inset-x-2 z-[90] flex-col gap-3 overflow-y-auto p-3 sm:static sm:flex sm:max-h-none sm:flex-row sm:items-end sm:gap-1 sm:overflow-visible sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none`
-      }
-      style={
-        !isRail && isMobileControlsOpen
-          ? {
-              bottom: 'calc(var(--studio-mobile-dock-height) + 0.75rem)',
-              maxHeight: 'min(62vh, 28rem)',
-            }
-          : undefined
-      }
-    >
-      <div
-        className={
-          isRail
-            ? 'hidden'
-            : 'flex items-center justify-between border-b border-[color:var(--wb-line)] pb-2 sm:hidden'
-        }
-      >
-        <div className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-muted)]">
-          {isContextOnly ? 'Frame context' : 'Generation'}
-        </div>
-        <Button
-          variant="secondary"
-          size="icon"
-          type="button"
-          onClick={() => {
-            closeAllMenus();
-            setIsMobileControlsOpen(false);
-          }}
-          aria-label="Close generation controls"
-          className=" size-10"
-        >
-          <X width={14} height={14} />
-        </Button>
+  const [present, setPresent] = React.useState(isMobileControlsOpen);
+  if (isMobileControlsOpen && !present) setPresent(true);
+  const close = () => {
+    closeAllMenus();
+    setIsMobileControlsOpen(false);
+  };
+  useEffect(() => {
+    if (!isMobileControlsOpen) return;
+    const desktop = window.matchMedia('(min-width: 640px)');
+    const handleChange = () => {
+      if (desktop.matches) setIsMobileControlsOpen(false);
+    };
+    desktop.addEventListener('change', handleChange);
+    return () => desktop.removeEventListener('change', handleChange);
+  }, [isMobileControlsOpen, setIsMobileControlsOpen]);
+  if (isRail)
+    return (
+      <div className="create-tool-execution">
+        <ToolbarDockOutputOptions model={model} />
       </div>
-
-      <ToolbarDockOutputOptions model={model} />
-    </div>
+    );
+  return (
+    <>
+      {!present && (
+        <div className="hidden sm:flex sm:flex-row sm:items-end sm:gap-1">
+          <ToolbarDockOutputOptions model={model} />
+        </div>
+      )}
+      <Sheet
+        open={isMobileControlsOpen}
+        onOpenChange={(open) => {
+          if (!open) close();
+        }}
+        onOpenChangeComplete={(open) => {
+          if (!open) setPresent(false);
+        }}
+        side="bottom"
+      >
+        <SheetContent
+          showCloseButton={false}
+          showHandle={false}
+          finalFocus={
+            isContextOnly
+              ? '[aria-label="Open frame context controls"]'
+              : '[aria-label="Open generation controls"]'
+          }
+          aria-label={isContextOnly ? 'Frame context' : 'Generation'}
+          className="max-h-[min(62dvh,28rem)] overflow-y-auto"
+        >
+          <div className="flex items-center justify-between border-b border-[color:var(--wb-line)] pb-2">
+            <div className="text-sm text-muted-foreground">
+              {isContextOnly ? 'Frame context' : 'Generation'}
+            </div>
+            <Button
+              variant="secondary"
+              size="icon"
+              type="button"
+              onClick={close}
+              aria-label="Close generation controls"
+            >
+              <X width={14} height={14} />
+            </Button>
+          </div>
+          <ToolbarDockOutputOptions model={model} />
+        </SheetContent>
+      </Sheet>
+    </>
   );
 }
 

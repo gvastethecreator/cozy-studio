@@ -1,3 +1,5 @@
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { MenuItem } from '@/components/ui/menu';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import React, { useState } from 'react';
@@ -17,10 +19,12 @@ export function OrganizationCreatePopover({
   workspaceId,
   imageIds = EMPTY_IMAGE_IDS,
   onCreated,
+  inMenu = false,
 }: {
   kind: 'tag' | 'collection';
   workspaceId: string;
   imageIds?: string[];
+  inMenu?: boolean;
   onCreated?: (value: { name: string; id?: string }) => void | Promise<void>;
 }) {
   const { t } = useT();
@@ -32,28 +36,23 @@ export function OrganizationCreatePopover({
   const [error, setError] = useState('');
   return (
     <div className="organization-create">
-      <button
-        type="button"
-        role="menuitem"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        ＋ {title}
-      </button>
-      {open && (
-        <dialog
-          open
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger
+          render={
+            inMenu ? <MenuItem closeOnSelect={false} /> : <button type="button" role="menuitem" />
+          }
           aria-label={title}
-          className="studio-panel-dialog organization-create-popover studio-popover"
-          onKeyDown={(event) => {
-            event.stopPropagation();
-            if (event.key === 'Escape') {
-              event.preventDefault();
-              setOpen(false);
-              event.currentTarget.parentElement?.querySelector('button')?.focus();
-            }
-          }}
+          className="w-full text-left"
+        >
+          ＋ {title}
+        </PopoverTrigger>
+        <PopoverContent
+          initialFocus="input"
+          aria-label={title}
+          side="right"
+          align="start"
+          className="organization-create-popover w-[min(300px,90vw)]"
+          onKeyDown={(event) => event.stopPropagation()}
         >
           <form
             onSubmit={(event) => {
@@ -116,8 +115,8 @@ export function OrganizationCreatePopover({
             </Button>
             {error && <p role="alert">{error}</p>}
           </form>
-        </dialog>
-      )}
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }

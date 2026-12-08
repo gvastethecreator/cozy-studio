@@ -22,7 +22,7 @@ import {
   convertCatalogImage,
   downloadConvertedCatalogImage,
 } from '../services/studio-api/imageConversion';
-import { useDialogFocus } from '../hooks/useDialogFocus';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { downloadBlob } from '../utils/fileUtils';
 import { formatBytes } from '../lib/i18n';
 
@@ -367,11 +367,14 @@ function ConversionActions({
 
 export default function ImageConversionModal({
   images,
-  onClose,
+  onClose: onClosed,
 }: {
   images: GeneratedImage[];
   onClose: () => void;
 }) {
+  const [dialogOpen, setDialogOpen] = React.useState(true);
+  const onClose = () => setDialogOpen(false);
+
   const [options, setOptions] = useState<ImageConversionOptions>(() => ({
     ...DEFAULT_IMAGE_CONVERSION_OPTIONS,
   }));
@@ -392,12 +395,6 @@ export default function ImageConversionModal({
       setStopping(true);
     } else if (!preparingDownload) onClose();
   };
-  const dialogRef = useDialogFocus<HTMLDialogElement>(
-    true,
-    close,
-    undefined,
-    '[name="conversion-format"]',
-  );
   const completed = items.filter((item) => item.status === 'complete');
   const failed = items.filter((item) => item.status === 'error');
   const remaining = items.filter((item) => item.status !== 'complete');
@@ -473,14 +470,22 @@ export default function ImageConversionModal({
   };
 
   return (
-    <dialog
-      aria-modal="true"
-      ref={dialogRef}
-      aria-labelledby="conversion-title"
-      tabIndex={-1}
-      className="studio-modal fixed inset-0 z-110 flex items-center justify-center p-4 studio-scrim backdrop-blur-md"
+    <Dialog
+      open={dialogOpen}
+      closeOnOutsidePress={false}
+      onOpenChange={(next) => {
+        if (!next) close();
+      }}
+      onOpenChangeComplete={(next) => {
+        if (!next) onClosed();
+      }}
     >
-      <div className="studio-dialog flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden text-[color:var(--wb-ink)]">
+      <DialogContent
+        showCloseButton={false}
+        initialFocus={'[name="conversion-format"]'}
+        aria-labelledby="conversion-title"
+        className="max-w-2xl sm:max-w-2xl max-h-[90vh] overflow-hidden gap-0 p-0"
+      >
         <div className="flex items-start justify-between gap-4 border-b border-[color:var(--wb-line)] p-6">
           <div>
             <h2 id="conversion-title" className="text-base font-semibold">
@@ -538,7 +543,7 @@ export default function ImageConversionModal({
           download={download}
           convert={convert}
         />
-      </div>
-    </dialog>
+      </DialogContent>
+    </Dialog>
   );
 }

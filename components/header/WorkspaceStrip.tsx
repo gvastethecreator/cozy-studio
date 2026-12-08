@@ -19,7 +19,8 @@ import {
 import { isDefaultWorkspace } from '../../lib/workspaceLifecycle';
 import type { Workspace } from '../../types';
 import Tooltip from '../Tooltip';
-import { DemandMountedGsapDropdown } from '../ui/DemandMountedGsapDropdown';
+import { Popover, PopoverContent } from '../ui/popover';
+import { Menu, MenuContent, MenuItem } from '../ui/menu';
 import { formatBytes, formatDate, formatNumber, useT } from '../../lib/i18n';
 
 interface WorkspaceStripWorkspace extends Workspace {
@@ -427,7 +428,10 @@ export function WorkspaceStrip({
                     onClick={(event) => {
                       event.stopPropagation();
                       if (contextMenuWorkspaceId === workspace.id) {
-                        setWorkspaceUi({ editingWorkspaceId: null, contextMenuWorkspaceId: null });
+                        setWorkspaceUi({
+                          editingWorkspaceId: null,
+                          contextMenuWorkspaceId: null,
+                        });
                         return;
                       }
                       openContextMenu(workspace.id, event.currentTarget);
@@ -494,29 +498,36 @@ export function WorkspaceStrip({
                     <NavArrowDown />
                   </Button>
                 </div>
-                {editingWorkspaceId === workspace.id && (
-                  <WorkspaceRename
-                    workspaceId={workspace.id}
-                    editingName={editingName}
-                    setEditingName={setEditingName}
-                    onSubmit={handleRenameSubmit}
-                    onClose={() =>
-                      setWorkspaceUi((prev) => ({ ...prev, editingWorkspaceId: null }))
+                <WorkspaceRename
+                  open={editingWorkspaceId === workspace.id}
+                  workspaceId={workspace.id}
+                  editingName={editingName}
+                  setEditingName={setEditingName}
+                  onSubmit={handleRenameSubmit}
+                  onClose={() => setWorkspaceUi((prev) => ({ ...prev, editingWorkspaceId: null }))}
+                />
+                <Menu
+                  context
+                  modal={false}
+                  open={contextMenuWorkspaceId === workspace.id}
+                  onOpenChange={(open) => {
+                    if (!open)
+                      setWorkspaceUi((prev) => ({ ...prev, contextMenuWorkspaceId: null }));
+                  }}
+                >
+                  <MenuContent
+                    anchor={
+                      contextMenuPoint
+                        ? {
+                            getBoundingClientRect: () =>
+                              new DOMRect(contextMenuPoint.x, contextMenuPoint.y, 0, 0),
+                          }
+                        : (contextMenuTriggerRef.current ?? undefined)
                     }
-                  />
-                )}
-                {contextMenuWorkspaceId === workspace.id && (
-                  <DemandMountedGsapDropdown
-                    open={contextMenuWorkspaceId === workspace.id}
-                    onOpenChange={(open) => {
-                      if (!open)
-                        setWorkspaceUi((prev) => ({ ...prev, contextMenuWorkspaceId: null }));
-                    }}
-                    triggerRef={contextMenuTriggerRef}
-                    anchorPoint={contextMenuPoint}
-                    portal
-                    portalOffset={6}
-                    role="menu"
+                    finalFocus={() => contextMenuTriggerRef.current}
+                    sideOffset={6}
+                    side="bottom"
+                    align="start"
                     aria-label={`Workspace actions for ${workspaceName}`}
                     className="max-h-[min(80vh,420px)] w-80 overflow-y-auto rounded-[var(--wb-radius)] p-2"
                   >
@@ -529,9 +540,8 @@ export function WorkspaceStrip({
                       updatedLabel={updatedLabel}
                       createdLabel={createdLabel}
                     />
-                    <button
-                      type="button"
-                      role="menuitem"
+                    <MenuItem
+                      variant="destructive"
                       disabled={!canDeleteWorkspace}
                       onClick={(event) => {
                         event.stopPropagation();
@@ -543,9 +553,9 @@ export function WorkspaceStrip({
                     >
                       <Trash2 width={13} height={13} />
                       <span>{canDeleteWorkspace ? 'Delete workspace' : 'Default locked'}</span>
-                    </button>
-                  </DemandMountedGsapDropdown>
-                )}
+                    </MenuItem>
+                  </MenuContent>
+                </Menu>
               </div>
             );
           })}
@@ -772,43 +782,51 @@ function WorkspaceInformation({
 
 function WorkspaceRename({
   workspaceId,
+  open,
   editingName,
   setEditingName,
   onSubmit,
   onClose,
 }: {
   workspaceId: string;
+  open: boolean;
   editingName: string;
   setEditingName: (name: string) => void;
   onSubmit: (id: string) => void;
   onClose: () => void;
 }) {
+  const anchor = () =>
+    document.querySelector<HTMLElement>(
+      `[data-workspace-card="${CSS.escape(workspaceId)}"] button[aria-haspopup="menu"]`,
+    );
   return (
-    <DemandMountedGsapDropdown
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose();
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
       }}
-      placement="bottom-right"
-      role="dialog"
-      aria-label="Rename workspace"
-      className="absolute left-1/2 top-full z-50 mt-1.5 flex -translate-x-1/2 gap-2 rounded-[var(--wb-radius)] p-1.5"
     >
-      <Input
-        ref={(el) => el?.focus()}
-        value={editingName}
-        onChange={(event) => setEditingName(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') onSubmit(workspaceId);
-          if (event.key === 'Escape') {
-            onClose();
-          }
-        }}
+      <PopoverContent
+        anchor={anchor() ?? undefined}
+        finalFocus={anchor}
+        initialFocus="input"
+        side="bottom"
+        align="center"
         aria-label="Rename workspace"
-        className="w-36 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 py-1.5 text-xs text-[color:var(--wb-ink)] outline-none focus:border-accent-500/2"
-        placeholder="Workspace name"
-      />
-    </DemandMountedGsapDropdown>
+        className="w-fit p-2"
+      >
+        <Input
+          value={editingName}
+          onChange={(event) => setEditingName(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') onSubmit(workspaceId);
+          }}
+          aria-label="Rename workspace"
+          className="w-36 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 py-1.5 text-xs text-[color:var(--wb-ink)] focus-visible:outline-focus-ring"
+          placeholder="Workspace name"
+        />
+      </PopoverContent>
+    </Popover>
   );
 }
 

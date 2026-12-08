@@ -59,10 +59,10 @@ it('keeps edits across sections, previews DNA and saves the complete custom styl
   );
 });
 
-it('opens a native modal, handles cancel and releases the scroll lock on close', () => {
+it('opens a modal, handles Escape and releases the scroll lock on close', async () => {
   vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList);
   const onClose = vi.fn();
-  const previousOverflow = document.body.style.overflow;
+  const previousOverflow = document.documentElement.style.overflow;
   const { unmount } = render(
     <div>
       <header aria-label="Studio toolbar">
@@ -82,16 +82,14 @@ it('opens a native modal, handles cancel and releases the scroll lock on close',
       <footer aria-label="Studio status">Studio status</footer>
     </div>,
   );
-  const dialog = screen.getByRole('dialog') as HTMLDialogElement;
-  expect(dialog.open).toBe(true);
+  const dialog = screen.getByRole('dialog');
+  expect(dialog.hasAttribute('data-open')).toBe(true);
   expect(dialog.getAttribute('aria-modal')).toBe('true');
-  expect(document.body.style.overflow).toBe('hidden');
+  await waitFor(() => expect(document.documentElement.style.overflow).toBe('hidden'));
   expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close style editor' }));
-  const cancel = new Event('cancel', { cancelable: true });
-  fireEvent(dialog, cancel);
-  expect(cancel.defaultPrevented).toBe(true);
-  expect(onClose).toHaveBeenCalledTimes(1);
+  fireEvent.keyDown(dialog, { key: 'Escape' });
+  await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   unmount();
-  expect(dialog.open).toBe(false);
-  expect(document.body.style.overflow).toBe(previousOverflow);
+  expect(document.contains(dialog)).toBe(false);
+  expect(document.documentElement.style.overflow).toBe(previousOverflow);
 });

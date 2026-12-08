@@ -23,7 +23,7 @@ import type { Attachment, GeneratedImageWithConfig } from '../../types';
 
 // Pay Vite's first transform of the lazy menu chain here, so findByRole only waits for the render.
 beforeAll(async () => {
-  await Promise.all([import('../ImageActionsMenu'), import('../ui/GsapDropdown')]);
+  await Promise.all([import('../ImageActionsMenu'), import('../ui/menu')]);
 });
 
 afterEach(() => {

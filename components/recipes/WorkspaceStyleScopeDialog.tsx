@@ -6,7 +6,7 @@ import { NavArrowDown, NavArrowRight } from 'iconoir-react';
 
 import type { StylePackSummary } from '../../packages/shared/src/extensions';
 import type { WorkspaceStyleRef } from '../../packages/shared/src/workspaceContracts';
-import { useDialogFocus } from '../../hooks/useDialogFocus';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useT } from '../../lib/i18n';
 import { loadStylePresetCatalogSearchIndex } from './stylePresetCatalogSearchData';
 import { getPackIcon } from './stylePackIcons';
@@ -156,7 +156,7 @@ export function WorkspaceStyleScopeDialog({
   packs,
   suggestedPackIds,
   onSave,
-  onClose,
+  onClose: onClosed,
 }: {
   workspaceName: string;
   scope: WorkspaceStyleRef[];
@@ -165,8 +165,10 @@ export function WorkspaceStyleScopeDialog({
   onSave: (scope: WorkspaceStyleRef[]) => void;
   onClose: () => void;
 }) {
+  const [dialogOpen, setDialogOpen] = React.useState(true);
+  const onClose = () => setDialogOpen(false);
+
   const { t } = useT();
-  const dialogRef = useDialogFocus(true, onClose);
   const [draft, setDraft] = useState<WorkspaceStyleRef[]>(scope);
   const installedIds = useMemo(() => new Set(packs.map((pack) => pack.id)), [packs]);
   const projectPacks = useMemo(() => {
@@ -195,16 +197,22 @@ export function WorkspaceStyleScopeDialog({
   );
 
   return createPortal(
-    <dialog
-      ref={dialogRef}
-      aria-modal="true"
-      aria-label={t('projectStyles.dialogTitle', { workspace: workspaceName })}
-      data-workspace-style-scope-dialog
-      className="studio-modal fixed inset-0 z-110 flex items-center justify-center p-4"
-      onClick={(event) => event.stopPropagation()}
+    <Dialog
+      open={dialogOpen}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+      onOpenChangeComplete={(next) => {
+        if (!next) onClosed();
+      }}
     >
-      <div className="studio-scrim absolute inset-0" onClick={onClose} aria-hidden="true" />
-      <div className="studio-dialog relative flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden">
+      <DialogContent
+        showCloseButton={false}
+        aria-label={t('projectStyles.dialogTitle', { workspace: workspaceName })}
+        data-workspace-style-scope-dialog
+        onClick={(event) => event.stopPropagation()}
+        className="max-w-lg sm:max-w-lg max-h-[85vh] overflow-hidden gap-0 p-0"
+      >
         <header className="flex items-start justify-between gap-3 border-b border-[color:var(--wb-line)] p-5">
           <div className="min-w-0">
             <h2 className="text-sm font-semibold">
@@ -278,8 +286,8 @@ export function WorkspaceStyleScopeDialog({
             </Button>
           </div>
         </footer>
-      </div>
-    </dialog>,
+      </DialogContent>
+    </Dialog>,
     document.body,
   );
 }

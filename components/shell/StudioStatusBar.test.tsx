@@ -119,11 +119,11 @@ describe('StudioStatusBar', () => {
     expect(screen.queryByLabelText('Google: Ready')).toBeNull();
     expect(screen.getByRole('button', { name: 'Open runtime status: Ready' }).textContent).toBe('');
     fireEvent.click(screen.getByRole('button', { name: 'Codex usage status' }));
-    expect(screen.getByRole('region', { name: 'Codex account usage' }).textContent).toContain(
+    expect(screen.getByRole('dialog', { name: 'Codex account usage' }).textContent).toContain(
       'Weekly: 55% available',
     );
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByRole('region', { name: 'Codex account usage' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Codex account usage' })).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Codex usage status' }));
     expect(screen.getByRole('button', { name: 'Open runtime status: Ready' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /open jobs/i }));

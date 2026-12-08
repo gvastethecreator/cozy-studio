@@ -1,28 +1,6 @@
 /** @vitest-environment jsdom */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-
-vi.mock('./ui/DemandMountedGsapDropdown', () => ({
-  DemandMountedGsapDropdown: ({
-    open,
-    children,
-    role,
-    className,
-    'aria-label': ariaLabel,
-  }: {
-    open: boolean;
-    children: ReactNode;
-    role?: string;
-    className?: string;
-    'aria-label'?: string;
-  }) =>
-    open ? (
-      <div role={role ?? 'menu'} aria-label={ariaLabel} className={className}>
-        {children}
-      </div>
-    ) : null,
-}));
 
 import type { StudioCommandCenterProjection } from '../lib/commandCenterProjection';
 import type { StudioUsageSummary } from '../lib/studioDiagnostics';

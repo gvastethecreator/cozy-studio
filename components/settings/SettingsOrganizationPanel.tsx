@@ -1,3 +1,4 @@
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import React, { useState } from 'react';
@@ -51,8 +52,11 @@ function OrganizationRow({
         }
       }}
     >
-      <details className="organization-appearance-popover">
-        <summary aria-label={`Edit ${kind === 'tag' ? 'color' : 'emoji'} for ${name}`}>
+      <Popover>
+        <PopoverTrigger
+          render={<Button variant="secondary" size="icon" />}
+          aria-label={`Edit ${kind === 'tag' ? 'color' : 'emoji'} for ${name}`}
+        >
           {kind === 'tag' ? (
             <span
               className="organization-mark"
@@ -61,15 +65,20 @@ function OrganizationRow({
           ) : (
             (value ?? '📁')
           )}
-        </summary>
-        <div className="studio-popover">
+        </PopoverTrigger>
+        <PopoverContent
+          side="bottom"
+          align="start"
+          aria-label={`Appearance for ${name}`}
+          className="w-fit"
+        >
           {kind === 'tag' ? (
             <TagColorPicker value={value} onChange={setValue} />
           ) : (
             <CollectionEmojiPicker value={value} onChange={setValue} />
           )}
-        </div>
-      </details>
+        </PopoverContent>
+      </Popover>
       <Input
         className="studio-well min-w-0 flex-1"
         aria-label={`Rename ${kind} ${name}`}

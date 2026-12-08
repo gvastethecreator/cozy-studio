@@ -1,9 +1,10 @@
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import React, { useId, useRef, useState } from 'react';
-import { Check, NavArrowDown as ChevronDown, ColorPicker as Pipette } from 'iconoir-react';
+import { ColorPicker as Pipette } from 'iconoir-react';
 
-import { DemandMountedGsapDropdown } from '../ui/DemandMountedGsapDropdown';
+import { Select, SelectContent, SelectItem, SelectTrigger } from '../ui/select';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 
 interface ControlDropdownProps {
   title?: string;
@@ -20,10 +21,7 @@ export const ControlDropdown: React.FC<ControlDropdownProps> = ({
   options,
   onSelect,
 }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
   const labelId = useId();
-  const menuId = useId();
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -35,78 +33,30 @@ export const ControlDropdown: React.FC<ControlDropdownProps> = ({
           {title}
         </span>
       )}
-      <div className="relative">
-        <Button
-          variant="secondary"
-          ref={triggerRef}
-          type="button"
-          onClick={() => setIsOpen((open) => !open)}
+      <Select<string>
+        value={label}
+        onValueChange={(value: string | null) => {
+          if (value !== null) onSelect(value);
+        }}
+        items={options.map((value) => ({ value, label: value }))}
+        modal={false}
+      >
+        <SelectTrigger
           aria-labelledby={title ? labelId : undefined}
           aria-label={title ? undefined : label}
-          aria-haspopup="listbox"
-          aria-expanded={isOpen}
-          aria-controls={menuId}
-          className={` group border flex w-full min-w-0 items-center gap-2 px-3 transition-[background-color,border-color,color] ${
-            isOpen
-              ? 'border-[color:var(--border)] bg-accent-tint text-[color:var(--wb-ink)]'
-              : 'border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] text-[color:var(--wb-ink)] hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)]'
-          }`}
+          className="w-full min-w-0 gap-2"
         >
-          <span className="shrink-0 text-[color:var(--wb-muted)] transition-colors group-hover:text-[color:var(--wb-muted)]">
-            {icon}
-          </span>
-          <span className="min-w-0 flex-1 truncate text-left text-[length:var(--wbp-label)] font-bold">
-            {label}
-          </span>
-          <ChevronDown
-            width={13}
-            height={13}
-            className={`shrink-0 text-[color:var(--wb-dim)] transition-[color,transform] ${
-              isOpen ? 'rotate-180 text-[color:var(--wb-ink)]' : ''
-            }`}
-            aria-hidden="true"
-          />
-        </Button>
-        <DemandMountedGsapDropdown
-          portal
-          id={menuId}
-          open={isOpen}
-          onOpenChange={setIsOpen}
-          triggerRef={triggerRef}
-          placement="top-left"
-          role="listbox"
-          aria-labelledby={title ? labelId : undefined}
-          aria-label={title ? undefined : `${label} options`}
-          className="recipe-control-popover custom-scrollbar absolute bottom-full left-0 z-50 mb-3 max-h-60 min-w-[190px] overflow-y-auto p-1"
-        >
-          {options.map((opt) => {
-            const selected = label === opt;
-            return (
-              <button
-                type="button"
-                key={opt}
-                role="option"
-                aria-selected={selected}
-                data-dropdown-item
-                onClick={() => {
-                  onSelect(opt);
-                  setIsOpen(false);
-                }}
-                className={`flex min-h-10 w-full items-center justify-between gap-3 rounded-[var(--wb-radius)] border px-3 py-2.5 text-left text-[length:var(--wbp-label)] font-bold transition-[background-color,border-color,color,transform] ${
-                  selected
-                    ? 'text-[color:var(--wb-accent)] bg-accent-tint border-[color:var(--control-edge)]'
-                    : 'border-transparent text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] hover:text-[color:var(--wb-ink)]'
-                }`}
-              >
-                <span className="truncate">{opt}</span>
-                {selected ? (
-                  <Check width={12} height={12} className="shrink-0" aria-hidden="true" />
-                ) : null}
-              </button>
-            );
-          })}
-        </DemandMountedGsapDropdown>
-      </div>
+          <span className="shrink-0 text-muted-foreground">{icon}</span>
+          <span className="min-w-0 flex-1 truncate text-left">{label}</span>
+        </SelectTrigger>
+        <SelectContent side="top" align="start" className="min-w-[190px] max-h-60">
+          {options.map((opt) => (
+            <SelectItem key={opt} value={opt}>
+              {opt}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </div>
   );
 };
@@ -121,54 +71,51 @@ export const MinimalColorPicker: React.FC<{ color: string; onChange: (c: string)
   const popoverId = useId();
   return (
     <div className="relative">
-      <Button
-        variant="ghost"
-        ref={triggerRef}
-        type="button"
-        onClick={() => setIsOpen((open) => !open)}
-        style={{ backgroundColor: color }}
-        aria-label="Open color picker"
-        aria-haspopup="dialog"
-        aria-expanded={isOpen}
-        aria-controls={popoverId}
-        className="group relative flex h-10 w-12 items-center justify-center overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] transition-[border-color,scale] hover:border-emerald-500/2 studio-pressable"
-      >
-        <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-10 mix-blend-overlay" />
-        <Pipette
-          width={14}
-          height={14}
-          className="text-[color:var(--wb-ink)] drop-shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
-        />
-      </Button>
-      <DemandMountedGsapDropdown
-        portal
-        id={popoverId}
-        open={isOpen}
-        onOpenChange={setIsOpen}
-        triggerRef={triggerRef}
-        placement="top-left"
-        role="dialog"
-        aria-label="Color picker"
-        className="recipe-control-popover absolute bottom-full left-1/2 z-50 mb-3 min-w-[200px] -translate-x-1/2 rounded-[var(--wb-radius)] p-3"
-      >
-        <Button
-          variant="ghost"
+      <Popover open={isOpen} onOpenChange={setIsOpen}>
+        <PopoverTrigger
+          render={<Button variant="ghost" />}
+          ref={triggerRef}
           type="button"
-          data-dropdown-item
-          onClick={() => nativePickerRef.current?.click()}
-          className="flex h-8 w-full items-center justify-center gap-2 rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] text-[length:var(--wbp-label)] font-bold tracking-normal text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
+          style={{ backgroundColor: color }}
+          aria-label="Open color picker"
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
+          aria-controls={popoverId}
+          className="group relative flex h-10 w-12 items-center justify-center overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] transition-[border-color,scale] hover:border-emerald-500/2 studio-pressable"
         >
-          <Pipette width={12} height={12} /> Custom Color
-        </Button>
-        <Input
-          ref={nativePickerRef}
-          type="color"
-          value={color}
-          onChange={(e) => onChange(e.target.value)}
-          aria-label="Pick custom color"
-          className="pointer-events-none absolute opacity-0"
-        />
-      </DemandMountedGsapDropdown>
+          <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-10 mix-blend-overlay" />
+          <Pipette
+            width={14}
+            height={14}
+            className="text-[color:var(--wb-ink)] drop-shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
+          />
+        </PopoverTrigger>
+        <PopoverContent
+          id={popoverId}
+          side="top"
+          align="start"
+          aria-label="Color picker"
+          className="recipe-control-popover min-w-[200px] p-3"
+        >
+          <Button
+            variant="ghost"
+            type="button"
+            data-dropdown-item
+            onClick={() => nativePickerRef.current?.click()}
+            className="flex h-8 w-full items-center justify-center gap-2 rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] text-[length:var(--wbp-label)] font-bold tracking-normal text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
+          >
+            <Pipette width={12} height={12} /> Custom Color
+          </Button>
+          <Input
+            ref={nativePickerRef}
+            type="color"
+            value={color}
+            onChange={(e) => onChange(e.target.value)}
+            aria-label="Pick custom color"
+            className="pointer-events-none absolute opacity-0"
+          />
+        </PopoverContent>
+      </Popover>
     </div>
   );
 };

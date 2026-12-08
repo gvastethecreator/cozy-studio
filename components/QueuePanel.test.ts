@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import React from 'react';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { QueuePanel } from './QueuePanel';
 import { useJobHistory } from '../hooks/useJobHistory';
@@ -308,7 +308,7 @@ describe('QueuePanel views', () => {
     expect(screen.getByText('Review image')).toBeTruthy();
   });
 
-  it('keeps the recent-result viewer keyboard-contained and closes it with Escape', () => {
+  it('keeps the recent-result viewer keyboard-contained and closes it with Escape', async () => {
     vi.mocked(useJobHistory).mockReturnValue({
       key: '',
       page: null,
@@ -359,16 +359,15 @@ describe('QueuePanel views', () => {
     fireEvent.click(screen.getByText('Recent images · current workspace'));
     fireEvent.click(screen.getByRole('button', { name: 'First result' }));
     const viewer = screen.getByRole('dialog', { name: 'Recent result viewer' });
-    expect(viewer).toBeInstanceOf(HTMLDialogElement);
-    expect(viewer).toHaveProperty('open', true);
-    // jsdom implements neither modal focus nor Escape's default cancel action.
+    expect(viewer.getAttribute('aria-modal')).toBe('true');
+    expect(viewer.hasAttribute('data-open')).toBe(true);
     viewer.focus();
     fireEvent.keyDown(viewer, { key: 'ArrowRight' });
     expect(screen.getByText('2 / 2')).toBeTruthy();
-    fireEvent.keyDown(document, { key: 'Escape' });
-    expect(closePanel).not.toHaveBeenCalled();
-    fireEvent(viewer, new Event('cancel', { cancelable: true }));
-    expect(screen.queryByRole('dialog', { name: 'Recent result viewer' })).toBeNull();
+    fireEvent.keyDown(viewer, { key: 'Escape' });
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Recent result viewer' })).toBeNull(),
+    );
     expect(closePanel).not.toHaveBeenCalled();
     jobsPanel.focus();
     fireEvent.keyDown(document, { key: 'Escape' });

@@ -114,9 +114,18 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
     isChatPanelOpen,
   });
 
+  // The registry root must survive the closing transition. It mounts only on first open.
+  const [presentSurfaces, setPresentSurfaces] = React.useState(mountedSurfaces);
+  if (mountedSurfaces.some((key) => !presentSurfaces.includes(key))) {
+    setPresentSurfaces([...new Set([...presentSurfaces, ...mountedSurfaces])]);
+  }
+  const completed = (key: (typeof mountedSurfaces)[number], open: boolean) => {
+    if (!open) setPresentSurfaces((current) => current.filter((value) => value !== key));
+  };
+
   return (
     <AnimatePresence>
-      {mountedSurfaces.includes('debug') ? (
+      {presentSurfaces.includes('debug') ? (
         <ErrorBoundary fallbackMessage="Could not load studio activity.">
           <Suspense
             fallback={
@@ -128,6 +137,7 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
           >
             <DebugPanel
               isOpen={isDebugPanelOpen}
+              onOpenChangeComplete={(open) => completed('debug', open)}
               onClose={closeDebugPanel}
               logs={mergedLogs}
               workspaces={workspaces}
@@ -143,7 +153,7 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
           </Suspense>
         </ErrorBoundary>
       ) : null}
-      {mountedSurfaces.includes('dashboard') ? (
+      {presentSurfaces.includes('dashboard') ? (
         <ErrorBoundary fallbackMessage="Could not load the dashboard.">
           <Suspense
             fallback={
@@ -155,6 +165,7 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
           >
             <DashboardModal
               isOpen={isDashboardModalOpen}
+              onOpenChangeComplete={(open) => completed('dashboard', open)}
               onClose={closeDashboard}
               imagesCount={imagesCount}
               workspaces={workspaces}
@@ -162,7 +173,7 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
           </Suspense>
         </ErrorBoundary>
       ) : null}
-      {mountedSurfaces.includes('onboarding') ? (
+      {presentSurfaces.includes('onboarding') ? (
         <ErrorBoundary fallbackMessage="Could not load setup." onDismiss={closeOnboarding}>
           <Suspense
             fallback={
@@ -191,6 +202,7 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
               }
               isDesktopRuntime={isDesktopRuntime}
               isOpen={isOnboardingOpen}
+              onOpenChangeComplete={(open) => completed('onboarding', open)}
               onClose={closeOnboarding}
               onComplete={completeOnboarding}
               onRefresh={refreshOnboardingHealth}
@@ -209,7 +221,7 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
           </Suspense>
         </ErrorBoundary>
       ) : null}
-      {mountedSurfaces.includes('settings') ? (
+      {presentSurfaces.includes('settings') ? (
         <ErrorBoundary fallbackMessage="Could not load studio settings." onDismiss={closeSettings}>
           <Suspense
             fallback={
@@ -222,6 +234,7 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
             <StudioSettingsModal
               onExportLegacyWorkspaceSnapshot={handleExportLegacyWorkspaceSnapshot}
               isOpen={isSettingsModalOpen}
+              onOpenChangeComplete={(open) => completed('settings', open)}
               onClose={closeSettings}
               settings={settings}
               libraryDir={settingsLibraryDir}
@@ -248,7 +261,7 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
           </Suspense>
         </ErrorBoundary>
       ) : null}
-      {mountedSurfaces.includes('chat') ? (
+      {presentSurfaces.includes('chat') ? (
         <ErrorBoundary fallbackMessage="Could not load Codex chat.">
           <Suspense
             fallback={
@@ -260,6 +273,7 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
           >
             <StudioChatPanel
               isOpen={isChatPanelOpen}
+              onOpenChangeComplete={(open) => completed('chat', open)}
               onClose={closeChatPanel}
               onGenerate={handleGenerate}
               isGenerating={isGenerating}

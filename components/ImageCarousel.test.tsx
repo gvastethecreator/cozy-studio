@@ -24,7 +24,7 @@ vi.mock('../services/studio-api/catalog', () => ({
 
 // Pay Vite's first transform of the lazy menu chain here, so findByRole only waits for the render.
 beforeAll(async () => {
-  await import('./ui/GsapDropdown');
+  await import('./ui/menu');
 });
 
 afterEach(() => {
@@ -83,7 +83,7 @@ it('keeps the canvas while hiding details and navigates from focused controls wi
   const requestFullscreen = vi.fn().mockResolvedValue(undefined);
   Object.assign(fullscreenSurface, { requestFullscreen });
   expect(fullscreenSurface.tagName).toBe('DIV');
-  expect(fullscreenSurface.closest('dialog')).toBe(
+  expect(fullscreenSurface.closest('[role=dialog]')).toBe(
     screen.getByRole('dialog', { name: 'Image viewer' }),
   );
   fireEvent.click(screen.getByRole('button', { name: 'Enter fullscreen' }));

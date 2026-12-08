@@ -43,15 +43,13 @@ Full text: third-party/ambientcss/LICENSE
     .create-workflow-quiet-select,
     .create-composer,
     .create-format-popover,
-    .create-workflow-popover,
     .studio-dialog,
     .studio-field,
     .studio-list-row,
     .studio-ghost-control,
     .studio-primary-control,
     .wbp-dial-face,
-    .wbp-thumb,
-    [data-gsap-dropdown]
+    .wbp-thumb
   ) {
     --amb-albedo: var(--wba-control-albedo);
   }
@@ -89,13 +87,11 @@ Full text: third-party/ambientcss/LICENSE
       .create-workflow-quiet-select,
       .create-composer,
       .create-format-popover,
-      .create-workflow-popover,
       .studio-dialog,
       .studio-list-row,
       .studio-primary-control,
       .wbp-dial-face,
-      .wbp-thumb,
-      [data-gsap-dropdown]
+      .wbp-thumb
     ) {
       background-color: var(--amb-albedo);
       background-image: none;
@@ -119,9 +115,7 @@ Full text: third-party/ambientcss/LICENSE
       .workbench-config,
       .studio-status-bar,
       .studio-toolbar-shell,
-      .create-format-popover,
-      .create-workflow-popover,
-      [data-gsap-dropdown]
+      .create-format-popover
     ) {
       --amb-albedo: var(--wba-panel-albedo);
       border-color: var(--border);

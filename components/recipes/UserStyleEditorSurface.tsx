@@ -20,7 +20,7 @@ import {
   Xmark as X,
 } from 'iconoir-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useDialogFocus } from '../../hooks/useDialogFocus';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import type {
   CodexStyleReferenceImage,
   UserStyleDraftAction,
@@ -200,12 +200,8 @@ function useUserStyleEditorSessionController({
   const [isAssisting, setIsAssisting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const referenceImageUrlsRef = useRef<string[]>([]);
-  const dialogRef = useDialogFocus<HTMLDialogElement>(
-    true,
-    onClose,
-    undefined,
-    '[aria-label="Close style editor"]',
-  );
+  const [dialogOpen, setDialogOpen] = React.useState(true);
+  const closeDialog = () => setDialogOpen(false);
 
   useEffect(
     () => () => {
@@ -494,7 +490,8 @@ function useUserStyleEditorSessionController({
   };
 
   return {
-    dialogRef,
+    dialogOpen,
+    closeDialog,
     mode,
     draft,
     onClose,
@@ -568,7 +565,8 @@ type UserStyleEditorSessionViewModel = ReturnType<typeof useUserStyleEditorSessi
 
 function UserStyleEditorSessionView({ model }: { model: UserStyleEditorSessionViewModel }) {
   const {
-    dialogRef,
+    dialogOpen,
+    closeDialog,
     mode,
     draft,
     onClose,
@@ -595,147 +593,157 @@ function UserStyleEditorSessionView({ model }: { model: UserStyleEditorSessionVi
   ).map((field) => field.label);
 
   return (
-    <dialog
-      data-user-style-editor
-      ref={dialogRef}
-      aria-modal="true"
-      aria-label="Style editor"
-      tabIndex={-1}
-      className="studio-modal studio-style-editor flex flex-col"
+    <Dialog
+      open={dialogOpen}
+      closeOnOutsidePress={false}
+      onOpenChange={(open) => {
+        if (!open) closeDialog();
+      }}
+      onOpenChangeComplete={(open) => {
+        if (!open) onClose();
+      }}
     >
-      <header className="user-style-header">
-        {previewImage && (
-          <img
-            src={previewImage}
-            alt={t('promptWizard.report.styleEditor.imageAlt')}
-            className="size-12 shrink-0 rounded-[var(--wb-radius-sm)] object-cover"
-          />
-        )}
-        <div className="min-w-0 flex-1">
-          <p>{mode === 'edit' ? 'Custom style' : 'New custom style'}</p>
-          <h2>{draft.name || 'Untitled style'}</h2>
-        </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          type="button"
-          aria-label="Close style editor"
-          onClick={onClose}
-        >
-          <X width={18} height={18} />
-        </Button>
-      </header>
-      <div className="user-style-workspace">
-        <nav
-          className="user-style-navigation"
-          role="tablist"
-          aria-label="Style editor sections"
-          aria-orientation="vertical"
-        >
-          {sections.map((id) => (
-            <button
-              key={id}
-              id={`style-editor-tab-${id}`}
-              type="button"
-              role="tab"
-              aria-selected={section === id}
-              aria-controls={`style-editor-${id}`}
-              tabIndex={section === id ? 0 : -1}
-              onClick={() => setSection(id)}
-              onKeyDown={(event) => {
-                if (
-                  !['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(
-                    event.key,
+      <DialogContent
+        showCloseButton={false}
+        initialFocus='[aria-label="Close style editor"]'
+        data-user-style-editor
+        aria-label="Style editor"
+        className="studio-style-editor inset-0 m-0 h-dvh w-screen max-h-none max-w-none sm:max-w-none rounded-none p-0 gap-0"
+      >
+        <header className="user-style-header">
+          {previewImage && (
+            <img
+              src={previewImage}
+              alt={t('promptWizard.report.styleEditor.imageAlt')}
+              className="size-12 shrink-0 rounded-[var(--wb-radius-sm)] object-cover"
+            />
+          )}
+          <div className="min-w-0 flex-1">
+            <p>{mode === 'edit' ? 'Custom style' : 'New custom style'}</p>
+            <h2>{draft.name || 'Untitled style'}</h2>
+          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            type="button"
+            aria-label="Close style editor"
+            onClick={closeDialog}
+          >
+            <X width={18} height={18} />
+          </Button>
+        </header>
+        <div className="user-style-workspace">
+          <nav
+            className="user-style-navigation"
+            role="tablist"
+            aria-label="Style editor sections"
+            aria-orientation="vertical"
+          >
+            {sections.map((id) => (
+              <button
+                key={id}
+                id={`style-editor-tab-${id}`}
+                type="button"
+                role="tab"
+                aria-selected={section === id}
+                aria-controls={`style-editor-${id}`}
+                tabIndex={section === id ? 0 : -1}
+                onClick={() => setSection(id)}
+                onKeyDown={(event) => {
+                  if (
+                    !['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(
+                      event.key,
+                    )
                   )
-                )
-                  return;
-                event.preventDefault();
-                const next =
-                  event.key === 'Home'
-                    ? sections[0]
-                    : event.key === 'End'
-                      ? sections[3]
-                      : sections[
-                          (sections.indexOf(id) +
-                            (event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : 3)) %
-                            4
-                        ];
-                setSection(next);
-                document.getElementById(`style-editor-tab-${next}`)?.focus();
-              }}
-            >
-              {sectionLabels[id]}
-            </button>
-          ))}
-        </nav>
-        <UserStyleEditorForm model={model} />
-        <aside className="user-style-preview" aria-label="Style draft preview">
-          <h3>Prompt preview</h3>
-          <p>{normalizedDraft.category || 'Uncategorized'}</p>
-          <pre>{previewPrompt}</pre>
-          {normalizedDraft.avoidRules.length > 0 && (
-            <>
-              <h4>Avoid</h4>
-              <p>{normalizedDraft.avoidRules.join(', ')}</p>
-            </>
-          )}
-          {assistWarnings.map((warning) => (
-            <p key={warning} className="text-[color:var(--wb-warning)]">
-              {warning}
-            </p>
-          ))}
-        </aside>
-      </div>
-      <footer className="user-style-footer">
-        <div className="user-style-chip-list">
-          {mode === 'edit' && (
-            <>
-              <Button
-                variant="ghost"
-                type="button"
-                onClick={handleDuplicate}
-                disabled={isSaving || isAssisting}
+                    return;
+                  event.preventDefault();
+                  const next =
+                    event.key === 'Home'
+                      ? sections[0]
+                      : event.key === 'End'
+                        ? sections[3]
+                        : sections[
+                            (sections.indexOf(id) +
+                              (event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : 3)) %
+                              4
+                          ];
+                  setSection(next);
+                  document.getElementById(`style-editor-tab-${next}`)?.focus();
+                }}
               >
-                <Copy width={14} height={14} />
-                Duplicate
-              </Button>
-              <Button
-                variant="ghost"
-                type="button"
-                onClick={handleArchive}
-                disabled={isSaving || isAssisting}
-              >
-                <Trash2 width={14} height={14} />
-                Archive
-              </Button>
-            </>
-          )}
+                {sectionLabels[id]}
+              </button>
+            ))}
+          </nav>
+          <UserStyleEditorForm model={model} />
+          <aside className="user-style-preview" aria-label="Style draft preview">
+            <h3>Prompt preview</h3>
+            <p>{normalizedDraft.category || 'Uncategorized'}</p>
+            <pre>{previewPrompt}</pre>
+            {normalizedDraft.avoidRules.length > 0 && (
+              <>
+                <h4>Avoid</h4>
+                <p>{normalizedDraft.avoidRules.join(', ')}</p>
+              </>
+            )}
+            {assistWarnings.map((warning) => (
+              <p key={warning} className="text-[color:var(--wb-warning)]">
+                {warning}
+              </p>
+            ))}
+          </aside>
         </div>
-        {error && (
-          <p role="alert" className="text-[color:var(--wb-danger)]">
-            {error}
-          </p>
-        )}
-        {missingLabels.length > 0 && (
-          <p role="status" className="text-[color:var(--wb-warning)]">
-            {t('promptWizard.report.styleEditor.missing', {
-              count: missingLabels.length,
-              fields: missingLabels.join(', '),
-            })}
-          </p>
-        )}
-        <Button
-          variant="default"
-          type="button"
-          onClick={handleSave}
-          disabled={!canSave || isAssisting}
-          className=""
-        >
-          <Save width={16} height={16} />
-          {isSaving ? 'Saving…' : 'Save style'}
-        </Button>
-      </footer>
-    </dialog>
+        <footer className="user-style-footer">
+          <div className="user-style-chip-list">
+            {mode === 'edit' && (
+              <>
+                <Button
+                  variant="ghost"
+                  type="button"
+                  onClick={handleDuplicate}
+                  disabled={isSaving || isAssisting}
+                >
+                  <Copy width={14} height={14} />
+                  Duplicate
+                </Button>
+                <Button
+                  variant="ghost"
+                  type="button"
+                  onClick={handleArchive}
+                  disabled={isSaving || isAssisting}
+                >
+                  <Trash2 width={14} height={14} />
+                  Archive
+                </Button>
+              </>
+            )}
+          </div>
+          {error && (
+            <p role="alert" className="text-[color:var(--wb-danger)]">
+              {error}
+            </p>
+          )}
+          {missingLabels.length > 0 && (
+            <p role="status" className="text-[color:var(--wb-warning)]">
+              {t('promptWizard.report.styleEditor.missing', {
+                count: missingLabels.length,
+                fields: missingLabels.join(', '),
+              })}
+            </p>
+          )}
+          <Button
+            variant="default"
+            type="button"
+            onClick={handleSave}
+            disabled={!canSave || isAssisting}
+            className=""
+          >
+            <Save width={16} height={16} />
+            {isSaving ? 'Saving…' : 'Save style'}
+          </Button>
+        </footer>
+      </DialogContent>
+    </Dialog>
   );
 }
 

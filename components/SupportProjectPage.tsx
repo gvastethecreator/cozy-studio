@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { useDialogFocus } from '../hooks/useDialogFocus';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 
 const SUPPORT_LINKS = [
   {
@@ -14,27 +14,28 @@ const SUPPORT_LINKS = [
   },
 ] as const;
 
-export function SupportProjectPage({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
-  const dialogRef = useDialogFocus<HTMLDialogElement>(isOpen, onClose);
-  if (!isOpen) return null;
-
+export function SupportProjectPage({
+  isOpen,
+  onClose,
+  onOpenChangeComplete,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  onOpenChangeComplete?: (open: boolean) => void;
+}) {
   return (
-    <dialog
-      aria-modal="true"
-      ref={dialogRef}
-      aria-labelledby="support-project-title"
-      tabIndex={-1}
-      className="studio-modal fixed inset-0 z-120 flex items-start justify-center overflow-y-auto p-4 sm:items-center"
+    <Dialog
+      open={isOpen}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+      onOpenChangeComplete={onOpenChangeComplete}
     >
-      <Button
-        variant="ghost"
-        type="button"
-        tabIndex={-1}
-        aria-label="Close support page"
-        onClick={onClose}
-        className="absolute inset-0 studio-scrim"
-      />
-      <div className="studio-dialog relative z-10 w-full max-w-lg rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-6">
+      <DialogContent
+        showCloseButton={false}
+        aria-labelledby="support-project-title"
+        className="max-w-lg sm:max-w-lg gap-0 p-6"
+      >
         <h2 id="support-project-title" className="text-xl font-semibold text-[color:var(--wb-ink)]">
           Help keep Cozy Studio moving.
         </h2>
@@ -80,7 +81,7 @@ export function SupportProjectPage({ isOpen, onClose }: { isOpen: boolean; onClo
         >
           Back
         </Button>
-      </div>
-    </dialog>
+      </DialogContent>
+    </Dialog>
   );
 }

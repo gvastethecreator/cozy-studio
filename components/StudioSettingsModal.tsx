@@ -71,7 +71,7 @@ import {
   SettingsMaintenancePanel,
   type SettingsMaintenancePanelProps,
 } from './settings/SettingsMaintenancePanel';
-import { useDialogFocus } from '../hooks/useDialogFocus';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import * as promptWizardModule from './prompt-wizard/module';
 
 const SettingsPromptWizardPanel = lazy(promptWizardModule.loadSettingsPanel);
@@ -80,6 +80,7 @@ interface StudioSettingsModalProps {
   onExportLegacyWorkspaceSnapshot: () => void;
   isOpen: boolean;
   onClose: () => void;
+  onOpenChangeComplete?: (open: boolean) => void;
   settings: EditableStudioSettings | null;
   libraryDir: string | null;
   isLoading: boolean;
@@ -724,7 +725,7 @@ function SettingsDialogActions({
 
 /** `target` is a control's aria-label, or the message key of a translated one. */
 function focusSettingsControl(
-  dialog: HTMLDialogElement | null,
+  dialog: HTMLDivElement | null,
   target: string,
   translate: (key: MessageKey) => string,
 ) {
@@ -770,12 +771,7 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
     if (dirtyRef.current) setConfirmDiscard(true);
     else onClose();
   };
-  const dialogRef = useDialogFocus<HTMLDialogElement>(
-    isOpen,
-    requestClose,
-    undefined,
-    `[aria-label="${t('settings.chrome.closeSettings')}"]`,
-  );
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   const searchTarget = useRef<string | null>(null);
   const selectSearchTarget = (domain: StudioSettingsDomainId, target: string) => {
@@ -825,7 +821,6 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
         .sort(compareGenerationProviderPresentation),
     [defaultProviderId, providerDefaults],
   );
-  if (!isOpen) return null;
 
   const canSave = hasChanges && !fileNameError && Boolean(settings) && !isSaving && !isLoading;
   const handleSave = async () => {
@@ -836,14 +831,21 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
   };
 
   return (
-    <dialog
-      aria-modal="true"
-      ref={dialogRef}
-      aria-labelledby="studio-settings-title"
-      tabIndex={-1}
-      className="studio-modal fixed inset-0 z-100 flex items-center justify-center studio-scrim p-4"
+    <Dialog
+      open={isOpen}
+      closeOnOutsidePress={false}
+      onOpenChange={(open) => {
+        if (!open) requestClose();
+      }}
+      onOpenChangeComplete={props.onOpenChangeComplete}
     >
-      <div className="studio-dialog studio-settings-dialog">
+      <DialogContent
+        ref={dialogRef}
+        showCloseButton={false}
+        initialFocus={`[aria-label="${t('settings.chrome.closeSettings')}"]`}
+        aria-labelledby="studio-settings-title"
+        className="studio-settings-dialog max-w-[min(1200px,calc(100%-2rem))] sm:max-w-[min(1200px,calc(100%-2rem))] gap-0 p-0"
+      >
         <div className="studio-dialog-header">
           <div className="flex items-center gap-3">
             <div className="flex size-9 items-center justify-center rounded studio-ghost-control text-[color:var(--wb-accent)]">
@@ -1006,21 +1008,21 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
           onClose={requestClose}
           onSave={handleSave}
         />
-      </div>
-      <ConfirmationModal
-        isOpen={confirmDiscard}
-        title={t('settings.chrome.discardTitle')}
-        description={t('settings.chrome.discardDescription')}
-        confirmLabel={t('settings.chrome.discardChanges')}
-        cancelLabel={t('settings.chrome.keepEditing')}
-        tone="warning"
-        onClose={() => setConfirmDiscard(false)}
-        onConfirm={() => {
-          setConfirmDiscard(false);
-          previewPreferences(null);
-          onClose();
-        }}
-      />
-    </dialog>
+        <ConfirmationModal
+          isOpen={confirmDiscard}
+          title={t('settings.chrome.discardTitle')}
+          description={t('settings.chrome.discardDescription')}
+          confirmLabel={t('settings.chrome.discardChanges')}
+          cancelLabel={t('settings.chrome.keepEditing')}
+          tone="warning"
+          onClose={() => setConfirmDiscard(false)}
+          onConfirm={() => {
+            setConfirmDiscard(false);
+            previewPreferences(null);
+            onClose();
+          }}
+        />
+      </DialogContent>
+    </Dialog>
   );
 };

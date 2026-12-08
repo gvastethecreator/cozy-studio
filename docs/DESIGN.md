@@ -66,7 +66,7 @@ Import order is a contract. Workbench and workspace component rules are unlayere
 
 The landing site owns its styles under `landing/`. The Studio entry point does not import them. Generated reports and embedded HTML previews are separate documents, not Studio themes.
 
-`lib/workbenchAmbient.ts` applies the theme, density, appearance and ambient attributes to the root. Portals such as `GsapDropdown` carry the same theme data. `lib/providerBrand.ts` owns the provider glyph wells and the readiness and auth pill classes. Brand tint must not replace semantic text and status colors.
+`lib/workbenchAmbient.ts` applies the theme, density, appearance and ambient attributes to the root. Registry overlays use UI SDK top-layer presentation and inherit the Studio theme. The compact style picker carries the same ambient attributes into its portal. `lib/providerBrand.ts` owns the provider glyph wells and the readiness and auth pill classes. Brand tint must not replace semantic text and status colors.
 
 ## CSS conventions
 
@@ -94,11 +94,11 @@ The landing site owns its styles under `landing/`. The Studio entry point does n
 - GSAP is the standard. Typical durations are 150 to 250 ms.
 - Animate state, reveal and feedback. Do not add motion for its own sake.
 - Prefer `transform` and `opacity`. Press feedback does not scale whole cards or images.
-- `lib/motionRuntime.ts` owns GSAP. `lib/gsapMotion.tsx` owns shared presence and route and dialog motion. No other motion engine is installed. `components/ui/GsapDropdown.tsx` owns dropdown animation, portal placement, interruption and cleanup. Exiting surfaces become inert, and focus returns through the existing handlers. CSS selectors exclude motion-owned surfaces where the shared adapter writes transforms.
+- `lib/motionRuntime.ts` owns GSAP for the remaining product motion. `lib/gsapMotion.tsx` owns shared presence and route motion. Registry dialogs, menus, popovers, selects and sheets use customUI’s animation runtime and UI SDK for placement, focus, dismissal and exit. The overlay entry uses the Studio ease and lasts 220 ms; the overlay elevation contains the top highlight.
 - Each surface has one entry owner: native route transitions, CSS panel transitions or GSAP. GSAP surfaces do not also use CSS opacity or geometry transitions. Presence keeps closing surfaces for the fast motion token (150 ms by default). `TooltipBubble` owns the shared 300 ms tooltip delay.
 - `hooks/useTheme.ts` writes the accent custom properties and handles theme motion. CSS owns hover and focus paint, spinners and small disclosure transitions.
 - Reduced motion has a CSS path and a JavaScript path. Keep their durations, easing, transform ownership and completion behavior together. Do not infer animation completion from screenshots.
-- Modal scrims use a translucent theme surface with `blur(12px) saturate(0.25)`. Settings opens and closes through the GSAP presence adapter at about 160 ms and 100 ms. Do not animate the Settings height. `useDialogFocus` owns focus, nested Escape, body scroll locks and inert background branches.
+- Registry modal scrims use the theme overlay tokens. Settings and other migrated dialogs let UI SDK own focus, scroll locking, nested Escape and inert background branches. Parent surfaces retain data until the close animation completes. The excluded Prompt Wizard still uses `useDialogFocus`; notifications use the active modal host.
 - `CozyMascot` renders the supplied SVG in full and compact variants. The dark body and light features stay fixed; the steam, coffee, pencil and notebook follow the accent. GSAP pauses hidden mascots. In onboarding, three short steps enter in sequence, and Cozy waves the pencil, blinks and draws once. System motion follows the OS; Reduced turns off decorative CSS and GSAP motion and leaves all content visible.
 
 ## Interaction

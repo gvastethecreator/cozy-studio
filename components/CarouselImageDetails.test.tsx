@@ -443,7 +443,7 @@ it('adds multiple normalized hashtags without losing existing metadata and remov
   );
   expect(screen.getByText('#jefe')).toBeDefined();
   view.rerender(content(null));
-  expect(screen.getByText(/^Undid:/).closest('dialog')).toBeNull();
+  await waitFor(() => expect(screen.getByText(/^Undid:/).closest('[role=dialog]')).toBeNull());
 });
 
 it('keeps failed hashtag input for retry and does not apply partial invalid input', async () => {

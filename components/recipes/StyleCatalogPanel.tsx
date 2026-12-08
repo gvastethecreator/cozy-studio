@@ -39,7 +39,8 @@ import React, {
 } from 'react';
 import { StyleCategoryGlyph } from './StyleCategoryGlyph';
 import { resolveStyleCategoryIdentity } from './styleCategoryIdentity';
-import { DemandMountedGsapDropdown } from '../ui/DemandMountedGsapDropdown';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { Menu, MenuContent, MenuTrigger, MenuItem } from '../ui/menu';
 import { LazySurfaceFallback } from '../ui/LazySurfaceFallback';
 import { StyleBrowseSwitch } from './StyleBrowseSwitch';
 import { StyleFilterCombobox } from './StyleFilterCombobox';
@@ -398,121 +399,117 @@ function StyleCatalogDisplayOptions({
 
   return (
     <div className="relative">
-      <Button
-        variant="secondary"
-        size="icon"
-        ref={displayOptionsRef}
-        type="button"
-        aria-label="Style display options"
-        aria-haspopup="dialog"
-        aria-expanded={isDisplayOptionsOpen}
-        aria-controls={displayOptionsId}
-        data-tooltip="Display options"
-        onClick={() => setIsDisplayOptionsOpen((open) => !open)}
-        className=" style-catalog-control style-catalog-icon"
-      >
-        <SlidersHorizontal width={16} height={16} />
-      </Button>
-      <DemandMountedGsapDropdown
-        id={displayOptionsId}
-        open={isDisplayOptionsOpen}
-        onOpenChange={setIsDisplayOptionsOpen}
-        triggerRef={displayOptionsRef}
-        placement="bottom-right"
-        portal
-        role="dialog"
-        aria-label="Style display options"
-        className="style-display-options"
-      >
-        <Field className="style-display-field">
-          <FieldLabel aria-label="Sort style cards" className="block min-w-0">
-            Sort
-          </FieldLabel>
-          <Select<string>
-            modal={false}
-            value={String(sortOrder)}
-            onValueChange={(nextValue: string | null) =>
-              updateFilters({
-                sortOrder: (nextValue ?? '') as StyleBrowserSortOrder,
-              })
-            }
-            items={[
-              ...[
-                STYLE_BROWSER_SORT_OPTIONS.map((option) => ({
-                  value: String(option.value),
-                  label: String(option.label),
-                })),
-              ]
-                .flat()
-                .filter((item) => item != null && typeof item === 'object'),
-            ]}
-          >
-            <SelectTrigger aria-label="Sort style cards">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {STYLE_BROWSER_SORT_OPTIONS.map((option) => (
-                <SelectItem key={option.value} value={String(option.value)}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-        {!isGlobalStyleBrowseTab && (
-          <div className="style-display-field">
-            <span>Layout</span>
-            <div className="style-display-layout" role="group" aria-label="Style card layout">
-              <Button
-                variant="ghost"
-                type="button"
-                onClick={() => updateFilters({ viewMode: 'grouped' })}
-                aria-label="Show grouped style categories"
-                aria-pressed={activeStyleViewMode === 'grouped'}
-              >
-                <Layers width={14} height={14} /> Categories
-              </Button>
-              <Button
-                variant="ghost"
-                type="button"
-                onClick={() => updateFilters({ viewMode: 'flat' })}
-                aria-label="Show all style cards in one grid"
-                aria-pressed={activeStyleViewMode === 'flat'}
-              >
-                <LayoutGrid width={14} height={14} /> Cards
-              </Button>
+      <Popover open={isDisplayOptionsOpen} onOpenChange={setIsDisplayOptionsOpen}>
+        <PopoverTrigger
+          render={<Button variant="secondary" size="icon" />}
+          ref={displayOptionsRef}
+          type="button"
+          aria-label="Style display options"
+          aria-haspopup="dialog"
+          aria-expanded={isDisplayOptionsOpen}
+          aria-controls={displayOptionsId}
+          data-tooltip="Display options"
+          className=" style-catalog-control style-catalog-icon"
+        >
+          <SlidersHorizontal width={16} height={16} />
+        </PopoverTrigger>
+        <PopoverContent
+          id={displayOptionsId}
+          side="bottom"
+          align="end"
+          aria-label="Style display options"
+          className="style-display-options"
+        >
+          <Field className="style-display-field">
+            <FieldLabel aria-label="Sort style cards" className="block min-w-0">
+              Sort
+            </FieldLabel>
+            <Select<string>
+              modal={false}
+              value={String(sortOrder)}
+              onValueChange={(nextValue: string | null) =>
+                updateFilters({
+                  sortOrder: (nextValue ?? '') as StyleBrowserSortOrder,
+                })
+              }
+              items={[
+                ...[
+                  STYLE_BROWSER_SORT_OPTIONS.map((option) => ({
+                    value: String(option.value),
+                    label: String(option.label),
+                  })),
+                ]
+                  .flat()
+                  .filter((item) => item != null && typeof item === 'object'),
+              ]}
+            >
+              <SelectTrigger aria-label="Sort style cards">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {STYLE_BROWSER_SORT_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={String(option.value)}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+          {!isGlobalStyleBrowseTab && (
+            <div className="style-display-field">
+              <span>Layout</span>
+              <div className="style-display-layout" role="group" aria-label="Style card layout">
+                <Button
+                  variant="ghost"
+                  type="button"
+                  onClick={() => updateFilters({ viewMode: 'grouped' })}
+                  aria-label="Show grouped style categories"
+                  aria-pressed={activeStyleViewMode === 'grouped'}
+                >
+                  <Layers width={14} height={14} /> Categories
+                </Button>
+                <Button
+                  variant="ghost"
+                  type="button"
+                  onClick={() => updateFilters({ viewMode: 'flat' })}
+                  aria-label="Show all style cards in one grid"
+                  aria-pressed={activeStyleViewMode === 'flat'}
+                >
+                  <LayoutGrid width={14} height={14} /> Cards
+                </Button>
+              </div>
             </div>
+          )}
+          <div className="style-display-field">
+            <span>
+              Columns <output>{gridColumns}</output>
+            </span>
+            <Slider
+              min={1}
+              max={Math.max(1, fitColumns)}
+              step={1}
+              value={gridColumns}
+              aria-label="Style grid columns"
+              onValueChange={(nextValue) =>
+                (catalogExpanded ? setExplorerColumnPref : setGridColumnPref)(nextValue)
+              }
+            />
           </div>
-        )}
-        <div className="style-display-field">
-          <span>
-            Columns <output>{gridColumns}</output>
-          </span>
-          <Slider
-            min={1}
-            max={Math.max(1, fitColumns)}
-            step={1}
-            value={gridColumns}
-            aria-label="Style grid columns"
-            onValueChange={(nextValue) =>
-              (catalogExpanded ? setExplorerColumnPref : setGridColumnPref)(nextValue)
-            }
-          />
-        </div>
-        {currentPackId !== FAVORITES_PACK_ID && (
-          <Button
-            variant="ghost"
-            type="button"
-            aria-label="Filter favorite styles"
-            aria-pressed={showFavoritesOnly}
-            onClick={() => toggleFavoritesOnly()}
-            className="style-display-favorites"
-          >
-            <Heart width={15} height={15} fill={showFavoritesOnly ? 'currentColor' : 'none'} />{' '}
-            Favorites only
-          </Button>
-        )}
-      </DemandMountedGsapDropdown>
+          {currentPackId !== FAVORITES_PACK_ID && (
+            <Button
+              variant="ghost"
+              type="button"
+              aria-label="Filter favorite styles"
+              aria-pressed={showFavoritesOnly}
+              onClick={() => toggleFavoritesOnly()}
+              className="style-display-favorites"
+            >
+              <Heart width={15} height={15} fill={showFavoritesOnly ? 'currentColor' : 'none'} />{' '}
+              Favorites only
+            </Button>
+          )}
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }
@@ -551,82 +548,69 @@ function StyleCatalogManagement({
 
   return (
     <div className="relative">
-      <Button
-        variant="secondary"
-        size="icon"
-        ref={manageStylesButtonRef}
-        type="button"
-        aria-haspopup="menu"
-        aria-label="Style actions"
-        aria-controls={manageStylesMenuId}
-        aria-expanded={isManageStylesOpen}
-        data-tooltip="Style actions"
-        onClick={() => setIsManageStylesOpen((open) => !open)}
-        className=" style-catalog-control style-catalog-icon"
-      >
-        <MoreHoriz width={18} height={18} aria-hidden="true" />
-      </Button>
-      <DemandMountedGsapDropdown
-        id={manageStylesMenuId}
-        open={isManageStylesOpen}
-        onOpenChange={setIsManageStylesOpen}
-        triggerRef={manageStylesButtonRef}
-        placement="bottom-right"
-        portal
-        role="menu"
-        aria-label="Style actions"
-        className="grid w-48 gap-1 p-2"
-      >
-        <button
+      <Menu open={isManageStylesOpen} onOpenChange={setIsManageStylesOpen} modal={false}>
+        <MenuTrigger
+          render={<Button variant="secondary" size="icon" />}
+          ref={manageStylesButtonRef}
           type="button"
-          role="menuitem"
-          data-dropdown-item
-          onClick={() => {
-            setIsManageStylesOpen(false);
-            handleCreateUserStyle();
-          }}
-          className="studio-ghost-control style-catalog-control style-catalog-menu-action"
-          data-style-create-user-style
+          aria-haspopup="menu"
+          aria-label="Style actions"
+          aria-controls={manageStylesMenuId}
+          aria-expanded={isManageStylesOpen}
+          data-tooltip="Style actions"
+          className=" style-catalog-control style-catalog-icon"
         >
-          <Plus width={15} height={15} /> New style
-        </button>
-        <button
-          type="button"
-          role="menuitem"
-          data-dropdown-item
-          onClick={() => {
-            setIsManageStylesOpen(false);
-            handleSaveSelectedStyleBlend();
-          }}
-          disabled={!canSaveStyleBlend}
-          data-style-save-blend
-          className="studio-ghost-control style-catalog-control style-catalog-menu-action"
+          <MoreHoriz width={18} height={18} aria-hidden="true" />
+        </MenuTrigger>
+        <MenuContent
+          id={manageStylesMenuId}
+          side="bottom"
+          align="end"
+          aria-label="Style actions"
+          className="grid w-48 gap-1 p-2"
         >
-          <Layers width={15} height={15} />
-          <span>Save blend</span>
-        </button>
+          <MenuItem
+            onClick={() => {
+              setIsManageStylesOpen(false);
+              handleCreateUserStyle();
+            }}
+            className="studio-ghost-control style-catalog-control style-catalog-menu-action"
+            data-style-create-user-style
+          >
+            <Plus width={15} height={15} /> New style
+          </MenuItem>
+          <MenuItem
+            onClick={() => {
+              setIsManageStylesOpen(false);
+              handleSaveSelectedStyleBlend();
+            }}
+            disabled={!canSaveStyleBlend}
+            data-style-save-blend
+            className="studio-ghost-control style-catalog-control style-catalog-menu-action"
+          >
+            <Layers width={15} height={15} />
+            <span>Save blend</span>
+          </MenuItem>
 
-        <button
-          type="button"
-          role="menuitem"
-          data-dropdown-item
-          onClick={() => {
-            setIsManageStylesOpen(false);
-            if (canEditActiveUserStyle) handleEditActiveUserStyle();
-            else handleCloneActiveStyle();
-          }}
-          disabled={!canEditActiveUserStyle && !canCloneActiveStyle}
-          data-style-edit-or-clone
-          className="studio-ghost-control style-catalog-control style-catalog-menu-action"
-        >
-          {canEditActiveUserStyle ? (
-            <PenTool width={15} height={15} />
-          ) : (
-            <Copy width={15} height={15} />
-          )}
-          <span>{canEditActiveUserStyle ? 'Edit style' : 'Clone style'}</span>
-        </button>
-      </DemandMountedGsapDropdown>
+          <MenuItem
+            onClick={() => {
+              setIsManageStylesOpen(false);
+              if (canEditActiveUserStyle) handleEditActiveUserStyle();
+              else handleCloneActiveStyle();
+            }}
+            disabled={!canEditActiveUserStyle && !canCloneActiveStyle}
+            data-style-edit-or-clone
+            className="studio-ghost-control style-catalog-control style-catalog-menu-action"
+          >
+            {canEditActiveUserStyle ? (
+              <PenTool width={15} height={15} />
+            ) : (
+              <Copy width={15} height={15} />
+            )}
+            <span>{canEditActiveUserStyle ? 'Edit style' : 'Clone style'}</span>
+          </MenuItem>
+        </MenuContent>
+      </Menu>
     </div>
   );
 }

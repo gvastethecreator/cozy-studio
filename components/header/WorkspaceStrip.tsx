@@ -3,7 +3,6 @@ import { Button } from '@/components/ui/button';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
 import { INSTALLED_STYLE_PACK_SUMMARIES } from '../../lib/installedStylePacks';
 import { useAnimationEngine } from '../../lib/animation';
-import { AnimatePresence } from '../../lib/gsapMotion';
 import { listCatalogTags, listCatalogCollections } from '../../services/studio-api/catalog';
 import {
   IconChevronUp as NavArrowUp,
@@ -90,6 +89,12 @@ const formatWorkspaceStorage = (
   return formatBytes(totalFileSizeBytes ?? 0);
 };
 
+const WORKSPACE_METADATA_TTL_MS = 15_000;
+const workspaceMetadataCache = new Map<
+  string,
+  { id: string; tags: string[]; collections: string[]; ts: number }
+>();
+
 const formatWorkspaceDate = (value: string | number | undefined) => {
   if (!value) return 'None';
 
@@ -168,23 +173,25 @@ export function WorkspaceStrip({
     return () => cancelAnimationFrame(frame);
   }, [isCompact]);
   const query = filter.trim().toLocaleLowerCase();
-  const matches = (workspace: WorkspaceStripWorkspace, index: number) =>
-    (!query ||
-      getWorkspaceDisplayName(workspace, getWorkspaceLabel(workspace, index))
-        .toLocaleLowerCase()
-        .includes(query)) &&
-    (quickFilter === 'all' ||
-      (quickFilter === 'images' && (workspace.imageCount ?? 0) > 0) ||
-      (quickFilter === 'empty' && !workspace.imageCount) ||
-      (quickFilter === 'styles' && Boolean(workspace.styleScope?.length)) ||
-      (quickFilter === 'recent' &&
-        Date.now() -
-          Math.max(
-            Date.parse(workspace.latestImageCreatedAt ?? '') || 0,
-            Date.parse(workspace.updatedAt ?? '') || 0,
-          ) <=
-          7 * 86400000));
-  const visible = workspaces.filter(matches);
+  const visible = React.useMemo(() => {
+    const recentCutoffMs = Date.now() - 7 * 86400000;
+    return workspaces.filter(
+      (workspace, index) =>
+        (!query ||
+          getWorkspaceDisplayName(workspace, getWorkspaceLabel(workspace, index))
+            .toLocaleLowerCase()
+            .includes(query)) &&
+        (quickFilter === 'all' ||
+          (quickFilter === 'images' && (workspace.imageCount ?? 0) > 0) ||
+          (quickFilter === 'empty' && !workspace.imageCount) ||
+          (quickFilter === 'styles' && Boolean(workspace.styleScope?.length)) ||
+          (quickFilter === 'recent' &&
+            Math.max(
+              Date.parse(workspace.latestImageCreatedAt ?? '') || 0,
+              Date.parse(workspace.updatedAt ?? '') || 0,
+            ) >= recentCutoffMs)),
+    );
+  }, [workspaces, query, quickFilter]);
   const firstMatch = visible[0];
   const preview = visible.find((workspace) => workspace.id === previewId) ?? firstMatch;
 
@@ -197,13 +204,7 @@ export function WorkspaceStrip({
     >
       {isCompact && preview && (
         <div className="workspace-preview-frame">
-          <AnimatePresence>
-            <WorkspacePreview
-              key={preview?.id ?? 'empty'}
-              workspace={preview}
-              reduced={reduceMotion}
-            />
-          </AnimatePresence>
+          <WorkspacePreview workspace={preview} reduced={reduceMotion} />
         </div>
       )}
       <div
@@ -299,8 +300,8 @@ export function WorkspaceStrip({
             </div>
           ) : (
             <div className="workspace-card-layout" data-view={view}>
-              {workspaces.map((workspace, index) => {
-                if (!matches(workspace, index)) return null;
+              {visible.map((workspace) => {
+                const index = workspaces.indexOf(workspace);
                 const label = getWorkspaceLabel(workspace, index);
                 const gradientClass = getWorkspaceGradient(index);
                 const isActive = activeWorkspaceId === workspace.id;
@@ -606,7 +607,7 @@ export function WorkspaceStrip({
   );
 }
 
-function WorkspacePreview({
+const WorkspacePreview = React.memo(function WorkspacePreview({
   workspace,
   reduced,
 }: {
@@ -618,14 +619,23 @@ function WorkspacePreview({
     tags: string[];
     collections: string[];
     error?: boolean;
-  } | null>(null);
+  } | null>(() => {
+    if (!workspace) return null;
+    const cached = workspaceMetadataCache.get(workspace.id);
+    return cached && Date.now() - cached.ts < WORKSPACE_METADATA_TTL_MS ? cached : null;
+  });
   React.useEffect(() => {
     if (!workspace) return;
+    const cached = workspaceMetadataCache.get(workspace.id);
+    if (cached && Date.now() - cached.ts < WORKSPACE_METADATA_TTL_MS) {
+      setMetadata(cached);
+      return;
+    }
     let active = true;
-    void Promise.all([listCatalogTags(workspace.id), listCatalogCollections(workspace.id)])
-      .then(([tags, collections]) => {
-        if (active)
-          setMetadata({
+    const timer = window.setTimeout(() => {
+      void Promise.all([listCatalogTags(workspace.id), listCatalogCollections(workspace.id)])
+        .then(([tags, collections]) => {
+          const entry = {
             id: workspace.id,
             tags: tags
               .slice()
@@ -633,13 +643,22 @@ function WorkspacePreview({
               .slice(0, 8)
               .map((tag) => tag.name),
             collections: collections.slice(0, 8).map((collection) => collection.name),
-          });
-      })
-      .catch(() => {
-        if (active) setMetadata({ id: workspace.id, tags: [], collections: [], error: true });
-      });
+            ts: Date.now(),
+          };
+          if (workspaceMetadataCache.size > 48) {
+            const firstKey = workspaceMetadataCache.keys().next().value;
+            if (firstKey) workspaceMetadataCache.delete(firstKey);
+          }
+          workspaceMetadataCache.set(workspace.id, entry);
+          if (active) setMetadata(entry);
+        })
+        .catch(() => {
+          if (active) setMetadata({ id: workspace.id, tags: [], collections: [], error: true });
+        });
+    }, 55);
     return () => {
       active = false;
+      window.clearTimeout(timer);
     };
   }, [workspace?.id]);
   if (!workspace) return <section className="workspace-preview">No matching workspace.</section>;
@@ -649,7 +668,6 @@ function WorkspacePreview({
       className="workspace-preview"
       data-reduced-motion={reduced}
       aria-label="Workspace preview"
-      key={workspace.id}
       data-workspace-preview={workspace.id}
     >
       <h2>{workspace.name ?? 'Default'}</h2>
@@ -737,7 +755,7 @@ function WorkspacePreview({
       </dl>
     </section>
   );
-}
+});
 
 function WorkspaceInformation({
   workspace,

@@ -1774,7 +1774,7 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
           tabIndex={-1}
           onScroll={handleScroll}
           style={{ overflowAnchor: 'none' }}
-          className={`custom-scrollbar relative min-h-0 flex-1 overflow-y-auto px-(--gutter) pt-3 ${barOpen ? 'pb-24' : 'pb-8'}`}
+          className={`custom-scrollbar relative min-h-0 flex-1 overflow-y-auto px-(--gutter) pt-(--gutter) ${barOpen ? 'pb-24' : 'pb-8'}`}
         >
           <div ref={surfaceRef} className="library-grid-surface relative min-h-full">
             <ImageGridVirtualCells model={model} />

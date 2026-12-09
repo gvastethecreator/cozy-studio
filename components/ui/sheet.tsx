@@ -308,6 +308,8 @@ type SheetContentProps = Omit<
    * `modal={false}` on `Sheet`. Default: true.
    */
   backdrop?: boolean;
+  /** Blurs the page behind the scrim. Set false on wide heavy drawers for smooth GPU slides. */
+  backdropBlur?: boolean;
   /** Keeps the sheet mounted while it is closed. */
   keepMounted?: boolean;
   /** Runs the entry through this engine. Uses the active global engine when omitted. */
@@ -322,6 +324,7 @@ function SheetContent({
   showCloseButton = true,
   showHandle = true,
   backdrop = true,
+  backdropBlur = true,
   keepMounted = false,
   container,
   animationEngine,
@@ -365,7 +368,10 @@ function SheetContent({
       {backdrop ? (
         <SheetPrimitive.DialogBackdrop
           data-name="sheet-overlay"
-          className="fixed inset-0 bg-(--overlay-color) backdrop-blur-(--overlay-blur) transition-opacity duration-(--motion-duration-fast) ease-(--motion-ease-out) data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none"
+          className={cn(
+            'fixed inset-0 bg-(--overlay-color) transition-opacity duration-(--motion-duration-fast) ease-(--motion-ease-out) data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none',
+            backdropBlur && 'backdrop-blur-(--overlay-blur)',
+          )}
           style={entry.mode === 'instant' ? { transition: 'none' } : undefined}
         />
       ) : null}

@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu';
+import { Menu, MenuContent, MenuItem } from '@/components/ui/menu';
 import {
   IconCheck as Check,
   IconCopyFilled as Copy,
@@ -11,7 +11,7 @@ import {
   IconPlus as Plus,
   IconBlockquote as TextPlus,
 } from '@tabler/icons-react';
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 
 import type { GeneratedImageWithConfig } from '../../types';
 import {
@@ -80,7 +80,7 @@ interface StylePresetResultButtonProps {
   selectionDisabled: boolean;
   FadeImageComponent: StylePresetFadeImageComponent;
   onApply: (preset: StyleRuntimePreset) => void;
-  onPreview?: () => void;
+  onPreview?: (preset: StyleRuntimePreset) => void;
   workflowPromptOnly: boolean;
 }
 
@@ -108,7 +108,7 @@ function StylePresetResultButton({
       }
       aria-pressed={onPreview || workflowPromptOnly ? undefined : active}
       disabled={!onPreview && selectionDisabled}
-      onClick={() => (onPreview ? onPreview() : onApply(preset))}
+      onClick={() => (onPreview ? onPreview(preset) : onApply(preset))}
       className="style-card-image-hit"
     >
       {activeCardImage ? (
@@ -205,7 +205,7 @@ export const StylePresetCard = React.memo(function StylePresetCard({
           selectionDisabled={selectionDisabled}
           FadeImageComponent={FadeImageComponent}
           onApply={onApply}
-          onPreview={previewOnClick ? () => onInspect(preset) : undefined}
+          onPreview={previewOnClick ? onInspect : undefined}
           workflowPromptOnly={workflowPromptOnly}
         />
         <Button
@@ -291,65 +291,98 @@ function StylePresetCardContextMenu({
   | 'onUsePrompt'
 >) {
   const presetDisplayName = getStyleRuntimePresetDisplayName(preset);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+
   return (
     <div className="style-card-actions">
-      <Menu modal={false}>
-        <MenuTrigger
-          render={<Button variant="ghost" size="icon" />}
-          type="button"
-          aria-label={`Actions for ${presetDisplayName}`}
-          data-tooltip="Actions"
-          onClick={(event) => event.stopPropagation()}
-          className="style-card-context-trigger"
-        >
-          <MoreHoriz width={14} height={14} aria-hidden="true" />
-        </MenuTrigger>
-        <MenuContent side="bottom" align="end" className="w-44 p-1">
-          <MenuItem disabled={selectionDisabled} onClick={() => onApply(preset)}>
-            {active ? <Check width={14} height={14} /> : <Plus width={14} height={14} />}
-            <span>
-              {workflowPromptOnly ? 'Add to prompt' : active ? 'Remove from mix' : 'Add to mix'}
-            </span>
-          </MenuItem>
-          <MenuItem
-            onClick={(event) => {
-              event.stopPropagation();
-              onInspect(preset);
-            }}
+      <Button
+        ref={triggerRef}
+        variant="ghost"
+        size="icon"
+        type="button"
+        aria-label={`Actions for ${presetDisplayName}`}
+        aria-haspopup="menu"
+        aria-expanded={menuOpen}
+        data-tooltip="Actions"
+        onClick={(event) => {
+          event.stopPropagation();
+          setMenuOpen((current) => !current);
+        }}
+        className="style-card-context-trigger"
+      >
+        <MoreHoriz width={14} height={14} aria-hidden="true" />
+      </Button>
+      {menuOpen && (
+        <Menu modal={false} open={menuOpen} onOpenChange={setMenuOpen}>
+          <MenuContent
+            anchor={triggerRef.current ?? undefined}
+            finalFocus={() => triggerRef.current}
+            side="bottom"
+            align="end"
+            className="w-44 p-1"
+            onClick={(event) => event.stopPropagation()}
           >
-            <Eye width={14} height={14} />
-            <span>Details &amp; preview</span>
-          </MenuItem>
-          <MenuItem onClick={(event) => onCopy(event, preset)}>
-            {copied ? <Check width={14} height={14} /> : <Copy width={14} height={14} />}
-            <span>{copied ? 'Copied' : 'Copy prompt'}</span>
-          </MenuItem>
-          {onUsePrompt ? (
+            <MenuItem
+              disabled={selectionDisabled}
+              onClick={() => {
+                onApply(preset);
+                setMenuOpen(false);
+              }}
+            >
+              {active ? <Check width={14} height={14} /> : <Plus width={14} height={14} />}
+              <span>
+                {workflowPromptOnly ? 'Add to prompt' : active ? 'Remove from mix' : 'Add to mix'}
+              </span>
+            </MenuItem>
             <MenuItem
               onClick={(event) => {
                 event.stopPropagation();
-                onUsePrompt(preset);
+                setMenuOpen(false);
+                onInspect(preset);
               }}
             >
-              <TextPlus width={14} height={14} />
-              <span>Use as prompt</span>
+              <Eye width={14} height={14} />
+              <span>Details &amp; preview</span>
             </MenuItem>
-          ) : null}
-          <MenuItem
-            onClick={(event) => {
-              event.stopPropagation();
-              onToggleFavorite(preset.id);
-            }}
-          >
-            {favorite ? (
-              <HeartSolid width={14} height={14} className="text-rose-400" />
-            ) : (
-              <Heart width={14} height={14} />
-            )}
-            <span>{favorite ? 'Remove favorite' : 'Favorite'}</span>
-          </MenuItem>
-        </MenuContent>
-      </Menu>
+            <MenuItem
+              onClick={(event) => {
+                onCopy(event, preset);
+                setMenuOpen(false);
+              }}
+            >
+              {copied ? <Check width={14} height={14} /> : <Copy width={14} height={14} />}
+              <span>{copied ? 'Copied' : 'Copy prompt'}</span>
+            </MenuItem>
+            {onUsePrompt ? (
+              <MenuItem
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setMenuOpen(false);
+                  onUsePrompt(preset);
+                }}
+              >
+                <TextPlus width={14} height={14} />
+                <span>Use as prompt</span>
+              </MenuItem>
+            ) : null}
+            <MenuItem
+              onClick={(event) => {
+                event.stopPropagation();
+                onToggleFavorite(preset.id);
+                setMenuOpen(false);
+              }}
+            >
+              {favorite ? (
+                <HeartSolid width={14} height={14} className="text-rose-400" />
+              ) : (
+                <Heart width={14} height={14} />
+              )}
+              <span>{favorite ? 'Remove favorite' : 'Favorite'}</span>
+            </MenuItem>
+          </MenuContent>
+        </Menu>
+      )}
     </div>
   );
 }

@@ -1066,7 +1066,7 @@ function StyleCatalogGroups({
           {/* FAVORITES SECTION (If any exist in current filter and not in favorites tab) */}
           {processedData.favorites.length > 0 && currentPackId !== FAVORITES_PACK_ID && (
             <StylePresetGroupSection
-              key={`favorites:${gridColumns}:${styleScrollWidth}:${processedData.favorites.length}`}
+              key="favorites"
               groupKey="favorites"
               title="Pinned / Favorites"
               presets={processedData.favorites}
@@ -1090,7 +1090,7 @@ function StyleCatalogGroups({
               : resolveStyleCategoryIdentity(currentPackId, groupKey);
             return (
               <StylePresetGroupSection
-                key={`${groupKey}:${gridColumns}:${styleScrollWidth}:${presets.length}`}
+                key={groupKey}
                 groupKey={groupKey}
                 showHeader={!isFlatStyleGroup}
                 title={
@@ -1534,10 +1534,8 @@ function StyleCatalogFolder({
                 favorites={favorites}
                 favoritesOnly={showFavoritesOnly || currentPackId === FAVORITES_PACK_ID}
                 extraIndex={userSearchIndex}
-                loadedPacks={{
-                  ...loadedStylePacksById,
-                  [USER_STYLE_PACK_ID]: userStylePack,
-                }}
+                loadedPacks={loadedStylePacksById}
+                userStylePack={userStylePack}
                 loadPacks={loadStyleRuntimePacks}
                 renderCard={renderPresetCard}
                 columns={gridColumns}

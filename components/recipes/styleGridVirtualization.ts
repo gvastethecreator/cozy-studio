@@ -54,8 +54,8 @@ export const STYLE_GRID_MIN_DOCKED_COLUMNS = 4;
 export const STYLE_GRID_GROUP_HEADER_HEIGHT_PX = 40;
 export const STYLE_GRID_SHOW_MORE_BUTTON_HEIGHT_PX = 52;
 export const STYLE_GRID_DEFAULT_VIEWPORT_HEIGHT_PX = 760;
-export const STYLE_GRID_OVERSCAN_ROWS = 4;
-export const STYLE_GRID_WINDOW_TARGET_PRESET_COUNT = 150;
+export const STYLE_GRID_OVERSCAN_ROWS = 2;
+export const STYLE_GRID_WINDOW_TARGET_PRESET_COUNT = 48;
 
 export function fitStyleGridColumns(
   containerWidth: number,

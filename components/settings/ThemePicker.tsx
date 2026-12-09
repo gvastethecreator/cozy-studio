@@ -1,5 +1,4 @@
-import type { CSSProperties, KeyboardEvent } from 'react';
-import { useRef } from 'react';
+import React, { useRef, type CSSProperties, type KeyboardEvent } from 'react';
 import { IconCheck as Check } from '@tabler/icons-react';
 import { useT } from '../../lib/i18n';
 import {
@@ -58,7 +57,7 @@ function ThemeMiniature({ style }: { style: CSSProperties }) {
  * Theme cards as a radio group. With System, each card shows light and dark on a diagonal split;
  * with Light or Dark it shows only that mode.
  */
-export function ThemePicker({
+export const ThemePicker = React.memo(function ThemePicker({
   value,
   mode,
   resolvedAppearance,
@@ -144,4 +143,4 @@ export function ThemePicker({
       })}
     </div>
   );
-}
+});

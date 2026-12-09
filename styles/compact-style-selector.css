@@ -1345,6 +1345,7 @@
 /* Keep the virtual grid's 3:4 + 36px compact single-row footer contract. */
 .style-preset-tile {
   container: style-card / inline-size;
+  contain: layout style;
 }
 .studio-experience .style-preset-tile .style-card-media {
   position: relative;

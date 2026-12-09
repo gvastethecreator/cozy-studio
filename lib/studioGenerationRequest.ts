@@ -173,6 +173,15 @@ export function prepareStudioGenerationRequest({
       ),
       googleImageModel,
       googleImageOptions,
+      ...(providerId === 'antigravity'
+        ? {
+            antigravityModel:
+              configOverrides?.antigravityModel ?? generationConfig.antigravityModel,
+            antigravityReasoningEffort:
+              configOverrides?.antigravityReasoningEffort ??
+              generationConfig.antigravityReasoningEffort,
+          }
+        : {}),
       imageSize: resolveProviderImageSize(
         providerId,
         googleImageOptions?.operation === 'upscale' &&

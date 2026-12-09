@@ -51,26 +51,37 @@ describe('catalogMutationReconciliationPolicy', () => {
     expect(cancel).not.toHaveBeenCalled();
   });
 
-  it('does not let an older refresh acknowledge a newer mutation', () => {
-    const scheduled: Array<() => void> = [];
-    const cancel = vi.fn();
+  it('keeps a newer mutation and its retry limit when an older refresh completes', async () => {
+    vi.useFakeTimers();
+    const olderRefresh = Promise.withResolvers<void>();
+    const maxRetryAttempts = 1;
+    const reconcile = vi
+      .fn<() => Promise<void>>()
+      .mockReturnValueOnce(olderRefresh.promise)
+      .mockRejectedValue(new Error('temporary failure'));
     const policy = createCatalogMutationReconciliationPolicy({
-      reconcile: vi.fn(),
-      schedule: (callback) => {
-        scheduled.push(callback);
-        return scheduled.length as unknown as ReturnType<typeof setTimeout>;
-      },
-      cancel,
+      reconcile,
+      maxRetryAttempts,
     });
 
-    policy.request({ kind: 'all' });
-    const olderGeneration = policy.getGeneration();
-    scheduled.shift()?.();
-    policy.request({ kind: 'all' });
-    policy.acknowledge({ kind: 'all' }, olderGeneration);
+    try {
+      policy.request();
+      const olderGeneration = policy.getGeneration();
+      await vi.runOnlyPendingTimersAsync();
+      policy.request();
+      await vi.runOnlyPendingTimersAsync();
+      expect(reconcile).toHaveBeenCalledTimes(2);
 
-    expect(cancel).not.toHaveBeenCalled();
-    expect(scheduled).toHaveLength(1);
+      policy.acknowledge({ kind: 'all' }, olderGeneration);
+      olderRefresh.resolve();
+      await vi.runAllTimersAsync();
+
+      // Two initial refreshes and only the newer mutation's retry.
+      expect(reconcile).toHaveBeenCalledTimes(2 + maxRetryAttempts);
+    } finally {
+      policy.dispose();
+      vi.useRealTimers();
+    }
   });
 
   it('retries a transient fallback refresh failure', async () => {

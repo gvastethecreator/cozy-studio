@@ -379,7 +379,13 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
               <StudioStatusBar
                 providerUsage={shell.headerToolbar.providerUsage}
                 commandCenter={shell.headerToolbar.props.commandCenter}
-                imageHistory={isWorkspace ? shell.history : undefined}
+                imageHistory={
+                  isWorkspace
+                    ? shell.history
+                    : shell.viewport.routeView === 'studio'
+                      ? shell.viewport.studioGridProps.catalog
+                      : undefined
+                }
                 isQueueOpen={shell.headerToolbar.props.isQueueOpen}
                 onToggleQueue={shell.headerToolbar.props.onToggleQueue}
                 onOpenDashboard={shell.headerToolbar.props.onOpenDashboard}

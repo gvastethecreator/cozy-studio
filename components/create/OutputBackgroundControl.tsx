@@ -23,6 +23,7 @@ export function OutputBackgroundControl({
   const removing = supported && resolveGenerationBackground(config) === 'transparent';
   return (
     <div className="create-field output-background-control">
+      <span className="create-field-label">Background</span>
       <ToggleGroup
         aria-label="Output background"
         required
@@ -34,7 +35,7 @@ export function OutputBackgroundControl({
         className="w-full"
       >
         <Toggle value="workflow" aria-label="Maintain background" className="flex-1">
-          Maintain
+          Keep
         </Toggle>
         <Toggle
           value="transparent"
@@ -42,7 +43,7 @@ export function OutputBackgroundControl({
           disabled={!supported}
           className="flex-1"
         >
-          Remove
+          Transparent
         </Toggle>
       </ToggleGroup>
     </div>

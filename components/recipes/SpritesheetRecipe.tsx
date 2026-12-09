@@ -1,7 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
-import { getGenerationRequirement } from '../../packages/shared/src/generationRequirements';
 import { getRecipeStringParam } from '../../lib/recipeIdentity';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
@@ -250,28 +249,30 @@ function useSpritesheetRecipeController({
   const BottomDock = useMemo(
     () => (
       <>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="secondary"
-            type="button"
-            onClick={() =>
-              setParams((p) => ({ ...p, view: 'Front View', style: 'Pixel Art (16-bit)' }))
-            }
-            className=" px-3 py-2"
-          >
-            From prompt
-          </Button>
-          <Button
-            variant="secondary"
-            type="button"
-            onClick={() =>
-              setParams((p) => ({ ...p, view: 'Match Source', style: 'Preserve Style' }))
-            }
-            className=" px-3 py-2"
-          >
-            Use source
-          </Button>
-          <label className="flex items-center gap-2 text-xs">
+        <div className="flex flex-col gap-2">
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              variant="secondary"
+              type="button"
+              onClick={() =>
+                setParams((p) => ({ ...p, view: 'Front View', style: 'Pixel Art (16-bit)' }))
+              }
+              className="px-3 py-2"
+            >
+              From prompt
+            </Button>
+            <Button
+              variant="secondary"
+              type="button"
+              onClick={() =>
+                setParams((p) => ({ ...p, view: 'Match Source', style: 'Preserve Style' }))
+              }
+              className="px-3 py-2"
+            >
+              Use source
+            </Button>
+          </div>
+          <label className="flex items-center gap-2 whitespace-nowrap text-xs text-[color:var(--wb-muted)]">
             <Checkbox
               checked={showGuides}
               onCheckedChange={(nextChecked) => setShowGuides(nextChecked)}
@@ -346,30 +347,9 @@ function useSpritesheetRecipeController({
             />
           </div>
         </details>
-        <div className="w-px h-8 bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] mx-2 hidden sm:block" />
-        <div className="px-2 hidden sm:block">
-          <div className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-accent-ink)] tracking-normal mb-0.5">
-            Status
-          </div>
-          <div className="text-[length:var(--wbp-label)] font-bold text-[color:var(--wb-ink)] leading-none">
-            {getGenerationRequirement({
-              recipeId: 'spritesheet',
-              prompt: config.prompt,
-              referenceCount: config.attachments.length,
-              recipeParams: params,
-            })?.message ?? 'Ready to generate'}
-          </div>
-        </div>
       </>
     ),
-    [
-      params,
-      customColor,
-      showGuides,
-      config.prompt,
-      config.attachments.length,
-      config.outputBackground,
-    ],
+    [params, customColor, showGuides, config.outputBackground],
   );
 
   const hasDividers = params.dividers !== 'No Dividers';

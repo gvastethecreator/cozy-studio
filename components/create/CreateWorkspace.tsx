@@ -227,13 +227,13 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
             inert={promptHidden}
             aria-hidden={promptHidden}
           >
-            {workflowName && (
+            {workflowName && pane !== 'workflow' && (
               <div className="create-panel-launchers">
                 <Button
                   variant="ghost"
                   type="button"
-                  aria-expanded={pane === 'workflow'}
-                  onClick={() => selectPane(pane === 'workflow' ? 'prompt' : 'workflow')}
+                  aria-expanded={false}
+                  onClick={() => selectPane('workflow')}
                 >
                   {workflowName}
                 </Button>

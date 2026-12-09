@@ -25,10 +25,14 @@ import { RuntimeStatusPanel, type RuntimeStatusDetails } from './RuntimeStatusPa
 export interface StudioStatusBarProps {
   providerUsage: Partial<Record<'codex' | 'chatgpt' | 'antigravity', StudioUsageSummary>>;
   commandCenter: StudioCommandCenterProjection;
-  imageHistory?: Pick<
-    UseCatalogResult,
-    'total' | 'isLoading' | 'error' | 'hasMore' | 'loadMore' | 'refresh'
-  >;
+  imageHistory?: {
+    total: number;
+    isLoading: boolean;
+    error: Error | string | null;
+    hasMore: boolean;
+    loadMore: () => void | Promise<unknown>;
+    refresh: () => void | Promise<unknown>;
+  };
   isQueueOpen: boolean;
   onToggleQueue: () => void;
   onOpenDashboard: () => void;
@@ -224,8 +228,8 @@ export function StudioStatusBar({
               type="button"
               aria-label="Retry loading images"
               onClick={() =>
-                void (
-                  imageHistory.hasMore ? imageHistory.loadMore() : imageHistory.refresh()
+                void Promise.resolve(
+                  imageHistory.hasMore ? imageHistory.loadMore() : imageHistory.refresh(),
                 ).catch(() => undefined)
               }
             >

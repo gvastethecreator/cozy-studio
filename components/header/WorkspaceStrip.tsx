@@ -700,7 +700,15 @@ function WorkspacePreview({
             {details?.error
               ? 'Unavailable'
               : details
-                ? details.tags.join(', ') || 'None'
+                ? details.tags
+                    .filter(
+                      (tag) =>
+                        !/^(source-[a-f0-9]{8,}|pack_\d+|sp\d+-\d+|external-output-source|imported reference)$/i.test(
+                          tag.trim(),
+                        ),
+                    )
+                    .slice(0, 6)
+                    .join(', ') || 'None'
                 : 'Loading…'}
           </dd>
         </div>

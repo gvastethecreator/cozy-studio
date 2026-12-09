@@ -770,9 +770,10 @@ function StyleCatalogHeader({
   return (
     <div className="styles-catalog-chrome">
       <div className="styles-catalog-header">
-        <h2 className="styles-catalog-title">
-          {catalogExpanded && !standaloneCatalog ? 'Style explorer' : 'Styles'}
-        </h2>
+        {!standaloneCatalog && (
+          <h2 className="styles-catalog-title">{catalogExpanded ? 'Style explorer' : 'Styles'}</h2>
+        )}
+        <StyleCatalogTabs model={model} />
         <div className="styles-catalog-search">
           <Input
             leading={<Search width={16} height={16} aria-hidden="true" />}
@@ -838,7 +839,6 @@ function StyleCatalogHeader({
             Close
           </Button>
         )}
-        <StyleCatalogTabs model={model} />
       </div>
     </div>
   );
@@ -1412,10 +1412,9 @@ function StyleCatalogFolder({
       ) : null}
       {/* Pack Header Info + Search Bar */}
       <div
+        data-nav-open={isStyleNavigationPanelOpen ? 'true' : 'false'}
         className={`style-folder-heading grid min-h-12 min-w-0 items-center gap-4 border-b border-[color:var(--wb-line)] px-4 py-2.5 sm:px-5 2xl:px-6 ${
-          isStyleNavigationPanelOpen
-            ? 'lg:grid-cols-[260px_minmax(0,1fr)]'
-            : 'lg:grid-cols-[40px_minmax(0,1fr)]'
+          isStyleNavigationPanelOpen ? 'lg:hidden' : 'lg:grid-cols-[40px_minmax(0,1fr)]'
         }`}
       >
         <div className="hidden lg:block" aria-hidden="true" />

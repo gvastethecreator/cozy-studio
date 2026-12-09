@@ -36,21 +36,23 @@ import { buildStudioShellOverlayController } from './useStudioOverlayController'
 import { useStudioReset } from './useStudioReset';
 import { useStudioRuntime } from './useStudioRuntime';
 import { useStudioSettings } from './useStudioSettings';
+import {
+  formatAntigravityModelLabel,
+  type AntigravityModelOption,
+} from '../packages/shared/src/antigravityUsage';
 import { useAntigravityUsage } from './useAntigravityUsage';
 import { summarizeAntigravityUsage } from '../lib/studioDiagnostics';
 import { useRepositoryUpdateNotifications } from './useRepositoryUpdateNotifications';
 import { useSettingsSurface } from './useSettingsSurface';
 import { useStudioJobsListClearedAt } from './useStudioJobsListClearedAt';
 import { useStudioViewState } from './useStudioViewState';
+import { buildGeneratedImageContextAttachment } from './useGenerationConfig';
 import { useVaultTransfer } from './useVaultTransfer';
 import { useWorkspaceStrip } from './useWorkspaceStrip';
 import { usePreferredWorkflow } from './usePreferredWorkflow';
-import {
-  describeGrokImagineEditNotice,
-  resolveImageEditorRequiresMask,
-} from '../lib/grokImagineUiPolicy';
 import { selectProviderReadiness } from '../lib/providerReadiness';
 import { describeChatgptUsage } from '../packages/shared/src/chatgptUsage';
+import { GOOGLE_NANO_BANANA_3_MODEL } from '../packages/shared/src/googleImageContract';
 import { runWorkspaceSwitchLifecycle } from '../lib/workspaceLifecycle';
 import { buildStudioGenerationPlaceholders } from '../lib/studioGenerationPlaceholders';
 import { materializeCatalogEntryImageWithConfig } from '../lib/studioCatalogImageAdapter';
@@ -416,6 +418,31 @@ export function useStudioShell(): StudioShellController {
     studioSettings.data.settingsDomain.settings?.defaultProviderId ?? 'chatgpt';
   const { capabilities: providerCapabilities, runtimePreflight: providerRuntimePreflight } =
     studioSettings.data.providerDomain;
+  const defaultGoogleImageModel =
+    studioSettings.data.settingsDomain.settings?.providerDefaults.google?.model ??
+    providerRuntimePreflight?.providers.find((provider) => provider.providerId === 'google')
+      ?.defaultModel ??
+    null;
+  const googleCanExecute = Boolean(
+    providerCapabilities?.providers.find((provider) => provider.providerId === 'google')
+      ?.canExecute,
+  );
+  const antigravityPreflight = providerRuntimePreflight?.providers.find(
+    (provider) => provider.providerId === 'antigravity',
+  );
+  const antigravityModelOptions = useMemo<AntigravityModelOption[]>(() => {
+    if (antigravityPreflight?.availableModelOptions?.length) {
+      return antigravityPreflight.availableModelOptions;
+    }
+    return (antigravityPreflight?.availableModels ?? []).map((id) => ({
+      id,
+      label: formatAntigravityModelLabel(id),
+    }));
+  }, [antigravityPreflight?.availableModelOptions, antigravityPreflight?.availableModels]);
+  const antigravityDefaultModel =
+    studioSettings.data.settingsDomain.settings?.providerDefaults.antigravity?.model ??
+    antigravityPreflight?.defaultModel ??
+    null;
   const chatgptCreditSpend =
     studioSettings.data.settingsDomain.settings?.chatgptCreditSpend ?? 'ask';
   const { chatgptUsageCopy, providerUsage } = useShellProviderUsage({
@@ -431,8 +458,18 @@ export function useStudioShell(): StudioShellController {
         activeProviderId,
       ),
       usage: activeProviderId === 'chatgpt' ? chatgptUsageCopy : null,
+      antigravityExhausted:
+        activeProviderId === 'antigravity' &&
+        Boolean(providerUsage.antigravity?.limits.length) &&
+        Math.min(...providerUsage.antigravity!.limits.map((limit) => limit.availablePercent)) <= 0,
     }),
-    [providerCapabilities, providerRuntimePreflight, activeProviderId, chatgptUsageCopy],
+    [
+      providerCapabilities,
+      providerRuntimePreflight,
+      activeProviderId,
+      chatgptUsageCopy,
+      providerUsage.antigravity,
+    ],
   );
 
   const onEditSettled = useCallback(() => {
@@ -457,10 +494,7 @@ export function useStudioShell(): StudioShellController {
       onEditSettled,
       activeProviderId,
       defaultCodexTransport: codexDefaultTransport,
-      defaultGoogleImageModel:
-        studioSettings.data.settingsDomain.settings?.providerDefaults.google?.model ??
-        providerRuntimePreflight?.providers.find((provider) => provider.providerId === 'google')
-          ?.defaultModel,
+      defaultGoogleImageModel: defaultGoogleImageModel ?? undefined,
       activeRecipe: recipe.activeRecipe,
       activeProviderReadiness,
     });
@@ -622,6 +656,85 @@ export function useStudioShell(): StudioShellController {
     ],
   );
 
+  const handleEditCatalogImage = useCallback(
+    (image: Parameters<typeof buildGeneratedImageContextAttachment>[0]) => {
+      const attachment = buildGeneratedImageContextAttachment(image);
+      handleCloseModal();
+      viewState.editor.open(attachment, openEditorRoute);
+    },
+    [handleCloseModal, viewState.editor.open, openEditorRoute],
+  );
+
+  const handleContinueGoogleInteraction = useCallback(
+    (
+      image: Parameters<typeof buildGeneratedImageContextAttachment>[0] & {
+        googleInteractionId?: string | null;
+      },
+    ) => {
+      const interactionId = image.googleInteractionId?.trim();
+      if (!interactionId) return;
+      if (activeProviderId !== 'google') {
+        void studioSettings.data.settingsDomain.update({ defaultProviderId: 'google' });
+      }
+      recipe.setActiveRecipe(null);
+      config.setGenerationConfig((prev) => ({
+        ...prev,
+        prompt: '',
+        googleImageModel: GOOGLE_NANO_BANANA_3_MODEL,
+        googleImageOptions: { previousInteractionId: interactionId },
+        recipeId: null,
+        recipeParams: null,
+        attachments: [],
+      }));
+      handleCloseModal();
+      if (!isCreateRoute) handleViewChange('recipes');
+      addToast('Ready to continue from this Nano Banana 3 result.', 'info');
+    },
+    [
+      activeProviderId,
+      studioSettings.data.settingsDomain.update,
+      recipe.setActiveRecipe,
+      config.setGenerationConfig,
+      handleCloseModal,
+      isCreateRoute,
+      handleViewChange,
+      addToast,
+    ],
+  );
+
+  const handleUpscaleWithGoogle = useCallback(
+    (image: Parameters<typeof buildGeneratedImageContextAttachment>[0]) => {
+      if (activeProviderId !== 'google') {
+        void studioSettings.data.settingsDomain.update({ defaultProviderId: 'google' });
+      }
+      const attachment = buildGeneratedImageContextAttachment(image);
+      recipe.setActiveRecipe(null);
+      config.setGenerationConfig((prev) => ({
+        ...prev,
+        prompt: '',
+        imageSize: '2K',
+        googleImageModel: GOOGLE_NANO_BANANA_3_MODEL,
+        googleImageOptions: { operation: 'upscale' },
+        recipeId: null,
+        recipeParams: null,
+        attachments: [attachment],
+      }));
+      handleCloseModal();
+      if (!isCreateRoute) handleViewChange('recipes');
+      addToast('Loaded image for Nano Banana 3 2K upscale.', 'info');
+    },
+    [
+      activeProviderId,
+      studioSettings.data.settingsDomain.update,
+      recipe.setActiveRecipe,
+      config.setGenerationConfig,
+      handleCloseModal,
+      isCreateRoute,
+      handleViewChange,
+      addToast,
+    ],
+  );
+
   const overlayController = useMemo(
     () =>
       buildStudioShellOverlayController({
@@ -633,6 +746,11 @@ export function useStudioShell(): StudioShellController {
           handleDelete: deleteCatalogImage,
           handleGenerate,
           handleAddToContext: handleUseAsReference,
+          handleEditImage: handleEditCatalogImage,
+          handleContinueGoogleInteraction: googleCanExecute
+            ? handleContinueGoogleInteraction
+            : undefined,
+          handleUpscaleWithGoogle: googleCanExecute ? handleUpscaleWithGoogle : undefined,
           handleLoadRecipe,
           handleToggleFavorite,
           setActiveCarouselId: modal.setActiveCarouselId,
@@ -644,12 +762,7 @@ export function useStudioShell(): StudioShellController {
           imageToEdit: viewState.editor.image,
           handleExecuteEdit,
           isEditingImage,
-          imageEditNotice: describeGrokImagineEditNotice(
-            studioSettings.data.settingsDomain.settings?.defaultProviderId ?? 'chatgpt',
-          ),
-          requireMask: resolveImageEditorRequiresMask(
-            studioSettings.data.settingsDomain.settings?.defaultProviderId ?? 'chatgpt',
-          ),
+          defaultGoogleImageModel,
         },
         chrome: {
           debugPanel: {
@@ -730,6 +843,10 @@ export function useStudioShell(): StudioShellController {
       handleDelete,
       handleGenerate,
       handleUseAsReference,
+      handleEditCatalogImage,
+      googleCanExecute,
+      handleContinueGoogleInteraction,
+      handleUpscaleWithGoogle,
       handleLoadRecipe,
       handleToggleFavorite,
       modal.setActiveCarouselId,
@@ -739,7 +856,7 @@ export function useStudioShell(): StudioShellController {
       viewState.editor.image,
       handleExecuteEdit,
       isEditingImage,
-      studioSettings.data.settingsDomain.settings?.defaultProviderId,
+      defaultGoogleImageModel,
       isDebugPanelOpen,
       closeDebugPanel,
       viewState.overlays.chat.isOpen,
@@ -970,6 +1087,8 @@ export function useStudioShell(): StudioShellController {
       },
       provider: {
         activeProviderId,
+        antigravityModels: antigravityModelOptions,
+        antigravityDefaultModel,
         providerDefaultImageModel:
           studioSettings.data.settingsDomain.settings?.defaultProviderId === 'chatgpt'
             ? (studioSettings.data.settingsDomain.settings.providerDefaults.chatgpt?.imageModel ??
@@ -1018,6 +1137,8 @@ export function useStudioShell(): StudioShellController {
       studioSettings.data.providerDomain.capabilities,
       studioSettings.data.providerDomain.runtimePreflight,
       activeProviderId,
+      antigravityModelOptions,
+      antigravityDefaultModel,
       activeProviderReadiness,
       studioRuntime.status.diagnostics.statusItems,
       studioRuntime.activity.studioJobs,

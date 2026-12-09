@@ -696,22 +696,30 @@ function SettingsDialogActions({
               t('settings.chrome.unsaved')
             ) : null}
           </span>
-          <Button
-            variant="secondary"
-            type="button"
-            disabled={!hasChanges || isSaving}
-            onClick={onDiscard}
-            className=" px-4"
-          >
-            {t('settings.chrome.discard')}
-          </Button>
+          {hasChanges && (
+            <Button
+              variant="secondary"
+              type="button"
+              disabled={isSaving}
+              onClick={onDiscard}
+              className=" px-4"
+            >
+              {t('settings.chrome.discard')}
+            </Button>
+          )}
         </>
       )}
       <Button variant="secondary" type="button" onClick={onClose} className=" px-4">
         {t('settings.chrome.close')}
       </Button>
       {showChanges && (
-        <Button variant="default" type="button" onClick={onSave} disabled={!canSave} className=" ">
+        <Button
+          variant={canSave ? 'default' : 'secondary'}
+          type="button"
+          onClick={onSave}
+          disabled={!canSave}
+          className=" "
+        >
           {isSaving ? (
             <LoaderCircle size={15} className="animate-spin" />
           ) : (

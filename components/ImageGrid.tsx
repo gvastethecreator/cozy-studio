@@ -42,6 +42,8 @@ import {
   ViewColumns2,
   FolderPlus,
   ArrowRight,
+  MoreHoriz,
+  Xmark,
 } from 'iconoir-react';
 import { ImageActionsMenu } from './ImageActionsMenu';
 import { COMPARE_MAX_IMAGES } from './ImageComparison';
@@ -50,7 +52,7 @@ import { parseCatalogSearch } from '../packages/shared/src';
 import { ImageOrganizationDialog } from './ImageOrganizationDialog';
 import { MoveToWorkspaceDialog } from './MoveToWorkspaceDialog';
 import { OrganizeSuggestionsDialog } from './OrganizeSuggestionsDialog';
-import { Menu, MenuContent, MenuTrigger, MenuRadioGroup, MenuRadioItem } from './ui/menu';
+import { Menu, MenuContent, MenuItem, MenuTrigger, MenuRadioGroup, MenuRadioItem } from './ui/menu';
 import { copyImageToClipboard, downloadImage, generateSmartFilename } from '../utils/fileUtils';
 import Tooltip from './StudioTooltip';
 import { getCatalogImageDetail } from '../services/studio-api/catalog';
@@ -1455,32 +1457,40 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
           ref={scrollContainerRef}
           onScroll={handleScroll}
           style={{ overflowAnchor: 'none' }}
-          className="custom-scrollbar relative min-h-0 flex-1 overflow-y-auto px-3 pt-3 pb-8 sm:px-8"
+          className="custom-scrollbar relative min-h-0 flex-1 overflow-y-auto px-3 pt-3 pb-8 sm:px-5"
         >
           <ImageGridVirtualCells model={model} />
           <div ref={autoLoadSentinelRef} className="h-px w-full" aria-hidden="true" />
           {hasMore && model.onLoadMore && <ImageGridPagination model={model} />}
         </div>
       )}
-      <div className="library-bulk-bar">
-        <p className="library-selection-status" role="status">
-          {selectedImageCount > 0
-            ? t('library.selectionStatus', {
+      {selectedImageCount > 0 && (
+        <div className="library-bulk-bar">
+          <div className="flex min-w-0 items-center gap-2">
+            <p className="library-selection-status" role="status">
+              {t('library.selectionStatus', {
                 selected: selectedImageCount,
                 loaded: imageCount,
                 count: totalCount,
-              })
-            : t('library.loadedCount', {
-                loaded: String(sourceImageCount),
-                total: String(totalCount),
               })}
-          {hiddenSelectedImageCount > 0 &&
-            t('library.hiddenSelected', { count: String(hiddenSelectedImageCount) })}
-        </p>
-        <div className="library-bulk-actions" role="toolbar" aria-label={t('library.actions')}>
-          <ImageGridBulkActions model={model} />
+              {hiddenSelectedImageCount > 0 &&
+                t('library.hiddenSelected', { count: String(hiddenSelectedImageCount) })}
+            </p>
+            <Button
+              variant="ghost"
+              type="button"
+              onClick={model.onDeselectAll}
+              className="h-7 min-h-0 px-2 text-xs text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
+            >
+              <Xmark width={14} height={14} />
+              <span>Clear</span>
+            </Button>
+          </div>
+          <div className="library-bulk-actions" role="toolbar" aria-label={t('library.actions')}>
+            <ImageGridBulkActions model={model} />
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
@@ -1697,6 +1707,36 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
             </MenuContent>
           </Menu>
         </div>
+        {model.imageCount > 0 && !model.isPartialCatalog && (
+          <Menu modal={false}>
+            <Tooltip content={t('library.actions')} position="bottom">
+              <MenuTrigger
+                render={<Button variant="secondary" size="icon" />}
+                type="button"
+                aria-label={t('library.actions')}
+              >
+                <MoreHoriz width={16} height={16} />
+              </MenuTrigger>
+            </Tooltip>
+            <MenuContent side="bottom" align="end" className="w-56 p-1.5">
+              <MenuItem
+                disabled={model.isExporting}
+                onClick={() => model.onDownloadAll(model.sortedImages)}
+              >
+                <Download width={15} height={15} />
+                <span>
+                  {model.isExporting
+                    ? t('library.preparingDownload')
+                    : t('library.downloadCount', { count: String(model.imageCount) })}
+                </span>
+              </MenuItem>
+              <MenuItem variant="destructive" onClick={() => model.onClearWorkspace()}>
+                <Trash2 width={15} height={15} />
+                <span>{t('library.archiveWorkspace')}</span>
+              </MenuItem>
+            </MenuContent>
+          </Menu>
+        )}
       </div>
     </div>
   );
@@ -1761,7 +1801,7 @@ function ImageGridActions({ model }: { model: ImageGridModel }) {
       <Tooltip content={t('library.favorites')} position="bottom">
         <Toggle
           variant="default"
-          className="size-(--control-height) p-0"
+          className="h-(--control-height) min-w-(--control-height) gap-1.5 px-2.5"
           aria-label={t('library.favorites')}
           pressed={showFavoritesOnly}
           onClick={(event) => event.stopPropagation()}
@@ -1769,30 +1809,26 @@ function ImageGridActions({ model }: { model: ImageGridModel }) {
         >
           {
             <Heart
-              width={16}
-              height={16}
+              width={15}
+              height={15}
               fill={showFavoritesOnly ? 'currentColor' : 'none'}
-              strokeWidth={2.5}
+              strokeWidth={2.2}
             />
           }
-          {showFavoritesOnly && (
-            <span className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-signal" />
-          )}
+          <span className="library-filter-label text-xs">{t('library.favorites')}</span>
         </Toggle>
       </Tooltip>
       <Tooltip content={t('library.unorganized')} position="bottom">
         <Toggle
           variant="default"
-          className="size-(--control-height) p-0"
+          className="h-(--control-height) min-w-(--control-height) gap-1.5 px-2.5"
           aria-label={t('library.unorganized')}
           pressed={showUnorganizedOnly}
           onClick={(event) => event.stopPropagation()}
           onPressedChange={(pressed) => onLibraryFiltersChange({ unorganized: pressed })}
         >
-          {<Label width={16} height={16} strokeWidth={2.5} />}
-          {showUnorganizedOnly && (
-            <span className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-signal" />
-          )}
+          {<Label width={15} height={15} strokeWidth={2.2} />}
+          <span className="library-filter-label text-xs">{t('library.unorganized')}</span>
         </Toggle>
       </Tooltip>
       {showUnorganizedOnly && imageCount > 0 && (
@@ -1827,15 +1863,10 @@ function ImageGridActions({ model }: { model: ImageGridModel }) {
 function ImageGridBulkActions({ model }: { model: ImageGridModel }) {
   const { t } = useT();
   const {
-    imageCount,
-    sortedImages,
     selectedImages,
     isExporting,
     onCompareSelected,
     selectedImageCount,
-    isPartialCatalog,
-    onDownloadAll,
-    onClearWorkspace,
     onDownloadSelected,
     openConversion,
     onDeleteSelected,
@@ -1843,58 +1874,11 @@ function ImageGridBulkActions({ model }: { model: ImageGridModel }) {
   const [moveWorkspace, setMoveWorkspace] = useState<string | null>(null);
   return (
     <>
-      {selectedImageCount === 0 && imageCount > 0 && !isPartialCatalog && (
-        <>
-          <Tooltip
-            content={
-              isExporting
-                ? t('library.preparingDownload')
-                : t('library.downloadCount', { count: String(imageCount) })
-            }
-            position="bottom"
-          >
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon"
-              aria-label={
-                isExporting
-                  ? t('library.preparingDownload')
-                  : t('library.downloadCount', { count: String(imageCount) })
-              }
-              aria-pressed={false}
-              onClick={(event) => {
-                event.stopPropagation();
-                (() => onDownloadAll(sortedImages))();
-              }}
-              disabled={isExporting}
-            >
-              {<Download width={16} height={16} />}
-            </Button>
-          </Tooltip>
-          <Tooltip content={t('library.archiveWorkspace')} position="bottom">
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon"
-              className="text-destructive hover:text-destructive"
-              aria-label={t('library.archiveWorkspace')}
-              aria-pressed={false}
-              onClick={(event) => {
-                event.stopPropagation();
-                onClearWorkspace();
-              }}
-            >
-              {<Trash2 width={16} height={16} />}
-            </Button>
-          </Tooltip>
-        </>
-      )}
       {selectedImageCount > 0 && (
         <>
           <Tooltip
             content={t('library.organizeSelected', { count: String(selectedImageCount) })}
-            position="bottom"
+            position="top"
           >
             <Button
               type="button"
@@ -1912,7 +1896,7 @@ function ImageGridBulkActions({ model }: { model: ImageGridModel }) {
           </Tooltip>
           <Tooltip
             content={t('library.moveSelected', { count: String(selectedImageCount) })}
-            position="bottom"
+            position="top"
           >
             <Button
               type="button"
@@ -1946,7 +1930,7 @@ function ImageGridBulkActions({ model }: { model: ImageGridModel }) {
                   ? t('library.compareLimit', { count: String(COMPARE_MAX_IMAGES) })
                   : t('library.compareCount', { count: String(selectedImages.length) })
               }
-              position="bottom"
+              position="top"
             >
               <Button
                 type="button"
@@ -1974,7 +1958,7 @@ function ImageGridBulkActions({ model }: { model: ImageGridModel }) {
                 ? t('library.preparingDownload')
                 : t('library.downloadSelected', { count: String(selectedImageCount) })
             }
-            position="bottom"
+            position="top"
           >
             <Button
               type="button"
@@ -1998,7 +1982,7 @@ function ImageGridBulkActions({ model }: { model: ImageGridModel }) {
           {openConversion && (
             <Tooltip
               content={t('library.convertSelected', { count: String(selectedImageCount) })}
-              position="bottom"
+              position="top"
             >
               <Button
                 type="button"
@@ -2017,7 +2001,7 @@ function ImageGridBulkActions({ model }: { model: ImageGridModel }) {
           )}
           <Tooltip
             content={t('library.archiveSelected', { count: String(selectedImageCount) })}
-            position="bottom"
+            position="top"
           >
             <Button
               type="button"

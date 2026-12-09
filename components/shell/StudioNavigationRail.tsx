@@ -13,7 +13,6 @@ import {
   ListSelect,
   Heart,
   ChatBubble,
-  Suitcase,
 } from 'iconoir-react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -23,7 +22,6 @@ import { wizardTabDropProps } from '../../lib/catalogImageDrag';
 import * as promptWizardModule from '../prompt-wizard/module';
 import { useT } from '../../lib/i18n';
 import Logo from '../Logo';
-import { OPEN_WORKSPACE_SWITCHER } from '../../lib/workspaceLifecycle';
 import { useAnimationEngine } from '../../lib/animation';
 
 const RAIL_KEY = 'cozy-studio-navigation-expanded';
@@ -84,20 +82,6 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
               <span className="studio-rail-label">{label}</span>
             </Button>
           ))}
-          <Button
-            variant="ghost"
-            type="button"
-            className="studio-rail-item"
-            aria-label="Open Workspaces"
-            aria-expanded={props.workspaceOpen}
-            aria-controls="studio-workspace-sheet"
-            data-tooltip="Workspaces"
-            aria-haspopup="dialog"
-            onClick={() => run(() => window.dispatchEvent(new Event(OPEN_WORKSPACE_SWITCHER)))}
-          >
-            <Suitcase width={21} height={21} aria-hidden="true" />
-            <span className="studio-rail-label">Workspaces</span>
-          </Button>
         </div>
         <Separator />
         <div className="studio-rail-group">

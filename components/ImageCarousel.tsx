@@ -25,8 +25,10 @@ import {
   Plus,
   Minus,
   Copy,
+  DesignPencil as Brush,
   MediaImage as Photo,
   SidebarCollapse,
+  Sparks,
 } from 'iconoir-react';
 import type { GeneratedImageWithConfig, ImageGenerationConfig } from '../types';
 import { RecipeWorkbenchContext } from './recipes/recipeWorkbenchContextState';
@@ -66,6 +68,9 @@ interface ImageCarouselProps {
   /** Names what "Generate variation" runs on: count, provider and usage state. */
   describeVariation?: (config: ImageGenerationConfig) => string;
   onAddToContext: (image: GeneratedImageWithConfig) => void;
+  onEditImage?: (image: GeneratedImageWithConfig) => void;
+  onContinueGoogleInteraction?: (image: GeneratedImageWithConfig) => void;
+  onUpscaleWithGoogle?: (image: GeneratedImageWithConfig) => void;
   onLoadConfig: (
     config: ImageGenerationConfig,
     options?: { restoreOriginalReferences?: boolean },
@@ -444,6 +449,9 @@ function useImageCarousel(props: ImageCarouselProps) {
     onRegenerate,
     describeVariation,
     onAddToContext,
+    onEditImage,
+    onContinueGoogleInteraction,
+    onUpscaleWithGoogle,
     onLoadConfig,
     onToggleFavorite,
     onActiveImageChange,
@@ -745,6 +753,9 @@ function useImageCarousel(props: ImageCarouselProps) {
     openConversion,
     onToggleFavorite,
     onAddToContext,
+    onEditImage,
+    onContinueGoogleInteraction,
+    onUpscaleWithGoogle,
     activeIndex,
     displayedIndex,
     history,
@@ -903,6 +914,21 @@ function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
                   triggerRef={contextTriggerRef.current ? contextTriggerRef : menuRef}
                   anchorPoint={menuTarget?.point}
                   onReference={() => model.onAddToContext(menuImage)}
+                  onEditImage={
+                    model.onEditImage && menuImage.mimeType !== 'image/svg+xml'
+                      ? () => model.onEditImage!(menuImage)
+                      : undefined
+                  }
+                  onContinueGoogle={
+                    model.onContinueGoogleInteraction && menuImage.googleInteractionId
+                      ? () => model.onContinueGoogleInteraction!(menuImage)
+                      : undefined
+                  }
+                  onUpscaleGoogle={
+                    model.onUpscaleWithGoogle && menuImage.mimeType !== 'image/svg+xml'
+                      ? () => model.onUpscaleWithGoogle!(menuImage)
+                      : undefined
+                  }
                   onFavorite={() => model.onToggleFavorite(menuImage.id)}
                   onDownload={() => void model.executeDownload(menuImage)}
                   onCopyPrompt={() =>
@@ -1055,7 +1081,7 @@ function CarouselImageActions({
   } = model;
   return (
     <>
-      <Tooltip content="Copy image" position="top">
+      <Tooltip content="Copy image" position="bottom">
         <Button
           type="button"
           variant="secondary"
@@ -1079,7 +1105,7 @@ function CarouselImageActions({
           {<Copy width={16} height={16} />}
         </Button>
       </Tooltip>
-      <Tooltip content="Download image" position="top">
+      <Tooltip content="Download image" position="bottom">
         <Button
           type="button"
           variant="secondary"
@@ -1095,7 +1121,7 @@ function CarouselImageActions({
         </Button>
       </Tooltip>
       {openConversion && (
-        <Tooltip content="Convert or compress image" position="top">
+        <Tooltip content="Convert or compress image" position="bottom">
           <Button
             type="button"
             variant="secondary"
@@ -1113,7 +1139,7 @@ function CarouselImageActions({
       )}
       <Tooltip
         content={currentImage.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
-        position="top"
+        position="bottom"
       >
         <Button
           type="button"
@@ -1136,7 +1162,7 @@ function CarouselImageActions({
           )}
         </Button>
       </Tooltip>
-      <Tooltip content="Use as reference" position="top">
+      <Tooltip content="Use as reference" position="bottom">
         <Button
           type="button"
           variant="secondary"
@@ -1168,69 +1194,13 @@ function CarouselDetailActions({
     currentImage,
     onRegenerate,
     describeVariation,
+    onEditImage,
+    onContinueGoogleInteraction,
     onDelete,
   } = model;
+  const isSvg = currentImage.mimeType === 'image/svg+xml';
   return (
     <div className="carousel-detail-actions">
-      <Button
-        variant="secondary"
-        size="icon"
-        type="button"
-        aria-label="Compare with original"
-        disabled={!hasReference}
-        aria-pressed={isComparing}
-        onKeyDown={(event) => {
-          if (event.key === ' ' || event.key === 'Enter') {
-            event.preventDefault();
-            setCarouselState((prev) => ({ ...prev, isComparing: true }));
-          }
-        }}
-        onKeyUp={(event) => {
-          if (event.key === ' ' || event.key === 'Enter')
-            setCarouselState((prev) => ({ ...prev, isComparing: false }));
-        }}
-        onBlur={() => setCarouselState((prev) => ({ ...prev, isComparing: false }))}
-        onPointerDown={() => setCarouselState((prev) => ({ ...prev, isComparing: true }))}
-        onPointerUp={() => setCarouselState((prev) => ({ ...prev, isComparing: false }))}
-        onPointerLeave={() => setCarouselState((prev) => ({ ...prev, isComparing: false }))}
-        data-tooltip="Hold to Compare with Original"
-        className={`studio-icon-action  ${isComparing ? 'is-active' : ''}`}
-      >
-        <SplitSquareHorizontal width={16} height={16} />
-      </Button>
-
-      <Tooltip content="Reuse settings · keep current references" position="top">
-        <Button
-          type="button"
-          variant="secondary"
-          size="icon"
-          aria-label="Reuse settings · keep current references"
-          aria-pressed={false}
-          onClick={(event) => {
-            event.stopPropagation();
-            (() => onLoadConfig(currentImage.config))();
-          }}
-        >
-          {<ClockRotateRight width={16} height={16} />}
-        </Button>
-      </Tooltip>
-      {currentImage.config.attachments.length > 0 && (
-        <Tooltip content="Reuse settings and original references" position="top">
-          <Button
-            type="button"
-            variant="secondary"
-            size="icon"
-            aria-label="Reuse settings and original references"
-            aria-pressed={false}
-            onClick={(event) => {
-              event.stopPropagation();
-              (() => onLoadConfig(currentImage.config, { restoreOriginalReferences: true }))();
-            }}
-          >
-            {<MediaImagePlus width={16} height={16} />}
-          </Button>
-        </Tooltip>
-      )}
       <Tooltip
         content={
           describeVariation
@@ -1242,37 +1212,128 @@ function CarouselDetailActions({
         <Button
           type="button"
           variant="default"
-          size="icon"
+          className="w-full justify-center"
           aria-label={
             describeVariation
               ? `Generate ${describeVariation(currentImage.config)}`
               : 'Generate variation'
           }
-          aria-pressed={false}
           onClick={(event) => {
             event.stopPropagation();
             (() => onRegenerate(currentImage.config))();
           }}
         >
-          {<RefreshCw width={16} height={16} />}
+          <RefreshCw width={15} height={15} />
+          <span>Generate variation</span>
         </Button>
       </Tooltip>
-      <Tooltip content="Move to trash" position="top">
+
+      {onContinueGoogleInteraction && currentImage.googleInteractionId && (
         <Button
           type="button"
           variant="secondary"
-          size="icon"
-          className="text-destructive hover:text-destructive"
-          aria-label="Move to trash"
-          aria-pressed={false}
+          className="w-full justify-center text-xs"
           onClick={(event) => {
             event.stopPropagation();
-            (() => onDelete(currentImage.id))();
+            onContinueGoogleInteraction(currentImage);
           }}
         >
-          {<Trash2 width={16} height={16} />}
+          <Sparks width={14} height={14} />
+          <span>{t('imageMenu.continueGoogle')}</span>
         </Button>
-      </Tooltip>
+      )}
+
+      <div className="carousel-detail-secondary-actions">
+        <Tooltip content="Reuse settings · keep current references" position="top">
+          <Button
+            type="button"
+            variant="secondary"
+            className="flex-1 justify-center text-xs"
+            aria-label="Reuse settings · keep current references"
+            onClick={(event) => {
+              event.stopPropagation();
+              (() => onLoadConfig(currentImage.config))();
+            }}
+          >
+            <ClockRotateRight width={14} height={14} />
+            <span>Reuse settings</span>
+          </Button>
+        </Tooltip>
+        {onEditImage && !isSvg && (
+          <Tooltip content={t('imageMenu.editMask')} position="top">
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon"
+              aria-label={t('imageMenu.editMask')}
+              onClick={(event) => {
+                event.stopPropagation();
+                onEditImage(currentImage);
+              }}
+            >
+              <Brush width={15} height={15} />
+            </Button>
+          </Tooltip>
+        )}
+        {currentImage.config.attachments.length > 0 && (
+          <Tooltip content="Reuse settings and original references" position="top">
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon"
+              aria-label="Reuse settings and original references"
+              onClick={(event) => {
+                event.stopPropagation();
+                (() => onLoadConfig(currentImage.config, { restoreOriginalReferences: true }))();
+              }}
+            >
+              <MediaImagePlus width={15} height={15} />
+            </Button>
+          </Tooltip>
+        )}
+        {hasReference && (
+          <Button
+            variant="secondary"
+            size="icon"
+            type="button"
+            aria-label="Compare with original"
+            aria-pressed={isComparing}
+            onKeyDown={(event) => {
+              if (event.key === ' ' || event.key === 'Enter') {
+                event.preventDefault();
+                setCarouselState((prev) => ({ ...prev, isComparing: true }));
+              }
+            }}
+            onKeyUp={(event) => {
+              if (event.key === ' ' || event.key === 'Enter')
+                setCarouselState((prev) => ({ ...prev, isComparing: false }));
+            }}
+            onBlur={() => setCarouselState((prev) => ({ ...prev, isComparing: false }))}
+            onPointerDown={() => setCarouselState((prev) => ({ ...prev, isComparing: true }))}
+            onPointerUp={() => setCarouselState((prev) => ({ ...prev, isComparing: false }))}
+            onPointerLeave={() => setCarouselState((prev) => ({ ...prev, isComparing: false }))}
+            data-tooltip="Hold to Compare with Original"
+            className={`studio-icon-action ${isComparing ? 'is-active' : ''}`}
+          >
+            <SplitSquareHorizontal width={15} height={15} />
+          </Button>
+        )}
+        <Tooltip content="Move to trash" position="top">
+          <Button
+            type="button"
+            variant="secondary"
+            size="icon"
+            className="text-destructive hover:text-destructive"
+            aria-label="Move to trash"
+            onClick={(event) => {
+              event.stopPropagation();
+              (() => onDelete(currentImage.id))();
+            }}
+          >
+            <Trash2 width={15} height={15} />
+          </Button>
+        </Tooltip>
+      </div>
     </div>
   );
 }

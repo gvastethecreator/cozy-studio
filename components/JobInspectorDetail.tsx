@@ -26,6 +26,11 @@ import {
   describeCodexExecution,
   CODEX_HTTP_REASONING,
 } from '../packages/shared/src/codexExecutionContract';
+import { formatAntigravityModelLabel } from '../packages/shared/src/antigravityUsage';
+import {
+  getGoogleImageModelOption,
+  isGoogleImageModel,
+} from '../packages/shared/src/googleImageContract';
 import {
   buildJobInspectorDetailModel,
   formatJobDuration as formatDuration,
@@ -967,13 +972,42 @@ function executionFacts(detail: JobDetailResponse) {
   const remoteExecution = detail.job.remoteExecution;
   const reportedImageModel =
     remoteExecution?.providerId === 'chatgpt' ? remoteExecution.reportedImageModel : null;
+  const googleOptions = detail.job.execution?.providerOptions?.google;
+  const googleInteractionId =
+    remoteExecution?.providerId === 'google' ? remoteExecution.interactionId : null;
+  const rawModel = detail.job.execution?.model || 'default';
+  const displayModel =
+    detail.job.providerId === 'google' && isGoogleImageModel(rawModel)
+      ? `${getGoogleImageModelOption(rawModel).displayName} (${rawModel})`
+      : detail.job.providerId === 'antigravity' && rawModel !== 'default'
+        ? `${formatAntigravityModelLabel(rawModel)} (${rawModel})`
+        : rawModel;
   return [
     ['Created', formatDateTime(detail.job.createdAt)],
     ['Completed', detail.job.completedAt ? formatDateTime(detail.job.completedAt) : '—'],
-    [
-      detail.job.providerId === 'chatgpt' ? 'Text model' : 'Model',
-      detail.job.execution?.model || 'default',
-    ],
+    [detail.job.providerId === 'chatgpt' ? 'Text model' : 'Model', displayModel],
+    ...(detail.job.providerId === 'google'
+      ? [
+          ...(googleOptions?.operation
+            ? [
+                [
+                  'Operation',
+                  googleOptions.operation === 'upscale' ? 'Upscale' : 'Layered SVG',
+                ] as const,
+              ]
+            : []),
+          ...(googleOptions?.thinkingLevel
+            ? [['Thinking level', googleOptions.thinkingLevel] as const]
+            : []),
+          ...(googleOptions?.previousInteractionId
+            ? [['Previous interaction', googleOptions.previousInteractionId] as const]
+            : []),
+          ...(googleInteractionId ? [['Interaction ID', googleInteractionId] as const] : []),
+        ]
+      : []),
+    ...(detail.job.providerId === 'antigravity' && detail.job.execution?.reasoningEffort
+      ? [['Reasoning effort', detail.job.execution.reasoningEffort] as const]
+      : []),
     ...(detail.job.providerId === 'chatgpt'
       ? [
           [

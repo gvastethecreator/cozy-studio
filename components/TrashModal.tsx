@@ -53,8 +53,9 @@ export const TrashModal: React.FC<TrashModalProps> = ({
               <h2 className="truncate text-base font-semibold tracking-normal text-[color:var(--wb-ink)] sm:text-lg">
                 Archive
               </h2>
-              <p className="text-[length:var(--wbp-label)] text-[color:var(--wb-muted)] font-bold tracking-normal">
-                {trash.length} image groups available to restore
+              <p className="text-[length:var(--wbp-label)] text-[color:var(--wb-muted)] tracking-normal">
+                {trash.length} {trash.length === 1 ? 'image group' : 'image groups'} available to
+                restore
               </p>
             </div>
           </div>
@@ -63,7 +64,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({
             {trash.length > 0 && (
               <>
                 <Button
-                  variant="default"
+                  variant="secondary"
                   type="button"
                   onClick={onRestoreAll}
                   className="flex items-center gap-2 font-normal"
@@ -134,14 +135,16 @@ export const TrashModal: React.FC<TrashModalProps> = ({
                     <h4 className="text-xs text-[color:var(--wb-ink)] font-medium line-clamp-1 mb-2">
                       {group.prompt}
                     </h4>
-                    <div className="flex items-center gap-3">
-                      <div className="flex items-center gap-1 text-[length:var(--wbp-label)] text-[color:var(--wb-muted)] font-bold">
-                        <span className="size-1.5 rounded-full bg-[color:var(--wb-dim)]" />
-                        {group.imageCount} Images
-                      </div>
-                      <div className="text-[length:var(--wbp-label)] text-[color:var(--wb-muted)] font-bold">
-                        {group.model}
-                      </div>
+                    <div className="flex items-center gap-2 text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]">
+                      <span>
+                        {group.imageCount} {group.imageCount === 1 ? 'image' : 'images'}
+                      </span>
+                      {group.model ? (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>{group.model}</span>
+                        </>
+                      ) : null}
                     </div>
                   </div>
 
@@ -165,7 +168,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({
         {/* Footer */}
         <div className="p-4 bg-[color:var(--wb-well)] border-t border-[color:var(--wb-line)] flex items-center gap-3">
           <AlertCircle width={14} height={14} className="text-[color:var(--wb-dim)]" />
-          <p className="text-[length:var(--wbp-label)] text-[color:var(--wb-dim)] font-bold tracking-normal">
+          <p className="text-[length:var(--wbp-label)] text-[color:var(--wb-dim)] tracking-normal">
             Restore images to return them to their workspace. Deleting permanently removes them.
           </p>
         </div>

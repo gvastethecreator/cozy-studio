@@ -71,6 +71,7 @@ export interface ImageGenerationConfig {
   googleImageModel?: import('./packages/shared/src').GoogleImageModel;
   googleImageOptions?: import('./packages/shared/src').GoogleImageExecutionOptions;
   antigravityModel?: string;
+  antigravityReasoningEffort?: string;
   codexTransport?: import('./packages/shared/src').CodexExecutionTransport;
   batchCount: number;
   useThinkingAndSearch?: boolean;
@@ -79,6 +80,8 @@ export interface ImageGenerationConfig {
 export interface GeneratedImage {
   id: string;
   providerId?: string | null;
+  providerModel?: string | null;
+  googleInteractionId?: string | null;
   mimeType?: string;
   src: string;
   thumbnail?: string;

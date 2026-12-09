@@ -8,6 +8,10 @@ import type {
   JobBatchSummary,
 } from '../packages/shared/src';
 import { resolveGenerationExecutionOverride } from '../packages/shared/src/codexExecutionContract';
+import {
+  GOOGLE_NANO_BANANA_3_MODEL,
+  resolveGoogleImageModel,
+} from '../packages/shared/src/googleImageContract';
 import { createThumbnail } from '../utils/imageUtils';
 import {
   buildGenerationVariationBrief,
@@ -181,6 +185,12 @@ export function listQueuedGenerationAttachments({
 }) {
   if (!inputImage) return config.attachments;
   if (providerId === 'grok' || providerId === 'antigravity') return [];
+  if (
+    providerId === 'google' &&
+    resolveGoogleImageModel(config.googleImageModel) !== GOOGLE_NANO_BANANA_3_MODEL
+  ) {
+    return [];
+  }
   return config.attachments.filter((attachment) => attachment.id.startsWith('mask-'));
 }
 

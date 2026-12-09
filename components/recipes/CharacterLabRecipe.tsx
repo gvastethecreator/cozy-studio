@@ -15,7 +15,6 @@ import React, {
 import {
   Check,
   NavArrowDown as ChevronDown,
-  Page as FileText,
   Lock,
   Search,
   Sparks as Sparkles,
@@ -1124,15 +1123,7 @@ function useCharacterLabRecipeSessionController({
 type CharacterLabRecipeSessionViewModel = ReturnType<typeof useCharacterLabRecipeSessionController>;
 
 function CharacterLabRecipeSessionView({ model }: { model: CharacterLabRecipeSessionViewModel }) {
-  const {
-    isGenerating,
-    selectedAction,
-    selectedAccent,
-    workflowStateTitle,
-    workflowStateCopy,
-    selectedPrompt,
-    capabilityNotice,
-  } = model;
+  const { isGenerating } = model;
 
   return (
     <RecipeLayout isGenerating={isGenerating} className="character-lab-shell flex min-h-0 flex-col">
@@ -1142,53 +1133,7 @@ function CharacterLabRecipeSessionView({ model }: { model: CharacterLabRecipeSes
 
         <RecipeResults />
 
-        <RecipeControls>
-          <aside
-            className="character-lab-panel relative z-20 flex min-h-0 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] shadow-2xl"
-            data-panel="right"
-          >
-            <div className="shrink-0 border-b border-[color:var(--wb-line)] p-3">
-              <div className="flex items-start gap-2.5">
-                <span
-                  className={`grid size-10 shrink-0 place-items-center rounded-[var(--wb-radius)] border ${selectedAccent.border} ${selectedAccent.soft}`}
-                >
-                  <CharacterLabIcon id={selectedAction.id} size={32} />
-                </span>
-                <div className="min-w-0">
-                  <h2 className="text-[16px] font-semibold leading-tight text-balance text-[color:var(--wb-ink)]">
-                    {workflowStateTitle}
-                  </h2>
-                  <p className="mt-1 text-[length:var(--wbp-label)] leading-relaxed text-pretty text-[color:var(--wb-muted)]">
-                    {workflowStateCopy}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="min-h-0 flex-1 overflow-y-auto p-2.5 custom-scrollbar">
-              <div className="mt-2.5">
-                <details className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-2.5">
-                  <summary>Compiled prompt</summary>
-                  <div className="mb-1.5 flex items-center gap-2 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-                    <FileText width={12} height={12} aria-hidden="true" />
-                    Compiled prompt
-                  </div>
-                  <p className="max-h-56 overflow-y-auto whitespace-pre-wrap text-[length:var(--wbp-label)] leading-relaxed text-[color:var(--wb-muted)] custom-scrollbar">
-                    {selectedPrompt}
-                  </p>
-                </details>
-              </div>
-
-              {capabilityNotice && (
-                <div className="mt-4 rounded-[var(--wb-radius)] border border-amber-500/2 bg-amber-500/10 px-4 py-3 text-[12px] font-semibold text-[color:var(--wb-warning)] ">
-                  {capabilityNotice}
-                </div>
-              )}
-            </div>
-
-            <CharacterExecutionControls model={model} />
-          </aside>
-        </RecipeControls>
+        <CharacterExecutionControls model={model} />
       </div>
     </RecipeLayout>
   );
@@ -1403,6 +1348,8 @@ function CharacterSubjectControls({
     | 'setSearch'
     | 'setCapabilityNotice'
     | 'aliasMode'
+    | 'selectedPrompt'
+    | 'capabilityNotice'
   >;
 }) {
   const {
@@ -1420,6 +1367,8 @@ function CharacterSubjectControls({
     setSearch,
     setCapabilityNotice,
     aliasMode,
+    selectedPrompt,
+    capabilityNotice,
   } = model;
 
   return (
@@ -1430,17 +1379,17 @@ function CharacterSubjectControls({
       >
         <div className="shrink-0 border-b border-[color:var(--wb-line)] p-3">
           <div className="flex items-center justify-between gap-2">
-            <div>
-              <h2 className="text-[12px] font-semibold tracking-normal text-[color:var(--wb-ink)]">
+            <div className="min-w-0">
+              <h2 className="truncate text-[13px] font-semibold tracking-normal text-[color:var(--wb-ink)]">
                 {workflow.title}
               </h2>
-              <p className="mt-1 text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-dim)]">
+              <p className="mt-0.5 truncate text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]">
                 {selectedAction.label} · {sourceLabel}
               </p>
             </div>
             <span
               role="status"
-              className={`rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] px-2 py-1 text-[length:var(--wbp-label)] font-normal ${capabilityLabel === 'Ready' ? 'text-[color:var(--wb-success)]' : 'text-[color:var(--wb-warning)]'}`}
+              className={`shrink-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] px-2 py-0.5 text-[length:var(--wbp-label)] font-normal ${capabilityLabel === 'Ready' ? 'text-[color:var(--wb-success)]' : 'text-[color:var(--wb-warning)]'}`}
             >
               {capabilityLabel}
             </span>
@@ -1457,7 +1406,7 @@ function CharacterSubjectControls({
             </p>
           )}
           <label className="flex flex-col gap-1.5">
-            <span className="text-[length:var(--wbp-label)] font-bold tracking-normal text-[color:var(--wb-muted)]">
+            <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
               Character Brief
             </span>
             <Textarea
@@ -1469,27 +1418,40 @@ function CharacterSubjectControls({
             />
           </label>
 
-          <div className="mt-3 grid grid-cols-2 gap-2">{primaryControls.map(renderControl)}</div>
+          <div className="mt-3 grid grid-cols-1 gap-2.5">{primaryControls.map(renderControl)}</div>
           {secondaryControls.length > 0 && (
             <details className="mt-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] p-2.5">
               <summary className="cursor-pointer text-xs font-semibold text-[color:var(--wb-muted)]">
                 More options
               </summary>
-              <div className="mt-3 grid grid-cols-2 gap-2">
+              <div className="mt-3 grid grid-cols-1 gap-2.5">
                 {secondaryControls.map(renderControl)}
               </div>
             </details>
           )}
-          <div className="mt-3 flex flex-wrap gap-3 text-xs">
+          {capabilityNotice && (
+            <div className="mt-3 rounded-[var(--wb-radius)] border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs font-medium text-[color:var(--wb-warning)]">
+              {capabilityNotice}
+            </div>
+          )}
+          <details className="mt-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-2.5">
+            <summary className="cursor-pointer text-xs font-semibold text-[color:var(--wb-muted)]">
+              Compiled prompt
+            </summary>
+            <p className="mt-2 max-h-48 overflow-y-auto whitespace-pre-wrap text-[length:var(--wbp-label)] leading-relaxed text-[color:var(--wb-muted)] custom-scrollbar">
+              {selectedPrompt}
+            </p>
+          </details>
+          <div className="mt-3 flex items-center justify-between gap-2 text-xs">
             <Button
-              variant="secondary"
+              variant="ghost"
               type="button"
               onClick={() => {
                 patchView(createCharacterLabViewDraft(selectedMode));
                 setSearch('');
                 setCapabilityNotice('');
               }}
-              className=" px-2 py-1"
+              className="h-7 min-h-0 px-2 text-xs text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
             >
               Reset view
             </Button>

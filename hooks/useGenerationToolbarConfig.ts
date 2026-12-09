@@ -43,6 +43,8 @@ interface GenerationToolbarSyncContext {
 interface GenerationToolbarProviderContext {
   activeProviderId: GenerationProviderId;
   providerDefaultImageModel?: ToolbarProps['providerDefaultImageModel'];
+  antigravityModels?: ToolbarProps['antigravityModels'];
+  antigravityDefaultModel?: ToolbarProps['antigravityDefaultModel'];
   commandCenter?: ToolbarProps['commandCenter'];
   onSelectProvider?: ToolbarProps['onSelectProvider'];
   isProviderSaving?: boolean;
@@ -113,6 +115,8 @@ export function buildGenerationToolbarProps({
     maxAttachments: Math.min(config.maxAttachments, providerMaxAttachments),
     activeProviderId: provider.activeProviderId,
     providerDefaultImageModel: provider.providerDefaultImageModel,
+    antigravityModels: provider.antigravityModels,
+    antigravityDefaultModel: provider.antigravityDefaultModel,
     commandCenter: provider.commandCenter,
     onSelectProvider: provider.onSelectProvider,
     isProviderSaving: provider.isProviderSaving,

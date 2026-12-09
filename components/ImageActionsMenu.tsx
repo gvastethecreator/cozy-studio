@@ -1,11 +1,14 @@
 import React from 'react';
 import {
   Copy,
+  DesignPencil as Brush,
   Download,
+  Expand,
   Heart,
   HeartSolid,
   PlusCircle,
   Refresh,
+  Sparks,
   Trash,
   Folder,
   Hashtag,
@@ -58,6 +61,9 @@ export function ImageActionsMenu({
   triggerRef,
   anchorPoint,
   onReference,
+  onEditImage,
+  onContinueGoogle,
+  onUpscaleGoogle,
   onFavorite,
   onDownload,
   onCopyPrompt,
@@ -75,6 +81,9 @@ export function ImageActionsMenu({
   triggerRef: React.RefObject<HTMLElement | null>;
   anchorPoint?: { x: number; y: number } | null;
   onReference: () => void;
+  onEditImage?: () => void;
+  onContinueGoogle?: () => void;
+  onUpscaleGoogle?: () => void;
   onFavorite: () => void;
   onDownload: () => void;
   onCopyPrompt: () => void;
@@ -89,7 +98,21 @@ export function ImageActionsMenu({
   const { t } = useT();
   const originalHref = originalImageHref(image);
   const hasOriginal = image.sourceExists !== false;
+  const isSvg = image.mimeType === 'image/svg+xml';
   const canOpenFolder = hasOriginal && Boolean(image.localPath) && isLocalStudio();
+  const handleCopySvg = () => {
+    if (!originalHref) return;
+    void fetch(originalHref)
+      .then((res) => {
+        if (!res.ok) throw new Error('Could not read SVG source.');
+        return res.text();
+      })
+      .then((svgText) => navigator.clipboard.writeText(svgText))
+      .then(() => addToast('SVG code copied to clipboard', 'success'))
+      .catch((error: unknown) =>
+        addToast(error instanceof Error ? error.message : 'Could not copy SVG code', 'error'),
+      );
+  };
   const closeMenu = () => {
     onOpenChange(false);
     triggerRef.current?.focus({ preventScroll: true });
@@ -123,6 +146,30 @@ export function ImageActionsMenu({
           <PlusCircle width={15} />
           {t('imageMenu.useAsReference')}
         </MenuItem>
+        {onEditImage && !isSvg ? (
+          <MenuItem disabled={!hasOriginal} onSelect={() => run(onEditImage)}>
+            <Brush width={15} />
+            {t('imageMenu.editMask')}
+          </MenuItem>
+        ) : null}
+        {onContinueGoogle && image.googleInteractionId ? (
+          <MenuItem onSelect={() => run(onContinueGoogle)}>
+            <Sparks width={15} />
+            {t('imageMenu.continueGoogle')}
+          </MenuItem>
+        ) : null}
+        {onUpscaleGoogle && !isSvg ? (
+          <MenuItem disabled={!hasOriginal} onSelect={() => run(onUpscaleGoogle)}>
+            <Expand width={15} />
+            {t('imageMenu.upscaleGoogle')}
+          </MenuItem>
+        ) : null}
+        {isSvg && originalHref ? (
+          <MenuItem onSelect={() => run(handleCopySvg)}>
+            <Copy width={15} />
+            {t('imageMenu.copySvg')}
+          </MenuItem>
+        ) : null}
         {promptWizardModule.enabled() ? (
           <MenuItem
             disabled={!hasOriginal}

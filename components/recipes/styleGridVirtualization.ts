@@ -44,12 +44,13 @@ export interface EstimateStyleGridMountedPresetCountInput extends StyleGridMetri
   targetPresetCount?: number;
 }
 
-export const STYLE_GRID_CARD_GAP_PX = 10;
+export const STYLE_GRID_CARD_GAP_PX = 8;
 export const STYLE_GRID_CARD_ASPECT_HEIGHT_RATIO = 4 / 3;
-// Matches the fixed caption and actions below each preview in studio-workspace.css.
-export const STYLE_GRID_CARD_FOOTER_HEIGHT_PX = 64;
-export const STYLE_GRID_FALLBACK_CARD_WIDTH_PX = 220;
-export const STYLE_GRID_MIN_CARD_WIDTH_PX = 120;
+// Matches the compact single-row footer below each preview in compact-style-selector.css.
+export const STYLE_GRID_CARD_FOOTER_HEIGHT_PX = 36;
+export const STYLE_GRID_FALLBACK_CARD_WIDTH_PX = 180;
+export const STYLE_GRID_MIN_CARD_WIDTH_PX = 96;
+export const STYLE_GRID_MIN_DOCKED_COLUMNS = 4;
 export const STYLE_GRID_GROUP_HEADER_HEIGHT_PX = 40;
 export const STYLE_GRID_SHOW_MORE_BUTTON_HEIGHT_PX = 52;
 export const STYLE_GRID_DEFAULT_VIEWPORT_HEIGHT_PX = 760;
@@ -63,6 +64,15 @@ export function fitStyleGridColumns(
 ) {
   if (!(containerWidth > 0)) return 1;
   return Math.max(1, Math.floor((containerWidth + gap) / (minCardWidth + gap)));
+}
+
+export function resolveAutoStyleGridColumns(containerWidth: number) {
+  if (!(containerWidth > 0)) return STYLE_GRID_MIN_DOCKED_COLUMNS;
+  const targetCardWidth = containerWidth < 720 ? 120 : 156;
+  const fit = fitStyleGridColumns(containerWidth, targetCardWidth, STYLE_GRID_CARD_GAP_PX);
+  return containerWidth >= 340
+    ? Math.max(STYLE_GRID_MIN_DOCKED_COLUMNS, fit)
+    : fitStyleGridColumns(containerWidth, STYLE_GRID_MIN_CARD_WIDTH_PX, STYLE_GRID_CARD_GAP_PX);
 }
 
 export function resolveStyleGridColumns(

@@ -51,7 +51,11 @@ import {
   createStyleBrowserProcessedData,
   createStyleBrowserRenderPlan,
 } from './styleBrowserRenderPlan';
-import { fitStyleGridColumns, resolveStyleGridColumns } from './styleGridVirtualization';
+import {
+  fitStyleGridColumns,
+  resolveAutoStyleGridColumns,
+  resolveStyleGridColumns,
+} from './styleGridVirtualization';
 import {
   createStylePresetCatalogSearchIndexFromRuntimePacks,
   type StylePresetCatalogSearchResult,
@@ -356,9 +360,9 @@ function useStyleCatalogLayout(
     'styles-explorer-columns-v1',
     'auto',
   );
-  const fitColumns = fitStyleGridColumns(styleScrollWidth);
+  const fitColumns = Math.max(4, fitStyleGridColumns(styleScrollWidth));
   const columnPreference = catalogExpanded ? explorerColumnPref : gridColumnPref;
-  const autoFitColumns = fitStyleGridColumns(styleScrollWidth, styleScrollWidth < 520 ? 140 : 174);
+  const autoFitColumns = resolveAutoStyleGridColumns(styleScrollWidth);
   const gridColumns = resolveStyleGridColumns(
     columnPreference,
     columnPreference === 'auto' ? autoFitColumns : fitColumns,
@@ -2145,15 +2149,9 @@ function StyleCompositionControls({
     | 'setPreviousPrompt'
     | 'setPromptNotice'
     | 'explorerOpen'
-    | 'catalogExpanded'
     | 'openStyleCatalog'
+    | 'closeStyleCatalog'
     | 'selectedStyles'
-    | 'favorites'
-    | 'userSearchIndex'
-    | 'toggleFavorite'
-    | 'handleChooseCompactStyle'
-    | 'handleCatalogPrompt'
-    | 'projectStyles'
     | 'removeSelectedStyle'
     | 'updateSelectedStyleStrength'
     | 'toggleSelectedStyleEnabled'
@@ -2185,15 +2183,9 @@ function StyleCompositionControls({
     setPreviousPrompt,
     setPromptNotice,
     explorerOpen,
-    catalogExpanded,
     openStyleCatalog,
+    closeStyleCatalog,
     selectedStyles,
-    favorites,
-    userSearchIndex,
-    toggleFavorite,
-    handleChooseCompactStyle,
-    handleCatalogPrompt,
-    projectStyles,
     removeSelectedStyle,
     updateSelectedStyleStrength,
     toggleSelectedStyleEnabled,
@@ -2237,24 +2229,14 @@ function StyleCompositionControls({
       <React.Suspense fallback={<LazySurfaceFallback label="Loading styles" />}>
         <CompactStyleSelector
           catalogOpen={explorerOpen}
-          catalogExpanded={catalogExpanded}
-          onExploreStyles={() => openStyleCatalog(true)}
           selectedStyles={selectedStyles}
           maxSlots={MAX_SELECTED_STYLE_SLOTS}
-          favorites={favorites}
-          extraIndex={userSearchIndex}
-          onToggleFavorite={toggleFavorite}
-          onChooseStyle={handleChooseCompactStyle}
-          onCopyPrompt={(result) => void handleCatalogPrompt(result, 'copy')}
-          onUsePrompt={(result) => void handleCatalogPrompt(result, 'use')}
           onRemove={removeSelectedStyle}
           onSetStrength={updateSelectedStyleStrength}
           onToggleEnabled={toggleSelectedStyleEnabled}
           onMove={moveSelectedStyle}
           onBrowseCatalog={() => openStyleCatalog(false)}
-          projectScope={projectStyles.scope}
-          projectSuggestion={projectStyles.suggestion}
-          onEditProjectStyles={projectStyles.openEditor}
+          onCloseCatalog={closeStyleCatalog}
         />
       </React.Suspense>
       {selectedStyles.length > 0 ? (

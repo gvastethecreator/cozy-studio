@@ -1,11 +1,14 @@
 import { Button } from '@/components/ui/button';
+import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu';
 import {
   Check,
   Copy,
   Heart,
   HeartSolid,
-  Palette,
   InfoCircle as Eye,
+  MoreHoriz,
+  Palette,
+  Plus,
   TextBox as TextPlus,
 } from 'iconoir-react';
 import React, { useMemo } from 'react';
@@ -119,8 +122,8 @@ function StylePresetResultButton({
           alt={name}
         />
       ) : (
-        <span className="flex flex-col items-center gap-2 text-xs text-[color:var(--wb-muted)]">
-          <Palette width={24} height={24} aria-hidden="true" />
+        <span className="flex flex-col items-center gap-1.5 text-[11px] text-[color:var(--wb-muted)]">
+          <Palette width={20} height={20} aria-hidden="true" />
           <span>
             {preset.ui &&
             typeof preset.ui === 'object' &&
@@ -133,7 +136,7 @@ function StylePresetResultButton({
       )}
       {active && (
         <span className="style-card-selection-mark" aria-hidden="true">
-          <Check width={14} height={14} />
+          <Check width={12} height={12} />
         </span>
       )}
     </Button>
@@ -181,131 +184,172 @@ export const StylePresetCard = React.memo(function StylePresetCard({
   });
 
   return (
-    <>
-      <div
-        data-style-preset-card={preset.id}
-        data-style-pack-id={packId}
-        data-style-category={preset.category || 'General'}
-        data-style-image-kind={imageDiagnostics.kind}
-        data-style-image-src={imageDiagnostics.src ?? ''}
-        data-style-image-label={'label' in imageDiagnostics ? imageDiagnostics.label : ''}
-        data-style-source-pack-id={sourceProvenance?.sourcePackId ?? ''}
-        data-style-source-category={sourceProvenance?.sourceCategory ?? ''}
-        data-style-collection-role={sourceProvenance?.collectionRole ?? ''}
-        data-selected={active}
-        className="style-preset-tile group relative rounded-[var(--wb-radius)] text-left"
-      >
-        <div className="style-card-media">
-          <StylePresetResultButton
-            activeCardImage={activeCardImage}
-            preset={preset}
-            active={active}
-            selectionDisabled={selectionDisabled}
-            FadeImageComponent={FadeImageComponent}
-            onApply={onApply}
-            onPreview={previewOnClick ? () => onInspect(preset) : undefined}
-            workflowPromptOnly={workflowPromptOnly}
-          />
-        </div>
-
-        <div className="style-card-footer">
-          <Button
-            variant="ghost"
-            type="button"
-            onClick={() => onApply(preset)}
-            disabled={selectionDisabled}
-            aria-pressed={workflowPromptOnly ? undefined : active}
-            aria-label={
-              workflowPromptOnly
-                ? `Add ${presetDisplayName} to workflow prompt`
-                : `${active ? 'Remove' : 'Select'} style ${presetDisplayName}`
-            }
-            data-tooltip={presetDisplayName}
-            className="style-tile-caption"
-          >
-            <span>{presetDisplayName}</span>
-          </Button>
-          <StylePresetCardActions
-            preset={preset}
-            favorite={favorite}
-            copied={copied}
-            onToggleFavorite={onToggleFavorite}
-            onInspect={onInspect}
-            onCopy={onCopy}
-            onUsePrompt={onUsePrompt}
-          />
-        </div>
+    <article
+      data-style-preset-card={preset.id}
+      data-style-pack-id={packId}
+      data-style-category={preset.category || 'General'}
+      data-style-image-kind={imageDiagnostics.kind}
+      data-style-image-src={imageDiagnostics.src ?? ''}
+      data-style-image-label={'label' in imageDiagnostics ? imageDiagnostics.label : ''}
+      data-style-source-pack-id={sourceProvenance?.sourcePackId ?? ''}
+      data-style-source-category={sourceProvenance?.sourceCategory ?? ''}
+      data-style-collection-role={sourceProvenance?.collectionRole ?? ''}
+      data-selected={active}
+      className="style-preset-tile group relative rounded-[var(--wb-radius)] text-left"
+    >
+      <div className="style-card-media">
+        <StylePresetResultButton
+          activeCardImage={activeCardImage}
+          preset={preset}
+          active={active}
+          selectionDisabled={selectionDisabled}
+          FadeImageComponent={FadeImageComponent}
+          onApply={onApply}
+          onPreview={previewOnClick ? () => onInspect(preset) : undefined}
+          workflowPromptOnly={workflowPromptOnly}
+        />
+        <Button
+          variant="ghost"
+          size="icon"
+          type="button"
+          aria-label={`${favorite ? 'Unfavorite' : 'Favorite'} ${presetDisplayName}`}
+          data-tooltip={favorite ? 'Remove favorite' : 'Favorite'}
+          aria-pressed={favorite}
+          onClick={(event) => {
+            event.stopPropagation();
+            onToggleFavorite(preset.id);
+          }}
+          className="style-card-favorite-corner"
+        >
+          {favorite ? (
+            <HeartSolid width={14} height={14} className="text-rose-400" />
+          ) : (
+            <Heart width={14} height={14} />
+          )}
+        </Button>
       </div>
-    </>
+
+      <div className="style-card-footer">
+        <Button
+          variant="ghost"
+          type="button"
+          onClick={() => onApply(preset)}
+          disabled={selectionDisabled}
+          aria-pressed={workflowPromptOnly ? undefined : active}
+          aria-label={
+            workflowPromptOnly
+              ? `Add ${presetDisplayName} to workflow prompt`
+              : `${active ? 'Remove' : 'Select'} style ${presetDisplayName}`
+          }
+          data-tooltip={presetDisplayName}
+          className="style-tile-caption"
+        >
+          <span>{presetDisplayName}</span>
+        </Button>
+        <StylePresetCardContextMenu
+          preset={preset}
+          active={active}
+          workflowPromptOnly={workflowPromptOnly}
+          selectionDisabled={selectionDisabled}
+          favorite={favorite}
+          copied={copied}
+          onApply={onApply}
+          onToggleFavorite={onToggleFavorite}
+          onInspect={onInspect}
+          onCopy={onCopy}
+          onUsePrompt={onUsePrompt}
+        />
+      </div>
+    </article>
   );
 });
 
-function StylePresetCardActions({
+function StylePresetCardContextMenu({
   preset,
+  active,
+  workflowPromptOnly,
+  selectionDisabled,
   favorite,
   copied,
+  onApply,
   onToggleFavorite,
   onInspect,
   onCopy,
   onUsePrompt,
 }: Pick<
   StylePresetCardProps,
-  'preset' | 'favorite' | 'copied' | 'onToggleFavorite' | 'onInspect' | 'onCopy' | 'onUsePrompt'
+  | 'preset'
+  | 'active'
+  | 'workflowPromptOnly'
+  | 'selectionDisabled'
+  | 'favorite'
+  | 'copied'
+  | 'onApply'
+  | 'onToggleFavorite'
+  | 'onInspect'
+  | 'onCopy'
+  | 'onUsePrompt'
 >) {
   const presetDisplayName = getStyleRuntimePresetDisplayName(preset);
   return (
     <div className="style-card-actions">
-      <Button
-        variant="ghost"
-        size="icon"
-        type="button"
-        aria-label={`${favorite ? 'Unfavorite' : 'Favorite'} ${presetDisplayName}`}
-        data-tooltip={favorite ? 'Remove favorite' : 'Favorite'}
-        aria-pressed={favorite}
-        onClick={() => onToggleFavorite(preset.id)}
-      >
-        {favorite ? <HeartSolid width={14} height={14} /> : <Heart width={14} height={14} />}
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        type="button"
-        aria-label={`Information about ${presetDisplayName}`}
-        data-tooltip="Details & preview"
-        onClick={(event) => {
-          event.stopPropagation();
-          onInspect(preset);
-        }}
-      >
-        <Eye width={16} height={16} />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        type="button"
-        aria-label={
-          copied ? `Prompt copied for ${presetDisplayName}` : `Copy prompt for ${presetDisplayName}`
-        }
-        data-tooltip={copied ? 'Copied' : 'Copy prompt'}
-        onClick={(event) => onCopy(event, preset)}
-      >
-        {copied ? <Check width={16} height={16} /> : <Copy width={16} height={16} />}
-      </Button>
-      {onUsePrompt && (
-        <Button
-          variant="ghost"
-          size="icon"
+      <Menu modal={false}>
+        <MenuTrigger
+          render={<Button variant="ghost" size="icon" />}
           type="button"
-          aria-label={`Use ${presetDisplayName} as prompt`}
-          data-tooltip="Use as prompt"
-          onClick={(event) => {
-            event.stopPropagation();
-            onUsePrompt(preset);
-          }}
+          aria-label={`Actions for ${presetDisplayName}`}
+          data-tooltip="Actions"
+          onClick={(event) => event.stopPropagation()}
+          className="style-card-context-trigger"
         >
-          <TextPlus width={16} height={16} />
-        </Button>
-      )}
+          <MoreHoriz width={14} height={14} aria-hidden="true" />
+        </MenuTrigger>
+        <MenuContent side="bottom" align="end" className="w-44 p-1">
+          <MenuItem disabled={selectionDisabled} onClick={() => onApply(preset)}>
+            {active ? <Check width={14} height={14} /> : <Plus width={14} height={14} />}
+            <span>
+              {workflowPromptOnly ? 'Add to prompt' : active ? 'Remove from mix' : 'Add to mix'}
+            </span>
+          </MenuItem>
+          <MenuItem
+            onClick={(event) => {
+              event.stopPropagation();
+              onInspect(preset);
+            }}
+          >
+            <Eye width={14} height={14} />
+            <span>Details &amp; preview</span>
+          </MenuItem>
+          <MenuItem onClick={(event) => onCopy(event, preset)}>
+            {copied ? <Check width={14} height={14} /> : <Copy width={14} height={14} />}
+            <span>{copied ? 'Copied' : 'Copy prompt'}</span>
+          </MenuItem>
+          {onUsePrompt ? (
+            <MenuItem
+              onClick={(event) => {
+                event.stopPropagation();
+                onUsePrompt(preset);
+              }}
+            >
+              <TextPlus width={14} height={14} />
+              <span>Use as prompt</span>
+            </MenuItem>
+          ) : null}
+          <MenuItem
+            onClick={(event) => {
+              event.stopPropagation();
+              onToggleFavorite(preset.id);
+            }}
+          >
+            {favorite ? (
+              <HeartSolid width={14} height={14} className="text-rose-400" />
+            ) : (
+              <Heart width={14} height={14} />
+            )}
+            <span>{favorite ? 'Remove favorite' : 'Favorite'}</span>
+          </MenuItem>
+        </MenuContent>
+      </Menu>
     </div>
   );
 }

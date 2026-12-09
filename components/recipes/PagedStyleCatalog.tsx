@@ -60,7 +60,7 @@ export function PagedStyleCatalog({
     let frame = 0;
     const update = () => {
       frame = 0;
-      const width = Math.max(0, element.clientWidth - 24);
+      const width = Math.max(0, element.clientWidth - 16);
       const next = {
         top: element.scrollTop,
         height: element.clientHeight || STYLE_GRID_DEFAULT_VIEWPORT_HEIGHT_PX,

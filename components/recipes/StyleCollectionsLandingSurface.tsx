@@ -159,7 +159,7 @@ function StyleFolderCard({
       onPointerEnter={onPrefetch}
       onFocus={onPrefetch}
       {...dataAttributes}
-      className={`style-folder-card catalog-art-card group relative z-0 block aspect-[3/4] w-full cursor-pointer overflow-visible rounded-[var(--wb-radius)] text-left hover:z-20 focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--wb-ink)] ${
+      className={`style-folder-card catalog-art-card group relative z-0 block aspect-[3/4] w-full cursor-pointer overflow-hidden rounded-[var(--wb-radius)] text-left hover:z-20 focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--wb-ink)] ${
         isHighlighted ? 'z-30 brightness-[1.08]' : ''
       }`}
     >

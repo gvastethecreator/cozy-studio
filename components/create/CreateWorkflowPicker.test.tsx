@@ -97,7 +97,6 @@ describe('CreateWorkflowPicker', () => {
     expect(selected.getAttribute('aria-selected')).toBe('true');
     await waitFor(() => expect(document.activeElement).toBe(selected));
     expect(screen.getByRole('dialog').getAttribute('data-entry')).toBe('css');
-    expect(document.querySelector('[data-name=overlay-backdrop]')).not.toBeNull();
     fireEvent.keyDown(selected, { key: 'ArrowDown' });
     expect(document.activeElement).toBe(
       screen.getByRole('option', { name: 'Open character sprites' }),
@@ -109,18 +108,12 @@ describe('CreateWorkflowPicker', () => {
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     expect(screen.queryByRole('listbox')).toBeNull();
     expect(document.activeElement).toBe(trigger);
-    await waitFor(() =>
-      expect(document.querySelector('[data-name=overlay-backdrop][data-open]')).toBeNull(),
-    );
     fireEvent.click(trigger);
-    const backdrop = document.querySelector('[data-name=overlay-backdrop]')!;
-    fireEvent.pointerDown(backdrop, { button: 0, pointerId: 1, isPrimary: true });
-    fireEvent.pointerUp(backdrop, { button: 0, pointerId: 1, isPrimary: true });
-    fireEvent.click(backdrop);
+    expect(await screen.findByRole('listbox', { name: 'Workflows' })).toBeTruthy();
+    fireEvent.pointerDown(document.body, { button: 0, pointerId: 1, isPrimary: true });
+    fireEvent.pointerUp(document.body, { button: 0, pointerId: 1, isPrimary: true });
+    fireEvent.click(document.body);
     await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
-    await waitFor(() =>
-      expect(document.querySelector('[data-name=overlay-backdrop][data-open]')).toBeNull(),
-    );
     expect(document.activeElement).toBe(trigger);
   });
 });

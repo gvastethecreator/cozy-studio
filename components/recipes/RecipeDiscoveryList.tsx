@@ -4,7 +4,11 @@ import type { RecipeAliasId } from '../../lib/recipeAliases';
 import type { RecipeCatalogDisplayEntry } from '../../lib/recipeCatalog';
 import { RECIPE_CARD_IMAGES } from '../../lib/recipeCardCatalog';
 import { isPreferredWorkflow } from '../../packages/shared/src/workflowCatalog';
-import { WorkflowCardArt, WorkflowCardDescription } from '../create/WorkflowCardArt';
+import {
+  WorkflowCardArt,
+  WorkflowCardDescription,
+  workflowCardDescription,
+} from '../create/WorkflowCardArt';
 import {
   createRecipesGridProjection,
   groupRecipeDiscoveryEntries,
@@ -15,6 +19,7 @@ export interface RecipeDiscoveryListProps {
   entries?: RecipeCatalogDisplayEntry[];
   density?: 'page' | 'compact';
   selectedId?: string;
+  searchQuery?: string;
   onSelectRecipe: (id: RecipeId, aliasId?: RecipeAliasId | null) => void;
   onPreviewRecipe: (id: RecipeId) => void;
   onSelectDefault?: () => void;
@@ -24,6 +29,7 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
   entries,
   density = 'page',
   selectedId,
+  searchQuery = '',
   onSelectRecipe,
   onPreviewRecipe,
   onSelectDefault,
@@ -34,13 +40,48 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
   );
   const isCompact = density === 'compact';
   const listRef = React.useRef<HTMLDivElement>(null);
+  const didInitialFocusRef = React.useRef(false);
   React.useEffect(() => {
-    if (isCompact)
-      listRef.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus();
+    if (!isCompact || didInitialFocusRef.current) return;
+    didInitialFocusRef.current = true;
+    listRef.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus();
   }, [isCompact, selectedId]);
-  const groups = groupRecipeDiscoveryEntries(recipeDiscovery.entries);
-  if (onSelectDefault && !groups.some((group) => group.id === 'create')) {
-    groups.unshift({ id: 'create', label: 'Create & Edit', entries: [] });
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const baseGroups = groupRecipeDiscoveryEntries(recipeDiscovery.entries);
+  if (onSelectDefault && !baseGroups.some((group) => group.id === 'create')) {
+    baseGroups.unshift({ id: 'create', label: 'Create & Edit', entries: [] });
+  }
+  const showDefault =
+    Boolean(onSelectDefault) &&
+    (!normalizedQuery ||
+      'default'.includes(normalizedQuery) ||
+      workflowCardDescription('default').toLowerCase().includes(normalizedQuery));
+
+  const groups = normalizedQuery
+    ? baseGroups
+        .map((group) => ({
+          ...group,
+          entries: group.entries.filter((recipe) => {
+            const desc = isPreferredWorkflow(recipe.id)
+              ? workflowCardDescription(recipe.id)
+              : recipe.description;
+            return (
+              recipe.title.toLowerCase().includes(normalizedQuery) ||
+              desc.toLowerCase().includes(normalizedQuery) ||
+              (group.label ?? '').toLowerCase().includes(normalizedQuery)
+            );
+          }),
+        }))
+        .filter((group) => group.entries.length > 0 || (group.id === 'create' && showDefault))
+    : baseGroups;
+
+  if (groups.length === 0) {
+    return (
+      <div ref={listRef} className="py-8 text-center text-xs text-[color:var(--wb-muted)]">
+        No workflows matched &ldquo;{searchQuery.trim()}&rdquo;.
+      </div>
+    );
   }
 
   return (
@@ -48,6 +89,7 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
       {groups.map((group) => (
         <div
           key={group.id}
+          data-workflow-category={group.id}
           className={isCompact ? 'create-workflow-card-group' : 'grid min-w-0 gap-2'}
           role={group.label ? 'group' : undefined}
           aria-label={group.label ?? undefined}
@@ -63,22 +105,25 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
               {group.label}
             </div>
           )}
-          {group.id === 'create' && onSelectDefault && (
+          {group.id === 'create' && showDefault && (
             <button
               type="button"
               role={isCompact ? 'option' : undefined}
               aria-label="Default"
               aria-selected={isCompact ? !selectedId || selectedId === 'default' : undefined}
               tabIndex={isCompact ? -1 : undefined}
+              title={isCompact ? workflowCardDescription('default') : undefined}
               className={isCompact ? 'create-workflow-option' : 'studio-control text-left'}
               onClick={onSelectDefault}
             >
               {isCompact && <WorkflowCardArt id="default" />}
               <span className="create-workflow-option-text">
                 <strong>Default</strong>
-                <small className="block">
-                  <WorkflowCardDescription id="default" />
-                </small>
+                {!isCompact && (
+                  <small className="block">
+                    <WorkflowCardDescription id="default" />
+                  </small>
+                )}
               </span>
             </button>
           )}
@@ -91,6 +136,7 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
                 : recipe.id === 'character-lab'
                   ? 'Character Lab'
                   : recipe.title.toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
+            const description = cardId ? workflowCardDescription(cardId) : recipe.description;
             return (
               <button
                 key={recipe.id}
@@ -99,6 +145,7 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
                 aria-selected={isCompact ? recipe.id === selectedId : undefined}
                 tabIndex={isCompact ? -1 : undefined}
                 aria-label={`Open ${title.toLowerCase()}`}
+                title={isCompact ? description : undefined}
                 onClick={() => onSelectRecipe(recipe.targetRecipeId, recipe.routeAliasId)}
                 onFocus={() => onPreviewRecipe(recipe.targetRecipeId)}
                 onPointerEnter={() => onPreviewRecipe(recipe.targetRecipeId)}
@@ -125,17 +172,11 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
                 )}
                 <span className={isCompact ? 'create-workflow-option-text' : 'min-w-0 flex-1'}>
                   <strong>{title}</strong>
-                  <small
-                    className={
-                      isCompact ? undefined : 'mt-0.5 block text-xs text-[color:var(--wb-muted)]'
-                    }
-                  >
-                    {isCompact && cardId ? (
-                      <WorkflowCardDescription id={cardId} />
-                    ) : (
-                      recipe.description
-                    )}
-                  </small>
+                  {!isCompact && (
+                    <small className="mt-0.5 block text-xs text-[color:var(--wb-muted)]">
+                      {description}
+                    </small>
+                  )}
                 </span>
                 {!isCompact && (
                   <ArrowRight

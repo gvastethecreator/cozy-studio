@@ -857,7 +857,7 @@ button.studio-status-provider:hover {
 }
 .create-workflow-options {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 .create-workflow-card-group {
@@ -904,7 +904,8 @@ button.studio-status-provider:hover {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
   flex: none;
   border-radius: 6px;
   overflow: hidden;

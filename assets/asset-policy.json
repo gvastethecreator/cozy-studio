@@ -14,8 +14,7 @@
       "assets/brand/",
       "assets/providers/",
       "assets/workflow-cards/",
-      "assets/recipes/cards/",
-      "assets/recipes/styles/previews/"
+      "assets/recipes/cards/"
     ]
   },
   "optionalPacks": [

@@ -140,6 +140,9 @@ export function buildGenerationConfigFromCatalogImage(asset: CatalogImage): Imag
   const googleImageModel = isGoogleImageModel(storedConfig?.googleImageModel)
     ? storedConfig.googleImageModel
     : undefined;
+  const antigravityModel = readString(storedConfig, 'antigravityModel').trim() || undefined;
+  const antigravityReasoningEffort =
+    readString(storedConfig, 'antigravityReasoningEffort').trim() || undefined;
   const aspectRatio = normalizeImageGenRatio(
     readString(storedConfig, 'aspectRatio') || asset.aspectRatio || parsedPrompt.aspectRatio,
     asset.providerId === 'google' && supportsGoogleExtendedImageRatios(googleImageModel),
@@ -166,6 +169,8 @@ export function buildGenerationConfigFromCatalogImage(asset: CatalogImage): Imag
     ...(googleImageModel === GOOGLE_NANO_BANANA_3_MODEL
       ? { googleImageOptions: readGoogleImageOptions(storedConfig?.googleImageOptions) }
       : {}),
+    ...(antigravityModel ? { antigravityModel } : {}),
+    ...(antigravityReasoningEffort ? { antigravityReasoningEffort } : {}),
     outputMimeType:
       storedConfig?.outputMimeType === 'image/gif' ||
       (asset.jobId && asset.mimeType === 'image/gif')

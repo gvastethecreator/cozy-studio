@@ -15,6 +15,9 @@ interface StudioOverlayImageContext {
   handleDelete: StudioImageOverlaysProps['handleDelete'];
   handleGenerate: StudioImageOverlaysProps['handleGenerate'];
   handleAddToContext: StudioImageOverlaysProps['handleAddToContext'];
+  handleEditImage?: StudioImageOverlaysProps['handleEditImage'];
+  handleContinueGoogleInteraction?: StudioImageOverlaysProps['handleContinueGoogleInteraction'];
+  handleUpscaleWithGoogle?: StudioImageOverlaysProps['handleUpscaleWithGoogle'];
   handleLoadRecipe: StudioImageOverlaysProps['handleLoadRecipe'];
   handleToggleFavorite: StudioImageOverlaysProps['handleToggleFavorite'];
   setActiveCarouselId: StudioImageOverlaysProps['setActiveCarouselId'];
@@ -29,6 +32,7 @@ interface StudioOverlayEditorContext {
   isEditingImage: StudioImageOverlaysProps['isEditingImage'];
   imageEditNotice?: StudioImageOverlaysProps['imageEditNotice'];
   requireMask?: StudioImageOverlaysProps['requireMask'];
+  defaultGoogleImageModel?: StudioImageOverlaysProps['defaultGoogleImageModel'];
 }
 
 interface StudioOverlayDebugPanelContext {
@@ -178,6 +182,9 @@ export function buildStudioOverlayController({
       handleDelete: image.handleDelete,
       handleGenerate: image.handleGenerate,
       handleAddToContext: image.handleAddToContext,
+      handleEditImage: image.handleEditImage,
+      handleContinueGoogleInteraction: image.handleContinueGoogleInteraction,
+      handleUpscaleWithGoogle: image.handleUpscaleWithGoogle,
       handleLoadRecipe: image.handleLoadRecipe,
       handleToggleFavorite: image.handleToggleFavorite,
       setActiveCarouselId: image.setActiveCarouselId,
@@ -189,6 +196,7 @@ export function buildStudioOverlayController({
       isEditingImage: editor.isEditingImage,
       imageEditNotice: editor.imageEditNotice,
       requireMask: editor.requireMask,
+      defaultGoogleImageModel: editor.defaultGoogleImageModel,
     },
     systemOverlays: {
       flags: {

@@ -74,6 +74,7 @@ export function buildEditGenerationConfig({
     prompt: trimmedPrompt,
     recipeId: null,
     recipeParams: null,
+    ...(mask ? { outputMimeType: 'image/png' as const } : {}),
     googleImageOptions: generationConfig.googleImageOptions?.thinkingLevel
       ? { thinkingLevel: generationConfig.googleImageOptions.thinkingLevel }
       : undefined,

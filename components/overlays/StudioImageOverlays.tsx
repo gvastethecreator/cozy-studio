@@ -2,6 +2,11 @@ import { useGenerationDraft } from '../../contexts/GenerationContext';
 import { useToastUi } from '../../contexts/GlobalContext';
 import { addToastToStore, removeToastFromStore } from '../../contexts/toastStore';
 import type { ChatgptUsageCopy } from '../../packages/shared/src/chatgptUsage';
+import { GOOGLE_NANO_BANANA_3_MODEL } from '../../packages/shared/src/googleImageContract';
+import {
+  describeImageEditNotice,
+  resolveImageEditorRequiresMask,
+} from '../../lib/grokImagineUiPolicy';
 import { providerBrandChipLabel } from '../../lib/providerBrand';
 import type { ImageGenerationConfig } from '../../types';
 import { OutputBackgroundControl } from '../create/OutputBackgroundControl';
@@ -19,12 +24,21 @@ const ImageEditorModal = React.lazy(() =>
   import('../ImageEditorModal').then((m) => ({ default: m.ImageEditorModal })),
 );
 
-function EditorBackground({ image, providerId }: { image: Attachment; providerId: string }) {
+function EditorBackground({
+  image,
+  providerId,
+  googleImageModel,
+}: {
+  image: Attachment;
+  providerId: string;
+  googleImageModel?: string;
+}) {
   const { generationConfig, updateGenerationConfig } = useGenerationDraft();
   return (
     <OutputBackgroundControl
       config={{ ...generationConfig, recipeId: null, recipeParams: null, attachments: [image] }}
       providerId={providerId}
+      googleImageModel={googleImageModel}
       onChange={(value) => updateGenerationConfig('outputBackground', value)}
     />
   );
@@ -65,6 +79,9 @@ export const StudioImageOverlays: React.FC<
   handleDelete,
   handleGenerate,
   handleAddToContext,
+  handleEditImage,
+  handleContinueGoogleInteraction,
+  handleUpscaleWithGoogle,
   handleLoadRecipe,
   handleToggleFavorite,
   setActiveCarouselId,
@@ -75,10 +92,27 @@ export const StudioImageOverlays: React.FC<
   handleExecuteEdit,
   isEditingImage,
   imageEditNotice,
-  requireMask = true,
+  requireMask,
+  defaultGoogleImageModel,
 }) => {
   const { addToast } = useToastUi();
-  const { draftScopeKey } = useGenerationDraft();
+  const { draftScopeKey, generationConfig, updateGenerationConfig } = useGenerationDraft();
+  const effectiveGoogleImageModel =
+    generationConfig?.googleImageModel ?? defaultGoogleImageModel ?? undefined;
+  const resolvedImageEditNotice =
+    imageEditNotice !== undefined
+      ? imageEditNotice
+      : describeImageEditNotice(providerId, effectiveGoogleImageModel);
+  const resolvedRequireMask =
+    requireMask !== undefined
+      ? requireMask
+      : resolveImageEditorRequiresMask(providerId, effectiveGoogleImageModel);
+  const handleSwitchToNanoBanana3 =
+    providerId === 'google' &&
+    effectiveGoogleImageModel !== GOOGLE_NANO_BANANA_3_MODEL &&
+    typeof updateGenerationConfig === 'function'
+      ? () => updateGenerationConfig('googleImageModel', GOOGLE_NANO_BANANA_3_MODEL)
+      : undefined;
   const editorKey = `${draftScopeKey}:${imageToEdit?.localPath || imageToEdit?.sourceUrl || imageToEdit?.dataUrl || ''}`;
   return (
     <>
@@ -119,6 +153,9 @@ export const StudioImageOverlays: React.FC<
             handleAddToContext(image);
             closeModal();
           }}
+          onEditImage={handleEditImage}
+          onContinueGoogleInteraction={handleContinueGoogleInteraction}
+          onUpscaleWithGoogle={handleUpscaleWithGoogle}
           onLoadConfig={async (config, options) => {
             if (await handleLoadRecipe(config, options)) closeModal();
           }}
@@ -145,8 +182,9 @@ export const StudioImageOverlays: React.FC<
                 image={imageToEdit}
                 onGenerate={handleExecuteEdit}
                 isGenerating={isEditingImage}
-                notice={imageEditNotice}
-                requireMask={requireMask}
+                notice={resolvedImageEditNotice}
+                requireMask={resolvedRequireMask}
+                onSwitchToNanoBanana3={handleSwitchToNanoBanana3}
                 draft={editorDrafts.get(editorKey)}
                 onDraftChange={(draft) => {
                   if (draft) editorDrafts.set(editorKey, draft);
@@ -154,7 +192,11 @@ export const StudioImageOverlays: React.FC<
                 }}
                 backgroundControl={
                   imageToEdit ? (
-                    <EditorBackground image={imageToEdit} providerId={providerId} />
+                    <EditorBackground
+                      image={imageToEdit}
+                      providerId={providerId}
+                      googleImageModel={effectiveGoogleImageModel}
+                    />
                   ) : null
                 }
               />

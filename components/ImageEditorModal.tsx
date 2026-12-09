@@ -5,15 +5,17 @@ import { CozyLoader } from './CozyMascot';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import {
   DesignPencil as Brush,
+  Erase as Eraser,
   Sparks as Sparkles,
-  Trash as Trash2,
-  Undo,
   Xmark as X,
 } from 'iconoir-react';
 import React, { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { isImageEditorApplyDisabled } from '../lib/grokImagineUiPolicy';
+import { useT } from '../lib/i18n';
 import type { Attachment } from '../types';
 import { useLatestRef } from '../hooks/useLatestRef';
+
+type MaskToolMode = 'brush' | 'eraser';
 
 export interface ImageEditorDraft {
   prompt: string;
@@ -28,6 +30,7 @@ interface ImageEditorModalProps {
   isGenerating: boolean;
   notice?: string | null;
   requireMask?: boolean;
+  onSwitchToNanoBanana3?: () => void;
   backgroundControl?: React.ReactNode;
   draft?: ImageEditorDraft;
   onDraftChange: (draft: ImageEditorDraft | null) => void;
@@ -37,15 +40,22 @@ interface ImageEditorControlsPanelProps {
   editPrompt: string;
   onEditPromptChange: (v: string) => void;
   textareaRef: React.RefObject<HTMLTextAreaElement | null>;
+  toolMode: MaskToolMode;
+  onToolModeChange: (v: MaskToolMode) => void;
   brushSize: number;
   onBrushSizeChange: (v: number) => void;
+  maskOpacity: number;
+  onMaskOpacityChange: (v: number) => void;
   historyIndex: number;
   isGenerating: boolean;
   onUndo: () => void;
+  onInvert: () => void;
+  onFill: () => void;
   onReset: () => void;
   onGenerate: () => void;
   notice?: string | null;
   requireMask?: boolean;
+  onSwitchToNanoBanana3?: () => void;
   backgroundControl?: React.ReactNode;
 }
 
@@ -53,26 +63,46 @@ function ImageEditorControlsPanel({
   editPrompt,
   onEditPromptChange,
   textareaRef,
+  toolMode,
+  onToolModeChange,
   brushSize,
   onBrushSizeChange,
+  maskOpacity,
+  onMaskOpacityChange,
   historyIndex,
   isGenerating,
   onUndo,
+  onInvert,
+  onFill,
   onReset,
   onGenerate,
   notice,
   requireMask = true,
+  onSwitchToNanoBanana3,
   backgroundControl,
 }: ImageEditorControlsPanelProps) {
+  const { t } = useT();
   return (
     <div className="studio-inspector custom-scrollbar flex max-h-[44vh] w-full flex-col gap-5 overflow-y-auto bg-[color:var(--wb-panel)] p-4 sm:p-5 md:max-h-none md:w-80 md:gap-6 md:p-5">
       {notice ? (
-        <p
-          role="status"
-          className="text-[11px] font-medium leading-relaxed text-[color:var(--wb-muted)]"
-        >
-          {notice}
-        </p>
+        <div className="space-y-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3">
+          <p
+            role="status"
+            className="text-[11px] font-medium leading-relaxed text-[color:var(--wb-muted)]"
+          >
+            {notice}
+          </p>
+          {onSwitchToNanoBanana3 ? (
+            <Button
+              variant="secondary"
+              type="button"
+              onClick={onSwitchToNanoBanana3}
+              className="h-8 w-full justify-center text-[11px]"
+            >
+              {t('editor.switchToNb3')}
+            </Button>
+          ) : null}
+        </div>
       ) : null}
       <div className="space-y-3 sm:space-y-4">
         <label
@@ -92,43 +122,99 @@ function ImageEditorControlsPanel({
         />
       </div>
 
-      <div className="space-y-5 sm:space-y-8">
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            {<Brush className="size-4 text-[color:var(--wb-dim)]" />}
-            <span>{'Brush Size'}</span>
+      {requireMask ? (
+        <div className="space-y-4">
+          <div role="group" aria-label="Mask tool" className="grid grid-cols-2 gap-2">
+            <Button
+              variant={toolMode === 'brush' ? 'default' : 'ghost'}
+              type="button"
+              aria-pressed={toolMode === 'brush'}
+              onClick={() => onToolModeChange('brush')}
+              className="h-9 justify-center gap-1.5 text-xs"
+            >
+              <Brush width={14} height={14} aria-hidden="true" />
+              <span>{t('editor.brush')}</span>
+            </Button>
+            <Button
+              variant={toolMode === 'eraser' ? 'default' : 'ghost'}
+              type="button"
+              aria-pressed={toolMode === 'eraser'}
+              onClick={() => onToolModeChange('eraser')}
+              className="h-9 justify-center gap-1.5 text-xs"
+            >
+              <Eraser width={14} height={14} aria-hidden="true" />
+              <span>{t('editor.eraser')}</span>
+            </Button>
           </div>
-          <Slider
-            showValue
-            aria-label="Brush Size"
-            value={brushSize}
-            min={5}
-            max={180}
-            step={5}
-            onValueChange={onBrushSizeChange}
-          />
-        </div>
 
-        <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            type="button"
-            onClick={onUndo}
-            disabled={historyIndex < 0}
-            className="flex-1 h-11 flex items-center justify-center gap-2 bg-white/3 rounded-[var(--wb-radius)] text-[length:var(--wbp-label)] font-semibold tracking-normal hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)]  transition-[color,background-color,border-color,opacity,box-shadow,transform]"
-          >
-            Undo
-          </Button>
-          <Button
-            variant="ghost"
-            type="button"
-            onClick={onReset}
-            className="flex-1 h-11 flex items-center justify-center gap-2 bg-red-500/5 rounded-[var(--wb-radius)] text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-danger)] hover:text-[color:var(--wb-danger)] hover:bg-red-500/10 transition-[color,background-color,border-color,opacity,box-shadow,transform]"
-          >
-            Reset
-          </Button>
+          <div className="flex flex-col gap-2.5">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <Brush className="size-4 text-[color:var(--wb-dim)]" aria-hidden="true" />
+              <span>Brush Size</span>
+            </div>
+            <Slider
+              showValue
+              aria-label="Brush Size"
+              value={brushSize}
+              min={5}
+              max={180}
+              step={5}
+              onValueChange={onBrushSizeChange}
+            />
+          </div>
+
+          <div className="flex flex-col gap-2.5">
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span>{t('editor.maskOpacity')}</span>
+            </div>
+            <Slider
+              showValue
+              aria-label={t('editor.maskOpacity')}
+              value={maskOpacity}
+              min={20}
+              max={90}
+              step={5}
+              onValueChange={onMaskOpacityChange}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              variant="ghost"
+              type="button"
+              onClick={onInvert}
+              className="h-9 justify-center bg-white/3 rounded-[var(--wb-radius)] text-[length:var(--wbp-label)] font-semibold hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)]"
+            >
+              {t('editor.invertMask')}
+            </Button>
+            <Button
+              variant="ghost"
+              type="button"
+              onClick={onFill}
+              className="h-9 justify-center bg-white/3 rounded-[var(--wb-radius)] text-[length:var(--wbp-label)] font-semibold hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)]"
+            >
+              {t('editor.fillMask')}
+            </Button>
+            <Button
+              variant="ghost"
+              type="button"
+              onClick={onUndo}
+              disabled={historyIndex < 0}
+              className="h-9 justify-center bg-white/3 rounded-[var(--wb-radius)] text-[length:var(--wbp-label)] font-semibold hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)]"
+            >
+              Undo
+            </Button>
+            <Button
+              variant="ghost"
+              type="button"
+              onClick={onReset}
+              className="h-9 justify-center bg-red-500/5 rounded-[var(--wb-radius)] text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-danger)] hover:text-[color:var(--wb-danger)] hover:bg-red-500/10"
+            >
+              Reset
+            </Button>
+          </div>
         </div>
-      </div>
+      ) : null}
 
       {backgroundControl}
       <div className="mt-auto">
@@ -160,11 +246,19 @@ function useImageEditor({
   image,
   onGenerate,
   isGenerating,
+  requireMask = true,
   draft,
   onDraftChange,
 }: Pick<
   ImageEditorModalProps,
-  'isOpen' | 'onClose' | 'image' | 'onGenerate' | 'isGenerating' | 'draft' | 'onDraftChange'
+  | 'isOpen'
+  | 'onClose'
+  | 'image'
+  | 'onGenerate'
+  | 'isGenerating'
+  | 'requireMask'
+  | 'draft'
+  | 'onDraftChange'
 >) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -187,7 +281,9 @@ function useImageEditor({
     promptRef.current = prompt;
     saveDraft();
   };
+  const [toolMode, setToolMode] = useState<MaskToolMode>('brush');
   const [brushSize, setBrushSize] = useState(40);
+  const [maskOpacity, setMaskOpacity] = useState(55);
   const isDrawingRef = useRef(false);
   const historyRef = useRef<(ImageData | null)[]>([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
@@ -305,6 +401,7 @@ function useImageEditor({
   }, []);
 
   const startDrawing = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!requireMask) return;
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
     moveBrushCursor(e.clientX, e.clientY);
@@ -312,9 +409,10 @@ function useImageEditor({
     const ctx = canvasRef.current?.getContext('2d');
     if (!ctx) return;
     const { x, y } = getPointerPos(e);
+    ctx.globalCompositeOperation = toolMode === 'eraser' ? 'destination-out' : 'source-over';
     ctx.beginPath();
     ctx.moveTo(x, y);
-    ctx.fillStyle = 'white';
+    ctx.fillStyle = '#ff4d8d';
     ctx.beginPath();
     ctx.arc(
       x,
@@ -331,7 +429,7 @@ function useImageEditor({
 
   const draw = (e: React.PointerEvent<HTMLCanvasElement>) => {
     moveBrushCursor(e.clientX, e.clientY);
-    if (!isDrawingRef.current) return;
+    if (!isDrawingRef.current || !requireMask) return;
     e.preventDefault();
     const ctx = canvasRef.current?.getContext('2d');
     if (!ctx) return;
@@ -340,9 +438,10 @@ function useImageEditor({
     const rect = canvasRef.current!.getBoundingClientRect();
     const scale = canvasRef.current!.width / rect.width;
 
+    ctx.globalCompositeOperation = toolMode === 'eraser' ? 'destination-out' : 'source-over';
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'white';
+    ctx.strokeStyle = '#ff4d8d';
     ctx.lineWidth = brushSize * scale;
     ctx.lineTo(x, y);
     ctx.stroke();
@@ -391,17 +490,34 @@ function useImageEditor({
   };
 
   const handleGenerate = () => {
-    if (!image || isGenerating || !canvasRef.current) return;
+    if (!image || isGenerating) return;
+    if (!requireMask) {
+      onGenerate(image, '', editPrompt);
+      return;
+    }
+    if (!canvasRef.current) return;
 
+    const width = canvasRef.current.width;
+    const height = canvasRef.current.height;
+    const sourceCtx = canvasRef.current.getContext('2d', { willReadFrequently: true });
     const tempCanvas = document.createElement('canvas');
-    tempCanvas.width = canvasRef.current.width;
-    tempCanvas.height = canvasRef.current.height;
+    tempCanvas.width = width;
+    tempCanvas.height = height;
     const tCtx = tempCanvas.getContext('2d');
-    if (!tCtx) return;
+    if (!sourceCtx || !tCtx) return;
 
-    tCtx.fillStyle = 'black';
-    tCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
-    tCtx.drawImage(canvasRef.current, 0, 0);
+    // Export a crisp binary PNG mask (white #FFFFFF = editable, black #000000 = preserved).
+    const sourcePixels = sourceCtx.getImageData(0, 0, width, height).data;
+    const output = tCtx.createImageData(width, height);
+    const outData = output.data;
+    for (let offset = 0; offset < sourcePixels.length; offset += 4) {
+      const editable = (sourcePixels[offset + 3] ?? 0) > 127 ? 255 : 0;
+      outData[offset] = editable;
+      outData[offset + 1] = editable;
+      outData[offset + 2] = editable;
+      outData[offset + 3] = 255;
+    }
+    tCtx.putImageData(output, 0, 0);
 
     onGenerate(image, tempCanvas.toDataURL('image/png'), editPrompt);
   };
@@ -420,9 +536,38 @@ function useImageEditor({
 
   const handleReset = useCallback(() => {
     const ctx = canvasRef.current?.getContext('2d');
-    if (ctx && canvasRef.current)
+    if (ctx && canvasRef.current) {
+      ctx.globalCompositeOperation = 'source-over';
       ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+    }
     saveHistory(null);
+  }, [saveHistory]);
+
+  const handleInvert = useCallback(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('2d', { willReadFrequently: true });
+    if (!canvas || !ctx) return;
+    const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const pixels = data.data;
+    for (let offset = 0; offset < pixels.length; offset += 4) {
+      const wasPainted = (pixels[offset + 3] ?? 0) > 127;
+      pixels[offset] = 255;
+      pixels[offset + 1] = 77;
+      pixels[offset + 2] = 141;
+      pixels[offset + 3] = wasPainted ? 0 : 255;
+    }
+    ctx.putImageData(data, 0, 0);
+    saveHistory();
+  }, [saveHistory]);
+
+  const handleFill = useCallback(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#ff4d8d';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    saveHistory();
   }, [saveHistory]);
 
   return {
@@ -431,13 +576,19 @@ function useImageEditor({
     brushCursorRef,
     editPrompt,
     setEditPrompt: changePrompt,
+    toolMode,
+    setToolMode,
     brushSize,
     setBrushSize,
+    maskOpacity,
+    setMaskOpacity,
     historyIndex,
     textareaRef,
     handleClose,
     handleGenerate,
     handleUndo,
+    handleInvert,
+    handleFill,
     handleReset,
     startDrawing,
     draw,
@@ -454,6 +605,7 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
   isGenerating,
   notice,
   requireMask = true,
+  onSwitchToNanoBanana3,
   backgroundControl,
   draft,
   onDraftChange,
@@ -466,19 +618,34 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
     brushCursorRef,
     editPrompt,
     setEditPrompt,
+    toolMode,
+    setToolMode,
     brushSize,
     setBrushSize,
+    maskOpacity,
+    setMaskOpacity,
     historyIndex,
     textareaRef,
     handleClose,
     handleGenerate,
     handleUndo,
+    handleInvert,
+    handleFill,
     handleReset,
     startDrawing,
     draw,
     stopDrawing,
     discardDraft,
-  } = useImageEditor({ isOpen, onClose, image, onGenerate, isGenerating, draft, onDraftChange });
+  } = useImageEditor({
+    isOpen,
+    onClose,
+    image,
+    onGenerate,
+    isGenerating,
+    requireMask,
+    draft,
+    onDraftChange,
+  });
 
   return (
     <Dialog
@@ -556,32 +723,46 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
               onPointerUp={stopDrawing}
               onPointerCancel={stopDrawing}
               onPointerLeave={stopDrawing}
-              className="relative z-10 cursor-none touch-none opacity-50 shadow-[0_0_100px_rgba(255,255,255,0.05)]"
+              className={`relative z-10 shadow-[0_0_100px_rgba(255,255,255,0.05)] ${requireMask ? 'cursor-none touch-none' : 'pointer-events-none opacity-0'}`}
+              style={requireMask ? { opacity: maskOpacity / 100 } : undefined}
             />
-            <div
-              ref={brushCursorRef}
-              className="fixed pointer-events-none border border-[color:var(--wb-line)] shadow-2xl rounded-full mix-blend-difference z-110"
-              style={{
-                width: brushSize,
-                height: brushSize,
-                transform: `translate(-50%, -50%)`,
-              }}
-            />
+            {requireMask ? (
+              <div
+                ref={brushCursorRef}
+                className={`fixed pointer-events-none rounded-full mix-blend-difference z-110 border ${
+                  toolMode === 'eraser'
+                    ? 'border-dashed border-white'
+                    : 'border-[color:var(--wb-line)] shadow-2xl'
+                }`}
+                style={{
+                  width: brushSize,
+                  height: brushSize,
+                  transform: `translate(-50%, -50%)`,
+                }}
+              />
+            ) : null}
           </div>
 
           <ImageEditorControlsPanel
             editPrompt={editPrompt}
             onEditPromptChange={setEditPrompt}
             textareaRef={textareaRef}
+            toolMode={toolMode}
+            onToolModeChange={setToolMode}
             brushSize={brushSize}
             onBrushSizeChange={setBrushSize}
+            maskOpacity={maskOpacity}
+            onMaskOpacityChange={setMaskOpacity}
             historyIndex={historyIndex}
             isGenerating={isGenerating}
             onUndo={handleUndo}
+            onInvert={handleInvert}
+            onFill={handleFill}
             onReset={handleReset}
             onGenerate={handleGenerate}
             notice={notice}
             requireMask={requireMask}
+            onSwitchToNanoBanana3={onSwitchToNanoBanana3}
             backgroundControl={backgroundControl}
           />
         </div>

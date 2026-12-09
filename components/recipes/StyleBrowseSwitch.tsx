@@ -7,12 +7,14 @@ export function StyleBrowseSwitch({
   onCatalog,
   onExplore,
   focusReturn = false,
+  showExplore = true,
 }: {
   catalogOpen: boolean;
   expanded: boolean;
   onCatalog: () => void;
   onExplore: () => void;
   focusReturn?: boolean;
+  showExplore?: boolean;
 }) {
   return (
     <div className="cs-browse" role="group" aria-label="Style browsing">
@@ -27,16 +29,18 @@ export function StyleBrowseSwitch({
         <Library width={14} height={14} />
         <span>Catalog</span>
       </Button>
-      <Button
-        variant="ghost"
-        type="button"
-        aria-label="Explore styles"
-        aria-pressed={catalogOpen && expanded}
-        onClick={onExplore}
-      >
-        <Compass width={14} height={14} />
-        <span>Explore</span>
-      </Button>
+      {showExplore ? (
+        <Button
+          variant="ghost"
+          type="button"
+          aria-label="Explore styles"
+          aria-pressed={catalogOpen && expanded}
+          onClick={onExplore}
+        >
+          <Compass width={14} height={14} />
+          <span>Explore</span>
+        </Button>
+      ) : null}
     </div>
   );
 }

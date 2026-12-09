@@ -756,6 +756,7 @@ function CompactStyleSelectorView({ model }: { model: CompactStyleSelectorViewMo
           catalogOpen={catalogOpen}
           expanded={catalogExpanded}
           focusReturn
+          showExplore={false}
           onCatalog={() => {
             closeMenu(false);
             closeWeight(false);

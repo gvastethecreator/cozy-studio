@@ -260,6 +260,7 @@ function StylePresetCardActions({
         size="icon"
         type="button"
         aria-label={`${favorite ? 'Unfavorite' : 'Favorite'} ${presetDisplayName}`}
+        data-tooltip={favorite ? 'Remove favorite' : 'Favorite'}
         aria-pressed={favorite}
         onClick={() => onToggleFavorite(preset.id)}
       >
@@ -270,6 +271,7 @@ function StylePresetCardActions({
         size="icon"
         type="button"
         aria-label={`Information about ${presetDisplayName}`}
+        data-tooltip="Details & preview"
         onClick={(event) => {
           event.stopPropagation();
           onInspect(preset);
@@ -284,6 +286,7 @@ function StylePresetCardActions({
         aria-label={
           copied ? `Prompt copied for ${presetDisplayName}` : `Copy prompt for ${presetDisplayName}`
         }
+        data-tooltip={copied ? 'Copied' : 'Copy prompt'}
         onClick={(event) => onCopy(event, preset)}
       >
         {copied ? <Check width={16} height={16} /> : <Copy width={16} height={16} />}
@@ -294,6 +297,7 @@ function StylePresetCardActions({
           size="icon"
           type="button"
           aria-label={`Use ${presetDisplayName} as prompt`}
+          data-tooltip="Use as prompt"
           onClick={(event) => {
             event.stopPropagation();
             onUsePrompt(preset);

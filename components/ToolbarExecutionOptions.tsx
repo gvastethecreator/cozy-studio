@@ -1,51 +1,38 @@
 import React from 'react';
-import { Check } from 'iconoir-react';
+import { Check, Computer as Monitor, Xmark } from 'iconoir-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
+import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { Toggle } from '@/components/ui/toggle';
-import {
-  formatCodexModelLabel,
-  formatCodexSpeedLabel,
-  getCodexSpeedOptions,
-} from '../lib/codexExecution';
+import { CozyLoader as Loader2 } from './CozyMascot';
+import type { ImageGenerationConfig } from '../types';
+import { formatCodexModelLabel, getCodexSpeedOptions } from '../lib/codexExecution';
+import { useT } from '../lib/i18n';
 import type { CodexModel } from '../packages/shared/src';
-import { GOOGLE_NANO_BANANA_3_MODEL } from '../packages/shared/src/googleImageContract';
+import { formatAntigravityModelLabel } from '../packages/shared/src/antigravityUsage';
+import { describeGoogleImageModelCapabilities } from '../packages/shared/src/googleImageContract';
 import type { ToolbarModel } from './Toolbar';
 
-function ToolbarGoogleExecutionOptions({ model }: { model: ToolbarModel }) {
+function ToolbarGoogleModelOptions({ model }: { model: ToolbarModel }) {
   const {
     googleImageModels,
     selectedGoogleImageModel,
-    googleImageSizes,
-    selectedGoogleImageSize,
     handleSelectGoogleImageModel,
-    handleSelectGoogleImageSize,
     generationConfig,
     updateConfig,
   } = model;
-  const nanoBanana3 = selectedGoogleImageModel?.id === GOOGLE_NANO_BANANA_3_MODEL;
-  const options = generationConfig.googleImageOptions ?? {};
-  const operation = options.operation ?? 'prompt';
-  const thinkingLevel = options.thinkingLevel ?? 'default';
-  const operations = [
-    { id: 'prompt', label: 'Generate / edit' },
-    { id: 'upscale', label: 'Upscale sources' },
-    { id: 'svg_layering', label: 'Layered SVG' },
-  ] as const;
-  const promptTemplates = [
-    [
-      'Decompose layers',
-      'Decompose the input image into 3–6 registered full-canvas layers, with the inpainted background first and the remaining foreground objects on separate transparent PNGs.',
-    ],
-    [
-      'Isolate objects',
-      'Isolate the requested objects from the input on separate transparent RGBA PNGs, keeping the original shapes and colors.',
-    ],
-    ['Depth map', 'Generate a pixel-aligned monocular metric depth map for the input image.'],
-    ['Normal map', 'Generate a pixel-aligned RGB surface normal map for the input image.'],
-    [
-      'Segmentation map',
-      'Generate a pixel-aligned color-coded segmentation map for the input image.',
-    ],
-  ] as const;
+  const capabilities = describeGoogleImageModelCapabilities(selectedGoogleImageModel?.id);
+  const capabilitySummary = [
+    `${capabilities.sizes[0]}–${capabilities.sizes.at(-1)}`,
+    `${capabilities.maxReferenceImages} refs`,
+    capabilities.supportsTransparentBackground ? 'Transparent' : null,
+    capabilities.supportsUpscale ? 'Upscale' : null,
+    capabilities.supportsSvgLayering ? 'SVG' : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
   return (
     <div className="create-execution-body">
       <section aria-labelledby="google-image-model-label">
@@ -53,10 +40,9 @@ function ToolbarGoogleExecutionOptions({ model }: { model: ToolbarModel }) {
         <div className="create-execution-options">
           <Toggle
             variant="default"
-
             pressed={!generationConfig.googleImageModel}
             onClick={() => updateConfig('googleImageModel', undefined)}
-            className=" create-execution-choice"
+            className="create-execution-choice"
           >
             <span className="create-execution-copy">
               <strong>Account default</strong>
@@ -70,13 +56,12 @@ function ToolbarGoogleExecutionOptions({ model }: { model: ToolbarModel }) {
             return (
               <Toggle
                 variant="default"
-
                 key={imageModel.id}
                 data-google-image-model={imageModel.id}
                 pressed={isSelected}
                 aria-label={imageModel.displayName}
                 onClick={() => handleSelectGoogleImageModel(imageModel)}
-                className=" create-execution-choice"
+                className="create-execution-choice"
               >
                 <span className="create-execution-copy">
                   <strong>{imageModel.displayName}</strong>
@@ -86,132 +71,73 @@ function ToolbarGoogleExecutionOptions({ model }: { model: ToolbarModel }) {
             );
           })}
         </div>
+        <p className="mt-1.5 text-[11px] leading-relaxed text-[color:var(--wb-muted)]">
+          {capabilitySummary}
+        </p>
       </section>
-      <section aria-labelledby="google-image-size-label">
-        <h4 id="google-image-size-label">Output size</h4>
-        <div className="create-execution-sizes" role="group" aria-label="Google image size">
-          {googleImageSizes.map((size) => (
-            <Toggle
-              variant="default"
+    </div>
+  );
+}
 
-              key={size}
-              data-google-image-size={size}
-              pressed={selectedGoogleImageSize === size}
-              aria-label={`Google image size: ${size}`}
-              onClick={() => handleSelectGoogleImageSize(size)}
-              className=" create-execution-choice"
-            >
-              <span className="create-execution-copy">
-                <strong>{size}</strong>
-              </span>
-            </Toggle>
-          ))}
+function ToolbarAntigravityModelOptions({ model }: { model: ToolbarModel }) {
+  const { t } = useT();
+  const {
+    antigravityModels,
+    antigravityDefaultModel,
+    generationConfig,
+    handleSelectAntigravityModel,
+  } = model;
+  const selectedModelId = generationConfig.antigravityModel?.trim() || '';
+  const defaultLabel = antigravityDefaultModel
+    ? `CLI default (${formatAntigravityModelLabel(
+        antigravityDefaultModel,
+        antigravityModels.find((entry) => entry.id === antigravityDefaultModel)?.label,
+      )})`
+    : 'CLI default';
+
+  return (
+    <div className="create-execution-body">
+      <section aria-labelledby="antigravity-model-label">
+        <h4 id="antigravity-model-label">{t('composer.antigravity.modelLabel')}</h4>
+        <div className="create-execution-model-list">
+          <Toggle
+            variant="default"
+            pressed={!selectedModelId}
+            onClick={() => handleSelectAntigravityModel(undefined)}
+            className="create-execution-choice"
+          >
+            <span className="create-execution-copy">
+              <strong>{defaultLabel}</strong>
+            </span>
+            {!selectedModelId && <Check width={14} height={14} aria-hidden="true" />}
+          </Toggle>
+          {antigravityModels.map((entry) => {
+            const isSelected = entry.id === selectedModelId;
+            const isRecommended = entry.id === antigravityDefaultModel;
+            return (
+              <Toggle
+                variant="default"
+                key={entry.id}
+                data-antigravity-model={entry.id}
+                pressed={isSelected}
+                aria-label={entry.label}
+                onClick={() => handleSelectAntigravityModel(entry.id)}
+                className="create-execution-choice"
+              >
+                <span className="create-execution-copy">
+                  <strong>{entry.label}</strong>
+                </span>
+                {isRecommended ? (
+                  <span className="create-execution-badge">
+                    {t('composer.antigravity.recommended')}
+                  </span>
+                ) : null}
+                {isSelected && <Check width={14} height={14} aria-hidden="true" />}
+              </Toggle>
+            );
+          })}
         </div>
       </section>
-      {nanoBanana3 && (
-        <>
-          <section aria-labelledby="google-image-operation-label">
-            <h4 id="google-image-operation-label">Nano Banana 3 operation</h4>
-            <div className="create-execution-options">
-              {operations.map((item) => (
-                <Toggle
-                  key={item.id}
-                  pressed={operation === item.id}
-                  className="create-execution-choice"
-                  onClick={() => {
-                    updateConfig('googleImageOptions', {
-                      ...options,
-                      operation: item.id === 'prompt' ? undefined : item.id,
-                      ...(item.id === 'svg_layering' ? { previousInteractionId: undefined } : {}),
-                    });
-                    if (
-                      item.id === 'upscale' &&
-                      (selectedGoogleImageSize === '1K' || !selectedGoogleImageSize)
-                    ) {
-                      updateConfig('imageSize', '2K');
-                    }
-                  }}
-                >
-                  {item.label}
-                </Toggle>
-              ))}
-            </div>
-            {operation === 'prompt' && (
-              <>
-                <p className="text-xs text-muted-foreground">
-                  Add a source image and choose a prompt template, or write your own.
-                </p>
-                <div className="create-execution-options">
-                  {promptTemplates.map(([label, prompt]) => (
-                    <button
-                      key={label}
-                      type="button"
-                      className="create-execution-choice studio-ghost-control text-sm"
-                      onClick={() => {
-                        const current = model.localPrompt.trim();
-                        model.setLocalPrompt(current ? `${current}\n\n${prompt}` : prompt);
-                      }}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-            {operation === 'upscale' && (
-              <p className="text-xs text-muted-foreground">
-                Preserves source composition, aspect ratio and background. For 8K, use a 2K source.
-              </p>
-            )}
-          </section>
-          {operation !== 'svg_layering' && (
-            <section aria-labelledby="google-interaction-label">
-              <h4 id="google-interaction-label">Continue previous interaction (optional)</h4>
-              <input
-                aria-labelledby="google-interaction-label"
-                value={options.previousInteractionId ?? ''}
-                maxLength={512}
-                placeholder="Google interaction ID"
-                className="studio-ghost-control w-full min-h-10 px-3 text-sm"
-                onChange={(event) =>
-                  updateConfig('googleImageOptions', {
-                    ...options,
-                    previousInteractionId: event.target.value || undefined,
-                  })
-                }
-              />
-              <p className="text-xs text-muted-foreground">
-                Reuse provider-side context. For upscale, omit source files when entering an
-                interaction ID.
-              </p>
-            </section>
-          )}
-          {operation !== 'upscale' && (
-            <section aria-labelledby="google-image-thinking-label">
-              <h4 id="google-image-thinking-label">Thinking level</h4>
-              <div className="create-execution-options">
-                {(['default', 'minimal', 'medium', 'high'] as const).map((level) => (
-                  <Toggle
-                    key={level}
-                    pressed={thinkingLevel === level}
-                    className="create-execution-choice"
-                    onClick={() =>
-                      updateConfig('googleImageOptions', {
-                        ...options,
-                        thinkingLevel: level === 'default' ? undefined : level,
-                      })
-                    }
-                  >
-                    {level === 'default'
-                      ? 'Provider default'
-                      : level[0].toUpperCase() + level.slice(1)}
-                  </Toggle>
-                ))}
-              </div>
-            </section>
-          )}
-        </>
-      )}
     </div>
   );
 }
@@ -220,90 +146,67 @@ export default function ToolbarExecutionOptions({ model }: { model: ToolbarModel
   const {
     activeProviderId,
     selectedCodexTransport,
-    showSizeControl,
-    executionImageSizeOptions,
-    selectedExecutionImageSize,
-    handleSelectExecutionImageSize,
+    isLoadingCodexModelCatalog,
+    executionSourceMessage,
+    setIsExecutionOpen,
   } = model;
-  if (activeProviderId === 'google') {
-    return <ToolbarGoogleExecutionOptions model={model} />;
-  }
+  const body =
+    activeProviderId === 'google' ? (
+      <ToolbarGoogleModelOptions model={model} />
+    ) : activeProviderId === 'antigravity' ? (
+      <ToolbarAntigravityModelOptions model={model} />
+    ) : selectedCodexTransport === 'subscription_http' ? (
+      <div className="create-execution-body">
+        <ToolbarImageModels model={model} />
+      </div>
+    ) : (
+      <div className="create-execution-body">
+        <ToolbarCodexModels model={model} />
+      </div>
+    );
   return (
-    <div className="create-execution-body">
-      <ToolbarTextModels model={model} />
-
-      {selectedCodexTransport === 'subscription_http' ? (
-        <>
-          <ToolbarImageModels model={model} />
-          {showSizeControl && (
-            <section aria-labelledby="codex-image-size-label">
-              <h4 id="codex-image-size-label">Output size</h4>
-              <div className="create-execution-sizes" role="group" aria-label="ChatGPT image size">
-                {executionImageSizeOptions.map((option) => (
-                  <Toggle
-                    variant="default"
-
-                    key={option.tier}
-                    data-codex-image-size={option.tier}
-                    pressed={selectedExecutionImageSize?.tier === option.tier}
-                    aria-label={`${option.tier}: ${option.width}×${option.height}`}
-                    data-tooltip={`${option.width}×${option.height}${option.experimental ? ' · experimental' : ''}`}
-                    onClick={() => handleSelectExecutionImageSize(option.tier)}
-                    className=" create-execution-choice"
-                  >
-                    <span className="create-execution-copy">
-                      <strong>{option.tier}</strong>
-                      <small>
-                        {option.width}×{option.height}
-                      </small>
-                    </span>
-                  </Toggle>
-                ))}
-              </div>
-              {selectedExecutionImageSize?.experimental && (
-                <p className="create-execution-note">
-                  ChatGPT marks output above 2560×1440 as experimental.
-                </p>
-              )}
-            </section>
-          )}
-          <p className="create-execution-note">Reasoning and speed are managed by ChatGPT.</p>
-        </>
-      ) : (
-        <ToolbarExecutionTuning model={model} />
+    <>
+      <header className="create-execution-header">
+        <div>
+          <h3>Model</h3>
+        </div>
+        {activeProviderId === 'codex' && isLoadingCodexModelCatalog && (
+          <Loader2 size={14} className="animate-spin" />
+        )}
+        <Button
+          variant="secondary"
+          size="icon"
+          type="button"
+          aria-label="Close generation settings"
+          onClick={() => setIsExecutionOpen(false)}
+          className=""
+        >
+          <Xmark width={14} height={14} />
+        </Button>
+      </header>
+      {body}
+      {executionSourceMessage && (
+        <div className="create-execution-warning">{executionSourceMessage}</div>
       )}
-    </div>
+    </>
   );
 }
 
-function ToolbarTextModels({ model }: { model: ToolbarModel }) {
-  const {
-    selectedCodexTransport,
-    selectedExecutionModel,
-    generationConfig,
-    codexModels,
-    handleSelectExecutionModel,
-  } = model;
+function ToolbarCodexModels({ model }: { model: ToolbarModel }) {
+  const { selectedExecutionModel, codexModels, handleSelectExecutionModel } = model;
   return (
     <section aria-labelledby="codex-execution-model-label">
-      <h4 id="codex-execution-model-label">Text model</h4>
-      {selectedCodexTransport === 'subscription_http' ? (
-        <div className="create-execution-managed">
-          <strong>{selectedExecutionModel?.displayName || generationConfig.executionModel}</strong>
-          <span>Managed by ChatGPT</span>
-        </div>
-      ) : (
-        <div className="create-execution-model-list">
-          {codexModels.map((model) => (
-            <ToolbarTextModelOption
-              key={model.id}
-              model={model}
-              isSelected={model.id === selectedExecutionModel?.id}
-              onSelect={handleSelectExecutionModel}
-            />
-          ))}
-        </div>
-      )}
+      <h4 id="codex-execution-model-label">Codex model</h4>
+      <div className="create-execution-model-list">
+        {codexModels.map((entry) => (
+          <ToolbarTextModelOption
+            key={entry.id}
+            model={entry}
+            isSelected={entry.id === selectedExecutionModel?.id}
+            onSelect={handleSelectExecutionModel}
+          />
+        ))}
+      </div>
     </section>
   );
 }
@@ -317,10 +220,9 @@ function ToolbarImageModels({ model }: { model: ToolbarModel }) {
       <div className="create-execution-options">
         <Toggle
           variant="default"
-
           pressed={!generationConfig.codexImageModel}
           onClick={() => updateConfig('codexImageModel', undefined)}
-          className=" create-execution-choice"
+          className="create-execution-choice"
         >
           <span className="create-execution-copy">
             <strong>Account default</strong>
@@ -332,13 +234,12 @@ function ToolbarImageModels({ model }: { model: ToolbarModel }) {
           return (
             <Toggle
               variant="default"
-
               key={imageModel.id}
               data-codex-image-model={imageModel.id}
               pressed={isSelected}
               aria-label={`${imageModel.displayName}${imageModel.id.startsWith('gpt-image-2.6-') ? ' (requested alias)' : ''}`}
               onClick={() => handleSelectExecutionImageModel(imageModel)}
-              className=" create-execution-choice"
+              className="create-execution-choice"
             >
               <span className="create-execution-copy">
                 <strong>{imageModel.displayName}</strong>
@@ -358,62 +259,6 @@ function ToolbarImageModels({ model }: { model: ToolbarModel }) {
   );
 }
 
-function ToolbarExecutionTuning({ model }: { model: ToolbarModel }) {
-  const {
-    executionReasoningOptions,
-    generationConfig,
-    updateConfig,
-    executionSpeedOptions,
-    handleSelectExecutionSpeed,
-  } = model;
-  return (
-    <div className="create-execution-tuning">
-      <section aria-labelledby="codex-reasoning-label">
-        <h4 id="codex-reasoning-label">Reasoning</h4>
-        <div className="create-execution-segments">
-          {executionReasoningOptions.map((effort) => {
-            const isManaged = effort === 'provider_default';
-            const label = isManaged ? 'Auto' : effort.charAt(0).toUpperCase() + effort.slice(1);
-            return (
-              <Toggle
-                variant="default"
-
-                key={effort}
-                aria-label={`Reasoning: ${isManaged ? 'Managed' : effort}`}
-                pressed={generationConfig.executionReasoningEffort === effort}
-                onClick={() => {
-                  if (!isManaged) updateConfig('executionReasoningEffort', effort);
-                }}
-                className=" create-execution-choice"
-              >
-                {label}
-              </Toggle>
-            );
-          })}
-        </div>
-      </section>
-      <section aria-labelledby="codex-speed-label">
-        <h4 id="codex-speed-label">Speed</h4>
-        <div className="create-execution-segments">
-          {executionSpeedOptions.map((speed) => (
-            <Toggle
-              variant="default"
-
-              key={speed}
-              aria-label={`Speed: ${formatCodexSpeedLabel(speed)}`}
-              pressed={generationConfig.executionSpeed === speed}
-              onClick={() => handleSelectExecutionSpeed(speed)}
-              className=" create-execution-choice"
-            >
-              {formatCodexSpeedLabel(speed)}
-            </Toggle>
-          ))}
-        </div>
-      </section>
-    </div>
-  );
-}
-
 const ToolbarTextModelOption = React.memo(function ToolbarTextModelOption({
   model,
   isSelected,
@@ -427,13 +272,12 @@ const ToolbarTextModelOption = React.memo(function ToolbarTextModelOption({
   return (
     <Toggle
       variant="default"
-
       data-codex-model={model.id}
       pressed={isSelected}
       aria-label={modelLabel}
       data-tooltip={model.description || modelLabel}
       onClick={() => onSelect(model)}
-      className=" create-execution-choice"
+      className="create-execution-choice"
     >
       <span className="create-execution-copy">
         <strong>{model.displayName || modelLabel}</strong>
@@ -446,3 +290,347 @@ const ToolbarTextModelOption = React.memo(function ToolbarTextModelOption({
     </Toggle>
   );
 });
+
+const NANO_BANANA_3_PROMPT_TEMPLATES = [
+  [
+    'Decompose layers',
+    'Decompose the input image into 3–6 registered full-canvas layers, with the inpainted background first and the remaining foreground objects on separate transparent PNGs.',
+  ],
+  [
+    'Isolate objects',
+    'Isolate the requested objects from the input on separate transparent RGBA PNGs, keeping the original shapes and colors.',
+  ],
+  ['Depth map', 'Generate a pixel-aligned monocular metric depth map for the input image.'],
+  ['Normal map', 'Generate a pixel-aligned RGB surface normal map for the input image.'],
+  [
+    'Segmentation map',
+    'Generate a pixel-aligned color-coded segmentation map for the input image.',
+  ],
+] as const;
+
+export function ToolbarNanoBananaAdvanced({
+  options,
+  operation,
+  localPrompt,
+  setLocalPrompt,
+  updateGoogleOptions,
+}: {
+  options: NonNullable<ImageGenerationConfig['googleImageOptions']>;
+  operation: 'prompt' | 'upscale' | 'svg_layering';
+  localPrompt: string;
+  setLocalPrompt: (prompt: string) => void;
+  updateGoogleOptions: (next: ImageGenerationConfig['googleImageOptions']) => void;
+}) {
+  return (
+    <div className="mt-2 flex flex-col gap-2">
+      <div className="flex items-center gap-1.5">
+        <Input
+          aria-label="Continue previous interaction"
+          value={options.previousInteractionId ?? ''}
+          maxLength={512}
+          placeholder="Google interaction ID"
+          className="min-w-0 flex-1 font-mono text-xs"
+          onChange={(event) =>
+            updateGoogleOptions({
+              ...options,
+              previousInteractionId: event.target.value || undefined,
+            })
+          }
+        />
+        {options.previousInteractionId ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            type="button"
+            aria-label="Clear previous interaction ID"
+            onClick={() =>
+              updateGoogleOptions({
+                ...options,
+                previousInteractionId: undefined,
+              })
+            }
+            className="size-8 shrink-0"
+          >
+            <Xmark width={14} height={14} aria-hidden="true" />
+          </Button>
+        ) : null}
+      </div>
+      {operation === 'prompt' && (
+        <div className="flex flex-wrap gap-1">
+          {NANO_BANANA_3_PROMPT_TEMPLATES.map(([label, prompt]) => (
+            <Button
+              key={label}
+              variant="secondary"
+              type="button"
+              size="xs"
+              onClick={() => {
+                const current = localPrompt.trim();
+                setLocalPrompt(current ? `${current}\n\n${prompt}` : prompt);
+              }}
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function ToolbarActiveGoogleChips({
+  options,
+  updateGoogleOptions,
+}: {
+  options: NonNullable<ImageGenerationConfig['googleImageOptions']>;
+  updateGoogleOptions: (next: ImageGenerationConfig['googleImageOptions']) => void;
+}) {
+  const { t } = useT();
+  const chips: Array<{ key: string; label: string; clear: () => void }> = [];
+  if (options.operation === 'upscale') {
+    chips.push({
+      key: 'upscale',
+      label: t('composer.google.upscaleChip'),
+      clear: () => updateGoogleOptions({ ...options, operation: undefined }),
+    });
+  } else if (options.operation === 'svg_layering') {
+    chips.push({
+      key: 'svg_layering',
+      label: t('composer.google.svgChip'),
+      clear: () => updateGoogleOptions({ ...options, operation: undefined }),
+    });
+  }
+  if (options.previousInteractionId?.trim()) {
+    const shortId = options.previousInteractionId.trim();
+    const previewId = shortId.length > 14 ? `${shortId.slice(0, 12)}…` : shortId;
+    chips.push({
+      key: 'chain',
+      label: `${t('composer.google.chainChip')} (${previewId})`,
+      clear: () => updateGoogleOptions({ ...options, previousInteractionId: undefined }),
+    });
+  }
+  if (options.thinkingLevel && options.operation !== 'upscale') {
+    chips.push({
+      key: 'thinking',
+      label: t('composer.google.thinkingChip', { level: options.thinkingLevel }),
+      clear: () => updateGoogleOptions({ ...options, thinkingLevel: undefined }),
+    });
+  }
+  if (chips.length === 0) return null;
+  return (
+    <div
+      role="group"
+      aria-label="Active Nano Banana 3 options"
+      className="flex flex-wrap items-center gap-1.5 px-2 pt-1.5"
+    >
+      {chips.map((chip) => (
+        <span
+          key={chip.key}
+          data-google-active-chip={chip.key}
+          className="inline-flex items-center gap-1 rounded-[var(--wb-radius)] border border-accent-500/30 bg-accent-500/10 px-2 py-0.5 text-[11px] font-medium text-[color:var(--wb-ink)]"
+        >
+          <span>{chip.label}</span>
+          <button
+            type="button"
+            onClick={chip.clear}
+            aria-label={t('composer.google.clearMode', { mode: chip.label })}
+            className="inline-flex min-h-5 min-w-5 items-center justify-center rounded text-[color:var(--wb-muted)] transition-colors hover:bg-white/10 hover:text-[color:var(--wb-ink)] focus-visible:outline-2 focus-visible:outline-offset-1"
+          >
+            <Xmark width={11} height={11} aria-hidden="true" />
+          </button>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+export function ToolbarMobileSheet({
+  open,
+  isContextOnly,
+  onClose,
+  onClosed,
+  children,
+}: {
+  open: boolean;
+  isContextOnly: boolean;
+  onClose: () => void;
+  onClosed: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
+      }}
+      onOpenChangeComplete={(nextOpen) => {
+        if (!nextOpen) onClosed();
+      }}
+      side="bottom"
+    >
+      <SheetContent
+        showCloseButton={false}
+        showHandle={false}
+        finalFocus={
+          isContextOnly
+            ? '[aria-label="Open frame context controls"]'
+            : '[aria-label="Open generation controls"]'
+        }
+        aria-label={isContextOnly ? 'Frame context' : 'Generation'}
+        className="max-h-[min(62dvh,28rem)] overflow-y-auto"
+      >
+        <div className="flex items-center justify-between border-b border-[color:var(--wb-line)] pb-2">
+          <div className="text-sm text-muted-foreground">
+            {isContextOnly ? 'Frame context' : 'Generation'}
+          </div>
+          <Button
+            variant="secondary"
+            size="icon"
+            type="button"
+            onClick={onClose}
+            aria-label="Close generation controls"
+          >
+            <Xmark width={14} height={14} />
+          </Button>
+        </div>
+        {children}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+export function ToolbarSizeField({
+  model,
+  variant = 'rail',
+}: {
+  model: ToolbarModel;
+  variant?: 'rail' | 'dock';
+}) {
+  if (variant === 'dock') {
+    const {
+      sizeButtonRef,
+      isSizeOpen,
+      setIsSizeOpen,
+      setIsExecutionOpen,
+      selectedExecutionImageSize,
+      generationConfig,
+      currentSizes,
+      handleSelectExecutionImageSize,
+      btnClass,
+    } = model;
+    return (
+      <Select<string>
+        modal={false}
+        value={selectedExecutionImageSize?.tier ?? generationConfig.imageSize ?? '1K'}
+        open={isSizeOpen}
+        onOpenChange={(open) => {
+          setIsSizeOpen(open);
+          if (open) setIsExecutionOpen(false);
+        }}
+        items={currentSizes.map((option) => ({
+          value: option.tier,
+          label: `${option.tier}: ${option.width}×${option.height}`,
+        }))}
+        onValueChange={(value: string | null) => {
+          const option = currentSizes.find((candidate) => candidate.tier === value);
+          if (option) handleSelectExecutionImageSize(option.tier);
+        }}
+      >
+        <SelectTrigger
+          ref={sizeButtonRef}
+          aria-label={`Image size: ${generationConfig.imageSize || '1K'}`}
+          className={`${btnClass} min-w-0`}
+        >
+          <Monitor width={14} height={14} />
+          <span>{generationConfig.imageSize || '1K'}</span>
+        </SelectTrigger>
+        <SelectContent side="top" align="start">
+          {currentSizes.map((option) => (
+            <SelectItem key={option.tier} value={option.tier}>
+              <strong>{option.tier}</strong>
+              <small className="block text-muted-foreground">
+                {option.width}×{option.height}
+              </small>
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    );
+  }
+  const {
+    sizeButtonRef,
+    isSizeOpen,
+    selectedExecutionImageSize,
+    generationConfig,
+    setIsSizeOpen,
+    setIsAspectRatioOpen,
+    setIsExecutionOpen,
+    setIsBatchOpen,
+    executionImageSizeOptions,
+    handleSelectExecutionImageSize,
+  } = model;
+  return (
+    <div className="create-field">
+      <span className="create-field-label" id="create-size-label">
+        Size
+      </span>
+      <Select<string>
+        modal={false}
+        value={selectedExecutionImageSize?.tier ?? generationConfig.imageSize ?? '1K'}
+        open={isSizeOpen}
+        onOpenChange={(open) => {
+          setIsSizeOpen(open);
+          if (open) {
+            setIsAspectRatioOpen(false);
+            setIsExecutionOpen(false);
+            setIsBatchOpen(false);
+          }
+        }}
+        items={executionImageSizeOptions.map((option) => ({
+          value: option.tier,
+          label: `${option.tier}: ${option.width}×${option.height}`,
+        }))}
+        onValueChange={(value: string | null) => {
+          const option = executionImageSizeOptions.find((candidate) => candidate.tier === value);
+          if (option) handleSelectExecutionImageSize(option.tier);
+        }}
+      >
+        <SelectTrigger
+          ref={sizeButtonRef}
+          className="create-select-field min-w-0"
+          aria-label={`Image size: ${selectedExecutionImageSize?.tier ?? generationConfig.imageSize ?? '1K'}`}
+        >
+          <span className="create-select-value">
+            <strong>{selectedExecutionImageSize?.tier ?? '1K'}</strong>
+            <small>
+              {selectedExecutionImageSize
+                ? `${selectedExecutionImageSize.width}×${selectedExecutionImageSize.height}`
+                : 'Default'}
+            </small>
+          </span>
+        </SelectTrigger>
+        <SelectContent align="start" className="min-w-56" aria-label="Image size">
+          {executionImageSizeOptions.map((option) => (
+            <SelectItem
+              key={option.tier}
+              value={option.tier}
+              aria-label={`${option.tier}: ${option.width}×${option.height}`}
+            >
+              <span className="create-select-value">
+                <strong>{option.tier}</strong>
+                <small>
+                  {option.width}×{option.height}
+                  {option.experimental ? ' · experimental' : ''}
+                </small>
+              </span>
+            </SelectItem>
+          ))}
+          <p className="px-2 py-1 text-xs text-muted-foreground">
+            {selectedExecutionImageSize?.experimental
+              ? 'ChatGPT marks output above 2560×1440 as experimental.'
+              : 'Available with ChatGPT Sign in and GPT Image models.'}
+          </p>
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}

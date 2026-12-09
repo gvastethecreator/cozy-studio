@@ -865,16 +865,14 @@ export function StyleCollectionsLandingSurface({
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-4 pt-3 pb-4 sm:px-5 sm:pt-4 sm:pb-5 2xl:px-6">
-      <div className="mb-3 shrink-0 flex flex-col gap-1">
-        <h2 className="vt-style-pack-title truncate text-lg font-semibold tracking-tight text-[color:var(--wb-ink)]">
-          Collections
-        </h2>
-        <p className="max-w-3xl text-[length:var(--wbp-label)] font-medium leading-relaxed text-[color:var(--wb-muted)]">
-          Browse styles by creative intent. Source packs show where styles come from.
-        </p>
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-4 pt-3 pb-4 sm:px-5 sm:pt-3 sm:pb-5 2xl:px-6">
+      <div
+        className={`mb-3 shrink-0 flex flex-col gap-2 ${
+          isNavigationPanelOpen && STYLE_RUNTIME_PACK_SUMMARIES.length > 0 ? 'lg:hidden' : ''
+        }`}
+      >
         <StyleFilterCombobox
-          className="styles-catalog-map-select"
+          className={`styles-catalog-map-select ${isNavigationPanelOpen ? 'lg:hidden' : ''}`}
           label="Browse collections"
           value={null}
           options={navigationSections.flatMap((section) =>
@@ -972,19 +970,7 @@ export function StyleCollectionsLandingSurface({
                     collection.id === 'my_styles' ? USER_STYLE_PACK_ID : FAVORITES_PACK_ID;
                   const isUserStyles = collection.id === 'my_styles';
                   const targetId = `collection:${collection.id}`;
-                  if ((isUserStyles ? userStyleCount : favoritesCount) === 0)
-                    return (
-                      <Button
-                        variant="secondary"
-                        key={collection.id}
-                        type="button"
-                        onClick={() => onNavigateToStyleTab(tabId)}
-                        className=" flex items-center justify-between gap-2 p-3 text-xs"
-                      >
-                        <span>{isUserStyles ? 'My styles' : 'Favorites'}</span>
-                        <span className="text-[color:var(--wb-muted)]">0 styles</span>
-                      </Button>
-                    );
+                  if ((isUserStyles ? userStyleCount : favoritesCount) === 0) return null;
                   return (
                     <StyleCollectionCard
                       key={collection.id}

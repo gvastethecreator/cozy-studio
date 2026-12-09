@@ -113,7 +113,7 @@ function renderSelector(selected: SelectedStyleSlot[] = []) {
 
 describe('CompactStyleSelector', () => {
   it('keeps the tray empty until a style is added from the menu', async () => {
-    const { onChooseStyle, onBrowseCatalog, onExploreStyles } = renderSelector();
+    const { onChooseStyle, onBrowseCatalog } = renderSelector();
 
     expect(screen.getByRole('heading', { name: 'Style mix' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Add a style' }));
@@ -131,8 +131,7 @@ describe('CompactStyleSelector', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Open style catalog' }));
     expect(onBrowseCatalog).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Explore styles' }));
-    expect(onExploreStyles).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Explore styles' })).toBeNull();
   });
 
   it('shows selected rows with intensity, pause, and remove', () => {

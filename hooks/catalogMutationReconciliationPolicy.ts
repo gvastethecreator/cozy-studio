@@ -41,7 +41,7 @@ export function createCatalogMutationReconciliationPolicy({
       pendingScope = null;
       void Promise.resolve(reconcile(scope))
         .then(() => {
-          retryAttempts = 0;
+          if (requestGeneration === generation) retryAttempts = 0;
         })
         .catch(() => {
           if (disposed || requestGeneration !== generation) return;

@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Brain as BrainCircuit, Xmark as X } from 'iconoir-react';
 
 import type { JobDetailResponse } from '../packages/shared/src';
@@ -40,6 +40,23 @@ export const DebugPanel: React.FC<DebugPanelProps> = ({
   onClearSelectedJob,
   onRetryJob,
 }) => {
+  const autoSelectedOnOpenRef = useRef(false);
+  useEffect(() => {
+    if (!isOpen) {
+      autoSelectedOnOpenRef.current = false;
+      return;
+    }
+    if (
+      !autoSelectedOnOpenRef.current &&
+      !selectedJobDetail &&
+      !isLoadingSelectedJob &&
+      studioJobs.length > 0
+    ) {
+      autoSelectedOnOpenRef.current = true;
+      onInspectJob(studioJobs[0].id);
+    }
+  }, [isOpen, isLoadingSelectedJob, onInspectJob, selectedJobDetail, studioJobs]);
+
   return (
     <Dialog
       open={isOpen}
@@ -53,12 +70,12 @@ export const DebugPanel: React.FC<DebugPanelProps> = ({
         aria-label="Studio activity inspector"
         className="inset-y-3 right-3 left-auto h-[calc(100dvh-1.5rem)] w-[min(960px,calc(100vw-1.5rem))] max-w-none sm:max-w-none overflow-hidden gap-0 p-0 flex flex-col"
       >
-        <div className="flex items-center justify-between border-b border-[color:var(--wb-line)] px-6 py-4 shrink-0">
-          <div>
-            <div className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-              Studio activity
-            </div>
-            <h2 className="mt-1 text-xl font-semibold text-[color:var(--wb-ink)]">Job activity</h2>
+        <div className="flex items-center justify-between border-b border-[color:var(--wb-line)] px-5 py-3.5 shrink-0">
+          <div className="flex items-baseline gap-2.5">
+            <h2 className="text-base font-semibold text-[color:var(--wb-ink)]">Job activity</h2>
+            <span className="text-xs text-[color:var(--wb-muted)]">
+              {studioJobs.length} {studioJobs.length === 1 ? 'job' : 'jobs'}
+            </span>
           </div>
           <Button
             variant="ghost"

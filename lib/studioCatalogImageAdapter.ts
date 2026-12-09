@@ -37,6 +37,35 @@ export function resolveCatalogEntryPreviewUrl(
   return toStudioAssetUrl(entry.publicUrl, { variant: 'thumb', maxEdge });
 }
 
+function readCatalogMetadataString(entry: CatalogImage, key: string): string | null {
+  const config = entry.generationConfig;
+  if (!config || typeof config !== 'object' || Array.isArray(config)) return null;
+  const value = (config as Record<string, unknown>)[key];
+  return typeof value === 'string' && value.trim() ? value.trim() : null;
+}
+
+function resolveCatalogProviderModel(entry: CatalogImage): string | null {
+  if (entry.providerId === 'google') {
+    return (
+      readCatalogMetadataString(entry, 'googleImageModel') ??
+      readCatalogMetadataString(entry, 'executionModel')
+    );
+  }
+  if (entry.providerId === 'antigravity') {
+    return (
+      readCatalogMetadataString(entry, 'antigravityModel') ??
+      readCatalogMetadataString(entry, 'executionModel')
+    );
+  }
+  if (entry.providerId === 'chatgpt') {
+    return (
+      readCatalogMetadataString(entry, 'codexImageModel') ??
+      readCatalogMetadataString(entry, 'reportedImageModel')
+    );
+  }
+  return readCatalogMetadataString(entry, 'executionModel');
+}
+
 export function materializeCatalogEntryImage(
   entry: CatalogImage,
   options: MaterializeCatalogEntryImageOptions = {},
@@ -47,10 +76,14 @@ export function materializeCatalogEntryImage(
   const thumbnail = options.thumbnail ?? resolveCatalogEntryThumbnailUrl(entry);
   const sourceAvailable = entry.sourceExists !== false;
   const preview = resolveCatalogEntryPreviewUrl(entry);
+  const googleInteractionId = readCatalogMetadataString(entry, 'googleInteractionId');
+  const providerModel = resolveCatalogProviderModel(entry);
 
   return {
     id: entry.id,
     providerId: entry.providerId,
+    ...(providerModel ? { providerModel } : {}),
+    ...(googleInteractionId ? { googleInteractionId } : {}),
     mimeType: entry.mimeType,
     src: sourceAvailable ? sourceUrl : thumbnail,
     thumbnail,

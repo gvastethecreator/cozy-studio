@@ -41,6 +41,9 @@ export interface StudioImageOverlaysProps {
     options?: { preventModal?: boolean; useCurrentAttachments?: boolean },
   ) => void;
   handleAddToContext: (image: GeneratedImageWithConfig) => void;
+  handleEditImage?: (image: GeneratedImageWithConfig) => void;
+  handleContinueGoogleInteraction?: (image: GeneratedImageWithConfig) => void;
+  handleUpscaleWithGoogle?: (image: GeneratedImageWithConfig) => void;
   handleLoadRecipe: (
     config: ImageGenerationConfig,
     options?: { restoreOriginalReferences?: boolean },
@@ -55,6 +58,7 @@ export interface StudioImageOverlaysProps {
   isEditingImage: boolean;
   imageEditNotice?: string | null;
   requireMask?: boolean;
+  defaultGoogleImageModel?: string | null;
 }
 
 export interface StudioSystemOverlayFlags {

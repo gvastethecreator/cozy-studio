@@ -73,6 +73,8 @@ function catalogImage(overrides: Partial<CatalogImage> = {}): CatalogImage {
     isFavorite: overrides.isFavorite ?? false,
     isDeleted: overrides.isDeleted ?? false,
     deletedAt: overrides.deletedAt ?? null,
+    deletedFromPath: overrides.deletedFromPath ?? null,
+    origin: overrides.origin ?? 'generated',
     tags: overrides.tags ?? [],
     generationConfig: overrides.generationConfig ?? null,
     createdAt: overrides.createdAt ?? '2026-05-26T00:00:00.000Z',
@@ -87,8 +89,9 @@ async function createStore(
   const insert = testDb.current!.query(`INSERT INTO catalog_images (
     id, library_id, file_path, thumbnail_path, public_url, thumbnail_url, prompt, negative_prompt,
     aspect_ratio, image_size, width, height, mime_type, file_size_bytes, job_id, workspace_id,
-    batch_id, recipe_id, is_favorite, is_deleted, deleted_at, tags, generation_config, created_at
-  ) VALUES (${Array(24).fill('?').join(', ')})`);
+    batch_id, recipe_id, is_favorite, is_deleted, deleted_at, deleted_from_path, tags, origin,
+    generation_config, created_at
+  ) VALUES (${Array(26).fill('?').join(', ')})`);
   for (const image of images) {
     insert.run(
       image.id,
@@ -112,7 +115,9 @@ async function createStore(
       image.isFavorite ? 1 : 0,
       image.isDeleted ? 1 : 0,
       image.deletedAt,
+      image.deletedFromPath ?? null,
       JSON.stringify(image.tags),
+      image.origin,
       image.generationConfig === null ? null : JSON.stringify(image.generationConfig),
       image.createdAt,
     );
@@ -1239,5 +1244,69 @@ describe('catalog routes', () => {
       });
       expect(response.status).toBe(status);
     }
+  });
+
+  it('supports scope, origin, keyset cursor, ids and all-workspace facets', async () => {
+    const store = await createStore([
+      catalogImage({
+        id: 'gen-1',
+        workspaceId: 'default',
+        origin: 'generated',
+        generationConfig: { providerId: 'chatgpt' },
+        createdAt: '2026-05-03T00:00:00.000Z',
+      }),
+      catalogImage({
+        id: 'imp-1',
+        workspaceId: 'ws-2',
+        origin: 'imported',
+        generationConfig: { providerId: 'codex' },
+        createdAt: '2026-05-02T00:00:00.000Z',
+      }),
+      catalogImage({
+        id: 'in-1',
+        workspaceId: 'ws-2',
+        origin: 'input',
+        createdAt: '2026-05-01T00:00:00.000Z',
+      }),
+      catalogImage({
+        id: 'trash-1',
+        workspaceId: 'ws-2',
+        origin: 'generated',
+        isDeleted: true,
+        deletedAt: '2026-05-04T00:00:00.000Z',
+        createdAt: '2026-04-30T00:00:00.000Z',
+      }),
+    ]);
+    const routes = createRoutes(store);
+
+    const allOutputs = await (await routes.request('/?scope=all&origin=outputs&limit=1')).json();
+    expect(allOutputs.total).toBe(2);
+    expect(allOutputs.images.map((i: CatalogImage) => i.id)).toEqual(['gen-1']);
+    expect(allOutputs.nextCursor).toBeTruthy();
+
+    const page2 = await (
+      await routes.request(
+        `/?scope=all&origin=outputs&limit=1&cursor=${encodeURIComponent(allOutputs.nextCursor)}`,
+      )
+    ).json();
+    expect(page2.images.map((i: CatalogImage) => i.id)).toEqual(['imp-1']);
+    expect(page2.hasMore).toBe(false);
+
+    const trashPage = await (await routes.request('/?scope=trash')).json();
+    expect(trashPage.images.map((i: CatalogImage) => i.id)).toEqual(['trash-1']);
+
+    const idsRes = await (await routes.request('/ids?scope=all&origin=input')).json();
+    expect(idsRes).toEqual({ ids: ['in-1'], total: 1, truncated: false });
+
+    const allFacets = await (await routes.request('/facets?scope=all')).json();
+    expect(allFacets.providers).toEqual([
+      { id: 'chatgpt', count: 1 },
+      { id: 'codex', count: 1 },
+    ]);
+
+    expect((await routes.request('/?scope=bad')).status).toBe(400);
+    expect((await routes.request('/?origin=bad')).status).toBe(400);
+    expect((await routes.request('/?cursor=not-valid')).status).toBe(400);
+    expect((await routes.request('/?sort=prompt&cursor=abc')).status).toBe(400);
   });
 });

@@ -62,6 +62,7 @@ export interface ImportExternalOutputSourceFilesDependencies {
     workspaceId?: string | null;
     tags?: string[];
     generationConfig?: Record<string, unknown> | null;
+    origin: 'imported';
   }) => CatalogImage;
   copyFile?: typeof copyFileSync;
   ensureThumbnailVariant?: typeof ensureThumbnailVariantDefault;
@@ -394,6 +395,7 @@ export async function importExternalOutputSourceFiles({
         mimeType: mimeForPath(destination),
         fileSizeBytes: stat.size,
         workspaceId: input.workspaceId ?? null,
+        origin: 'imported',
         tags: ['external-output-source', source.providerId ?? 'unknown-provider', source.id],
         generationConfig: {
           importedFromExternalOutputSource: {

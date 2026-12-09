@@ -32,6 +32,8 @@ import { exportToJson, readAsDataUrl } from '../utils/fileUtils';
 
 interface UseGenerationConfigProps {
   scopeKey?: string;
+  /** Workspace whose Library files each saved reference as an Input. */
+  workspaceId?: string;
   recipeAliasId?: RecipeAliasId | null;
   log: (message: string) => void;
   /** Tells the user that Studio replaced a saved Codex model the account no longer offers. */
@@ -165,6 +167,7 @@ export function normalizeGenerationConfigForCodexModels(
 export const useGenerationConfig = ({
   log,
   scopeKey = 'default:studio',
+  workspaceId,
   recipeAliasId,
   notify,
 }: UseGenerationConfigProps) => {
@@ -214,17 +217,21 @@ export const useGenerationConfig = ({
     [generationConfig, scopeKey],
   );
 
-  const persistReference = useCallback(async (attachment: Attachment): Promise<Attachment> => {
-    const handoff = await createReferenceHandoff({
-      references: [
-        { name: attachment.name, dataUrl: attachment.dataUrl, strength: attachment.strength },
-      ],
-    });
-    const reference = handoff.references[0];
-    if (!reference) throw new Error('Studio did not return a saved reference.');
-    const sourceUrl = toStudioAssetUrl(reference.publicUrl);
-    return { ...attachment, dataUrl: sourceUrl, sourceUrl, localPath: reference.localPath };
-  }, []);
+  const persistReference = useCallback(
+    async (attachment: Attachment): Promise<Attachment> => {
+      const handoff = await createReferenceHandoff({
+        references: [
+          { name: attachment.name, dataUrl: attachment.dataUrl, strength: attachment.strength },
+        ],
+        ...(workspaceId && { workspaceId }),
+      });
+      const reference = handoff.references[0];
+      if (!reference) throw new Error('Studio did not return a saved reference.');
+      const sourceUrl = toStudioAssetUrl(reference.publicUrl);
+      return { ...attachment, dataUrl: sourceUrl, sourceUrl, localPath: reference.localPath };
+    },
+    [workspaceId],
+  );
 
   const retryReferencePersistence = useCallback(
     async (id: string) => {

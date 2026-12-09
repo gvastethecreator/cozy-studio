@@ -279,6 +279,7 @@ export function createWorkerAssetFinalizer({
                 mimeType: asset.mimeType,
                 fileSizeBytes,
                 jobId: asset.jobId,
+                origin: 'generated',
                 workspaceId: catalogContext.workspaceId,
                 batchId: catalogContext.batchId,
                 recipeId: parsedPrompt.recipeId,

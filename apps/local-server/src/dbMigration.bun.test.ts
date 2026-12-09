@@ -39,9 +39,21 @@ import {
 } from './db/jobBatches';
 import type { Job, RetryJobBatchResponse } from '../../../packages/shared/src';
 import { addAsset, getAssetByJobId } from './db/assets';
-import { getCatalogImage } from './catalog';
+import {
+  countUnorganizedCatalogImages,
+  getCatalogImage,
+  listCatalogFacets,
+  purgeCatalogImage,
+  queryCatalog,
+  queryCatalogIds,
+  registerCatalogImage,
+  registerReferenceInput,
+  restoreCatalogImage,
+  softDeleteCatalogImage,
+} from './catalog';
 import { LATEST_DATABASE_SCHEMA_VERSION, migrateDatabase } from './db/migrations';
 import { createGenerationTaskSpec } from '../../../packages/shared/src/generationContracts';
+import { inferCatalogOrigin } from '../../../packages/shared/src/catalogOrigin';
 
 /** A migrated database with one queued job and the asset, catalog, turn and event rows of it. */
 function createSeededDatabase() {
@@ -919,6 +931,202 @@ describe('store-prompts-once migrations', () => {
       });
     } finally {
       database.close();
+    }
+  });
+});
+
+describe('catalog image origin migration', () => {
+  it('backfills each entry from its job, tags and config, as inferCatalogOrigin does', () => {
+    const database = createSeededDatabase();
+    try {
+      const insert = database.query(
+        `INSERT INTO catalog_images (id, library_id, file_path, public_url, mime_type, job_id, tags, generation_config, created_at)
+         VALUES (?, 'library-sentinel', ?, '/x.png', 'image/png', ?, ?, ?, '2026-01-02')`,
+      );
+      const rows = {
+        'mcp-reference': [null, '["imported reference"]', '{"source":"imported reference"}'],
+        'untagged-reference': [null, '[]', '{"source":"imported reference"}'],
+        'external-source': [null, '["external-output-source","comfy"]', '{}'],
+        'converted-output': [null, '[]', '{"imageConversion":{"sourceJobId":"job-sentinel"}}'],
+        'archive-import': [null, '["kept"]', '{"providerId":"chatgpt"}'],
+        'broken-json': [null, 'not json', 'not json'],
+      } as const;
+      for (const [id, [jobId, tags, config]] of Object.entries(rows))
+        insert.run(id, `D:/library/${id}.png`, jobId, tags, config);
+      database.query('DELETE FROM schema_migrations WHERE version = 29').run();
+      migrateDatabase(database);
+      const stored = Object.fromEntries(
+        (
+          database.query('SELECT id, origin FROM catalog_images ORDER BY id').all() as Array<{
+            id: string;
+            origin: string;
+          }>
+        ).map(({ id, origin }) => [id, origin]),
+      );
+      const inferred = Object.fromEntries(
+        Object.keys(stored).map((id) => {
+          const image = getCatalogImage(id, database)!;
+          return [id, inferCatalogOrigin(image)];
+        }),
+      );
+      expect(stored).toEqual({
+        'archive-import': 'imported',
+        'broken-json': 'imported',
+        'catalog-sentinel': 'generated',
+        'converted-output': 'generated',
+        'external-source': 'imported',
+        'mcp-reference': 'input',
+        'untagged-reference': 'input',
+      });
+      expect(inferred).toEqual(stored as typeof inferred);
+      expect(() =>
+        database
+          .query("UPDATE catalog_images SET origin = 'other' WHERE id = 'mcp-reference'")
+          .run(),
+      ).toThrow();
+      const indexes = (
+        database.query("PRAGMA index_list('catalog_images')").all() as Array<{ name: string }>
+      ).map((row) => row.name);
+      expect(indexes).toContain('idx_catalog_images_deleted_origin');
+      expect(indexes).toContain('idx_catalog_images_all_created');
+      const cols = (
+        database.query("PRAGMA table_info('catalog_images')").all() as Array<{ name: string }>
+      ).map((row) => row.name);
+      expect(cols).toContain('deleted_from_path');
+      expect(LATEST_DATABASE_SCHEMA_VERSION).toBe(30);
+    } finally {
+      database.close();
+    }
+  });
+
+  it('preserves shared reference files on trash/purge and restores normal files to deleted_from_path', () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), 'studio-origin-trash-'));
+    const database = new Database(path.join(root, 'studio.sqlite'));
+    try {
+      migrateDatabase(database);
+      const createdAt = '2026-06-01T00:00:00.000Z';
+      database
+        .query(
+          'INSERT INTO libraries (id, name, path, is_default, created_at, kind) VALUES (?, ?, ?, 1, ?, ?)',
+        )
+        .run('lib-1', 'Test', root, createdAt, 'library');
+      database
+        .query('INSERT INTO workspaces (id, name, created_at, updated_at) VALUES (?, ?, ?, ?)')
+        .run('ws-1', 'Workspace One', createdAt, createdAt);
+
+      // Shared Create reference file inside .studio/references/content/
+      const refDir = path.join(root, '.studio', 'references', 'content');
+      mkdirSync(refDir, { recursive: true });
+      const refPath = path.join(refDir, 'deadbeef.webp');
+      writeFileSync(refPath, 'ref-bytes');
+
+      const inputEntry = registerReferenceInput(
+        {
+          libraryId: 'lib-1',
+          filePath: refPath,
+          name: 'ref.png',
+          mimeType: 'image/webp',
+          fileSizeBytes: 9,
+          width: 64,
+          height: 64,
+          workspaceId: 'ws-1',
+        },
+        database,
+      )!;
+      expect(inputEntry.origin).toBe('input');
+      // Inputs are excluded from Unorganized counts even before any tag check.
+      expect(countUnorganizedCatalogImages(database)).toEqual([]);
+
+      // Archiving an Input does not move the shared reference file.
+      const trashedInput = softDeleteCatalogImage(inputEntry.id, database)!;
+      expect(trashedInput.isDeleted).toBe(true);
+      expect(existsSync(refPath)).toBe(true);
+
+      // Re-uploading the same file restores the archived Input instead of creating a duplicate.
+      const reuploaded = registerReferenceInput(
+        {
+          libraryId: 'lib-1',
+          filePath: refPath,
+          name: 'ref.png',
+          mimeType: 'image/webp',
+          fileSizeBytes: 9,
+          width: 64,
+          height: 64,
+          workspaceId: 'ws-1',
+        },
+        database,
+      )!;
+      expect(reuploaded.id).toBe(inputEntry.id);
+      expect(reuploaded.isDeleted).toBe(false);
+
+      // Purging a trashed Input removes its DB row while keeping the shared reference file.
+      softDeleteCatalogImage(inputEntry.id, database);
+      expect(purgeCatalogImage(inputEntry.id, database)?.id).toBe(inputEntry.id);
+      expect(getCatalogImage(inputEntry.id, database)).toBeNull();
+      expect(existsSync(refPath)).toBe(true);
+
+      // Normal file in workspace subfolder records deleted_from_path and restores to the same path.
+      const wsDir = path.join(root, 'ws-1');
+      mkdirSync(wsDir, { recursive: true });
+      const genPath = path.join(wsDir, 'shot.png');
+      writeFileSync(genPath, 'img-bytes');
+      const genEntry = registerCatalogImage(
+        {
+          libraryId: 'lib-1',
+          filePath: genPath,
+          mimeType: 'image/png',
+          workspaceId: 'ws-1',
+          origin: 'generated',
+          createdAt: '2026-06-01T00:00:00.000Z',
+          generationConfig: { providerId: 'chatgpt' },
+        },
+        database,
+      );
+      const trashedGen = softDeleteCatalogImage(genEntry.id, database)!;
+      expect(trashedGen.deletedFromPath).toBe(path.join('ws-1', 'shot.png'));
+      expect(existsSync(genPath)).toBe(false);
+      expect(existsSync(trashedGen.filePath)).toBe(true);
+
+      const restoredGen = restoreCatalogImage(genEntry.id, database)!;
+      expect(restoredGen.isDeleted).toBe(false);
+      expect(restoredGen.deletedFromPath ?? null).toBeNull();
+      expect(restoredGen.filePath).toBe(genPath);
+      expect(existsSync(genPath)).toBe(true);
+
+      // Scope, origin, cursor, ids and all-workspace facets.
+      const second = registerCatalogImage(
+        {
+          libraryId: 'lib-1',
+          filePath: path.join(root, 'imp.png'),
+          mimeType: 'image/png',
+          workspaceId: 'default',
+          origin: 'imported',
+          createdAt: '2026-06-02T00:00:00.000Z',
+          generationConfig: { providerId: 'codex' },
+        },
+        database,
+      );
+      const allPage1 = queryCatalog({ scope: 'all', origin: 'outputs', limit: 1 }, database);
+      expect(allPage1.total).toBe(2);
+      expect(allPage1.images.map((i) => i.id)).toEqual([second.id]);
+      expect(allPage1.nextCursor).toBeTruthy();
+      const allPage2 = queryCatalog(
+        { scope: 'all', origin: 'outputs', limit: 1, cursor: allPage1.nextCursor },
+        database,
+      );
+      expect(allPage2.images.map((i) => i.id)).toEqual([genEntry.id]);
+      expect(allPage2.hasMore).toBe(false);
+      expect(queryCatalogIds({ scope: 'all', origin: 'outputs' }, database).ids).toEqual([
+        second.id,
+        genEntry.id,
+      ]);
+      expect(listCatalogFacets(null, database).providers).toEqual([
+        { id: 'chatgpt', count: 1 },
+        { id: 'codex', count: 1 },
+      ]);
+    } finally {
+      database.close();
+      rmSync(root, { recursive: true, force: true });
     }
   });
 });

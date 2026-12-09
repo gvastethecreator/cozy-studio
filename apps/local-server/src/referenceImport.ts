@@ -462,6 +462,7 @@ async function persistReference(
           mimeType: stored.mimeType,
           fileSizeBytes: stored.bytes.length,
           workspaceId: deps.workspaceId ?? 'default',
+          origin: 'input',
           tags: ['imported reference'],
           generationConfig: {
             source: 'imported reference',

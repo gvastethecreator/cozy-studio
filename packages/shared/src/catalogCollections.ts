@@ -234,7 +234,8 @@ export interface CatalogMoveInput {
  */
 export interface CatalogMoveResult {
   workspaceId: string;
-  moved: { id: string; filePath: string }[];
+  /** fromWorkspaceId is the workspace each image left, so an Undo can send it back. */
+  moved: { id: string; filePath: string; fromWorkspaceId: string }[];
   skipped: { id: string; reason: 'already_in_workspace' | 'archived' | 'not_found' }[];
   failed: { id: string; error: string }[];
   retryImageIds: string[];

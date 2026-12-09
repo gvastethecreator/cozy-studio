@@ -48,6 +48,8 @@ export interface ListExternalOutputSourceFilesDependencies {
   storage: StudioSettingsStorage;
   sourceId: string;
   limit?: number;
+  /** Lists only files not imported yet; imported files do not count toward the limit. */
+  onlyNew?: boolean;
   database?: Database;
   readDir?: typeof readdirSync;
   statPath?: typeof statSync;
@@ -298,7 +300,12 @@ function readImportedIndex(
   if (!database) return new Map();
   try {
     const rows = database
-      .query('SELECT relative_path, size_bytes FROM external_import_index WHERE source_id = ?')
+      .query(
+        // A purged catalog entry no longer counts as imported, so the file can come back.
+        `SELECT i.relative_path, i.size_bytes FROM external_import_index i
+         JOIN catalog_images c ON c.id = i.catalog_image_id
+         WHERE i.source_id = ?`,
+      )
       .all(sourceId) as { relative_path: string; size_bytes: number | null }[];
     return new Map(rows.map((row) => [row.relative_path, row.size_bytes]));
   } catch {
@@ -342,6 +349,7 @@ export function listExternalOutputSourceFiles({
   storage,
   sourceId,
   limit = 100,
+  onlyNew = false,
   database,
   readDir = readdirSync,
   statPath = statSync,
@@ -374,7 +382,11 @@ export function listExternalOutputSourceFiles({
       const indexedSize = importedIndex.get(relativePath);
       const alreadyImported =
         importedIndex.has(relativePath) && (indexedSize === null || indexedSize === stat.size);
-      if (alreadyImported) alreadyImportedCount += 1;
+      if (alreadyImported) {
+        alreadyImportedCount += 1;
+        // In onlyNew mode imported files do not use up the limit, so new files past them are found.
+        if (onlyNew) continue;
+      }
       files.push({
         relativePath,
         fileName: entry.name,
@@ -426,20 +438,21 @@ export async function importExternalOutputSourceFiles({
       storage,
       sourceId,
       limit: 2000,
+      onlyNew: true,
       database,
       readDir,
       statPath,
     });
     if (!listed.ok) return listed;
-    requestedFiles = listed.files
-      .filter((file) => !file.alreadyImported)
-      .map((file) => file.relativePath);
+    requestedFiles = listed.files.map((file) => file.relativePath);
   }
   if (requestedFiles.length === 0 && !input.importAllNew) {
     return { ok: false as const, reason: 'files_required' as const };
   }
 
   const maxFiles = clampLimit(input.limit, Math.max(requestedFiles.length, 1), 500);
+  // New files this request left for the next one (a lower bound when the listing hit its cap).
+  const remainingCount = input.importAllNew ? Math.max(requestedFiles.length - maxFiles, 0) : 0;
   const destinationDir = resolveLibraryPathFromRoot(libraryDir, 'outputs', 'external', source.id);
   makeDir(destinationDir, { recursive: true });
 
@@ -558,6 +571,7 @@ export async function importExternalOutputSourceFiles({
       imported,
       skipped,
       ...(alreadyImportedCount > 0 ? { alreadyImportedCount } : {}),
+      ...(remainingCount > 0 ? { remainingCount } : {}),
     },
   };
 }

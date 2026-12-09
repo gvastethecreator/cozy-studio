@@ -310,6 +310,14 @@ export function registerReferenceInput(
   db?: Database,
 ) {
   const database = getDb(db);
+  // The duplicate check and the insert share one transaction (one entry per workspace and file).
+  return database.transaction(() => registerReferenceInputUnsafe(input, database))();
+}
+
+function registerReferenceInputUnsafe(
+  input: Parameters<typeof registerReferenceInput>[0],
+  database: Database,
+) {
   if (!database.query('SELECT 1 FROM workspaces WHERE id = ?').get(input.workspaceId)) return null;
   const existing = database
     .query(
@@ -1032,18 +1040,30 @@ export function softDeleteCatalogImage(id: string, db?: Database) {
   return getCatalogImage(id, database);
 }
 
+/**
+ * Deleting a workspace leaves its trashed images behind. Restoring one of them files it in the
+ * default workspace, so it never comes back as a live entry of a workspace that no longer exists.
+ */
+function resolveRestoreWorkspaceId(image: CatalogImage, database: Database) {
+  const workspaceId = image.workspaceId ?? 'default';
+  return database.query('SELECT 1 FROM workspaces WHERE id = ?').get(workspaceId)
+    ? workspaceId
+    : 'default';
+}
+
 export function restoreCatalogImage(id: string, db?: Database) {
   const database = getDb(db);
   const image = getCatalogImage(id, database);
   if (!image || !image.isDeleted) return image;
   const library = getLibrary(image.libraryId, database) ?? ensureDefaultLibrary();
+  const workspaceId = resolveRestoreWorkspaceId(image, database);
   if (isSharedReferenceFile(image, database)) {
     database
       .query(
-        'UPDATE catalog_images SET is_deleted = 0, deleted_at = NULL, deleted_workspace_name = NULL WHERE id = ?',
+        'UPDATE catalog_images SET is_deleted = 0, deleted_at = NULL, deleted_workspace_name = NULL, workspace_id = ? WHERE id = ?',
       )
-      .run(id);
-    recordCatalogTagUse(image.workspaceId ?? 'default', image.tags, database);
+      .run(workspaceId, id);
+    recordCatalogTagUse(workspaceId, image.tags, database);
     return getCatalogImage(id, database);
   }
   let targetDir =
@@ -1069,16 +1089,28 @@ export function restoreCatalogImage(id: string, db?: Database) {
   }
   database
     .query(
-      'UPDATE catalog_images SET is_deleted = 0, deleted_at = NULL, deleted_from_path = NULL, deleted_workspace_name = NULL, file_path = ?, public_url = ? WHERE id = ?',
+      'UPDATE catalog_images SET is_deleted = 0, deleted_at = NULL, deleted_from_path = NULL, deleted_workspace_name = NULL, workspace_id = ?, file_path = ?, public_url = ? WHERE id = ?',
     )
     .run(
+      workspaceId,
       restoredPath,
       toPublicAssetUrl(restoredPath, { libraryId: library.id, rootPath: library.path }),
       id,
     );
   // A workspace delete removes its tag rows, so a restored image brings its tags back.
-  recordCatalogTagUse(image.workspaceId ?? 'default', image.tags, database);
+  recordCatalogTagUse(workspaceId, image.tags, database);
   return getCatalogImage(id, database);
+}
+
+/** True when another catalog row (live or trashed) still points at this file as image or thumbnail. */
+function isFileUsedByOtherEntry(filePath: string, id: string, database: Database) {
+  return Boolean(
+    database
+      .query(
+        'SELECT 1 FROM catalog_images WHERE id != ? AND (file_path = ? OR thumbnail_path = ?) LIMIT 1',
+      )
+      .get(id, filePath, filePath),
+  );
 }
 
 export function purgeCatalogImage(id: string, db?: Database) {
@@ -1088,8 +1120,14 @@ export function purgeCatalogImage(id: string, db?: Database) {
   if (!image?.isDeleted) return null;
   const sharedFiles = isSharedReferenceFile(image, database) ? [] : [image.filePath];
 
+  // Input entries of one reference in different workspaces share the thumbnail file.
+  const mayShareFiles = image.origin === 'input';
   for (const filePath of [...sharedFiles, image.thumbnailPath]) {
-    if (filePath && existsSync(filePath)) {
+    if (
+      filePath &&
+      existsSync(filePath) &&
+      !(mayShareFiles && isFileUsedByOtherEntry(filePath, id, database))
+    ) {
       rmSync(filePath, { force: true });
     }
   }

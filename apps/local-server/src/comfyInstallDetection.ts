@@ -92,11 +92,26 @@ export function detectComfyInstalls({
   homeDir = os.homedir(),
   appDataDir = env.APPDATA || path.join(homeDir, 'AppData', 'Roaming'),
   localAppDataDir = env.LOCALAPPDATA || path.join(homeDir, 'AppData', 'Local'),
-  pathExists = defaultPathExists,
-  isFile = defaultIsFile,
-  readTextFile = (filePath) => readFileSync(filePath, 'utf8'),
-  readDir = defaultReadDir,
+  pathExists: rawPathExists = defaultPathExists,
+  isFile: rawIsFile = defaultIsFile,
+  readTextFile: rawReadTextFile = (filePath) => readFileSync(filePath, 'utf8'),
+  readDir: rawReadDir = defaultReadDir,
 }: DetectComfyInstallsDependencies): ComfyInstallCandidate[] {
+  // A locked or unreadable Comfy file or folder counts as absent, so one bad path never fails
+  // the whole Import sources panel.
+  const safely =
+    <T>(read: (candidatePath: string) => T, fallback: T) =>
+    (candidatePath: string) => {
+      try {
+        return read(candidatePath);
+      } catch {
+        return fallback;
+      }
+    };
+  const pathExists = safely(rawPathExists, false);
+  const isFile = safely(rawIsFile, false);
+  const readTextFile = safely(rawReadTextFile, '');
+  const readDir = safely(rawReadDir, []);
   const installs: ComfyInstallCandidate[] = [];
   const seenKeys = new Set<string>();
 

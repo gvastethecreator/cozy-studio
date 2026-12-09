@@ -1,25 +1,32 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { deflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { detectComfyInstalls } from './comfyInstallDetection';
 import { extractComfyPngMetadata } from './comfyPngMetadata';
 
-function buildPngWithPromptChunk(promptGraph: unknown) {
+function buildPngWithChunk(type: string, data: Buffer) {
   const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-  const textPayload = Buffer.concat([
-    Buffer.from('prompt\0', 'latin1'),
-    Buffer.from(JSON.stringify(promptGraph), 'utf8'),
-  ]);
-  const chunk = (type: string, data: Buffer) => {
-    const out = Buffer.alloc(12 + data.length);
-    out.writeUInt32BE(data.length, 0);
-    Buffer.from(type, 'ascii').copy(out, 4);
-    data.copy(out, 8);
-    out.writeUInt32BE(0, 8 + data.length);
+  const chunk = (chunkType: string, chunkData: Buffer) => {
+    const out = Buffer.alloc(12 + chunkData.length);
+    out.writeUInt32BE(chunkData.length, 0);
+    Buffer.from(chunkType, 'ascii').copy(out, 4);
+    chunkData.copy(out, 8);
+    out.writeUInt32BE(0, 8 + chunkData.length);
     return out;
   };
-  return Buffer.concat([signature, chunk('tEXt', textPayload), chunk('IEND', Buffer.alloc(0))]);
+  return Buffer.concat([signature, chunk(type, data), chunk('IEND', Buffer.alloc(0))]);
+}
+
+function buildPngWithPromptChunk(promptGraph: unknown) {
+  return buildPngWithChunk(
+    'tEXt',
+    Buffer.concat([
+      Buffer.from('prompt\0', 'latin1'),
+      Buffer.from(JSON.stringify(promptGraph), 'utf8'),
+    ]),
+  );
 }
 
 describe('comfyInstallDetection & PNG metadata', () => {
@@ -102,5 +109,17 @@ describe('comfyInstallDetection & PNG metadata', () => {
       seed: 424242,
       model: 'flux1-dev.safetensors',
     });
+
+    // A zTXt prompt that inflates past the limit is ignored instead of filling memory.
+    const bomb = path.join(dir, 'bomb.png');
+    const expanded = `{"1":{"class_type":"CLIPTextEncode","inputs":{"text":"${'a'.repeat(5 * 1024 * 1024)}"}}}`;
+    writeFileSync(
+      bomb,
+      buildPngWithChunk(
+        'zTXt',
+        Buffer.concat([Buffer.from('prompt\0\0', 'latin1'), deflateSync(expanded)]),
+      ),
+    );
+    expect(extractComfyPngMetadata(bomb)).toBeNull();
   });
 });

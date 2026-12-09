@@ -567,11 +567,36 @@ function inspectPreBaselineRefusal() {
       failure = error instanceof Error ? error.message : String(error);
     }
     db.close();
-    return (
+    const preBaselineRefused =
       failure.includes('it has schema version 19') &&
       failure.includes('The database is unchanged.') &&
       failure.includes('Studio v0.2.0') &&
       readFileSync(databasePath).equals(bytesBefore) &&
+      !existsSync(path.join(root, 'state'));
+    // A ledger from a newer Studio is refused too, before any write.
+    const newerPath = path.join(root, 'newer.sqlite');
+    db = new Database(newerPath);
+    migrateDatabase(db);
+    db.query('INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)').run(
+      LATEST_DATABASE_SCHEMA_VERSION + 1,
+      'from-a-newer-studio',
+      new Date().toISOString(),
+    );
+    db.close();
+    const newerBytes = readFileSync(newerPath);
+    db = new Database(newerPath);
+    let newerFailure = '';
+    try {
+      migrateDatabase(db);
+    } catch (error) {
+      newerFailure = error instanceof Error ? error.message : String(error);
+    }
+    db.close();
+    return (
+      preBaselineRefused &&
+      newerFailure.includes(`schema version ${LATEST_DATABASE_SCHEMA_VERSION + 1}`) &&
+      newerFailure.includes('The database is unchanged.') &&
+      readFileSync(newerPath).equals(newerBytes) &&
       !existsSync(path.join(root, 'state'))
     );
   } finally {

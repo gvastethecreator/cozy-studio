@@ -83,7 +83,7 @@ export function ensureDefaultWorkspaceRow(database: Database) {
     database
       .query(
         `UPDATE workspaces
-         SET name = COALESCE(NULLIF(NULLIF(name, ''), 'Default'), 'Outputs'),
+         SET name = COALESCE(NULLIF(name, ''), 'Outputs'),
              updated_at = COALESCE(updated_at, created_at, ?)
          WHERE id = ?`,
       )

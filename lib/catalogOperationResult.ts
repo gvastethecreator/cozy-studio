@@ -39,9 +39,12 @@ export function describeCatalogOperationResult(value: unknown): CatalogOperation
   }
 
   if (value.changedCount > 0) {
+    const rehomed = value.rehomedCount
+      ? ` ${plural(value.rehomedCount, 'item')} went to Outputs because ${value.rehomedCount === 1 ? 'its' : 'their'} workspace was deleted.`
+      : '';
     return {
       type: 'success',
-      message: `${action}: ${plural(value.changedCount, 'item')} changed.`,
+      message: `${action}: ${plural(value.changedCount, 'item')} changed.${rehomed}`,
     };
   }
 

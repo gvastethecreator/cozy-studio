@@ -14,8 +14,12 @@ import {
 } from './workspaceContracts';
 
 export const LIBRARY_ARCHIVE_FORMAT = 'cozy-studio.library';
-/** Version 2 adds the workspace's linked styles. Import still reads version 1. */
-export const LIBRARY_ARCHIVE_VERSION = 2;
+/**
+ * Version 2 adds the workspace's linked styles; version 3 adds the workspace accent and emoji.
+ * Import still reads versions 1 and 2. Bump the version whenever the strict manifest gains a key,
+ * so an older build reports a version mismatch instead of rejecting an unknown key.
+ */
+export const LIBRARY_ARCHIVE_VERSION = 3;
 export const LIBRARY_ARCHIVE_MAX_BYTES = 1024 * 1024 * 1024;
 export const LIBRARY_ARCHIVE_IMAGE_PATH = /^images\/[A-Za-z0-9-]{1,64}\.(png|jpg|jpeg|webp|gif)$/;
 
@@ -106,7 +110,7 @@ const shortText = z.string().max(256).nullable();
 export const libraryArchiveManifest = z
   .object({
     format: z.literal(LIBRARY_ARCHIVE_FORMAT),
-    version: z.union([z.literal(1), z.literal(LIBRARY_ARCHIVE_VERSION)]),
+    version: z.union([z.literal(1), z.literal(2), z.literal(LIBRARY_ARCHIVE_VERSION)]),
     exportedAt: z.iso.datetime(),
     studioVersion: z.string().min(1).max(64),
     workspace: z

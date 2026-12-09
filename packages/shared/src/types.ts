@@ -588,6 +588,8 @@ export interface CatalogBatchCommandResult {
     reason: 'not_found' | 'operation_failed';
     message?: string;
   }>;
+  /** Restore only: images whose workspace was deleted, filed in the default workspace instead. */
+  rehomedCount?: number;
 }
 
 export interface CatalogBatchChangedEventPayload {

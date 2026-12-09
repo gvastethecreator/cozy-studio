@@ -40,6 +40,8 @@ describe('catalogCommands', () => {
     const updated = catalogImage({ id: 'image-2', isFavorite: true });
     const commands = createCatalogCommands({
       listCatalogImageIds: () => [],
+      getCatalogImage: () => null,
+
       updateCatalogImage: () => updated,
       softDeleteCatalogImage: () => null,
       restoreCatalogImage: () => null,
@@ -57,6 +59,8 @@ describe('catalogCommands', () => {
     const events: Array<{ type: string; payload: unknown }> = [];
     const commands = createCatalogCommands({
       listCatalogImageIds: () => [],
+      getCatalogImage: () => null,
+
       updateCatalogImage: () => null,
       softDeleteCatalogImage: () => null,
       restoreCatalogImage: () => null,
@@ -73,6 +77,8 @@ describe('catalogCommands', () => {
     const image = catalogImage();
     const commands = createCatalogCommands({
       listCatalogImageIds: () => [],
+      getCatalogImage: () => null,
+
       updateCatalogImage: () => null,
       softDeleteCatalogImage: () => image,
       restoreCatalogImage: () => image,
@@ -98,6 +104,8 @@ describe('catalogCommands', () => {
         [...images.values()]
           .filter((image) => image.workspaceId === filters.workspaceId)
           .map((image) => image.id),
+      getCatalogImage: () => null,
+
       updateCatalogImage: () => null,
       softDeleteCatalogImage: (id) => images.get(id) ?? null,
       restoreCatalogImage: () => null,
@@ -129,6 +137,8 @@ describe('catalogCommands', () => {
     const events: Array<{ type: string; payload: unknown }> = [];
     const commands = createCatalogCommands({
       listCatalogImageIds: () => ids,
+      getCatalogImage: () => null,
+
       updateCatalogImage: () => null,
       softDeleteCatalogImage: (id) => catalogImage({ id }),
       restoreCatalogImage: () => null,
@@ -149,6 +159,8 @@ describe('catalogCommands', () => {
     const events: Array<{ type: string; payload: unknown }> = [];
     const commands = createCatalogCommands({
       listCatalogImageIds: (filters) => filters.ids ?? ['ok', 'missing'],
+      getCatalogImage: () => null,
+
       updateCatalogImage: () => null,
       softDeleteCatalogImage: (id) => (id === 'ok' ? catalogImage({ id }) : null),
       restoreCatalogImage: () => null,
@@ -170,6 +182,8 @@ describe('catalogCommands', () => {
   it('does not archive the whole catalog without an explicit scope', () => {
     const commands = createCatalogCommands({
       listCatalogImageIds: () => ['image-1'],
+      getCatalogImage: () => null,
+
       updateCatalogImage: () => null,
       softDeleteCatalogImage: () => catalogImage(),
       restoreCatalogImage: () => null,

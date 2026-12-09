@@ -2,6 +2,7 @@ import { useCatalogWorkspaceSummaries } from './useCatalogWorkspaceSummaries';
 import { useCatalogPage, type UseCatalogResult } from './useCatalogPage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
+  CatalogBatchCommandResult,
   CatalogImage,
   CatalogOriginFilter,
   CatalogScope,
@@ -29,6 +30,46 @@ import {
   updateCatalogImage as updateCatalogImageRequest,
 } from '../services/studio-api/catalog';
 import { toStudioAssetUrl } from '../services/studio-api/assetUrls';
+
+/** Restore and purge move files one by one on the server, so a large selection goes in chunks. */
+const CATALOG_COMMAND_CHUNK_SIZE = 200;
+
+/**
+ * Runs one batch command over the ids in chunks and adds up the results. A failed chunk stops the
+ * run; its ids and the ids not sent yet are reported as failed, so the toast stays accurate.
+ */
+async function runCatalogCommandInChunks(
+  action: CatalogBatchCommandResult['action'],
+  imageIds: string[],
+  run: (ids: string[]) => Promise<CatalogBatchCommandResult>,
+): Promise<CatalogBatchCommandResult> {
+  const total: CatalogBatchCommandResult = {
+    ok: true,
+    action,
+    matchedCount: 0,
+    changedCount: 0,
+    failed: [],
+  };
+  for (let start = 0; start < imageIds.length; start += CATALOG_COMMAND_CHUNK_SIZE) {
+    try {
+      const result = await run(imageIds.slice(start, start + CATALOG_COMMAND_CHUNK_SIZE));
+      total.matchedCount += result.matchedCount;
+      total.changedCount += result.changedCount;
+      total.failed.push(...result.failed);
+      if (result.rehomedCount) total.rehomedCount = (total.rehomedCount ?? 0) + result.rehomedCount;
+    } catch (error) {
+      if (total.changedCount === 0) throw error;
+      const message = error instanceof Error ? error.message : String(error);
+      total.failed.push(
+        ...imageIds
+          .slice(start)
+          .map((id) => ({ id, reason: 'operation_failed' as const, message })),
+      );
+      break;
+    }
+  }
+  return total;
+}
 
 export interface UseStudioCatalogControllerOptions {
   query?: string;
@@ -61,7 +102,8 @@ export interface UseStudioCatalogControllerResult {
   deleteCatalogImage: (imageId: string) => void;
   /** Resolves true when the archive call succeeded. */
   deleteCatalogImages: (imageIds: string[]) => Promise<boolean>;
-  restoreCatalogImages: (imageIds: string[]) => Promise<boolean>;
+  /** Resolves to the number of images restored, or null when the request failed. */
+  restoreCatalogImages: (imageIds: string[]) => Promise<number | null>;
   purgeCatalogImages: (imageIds: string[]) => Promise<boolean>;
   toggleCatalogFavorite: (imageId: string) => void;
   clearCatalogWorkspace: (workspaceId: string) => Promise<void>;
@@ -103,7 +145,8 @@ export function useStudioCatalogController({
     unorganized: isTrashScope || !unorganized ? undefined : true,
     sort,
     scope: isTrashScope ? 'trash' : isAllScope ? 'all' : undefined,
-    origin,
+    // Trash lists every origin, so its grid, counts and Empty trash cover the same images.
+    origin: isTrashScope ? 'all' : origin,
     workspaceId: isTrashScope
       ? trashWorkspaceId || undefined
       : isAllScope
@@ -282,12 +325,19 @@ export function useStudioCatalogController({
   );
 
   const restoreCatalogImages = useCallback(
-    (imageIds: string[]) => {
-      if (imageIds.length === 0) return Promise.resolve(false);
-      return runCatalogMutation(
-        restoreCatalogByFilter({ ids: imageIds, isDeleted: true }),
+    async (imageIds: string[]) => {
+      if (imageIds.length === 0) return 0;
+      let changedCount = 0;
+      const succeeded = await runCatalogMutation(
+        runCatalogCommandInChunks('restore', imageIds, (ids) =>
+          restoreCatalogByFilter({ ids, isDeleted: true }),
+        ).then((result) => {
+          changedCount = result.changedCount;
+          return result;
+        }),
         'Unable to restore selected images',
       );
+      return succeeded ? changedCount : null;
     },
     [runCatalogMutation],
   );
@@ -296,7 +346,9 @@ export function useStudioCatalogController({
     (imageIds: string[]) => {
       if (imageIds.length === 0) return Promise.resolve(false);
       return runCatalogMutation(
-        purgeCatalogByFilter({ ids: imageIds, isDeleted: true }),
+        runCatalogCommandInChunks('purge', imageIds, (ids) =>
+          purgeCatalogByFilter({ ids, isDeleted: true }),
+        ),
         'Unable to permanently delete selected images',
       );
     },

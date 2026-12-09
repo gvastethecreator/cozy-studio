@@ -43,7 +43,7 @@ export interface StudioGridSurfaceProps {
   handleSelectAll: (images: GeneratedImageWithConfig[]) => void;
   handleDeselectAll: () => void;
   handleDeleteSelected: (imageIds?: string[]) => void | Promise<unknown>;
-  handleRestoreSelected?: (imageIds: string[]) => Promise<boolean>;
+  handleRestoreSelected?: (imageIds: string[]) => Promise<number | null>;
   handlePurgeSelected?: (imageIds: string[]) => Promise<boolean>;
   handleEmptyTrash?: () => void;
   trashSummary?: CatalogTrashSummaryFacet | null;

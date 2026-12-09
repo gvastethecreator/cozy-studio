@@ -149,6 +149,7 @@ function createRoutes(
     catalogStore: store,
     catalogCommands: createCatalogCommands({
       listCatalogImageIds: (...args) => store.listCatalogImageIds(...args),
+      getCatalogImage: (id) => store.getCatalogImage(id),
       updateCatalogImage: updateImage,
       softDeleteCatalogImage: (...args) => store.softDeleteCatalogImage(...args),
       restoreCatalogImage: (...args) => store.restoreCatalogImage(...args),
@@ -728,7 +729,7 @@ describe('catalog routes', () => {
     const target = path.join(libraryDir, 'b', 'a.png');
     await expect(moved.json()).resolves.toEqual({
       workspaceId: 'ws-b',
-      moved: [{ id: 'a', filePath: target }],
+      moved: [{ id: 'a', filePath: target, fromWorkspaceId: 'default' }],
       skipped: [
         { id: 'there', reason: 'already_in_workspace' },
         { id: 'archived', reason: 'archived' },

@@ -1,20 +1,19 @@
-import { Popover, PopoverTrigger } from '@/components/ui/popover';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
-import React, { useState, useSyncExternalStore } from 'react';
-import {
-  getToastsSnapshot,
-  removeToastFromStore,
-  subscribeToasts,
-} from '../../contexts/toastStore';
+import React, { useState } from 'react';
 import { IconX as Xmark, IconLayoutSidebarRightFilled as SidebarRight } from '@tabler/icons-react';
 
-import type { UseCatalogResult } from '../../hooks/useCatalogPage';
+import type { RepositoryUpdateStatus } from '../../packages/shared/src/repositoryUpdates';
+import type { StudioMcpHealthStatus } from '../../packages/shared/src/studioMcp';
 import type { StudioCommandCenterProjection } from '../../lib/commandCenterProjection';
 import type { StudioUsageSummary } from '../../lib/studioDiagnostics';
 import { cn } from '../../lib/utils';
-import { useT } from '../../lib/i18n';
 import { formatChatgptCreditBalance } from '../../packages/shared/src/chatgptUsage';
 import { providerRuntimeStatusDotClass } from '../../lib/providerBrand';
+import { projectStatusBarItems, type McpStatusTone } from '../../lib/statusBarProjection';
+import { openStudioSettings } from '../../lib/studioSettingsDomains';
+import { useMcpStatus } from '../../hooks/useMcpStatus';
+import { useRepositoryUpdateStatus } from '../../hooks/useRepositoryUpdateStatus';
 import { UsageStatusCard } from '../header/UsageStatusCard';
 import { CozyStatusCup } from '../CozyMascot';
 import { ProviderBrandMark } from '../ProviderBrandMark';
@@ -25,6 +24,9 @@ import { WorkspaceMark } from '../workspaces/WorkspaceMark';
 import { OPEN_WORKSPACE_SWITCHER } from '../../lib/workspaceLifecycle';
 
 export interface StudioStatusBarProps {
+  currentView?: 'studio' | 'recipes' | 'styles' | 'prompt-wizard';
+  selectedCount?: number;
+  onClearSelection?: () => void;
   providerUsage: Partial<Record<'codex' | 'chatgpt' | 'antigravity', StudioUsageSummary>>;
   commandCenter: StudioCommandCenterProjection;
   activeWorkspace?: {
@@ -44,10 +46,20 @@ export interface StudioStatusBarProps {
   };
   isQueueOpen: boolean;
   onToggleQueue: () => void;
-  onOpenDashboard: () => void;
+  onOpenDashboard?: () => void;
   onOpenOnboarding: () => void;
   onOpenSettings?: () => void;
   runtimeDetails?: RuntimeStatusDetails;
+  mcpStatus?: StudioMcpHealthStatus | null;
+  updateState?: {
+    status: RepositoryUpdateStatus | null;
+    busy?: boolean;
+    error?: string | null;
+    skippedVersion?: string | null;
+    apply?: (commit: string) => Promise<unknown>;
+    check?: () => Promise<unknown>;
+    skipVersion?: (version: string | null) => void;
+  };
 }
 
 const NO_RUNTIME_DETAILS: RuntimeStatusDetails = {
@@ -56,45 +68,229 @@ const NO_RUNTIME_DETAILS: RuntimeStatusDetails = {
   lastJobError: null,
 };
 
-function StatusNotices() {
-  const { t } = useT();
-  const toasts = useSyncExternalStore(subscribeToasts, getToastsSnapshot, getToastsSnapshot);
-  return toasts
-    .filter((toast) => toast.placement === 'status')
-    .map((toast) => (
-      <div key={toast.id} className="flex min-w-0 shrink-0 items-center gap-1 text-xs">
-        <span role="status" className="sr-only">
-          {toast.message}
-        </span>
-        {toast.action && (
+const MCP_DOT_CLASSES: Record<Exclude<McpStatusTone, 'hidden'>, string> = {
+  idle: 'bg-[color:var(--wb-muted)] opacity-75',
+  active: 'bg-[color:var(--wb-success)]',
+  blocked: 'bg-[color:var(--wb-warning)]',
+  error: 'bg-[color:var(--wb-danger)]',
+};
+
+function McpStatusPill({
+  status,
+  summary,
+}: {
+  status: StudioMcpHealthStatus | null | undefined;
+  summary: ReturnType<typeof projectStatusBarItems>['mcpSummary'];
+}) {
+  const [open, setOpen] = useState(false);
+  if (summary.tone === 'hidden') return null;
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        render={<Button variant="ghost" />}
+        type="button"
+        aria-expanded={open}
+        aria-label={`MCP agent status: ${summary.label}`}
+        className="flex h-7 min-h-0 shrink-0 items-center gap-1.5 rounded-[var(--wb-radius)] px-2 text-xs text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
+      >
+        <span
+          aria-hidden="true"
+          className={cn('size-2 rounded-full', MCP_DOT_CLASSES[summary.tone])}
+        />
+        <span className="hidden whitespace-nowrap sm:inline">{summary.label}</span>
+      </PopoverTrigger>
+      <PopoverContent side="top" align="end" className="w-72 space-y-2 p-3 text-xs">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 font-medium text-[color:var(--wb-ink)]">
+            <span
+              aria-hidden="true"
+              className={cn('size-2 rounded-full', MCP_DOT_CLASSES[summary.tone])}
+            />
+            <span>{summary.label}</span>
+          </div>
+          {status?.access ? (
+            <span className="rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] px-1.5 py-0.5 text-[11px] capitalize text-[color:var(--wb-muted)]">
+              {status.access}
+            </span>
+          ) : null}
+        </div>
+        <p className="m-0 text-[color:var(--wb-muted)]">{summary.detail}</p>
+        {status?.lastTool ? (
+          <div className="truncate font-mono text-[11px] text-[color:var(--wb-muted)]">
+            Last tool: {status.lastTool}
+          </div>
+        ) : null}
+        <div className="flex items-center justify-end border-t border-[color:var(--wb-line)] pt-2">
           <Button
             variant="ghost"
+            size="sm"
             type="button"
-            data-tooltip={toast.message}
-            aria-label={toast.message + ' ' + toast.action.label}
-            className="h-7 min-h-0 whitespace-nowrap px-2 text-accent-ink"
+            className="h-7 px-2 text-xs"
             onClick={() => {
-              removeToastFromStore(toast.id);
-              void toast.action?.run();
+              setOpen(false);
+              openStudioSettings('maintenance', 'agentAccess');
             }}
           >
-            {toast.action.label} · {t('updates.statusAvailable')}
+            Agent access settings
           </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function UpdateStatusNotice({
+  updateStatus,
+  summary,
+  busy,
+  error,
+  onApply,
+  onCheck,
+  onSkipVersion,
+}: {
+  updateStatus: RepositoryUpdateStatus | null;
+  summary: ReturnType<typeof projectStatusBarItems>['updateSummary'];
+  busy: boolean;
+  error: string | null;
+  onApply: (commit: string) => Promise<unknown>;
+  onCheck: () => Promise<unknown>;
+  onSkipVersion: (version: string | null) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [confirmInstall, setConfirmInstall] = useState(false);
+
+  if (!summary.visible || !updateStatus) return null;
+
+  const targetVersion = updateStatus.latestVersion ?? updateStatus.latestCommit;
+  const targetCommit = updateStatus.latestCommit;
+  const blockedReason = updateStatus.blocker;
+  const currentVersionLabel =
+    updateStatus.currentVersion ??
+    (updateStatus.currentCommit ? updateStatus.currentCommit.slice(0, 7) : 'Current');
+  const inProgress = updateStatus.phase === 'updating' || updateStatus.phase === 'restarting';
+  const failed = updateStatus.phase === 'error';
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) setConfirmInstall(false);
+      }}
+    >
+      <PopoverTrigger
+        render={<Button variant="ghost" />}
+        type="button"
+        aria-expanded={open}
+        aria-label={summary.label}
+        className={cn(
+          'h-7 min-h-0 shrink-0 whitespace-nowrap rounded-[var(--wb-radius)] px-2 text-xs font-medium',
+          summary.shimmer && 'studio-update-shimmer',
+          failed && 'text-[color:var(--wb-danger)]',
         )}
-        <Button
-          variant="ghost"
-          type="button"
-          aria-label="Dismiss update notice"
-          className="size-7 min-h-0 p-0"
-          onClick={() => removeToastFromStore(toast.id)}
-        >
-          <Xmark width={14} height={14} />
-        </Button>
-      </div>
-    ));
+      >
+        {summary.label}
+      </PopoverTrigger>
+      <PopoverContent side="top" align="end" className="w-80 space-y-2.5 p-3 text-xs">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <div className="font-medium text-[color:var(--wb-ink)]">{summary.label}</div>
+            <div className="mt-0.5 text-[11px] text-[color:var(--wb-muted)]">
+              {currentVersionLabel}
+              {targetVersion ? ` → ${targetVersion}` : ''}
+              {updateStatus.behind > 0 ? ` (${updateStatus.behind} commits)` : ''}
+            </div>
+          </div>
+        </div>
+
+        {error || updateStatus.error ? (
+          <p className="m-0 rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-danger)_10%,transparent)] px-2 py-1.5 text-[11px] text-[color:var(--wb-danger)]">
+            {error ?? updateStatus.error}
+          </p>
+        ) : null}
+
+        {blockedReason ? (
+          <p className="m-0 rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-warning)_12%,transparent)] px-2 py-1.5 text-[11px] text-[color:var(--wb-warning)]">
+            {blockedReason}
+          </p>
+        ) : null}
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[color:var(--wb-line)] pt-2">
+          <div className="flex items-center gap-1.5">
+            {failed ? (
+              <Button
+                variant="outline"
+                size="sm"
+                type="button"
+                disabled={busy}
+                className="h-7 px-2.5 text-xs"
+                onClick={() => void onCheck().catch(() => undefined)}
+              >
+                Retry check
+              </Button>
+            ) : targetCommit ? (
+              <Tooltip content={blockedReason ?? undefined} position="top" hidden={!blockedReason}>
+                <Button
+                  variant={confirmInstall ? 'default' : 'outline'}
+                  size="sm"
+                  type="button"
+                  disabled={busy || inProgress || !updateStatus.canUpdate}
+                  className="h-7 px-2.5 text-xs"
+                  onClick={() => {
+                    if (!confirmInstall) {
+                      setConfirmInstall(true);
+                      return;
+                    }
+                    setConfirmInstall(false);
+                    setOpen(false);
+                    void onApply(targetCommit).catch(() => undefined);
+                  }}
+                >
+                  {confirmInstall ? 'Confirm install' : 'Install update'}
+                </Button>
+              </Tooltip>
+            ) : null}
+
+            {!inProgress && targetVersion ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                type="button"
+                disabled={busy}
+                className="h-7 px-2 text-xs text-[color:var(--wb-muted)]"
+                onClick={() => {
+                  onSkipVersion(targetVersion);
+                  setOpen(false);
+                }}
+              >
+                Skip version
+              </Button>
+            ) : null}
+          </div>
+
+          <Button
+            variant="ghost"
+            size="sm"
+            type="button"
+            className="h-7 px-2 text-[11px] text-[color:var(--wb-muted)]"
+            onClick={() => {
+              setOpen(false);
+              openStudioSettings('help', 'studioUpdates');
+            }}
+          >
+            Updates…
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
 }
 
 export function StudioStatusBar({
+  currentView = 'studio',
+  selectedCount = 0,
+  onClearSelection,
   providerUsage,
   commandCenter,
   activeWorkspace,
@@ -106,12 +302,40 @@ export function StudioStatusBar({
   onOpenOnboarding,
   onOpenSettings,
   runtimeDetails = NO_RUNTIME_DETAILS,
+  mcpStatus: mcpStatusProp,
+  updateState: updateStateProp,
 }: StudioStatusBarProps) {
   const [isStatusOpen, setIsStatusOpen] = useState(false);
   const closeStatusThen = (action: () => void) => () => {
     setIsStatusOpen(false);
     action();
   };
+  const liveMcpStatus = useMcpStatus(mcpStatusProp === undefined);
+  const mcpStatus = mcpStatusProp === undefined ? liveMcpStatus : mcpStatusProp;
+  const liveUpdate = useRepositoryUpdateStatus();
+  const updateStatus = updateStateProp ? updateStateProp.status : liveUpdate.status;
+  const updateBusy = updateStateProp ? Boolean(updateStateProp.busy) : liveUpdate.busy;
+  const updateError = updateStateProp ? (updateStateProp.error ?? null) : liveUpdate.error;
+  const skippedVersion = updateStateProp
+    ? (updateStateProp.skippedVersion ?? null)
+    : liveUpdate.skippedVersion;
+  const applyUpdate = updateStateProp?.apply ?? liveUpdate.apply;
+  const checkUpdate = updateStateProp?.check ?? liveUpdate.check;
+  const skipUpdateVersion = updateStateProp?.skipVersion ?? liveUpdate.skipVersion;
+
+  const projection = projectStatusBarItems({
+    currentView,
+    isAllWorkspaces,
+    selectedCount,
+    totalCount: imageHistory?.total ?? 0,
+    isLoadingCatalog: imageHistory?.isLoading ?? false,
+    commandCenter,
+    providerUsage,
+    mcpStatus,
+    updateStatus,
+    skippedVersion,
+  });
+
   const runtimeStatus = commandCenter.runtimeStatus;
   const queueCount = commandCenter.queue.activeCount;
   const reviewCount = commandCenter.queue.reviewCount;
@@ -251,11 +475,24 @@ export function StudioStatusBar({
         </Button>
       ) : null}
 
-      {imageHistory && (
+      {projection.selectionText ? (
+        <div className="flex shrink-0 items-center gap-1 text-xs font-medium text-[color:var(--wb-ink)]">
+          <span role="status">{projection.selectionText}</span>
+          {onClearSelection ? (
+            <Button
+              variant="ghost"
+              type="button"
+              aria-label="Clear selection"
+              onClick={onClearSelection}
+              className="size-5 min-h-0 p-0 text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
+            >
+              <Xmark width={12} height={12} />
+            </Button>
+          ) : null}
+        </div>
+      ) : imageHistory && projection.catalogText ? (
         <div className="studio-status-image-history">
-          <span role="status">
-            {imageHistory.isLoading ? 'Loading images…' : `${imageHistory.total} images`}
-          </span>
+          <span role="status">{projection.catalogText}</span>
           {imageHistory.error && (
             <Button
               variant="ghost"
@@ -271,10 +508,35 @@ export function StudioStatusBar({
             </Button>
           )}
         </div>
-      )}
+      ) : null}
 
       <div className="studio-status-spacer" />
-      <StatusNotices />
+
+      {projection.activityText ? (
+        <Button
+          variant="ghost"
+          type="button"
+          onClick={onToggleQueue}
+          aria-label={`Activity summary: ${projection.activityText}`}
+          className="hidden h-6 min-h-0 shrink-0 whitespace-nowrap rounded-full px-2 text-[11px] font-medium text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)] md:inline-flex"
+        >
+          {projection.activityText}
+        </Button>
+      ) : null}
+
+      <div className="studio-status-spacer" />
+
+      <UpdateStatusNotice
+        updateStatus={updateStatus}
+        summary={projection.updateSummary}
+        busy={updateBusy}
+        error={updateError}
+        onApply={applyUpdate}
+        onCheck={checkUpdate}
+        onSkipVersion={skipUpdateVersion}
+      />
+
+      <McpStatusPill status={mcpStatus} summary={projection.mcpSummary} />
 
       <div className="studio-status-flyout-anchor relative shrink-0">
         <Popover open={isStatusOpen} onOpenChange={setIsStatusOpen}>

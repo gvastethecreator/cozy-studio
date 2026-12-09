@@ -655,3 +655,15 @@ const ACCESS_RANK: Record<StudioMcpAccess, number> = { off: 0, read: 1, organize
 export function canCallStudioMcpTool(access: StudioMcpAccess, name: StudioMcpToolName) {
   return ACCESS_RANK[access] >= ACCESS_RANK[studioMcpTools[name].access];
 }
+
+export interface StudioMcpHealthStatus {
+  access: StudioMcpAccess;
+  lastCallAt: string | null;
+  lastTool: string | null;
+  lastResult: 'ok' | 'denied' | 'error' | null;
+  lastDeniedRequired?: StudioMcpToolAccess | null;
+  lastError?: string | null;
+  client: string | null;
+  recentCallCount: number;
+  recentDenials: number;
+}

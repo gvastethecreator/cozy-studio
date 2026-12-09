@@ -379,10 +379,17 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
               <StudioStatusBar
                 providerUsage={shell.headerToolbar.providerUsage}
                 commandCenter={shell.headerToolbar.props.commandCenter}
+                currentView={shell.headerToolbar.props.currentView}
                 activeWorkspace={shell.headerToolbar.props.workspaces.find(
                   (workspace) => workspace.id === shell.headerToolbar.props.activeWorkspaceId,
                 )}
                 isAllWorkspaces={shell.headerToolbar.props.isAllWorkspaces}
+                selectedCount={
+                  shell.headerToolbar.props.currentView === 'studio'
+                    ? shell.viewport.studioGridProps.selectedImageIds.length
+                    : 0
+                }
+                onClearSelection={shell.viewport.studioGridProps.handleDeselectAll}
                 imageHistory={
                   isWorkspace
                     ? shell.history

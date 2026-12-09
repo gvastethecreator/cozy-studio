@@ -202,4 +202,72 @@ describe('StudioStatusBar', () => {
     expect(loadMore).toHaveBeenCalledOnce();
     expect(refresh).not.toHaveBeenCalled();
   });
+
+  it('shows selection indicator with clear action, MCP status pill, and update shimmer popover', () => {
+    const onClearSelection = vi.fn();
+    const skipVersion = vi.fn();
+    const apply = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <StudioStatusBar
+        currentView="studio"
+        selectedCount={3}
+        onClearSelection={onClearSelection}
+        providerUsage={{ codex: usage }}
+        commandCenter={commandCenter}
+        isQueueOpen={false}
+        onToggleQueue={vi.fn()}
+        onOpenOnboarding={vi.fn()}
+        mcpStatus={{
+          access: 'read',
+          recentCallCount: 4,
+          recentDenials: 1,
+          lastCallAt: new Date().toISOString(),
+          lastTool: 'studio_generate',
+          lastResult: 'denied',
+          lastDeniedRequired: 'write',
+          lastError: null,
+          client: 'codex',
+        }}
+        updateState={{
+          status: {
+            source: 'git',
+            channel: 'commits',
+            phase: 'idle',
+            currentCommit: 'abc1234',
+            currentVersion: '0.1.0',
+            latestCommit: 'def5678',
+            latestVersion: '0.2.0',
+            behind: 3,
+            commits: [],
+            canUpdate: true,
+            canForceUpdate: false,
+            canRestart: false,
+            blocker: null,
+            error: null,
+            checkedAt: new Date().toISOString(),
+            instanceId: 'test',
+          },
+          apply,
+          check: vi.fn().mockResolvedValue(undefined),
+          skipVersion,
+        }}
+      />,
+    );
+
+    expect(screen.getByRole('status').textContent).toBe('3 selected');
+    fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+    expect(onClearSelection).toHaveBeenCalledOnce();
+
+    const mcpButton = screen.getByRole('button', { name: 'MCP agent status: Agent blocked' });
+    expect(mcpButton.textContent).toContain('Agent blocked');
+    fireEvent.click(mcpButton);
+    expect(screen.getByText(/studio_generate requires write access/i)).toBeTruthy();
+
+    const updateButton = screen.getByRole('button', { name: 'Update available' });
+    expect(updateButton.className).toContain('studio-update-shimmer');
+    fireEvent.click(updateButton);
+    fireEvent.click(screen.getByRole('button', { name: 'Skip version' }));
+    expect(skipVersion).toHaveBeenCalledWith('0.2.0');
+  });
 });

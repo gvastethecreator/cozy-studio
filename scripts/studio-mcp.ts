@@ -167,10 +167,14 @@ server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
   }
   const seconds = slowTools.has(name) ? 120 : 30;
   const base = studioBase();
+  const clientName = server.getClientVersion()?.name;
   try {
     const response = await fetch(new URL('/api/mcp/call', base), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(clientName ? { 'X-Cozy-Mcp-Client': clientName.slice(0, 80) } : {}),
+      },
       body: JSON.stringify({ name, arguments: params.arguments ?? {} }),
       signal: AbortSignal.timeout(seconds * 1000),
       redirect: 'error',

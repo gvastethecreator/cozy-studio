@@ -889,6 +889,7 @@ export async function createStudioApp(
     createMcpRoutes({
       request: async (path, init) => app.request(path, init),
       readSettings: () => readEditableStudioSettings(settingsStorage),
+      publishEvent,
       loadPromptWizardServer,
       importReference: (input) =>
         guardMutation(() => {

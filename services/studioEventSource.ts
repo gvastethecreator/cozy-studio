@@ -109,6 +109,7 @@ export interface StudioEventStream {
   onPromptWizardAnalysisProgress?(
     callback: Listener<PromptWizardAnalysisProgressEventPayload>,
   ): Unsubscribe;
+  onEvent?(callback: Listener<StudioEvent | UnknownStudioEvent>): Unsubscribe;
   close(): void;
 }
 
@@ -134,6 +135,7 @@ class BrowserStudioEventStream implements StudioEventStream {
   private providerPausedListeners = new Set<Listener<ProviderPausedEventPayload>>();
   private wizardLibraryListeners = new Set<Listener<PromptWizardLibraryChangedEventPayload>>();
   private wizardProgressListeners = new Set<Listener<PromptWizardAnalysisProgressEventPayload>>();
+  private eventListeners = new Set<Listener<StudioEvent | UnknownStudioEvent>>();
   private lastRevision = 0;
 
   constructor(private readonly apiBase = getStudioApiBase()) {
@@ -208,6 +210,11 @@ class BrowserStudioEventStream implements StudioEventStream {
   onPromptWizardAnalysisProgress(callback: Listener<PromptWizardAnalysisProgressEventPayload>) {
     this.wizardProgressListeners.add(callback);
     return () => this.wizardProgressListeners.delete(callback);
+  }
+
+  onEvent(callback: Listener<StudioEvent | UnknownStudioEvent>) {
+    this.eventListeners.add(callback);
+    return () => this.eventListeners.delete(callback);
   }
 
   close() {
@@ -324,6 +331,7 @@ class BrowserStudioEventStream implements StudioEventStream {
         notifyListener(listener, event.payload as PromptWizardAnalysisProgressEventPayload),
       );
     }
+    this.eventListeners.forEach((listener) => notifyListener(listener, event));
   }
 }
 
@@ -389,6 +397,10 @@ class StudioEventStreamLease implements StudioEventStream {
     return this.closed
       ? () => {}
       : (this.stream.onPromptWizardAnalysisProgress?.(callback) ?? (() => {}));
+  }
+
+  onEvent(callback: Listener<StudioEvent | UnknownStudioEvent>) {
+    return this.closed ? () => {} : (this.stream.onEvent?.(callback) ?? (() => {}));
   }
 
   close() {

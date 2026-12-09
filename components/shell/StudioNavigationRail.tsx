@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   IconActivity as Activity,
   IconBook2Filled as BookStack,
@@ -34,11 +34,34 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
   const [railMoved, setRailMoved] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const { activeCount, reviewCount } = props.commandCenter.queue;
-  const toggle = () => {
-    setExpanded(!expanded);
+  const toggle = useCallback(() => {
+    setExpanded((previous) => {
+      const next = !previous;
+      localStorage.setItem(RAIL_KEY, String(next));
+      return next;
+    });
     setRailMoved(true);
-    localStorage.setItem(RAIL_KEY, String(!expanded));
-  };
+  }, []);
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
+      if (event.key.toLowerCase() !== 'b') return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      event.preventDefault();
+      toggle();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [toggle]);
   const closeMobile = () => {
     setMobileOpen(false);
     triggerRef.current?.focus();
@@ -127,6 +150,20 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
             <Activity width={21} height={21} aria-hidden="true" />
             <span className="studio-rail-label">Activity</span>
           </Button>
+          {showLabels === expanded && (
+            <Button
+              variant="ghost"
+              className="studio-rail-item"
+              type="button"
+              aria-expanded={expanded}
+              aria-label={expanded ? 'Collapse sidebar' : 'Expand sidebar'}
+              data-tooltip={expanded ? 'Collapse sidebar (Ctrl+B)' : 'Expand sidebar (Ctrl+B)'}
+              onClick={toggle}
+            >
+              <LayoutLeft width={21} height={21} aria-hidden="true" />
+              <span className="studio-rail-label">Collapse</span>
+            </Button>
+          )}
         </div>
         <div className="flex-1" />
         <Separator />
@@ -180,18 +217,6 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
         <div className="studio-rail-brand">
           <Logo isGenerating={props.isGenerating} />
         </div>
-        <Button
-          variant="ghost"
-          className="studio-rail-item"
-          type="button"
-          aria-expanded={expanded}
-          aria-label={expanded ? 'Collapse navigation labels' : 'Expand navigation labels'}
-          data-tooltip={expanded ? 'Collapse navigation labels' : 'Expand navigation labels'}
-          onClick={toggle}
-        >
-          <LayoutLeft width={21} height={21} aria-hidden="true" />
-          <span className="studio-rail-label">Collapse</span>
-        </Button>
         {items(expanded)}
       </nav>
       <div className="studio-mobile-navigation">

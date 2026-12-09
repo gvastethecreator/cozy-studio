@@ -549,6 +549,26 @@ export const studioMcpTools = {
       force: z.boolean().default(false),
     }),
   },
+  organizer_propose_plan: {
+    access: 'organize',
+    description:
+      'Cozy Organizer: validate and store a preview organization plan (pending_review) without modifying any Library images. The user confirms the plan inside Studio before organizer_apply_plan can execute it. Needs Organize or Full control access.',
+  },
+  organizer_get_plan: {
+    access: 'read',
+    description:
+      'Cozy Organizer: read a proposed or applied organizer plan and its confirmation/execution status by planId.',
+  },
+  organizer_apply_plan: {
+    access: 'organize',
+    description:
+      'Cozy Organizer: execute an organizer plan only after the user explicitly confirmed it in Studio (returns 409 plan_not_confirmed otherwise). Runs validated <=100-image transactions per group and records run history for undo.',
+  },
+  organizer_undo_run: {
+    access: 'organize',
+    description:
+      'Cozy Organizer: reverse every batch operation from an applied organizer plan in reverse order.',
+  },
 } as const satisfies Record<
   string,
   { description: string; schema: z.ZodType; access: StudioMcpToolAccess }

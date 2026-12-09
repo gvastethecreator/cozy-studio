@@ -161,3 +161,10 @@ Give these steps when the user wants to organize by hand, or when Agent access s
 To rename tags and collections, or to set tag colors and collection emojis, the user opens Settings > **Tags & collections**. To delete a collection, the user opens **Collections** in the Library toolbar. Its images stay in the Library.
 
 For suggestions, turn on **Unorganized**, then click **Suggest**. Studio uses stored prompts, styles and workflows without provider usage. The user reviews and edits the proposed organization before applying it; suggestions do not change images by themselves. If the panel covers only the newest images, report its stated scope instead of treating it as a full-workspace review.
+
+## Cozy Organizer plans (`organizer_*` MCP tools)
+
+
+2. Call `organizer_propose_plan` (Organize access) with `{ libraryId, workspaceIds?, agentLabel?, guidance?, groups: [{ workspaceId, collection, tags, imageIds, reason }], unchangedIds? }`. Studio validates every workspace, collection name, hashtag, and image ID without changing the Library, and stores the plan as `pending_review`. Open Organizer panels refresh automatically.
+4. Only after the user confirms in Studio, call `organizer_apply_plan` (`planId`). Calling `organizer_apply_plan` before confirmation returns `409 plan_not_confirmed`. Studio applies every included group in `<= 100`-image transactions and records `operationIds`.
+5. To roll back an entire multi-batch run, call `organizer_undo_run` (`planId`); Studio reverses recorded `operationIds` newest-first and preserves earlier memberships without deleting, archiving, or moving any image files.

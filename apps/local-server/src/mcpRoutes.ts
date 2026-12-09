@@ -1123,6 +1123,9 @@ export function createMcpRoutes({
         });
         return response.ok ? c.json({ removed: args.extensionId }) : response;
       }
+      case 'organizer_propose_plan':
+      case 'organizer_get_plan':
+      case 'organizer_apply_plan':
       case 'studio_updates':
         return args.check ? post('/api/updates/check') : get('/api/updates');
       case 'studio_apply_update':

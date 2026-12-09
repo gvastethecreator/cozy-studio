@@ -49,6 +49,7 @@ import {
   IconArrowRight as ArrowRight,
   IconDots as MoreHoriz,
   IconWand as Wand,
+  IconSparklesFilled as Sparkles,
 } from '@tabler/icons-react';
 import { isWorkflowModuleEnabled } from '../lib/workflowModuleState';
 import { ImageActionsMenu } from './ImageActionsMenu';
@@ -1662,6 +1663,9 @@ function useImageGrid(props: ImageGridProps) {
       if (actionId === 'purge') {
         const ids = [...selectedImageIds];
         if (ids.length > 0) setPurgeConfirmIds(ids);
+        return;
+      }
+      if (actionId === 'smart-organize' && selectedImageIds.length > 0) {
         return;
       }
       if (actionId === 'archive') {

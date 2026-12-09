@@ -10,3 +10,5 @@ export function writeCatalogImageDrag(event: React.DragEvent, imageId: string) {
 
 
 
+
+

@@ -135,8 +135,12 @@ describe('HeaderToolbar chrome', () => {
 
   it('toggles light and dark appearance from the toolbar', () => {
     renderHeader();
-    const toggle = screen.getByRole('button', { name: 'Switch to light appearance' });
+    const toggle = screen.getByRole('button', { name: 'Switch to dark appearance' });
+    expect(document.documentElement.getAttribute('data-theme')).toBe('paper');
     fireEvent.click(toggle);
+    expect(screen.getByRole('button', { name: 'Switch to light appearance' })).toBeTruthy();
+    expect(document.documentElement.getAttribute('data-theme')).toBe('carbon');
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to light appearance' }));
     expect(screen.getByRole('button', { name: 'Switch to dark appearance' })).toBeTruthy();
     expect(document.documentElement.getAttribute('data-theme')).toBe('paper');
   });

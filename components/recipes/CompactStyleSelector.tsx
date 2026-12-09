@@ -1017,15 +1017,25 @@ function CompactCatalogMenu({
         }}
       >
         <div className="cs-search">
-          <Search width={15} height={15} aria-hidden="true" />
           <Input
             ref={searchRef}
+            leading={<Search width={15} height={15} aria-hidden="true" />}
+            containerClassName="cs-search-well"
             type="search"
             autoComplete="off"
             spellCheck={false}
             placeholder="Search styles…"
             aria-label="Search all styles"
             value={query}
+            onClear={
+              query
+                ? () => {
+                    setQuery('');
+                    searchRef.current?.focus();
+                  }
+                : undefined
+            }
+            clearLabel="Clear search"
             onChange={(event) => {
               setQuery(event.target.value);
               closePreview();
@@ -1037,20 +1047,6 @@ function CompactCatalogMenu({
               listRef.current?.querySelector<HTMLButtonElement>('.cs-choice')?.click();
             }}
           />
-          {query ? (
-            <Button
-              variant="ghost"
-              type="button"
-              aria-label="Clear search"
-              onClick={() => {
-                setQuery('');
-                searchRef.current?.focus();
-              }}
-              className="cs-search-clear"
-            >
-              <X width={12} height={12} />
-            </Button>
-          ) : null}
         </div>
         <div className="cs-breadcrumb">
           {showBack ? (

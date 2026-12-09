@@ -6,6 +6,8 @@
   --wb-panel: var(--surface-panel);
   --wb-popover: var(--popover);
   --wb-bar: var(--surface-elevated);
+  --studio-chrome: var(--sidebar);
+  --studio-chrome-border: color-mix(in oklab, var(--wb-ink) 9%, transparent);
   --wb-canvas: var(--background);
   --wb-well: var(--well);
   --wb-ink: var(--foreground);
@@ -55,7 +57,7 @@
   --background: oklch(0.115 0 0);
   --card: oklch(0.155 0 0);
   --popover: oklch(0.165 0 0);
-  --sidebar: oklch(0.125 0 0);
+  --sidebar: oklch(0.15 0 0);
   --surface-panel: oklch(0.135 0 0);
   --surface-elevated: oklch(0.175 0 0);
   --secondary: oklch(0.185 0 0);
@@ -68,6 +70,8 @@
   /* Quiet dark boundaries: avoid bright outlines on inputs, buttons and controls. */
   --border: oklch(0.24 0 0 / 0.28);
   --sidebar-border: transparent;
+  --studio-chrome: var(--sidebar);
+  --studio-chrome-border: color-mix(in oklab, var(--wb-ink) 10%, transparent);
   --input: transparent;
   --control-edge: transparent;
   --surface-border-strong: oklch(0.24 0 0 / 0.2);

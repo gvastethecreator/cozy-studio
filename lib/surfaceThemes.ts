@@ -102,7 +102,7 @@ const LIGHT_CHROMA: Ladder = {
 };
 const DARK_LADDER: Ladder = {
   background: 0.115,
-  sidebar: 0.125,
+  sidebar: 0.15,
   panel: 0.135,
   card: 0.155,
   popover: 0.165,

@@ -57,7 +57,7 @@ const Logo: React.FC<LogoProps> = ({ isGenerating = false }) => {
       onClick={handleClick}
       data-tooltip={`Change accent color · ${currentTheme}`}
       aria-label={`Cozy Studio — change accent color (current: ${currentTheme})`}
-      className="studio-logo group cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--wb-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--wb-bg)] relative flex items-center gap-2 rounded-lg p-0.5 select-none"
+      className="studio-logo group cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--wb-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--studio-chrome,var(--wb-bg))] relative flex items-center gap-2 rounded-lg px-2 py-1.5 select-none"
     >
       <span className="relative flex h-8 w-7 items-center justify-center" aria-hidden="true">
         <span

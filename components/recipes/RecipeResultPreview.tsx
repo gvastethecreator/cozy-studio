@@ -878,11 +878,12 @@ function RecipeResultContext({
         <Tooltip content={showReference ? 'Show result' : 'Compare reference'}>
           <Button
             variant="ghost"
-            size="icon"
+            size="sm"
             type="button"
             aria-pressed={showReference}
             aria-label={showReference ? 'Show result' : 'Compare reference'}
             onClick={() => setShowReference((current) => !current)}
+            className="h-8 min-h-8 px-3 whitespace-nowrap"
           >
             {showReference ? 'Result' : 'Compare'}
           </Button>

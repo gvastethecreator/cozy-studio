@@ -18,8 +18,15 @@ import {
   GOOGLE_NANO_BANANA_3_MODEL,
   GOOGLE_EXTENDED_IMAGE_RATIOS,
   GOOGLE_IMAGE_MODELS,
+  describeGoogleImageModelCapabilities,
   isGoogleImageModel,
+  listGoogleImageModelCapabilities,
 } from '../../../packages/shared/src/googleImageContract';
+import type { AntigravityUsageStatus } from '../../../packages/shared/src/antigravityUsage';
+import type {
+  GenerationProviderCapabilitiesResponse,
+  GenerationProviderRuntimePreflightResponse,
+} from '../../../packages/shared/src/providerCapabilities';
 import { buildGenerationBackgroundInstruction } from '../../../packages/shared/src/generationContracts';
 import {
   studioMcpTools,
@@ -160,9 +167,16 @@ async function buildGenerationRequest(
       googleImageModel: input.model,
       googleImageOptions: input.googleOptions,
     });
+  } else if (input.providerId === 'antigravity') {
+    execution = resolveGenerationExecutionOverride('antigravity', {
+      antigravityModel: input.model,
+      antigravityReasoningEffort: input.antigravityOptions?.reasoningEffort,
+    });
   } else if (input.model) {
     return { error: 'This provider uses its Settings default model.' };
   }
+  if (input.providerId !== 'antigravity' && input.antigravityOptions)
+    return { error: 'Antigravity options require providerId antigravity.' };
   if (
     input.providerId !== 'google' &&
     (input.googleOptions ||
@@ -486,10 +500,12 @@ export function createMcpRoutes({
           if (value == null) unavailable.push(field);
           return value ?? null;
         };
-        const [health, usage, updates, summary, listed, counted] = await Promise.all([
+        const [health, usage, agyUsageRaw, updates, summary, listed, counted] = await Promise.all([
           bounded('health', '/api/health'),
           // A fresh read of the ChatGPT window and credits; null when Studio cannot read it.
           bounded('chatgptUsage', '/api/providers/chatgpt/usage'),
+          // Zero-quota read of Antigravity CLI usage windows and G1 credits.
+          bounded('antigravityUsage', '/api/providers/antigravity/usage'),
           // Startup fetches origin/main once, so agents learn about updates on their first call.
           bounded('update', '/api/updates'),
           bounded('jobs', '/api/jobs/summary'),
@@ -506,6 +522,13 @@ export function createMcpRoutes({
           summary?: string | null;
           creditPolicy?: string;
         } | null;
+        const antigravityUsage =
+          agyUsageRaw &&
+          typeof agyUsageRaw === 'object' &&
+          'available' in agyUsageRaw &&
+          typeof (agyUsageRaw as { available?: unknown }).available === 'boolean'
+            ? (agyUsageRaw as AntigravityUsageStatus)
+            : null;
         const update = updates as {
           source?: 'git' | 'release';
           channel?: 'commits' | 'releases';
@@ -536,11 +559,20 @@ export function createMcpRoutes({
           mcpAccess: settings.mcpAccess,
           mcpAccessLabel: STUDIO_MCP_ACCESS_LABELS[settings.mcpAccess],
           chatgptUsage,
+          ...(antigravityUsage ? { antigravityUsage } : {}),
           jobs,
           ...((chatgptUsage?.state === 'credits' || chatgptUsage?.state === 'exhausted') && {
             usageNotice:
               `${chatgptUsage.summary ?? ''} Tell the user before planning ChatGPT generation.${chatgptUsage.state === 'credits' && chatgptUsage.creditPolicy === 'ask' ? ' Studio asks before spending: ask the user, and only after they agree pass confirmCreditSpend: true.' : ''}`.trim(),
           }),
+          ...(antigravityUsage?.available &&
+            antigravityUsage.tightestPercentLeft !== null &&
+            antigravityUsage.tightestPercentLeft <= 15 && {
+              antigravityUsageNotice:
+                antigravityUsage.tightestPercentLeft <= 0
+                  ? `Antigravity ${antigravityUsage.tightestWindowLabel ?? 'quota'} is exhausted (0% left).`
+                  : `Antigravity ${antigravityUsage.tightestWindowLabel ?? 'quota'} is low (${Math.round(antigravityUsage.tightestPercentLeft)}% left).`,
+            }),
           ...(pauses.length > 0 && {
             sessionNotice: `${pauses.map(([, pause]) => pause.message).join(' ')} Tell the user to sign in again in Studio Settings; the paused jobs start on their own after sign-in.`,
           }),
@@ -569,8 +601,49 @@ export function createMcpRoutes({
           }),
         });
       }
-      case 'studio_providers':
-        return get('/api/providers');
+      case 'studio_providers': {
+        const capabilitiesResponse = await get('/api/providers');
+        if (!capabilitiesResponse.ok) return capabilitiesResponse;
+        const capabilities =
+          (await capabilitiesResponse.json()) as GenerationProviderCapabilitiesResponse;
+        const preflightPayload = (await readJson(
+          '/api/providers/preflight',
+        )) as GenerationProviderRuntimePreflightResponse | null;
+        const preflightById = new Map(
+          (preflightPayload?.providers ?? []).map((entry) => [entry.providerId, entry]),
+        );
+        const antigravityReady = capabilities.providers.some(
+          (provider) => provider.providerId === 'antigravity' && provider.canExecute,
+        );
+        const antigravityUsageRaw = antigravityReady
+          ? ((await readJson('/api/providers/antigravity/usage')) as AntigravityUsageStatus | null)
+          : null;
+        const antigravityUsage =
+          antigravityUsageRaw && typeof antigravityUsageRaw.available === 'boolean'
+            ? antigravityUsageRaw
+            : null;
+        return c.json({
+          providers: capabilities.providers.map((provider) => {
+            const preflight = preflightById.get(provider.providerId);
+            if (!preflight) return provider;
+            return {
+              ...provider,
+              localRuntimeState: preflight.localRuntimeState,
+              diagnostics: preflight.diagnostics,
+              ...(preflight.availableModels ? { availableModels: preflight.availableModels } : {}),
+              ...(preflight.availableModelOptions
+                ? { availableModelOptions: preflight.availableModelOptions }
+                : {}),
+              ...(preflight.defaultModel !== undefined
+                ? { defaultModel: preflight.defaultModel }
+                : {}),
+              ...(preflight.cliVersion ? { cliVersion: preflight.cliVersion } : {}),
+            };
+          }),
+          googleModels: listGoogleImageModelCapabilities(),
+          ...(antigravityUsage ? { antigravityUsage } : {}),
+        });
+      }
       case 'studio_recipes': {
         const { id: recipeId, q } = studioMcpTools.studio_recipes.schema.parse(args);
         const uiOnly = (targetRecipeId: string) =>
@@ -700,15 +773,24 @@ export function createMcpRoutes({
             .map(({ message }) => message),
           model,
           reportedImageModel,
+          ...(job.providerId === 'antigravity' &&
+            job.execution?.reasoningEffort && {
+              reasoningEffort: job.execution.reasoningEffort,
+            }),
+          ...(job.providerId === 'google' &&
+            job.execution?.providerOptions?.google && {
+              googleOptions: job.execution.providerOptions.google,
+            }),
           ...(typeof googleInteractionId === 'string' && { googleInteractionId }),
           libraryOrganization: job.sourceSpec?.metadata.libraryOrganization ?? null,
           events: events
             .slice(-20)
             .map(({ type, message, createdAt }) => ({ type, message, createdAt })),
-          catalogImages: catalogImages.map(({ id, filePath, thumbnailPath, tags }) => ({
+          catalogImages: catalogImages.map(({ id, filePath, thumbnailPath, mimeType, tags }) => ({
             id,
             filePath,
             thumbnailPath,
+            ...(mimeType ? { mimeType } : {}),
             tags,
           })),
         });
@@ -828,6 +910,16 @@ export function createMcpRoutes({
                 creditCost?: ChatgptModelCreditCost[];
               } | null)
             : null;
+        const antigravityUsageRaw =
+          plan.providerId === 'antigravity'
+            ? ((await readJson(
+                '/api/providers/antigravity/usage',
+              )) as AntigravityUsageStatus | null)
+            : null;
+        const antigravityUsage =
+          antigravityUsageRaw && typeof antigravityUsageRaw.available === 'boolean'
+            ? antigravityUsageRaw
+            : null;
         // The measured cost of this image model, for when the jobs spend credits.
         const cost = chatgptUsage?.creditCost?.find(({ imageModel }) => imageModel === plan.model);
         return c.json({
@@ -838,7 +930,11 @@ export function createMcpRoutes({
           task: plan.kind,
           ...(input.outputFormat && { outputFormat: input.outputFormat }),
           ...(input.googleOptions && { googleOptions: input.googleOptions }),
+          ...(input.antigravityOptions && { antigravityOptions: input.antigravityOptions }),
           ...(input.outputBackground && { outputBackground: input.outputBackground }),
+          ...(plan.providerId === 'google' && {
+            googleCapabilities: describeGoogleImageModelCapabilities(plan.model),
+          }),
           recipeId: plan.recipeId,
           workspace,
           filing: {
@@ -863,6 +959,7 @@ export function createMcpRoutes({
                   }
                 : null,
           }),
+          ...(plan.providerId === 'antigravity' && antigravityUsage && { antigravityUsage }),
           providerPrompt: plan.prompt.slice(0, 4000),
           promptChars: plan.prompt.length,
           ...(built.styles && { styles: built.styles }),

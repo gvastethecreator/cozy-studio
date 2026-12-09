@@ -105,6 +105,177 @@ describe('Studio MCP boundary', () => {
     });
   });
 
+  it('supports Antigravity model/effort overrides and exposes Google/Antigravity capabilities in MCP', async () => {
+    const settings = createDefaultEditableStudioSettings();
+    settings.mcpAccess = 'write';
+    let submitted: unknown;
+    const antigravityUsage = {
+      available: true,
+      checkedAt: '2026-12-08T20:00:00.000Z',
+      tightestPercentLeft: 98.7,
+      tightestWindowLabel: '5h',
+      resetsAt: 1796791891,
+      buckets: [
+        {
+          id: 'gemini-5h',
+          label: '5h',
+          window: '5h',
+          remainingPercent: 98.7,
+          resetTime: '2026-12-09T04:51:31Z',
+        },
+      ],
+      remainingCredits: 0,
+      upgradeUri: null,
+      error: null,
+    };
+    const app = createMcpRoutes({
+      readSettings: () => settings,
+      request: async (path, init) => {
+        if (path === '/api/workspaces/default')
+          return Response.json({ id: 'default', name: 'Default' });
+        if (path === '/api/providers') {
+          return Response.json({
+            providers: [
+              {
+                providerId: 'antigravity',
+                label: 'Antigravity',
+                runtimeKind: 'agent_cli',
+                status: 'active',
+                isDefault: false,
+                hasAdapter: true,
+                canExecute: true,
+                secretState: 'not_required',
+                subscriptionAuthState: 'not_applicable',
+                detail: 'Ready',
+              },
+            ],
+          });
+        }
+        if (path === '/api/providers/preflight') {
+          return Response.json({
+            providers: [
+              {
+                providerId: 'antigravity',
+                runtimeKind: 'agent_cli',
+                secretState: 'not_required',
+                secretSource: null,
+                localRuntimeState: 'configured',
+                localRuntimeSource: 'agy',
+                canAttemptExecution: true,
+                diagnostics: ['Ready'],
+                availableModels: ['gemini-4-hydrogen-low', 'gemini-4-carbon-low'],
+                availableModelOptions: [
+                  { id: 'gemini-4-hydrogen-low', label: 'Gemini 4 Hydrogen (Low)' },
+                  { id: 'gemini-4-carbon-low', label: 'Gemini 4 Carbon (Low)' },
+                ],
+                defaultModel: 'gemini-4-hydrogen-low',
+                cliVersion: '1.5.26',
+              },
+            ],
+          });
+        }
+        if (path === '/api/providers/antigravity/usage') return Response.json(antigravityUsage);
+        if (path === '/api/jobs/batches/plan') {
+          const body = JSON.parse(typeof init?.body === 'string' ? init.body : '{}');
+          const [item] = body.items;
+          return Response.json({
+            items: [
+              {
+                providerId: item.providerId,
+                kind: item.kind,
+                recipeId: 'default',
+                prompt: item.prompt,
+                model: item.execution?.model ?? 'gemini-4-hydrogen-low',
+              },
+            ],
+          });
+        }
+        if (path === '/api/jobs/batches') {
+          submitted = JSON.parse(typeof init?.body === 'string' ? init.body : '{}');
+          return Response.json({ ok: true });
+        }
+        return Response.json({}, { status: 404 });
+      },
+    });
+    const call = (name: string, args: unknown = {}) =>
+      app.request('/call', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, arguments: args }),
+      });
+
+    const providersRes = await call('studio_providers');
+    expect(providersRes.status).toBe(200);
+    expect(await providersRes.json()).toMatchObject({
+      providers: [
+        {
+          providerId: 'antigravity',
+          defaultModel: 'gemini-4-hydrogen-low',
+          cliVersion: '1.5.26',
+          availableModels: ['gemini-4-hydrogen-low', 'gemini-4-carbon-low'],
+        },
+      ],
+      googleModels: expect.arrayContaining([
+        expect.objectContaining({
+          id: 'gemini-nano-banana-3',
+          supportsHardMask: true,
+          supportsUpscale: true,
+          supportsSvgLayering: true,
+        }),
+      ]),
+      antigravityUsage: { available: true, tightestPercentLeft: 98.7 },
+    });
+
+    const planRes = await call('studio_plan_generation', {
+      prompt: 'A brass astrolabe',
+      workspaceId: 'default',
+      tags: ['study'],
+      collection: null,
+      providerId: 'antigravity',
+      model: 'gemini-4-carbon-low',
+      antigravityOptions: { reasoningEffort: 'xhigh' },
+    });
+    expect(planRes.status).toBe(200);
+    expect(await planRes.json()).toMatchObject({
+      ready: true,
+      providerId: 'antigravity',
+      model: 'gemini-4-carbon-low',
+      antigravityOptions: { reasoningEffort: 'xhigh' },
+      antigravityUsage: { available: true, tightestPercentLeft: 98.7 },
+    });
+
+    const badOpts = await call('studio_generate', {
+      requestId: 'batch-bad-agy-opts',
+      prompt: 'A brass astrolabe',
+      workspaceId: 'default',
+      tags: ['study'],
+      collection: null,
+      providerId: 'chatgpt',
+      antigravityOptions: { reasoningEffort: 'low' },
+    });
+    expect(badOpts.status).toBe(400);
+
+    const genRes = await call('studio_generate', {
+      requestId: 'batch-agy-override',
+      prompt: 'A brass astrolabe',
+      workspaceId: 'default',
+      tags: ['study'],
+      collection: null,
+      providerId: 'antigravity',
+      model: 'gemini-4-hydrogen-low',
+      antigravityOptions: { reasoningEffort: 'medium' },
+    });
+    expect(genRes.status).toBe(200);
+    expect(submitted).toMatchObject({
+      items: [
+        {
+          providerId: 'antigravity',
+          execution: { model: 'gemini-4-hydrogen-low', reasoningEffort: 'medium' },
+        },
+      ],
+    });
+  });
+
   it('saves smart collections with organize access and refuses manual name collisions', async () => {
     const settings = createDefaultEditableStudioSettings();
     const collections: {

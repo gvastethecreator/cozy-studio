@@ -47,6 +47,10 @@ import {
   type GoogleImageModelOption,
   type GoogleImageSize,
 } from '../packages/shared/src/googleImageContract';
+import {
+  formatAntigravityModelLabel,
+  type AntigravityModelOption,
+} from '../packages/shared/src/antigravityUsage';
 import { getProviderFacts, PROVIDER_FACTS } from '../packages/shared/src/providerCapabilities';
 import type { ProviderReadiness } from './providerReadiness';
 
@@ -135,6 +139,7 @@ export interface ComposerProviderProjection {
   showCodexPromptTools: boolean;
   showCodexModelChrome: boolean;
   showGoogleModelChrome: boolean;
+  showAntigravityModelChrome: boolean;
   maxOutputCount: number;
   generateBlock: GrokImagineGenerateBlock | null;
   execution: {
@@ -149,6 +154,10 @@ export interface ComposerProviderProjection {
     selectedGoogleImageModel: GoogleImageModelOption | null;
     googleImageSizes: readonly GoogleImageSize[];
     selectedGoogleImageSize: GoogleImageSize | null;
+    antigravityModels: readonly AntigravityModelOption[];
+    selectedAntigravityModel: AntigravityModelOption | null;
+    antigravityDefaultModel: string | null;
+    antigravityReasoningEffort: string | null;
     imageSizeOptions: CodexHttpImageSizeOption[];
     selectedImageSize: CodexHttpImageSizeOption | null;
     showImageSizeControl: boolean;
@@ -193,6 +202,10 @@ export function buildComposerProviderProjection({
   codexImageModel,
   googleImageModel,
   googleImageOptions,
+  antigravityModels: inputAntigravityModels,
+  antigravityDefaultModel,
+  antigravityModel,
+  antigravityReasoningEffort,
   imageSize,
   catalogError,
 }: {
@@ -210,6 +223,10 @@ export function buildComposerProviderProjection({
   codexImageModel?: ImageGenerationConfig['codexImageModel'];
   googleImageModel?: ImageGenerationConfig['googleImageModel'];
   googleImageOptions?: ImageGenerationConfig['googleImageOptions'];
+  antigravityModels?: readonly AntigravityModelOption[];
+  antigravityDefaultModel?: string | null;
+  antigravityModel?: ImageGenerationConfig['antigravityModel'];
+  antigravityReasoningEffort?: ImageGenerationConfig['antigravityReasoningEffort'];
   imageSize?: ImageGenerationConfig['imageSize'];
   catalogError: string | null;
 }): ComposerProviderProjection {
@@ -230,6 +247,7 @@ export function buildComposerProviderProjection({
     availableTransports.includes(selectedTransport);
   const isHttp = kind === 'chatgpt';
   const isGoogle = kind === 'google';
+  const isAntigravity = kind === 'antigravity';
   const models = isHttp ? [CODEX_HTTP_MODEL] : (codexModelCatalog?.models ?? EMPTY_CODEX_MODELS);
   const preferredModelId = pickPreferredCodexModel(models, executionModel);
   const selectedModel = isHttp
@@ -239,6 +257,19 @@ export function buildComposerProviderProjection({
   const selectedImageModel = isHttp ? getCodexHttpImageModelOption(codexImageModel) : null;
   const googleImageModels = isGoogle ? GOOGLE_IMAGE_MODEL_OPTIONS : [];
   const selectedGoogleImageModel = isGoogle ? getGoogleImageModelOption(googleImageModel) : null;
+  const antigravityModels = isAntigravity ? (inputAntigravityModels ?? []) : [];
+  const resolvedAntigravityModelId = isAntigravity
+    ? antigravityModel?.trim() || antigravityDefaultModel?.trim() || null
+    : null;
+  const selectedAntigravityModel: AntigravityModelOption | null = resolvedAntigravityModelId
+    ? (antigravityModels.find((option) => option.id === resolvedAntigravityModelId) ?? {
+        id: resolvedAntigravityModelId,
+        label: formatAntigravityModelLabel(resolvedAntigravityModelId),
+      })
+    : null;
+  const effectiveAntigravityEffort = isAntigravity
+    ? antigravityReasoningEffort?.trim() || null
+    : null;
   const isGoogleUpscale =
     selectedGoogleImageModel?.id === GOOGLE_NANO_BANANA_3_MODEL &&
     googleImageOptions?.operation === 'upscale';
@@ -359,6 +390,32 @@ export function buildComposerProviderProjection({
               }
             : null;
 
+  const antigravityBlock: GrokImagineGenerateBlock | null =
+    isAntigravity && !providerReadiness.canExecute
+      ? {
+          code: 'antigravity_not_ready',
+          message:
+            providerReadiness.diagnostics?.[0] ||
+            'Install and sign in to Antigravity CLI in Settings → Accounts & models to generate.',
+        }
+      : isAntigravity && providerReadiness.antigravityExhausted
+        ? {
+            code: 'antigravity_quota_exhausted',
+            message: 'Antigravity quota is exhausted (0% left). Wait for reset or switch provider.',
+          }
+        : null;
+
+  const googleModeTag =
+    selectedGoogleImageModel?.id === GOOGLE_NANO_BANANA_3_MODEL
+      ? googleImageOptions?.operation === 'upscale'
+        ? 'Upscale'
+        : googleImageOptions?.operation === 'svg_layering'
+          ? 'Layered SVG'
+          : googleImageOptions?.previousInteractionId?.trim()
+            ? 'Chain'
+            : null
+      : null;
+
   return {
     kind,
     ratios:
@@ -370,10 +427,12 @@ export function buildComposerProviderProjection({
     showCodexPromptTools: kind !== 'grok',
     showCodexModelChrome: kind === 'codex' || kind === 'chatgpt',
     showGoogleModelChrome: isGoogle,
+    showAntigravityModelChrome: isAntigravity,
     maxOutputCount: resolveProviderMaxOutputCount(providerId),
     generateBlock:
       codexBlock ??
       googleBlock ??
+      antigravityBlock ??
       (kind === 'chatgpt' &&
       providerReadiness.usage?.blocksGeneration &&
       providerReadiness.usage.line
@@ -402,6 +461,10 @@ export function buildComposerProviderProjection({
       selectedGoogleImageModel,
       googleImageSizes,
       selectedGoogleImageSize,
+      antigravityModels,
+      selectedAntigravityModel,
+      antigravityDefaultModel: antigravityDefaultModel ?? null,
+      antigravityReasoningEffort: effectiveAntigravityEffort,
       imageSizeOptions,
       selectedImageSize,
       // Subscription output dimensions are not reliably honored by the provider.
@@ -409,19 +472,28 @@ export function buildComposerProviderProjection({
       reasoningOptions: isHttp ? [CODEX_HTTP_REASONING] : getCodexReasoningOptions(selectedModel),
       speedOptions: isHttp ? ['standard'] : getCodexSpeedOptions(selectedModel),
       summary: isGoogle
-        ? [selectedGoogleImageModel?.displayName, selectedGoogleImageSize]
+        ? [selectedGoogleImageModel?.displayName, googleModeTag, selectedGoogleImageSize]
             .filter(Boolean)
             .join(' · ')
-        : [
-            modelLabel,
-            transportSummary,
-            isHttp ? selectedImageModel?.shortName : null,
-            isHttp ? 'AUTO' : executionReasoningEffort?.toUpperCase(),
-            !isHttp && executionSpeed !== 'standard' ? formatCodexSpeedLabel(executionSpeed) : null,
-          ]
-            .filter(Boolean)
-            .join(' · '),
-      sourceMessage: isHttp || isGoogle ? null : sourceMessage,
+        : isAntigravity
+          ? [
+              selectedAntigravityModel?.label ?? 'Antigravity default',
+              effectiveAntigravityEffort ? effectiveAntigravityEffort.toUpperCase() : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')
+          : [
+              modelLabel,
+              transportSummary,
+              isHttp ? selectedImageModel?.shortName : null,
+              isHttp ? 'AUTO' : executionReasoningEffort?.toUpperCase(),
+              !isHttp && executionSpeed !== 'standard'
+                ? formatCodexSpeedLabel(executionSpeed)
+                : null,
+            ]
+              .filter(Boolean)
+              .join(' · '),
+      sourceMessage: isHttp || isGoogle || isAntigravity ? null : sourceMessage,
     },
   };
 }

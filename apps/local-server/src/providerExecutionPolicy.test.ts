@@ -93,4 +93,35 @@ describe('resolveEffectiveJobExecutionOptions', () => {
       }),
     ).toEqual({ model: 'accepted-model', reasoningEffort: 'low', serviceTier: null });
   });
+
+  it('inherits Google Settings default thinking level for Nano Banana 3 non-upscale jobs', () => {
+    const settings = createDefaultEditableStudioSettings();
+    settings.providerDefaults.google = {
+      providerId: 'google',
+      model: 'gemini-nano-banana-3',
+      reasoningEffort: 'high',
+      serviceTier: null,
+    };
+
+    expect(
+      resolveEffectiveJobExecutionOptions({
+        providerId: 'google',
+        settings,
+        bootstrap,
+      }).providerOptions?.google,
+    ).toEqual({ thinkingLevel: 'high' });
+
+    expect(
+      resolveEffectiveJobExecutionOptions({
+        providerId: 'google',
+        settings,
+        bootstrap,
+        explicit: {
+          ...bootstrap,
+          model: 'gemini-nano-banana-3',
+          providerOptions: { google: { operation: 'upscale' } },
+        },
+      }).providerOptions?.google,
+    ).toEqual({ operation: 'upscale' });
+  });
 });

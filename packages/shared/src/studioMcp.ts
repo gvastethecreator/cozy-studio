@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ANTIGRAVITY_REASONING_EFFORTS } from './antigravityUsage';
 import { MAX_CATALOG_MOVE_IMAGES, validateCatalogCollectionName } from './catalogCollections';
 import { normalizeImageHashtag } from './catalogTags';
 import { EXTENSION_LAYERS } from './extensions';
@@ -60,6 +61,12 @@ export const referenceImportInput = z.strictObject({
     .regex(/^[A-Za-z0-9+/]+={0,2}$/)
     .refine((value) => value.length % 4 === 0),
   sha256: z.string().regex(/^[a-f0-9]{64}$/),
+  preservePng: z
+    .boolean()
+    .optional()
+    .describe(
+      'Set true on a PNG image to preserve its exact dimensions and lossless PNG format without WebP conversion (required for Nano Banana 3 maskReferenceId or lossless 2K upscale inputs).',
+    ),
 });
 
 export const referenceImportResult = z.strictObject({
@@ -79,6 +86,7 @@ export const referenceFileImportInput = z.strictObject({
     .max(4096)
     .regex(/^[^\0]+$/),
   name: referenceImportInput.shape.name.optional(),
+  preservePng: referenceImportInput.shape.preservePng,
 });
 
 export type StudioReferenceImportInput = z.infer<typeof referenceImportInput>;
@@ -166,6 +174,14 @@ export const generationInput = z.strictObject({
     .describe(
       'Nano Banana 3 only. Upscale uses one or more reference images and requires 2K, 4K or 8K. SVG layering returns an editable SVG and PNG preview.',
     ),
+  antigravityOptions: z
+    .strictObject({
+      reasoningEffort: z.enum(ANTIGRAVITY_REASONING_EFFORTS).optional(),
+    })
+    .optional()
+    .describe(
+      'Antigravity CLI only. Reasoning effort for the orchestration model (low, medium, high, xhigh, max).',
+    ),
   count: z.number().int().min(1).max(16).default(1),
   styles: z
     .array(
@@ -202,7 +218,7 @@ export const generationInput = z.strictObject({
     .max(200)
     .optional()
     .describe(
-      'Model for this call only, without changing Settings. chatgpt: a GPT Image model ID. codex: a Codex model. google: a Gemini image model ID such as gemini-nano-banana-3. Omit to use the provider Settings default.',
+      'Model for this call only, without changing Settings. chatgpt: a GPT Image model ID. codex: a Codex model. google: a Gemini image model ID such as gemini-nano-banana-3. antigravity: a model ID listed by studio_providers. Omit to use the provider Settings default.',
     ),
   confirmCreditSpend: z
     .boolean()
@@ -246,13 +262,13 @@ export const studioMcpTools = {
   studio_status: {
     access: 'read',
     description:
-      'Read Studio health, Agent access (mcpAccess: read, organize, or write = Full control; at off it returns 403), the ChatGPT usage state, update status and how many images are unorganized. Call it first. chatgptUsage.state is window (jobs use the usage window), credits (the window is used up and ChatGPT jobs spend credits, which cost money), exhausted (ChatGPT jobs fail until the reset) or unknown; creditPolicy is the user setting (ask, use or stop) that Studio enforces; creditBalance is the account balance and creditCost lists the measured credits per image (perImage) of each image model over its latest 50 credit jobs. jobs counts queued, running and needs_review jobs and lists the batches in progress (active, with counts by state for progress), the batches with failures in the last 24 hours (recentFailures, with the newest error) and how many batches need review (reviewGroups) and the running jobs with no update for 30 minutes (longRunning: count, plus the jobId and since of the quietest); a job sent alone counts as its own batch with batchId null. unorganized.total counts all workspaces; unorganized.workspaces lists each workspace with unorganized images (id, name, count). When the result has a notice, tell the user an update is available and ask before applying it. When it has an organizeNotice (unorganized.total above zero), recommend organizing those images one workspace at a time.',
+      'Read Studio health, Agent access (mcpAccess: read, organize, or write = Full control; at off it returns 403), the ChatGPT usage state, Antigravity quota/credits (antigravityUsage when ready), update status and how many images are unorganized. Call it first. chatgptUsage.state is window (jobs use the usage window), credits (the window is used up and ChatGPT jobs spend credits, which cost money), exhausted (ChatGPT jobs fail until the reset) or unknown; creditPolicy is the user setting (ask, use or stop) that Studio enforces; creditBalance is the account balance and creditCost lists the measured credits per image (perImage) of each image model over its latest 50 credit jobs. jobs counts queued, running and needs_review jobs and lists the batches in progress (active, with counts by state for progress), the batches with failures in the last 24 hours (recentFailures, with the newest error) and how many batches need review (reviewGroups) and the running jobs with no update for 30 minutes (longRunning: count, plus the jobId and since of the quietest); a job sent alone counts as its own batch with batchId null. unorganized.total counts all workspaces; unorganized.workspaces lists each workspace with unorganized images (id, name, count). When the result has a notice, tell the user an update is available and ask before applying it. When it has an organizeNotice (unorganized.total above zero), recommend organizing those images one workspace at a time.',
     schema: empty,
   },
   studio_providers: {
     access: 'read',
     description:
-      'List configured provider capabilities and readiness. No secret values are returned.',
+      'List configured provider capabilities, readiness, available models, default models, Google Nano Banana model capabilities (googleModels), and live Antigravity quota when available. No secret values are returned.',
     schema: empty,
   },
   studio_recipes: {
@@ -332,7 +348,7 @@ export const studioMcpTools = {
   studio_job: {
     access: 'read',
     description:
-      'Read job status, error and result notices. With detail: true, ChatGPT jobs include the requested image model in model and the server tool identifier in reportedImageModel when available. Detail also includes kind, provider, workspace, batch, attempt, libraryOrganization, the last 20 events and saved Library images. Use studio_catalog with job_id and the returned workspaceId as workspace_id to find them.',
+      'Read job status, error and result notices. With detail: true, includes requested model, reportedImageModel (ChatGPT), googleOptions and googleInteractionId (Nano Banana 3), reasoningEffort (Antigravity), kind, provider, workspace, batch, attempt, libraryOrganization, the last 20 events and saved Library images (with mimeType to distinguish layered SVG vs PNG preview). Use studio_catalog with job_id and the returned workspaceId as workspace_id to find them.',
     schema: z.strictObject({ jobId: id, detail: z.boolean().default(false) }),
   },
   studio_batch: {
@@ -434,7 +450,7 @@ export const studioMcpTools = {
   studio_plan_generation: {
     access: 'read',
     description:
-      'Preview a studio_generate call without spending anything: provider, model, job count, workspace, filing, styles, the ChatGPT usage state (chatgptUsage), creditEstimate (the measured credits per image of the planned model times the job count; null before Studio has measured that model) and the prompt the provider would receive. Takes the studio_generate input without requestId. Creates no job, batch or workspace. ready: false names the blocker, such as a provider that is not signed in, or chatgpt_credits_confirmation_required when the jobs would spend ChatGPT credits: ask the user, then pass confirmCreditSpend: true.',
+      'Preview a studio_generate call without spending anything: provider, model, job count, workspace, filing, styles, the ChatGPT usage state (chatgptUsage) and creditEstimate when using ChatGPT, Antigravity quota/credits (antigravityUsage) when using Antigravity, Google model capabilities (googleCapabilities) when using Google, and the prompt the provider would receive. Takes the studio_generate input without requestId. Creates no job, batch or workspace. ready: false names the blocker, such as a provider that is not signed in, or chatgpt_credits_confirmation_required when the jobs would spend ChatGPT credits: ask the user, then pass confirmCreditSpend: true.',
     schema: generationInput,
   },
   studio_generate: {
@@ -473,13 +489,13 @@ export const studioMcpTools = {
   studio_import_reference: {
     access: 'write',
     description:
-      'Import an image into Studio as a catalog reference. Needs Full control access. Reuse the same reference- requestId and identical input after a timeout. Returns a catalog image ID for studio_generate referenceIds. Does not accept filesystem paths or start a provider. Imports land in the Default workspace with the tag "imported reference"; when the user wants them filed, add them to a collection in Default with studio_organize_images.',
+      'Import an image into Studio as a catalog reference. Needs Full control access. Reuse the same reference- requestId and identical input after a timeout. Returns a catalog image ID for studio_generate referenceIds (or maskReferenceId when preservePng: true on a PNG). Does not accept filesystem paths or start a provider. Imports land in the Default workspace with the tag "imported reference"; when the user wants them filed, add them to a collection in Default with studio_organize_images.',
     schema: referenceImportInput,
   },
   studio_import_reference_file: {
     access: 'write',
     description:
-      'Import a local image by absolute path from Allowed import folders in Studio Settings. Needs Full control access. Reuse the same reference- requestId and identical input after a timeout. Stores optimized WebP and returns a catalog image ID for studio_generate referenceIds. Does not start a provider. Imports land in the Default workspace with the tag "imported reference"; when the user wants them filed, add them to a collection in Default with studio_organize_images.',
+      'Import a local image by absolute path from Allowed import folders in Studio Settings. Needs Full control access. Reuse the same reference- requestId and identical input after a timeout. Stores optimized WebP by default, or lossless PNG at original dimensions when preservePng: true on a PNG (for Nano Banana 3 hard masks or lossless upscale inputs). Returns a catalog image ID for studio_generate referenceIds or maskReferenceId. Does not start a provider. Imports land in the Default workspace with the tag "imported reference"; when the user wants them filed, add them to a collection in Default with studio_organize_images.',
     schema: referenceFileImportInput,
   },
   studio_onboarding: {

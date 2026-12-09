@@ -2,6 +2,7 @@ import {
   formatAntigravityWindowLabel,
   UNKNOWN_ANTIGRAVITY_USAGE,
   type AntigravityUsageBucket,
+  type AntigravityUsageGroup,
   type AntigravityUsageStatus,
 } from '../../../packages/shared/src/antigravityUsage';
 import {
@@ -33,32 +34,9 @@ function parseResetSeconds(iso: string | null): number | null {
   return Math.floor(ms / 1000);
 }
 
-export function parseAntigravityUsageJson(raw: string): {
-  buckets: AntigravityUsageBucket[];
-  error: string | null;
-} {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw) as unknown;
-  } catch {
-    return { buckets: [], error: 'Antigravity usage output was not valid JSON.' };
-  }
-  if (!isRecord(parsed) || parsed.status !== 'SUCCESS' || !isRecord(parsed.command)) {
-    const err =
-      isRecord(parsed) && typeof parsed.error === 'string'
-        ? parsed.error
-        : 'Antigravity usage check failed.';
-    return { buckets: [], error: err };
-  }
-  const data = isRecord(parsed.command.data) ? parsed.command.data : null;
-  const groups = Array.isArray(data?.groups) ? data.groups : [];
-  const geminiGroup =
-    groups.find(
-      (group) => isRecord(group) && typeof group.name === 'string' && /gemini/i.test(group.name),
-    ) ?? groups.find(isRecord);
-  const rawBuckets =
-    isRecord(geminiGroup) && Array.isArray(geminiGroup.buckets) ? geminiGroup.buckets : [];
-  const buckets: AntigravityUsageBucket[] = rawBuckets.flatMap((bucket) => {
+function parseUsageBuckets(rawBuckets: unknown): AntigravityUsageBucket[] {
+  if (!Array.isArray(rawBuckets)) return [];
+  return rawBuckets.flatMap((bucket) => {
     if (!isRecord(bucket)) return [];
     const fraction =
       typeof bucket.remaining_fraction === 'number' && Number.isFinite(bucket.remaining_fraction)
@@ -83,7 +61,45 @@ export function parseAntigravityUsageJson(raw: string): {
       },
     ];
   });
-  return { buckets, error: null };
+}
+
+export function parseAntigravityUsageJson(raw: string): {
+  buckets: AntigravityUsageBucket[];
+  groups: AntigravityUsageGroup[];
+  error: string | null;
+} {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw) as unknown;
+  } catch {
+    return { buckets: [], groups: [], error: 'Antigravity usage output was not valid JSON.' };
+  }
+  if (!isRecord(parsed) || parsed.status !== 'SUCCESS' || !isRecord(parsed.command)) {
+    const err =
+      isRecord(parsed) && typeof parsed.error === 'string'
+        ? parsed.error
+        : 'Antigravity usage check failed.';
+    return { buckets: [], groups: [], error: err };
+  }
+  const data = isRecord(parsed.command.data) ? parsed.command.data : null;
+  const rawGroups = Array.isArray(data?.groups) ? data.groups : [];
+  const groups: AntigravityUsageGroup[] = rawGroups.flatMap((group) => {
+    if (!isRecord(group)) return [];
+    const buckets = parseUsageBuckets(group.buckets);
+    if (buckets.length === 0) return [];
+    return [
+      {
+        name: typeof group.name === 'string' && group.name.trim() ? group.name.trim() : 'Quota',
+        description:
+          typeof group.description === 'string' && group.description.trim()
+            ? group.description.trim()
+            : null,
+        buckets,
+      },
+    ];
+  });
+  const geminiGroup = groups.find((group) => /gemini/i.test(group.name)) ?? groups[0] ?? null;
+  return { buckets: geminiGroup?.buckets ?? [], groups, error: null };
 }
 
 export function parseAntigravityCreditsJson(raw: string): {
@@ -119,15 +135,27 @@ export async function inspectAntigravityUsage({
 }: AntigravityUsageDependencies = {}): Promise<AntigravityUsageStatus> {
   const executable = resolveExecutable(env);
   const childEnv = createAntigravityChildEnvironment(env);
-  const probe = (slashCommand: string) =>
-    run(executable, ['-p', slashCommand, '--output-format', 'json'], {
+  const probe = (args: string[]) =>
+    run(executable, args, {
       cwd,
       env: childEnv,
       maxOutputBytes: MAX_OUTPUT_BYTES,
       timeoutMs: USAGE_TIMEOUT_MS,
     });
 
-  const [usageResult, creditsResult] = await Promise.all([probe('/usage'), probe('/credits')]);
+  // agy 1.5.26+ exposes a dedicated `agy usage --json` subcommand; fall back to `-p /usage` for older CLIs.
+  const readUsage = async () => {
+    const native = await probe(['usage', '--json']);
+    if (native.status === 0 && parseAntigravityUsageJson(native.stdout).buckets.length > 0) {
+      return native;
+    }
+    return probe(['-p', '/usage', '--output-format', 'json']);
+  };
+
+  const [usageResult, creditsResult] = await Promise.all([
+    readUsage(),
+    probe(['-p', '/credits', '--output-format', 'json']),
+  ]);
   const checkedAt = now().toISOString();
   if (usageResult.status !== 0) {
     return {
@@ -152,6 +180,7 @@ export async function inspectAntigravityUsage({
     tightestWindowLabel: tightest ? tightest.label : null,
     resetsAt: tightest ? parseResetSeconds(tightest.resetTime) : null,
     buckets: parsedUsage.buckets,
+    groups: parsedUsage.groups,
     remainingCredits: parsedCredits.remainingCredits,
     upgradeUri: parsedCredits.upgradeUri,
     error: parsedUsage.error,

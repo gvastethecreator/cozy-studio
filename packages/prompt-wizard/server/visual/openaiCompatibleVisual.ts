@@ -200,21 +200,28 @@ export const executeLocalModelAnalysis = async (
   const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
   // The deadline covers the GPU wait and the load as well as the generation. The wait and the
   // load reach the screen as `starting` progress; the phases stay the same.
-  const engine: LocalEngineHandle = await localModels.ensureEngine({
-    signal: requestSignal,
-    ...(request.withoutWaiting ? { withoutWaiting: true } : {}),
-    onState: (status) => {
-      const progress =
-        status.state === 'loading'
-          ? 'loading'
-          : status.state === 'waiting_gpu'
-            ? status.waitReason === 'comfy'
-              ? 'waiting_comfy'
-              : 'waiting_gpu'
-            : undefined;
-      if (progress) onPhase?.('starting', { engine: progress });
-    },
-  });
+  const engine: LocalEngineHandle = await localModels
+    .ensureEngine({
+      signal: requestSignal,
+      ...(request.withoutWaiting ? { withoutWaiting: true } : {}),
+      onState: (status) => {
+        const progress =
+          status.state === 'loading'
+            ? 'loading'
+            : status.state === 'waiting_gpu'
+              ? status.waitReason === 'comfy'
+                ? 'waiting_comfy'
+                : 'waiting_gpu'
+              : undefined;
+        if (progress) onPhase?.('starting', { engine: progress });
+      },
+    })
+    .catch((error: unknown) => {
+      // The manager reports both an aborted GPU wait and load as cancelled.
+      // Distinguish our deadline from a cancellation by the caller.
+      if (!signal?.aborted && timeout.aborted) throw new VisualProcessError('PROCESS_TIMEOUT');
+      throw error;
+    });
   try {
     const body = buildLocalModelChatRequest(request, engine.modelId);
     onPhase?.('writing', { model: engine.modelId });

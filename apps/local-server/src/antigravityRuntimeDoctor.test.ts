@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   inspectAntigravityRuntime,
+  parseAvailableAntigravityModelOptions,
   parseAvailableAntigravityModels,
   pickRecommendedAntigravityModel,
 } from './antigravityRuntimeDoctor';
@@ -18,12 +19,20 @@ const HELP = [
 ].join('\n');
 
 describe('Antigravity runtime doctor', () => {
-  it('parses the tab-separated model catalog', () => {
+  it('parses the tab-separated model catalog and labels', () => {
     expect(
       parseAvailableAntigravityModels(
         'Fetching available models...\ngemini-3.8-flash-low\tGemini 3.8 Flash\nclaude-sonnet-4-6\tClaude Sonnet',
       ),
     ).toEqual(['gemini-3.8-flash-low', 'claude-sonnet-4-6']);
+    expect(
+      parseAvailableAntigravityModelOptions(
+        'Fetching available models...\ngemini-4-hydrogen-low\tGemini 4 Hydrogen (Low)\nclaude-opus-5-5-low\tClaude Opus 5.5 (Low)',
+      ),
+    ).toEqual([
+      { id: 'gemini-4-hydrogen-low', label: 'Gemini 4 Hydrogen (Low)' },
+      { id: 'claude-opus-5-5-low', label: 'Claude Opus 5.5 (Low)' },
+    ]);
   });
 
   it('reports a ready authenticated headless runtime', async () => {
@@ -53,7 +62,7 @@ describe('Antigravity runtime doctor', () => {
     });
   });
 
-  it('prefers lightweight Flash orchestration models and parses zero-quota usage and credits', async () => {
+  it('prefers lightweight Flash or Gemini 4 low models and parses native agy usage --json', async () => {
     expect(
       pickRecommendedAntigravityModel([
         'claude-opus-4-6',
@@ -61,12 +70,20 @@ describe('Antigravity runtime doctor', () => {
         'gemini-3.8-flash-low',
       ]),
     ).toBe('gemini-3.8-flash-low');
+    expect(
+      pickRecommendedAntigravityModel([
+        'gemini-4-neon-high',
+        'gemini-4-carbon-low',
+        'gemini-4-hydrogen-low',
+        'claude-opus-5-5-low',
+      ]),
+    ).toBe('gemini-4-hydrogen-low');
 
     const usage = await inspectAntigravityUsage({
       now: () => new Date('2026-11-25T20:00:00.000Z'),
       resolveExecutable: () => 'agy',
       run: async (_command, args) => {
-        if (args[1] === '/usage') {
+        if (args[0] === 'usage' && args[1] === '--json') {
           return {
             status: 0,
             stderr: '',
@@ -77,21 +94,34 @@ describe('Antigravity runtime doctor', () => {
                 data: {
                   groups: [
                     {
-                      name: 'Gemini',
+                      name: 'Gemini Models',
+                      description: 'Gemini 4 family',
                       buckets: [
                         {
-                          id: 'gemini-flash-5h',
-                          name: 'Gemini Flash',
+                          id: 'gemini-5h',
+                          name: 'Five Hour Limit Remaining',
                           window: '5h',
                           remaining_fraction: 0.9,
                           reset_time: '2026-11-26T00:00:00Z',
                         },
                         {
-                          id: 'gemini-flash-weekly',
-                          name: 'Gemini Flash',
+                          id: 'gemini-weekly',
+                          name: 'Weekly Limit Remaining',
                           window: 'weekly',
                           remaining_fraction: 0.65,
                           reset_time: '2026-12-01T00:00:00Z',
+                        },
+                      ],
+                    },
+                    {
+                      name: 'Claude and GPT models',
+                      buckets: [
+                        {
+                          id: '3p-5h',
+                          name: 'Five Hour Limit Remaining',
+                          window: '5h',
+                          remaining_fraction: 1,
+                          reset_time: '1970-01-01T00:00:00Z',
                         },
                       ],
                     },
@@ -116,6 +146,8 @@ describe('Antigravity runtime doctor', () => {
     });
     expect(usage.available).toBe(true);
     expect(usage.buckets).toHaveLength(2);
+    expect(usage.groups).toHaveLength(2);
+    expect(usage.groups?.[1]?.buckets[0]?.resetTime).toBeNull();
     expect(usage.tightestPercentLeft).toBe(65);
     expect(usage.tightestWindowLabel).toBe('Weekly');
     expect(usage.remainingCredits).toBe(420);

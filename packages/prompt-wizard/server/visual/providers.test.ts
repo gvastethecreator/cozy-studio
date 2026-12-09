@@ -21,7 +21,8 @@ import { executeCodexAnalysis } from './codexVisual';
 import { LOCAL_MODEL_MAX_OUTPUT_TOKENS } from '../../domain/analysis/limits';
 import { providerReadyForAnalysis, providerStatusLabel } from '../../domain/analysis/providers';
 import { executeVisualAnalysis, inspectVisualProviders, listVisualProviders } from './providers';
-import { inspectLocalModel } from './openaiCompatibleVisual';
+import { executeLocalModelAnalysis, inspectLocalModel } from './openaiCompatibleVisual';
+import { LocalEngineError } from '../localModels';
 import {
   assertVisualExecutable,
   runIsolatedVisualProcess,
@@ -924,6 +925,34 @@ describe('local model provider (llama.cpp)', () => {
       }),
       engineStatus: () => ({ state }),
     }) as never;
+
+  it('reports a deadline during GPU wait as a timeout, not a user cancellation', async () => {
+    const waitingManager = {
+      ensureEngine: ({ signal }: { signal: AbortSignal }) =>
+        new Promise((_, reject) => {
+          if (signal.aborted) reject(new LocalEngineError('cancelled'));
+          else
+            signal.addEventListener('abort', () => reject(new LocalEngineError('cancelled')), {
+              once: true,
+            });
+        }),
+    } as never;
+    await expect(
+      executeLocalModelAnalysis(localModelRequest(), {
+        timeoutMs: 20,
+        localModels: waitingManager,
+      }),
+    ).rejects.toMatchObject({ code: 'PROCESS_TIMEOUT' });
+
+    const abort = new AbortController();
+    const cancelled = executeLocalModelAnalysis(localModelRequest(), {
+      timeoutMs: 10_000,
+      signal: abort.signal,
+      localModels: waitingManager,
+    });
+    abort.abort();
+    await expect(cancelled).rejects.toMatchObject({ code: 'cancelled' });
+  });
 
   it('posts the image before the text, with the grammar and the key, then hands the handle back', async () => {
     const seen: { auth?: string; body?: Record<string, any> } = {};

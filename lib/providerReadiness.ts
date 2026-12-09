@@ -12,6 +12,8 @@ export interface ProviderReadiness {
   diagnostics?: string[];
   /** ChatGPT only: the usage state in the wording every surface shares. */
   usage?: ChatgptUsageCopy | null;
+  /** Antigravity only: true when live quota reports 0% remaining. */
+  antigravityExhausted?: boolean;
 }
 
 export const PROVIDER_NOT_READY: ProviderReadiness = { canExecute: false };

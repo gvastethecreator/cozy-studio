@@ -49,7 +49,10 @@ export interface GenerationProviderRuntimePreflight {
   canAttemptExecution: boolean;
   diagnostics: string[];
   availableModels?: string[];
+  /** Human-readable model labels aligned with `availableModels`, when the runtime provides them. */
+  availableModelOptions?: Array<{ id: string; label: string }>;
   defaultModel?: string | null;
+  cliVersion?: string | null;
 }
 
 export interface GenerationProviderRuntimePreflightResponse {

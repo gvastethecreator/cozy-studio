@@ -23,7 +23,12 @@ import { createDefaultEditableStudioSettings } from '../../../packages/shared/sr
 import { findWorkflowModuleForRecipe } from '../../../packages/shared/src/workflowModules';
 import { validateWorkflowSpec } from '../../../lib/recipeModules/taskSpec';
 import { validateGenerationTaskSpec } from '../../../packages/shared/src/generationContracts';
+import { readAntigravityRuntimeDoctor } from './antigravityRuntimeDoctor';
 import { readGrokRuntimeDoctor } from './grokRuntimeDoctor';
+import {
+  ANTIGRAVITY_REASONING_EFFORTS,
+  isAntigravityReasoningEffort,
+} from '../../../packages/shared/src/antigravityUsage';
 import {
   normalizeWorkspaceId,
   readWorkspaceIdFromSourceSpecMetadata,
@@ -94,6 +99,7 @@ export interface PersistentJobIntakeDependencies {
     providerId: string,
   ) => Record<string, unknown> | null | Promise<Record<string, unknown> | null>;
   readGrokAvailableModels?: () => string[];
+  readAntigravityAvailableModels?: () => string[];
   /** A fresh read of the ChatGPT usage state, for the credits policy. */
   readChatgptUsageStatus?: () => Promise<ChatgptUsageStatus>;
   isReferenceProcessingError: (error: unknown) => error is ReferenceProcessingErrorLike;
@@ -231,6 +237,7 @@ export function createPersistentJobIntake({
   validateManagedAssets = validateManagedGenerationAssets,
   resolveProviderExecutionBlocker,
   readGrokAvailableModels = () => readGrokRuntimeDoctor().availableModels,
+  readAntigravityAvailableModels = () => readAntigravityRuntimeDoctor().availableModels,
   readChatgptUsageStatus,
   isReferenceProcessingError,
   publishEvent,
@@ -621,6 +628,38 @@ export function createPersistentJobIntake({
               field: grokIssues[0]!.field,
               reason: grokIssues[0]!.message,
               issues: grokIssues,
+            },
+          },
+        };
+      }
+    }
+
+    if (providerId === 'antigravity') {
+      const availableAntigravityModels = readAntigravityAvailableModels();
+      if (
+        execution.model &&
+        availableAntigravityModels.length > 0 &&
+        !availableAntigravityModels.includes(execution.model)
+      ) {
+        return {
+          ok: false,
+          error: {
+            status: 400,
+            body: {
+              error: `Antigravity model "${execution.model}" is unavailable. Available models: ${availableAntigravityModels.join(', ')}.`,
+              code: 'antigravity_execution_unsupported',
+            },
+          },
+        };
+      }
+      if (execution.reasoningEffort && !isAntigravityReasoningEffort(execution.reasoningEffort)) {
+        return {
+          ok: false,
+          error: {
+            status: 400,
+            body: {
+              error: `Antigravity reasoning effort must be one of: ${ANTIGRAVITY_REASONING_EFFORTS.join(', ')}.`,
+              code: 'antigravity_execution_unsupported',
             },
           },
         };

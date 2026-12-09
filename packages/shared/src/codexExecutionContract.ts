@@ -135,6 +135,7 @@ export interface GenerationExecutionChoice {
   googleImageModel?: string | null;
   googleImageOptions?: GoogleImageExecutionOptions;
   antigravityModel?: string | null;
+  antigravityReasoningEffort?: string | null;
 }
 
 /**
@@ -176,7 +177,13 @@ export function resolveGenerationExecutionOverride(
   }
   if (providerId === 'antigravity') {
     const model = choice.antigravityModel?.trim();
-    return model ? { model } : undefined;
+    const reasoningEffort = choice.antigravityReasoningEffort?.trim();
+    return model || reasoningEffort
+      ? {
+          ...(model ? { model } : {}),
+          ...(reasoningEffort ? { reasoningEffort } : {}),
+        }
+      : undefined;
   }
   if (providerId !== 'codex') return undefined;
   return {

@@ -5,6 +5,10 @@ import {
   MAX_GROK_IMAGINE_SOURCE_IMAGES,
 } from '../packages/shared/src/grokImagineContract';
 import type { GenerationProviderId } from '../packages/shared/src/generationContracts';
+import {
+  GOOGLE_NANO_BANANA_3_MODEL,
+  resolveGoogleImageModel,
+} from '../packages/shared/src/googleImageContract';
 import { IMAGE_GEN_RATIO_OPTIONS } from '../utils/imageGenSizing';
 import type { Attachment, RecipeId } from '../types';
 
@@ -17,9 +21,29 @@ export function listGrokImagineRatioOptions() {
   return IMAGE_GEN_RATIO_OPTIONS.filter((option) => isGrokImagineAspectRatio(option.ratio));
 }
 
-export function describeGrokImagineEditNotice(providerId: GenerationProviderId) {
-  if (providerId !== 'grok') return null;
-  return 'Grok Imagine edits the library image from your prompt. It does not use the painted mask.';
+export function describeImageEditNotice(
+  providerId: GenerationProviderId,
+  googleModel?: string | null,
+) {
+  if (providerId === 'grok') {
+    return 'Grok Imagine edits the library image from your prompt. It does not use the painted mask.';
+  }
+  if (providerId === 'antigravity') {
+    return 'Antigravity edits the image from your prompt via agy. Painted masks are not used.';
+  }
+  if (providerId === 'google') {
+    return resolveGoogleImageModel(googleModel) === GOOGLE_NANO_BANANA_3_MODEL
+      ? 'Nano Banana 3 hard-mask edit: painted areas change while untouched pixels stay locked (lossless PNG).'
+      : 'This Google model edits from your prompt without a mask. Switch to Nano Banana 3 for pixel-exact hard-mask editing.';
+  }
+  return null;
+}
+
+export function describeGrokImagineEditNotice(
+  providerId: GenerationProviderId,
+  googleModel?: string | null,
+) {
+  return describeImageEditNotice(providerId, googleModel);
 }
 
 export function summarizeGrokProviderStatusLine({
@@ -72,8 +96,15 @@ export function formatGrokImagineNotReadyMessage({
   return `Grok Imagine is blocked. ${action}.`;
 }
 
-export function resolveImageEditorRequiresMask(providerId?: GenerationProviderId | null) {
-  return providerId !== 'grok' && providerId !== 'antigravity';
+export function resolveImageEditorRequiresMask(
+  providerId?: GenerationProviderId | null,
+  googleModel?: string | null,
+) {
+  if (providerId === 'grok' || providerId === 'antigravity') return false;
+  if (providerId === 'google') {
+    return resolveGoogleImageModel(googleModel) === GOOGLE_NANO_BANANA_3_MODEL;
+  }
+  return true;
 }
 
 export function isImageEditorApplyDisabled({

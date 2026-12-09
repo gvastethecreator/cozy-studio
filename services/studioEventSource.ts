@@ -101,6 +101,7 @@ export interface StudioEventStream {
   onConnectionChange(callback: Listener<boolean>): Unsubscribe;
   onRevisionGap?(callback: Listener<void>): Unsubscribe;
   onProviderPaused?(callback: Listener<ProviderPausedEventPayload>): Unsubscribe;
+  onEvent?(callback: Listener<StudioEvent | UnknownStudioEvent>): Unsubscribe;
   close(): void;
 }
 
@@ -124,6 +125,7 @@ class BrowserStudioEventStream implements StudioEventStream {
   private connectionListeners = new Set<Listener<boolean>>();
   private revisionGapListeners = new Set<Listener<void>>();
   private providerPausedListeners = new Set<Listener<ProviderPausedEventPayload>>();
+  private eventListeners = new Set<Listener<StudioEvent | UnknownStudioEvent>>();
   private lastRevision = 0;
 
   constructor(private readonly apiBase = getStudioApiBase()) {
@@ -188,6 +190,11 @@ class BrowserStudioEventStream implements StudioEventStream {
   onProviderPaused(callback: Listener<ProviderPausedEventPayload>) {
     this.providerPausedListeners.add(callback);
     return () => this.providerPausedListeners.delete(callback);
+  }
+
+  onEvent(callback: Listener<StudioEvent | UnknownStudioEvent>) {
+    this.eventListeners.add(callback);
+    return () => this.eventListeners.delete(callback);
   }
 
   close() {
@@ -296,6 +303,7 @@ class BrowserStudioEventStream implements StudioEventStream {
         notifyListener(listener, event.payload as ProviderPausedEventPayload),
       );
     }
+    this.eventListeners.forEach((listener) => notifyListener(listener, event));
   }
 }
 
@@ -349,6 +357,10 @@ class StudioEventStreamLease implements StudioEventStream {
 
   onProviderPaused(callback: Listener<ProviderPausedEventPayload>) {
     return this.closed ? () => {} : (this.stream.onProviderPaused?.(callback) ?? (() => {}));
+  }
+
+  onEvent(callback: Listener<StudioEvent | UnknownStudioEvent>) {
+    return this.closed ? () => {} : (this.stream.onEvent?.(callback) ?? (() => {}));
   }
 
   close() {

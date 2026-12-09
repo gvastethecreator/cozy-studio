@@ -7,100 +7,48 @@ import {
   SelectItem,
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type {
   RepositoryUpdateChannel,
   RepositoryUpdateStatus,
 } from '../../packages/shared/src/repositoryUpdates';
-import {
-  applyRepositoryUpdate,
-  checkRepositoryUpdates,
-  forgetStudioRestart,
-  getRepositoryUpdateStatus,
-  rememberStudioRestart,
-  restartStudio,
-} from '../../services/studio-api/updates';
 import { ConfirmationModal } from '../ConfirmationModal';
 import { formatDateTime, t, useT } from '../../lib/i18n';
+import { useRepositoryUpdateStatus } from '../../hooks/useRepositoryUpdateStatus';
 
 function useRepositoryUpdates() {
-  const [status, setStatus] = useState<RepositoryUpdateStatus | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [connectionError, setConnectionError] = useState<string | null>(null);
+  const store = useRepositoryUpdateStatus();
   const [confirmation, setConfirmation] = useState<{
     action: 'update' | 'restart';
     status: RepositoryUpdateStatus;
   } | null>(null);
+  const status = store.status;
   const updating = status?.phase === 'updating' || status?.phase === 'restarting';
-  useEffect(() => {
-    let disposed = false;
-    let polling = false;
-    async function refresh() {
-      if (polling) return;
-      polling = true;
-      try {
-        const result = await getRepositoryUpdateStatus();
-        if (!disposed) {
-          setStatus(result);
-          setConnectionError(null);
-        }
-      } catch (cause) {
-        if (!disposed)
-          setConnectionError(cause instanceof Error ? cause.message : 'Unable to read updates.');
-      } finally {
-        polling = false;
-      }
-    }
-    void refresh();
-    const timer = setInterval(() => void refresh(), 3000);
-    return () => {
-      disposed = true;
-      clearInterval(timer);
-    };
-  }, []);
 
-  async function check() {
-    setBusy(true);
-    setError(null);
-    try {
-      setStatus(await checkRepositoryUpdates());
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Unable to check updates.');
-    } finally {
-      setBusy(false);
-    }
-  }
   async function confirm() {
     if (!status || !confirmation) return;
     const { action, status: reviewedStatus } = confirmation;
     setConfirmation(null);
-    setBusy(true);
-    setError(null);
-    try {
-      const result =
-        action === 'update'
-          ? await applyRepositoryUpdate(reviewedStatus.latestCommit!)
-          : await restartStudio();
-      rememberStudioRestart(result.instanceId);
-      setStatus(result);
-    } catch (cause) {
-      forgetStudioRestart();
-      setError(cause instanceof Error ? cause.message : 'Unable to restart Studio.');
-    } finally {
-      setBusy(false);
+    if (action === 'update') {
+      await store.apply(reviewedStatus.latestCommit!).catch(() => undefined);
+    } else {
+      await store.restart().catch(() => undefined);
     }
   }
 
   return {
     status,
-    busy,
-    error,
-    connectionError,
+    busy: store.busy,
+    error: store.error,
+    connectionError: store.connectionError,
     confirmation,
     setConfirmation,
     updating,
-    check,
+    check: () =>
+      store
+        .check()
+        .then(() => undefined)
+        .catch(() => undefined),
     confirm,
   };
 }

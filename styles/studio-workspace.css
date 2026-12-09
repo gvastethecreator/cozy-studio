@@ -120,6 +120,34 @@ button.studio-status-provider:hover {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+.studio-update-shimmer {
+  background: linear-gradient(90deg, var(--wb-ink) 0%, var(--wb-accent-ink) 35%, var(--wb-ink) 65%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: studioUpdateShimmer 2.8s linear infinite;
+}
+@keyframes studioUpdateShimmer {
+  0% {
+    background-position: 120% 50%;
+  }
+  100% {
+    background-position: -100% 50%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-update-shimmer {
+    background: none;
+    color: var(--wb-accent-ink);
+    animation: none;
+  }
+}
+:root[data-reduced-motion='true'] .studio-update-shimmer {
+  background: none;
+  color: var(--wb-accent-ink);
+  animation: none;
+}
 .studio-status-provider-label {
   font-weight: 600;
 }

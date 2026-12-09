@@ -8,7 +8,7 @@ import { ChatgptCreditCost } from './ChatgptCreditCost';
 
 interface UsageStatusCardProps {
   usage: StudioUsageSummary;
-  onOpenDashboard: () => void;
+  onOpenDashboard?: () => void;
   className?: string;
   popoverPlacement?: 'bottom' | 'top';
   providerLabel?: string;
@@ -22,7 +22,6 @@ function getUsageDetailLabel(label: string, meta: string) {
 
 export function UsageStatusCard({
   usage,
-  onOpenDashboard,
   className,
   popoverPlacement = 'bottom',
   providerLabel = 'Codex',
@@ -90,17 +89,6 @@ export function UsageStatusCard({
           ))}
           {creditBalance ? <p className="my-2 text-sm">Credit balance: {creditBalance}</p> : null}
           {usage.usageStatus ? <ChatgptCreditCost className="mt-3" /> : null}
-          <Button
-            variant="ghost"
-            type="button"
-            onClick={() => {
-              setIsOpen(false);
-              onOpenDashboard();
-            }}
-            className="mt-3 text-sm underline"
-          >
-            Studio summary
-          </Button>
         </PopoverContent>
       </Popover>
     </div>

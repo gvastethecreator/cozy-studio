@@ -33,6 +33,7 @@ import {
   STUDIO_REFERENCE_IMPORT_MAX_BASE64_CHARS,
   canCallStudioMcpTool,
   type StudioGenerationInput,
+  type StudioMcpToolAccess,
   type StudioMcpToolName,
   type StudioReferenceImportInput,
   type StudioReferenceFileImportInput,
@@ -393,6 +394,7 @@ interface Dependencies {
     input: StudioReferenceFileImportInput,
     allowedRoots: string[],
   ) => Promise<StudioReferenceImportResult>;
+  publishEvent?: (type: string, payload: unknown) => void;
 }
 
 export function createMcpRoutes({
@@ -400,12 +402,77 @@ export function createMcpRoutes({
   readSettings,
   importReference,
   importReferenceFile,
+  publishEvent,
 }: Dependencies) {
   const routes = new Hono();
+  const MCP_WINDOW_MS = 10 * 60_000;
+  const recentCalls: Array<{ at: number; denied: boolean }> = [];
+  let lastCallAt: string | null = null;
+  let lastTool: string | null = null;
+  let lastResult: 'ok' | 'denied' | 'error' | null = null;
+  let lastDeniedRequired: StudioMcpToolAccess | null = null;
+  let lastError: string | null = null;
+  let lastClient: string | null = null;
+  let activityEmitTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const pruneRecent = (nowMs: number) => {
+    while (recentCalls.length > 0 && nowMs - recentCalls[0].at > MCP_WINDOW_MS) {
+      recentCalls.shift();
+    }
+  };
+
+  const getMcpHealthSnapshot = () => {
+    const nowMs = Date.now();
+    pruneRecent(nowMs);
+    return {
+      access: readSettings().mcpAccess,
+      lastCallAt,
+      lastTool,
+      lastResult,
+      lastDeniedRequired,
+      lastError,
+      client: lastClient,
+      recentCallCount: recentCalls.length,
+      recentDenials: recentCalls.filter((entry) => entry.denied).length,
+    };
+  };
+
+  const recordMcpCall = (event: {
+    tool: string | null;
+    result: 'ok' | 'denied' | 'error';
+    deniedRequired?: StudioMcpToolAccess | null;
+    error?: string | null;
+    client?: string | null;
+  }) => {
+    const nowMs = Date.now();
+    lastCallAt = new Date(nowMs).toISOString();
+    if (event.tool) lastTool = event.tool;
+    lastResult = event.result;
+    lastDeniedRequired = event.deniedRequired ?? null;
+    lastError = event.error ?? null;
+    if (event.client) lastClient = event.client;
+    recentCalls.push({ at: nowMs, denied: event.result === 'denied' });
+    pruneRecent(nowMs);
+    if (publishEvent && !activityEmitTimer) {
+      activityEmitTimer = setTimeout(() => {
+        activityEmitTimer = null;
+        publishEvent('mcp.activity', getMcpHealthSnapshot());
+      }, 150);
+    }
+  };
+
+  routes.get('/status', (c) => c.json(getMcpHealthSnapshot()));
   routes.use('/call', bodyLimit({ maxSize: STUDIO_REFERENCE_IMPORT_MAX_BASE64_CHARS + 64 * 1024 }));
   routes.post('/call', async (c) => {
+    const clientHeader = c.req.header('X-Cozy-Mcp-Client')?.trim() || null;
     const body = await c.req.json().catch(() => null);
     if (!body || typeof body.name !== 'string' || !Object.hasOwn(studioMcpTools, body.name)) {
+      recordMcpCall({
+        tool: typeof body?.name === 'string' ? body.name : null,
+        result: 'error',
+        error: 'Unknown Studio MCP tool.',
+        client: clientHeader,
+      });
       return c.json(
         {
           // A bridge started after an update can list tools that the running server predates.
@@ -417,9 +484,14 @@ export function createMcpRoutes({
     }
     const name = body.name as StudioMcpToolName;
     const settings = readSettings();
-    const workflowModule = findWorkflowModuleForMcpTool(name);
     if (!canCallStudioMcpTool(settings.mcpAccess, name)) {
       const required = studioMcpTools[name].access;
+      recordMcpCall({
+        tool: name,
+        result: 'denied',
+        deniedRequired: required,
+        client: clientHeader,
+      });
       return c.json(
         {
           error: `This tool needs ${STUDIO_MCP_ACCESS_LABELS[required]} access. Agent access is ${STUDIO_MCP_ACCESS_LABELS[settings.mcpAccess]}. Ask the user to change Agent access (MCP) in Studio Settings > Advanced & maintenance. Do not work around this with HTTP calls.`,
@@ -430,7 +502,13 @@ export function createMcpRoutes({
       );
     }
     const parsed = studioMcpTools[name].schema.safeParse(body.arguments ?? {});
-    if (!parsed.success)
+    if (!parsed.success) {
+      recordMcpCall({
+        tool: name,
+        result: 'error',
+        error: 'Invalid tool arguments',
+        client: clientHeader,
+      });
       return c.json(
         {
           error: 'Invalid tool arguments',
@@ -438,6 +516,8 @@ export function createMcpRoutes({
         },
         400,
       );
+    }
+    recordMcpCall({ tool: name, result: 'ok', client: clientHeader });
     const args = parsed.data as Record<string, unknown>;
     const get = (path: string) => request(path);
     const send = (method: string, path: string, payload: unknown = {}) =>

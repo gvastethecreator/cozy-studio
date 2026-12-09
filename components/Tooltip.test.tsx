@@ -94,3 +94,20 @@ it('delays hover help, keeps it stable across child icons and cancels a pending 
   });
   expect(screen.queryByRole('tooltip')).toBeNull();
 });
+
+it('suppresses ControlTooltips on triggers with aria-expanded="true"', () => {
+  render(
+    <>
+      <ControlTooltips />
+      <button aria-label="Model" aria-expanded="true">
+        Model
+      </button>
+    </>,
+  );
+  const trigger = screen.getByRole('button', { name: 'Model' });
+  fireEvent.pointerOver(trigger);
+  act(() => {
+    vi.advanceTimersByTime(500);
+  });
+  expect(screen.queryByRole('tooltip')).toBeNull();
+});

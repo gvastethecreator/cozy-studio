@@ -51,7 +51,13 @@ import {
   formatAntigravityModelLabel,
   type AntigravityModelOption,
 } from '../packages/shared/src/antigravityUsage';
-import { getProviderFacts, PROVIDER_FACTS } from '../packages/shared/src/providerCapabilities';
+import {
+  getProviderFacts,
+  PROVIDER_FACTS,
+  resolveProviderComposerControls,
+  resolveProviderTuningControls,
+  type ComposerControlId,
+} from '../packages/shared/src/providerCapabilities';
 import type { ProviderReadiness } from './providerReadiness';
 
 const EMPTY_CODEX_MODELS: CodexModel[] = [];
@@ -135,6 +141,8 @@ export function resolveRecipeProviderBlock(
 
 export interface ComposerProviderProjection {
   kind: ComposerProviderKind;
+  controls: readonly ComposerControlId[];
+  tuningControls: readonly ComposerControlId[];
   ratios: typeof IMAGE_GEN_RATIO_OPTIONS;
   showCodexPromptTools: boolean;
   showCodexModelChrome: boolean;
@@ -207,6 +215,7 @@ export function buildComposerProviderProjection({
   antigravityModel,
   antigravityReasoningEffort,
   imageSize,
+  canGenerateGif,
   catalogError,
 }: {
   providerId: GenerationProviderId;
@@ -228,6 +237,7 @@ export function buildComposerProviderProjection({
   antigravityModel?: ImageGenerationConfig['antigravityModel'];
   antigravityReasoningEffort?: ImageGenerationConfig['antigravityReasoningEffort'];
   imageSize?: ImageGenerationConfig['imageSize'];
+  canGenerateGif?: boolean;
   catalogError: string | null;
 }): ComposerProviderProjection {
   const kind = resolveComposerProviderKind(providerId);
@@ -416,18 +426,28 @@ export function buildComposerProviderProjection({
             : null
       : null;
 
+  const controls = resolveProviderComposerControls(providerId, {
+    googleImageModel: selectedGoogleImageModel?.id,
+    googleOperation: googleImageOptions?.operation,
+    googleImageSizesCount: googleImageSizes.length,
+    canGenerateGif,
+  });
+  const tuningControls = resolveProviderTuningControls(controls);
+
   return {
     kind,
+    controls,
+    tuningControls,
     ratios:
       kind === 'grok'
         ? listGrokImagineRatioOptions()
         : isGoogle && supportsGoogleExtendedImageRatios(googleImageModel)
           ? [...IMAGE_GEN_RATIO_OPTIONS, ...GOOGLE_EXTENDED_RATIO_OPTIONS]
           : IMAGE_GEN_RATIO_OPTIONS,
-    showCodexPromptTools: kind !== 'grok',
-    showCodexModelChrome: kind === 'codex' || kind === 'chatgpt',
-    showGoogleModelChrome: isGoogle,
-    showAntigravityModelChrome: isAntigravity,
+    showCodexPromptTools: controls.includes('negative'),
+    showCodexModelChrome: (kind === 'codex' || kind === 'chatgpt') && controls.includes('model'),
+    showGoogleModelChrome: isGoogle && controls.includes('model'),
+    showAntigravityModelChrome: isAntigravity && controls.includes('model'),
     maxOutputCount: resolveProviderMaxOutputCount(providerId),
     generateBlock:
       codexBlock ??

@@ -16,7 +16,6 @@ import {
 } from '../../packages/shared/src/antigravityUsage';
 import {
   DEFAULT_GOOGLE_IMAGE_MODEL,
-  describeGoogleImageModelCapabilities,
   GOOGLE_IMAGE_MODEL_OPTIONS,
   GOOGLE_NANO_BANANA_3_MODEL,
   resolveGoogleImageModel,
@@ -38,17 +37,12 @@ function ChatGptExecutionDefaults({
   value: ProviderDefaultSettings;
   onChange: (patch: Partial<ProviderDefaultSettings>) => void;
 }) {
-  const aliasNoteId = useId();
   const incompatible =
     (value.model && value.model !== CODEX_HTTP_CHAT_MODEL) ||
     (value.reasoningEffort && value.reasoningEffort !== CODEX_HTTP_REASONING) ||
     value.serviceTier;
   return (
     <div className="md:col-span-2 space-y-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] p-4">
-      <p className="text-xs text-[color:var(--wb-ink)]">
-        ChatGPT HTTP · {CODEX_HTTP_MODEL.displayName}
-      </p>
-      <p className="text-xs text-[color:var(--wb-muted)]">Medium quality · Managed execution</p>
       <Field className="flex min-w-0 flex-col gap-2">
         <FieldLabel
           aria-label="ChatGPT default image model"
@@ -69,24 +63,13 @@ function ChatGptExecutionDefaults({
               value: String(''),
               label: 'Studio default (' + ' ' + String(CODEX_HTTP_IMAGE_DISPLAY_NAME) + ' ' + ')',
             },
-            ...[
-              CODEX_HTTP_IMAGE_MODELS.map((model) => ({
-                value: String(model.id),
-                label:
-                  String(model.displayName) +
-                  ' ' +
-                  String(model.id.startsWith('gpt-image-2.6-') ? ' (requested alias)' : ''),
-              })),
-            ]
-              .flat()
-              .filter((item) => item != null && typeof item === 'object'),
+            ...CODEX_HTTP_IMAGE_MODELS.map((model) => ({
+              value: String(model.id),
+              label: model.displayName,
+            })),
           ]}
         >
-          <SelectTrigger
-            aria-label="ChatGPT default image model"
-            aria-describedby={aliasNoteId}
-            className=""
-          >
+          <SelectTrigger aria-label="ChatGPT default image model" className="">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -96,15 +79,11 @@ function ChatGptExecutionDefaults({
             {CODEX_HTTP_IMAGE_MODELS.map((model) => (
               <SelectItem key={model.id} value={String(model.id)}>
                 {model.displayName}
-                {model.id.startsWith('gpt-image-2.6-') ? ' (requested alias)' : ''}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
       </Field>
-      <p id={aliasNoteId} className="text-xs text-[color:var(--wb-muted)]">
-        The 2.6 names request aliases. ChatGPT may report a generic image model instead.
-      </p>
       {incompatible ? (
         <p role="status" className="text-xs text-[color:var(--wb-warning)] ">
           The saved execution defaults do not match HTTP. Apply the current HTTP settings before
@@ -139,22 +118,10 @@ function GoogleExecutionDefaults({
   providerDefaultModel?: string | null;
 }) {
   const effectiveModel = resolveGoogleImageModel(value.model ?? providerDefaultModel);
-  const capabilities = describeGoogleImageModelCapabilities(effectiveModel);
   const defaultOption = GOOGLE_IMAGE_MODEL_OPTIONS.find(
     (option) => option.id === (providerDefaultModel || DEFAULT_GOOGLE_IMAGE_MODEL),
   );
   const isNb3 = effectiveModel === GOOGLE_NANO_BANANA_3_MODEL;
-  const capabilityLine = [
-    `${capabilities.sizes[0]}–${capabilities.sizes.at(-1)}`,
-    `${capabilities.maxReferenceImages} refs`,
-    capabilities.supportsTransparentBackground ? 'Transparent PNG' : null,
-    capabilities.supportsHardMask ? 'Hard masks' : null,
-    capabilities.supportsUpscale ? 'Upscale' : null,
-    capabilities.supportsSvgLayering ? 'Layered SVG' : null,
-    capabilities.supportsExtendedRatios ? 'Extended ratios' : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
 
   return (
     <div className="md:col-span-2 grid gap-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] p-4 md:grid-cols-2">
@@ -162,9 +129,6 @@ function GoogleExecutionDefaults({
         <div className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
           Google Nano Banana defaults
         </div>
-        <p className="mt-1 text-[length:var(--wbp-label)] leading-relaxed text-[color:var(--wb-dim)]">
-          {capabilityLine}
-        </p>
       </div>
       <Field className="flex min-w-0 flex-col gap-2">
         <FieldLabel
@@ -414,9 +378,6 @@ export function ProviderExecutionDefaultsFields({
         <div className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
           Execution defaults
         </div>
-        <p className="mt-1 text-[length:var(--wbp-label)] leading-relaxed text-[color:var(--wb-dim)]">
-          Used unless a generation overrides them. Leave blank to use provider defaults.
-        </p>
       </div>
       <ProviderModelField
         value={value}

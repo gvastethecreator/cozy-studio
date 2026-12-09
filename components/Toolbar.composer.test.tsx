@@ -243,7 +243,7 @@ describe('Toolbar composer chrome', () => {
     expect(rail.scrollTop).toBe(0);
   });
 
-  it('projects the active atlas background before the draft has a recipe id', () => {
+  it('projects the active atlas background before the draft has a recipe id', async () => {
     const updateConfig = vi.fn();
     const view = renderToolbar({
       activeRecipe: 'sprite-atlas',
@@ -251,10 +251,10 @@ describe('Toolbar composer chrome', () => {
       generationConfig: config({ recipeId: null }),
       updateConfig,
     });
-    expect(
-      screen.getByRole('button', { name: 'Remove background' }).getAttribute('aria-pressed'),
-    ).toBe('true');
-    fireEvent.click(screen.getByRole('button', { name: 'Maintain background' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Provider options' }));
+    const checkbox = await screen.findByRole('checkbox', { name: 'Remove background' });
+    expect(checkbox.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(checkbox);
     expect(updateConfig).toHaveBeenCalledWith('outputBackground', 'workflow');
     view.unmount();
     renderToolbar({
@@ -262,46 +262,47 @@ describe('Toolbar composer chrome', () => {
       activeProviderId: 'chatgpt',
       generationConfig: config({ recipeId: null, outputBackground: 'workflow' }),
     });
+    fireEvent.click(screen.getByRole('button', { name: 'Provider options' }));
     expect(
-      screen.getByRole('button', { name: 'Maintain background' }).getAttribute('aria-pressed'),
-    ).toBe('true');
+      (await screen.findByRole('checkbox', { name: 'Remove background' })).getAttribute(
+        'aria-checked',
+      ),
+    ).toBe('false');
   });
 
-  it('resets Remove background when the provider has no native transparency', () => {
+  it('resets Remove background and hides it when the provider has no native transparency', async () => {
     const updateConfig = vi.fn();
     renderToolbar({
       activeProviderId: 'codex',
       generationConfig: config({ outputBackground: 'transparent' }),
       updateConfig,
     });
-    expect(
-      screen.getByRole('button', { name: 'Maintain background' }).getAttribute('aria-pressed'),
-    ).toBe('true');
-    expect(
-      screen.getByRole('button', { name: 'Remove background' }).getAttribute('aria-disabled'),
-    ).toBe('true');
     expect(updateConfig).toHaveBeenCalledWith('outputBackground', 'workflow');
+    fireEvent.click(screen.getByRole('button', { name: 'Provider options' }));
+    expect(await screen.findByRole('combobox', { name: 'Reasoning' })).toBeTruthy();
+    expect(screen.queryByRole('checkbox', { name: 'Remove background' })).toBeNull();
   });
 
-  it('submits GIF explicitly and clears it when the generation context changes', () => {
+  it('submits GIF explicitly and hides Output format when the generation context cannot use GIF', async () => {
     const draft = config({ batchCount: 1 });
     const view = renderToolbar({
       activeProviderId: 'openai',
       providerDefaultImageModel: 'gpt-image-2.6-flare',
       generationConfig: draft,
     });
-    const format = () => screen.getByRole('combobox', { name: 'Output format' });
-    const chooseGif = () => {
-      fireEvent.click(format());
-      fireEvent.click(screen.getByRole('option', { name: 'Animated GIF' }));
+    const openFormat = async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Provider options' }));
+      return screen.findByRole('combobox', { name: 'Output format' });
     };
-    const expectGifDisabled = (name: string) => {
-      fireEvent.click(format());
-      expect(screen.getByRole('option', { name }).getAttribute('aria-disabled')).toBe('true');
-      fireEvent.keyDown(format(), { key: 'Escape' });
+    const chooseGif = async () => {
+      const format = await openFormat();
+      fireEvent.click(format);
+      fireEvent.click(await screen.findByRole('option', { name: 'Animated GIF' }));
     };
-    expect(format().textContent).toContain('Static image');
-    chooseGif();
+    const format = await openFormat();
+    expect(format.textContent).toContain('Static image');
+    fireEvent.click(format);
+    fireEvent.click(await screen.findByRole('option', { name: 'Animated GIF' }));
     fireEvent.click(screen.getByRole('button', { name: 'Generate 1 animated GIF' }));
     expect(view.props.onGenerate).toHaveBeenCalledWith(
       'A lantern',
@@ -316,8 +317,7 @@ describe('Toolbar composer chrome', () => {
         providerDefaultImageModel="gpt-image-2.6-sunburst"
       />,
     );
-    expect(format().textContent).toContain('Static image');
-    chooseGif();
+    await chooseGif();
     fireEvent.click(screen.getByRole('button', { name: 'Generate 1 animated GIF' }));
     expect(view.props.onGenerate).toHaveBeenLastCalledWith(
       'A lantern',
@@ -325,11 +325,15 @@ describe('Toolbar composer chrome', () => {
       { preventModal: true },
     );
     view.rerender(<Toolbar {...view.props} providerDefaultImageModel="gpt-image-2" />);
-    expect(format().textContent).toContain('Static image');
-    expectGifDisabled('Animated GIF · select GPT Image 2.6');
-    view.rerender(<Toolbar {...view.props} generationConfig={draft} />);
-    expect(format().textContent).toContain('Static image');
-    chooseGif();
+    expect(screen.queryByRole('button', { name: 'Provider options' })).toBeNull();
+    view.rerender(
+      <Toolbar
+        {...view.props}
+        providerDefaultImageModel="gpt-image-2.6-flare"
+        generationConfig={draft}
+      />,
+    );
+    await chooseGif();
     view.rerender(
       <Toolbar
         {...view.props}
@@ -339,18 +343,26 @@ describe('Toolbar composer chrome', () => {
         }}
       />,
     );
-    expect(format().textContent).toContain('Static image');
-    expectGifDisabled('Animated GIF');
+    expect(screen.queryByRole('button', { name: 'Provider options' })).toBeNull();
     view.rerender(
       <Toolbar {...view.props} generationConfig={{ ...draft, outputBackground: 'transparent' }} />,
     );
-    expectGifDisabled('Animated GIF');
+    expect(screen.queryByRole('button', { name: 'Provider options' })).toBeNull();
     view.rerender(<Toolbar {...view.props} activeProviderId="chatgpt" generationConfig={draft} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Provider options' }));
+    expect(await screen.findByRole('checkbox', { name: 'Remove background' })).toBeTruthy();
     expect(screen.queryByRole('combobox', { name: 'Output format' })).toBeNull();
     view.rerender(<Toolbar {...view.props} activeProviderId="codex" generationConfig={draft} />);
     expect(screen.queryByRole('combobox', { name: 'Output format' })).toBeNull();
-    view.rerender(<Toolbar {...view.props} activeRecipe="remaster" generationConfig={draft} />);
-    expectGifDisabled('Animated GIF');
+    view.rerender(
+      <Toolbar
+        {...view.props}
+        activeProviderId="openai"
+        activeRecipe="remaster"
+        generationConfig={draft}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Provider options' })).toBeNull();
   });
 
   it('blocks Remaster click and shortcut until a source is attached', () => {
@@ -516,15 +528,13 @@ describe('Toolbar composer chrome', () => {
     expect(
       execution.compareDocumentPosition(generate) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(
-      container
-        .querySelector('.create-tool-execution')
-        ?.nextElementSibling?.querySelector('[data-studio-generate-button]'),
-    ).toBe(generate);
+    const actionRow = container.querySelector('.create-tool-action-row');
+    expect(actionRow?.querySelector('[aria-label="Provider options"]')).toBeTruthy();
+    expect(actionRow?.querySelector('[data-studio-generate-button]')).toBe(generate);
     expect(generate.getAttribute('data-studio-generate-button')).not.toBeNull();
     expect(screen.getByRole('button', { name: 'Format: 1:1, Square' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Aspect ratio: 1:1' })).toBeNull();
-    expect(screen.getByText('Model')).toBeTruthy();
+    expect(screen.queryByText('Model')).toBeNull();
     expect(screen.getByText('5.4 Codex')).toBeTruthy();
     expect(screen.queryByRole('group', { name: 'Landscape' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Toggle negative prompt' })).toBeTruthy();
@@ -534,10 +544,9 @@ describe('Toolbar composer chrome', () => {
     expect(screen.getByRole('button', { name: 'References' })).toBeTruthy();
     const output = container.querySelector('.create-output-grid');
     expect(output?.parentElement).toBe(container.querySelector('.create-tool-footer'));
-    expect(output?.nextElementSibling).toBe(container.querySelector('.create-provider-options'));
-    expect(output?.nextElementSibling?.nextElementSibling).toBe(
-      container.querySelector('.create-tool-execution'),
-    );
+    expect(output?.nextElementSibling).toBe(container.querySelector('.create-tool-execution'));
+    expect(output?.nextElementSibling?.nextElementSibling).toBe(actionRow);
+    expect(container.querySelector('.create-provider-options')).toBeNull();
     expect(container.querySelector('.create-footer-meta')).toBeTruthy();
     expect(container.querySelector('.create-shortcut-hint')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Increase image count' })).toHaveProperty(
@@ -629,7 +638,7 @@ describe('Toolbar composer chrome', () => {
     expect(onRemoveAttachment).toHaveBeenCalledWith('ref-1');
   });
 
-  it('clamps Grok batch to 1 and restores prompt tools on the rail', () => {
+  it('hides Grok batch stepper and prompt tools while normalizing saved batchCount on rail', () => {
     const updateConfig = vi.fn();
     const view = renderToolbar({
       activeProviderId: 'grok',
@@ -638,14 +647,10 @@ describe('Toolbar composer chrome', () => {
       updateConfig,
     });
 
-    expect(screen.getByRole('button', { name: 'Increase image count' })).toHaveProperty(
-      'disabled',
-      true,
-    );
-    expect(screen.getByRole('button', { name: 'Decrease image count' })).toHaveProperty(
-      'disabled',
-      true,
-    );
+    expect(screen.queryByRole('button', { name: 'Increase image count' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Decrease image count' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Toggle negative prompt' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Provider options' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Analyze references' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Add refine notes' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Add quality notes' })).toBeNull();
@@ -739,7 +744,7 @@ describe('Toolbar composer chrome', () => {
     expect(await screen.findByRole('heading', { name: 'Image model' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Connection' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Text model' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'GPT Image 2.6 Flare (requested alias)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'GPT Image 2.6 Flare' }));
     expect(updateConfig).toHaveBeenCalledWith('codexImageModel', 'gpt-image-2.6-flare');
     view.rerender(
       <Toolbar
@@ -785,7 +790,7 @@ describe('Toolbar composer chrome', () => {
     );
   });
 
-  it('shows Nano Banana 3 native options only for the selected Google model', async () => {
+  it('shows Nano Banana 3 native options in Provider options only for the selected Google model', async () => {
     const updateConfig = vi.fn();
     const view = renderToolbar({
       activeProviderId: 'google',
@@ -793,10 +798,11 @@ describe('Toolbar composer chrome', () => {
       generationConfig: config({ googleImageModel: 'gemini-nano-banana-2.1', imageSize: '1K' }),
       updateConfig,
     });
+    fireEvent.click(screen.getByRole('button', { name: 'Provider options' }));
+    expect(await screen.findByRole('combobox', { name: 'Google image size: 1K' })).toBeTruthy();
     expect(screen.queryByRole('combobox', { name: 'Nano Banana 3 operation' })).toBeNull();
-    expect(
-      screen.getByRole('button', { name: 'Remove background' }).getAttribute('aria-disabled'),
-    ).toBe('true');
+    expect(screen.queryByRole('checkbox', { name: 'Remove background' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close provider options' }));
     fireEvent.click(screen.getByRole('button', { name: /google task execution/i }));
     const nanoBanana3 = await screen.findByRole('button', { name: 'Nano Banana 3' });
     expect(screen.queryByRole('heading', { name: 'Nano Banana 3 operation' })).toBeNull();
@@ -809,11 +815,10 @@ describe('Toolbar composer chrome', () => {
         generationConfig={config({ googleImageModel: 'gemini-nano-banana-3', imageSize: '1K' })}
       />,
     );
-    expect(screen.getByRole('combobox', { name: 'Nano Banana 3 operation' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Provider options' }));
+    expect(await screen.findByRole('combobox', { name: 'Nano Banana 3 operation' })).toBeTruthy();
     expect(screen.getByRole('combobox', { name: 'Thinking level' })).toBeTruthy();
-    expect(
-      screen.getByRole('button', { name: 'Remove background' }).getAttribute('aria-disabled'),
-    ).not.toBe('true');
+    expect(screen.getByRole('checkbox', { name: 'Remove background' })).toBeTruthy();
     fireEvent.click(screen.getByRole('combobox', { name: 'Google image size: 1K' }));
     fireEvent.click(await screen.findByRole('option', { name: '8K' }));
     expect(updateConfig).toHaveBeenCalledWith('imageSize', '8K');
@@ -822,15 +827,18 @@ describe('Toolbar composer chrome', () => {
     expect(updateConfig).toHaveBeenCalledWith('googleImageOptions', { operation: 'upscale' });
   });
 
-  it('hides ChatGPT size choices on Codex app-server and surfaces Codex provider controls outside model picker', async () => {
+  it('hides ChatGPT size choices on Codex app-server and surfaces Codex tuning controls inside Provider options', async () => {
     renderToolbar({
       activeProviderId: 'codex',
       codexTransport: 'codex_app_server',
       codexAvailableTransports: ['codex_app_server', 'subscription_http'],
     });
     expect(screen.queryByRole('button', { name: 'Image size: 1K' })).toBeNull();
-    expect(screen.getByRole('combobox', { name: 'Reasoning' })).toBeTruthy();
+    expect(screen.queryByRole('combobox', { name: 'Reasoning' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Provider options' }));
+    expect(await screen.findByRole('combobox', { name: 'Reasoning' })).toBeTruthy();
     expect(screen.getByRole('combobox', { name: 'Speed' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Close provider options' }));
     fireEvent.click(screen.getByRole('button', { name: /codex task execution/i }));
     expect(await screen.findByRole('heading', { name: 'Codex model' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Reasoning' })).toBeNull();

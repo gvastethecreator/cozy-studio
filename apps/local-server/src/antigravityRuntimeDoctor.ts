@@ -258,7 +258,7 @@ export async function inspectAntigravityRuntime({
     headlessSupported: selected.headlessSupported,
     generateImageSupported: selected.generateImageSupported,
     recommendedAction: selected.canRunJobs
-      ? 'Antigravity image generation is ready through the local CLI login.'
+      ? 'Antigravity image generation is ready through the authenticated local CLI.'
       : (selected.issues[0]?.action ?? 'Install Antigravity CLI and complete its login.'),
     issues: selected.issues,
     candidates: candidates.map((candidate) => ({

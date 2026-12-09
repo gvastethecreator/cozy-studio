@@ -6,7 +6,7 @@ import type {
 import type { EditableStudioSettings } from './studioSettings';
 import { CODEX_HTTP_MAX_INPUT_IMAGES } from './codexExecutionContract';
 import { MAX_GROK_IMAGINE_SOURCE_IMAGES } from './grokImagineContract';
-import { GOOGLE_MAX_REFERENCE_IMAGES } from './googleImageContract';
+import { GOOGLE_MAX_REFERENCE_IMAGES, GOOGLE_NANO_BANANA_3_MODEL } from './googleImageContract';
 
 export type ProviderCapabilityStatus = 'active' | 'planned' | 'not_configured';
 export type ProviderSecretState = 'not_required' | 'configured' | 'missing';
@@ -61,6 +61,33 @@ export interface GenerationProviderRuntimePreflightResponse {
 
 export type StudioImageSize = '512px' | '1K' | '2K' | '4K' | '8K';
 
+export type ComposerControlId =
+  | 'ratio'
+  | 'count'
+  | 'model'
+  | 'background'
+  | 'negative'
+  | 'size'
+  | 'reasoning'
+  | 'speed'
+  | 'operation'
+  | 'thinking'
+  | 'interaction'
+  | 'outputFormat';
+
+export const TUNING_CONTROL_IDS = [
+  'background',
+  'size',
+  'reasoning',
+  'speed',
+  'operation',
+  'thinking',
+  'interaction',
+  'outputFormat',
+] as const satisfies readonly ComposerControlId[];
+
+const TUNING_CONTROL_SET: ReadonlySet<ComposerControlId> = new Set(TUNING_CONTROL_IDS);
+
 /** Fixed, non-secret facts about one built-in provider. The UI derives its labels and limits from these. */
 export interface ProviderFacts {
   /** Full name, such as `Codex app-server`. */
@@ -76,6 +103,8 @@ export interface ProviderFacts {
   supportsTransparentBackground: boolean;
   /** Output sizes the provider honors; other saved sizes run at 1K. */
   imageSizes: readonly StudioImageSize[];
+  /** Declarative Create composer controls supported by this provider. */
+  controls: readonly ComposerControlId[];
 }
 
 const STUDIO_MAX_INPUT_IMAGES = 10;
@@ -96,6 +125,7 @@ function providerFacts(
     maxOutputCount: PROVIDER_BATCH_MAX,
     supportsTransparentBackground: false,
     imageSizes: STANDARD_SIZES,
+    controls: ['ratio', 'count'],
     ...overrides,
   };
 }
@@ -103,29 +133,56 @@ function providerFacts(
 export const PROVIDER_FACTS: Readonly<Record<BuiltInGenerationProvider, ProviderFacts>> = {
   codex: providerFacts('Codex app-server', 'Codex', {
     maxInputImages: Math.min(STUDIO_MAX_INPUT_IMAGES, CODEX_HTTP_MAX_INPUT_IMAGES),
+    controls: ['ratio', 'count', 'model', 'negative', 'reasoning', 'speed'],
   }),
   chatgpt: providerFacts('ChatGPT', 'ChatGPT', {
     supportsTransparentBackground: true,
     imageSizes: ['512px', '1K', '2K', '4K'],
+    controls: ['ratio', 'count', 'model', 'background', 'negative'],
   }),
   grok: providerFacts('Grok Imagine', 'Grok', {
     maxInputImages: MAX_GROK_IMAGINE_SOURCE_IMAGES,
     maxOutputCount: 1,
+    controls: ['ratio'],
   }),
   google: providerFacts('Nano Banana', 'Google', {
     maxInputImages: GOOGLE_MAX_REFERENCE_IMAGES,
     maxOutputCount: 1,
     imageSizes: ['512px', '1K', '2K', '4K', '8K'],
+    controls: [
+      'ratio',
+      'model',
+      'negative',
+      'background',
+      'size',
+      'operation',
+      'thinking',
+      'interaction',
+    ],
   }),
   antigravity: providerFacts('Antigravity', 'Antigravity', {
     compactLabel: 'AGY',
     maxOutputCount: 1,
+    controls: ['ratio', 'model', 'negative', 'reasoning'],
   }),
-  fal: providerFacts('fal.ai', 'fal.ai', { maxOutputCount: 4 }),
-  openai: providerFacts('OpenAI Images API', 'OpenAI', { maxOutputCount: 1 }),
-  replicate: providerFacts('Replicate', 'Replicate', { maxOutputCount: 1 }),
-  comfy: providerFacts('ComfyUI local', 'Comfy'),
-  dry_run: providerFacts('Dry run', 'Dry run'),
+  fal: providerFacts('fal.ai', 'fal.ai', {
+    maxOutputCount: 4,
+    controls: ['ratio', 'count', 'negative'],
+  }),
+  openai: providerFacts('OpenAI Images API', 'OpenAI', {
+    maxOutputCount: 1,
+    controls: ['ratio', 'outputFormat'],
+  }),
+  replicate: providerFacts('Replicate', 'Replicate', {
+    maxOutputCount: 1,
+    controls: ['ratio'],
+  }),
+  comfy: providerFacts('ComfyUI local', 'Comfy', {
+    controls: ['ratio', 'count', 'negative'],
+  }),
+  dry_run: providerFacts('Dry run', 'Dry run', {
+    controls: ['ratio', 'count'],
+  }),
 };
 
 /** Facts for a built-in provider, or null for an unknown id such as one from an old record. */
@@ -133,6 +190,46 @@ export function getProviderFacts(providerId: string | null | undefined): Provide
   return providerId && Object.hasOwn(PROVIDER_FACTS, providerId)
     ? PROVIDER_FACTS[providerId as BuiltInGenerationProvider]
     : null;
+}
+
+export interface ResolveComposerControlsContext {
+  googleImageModel?: string | null;
+  googleOperation?: 'prompt' | 'upscale' | 'svg_layering';
+  googleImageSizesCount?: number;
+  canGenerateGif?: boolean;
+}
+
+/** Active controls for a provider in the current model/context, hiding unsupported options. */
+export function resolveProviderComposerControls(
+  providerId: GenerationProviderId,
+  context?: ResolveComposerControlsContext,
+): ComposerControlId[] {
+  const baseControls = (getProviderFacts(providerId) ?? PROVIDER_FACTS.dry_run).controls;
+  if (providerId === 'google') {
+    const isNb3 = context?.googleImageModel === GOOGLE_NANO_BANANA_3_MODEL;
+    const operation = context?.googleOperation ?? 'prompt';
+    const sizesCount = context?.googleImageSizesCount ?? 2;
+    return baseControls.filter((control) => {
+      if (control === 'size') return sizesCount > 1;
+      if (control === 'background') return isNb3 && operation !== 'upscale';
+      if (control === 'operation') return isNb3;
+      if (control === 'thinking') return isNb3 && operation !== 'upscale';
+      if (control === 'interaction') return isNb3 && operation !== 'svg_layering';
+      return true;
+    });
+  }
+  if (providerId === 'openai') {
+    return baseControls.filter((control) =>
+      control === 'outputFormat' ? Boolean(context?.canGenerateGif) : true,
+    );
+  }
+  return [...baseControls];
+}
+
+export function resolveProviderTuningControls(
+  controls: readonly ComposerControlId[],
+): ComposerControlId[] {
+  return controls.filter((control) => TUNING_CONTROL_SET.has(control));
 }
 
 export interface CreateProviderCapabilitiesInput {

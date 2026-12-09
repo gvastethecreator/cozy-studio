@@ -32,6 +32,23 @@ export function formatAntigravityModelLabel(id: string, displayName?: string | n
     .join(' ');
 }
 
+/** Compact model label for narrow Create chips so long family names do not clip mid-word. */
+export function formatAntigravityModelShortLabel(id: string, displayName?: string | null): string {
+  return formatAntigravityModelLabel(id, displayName)
+    .replace(/^Gemini\s+/i, '')
+    .replace(/\s*\((Low|Medium|High|XHigh)\)\s*$/i, (_match, effort: string) => {
+      const normalized = effort.toLowerCase();
+      const shortEffort =
+        normalized === 'medium'
+          ? 'Med'
+          : normalized === 'xhigh'
+            ? 'XHigh'
+            : effort.charAt(0).toUpperCase() + effort.slice(1).toLowerCase();
+      return ` · ${shortEffort}`;
+    })
+    .trim();
+}
+
 export interface AntigravityUsageBucket {
   id: string;
   label: string;

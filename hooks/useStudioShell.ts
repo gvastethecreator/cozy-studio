@@ -214,6 +214,7 @@ export function useStudioShell(): StudioShellController {
     createWorkspace,
     deleteWorkspace,
     renameWorkspace,
+    updateWorkspaceAppearance,
     reorderWorkspaces,
     activeWorkspaceId,
     setActiveWorkspace,
@@ -551,18 +552,24 @@ export function useStudioShell(): StudioShellController {
     isResettingStudio,
   });
 
-  const { workspacesWithThumbs, handleAddWorkspace, handleDeleteWorkspace, handleRenameWorkspace } =
-    useWorkspaceStrip({
-      workspaces,
-      workspaceSummaries,
-      createWorkspace,
-      deleteWorkspace,
-      renameWorkspace,
-      clearWorkspace: clearCatalogWorkspace,
-      addToast,
-      onRequestDeleteWorkspace: requestDeleteWorkspace,
-      onNewWorkspace: openPreferredWorkflow,
-    });
+  const {
+    workspacesWithThumbs,
+    handleAddWorkspace,
+    handleDeleteWorkspace,
+    handleRenameWorkspace,
+    handleUpdateWorkspaceAppearance,
+  } = useWorkspaceStrip({
+    workspaces,
+    workspaceSummaries,
+    createWorkspace,
+    deleteWorkspace,
+    renameWorkspace,
+    updateWorkspaceAppearance,
+    clearWorkspace: clearCatalogWorkspace,
+    addToast,
+    onRequestDeleteWorkspace: requestDeleteWorkspace,
+    onNewWorkspace: openPreferredWorkflow,
+  });
 
   const {
     allImages,
@@ -956,6 +963,9 @@ export function useStudioShell(): StudioShellController {
       onCreate: () => handleViewChange('recipes'),
       onOpenJobs: () => viewState.queue.setIsOpen(true),
       activeWorkspaceId,
+      activeWorkspaceAccent:
+        workspacesWithThumbs.find((workspace) => workspace.id === activeWorkspaceId)?.accent ??
+        null,
       allImages,
       imagesWithConfig,
       selectedImageIds,
@@ -1168,6 +1178,7 @@ export function useStudioShell(): StudioShellController {
       onAddWorkspace: handleAddWorkspace,
       onDeleteWorkspace: handleDeleteWorkspace,
       onRenameWorkspace: handleRenameWorkspace,
+      onUpdateWorkspaceAppearance: handleUpdateWorkspaceAppearance,
       onReorderWorkspaces: reorderWorkspaces,
       currentView,
       routeView: route.view,
@@ -1217,6 +1228,7 @@ export function useStudioShell(): StudioShellController {
       handleAddWorkspace,
       handleDeleteWorkspace,
       handleRenameWorkspace,
+      handleUpdateWorkspaceAppearance,
       reorderWorkspaces,
       viewState.overlays.dashboard.open,
       studioRuntime.onboarding.open,

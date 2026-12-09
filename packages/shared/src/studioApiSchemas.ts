@@ -1,10 +1,15 @@
 import { Schema } from 'effect';
+import { WORKSPACE_ACCENTS } from './workspaceContracts';
 
 const StudioWorkspaceSortOrderSchema = Schema.Union([
   Schema.Literal('newest'),
   Schema.Literal('oldest'),
   Schema.Literal('favorite'),
 ]);
+
+const StudioWorkspaceAccentSchema = Schema.Union(
+  WORKSPACE_ACCENTS.map((accent) => Schema.Literal(accent)),
+);
 
 export const WorkspaceStyleRefSchema = Schema.Struct({
   packId: Schema.String,
@@ -17,6 +22,8 @@ export const StudioWorkspaceSchema = Schema.Struct({
   name: Schema.String,
   filter: Schema.Record(Schema.String, Schema.Unknown),
   sortOrder: StudioWorkspaceSortOrderSchema,
+  accent: Schema.optional(Schema.NullOr(StudioWorkspaceAccentSchema)),
+  emoji: Schema.optional(Schema.NullOr(Schema.String)),
   styleScope: Schema.Array(WorkspaceStyleRefSchema),
   displayOrder: Schema.optional(Schema.Number),
   createdAt: Schema.String,
@@ -28,12 +35,16 @@ export const CreateStudioWorkspaceRequestSchema = Schema.Struct({
   name: Schema.optional(Schema.String),
   filter: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)),
   sortOrder: Schema.optional(StudioWorkspaceSortOrderSchema),
+  accent: Schema.optional(Schema.NullOr(StudioWorkspaceAccentSchema)),
+  emoji: Schema.optional(Schema.NullOr(Schema.String)),
 });
 
 export const UpdateStudioWorkspaceRequestSchema = Schema.Struct({
   name: Schema.optional(Schema.String),
   filter: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)),
   sortOrder: Schema.optional(StudioWorkspaceSortOrderSchema),
+  accent: Schema.optional(Schema.NullOr(StudioWorkspaceAccentSchema)),
+  emoji: Schema.optional(Schema.NullOr(Schema.String)),
   styleScope: Schema.optional(Schema.Array(WorkspaceStyleRefSchema)),
 });
 

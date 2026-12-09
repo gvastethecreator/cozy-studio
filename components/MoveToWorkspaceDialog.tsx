@@ -15,6 +15,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useT } from '../lib/i18n';
 import { moveCatalogImages } from '../services/studio-api/catalog';
 import { listWorkspaces } from '../services/studio-api/workspaces';
+import { WorkspaceMark } from './workspaces/WorkspaceMark';
 
 /** Moves the selected images, file and catalog entry, to another existing workspace. */
 export function MoveToWorkspaceDialog({
@@ -113,31 +114,48 @@ export function MoveToWorkspaceDialog({
         ) : targets.length === 0 ? (
           <p className="mt-4 text-xs">{t('library.move.noTargets')}</p>
         ) : (
-          <Field className="mt-4 block text-xs">
-            <FieldLabel className="block">{t('library.move.target')}</FieldLabel>
-            <Select<string>
-              modal={false}
-              value={String(target)}
-              disabled={moving}
-              onValueChange={(nextValue: string | null) => setTarget(nextValue ?? '')}
-              items={[
-                ...[targets.map(({ id, name }) => ({ value: String(id), label: String(name) }))]
-                  .flat()
-                  .filter((item) => item != null && typeof item === 'object'),
-              ]}
-            >
-              <SelectTrigger className="studio-well mt-1 w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {targets.map(({ id, name }) => (
-                  <SelectItem key={id} value={String(id)}>
-                    {name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
+          (() => {
+            const selectedWorkspace = targets.find(({ id }) => id === target) ?? null;
+            return (
+              <Field className="mt-4 block text-xs">
+                <FieldLabel className="block">{t('library.move.target')}</FieldLabel>
+                <Select<string>
+                  modal={false}
+                  value={String(target)}
+                  disabled={moving}
+                  onValueChange={(nextValue: string | null) => setTarget(nextValue ?? '')}
+                  items={[
+                    ...[targets.map(({ id, name }) => ({ value: String(id), label: String(name) }))]
+                      .flat()
+                      .filter((item) => item != null && typeof item === 'object'),
+                  ]}
+                >
+                  <SelectTrigger className="studio-well mt-1 w-full">
+                    <span className="flex min-w-0 items-center gap-2">
+                      {selectedWorkspace ? (
+                        <WorkspaceMark
+                          accent={selectedWorkspace.accent}
+                          emoji={selectedWorkspace.emoji}
+                          size="xs"
+                        />
+                      ) : null}
+                      <SelectValue />
+                    </span>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {targets.map(({ id, name, accent, emoji }) => (
+                      <SelectItem key={id} value={String(id)}>
+                        <span className="flex items-center gap-2">
+                          <WorkspaceMark accent={accent} emoji={emoji} size="xs" />
+                          <span>{name}</span>
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+            );
+          })()
         )}
         <div className="mt-5 flex justify-end gap-2">
           <Button

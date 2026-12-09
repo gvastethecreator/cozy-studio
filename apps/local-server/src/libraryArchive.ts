@@ -256,6 +256,8 @@ export function exportLibraryArchive(workspaceId: string, deps: LibraryArchiveDe
     workspace: {
       name: workspace.name,
       sortOrder: workspace.sortOrder,
+      ...(workspace.accent && { accent: workspace.accent }),
+      ...(workspace.emoji && { emoji: workspace.emoji }),
       ...(workspace.styleScope.length && { styleScope: workspace.styleScope }),
     },
     images,
@@ -412,6 +414,8 @@ export async function importLibraryArchive(
         id: workspaceId,
         name: importedName,
         sortOrder: manifest.workspace.sortOrder,
+        accent: manifest.workspace.accent ?? null,
+        emoji: manifest.workspace.emoji ?? null,
       });
       if (styleScope.length)
         created = updateWorkspaceInDb(database, workspaceId, { styleScope }) ?? created;

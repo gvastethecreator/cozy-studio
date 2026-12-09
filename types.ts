@@ -5,6 +5,7 @@ import type {
   CodexServiceTier,
   JobStatus,
   StudioImageSize,
+  WorkspaceAccent,
   WorkspaceStyleRef,
 } from './packages/shared/src';
 import { MODELS } from './constants';
@@ -114,6 +115,8 @@ export interface Workspace {
   name?: string; // Optional custom name
   createdAt: number;
   updatedAt?: string;
+  accent?: WorkspaceAccent | null;
+  emoji?: string | null;
   lastImage?: string; // Cache for the thumbnail
   /** Styles linked to this workspace's project; see Workspace Style Scope in CONTEXT.md. */
   styleScope?: WorkspaceStyleRef[];

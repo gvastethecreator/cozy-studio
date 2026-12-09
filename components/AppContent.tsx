@@ -379,6 +379,9 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
               <StudioStatusBar
                 providerUsage={shell.headerToolbar.providerUsage}
                 commandCenter={shell.headerToolbar.props.commandCenter}
+                activeWorkspace={shell.headerToolbar.props.workspaces.find(
+                  (workspace) => workspace.id === shell.headerToolbar.props.activeWorkspaceId,
+                )}
                 imageHistory={
                   isWorkspace
                     ? shell.history

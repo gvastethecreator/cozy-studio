@@ -16,7 +16,8 @@ import { WorkspaceStrip } from './header/WorkspaceStrip';
 import { OPEN_WORKSPACE_SWITCHER } from '../lib/workspaceLifecycle';
 import type { StudioCommandCenterProjection } from '../lib/commandCenterProjection';
 import { getRecipeShellTitle } from '../lib/recipeShellMetadata';
-import type { GenerationProviderId } from '../packages/shared/src';
+import type { GenerationProviderId, WorkspaceAccent } from '../packages/shared/src';
+import { WorkspaceMark } from './workspaces/WorkspaceMark';
 import { useTheme } from '../hooks/useTheme';
 import { useT } from '../lib/i18n';
 import { CreateWorkflowPicker } from './create/CreateWorkflowPicker';
@@ -30,6 +31,10 @@ export interface HeaderToolbarProps {
   onAddWorkspace: () => void;
   onDeleteWorkspace: (id: string) => void;
   onRenameWorkspace: (id: string, name: string) => void;
+  onUpdateWorkspaceAppearance?: (
+    id: string,
+    patch: { accent?: WorkspaceAccent | null; emoji?: string | null },
+  ) => void;
   onReorderWorkspaces: (ids: readonly string[]) => Promise<void>;
   routeView: AppPageView;
   currentView: StudioSectionView;
@@ -68,6 +73,7 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps & WorkspaceSheetState> = ({
   onAddWorkspace,
   onDeleteWorkspace,
   onRenameWorkspace,
+  onUpdateWorkspaceAppearance,
   onReorderWorkspaces,
   routeView,
   currentView,
@@ -149,6 +155,7 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps & WorkspaceSheetState> = ({
             onAddWorkspace={onAddWorkspace}
             onDeleteWorkspace={onDeleteWorkspace}
             onRenameWorkspace={onRenameWorkspace}
+            onUpdateWorkspaceAppearance={onUpdateWorkspaceAppearance}
             onReorderWorkspaces={onReorderWorkspaces}
           />
         </div>
@@ -168,6 +175,7 @@ function WorkspaceMenu({
   onAddWorkspace,
   onDeleteWorkspace,
   onRenameWorkspace,
+  onUpdateWorkspaceAppearance,
   onReorderWorkspaces,
 }: Pick<
   HeaderToolbarProps,
@@ -177,6 +185,7 @@ function WorkspaceMenu({
   | 'onAddWorkspace'
   | 'onDeleteWorkspace'
   | 'onRenameWorkspace'
+  | 'onUpdateWorkspaceAppearance'
   | 'onReorderWorkspaces'
 > &
   WorkspaceSheetState) {
@@ -186,8 +195,8 @@ function WorkspaceMenu({
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setIsWorkspaceOpen(true);
   }, [setIsWorkspaceOpen]);
-  const workspaceLabel =
-    workspaces.find((workspace) => workspace.id === activeWorkspaceId)?.name || 'Studio';
+  const activeWorkspace = workspaces.find((workspace) => workspace.id === activeWorkspaceId);
+  const workspaceLabel = activeWorkspace?.name || 'Studio';
   React.useEffect(() => {
     const open = () => openWorkspace();
     window.addEventListener(OPEN_WORKSPACE_SWITCHER, open);
@@ -208,6 +217,12 @@ function WorkspaceMenu({
         >
           <Briefcase width={15} height={15} />
           <span className="hidden text-xs text-[color:var(--wb-muted)] lg:inline">Workspace</span>
+          <WorkspaceMark
+            accent={activeWorkspace?.accent}
+            emoji={activeWorkspace?.emoji}
+            size="xs"
+            className="hidden lg:inline-flex"
+          />
           <span className="hidden max-w-28 truncate text-xs font-medium lg:inline">
             {workspaceLabel}
           </span>
@@ -241,6 +256,7 @@ function WorkspaceMenu({
             }}
             onDeleteWorkspace={onDeleteWorkspace}
             onRenameWorkspace={onRenameWorkspace}
+            onUpdateWorkspaceAppearance={onUpdateWorkspaceAppearance}
             onReorderWorkspaces={onReorderWorkspaces}
           />
         </SheetContent>

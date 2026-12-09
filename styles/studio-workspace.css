@@ -4955,6 +4955,14 @@ html[data-theme='paper'] .cozy-mark {
 .workspace-organized-card:has([aria-current='page']) {
   background: var(--accent-tint);
 }
+.workspace-organized-card[data-ws-accent]:not(:has([aria-current='page'])) {
+  box-shadow:
+    inset 3px 0 0 var(--ws-accent),
+    var(--shadow-sm);
+}
+.workspace-organized-card[data-ws-accent]:not(:has([aria-current='page'])):hover {
+  background: color-mix(in oklab, var(--ws-accent) 7%, var(--wb-panel));
+}
 .workspace-organized-card .studio-command-surface {
   background: transparent;
   border-color: transparent;

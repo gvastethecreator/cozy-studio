@@ -20,10 +20,19 @@ import { CozyStatusCup } from '../CozyMascot';
 import { ProviderBrandMark } from '../ProviderBrandMark';
 import Tooltip from '../StudioTooltip';
 import { RuntimeStatusPanel, type RuntimeStatusDetails } from './RuntimeStatusPanel';
+import type { WorkspaceAccent } from '../../packages/shared/src/workspaceContracts';
+import { WorkspaceMark } from '../workspaces/WorkspaceMark';
+import { OPEN_WORKSPACE_SWITCHER } from '../../lib/workspaceLifecycle';
 
 export interface StudioStatusBarProps {
   providerUsage: Partial<Record<'codex' | 'chatgpt' | 'antigravity', StudioUsageSummary>>;
   commandCenter: StudioCommandCenterProjection;
+  activeWorkspace?: {
+    id: string;
+    name?: string | null;
+    accent?: WorkspaceAccent | null;
+    emoji?: string | null;
+  };
   imageHistory?: {
     total: number;
     isLoading: boolean;
@@ -87,6 +96,7 @@ function StatusNotices() {
 export function StudioStatusBar({
   providerUsage,
   commandCenter,
+  activeWorkspace,
   imageHistory,
   isQueueOpen,
   onToggleQueue,
@@ -215,6 +225,19 @@ export function StudioStatusBar({
             );
           })}
       </ul>
+
+      {activeWorkspace ? (
+        <Button
+          variant="ghost"
+          type="button"
+          onClick={() => window.dispatchEvent(new Event(OPEN_WORKSPACE_SWITCHER))}
+          aria-label={`Workspace ${activeWorkspace.name || 'Default'}`}
+          className="flex h-7 min-h-0 max-w-44 shrink-0 items-center gap-1.5 rounded-[var(--wb-radius)] px-2 text-xs text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
+        >
+          <WorkspaceMark accent={activeWorkspace.accent} emoji={activeWorkspace.emoji} size="xs" />
+          <span className="truncate font-medium">{activeWorkspace.name || 'Default'}</span>
+        </Button>
+      ) : null}
 
       {imageHistory && (
         <div className="studio-status-image-history">

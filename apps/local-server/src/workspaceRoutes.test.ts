@@ -68,6 +68,35 @@ describe('Workspace API shared boundary', () => {
     await expect(response.json()).resolves.toMatchObject({ code: 'invalid_request_body' });
     expect(createCatalogWorkspace).not.toHaveBeenCalled();
   });
+
+  it('persists and validates workspace accent color and single-grapheme emoji', async () => {
+    const db = openTestDatabase();
+    createWorkspaceInDb(db, { id: 'ws-color', name: 'Palette', accent: 'teal', emoji: '🎨' });
+    expect(getWorkspaceFromDb(db, 'ws-color')).toMatchObject({ accent: 'teal', emoji: '🎨' });
+
+    const updated = updateWorkspaceInDb(db, 'ws-color', { accent: 'indigo', emoji: '🚀' });
+    expect(updated).toMatchObject({ accent: 'indigo', emoji: '🚀' });
+
+    const routes = createWorkspaceRoutes({
+      getCatalogWorkspace: (id) => getWorkspaceFromDb(db, id),
+      updateCatalogWorkspace: (id, patch) => updateWorkspaceInDb(db, id, patch),
+      trashWorkspaceImages: vi.fn(),
+    });
+    const badEmoji = await routes.request('/ws-color', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ emoji: 'not-an-emoji' }),
+    });
+    expect(badEmoji.status).toBe(400);
+
+    const cleared = await routes.request('/ws-color', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accent: null, emoji: null }),
+    });
+    expect(cleared.status).toBe(200);
+    await expect(cleared.json()).resolves.toMatchObject({ accent: null, emoji: null });
+  });
 });
 
 it('persists a complete workspace reorder after a busy response and rejects stale or duplicate lists', async () => {

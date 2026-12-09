@@ -124,15 +124,26 @@ export async function readStudioChatgptSession() {
 /**
  * Session for `/api/codex/session`: a running app-server answers first because it reflects the
  * Codex CLI login. Otherwise the Studio sign-in answers over HTTP, and app-server starts only when
- * that is not possible.
+ * that is not possible. A read never starts app-server.
  */
 export const getAccountSession = createCachedLocalCodexSessionReader({
   read: async () => {
-    if (!isAppServerRunning()) {
-      const session = await readStudioChatgptSession();
-      if (session && !session.error) return session;
-    }
-    return getLocalCodexSession();
+    if (isAppServerRunning()) return getLocalCodexSession();
+    const session = await readStudioChatgptSession();
+    if (session && !session.error) return session;
+    // A session read never starts app-server; a Codex job or an explicit Codex action does.
+    return (
+      session ??
+      buildLocalCodexSessionResponse({
+        authMode: null,
+        planType: null,
+        usage: null,
+        source: 'fallback',
+        fetchedAt: new Date().toISOString(),
+        error: 'Codex app-server is not running.',
+        fallbackReason: 'app_server_unavailable',
+      })
+    );
   },
 });
 

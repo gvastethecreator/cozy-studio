@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import type { LibraryFilters } from '../../hooks/useLibraryUrlState';
 import React, { useCallback, useRef, useState } from 'react';
 
+import type { CatalogTrashSummaryFacet } from '../../packages/shared/src';
 import type { WorkspaceAccent } from '../../packages/shared/src/workspaceContracts';
 import type { AspectRatio, GeneratedImage, GeneratedImageWithConfig, Workspace } from '../../types';
 import { getCatalogRegenerateIssue } from '../../utils/catalogImageGenerationConfig';
@@ -42,6 +43,10 @@ export interface StudioGridSurfaceProps {
   handleSelectAll: (images: GeneratedImageWithConfig[]) => void;
   handleDeselectAll: () => void;
   handleDeleteSelected: (imageIds?: string[]) => void | Promise<unknown>;
+  handleRestoreSelected?: (imageIds: string[]) => Promise<boolean>;
+  handlePurgeSelected?: (imageIds: string[]) => Promise<boolean>;
+  handleEmptyTrash?: () => void;
+  trashSummary?: CatalogTrashSummaryFacet | null;
   handleClearWorkspace: (workspaceId: string) => void;
   chrome: {
     isModalOpen: boolean;
@@ -89,6 +94,10 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
   handleSelectAll,
   handleDeselectAll,
   handleDeleteSelected,
+  handleRestoreSelected,
+  handlePurgeSelected,
+  handleEmptyTrash,
+  trashSummary = null,
   handleClearWorkspace,
   chrome,
   generation,
@@ -205,7 +214,12 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
     handleClearWorkspace(activeWorkspaceId);
   }, [activeWorkspaceId, handleClearWorkspace]);
 
-  const libraryScopeKey = libraryFilters.scope === 'all' ? '@all' : activeWorkspaceId;
+  const libraryScopeKey =
+    libraryFilters.scope === 'trash'
+      ? '@trash'
+      : libraryFilters.scope === 'all'
+        ? '@all'
+        : activeWorkspaceId;
 
   return (
     <div className="flex-1 h-full relative overflow-hidden flex flex-col">
@@ -281,6 +295,10 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
             onDownloadSelected={handleGridDownloadSelected}
             onDownloadAll={handleGridDownloadAll}
             onDeleteSelected={handleGridDeleteSelected}
+            onRestoreSelected={handleRestoreSelected}
+            onPurgeSelected={handlePurgeSelected}
+            onEmptyTrash={handleEmptyTrash}
+            trashSummary={trashSummary}
             onClearWorkspace={handleGridClearWorkspace}
             catalogTotal={catalog.total}
             hasMore={catalog.hasMore}
@@ -300,13 +318,15 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
           onClose={() => setComparison(null)}
         />
       )}
-      <FormatPreview
-        ratio={chrome.previewRatio || chrome.generationAspectRatio}
-        isVisible={
-          !chrome.isModalOpen && (chrome.isInteractingWithToolbar || !!chrome.previewRatio)
-        }
-        isWorkspaceEmpty={allImages.length === 0}
-      />
+      {libraryFilters.scope !== 'trash' && (
+        <FormatPreview
+          ratio={chrome.previewRatio || chrome.generationAspectRatio}
+          isVisible={
+            !chrome.isModalOpen && (chrome.isInteractingWithToolbar || !!chrome.previewRatio)
+          }
+          isWorkspaceEmpty={allImages.length === 0}
+        />
+      )}
     </div>
   );
 };

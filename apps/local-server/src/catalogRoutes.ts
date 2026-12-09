@@ -286,6 +286,19 @@ export function createCatalogRoutes({
   routes.get('/facets', (c) => {
     try {
       const searchParams = new URL(c.req.url).searchParams;
+      if (searchParams.get('scope') === 'trash') {
+        const trash = catalogStore.listTrashFacets?.() ?? {
+          totalCount: 0,
+          totalFileSizeBytes: 0,
+          workspaces: [],
+        };
+        return c.json({
+          providers: [],
+          recipes: [],
+          styles: [],
+          trash,
+        });
+      }
       if (searchParams.get('scope') === 'all') {
         return c.json(catalogStore.listFacets(null));
       }

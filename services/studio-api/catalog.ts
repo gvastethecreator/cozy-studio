@@ -213,6 +213,10 @@ export async function getCatalogFacets(workspaceId?: string | null) {
   return request<CatalogFacets>(`/api/catalog/facets?${query}`);
 }
 
+export async function getCatalogTrashFacets() {
+  return request<CatalogFacets>('/api/catalog/facets?scope=trash');
+}
+
 export async function createCatalogCollection(input: {
   workspaceId: string;
   name: string;

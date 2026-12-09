@@ -97,7 +97,11 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
               className="studio-rail-item"
               aria-label={name}
               data-tooltip={showLabels ? undefined : label}
-              aria-current={props.currentView === id ? 'page' : undefined}
+              aria-current={
+                props.currentView === id && !(id === 'studio' && props.isTrashOpen)
+                  ? 'page'
+                  : undefined
+              }
               onClick={() => run(() => props.onViewChange(id as HeaderToolbarProps['currentView']))}
               {...(id === 'prompt-wizard' ? wizardTabDropProps() : {})}
             >
@@ -131,12 +135,13 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
             variant="ghost"
             className="studio-rail-item"
             type="button"
-            aria-label="Open archived images"
-            data-tooltip="Archive"
+            aria-label="Open trash"
+            data-tooltip="Trash"
+            aria-current={props.isTrashOpen ? 'page' : undefined}
             onClick={() => run(props.onOpenTrash)}
           >
             <Trash width={21} height={21} aria-hidden="true" />
-            <span className="studio-rail-label">Archive</span>
+            <span className="studio-rail-label">Trash</span>
             {props.trashCount > 0 && <span className="studio-rail-count">{props.trashCount}</span>}
           </Button>
           <Button

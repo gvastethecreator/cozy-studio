@@ -50,6 +50,7 @@ export interface HeaderToolbarProps {
   onOpenSupport: () => void;
   onOpenChat: () => void;
   onOpenTrash: () => void;
+  isTrashOpen?: boolean;
   trashCount: number;
   onToggleDebug: () => void;
   usage: StudioUsageSummary;
@@ -82,6 +83,7 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps & WorkspaceSheetState> = ({
   onReorderWorkspaces,
   routeView,
   currentView,
+  isTrashOpen = false,
   activeRecipe,
   activeRecipeAliasId = null,
   onCloseRecipe,
@@ -100,7 +102,9 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps & WorkspaceSheetState> = ({
       <div className="studio-context-header relative z-50 flex w-full items-center gap-3">
         <h1 className="min-w-0 truncate text-base font-semibold">
           {currentView === 'studio'
-            ? t('nav.library')
+            ? isTrashOpen
+              ? t('nav.trash')
+              : t('nav.library')
             : currentView === 'recipes'
               ? t('nav.create')
               : currentView === 'styles'

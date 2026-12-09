@@ -101,6 +101,8 @@ export interface GeneratedImage {
   sourceExists?: boolean;
   origin?: CatalogOrigin;
   workspaceId?: string;
+  deletedAt?: string | null;
+  deletedWorkspaceName?: string | null;
 }
 
 export interface GeneratedImageWithConfig extends GeneratedImage {

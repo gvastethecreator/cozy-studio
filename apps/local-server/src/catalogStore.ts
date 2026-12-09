@@ -21,6 +21,7 @@ import type {
   CatalogTagPatch,
   CatalogSmartRule,
   CatalogFacets,
+  CatalogTrashSummaryFacet,
 } from '../../../packages/shared/src';
 
 export interface RegisterCatalogImageInput {
@@ -87,6 +88,7 @@ export interface StudioCatalogStore {
   purgeCatalogImage(id: string): CatalogImage | null;
   listCollections(workspaceId: string): CatalogCollection[];
   listFacets(workspaceId: string | null): CatalogFacets;
+  listTrashFacets?(): CatalogTrashSummaryFacet;
   countUnorganized(): CatalogUnorganizedCount[];
   listCollectionSelection(workspaceId: string, imageIds: string[]): CatalogCollectionSelection[];
   createCollection(input: {
@@ -165,6 +167,7 @@ export async function createDefaultCatalogStore(): Promise<StudioCatalogStore> {
     // ponytail: one COUNT per smart collection per list.
     listCollections: (workspaceId) => listCatalogCollections(workspaceId).map(withLiveCount),
     listFacets: catalog.listCatalogFacets,
+    listTrashFacets: catalog.listCatalogTrashFacets,
     countUnorganized: catalog.countUnorganizedCatalogImages,
     listCollectionSelection: listCatalogCollectionSelection,
     createCollection: (input) => withLiveCount(createCatalogCollection(input)),

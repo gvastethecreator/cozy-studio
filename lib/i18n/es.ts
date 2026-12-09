@@ -6,6 +6,8 @@ export const es: Dictionary = {
   'library.sort.newestDescription': 'Generaciones recientes primero',
   'library.sort.oldest': 'Más antiguas',
   'library.sort.oldestDescription': 'Generaciones antiguas primero',
+  'library.sort.deletedDesc': 'Eliminadas recientes',
+  'library.sort.deletedDescDescription': 'Movidas a la papelera más recientemente',
   'library.sort.prompt': 'Prompt A-Z',
   'library.sort.promptDescription': 'Prompts en orden alfabético',
   'library.sort.promptDesc': 'Prompt Z-A',
@@ -82,6 +84,22 @@ export const es: Dictionary = {
   'library.batch.archived': {
     one: '{count} imagen movida a la Papelera.',
     other: '{count} imágenes movidas a la Papelera.',
+  },
+  'library.batch.restored': {
+    one: '{count} imagen restaurada desde la Papelera.',
+    other: '{count} imágenes restauradas desde la Papelera.',
+  },
+  'library.batch.purged': {
+    one: '{count} imagen eliminada definitivamente.',
+    other: '{count} imágenes eliminadas definitivamente.',
+  },
+  'library.trash.restoreSelected': {
+    one: 'Restaurar ({count} seleccionada)',
+    other: 'Restaurar ({count} seleccionadas)',
+  },
+  'library.trash.deleteSelected': {
+    one: 'Borrar definitivo ({count} seleccionada)',
+    other: 'Borrar definitivo ({count} seleccionadas)',
   },
   'library.batch.organized': {
     one: 'Se cambiaron las etiquetas o colecciones de {count} imagen.',
@@ -367,7 +385,7 @@ export const es: Dictionary = {
   'settings.row.tagsCollections': 'Etiquetas y colecciones',
   'settings.tip.tagsCollections':
     'Cada espacio tiene sus propias etiquetas y colecciones. Cambia de espacio para editar otro.',
-  'settings.row.libraryArchive': 'Archivo de la Biblioteca',
+  'settings.row.libraryArchive': 'Exportar / importar espacio',
   'settings.tip.libraryArchive':
     'Exporta este espacio con sus imágenes originales, etiquetas y colecciones. Importar crea un espacio nuevo. Hasta 1 GiB.',
   'settings.row.workspaceMetadata': 'Exportar metadatos del espacio',
@@ -646,12 +664,12 @@ export const es: Dictionary = {
   'settings.duplicates.unknownSize': 'Tamaño de archivo no disponible',
   'settings.duplicates.workflow': 'Workflow: {name}',
   'settings.duplicates.keepOne': 'Conserva al menos una imagen de cada grupo.',
-  'settings.duplicates.move': 'Mover {count} a Imágenes archivadas',
+  'settings.duplicates.move': 'Mover {count} a la Papelera',
   'settings.duplicates.confirm':
-    'Podrás restaurar estas imágenes desde Imágenes archivadas. Revisa la selección: las imágenes similares pueden incluir distintos fotogramas de un Workflow o variaciones.',
+    'Podrás restaurar estas imágenes desde la Papelera. Revisa la selección: las imágenes similares pueden incluir distintos fotogramas de un Workflow o variaciones.',
   'settings.duplicates.cancel': 'Cancelar',
   'settings.duplicates.archiving': 'Moviendo imágenes…',
-  'settings.duplicates.archived': 'Se movieron {count} a Imágenes archivadas.',
+  'settings.duplicates.archived': 'Se movieron {count} a la Papelera.',
   'settings.duplicates.failed': 'No se pudieron archivar {count} imágenes:',
   'settings.duplicates.scanError': 'No se pudieron buscar duplicados.',
   'settings.duplicates.archiveError': 'No se pudo archivar la imagen.',
@@ -993,6 +1011,7 @@ export const es: Dictionary = {
   'nav.createOpen': 'Abrir el espacio de creación',
   'nav.library': 'Biblioteca',
   'nav.libraryOpen': 'Abrir la Biblioteca',
+  'nav.trash': 'Papelera',
   'nav.styles': 'Estilos',
   'nav.promptWizard': 'Prompt Wizard',
   'imageMenu.useAsReference': 'Usar como referencia',

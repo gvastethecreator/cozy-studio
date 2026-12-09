@@ -5,6 +5,8 @@ export const en = {
   'library.sort.newestDescription': 'Recent generations first',
   'library.sort.oldest': 'Created oldest',
   'library.sort.oldestDescription': 'Oldest generations first',
+  'library.sort.deletedDesc': 'Deleted newest',
+  'library.sort.deletedDescDescription': 'Most recently trashed first',
   'library.sort.prompt': 'Prompt A-Z',
   'library.sort.promptDescription': 'Alphabetical prompt order',
   'library.sort.promptDesc': 'Prompt Z-A',
@@ -79,6 +81,22 @@ export const en = {
   'library.batch.archived': {
     one: 'Moved {count} image to Trash.',
     other: 'Moved {count} images to Trash.',
+  },
+  'library.batch.restored': {
+    one: 'Restored {count} image from Trash.',
+    other: 'Restored {count} images from Trash.',
+  },
+  'library.batch.purged': {
+    one: 'Permanently deleted {count} image.',
+    other: 'Permanently deleted {count} images.',
+  },
+  'library.trash.restoreSelected': {
+    one: 'Restore ({count} selected)',
+    other: 'Restore ({count} selected)',
+  },
+  'library.trash.deleteSelected': {
+    one: 'Delete permanently ({count} selected)',
+    other: 'Delete permanently ({count} selected)',
   },
   'library.batch.organized': {
     one: 'Changed the tags or collections of {count} image.',
@@ -359,7 +377,7 @@ export const en = {
   'settings.row.tagsCollections': 'Tags & collections',
   'settings.tip.tagsCollections':
     'Each workspace has its own tags and collections. Switch workspaces to edit another one.',
-  'settings.row.libraryArchive': 'Library archive',
+  'settings.row.libraryArchive': 'Export / import workspace',
   'settings.tip.libraryArchive':
     'Export this workspace with its original images, tags and collections. Import creates a new workspace. Up to 1 GiB.',
   'settings.row.workspaceMetadata': 'Export workspace metadata',
@@ -630,12 +648,12 @@ export const en = {
   'settings.duplicates.unknownSize': 'File size unavailable',
   'settings.duplicates.workflow': 'Workflow: {name}',
   'settings.duplicates.keepOne': 'Keep at least one image in each group.',
-  'settings.duplicates.move': 'Move {count} to Archived Images',
+  'settings.duplicates.move': 'Move {count} to Trash',
   'settings.duplicates.confirm':
-    'These images can be restored from Archived Images. Review the selection: similar images can include different Workflow frames or variations.',
+    'These images can be restored from Trash. Review the selection: similar images can include different Workflow frames or variations.',
   'settings.duplicates.cancel': 'Cancel',
   'settings.duplicates.archiving': 'Moving images…',
-  'settings.duplicates.archived': 'Moved {count} to Archived Images.',
+  'settings.duplicates.archived': 'Moved {count} to Trash.',
   'settings.duplicates.failed': 'Could not archive {count} images:',
   'settings.duplicates.scanError': 'Could not check for duplicates.',
   'settings.duplicates.archiveError': 'Could not archive the image.',
@@ -969,6 +987,7 @@ export const en = {
   'nav.createOpen': 'Open create workspace',
   'nav.library': 'Library',
   'nav.libraryOpen': 'Open Library',
+  'nav.trash': 'Trash',
   'nav.styles': 'Styles',
   'nav.promptWizard': 'Prompt Wizard',
   'imageMenu.useAsReference': 'Use as reference',

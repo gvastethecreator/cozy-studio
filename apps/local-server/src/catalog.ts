@@ -23,6 +23,7 @@ import {
   parseCatalogSmartRule,
   type CatalogSmartRule,
   type CatalogFacets,
+  type CatalogTrashSummaryFacet,
 } from '../../../packages/shared/src/catalogCollections';
 import {
   IMPORTED_REFERENCE_TAG,
@@ -64,6 +65,7 @@ export interface CatalogImage {
   isDeleted: boolean;
   deletedAt: string | null;
   deletedFromPath?: string | null;
+  deletedWorkspaceName?: string | null;
   tags: string[];
   origin: CatalogOrigin;
   generationConfig: Record<string, unknown> | null;
@@ -114,6 +116,7 @@ const CATALOG_IMAGE_SUMMARY_COLUMNS = [
   'is_deleted',
   'deleted_at',
   'deleted_from_path',
+  'deleted_workspace_name',
   'tags',
   'origin',
   'created_at',
@@ -166,6 +169,7 @@ function mapCatalogImage(
     isDeleted: Boolean(row.is_deleted),
     deletedAt: row.deleted_at,
     ...(row.deleted_from_path ? { deletedFromPath: row.deleted_from_path } : {}),
+    ...(row.deleted_workspace_name ? { deletedWorkspaceName: row.deleted_workspace_name } : {}),
     tags: parseJson<string[]>(row.tags, []),
     origin: row.origin,
     ...(typeof row.style_name === 'string' && row.style_name.trim()
@@ -482,6 +486,42 @@ export function listCatalogFacets(workspaceId: string | null, db?: Database): Ca
   return { providers, recipes, styles };
 }
 
+export function listCatalogTrashFacets(db?: Database): CatalogTrashSummaryFacet {
+  const database = getDb(db);
+  const rows = database
+    .query(
+      `SELECT
+        COALESCE(catalog_images.workspace_id, 'default') AS workspace_id,
+        COALESCE(MAX(workspaces.name), MAX(NULLIF(catalog_images.deleted_workspace_name, ''))) AS name,
+        COUNT(*) AS count,
+        COALESCE(SUM(catalog_images.file_size_bytes), 0) AS total_file_size_bytes
+      FROM catalog_images
+      LEFT JOIN workspaces ON workspaces.id = COALESCE(catalog_images.workspace_id, 'default')
+      WHERE catalog_images.is_deleted = 1
+      GROUP BY COALESCE(catalog_images.workspace_id, 'default')
+      ORDER BY count DESC, workspace_id ASC`,
+    )
+    .all() as Array<{
+    workspace_id: string;
+    name: string | null;
+    count: number;
+    total_file_size_bytes: number;
+  }>;
+  let totalCount = 0;
+  let totalFileSizeBytes = 0;
+  const workspaces = rows.map((row) => {
+    totalCount += row.count;
+    totalFileSizeBytes += row.total_file_size_bytes;
+    return {
+      workspaceId: row.workspace_id,
+      name: row.name ?? null,
+      count: row.count,
+      totalFileSizeBytes: row.total_file_size_bytes,
+    };
+  });
+  return { totalCount, totalFileSizeBytes, workspaces };
+}
+
 interface CatalogQueryFilters {
   id?: string;
   libraryId?: string | null;
@@ -538,6 +578,7 @@ function encodeCatalogCursor(image: Pick<CatalogImage, 'createdAt' | 'id'>): str
 const CATALOG_ORDER_BY: Record<CatalogSortOption, string> = {
   desc: 'created_at DESC, id DESC',
   asc: 'created_at ASC, id ASC',
+  deleted_desc: 'COALESCE(deleted_at, created_at) DESC, id DESC',
   prompt: "COALESCE(NULLIF(prompt, ''), id) COLLATE NOCASE ASC, id ASC",
   prompt_desc: "COALESCE(NULLIF(prompt, ''), id) COLLATE NOCASE DESC, id DESC",
   ratio: "COALESCE(aspect_ratio, '1:1') ASC, id ASC",
@@ -945,15 +986,22 @@ function isSharedReferenceFile(image: CatalogImage, db?: Database) {
 }
 
 export function softDeleteCatalogImage(id: string, db?: Database) {
-  const image = getCatalogImage(id, db);
+  const database = getDb(db);
+  const image = getCatalogImage(id, database);
   if (!image || image.isDeleted) return image;
-  if (isSharedReferenceFile(image, db)) {
-    getDb(db)
-      .query('UPDATE catalog_images SET is_deleted = 1, deleted_at = ? WHERE id = ?')
-      .run(now(), id);
-    return getCatalogImage(id, db);
+  const workspaceRow = database
+    .query('SELECT name FROM workspaces WHERE id = ?')
+    .get(image.workspaceId ?? 'default') as { name: string } | null;
+  const deletedWorkspaceName = workspaceRow?.name ?? null;
+  if (isSharedReferenceFile(image, database)) {
+    database
+      .query(
+        'UPDATE catalog_images SET is_deleted = 1, deleted_at = ?, deleted_workspace_name = ? WHERE id = ?',
+      )
+      .run(now(), deletedWorkspaceName, id);
+    return getCatalogImage(id, database);
   }
-  const library = getLibrary(image.libraryId, getDb(db)) ?? ensureDefaultLibrary();
+  const library = getLibrary(image.libraryId, database) ?? ensureDefaultLibrary();
   const trashLibrary = library.kind === 'output' ? ensureDefaultLibrary() : library;
   const trashDir = resolveLibraryPathFromRoot(trashLibrary.path, '.trash', 'assets');
   mkdirSync(trashDir, { recursive: true });
@@ -969,18 +1017,19 @@ export function softDeleteCatalogImage(id: string, db?: Database) {
     copyFileSync(image.filePath, trashedPath, constants.COPYFILE_EXCL);
     unlinkSync(image.filePath);
   }
-  getDb(db)
+  database
     .query(
-      'UPDATE catalog_images SET is_deleted = 1, deleted_at = ?, deleted_from_path = ?, file_path = ?, public_url = ? WHERE id = ?',
+      'UPDATE catalog_images SET is_deleted = 1, deleted_at = ?, deleted_from_path = ?, deleted_workspace_name = ?, file_path = ?, public_url = ? WHERE id = ?',
     )
     .run(
       now(),
       deletedFromPath,
+      deletedWorkspaceName,
       trashedPath,
       toPublicAssetUrl(trashedPath, { libraryId: trashLibrary.id, rootPath: trashLibrary.path }),
       id,
     );
-  return getCatalogImage(id, db);
+  return getCatalogImage(id, database);
 }
 
 export function restoreCatalogImage(id: string, db?: Database) {
@@ -990,7 +1039,9 @@ export function restoreCatalogImage(id: string, db?: Database) {
   const library = getLibrary(image.libraryId, database) ?? ensureDefaultLibrary();
   if (isSharedReferenceFile(image, database)) {
     database
-      .query('UPDATE catalog_images SET is_deleted = 0, deleted_at = NULL WHERE id = ?')
+      .query(
+        'UPDATE catalog_images SET is_deleted = 0, deleted_at = NULL, deleted_workspace_name = NULL WHERE id = ?',
+      )
       .run(id);
     recordCatalogTagUse(image.workspaceId ?? 'default', image.tags, database);
     return getCatalogImage(id, database);
@@ -1018,7 +1069,7 @@ export function restoreCatalogImage(id: string, db?: Database) {
   }
   database
     .query(
-      'UPDATE catalog_images SET is_deleted = 0, deleted_at = NULL, deleted_from_path = NULL, file_path = ?, public_url = ? WHERE id = ?',
+      'UPDATE catalog_images SET is_deleted = 0, deleted_at = NULL, deleted_from_path = NULL, deleted_workspace_name = NULL, file_path = ?, public_url = ? WHERE id = ?',
     )
     .run(
       restoredPath,

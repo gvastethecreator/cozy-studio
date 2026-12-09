@@ -31,9 +31,26 @@ export interface ExternalOutputSourceRegistry {
   sources: RegisteredExternalOutputSource[];
 }
 
+export type ComfyInstallFlavor = 'desktop' | 'portable' | 'git' | 'running';
+
+export interface ComfyInstallCandidate {
+  id: string;
+  flavor: ComfyInstallFlavor;
+  label: string;
+  version?: string | null;
+  root: string;
+  outputDir: string | null;
+  inputDir: string | null;
+  outputIsShared?: boolean;
+  runningUrl?: string | null;
+  outputSourceId: string;
+  status: ExternalOutputSourceStatus;
+}
+
 export interface ExternalOutputSourcesResponse {
   registry: ExternalOutputSourceRegistry;
   candidates: ExternalOutputSourceCandidate[];
+  comfyInstalls?: ComfyInstallCandidate[];
 }
 
 export interface ExternalOutputSourceFile {
@@ -42,6 +59,13 @@ export interface ExternalOutputSourceFile {
   sizeBytes: number;
   modifiedAt: string | null;
   mimeType: string;
+  alreadyImported?: boolean;
+}
+
+export interface ListExternalOutputSourceFilesResponse {
+  files: ExternalOutputSourceFile[];
+  skippedNonImageCount?: number;
+  alreadyImportedCount?: number;
 }
 
 export interface RegisterExternalOutputSourceInput {
@@ -52,6 +76,7 @@ export interface RegisterExternalOutputSourceInput {
 
 export interface ImportExternalOutputSourceInput {
   files?: string[];
+  importAllNew?: boolean;
   workspaceId?: string | null;
   limit?: number;
 }
@@ -67,6 +92,7 @@ export interface ImportExternalOutputSourceResult {
   sourceId: string;
   imported: ImportedExternalOutputAsset[];
   skipped: { sourceFile: string; reason: string }[];
+  alreadyImportedCount?: number;
 }
 
 export function createDefaultExternalOutputSourceRegistry(): ExternalOutputSourceRegistry {

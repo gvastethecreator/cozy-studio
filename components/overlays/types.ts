@@ -135,10 +135,15 @@ export interface StudioSystemOverlaysProps {
       isRegisteringOutputSource: boolean;
       importingOutputSources: Record<string, boolean>;
       registerOutputSource: (input: RegisterExternalOutputSourceInput) => void | Promise<void>;
+      refreshOutputSources?: (options?: { probe?: boolean }) => void | Promise<void>;
       loadOutputSourceFiles: (sourceId: string) => void | Promise<void>;
       importOutputSourceFiles: (
         sourceId: string,
         files: string[],
+        workspaceId?: string | null,
+      ) => void | Promise<void>;
+      importAllNewOutputSourceFiles?: (
+        sourceId: string,
         workspaceId?: string | null,
       ) => void | Promise<void>;
     };

@@ -68,12 +68,16 @@ export interface StudioSettingsController {
       loadingOutputSourceFiles: Record<string, boolean>;
       isRegisteringOutputSource: boolean;
       importingOutputSources: Record<string, boolean>;
-      refreshOutputSources: () => Promise<void>;
+      refreshOutputSources: (options?: { probe?: boolean }) => Promise<void>;
       registerOutputSource: (input: RegisterExternalOutputSourceInput) => Promise<void>;
       loadOutputSourceFiles: (sourceId: string) => Promise<void>;
       importOutputSourceFiles: (
         sourceId: string,
         files: string[],
+        workspaceId?: string | null,
+      ) => Promise<void>;
+      importAllNewOutputSourceFiles: (
+        sourceId: string,
         workspaceId?: string | null,
       ) => Promise<void>;
     };
@@ -226,12 +230,12 @@ export function useStudioSettings({
 
   const refreshSettingsSummary = useCallback(() => refreshDomains(false), [refreshDomains]);
 
-  const refreshOutputSources = useCallback(async () => {
+  const refreshOutputSources = useCallback(async (options?: { probe?: boolean }) => {
     setIsLoadingOutputSources(true);
     setError(null);
 
     try {
-      const nextOutputSources = await getExternalOutputSources();
+      const nextOutputSources = await getExternalOutputSources(options);
       if (isMountedRef.current) {
         setOutputSources(nextOutputSources);
       }
@@ -365,6 +369,46 @@ export function useStudioSettings({
       } catch (importError) {
         const message =
           importError instanceof Error ? importError.message : 'Unable to import output files';
+        if (isMountedRef.current) {
+          setError(message);
+          addToast?.(message, 'error');
+        }
+      } finally {
+        if (isMountedRef.current) {
+          setImportingOutputSources((current) => ({ ...current, [sourceId]: false }));
+        }
+      }
+    },
+    [addToast],
+  );
+
+  const importAllNewOutputSourceFiles = useCallback(
+    async (sourceId: string, workspaceId?: string | null) => {
+      setImportingOutputSources((current) => ({ ...current, [sourceId]: true }));
+      setError(null);
+
+      try {
+        const result = await importExternalOutputSourceFiles(sourceId, {
+          importAllNew: true,
+          workspaceId,
+        });
+        const refreshed = await listExternalOutputSourceFiles(sourceId, 500).catch(() => null);
+        if (isMountedRef.current) {
+          if (refreshed) {
+            setOutputSourceFiles((current) => ({ ...current, [sourceId]: refreshed.files }));
+          }
+          const summary = summarizeImportOperationResult(result);
+          const already = result.alreadyImportedCount ?? 0;
+          const base =
+            summary.importedCount > 0
+              ? `Imported ${summary.importedCount} new image${summary.importedCount === 1 ? '' : 's'}`
+              : 'No new images to import';
+          const suffix = already > 0 ? ` (${already} already imported)` : '';
+          addToast?.(`${base}${suffix}`, summary.importedCount > 0 ? 'success' : 'info');
+        }
+      } catch (importError) {
+        const message =
+          importError instanceof Error ? importError.message : 'Unable to import new images';
         if (isMountedRef.current) {
           setError(message);
           addToast?.(message, 'error');
@@ -540,6 +584,7 @@ export function useStudioSettings({
           registerOutputSource,
           loadOutputSourceFiles,
           importOutputSourceFiles,
+          importAllNewOutputSourceFiles,
         },
         maintenanceDomain: {
           audit: maintenanceAudit,
@@ -557,6 +602,7 @@ export function useStudioSettings({
     }),
     [
       error,
+      importAllNewOutputSourceFiles,
       importOutputSourceFiles,
       importingOutputSources,
       isLoading,

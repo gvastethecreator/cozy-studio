@@ -455,6 +455,34 @@ const DATABASE_MIGRATIONS = [
       );
     },
   },
+  {
+    version: 33,
+    name: 'external-import-index',
+    migrate(database: Database) {
+      database.run(`CREATE TABLE IF NOT EXISTS external_import_index (
+        source_id TEXT NOT NULL,
+        relative_path TEXT NOT NULL,
+        size_bytes INTEGER,
+        modified_at TEXT,
+        catalog_image_id TEXT NOT NULL,
+        imported_at TEXT NOT NULL,
+        PRIMARY KEY (source_id, relative_path)
+      )`);
+      database.run(`INSERT OR IGNORE INTO external_import_index
+        (source_id, relative_path, size_bytes, modified_at, catalog_image_id, imported_at)
+        SELECT
+          json_extract(generation_config, '$.importedFromExternalOutputSource.sourceId'),
+          json_extract(generation_config, '$.importedFromExternalOutputSource.relativePath'),
+          file_size_bytes,
+          NULL,
+          id,
+          COALESCE(json_extract(generation_config, '$.importedFromExternalOutputSource.importedAt'), created_at)
+        FROM catalog_images
+        WHERE json_valid(generation_config)
+          AND json_extract(generation_config, '$.importedFromExternalOutputSource.sourceId') IS NOT NULL
+          AND json_extract(generation_config, '$.importedFromExternalOutputSource.relativePath') IS NOT NULL`);
+    },
+  },
 ] as const;
 
 export const LATEST_DATABASE_SCHEMA_VERSION =

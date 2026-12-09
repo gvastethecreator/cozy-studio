@@ -7,12 +7,14 @@ import {
   IconChevronRight,
   IconKeyboard,
   IconList,
+  IconPalette,
   IconSettings,
   IconSidebar,
   IconSparkles,
   IconTrash,
 } from './Icons';
 import { useAppStore } from '../contexts/AppContext';
+import { useUIStore } from '../store/uiStore';
 import { openPromptWizardSettings } from '../lib/openSettings';
 
 interface AppHeaderProps {
@@ -41,6 +43,8 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
     toggleInspector,
     isAnalyzing,
   } = useAppStore();
+  const isOrganizerOpen = useUIStore((state) => state.isOrganizerOpen);
+  const openOrganizer = useUIStore((state) => state.openOrganizer);
 
   const go = (project: string | null) =>
     runViewTransition(() => navigateWizard({ project, session: null, view: SessionMode.SESSIONS }));
@@ -123,6 +127,16 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
               <span>{t('promptWizard.shell.bar.prompts')}</span>
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={() => openOrganizer()}
+            aria-pressed={isOrganizerOpen}
+            className={`studio-tab min-w-max gap-2 ${isOrganizerOpen ? 'is-active' : ''}`}
+          >
+            <IconPalette className="h-4 w-4" />
+            <span>Organizer</span>
+          </button>
 
           {viewMode !== SessionMode.TRASH && (
             <button

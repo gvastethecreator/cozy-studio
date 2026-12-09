@@ -1152,7 +1152,11 @@ export function createMcpRoutes({
       case 'wizard_create_session':
       case 'wizard_attach_image':
       case 'wizard_compose_request':
-      case 'wizard_save_report': {
+      case 'wizard_save_report':
+      case 'organizer_propose_plan':
+      case 'organizer_get_plan':
+      case 'organizer_apply_plan':
+      case 'organizer_undo_run': {
         if (!loadPromptWizardServer)
           return c.json({ error: 'The Prompt Wizard library is not available.' }, 503);
         const wizard = await loadPromptWizardServer();

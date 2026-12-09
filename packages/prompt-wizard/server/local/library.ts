@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { Database } from 'bun:sqlite';
+import type { OrganizerPlan } from '../../../shared/src/organizer';
 import { DEFAULT_ANALYSIS_PROVIDER_ID } from '../../domain/analysis/providers';
 import { stripRetiredVisualAnalysisFields } from '../../domain/analysis/validation';
 import { LibraryError, type LibraryErrorReason } from './errors';
@@ -57,7 +58,15 @@ CREATE TABLE IF NOT EXISTS images (
   height INTEGER NOT NULL,
   created_at INTEGER NOT NULL,
   bytes BLOB NOT NULL
-);`;
+);
+CREATE TABLE IF NOT EXISTS organizer_plans (
+  id TEXT PRIMARY KEY,
+  status TEXT NOT NULL,
+  source TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  body TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS organizer_plans_updated ON organizer_plans (updated_at DESC);`;
 
 /**
  * Version of the stored documents, kept in `meta.schemaVersion` (absent means 1).
@@ -190,6 +199,86 @@ export class LocalLibrary {
       )
       .all() as Array<{ catalog_id: string | null }>;
     return rows.map((row) => row.catalog_id).filter((id): id is string => Boolean(id));
+  }
+
+  // --- Cozy Organizer plans ---------------------------------------------------------------
+
+  listOrganizerPlans(limit = 20): OrganizerPlan[] {
+    const clamped = Math.max(1, Math.min(50, Math.floor(limit)));
+    const rows = this.db
+      .prepare('SELECT body FROM organizer_plans ORDER BY updated_at DESC LIMIT ?')
+      .all(clamped) as Array<{ body: string }>;
+    return rows.map((row) => this.parseStored(row.body) as unknown as OrganizerPlan);
+  }
+
+  readOrganizerPlan(id: string): OrganizerPlan | null {
+    const safeId = requireStoredId(id);
+    const row = this.db.prepare('SELECT body FROM organizer_plans WHERE id = ?').get(safeId) as
+      | { body: string }
+      | undefined;
+    return row ? (this.parseStored(row.body) as unknown as OrganizerPlan) : null;
+  }
+
+  saveOrganizerPlan(plan: OrganizerPlan): OrganizerPlan {
+    const safeId = requireStoredId(plan.id);
+    const body = JSON.stringify(plan);
+    this.transaction(() => {
+      this.db
+        .prepare(
+          `INSERT INTO organizer_plans (id, status, source, updated_at, body)
+           VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT(id) DO UPDATE SET
+             status = excluded.status,
+             source = excluded.source,
+             updated_at = excluded.updated_at,
+             body = excluded.body`,
+        )
+        .run(safeId, plan.status, plan.source, plan.updatedAt, body);
+      this.db
+        .prepare(
+          `DELETE FROM organizer_plans
+           WHERE id NOT IN (
+             SELECT id FROM organizer_plans ORDER BY updated_at DESC LIMIT 30
+           )`,
+        )
+        .run();
+    });
+    return plan;
+  }
+
+  /** Summarized text from analyzed Wizard sessions keyed by Cozy catalog image id. */
+  listVisualSummariesByCatalogId(): Map<string, string> {
+    const rows = this.db
+      .prepare(
+        `SELECT
+           json_extract(body, '$.media.catalogImageId') AS catalog_id,
+           json_extract(body, '$.name') AS session_name,
+           json_extract(body, '$.analysis.summary') AS summary,
+           json_extract(body, '$.analysis.sceneGraph.summary') AS scene_summary,
+           json_extract(body, '$.analysis.transferableStyle.summary') AS style_summary
+         FROM sessions
+         WHERE json_valid(body)
+           AND json_extract(body, '$.isAnalyzed') = 1
+           AND json_extract(body, '$.media.catalogImageId') IS NOT NULL`,
+      )
+      .all() as Array<{
+      catalog_id: string | null;
+      session_name: unknown;
+      summary: unknown;
+      scene_summary: unknown;
+      style_summary: unknown;
+    }>;
+    const map = new Map<string, string>();
+    for (const row of rows) {
+      if (!row.catalog_id) continue;
+      const parts = [row.session_name, row.summary, row.scene_summary, row.style_summary]
+        .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+        .map((v) => v.trim());
+      if (parts.length > 0) {
+        map.set(row.catalog_id, parts.join(' ').slice(0, 600));
+      }
+    }
+    return map;
   }
 
   // --- Projects ---------------------------------------------------------------------------

@@ -28,6 +28,12 @@ import {
 import { LibraryError, libraryHttpStatus } from './local/errors';
 import type { LibraryHolder } from './local/libraryHolder';
 import { runLibraryOperation } from './local/operations';
+import {
+  applyOrganizerPlan,
+  confirmOrganizerPlan,
+  runInAppOrganizerPlan,
+  undoOrganizerRun,
+} from './local/organizer';
 import { IMAGE_ID_PATTERN, isImageMimeType, MAX_LIBRARY_HTTP_BYTES } from './local/validate';
 import { parseStrictJson } from './strictJson';
 import type { VisualAnalysisRuntime } from './visual/analysisRuntime';
@@ -687,6 +693,147 @@ export function createPromptWizardRoutes(
       return context.json({ schemaVersion: 1, engine: manager.engineStatus() });
     }),
   );
+
+  // --- Cozy Organizer routes --------------------------------------------------------------
+
+  const handleOrganizerError = (context: Context, error: unknown) => {
+    if (error instanceof LibraryError) {
+      return fail(
+        context,
+        libraryHttpStatus(error) as ErrorStatus,
+        `library_${error.code}` as AnalysisRouteErrorCode,
+        {
+          message: error.message.slice(0, 500),
+          reason: error.reason,
+          params: error.params,
+        },
+      );
+    }
+    return fail(context, 500, 'library_failed');
+  };
+
+  routes.get('/organizer/plans', async (context) => {
+    try {
+      const plans = await library.run((opened) => opened.listOrganizerPlans(20));
+      return context.json({ schemaVersion: 1, plans });
+    } catch (error) {
+      return handleOrganizerError(context, error);
+    }
+  });
+
+  routes.get('/organizer/plans/:id', async (context) => {
+    try {
+      const plan = await library.run((opened) => opened.readOrganizerPlan(context.req.param('id')));
+      if (!plan) return fail(context, 404, 'library_not_found');
+      return context.json({ schemaVersion: 1, plan });
+    } catch (error) {
+      return handleOrganizerError(context, error);
+    }
+  });
+
+  routes.post('/organizer/plans/run', async (context) => {
+    if (shutdown.signal.aborted) return fail(context, 503, 'shutting_down');
+    let body: Record<string, unknown> = {};
+    const raw = await context.req.text();
+    if (raw.trim()) {
+      try {
+        const parsed = parseStrictJson(raw);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          return fail(context, 400, 'library_request_malformed');
+        }
+        body = parsed as Record<string, unknown>;
+      } catch {
+        return fail(context, 400, 'invalid_json');
+      }
+    }
+    try {
+      const result = await library.run((opened) => {
+        const plan = runInAppOrganizerPlan(
+          opened,
+          options.catalog,
+          {
+            workspaceIds: Array.isArray(body.workspaceIds)
+              ? (body.workspaceIds as string[])
+              : undefined,
+            imageIds: Array.isArray(body.imageIds) ? (body.imageIds as string[]) : undefined,
+            mode:
+              body.mode === 'unorganized' || body.mode === 'full' || body.mode === 'selection'
+                ? body.mode
+                : undefined,
+            guidance: typeof body.guidance === 'string' ? body.guidance : undefined,
+            agentLabel: typeof body.agentLabel === 'string' ? body.agentLabel : undefined,
+          },
+          publish,
+        );
+        return { plan, revision: opened.revision() };
+      });
+      publish({ type: 'prompt_wizard.library_changed', payload: { revision: result.revision } });
+      return context.json({ schemaVersion: 1, revision: result.revision, plan: result.plan });
+    } catch (error) {
+      return handleOrganizerError(context, error);
+    }
+  });
+
+  routes.post('/organizer/plans/:id/confirm', async (context) => {
+    if (shutdown.signal.aborted) return fail(context, 503, 'shutting_down');
+    let body: Record<string, unknown> = {};
+    const raw = await context.req.text();
+    if (raw.trim()) {
+      try {
+        const parsed = parseStrictJson(raw);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          return fail(context, 400, 'library_request_malformed');
+        }
+        body = parsed as Record<string, unknown>;
+      } catch {
+        return fail(context, 400, 'invalid_json');
+      }
+    }
+    try {
+      const result = await library.run((opened) => {
+        const id = context.req.param('id');
+        let plan = confirmOrganizerPlan(opened, id, {
+          groups: 'groups' in body ? body.groups : undefined,
+        });
+        if (body.apply === true) {
+          plan = applyOrganizerPlan(opened, options.catalog, id, 'ui');
+        }
+        return { plan, revision: opened.revision() };
+      });
+      publish({ type: 'prompt_wizard.library_changed', payload: { revision: result.revision } });
+      return context.json({ schemaVersion: 1, revision: result.revision, plan: result.plan });
+    } catch (error) {
+      return handleOrganizerError(context, error);
+    }
+  });
+
+  routes.post('/organizer/plans/:id/apply', async (context) => {
+    if (shutdown.signal.aborted) return fail(context, 503, 'shutting_down');
+    try {
+      const result = await library.run((opened) => {
+        const plan = applyOrganizerPlan(opened, options.catalog, context.req.param('id'));
+        return { plan, revision: opened.revision() };
+      });
+      publish({ type: 'prompt_wizard.library_changed', payload: { revision: result.revision } });
+      return context.json({ schemaVersion: 1, revision: result.revision, plan: result.plan });
+    } catch (error) {
+      return handleOrganizerError(context, error);
+    }
+  });
+
+  routes.post('/organizer/plans/:id/undo', async (context) => {
+    if (shutdown.signal.aborted) return fail(context, 503, 'shutting_down');
+    try {
+      const result = await library.run((opened) => {
+        const plan = undoOrganizerRun(opened, options.catalog, context.req.param('id'));
+        return { plan, revision: opened.revision() };
+      });
+      publish({ type: 'prompt_wizard.library_changed', payload: { revision: result.revision } });
+      return context.json({ schemaVersion: 1, revision: result.revision, plan: result.plan });
+    } catch (error) {
+      return handleOrganizerError(context, error);
+    }
+  });
 
   return {
     routes,

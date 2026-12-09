@@ -8,6 +8,13 @@ import {
   STUDIO_REFERENCE_IMPORT_MAX_PIXELS,
   type StudioReferenceImportInput,
 } from '../../../packages/shared/src/studioMcp';
+import {
+  listCatalogCollections,
+  organizeCatalogImages,
+  undoCatalogOrganize,
+} from './catalogCollections';
+import { queryCatalogDetails } from './catalog';
+import { listCatalogTags } from './catalogTags';
 import { getDb } from './db/connection';
 import { createWorkspaceInDb, listWorkspacesFromDb } from './db/workspaces';
 import { ensureDefaultLibrary, getLibrary } from './libraries';
@@ -112,6 +119,63 @@ export function createPromptWizardCatalog({
       return data.length < image.bytes.length
         ? { mimeType: 'image/webp', bytes: data, width: info.width, height: info.height }
         : { ...image, width, height };
+    },
+    queryForOrganizer({ workspaceIds, imageIds, unorganizedOnly, limit = 500 }) {
+      const database = getDb();
+      const cap = Math.max(1, Math.min(500, limit));
+      const collected: CatalogImage[] = [];
+      if (imageIds && imageIds.length > 0) {
+        for (const id of imageIds.slice(0, cap)) {
+          const item = getCatalogImage(id);
+          if (item && !item.isDeleted) collected.push(item);
+        }
+      } else {
+        const targets = workspaceIds && workspaceIds.length > 0 ? workspaceIds : [null];
+        for (const wsId of targets) {
+          if (collected.length >= cap) break;
+          const page = queryCatalogDetails({
+            ...(wsId ? { workspaceId: wsId } : { scope: 'all' }),
+            ...(unorganizedOnly ? { unorganized: true } : {}),
+            sort: 'desc',
+            limit: Math.min(200, cap - collected.length),
+          });
+          collected.push(...page.images);
+        }
+      }
+      const wsSet = new Set(collected.map((img) => img.workspaceId || 'default'));
+      const existingTagsByWorkspace: Record<string, string[]> = {};
+      const existingCollectionsByWorkspace: Record<string, string[]> = {};
+      for (const wsId of wsSet) {
+        existingTagsByWorkspace[wsId] = listCatalogTags(wsId, database).map((t) => t.name);
+        existingCollectionsByWorkspace[wsId] = listCatalogCollections(wsId, database).map(
+          (c) => c.name,
+        );
+      }
+      return {
+        images: collected.map((img) => ({
+          id: img.id,
+          workspaceId: img.workspaceId || 'default',
+          prompt: img.prompt,
+          origin: img.origin,
+          tags: img.tags,
+          thumbnailUrl: img.thumbnailUrl,
+        })),
+        existingTagsByWorkspace,
+        existingCollectionsByWorkspace,
+      };
+    },
+    applyOrganizeBatch(input) {
+      const result = organizeCatalogImages(input);
+      const changedCount = new Set([
+        ...Object.values(result.tags.added).flat(),
+        ...(result.collection?.addedImageIds ?? []),
+      ]).size;
+      return { operationId: result.operationId, changedCount };
+    },
+    undoOrganizeBatch(operationId) {
+      const result = undoCatalogOrganize(operationId);
+      if (!result) return null;
+      return { alreadyUndone: result.alreadyUndone, skippedImageIds: result.skippedImageIds };
     },
   };
 }

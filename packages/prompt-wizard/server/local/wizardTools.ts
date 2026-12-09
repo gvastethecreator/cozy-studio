@@ -13,6 +13,12 @@ import type { Session } from '../../types/session';
 import { readSessionImage, sha256Hex, type CozyCatalogAccess } from './cozyCatalog';
 import { LibraryError } from './errors';
 import type { LocalLibrary } from './library';
+import {
+  applyOrganizerPlan,
+  getOrganizerPlan,
+  proposeOrganizerPlan,
+  undoOrganizerRun,
+} from './organizer';
 
 export const WIZARD_TOOL_NAMES = [
   'wizard_status',
@@ -22,6 +28,10 @@ export const WIZARD_TOOL_NAMES = [
   'wizard_attach_image',
   'wizard_compose_request',
   'wizard_save_report',
+  'organizer_propose_plan',
+  'organizer_get_plan',
+  'organizer_apply_plan',
+  'organizer_undo_run',
 ] as const;
 export type WizardToolName = (typeof WIZARD_TOOL_NAMES)[number];
 
@@ -319,5 +329,13 @@ export async function runWizardTool(
         analyzedAt: result.provenance.analyzedAt,
       };
     }
+    case 'organizer_propose_plan':
+      return proposeOrganizerPlan(library, catalog, input);
+    case 'organizer_get_plan':
+      return getOrganizerPlan(library, input);
+    case 'organizer_apply_plan':
+      return applyOrganizerPlan(library, catalog, text(input.planId, 'planId'), 'agent');
+    case 'organizer_undo_run':
+      return undoOrganizerRun(library, catalog, text(input.planId, 'planId'));
   }
 }

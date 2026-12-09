@@ -15,6 +15,15 @@ export interface CatalogImageBytes {
  * Cozy's catalog, injected by Cozy (`appFactory.ts`); this package imports nothing from
  * apps/. A session image is a catalog id, and the server reads its bytes by that id.
  */
+export interface OrganizerCatalogImageSummary {
+  id: string;
+  workspaceId: string;
+  prompt: string | null;
+  origin: string;
+  tags: string[];
+  thumbnailUrl: string | null;
+}
+
 export interface CozyCatalogAccess {
   /** The bytes of a live Library image, or null when it was deleted or its file is gone. */
   readImage(catalogImageId: string): Promise<CatalogImageBytes | null>;
@@ -33,6 +42,33 @@ export interface CozyCatalogAccess {
     image: { mimeType: string; bytes: Uint8Array },
     maxEdge: number,
   ): Promise<CatalogImageBytes>;
+  /** Lists images + existing vocabulary for Cozy Organizer preview/planning (max 500 per run). */
+  queryForOrganizer?(filter: {
+    workspaceIds?: string[];
+    imageIds?: string[];
+    unorganizedOnly?: boolean;
+    limit?: number;
+  }): {
+    images: OrganizerCatalogImageSummary[];
+    existingTagsByWorkspace: Record<string, string[]>;
+    existingCollectionsByWorkspace: Record<string, string[]>;
+  };
+  /** Executes one validated <=100-image batch through Studio's catalog organize command. */
+  applyOrganizeBatch?(input: {
+    source: 'ui' | 'agent';
+    workspaceId: string;
+    imageIds: string[];
+    addTags?: string[];
+    addToCollection?: string;
+  }): {
+    operationId: string | null;
+    changedCount: number;
+  };
+  /** Reverses one organize operation via undoCatalogOrganize. */
+  undoOrganizeBatch?(operationId: string): {
+    alreadyUndone: boolean;
+    skippedImageIds: string[];
+  } | null;
 }
 
 /** A Cozy catalog id (a UUID); anything else is not looked up. */

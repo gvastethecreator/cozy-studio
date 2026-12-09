@@ -66,6 +66,7 @@ export const LIBRARY_MESSAGES = {
     'The backup copy {path} could not be written{detail}. The library was not deleted.',
   /** A payload the validators reject; `detail` names the field. Developer-facing, not translated. */
   payload: '{detail}',
+  planNotConfirmed: 'Confirm the organizer plan in Studio before applying it.',
 } as const;
 
 export type LibraryErrorReason = keyof typeof LIBRARY_MESSAGES;

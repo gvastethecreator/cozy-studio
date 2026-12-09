@@ -49,8 +49,9 @@ import {
   IconArrowRight as ArrowRight,
   IconDots as MoreHoriz,
   IconWand as Wand,
+  IconSparklesFilled as Sparkles,
 } from '@tabler/icons-react';
-import { requestWizardBatchAnalysis } from '../lib/catalogImageDrag';
+import { requestWizardBatchAnalysis, requestWizardOrganizerBatch } from '../lib/catalogImageDrag';
 import { isWorkflowModuleEnabled } from '../lib/workflowModuleState';
 import { requestPromptWizard } from '../services/studio-api/promptWizard';
 import { ImageActionsMenu } from './ImageActionsMenu';
@@ -1689,6 +1690,10 @@ function useImageGrid(props: ImageGridProps) {
         requestWizardBatchAnalysis(selectedImageIds);
         return;
       }
+      if (actionId === 'smart-organize' && selectedImageIds.length > 0) {
+        requestWizardOrganizerBatch(selectedImageIds);
+        return;
+      }
       if (actionId === 'archive') {
         const ids = [...selectedImageIds];
         void Promise.resolve(onDeleteSelected(ids)).then((archived) => {
@@ -1809,11 +1814,18 @@ function useImageGrid(props: ImageGridProps) {
       });
     }
     if (promptWizardEnabled) {
-      actions.push({
-        id: 'analyze',
-        label: `Analyze in Prompt Wizard (${selectedImageCount})`,
-        icon: <Wand width={16} height={16} />,
-      });
+      actions.push(
+        {
+          id: 'analyze',
+          label: `Analyze in Prompt Wizard (${selectedImageCount})`,
+          icon: <Wand width={16} height={16} />,
+        },
+        {
+          id: 'smart-organize',
+          label: `Send to Cozy Organizer (${selectedImageCount})`,
+          icon: <Sparkles width={16} height={16} />,
+        },
+      );
     }
     actions.push({
       id: 'archive',

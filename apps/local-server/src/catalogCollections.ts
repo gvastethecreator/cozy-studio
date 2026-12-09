@@ -471,7 +471,7 @@ export function organizeCatalogImages(
         .run(result.operationId, workspaceId, input.source, JSON.stringify(result), timestamp);
       database
         .query(`DELETE FROM catalog_organize_history WHERE workspace_id = ? AND rowid NOT IN
-        (SELECT rowid FROM catalog_organize_history WHERE workspace_id = ? ORDER BY rowid DESC LIMIT 20)`)
+        (SELECT rowid FROM catalog_organize_history WHERE workspace_id = ? ORDER BY rowid DESC LIMIT 100)`)
         .run(workspaceId, workspaceId);
     }
     return result;
@@ -506,7 +506,7 @@ export function listCatalogOrganizeHistory(
   const rows = getDb(db)
     .query(`SELECT * FROM catalog_organize_history
     WHERE workspace_id = ? ORDER BY rowid DESC LIMIT ?`)
-    .all(workspaceId, Math.max(1, Math.min(20, limit))) as OrganizeHistoryRow[];
+    .all(workspaceId, Math.max(1, Math.min(50, limit))) as OrganizeHistoryRow[];
   const counts = (tags: Record<string, string[]>) =>
     Object.fromEntries(Object.entries(tags).map(([tag, ids]) => [tag, ids.length]));
   return rows.map((row) => {

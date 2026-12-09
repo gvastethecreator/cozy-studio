@@ -25,6 +25,7 @@ import {
 } from './Icons';
 import { ConfirmDialog } from './ConfirmDialog';
 import { useAppStore } from '../contexts/AppContext';
+import { useUIStore } from '../store/uiStore';
 import { SmartImage } from './ui/SmartImage';
 import { runViewTransition } from '../utils/viewTransition';
 
@@ -200,15 +201,25 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
                   {t('promptWizard.shell.welcome.intro')}
                 </p>
               </div>
-              <div
-                className="flex items-center gap-2 rounded-full border border-app-line bg-app-inset px-3 py-1.5 text-xs"
-                title={agentLabel}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`size-2 rounded-full ${agentReady ? 'bg-app-success' : 'bg-app-warning'}`}
-                />
-                <span className="font-medium text-app-text">{agentLabel}</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => useUIStore.getState().openOrganizer([])}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-app-line bg-app-inset px-3 py-1.5 text-xs font-medium text-app-text transition hover:border-app-accent"
+                >
+                  <IconPalette className="size-3.5 text-app-accent" />
+                  <span>Cozy Organizer</span>
+                </button>
+                <div
+                  className="flex items-center gap-2 rounded-full border border-app-line bg-app-inset px-3 py-1.5 text-xs"
+                  title={agentLabel}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`size-2 rounded-full ${agentReady ? 'bg-app-success' : 'bg-app-warning'}`}
+                  />
+                  <span className="font-medium text-app-text">{agentLabel}</span>
+                </div>
               </div>
             </div>
 

@@ -147,6 +147,7 @@ export function createPromptWizardServer(options: PromptWizardServerOptions): Pr
               error: error.message.slice(0, 500),
               reason: error.reason,
               params: error.params,
+              ...(typeof error.params.code === 'string' ? { code: error.params.code } : {}),
             },
           };
         }

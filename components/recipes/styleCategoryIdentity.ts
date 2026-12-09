@@ -1,3 +1,6 @@
+import { getInstalledStylePackSummary } from '../../lib/installedStylePacks';
+import type { StylePackAccent } from '../../packages/shared/src/extensions';
+
 export type StyleCategoryIconId =
   | 'archive'
   | 'bolt'
@@ -21,6 +24,30 @@ export type StyleCategoryIconId =
   | 'user'
   | 'wand';
 
+const KNOWN_CATEGORY_ICONS = new Set<string>([
+  'archive',
+  'bolt',
+  'box',
+  'briefcase',
+  'building',
+  'camera',
+  'cpu',
+  'folder',
+  'gamepad',
+  'layers',
+  'leaf',
+  'moon',
+  'pen',
+  'play',
+  'shirt',
+  'sliders',
+  'sparkles',
+  'sun',
+  'tv',
+  'user',
+  'wand',
+]);
+
 export interface StyleCategoryIdentity {
   iconId: StyleCategoryIconId;
   accentClassName: string;
@@ -28,38 +55,31 @@ export interface StyleCategoryIdentity {
   categoryId: string;
 }
 
-export const STYLE_PACK_THEME: Record<string, { accentClassName: string; titleClassName: string }> =
-  {
-    user_styles: { accentClassName: 'bg-sky-500', titleClassName: 'text-sky-300' },
-    favorites: { accentClassName: 'bg-rose-500', titleClassName: 'text-rose-300' },
-    fixture_pack: { accentClassName: 'bg-cyan-500', titleClassName: 'text-cyan-300' },
-    fixture_pack: { accentClassName: 'bg-indigo-500', titleClassName: 'text-indigo-300' },
-    fixture_pack: { accentClassName: 'bg-rose-500', titleClassName: 'text-rose-300' },
-    fixture_pack: { accentClassName: 'bg-fuchsia-500', titleClassName: 'text-fuchsia-300' },
-    fixture_pack: { accentClassName: 'bg-red-500', titleClassName: 'text-red-300' },
-    fixture_pack: { accentClassName: 'bg-amber-500', titleClassName: 'text-amber-300' },
-    fixture_pack: { accentClassName: 'bg-emerald-500', titleClassName: 'text-emerald-300' },
-    fixture_pack: { accentClassName: 'bg-violet-500', titleClassName: 'text-violet-300' },
-    fixture_pack: { accentClassName: 'bg-lime-500', titleClassName: 'text-lime-300' },
-    fixture_pack: { accentClassName: 'bg-blue-500', titleClassName: 'text-blue-300' },
-    fixture_pack: { accentClassName: 'bg-orange-500', titleClassName: 'text-orange-300' },
-    fixture_pack: { accentClassName: 'bg-emerald-500', titleClassName: 'text-emerald-300' },
-    fixture_pack: { accentClassName: 'bg-pink-500', titleClassName: 'text-pink-300' },
-    fixture_pack: { accentClassName: 'bg-violet-500', titleClassName: 'text-violet-300' },
-    fixture_pack: { accentClassName: 'bg-teal-500', titleClassName: 'text-teal-300' },
-    fixture_pack: { accentClassName: 'bg-rose-500', titleClassName: 'text-rose-300' },
-    fixture_pack: { accentClassName: 'bg-green-500', titleClassName: 'text-green-300' },
-  };
+const ACCENT_CATEGORY_STYLES: Readonly<
+  Record<StylePackAccent, { accentClassName: string; titleClassName: string }>
+> = {
+  sky: { accentClassName: 'bg-sky-500', titleClassName: 'text-sky-300' },
+  rose: { accentClassName: 'bg-rose-500', titleClassName: 'text-rose-300' },
+  cyan: { accentClassName: 'bg-cyan-500', titleClassName: 'text-cyan-300' },
+  indigo: { accentClassName: 'bg-indigo-500', titleClassName: 'text-indigo-300' },
+  fuchsia: { accentClassName: 'bg-fuchsia-500', titleClassName: 'text-fuchsia-300' },
+  red: { accentClassName: 'bg-red-500', titleClassName: 'text-red-300' },
+  amber: { accentClassName: 'bg-amber-500', titleClassName: 'text-amber-300' },
+  emerald: { accentClassName: 'bg-emerald-500', titleClassName: 'text-emerald-300' },
+  violet: { accentClassName: 'bg-violet-500', titleClassName: 'text-violet-300' },
+  lime: { accentClassName: 'bg-lime-500', titleClassName: 'text-lime-300' },
+  blue: { accentClassName: 'bg-blue-500', titleClassName: 'text-blue-300' },
+  orange: { accentClassName: 'bg-orange-500', titleClassName: 'text-orange-300' },
+  pink: { accentClassName: 'bg-pink-500', titleClassName: 'text-pink-300' },
+  teal: { accentClassName: 'bg-teal-500', titleClassName: 'text-teal-300' },
+  green: { accentClassName: 'bg-green-500', titleClassName: 'text-green-300' },
+};
 
-const PACK_12_ICONS: Record<string, StyleCategoryIconId> = {
-  'neon-urban-and-night-ops': 'tv',
-  'arcane-temples-and-mythic-realms': 'wand',
-  'sci-fi-frontiers-and-mech-zones': 'box',
-  'sieges-warfronts-and-last-stands': 'building',
-  'speed-sport-and-competitive-arenas': 'sliders',
-  'wilderness-hunts-and-harsh-frontiers': 'archive',
-  'heists-horror-and-underworld-runs': 'briefcase',
-  'puzzle-chambers-and-adventure-setpieces': 'layers',
+const PERSONAL_CATEGORY_THEMES: Readonly<
+  Record<string, { accentClassName: string; titleClassName: string }>
+> = {
+  user_styles: ACCENT_CATEGORY_STYLES.sky,
+  favorites: ACCENT_CATEGORY_STYLES.rose,
 };
 
 const FALLBACK_THEME = {
@@ -105,10 +125,16 @@ export function resolveStyleCategoryIdentity(
   categoryTitleOrId: string,
 ): StyleCategoryIdentity {
   const categoryId = normalizeStyleCategoryId(categoryTitleOrId);
-  const theme = STYLE_PACK_THEME[packId] ?? FALLBACK_THEME;
-  const iconId =
-    (packId === 'fixture_pack' ? PACK_12_ICONS[categoryId] : undefined) ??
-    iconFromCategoryId(categoryId);
+  const summary = getInstalledStylePackSummary(packId);
+  const theme =
+    PERSONAL_CATEGORY_THEMES[packId] ??
+    (summary?.accent ? ACCENT_CATEGORY_STYLES[summary.accent] : undefined) ??
+    FALLBACK_THEME;
+  const declaredIcon = summary?.categoryIcons?.[categoryId];
+  const iconId: StyleCategoryIconId =
+    declaredIcon && KNOWN_CATEGORY_ICONS.has(declaredIcon)
+      ? (declaredIcon as StyleCategoryIconId)
+      : iconFromCategoryId(categoryId);
   return {
     iconId,
     accentClassName: theme.accentClassName,

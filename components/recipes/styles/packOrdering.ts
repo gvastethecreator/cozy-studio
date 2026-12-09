@@ -1,33 +1,24 @@
-const ANIME_PACK_SEQUENCE: ReadonlyArray<string> = ['fixture_pack', 'fixture_pack', 'fixture_pack'];
+import type { StylePackSummary } from '../../../packages/shared/src/extensions';
 
-function parsePackNumericId(packId: string) {
-  const match = /^pack_(\d{2})$/.exec(packId);
+function parseTrailingNumber(packId: string) {
+  const match = /(\d+)$/.exec(packId);
   return match ? Number(match[1]) : null;
 }
 
-function sequenceRank(packId: string) {
-  const animeIndex = ANIME_PACK_SEQUENCE.indexOf(packId);
-  if (animeIndex >= 0) {
-    return 5 + animeIndex;
-  }
-
-  const numeric = parsePackNumericId(packId);
-  if (numeric === null) return null;
-  if (numeric <= 4) return numeric;
-  if (numeric === 5 || numeric === 13 || numeric === 16) return null;
-  return numeric + 2;
-}
-
-export function compareStylePackIdsForDisplay(aId: string, bId: string) {
-  const aRank = sequenceRank(aId);
-  const bRank = sequenceRank(bId);
+export function compareStylePackIdsForDisplay(
+  aId: string,
+  bId: string,
+  orderByPackId?: ReadonlyMap<string, number>,
+) {
+  const aRank = orderByPackId?.get(aId) ?? null;
+  const bRank = orderByPackId?.get(bId) ?? null;
 
   if (aRank !== null && bRank !== null && aRank !== bRank) return aRank - bRank;
   if (aRank !== null && bRank === null) return -1;
   if (aRank === null && bRank !== null) return 1;
 
-  const aNumeric = parsePackNumericId(aId);
-  const bNumeric = parsePackNumericId(bId);
+  const aNumeric = parseTrailingNumber(aId);
+  const bNumeric = parseTrailingNumber(bId);
   if (aNumeric !== null && bNumeric !== null && aNumeric !== bNumeric) {
     return aNumeric - bNumeric;
   }
@@ -35,9 +26,18 @@ export function compareStylePackIdsForDisplay(aId: string, bId: string) {
   return aId.localeCompare(bId);
 }
 
-export function getStylePackDisplayName(packId: string, packName: string) {
-  const animeIndex = ANIME_PACK_SEQUENCE.indexOf(packId);
-  if (animeIndex < 0) return packName;
-  const sequence = String(animeIndex + 1).padStart(2, '0');
-  return `Anime ${sequence} — ${packName}`;
+export function compareStylePackSummariesForDisplay(
+  a: Pick<StylePackSummary, 'id' | 'displayOrder'>,
+  b: Pick<StylePackSummary, 'id' | 'displayOrder'>,
+) {
+  const aRank = a.displayOrder ?? null;
+  const bRank = b.displayOrder ?? null;
+  if (aRank !== null && bRank !== null && aRank !== bRank) return aRank - bRank;
+  if (aRank !== null && bRank === null) return -1;
+  if (aRank === null && bRank !== null) return 1;
+  return compareStylePackIdsForDisplay(a.id, b.id);
+}
+
+export function getStylePackDisplayName(_packId: string, packName: string, displayTitle?: string) {
+  return displayTitle?.trim() || packName;
 }

@@ -28,7 +28,7 @@ describe('user style contracts', () => {
       supportedTasks: ['image_generate', 'bad_task', 'image_edit'],
       visualDna: VISUAL_DNA,
       avoidRules: ['watermark', ' text '],
-      source: { kind: 'blend', packId: 'fixture_pack' },
+      source: { kind: 'blend', packId: 'fixture_d' },
     });
 
     expect(result.ok).toBe(true);
@@ -38,7 +38,7 @@ describe('user style contracts', () => {
       tags: ['watercolor', 'editorial'],
       supportedTasks: ['image_generate', 'image_edit'],
       avoidRules: ['watermark', 'text'],
-      source: { kind: 'blend', packId: 'fixture_pack' },
+      source: { kind: 'blend', packId: 'fixture_d' },
     });
   });
 

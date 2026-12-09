@@ -26,21 +26,21 @@ const preset = (id: string, name: string): StyleRuntimePreset => ({
 
 const slot = (id: string, name: string, strength = 0.75): SelectedStyleSlot => ({
   preset: preset(id, name),
-  packId: 'fixture_pack',
+  packId: 'fixture_a',
   packName: 'Photography',
   strength,
   enabled: true,
 });
 
 const catalogIndex: StylePresetCatalogSearchIndex = {
-  packs: [{ id: 'fixture_pack', name: 'Photography', presetCount: 2 }],
+  packs: [{ id: 'fixture_a', name: 'Photography', presetCount: 2 }],
   totalPresetCount: 2,
   presets: [
     {
       id: 'SPXA-001',
       name: 'Silver Grain',
-      ref: 'fixture_pack/SPXA-001.yaml',
-      packId: 'fixture_pack',
+      ref: 'fixture_a/SPXA-001.yaml',
+      packId: 'fixture_a',
       packName: 'Photography',
       categoryId: 'film',
       categoryName: 'Film Stocks',
@@ -51,8 +51,8 @@ const catalogIndex: StylePresetCatalogSearchIndex = {
     {
       id: 'SPXA-002',
       name: 'Noir Lighting',
-      ref: 'fixture_pack/SPXA-002.yaml',
-      packId: 'fixture_pack',
+      ref: 'fixture_a/SPXA-002.yaml',
+      packId: 'fixture_a',
       packName: 'Photography',
       categoryId: 'light',
       categoryName: 'Lighting',

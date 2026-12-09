@@ -27,7 +27,7 @@ it('advertises MCP patterns without lookaround while preserving name and path va
   }
 
   const extensionPath = studioMcpTools.studio_extension_json.schema.shape.path;
-  expect(extensionPath.safeParse('styles/pack-1.json').success).toBe(true);
+  expect(extensionPath.safeParse('styles/fixture-a.json').success).toBe(true);
   for (const path of ['/pack.json', '../pack.json', 'a..b.json', 'pack.txt', 'a\\b.json']) {
     expect(extensionPath.safeParse(path).success, path).toBe(false);
   }

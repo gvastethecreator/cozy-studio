@@ -564,14 +564,14 @@ describe('persistentJobIntake', () => {
           presetId: 'SPYG-016',
           presetName: 'Tenebrist Pixel Portrait',
           selectedStyles: [
-            { packId: 'fixture_pack', presetId: 'SPYG-016', presetName: 'Tenebrist Pixel Portrait' },
+            { packId: 'fixture_ac', presetId: 'SPYG-016', presetName: 'Tenebrist Pixel Portrait' },
           ],
         },
       }),
     };
     const tagged = await intake.prepareJob(styled);
     expect(tagged.ok && tagged.prepared.input.sourceSpec?.metadata.libraryOrganization).toEqual({
-      tags: ['fixture_pack', 'spyg-016'],
+      tags: ['fixture_ac', 'spyg-016'],
       collection: null,
     });
     const unfiled = {
@@ -585,7 +585,7 @@ describe('persistentJobIntake', () => {
       new Date(2026, 10, 22, 14, 5),
     );
     expect(batch[0].sourceSpec?.metadata.libraryOrganization).toEqual({
-      tags: ['fixture_pack', 'spyg-016'],
+      tags: ['fixture_ac', 'spyg-016'],
       collection: 'Tenebrist Pixel Portrait · 2026-11-22 14:05',
     });
     expect(batch[2]).toBe(unfiled);

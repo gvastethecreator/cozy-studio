@@ -76,9 +76,9 @@ These tools need Full control access.
 
 3. Remove.
    - `studio_remove_extension` with `{extensionId}` deletes a downloaded pack and its layers from disk. Built-in and local packs cannot be removed. Follow **Ask before destructive steps** in [SKILL.md](../SKILL.md).
-   - A new Studio with no packs installs the Essentials pack (`example.pack-xx`) once. After the user removes it, it stays removed.
+   - A new Studio with no packs installs the source's default starter pack once (the entry marked `default: true` in `index.json`, or `STUDIO_DEFAULT_STYLE_PACK`). After the user removes it, it stays removed.
    - Done when `studio_extensions` no longer lists the pack.
 
 ## Author styles
 
-Studio does not author style content. It loads installed packs only (`docs/adr/0011-declarative-extensions-and-style-pack-sources.md` in the Studio checkout). Presets, style DNA, cards and pack builds live in the private `cozy-styles-dev` repository, next to the Studio checkout. When you have that repository, start at its `curation/agent-kit/START-HERE.md` and follow it. Without it, tell the user that style authoring needs that repository. Do not add style content to the Studio checkout.
+Studio does not author style content and is strictly catalog-agnostic (`docs/adr/0011-declarative-extensions-and-style-pack-sources.md` in the Studio checkout). Presets, style DNA, cards, editorial collections, category display names, pack icons/themes and pack builds live in the private `cozy-styles-dev` repository, next to the Studio checkout. When you have that repository, start at its `curation/agent-kit/START-HERE.md` and follow it. Without it, tell the user that style authoring needs that repository. Do not add style content or pack-specific catalog data to the Studio checkout.

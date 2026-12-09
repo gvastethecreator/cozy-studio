@@ -116,7 +116,7 @@ export function projectActiveStylePack(input: ActiveStylePackInput): StyleRuntim
   const summary = summaries.find((pack) => pack.id === currentPackId) ?? summaries[0];
   return (
     loadedStylePacksById[currentPackId] ?? {
-      id: summary?.id ?? 'fixture_pack',
+      id: summary?.id ?? currentPackId,
       name: summary?.name ?? 'Styles',
       description: summary?.description ?? 'Loading style presets.',
       presets: [],

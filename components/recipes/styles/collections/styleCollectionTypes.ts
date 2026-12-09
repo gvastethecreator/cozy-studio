@@ -1,61 +1,24 @@
 import type { StylePresetSource } from '../../../../packages/shared/src/extensions';
+import type {
+  StyleCollection,
+  StyleCollectionEntry,
+  StyleCollectionEntryKind,
+  StyleCollectionFacets,
+  StyleCollectionFamily,
+  StyleCollectionQuery,
+  StyleCollectionRole,
+} from '../../../../packages/shared/src/styleCollections';
 import type { StyleRuntimePack, StyleRuntimePreset } from '../runtimeTypes';
 
-export type StyleCollectionEntryKind = 'pack' | 'category' | 'preset' | 'query' | 'manual_group';
-
-export type StyleCollectionRole = 'primary' | 'secondary' | 'cross_link';
-
-export interface StyleCollectionFacets {
-  medium?: string[];
-  domain?: string[];
-  workflow?: string[];
-  era?: string[];
-  technique?: string[];
-  world?: string[];
-}
-
-export interface StyleCollectionQuery {
-  packIds?: string[];
-  categoryNames?: string[];
-  presetIds?: string[];
-}
-
-export interface StyleCollectionEntry {
-  id: string;
-  kind: StyleCollectionEntryKind;
-  packId?: string;
-  categoryName?: string;
-  presetId?: string;
-  presetIds?: string[];
-  query?: StyleCollectionQuery;
-  title?: string;
-  description?: string;
-  displayCategory?: string;
-  facetOverrides?: StyleCollectionFacets;
-  role?: StyleCollectionRole;
-  includeMode?: 'include' | 'exclude';
-  entries?: StyleCollectionEntry[];
-}
-
-export interface StyleCollectionFamily {
-  id: string;
-  title: string;
-  description: string;
-  order: number;
-}
-
-export interface StyleCollection {
-  id: string;
-  title: string;
-  familyId: string;
-  description: string;
-  icon: string;
-  order: number;
-  entries: StyleCollectionEntry[];
-  sourcePackIds: string[];
-  featuredPresetIds?: string[];
-  facets?: StyleCollectionFacets;
-}
+export type {
+  StyleCollection,
+  StyleCollectionEntry,
+  StyleCollectionEntryKind,
+  StyleCollectionFacets,
+  StyleCollectionFamily,
+  StyleCollectionQuery,
+  StyleCollectionRole,
+};
 
 export interface StyleCollectionRuntimePreset {
   preset: StyleRuntimePreset;
@@ -88,7 +51,7 @@ export interface ResolvedStyleCollection {
   presets: StyleCollectionRuntimePreset[];
 }
 
-/** A copied preset, such as an Essentials entry, that collections resolve as its source. */
+/** A copied preset whose source pack can resolve it inside style collections. */
 export interface StyleCollectionCopy {
   pack: StyleRuntimePack;
   preset: StyleRuntimePreset;

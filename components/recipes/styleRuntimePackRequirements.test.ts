@@ -1,14 +1,14 @@
 import { describe, expect, test } from 'vitest';
 import { resolveStyleRuntimePackLoadRequest } from './styleRuntimePackRequirements';
 
-const runtimePackIds = ['fixture_pack', 'fixture_pack', 'fixture_pack'] as const;
+const runtimePackIds = ['fixture_a', 'fixture_b', 'fixture_c'] as const;
 
 function createOptions(
   overrides: Partial<Parameters<typeof resolveStyleRuntimePackLoadRequest>[0]> = {},
 ) {
   return {
     isPackLandingOpen: false,
-    currentPackId: 'fixture_pack',
+    currentPackId: 'fixture_a',
     activeStyleCollectionId: null,
     activeCollectionSourcePackIds: [],
     isGlobalStyleBrowseTab: false,
@@ -26,7 +26,7 @@ describe('resolveStyleRuntimePackLoadRequest', () => {
       resolveStyleRuntimePackLoadRequest(
         createOptions({
           isPackLandingOpen: true,
-          currentPackId: 'fixture_pack',
+          currentPackId: 'fixture_a',
         }),
       ),
     ).toEqual({
@@ -41,13 +41,13 @@ describe('resolveStyleRuntimePackLoadRequest', () => {
       resolveStyleRuntimePackLoadRequest(
         createOptions({
           isPackLandingOpen: true,
-          visibleCollectionSourcePackIds: ['fixture_pack', 'favorites', 'fixture_pack'],
+          visibleCollectionSourcePackIds: ['fixture_e', 'favorites', 'fixture_p'],
         }),
       ),
     ).toEqual({
       requiredPackIds: [],
       loadAll: false,
-      requiredThumbnailPackIds: ['fixture_pack', 'fixture_pack'],
+      requiredThumbnailPackIds: ['fixture_e', 'fixture_p'],
     });
   });
 
@@ -55,13 +55,13 @@ describe('resolveStyleRuntimePackLoadRequest', () => {
     expect(
       resolveStyleRuntimePackLoadRequest(
         createOptions({
-          currentPackId: 'fixture_pack',
+          currentPackId: 'fixture_b',
         }),
       ),
     ).toEqual({
-      requiredPackIds: ['fixture_pack'],
+      requiredPackIds: ['fixture_b'],
       loadAll: false,
-      requiredThumbnailPackIds: ['fixture_pack'],
+      requiredThumbnailPackIds: ['fixture_b'],
     });
   });
 
@@ -71,13 +71,13 @@ describe('resolveStyleRuntimePackLoadRequest', () => {
         createOptions({
           currentPackId: 'collection_capture_reality',
           activeStyleCollectionId: 'capture_reality',
-          activeCollectionSourcePackIds: ['fixture_pack', 'fixture_pack'],
+          activeCollectionSourcePackIds: ['fixture_a', 'fixture_b'],
         }),
       ),
     ).toEqual({
-      requiredPackIds: ['fixture_pack', 'fixture_pack'],
+      requiredPackIds: ['fixture_a', 'fixture_b'],
       loadAll: false,
-      requiredThumbnailPackIds: ['fixture_pack', 'fixture_pack'],
+      requiredThumbnailPackIds: ['fixture_a', 'fixture_b'],
     });
   });
 
@@ -92,7 +92,7 @@ describe('resolveStyleRuntimePackLoadRequest', () => {
     ).toEqual({
       requiredPackIds: [],
       loadAll: true,
-      requiredThumbnailPackIds: ['fixture_pack', 'fixture_pack', 'fixture_pack'],
+      requiredThumbnailPackIds: ['fixture_a', 'fixture_b', 'fixture_c'],
     });
   });
 
@@ -107,7 +107,7 @@ describe('resolveStyleRuntimePackLoadRequest', () => {
     ).toEqual({
       requiredPackIds: [],
       loadAll: true,
-      requiredThumbnailPackIds: ['fixture_pack', 'fixture_pack', 'fixture_pack'],
+      requiredThumbnailPackIds: ['fixture_a', 'fixture_b', 'fixture_c'],
     });
   });
 
@@ -129,14 +129,14 @@ describe('resolveStyleRuntimePackLoadRequest', () => {
     expect(
       resolveStyleRuntimePackLoadRequest(
         createOptions({
-          currentPackId: 'fixture_pack',
+          currentPackId: 'fixture_a',
           isGlobalStyleSearchActive: true,
         }),
       ),
     ).toEqual({
-      requiredPackIds: ['fixture_pack'],
+      requiredPackIds: ['fixture_a'],
       loadAll: true,
-      requiredThumbnailPackIds: ['fixture_pack', 'fixture_pack', 'fixture_pack'],
+      requiredThumbnailPackIds: ['fixture_a', 'fixture_b', 'fixture_c'],
     });
   });
 
@@ -146,14 +146,14 @@ describe('resolveStyleRuntimePackLoadRequest', () => {
         createOptions({
           currentPackId: 'collection_capture_reality',
           activeStyleCollectionId: 'capture_reality',
-          activeCollectionSourcePackIds: ['fixture_pack', 'fixture_pack'],
+          activeCollectionSourcePackIds: ['fixture_a', 'fixture_b'],
           isGlobalStyleSearchActive: true,
         }),
       ),
     ).toEqual({
-      requiredPackIds: ['fixture_pack', 'fixture_pack'],
+      requiredPackIds: ['fixture_a', 'fixture_b'],
       loadAll: false,
-      requiredThumbnailPackIds: ['fixture_pack', 'fixture_pack'],
+      requiredThumbnailPackIds: ['fixture_a', 'fixture_b'],
     });
   });
 

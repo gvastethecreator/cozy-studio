@@ -73,12 +73,26 @@ const rules: SourceRule[] = [
     require: /export const CreateJobRequestBoundarySchema/,
     message: 'The shared API keeps CreateJobRequestBoundarySchema.',
   },
+  {
+    files: /\.(tsx?|mjs|js|json|md)$/,
+    skip: /^(?:docs\/codemap\/|\.scratch\/|AGENTS\.md$|package-lock\.json$)/,
+    forbid: /\bpack_\d{2}\b|\bcozy\.pack-\d{2}\b/,
+    message:
+      'Cozy Studio is catalog-agnostic (ADR 0011): never reference concrete catalog pack IDs. Use declarative extension metadata and synthetic fixture IDs.',
+  },
+  {
+    files: /^components\/recipes\/styles\/collections\/categoryDisplayNames\.ts$/,
+    forbid: /::/,
+    message:
+      'Category display names live declaratively in style-pack extensions (ADR 0011), not in a Studio lookup table.',
+  },
 ];
 
 const retiredFiles = [
   'services/localStudioService.ts',
   'apps/local-server/src/db.ts',
   'apps/local-server/src/dbStore.ts',
+  'components/recipes/styles/atlas/tcg-catalog.source.json',
 ];
 
 const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard'], { encoding: 'utf8' })

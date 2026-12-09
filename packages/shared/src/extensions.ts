@@ -1,3 +1,9 @@
+import {
+  isStyleCollection,
+  isStyleCollectionFamily,
+  type StyleCollection,
+  type StyleCollectionFamily,
+} from './styleCollections';
 import { isRecord } from './types';
 // Cozy Extensions (ADR 0011): versioned declarative content packages. An extension holds data
 // files and images only, never code that Studio runs.
@@ -5,6 +11,25 @@ import { isRecord } from './types';
 export const EXTENSION_SCHEMA_VERSION = 1 as const;
 export const EXTENSION_MANIFEST_FILE = 'extension.json' as const;
 export const EXTENSION_KINDS = ['style-pack'] as const;
+export const STYLE_PACK_ACCENTS = [
+  'sky',
+  'rose',
+  'cyan',
+  'indigo',
+  'fuchsia',
+  'red',
+  'amber',
+  'emerald',
+  'violet',
+  'lime',
+  'blue',
+  'orange',
+  'pink',
+  'teal',
+  'green',
+] as const;
+
+export type StylePackAccent = (typeof STYLE_PACK_ACCENTS)[number];
 
 export type ExtensionKind = (typeof EXTENSION_KINDS)[number];
 
@@ -18,6 +43,8 @@ export interface StylePackExtensionFiles {
   archived?: string;
   /** Cover, description and sample cards shown before a pack is opened or installed. */
   preview?: string;
+  /** Optional declarative component atlas (e.g. card layouts, finishes and recipes). */
+  components?: string;
 }
 
 /** A downloadable part of an extension, such as full-size cards, verified by sha256. */
@@ -30,7 +57,7 @@ export interface ExtensionAsset {
 
 /** What a style-pack extension shows in the catalogue before its files load. */
 export interface StylePackSummary {
-  /** Style pack id used by preset manifests, such as `fixture_pack`. */
+  /** Style pack id used by preset manifests, such as `fixture_pack_a`. */
   id: string;
   name: string;
   description: string;
@@ -39,10 +66,30 @@ export interface StylePackSummary {
   /** Lowercase words that identify this pack in style search. */
   tags?: string[];
   presetCount: number;
+  /** Generic Studio icon key for this pack (never a pack id lookup). */
+  icon?: string;
+  /** Generic Studio accent color token for this pack. */
+  accent?: StylePackAccent;
+  /** Optional numeric sort rank in Studio's pack lists. */
+  displayOrder?: number;
+  /** Optional display title override shown in pack lists (e.g. series prefix). */
+  displayTitle?: string;
+  /** Optional short display labels keyed by raw source category name. */
+  categoryDisplayNames?: Record<string, string>;
+  /** Optional category icon keys keyed by normalized category id. */
+  categoryIcons?: Record<string, string>;
+  /** Extra preset thumbnail key prefixes belonging to this pack's cards. */
+  presetThumbnailPrefixes?: string[];
+  /** Optional style collection families declared by this pack. */
+  collectionFamilies?: StyleCollectionFamily[];
+  /** Optional style collections this pack contributes to Studio's explorer. */
+  collections?: StyleCollection[];
+  /** Optional count of items in `files.components` for UI tab badges before load. */
+  componentsCount?: number;
   /** Style browser landing data this pack contributes; Studio sums it across installed packs. */
   landing?: StylePackLanding;
   /**
-   * Presets copied from other packs, such as Essentials, keyed by the copy's preset id. Studio
+   * Presets copied from other packs, keyed by the copy's preset id. Studio
    * hides a copy while its source pack is installed.
    */
   copiedFrom?: Record<string, StylePresetSource>;
@@ -136,6 +183,10 @@ export interface ExtensionReleaseEntry {
   archive: string;
   sha256: string;
   bytes: number;
+  /** Generic Studio icon key shown in the pack browser before install. */
+  icon?: string;
+  /** Marks the starter pack Studio installs automatically on a fresh install. */
+  default?: boolean;
   layers?: ExtensionReleaseLayer[];
   /** Small zip with the pack's preview.json and the images it names, for browsing before install. */
   preview?: ExtensionReleaseAsset;
@@ -152,11 +203,26 @@ export interface StylePackPreview {
   schemaVersion: 1;
   title: string;
   description: string;
+  icon?: string;
   tags?: string[];
   presetCount: number;
   categories: { name: string; presetCount: number }[];
   cover: string | null;
   samples: { presetId: string; name: string; image: string }[];
+}
+
+const ICON_NAME_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
+const ACCENT_SET = new Set<string>(STYLE_PACK_ACCENTS);
+
+function isOptionalIconName(value: unknown): value is string | undefined {
+  return value === undefined || (typeof value === 'string' && ICON_NAME_PATTERN.test(value));
+}
+
+function isOptionalStringRecord(value: unknown): value is Record<string, string> | undefined {
+  return (
+    value === undefined ||
+    (isRecord(value) && Object.values(value).every((entry) => typeof entry === 'string'))
+  );
 }
 
 function isOptionalTagList(value: unknown) {
@@ -168,10 +234,11 @@ function isOptionalTagList(value: unknown) {
 
 export function parseStylePackPreview(value: unknown): StylePackPreview | null {
   if (!isRecord(value) || value.schemaVersion !== 1) return null;
-  const { title, description, tags, presetCount, categories, cover, samples } = value;
+  const { title, description, icon, tags, presetCount, categories, cover, samples } = value;
   if (
     typeof title !== 'string' ||
     typeof description !== 'string' ||
+    !isOptionalIconName(icon) ||
     !isOptionalTagList(tags) ||
     typeof presetCount !== 'number' ||
     !Array.isArray(categories) ||
@@ -245,6 +312,10 @@ export function parseExtensionReleaseIndex(value: unknown): ExtensionReleaseInde
       entry.bytes <= 0
     )
       issues.push(`extensions[${index}] needs id, version, title, tag, archive, sha256 and bytes`);
+    else if (!isOptionalIconName(entry.icon))
+      issues.push(`extensions[${index}].icon must be a lowercase icon key`);
+    else if (entry.default !== undefined && typeof entry.default !== 'boolean')
+      issues.push(`extensions[${index}].default must be a boolean`);
     else if (entry.preview !== undefined && !isReleaseAsset(entry.preview))
       issues.push(`extensions[${index}].preview needs archive, sha256 and bytes`);
     else if (entry.layers !== undefined) {
@@ -362,6 +433,8 @@ export function parseExtensionManifest(value: unknown): ExtensionManifestParseRe
     issues.push('files.archived must be a relative path');
   if (isRecord(files) && files.preview !== undefined && !isSafeRelativePath(files.preview))
     issues.push('files.preview must be a relative path');
+  if (isRecord(files) && files.components !== undefined && !isSafeRelativePath(files.components))
+    issues.push('files.components must be a relative path');
 
   if (
     !isRecord(stylePack) ||
@@ -376,6 +449,47 @@ export function parseExtensionManifest(value: unknown): ExtensionManifestParseRe
     issues.push('stylePack needs id, name, description and presetCount');
   else if (!isOptionalTagList(stylePack.tags))
     issues.push('stylePack.tags must be a list of words');
+  else if (!isOptionalIconName(stylePack.icon))
+    issues.push('stylePack.icon must be a lowercase icon key');
+  else if (
+    stylePack.accent !== undefined &&
+    (typeof stylePack.accent !== 'string' || !ACCENT_SET.has(stylePack.accent))
+  )
+    issues.push('stylePack.accent must be a known accent color');
+  else if (
+    stylePack.displayOrder !== undefined &&
+    (typeof stylePack.displayOrder !== 'number' || !Number.isFinite(stylePack.displayOrder))
+  )
+    issues.push('stylePack.displayOrder must be a finite number');
+  else if (stylePack.displayTitle !== undefined && typeof stylePack.displayTitle !== 'string')
+    issues.push('stylePack.displayTitle must be a string');
+  else if (!isOptionalStringRecord(stylePack.categoryDisplayNames))
+    issues.push('stylePack.categoryDisplayNames must map category names to strings');
+  else if (!isOptionalStringRecord(stylePack.categoryIcons))
+    issues.push('stylePack.categoryIcons must map category ids to icon keys');
+  else if (
+    stylePack.presetThumbnailPrefixes !== undefined &&
+    !isStringArray(stylePack.presetThumbnailPrefixes)
+  )
+    issues.push('stylePack.presetThumbnailPrefixes must be a list of prefixes');
+  else if (
+    stylePack.collectionFamilies !== undefined &&
+    (!Array.isArray(stylePack.collectionFamilies) ||
+      !stylePack.collectionFamilies.every(isStyleCollectionFamily))
+  )
+    issues.push('stylePack.collectionFamilies must be valid collection families');
+  else if (
+    stylePack.collections !== undefined &&
+    (!Array.isArray(stylePack.collections) || !stylePack.collections.every(isStyleCollection))
+  )
+    issues.push('stylePack.collections must be valid style collections');
+  else if (
+    stylePack.componentsCount !== undefined &&
+    (typeof stylePack.componentsCount !== 'number' ||
+      !Number.isInteger(stylePack.componentsCount) ||
+      stylePack.componentsCount < 0)
+  )
+    issues.push('stylePack.componentsCount must be a non-negative integer');
   else if (stylePack.landing !== undefined && !isStylePackLanding(stylePack.landing))
     issues.push('stylePack.landing needs imageKeys and collections');
   else if (

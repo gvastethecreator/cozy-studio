@@ -865,9 +865,11 @@ export function createStylePresetCatalogSearchIndexFromRuntimePacks(
   packs: StyleRuntimePack[],
   options: {
     resolveDefaultImage?: (presetId: string) => string | null | undefined;
+    resolveCategoryDisplayName?: (packId: string, categoryName: string) => string;
     includeStyleText?: boolean;
   } = {},
 ): StylePresetCatalogSearchIndex {
+  const resolveCategory = options.resolveCategoryDisplayName ?? getStyleCategoryDisplayName;
   return {
     packs: packs.map((pack) => ({
       id: pack.id,
@@ -885,7 +887,7 @@ export function createStylePresetCatalogSearchIndexFromRuntimePacks(
           preset.id,
           ...getStyleRuntimePresetSearchNames(preset),
           categoryName,
-          getStyleCategoryDisplayName(pack.id, categoryName),
+          resolveCategory(pack.id, categoryName),
           preset.domain,
           pack.id,
           pack.name,

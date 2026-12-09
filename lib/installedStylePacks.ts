@@ -2,116 +2,39 @@
 // before React mounts, so style surfaces can read pack summaries synchronously. It loads the list
 // again when the server comes back, the window regains focus or the user checks again, so a tab
 // never keeps a stale list.
-import {
-  resolveStylePackExtensions,
-  type ExtensionManifest,
-  type StylePackLanding,
-  type StylePackLandingFolder,
-  type StylePackSummary,
-  type StylePresetSource,
-} from '../packages/shared/src/extensions';
-import { compareStylePackIdsForDisplay } from '../components/recipes/styles/packOrdering';
+import type { ExtensionManifest } from '../packages/shared/src/extensions';
 import {
   extensionFileUrl,
   fetchExtensionJson,
   listInstalledExtensions,
   requestDefaultStylePack,
 } from '../services/studio-api/extensions';
+import {
+  getInstalledStylePackExtension,
+  hasRegisteredInstalledStylePacks,
+  registerInstalledStylePacks,
+} from './installedStylePackRegistry';
 
-/** Live list of installed style pack summaries in display order; filled in place at startup. */
-export const INSTALLED_STYLE_PACK_SUMMARIES: StylePackSummary[] = [];
-
-let extensionByPackId = new Map<string, ExtensionManifest>();
-
-let catalogSignature: string | null = null;
-let catalogVersion = 0;
-const catalogListeners = new Set<() => void>();
-
-/** Runs when the installed pack list changes. Derived caches reset here, then style surfaces remount. */
-export function subscribeInstalledStylePacks(listener: () => void) {
-  catalogListeners.add(listener);
-  return () => {
-    catalogListeners.delete(listener);
-  };
-}
-
-/** Counts the changes to the installed pack list, so a surface can remount on a new list. */
-export function getInstalledStylePacksVersion() {
-  return catalogVersion;
-}
-
-const packIdsWithCards = new Set<string>();
-
-// Copied presets, such as Essentials entries, hidden because their source pack is installed.
-let hiddenPresetIdsByPack = new Map<string, Set<string>>();
-
-export function registerInstalledStylePacks(
-  extensions: readonly ExtensionManifest[],
-  installedLayers: Readonly<Record<string, readonly string[]>> = {},
-) {
-  const signature = JSON.stringify([extensions, installedLayers]);
-  const changed = catalogSignature !== signature;
-  catalogSignature = signature;
-  ({ byPackId: extensionByPackId, hiddenPresetIds: hiddenPresetIdsByPack } =
-    resolveStylePackExtensions(extensions));
-  packIdsWithCards.clear();
-  for (const extension of extensionByPackId.values())
-    if (installedLayers[extension.id]?.includes('cards'))
-      packIdsWithCards.add(extension.stylePack.id);
-  const summaries = [...extensionByPackId.values()]
-    .map(({ stylePack }) => {
-      const hiddenCount = hiddenPresetIdsByPack.get(stylePack.id)?.size ?? 0;
-      return hiddenCount > 0
-        ? {
-            ...stylePack,
-            presetCount: stylePack.presetCount - hiddenCount,
-            landing: stylePack.landing && withoutHiddenCopies(stylePack.landing),
-          }
-        : stylePack;
-    })
-    .filter((summary) => summary.presetCount > 0)
-    .sort((a, b) => compareStylePackIdsForDisplay(a.id, b.id));
-  INSTALLED_STYLE_PACK_SUMMARIES.splice(0, INSTALLED_STYLE_PACK_SUMMARIES.length, ...summaries);
-  if (!changed) return;
-  catalogVersion += 1;
-  for (const listener of [...catalogListeners]) listener();
-}
-
-/** Drops copies whose source pack is installed from each collection share. */
-function withoutHiddenCopies(landing: StylePackLanding): StylePackLanding {
-  const collections: StylePackLanding['collections'] = {};
-  for (const [id, share] of Object.entries(landing.collections)) {
-    const hidden = Object.entries(share.copiedFromPackCounts ?? {})
-      .filter(([packId]) => extensionByPackId.has(packId))
-      .reduce((total, [, count]) => total + count, 0);
-    if (share.presetCount > hidden)
-      collections[id] = { ...share, presetCount: share.presetCount - hidden };
-  }
-  return { ...landing, collections };
-}
-
-/** Copied presets of every installed pack, by copy preset id. */
-export function stylePresetCopySources(): Record<string, StylePresetSource> {
-  return Object.assign(
-    {},
-    ...[...extensionByPackId.values()].map(({ stylePack }) => stylePack.copiedFrom ?? {}),
-  );
-}
-
-/** Installed packs that hold copies from any of `packIds`, so a collection loads them too. */
-export function stylePackIdsCopyingFrom(packIds: readonly string[]) {
-  const sources = new Set(packIds);
-  return [...extensionByPackId.values()].flatMap(({ stylePack }) =>
-    Object.values(stylePack.copiedFrom ?? {}).some((source) => sources.has(source.packId))
-      ? [stylePack.id]
-      : [],
-  );
-}
-
-/** True for a copied preset that Studio hides because its source pack is installed. */
-export function isHiddenStylePreset(packId: string, presetId: string) {
-  return hiddenPresetIdsByPack.get(packId)?.has(presetId) ?? false;
-}
+export {
+  getInstalledStylePackSummary,
+  getInstalledStylePacksVersion,
+  getStyleLandingFolder,
+  INSTALLED_STYLE_COLLECTION_FAMILIES,
+  INSTALLED_STYLE_COLLECTIONS,
+  INSTALLED_STYLE_COLLECTIONS_BY_ID,
+  INSTALLED_STYLE_PACK_SUMMARIES,
+  isHiddenStylePreset,
+  isInstalledStylePack,
+  PERSONAL_STYLE_COLLECTION_FAMILY,
+  PERSONAL_STYLE_COLLECTIONS,
+  registerInstalledStylePacks,
+  stylePackHasComponents,
+  stylePackHasFullCards,
+  stylePackIdsCopyingFrom,
+  stylePackIdsWithArchivedPresets,
+  stylePresetCopySources,
+  subscribeInstalledStylePacks,
+} from './installedStylePackRegistry';
 
 let loading: Promise<void> | null = null;
 
@@ -140,7 +63,7 @@ export function loadInstalledStylePacks() {
   loading ??= listWithRetry()
     .then(({ extensions, installedLayers }) => {
       registerInstalledStylePacks(extensions, installedLayers);
-      // A new Studio has no style pack yet: the backend installs Essentials once in the background.
+      // A new Studio has no style pack yet: ask the backend to install the source's starter pack once.
       if (!extensions.some((extension) => extension.kind === 'style-pack'))
         void requestDefaultStylePack().catch(() => undefined);
     })
@@ -164,7 +87,7 @@ export async function reloadInstalledStylePacks() {
 export function reloadInstalledStylePacksOnReconnect(
   onConnectionChange: (listener: (connected: boolean) => void) => () => void,
 ) {
-  let stale = catalogSignature === null;
+  let stale = !hasRegisteredInstalledStylePacks();
   return onConnectionChange((connected) => {
     if (!connected) {
       stale = true;
@@ -179,13 +102,9 @@ export function reloadInstalledStylePacksOnReconnect(
 }
 
 function extensionForPack(packId: string) {
-  const extension = extensionByPackId.get(packId);
+  const extension = getInstalledStylePackExtension(packId);
   if (!extension) throw new Error(`Style pack ${packId} is not installed.`);
   return extension;
-}
-
-export function isInstalledStylePack(packId: string) {
-  return extensionByPackId.has(packId);
 }
 
 export function fetchStylePackFile<T>(
@@ -196,39 +115,6 @@ export function fetchStylePackFile<T>(
   const relativePath = extension.files[file];
   if (!relativePath) return Promise.reject(new Error(`Style pack ${packId} has no ${file} file.`));
   return fetchExtensionJson<T>(extension.id, relativePath);
-}
-
-/** Packs that ship retired presets for old favorites. */
-export function stylePackIdsWithArchivedPresets() {
-  return [...extensionByPackId.values()].flatMap((extension) =>
-    extension.files.archived ? [extension.stylePack.id] : [],
-  );
-}
-
-const LANDING_IMAGE_LIMIT = 6;
-
-/**
- * Landing folder data for a style pack or a style collection, summed across the installed packs
- * in display order. Null when no installed pack contributes to it.
- */
-export function getStyleLandingFolder(id: string): StylePackLandingFolder | null {
-  const pack = INSTALLED_STYLE_PACK_SUMMARIES.find((summary) => summary.id === id);
-  if (pack) return { presetCount: pack.presetCount, imageKeys: pack.landing?.imageKeys ?? [] };
-  let folder: StylePackLandingFolder | null = null;
-  for (const summary of INSTALLED_STYLE_PACK_SUMMARIES) {
-    const share = summary.landing?.collections[id];
-    if (!share) continue;
-    folder ??= { presetCount: 0, imageKeys: [] };
-    folder.presetCount += share.presetCount;
-    folder.imageKeys.push(...share.imageKeys);
-  }
-  if (folder) folder.imageKeys = folder.imageKeys.slice(0, LANDING_IMAGE_LIMIT);
-  return folder;
-}
-
-/** True when the pack's optional full-quality `cards` layer is installed. */
-export function stylePackHasFullCards(packId: string) {
-  return packIdsWithCards.has(packId);
 }
 
 export function stylePackFileUrl(packId: string, relativePath: string) {

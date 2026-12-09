@@ -629,7 +629,7 @@ export async function createStudioApp(
         installDir: resolveExtensionInstallDir(),
         hub: options.dependencies?.extensionHubStore ?? createExtensionHubStore(),
       },
-      defaultPackId: process.env.STUDIO_DEFAULT_STYLE_PACK?.trim() || 'example.pack-xx',
+      defaultPackId: process.env.STUDIO_DEFAULT_STYLE_PACK?.trim() || undefined,
     }),
   );
   app.route(

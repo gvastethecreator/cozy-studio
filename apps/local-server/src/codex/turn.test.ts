@@ -49,7 +49,7 @@ describe('createCodexTurn', () => {
         },
         codexHome: null,
         threadId: 'thread-1',
-        sessionKey: 'fixture_pack',
+        sessionKey: 'fixture_n',
         lock: Semaphore.makeUnsafe(1),
       })),
     );
@@ -57,7 +57,7 @@ describe('createCodexTurn', () => {
     const turn = createCodexTurn({
       getSession,
       closeSession,
-      getSessionKey: () => 'fixture_pack',
+      getSessionKey: () => 'fixture_n',
       resolveLibraryPath: (...parts) => `D:/tmp/${parts.join('/')}`,
       resolveProcessCwd: () => 'D:/cozy-studio',
       createAssetExtractor: () => ({ extract: async () => [] }),
@@ -77,7 +77,7 @@ describe('createCodexTurn', () => {
         Effect.scoped(
           turn.runTurn({
             jobId: 'job-1',
-            prompt: 'PACK: Catalog Pack',
+            prompt: 'PACK: Fixture Pack Alpha',
           }),
         ),
       ),
@@ -85,10 +85,10 @@ describe('createCodexTurn', () => {
 
     expect(getSession).toHaveBeenCalledTimes(2);
     expect(closeSession).toHaveBeenCalledTimes(2);
-    expect(closeSession).toHaveBeenNthCalledWith(1, 'fixture_pack', {
+    expect(closeSession).toHaveBeenNthCalledWith(1, 'fixture_n', {
       invalidatePersistedThread: true,
     });
-    expect(closeSession).toHaveBeenNthCalledWith(2, 'fixture_pack', {
+    expect(closeSession).toHaveBeenNthCalledWith(2, 'fixture_n', {
       invalidatePersistedThread: true,
     });
   });
@@ -109,7 +109,7 @@ describe('createCodexTurn', () => {
         },
         codexHome: null,
         threadId: 'thread-1',
-        sessionKey: 'fixture_pack',
+        sessionKey: 'fixture_h',
         lock: Semaphore.makeUnsafe(1),
       })),
     );
@@ -117,7 +117,7 @@ describe('createCodexTurn', () => {
     const turn = createCodexTurn({
       getSession,
       closeSession,
-      getSessionKey: () => 'fixture_pack',
+      getSessionKey: () => 'fixture_h',
       resolveLibraryPath: (...parts) => `D:/tmp/${parts.join('/')}`,
       resolveProcessCwd: () => 'D:/cozy-studio',
       createAssetExtractor: () => ({ extract: async () => [] }),
@@ -143,7 +143,7 @@ describe('createCodexTurn', () => {
     ).rejects.toThrow('Codex app-server socket closed');
 
     expect(closeSession).toHaveBeenCalledTimes(1);
-    expect(closeSession).toHaveBeenCalledWith('fixture_pack', {
+    expect(closeSession).toHaveBeenCalledWith('fixture_h', {
       invalidatePersistedThread: true,
     });
   });

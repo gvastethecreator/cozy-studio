@@ -41,7 +41,7 @@ const PRESET: StyleRuntimePreset = {
 describe('StylePresetCard', () => {
   it('retains full-size examples for equivalent data and closes them when the style or sources change', async () => {
     const props = {
-      packId: 'fixture_pack',
+      packId: 'fixture_i',
       preset: PRESET,
       selected: false,
       selectionDisabled: false,
@@ -103,7 +103,7 @@ describe('StylePresetCard', () => {
     render(
       <StylePresetCard
         preset={PRESET}
-        packId="fixture_pack"
+        packId="fixture_i"
         visualState={{
           presetPackName: 'Sample Pack G',
           resultImages: [],
@@ -152,7 +152,7 @@ describe('StylePresetCard', () => {
     render(
       <StylePresetCard
         preset={PRESET}
-        packId="fixture_pack"
+        packId="fixture_i"
         visualState={{
           presetPackName: 'Sample Pack G',
           resultImages: [],

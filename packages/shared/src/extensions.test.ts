@@ -7,14 +7,19 @@ const valid = {
   kind: 'style-pack',
   version: '1.4.0',
   studio: '>=0.9 <2',
-  title: 'Catalog Pack',
+  title: 'Fixture Pack Alpha',
   files: {
     pack: 'pack.json',
     runtime: 'runtime.json',
     search: 'search.json',
     thumbnails: 'thumbnails.json',
   },
-  stylePack: { id: 'fixture_pack', name: 'Catalog Pack', description: 'Myths.', presetCount: 197 },
+  stylePack: {
+    id: 'fixture_n',
+    name: 'Fixture Pack Alpha',
+    description: 'Myths.',
+    presetCount: 197,
+  },
   assets: [{ name: 'cards-full', optional: true, sha256: 'a'.repeat(64), bytes: 10 }],
 };
 

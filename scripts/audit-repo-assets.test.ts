@@ -25,8 +25,8 @@ describe('repo asset audit', () => {
       JSON.stringify({
         schemaVersion: 1,
         excludePrefixes: [
-          'assets/recipes/styles/defaults/failures-pack_',
-          'assets/recipes/styles/defaults/providers/grok/failures-pack_',
+          'assets/recipes/styles/defaults/failures-fixture_',
+          'assets/recipes/styles/defaults/providers/grok/failures-fixture_',
         ],
         core: {
           maxBytes: 1024,
@@ -47,10 +47,10 @@ describe('repo asset audit', () => {
       '{"schemaVersion":1,"packs":[]}',
     );
     writeFileSync(path.join(defaultsDirectory, 'SPXA-001.webp'), 'pack input');
-    writeFileSync(path.join(defaultsDirectory, 'failures-fixture_pack.json'), '{"local":true}');
+    writeFileSync(path.join(defaultsDirectory, 'failures-fixture_a.json'), '{"local":true}');
     const grokDirectory = path.join(defaultsDirectory, 'providers', 'grok');
     mkdirSync(grokDirectory, { recursive: true });
-    writeFileSync(path.join(grokDirectory, 'failures-fixture_pack.json'), '{"local":true}');
+    writeFileSync(path.join(grokDirectory, 'failures-fixture_a.json'), '{"local":true}');
 
     const auditScript = path.resolve(import.meta.dirname, 'audit-repo-assets.ts');
     execFileSync('bun', ['run', auditScript, '--update-lock'], { cwd, stdio: 'pipe' });
@@ -76,8 +76,8 @@ describe('repo asset audit', () => {
       },
     ]);
 
-    writeFileSync(path.join(defaultsDirectory, 'failures-fixture_pack.json'), '{"changed":true}');
-    writeFileSync(path.join(grokDirectory, 'failures-fixture_pack.json'), '{"changed":true}');
+    writeFileSync(path.join(defaultsDirectory, 'failures-fixture_a.json'), '{"changed":true}');
+    writeFileSync(path.join(grokDirectory, 'failures-fixture_a.json'), '{"changed":true}');
     expect(() =>
       execFileSync('bun', ['run', auditScript, '--verify'], { cwd, stdio: 'pipe' }),
     ).not.toThrow();

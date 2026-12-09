@@ -11,20 +11,20 @@ import {
 import { registerInstalledStylePacks } from './installedStylePacks';
 import type { ExtensionManifest } from '../packages/shared/src/extensions';
 
-const pack16: ExtensionManifest = {
+const fixturePackA: ExtensionManifest = {
   schemaVersion: 1,
-  id: 'example.pack-xx',
+  id: 'example.pack-p',
   kind: 'style-pack',
   version: '1.0.0',
   studio: '>=0.1.0',
-  title: 'Anime Eras',
+  title: 'Fixture Pack P',
   files: {
     pack: 'pack.json',
     runtime: 'runtime.json',
     search: 'search.json',
     thumbnails: 'thumbnails.json',
   },
-  stylePack: { id: 'fixture_pack', name: 'Anime Eras', description: 'Anime.', presetCount: 2 },
+  stylePack: { id: 'fixture_p', name: 'Fixture Pack P', description: 'Fixture.', presetCount: 2 },
   assets: [],
 };
 
@@ -32,11 +32,11 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('styleThumbnailCatalog', () => {
   it('loads an installed pack once and serves its thumbnails from the extension', async () => {
-    registerInstalledStylePacks([pack16]);
+    registerInstalledStylePacks([fixturePackA]);
     const fetchMock = vi.fn(async (_input: string, _init?: RequestInit) =>
       Response.json({
-        'SPXE-001': 'thumbnails/SPXE-001.webp',
-        fixture_pack_a: 'thumbnails/fixture_pack_a.webp',
+        'FIX-001': 'thumbnails/FIX-001.webp',
+        fixture_p__retro_category: 'thumbnails/fixture_p__retro_category.webp',
       }),
     );
     vi.stubGlobal('fetch', fetchMock);
@@ -46,49 +46,49 @@ describe('styleThumbnailCatalog', () => {
     });
 
     const [first, second] = await Promise.all([
-      loadStyleThumbnailPack('fixture_pack'),
-      loadStyleThumbnailPack('fixture_pack'),
+      loadStyleThumbnailPack('fixture_p'),
+      loadStyleThumbnailPack('fixture_p'),
     ]);
     unsubscribe();
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0]?.[0]).toContain(
-      '/api/extensions/example.pack-xx/files/thumbnails.json',
+      '/api/extensions/example.pack-p/files/thumbnails.json',
     );
     expect(first).toBe(second);
-    expect(getStyleThumbnail('SPXE-001')).toMatch(
-      /\/api\/extensions\/example\.pack-a\/files\/thumbnails\/SPXE-001\.webp$/,
+    expect(getStyleThumbnail('FIX-001')).toMatch(
+      /\/api\/extensions\/example\.pack-p\/files\/thumbnails\/FIX-001\.webp$/,
     );
-    expect(getStyleCategoryImage('fixture_pack_a')).toBeTruthy();
+    expect(getStyleCategoryImage('fixture_p__retro_category')).toBeTruthy();
     expect(notified).toBe(1);
   });
 
   it('maps card thumbnails to full cards only when the cards layer is installed', async () => {
-    const pack17 = {
-      ...pack16,
-      id: 'example.pack-xx',
-      stylePack: { ...pack16.stylePack, id: 'fixture_pack' },
+    const fixturePackB = {
+      ...fixturePackA,
+      id: 'example.pack-q',
+      stylePack: { ...fixturePackA.stylePack, id: 'fixture_q' },
     };
-    registerInstalledStylePacks([pack17], { 'example.pack-xx': ['cards'] });
+    registerInstalledStylePacks([fixturePackB], { 'example.pack-q': ['cards'] });
     vi.stubGlobal('fetch', async () =>
       Response.json({
-        'SPXQ-001': 'thumbnails/SPXQ-001.webp',
-        fixture_pack_a: 'thumbnails/fixture_pack_a.webp',
+        'FIX-002': 'thumbnails/FIX-002.webp',
+        fixture_q__dark: 'thumbnails/fixture_q__dark.webp',
       }),
     );
 
-    await loadStyleThumbnailPack('fixture_pack');
+    await loadStyleThumbnailPack('fixture_q');
 
-    expect(resolveStyleFullCardUrl(getStyleThumbnail('SPXQ-001')!)).toMatch(
-      /\/api\/extensions\/example\.pack-a\/files\/cards\/SPXQ-001\.webp$/,
+    expect(resolveStyleFullCardUrl(getStyleThumbnail('FIX-002')!)).toMatch(
+      /\/api\/extensions\/example\.pack-q\/files\/cards\/FIX-002\.webp$/,
     );
-    expect(resolveStyleFullCardUrl(getStyleCategoryImage('fixture_pack_a')!)).toBeNull();
-    expect(resolveStyleFullCardUrl(getStyleThumbnail('SPXE-001') ?? '')).toBeNull();
+    expect(resolveStyleFullCardUrl(getStyleCategoryImage('fixture_q__dark')!)).toBeNull();
+    expect(resolveStyleFullCardUrl(getStyleThumbnail('FIX-001') ?? '')).toBeNull();
   });
 
   it('returns nothing for a pack that is not installed', async () => {
     registerInstalledStylePacks([]);
-    await expect(loadStyleThumbnailPack('fixture_pack')).resolves.toEqual({});
+    await expect(loadStyleThumbnailPack('fixture_az')).resolves.toEqual({});
   });
 
   it('places the previous default after the other image variants', () => {

@@ -227,7 +227,7 @@ try {
   } else {
     const port = await findAvailablePort();
     const baseUrl = `http://127.0.0.1:${port}`;
-    // The UI asks the server to download Essentials (example.pack-xx) when no style pack exists.
+    // The UI asks the server to download the default starter pack when no style pack exists.
     // The server skips that once this marker is in its install folder (extensionRoutes.ts).
     mkdirSync(isolatedExtensionsDir, { recursive: true });
     writeFileSync(path.join(isolatedExtensionsDir, '.default-pack-offered'), 'core-assets smoke\n');
@@ -265,7 +265,7 @@ try {
     if (extensions.length > 0) {
       throw new Error(`Scratch Studio found ${extensions.length} extensions; packs must be absent`);
     }
-    // Same request the UI sends; it must not start the Essentials download.
+    // Same request the UI sends; it must not start the default starter pack download.
     const defaultPackResponse = await fetch(`${baseUrl}/api/extensions/default-pack`, {
       method: 'POST',
     });

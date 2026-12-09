@@ -43,13 +43,6 @@ const NO_STYLE_REFS: WorkspaceStyleRef[] = [];
 const NO_PROJECT_PACKS: WorkspaceProjectStyles['projectPacks'] = [];
 const STYLE_NAVIGATION_PREVIEW_DELAY_MS = 150;
 
-const VISIBLE_STYLE_COLLECTIONS = STYLE_COLLECTIONS.filter(
-  (collection) => collection.entries.length > 0 && collection.id !== 'my_styles',
-);
-const STYLE_NAVIGATION_COLLECTIONS = VISIBLE_STYLE_COLLECTIONS.filter(
-  (collection) => collection.familyId !== 'personal',
-);
-
 interface StyleCollectionsLandingSurfaceProps {
   favoritesCount: number;
   userStyleCount: number;
@@ -743,17 +736,21 @@ export function StyleCollectionsLandingSurface({
       ),
     [],
   );
-  const styleCollectionFamilySections = useMemo(
-    () =>
-      STYLE_COLLECTION_FAMILIES.map((family) => ({
-        family,
-        collections: STYLE_NAVIGATION_COLLECTIONS.filter(
-          (collection) =>
-            collection.familyId === family.id && getLandingFolderPresetCount(collection.id) > 0,
-        ),
-      })).filter((section) => section.collections.length > 0),
-    [],
-  );
+  const styleCollectionFamilySections = useMemo(() => {
+    const navigationCollections = STYLE_COLLECTIONS.filter(
+      (collection) =>
+        collection.entries.length > 0 &&
+        collection.id !== 'my_styles' &&
+        collection.familyId !== 'personal',
+    );
+    return STYLE_COLLECTION_FAMILIES.map((family) => ({
+      family,
+      collections: navigationCollections.filter(
+        (collection) =>
+          collection.familyId === family.id && getLandingFolderPresetCount(collection.id) > 0,
+      ),
+    })).filter((section) => section.collections.length > 0);
+  }, []);
   const navigationSections = useMemo<StyleNavigationSection[]>(() => {
     const personalItems = personalStyleCollections.map((collection) => {
       const isUserStyles = collection.id === 'my_styles';

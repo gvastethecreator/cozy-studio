@@ -8,8 +8,8 @@ import { StylePresetCatalogSearchSurface } from './StylePresetCatalogSearchSurfa
 
 vi.mock('./stylePresetCatalogSearchData', () => ({
   STYLE_PRESET_CATALOG_SEARCH_PACK_SUMMARIES: [
-    { id: 'fixture_pack', name: 'First pack', presetCount: 100 },
-    { id: 'fixture_pack', name: 'Second pack', presetCount: 1 },
+    { id: 'fixture_a', name: 'First pack', presetCount: 100 },
+    { id: 'fixture_b', name: 'Second pack', presetCount: 1 },
   ],
   loadStylePresetCatalogSearchIndex: vi.fn(),
 }));
@@ -79,7 +79,7 @@ afterEach(() => {
 
 describe('Style catalog loading', () => {
   it('renders one page at a time and searches beyond the visible presets', async () => {
-    const source = pack('fixture_pack');
+    const source = pack('fixture_a');
     source.presets = Array.from({ length: 30 }, (_, index) => {
       const suffix = String(index + 1).padStart(2, '0');
       return {

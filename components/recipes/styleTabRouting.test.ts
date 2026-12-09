@@ -13,7 +13,7 @@ import {
 
 const routeOptions = {
   favoritesPackId: 'favorites',
-  runtimePackIds: ['fixture_pack', 'fixture_pack'],
+  runtimePackIds: ['fixture_a', 'fixture_d'],
   specialTabIds: ['all_categories', 'all_cards'],
   userStylePackId: 'user_styles',
 } satisfies StyleTabRouteOptions;
@@ -27,7 +27,7 @@ describe('styleTabRouting', () => {
   });
 
   it('preserves source pack, personal, and favorites route ids', () => {
-    expect(normalizeStyleTabId('fixture_pack', routeOptions)).toBe('fixture_pack');
+    expect(normalizeStyleTabId('fixture_d', routeOptions)).toBe('fixture_d');
     expect(normalizeStyleTabId('user_styles', routeOptions)).toBe('user_styles');
     expect(normalizeStyleTabId('favorites', routeOptions)).toBe('favorites');
   });
@@ -51,15 +51,15 @@ describe('styleTabRouting', () => {
   it('reads style route hashes and strips trailing slash/query fragments', () => {
     expect(readStyleTabIdFromHash('#recipes', routeOptions)).toBeNull();
     expect(readStyleTabIdFromHash('#recipes/', routeOptions)).toBeNull();
-    expect(readStyleTabIdFromHash('#recipes/fixture_pack?x=1', routeOptions)).toBe('fixture_pack');
+    expect(readStyleTabIdFromHash('#recipes/fixture_d?x=1', routeOptions)).toBe('fixture_d');
     expect(readStyleTabIdFromHash('#recipes/collection/analog_film_process/', routeOptions)).toBe(
       'collection/analog_film_process',
     );
-    expect(readStyleTabIdFromHash('#other/fixture_pack', routeOptions)).toBeNull();
+    expect(readStyleTabIdFromHash('#other/fixture_d', routeOptions)).toBeNull();
   });
 
   it('writes normalized route hashes', () => {
-    expect(getStyleTabHash('fixture_pack', routeOptions)).toBe('recipes/fixture_pack');
+    expect(getStyleTabHash('fixture_d', routeOptions)).toBe('recipes/fixture_d');
     expect(getStyleTabHash('collection/analog_film_process', routeOptions)).toBe(
       'recipes/collection/analog_film_process',
     );

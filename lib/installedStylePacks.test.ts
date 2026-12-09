@@ -36,41 +36,48 @@ function stylePack(
   };
 }
 
-const essentials = stylePack('fixture_pack', 2, {
-  'SP00-001': { packId: 'fixture_pack', presetId: 'SPXA-001' },
-  'SP00-002': { packId: 'fixture_pack', presetId: 'SPXB-012' },
+const essentials = stylePack('fixture_starter', 2, {
+  'SP00-001': { packId: 'fixture_a', presetId: 'SPXA-001' },
+  'SP00-002': { packId: 'fixture_b', presetId: 'SPXB-012' },
 });
 essentials.stylePack.landing = {
   imageKeys: [],
   collections: {
-    photo: { presetCount: 2, imageKeys: [], copiedFromPackCounts: { fixture_pack: 1, fixture_pack: 1 } },
-    film: { presetCount: 1, imageKeys: [], copiedFromPackCounts: { fixture_pack: 1 } },
+    photo: { presetCount: 2, imageKeys: [], copiedFromPackCounts: { fixture_a: 1, fixture_b: 1 } },
+    film: { presetCount: 1, imageKeys: [], copiedFromPackCounts: { fixture_a: 1 } },
   },
 };
 
 describe('installed style packs', () => {
   it('hides a copied preset only while its source pack is installed', () => {
-    registerInstalledStylePacks([essentials, stylePack('fixture_pack', 140)]);
-    expect(isHiddenStylePreset('fixture_pack', 'SP00-001')).toBe(true);
-    expect(isHiddenStylePreset('fixture_pack', 'SP00-002')).toBe(false);
-    expect(INSTALLED_STYLE_PACK_SUMMARIES.find((pack) => pack.id === 'fixture_pack')?.presetCount).toBe(
-      1,
-    );
+    registerInstalledStylePacks([essentials, stylePack('fixture_a', 140)]);
+    expect(isHiddenStylePreset('fixture_starter', 'SP00-001')).toBe(true);
+    expect(isHiddenStylePreset('fixture_starter', 'SP00-002')).toBe(false);
+    expect(
+      INSTALLED_STYLE_PACK_SUMMARIES.find((pack) => pack.id === 'fixture_starter')?.presetCount,
+    ).toBe(1);
     expect(getStyleLandingFolder('photo')?.presetCount).toBe(1);
     expect(getStyleLandingFolder('film')).toBeNull();
 
     registerInstalledStylePacks([essentials]);
-    expect(isHiddenStylePreset('fixture_pack', 'SP00-001')).toBe(false);
+    expect(isHiddenStylePreset('fixture_starter', 'SP00-001')).toBe(false);
 
-    registerInstalledStylePacks([essentials, stylePack('fixture_pack', 140), stylePack('fixture_pack', 176)]);
-    expect(INSTALLED_STYLE_PACK_SUMMARIES.map((pack) => pack.id)).toEqual(['fixture_pack', 'fixture_pack']);
+    registerInstalledStylePacks([
+      essentials,
+      stylePack('fixture_a', 140),
+      stylePack('fixture_b', 176),
+    ]);
+    expect(INSTALLED_STYLE_PACK_SUMMARIES.map((pack) => pack.id)).toEqual([
+      'fixture_a',
+      'fixture_b',
+    ]);
   });
 
   it('applies a changed pack list once and reloads it when the event stream comes back', async () => {
     const onChange = vi.fn();
     const stop = subscribeInstalledStylePacks(onChange);
-    registerInstalledStylePacks([stylePack('fixture_pack', 140)]);
-    registerInstalledStylePacks([stylePack('fixture_pack', 140)]);
+    registerInstalledStylePacks([stylePack('fixture_a', 140)]);
+    registerInstalledStylePacks([stylePack('fixture_a', 140)]);
     expect(onChange).toHaveBeenCalledTimes(1);
     const version = getInstalledStylePacksVersion();
 
@@ -80,7 +87,7 @@ describe('installed style packs', () => {
       return () => undefined;
     });
     listInstalledExtensions.mockResolvedValue({
-      extensions: [stylePack('fixture_pack', 140), stylePack('fixture_pack', 60)],
+      extensions: [stylePack('fixture_a', 140), stylePack('fixture_aa', 60)],
       installedLayers: {},
     });
     emit(true);

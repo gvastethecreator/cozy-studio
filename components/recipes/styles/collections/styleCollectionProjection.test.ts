@@ -1,11 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
+import { registerInstalledStylePacks } from '../../../../lib/installedStylePacks';
+import type { ExtensionManifest } from '../../../../packages/shared/src/extensions';
 import type { StyleRuntimePack, StyleRuntimePreset } from '../runtimeTypes';
-import {
-  STYLE_COLLECTION_FAMILIES,
-  STYLE_COLLECTIONS,
-  STYLE_COLLECTIONS_BY_ID,
-} from './styleCollectionDefinitions';
+import { STYLE_COLLECTION_FAMILIES, STYLE_COLLECTIONS } from './styleCollectionDefinitions';
 import {
   createStyleCollectionRuntimeSummaries,
   createStyleCollectionSourceIndex,
@@ -41,17 +39,76 @@ function pack(id: string, presets: StyleRuntimePreset[]): StyleRuntimePack {
   };
 }
 
+afterEach(() => {
+  registerInstalledStylePacks([]);
+});
+
 describe('style collection projection', () => {
-  it('keeps user-facing families in the planned order', () => {
-    expect(STYLE_COLLECTION_FAMILIES.map((family) => family.title)).toEqual([
-      'Personal',
-      'Photography',
-      'Screen & Animation',
-      'Illustration & Print',
-      '3D, Materials & Design',
-      'World Directions',
-      'Experimental',
+  it('ships only the Personal family by default and merges declarative collections from installed packs', () => {
+    registerInstalledStylePacks([]);
+    expect(STYLE_COLLECTION_FAMILIES.map((family) => family.title)).toEqual(['Personal']);
+    expect(STYLE_COLLECTIONS.map((collection) => collection.id)).toEqual([
+      'my_styles',
+      'favorites',
+      'recent',
     ]);
+
+    const extA: ExtensionManifest = {
+      schemaVersion: 1,
+      id: 'example.pack-a',
+      kind: 'style-pack',
+      version: '1.0.0',
+      studio: '>=0.0.0',
+      title: 'Pack A',
+      files: {
+        pack: 'pack.json',
+        runtime: 'runtime.json',
+        search: 'search.json',
+        thumbnails: 'thumbnails.json',
+      },
+      stylePack: {
+        id: 'fixture_pack_a',
+        name: 'Pack A',
+        description: '',
+        presetCount: 1,
+        collectionFamilies: [{ id: 'art', title: 'Art', description: '', order: 20 }],
+        collections: [
+          {
+            id: 'shared_art',
+            title: 'Shared Art',
+            familyId: 'art',
+            description: '',
+            icon: 'palette',
+            order: 10,
+            sourcePackIds: ['fixture_pack_a'],
+            entries: [{ id: 'entry-a', kind: 'pack', packId: 'fixture_pack_a' }],
+          },
+        ],
+      },
+      assets: [],
+    };
+    const extB: ExtensionManifest = {
+      ...extA,
+      id: 'example.pack-b',
+      title: 'Pack B',
+      stylePack: {
+        ...extA.stylePack,
+        id: 'fixture_pack_b',
+        name: 'Pack B',
+        collections: [
+          {
+            ...extA.stylePack.collections![0]!,
+            sourcePackIds: ['fixture_pack_b'],
+            entries: [{ id: 'entry-b', kind: 'pack', packId: 'fixture_pack_b' }],
+          },
+        ],
+      },
+    };
+    registerInstalledStylePacks([extA, extB]);
+    expect(STYLE_COLLECTION_FAMILIES.map((family) => family.title)).toEqual(['Personal', 'Art']);
+    expect(STYLE_COLLECTIONS.find((item) => item.id === 'shared_art')).toMatchObject({
+      sourcePackIds: ['fixture_pack_a', 'fixture_pack_b'],
+    });
   });
 
   it('resolves pack, category, preset, query, dedupe, and exclude entries', () => {
@@ -120,7 +177,7 @@ describe('style collection projection', () => {
   });
 
   it('resolves copies as their source until the source pack is present', () => {
-    const essentials = pack('fixture_pack', [preset('c-1', 'Starter'), preset('c-2', 'Starter')]);
+    const starter = pack('fixture_starter', [preset('c-1', 'Starter'), preset('c-2', 'Starter')]);
     const copiedFrom = {
       'c-1': { packId: 'pack_a', presetId: 'a-1', category: 'A' },
       'c-2': { packId: 'pack_b', presetId: 'b-1', category: 'B' },
@@ -141,7 +198,7 @@ describe('style collection projection', () => {
 
     const copiesOnly = resolveStyleCollection(
       collection,
-      createStyleCollectionSourceIndex([essentials], copiedFrom),
+      createStyleCollectionSourceIndex([starter], copiedFrom),
     );
     expect(copiesOnly.presets.map((item) => [item.presetId, item.sourceCategory])).toEqual([
       ['c-1', 'A'],
@@ -150,10 +207,7 @@ describe('style collection projection', () => {
 
     const withSourcePack = resolveStyleCollection(
       collection,
-      createStyleCollectionSourceIndex(
-        [pack('pack_a', [preset('a-1', 'A')]), essentials],
-        copiedFrom,
-      ),
+      createStyleCollectionSourceIndex([pack('pack_a', [preset('a-1', 'A')]), starter], copiedFrom),
     );
     expect(withSourcePack.presets.map((item) => item.presetId)).toEqual(['a-1', 'c-2']);
   });

@@ -14,9 +14,6 @@ import { createStyleRenderBudgetReport } from './report-style-render-budget';
 import { loadInstalledStylePackData } from './installed-style-packs';
 
 const DEFAULT_URL = 'http://localhost:17222/#recipes';
-const DEFAULT_PACK_ID = 'fixture_pack';
-const DEFAULT_COLLECTION_ID = 'analog_film_process';
-const DEFAULT_CATALOG_QUERY = 'boudoir';
 const STYLE_RECIPE_HASH_PREFIX = '#recipes';
 const DEFAULT_TIMEOUT_MS = 30_000;
 const DEFAULT_VIEWPORT = {
@@ -71,8 +68,8 @@ function numberArgValue(name: string) {
 function usage() {
   return [
     'Usage:',
-    '  bun run styles:browser -- [--url=http://localhost:17222/#recipes] [--pack=fixture_pack] [--collection=analog_film_process] [--query=boudoir] [--timeout=30000] [--headed] [--fixture] [--verify] [--json]',
-    '  bun run scripts/verify-styles-browser-gate.ts --measure --url=http://127.0.0.1:17228/#recipes/fixture_pack [--comparison-url=http://127.0.0.1:17229/#recipes/fixture_pack] [--output=.scratch/workflow-performance/styles/comparison.json]',
+    '  bun run styles:browser -- [--url=http://localhost:17222/#recipes] [--pack=<packId>] [--collection=<collectionId>] [--query=<query>] [--timeout=30000] [--headed] [--fixture] [--verify] [--json]',
+    '  bun run scripts/verify-styles-browser-gate.ts --measure --url=http://127.0.0.1:17228/#recipes/<packId> [--comparison-url=http://127.0.0.1:17229/#recipes/<packId>] [--output=.scratch/workflow-performance/styles/comparison.json]',
     '  bun run scripts/verify-styles-browser-gate.ts --workflow --url=http://127.0.0.1:17229/#recipes/user_styles [--output=.scratch/workflow-performance/styles/editing.json]',
     '  bun run scripts/verify-styles-browser-gate.ts --jobs-workflow --url=http://127.0.0.1:17229/ [--output=.scratch/workflow-performance/jobs.json]',
     '',
@@ -134,19 +131,31 @@ async function clickViaDom(page: Page, selector: string, timeoutMs: number) {
 
 export async function verifyStylesBrowserGate({
   url = DEFAULT_URL,
-  packId = DEFAULT_PACK_ID,
-  collectionId = DEFAULT_COLLECTION_ID,
-  catalogQuery = DEFAULT_CATALOG_QUERY,
+  packId: requestedPackId,
+  collectionId: requestedCollectionId,
+  catalogQuery: requestedCatalogQuery,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   headed = false,
   fixture = false,
 }: VerifyStylesBrowserGateOptions = {}): Promise<VerifyStylesBrowserGateReport> {
   const installed = await loadInstalledStylePackData();
+  const packId = requestedPackId ?? installed.runtimePacks[0]?.id ?? '';
+  const collectionId =
+    requestedCollectionId ??
+    installed.manifests.flatMap((manifest) => manifest.stylePack.collections ?? [])[0]?.id ??
+    '';
+  const catalogQuery =
+    requestedCatalogQuery ??
+    installed.runtimePacks[0]?.presets[0]?.name
+      .split(/\s+/)
+      .find((word) => word.length >= 4)
+      ?.toLowerCase() ??
+    'style';
   const renderReport = await createStyleRenderBudgetReport({ packs: installed.runtimePacks });
   const packBudget = renderReport.packs.find((pack) => pack.packId === packId);
 
   if (!packBudget) {
-    throw new Error(`Missing render budget for pack ${packId}`);
+    throw new Error(`Missing render budget for pack ${packId || '(none installed)'}`);
   }
 
   const catalogResultCount = searchStylePresetCatalog(
@@ -236,12 +245,8 @@ export async function verifyStylesBrowserGate({
           .filter(Boolean),
       ),
     ]);
-    for (const expectedSourcePackId of ['fixture_pack', 'fixture_pack']) {
-      if (!collectionSourcePackIds.includes(expectedSourcePackId)) {
-        throw new Error(
-          `Collection provenance missing ${expectedSourcePackId}; saw ${collectionSourcePackIds.join(', ')}`,
-        );
-      }
+    if (collectionSourcePackIds.length === 0) {
+      throw new Error('Collection provenance reported no source packs.');
     }
 
     await clickViaDom(page, '[data-style-pack-id="user_styles"]', timeoutMs);
@@ -396,9 +401,9 @@ if (import.meta.main) {
     try {
       const report = await verifyStylesBrowserGate({
         url: argValue('url') ?? DEFAULT_URL,
-        packId: argValue('pack') ?? DEFAULT_PACK_ID,
-        collectionId: argValue('collection') ?? DEFAULT_COLLECTION_ID,
-        catalogQuery: argValue('query') ?? DEFAULT_CATALOG_QUERY,
+        packId: argValue('pack'),
+        collectionId: argValue('collection'),
+        catalogQuery: argValue('query'),
         timeoutMs: numberArgValue('timeout') ?? DEFAULT_TIMEOUT_MS,
         headed: process.argv.includes('--headed'),
         fixture: process.argv.includes('--fixture'),

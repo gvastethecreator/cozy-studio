@@ -29,18 +29,23 @@ vi.mock('node:fs/promises', async (original) => {
 
 const manifest = (version: string) => ({
   schemaVersion: 1,
-  id: 'example.pack-xx',
+  id: 'example.pack-n',
   kind: 'style-pack',
   version,
   studio: '>=0.1.0',
-  title: 'Catalog Pack',
+  title: 'Fixture Pack Alpha',
   files: {
     pack: 'pack.json',
     runtime: 'runtime.json',
     search: 'search.json',
     thumbnails: 'thumbnails.json',
   },
-  stylePack: { id: 'fixture_pack', name: 'Catalog Pack', description: 'Myths.', presetCount: 197 },
+  stylePack: {
+    id: 'fixture_n',
+    name: 'Fixture Pack Alpha',
+    description: 'Myths.',
+    presetCount: 197,
+  },
   assets: [],
 });
 
@@ -51,11 +56,11 @@ async function release(version: string, extra?: (zip: JSZip) => void) {
   extra?.(zip);
   const archive = await zip.generateAsync({ type: 'uint8array' });
   const entry = {
-    id: 'example.pack-xx',
+    id: 'example.pack-n',
     version,
-    title: 'Catalog Pack',
-    tag: `example.pack-xx-v${version}`,
-    archive: `example.pack-xx-${version}.zip`,
+    title: 'Fixture Pack Alpha',
+    tag: `example.pack-n-v${version}`,
+    archive: `example.pack-n-${version}.zip`,
     sha256: createHash('sha256').update(archive).digest('hex'),
     bytes: archive.byteLength,
   };
@@ -74,7 +79,7 @@ describe('installExtensionArchive', () => {
     installDir = await mkdtemp(path.join(tmpdir(), 'cozy-install-'));
     await installExtensionArchive({ ...(await release('1.0.0')), installDir });
     await installExtensionArchive({ ...(await release('1.1.0')), installDir });
-    const pack = await readFile(path.join(installDir, 'example.pack-xx', 'pack.json'), 'utf8');
+    const pack = await readFile(path.join(installDir, 'example.pack-n', 'pack.json'), 'utf8');
     expect(JSON.parse(pack)).toEqual({ version: '1.1.0' });
     const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     fault.previousCleanup = true;
@@ -86,7 +91,7 @@ describe('installExtensionArchive', () => {
     fault.previousCleanup = false;
     await installExtensionArchive({ ...(await release('1.3.0')), installDir });
     expect(
-      JSON.parse(await readFile(path.join(installDir, 'example.pack-xx', 'pack.json'), 'utf8')),
+      JSON.parse(await readFile(path.join(installDir, 'example.pack-n', 'pack.json'), 'utf8')),
     ).toEqual({ version: '1.3.0' });
   });
 
@@ -104,7 +109,7 @@ describe('installExtensionArchive', () => {
     expect(results.map((result) => result.status)).toEqual(['fulfilled', 'rejected', 'fulfilled']);
     expect(results[1]).toMatchObject({ reason: { message: expect.stringContaining('escapes') } });
 
-    const root = path.join(installDir, 'example.pack-xx');
+    const root = path.join(installDir, 'example.pack-n');
     const installed = JSON.parse(await readFile(path.join(root, 'extension.json'), 'utf8'));
     expect(['1.1.0', '1.3.0']).toContain(installed.version);
     expect(JSON.parse(await readFile(path.join(root, 'pack.json'), 'utf8'))).toEqual({
@@ -148,7 +153,7 @@ describe('installExtensionArchive', () => {
     ).rejects.toThrow('staging cleanup denied');
     Object.assign(fault, { swap: false, stageCleanup: false });
 
-    const pack = await readFile(path.join(installDir, 'example.pack-xx', 'pack.json'), 'utf8');
+    const pack = await readFile(path.join(installDir, 'example.pack-n', 'pack.json'), 'utf8');
     expect(JSON.parse(pack)).toEqual({ version: '1.0.0' });
     expect(existsSync(path.join(installDir, 'outside.txt'))).toBe(false);
   });

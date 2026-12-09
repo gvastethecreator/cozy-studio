@@ -34,7 +34,7 @@ const PRESET: StyleRuntimePreset = {
 function createSlot(overrides: Partial<SelectedStyleSlot> = {}): SelectedStyleSlot {
   return {
     preset: PRESET,
-    packId: 'fixture_pack',
+    packId: 'fixture_i',
     packName: 'Sample Pack G',
     strength: 0.75,
     enabled: true,

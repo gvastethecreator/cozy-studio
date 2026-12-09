@@ -3,7 +3,7 @@
     "id": "SPXA-001",
     "name": "Studio Headshot",
     "sourceName": "Studio Headshot",
-    "packId": "fixture_pack",
+    "packId": "fixture_a",
     "packName": "Sample Pack A",
     "categoryId": "sample-category-1",
     "category": "1. Sample Category 1",
@@ -41,7 +41,7 @@
     ],
     "snapshot": {
       "presetId": "SPXA-001",
-      "packId": "fixture_pack",
+      "packId": "fixture_a",
       "version": 2,
       "name": "Studio Headshot",
       "dna": {
@@ -95,17 +95,17 @@
         ]
       }
     },
-    "snapshotHash": "123d587e11ca6409da5ce57ac87abbcf4dcf45422d373eed5a98a141113f4466",
+    "snapshotHash": "f6cfa10a4d5e92692e1d165df282d4eabde4ae66532b5c6bbd4139da11c90122",
     "editorialRationale": "Remove corporate-subject lock and repeated transferability instructions; keep a photographic identity.",
     "previewState": "stale",
-    "sourcePath": "catalog/renewed/fixture_pack/SPXA-001.yaml",
+    "sourcePath": "catalog/renewed/fixture_a/SPXA-001.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXB-001",
     "name": "Film Noir",
     "sourceName": "Film Noir",
-    "packId": "fixture_pack",
+    "packId": "fixture_b",
     "packName": "Sample Pack B",
     "categoryId": "sample-category-2",
     "category": "1. Sample Category 2",
@@ -143,7 +143,7 @@
     ],
     "snapshot": {
       "presetId": "SPXB-001",
-      "packId": "fixture_pack",
+      "packId": "fixture_b",
       "version": 2,
       "name": "Film Noir",
       "dna": {
@@ -197,17 +197,17 @@
         ]
       }
     },
-    "snapshotHash": "114dc1ba4d87936c254d8bc3376e9337203f7e347b3d483e9cc0e568926f1eae",
+    "snapshotHash": "d348e2cb2d3d83f8795cbffb9902375c1f7d0bac2ff12149a09480bcd28a59de",
     "editorialRationale": "Keep noir lighting while removing broad prohibitions on brightness or happy subjects.",
     "previewState": "stale",
-    "sourcePath": "catalog/renewed/fixture_pack/SPXB-001.yaml",
+    "sourcePath": "catalog/renewed/fixture_b/SPXB-001.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXC-001",
     "name": "Amber Kestrel",
     "sourceName": "Basalt Lantern",
-    "packId": "fixture_pack",
+    "packId": "fixture_c",
     "packName": "Sample Pack C",
     "categoryId": "sample-category-3",
     "category": "1. Sample Category 3",
@@ -245,7 +245,7 @@
     ],
     "snapshot": {
       "presetId": "SPXC-001",
-      "packId": "fixture_pack",
+      "packId": "fixture_c",
       "version": 2,
       "name": "Amber Kestrel",
       "dna": {
@@ -299,17 +299,17 @@
         ]
       }
     },
-    "snapshotHash": "dad1bbabc51a3842b94a7c78364b933bb7bda9d97f86fad8188fadb776e0fc11",
+    "snapshotHash": "b0a0f39fc025ccf83cde01065ac093195a5417013a2042f65fa32157696406a1",
     "editorialRationale": "Keep the historical name as an alias; label the public look Amber Kestrel, not proof of a specific renderer.",
     "previewState": "stale",
-    "sourcePath": "catalog/renewed/fixture_pack/SPXC-001.yaml",
+    "sourcePath": "catalog/renewed/fixture_c/SPXC-001.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXD-001",
     "name": "Cobalt Meadow",
     "sourceName": "Cobalt Meadow",
-    "packId": "fixture_pack",
+    "packId": "fixture_d",
     "packName": "Sample Pack D",
     "categoryId": "sample-category-4",
     "category": "1. Sample Category 4",
@@ -347,7 +347,7 @@
     ],
     "snapshot": {
       "presetId": "SPXD-001",
-      "packId": "fixture_pack",
+      "packId": "fixture_d",
       "version": 2,
       "name": "Cobalt Meadow",
       "dna": {
@@ -401,17 +401,17 @@
         ]
       }
     },
-    "snapshotHash": "0be147f6e06da0d6fc4684877204d566df6a486dc5a353ea425869e60d9c66e1",
+    "snapshotHash": "6bfde30ce846b3cae4577af5119854b4f443116a5b263e3e2f051e0189ffa6d3",
     "editorialRationale": "Separate comic production language from character, page and text assumptions.",
     "previewState": "stale",
-    "sourcePath": "catalog/renewed/fixture_pack/SPXD-001.yaml",
+    "sourcePath": "catalog/renewed/fixture_d/SPXD-001.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXF-001",
     "name": "Oil Painting (Classic)",
     "sourceName": "Oil Painting (Classic)",
-    "packId": "fixture_pack",
+    "packId": "fixture_f",
     "packName": "Sample Pack E",
     "categoryId": "sample-category-5",
     "category": "1. Sample Category 5",
@@ -449,7 +449,7 @@
     ],
     "snapshot": {
       "presetId": "SPXF-001",
-      "packId": "fixture_pack",
+      "packId": "fixture_f",
       "version": 2,
       "name": "Oil Painting (Classic)",
       "dna": {
@@ -503,17 +503,17 @@
         ]
       }
     },
-    "snapshotHash": "f30f679e0c131d3fa4d709726150922e66b84d4e9a0105a521e1d6218637204a",
+    "snapshotHash": "f2065910b229017e112af4e7a1f80f94867111c231ec98d773667cb748825e37",
     "editorialRationale": "Remove negatives that reject realism: representational oil painting remains possible.",
     "previewState": "stale",
-    "sourcePath": "catalog/renewed/fixture_pack/SPXF-001.yaml",
+    "sourcePath": "catalog/renewed/fixture_f/SPXF-001.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXH-001",
     "name": "Haute Couture",
     "sourceName": "Haute Couture",
-    "packId": "fixture_pack",
+    "packId": "fixture_h",
     "packName": "Sample Pack F",
     "categoryId": "sample-category-6",
     "category": "1. Sample Category 6",
@@ -543,7 +543,7 @@
     ],
     "snapshot": {
       "presetId": "SPXH-001",
-      "packId": "fixture_pack",
+      "packId": "fixture_h",
       "version": 2,
       "name": "Haute Couture",
       "dna": {
@@ -588,17 +588,17 @@
         ]
       }
     },
-    "snapshotHash": "aeaefff461342253641be1ff56f587e1ec5ad4393f97ca973cf95c1465e1254f",
+    "snapshotHash": "23aa0ab0a085996171010c6b0be21a579c49e40293693d0cf7e8288657765f3b",
     "editorialRationale": "Wardrobe is an explicit content transformation, not a silent full-scene style change.",
     "previewState": "stale",
-    "sourcePath": "catalog/renewed/fixture_pack/SPXH-001.yaml",
+    "sourcePath": "catalog/renewed/fixture_h/SPXH-001.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXI-001",
     "name": "Dune Orchard",
     "sourceName": "Dune Orchard",
-    "packId": "fixture_pack",
+    "packId": "fixture_i",
     "packName": "Sample Pack G",
     "categoryId": "sample-category-7",
     "category": "1. Sample Category 7",
@@ -628,7 +628,7 @@
     ],
     "snapshot": {
       "presetId": "SPXI-001",
-      "packId": "fixture_pack",
+      "packId": "fixture_i",
       "version": 2,
       "name": "Dune Orchard",
       "dna": {
@@ -668,17 +668,17 @@
         ]
       }
     },
-    "snapshotHash": "444bd7856da3a1450840a73843a758190b3b6f68befebac7437dd5c9fd5442c5",
+    "snapshotHash": "40c8600ce42ad9a173ea559c9aee20cecebba59cc26b0981b3a7a337cecbca09",
     "editorialRationale": "Material modifier with a required target, not a replacement composition.",
     "previewState": "stale",
-    "sourcePath": "catalog/renewed/fixture_pack/SPXI-001.yaml",
+    "sourcePath": "catalog/renewed/fixture_i/SPXI-001.yaml",
     "supportedTasks": ["texture_generate", "image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXJ-001",
     "name": "Ember Pillar",
     "sourceName": "Ember Pillar",
-    "packId": "fixture_pack",
+    "packId": "fixture_j",
     "packName": "Sample Pack H",
     "categoryId": "sample-category-8",
     "category": "1. Sample Category 8",
@@ -716,7 +716,7 @@
     ],
     "snapshot": {
       "presetId": "SPXJ-001",
-      "packId": "fixture_pack",
+      "packId": "fixture_j",
       "version": 2,
       "name": "Ember Pillar",
       "dna": {
@@ -767,17 +767,17 @@
         ]
       }
     },
-    "snapshotHash": "b0d93b996c2d739e72568bcf9de96ee93182b97800aba78838b4bc83f6044703",
+    "snapshotHash": "5d9302955f0473538d720a2f1274ca9949b878ae77fb83b3e1874ba2de4ccc08",
     "editorialRationale": "Multi-view structure is opt-in; a preservation mode cannot honestly promise full cubist spatial disassembly.",
     "previewState": "stale",
-    "sourcePath": "catalog/renewed/fixture_pack/SPXJ-001.yaml",
+    "sourcePath": "catalog/renewed/fixture_j/SPXJ-001.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXL-001",
     "name": "Zephyr Neo-Noir Sideview",
     "sourceName": "Zephyr Neo-Noir Sideview",
-    "packId": "fixture_pack",
+    "packId": "fixture_l",
     "packName": "Sample Pack I",
     "categoryId": "sample-category-9",
     "category": "1. Sample Category 9",
@@ -826,7 +826,7 @@
     ],
     "snapshot": {
       "presetId": "SPXL-001",
-      "packId": "fixture_pack",
+      "packId": "fixture_l",
       "version": 2,
       "name": "Zephyr Neo-Noir Sideview",
       "dna": {
@@ -881,18 +881,18 @@
         ]
       }
     },
-    "snapshotHash": "fb582cbbed7ad03b483f53902e06f48900311d21f2d855354efedb40793b8a20",
+    "snapshotHash": "6669fff69e876a45310aa9eced8ff5e51ffef281bb5c9a128ddf8780f0c56149",
     "editorialRationale": "Retain the reference label, remove level scenery and make side-view/HUD contracts explicit.",
     "previewState": "stale",
-    "sourcePath": "catalog/renewed/fixture_pack/SPXL-001.yaml",
+    "sourcePath": "catalog/renewed/fixture_l/SPXL-001.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXN-001",
     "name": "Fern Quiver",
     "sourceName": "Fern Quiver",
-    "packId": "fixture_pack",
-    "packName": "Catalog Pack",
+    "packId": "fixture_n",
+    "packName": "Fixture Pack Alpha",
     "categoryId": "sample-category-10",
     "category": "1. Sample Category 10",
     "kind": "full_style",
@@ -929,7 +929,7 @@
     ],
     "snapshot": {
       "presetId": "SPXN-001",
-      "packId": "fixture_pack",
+      "packId": "fixture_n",
       "version": 2,
       "name": "Fern Quiver",
       "dna": {
@@ -983,17 +983,17 @@
         ]
       }
     },
-    "snapshotHash": "b06a47fb42fbe7e48f04639fa159e2e6b9ddafcd5b331193a6cd477cfff66e11",
+    "snapshotHash": "ce6895c505d3a35a027cf2f8fd9a7eeb2de535c983e000fbfe12b1a80f50447f",
     "editorialRationale": "Replace repetitive keyword expansion with a concrete edge, value and material system.",
     "previewState": "stale",
-    "sourcePath": "catalog/renewed/fixture_pack/SPXN-001.yaml",
+    "sourcePath": "catalog/renewed/fixture_n/SPXN-001.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXO-001",
     "name": "Garnet Ripple",
     "sourceName": "Garnet Ripple",
-    "packId": "fixture_pack",
+    "packId": "fixture_o",
     "packName": "Sample Pack J",
     "categoryId": "sample-category-11",
     "category": "1. Sample Category 11",
@@ -1035,7 +1035,7 @@
     ],
     "snapshot": {
       "presetId": "SPXO-001",
-      "packId": "fixture_pack",
+      "packId": "fixture_o",
       "version": 2,
       "name": "Garnet Ripple",
       "dna": {
@@ -1081,17 +1081,17 @@
         ]
       }
     },
-    "snapshotHash": "a01ef16354be1b1d0a19beb1e8e642032aee0ac64c3bbf528ceda00543fc9a63",
+    "snapshotHash": "2801e15cd54f3de4b06800419fb37652a6d27c462e632b5441ca1c5b65257bfd",
     "editorialRationale": "Reduce the enormous negative list to specific visual failures; mechanical redesign requires permission.",
     "previewState": "stale",
-    "sourcePath": "catalog/renewed/fixture_pack/SPXO-001.yaml",
+    "sourcePath": "catalog/renewed/fixture_o/SPXO-001.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXQ-001",
     "name": "Harbor Sextant",
     "sourceName": "Indigo Thimble",
-    "packId": "fixture_pack",
+    "packId": "fixture_q",
     "packName": "Sample Pack K",
     "categoryId": "sample-category-12",
     "category": "1. Sample Category 12",
@@ -1129,7 +1129,7 @@
     ],
     "snapshot": {
       "presetId": "SPXQ-001",
-      "packId": "fixture_pack",
+      "packId": "fixture_q",
       "version": 2,
       "name": "Harbor Sextant",
       "dna": {
@@ -1183,17 +1183,17 @@
         ]
       }
     },
-    "snapshotHash": "3105643660cbb9e1c949d91626b3d75dea1c736a2bc4c9c367d0dd27b2158d7e",
+    "snapshotHash": "4c09bd6fa5b890f6f956864e83d0fac6e9b6dbfa638e87fdb3c171c6a9b90521",
     "editorialRationale": "Keep the approved public identity Harbor Sextant and make camera preservation genuinely possible.",
     "previewState": "stale",
-    "sourcePath": "catalog/renewed/fixture_pack/SPXQ-001.yaml",
+    "sourcePath": "catalog/renewed/fixture_q/SPXQ-001.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-001",
     "name": "Juniper Vessel",
     "sourceName": "Juniper Vessel",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-13",
     "category": "1. Sample Category 13",
@@ -1230,7 +1230,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-001",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Juniper Vessel",
       "dna": {
@@ -1280,17 +1280,17 @@
         ]
       }
     },
-    "snapshotHash": "847d541ad0912b930c42394f8f2aa70b719e19e58d59d4ee9da99b3a105d67ed",
+    "snapshotHash": "da2a9994b4b99cb4526903342dff0a7beaa821bb077007ba28dc968a5e9fb55d",
     "editorialRationale": "A full style with an explicit aesthetic, subject_treatment, color_and_tone, lighting_and_shadow, texture_and_material, atmosphere_and_mood, rendering_and_quality scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-001.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-001.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-002",
     "name": "Kelp Wicket",
     "sourceName": "Kelp Wicket",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-13",
     "category": "1. Sample Category 13",
@@ -1327,7 +1327,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-002",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Kelp Wicket",
       "dna": {
@@ -1377,17 +1377,17 @@
         ]
       }
     },
-    "snapshotHash": "7d575778b31278bfd71292e90aa96c1c7d787113f8ff5fc87be2f5372d465c9d",
+    "snapshotHash": "14fcf3f86edb7ad0813fd9bef5a1d101ae47acd390f8925f6576b2240679de82",
     "editorialRationale": "A full style with an explicit aesthetic, subject_treatment, color_and_tone, lighting_and_shadow, texture_and_material, atmosphere_and_mood, rendering_and_quality scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-002.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-002.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-003",
     "name": "Linen Anchor",
     "sourceName": "Linen Anchor",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-13",
     "category": "1. Sample Category 13",
@@ -1424,7 +1424,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-003",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Linen Anchor",
       "dna": {
@@ -1474,17 +1474,17 @@
         ]
       }
     },
-    "snapshotHash": "daa31a38d48f80e6252bf426937d0ea715c8fd5456df0f3a721ea77c99985f92",
+    "snapshotHash": "bb306c3623d1c2c347ce6b1f251721a39586a9c23fa831f2651494f9ab091cdb",
     "editorialRationale": "A full style with an explicit aesthetic, subject_treatment, color_and_tone, lighting_and_shadow, texture_and_material, atmosphere_and_mood, rendering_and_quality scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-003.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-003.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-004",
     "name": "Moss Bramble",
     "sourceName": "Moss Bramble",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-13",
     "category": "1. Sample Category 13",
@@ -1521,7 +1521,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-004",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Moss Bramble",
       "dna": {
@@ -1571,17 +1571,17 @@
         ]
       }
     },
-    "snapshotHash": "861f776b019f1429178ad4c43f870f35505f8bbe8020ebc5bd1e74bd17acb2c4",
+    "snapshotHash": "0c9b74f8c891a58962e12a243babe062df5a3dfaaa959a11d65033c23ffab75c",
     "editorialRationale": "A full style with an explicit aesthetic, subject_treatment, color_and_tone, lighting_and_shadow, texture_and_material, atmosphere_and_mood, rendering_and_quality scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-004.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-004.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-005",
     "name": "Nickel Cinder",
     "sourceName": "Nickel Cinder",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-13",
     "category": "1. Sample Category 13",
@@ -1618,7 +1618,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-005",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Nickel Cinder",
       "dna": {
@@ -1668,17 +1668,17 @@
         ]
       }
     },
-    "snapshotHash": "44b13d47b3f668c0da74ae4c295b94b7d1bdf28d890c013078fc9dc868dec4fa",
+    "snapshotHash": "c00e8750ea290588c298da37699ab5f157de608e609f80fd29e77dff00d0d551",
     "editorialRationale": "A full style with an explicit aesthetic, subject_treatment, color_and_tone, lighting_and_shadow, texture_and_material, atmosphere_and_mood, rendering_and_quality scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-005.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-005.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-006",
     "name": "Onyx Dovetail",
     "sourceName": "Onyx Dovetail",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-13",
     "category": "1. Sample Category 13",
@@ -1715,7 +1715,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-006",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Onyx Dovetail",
       "dna": {
@@ -1765,17 +1765,17 @@
         ]
       }
     },
-    "snapshotHash": "b4b7103b3b42500fb7cb634e4ed965cc9a94a83ee876422d91d5cb12eae1cad5",
+    "snapshotHash": "24b953a42b06f29a1e6e78dcef4566dec00540476f3a01ca67a51dd053a6d9f8",
     "editorialRationale": "A full style with an explicit aesthetic, subject_treatment, color_and_tone, lighting_and_shadow, texture_and_material, atmosphere_and_mood, rendering_and_quality scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-006.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-006.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-007",
     "name": "Pewter Kestrel",
     "sourceName": "Pewter Kestrel",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-13",
     "category": "1. Sample Category 13",
@@ -1808,7 +1808,7 @@
     "avoidRules": ["generic anime face replacement", "airbrush everywhere", "glossy plastic skin"],
     "snapshot": {
       "presetId": "SPXR-007",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Pewter Kestrel",
       "dna": {
@@ -1858,17 +1858,17 @@
         ]
       }
     },
-    "snapshotHash": "4a0961d818f42b2cd433f951bdf85d96f2c0b29f8f189229c47c48eb2fc39b2e",
+    "snapshotHash": "0224ff7268dabe503aebd3031b54a489ad87d7865833ccc950fe5cb936b95664",
     "editorialRationale": "A full style with an explicit aesthetic, subject_treatment, color_and_tone, lighting_and_shadow, texture_and_material, atmosphere_and_mood, rendering_and_quality scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-007.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-007.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-008",
     "name": "Quartz Lantern",
     "sourceName": "Quartz Lantern",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-13",
     "category": "1. Sample Category 13",
@@ -1905,7 +1905,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-008",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Quartz Lantern",
       "dna": {
@@ -1955,17 +1955,17 @@
         ]
       }
     },
-    "snapshotHash": "b9c9b06d4cd77f0e548665aa7ecb0bc2d0259d538f63959040ee5d39900265a0",
+    "snapshotHash": "4a9f6287972077fe985def84a4d3a7ad8756acc7d34a02cf04e76e839cfd8602",
     "editorialRationale": "A full style with an explicit aesthetic, subject_treatment, color_and_tone, lighting_and_shadow, texture_and_material, atmosphere_and_mood, rendering_and_quality scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-008.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-008.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-009",
     "name": "Russet Meadow",
     "sourceName": "Russet Meadow",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-13",
     "category": "1. Sample Category 13",
@@ -2002,7 +2002,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-009",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Russet Meadow",
       "dna": {
@@ -2052,17 +2052,17 @@
         ]
       }
     },
-    "snapshotHash": "34cb4bfe08a5f6ab1be8481753f8c8368d7471f1add400f11208fdfaba1fb597",
+    "snapshotHash": "81de7ee0ce43dcd979a9ee0626a35141cfa7e67c02c6c1a4072fc43fcddbf079",
     "editorialRationale": "A full style with an explicit aesthetic, subject_treatment, color_and_tone, lighting_and_shadow, texture_and_material, atmosphere_and_mood, rendering_and_quality scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-009.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-009.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-010",
     "name": "Saffron Orchard",
     "sourceName": "Saffron Orchard",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-13",
     "category": "1. Sample Category 13",
@@ -2099,7 +2099,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-010",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Saffron Orchard",
       "dna": {
@@ -2149,17 +2149,17 @@
         ]
       }
     },
-    "snapshotHash": "02eb78222d6eaded6d50767101a93d8d7e677c52b02b66e903afe41c1ce20eb8",
+    "snapshotHash": "79b8553519ab5f53958b773f61b369d83708fe68d760a07b8a50a8f198a93ece",
     "editorialRationale": "A full style with an explicit aesthetic, subject_treatment, color_and_tone, lighting_and_shadow, texture_and_material, atmosphere_and_mood, rendering_and_quality scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-010.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-010.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-011",
     "name": "Tidal Pillar",
     "sourceName": "Tidal Pillar",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-14",
     "category": "2. Sample Category 14",
@@ -2196,7 +2196,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-011",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Tidal Pillar",
       "dna": {
@@ -2246,17 +2246,17 @@
         ]
       }
     },
-    "snapshotHash": "8c645f50612da7972fb46be0fcb0c7135f3e8fc2a41b1b75a23d2d398233ee2d",
+    "snapshotHash": "42c0d1dec38cba2509cfdd281a57cbf0d72a75c50ee28f61891f352124758c17",
     "editorialRationale": "A full style with an explicit aesthetic, subject_treatment, color_and_tone, lighting_and_shadow, texture_and_material, atmosphere_and_mood, rendering_and_quality scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-011.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-011.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-012",
     "name": "Umber Quiver",
     "sourceName": "Umber Quiver",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-14",
     "category": "2. Sample Category 14",
@@ -2293,7 +2293,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-012",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Umber Quiver",
       "dna": {
@@ -2343,17 +2343,17 @@
         ]
       }
     },
-    "snapshotHash": "01f6cba1d49508502d918403dbd46b757275ffbd209b95c9561c7d47d36658c4",
+    "snapshotHash": "e3e21ca8d829799fa4b5948a0841fb1ab4f82a46ebced5f43738497ef90b7584",
     "editorialRationale": "A full style with an explicit aesthetic, subject_treatment, color_and_tone, lighting_and_shadow, texture_and_material, atmosphere_and_mood, rendering_and_quality scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-012.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-012.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-013",
     "name": "Velvet Ripple",
     "sourceName": "Velvet Ripple",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-14",
     "category": "2. Sample Category 14",
@@ -2390,7 +2390,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-013",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Velvet Ripple",
       "dna": {
@@ -2440,17 +2440,17 @@
         ]
       }
     },
-    "snapshotHash": "d367790e84aaf5107ba466da3a22bbb369c491b6064aaf68104755a5d4addda4",
+    "snapshotHash": "4cfcdd0aeaff9b7fc6ed5bfb2695b935f192dd70fb5e6346d2a45f8cd521c8ba",
     "editorialRationale": "A full style with an explicit aesthetic, subject_treatment, color_and_tone, lighting_and_shadow, texture_and_material, atmosphere_and_mood, rendering_and_quality scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-013.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-013.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-014",
     "name": "Willow Sextant",
     "sourceName": "Willow Sextant",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-14",
     "category": "2. Sample Category 14",
@@ -2487,7 +2487,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-014",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Willow Sextant",
       "dna": {
@@ -2537,17 +2537,17 @@
         ]
       }
     },
-    "snapshotHash": "3beaed123f99e7018edc41e48c57a17e372f976ec5afee81020282e4a1461530",
+    "snapshotHash": "7a1ff38bc69aa9692ea2ce225d00bd1febfc5564ed591d654ba79b126a160676",
     "editorialRationale": "A full style with an explicit aesthetic, subject_treatment, color_and_tone, lighting_and_shadow, texture_and_material, atmosphere_and_mood, rendering_and_quality scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-014.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-014.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-015",
     "name": "Yarrow Thimble",
     "sourceName": "Yarrow Thimble",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-14",
     "category": "2. Sample Category 14",
@@ -2584,7 +2584,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-015",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Yarrow Thimble",
       "dna": {
@@ -2634,17 +2634,17 @@
         ]
       }
     },
-    "snapshotHash": "00d64558dac1402c1e1b89ca62f3641a373bd78f03c1203be30b199f0941c13f",
+    "snapshotHash": "39d8b9691eb4add5f048f7733a305dac17a521411e0c14601e4a0a5442e89129",
     "editorialRationale": "A full style with an explicit aesthetic, subject_treatment, color_and_tone, lighting_and_shadow, texture_and_material, atmosphere_and_mood, rendering_and_quality scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-015.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-015.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-016",
     "name": "Zinc Vessel",
     "sourceName": "Zinc Vessel",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-14",
     "category": "2. Sample Category 14",
@@ -2677,7 +2677,7 @@
     "avoidRules": ["thick impasto", "automatic gold icon background", "uniform stroke stripes"],
     "snapshot": {
       "presetId": "SPXR-016",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Zinc Vessel",
       "dna": {
@@ -2727,17 +2727,17 @@
         ]
       }
     },
-    "snapshotHash": "92ccb047ba907fe594f4713b6b80898c947b09fb2bf8f70edaa883592f71a885",
+    "snapshotHash": "723587d30ce653b3af0119e4f5169f0bb19b84e43f414df68fff10b21a7a98d5",
     "editorialRationale": "A full style with an explicit aesthetic, subject_treatment, color_and_tone, lighting_and_shadow, texture_and_material, atmosphere_and_mood, rendering_and_quality scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-016.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-016.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-017",
     "name": "Amber Anchor",
     "sourceName": "Amber Anchor",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-14",
     "category": "2. Sample Category 14",
@@ -2774,7 +2774,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-017",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Amber Anchor",
       "dna": {
@@ -2824,17 +2824,17 @@
         ]
       }
     },
-    "snapshotHash": "770e6063e235f083b9177e67682b896d116dfdf94dab74bb02169458436ae368",
+    "snapshotHash": "46b08a54926adbb0408a7e6aa09f8664fa285fac6faf3abe28eab84e50efb38e",
     "editorialRationale": "A full style with an explicit aesthetic, subject_treatment, color_and_tone, lighting_and_shadow, texture_and_material, atmosphere_and_mood, rendering_and_quality scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-017.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-017.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-018",
     "name": "Basalt Bramble",
     "sourceName": "Basalt Bramble",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-14",
     "category": "2. Sample Category 14",
@@ -2871,7 +2871,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-018",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Basalt Bramble",
       "dna": {
@@ -2921,17 +2921,17 @@
         ]
       }
     },
-    "snapshotHash": "0f93af7e4f04d446f06e022703fb38b4f0ef5e3c87f13ec016cd6340ce19c9d0",
+    "snapshotHash": "680c3bd9e230fa3ceef1dd4e67f799b66aaf4ea0ded6a873523af82b6593c507",
     "editorialRationale": "A full style with an explicit aesthetic, subject_treatment, color_and_tone, lighting_and_shadow, texture_and_material, atmosphere_and_mood, rendering_and_quality scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-018.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-018.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-019",
     "name": "Cobalt Cinder",
     "sourceName": "Cobalt Cinder",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-14",
     "category": "2. Sample Category 14",
@@ -2968,7 +2968,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-019",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Cobalt Cinder",
       "dna": {
@@ -3018,17 +3018,17 @@
         ]
       }
     },
-    "snapshotHash": "02aed854ed0fe4196a6ef04bfb4e5633ac4f74b30a8b828357f2d4f0288cafa4",
+    "snapshotHash": "2a62d5d212189c51f7050f54688472431da826f2e45e3c8cb54fd5b524bfb182",
     "editorialRationale": "A full style with an explicit aesthetic, subject_treatment, color_and_tone, lighting_and_shadow, texture_and_material, atmosphere_and_mood, rendering_and_quality scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-019.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-019.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-020",
     "name": "Dune Dovetail",
     "sourceName": "Dune Dovetail",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-14",
     "category": "2. Sample Category 14",
@@ -3065,7 +3065,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-020",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Dune Dovetail",
       "dna": {
@@ -3115,17 +3115,17 @@
         ]
       }
     },
-    "snapshotHash": "09dd730f026631f66a9f75d45aa93c77912096b915d962bf9e70046e280772a8",
+    "snapshotHash": "e1c488082f7db5afe15526bcf4f53e8fa2140bdbf5ae0eacd8dbdb53202805af",
     "editorialRationale": "A full style with an explicit aesthetic, subject_treatment, color_and_tone, lighting_and_shadow, texture_and_material, atmosphere_and_mood, rendering_and_quality scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-020.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-020.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-021",
     "name": "Ember Kestrel",
     "sourceName": "Ember Kestrel",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-15",
     "category": "3. Sample Category 15",
@@ -3150,7 +3150,7 @@
     "avoidRules": ["adjacent dark forms merging", "important pale detail clipping"],
     "snapshot": {
       "presetId": "SPXR-021",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Ember Kestrel",
       "dna": {
@@ -3182,17 +3182,17 @@
         ]
       }
     },
-    "snapshotHash": "b56926cacc00f209afa4e6a26b033f1048d0a15441e7777f0a472c464e494b06",
+    "snapshotHash": "2504cb1f418d08351811ddebe43af5fcd4e405caa3c9df0bb8f671e5477b2ec5",
     "editorialRationale": "A modifier with an explicit color_and_tone scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-021.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-021.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-022",
     "name": "Fern Lantern",
     "sourceName": "Fern Lantern",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-15",
     "category": "3. Sample Category 15",
@@ -3221,7 +3221,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-022",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Fern Lantern",
       "dna": {
@@ -3257,17 +3257,17 @@
         ]
       }
     },
-    "snapshotHash": "d2354fce64fbc72e25065ff002babd8270ae345782a21a3872ef6945b68da198",
+    "snapshotHash": "c818cce9c8b57c4cb38bd55b0ae33d11b936fd0f2993c91d45ac8d5efec9089d",
     "editorialRationale": "A modifier with an explicit lighting_and_shadow scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-022.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-022.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-023",
     "name": "Garnet Meadow",
     "sourceName": "Garnet Meadow",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-15",
     "category": "3. Sample Category 15",
@@ -3296,7 +3296,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-023",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Garnet Meadow",
       "dna": {
@@ -3332,17 +3332,17 @@
         ]
       }
     },
-    "snapshotHash": "305cf74976690c5183d576f6955919e185bdf7003643189b71d1edfb4c43930e",
+    "snapshotHash": "8a1b4f2852270d39294a3e1ca4b712c25528685b2fc7d2ee2f44dc05eafbde94",
     "editorialRationale": "A modifier with an explicit lighting_and_shadow scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-023.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-023.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-024",
     "name": "Harbor Orchard",
     "sourceName": "Harbor Orchard",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-15",
     "category": "3. Sample Category 15",
@@ -3367,7 +3367,7 @@
     "avoidRules": ["orange skin clipping", "teal tint on every surface", "lost identifying colors"],
     "snapshot": {
       "presetId": "SPXR-024",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Harbor Orchard",
       "dna": {
@@ -3403,17 +3403,17 @@
         ]
       }
     },
-    "snapshotHash": "5f4e2ed5f81deb118bfd7f3aecb62e876cb638a55111ec57e51454d34ea7fd4b",
+    "snapshotHash": "72db31b2a4c6f1450230efcef4251d1bc1d3505cc01aae38f15b3aee2e3fe2e7",
     "editorialRationale": "A modifier with an explicit color_and_tone scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-024.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-024.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-025",
     "name": "Indigo Pillar",
     "sourceName": "Indigo Pillar",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-15",
     "category": "3. Sample Category 15",
@@ -3442,7 +3442,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-025",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Indigo Pillar",
       "dna": {
@@ -3478,17 +3478,17 @@
         ]
       }
     },
-    "snapshotHash": "81326bbd1719e7d2f3da033eaec5c25bf3cfc5350cb60e0796768c99bd7da16a",
+    "snapshotHash": "202900307c84e69fdbf4acbd98fe39c40e1e55ae4020f07cdf404755d8029f1a",
     "editorialRationale": "A modifier with an explicit color_and_tone scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-025.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-025.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-026",
     "name": "Juniper Quiver",
     "sourceName": "Juniper Quiver",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-15",
     "category": "3. Sample Category 15",
@@ -3517,7 +3517,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-026",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Juniper Quiver",
       "dna": {
@@ -3553,17 +3553,17 @@
         ]
       }
     },
-    "snapshotHash": "2af21c059682f5f1727668a658ea561b8ec09f2cd467eecedb4e33486e1ade32",
+    "snapshotHash": "e7576befba1c05e4fbc383e8570ebd0512393fc91df088250bda69aa18996ff6",
     "editorialRationale": "A modifier with an explicit color_and_tone scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-026.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-026.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-027",
     "name": "Kelp Ripple",
     "sourceName": "Kelp Ripple",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-15",
     "category": "3. Sample Category 15",
@@ -3592,7 +3592,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-027",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Kelp Ripple",
       "dna": {
@@ -3628,17 +3628,17 @@
         ]
       }
     },
-    "snapshotHash": "c8857604f38b469941982ded7e170f61c28fb6d6695d038cde033801027e0e00",
+    "snapshotHash": "198cecd4dadcb3a810edb76b4ddeb63836ba75dcac283e7b7a046583589ff3a2",
     "editorialRationale": "A modifier with an explicit lighting_and_shadow scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-027.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-027.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-028",
     "name": "Linen Sextant",
     "sourceName": "Linen Sextant",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-15",
     "category": "3. Sample Category 15",
@@ -3663,7 +3663,7 @@
     "avoidRules": ["white haze erasing form", "clipped pale edges", "missing grounding shadows"],
     "snapshot": {
       "presetId": "SPXR-028",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Linen Sextant",
       "dna": {
@@ -3699,17 +3699,17 @@
         ]
       }
     },
-    "snapshotHash": "efb2a011ab7cff0aca7f8c81b93282ad9466af1db959569cc5165b1fca4e80ff",
+    "snapshotHash": "07d6d45ac4fa4600083ac5f75dd1de444b9b4961045be63ac2bc632f4402c9c2",
     "editorialRationale": "A modifier with an explicit lighting_and_shadow scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-028.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-028.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-029",
     "name": "Moss Thimble",
     "sourceName": "Moss Thimble",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-15",
     "category": "3. Sample Category 15",
@@ -3738,7 +3738,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-029",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Moss Thimble",
       "dna": {
@@ -3774,17 +3774,17 @@
         ]
       }
     },
-    "snapshotHash": "b49ee234fc524c826444c3600c41dcc5b9e69d04b932de8ff7b3c74dbbe383d4",
+    "snapshotHash": "30d90627b0d79dc4c57857a27cf7751ef84f85594d4077ea541b223cfdf76cec",
     "editorialRationale": "A modifier with an explicit color_and_tone scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-029.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-029.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-030",
     "name": "Nickel Vessel",
     "sourceName": "Nickel Vessel",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-15",
     "category": "3. Sample Category 15",
@@ -3813,7 +3813,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-030",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Nickel Vessel",
       "dna": {
@@ -3849,17 +3849,17 @@
         ]
       }
     },
-    "snapshotHash": "f9e09a4a732e06aa1254dc13ae23e8899ca4c7459a3a86da180f31c28a95c20c",
+    "snapshotHash": "e486c35980e87bf5778f0eabe38d60c265ee97aff5ab0a9e9825649b70e0d891",
     "editorialRationale": "A modifier with an explicit lighting_and_shadow scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-030.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-030.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-031",
     "name": "Onyx Wicket",
     "sourceName": "Onyx Wicket",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-16",
     "category": "4. Sample Category 16",
@@ -3888,7 +3888,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-031",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Onyx Wicket",
       "dna": {
@@ -3924,17 +3924,17 @@
         ]
       }
     },
-    "snapshotHash": "c5e10b6c9292f38ce3bd9f204411b806a80b212f123db0c27ec9f989980209e8",
+    "snapshotHash": "1db9679471e0a21d44eaa95dc9b63c9731d6dcc6f26557c72993925c1fae7727",
     "editorialRationale": "A modifier with an explicit color_and_tone, texture_and_material scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-031.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-031.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-032",
     "name": "Pewter Anchor",
     "sourceName": "Pewter Anchor",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-16",
     "category": "4. Sample Category 16",
@@ -3963,7 +3963,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-032",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Pewter Anchor",
       "dna": {
@@ -3999,17 +3999,17 @@
         ]
       }
     },
-    "snapshotHash": "27aaeba3db83a3fc408f2bf2f5a882eba938513357050b1f9bc1b068aeb5922b",
+    "snapshotHash": "d71bf3173a80a59f18dea72609abdeafdd7901ae0a66becd0b631affdc54f05b",
     "editorialRationale": "A modifier with an explicit color_and_tone, texture_and_material scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-032.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-032.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-033",
     "name": "Quartz Bramble",
     "sourceName": "Quartz Bramble",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-16",
     "category": "4. Sample Category 16",
@@ -4034,7 +4034,7 @@
     "avoidRules": ["glossy clear coat", "waxy skin-like translucency", "unrequested crack network"],
     "snapshot": {
       "presetId": "SPXR-033",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Quartz Bramble",
       "dna": {
@@ -4070,17 +4070,17 @@
         ]
       }
     },
-    "snapshotHash": "8a56ec413f13492c4bca2cf3e10488da31e8bd2d8fe6cf9d9cc3f86b317792ba",
+    "snapshotHash": "eb6a16cf6b03bd63f82c5ff3e778d914367d354023bac7b6b302f3fa6cb0709d",
     "editorialRationale": "A modifier with an explicit color_and_tone, texture_and_material scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-033.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-033.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-034",
     "name": "Russet Cinder",
     "sourceName": "Russet Cinder",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-16",
     "category": "4. Sample Category 16",
@@ -4109,7 +4109,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-034",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Russet Cinder",
       "dna": {
@@ -4145,17 +4145,17 @@
         ]
       }
     },
-    "snapshotHash": "6820f63556312525b34421c9f8c48d15bef0e69601f36b3847fd6fc5114e038b",
+    "snapshotHash": "707c57fc5f301b9bd94b3235f01a0679fa416bc245afea24346d02eccb800de7",
     "editorialRationale": "A modifier with an explicit color_and_tone, texture_and_material scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-034.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-034.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-035",
     "name": "Saffron Dovetail",
     "sourceName": "Saffron Dovetail",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-16",
     "category": "4. Sample Category 16",
@@ -4180,7 +4180,7 @@
     "avoidRules": ["shaggy fur instead of felt", "knitted loops", "fuzzy halo erasing silhouette"],
     "snapshot": {
       "presetId": "SPXR-035",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Saffron Dovetail",
       "dna": {
@@ -4216,17 +4216,17 @@
         ]
       }
     },
-    "snapshotHash": "e327dd12f0ac2e3036c80ffae270b6e7974f5899335cfb6d3ee55f822d9fb9a1",
+    "snapshotHash": "2a58bb0223cab160139197610c9b10f85193236d514ad735693c4435a8e5bbe3",
     "editorialRationale": "A modifier with an explicit texture_and_material scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-035.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-035.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-036",
     "name": "Tidal Kestrel",
     "sourceName": "Tidal Kestrel",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-16",
     "category": "4. Sample Category 16",
@@ -4251,7 +4251,7 @@
     "avoidRules": ["latex gloss", "random torn leather", "uniform crack wallpaper"],
     "snapshot": {
       "presetId": "SPXR-036",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Tidal Kestrel",
       "dna": {
@@ -4287,17 +4287,17 @@
         ]
       }
     },
-    "snapshotHash": "ad24a2bb9b2dc422cda9fb8c45e0d9daa9fa4f91a9bb2d9c42966a44fc97b76d",
+    "snapshotHash": "6b3d829496e98f0f682a9ba98a3a764964f99b53df84a03ad95263617061bdb9",
     "editorialRationale": "A modifier with an explicit color_and_tone, texture_and_material scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-036.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-036.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-037",
     "name": "Umber Lantern",
     "sourceName": "Umber Lantern",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-16",
     "category": "4. Sample Category 16",
@@ -4322,7 +4322,7 @@
     "avoidRules": ["automatic wax drips", "glass transparency", "melting without permission"],
     "snapshot": {
       "presetId": "SPXR-037",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Umber Lantern",
       "dna": {
@@ -4358,17 +4358,17 @@
         ]
       }
     },
-    "snapshotHash": "dc840a6948e26661eed0ce14c74a328e37a3b16cd60a8381c04fbce8750e4683",
+    "snapshotHash": "616d1cc49d198b16365b27485b1c7c4528f36a69723e9b9decb0bc7982e144de",
     "editorialRationale": "A modifier with an explicit texture_and_material scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-037.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-037.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-038",
     "name": "Velvet Meadow",
     "sourceName": "Velvet Meadow",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-16",
     "category": "4. Sample Category 16",
@@ -4393,7 +4393,7 @@
     "avoidRules": ["large dirt stains", "repeating fleck pattern", "unrequested torn holes"],
     "snapshot": {
       "presetId": "SPXR-038",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Velvet Meadow",
       "dna": {
@@ -4429,17 +4429,17 @@
         ]
       }
     },
-    "snapshotHash": "677b4e2c8ea49d4c97de48c134b317845aca97aed76fb9548d0fe22c1e52376b",
+    "snapshotHash": "a6813fe3c553769a245ecdc6237acf092f9bf31a2ba720238bb0a15ab91369fb",
     "editorialRationale": "A modifier with an explicit color_and_tone, texture_and_material scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-038.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-038.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-039",
     "name": "Willow Orchard",
     "sourceName": "Willow Orchard",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-16",
     "category": "4. Sample Category 16",
@@ -4468,7 +4468,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-039",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Willow Orchard",
       "dna": {
@@ -4504,17 +4504,17 @@
         ]
       }
     },
-    "snapshotHash": "663b19a43a284a8e3b358a4471fe2437ac19015ea6fd4c820b317eecf96b028f",
+    "snapshotHash": "59e5b132b461a4969a73dd2e0d2af06b746f7475f23550366a1f0595bdfe4111",
     "editorialRationale": "A modifier with an explicit texture_and_material scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-039.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-039.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-040",
     "name": "Yarrow Pillar",
     "sourceName": "Yarrow Pillar",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-16",
     "category": "4. Sample Category 16",
@@ -4539,7 +4539,7 @@
     "avoidRules": ["chrome shine", "rubber-like deformation", "featureless dark coating"],
     "snapshot": {
       "presetId": "SPXR-040",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Yarrow Pillar",
       "dna": {
@@ -4575,17 +4575,17 @@
         ]
       }
     },
-    "snapshotHash": "6d59101785a7d9a11d6d4ba806948b62311df3e1653e10e6e04e8b4d27a10fa5",
+    "snapshotHash": "a6fe17591561e658c0517ee610ea0ef644626c45725bc4ebd8cf5f8e179abb23",
     "editorialRationale": "A modifier with an explicit color_and_tone, texture_and_material scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-040.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-040.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-041",
     "name": "Zinc Quiver",
     "sourceName": "Zinc Quiver",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-17",
     "category": "5. Sample Category 17",
@@ -4615,7 +4615,7 @@
     "avoidRules": ["diamond-isometric ground", "visible horizon", "inconsistent debris scale"],
     "snapshot": {
       "presetId": "SPXR-041",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Zinc Quiver",
       "dna": {
@@ -4662,17 +4662,17 @@
         ]
       }
     },
-    "snapshotHash": "8a3b9907e014c7ec210fde695e32ab50663898e0b160e9a01fa75e11f6936ee3",
+    "snapshotHash": "06b58695550be8eb29903d30d657994bc1efe6f1b78f4e8a5074ade384433ec7",
     "editorialRationale": "A representation profile with an explicit aesthetic, subject_treatment, camera_and_composition, rendering_and_quality scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-041.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-041.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-042",
     "name": "Amber Sextant",
     "sourceName": "Amber Sextant",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-17",
     "category": "5. Sample Category 17",
@@ -4706,7 +4706,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-042",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Amber Sextant",
       "dna": {
@@ -4753,17 +4753,17 @@
         ]
       }
     },
-    "snapshotHash": "a67f99ca503bd410c2af8571f8ef5d213e921ec0833559268b55e4d7f232866b",
+    "snapshotHash": "e04ca90cf7c954f3d4bcd4c20573dacf47f305c0b5ff417725d00633cfd4ee71",
     "editorialRationale": "A representation profile with an explicit aesthetic, subject_treatment, camera_and_composition, rendering_and_quality scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-042.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-042.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-043",
     "name": "Basalt Thimble",
     "sourceName": "Basalt Thimble",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-17",
     "category": "5. Sample Category 17",
@@ -4793,7 +4793,7 @@
     "avoidRules": ["clipped extremities", "unrequested sprite grid", "duplicated limbs"],
     "snapshot": {
       "presetId": "SPXR-043",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Basalt Thimble",
       "dna": {
@@ -4840,17 +4840,17 @@
         ]
       }
     },
-    "snapshotHash": "6a253b181989c596b6f765dec512133326b9702301f4c7d638261ac35789a981",
+    "snapshotHash": "45e85273efba1eb53cdf147bccca11e760c0b69836a8535d799e27e8defb7e0f",
     "editorialRationale": "A representation profile with an explicit aesthetic, subject_treatment, camera_and_composition, rendering_and_quality scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-043.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-043.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-044",
     "name": "Cobalt Vessel",
     "sourceName": "Cobalt Vessel",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-17",
     "category": "5. Sample Category 17",
@@ -4880,7 +4880,7 @@
     "avoidRules": ["unrequested HUD", "promotional title layout", "inconsistent actor scale"],
     "snapshot": {
       "presetId": "SPXR-044",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Cobalt Vessel",
       "dna": {
@@ -4927,17 +4927,17 @@
         ]
       }
     },
-    "snapshotHash": "6c66abf7cfca3a160da15c9b81aafcc50d6a6554a81bceea40fe642670d803dd",
+    "snapshotHash": "c07d15b1b19cda947faa0676269ef387bba4d187cfd267822b736344933753ac",
     "editorialRationale": "A representation profile with an explicit aesthetic, subject_treatment, camera_and_composition, rendering_and_quality scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-044.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-044.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-045",
     "name": "Dune Wicket",
     "sourceName": "Dune Wicket",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-17",
     "category": "5. Sample Category 17",
@@ -4967,7 +4967,7 @@
     "avoidRules": ["unrequested item frame", "display pedestal", "cropped item silhouette"],
     "snapshot": {
       "presetId": "SPXR-045",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Dune Wicket",
       "dna": {
@@ -5014,17 +5014,17 @@
         ]
       }
     },
-    "snapshotHash": "7d309d9d738cc4a071acc7c930554460743bf090755aec7ca5aeaa8b5901a87e",
+    "snapshotHash": "f46a9e25733a7b4727512815cd71f4661b1d00857ccc9b1e0a31837dc7189a77",
     "editorialRationale": "A representation profile with an explicit aesthetic, subject_treatment, camera_and_composition, rendering_and_quality scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-045.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-045.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-046",
     "name": "Ember Anchor",
     "sourceName": "Ember Anchor",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-17",
     "category": "5. Sample Category 17",
@@ -5059,7 +5059,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-046",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Ember Anchor",
       "dna": {
@@ -5107,17 +5107,17 @@
         ]
       }
     },
-    "snapshotHash": "cc5f028134f459169d271ce64c4cc2ff634125a93eb97b457480f0f54c390dba",
+    "snapshotHash": "8d3ba62af6737049672a5acde50a87f406d0e91619cb13f058ba1bda4094d66a",
     "editorialRationale": "A representation profile with an explicit aesthetic, subject_treatment, lighting_and_shadow, camera_and_composition, rendering_and_quality scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-046.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-046.yaml",
     "supportedTasks": ["texture_generate", "image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-047",
     "name": "Fern Bramble",
     "sourceName": "Fern Bramble",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-17",
     "category": "5. Sample Category 17",
@@ -5151,7 +5151,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-047",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Fern Bramble",
       "dna": {
@@ -5198,17 +5198,17 @@
         ]
       }
     },
-    "snapshotHash": "46e3156a88a40131a8d368f5dfbb54dbd4d8ddd8a73ceacd943733d995363d6b",
+    "snapshotHash": "f39d5b6aa622e0df2d3dd9960956b1b7caef8c4e2ed8640b02f8176b0ca79318",
     "editorialRationale": "A representation profile with an explicit aesthetic, subject_treatment, camera_and_composition, rendering_and_quality scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-047.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-047.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-048",
     "name": "Garnet Cinder",
     "sourceName": "Garnet Cinder",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-17",
     "category": "5. Sample Category 17",
@@ -5238,7 +5238,7 @@
     "avoidRules": ["invented product features", "lifestyle props", "cropped functional details"],
     "snapshot": {
       "presetId": "SPXR-048",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Garnet Cinder",
       "dna": {
@@ -5285,17 +5285,17 @@
         ]
       }
     },
-    "snapshotHash": "81307051f940736ea6a97101511aca0d691127cf5bd6876080f58ef63f273dd5",
+    "snapshotHash": "afe40ac2e4f02fdb9cdef2d1ee8abfa941d742cf55cdbef975f2d02b5b79d433",
     "editorialRationale": "A representation profile with an explicit aesthetic, subject_treatment, camera_and_composition, rendering_and_quality scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-048.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-048.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-049",
     "name": "Harbor Dovetail",
     "sourceName": "Harbor Dovetail",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-17",
     "category": "5. Sample Category 17",
@@ -5329,7 +5329,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-049",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Harbor Dovetail",
       "dna": {
@@ -5376,17 +5376,17 @@
         ]
       }
     },
-    "snapshotHash": "b46bdc242d33d2a5af7ce518e7c729493ae64216e3150514d0407568ca1fc8b8",
+    "snapshotHash": "779c6148a6c24e9f5191615bc16c7cce913ee9afb6249334a82fd2a1756c2ce8",
     "editorialRationale": "A representation profile with an explicit aesthetic, subject_treatment, camera_and_composition, rendering_and_quality scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-049.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-049.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-050",
     "name": "Indigo Kestrel",
     "sourceName": "Indigo Kestrel",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-17",
     "category": "5. Sample Category 17",
@@ -5415,7 +5415,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-050",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Indigo Kestrel",
       "dna": {
@@ -5457,17 +5457,17 @@
         ]
       }
     },
-    "snapshotHash": "01e7b477692a8e56c3a7b5be3f65e7d73c85870d64378a1db1f0fa2ad0bab708",
+    "snapshotHash": "6d0cf3d85f90c54e450c524aab07fb71408ec35bc65698afbbfd13e446368e70",
     "editorialRationale": "A representation profile with an explicit camera_and_composition scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-050.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-050.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-051",
     "name": "Juniper Lantern",
     "sourceName": "Juniper Lantern",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-18",
     "category": "6. Sample Category 18",
@@ -5492,7 +5492,7 @@
     "avoidRules": ["identical ragged robes", "unrequested gore", "accessories without function"],
     "snapshot": {
       "presetId": "SPXR-051",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Juniper Lantern",
       "dna": {
@@ -5533,17 +5533,17 @@
         ]
       }
     },
-    "snapshotHash": "f80ac85d2c05eda6f82d597b5e162be8e4f591af969c125fa09a656a46f22c8e",
+    "snapshotHash": "1bc8ad411fa5e36c95caa1349e9cfd7a2a23345bc6fbfcb4e3f93e1e0bf4269c",
     "editorialRationale": "A thematic direction with an explicit aesthetic, subject_treatment, color_and_tone, texture_and_material scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-051.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-051.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-052",
     "name": "Kelp Meadow",
     "sourceName": "Kelp Meadow",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-18",
     "category": "6. Sample Category 18",
@@ -5572,7 +5572,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-052",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Kelp Meadow",
       "dna": {
@@ -5608,17 +5608,17 @@
         ]
       }
     },
-    "snapshotHash": "7f1aa2a0bf2f328a119ca8679e5df4008c17d17fb2670c2a0a078d89458fdb9a",
+    "snapshotHash": "3db492a01cf6bcda1b50c5b8589663f6616d043c56ef61c2716a0b81c927f340",
     "editorialRationale": "A thematic direction with an explicit aesthetic, subject_treatment, texture_and_material scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-052.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-052.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-053",
     "name": "Linen Orchard",
     "sourceName": "Linen Orchard",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-18",
     "category": "6. Sample Category 18",
@@ -5647,7 +5647,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-053",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Linen Orchard",
       "dna": {
@@ -5683,17 +5683,17 @@
         ]
       }
     },
-    "snapshotHash": "ae5b5eedb919a85a481308939b30378c125f50b03dfaa5616da15ec88a0b6a19",
+    "snapshotHash": "c4244be8b9aa1671baa6622d5ef1e610970561ef5e1b78743cd1375c16c9975c",
     "editorialRationale": "A thematic direction with an explicit aesthetic, subject_treatment, texture_and_material scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-053.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-053.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-054",
     "name": "Moss Pillar",
     "sourceName": "Moss Pillar",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-18",
     "category": "6. Sample Category 18",
@@ -5722,7 +5722,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-054",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Moss Pillar",
       "dna": {
@@ -5758,17 +5758,17 @@
         ]
       }
     },
-    "snapshotHash": "b77597d31daf75d31f96410b87134ec6055196c186d99e758f491d7c096cfd69",
+    "snapshotHash": "2cd0b03d0b0d574913a58d962a2e2ecb4a701a7df2c12c8aab07fa322fb61afd",
     "editorialRationale": "A thematic direction with an explicit aesthetic, subject_treatment, texture_and_material scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-054.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-054.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-055",
     "name": "Nickel Quiver",
     "sourceName": "Nickel Quiver",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-18",
     "category": "6. Sample Category 18",
@@ -5797,7 +5797,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-055",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Nickel Quiver",
       "dna": {
@@ -5833,17 +5833,17 @@
         ]
       }
     },
-    "snapshotHash": "a7b6c66f3fa6c6a622980afe3741e07aa8cc72fe37515fc7aa834c05b76f7be8",
+    "snapshotHash": "40c3c3d8b48a9ad4516a9c9c3f9ddc29b91ae217ae7452fe087ea902846a396f",
     "editorialRationale": "A thematic direction with an explicit aesthetic, subject_treatment, texture_and_material scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-055.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-055.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-056",
     "name": "Onyx Ripple",
     "sourceName": "Onyx Ripple",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-18",
     "category": "6. Sample Category 18",
@@ -5868,7 +5868,7 @@
     "avoidRules": ["automatic crown", "full-body ceramic coating", "rigid trim blocking joints"],
     "snapshot": {
       "presetId": "SPXR-056",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Onyx Ripple",
       "dna": {
@@ -5909,17 +5909,17 @@
         ]
       }
     },
-    "snapshotHash": "b2015ef106b80fa0ef9e146591a7ac16b4e135644589e665ff6b2f4453ee2713",
+    "snapshotHash": "005ca8e67f7582374962fb1779b9f954b27788cb566718b0da0e163d10129ac9",
     "editorialRationale": "A thematic direction with an explicit aesthetic, subject_treatment, color_and_tone, texture_and_material scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-056.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-056.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-057",
     "name": "Pewter Sextant",
     "sourceName": "Pewter Sextant",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-18",
     "category": "6. Sample Category 18",
@@ -5948,7 +5948,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-057",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Pewter Sextant",
       "dna": {
@@ -5984,17 +5984,17 @@
         ]
       }
     },
-    "snapshotHash": "b23cd2f8db08c66f308ae95a75791cdfe6e579aabf9238032573795c97642f5c",
+    "snapshotHash": "9e44766a1d0d10c9254d7b98d6a9d70f3400679ba0c68f5408221c9103a082b9",
     "editorialRationale": "A thematic direction with an explicit aesthetic, subject_treatment, texture_and_material scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-057.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-057.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-058",
     "name": "Quartz Thimble",
     "sourceName": "Quartz Thimble",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-18",
     "category": "6. Sample Category 18",
@@ -6019,7 +6019,7 @@
     "avoidRules": ["stereotyped cultural ornament", "automatic dunes", "uniform tattered hems"],
     "snapshot": {
       "presetId": "SPXR-058",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Quartz Thimble",
       "dna": {
@@ -6055,17 +6055,17 @@
         ]
       }
     },
-    "snapshotHash": "b59200e7833bd989f8162be27ffae97ea3bfe8929ee56f1ff0db259b10b0ddc0",
+    "snapshotHash": "499886f298e8feda636e75603e4125bf8396b146305213e304b976d45c43060b",
     "editorialRationale": "A thematic direction with an explicit aesthetic, subject_treatment, texture_and_material scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-058.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-058.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-059",
     "name": "Russet Vessel",
     "sourceName": "Russet Vessel",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-18",
     "category": "6. Sample Category 18",
@@ -6094,7 +6094,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-059",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Russet Vessel",
       "dna": {
@@ -6130,17 +6130,17 @@
         ]
       }
     },
-    "snapshotHash": "17ab8bb2d39a868e5e0da53127729624895abff15f447d5a693afacd126b7ff5",
+    "snapshotHash": "da9ec1a0becac26877c837307045c8913cde3b19cd05199785fdacf6ae7f6dc4",
     "editorialRationale": "A thematic direction with an explicit aesthetic, subject_treatment, texture_and_material scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-059.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-059.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   },
   {
     "id": "SPXR-060",
     "name": "Saffron Wicket",
     "sourceName": "Saffron Wicket",
-    "packId": "fixture_pack",
+    "packId": "fixture_x18",
     "packName": "Sample Pack L",
     "categoryId": "sample-category-18",
     "category": "6. Sample Category 18",
@@ -6169,7 +6169,7 @@
     ],
     "snapshot": {
       "presetId": "SPXR-060",
-      "packId": "fixture_pack",
+      "packId": "fixture_x18",
       "version": 1,
       "name": "Saffron Wicket",
       "dna": {
@@ -6210,10 +6210,10 @@
         ]
       }
     },
-    "snapshotHash": "b8c421ace7a8b91ef91825f17fb4d4caf4e00f8dd0d5a6adb2031cdb1d4558cb",
+    "snapshotHash": "7524d8a5086e7c47df3caea49e0b212654d0b2044f8174fca0c4edd169df1903",
     "editorialRationale": "A thematic direction with an explicit aesthetic, subject_treatment, color_and_tone, texture_and_material scope; other aspects stay with the base composition.",
     "previewState": "missing",
-    "sourcePath": "catalog/new/fixture_pack/SPXR-060.yaml",
+    "sourcePath": "catalog/new/fixture_x18/SPXR-060.yaml",
     "supportedTasks": ["image_generate", "image_edit", "style_preset_card"]
   }
 ]

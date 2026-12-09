@@ -1,4 +1,3 @@
-import { TCG_FINISHES } from './tcgComponentModel';
 import type { TcgFinish, TcgLayout } from './tcgComponentModel';
 import { t } from '../../../lib/i18n';
 
@@ -18,6 +17,7 @@ export interface TcgArtworkSource extends TcgCardDetails {
 export interface TcgRenderInput {
   layoutId: TcgLayout['id'];
   finishId: TcgFinish['id'];
+  finishes?: readonly TcgFinish[];
   artwork: TcgArtworkSource[];
   masks: Record<string, string | undefined>;
   activeFace?: number;
@@ -63,8 +63,9 @@ const imageCache = new Map<string, Promise<HTMLImageElement | null>>();
 export function getRequiredTcgMasks(
   finishId: TcgFinish['id'],
   layoutId: TcgLayout['id'],
+  finishes: readonly TcgFinish[] = [],
 ): string[] {
-  const finish = TCG_FINISHES.find((entry) => entry.id === finishId);
+  const finish = finishes.find((entry) => entry.id === finishId);
   const maskKeys = finish ? [...finish.masks] : [];
   if (layoutId === 'TCG-L005') maskKeys.push('subjectMask', 'occlusionMask');
   return [...new Set(maskKeys)];
@@ -84,7 +85,11 @@ export async function renderTcgComposition(input: TcgRenderInput): Promise<TcgRe
   const context = canvas.getContext('2d');
   if (!context) throw new Error(t('tcg.error.createCanvas'));
 
-  const requiredMaskKeys = getRequiredTcgMasks(input.finishId, input.layoutId);
+  const requiredMaskKeys = getRequiredTcgMasks(
+    input.finishId,
+    input.layoutId,
+    input.finishes ?? [],
+  );
   const missingMaskKeys = requiredMaskKeys.filter((key) => !input.masks[key]);
   const [artImages, loadedMasks] = await Promise.all([
     Promise.all(input.artwork.map((entry) => loadImage(entry.src))),
@@ -101,7 +106,7 @@ export async function renderTcgComposition(input: TcgRenderInput): Promise<TcgRe
   const failedMaskKeys = requiredMaskKeys.filter((key) => input.masks[key] && !maskImages.get(key));
 
   drawLayout(context, input, artImages, maskImages, width, height);
-  const finish = TCG_FINISHES.find((entry) => entry.id === input.finishId);
+  const finish = (input.finishes ?? []).find((entry) => entry.id === input.finishId);
   if (finish && requiredMaskKeys.every((key) => maskImages.has(key))) {
     drawFinish(context, finish, maskImages, width, height);
   }

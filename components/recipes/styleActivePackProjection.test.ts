@@ -9,7 +9,7 @@ import { projectActiveStylePack, type ActiveStylePackInput } from './styleActive
 
 const preset = { id: 'SPXA-001', name: 'One', category: 'Print' } as StyleRuntimePreset;
 const pack: StyleRuntimePack = {
-  id: 'fixture_pack',
+  id: 'fixture_a',
   name: 'Pack One',
   description: 'First',
   presets: [preset],
@@ -21,7 +21,7 @@ const userPack: StyleRuntimePack = {
   presets: [],
 };
 const base: ActiveStylePackInput = {
-  currentPackId: 'fixture_pack',
+  currentPackId: 'fixture_a',
   isGlobalStyleBrowseTab: false,
   isAllStyleCardsTab: false,
   activeStyleCollectionId: null,
@@ -33,9 +33,9 @@ const base: ActiveStylePackInput = {
   globalStyleCategoryCount: 1,
   globalStylePacks: [userPack, pack],
   userStylePack: userPack,
-  loadedStylePacksById: { fixture_pack: pack },
-  runtimePackIds: ['fixture_pack'],
-  summaries: [{ id: 'fixture_pack', name: 'Pack One', description: 'First' }],
+  loadedStylePacksById: { fixture_a: pack },
+  runtimePackIds: ['fixture_a'],
+  summaries: [{ id: 'fixture_a', name: 'Pack One', description: 'First' }],
   favoritesPackId: 'favorites',
 };
 
@@ -61,8 +61,8 @@ describe('active style pack projection', () => {
       description: 'Printed looks',
       icon: 'pen',
       order: 1,
-      sourcePackIds: ['fixture_pack'],
-      entries: [{ id: 'source', kind: 'pack', packId: 'fixture_pack' }],
+      sourcePackIds: ['fixture_a'],
+      entries: [{ id: 'source', kind: 'pack', packId: 'fixture_a' }],
     };
     const collectionInput: ActiveStylePackInput = {
       ...base,

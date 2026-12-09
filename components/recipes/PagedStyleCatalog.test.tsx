@@ -9,13 +9,13 @@ import type { StyleRuntimePack } from './styles/runtimeTypes';
 
 vi.mock('./stylePresetCatalogSearchData', () => ({
   STYLE_PRESET_CATALOG_SEARCH_PACK_SUMMARIES: [
-    { id: 'fixture_pack', name: 'First pack', presetCount: 200 },
-    { id: 'fixture_pack', name: 'Second pack', presetCount: 200 },
+    { id: 'fixture_a', name: 'First pack', presetCount: 200 },
+    { id: 'fixture_b', name: 'Second pack', presetCount: 200 },
   ],
   loadStylePresetCatalogSearchIndex: vi.fn(),
 }));
 
-const packs: StyleRuntimePack[] = ['fixture_pack', 'fixture_pack'].map((id) => ({
+const packs: StyleRuntimePack[] = ['fixture_a', 'fixture_b'].map((id) => ({
   id,
   name: id,
   description: '',
@@ -95,22 +95,22 @@ describe('PagedStyleCatalog', () => {
       );
     }
     const view = render(<Catalog />);
-    await waitFor(() => expect(screen.queryByText('fixture_pack-0')).not.toBeNull());
+    await waitFor(() => expect(screen.queryByText('fixture_a-0')).not.toBeNull());
     expect(screen.getAllByTestId('style-card').length).toBeLessThan(40);
-    expect(loadPacks).toHaveBeenCalledWith(['fixture_pack']);
-    expect(loadPacks).not.toHaveBeenCalledWith(expect.arrayContaining(['fixture_pack']));
+    expect(loadPacks).toHaveBeenCalledWith(['fixture_a']);
+    expect(loadPacks).not.toHaveBeenCalledWith(expect.arrayContaining(['fixture_b']));
 
     const scroll = view.container.querySelector<HTMLDivElement>('.paged-style-catalog-scroll')!;
     const content = scroll.querySelector<HTMLElement>(':scope > div')!;
     scroll.scrollTop = Number.parseFloat(content.style.height) - scroll.clientHeight;
     fireEvent.scroll(scroll);
-    await waitFor(() => expect(loadPacks).toHaveBeenCalledWith(['fixture_pack']));
-    await waitFor(() => expect(screen.queryByText('fixture_pack-199')).not.toBeNull());
-    expect(screen.queryByText('fixture_pack-0')).toBeNull();
+    await waitFor(() => expect(loadPacks).toHaveBeenCalledWith(['fixture_b']));
+    await waitFor(() => expect(screen.queryByText('fixture_b-199')).not.toBeNull());
+    expect(screen.queryByText('fixture_a-0')).toBeNull();
     expect(screen.getAllByTestId('style-card').length).toBeLessThan(40);
 
-    view.rerender(<Catalog query="fixture_pack 0" />);
-    await waitFor(() => expect(screen.queryByText('fixture_pack-0')).not.toBeNull());
+    view.rerender(<Catalog query="fixture_a 0" />);
+    await waitFor(() => expect(screen.queryByText('fixture_a-0')).not.toBeNull());
     expect(scroll.scrollTop).toBe(0);
     expect(screen.getAllByTestId('style-card')).toHaveLength(1);
   });

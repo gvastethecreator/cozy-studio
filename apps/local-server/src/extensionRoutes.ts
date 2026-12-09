@@ -52,8 +52,9 @@ interface ExtensionRoutesDependencies {
     createHubClient?: (hub: ExtensionHub) => ExtensionSourceClient;
   };
   /**
-   * Extension id Studio installs once when no style pack is present, such as `example.pack-xx`
-   * (Essentials). Omitted where Studio should not install anything by itself.
+   * Optional explicit extension id Studio installs once when no style pack is present
+   * (override via `STUDIO_DEFAULT_STYLE_PACK`). When omitted, Studio installs the first entry
+   * marked `default: true` in a configured Extension Source's `index.json`.
    */
   defaultPackId?: string;
 }
@@ -242,14 +243,23 @@ export function createExtensionRoutes({
     );
   };
 
-  const installDefaultPack = async (remoteSources: NonNullable<typeof remote>, id: string) => {
+  const installDefaultPack = async (
+    remoteSources: NonNullable<typeof remote>,
+    explicitId?: string,
+  ) => {
     try {
       for (const source of remoteSources.sources) {
+        let targetId = explicitId;
+        if (!targetId) {
+          const index = await remoteSources.client.fetchIndex(source);
+          targetId = index.extensions.find((entry) => entry.default === true)?.id;
+        }
+        if (!targetId) continue;
         const result = await installFromSource(
           remoteSources.client,
           remoteSources.installDir,
           source,
-          id,
+          targetId,
           [],
         );
         if (!result) continue;
@@ -257,7 +267,12 @@ export function createExtensionRoutes({
         defaultPack = { state: 'installed' };
         return;
       }
-      defaultPack = { state: 'unavailable', error: `No source publishes ${id} yet.` };
+      defaultPack = {
+        state: 'unavailable',
+        error: explicitId
+          ? `No source publishes ${explicitId} yet.`
+          : 'No configured source publishes a default starter pack yet.',
+      };
     } catch (error) {
       defaultPack = { state: 'failed', error: errorMessage(error) };
     }
@@ -267,7 +282,7 @@ export function createExtensionRoutes({
 
   // Installs the default pack once when Studio has no style pack. Removing it later is respected.
   app.post('/default-pack', async (c) => {
-    if (!remote || !defaultPackId || !markerPath) return c.json({ state: 'skipped' });
+    if (!remote || !markerPath) return c.json({ state: 'skipped' });
     if (defaultPack.state === 'installing') return c.json(defaultPack);
     if (existsSync(markerPath)) return c.json((defaultPack = { state: 'skipped' }));
     const { extensions } = await store.list();

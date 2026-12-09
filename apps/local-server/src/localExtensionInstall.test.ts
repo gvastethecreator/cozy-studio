@@ -27,7 +27,7 @@ async function archive(
   modify?: (files: Record<string, unknown>, zip: JSZip) => void,
 ) {
   const seed: StyleRuntimePack = {
-    id: 'fixture_pack',
+    id: 'fixture_n',
     name,
     description: 'A focused style pack.',
     presets: [
@@ -54,7 +54,7 @@ async function archive(
   const runtime = composeStyleRuntimePacksFromManifests(packs, presets)[0];
   const manifest = {
     schemaVersion: 1,
-    id: 'example.pack-xx',
+    id: 'example.pack-n',
     kind: 'style-pack',
     version: '1.0.0',
     studio: '>=0.0.0',
@@ -121,7 +121,7 @@ describe('local style-pack install', () => {
     const first = await install(await archive('First Pack'));
     expect(first.status).toBe(200);
     expect(await first.json()).toMatchObject({
-      extension: { id: 'example.pack-xx' },
+      extension: { id: 'example.pack-n' },
       installedLayers: [],
     });
     const updated = await install(
@@ -133,7 +133,7 @@ describe('local style-pack install', () => {
     );
     expect(updated.status).toBe(200);
     expect(await updated.json()).toMatchObject({ installedLayers: ['cards'] });
-    const runtime = await routes.request('/example.pack-xx/files/runtime.json');
+    const runtime = await routes.request('/example.pack-n/files/runtime.json');
     expect(runtime.status).toBe(200);
     expect(await runtime.json()).toMatchObject({
       name: 'Updated Pack',
@@ -163,11 +163,11 @@ describe('local style-pack install', () => {
       await archive('Invalid', (files) => {
         (
           files['pack.json'] as { packManifest: { presetRefs: string[] } }
-        ).packManifest.presetRefs.push('fixture_pack/missing.yaml');
+        ).packManifest.presetRefs.push('fixture_n/missing.yaml');
       }),
       await archive('Invalid', (files) => {
         (files['search.json'] as { presets: { ref: string }[] }).presets[0].ref =
-          'fixture_pack/missing.yaml';
+          'fixture_n/missing.yaml';
       }),
       await archive('Invalid', (files) => {
         files['thumbnails.json'] = { 'SPXN-001': 'thumbnails/missing.webp' };
@@ -212,7 +212,7 @@ describe('local style-pack install', () => {
     for (const body of invalid) {
       const rejected = await install(body);
       expect(rejected.status, JSON.stringify(await rejected.json())).toBe(422);
-      const content = await routes.request('/example.pack-xx/files/runtime.json');
+      const content = await routes.request('/example.pack-n/files/runtime.json');
       expect(await content.json()).toMatchObject({ name: 'Preserved Pack' });
     }
   });
@@ -227,13 +227,13 @@ describe('local style-pack install', () => {
     expect((await install(await archive('Changed Pack'))).status).toBe(500);
     expect((await store.list()).extensions[0].manifest.title).toBe('Preserved Pack');
     expect(
-      JSON.parse((await store.readFile('example.pack-xx', 'runtime.json'))!.toString('utf8')).name,
+      JSON.parse((await store.readFile('example.pack-n', 'runtime.json'))!.toString('utf8')).name,
     ).toBe('Preserved Pack');
     vi.spyOn(store, 'readFile').mockResolvedValueOnce(Buffer.from('{}'));
     expect((await install(await archive('Changed Pack'))).status).toBe(422);
     expect((await store.list()).extensions[0].manifest.title).toBe('Preserved Pack');
     expect(
-      JSON.parse((await store.readFile('example.pack-xx', 'runtime.json'))!.toString('utf8')).name,
+      JSON.parse((await store.readFile('example.pack-n', 'runtime.json'))!.toString('utf8')).name,
     ).toBe('Preserved Pack');
   });
 });

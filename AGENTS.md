@@ -77,9 +77,14 @@ Use `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, or `wont
 
 This repository uses one product context. Read the root `CONTEXT.md` and relevant `docs/adr/` entries when they exist. See `docs/agents/domain.md`.
 
-### Style content
+### Style content and catalog agnosticism
 
-Style packs, presets, cards and curation live in the private `cozy-styles-dev` repository next to this checkout. For curation, read its `curation/agent-kit/START-HERE.md`. Studio only loads installed style extensions (ADR 0011); do not add style content here.
+Cozy Studio is strictly agnostic of any style-pack catalog (ADR 0011).
+
+- Style packs, presets, cards, curation, editorial collections, category display names, pack icons, themes, ordering, and pack-specific data live in the private `cozy-styles-dev` repository next to this checkout (and released packs in `cozy-styles`). For curation, read `../cozy-styles-dev/curation/agent-kit/START-HERE.md`.
+- Never add, reference, or name concrete style packs, catalog pack IDs (`pack_XX`, `cozy.pack-XX`), editorial collections, pack categories, or private projects anywhere in `cozy-studio` — not in production code, not in tests, not in docs, and not in commit messages.
+- All pack presentation and collection taxonomy must travel declaratively inside each installed Cozy Extension (`extension.json`, `preview.json`, `index.json`). Studio owns only the generic extension/collection engine and the user's own personal scopes (`my_styles`, `favorites`, `recent`, `workspace_styles`).
+- Tests in `cozy-studio` must use synthetic fixture IDs (such as `example.pack-a` or `fixture_pack_a`) and generic fixture names, never real catalog packs or private project names.
 
 ## Closeout
 

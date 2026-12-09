@@ -13,13 +13,14 @@ import {
   IconArrowsMaximize as OpenFull,
   IconPaperclip as Paperclip,
   IconPhotoFilled as Photo,
+  IconWand as Wand,
 } from '@tabler/icons-react';
+import { isWorkflowModuleEnabled } from '../../lib/workflowModuleState';
 
 import { buildCarouselThumbnailWindow } from '../../lib/imageCarouselThumbnails';
 import { useImagePanZoom } from '../../lib/imagePanZoom';
 import { useImagePresentation } from '../../hooks/useImagePresentation';
 import { useHorizontalDragScroll } from '../../hooks/useHorizontalDragScroll';
-import { writeCatalogImageDrag } from '../../lib/catalogImageDrag';
 import { useToastUi } from '../../contexts/GlobalContext';
 import { useImageConversion } from '../../contexts/ImageConversionContext';
 import type { Attachment, GeneratedImageWithConfig } from '../../types';
@@ -775,6 +776,7 @@ function RecipeResultImageActions({
             <OpenFull width={14} height={14} />
           </Button>
         </Tooltip>
+      ) : null}
       ) : null}
     </div>
   );

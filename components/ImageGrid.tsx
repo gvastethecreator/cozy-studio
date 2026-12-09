@@ -48,7 +48,9 @@ import {
   IconFolderPlus as FolderPlus,
   IconArrowRight as ArrowRight,
   IconDots as MoreHoriz,
+  IconWand as Wand,
 } from '@tabler/icons-react';
+import { isWorkflowModuleEnabled } from '../lib/workflowModuleState';
 import { ImageActionsMenu } from './ImageActionsMenu';
 import { COMPARE_MAX_IMAGES } from './ImageComparison';
 import { ImageTagsMenu, ImageCollectionsMenu } from './ImageCollectionsMenu';
@@ -119,6 +121,7 @@ interface ImageItemProps {
   imageWorkspace?: Workspace;
   isAllWorkspaces?: boolean;
   isTrash?: boolean;
+  isAnalyzed?: boolean;
   onRestoreImage?: (id: string) => void;
   onPurgeImage?: (id: string) => void;
   image: GeneratedImageWithConfig;
@@ -524,6 +527,7 @@ function useImageItem(props: ImageItemProps) {
     workspaceId: props.workspaceId,
     isAllWorkspaces: props.isAllWorkspaces,
     isTrash: props.isTrash,
+    isAnalyzed: props.isAnalyzed,
     onRestoreImage: props.onRestoreImage,
     onPurgeImage: props.onPurgeImage,
     imageWorkspace: props.imageWorkspace,
@@ -748,6 +752,13 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
           </span>
         ) : null}
         {image.origin === 'input' ? <span className="library-card-origin-badge">Input</span> : null}
+        {model.isAnalyzed && !model.isTrash ? (
+          <span
+            className="library-card-origin-badge right-2 left-auto bg-accent-tint text-[color:var(--wb-ink)]"
+          >
+            Analyzed
+          </span>
+        ) : null}
         {(model.isAllWorkspaces || model.isTrash) && model.imageWorkspace ? (
           <span
             className="library-card-workspace-badge"
@@ -1779,7 +1790,6 @@ function useImageGrid(props: ImageGridProps) {
       destructive: true,
     });
     return actions;
-  }, [isExporting, isTrash, selectedImageCount, t]);
 
   const missingEntryCount = Math.max(0, selectedImageIds.length - selectedImages.length);
   const batchBusyMessage = pendingAction
@@ -1832,6 +1842,7 @@ function useImageGrid(props: ImageGridProps) {
     workspaceId,
     isAllWorkspaces,
     isTrash,
+    analyzedCatalogIds,
     trashWorkspace,
     trashSummary,
     onEmptyTrash,
@@ -2691,6 +2702,7 @@ function ImageGridVirtualCells({ model }: { model: ImageGridModel }) {
               })()}
               isAllWorkspaces={model.isAllWorkspaces}
               isTrash={model.isTrash}
+              isAnalyzed={model.analyzedCatalogIds.has(image.id)}
               onRestoreImage={
                 model.onRestoreSelected
                   ? (id) => {
@@ -2751,6 +2763,7 @@ function ImageGridNoMatches({ model }: { model: ImageGridModel }) {
   const { t } = useT();
   const {
     isTrash,
+    analyzedCatalogIds,
     trashWorkspace,
     searchQuery,
     showFavoritesOnly,

@@ -23,6 +23,7 @@ export interface StudioGridSurfaceProps {
   selectedImages: GeneratedImageWithConfig[];
   openModal: (image: GeneratedImageWithConfig) => void;
   handleSelectionChange: (id: string, selected: boolean) => void;
+  handleSelectIds: (ids: string[], mode: 'replace' | 'add') => void;
   handleGenerate: (
     promptOverride?: string,
     configOverrides?: Partial<GeneratedImageWithConfig['config']>,
@@ -37,7 +38,7 @@ export interface StudioGridSurfaceProps {
   activeModalImageId: string | null;
   handleSelectAll: (images: GeneratedImageWithConfig[]) => void;
   handleDeselectAll: () => void;
-  handleDeleteSelected: (imageIds?: string[]) => void;
+  handleDeleteSelected: (imageIds?: string[]) => void | Promise<unknown>;
   handleClearWorkspace: (workspaceId: string) => void;
   chrome: {
     isModalOpen: boolean;
@@ -72,6 +73,7 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
   selectedImages,
   openModal,
   handleSelectionChange,
+  handleSelectIds,
   handleGenerate,
   handleAddToContext,
   handleLoadRecipe,
@@ -175,9 +177,12 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
     [handleSelectAll],
   );
 
-  const handleGridDownloadSelected = useCallback(() => {
-    void exportImages(selectedImages);
-  }, [exportImages, selectedImages]);
+  const handleGridDownloadSelected = useCallback(
+    (images: GeneratedImageWithConfig[]) => {
+      void exportImages(images);
+    },
+    [exportImages],
+  );
 
   const handleGridDownloadAll = useCallback(
     (visibleImages: GeneratedImageWithConfig[]) => {
@@ -187,8 +192,8 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
   );
 
   const handleGridDeleteSelected = useCallback(
-    () => handleDeleteSelected(selectedImageIds),
-    [handleDeleteSelected, selectedImageIds],
+    (imageIds: string[]) => handleDeleteSelected(imageIds),
+    [handleDeleteSelected],
   );
 
   const handleGridClearWorkspace = useCallback(() => {
@@ -252,6 +257,7 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
             }}
             onImageClick={openModal}
             onSelectionChange={handleSelectionChange}
+            onSelectIds={handleSelectIds}
             onRegenerate={handleGridRegenerate}
             onAddToContext={handleAddToContext}
             onLoadConfig={handleLoadRecipe}

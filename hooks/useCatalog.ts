@@ -51,7 +51,8 @@ export interface UseStudioCatalogControllerResult {
   catalogTrashGroups: ReturnType<typeof buildArchivedImageGroupsFromCatalog>;
   refreshCatalogs: (scope?: CatalogRefreshScope) => Promise<void>;
   deleteCatalogImage: (imageId: string) => void;
-  deleteCatalogImages: (imageIds: string[]) => void;
+  /** Resolves true when the archive call succeeded. */
+  deleteCatalogImages: (imageIds: string[]) => Promise<boolean>;
   toggleCatalogFavorite: (imageId: string) => void;
   clearCatalogWorkspace: (workspaceId: string) => Promise<void>;
   restoreCatalogBatch: (batchId: string) => void;
@@ -226,10 +227,10 @@ export function useStudioCatalogController({
   const deleteCatalogImages = useCallback(
     (imageIds: string[]) => {
       if (imageIds.length === 0) {
-        return;
+        return Promise.resolve(false);
       }
 
-      void runCatalogMutation(
+      return runCatalogMutation(
         archiveCatalogByFilter({ ids: imageIds, isDeleted: false }),
         'Unable to archive selected images',
       );

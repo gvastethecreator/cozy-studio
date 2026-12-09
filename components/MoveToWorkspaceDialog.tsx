@@ -9,7 +9,7 @@ import {
 import { Button } from '@/components/ui/button';
 import React, { useEffect, useEffectEvent, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { StudioWorkspace } from '../packages/shared/src';
+import type { CatalogMoveResult, StudioWorkspace } from '../packages/shared/src';
 import { useToastUi } from '../contexts/GlobalContext';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useT } from '../lib/i18n';
@@ -26,7 +26,7 @@ export function MoveToWorkspaceDialog({
   imageIds: string[];
   workspaceId: string;
   onClose: () => void;
-  onMoved: () => void;
+  onMoved: (result: CatalogMoveResult, targetName: string) => void;
 }) {
   const [dialogOpen, setDialogOpen] = React.useState(true);
   const onClose = () => setDialogOpen(false);
@@ -78,7 +78,7 @@ export function MoveToWorkspaceDialog({
           t('library.move.done', { count: result.moved.length, workspace: name }),
           'success',
         );
-      onMoved();
+      onMoved(result, name);
       onClose();
     } catch (error) {
       addToast(error instanceof Error ? error.message : t('library.move.failed'), 'error');

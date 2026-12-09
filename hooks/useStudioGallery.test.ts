@@ -30,6 +30,7 @@ function catalogImage(overrides: Partial<CatalogImage> = {}): CatalogImage {
     isFavorite: overrides.isFavorite ?? false,
     isDeleted: overrides.isDeleted ?? false,
     deletedAt: overrides.deletedAt ?? null,
+    origin: overrides.origin ?? 'generated',
     tags: overrides.tags ?? [],
     generationConfig: overrides.generationConfig ?? null,
     createdAt: overrides.createdAt ?? '2026-05-24T00:00:00.000Z',
@@ -75,7 +76,14 @@ it('keeps selection unique across empty searches and workspaces, including actio
   expect(result.current.selectedImageIds).toEqual([]);
   rerender({ catalogView: createCatalogView([]), activeWorkspaceId: 'default' });
   expect(result.current.selectedImageIds).toEqual(['one', 'two']);
-  act(() => result.current.handleDeleteSelected(['one', 'two', 'two', 'unknown']));
+  act(() => result.current.handleSelectIds(['one', 'two'], 'replace'));
+  expect(result.current.selectedImageIds).toEqual(['one', 'two']);
+  act(() => result.current.handleSelectIds(['two', 'three'], 'add'));
+  expect(result.current.selectedImageIds).toEqual(['one', 'two', 'three']);
+  act(() => result.current.handleSelectIds(['one', 'two'], 'replace'));
+  act(() => {
+    void result.current.handleDeleteSelected(['one', 'two', 'two', 'unknown']);
+  });
   expect(props.deleteImages).toHaveBeenCalledWith(['one', 'two']);
   expect(result.current.selectedImageIds).toEqual([]);
 });

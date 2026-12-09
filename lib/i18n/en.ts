@@ -61,9 +61,28 @@ export const en = {
   'library.createFirst': 'Create your first image to get started.',
   'library.showAll': 'Show all images',
   'library.clearFilters': 'Clear filters',
-  'library.selectLoaded': {
-    one: 'Select loaded images ({count})',
-    other: 'Select loaded images ({count})',
+  'library.selectAll': {
+    one: 'Select all ({count}) · Ctrl+A',
+    other: 'Select all ({count}) · Ctrl+A',
+  },
+  'library.selectTruncated': 'Selected the first {count} of {total} matching images.',
+  'library.selectAllFailed': 'Could not select every matching image.',
+  'library.batch.region': 'Selection actions',
+  'library.batch.count': { one: '{count} image', other: '{count} images' },
+  'library.batch.clear': 'Clear selection · Esc',
+  'library.batch.loading': { one: 'Loading {count} image…', other: 'Loading {count} images…' },
+  'library.batch.copy': 'Copy image',
+  'library.batch.more': 'More actions',
+  'library.batch.undo': 'Undo',
+  'library.batch.undone': 'Undone.',
+  'library.batch.undoFailed': 'Could not undo.',
+  'library.batch.archived': {
+    one: 'Moved {count} image to Trash.',
+    other: 'Moved {count} images to Trash.',
+  },
+  'library.batch.organized': {
+    one: 'Changed the tags or collections of {count} image.',
+    other: 'Changed the tags or collections of {count} images.',
   },
   'library.organizeSelected': {
     one: 'Tags and collections ({count} selected)',

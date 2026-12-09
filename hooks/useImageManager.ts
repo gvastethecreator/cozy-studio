@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo, useEffect } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import type { GeneratedImageWithConfig } from '../types';
 
 interface UseImageManagerProps {
@@ -8,16 +8,18 @@ interface UseImageManagerProps {
   modalImage?: GeneratedImageWithConfig | null;
   images?: GeneratedImageWithConfig[];
   deleteImage: (imageId: string) => void;
-  deleteImages: (imageIds: string[]) => void;
+  deleteImages: (imageIds: string[]) => void | Promise<unknown>;
   toggleImageFavorite: (imageId: string) => void;
   clearWorkspace: (workspaceId: string) => void;
   onRequestClearWorkspace?: (workspaceId: string) => void | Promise<void>;
 }
 
+const EMPTY_IDS: string[] = [];
+
 /**
  * A custom hook to manage the state and actions related to the image gallery.
- * This includes handling image selection, deletion (single and multiple),
- * and providing a flattened list of all images for rendering.
+ * Selection is a list of ids per workspace, in selection order. An id can stand for an image that
+ * is not loaded (select all by query); `selectedImages` holds the entries this window has seen.
  */
 export const useImageManager = ({
   activeWorkspaceId,
@@ -31,49 +33,80 @@ export const useImageManager = ({
   clearWorkspace,
   onRequestClearWorkspace,
 }: UseImageManagerProps) => {
-  const [selectionByWorkspace, setSelectionByWorkspace] = useState<
-    Record<string, GeneratedImageWithConfig[]>
-  >({});
+  const [selectionByWorkspace, setSelectionByWorkspace] = useState<Record<string, string[]>>({});
+  // Last seen entry of each selected id, so a selected image that a search hides keeps its data.
+  const [seenEntries, setSeenEntries] = useState<ReadonlyMap<string, GeneratedImageWithConfig>>(
+    () => new Map(),
+  );
 
   const allImages = useMemo(() => {
     return images ?? [];
   }, [images]);
 
-  const availableIds = useMemo(() => new Set(allImages.map((image) => image.id)), [allImages]);
-  const selectedImages = useMemo(
-    () => selectionByWorkspace[activeWorkspaceId] ?? [],
-    [selectionByWorkspace, activeWorkspaceId],
+  const imagesById = useMemo(
+    () => new Map(allImages.map((image) => [image.id, image] as const)),
+    [allImages],
   );
-  const selectedImageIds = useMemo(() => selectedImages.map((image) => image.id), [selectedImages]);
+  const availableIds = imagesById;
+  const selectedImageIds = selectionByWorkspace[activeWorkspaceId] ?? EMPTY_IDS;
+  useEffect(() => {
+    setSeenEntries((previous) => {
+      let next: Map<string, GeneratedImageWithConfig> | null = null;
+      for (const id of selectedImageIds) {
+        const entry = imagesById.get(id);
+        if (entry && previous.get(id) !== entry) {
+          next ??= new Map(previous);
+          next.set(id, entry);
+        }
+      }
+      return next ?? previous;
+    });
+  }, [imagesById, selectedImageIds]);
+  const selectedImages = useMemo(
+    () =>
+      selectedImageIds.flatMap((id) => {
+        const entry = imagesById.get(id) ?? seenEntries.get(id);
+        return entry ? [entry] : [];
+      }),
+    [imagesById, seenEntries, selectedImageIds],
+  );
   const updateSelection = useCallback(
-    (update: (previous: GeneratedImageWithConfig[]) => GeneratedImageWithConfig[]) => {
+    (update: (previous: string[]) => string[]) => {
       setSelectionByWorkspace((previous) => {
-        const current = previous[activeWorkspaceId] ?? [];
+        const current = previous[activeWorkspaceId] ?? EMPTY_IDS;
         const next = update(current);
         return next === current ? previous : { ...previous, [activeWorkspaceId]: next };
       });
     },
     [activeWorkspaceId],
   );
-  useEffect(() => {
-    const currentImages = new Map(allImages.map((image) => [image.id, image]));
-    updateSelection((previous) => {
-      const next = previous.map((image) => currentImages.get(image.id) ?? image);
-      return next.every((image, index) => image === previous[index]) ? previous : next;
-    });
-  }, [allImages, updateSelection]);
 
   const handleSelectionChange = useCallback(
     (id: string, selected: boolean) => {
       updateSelection((prev) =>
         selected
-          ? prev.some((image) => image.id === id) || !availableIds.has(id)
+          ? prev.includes(id) || !availableIds.has(id)
             ? prev
-            : [...prev, allImages.find((image) => image.id === id)!]
-          : prev.filter((image) => image.id !== id),
+            : [...prev, id]
+          : prev.includes(id)
+            ? prev.filter((selectedId) => selectedId !== id)
+            : prev,
       );
     },
-    [availableIds, allImages, updateSelection],
+    [availableIds, updateSelection],
+  );
+
+  /** Replace the selection, or add to it, keeping selection order and no duplicates. */
+  const handleSelectIds = useCallback(
+    (ids: string[], mode: 'replace' | 'add') => {
+      updateSelection((prev) => {
+        const next = [...new Set(mode === 'add' ? [...prev, ...ids] : ids)];
+        return next.length === prev.length && next.every((id, index) => id === prev[index])
+          ? prev
+          : next;
+      });
+    },
+    [updateSelection],
   );
 
   const handleDelete = useCallback(
@@ -82,7 +115,7 @@ export const useImageManager = ({
 
       deleteImage(imageId);
 
-      updateSelection((prev) => prev.filter((image) => image.id !== imageId));
+      updateSelection((prev) => prev.filter((id) => id !== imageId));
       if (modalImage?.id === imageId) {
         handleCloseModal();
       }
@@ -95,15 +128,15 @@ export const useImageManager = ({
     (imageIds = selectedImageIds) => {
       const selectedIds = new Set(selectedImageIds);
       imageIds = [...new Set(imageIds)].filter((id) => availableIds.has(id) || selectedIds.has(id));
-      if (imageIds.length > 0) {
-        const imageIdSet = new Set(imageIds);
-        deleteImages(imageIds);
-        log(`Moved ${imageIds.length} selected images to archives.`);
-        if (modalImage && imageIdSet.has(modalImage.id)) {
-          handleCloseModal();
-        }
-        updateSelection((prev) => prev.filter((image) => !imageIdSet.has(image.id)));
+      if (imageIds.length === 0) return undefined;
+      const imageIdSet = new Set(imageIds);
+      const archived = deleteImages(imageIds);
+      log(`Moved ${imageIds.length} selected images to archives.`);
+      if (modalImage && imageIdSet.has(modalImage.id)) {
+        handleCloseModal();
       }
+      updateSelection((prev) => prev.filter((id) => !imageIdSet.has(id)));
+      return archived;
     },
     [
       selectedImageIds,
@@ -118,21 +151,17 @@ export const useImageManager = ({
 
   const handleSelectAll = useCallback(
     (images: GeneratedImageWithConfig[]) => {
-      updateSelection((previous) => [
-        ...new Map([
-          ...previous.map((image) => [image.id, image] as const),
-          ...images
-            .filter((image) => availableIds.has(image.id))
-            .map((image) => [image.id, image] as const),
-        ]).values(),
-      ]);
+      handleSelectIds(
+        images.filter((image) => availableIds.has(image.id)).map((image) => image.id),
+        'add',
+      );
       log(`Selected all ${images.length} images.`);
     },
-    [log, availableIds, updateSelection],
+    [log, availableIds, handleSelectIds],
   );
 
   const handleDeselectAll = useCallback(() => {
-    updateSelection(() => []);
+    updateSelection((prev) => (prev.length ? [] : prev));
     log('Deselected all images.');
   }, [log, updateSelection]);
 
@@ -167,6 +196,7 @@ export const useImageManager = ({
     selectedImages,
     clearWorkspaceSelection,
     handleSelectionChange,
+    handleSelectIds,
     handleDelete,
     handleDeleteSelected,
     handleSelectAll,

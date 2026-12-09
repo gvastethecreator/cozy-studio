@@ -4,6 +4,7 @@ import {
   materializeCatalogEntryImage,
   materializeCatalogEntryImageWithConfig,
   resolveCatalogEntryPreviewUrl,
+  resolveCatalogThumbnailSrcSet,
 } from './studioCatalogImageAdapter';
 import { resolveCatalogEntryBatchId } from './studioCatalogView';
 
@@ -140,5 +141,13 @@ describe('studioCatalogImageAdapter', () => {
         }),
       }),
     );
+    expect(resolveCatalogThumbnailSrcSet(image.sourceUrl)).toBe(
+      'http://127.0.0.1:17223/library/outputs/catalog-image.png?variant=thumb&max=320 320w, http://127.0.0.1:17223/library/outputs/catalog-image.png?variant=thumb&max=640 640w',
+    );
+    expect(
+      resolveCatalogThumbnailSrcSet(
+        'http://127.0.0.1:17223/library/outputs/thumbnails/already-thumb.webp',
+      ),
+    ).toBeUndefined();
   });
 });

@@ -44,6 +44,7 @@ export const ControlDropdown: React.FC<ControlDropdownProps> = ({
         <SelectTrigger
           aria-labelledby={title ? labelId : undefined}
           aria-label={title ? undefined : label}
+          data-tooltip={label}
           className="w-full min-w-0 gap-2"
         >
           <span className="shrink-0 text-muted-foreground">{icon}</span>

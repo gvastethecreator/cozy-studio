@@ -297,9 +297,9 @@ react-scan-overlay,
   }
 
   .vt-top-toolbar.studio-toolbar-shell {
-    border-bottom: 0 !important;
+    border-bottom: 1px solid var(--studio-chrome-border) !important;
     box-shadow: none !important;
-    background: var(--wb-bg) !important;
+    background: var(--studio-chrome) !important;
   }
 
   .vt-top-toolbar .studio-command-group,

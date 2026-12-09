@@ -489,6 +489,7 @@ function SelectField({
         <SelectTrigger
           aria-labelledby={labelId}
           name={fieldName}
+          data-tooltip={`${selectedText.primary}: ${selectedText.detail}`}
           className="character-lab-control-card flex min-h-12 w-full min-w-0 items-center gap-3 px-2.5 py-2 text-left"
         >
           <span className="grid size-9 shrink-0 place-items-center rounded-[var(--wb-radius)] bg-[color:var(--wb-canvas)]">

@@ -106,7 +106,8 @@
 /* The heading label lines up with the prompt text and the reference tiles. */
 .create-workspace .create-reference-heading button {
   min-height: 0;
-  padding-inline: 0;
+  padding-inline: 6px;
+  margin-inline-start: -6px;
 }
 .create-workspace .create-field-label {
   margin-bottom: var(--stack-2);
@@ -166,8 +167,8 @@
   white-space: nowrap;
 }
 .create-workspace .cs-heading .cs-browse button {
-  padding-inline: 2px;
-  gap: 3px;
+  padding-inline: 10px;
+  gap: 6px;
   font-weight: 400;
 }
 .animation-draft-preview [aria-label='Animation preview'] > div:first-child {

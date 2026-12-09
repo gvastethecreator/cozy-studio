@@ -50,9 +50,9 @@
 .cs-browse button {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   height: 100%;
-  padding: 0 6px;
+  padding: 0 10px;
   border: 0;
   border-radius: var(--wb-radius);
   background: transparent;
@@ -298,38 +298,31 @@
 .cs-search {
   display: flex;
   align-items: center;
-  gap: 9px;
   border-bottom: var(--wb-border-width) solid var(--wb-line);
-  padding: 6px 10px;
-  height: 43px;
+  padding: 8px 10px;
+  height: auto;
   background: var(--wb-bar);
   flex: 0 0 auto;
 }
 
-.cs-search:focus-within {
-  box-shadow: inset 0 0 0 2px var(--wb-ink);
-}
-
-@media (forced-colors: active) {
-  .cs-search:focus-within {
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
-  }
-}
-
-.cs-search input {
+.cs-search .cs-search-well {
   flex: 1;
-  width: 0;
   min-width: 0;
-  border: 0;
-  background: transparent;
-  color: var(--wb-ink);
-  font-size: 12px;
-  height: 27px;
+  min-height: 36px;
 }
 
-.cs-search input:focus-visible {
+.cs-search .cs-search-well input {
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   outline: none;
+  color: var(--wb-ink);
+  font-size: 13px;
 }
 
 .cs-search input::placeholder {
@@ -904,9 +897,10 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
-  height: 44px;
-  padding: 0 16px 8px;
-  overflow: hidden;
+  min-height: 44px;
+  height: auto;
+  padding: 4px 16px 8px;
+  overflow: visible;
 }
 
 .styles-catalog-tab-stepper {
@@ -947,6 +941,7 @@
   flex: 1 1 auto;
   align-items: center;
   gap: 4px;
+  padding: 5px 6px;
   overflow-x: auto;
 }
 

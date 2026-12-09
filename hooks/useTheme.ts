@@ -269,9 +269,6 @@ const SPACING_TOKENS: Record<
   SurfaceSpacingPreset,
   {
     density: string;
-    controlHeight: string;
-    controlHeightSm: string;
-    controlHeightLg: string;
     surfacePadding: string;
     sectionGap: string;
     itemGap: string;
@@ -284,9 +281,6 @@ const SPACING_TOKENS: Record<
 > = {
   tight: {
     density: '0.88',
-    controlHeight: '36px',
-    controlHeightSm: '32px',
-    controlHeightLg: '40px',
     surfacePadding: '16px',
     sectionGap: '16px',
     itemGap: '6px',
@@ -298,9 +292,6 @@ const SPACING_TOKENS: Record<
   },
   comfortable: {
     density: '1',
-    controlHeight: '40px',
-    controlHeightSm: '36px',
-    controlHeightLg: '44px',
     surfacePadding: '24px',
     sectionGap: '24px',
     itemGap: '10px',
@@ -312,9 +303,6 @@ const SPACING_TOKENS: Record<
   },
   spacious: {
     density: '1.12',
-    controlHeight: '44px',
-    controlHeightSm: '40px',
-    controlHeightLg: '48px',
     surfacePadding: '28px',
     sectionGap: '28px',
     itemGap: '12px',
@@ -412,9 +400,6 @@ export function applySurfaceTuningToDocument(
   const spacingTokens = SPACING_TOKENS[prefs.spacing] ?? SPACING_TOKENS.tight;
   root.dataset.spacing = prefs.spacing;
   style.setProperty('--density', spacingTokens.density);
-  style.setProperty('--control-height', spacingTokens.controlHeight);
-  style.setProperty('--control-height-sm', spacingTokens.controlHeightSm);
-  style.setProperty('--control-height-lg', spacingTokens.controlHeightLg);
   style.setProperty('--surface-padding', spacingTokens.surfacePadding);
   style.setProperty('--section-gap', spacingTokens.sectionGap);
   style.setProperty('--item-gap', spacingTokens.itemGap);

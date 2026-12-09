@@ -8,11 +8,28 @@
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
-  gap: 8px;
-  padding: 8px 16px 0;
+  gap: var(--stack-3);
+  padding: var(--stack-3) var(--panel-inset) 0;
 }
+@supports (animation-timeline: scroll()) {
+  .create-workspace .create-tool-body {
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 var(--edge-fade-start),
+      #000 calc(100% - var(--edge-fade-end)),
+      transparent 100%
+    );
+    animation: scroll-edge-fade linear both !important;
+    animation-timeline: scroll(self block) !important;
+  }
+}
+/* The tool body is the only scroller, so every section shares one width and one inset. */
 .create-workspace .create-tool-body .create-tool-scroll {
-  min-height: 92px;
+  flex: 1 0 auto;
+  min-height: 0;
+  overflow: visible;
+  scrollbar-gutter: auto;
 }
 .create-workspace .create-reference-list {
   min-height: 44px;
@@ -34,8 +51,8 @@
   min-width: 44px;
 }
 .create-workspace .create-tool-scroll {
-  gap: 8px;
-  padding: 8px 16px;
+  gap: var(--stack-3);
+  padding: var(--stack-3) var(--panel-inset);
 }
 .create-workspace .create-tool-primary .create-prompt-section {
   flex: 0 0 auto;
@@ -52,15 +69,34 @@
   overflow-y: auto;
   scrollbar-gutter: stable;
 }
+/* Short windows keep Background and Style mix closer to the fold. */
+@media (max-height: 860px) {
+  .create-workspace .create-tools .create-tool-body .create-prompt-input {
+    min-height: 72px;
+    max-height: 96px;
+  }
+}
 .create-workspace .create-reference-area {
-  padding: 6px 8px;
+  padding: var(--stack-2) var(--stack-3);
 }
 .create-workspace .create-reference-heading {
-  margin-bottom: 2px;
+  margin-bottom: var(--stack-1);
+}
+/* The heading label lines up with the prompt text and the reference tiles. */
+.create-workspace .create-reference-heading button {
+  min-height: 0;
+  padding-inline: 0;
+}
+.create-workspace .create-field-label {
+  margin-bottom: var(--stack-2);
 }
 .create-workspace .create-tool-footer {
-  --create-control-gap: 6px;
-  padding-block: 8px;
+  --create-control-gap: var(--stack-2);
+  padding: var(--stack-3) var(--panel-inset);
+}
+.create-workspace .create-tool-footer > .create-output-grid,
+.create-workspace .create-tool-footer > .create-provider-options {
+  margin-bottom: var(--stack-3);
 }
 .create-workspace .create-tool-footer .create-output-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -68,7 +104,7 @@
 .create-workspace .create-tool-footer .create-provider-options {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--stack-2);
 }
 .create-workspace .create-tool-footer .create-provider-advanced {
   border-radius: var(--wb-radius);
@@ -104,7 +140,7 @@
   font-size: var(--type-xs);
 }
 .create-workspace .create-footer-meta {
-  margin-top: 6px;
+  margin-top: var(--stack-2);
   align-items: flex-start;
 }
 .create-workspace .create-local-status {

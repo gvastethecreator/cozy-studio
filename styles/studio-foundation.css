@@ -118,6 +118,27 @@ react-scan-overlay,
     --studio-mobile-dock-height: calc(106px + var(--studio-mobile-safe-bottom));
     --studio-recipe-dock-space: 11rem;
     --studio-chrome-block: 350px;
+    /* Layout scale: one page gutter, one panel inset, and a 4/8/12/16/24 stack. */
+    --gutter: 16px;
+    --panel-inset: 16px;
+    --stack-1: 4px;
+    --stack-2: 8px;
+    --stack-3: 12px;
+    --stack-4: 16px;
+    --stack-5: 24px;
+    --content-max: 640px;
+  }
+
+  @media (min-width: 1280px) {
+    :root {
+      --gutter: 20px;
+    }
+  }
+
+  @media (min-width: 1920px) {
+    :root {
+      --gutter: 24px;
+    }
   }
 
   html,

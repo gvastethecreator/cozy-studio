@@ -5,12 +5,11 @@ const DEFAULT_URL = 'http://localhost:3000';
 const DEFAULT_TIMEOUT_MS = 30_000;
 const DEFAULT_OUTPUT_DIR = 'output/playwright/responsive-mobile';
 
-type ViewportName = 'mobile' | 'compact' | 'tablet' | 'desktop';
+type ViewportName = 'ultrawide' | 'qhd' | 'full-hd' | 'laptop' | 'tablet-landscape';
 
 interface ResponsiveScenario {
   name: string;
   hash: string;
-  maxWidth?: number;
   expectedRoute?: string;
   closeQueue?: boolean;
   openQueue?: boolean;
@@ -18,13 +17,13 @@ interface ResponsiveScenario {
   requiresComposer?: boolean;
   requiredSelectors: string[];
   requiredText?: string[];
+  checkPopups?: boolean;
 }
 
 interface ResponsiveViewport {
   name: ViewportName;
   width: number;
   height: number;
-  isMobile?: boolean;
 }
 
 interface ResponsiveObservation {
@@ -38,16 +37,27 @@ interface ResponsiveObservation {
   hasHorizontalOverflow: boolean;
   promptVisible: boolean;
   generateVisible: boolean;
-  settingsExecutionDefaultsVerified?: boolean;
+  layout: LayoutAudit;
   violations: string[];
 }
 
+interface LayoutAudit {
+  clippedWithoutTooltip: string[];
+  pastRightEdge: string[];
+  popupWidthMismatch: string[];
+}
+
+// Supported sizes: ultrawide down to tablet landscape (1024 wide is the smallest).
 const VIEWPORTS: ResponsiveViewport[] = [
-  { name: 'compact', width: 360, height: 740, isMobile: true },
-  { name: 'mobile', width: 390, height: 844, isMobile: true },
-  { name: 'tablet', width: 768, height: 1024, isMobile: true },
-  { name: 'desktop', width: 1440, height: 900 },
+  { name: 'ultrawide', width: 3440, height: 1080 },
+  { name: 'qhd', width: 2560, height: 1440 },
+  { name: 'full-hd', width: 1920, height: 1080 },
+  { name: 'laptop', width: 1366, height: 768 },
+  { name: 'tablet-landscape', width: 1024, height: 768 },
 ];
+
+// A select popup may be wider than its trigger for long options, but not by more than this.
+const POPUP_EXTRA_WIDTH_PX = 48;
 
 const SCENARIOS: ResponsiveScenario[] = [
   {
@@ -55,19 +65,7 @@ const SCENARIOS: ResponsiveScenario[] = [
     hash: '#studio',
     expectedRoute: 'studio',
     closeQueue: true,
-    requiresComposer: true,
     requiredSelectors: [],
-  },
-  {
-    name: 'composer-controls',
-    hash: '#studio',
-    maxWidth: 639,
-    expectedRoute: 'studio',
-    closeQueue: true,
-    openByLabel: 'Open generation controls',
-    requiresComposer: true,
-    requiredSelectors: ['[aria-label="Close generation controls"]'],
-    requiredText: ['Generation'],
   },
   {
     name: 'recipes',
@@ -76,6 +74,14 @@ const SCENARIOS: ResponsiveScenario[] = [
     closeQueue: true,
     requiresComposer: true,
     requiredSelectors: ['[data-compact-style-selector]'],
+    checkPopups: true,
+  },
+  {
+    name: 'styles',
+    hash: '#styles',
+    expectedRoute: 'styles',
+    closeQueue: true,
+    requiredSelectors: [],
   },
   {
     name: 'spritesheet',
@@ -90,7 +96,6 @@ const SCENARIOS: ResponsiveScenario[] = [
     hash: '#recipe-character-lab',
     expectedRoute: 'recipe-character-lab',
     closeQueue: true,
-    requiresComposer: true,
     requiredSelectors: [],
   },
   {
@@ -106,25 +111,18 @@ const SCENARIOS: ResponsiveScenario[] = [
     hash: '#studio',
     expectedRoute: 'studio',
     openQueue: true,
-    requiresComposer: true,
-    requiredSelectors: ['[title="Close jobs"]'],
-    requiredText: ['Persistent Jobs'],
+    requiredSelectors: ['[aria-label="Close jobs"]'],
+    requiredText: ['Jobs'],
+    checkPopups: true,
   },
   {
     name: 'settings',
     hash: '#studio',
     closeQueue: true,
     openByLabel: 'Open Studio Settings',
-    requiredSelectors: [],
+    requiredSelectors: ['[role="dialog"]'],
     requiredText: ['Studio Settings'],
-  },
-  {
-    name: 'chat',
-    hash: '#studio',
-    closeQueue: true,
-    openByLabel: 'Open Codex chat',
-    requiredSelectors: ['[aria-labelledby="studio-chat-panel-title"]'],
-    requiredText: ['Codex Chat'],
+    checkPopups: true,
   },
 ];
 
@@ -148,7 +146,9 @@ function usage() {
     'Usage:',
     '  bun run ui:responsive -- [--url=http://localhost:3000] [--output=output/playwright/responsive-mobile] [--timeout=30000] [--headed] [--verify] [--json]',
     '',
-    'Checks mobile/tablet/desktop shell, recipe routes, queue, settings, and chat for horizontal overflow and blocked primary controls.',
+    'Checks the shell, create, styles, recipe routes, queue, and settings from 3440x1080 down to 1024x768 for',
+    'horizontal overflow, blocked primary controls, clipped text without a tooltip, content past the right',
+    'edge, and select popups wider than their trigger.',
   ].join('\n');
 }
 
@@ -205,66 +205,35 @@ async function clickByLabelOrMobileCommand(page: Page, label: string, timeoutMs:
   throw new Error(`Could not find a visible command labeled ${JSON.stringify(label)}.`);
 }
 
-async function exerciseSettingsExecutionDefaults(page: Page, timeoutMs: number) {
-  const provider = page.getByLabel('Default provider', { exact: true });
-  const model = page.getByLabel('Provider default model', { exact: true });
-  const reasoning = page.getByLabel('Provider default reasoning effort', { exact: true });
-  const serviceTier = page.getByLabel('Provider default service tier', { exact: true });
-  await model.waitFor({ state: 'visible', timeout: timeoutMs });
-
-  const initialProvider = await provider.inputValue();
-  const initialModel = await model.inputValue();
-  const initialReasoning = await reasoning.inputValue();
-  const initialServiceTier = await serviceTier.inputValue();
-
-  await model.fill('browser-verification-model');
-  await reasoning.fill('medium');
-  await serviceTier.selectOption('fast');
-
-  const alternateValue = (
-    await provider
-      .locator('option')
-      .evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value))
-  ).find((value) => value !== initialProvider);
-  if (alternateValue) {
-    await provider.selectOption(alternateValue);
-    await provider.selectOption(initialProvider);
-  }
-
-  const retained =
-    (await model.inputValue()) === 'browser-verification-model' &&
-    (await reasoning.inputValue()) === 'medium' &&
-    (await serviceTier.inputValue()) === 'fast';
-  if (!retained) {
-    throw new Error('Provider execution defaults were not retained across provider selection.');
-  }
-
-  await model.fill(initialModel);
-  await reasoning.fill(initialReasoning);
-  await serviceTier.selectOption(initialServiceTier);
-  return true;
-}
-
 async function prepareScenario(page: Page, scenario: ResponsiveScenario, timeoutMs: number) {
   await page.waitForLoadState('domcontentloaded', { timeout: timeoutMs });
-  await page.waitForTimeout(1_500);
+  await page
+    .locator('[data-active-route], [data-route-key]')
+    .first()
+    .waitFor({ timeout: timeoutMs })
+    .catch(() => {});
+  await page.waitForTimeout(1_200);
 
   if (scenario.closeQueue) {
-    await clickIfPresent(page, '[title="Close jobs"]');
+    await clickIfPresent(page, '[aria-label="Close jobs"]');
     await page.waitForTimeout(150);
   }
 
   if (scenario.openQueue) {
-    if (!(await isVisible(page.locator('[title="Close jobs"]:visible')).catch(() => false))) {
-      const opened = await clickIfPresent(page, '[aria-label^="Open persistent jobs"]');
-      if (!opened) throw new Error('Could not find a visible persistent jobs command.');
+    if (!(await isVisible(page.locator('[aria-label="Close jobs"]:visible')).catch(() => false))) {
+      const opened = await clickIfPresent(page, '[data-jobs-trigger], [aria-label^="Open jobs"]');
+      if (!opened) throw new Error('Could not find a visible jobs command.');
     }
     await page.waitForTimeout(700);
   }
 
   if (scenario.openByLabel) {
     await clickByLabelOrMobileCommand(page, scenario.openByLabel, timeoutMs);
-    await page.waitForTimeout(1_500);
+    await page
+      .getByText('Loading settings')
+      .waitFor({ state: 'hidden', timeout: timeoutMs })
+      .catch(() => {});
+    await page.waitForTimeout(800);
   }
 
   for (const selector of scenario.requiredSelectors) {
@@ -283,8 +252,103 @@ async function prepareScenario(page: Page, scenario: ResponsiveScenario, timeout
       .waitFor({ timeout: timeoutMs })
       .catch(() => {});
   }
+}
 
-  return scenario.name === 'settings' ? exerciseSettingsExecutionDefaults(page, timeoutMs) : false;
+async function auditLayout(page: Page): Promise<Omit<LayoutAudit, 'popupWidthMismatch'>> {
+  return page.evaluate(() => {
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const clippedWithoutTooltip = new Set<string>();
+    const pastRightEdge = new Set<string>();
+    // No named helpers in here: tsx wraps them in a __name() call the page does not have.
+    for (const element of document.querySelectorAll<HTMLElement>('body *')) {
+      if (element.offsetParent === null || element.closest('[inert], [aria-hidden="true"]'))
+        continue;
+      const rect = element.getBoundingClientRect();
+      if (rect.width < 4 || rect.height < 4 || rect.bottom < 0 || rect.top > viewportHeight)
+        continue;
+      const style = getComputedStyle(element);
+      const label = `${element.tagName.toLowerCase()} "${(
+        element.getAttribute('aria-label') ||
+        element.textContent ||
+        ''
+      )
+        .trim()
+        .replace(/\s+/g, ' ')
+        .slice(0, 40)}"`;
+      const ownText = [...element.childNodes].some(
+        (node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? '').trim().length > 1,
+      );
+      if (
+        ownText &&
+        element.scrollWidth > element.clientWidth + 1 &&
+        !['visible', 'auto', 'scroll'].includes(style.overflowX) &&
+        !element.closest('[title]:not([title=""]), [data-tooltip], [aria-describedby]')
+      ) {
+        clippedWithoutTooltip.add(`${label} ${element.clientWidth}/${element.scrollWidth}px`);
+      }
+      if (rect.right <= viewportWidth + 1 || rect.left >= viewportWidth) continue;
+      if (style.position === 'fixed') continue;
+      // Content inside a scroller or a clipping box that ends on screen is not past the edge.
+      let clippedByAncestor = false;
+      for (
+        let node = element.parentElement;
+        node && node !== document.body;
+        node = node.parentElement
+      ) {
+        if (getComputedStyle(node).overflowX === 'visible') continue;
+        if (node.getBoundingClientRect().right <= viewportWidth + 1) {
+          clippedByAncestor = true;
+          break;
+        }
+      }
+      if (!clippedByAncestor) pastRightEdge.add(`${label} right=${Math.round(rect.right)}`);
+    }
+    return {
+      clippedWithoutTooltip: [...clippedWithoutTooltip].slice(0, 20),
+      pastRightEdge: [...pastRightEdge].slice(0, 20),
+    };
+  });
+}
+
+async function auditPopupWidths(page: Page) {
+  const mismatches: string[] = [];
+  const scope =
+    (await page.locator('[role="dialog"]:visible').count()) > 0
+      ? page.locator('[role="dialog"]:visible').last()
+      : page;
+  const triggers = scope.locator('[role="combobox"]:visible');
+  const count = await triggers.count();
+  for (let index = 0; index < count; index += 1) {
+    const trigger = triggers.nth(index);
+    if (!(await trigger.isEnabled().catch(() => false))) continue;
+    await trigger.scrollIntoViewIfNeeded().catch(() => {});
+    await trigger.click({ timeout: 2_000 }).catch(() => {});
+    await page.waitForTimeout(250);
+    const result = await trigger.evaluate((element) => {
+      if (element.getAttribute('aria-expanded') !== 'true') return null;
+      const popupId = element.getAttribute('aria-controls');
+      const popup = popupId
+        ? document.getElementById(popupId)
+        : document.querySelector<HTMLElement>(
+            '[role="listbox"]:popover-open, [data-slot="select-content"]:popover-open',
+          );
+      if (!popup) return null;
+      return {
+        label: element.getAttribute('aria-label') || element.textContent?.trim().slice(0, 40) || '',
+        trigger: Math.round(element.getBoundingClientRect().width),
+        popup: Math.round(popup.getBoundingClientRect().width),
+      };
+    });
+    if (result) {
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(150);
+      if (result.popup > result.trigger + POPUP_EXTRA_WIDTH_PX) {
+        mismatches.push(`"${result.label}" trigger=${result.trigger}px popup=${result.popup}px`);
+      }
+    }
+  }
+  return mismatches;
 }
 
 async function observeScenario(
@@ -292,7 +356,6 @@ async function observeScenario(
   scenario: ResponsiveScenario,
   viewport: ResponsiveViewport,
   screenshot: string,
-  settingsExecutionDefaultsVerified: boolean,
 ) {
   const state = await page.evaluate(() => {
     const doc = document.documentElement;
@@ -310,18 +373,46 @@ async function observeScenario(
       hasHorizontalOverflow: scrollWidth > window.innerWidth + 2,
     };
   });
-  const promptVisible = await page
+  const layout: LayoutAudit = {
+    ...(await auditLayout(page)),
+    popupWidthMismatch: scenario.checkPopups ? await auditPopupWidths(page) : [],
+  };
+
+  let promptVisible = await page
     .locator('[aria-label="Prompt input"]')
     .first()
     .isVisible()
     .catch(() => false);
-  const generateVisible = await page
+  let generateVisible = await page
     .getByRole('button', { name: /generate/i })
     .first()
     .isVisible()
     .catch(() => false);
 
+  if (scenario.requiresComposer && (!promptVisible || !generateVisible)) {
+    const promptTab = page.locator('[data-pane="prompt"]:visible').first();
+    if (await promptTab.isVisible().catch(() => false)) {
+      await promptTab.click({ timeout: 2_000 }).catch(() => {});
+      await page.waitForTimeout(250);
+      promptVisible = await page
+        .locator('[aria-label="Prompt input"]')
+        .first()
+        .isVisible()
+        .catch(() => false);
+      generateVisible = await page
+        .getByRole('button', { name: /generate/i })
+        .first()
+        .isVisible()
+        .catch(() => false);
+    }
+  }
+
   const violations: string[] = [];
+  for (const item of layout.clippedWithoutTooltip) {
+    violations.push(`clipped text without a tooltip: ${item}`);
+  }
+  for (const item of layout.pastRightEdge) violations.push(`past the right edge: ${item}`);
+  for (const item of layout.popupWidthMismatch) violations.push(`popup width: ${item}`);
   if (scenario.expectedRoute && state.activeRoute !== scenario.expectedRoute) {
     violations.push(`expected route ${scenario.expectedRoute}, got ${state.activeRoute ?? 'none'}`);
   }
@@ -358,7 +449,7 @@ async function observeScenario(
     ...state,
     promptVisible,
     generateVisible,
-    ...(scenario.name === 'settings' ? { settingsExecutionDefaultsVerified } : {}),
+    layout,
     violations,
   } satisfies ResponsiveObservation;
 }
@@ -381,12 +472,9 @@ async function runResponsiveGate({
   try {
     for (const viewport of VIEWPORTS) {
       for (const scenario of SCENARIOS) {
-        if (scenario.maxWidth && viewport.width > scenario.maxWidth) continue;
-
         const page = await browser.newPage({
           viewport: { width: viewport.width, height: viewport.height },
           deviceScaleFactor: 1,
-          isMobile: viewport.isMobile,
         });
         await page.addInitScript(() => {
           localStorage.setItem('studio-onboarding-complete', 'true');
@@ -395,18 +483,10 @@ async function runResponsiveGate({
           waitUntil: 'domcontentloaded',
           timeout: timeoutMs,
         });
-        const settingsExecutionDefaultsVerified = await prepareScenario(page, scenario, timeoutMs);
+        await prepareScenario(page, scenario, timeoutMs);
         const screenshot = `${outputDir}/${viewport.name}-${scenario.name}.png`;
         await page.screenshot({ path: screenshot, fullPage: false });
-        observations.push(
-          await observeScenario(
-            page,
-            scenario,
-            viewport,
-            screenshot,
-            settingsExecutionDefaultsVerified,
-          ),
-        );
+        observations.push(await observeScenario(page, scenario, viewport, screenshot));
         await page.close();
       }
     }

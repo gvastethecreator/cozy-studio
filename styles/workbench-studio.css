@@ -4,7 +4,7 @@
 .studio-toolbar-shell.vt-top-toolbar,
 .vt-top-toolbar.studio-toolbar-shell {
   min-height: calc(var(--control-height-sm) + var(--space-4));
-  padding: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--gutter);
   gap: var(--wbp-gap, 12px);
   background: var(--wb-panel);
   border-bottom: var(--wb-border-width) solid var(--wb-line) !important;
@@ -261,10 +261,28 @@
   box-shadow: var(--control-shadow);
 }
 
-.wb-ambient[data-ambient-enabled='true'] :is(.create-composer, .studio-well, .create-stage) {
+.wb-ambient[data-ambient-enabled='true'] :is(.create-composer, .studio-well) {
   background: var(--well);
   background-image: none;
   box-shadow: var(--well-shadow);
+}
+
+/* Modal panels (dialogs, sheets) are opaque, so the page behind never shows through their
+   content. The blur stays on the backdrop. */
+.bg-modal {
+  background-color: var(--popover);
+}
+
+/* Dark controls have no edge, so an off switch needs a track that holds 3:1 on the panel. */
+.dark .group\/switch:not([data-checked]) {
+  background-color: color-mix(in oklab, var(--foreground) 42%, var(--well));
+}
+
+/* The viewer sits at the same level as the composer: one elevation for both panels. */
+.wb-ambient[data-ambient-enabled='true'] .create-stage {
+  background: var(--well);
+  background-image: none;
+  box-shadow: var(--shadow-raised);
 }
 
 .studio-ink {

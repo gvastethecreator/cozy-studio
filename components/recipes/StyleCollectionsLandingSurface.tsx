@@ -61,9 +61,9 @@ function ProjectStylesEmptyCard({ projectStyles }: { projectStyles: WorkspacePro
   return (
     <div
       data-project-styles-empty
-      className="col-span-full flex flex-wrap items-center gap-2 rounded-[var(--wb-radius)] border border-dashed border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3 text-xs text-[color:var(--wb-muted)]"
+      className="col-span-full flex max-w-full flex-wrap items-center gap-2 justify-self-start rounded-[var(--wb-radius)] border border-dashed border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3 text-xs text-[color:var(--wb-muted)]"
     >
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0">
         {t('projectStyles.emptyTitle', { workspace: projectStyles.workspaceName })}
         {suggestion ? ` ${t('projectStyles.suggestionHint', { pack: suggestion.packName })}` : ''}
       </span>
@@ -205,8 +205,8 @@ function StyleFolderCard({
             className="size-full object-cover"
           />
         ) : (
-          <div className="flex size-full items-center justify-center p-3 text-xs text-[color:var(--wb-muted)]">
-            {title}
+          <div aria-hidden="true" className="style-folder-placeholder">
+            {title.trim().charAt(0)}
           </div>
         )}
         <span
@@ -507,7 +507,7 @@ function StyleCollectionFamilySection({
         </div>
         <div className="h-px flex-1 bg-[color:var(--wb-line)]" />
       </div>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3">
+      <div className="grid style-folder-grid gap-3">
         {collections.map((collection) => {
           const tabId = getCollectionTabId(collection.id);
           const targetId = `collection:${collection.id}`;
@@ -587,7 +587,7 @@ function StyleSourcePacksSection({
           {STYLE_RUNTIME_PACK_SUMMARIES.length}
         </span>
       </div>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3 border-t border-[color:var(--wb-line)] p-3">
+      <div className="grid style-folder-grid gap-3 border-t border-[color:var(--wb-line)] p-3">
         {STYLE_RUNTIME_PACK_SUMMARIES.map((pack) => {
           const targetId = `source:${pack.id}`;
           const sharedProps = {
@@ -945,7 +945,7 @@ export function StyleCollectionsLandingSurface({
                 ) : null}
               </div>
               {/* Top-aligned, so a short empty-state button keeps its height beside a card. */}
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] items-start gap-3">
+              <div className="grid style-folder-grid items-start gap-3">
                 {projectStyles && !projectStyles.collection ? (
                   <ProjectStylesEmptyCard projectStyles={projectStyles} />
                 ) : null}
@@ -999,7 +999,7 @@ export function StyleCollectionsLandingSurface({
                   </div>
                   <div className="h-px flex-1 bg-[color:var(--wb-line)]" />
                 </div>
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3">
+                <div className="grid style-folder-grid gap-3">
                   {projectPacks.map((pack) => (
                     <SourcePackCard
                       key={pack.id}

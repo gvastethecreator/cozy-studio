@@ -703,7 +703,7 @@ function WorkspacePreview({
                 ? details.tags
                     .filter(
                       (tag) =>
-                        !/^(source-[a-f0-9]{8,}|pack_\d+|sp\d+-\d+|external-output-source|imported reference)$/i.test(
+                        !/^(source-[a-f0-9]{8,}|pack_\d+|sp\d+-\d+|external-output-source|imported reference|unknown-provider)$/i.test(
                           tag.trim(),
                         ),
                     )

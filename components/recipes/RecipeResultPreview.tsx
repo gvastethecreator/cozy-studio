@@ -168,6 +168,22 @@ function useRecipeResultPreviewController({
     [images, selectedIndex],
   );
   const navigation = useResultCanvasNavigation(isStage, images.length, selectedIndex);
+  const requestedImageId = requestedImage?.id;
+
+  // Keep the selected thumbnail inside the strip; only the strip scrolls, never the page.
+  useEffect(() => {
+    const strip = stripRef.current;
+    const thumb = strip?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!strip || !thumb || !requestedImageId) return;
+    const stripBox = strip.getBoundingClientRect();
+    const thumbBox = thumb.getBoundingClientRect();
+    const margin = 32;
+    if (thumbBox.left < stripBox.left + margin) {
+      strip.scrollLeft += thumbBox.left - stripBox.left - margin;
+    } else if (thumbBox.right > stripBox.right - margin) {
+      strip.scrollLeft += thumbBox.right - stripBox.right + margin;
+    }
+  }, [requestedImageId]);
 
   const selectIndex = (index: number) => {
     const image = images[index];

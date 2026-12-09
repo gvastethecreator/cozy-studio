@@ -6,10 +6,14 @@ import { isRegisteredRecipeId } from './recipeIds';
 const GENERATED_FILE_NAME =
   /^\d{4}-\d{2}-\d{2}[_T]|^[0-9a-f]{16,}$|^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-/i;
 
+// External Output Source copies are stored as `source-<24 hex>-<original stem>-<8 hex>.<ext>`.
+const EXTERNAL_SOURCE_COPY = /^source-[0-9a-f]{24}-(.+)-[0-9a-f]{8}$/i;
+
 /** A file name a person chose, without its extension; null when Studio or a hash named the file. */
 export function readableFileTitle(localPath: string | undefined) {
   const name = localPath?.split(/[\\/]/).pop() ?? '';
-  const stem = name.replace(/\.[a-z0-9]{2,5}$/i, '').trim();
+  const storedStem = name.replace(/\.[a-z0-9]{2,5}$/i, '').trim();
+  const stem = EXTERNAL_SOURCE_COPY.exec(storedStem)?.[1] ?? storedStem;
   if (!stem || stem.length > 80 || !/\p{L}/u.test(stem) || GENERATED_FILE_NAME.test(stem))
     return null;
   return stem;

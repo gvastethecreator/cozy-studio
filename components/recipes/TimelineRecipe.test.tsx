@@ -44,6 +44,7 @@ const summary: CatalogImage = {
   isFavorite: false,
   isDeleted: false,
   deletedAt: null,
+  origin: 'generated',
   tags: [],
   generationConfig: null,
   detailLevel: 'summary',

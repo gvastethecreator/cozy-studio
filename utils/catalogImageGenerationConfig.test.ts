@@ -32,6 +32,7 @@ function createCatalogImage(overrides: Partial<CatalogImage> = {}): CatalogImage
     isFavorite: false,
     isDeleted: false,
     deletedAt: null,
+    origin: 'generated',
     tags: [],
     generationConfig: null,
     createdAt: new Date().toISOString(),

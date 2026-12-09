@@ -45,6 +45,7 @@ function createCatalogImage(id: string, filePath: string): CatalogImage {
     isFavorite: false,
     isDeleted: false,
     deletedAt: null,
+    origin: 'generated',
     tags: [],
     generationConfig: null,
     createdAt: '2026-07-10T00:00:00.000Z',

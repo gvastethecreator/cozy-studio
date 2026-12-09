@@ -1,9 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto';
+import type { Database } from 'bun:sqlite';
 import { constants, copyFileSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
 import type { CatalogImage } from '../../../packages/shared/src/types';
+import { normalizeImageHashtag } from '../../../packages/shared/src/catalogTags';
 import type { EditableStudioSettings } from '../../../packages/shared/src/studioSettings';
 import type { GenerationProviderId } from '../../../packages/shared/src/generationContracts';
 import {
@@ -22,6 +24,8 @@ import { reserveOutputPath } from './outputDestination';
 import { ensureThumbnailVariant as ensureThumbnailVariantDefault } from './libraryAssetVariants';
 import type { StudioSettingsStorage } from './studioSettingsStore';
 import { isAbsolutePlatformPath } from './platformHome';
+import { detectComfyInstalls } from './comfyInstallDetection';
+import { extractComfyPngMetadata } from './comfyPngMetadata';
 
 export const EXTERNAL_OUTPUT_SOURCES_KEY = 'external_output_sources';
 
@@ -44,6 +48,7 @@ export interface ListExternalOutputSourceFilesDependencies {
   storage: StudioSettingsStorage;
   sourceId: string;
   limit?: number;
+  database?: Database;
   readDir?: typeof readdirSync;
   statPath?: typeof statSync;
 }
@@ -53,10 +58,12 @@ export interface ImportExternalOutputSourceFilesDependencies {
   sourceId: string;
   libraryDir: string;
   input: ImportExternalOutputSourceInput;
+  database?: Database;
   registerCatalogImage: (input: {
     filePath: string;
     thumbnailPath?: string | null;
     prompt?: string | null;
+    negativePrompt?: string | null;
     mimeType: string;
     fileSizeBytes?: number | null;
     workspaceId?: string | null;
@@ -68,6 +75,7 @@ export interface ImportExternalOutputSourceFilesDependencies {
   ensureThumbnailVariant?: typeof ensureThumbnailVariantDefault;
   makeDir?: typeof mkdirSync;
   statPath?: typeof statSync;
+  readDir?: typeof readdirSync;
   now?: string;
 }
 
@@ -183,9 +191,13 @@ export function detectExternalOutputSourceCandidates({
   if (!settings.autoDetectOutputSources) return [];
 
   const homeDir = os.homedir();
+  const comfyDirs = detectComfyInstalls({ libraryDir, env, homeDir, pathExists })
+    .map((install) => install.outputDir)
+    .filter((dir): dir is string => Boolean(dir));
   const candidatePaths = [
     settings.preferredOutputPath,
     ...splitEnvPaths(env.STUDIO_EXTERNAL_OUTPUT_SOURCES),
+    ...comfyDirs,
     path.join(homeDir, '.codex', 'generated_images'),
     path.join(homeDir, 'ComfyUI', 'output'),
     path.join(homeDir, 'comfy', 'output'),
@@ -279,19 +291,70 @@ export function registerExternalOutputSource({
   return { ok: true as const, registry: nextRegistry, source };
 }
 
+function readImportedIndex(
+  database: Database | undefined,
+  sourceId: string,
+): Map<string, number | null> {
+  if (!database) return new Map();
+  try {
+    const rows = database
+      .query('SELECT relative_path, size_bytes FROM external_import_index WHERE source_id = ?')
+      .all(sourceId) as { relative_path: string; size_bytes: number | null }[];
+    return new Map(rows.map((row) => [row.relative_path, row.size_bytes]));
+  } catch {
+    return new Map();
+  }
+}
+
+function recordImportedIndex(
+  database: Database | undefined,
+  entry: {
+    sourceId: string;
+    relativePath: string;
+    sizeBytes: number;
+    modifiedAt: string | null;
+    catalogId: string;
+    importedAt: string;
+  },
+) {
+  if (!database) return;
+  try {
+    database
+      .query(
+        `INSERT OR REPLACE INTO external_import_index
+         (source_id, relative_path, size_bytes, modified_at, catalog_image_id, imported_at)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        entry.sourceId,
+        entry.relativePath,
+        entry.sizeBytes,
+        entry.modifiedAt,
+        entry.catalogId,
+        entry.importedAt,
+      );
+  } catch {
+    /* Non-fatal if older isolated test harness has no external_import_index table. */
+  }
+}
+
 export function listExternalOutputSourceFiles({
   storage,
   sourceId,
   limit = 100,
+  database,
   readDir = readdirSync,
   statPath = statSync,
 }: ListExternalOutputSourceFilesDependencies) {
   const source = findRegisteredSource(storage, sourceId);
   if (!source) return { ok: false as const, reason: 'source_not_found' as const };
   const sourcePath = source.path;
+  const importedIndex = readImportedIndex(database, sourceId);
 
   const files: ExternalOutputSourceFile[] = [];
-  const maxFiles = clampLimit(limit, 100, 500);
+  let skippedNonImageCount = 0;
+  let alreadyImportedCount = 0;
+  const maxFiles = clampLimit(limit, 100, 2000);
 
   function walk(currentPath: string) {
     if (files.length >= maxFiles) return;
@@ -301,14 +364,24 @@ export function listExternalOutputSourceFiles({
         walk(entryPath);
         continue;
       }
-      if (!entry.isFile() || !isImageFile(entryPath)) continue;
+      if (!entry.isFile()) continue;
+      if (!isImageFile(entryPath)) {
+        skippedNonImageCount += 1;
+        continue;
+      }
       const stat = statPath(entryPath);
+      const relativePath = path.relative(sourcePath, entryPath).replaceAll(path.sep, '/');
+      const indexedSize = importedIndex.get(relativePath);
+      const alreadyImported =
+        importedIndex.has(relativePath) && (indexedSize === null || indexedSize === stat.size);
+      if (alreadyImported) alreadyImportedCount += 1;
       files.push({
-        relativePath: path.relative(sourcePath, entryPath).replaceAll(path.sep, '/'),
+        relativePath,
         fileName: entry.name,
         sizeBytes: stat.size,
         modifiedAt: stat.mtime ? stat.mtime.toISOString() : null,
         mimeType: mimeForPath(entryPath),
+        ...(alreadyImported ? { alreadyImported: true } : {}),
       });
       if (files.length >= maxFiles) return;
     }
@@ -324,6 +397,8 @@ export function listExternalOutputSourceFiles({
     ok: true as const,
     source,
     files,
+    skippedNonImageCount,
+    alreadyImportedCount,
   };
 }
 
@@ -332,30 +407,49 @@ export async function importExternalOutputSourceFiles({
   sourceId,
   libraryDir,
   input,
+  database,
   registerCatalogImage,
   copyFile = copyFileSync,
   ensureThumbnailVariant = ensureThumbnailVariantDefault,
   makeDir = mkdirSync,
   statPath = statSync,
+  readDir = readdirSync,
   now = new Date().toISOString(),
 }: ImportExternalOutputSourceFilesDependencies) {
   const source = findRegisteredSource(storage, sourceId);
   if (!source) return { ok: false as const, reason: 'source_not_found' as const };
 
-  const requestedFiles = Array.isArray(input.files) ? input.files : [];
-  if (requestedFiles.length === 0) {
+  const importedIndex = readImportedIndex(database, sourceId);
+  let requestedFiles = Array.isArray(input.files) ? input.files : [];
+  if (input.importAllNew && requestedFiles.length === 0) {
+    const listed = listExternalOutputSourceFiles({
+      storage,
+      sourceId,
+      limit: 2000,
+      database,
+      readDir,
+      statPath,
+    });
+    if (!listed.ok) return listed;
+    requestedFiles = listed.files
+      .filter((file) => !file.alreadyImported)
+      .map((file) => file.relativePath);
+  }
+  if (requestedFiles.length === 0 && !input.importAllNew) {
     return { ok: false as const, reason: 'files_required' as const };
   }
 
-  const maxFiles = clampLimit(input.limit, requestedFiles.length, 100);
+  const maxFiles = clampLimit(input.limit, Math.max(requestedFiles.length, 1), 500);
   const destinationDir = resolveLibraryPathFromRoot(libraryDir, 'outputs', 'external', source.id);
   makeDir(destinationDir, { recursive: true });
 
   const imported = [];
   const skipped = [];
+  let alreadyImportedCount = 0;
 
   for (const relativePath of requestedFiles.slice(0, maxFiles)) {
-    const sourceFile = resolveSourceFile(source.path, relativePath);
+    const normalizedRel = relativePath.replaceAll('\\', '/');
+    const sourceFile = resolveSourceFile(source.path, normalizedRel);
     if (!sourceFile) {
       skipped.push({ sourceFile: relativePath, reason: 'path_outside_source' });
       continue;
@@ -372,10 +466,17 @@ export async function importExternalOutputSourceFiles({
         continue;
       }
 
-      // A re-import of the same path gets a new name; an existing Library file is never replaced.
+      const indexedSize = importedIndex.get(normalizedRel);
+      if (importedIndex.has(normalizedRel) && (indexedSize === null || indexedSize === stat.size)) {
+        alreadyImportedCount += 1;
+        skipped.push({ sourceFile: relativePath, reason: 'already_imported' });
+        continue;
+      }
+
+      // First import copies cleanly into managed Library storage; re-imports of edited size keep distinct names.
       const destination = reserveOutputPath(
         destinationDir,
-        path.join(destinationDir, toSafeAssetFileName(source.id, relativePath)),
+        path.join(destinationDir, toSafeAssetFileName(source.id, normalizedRel)),
         resolveLibraryPathFromRoot(libraryDir, 'state', 'output-reservations'),
         `external-import:${randomUUID()}`,
       );
@@ -388,25 +489,54 @@ export async function importExternalOutputSourceFiles({
         thumbnailPath = null;
       }
 
+      const comfyMeta =
+        path.extname(destination).toLowerCase() === '.png'
+          ? extractComfyPngMetadata(destination)
+          : null;
+
+      const tags = ['external-output-source', source.providerId ?? 'unknown-provider', source.id];
+      const subfolder = normalizedRel.includes('/') ? normalizedRel.split('/')[0] : null;
+      if (subfolder) {
+        try {
+          tags.push(normalizeImageHashtag(subfolder));
+        } catch {
+          /* Ignore folder names that do not sanitize to a tag. */
+        }
+      }
+
       const image = registerCatalogImage({
         filePath: destination,
         thumbnailPath,
-        prompt: `Imported from ${source.label}: ${relativePath}`,
+        prompt: comfyMeta?.prompt ?? `Imported from ${source.label}: ${normalizedRel}`,
+        ...(comfyMeta?.negativePrompt ? { negativePrompt: comfyMeta.negativePrompt } : {}),
         mimeType: mimeForPath(destination),
         fileSizeBytes: stat.size,
         workspaceId: input.workspaceId ?? null,
         origin: 'imported',
-        tags: ['external-output-source', source.providerId ?? 'unknown-provider', source.id],
+        tags,
         generationConfig: {
+          ...(comfyMeta?.model ? { executionModel: comfyMeta.model } : {}),
+          ...(comfyMeta?.seed !== null && comfyMeta?.seed !== undefined
+            ? { seed: comfyMeta.seed }
+            : {}),
           importedFromExternalOutputSource: {
             sourceId: source.id,
             sourceLabel: source.label,
             sourcePath: source.path,
-            relativePath,
+            relativePath: normalizedRel,
             importedAt: now,
           },
         },
       });
+      recordImportedIndex(database, {
+        sourceId: source.id,
+        relativePath: normalizedRel,
+        sizeBytes: stat.size,
+        modifiedAt: stat.mtime ? stat.mtime.toISOString() : null,
+        catalogId: image.id,
+        importedAt: now,
+      });
+      importedIndex.set(normalizedRel, stat.size);
       imported.push({
         sourceFile: relativePath,
         catalogId: image.id,
@@ -427,6 +557,7 @@ export async function importExternalOutputSourceFiles({
       sourceId: source.id,
       imported,
       skipped,
+      ...(alreadyImportedCount > 0 ? { alreadyImportedCount } : {}),
     },
   };
 }

@@ -107,12 +107,17 @@ interface StudioSettingsModalProps {
   importingOutputSources: Record<string, boolean>;
   error: string | null;
   onRefresh: () => void | Promise<void>;
+  onRefreshOutputSources?: (options?: { probe?: boolean }) => void | Promise<void>;
   onUpdate: (patch: EditableStudioSettingsPatch) => void | Promise<void | boolean>;
   onRegisterOutputSource: (input: RegisterExternalOutputSourceInput) => void | Promise<void>;
   onLoadOutputSourceFiles: (sourceId: string) => void | Promise<void>;
   onImportOutputSourceFiles: (
     sourceId: string,
     files: string[],
+    workspaceId?: string | null,
+  ) => void | Promise<void>;
+  onImportAllNewOutputSourceFiles?: (
+    sourceId: string,
     workspaceId?: string | null,
   ) => void | Promise<void>;
   maintenance: SettingsMaintenancePanelProps['maintenance'];
@@ -151,6 +156,8 @@ function SettingsDomainContent({
     isRegisteringOutputSource,
     onLoadOutputSourceFiles,
     onImportOutputSourceFiles,
+    onImportAllNewOutputSourceFiles,
+    onRefreshOutputSources,
     onRegisterOutputSource,
     onExportLegacyWorkspaceSnapshot,
     maintenance,
@@ -201,6 +208,8 @@ function SettingsDomainContent({
                 isRegisteringOutputSource={isRegisteringOutputSource}
                 onLoadOutputSourceFiles={onLoadOutputSourceFiles}
                 onImportOutputSourceFiles={onImportOutputSourceFiles}
+                onImportAllNewOutputSourceFiles={onImportAllNewOutputSourceFiles}
+                onRefreshOutputSources={onRefreshOutputSources}
                 onRegisterOutputSource={onRegisterOutputSource}
               />
             </SettingsRow>

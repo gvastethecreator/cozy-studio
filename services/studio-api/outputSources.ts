@@ -1,15 +1,16 @@
 import type {
-  ExternalOutputSourceFile,
   ExternalOutputSourcesResponse,
   ImportExternalOutputSourceInput,
   ImportExternalOutputSourceResult,
+  ListExternalOutputSourceFilesResponse,
   RegisteredExternalOutputSource,
   RegisterExternalOutputSourceInput,
 } from '../../packages/shared/src';
 import { request } from './http';
 
-export async function getExternalOutputSources() {
-  return request<ExternalOutputSourcesResponse>('/api/output-sources');
+export async function getExternalOutputSources(options?: { probe?: boolean }) {
+  const query = options?.probe ? '?probe=1' : '';
+  return request<ExternalOutputSourcesResponse>(`/api/output-sources${query}`);
 }
 
 export async function registerExternalOutputSource(input: RegisterExternalOutputSourceInput) {
@@ -19,9 +20,9 @@ export async function registerExternalOutputSource(input: RegisterExternalOutput
   });
 }
 
-export async function listExternalOutputSourceFiles(sourceId: string, limit = 100) {
+export async function listExternalOutputSourceFiles(sourceId: string, limit = 500) {
   const search = new URLSearchParams({ limit: String(limit) });
-  return request<{ files: ExternalOutputSourceFile[] }>(
+  return request<ListExternalOutputSourceFilesResponse>(
     `/api/output-sources/${sourceId}/files?${search.toString()}`,
   );
 }

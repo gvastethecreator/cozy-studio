@@ -4,10 +4,13 @@ import { CozyLoader as LoaderCircle } from '../CozyMascot';
 import {
   IconPhotoFilled as FileImage,
   IconFolderPlus as FolderPlus,
+  IconRefresh as RefreshCw,
+  IconPlugConnected as ConnectIcon,
   IconUpload as Upload,
 } from '@tabler/icons-react';
 import { useState } from 'react';
 import type {
+  ComfyInstallCandidate,
   ExternalOutputSourceCandidate,
   ExternalOutputSourceFile,
   ExternalOutputSourcesResponse,
@@ -15,6 +18,7 @@ import type {
 } from '../../packages/shared/src/outputSources';
 import { formatBytes, useT } from '../../lib/i18n';
 import { useWorkspaceState } from '../../contexts/GlobalContext';
+import Tooltip from '../StudioTooltip';
 
 interface SettingsOutputSourcesPanelProps {
   outputSources: ExternalOutputSourcesResponse | null;
@@ -29,6 +33,11 @@ interface SettingsOutputSourcesPanelProps {
     files: string[],
     workspaceId?: string | null,
   ) => void | Promise<void>;
+  onImportAllNewOutputSourceFiles?: (
+    sourceId: string,
+    workspaceId?: string | null,
+  ) => void | Promise<void>;
+  onRefreshOutputSources?: (options?: { probe?: boolean }) => void | Promise<void>;
   onRegisterOutputSource: (input: RegisterExternalOutputSourceInput) => void | Promise<void>;
 }
 
@@ -41,6 +50,8 @@ export function SettingsOutputSourcesPanel({
   isRegisteringOutputSource,
   onLoadOutputSourceFiles,
   onImportOutputSourceFiles,
+  onImportAllNewOutputSourceFiles,
+  onRefreshOutputSources,
   onRegisterOutputSource,
 }: SettingsOutputSourcesPanelProps) {
   const { activeWorkspaceId, workspaces } = useWorkspaceState();
@@ -102,8 +113,163 @@ export function SettingsOutputSourcesPanel({
     await onImportOutputSourceFiles(sourceId, selected, activeWorkspaceId);
   };
 
+  const comfyInstalls = outputSources?.comfyInstalls ?? [];
+  const handleConnectComfy = (install: ComfyInstallCandidate) => {
+    if (!install.outputDir) return;
+    void onRegisterOutputSource({
+      label: install.label,
+      path: install.outputDir,
+      providerId: 'comfy',
+    });
+  };
+
   return (
     <div className="settings-sources">
+      <div className="studio-list-row mb-4 min-w-0 p-3" data-testid="comfyui-settings-card">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-ink)]">
+              ComfyUI
+            </span>
+            <span className="rounded-[var(--wb-radius)] bg-[color:var(--wb-well)] px-2 py-0.5 text-[11px] text-[color:var(--wb-muted)]">
+              {comfyInstalls.length > 0 ? `${comfyInstalls.length} detected` : 'Not detected'}
+            </span>
+          </div>
+          {onRefreshOutputSources ? (
+            <Tooltip
+              content="Rescan Comfy Desktop, Portable, Git, and running servers"
+              position="top"
+            >
+              <Button
+                variant="secondary"
+                size="sm"
+                type="button"
+                disabled={isLoadingOutputSources}
+                onClick={() => void onRefreshOutputSources({ probe: true })}
+                className="h-8 gap-1.5 px-2.5 text-xs"
+              >
+                <RefreshCw
+                  width={13}
+                  height={13}
+                  className={isLoadingOutputSources ? 'animate-spin' : undefined}
+                />
+                Rescan
+              </Button>
+            </Tooltip>
+          ) : null}
+        </div>
+        {comfyInstalls.length > 0 ? (
+          <div className="mt-3 space-y-2">
+            {comfyInstalls.map((install) => {
+              const isConnected = install.status === 'registered';
+              const isImporting = Boolean(
+                install.outputSourceId && importingOutputSources[install.outputSourceId],
+              );
+              const isScanning = Boolean(
+                install.outputSourceId && loadingOutputSourceFiles[install.outputSourceId],
+              );
+              return (
+                <div
+                  key={install.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-3 py-2"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[color:var(--wb-ink)]">
+                      <span>{install.label}</span>
+                      <span className="rounded px-1.5 py-0.5 text-[10px] font-medium bg-[color:var(--wb-panel)] text-[color:var(--wb-muted)]">
+                        {install.flavor}
+                      </span>
+                      {install.runningUrl ? (
+                        <span className="rounded px-1.5 py-0.5 text-[10px] font-medium text-[color:var(--wb-success)]">
+                          Running · {install.runningUrl}
+                        </span>
+                      ) : null}
+                    </div>
+                    {install.outputDir ? (
+                      <div className="mt-0.5 break-all font-mono text-[11px] text-[color:var(--wb-muted)]">
+                        Output: {install.outputDir}
+                      </div>
+                    ) : null}
+                    {install.inputDir ? (
+                      <div className="break-all font-mono text-[11px] text-[color:var(--wb-dim)]">
+                        Input: {install.inputDir}
+                      </div>
+                    ) : null}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {!isConnected ? (
+                      <Tooltip
+                        content="Connect ComfyUI output folder as an import source"
+                        position="top"
+                      >
+                        <Button
+                          variant="default"
+                          size="sm"
+                          type="button"
+                          disabled={
+                            isRegisteringOutputSource ||
+                            !install.outputDir ||
+                            install.status !== 'detected'
+                          }
+                          onClick={() => handleConnectComfy(install)}
+                          className="h-8 gap-1.5 px-2.5 text-xs"
+                        >
+                          <ConnectIcon width={13} height={13} />
+                          Connect
+                        </Button>
+                      </Tooltip>
+                    ) : (
+                      <>
+                        {onImportAllNewOutputSourceFiles ? (
+                          <Tooltip
+                            content="Import all new ComfyUI outputs without duplicates"
+                            position="top"
+                          >
+                            <Button
+                              variant="default"
+                              size="sm"
+                              type="button"
+                              disabled={isImporting || isScanning || !install.outputSourceId}
+                              onClick={() =>
+                                void onImportAllNewOutputSourceFiles(
+                                  install.outputSourceId,
+                                  activeWorkspaceId,
+                                )
+                              }
+                              className="h-8 gap-1.5 px-2.5 text-xs"
+                            >
+                              {isImporting ? (
+                                <LoaderCircle size={13} className="animate-spin" />
+                              ) : (
+                                <Upload width={13} height={13} />
+                              )}
+                              Import new
+                            </Button>
+                          </Tooltip>
+                        ) : null}
+                        <Tooltip content="Scan files in this ComfyUI output folder" position="top">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            type="button"
+                            disabled={isScanning || isImporting || !install.outputSourceId}
+                            onClick={() => void onLoadOutputSourceFiles(install.outputSourceId)}
+                            className="h-8 gap-1.5 px-2.5 text-xs"
+                          >
+                            <FileImage width={13} height={13} />
+                            Scan
+                          </Button>
+                        </Tooltip>
+                      </>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : null}
+      </div>
+
       <div className="mb-3 flex items-center justify-between gap-3">
         <p className="settings-note">
           {t('settings.importSources.destination', { workspace: destination })}
@@ -152,6 +318,26 @@ export function SettingsOutputSourcesPanel({
                     )}
                     Scan
                   </Button>
+                  {onImportAllNewOutputSourceFiles ? (
+                    <Tooltip content="Import all new images without duplicates" position="top">
+                      <Button
+                        variant="secondary"
+                        type="button"
+                        onClick={() =>
+                          void onImportAllNewOutputSourceFiles(source.id, activeWorkspaceId)
+                        }
+                        disabled={isImporting || isScanning}
+                        className=" "
+                      >
+                        {isImporting ? (
+                          <LoaderCircle size={13} className="animate-spin" />
+                        ) : (
+                          <Upload width={13} height={13} />
+                        )}
+                        Import new
+                      </Button>
+                    </Tooltip>
+                  ) : null}
                   <Button
                     variant="default"
                     type="button"
@@ -230,6 +416,11 @@ export function SettingsOutputSourcesPanel({
                         <span className="break-all font-mono text-[length:var(--wbp-label)] text-[color:var(--wb-ink)]">
                           {file.relativePath}
                         </span>
+                        {file.alreadyImported ? (
+                          <span className="shrink-0 rounded bg-[color:var(--wb-panel)] px-1.5 py-0.5 text-[10px] font-semibold text-[color:var(--wb-muted)]">
+                            Imported
+                          </span>
+                        ) : null}
                       </span>
                       <span className="shrink-0 text-[length:var(--wbp-label)] font-bold tracking-normal text-[color:var(--wb-dim)]">
                         {formatBytes(file.sizeBytes)}

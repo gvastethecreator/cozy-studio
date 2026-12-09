@@ -1,3 +1,5 @@
+import type { Database } from 'bun:sqlite';
+import path from 'node:path';
 import { Hono } from 'hono';
 import { Exit, Schema } from 'effect';
 import {
@@ -7,6 +9,7 @@ import {
   readExternalOutputSourceRegistry,
   registerExternalOutputSource,
 } from './outputSources';
+import { detectComfyInstalls, probeRunningComfyServer } from './comfyInstallDetection';
 import type { StudioSettingsStorage } from './studioSettingsStore';
 import type { registerCatalogImage } from './catalog';
 import type { publishEvent } from './events';
@@ -18,6 +21,7 @@ interface OutputSourceRoutesDependencies {
   settingsStorage: StudioSettingsStorage;
   readSettings: () => EditableStudioSettings;
   readDefaultLibrary: () => Pick<StudioLibrary, 'id' | 'path'>;
+  readDatabase?: () => Database | undefined;
   registerCatalogImage: typeof registerCatalogImage;
   publishEvent: typeof publishEvent;
   ensureThumbnailVariant?: typeof ensureThumbnailVariantDefault;
@@ -30,7 +34,8 @@ const RegisterOutputSourceBoundarySchema = Schema.Struct({
 });
 
 const ImportOutputSourceBoundarySchema = Schema.Struct({
-  files: Schema.Array(Schema.String),
+  files: Schema.optional(Schema.Array(Schema.String)),
+  importAllNew: Schema.optional(Schema.Boolean),
   limit: Schema.optional(Schema.Number),
   workspaceId: Schema.optional(Schema.NullOr(Schema.String)),
 });
@@ -45,11 +50,19 @@ function decodeImportOutputSourceBody(rawBody: unknown) {
 
   const raw = rawBody as {
     files?: unknown;
+    importAllNew?: unknown;
     limit?: unknown;
     workspaceId?: unknown;
   };
 
-  if (!Array.isArray(raw.files) || raw.files.some((item) => typeof item !== 'string')) {
+  if (
+    raw.files !== undefined &&
+    (!Array.isArray(raw.files) || raw.files.some((item) => typeof item !== 'string'))
+  ) {
+    return null;
+  }
+  const importAllNew = raw.importAllNew === true ? true : undefined;
+  if (!raw.files && !importAllNew) {
     return null;
   }
 
@@ -76,7 +89,8 @@ function decodeImportOutputSourceBody(rawBody: unknown) {
   }
 
   return {
-    files: raw.files,
+    files: raw.files as string[] | undefined,
+    importAllNew,
     limit,
     workspaceId,
   };
@@ -86,20 +100,56 @@ export function createOutputSourceRoutes({
   settingsStorage,
   readSettings,
   readDefaultLibrary,
+  readDatabase,
   registerCatalogImage,
   publishEvent,
   ensureThumbnailVariant = ensureThumbnailVariantDefault,
 }: OutputSourceRoutesDependencies) {
   const routes = new Hono();
 
-  routes.get('/', (c) => {
+  routes.get('/', async (c) => {
     const settings = readSettings();
+    const libraryDir = readDefaultLibrary().path;
+    const registry = readExternalOutputSourceRegistry(settingsStorage);
+    const registeredPaths = new Set(
+      registry.sources.map((source) => {
+        const resolved = path.resolve(source.path);
+        return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+      }),
+    );
+    const comfyInstalls = detectComfyInstalls({ libraryDir, registeredPaths });
+    if (new URL(c.req.url).searchParams.get('probe') === '1') {
+      const running = await probeRunningComfyServer();
+      if (running) {
+        if (comfyInstalls.length > 0) {
+          comfyInstalls[0] = {
+            ...comfyInstalls[0],
+            runningUrl: running.url,
+            version: comfyInstalls[0].version ?? running.version ?? null,
+          };
+        } else {
+          comfyInstalls.push({
+            id: `running:${running.url}`,
+            flavor: 'running',
+            label: running.version ? `ComfyUI v${running.version}` : 'Running ComfyUI',
+            version: running.version ?? null,
+            root: running.url,
+            outputDir: null,
+            inputDir: null,
+            runningUrl: running.url,
+            outputSourceId: '',
+            status: 'missing',
+          });
+        }
+      }
+    }
     return c.json({
-      registry: readExternalOutputSourceRegistry(settingsStorage),
+      registry,
       candidates: detectExternalOutputSourceCandidates({
-        libraryDir: readDefaultLibrary().path,
+        libraryDir,
         settings,
       }),
+      comfyInstalls,
     });
   });
 
@@ -149,10 +199,16 @@ export function createOutputSourceRoutes({
     const result = listExternalOutputSourceFiles({
       storage: settingsStorage,
       sourceId: c.req.param('id'),
-      limit: Number(url.searchParams.get('limit') || 100),
+      limit: Number(url.searchParams.get('limit') || 500),
+      database: readDatabase?.(),
     });
     if (!result.ok) return c.json({ error: result.reason }, 404);
-    return c.json({ source: result.source, files: result.files });
+    return c.json({
+      source: result.source,
+      files: result.files,
+      skippedNonImageCount: result.skippedNonImageCount,
+      alreadyImportedCount: result.alreadyImportedCount,
+    });
   });
 
   routes.post('/:id/import', async (c) => {
@@ -187,8 +243,10 @@ export function createOutputSourceRoutes({
       storage: settingsStorage,
       sourceId: c.req.param('id'),
       libraryDir: library.path,
+      database: readDatabase?.(),
       input: decodedBody as {
-        files: string[];
+        files?: string[];
+        importAllNew?: boolean;
         limit?: number;
         workspaceId?: string | null;
       },

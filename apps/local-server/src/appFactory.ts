@@ -590,6 +590,7 @@ export async function createStudioApp(
       settingsStorage,
       readSettings: () => readEditableStudioSettings(settingsStorage),
       readDefaultLibrary: ensureDefaultLibrary,
+      readDatabase: () => getDb(),
       registerCatalogImage: (input) => catalogStore.registerCatalogImage(input),
       ensureThumbnailVariant,
       publishEvent,

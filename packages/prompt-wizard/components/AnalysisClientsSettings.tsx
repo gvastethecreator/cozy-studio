@@ -25,6 +25,7 @@ import { inspectVisualClients } from '../services/visualAnalysisClient';
 import { useSettingsStore } from '../store/settingsStore';
 import { t, useT } from '../../../lib/i18n';
 import { Button } from './ui/Button';
+import { Select } from './ui/Form';
 
 /** Plan 6.4: the model manager's screen is its own chunk; it loads only with this section. */
 const LocalModelsPanel = lazy(() => import('./LocalModelsPanel'));
@@ -79,48 +80,44 @@ function ClaudeCodeOptions() {
         {t('promptWizard.settings.claude.heading')}
       </h4>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block space-y-2">
+        <div className="block space-y-2">
           <span className="font-semibold text-app-text">
             {t('promptWizard.settings.claude.model')}
           </span>
-          <select
+          <Select
             aria-label={t('promptWizard.settings.claude.model')}
             value={model ?? ''}
-            onChange={(event) => {
-              const next = event.target.value;
-              updateGlobalSettings({ claudeModel: isClaudeCodeModel(next) ? next : null });
-            }}
-            className="studio-field w-full"
-          >
-            <option value="">{t('promptWizard.settings.claude.accountDefault')}</option>
-            {CLAUDE_CODE_MODELS.map((name) => (
-              <option key={name} value={name}>
-                {name.charAt(0).toUpperCase() + name.slice(1)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block space-y-2">
+            onValueChange={(next) =>
+              updateGlobalSettings({ claudeModel: isClaudeCodeModel(next) ? next : null })
+            }
+            options={[
+              { label: t('promptWizard.settings.claude.accountDefault'), value: '' },
+              ...CLAUDE_CODE_MODELS.map((name) => ({
+                label: name.charAt(0).toUpperCase() + name.slice(1),
+                value: name,
+              })),
+            ]}
+          />
+        </div>
+        <div className="block space-y-2">
           <span className="font-semibold text-app-text">
             {t('promptWizard.settings.claude.effort')}
           </span>
-          <select
+          <Select
             aria-label={t('promptWizard.settings.claude.effort')}
             value={effort ?? ''}
-            onChange={(event) => {
-              const next = event.target.value;
-              updateGlobalSettings({ claudeEffort: isClaudeCodeEffort(next) ? next : null });
-            }}
-            className="studio-field w-full"
-          >
-            <option value="">{t('promptWizard.settings.claude.accountDefault')}</option>
-            {CLAUDE_CODE_EFFORTS.map((level) => (
-              <option key={level} value={level}>
-                {t(`promptWizard.settings.claude.effort.${level}`)}
-              </option>
-            ))}
-          </select>
-        </label>
+            onValueChange={(next) =>
+              updateGlobalSettings({ claudeEffort: isClaudeCodeEffort(next) ? next : null })
+            }
+            options={[
+              { label: t('promptWizard.settings.claude.accountDefault'), value: '' },
+              ...CLAUDE_CODE_EFFORTS.map((level) => ({
+                label: t(`promptWizard.settings.claude.effort.${level}`),
+                value: level,
+              })),
+            ]}
+          />
+        </div>
       </div>
       <p className="leading-relaxed">{t('promptWizard.settings.claude.hint')}</p>
     </div>
@@ -153,28 +150,22 @@ function OllamaModelPicker({
         {t('promptWizard.settings.ollama.private')}
       </p>
       {ready && (
-        <label className="block space-y-2">
+        <div className="block space-y-2">
           <span className="font-semibold text-app-text">
             {t('promptWizard.settings.ollama.modelLabel')}
           </span>
-          <select
+          <Select
             aria-label={t('promptWizard.settings.ollama.modelLabel')}
             value={model ?? ''}
             disabled={disabled}
-            onChange={(event) => updateGlobalSettings({ ollamaModel: event.target.value })}
-            className="studio-field w-full"
-          >
-            <option value="" disabled>
-              {t('promptWizard.settings.ollama.choose')}
-            </option>
-            {capability?.models?.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </select>
+            onValueChange={(next) => updateGlobalSettings({ ollamaModel: next })}
+            options={[
+              { label: t('promptWizard.settings.ollama.choose'), value: '', disabled: true },
+              ...(capability?.models ?? []).map((name) => ({ label: name, value: name })),
+            ]}
+          />
           {saved && !model && <span>{t('promptWizard.settings.ollama.modelGone')}</span>}
-        </label>
+        </div>
       )}
       {capability?.availability === 'not-detected' && (
         <p className="leading-relaxed">{t('promptWizard.settings.ollama.install')}</p>
@@ -216,38 +207,37 @@ export function AnalysisClientSelector({
   }, []);
   return (
     <div className="min-w-0 space-y-3 text-xs text-app-muted">
-      <label className="block space-y-2">
+      <div className="block space-y-2">
         <span className="font-semibold text-app-text">{heading}</span>
-        <select
+        <Select
           aria-label={heading}
           value={selected ?? ''}
           disabled={disabled}
-          onChange={(event) => {
-            const next = parseAnalysisProviderId(event.target.value);
+          onValueChange={(value) => {
+            const next = parseAnalysisProviderId(value);
             if (next) onChange(next);
           }}
-          className="studio-field w-full"
-        >
-          {selected === undefined && (
-            <option value="">{t('promptWizard.settings.agent.unknown')}</option>
-          )}
-          {choices.map((client) => {
-            const name = clientLabel(
-              client.id,
-              capabilities.find((item) => item.id === client.id)?.label ??
-                ANALYSIS_PROVIDER_REGISTRY.find((item) => item.id === client.id)?.label ??
+          options={[
+            ...(selected === undefined
+              ? [{ label: t('promptWizard.settings.agent.unknown'), value: '' }]
+              : []),
+            ...choices.map((client) => {
+              const name = clientLabel(
                 client.id,
-            );
-            // Mark the agents that can analyse now. Manual exchange always can.
-            const ready =
-              client.id === 'manual' || providerReadyForAnalysis(client.id, capabilities);
-            return (
-              <option key={client.id} value={client.id}>
-                {ready ? t('promptWizard.settings.agent.ready', { agent: name }) : name}
-              </option>
-            );
-          })}
-        </select>
+                capabilities.find((item) => item.id === client.id)?.label ??
+                  ANALYSIS_PROVIDER_REGISTRY.find((item) => item.id === client.id)?.label ??
+                  client.id,
+              );
+              // Mark the agents that can analyse now. Manual exchange always can.
+              const ready =
+                client.id === 'manual' || providerReadyForAnalysis(client.id, capabilities);
+              return {
+                label: ready ? t('promptWizard.settings.agent.ready', { agent: name }) : name,
+                value: client.id,
+              };
+            }),
+          ]}
+        />
         <span className="block text-xs leading-relaxed text-app-muted">
           {selected === 'manual'
             ? t('promptWizard.analysis.manual.status')
@@ -255,7 +245,7 @@ export function AnalysisClientSelector({
               ? providerStatusLabel(capability, t)
               : t('promptWizard.settings.agent.unchecked')}
         </span>
-      </label>
+      </div>
       {/* The sign-in hint shows once: under Analyze in a session, in the agent list in Settings. */}
       {selected === 'ollama' && <OllamaModelPicker capability={capability} disabled={disabled} />}
     </div>

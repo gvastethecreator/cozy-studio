@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { useT } from '../../../lib/i18n';
+import { Select } from './ui/Form';
 import type { WizardMessageKey as MessageKey } from '../i18n';
 import { TargetFamily } from '../prompting/dsl/types';
 import {
@@ -54,27 +55,22 @@ export function VideoFormatPicker({
         <label htmlFor={`${id}-generator`} className="wizard-field-label">
           {t('promptWizard.report.video.generator')}
         </label>
-        <select
+        <Select
           id={`${id}-generator`}
-          className="studio-field w-full"
           value={generator.id}
-          onChange={(event) => {
-            const next = event.target.value;
+          onValueChange={(next) => {
             if (!isVideoGeneratorId(next)) return;
             // A new generator keeps no duration or tags from the old one: its limits differ.
             onChange({ generatorId: next });
           }}
-        >
-          {VIDEO_FAMILIES.map((family) => (
-            <optgroup key={family} label={t(FAMILY_LABELS[family])}>
-              {videoGeneratorsOfFamily(family).map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
+          groups={VIDEO_FAMILIES.map((family) => ({
+            label: t(FAMILY_LABELS[family]),
+            options: videoGeneratorsOfFamily(family).map((item) => ({
+              label: item.label,
+              value: item.id,
+            })),
+          }))}
+        />
         <p className="text-xs text-app-muted">
           {t('promptWizard.report.video.familyLine', {
             family: t(FAMILY_LABELS[generator.family]),
@@ -89,23 +85,18 @@ export function VideoFormatPicker({
           {t('promptWizard.report.video.duration')}
         </label>
         {steps ? (
-          <select
+          <Select
             id={`${id}-duration`}
-            className="studio-field w-full"
             value={target.durationSeconds ?? ''}
-            onChange={(event) =>
-              update({
-                durationSeconds: event.target.value ? Number(event.target.value) : undefined,
-              })
-            }
-          >
-            <option value="">{t('promptWizard.report.video.durationAny')}</option>
-            {steps.map((seconds) => (
-              <option key={seconds} value={seconds}>
-                {t('promptWizard.report.video.seconds', { count: seconds })}
-              </option>
-            ))}
-          </select>
+            onValueChange={(next) => update({ durationSeconds: next ? Number(next) : undefined })}
+            options={[
+              { label: t('promptWizard.report.video.durationAny'), value: '' },
+              ...steps.map((seconds) => ({
+                label: t('promptWizard.report.video.seconds', { count: seconds }),
+                value: seconds,
+              })),
+            ]}
+          />
         ) : (
           <input
             id={`${id}-duration`}

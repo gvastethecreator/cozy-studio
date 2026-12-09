@@ -522,8 +522,8 @@ describe('Toolbar composer chrome', () => {
         ?.nextElementSibling?.querySelector('[data-studio-generate-button]'),
     ).toBe(generate);
     expect(generate.getAttribute('data-studio-generate-button')).not.toBeNull();
-    expect(screen.getByRole('combobox', { name: 'Format: 1:1, Square' })).toBeTruthy();
-    expect(screen.queryByRole('combobox', { name: 'Aspect ratio: 1:1' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Format: 1:1, Square' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Aspect ratio: 1:1' })).toBeNull();
     expect(screen.getByText('Model')).toBeTruthy();
     expect(screen.getByText('5.4 Codex')).toBeTruthy();
     expect(screen.queryByRole('group', { name: 'Landscape' })).toBeNull();

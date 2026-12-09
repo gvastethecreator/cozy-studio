@@ -24,6 +24,7 @@ import {
 import { useWorkspaceStore } from '../store/workspaceStore';
 import type { Session } from '../types';
 import { Button } from './ui/Button';
+import { Select } from './ui/Form';
 
 type Translate = ReturnType<typeof useT>['t'];
 
@@ -358,28 +359,29 @@ export function BatchGenerateBar() {
           </label>
         )}
         {providers.length > 0 && (
-          <label className="flex items-center gap-2 text-xs text-app-muted">
+          <div className="flex items-center gap-2 text-xs text-app-muted">
             {t('promptWizard.batch.provider')}
-            <select
+            <Select
+              aria-label={t('promptWizard.batch.provider')}
               value={providerId ?? ''}
-              onChange={(event) => setProvider(event.target.value)}
+              onValueChange={setProvider}
               disabled={Boolean(busy)}
-              className="min-h-11 max-w-48 rounded-lg border border-app-line bg-app-inset px-2 text-xs text-app-text"
-            >
-              {providers.map((option) => (
-                <option key={option.providerId} value={option.providerId}>
-                  {option.state === 'ready'
+              className="min-h-11 max-w-48"
+              containerClassName="min-w-0"
+              options={providers.map((option) => ({
+                value: option.providerId,
+                label:
+                  option.state === 'ready'
                     ? option.label
                     : t(
                         option.state === 'sign_in'
                           ? 'promptWizard.provider.optionSignIn'
                           : 'promptWizard.generate.providerNotSetUp',
                         { name: option.label },
-                      )}
-                </option>
-              ))}
-            </select>
-          </label>
+                      ),
+              }))}
+            />
+          </div>
         )}
         <Button
           type="button"

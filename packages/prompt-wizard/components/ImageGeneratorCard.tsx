@@ -25,7 +25,8 @@ import {
   supportsGoogleExtendedImageRatios,
 } from '../../../packages/shared/src/googleImageContract';
 import { Button } from './ui/Button';
-import { Select } from './ui/Form';
+import { Label, Select } from './ui/Form';
+import { RatioPicker } from '../../../components/RatioPicker';
 import { Badge } from './ui/Badge';
 import { SmartImage } from './ui/SmartImage';
 import { CozyStudioPanel } from './CozyStudioPanel';
@@ -499,21 +500,24 @@ const ImageGeneratorCardComponent: React.FC<ImageGeneratorCardProps> = ({
             </p>
           )}
           <div className="grid grid-cols-2 gap-3">
-            <Select
-              label={t('promptWizard.card.ratio')}
-              aria-label={t('promptWizard.card.ratioAria')}
-              value={outputRatio}
-              onChange={(event) => setAspectRatio(event.target.value as AspectRatio)}
-              options={ratios}
-              className="min-h-11 !bg-app-inset !text-xs"
-            />
+            <div>
+              <Label label={t('promptWizard.card.ratio')} />
+              <RatioPicker
+                value={outputRatio}
+                ratios={ratios.map((ratio) => ({ ratio: ratio.value }))}
+                aria-label={t('promptWizard.card.ratioAria')}
+                onValueChange={(ratio) => setAspectRatio(ratio as AspectRatio)}
+                className="min-h-11 w-full"
+                side="top"
+              />
+            </div>
             <Select
               label={t('promptWizard.card.size')}
               aria-label={t('promptWizard.card.sizeAria')}
               value={outputSize}
-              onChange={(event) => setImageSize(event.target.value as ImageSize)}
+              onValueChange={(size) => setImageSize(size as ImageSize)}
               options={sizes.map((size) => ({ label: size, value: size }))}
-              className="min-h-11 !bg-app-inset !text-xs"
+              className="min-h-11"
             />
           </div>
           <CozyStudioPanel

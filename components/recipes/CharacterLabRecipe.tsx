@@ -55,6 +55,8 @@ import {
 } from '../../lib/characterLabView';
 import { resolveRecipeAlias, type RecipeAliasId } from '../../lib/recipeAliases';
 import { normalizeImageGenRatio } from '../../utils/imageGenSizing';
+import { RatioGlyph } from '../RatioGlyph';
+import { RatioPicker } from '../RatioPicker';
 import { readAsDataUrl } from '../../utils/fileUtils';
 import {
   RecipeControls,
@@ -430,6 +432,36 @@ function SelectField({
 }) {
   const fieldName = label.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   const labelId = useId();
+  if (kind === 'ratio') {
+    return (
+      <div className={`relative flex min-w-0 flex-col gap-1.5 ${className}`}>
+        <span
+          id={labelId}
+          className="text-[length:var(--wbp-label)] font-bold tracking-normal text-[color:var(--wb-muted)]"
+        >
+          {label}
+        </span>
+        <input type="hidden" name={fieldName} value={value} />
+        <RatioPicker
+          value={value}
+          ratios={options.map((ratio) => ({ ratio }))}
+          onValueChange={onChange}
+          aria-label={`${label}: ${value}`}
+          className="character-lab-control-card min-h-12 w-full justify-start px-2.5 py-2"
+        >
+          <RatioGlyph ratio={value} maxWidth={30} maxHeight={26} />
+          <span className="min-w-0 flex-1 text-left">
+            <span className="block truncate text-[15px] font-semibold leading-tight tabular-nums text-[color:var(--wb-ink)]">
+              {value}
+            </span>
+            <span className="mt-0.5 block truncate text-[length:var(--wbp-label)] font-bold leading-tight text-[color:var(--wb-dim)]">
+              {getAspectRatioGroup(value)}
+            </span>
+          </span>
+        </RatioPicker>
+      </div>
+    );
+  }
   const selectedText = getDropdownOptionText(kind, value);
   const selectedIconId = getOptionIconId(kind, value);
   const fallbackIconId = FIELD_ICON_IDS[kind];

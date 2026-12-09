@@ -10,6 +10,7 @@ import { useWorkspaceStore } from '../store/workspaceStore';
 import { ELEMENT_KINDS, type ElementKind, type PromptElement, type Session } from '../types';
 import { IconCheck, IconCopy, IconPlus, IconSave, IconSparkles, IconTrash } from './Icons';
 import { Button } from './ui/Button';
+import { Select } from './ui/Form';
 
 export interface ElementsSectionProps {
   session: Session;
@@ -465,18 +466,12 @@ function AddPieceForm({ sessionId }: { sessionId: string }) {
           <label htmlFor={`${id}-kind`} className="wizard-field-label">
             {t('promptWizard.report.elements.kindLabel')}
           </label>
-          <select
+          <Select
             id={`${id}-kind`}
-            className="studio-field w-full"
             value={kind}
-            onChange={(event) => setKind(event.target.value as ElementKind)}
-          >
-            {ELEMENT_KINDS.map((value) => (
-              <option key={value} value={value}>
-                {t(KIND_LABELS[value])}
-              </option>
-            ))}
-          </select>
+            onValueChange={(next) => setKind(next as ElementKind)}
+            options={ELEMENT_KINDS.map((value) => ({ value, label: t(KIND_LABELS[value]) }))}
+          />
         </div>
       </div>
       <div className="space-y-1">

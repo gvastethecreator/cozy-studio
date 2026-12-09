@@ -16,6 +16,7 @@ import {
 import { CopyButton } from './MarkdownRenderer';
 import { CompareDeltaBars, comparePalettes, deltaLevel } from './report/charts/CompareDeltaBars';
 import { Button } from './ui/Button';
+import { Select } from './ui/Form';
 
 /** The three differences the agent found, in the order a person fixes them. */
 const DIFFS = [
@@ -243,19 +244,17 @@ export function CompareWithReference({
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {resultIds.length > 1 && (
-          <select
+          <Select
             aria-label={t('promptWizard.compare.result')}
             value={resultId ?? ''}
             disabled={running || disabled}
-            onChange={(event) => setPicked(event.target.value)}
-            className="studio-field min-h-11 text-xs"
-          >
-            {resultIds.map((id, index) => (
-              <option key={id} value={id}>
-                {t('promptWizard.compare.resultOption', { index: index + 1 })}
-              </option>
-            ))}
-          </select>
+            onValueChange={setPicked}
+            className="min-h-11 text-xs"
+            options={resultIds.map((id, index) => ({
+              value: id,
+              label: t('promptWizard.compare.resultOption', { index: index + 1 }),
+            }))}
+          />
         )}
         <Button
           type="button"

@@ -203,8 +203,8 @@ export const Inspector: React.FC<InspectorProps> = ({
                     label={t('promptWizard.report.inspector.focus')}
                     icon={<IconSliders className="size-3" />}
                     value={state.preset}
-                    onChange={(e) =>
-                      updateInspectorState({ preset: e.target.value as AnalysisPreset })
+                    onValueChange={(next) =>
+                      updateInspectorState({ preset: next as AnalysisPreset })
                     }
                     options={Object.values(AnalysisPreset).map((preset) => ({
                       label: analysisPresetLabel(preset, t),
@@ -220,25 +220,23 @@ export const Inspector: React.FC<InspectorProps> = ({
                       <IconCode className="size-3" aria-hidden="true" />
                       {t('promptWizard.report.format.label')}
                     </label>
-                    <select
+                    <Select
                       id={formatId}
-                      className="studio-field w-full"
                       value={format}
-                      onChange={(event) => updateInspectorState({ formats: [event.target.value] })}
-                    >
-                      {!FORMAT_GROUPS.some((group) => group.formats.includes(format)) && (
-                        <option value={format}>{format}</option>
-                      )}
-                      {FORMAT_GROUPS.map((group) => (
-                        <optgroup key={group.label} label={t(group.label)}>
-                          {group.formats.map((value) => (
-                            <option key={value} value={value}>
-                              {formatLabel(value)}
-                            </option>
-                          ))}
-                        </optgroup>
-                      ))}
-                    </select>
+                      onValueChange={(next) => updateInspectorState({ formats: [next] })}
+                      options={
+                        FORMAT_GROUPS.some((group) => group.formats.includes(format))
+                          ? []
+                          : [{ label: format, value: format }]
+                      }
+                      groups={FORMAT_GROUPS.map((group) => ({
+                        label: t(group.label),
+                        options: group.formats.map((value) => ({
+                          label: formatLabel(value),
+                          value,
+                        })),
+                      }))}
+                    />
                   </div>
 
                   {format === PromptFormat.VIDEO && (
@@ -252,8 +250,8 @@ export const Inspector: React.FC<InspectorProps> = ({
                     label={t('promptWizard.report.inspector.length')}
                     icon={<IconTerminal className="size-3" />}
                     value={state.detailLevel}
-                    onChange={(e) =>
-                      updateInspectorState({ detailLevel: e.target.value as PromptDetailLevel })
+                    onValueChange={(next) =>
+                      updateInspectorState({ detailLevel: next as PromptDetailLevel })
                     }
                     options={Object.values(PromptDetailLevel).map((level) => ({
                       label: t(DETAIL_LABELS[level]),

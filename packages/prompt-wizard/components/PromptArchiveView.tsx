@@ -12,6 +12,7 @@ import { SessionMode, type PromptArchiveKind, type Session } from '../types';
 import { IconSearch } from './Icons';
 import { PromptArchiveCard } from './PromptArchiveCard';
 import { Button } from './ui/Button';
+import { Select } from './ui/Form';
 
 interface ArchiveRow {
   id: string;
@@ -220,55 +221,49 @@ export function PromptArchiveView() {
           />
         </label>
         {sessions.length > 1 && (
-          <label className="text-xs text-app-muted">
+          <div className="text-xs text-app-muted">
             {t('promptWizard.archive.sessionFilter')}
-            <select
+            <Select
+              aria-label={t('promptWizard.archive.sessionFilter')}
               value={sessionFilter}
-              onChange={(event) => setSessionFilter(event.target.value)}
-              className={`${fieldClass} mt-1 block max-w-56`}
-            >
-              <option value="">{t('promptWizard.archive.allSessions')}</option>
-              {sessions.map(([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
+              onValueChange={setSessionFilter}
+              containerClassName="mt-1 max-w-56"
+              options={[
+                { label: t('promptWizard.archive.allSessions'), value: '' },
+                ...sessions.map(([id, name]) => ({ label: name, value: id })),
+              ]}
+            />
+          </div>
         )}
         {formats.length > 0 && (
-          <label className="text-xs text-app-muted">
+          <div className="text-xs text-app-muted">
             {t('promptWizard.archive.format')}
-            <select
+            <Select
+              aria-label={t('promptWizard.archive.format')}
               value={format}
-              onChange={(event) => setFormat(event.target.value)}
-              className={`${fieldClass} mt-1 block`}
-            >
-              <option value="">{t('promptWizard.archive.allFormats')}</option>
-              {formats.map((item) => (
-                <option key={item} value={item}>
-                  {promptFormatLabel(item, t)}
-                </option>
-              ))}
-            </select>
-          </label>
+              onValueChange={setFormat}
+              containerClassName="mt-1"
+              options={[
+                { label: t('promptWizard.archive.allFormats'), value: '' },
+                ...formats.map((item) => ({ label: promptFormatLabel(item, t), value: item })),
+              ]}
+            />
+          </div>
         )}
         {tags.length > 0 && (
-          <label className="text-xs text-app-muted">
+          <div className="text-xs text-app-muted">
             {t('promptWizard.archive.tag')}
-            <select
+            <Select
+              aria-label={t('promptWizard.archive.tag')}
               value={tag}
-              onChange={(event) => setTag(event.target.value)}
-              className={`${fieldClass} mt-1 block`}
-            >
-              <option value="">{t('promptWizard.archive.allTags')}</option>
-              {tags.map((item) => (
-                <option key={item} value={item}>
-                  {promptFormatLabel(item, t)}
-                </option>
-              ))}
-            </select>
-          </label>
+              onValueChange={setTag}
+              containerClassName="mt-1"
+              options={[
+                { label: t('promptWizard.archive.allTags'), value: '' },
+                ...tags.map((item) => ({ label: promptFormatLabel(item, t), value: item })),
+              ]}
+            />
+          </div>
         )}
         <label className="flex min-h-11 items-center gap-2 text-xs text-app-text">
           <input

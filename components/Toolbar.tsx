@@ -34,9 +34,7 @@ import {
   PlusCircle,
   Minus,
   Plus,
-  Square as RectangleHorizontal,
   ControlSlider as SlidersHorizontal,
-  Square,
   Sparks as Sparkles,
   MagicWand as Wand2,
   Xmark as X,
@@ -81,16 +79,14 @@ import {
 } from '../packages/shared/src/googleImageContract';
 import type { AspectRatio, Attachment, ImageGenerationConfig } from '../types';
 import { OutputBackgroundControl } from './create/OutputBackgroundControl';
-import {
-  getRatioOrientation,
-  getRatioShapeStyle,
-  RATIO_ORIENTATION_LABELS,
-} from '../utils/imageGenSizing';
+import { getRatioOrientation, RATIO_ORIENTATION_LABELS } from '../utils/imageGenSizing';
 import Tooltip from './StudioTooltip';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import type { StudioCommandCenterProjection } from '../lib/commandCenterProjection';
 import { ProviderQuickSwitch } from './header/ProviderQuickSwitch';
 
+import { RatioGlyph } from './RatioGlyph';
+import { RatioPicker } from './RatioPicker';
 import { GenerationElapsedStatus, LivePromptTextarea } from './ToolbarLiveStatus';
 
 const loadToolbarDeferred = () => import('./ToolbarExecutionOptions');
@@ -158,16 +154,6 @@ export interface ToolbarProps {
   railAction?: React.ReactNode;
   layout?: 'dock' | 'rail';
 }
-
-const ICON_SIZE = 14;
-
-const AspectRatioIcon: React.FC<{ ratio: AspectRatio }> = ({ ratio }) => {
-  const [width = 1, height = 1] = ratio.split(':').map(Number);
-  if (width === height) return <Square width={ICON_SIZE} height={ICON_SIZE} />;
-  if (width > height)
-    return <RectangleHorizontal width={ICON_SIZE} height={ICON_SIZE} className="scale-y-75" />;
-  return <RectangleHorizontal width={ICON_SIZE} height={ICON_SIZE} className="scale-x-75" />;
-};
 
 const BATCH_COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
@@ -1448,11 +1434,19 @@ function ToolbarDockOutputOptions({ model }: { model: ToolbarModel }) {
       )}
       {!isRail && !isContextOnly ? <ToolbarOutputFormat model={model} /> : null}
       {isRail || isContextOnly ? null : (
-        <Select<string>
-          modal={false}
-          disabled={model.isGoogleUpscale}
+        <RatioPicker
+          ratios={currentRatios}
           value={generationConfig.aspectRatio}
+          disabled={model.isGoogleUpscale}
           open={isAspectRatioOpen}
+          side="top"
+          align="start"
+          aria-label={
+            model.isGoogleUpscale
+              ? 'Aspect ratio: match source'
+              : `Aspect ratio: ${generationConfig.aspectRatio}`
+          }
+          className={btnClass}
           onOpenChange={(open) => {
             setIsAspectRatioOpen(open);
             if (open) {
@@ -1461,48 +1455,15 @@ function ToolbarDockOutputOptions({ model }: { model: ToolbarModel }) {
               setIsSizeOpen(false);
             } else setPreviewRatio(null);
           }}
-          items={currentRatios.map((option) => ({
-            value: option.ratio,
-            label: `${option.ratio} · ${option.label}`,
-          }))}
-          onValueChange={(value: string | null) => {
-            const option = currentRatios.find((candidate) => candidate.ratio === value);
-            if (option) {
-              updateConfig('aspectRatio', option.ratio);
-              setPreviewRatio(null);
-            }
+          onPreview={(ratio) => setPreviewRatio(ratio as AspectRatio | null)}
+          onValueChange={(ratio) => {
+            updateConfig('aspectRatio', ratio as AspectRatio);
+            setPreviewRatio(null);
           }}
         >
-          <SelectTrigger
-            ref={aspectRatioButtonRef}
-            aria-label={
-              model.isGoogleUpscale
-                ? 'Aspect ratio: match source'
-                : `Aspect ratio: ${generationConfig.aspectRatio}`
-            }
-            className={`${btnClass} min-w-0`}
-          >
-            <AspectRatioIcon ratio={generationConfig.aspectRatio} />
-            <span>{model.isGoogleUpscale ? 'Match source' : generationConfig.aspectRatio}</span>
-          </SelectTrigger>
-          <SelectContent side="top" align="start" className="min-w-56">
-            {currentRatios.map((option) => (
-              <SelectItem
-                key={option.ratio}
-                value={option.ratio}
-                onPointerEnter={() => setPreviewRatio(option.ratio)}
-                onPointerLeave={() => setPreviewRatio(null)}
-                data-tooltip={`${option.label}: ${option.size}`}
-              >
-                <span className="flex items-center gap-2">
-                  <AspectRatioIcon ratio={option.ratio} />
-                  <strong>{option.ratio}</strong>
-                  <small className="text-muted-foreground">{option.size}</small>
-                </span>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          <RatioGlyph ratio={generationConfig.aspectRatio} maxWidth={18} maxHeight={14} />
+          <span>{model.isGoogleUpscale ? 'Match source' : generationConfig.aspectRatio}</span>
+        </RatioPicker>
       )}
       {showSizeControl && !isRail ? (
         <React.Suspense fallback={null}>
@@ -1625,11 +1586,18 @@ function ToolbarRailRatioField({ model }: { model: ToolbarModel }) {
       <span className="create-field-label" id="create-format-label">
         Format
       </span>
-      <Select<string>
-        modal={false}
-        disabled={model.isGoogleUpscale}
+      <RatioPicker
+        ratios={currentRatios}
         value={generationConfig.aspectRatio}
+        disabled={model.isGoogleUpscale}
         open={isAspectRatioOpen}
+        triggerRef={aspectRatioButtonRef}
+        aria-label={
+          model.isGoogleUpscale
+            ? 'Format: Match source'
+            : `Format: ${generationConfig.aspectRatio}, ${formatOrientation}`
+        }
+        className="create-select-field"
         onOpenChange={(open) => {
           setIsAspectRatioOpen(open);
           if (open) {
@@ -1638,73 +1606,22 @@ function ToolbarRailRatioField({ model }: { model: ToolbarModel }) {
             setIsBatchOpen(false);
           } else setPreviewRatio(null);
         }}
-        items={currentRatios.map((option) => ({
-          value: option.ratio,
-          label: `${option.ratio} · ${RATIO_ORIENTATION_LABELS[getRatioOrientation(option.ratio)]}`,
-        }))}
-        onValueChange={(value: string | null) => {
-          const option = currentRatios.find((candidate) => candidate.ratio === value);
-          if (!option) return;
-          updateConfig('aspectRatio', option.ratio);
+        onPreview={(ratio) => setPreviewRatio(ratio as AspectRatio | null)}
+        onValueChange={(ratio) => {
+          updateConfig('aspectRatio', ratio as AspectRatio);
           setPreviewRatio(null);
         }}
       >
-        <SelectTrigger
-          ref={aspectRatioButtonRef}
-          className="create-select-field min-w-0"
-          aria-label={
-            model.isGoogleUpscale
-              ? 'Format: Match source'
-              : `Format: ${generationConfig.aspectRatio}, ${formatOrientation}`
-          }
-        >
-          <span className="create-ratio-symbol" aria-hidden="true">
-            <span
-              className="create-ratio-shape"
-              style={getRatioShapeStyle(generationConfig.aspectRatio)}
-            />
-          </span>
-          <span className="create-select-value">
-            <strong id="create-format-value">
-              {model.isGoogleUpscale ? 'Match source' : generationConfig.aspectRatio}
-            </strong>
-            <small id="create-format-orientation">
-              {model.isGoogleUpscale ? 'Original format' : formatOrientation}
-            </small>
-          </span>
-        </SelectTrigger>
-        <SelectContent align="start" className="min-w-56" aria-label="Output format">
-          {currentRatios.map((option) => (
-            <SelectItem
-              key={option.ratio}
-              value={option.ratio}
-              aria-label={`${option.ratio} · ${RATIO_ORIENTATION_LABELS[getRatioOrientation(option.ratio)]}`}
-              onPointerEnter={() => setPreviewRatio(option.ratio)}
-              onPointerLeave={() => setPreviewRatio(null)}
-            >
-              <span className="flex items-center gap-3">
-                <span className="create-ratio-symbol" aria-hidden="true">
-                  <span
-                    className="create-ratio-shape"
-                    style={getRatioShapeStyle(option.ratio, 31, 27)}
-                  />
-                </span>
-                <span>
-                  <strong>{option.ratio}</strong>
-                  <small className="ml-2 text-muted-foreground">
-                    {RATIO_ORIENTATION_LABELS[getRatioOrientation(option.ratio)]}
-                  </small>
-                </span>
-              </span>
-            </SelectItem>
-          ))}
-          <p className="px-2 py-1 text-xs text-muted-foreground">
-            {showSizeControl
-              ? 'Aspect ratio. Choose 1K, 2K, or 4K next to it.'
-              : 'Aspect ratio, not resolution.'}
-          </p>
-        </SelectContent>
-      </Select>
+        <RatioGlyph ratio={generationConfig.aspectRatio} />
+        <span className="create-select-value">
+          <strong id="create-format-value">
+            {model.isGoogleUpscale ? 'Match source' : generationConfig.aspectRatio}
+          </strong>
+          <small id="create-format-orientation">
+            {model.isGoogleUpscale ? 'Original format' : formatOrientation}
+          </small>
+        </span>
+      </RatioPicker>
     </div>
   );
 }

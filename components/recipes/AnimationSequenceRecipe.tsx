@@ -1,4 +1,5 @@
 import { Field, FieldLabel } from '@/components/ui/field';
+import { RatioPicker } from '../RatioPicker';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -293,6 +294,8 @@ function NumberField({
     </label>
   );
 }
+
+const ANIMATION_RATIOS = ['1:1', '16:9', '9:16', '4:3', '3:4'].map((ratio) => ({ ratio }));
 
 function SelectField({
   label,
@@ -1258,15 +1261,21 @@ function AnimationSequenceControls({
                 max={30}
                 onChange={(value) => setParam('fps', value)}
               />
-              <SelectField
-                label="Ratio"
-                value={contract.aspectRatio}
-                options={['1:1', '16:9', '9:16', '4:3', '3:4']}
-                onChange={(value) => {
-                  setParam('aspectRatio', value);
-                  updateConfig('aspectRatio', value as ImageGenerationConfig['aspectRatio']);
-                }}
-              />
+              <Field className="grid gap-1.5">
+                <FieldLabel className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
+                  Ratio
+                </FieldLabel>
+                <RatioPicker
+                  value={contract.aspectRatio}
+                  ratios={ANIMATION_RATIOS}
+                  aria-label={`Ratio: ${contract.aspectRatio}`}
+                  className="h-9 w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 text-[15px] font-bold text-[color:var(--wb-ink)]"
+                  onValueChange={(value) => {
+                    setParam('aspectRatio', value);
+                    updateConfig('aspectRatio', value as ImageGenerationConfig['aspectRatio']);
+                  }}
+                />
+              </Field>
               <SelectField
                 label="Method"
                 value={contract.method}

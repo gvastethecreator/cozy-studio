@@ -1,4 +1,13 @@
 import React, { useId } from 'react';
+import {
+  Select as CozySelect,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from '../../../../components/ui/select';
 
 interface LabelProps {
   label: string;
@@ -41,34 +50,88 @@ export const Input: React.FC<InputProps> = ({
   );
 };
 
-interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
+export interface SelectOption {
+  label: string;
+  value: string | number;
+  disabled?: boolean;
+}
+
+export interface SelectOptionGroup {
+  label: string;
+  options: SelectOption[];
+}
+
+interface SelectProps {
   label?: string;
   icon?: React.ReactNode;
-  options: { label: string; value: string | number }[];
+  /** Flat options, listed before any groups. */
+  options?: SelectOption[];
+  groups?: SelectOptionGroup[];
+  value: string | number;
+  onValueChange: (value: string) => void;
+  id?: string;
+  disabled?: boolean;
+  'aria-label'?: string;
+  className?: string;
   containerClassName?: string;
 }
 
+// Base UI keeps an empty string for "no value", so an empty option travels under a stand-in.
+const EMPTY_VALUE = '__empty__';
+const toItemValue = (value: string | number) => (value === '' ? EMPTY_VALUE : String(value));
+
+/** Cozy's Select, with the Wizard's label. Empty-string options are allowed. */
 export const Select: React.FC<SelectProps> = ({
   label,
   icon,
-  options,
+  options = [],
+  groups = [],
+  value,
+  onValueChange,
+  id,
+  disabled,
+  'aria-label': ariaLabel,
   className = '',
   containerClassName = '',
-  id,
-  ...props
 }) => {
   const generatedId = useId();
   const fieldId = id ?? generatedId;
+  const all = [...options, ...groups.flatMap((group) => group.options)];
+  const items = all.map((option) => ({ value: toItemValue(option.value), label: option.label }));
+  const renderOption = (option: SelectOption) => (
+    <SelectItem key={option.value} value={toItemValue(option.value)} disabled={option.disabled}>
+      {option.label}
+    </SelectItem>
+  );
   return (
     <div className={containerClassName}>
       {label && <Label label={label} icon={icon} htmlFor={fieldId} />}
-      <select id={fieldId} className={`studio-field w-full ${className}`} {...props}>
-        {options.map((opt) => (
-          <option key={opt.value} value={opt.value}>
-            {opt.label}
-          </option>
-        ))}
-      </select>
+      <CozySelect<string>
+        modal={false}
+        value={toItemValue(value)}
+        items={items}
+        disabled={disabled}
+        onValueChange={(next: string | null) => {
+          if (next !== null) onValueChange(next === EMPTY_VALUE ? '' : next);
+        }}
+      >
+        <SelectTrigger
+          id={fieldId}
+          aria-label={ariaLabel}
+          className={`w-full text-[15px] ${className}`}
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent align="start">
+          {options.map(renderOption)}
+          {groups.map((group) => (
+            <SelectGroup key={group.label}>
+              <SelectLabel>{group.label}</SelectLabel>
+              {group.options.map(renderOption)}
+            </SelectGroup>
+          ))}
+        </SelectContent>
+      </CozySelect>
     </div>
   );
 };

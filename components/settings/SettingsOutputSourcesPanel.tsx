@@ -99,19 +99,11 @@ export function SettingsOutputSourcesPanel({
   };
 
   return (
-    <div className="mt-4 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] p-4">
+    <div className="settings-sources">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <div>
-          <h3 className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)]">
-            Import sources
-          </h3>
-          <p className="mt-1 text-[length:var(--wbp-label)] font-bold tracking-normal text-[color:var(--wb-dim)]">
-            Register a folder, then copy selected images into the library.
-          </p>
-          <p className="mt-1 text-xs text-[color:var(--wb-muted)]">
-            {t('settings.importSources.destination', { workspace: destination })}
-          </p>
-        </div>
+        <p className="settings-note">
+          {t('settings.importSources.destination', { workspace: destination })}
+        </p>
         {isLoadingOutputSources ? (
           <LoaderCircle size={16} className="animate-spin text-[color:var(--wb-muted)]" />
         ) : (

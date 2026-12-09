@@ -214,7 +214,6 @@ export function SettingsUpdatesPanel({
   const controlsDisabled = busy || updating || hasUnsavedChanges;
   return (
     <section className="settings-form-stack" aria-label="Studio updates">
-      <h3 className="studio-dialog-title">Studio updates</h3>
       <Field className="settings-form-stack">
         <FieldLabel aria-label={t('updates.channel')} className="block min-w-0">
           {t('updates.channel')}
@@ -231,10 +230,7 @@ export function SettingsUpdatesPanel({
             { value: String('commits'), label: String(t('updates.commits')) },
           ]}
         >
-          <SelectTrigger
-            className="h-10 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-3 text-sm text-[color:var(--wb-ink)]"
-            aria-label={t('updates.channel')}
-          >
+          <SelectTrigger aria-label={t('updates.channel')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

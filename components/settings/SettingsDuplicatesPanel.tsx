@@ -106,12 +106,7 @@ function WorkspaceDuplicatesPanel({
   }
 
   return (
-    <section
-      className="mt-4 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] p-4"
-      aria-label={t('settings.duplicates.heading')}
-    >
-      <h3 className="text-sm font-semibold">{t('settings.duplicates.heading')}</h3>
-      <p className="studio-muted text-sm">{t('settings.duplicates.hint')}</p>
+    <section className="grid gap-2" aria-label={t('settings.duplicates.heading')}>
       <Button
         variant="secondary"
         type="button"

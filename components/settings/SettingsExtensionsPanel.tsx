@@ -133,6 +133,7 @@ function InstalledPacksSection({
  */
 
 /** Turns optional workflow modules on or off; the change applies after a reload (ADR 0011). */
+/** Workflow modules on/off; a change applies after a reload. */
 
 /** Unlocks a private pack hub with the link and password its owner shared. */
 function PrivateHubSection({ onChanged }: { onChanged: () => Promise<void> }) {
@@ -407,9 +408,7 @@ export function SettingsExtensionsPanel() {
   const [bulkWithCards, setBulkWithCards] = useState(false);
   const [bulkProgress, setBulkProgress] = useState<string | null>(null);
   const [openKey, setOpenKey] = useState<string | null>(null);
-  const [section, setSection] = useState<'installed' | 'discover' | 'updates' | 'modules'>(
-    'installed',
-  );
+  const [section, setSection] = useState<'installed' | 'discover' | 'updates'>('installed');
   const [query, setQuery] = useState('');
   const matches = (pack: BrowsablePack) =>
     `${pack.title} ${pack.packId} ${pack.subtitle}`
@@ -679,7 +678,6 @@ export function SettingsExtensionsPanel() {
                     ['installed', `Installed (${installed?.extensions.length ?? '…'})`],
                     ['discover', `Discover (${sources ? discoveryCount : '…'})`],
                     ['updates', `Updates (${sources ? updateCount : '…'})`],
-                    ['modules', 'Modules'],
                   ] as const
                 ).map(([id, label]) => (
                   <Button
@@ -695,7 +693,7 @@ export function SettingsExtensionsPanel() {
                   </Button>
                 ))}
               </nav>
-              {section !== 'modules' && (
+              {
                 <div className="styles-catalog-search">
                   <Input
                     type="search"
@@ -708,7 +706,7 @@ export function SettingsExtensionsPanel() {
                     onClear={() => setQuery('')}
                   />
                 </div>
-              )}
+              }
             </div>
             {section === 'installed' && (
               <InstalledPacksSection
@@ -757,10 +755,6 @@ export function SettingsExtensionsPanel() {
 
                 {section === 'discover' && <PrivateHubSection onChanged={refresh} />}
               </section>
-            )}
-
-            {section === 'modules' && (
-              <WorkflowModulesSection onChanged={() => setNeedsReload(true)} />
             )}
           </MotionDiv>
         )}

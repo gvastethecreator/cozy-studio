@@ -223,14 +223,9 @@ export function SettingsMaintenancePanel({ maintenance }: SettingsMaintenancePan
     });
 
   return (
-    <div className="mt-6">
+    <div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3>{t('settings.maintenance.heading')}</h3>
-          <p className="mt-1 text-[length:var(--wbp-label)] font-bold tracking-normal text-[color:var(--wb-dim)]">
-            {t('settings.maintenance.hint')}
-          </p>
-        </div>
+        <p className="settings-note">{t('settings.maintenance.hint')}</p>
         <Button
           variant="secondary"
           type="button"

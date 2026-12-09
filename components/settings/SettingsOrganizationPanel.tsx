@@ -165,12 +165,7 @@ export function SettingsOrganizationPanel() {
     workspaces.find((item) => item.id === activeWorkspaceId)?.name || activeWorkspaceId;
   return (
     <div className="settings-form-stack" key={activeWorkspaceId}>
-      <div className="settings-group">
-        <h3>{`Tags and collections in ${workspace}`}</h3>
-        <p className="text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]">
-          Each workspace has its own tags and collections. Switch workspaces to edit another one.
-        </p>
-      </div>
+      <p className="settings-note">{`Workspace: ${workspace}`}</p>
       <div
         className="flex flex-wrap items-center gap-2"
         role="group"
@@ -199,7 +194,7 @@ export function SettingsOrganizationPanel() {
         placeholder={kind === 'tag' ? 'Search tags…' : 'Search collections…'}
       />
       <section
-        className="settings-group"
+        className="settings-organization-list"
         key={kind}
         aria-label={kind === 'tag' ? 'Manage tags' : 'Manage collections'}
       >

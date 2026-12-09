@@ -11,8 +11,21 @@ import React, {
 import {
   APPEARANCE_STORAGE_KEY,
   applyWorkbenchAmbientToDocument,
+  readStoredAppearanceMode,
+  resolveAppearanceMode,
+  systemAppearance,
+  type AppearanceMode,
   type WorkbenchAppearance,
 } from '../lib/workbenchAmbient';
+import {
+  DEFAULT_SURFACE_THEME,
+  SURFACE_THEME_STORAGE_KEY,
+  THEME_BOOT_STORAGE_KEY,
+  applySurfaceThemeTokens,
+  isSurfaceThemeId,
+  resolveSurfaceTheme,
+  type SurfaceThemeId,
+} from '../lib/surfaceThemes';
 import { useLocalStorage } from './useLocalStorage';
 import { MOTION_CHANGE_EVENT, type MotionPreference } from '../lib/motionPreference';
 import { setImageWheelZoomSensitivity } from '../lib/imagePanZoom';
@@ -28,7 +41,8 @@ export const DEFAULT_APPEARANCE_TUNING = {
   surfaceSaturation: 100,
   surfaceTint: 0,
   spacing: 'tight' as SurfaceSpacingPreset,
-  fontSize: 16,
+  // 18 px base gives 15 px UI text (--type-ui); the approved Studio type size.
+  fontSize: 18,
   uiSounds: true,
   uiSoundsVolume: DEFAULT_UI_SOUNDS_VOLUME,
 } as const;
@@ -239,30 +253,39 @@ function adjustRgbSaturation(rgb: string, saturationPercent: number): string {
   return `${ch(r)} ${ch(g)} ${ch(b)}`;
 }
 
+/** Accent tokens only. Accent text, focus ring and selected tint follow the surface theme. */
+function accentPaletteTokens(palette: AccentPalette, saturationPercent = 100) {
+  const sat = clamp(saturationPercent, 0, 160);
+  const tokens: Record<string, string> = {};
+  Object.entries(palette.colors).forEach(([shade, value]) => {
+    tokens[`--accent-${shade}`] = sat === 100 ? value : adjustRgbSaturation(value, sat);
+  });
+  const base500 = sat === 100 ? palette.colors[500] : adjustRgbSaturation(palette.colors[500], sat);
+  const hex = rgbTripletToHex(base500);
+  const onAccent = accentOnColor(base500);
+  Object.assign(tokens, {
+    '--brand': hex,
+    '--primary': hex,
+    '--primary-foreground': onAccent,
+    '--ring': hex,
+    '--signal': hex,
+    '--signal-foreground': onAccent,
+    '--sidebar-primary': hex,
+    '--sidebar-primary-foreground': onAccent,
+    '--sidebar-ring': hex,
+  });
+  return tokens;
+}
+
 export function applyAccentPaletteToDocument(
   palette: AccentPalette,
   root: CSSStyleDeclaration | HTMLElement = document.documentElement,
   saturationPercent = 100,
 ) {
   const style = 'style' in root ? root.style : root;
-  const sat = clamp(saturationPercent, 0, 160);
-  Object.entries(palette.colors).forEach(([shade, value]) => {
-    style.setProperty(`--accent-${shade}`, sat === 100 ? value : adjustRgbSaturation(value, sat));
-  });
-  const base500 = sat === 100 ? palette.colors[500] : adjustRgbSaturation(palette.colors[500], sat);
-  const hex = rgbTripletToHex(base500);
-  const onAccent = accentOnColor(base500);
-  style.setProperty('--brand', hex);
-  style.setProperty('--primary', hex);
-  style.setProperty('--primary-foreground', onAccent);
-  style.setProperty('--ring', hex);
-  style.setProperty('--focus-ring-color', hex);
-  style.setProperty('--signal', hex);
-  style.setProperty('--signal-foreground', onAccent);
-  style.setProperty('--signal-text', 'color-mix(in oklab, var(--primary) 40%, var(--foreground))');
-  style.setProperty('--sidebar-primary', hex);
-  style.setProperty('--sidebar-primary-foreground', onAccent);
-  style.setProperty('--sidebar-ring', hex);
+  for (const [name, value] of Object.entries(accentPaletteTokens(palette, saturationPercent))) {
+    style.setProperty(name, value);
+  }
 }
 
 const SPACING_TOKENS: Record<
@@ -314,107 +337,119 @@ const SPACING_TOKENS: Record<
   },
 };
 
+type SurfaceTuningPreferences = Pick<
+  AppearancePreferences,
+  | 'theme'
+  | 'surfaceBrightness'
+  | 'surfaceContrast'
+  | 'surfaceSaturation'
+  | 'surfaceTint'
+  | 'spacing'
+  | 'fontSize'
+> & { appearance: WorkbenchAppearance };
+
+function surfaceTuningTokens(prefs: SurfaceTuningPreferences, palette: AccentPalette) {
+  const sat = clamp(prefs.surfaceSaturation, 0, 160);
+  const { tokens } = resolveSurfaceTheme(prefs.theme, prefs.appearance, prefs, {
+    hue: palette.hue,
+    rgb500: sat === 100 ? palette.colors[500] : adjustRgbSaturation(palette.colors[500], sat),
+  });
+  const spacingTokens = SPACING_TOKENS[prefs.spacing] ?? SPACING_TOKENS.tight;
+  return {
+    theme: tokens,
+    layout: {
+      '--density': spacingTokens.density,
+      '--surface-padding': spacingTokens.surfacePadding,
+      '--section-gap': spacingTokens.sectionGap,
+      '--item-gap': spacingTokens.itemGap,
+      '--space-2': spacingTokens.space2,
+      '--space-3': spacingTokens.space3,
+      '--space-4': spacingTokens.space4,
+      '--space-6': spacingTokens.space6,
+      '--space-8': spacingTokens.space8,
+      '--app-font-size': `${Math.round(clamp(prefs.fontSize, 13, 20))}px`,
+    } as Record<string, string>,
+  };
+}
+
 export function applySurfaceTuningToDocument(
-  prefs: Pick<
-    AppearancePreferences,
-    | 'appearance'
-    | 'surfaceBrightness'
-    | 'surfaceContrast'
-    | 'surfaceSaturation'
-    | 'surfaceTint'
-    | 'spacing'
-    | 'fontSize'
-  >,
+  prefs: SurfaceTuningPreferences,
   palette: AccentPalette,
   root: HTMLElement = document.documentElement,
 ) {
-  const style = root.style;
-  const isDark = prefs.appearance === 'dark';
-  const brightnessDelta = (clamp(prefs.surfaceBrightness, -20, 20) / 100) * 0.25;
-  const contrastScale = clamp(prefs.surfaceContrast, 60, 150) / 100;
-  const satScale = clamp(prefs.surfaceSaturation, 0, 160) / 100;
-  const tintFactor = clamp(prefs.surfaceTint, 0, 100) / 100;
-  const chroma = palette.hue === 0 ? 0 : tintFactor * (isDark ? 0.044 : 0.032) * satScale;
-  const hue = palette.hue;
-
-  const pivot = isDark ? 0.135 : 0.955;
-  const minL = isDark ? 0.04 : 0.78;
-  const maxL = isDark ? 0.38 : 1;
-  const tone = (base: number, chromaScale = 1) => {
-    const l = clamp(pivot + (base - pivot) * contrastScale + brightnessDelta, minL, maxL);
-    const c = chroma * chromaScale;
-    return `oklch(${l.toFixed(4)} ${c.toFixed(4)} ${hue})`;
-  };
-
-  if (isDark) {
-    style.setProperty('--background', tone(0.115));
-    style.setProperty('--sidebar', tone(0.125));
-    style.setProperty('--surface-panel', tone(0.135));
-    style.setProperty('--card', tone(0.155, 1.05));
-    style.setProperty('--muted', tone(0.16));
-    style.setProperty('--popover', tone(0.165, 1.05));
-    style.setProperty('--surface-elevated', tone(0.175, 1.05));
-    style.setProperty('--control-bottom', tone(0.175, 1.05));
-    style.setProperty('--secondary', tone(0.185, 1.08));
-    style.setProperty('--control-top', tone(0.19, 1.08));
-    style.setProperty('--accent', tone(0.22, 1.15));
-    style.setProperty('--well', tone(0.092, 0.9));
-    style.setProperty('--well-solid', tone(0.092, 0.9));
-    const mutedFgL = clamp(0.74 + (contrastScale - 1) * 0.12, 0.56, 0.9);
-    style.setProperty(
-      '--muted-foreground',
-      `oklch(${mutedFgL.toFixed(3)} ${(chroma * 0.45).toFixed(4)} ${hue})`,
-    );
-    const borderAlpha = clamp(0.28 * contrastScale, 0.14, 0.52);
-    style.setProperty(
-      '--border',
-      `oklch(0.26 ${(chroma * 0.7).toFixed(4)} ${hue} / ${borderAlpha.toFixed(2)})`,
-    );
-    style.setProperty(
-      '--wb-line',
-      `oklch(0.26 ${(chroma * 0.7).toFixed(4)} ${hue} / ${borderAlpha.toFixed(2)})`,
-    );
-  } else {
-    style.setProperty('--background', tone(0.985));
-    style.setProperty('--sidebar', tone(0.97));
-    style.setProperty('--surface-panel', tone(0.96));
-    style.setProperty('--card', tone(0.995, 0.85));
-    style.setProperty('--muted', tone(0.945));
-    style.setProperty('--popover', tone(0.995, 0.85));
-    style.setProperty('--surface-elevated', tone(0.99, 0.85));
-    style.setProperty('--control-bottom', tone(0.955));
-    style.setProperty('--secondary', tone(0.935));
-    style.setProperty('--control-top', tone(0.985, 0.8));
-    style.setProperty('--accent', tone(0.92, 1.1));
-    style.setProperty('--well', tone(0.935, 1.05));
-    style.setProperty('--well-solid', tone(0.935, 1.05));
-    const mutedFgL = clamp(0.45 - (contrastScale - 1) * 0.12, 0.25, 0.62);
-    style.setProperty(
-      '--muted-foreground',
-      `oklch(${mutedFgL.toFixed(3)} ${(chroma * 0.45).toFixed(4)} ${hue})`,
-    );
-    style.removeProperty('--border');
-    style.removeProperty('--wb-line');
-  }
-
-  const spacingTokens = SPACING_TOKENS[prefs.spacing] ?? SPACING_TOKENS.tight;
+  const { theme, layout } = surfaceTuningTokens(prefs, palette);
+  applySurfaceThemeTokens(theme, root);
+  root.dataset.surfaceTheme = prefs.theme;
   root.dataset.spacing = prefs.spacing;
-  style.setProperty('--density', spacingTokens.density);
-  style.setProperty('--surface-padding', spacingTokens.surfacePadding);
-  style.setProperty('--section-gap', spacingTokens.sectionGap);
-  style.setProperty('--item-gap', spacingTokens.itemGap);
-  style.setProperty('--space-2', spacingTokens.space2);
-  style.setProperty('--space-3', spacingTokens.space3);
-  style.setProperty('--space-4', spacingTokens.space4);
-  style.setProperty('--space-6', spacingTokens.space6);
-  style.setProperty('--space-8', spacingTokens.space8);
+  for (const [name, value] of Object.entries(layout)) root.style.setProperty(name, value);
+}
 
-  const fontSize = Math.round(clamp(prefs.fontSize, 13, 18));
-  style.setProperty('--app-font-size', `${fontSize}px`);
+/**
+ * Saves the resolved tokens of the saved appearance, so the first-paint script in index.html can
+ * paint the saved theme before React starts.
+ */
+function writeThemeBootCache(
+  mode: AppearanceMode,
+  prefs: SurfaceTuningPreferences,
+  palette: AccentPalette,
+) {
+  const { theme, layout } = surfaceTuningTokens(prefs, palette);
+  try {
+    window.localStorage.setItem(
+      THEME_BOOT_STORAGE_KEY,
+      JSON.stringify({
+        mode,
+        appearance: prefs.appearance,
+        theme: prefs.theme,
+        tokens: { ...accentPaletteTokens(palette, prefs.surfaceSaturation), ...theme, ...layout },
+      }),
+    );
+  } catch {
+    // Storage can be full or blocked; the next start only shows the default theme first.
+  }
+}
+
+const APPEARANCE_DEFAULTS_KEY = 'cozy-studio-appearance-defaults';
+const APPEARANCE_DEFAULTS_VERSION = 2;
+
+/**
+ * Version 2 moved the default text size from 16 to 18 px. A stored 16 was the old default (Studio
+ * stored defaults on first start), so it moves; any other size is the person's own and stays.
+ */
+function migrateAppearanceDefaults() {
+  if (typeof window === 'undefined') return;
+  try {
+    const version = Number(window.localStorage.getItem(APPEARANCE_DEFAULTS_KEY) ?? 0);
+    if (version >= APPEARANCE_DEFAULTS_VERSION) return;
+    if (window.localStorage.getItem('cozy-studio-font-size') === '16') {
+      window.localStorage.setItem(
+        'cozy-studio-font-size',
+        JSON.stringify(DEFAULT_APPEARANCE_TUNING.fontSize),
+      );
+    }
+    window.localStorage.setItem(APPEARANCE_DEFAULTS_KEY, String(APPEARANCE_DEFAULTS_VERSION));
+  } catch {
+    // Without storage every value is a default already.
+  }
+}
+
+function useSystemAppearance(): WorkbenchAppearance {
+  const [appearance, setAppearance] = useState<WorkbenchAppearance>(systemAppearance);
+  useLayoutEffect(() => {
+    const query = window.matchMedia?.('(prefers-color-scheme: dark)');
+    if (!query) return;
+    const update = () => setAppearance(query.matches ? 'dark' : 'light');
+    update();
+    query.addEventListener?.('change', update);
+    return () => query.removeEventListener?.('change', update);
+  }, []);
+  return appearance;
 }
 
 export interface AppearancePreferences {
-  appearance: WorkbenchAppearance;
+  /** Light, dark or the operating system's choice. */
+  appearance: AppearanceMode;
+  theme: SurfaceThemeId;
   accent: string;
   motion: MotionPreference;
   zoomSensitivity: number;
@@ -432,6 +467,7 @@ type ThemeContextValue = {
   savedPreferences: AppearancePreferences;
   previewPreferences: (preferences: AppearancePreferences | null) => void;
   commitPreferences: (preferences: AppearancePreferences) => void;
+  /** The appearance in use, with System resolved. */
   appearance: WorkbenchAppearance;
   currentTheme: string;
   cycleTheme: () => void;
@@ -441,6 +477,7 @@ type ThemeContextValue = {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function useThemeState(): ThemeContextValue {
+  useState(migrateAppearanceDefaults);
   const [preview, setPreview] = useState<AppearancePreferences | null>(null);
   const [storedMotion, setStoredMotion] = useLocalStorage<MotionPreference>(
     'cozy-studio-motion',
@@ -495,23 +532,21 @@ function useThemeState(): ThemeContextValue {
     if (ACCENT_PALETTES.some((entry) => entry.name === storedPalette)) return;
     setStoredPalette(ACCENT_PALETTES[0].name);
   }, [setStoredPalette, storedPalette]);
-  const [storedAppearance, setAppearance] = useLocalStorage<WorkbenchAppearance>(
+  const [storedAppearance, setAppearance] = useLocalStorage<AppearanceMode>(
     APPEARANCE_STORAGE_KEY,
-    typeof window === 'undefined'
-      ? 'dark'
-      : (() => {
-          try {
-            const raw = window.localStorage.getItem(APPEARANCE_STORAGE_KEY);
-            if (!raw) return 'dark';
-            const parsed = JSON.parse(raw) as unknown;
-            return parsed === 'light' ? 'light' : 'dark';
-          } catch {
-            return 'dark';
-          }
-        })(),
+    readStoredAppearanceMode(),
   );
+  const [rawStoredTheme, setStoredTheme] = useLocalStorage<SurfaceThemeId>(
+    SURFACE_THEME_STORAGE_KEY,
+    DEFAULT_SURFACE_THEME,
+  );
+  const storedTheme = isSurfaceThemeId(rawStoredTheme) ? rawStoredTheme : DEFAULT_SURFACE_THEME;
+  const system = useSystemAppearance();
 
-  const appearance = preview?.appearance ?? storedAppearance;
+  const appearanceMode = preview?.appearance ?? storedAppearance;
+  const appearance: WorkbenchAppearance =
+    appearanceMode === 'system' ? system : resolveAppearanceMode(appearanceMode);
+  const theme = preview?.theme ?? storedTheme;
   const motion = preview?.motion ?? storedMotion;
   const zoomSensitivity = preview?.zoomSensitivity ?? storedZoomSensitivity;
   const surfaceBrightness = preview?.surfaceBrightness ?? storedSurfaceBrightness;
@@ -526,6 +561,7 @@ function useThemeState(): ThemeContextValue {
   const savedPreferences = useMemo(
     () => ({
       appearance: storedAppearance,
+      theme: storedTheme,
       accent: storedPalette,
       motion: storedMotion,
       zoomSensitivity: storedZoomSensitivity,
@@ -540,6 +576,7 @@ function useThemeState(): ThemeContextValue {
     }),
     [
       storedAppearance,
+      storedTheme,
       storedPalette,
       storedMotion,
       storedZoomSensitivity,
@@ -555,7 +592,8 @@ function useThemeState(): ThemeContextValue {
   );
   const preferences = useMemo(
     () => ({
-      appearance,
+      appearance: appearanceMode,
+      theme,
       accent: palette.name,
       motion,
       zoomSensitivity,
@@ -569,7 +607,8 @@ function useThemeState(): ThemeContextValue {
       uiSoundsVolume,
     }),
     [
-      appearance,
+      appearanceMode,
+      theme,
       palette.name,
       motion,
       zoomSensitivity,
@@ -586,6 +625,7 @@ function useThemeState(): ThemeContextValue {
   const commitPreferences = useCallback(
     (value: AppearancePreferences) => {
       setAppearance(value.appearance);
+      setStoredTheme(value.theme);
       setStoredPalette(value.accent);
       setStoredMotion(value.motion);
       setStoredZoomSensitivity(value.zoomSensitivity);
@@ -601,6 +641,7 @@ function useThemeState(): ThemeContextValue {
     },
     [
       setAppearance,
+      setStoredTheme,
       setStoredPalette,
       setStoredMotion,
       setStoredZoomSensitivity,
@@ -635,7 +676,8 @@ function useThemeState(): ThemeContextValue {
 
   const toggleAppearance = useCallback(() => {
     setAppearance((current) => {
-      const next: WorkbenchAppearance = current === 'light' ? 'dark' : 'light';
+      const next: WorkbenchAppearance =
+        resolveAppearanceMode(current) === 'light' ? 'dark' : 'light';
       applyWorkbenchAmbientToDocument(document, next);
       return next;
     });
@@ -646,6 +688,7 @@ function useThemeState(): ThemeContextValue {
     applySurfaceTuningToDocument(
       {
         appearance,
+        theme,
         surfaceBrightness,
         surfaceContrast,
         surfaceSaturation,
@@ -657,6 +700,7 @@ function useThemeState(): ThemeContextValue {
     );
   }, [
     appearance,
+    theme,
     surfaceBrightness,
     surfaceContrast,
     surfaceSaturation,
@@ -664,6 +708,38 @@ function useThemeState(): ThemeContextValue {
     spacing,
     fontSize,
     palette,
+  ]);
+
+  const savedPalette =
+    ACCENT_PALETTES.find((entry) => entry.name === storedPalette) ?? ACCENT_PALETTES[0];
+  const savedAppearance: WorkbenchAppearance =
+    storedAppearance === 'system' ? system : resolveAppearanceMode(storedAppearance);
+  useLayoutEffect(() => {
+    writeThemeBootCache(
+      storedAppearance,
+      {
+        appearance: savedAppearance,
+        theme: storedTheme,
+        surfaceBrightness: storedSurfaceBrightness,
+        surfaceContrast: storedSurfaceContrast,
+        surfaceSaturation: storedSurfaceSaturation,
+        surfaceTint: storedSurfaceTint,
+        spacing: storedSpacing,
+        fontSize: storedFontSize,
+      },
+      savedPalette,
+    );
+  }, [
+    storedAppearance,
+    savedAppearance,
+    storedTheme,
+    storedSurfaceBrightness,
+    storedSurfaceContrast,
+    storedSurfaceSaturation,
+    storedSurfaceTint,
+    storedSpacing,
+    storedFontSize,
+    savedPalette,
   ]);
 
   useLayoutEffect(() => {

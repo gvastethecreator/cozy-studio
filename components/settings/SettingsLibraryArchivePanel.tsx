@@ -62,14 +62,7 @@ export function SettingsLibraryArchivePanel() {
     }
   };
   return (
-    <section className="settings-disclosure mt-4" aria-labelledby="library-archive-heading">
-      <h3 id="library-archive-heading" className="font-medium">
-        Library archive
-      </h3>
-      <p className="my-2 text-xs studio-muted">
-        Export this workspace with its original images, tags and collections. Import creates a new
-        workspace. Up to 1 GiB.
-      </p>
+    <div className="grid gap-2">
       <div className="flex flex-wrap gap-2">
         <Button
           variant="secondary"
@@ -107,6 +100,6 @@ export function SettingsLibraryArchivePanel() {
       <p role="status" aria-live="polite" className="mt-2 break-words text-xs studio-muted">
         {status}
       </p>
-    </section>
+    </div>
   );
 }

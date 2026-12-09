@@ -1,4 +1,3 @@
-import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
@@ -24,6 +23,7 @@ import {
 import type { StudioOutputOrganizationSettings } from '../../packages/shared/src/studioSettings';
 import { useT } from '../../lib/i18n';
 import { applyWorkspaceFolders } from '../../services/studio-api/catalog';
+import { SettingsGroup, SettingsRow } from './SettingsLayout';
 
 const NAME_PRESETS = [
   {
@@ -103,246 +103,233 @@ export function SettingsOutputPanel({
   const hasNamePreset = NAME_PRESETS.some((item) => item.value === value.outputFileNameTemplate);
   const showCustomName = customName || !hasNamePreset;
   return (
-    <section className="settings-form-stack">
-      <label className="settings-row">
-        <span>
-          <strong>Output directory</strong>
-          <small>
-            For new images and exports. Existing files move only when you apply workspace folders.
-          </small>
-        </span>
-        <Input
-          className=""
-          aria-label="Output directory"
-          data-tooltip={value.outputDirectory || undefined}
-          value={value.outputDirectory}
-          placeholder={`${libraryDir ?? 'Studio data folder'}/outputs`}
-          onChange={(event) =>
-            onChange((current) => ({ ...current, outputDirectory: event.target.value }))
-          }
-        />
-      </label>
-      <label className="settings-row">
-        <span>
-          <strong>{t('settings.output.workspaceFolders')}</strong>
-          <small>{t('settings.output.workspaceFoldersHint')}</small>
-        </span>
-        <Switch
-          aria-label={t('settings.output.workspaceFolders')}
-          checked={levels[0] === 'workspace'}
-          onCheckedChange={(nextChecked) => {
-            const enabled = nextChecked;
-            onChange((current) => {
-              const otherLevels = current.outputSubfolderPreset
-                .split('/')
-                .filter((level) => level && level !== 'workspace');
-              return {
-                ...current,
-                outputSubfolderPreset: (enabled ? ['workspace', ...otherLevels] : otherLevels).join(
-                  '/',
-                ),
-              };
-            });
-          }}
-        />
-      </label>
-      {levels[0] === 'workspace' && (
-        <div className="settings-row">
-          <span>
-            <strong>{t('settings.output.applyWorkspaceFolders')}</strong>
-            <small>{t('settings.output.applyWorkspaceFoldersHint')}</small>
-            {applyState.message && <small role="status">{applyState.message}</small>}
-          </span>
-          <Button
-            variant="secondary"
-            type="button"
-            disabled={applyState.busy}
-            onClick={() => void runApplyWorkspaceFolders()}
+    <div className="settings-form-stack">
+      <SettingsGroup id="output.folder">
+        <SettingsRow id="outputDirectory">
+          <Input
             className=""
+            aria-label="Output directory"
+            data-tooltip={value.outputDirectory || undefined}
+            value={value.outputDirectory}
+            placeholder={`${libraryDir ?? 'Studio data folder'}/outputs`}
+            onChange={(event) =>
+              onChange((current) => ({ ...current, outputDirectory: event.target.value }))
+            }
+          />
+        </SettingsRow>
+        <SettingsRow id="workspaceFolders">
+          <Switch
+            aria-label={t('settings.output.workspaceFolders')}
+            checked={levels[0] === 'workspace'}
+            onCheckedChange={(nextChecked) => {
+              const enabled = nextChecked;
+              onChange((current) => {
+                const otherLevels = current.outputSubfolderPreset
+                  .split('/')
+                  .filter((level) => level && level !== 'workspace');
+                return {
+                  ...current,
+                  outputSubfolderPreset: (enabled
+                    ? ['workspace', ...otherLevels]
+                    : otherLevels
+                  ).join('/'),
+                };
+              });
+            }}
+          />
+        </SettingsRow>
+        {levels[0] === 'workspace' && (
+          <SettingsRow
+            id="applyWorkspaceFolders"
+            status={applyState.message ? <span role="status">{applyState.message}</span> : null}
           >
-            {applyState.busy
-              ? t('settings.output.applyWorkspaceFoldersBusy')
-              : t('settings.output.applyWorkspaceFoldersAction')}
-          </Button>
-        </div>
-      )}
-      <Field className="settings-row">
-        <FieldLabel aria-label="Output folder preset" className="block min-w-0">
-          <strong>Folder structure</strong>
-        </FieldLabel>
-        <Select<string>
-          modal={false}
-          value={String(customFolders ? 'custom' : preset)}
-          onValueChange={(nextValue: string | null) => {
-            setCustomFolders((nextValue ?? '') === 'custom');
-            if ((nextValue ?? '') !== 'custom')
-              setLevels((nextValue ?? '').split('/').filter(Boolean));
-          }}
-          items={[
-            ...[
-              OUTPUT_SUBFOLDER_PRESETS.map((item) => ({
-                value: String(item.value.join('/')),
-                label: String(item.label),
-              })),
-            ]
-              .flat()
-              .filter((item) => item != null && typeof item === 'object'),
-            { value: String('custom'), label: 'Custom order' },
-          ]}
-        >
-          <SelectTrigger className="" aria-label="Output folder preset">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {OUTPUT_SUBFOLDER_PRESETS.map((item) => (
-              <SelectItem key={item.value.join('/')} value={String(item.value.join('/'))}>
-                {item.label}
-              </SelectItem>
-            ))}
-            <SelectItem value={String('custom')}>Custom order</SelectItem>
-          </SelectContent>
-        </Select>
-      </Field>
-      <details className="settings-disclosure" open={customFolders || preset === 'custom'}>
-        <summary>Customize folders</summary>
-        <div className="settings-folder-levels" aria-label="Folder levels">
-          {levels.map((level, index) => (
-            <div key={level}>
-              <Select<string>
-                modal={false}
-                value={String(level)}
-                onValueChange={(nextValue: string | null) =>
-                  setLevels(
-                    levels.map((item, position) => (position === index ? (nextValue ?? '') : item)),
-                  )
-                }
-                items={[
-                  ...[
-                    OUTPUT_FOLDER_TOKENS.filter(
-                      (token) => token === level || !selectedLevels.has(token),
-                    ).map((token) => ({ value: String(token), label: String(token) })),
-                  ]
-                    .flat()
-                    .filter((item) => item != null && typeof item === 'object'),
-                ]}
-              >
-                <SelectTrigger className="" aria-label={`Folder level ${index + 1}`}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {OUTPUT_FOLDER_TOKENS.filter(
-                    (token) => token === level || !selectedLevels.has(token),
-                  ).map((token) => (
-                    <SelectItem key={token} value={String(token)}>
-                      {token}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Button
-                variant="secondary"
-                type="button"
-                aria-label={`Remove folder level ${index + 1}`}
-                onClick={() => setLevels(levels.filter((_, position) => position !== index))}
-                className=""
-              >
-                Remove
-              </Button>
-            </div>
-          ))}
-          {levels.length < OUTPUT_FOLDER_TOKENS.length && (
             <Button
               variant="secondary"
               type="button"
-              onClick={() =>
-                setLevels([
-                  ...levels,
-                  OUTPUT_FOLDER_TOKENS.find((token) => !selectedLevels.has(token))!,
-                ])
-              }
+              disabled={applyState.busy}
+              onClick={() => void runApplyWorkspaceFolders()}
               className=""
             >
-              Add folder level
+              {applyState.busy
+                ? t('settings.output.applyWorkspaceFoldersBusy')
+                : t('settings.output.applyWorkspaceFoldersAction')}
             </Button>
-          )}
-        </div>
-      </details>
-      <Field className="settings-row">
-        <FieldLabel aria-label="Filename preset" className="block min-w-0">
-          <strong>Filename preset</strong>
-        </FieldLabel>
-        <Select<string>
-          modal={false}
-          value={String(showCustomName ? 'custom' : value.outputFileNameTemplate)}
-          onValueChange={(nextValue: string | null) => {
-            setCustomName((nextValue ?? '') === 'custom');
-            if ((nextValue ?? '') !== 'custom')
-              onChange((current) => ({ ...current, outputFileNameTemplate: nextValue ?? '' }));
-          }}
-          items={[
-            ...[
-              NAME_PRESETS.map((item) => ({
-                value: String(item.value),
-                label: String(item.label),
-              })),
-            ]
-              .flat()
-              .filter((item) => item != null && typeof item === 'object'),
-            { value: String('custom'), label: 'Custom template' },
-          ]}
-        >
-          <SelectTrigger className="" aria-label="Filename preset">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {NAME_PRESETS.map((item) => (
-              <SelectItem key={item.value} value={String(item.value)}>
-                {item.label}
-              </SelectItem>
+          </SettingsRow>
+        )}
+      </SettingsGroup>
+      <SettingsGroup id="output.naming">
+        <SettingsRow id="folderStructure">
+          <Select<string>
+            modal={false}
+            value={String(customFolders ? 'custom' : preset)}
+            onValueChange={(nextValue: string | null) => {
+              setCustomFolders((nextValue ?? '') === 'custom');
+              if ((nextValue ?? '') !== 'custom')
+                setLevels((nextValue ?? '').split('/').filter(Boolean));
+            }}
+            items={[
+              ...[
+                OUTPUT_SUBFOLDER_PRESETS.map((item) => ({
+                  value: String(item.value.join('/')),
+                  label: String(item.label),
+                })),
+              ]
+                .flat()
+                .filter((item) => item != null && typeof item === 'object'),
+              { value: String('custom'), label: 'Custom order' },
+            ]}
+          >
+            <SelectTrigger className="" aria-label="Output folder preset">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {OUTPUT_SUBFOLDER_PRESETS.map((item) => (
+                <SelectItem key={item.value.join('/')} value={String(item.value.join('/'))}>
+                  {item.label}
+                </SelectItem>
+              ))}
+              <SelectItem value={String('custom')}>Custom order</SelectItem>
+            </SelectContent>
+          </Select>
+        </SettingsRow>
+        <details className="settings-disclosure" open={customFolders || preset === 'custom'}>
+          <summary>Customize folders</summary>
+          <div className="settings-folder-levels" aria-label="Folder levels">
+            {levels.map((level, index) => (
+              <div key={level}>
+                <Select<string>
+                  modal={false}
+                  value={String(level)}
+                  onValueChange={(nextValue: string | null) =>
+                    setLevels(
+                      levels.map((item, position) =>
+                        position === index ? (nextValue ?? '') : item,
+                      ),
+                    )
+                  }
+                  items={[
+                    ...[
+                      OUTPUT_FOLDER_TOKENS.filter(
+                        (token) => token === level || !selectedLevels.has(token),
+                      ).map((token) => ({ value: String(token), label: String(token) })),
+                    ]
+                      .flat()
+                      .filter((item) => item != null && typeof item === 'object'),
+                  ]}
+                >
+                  <SelectTrigger className="" aria-label={`Folder level ${index + 1}`}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {OUTPUT_FOLDER_TOKENS.filter(
+                      (token) => token === level || !selectedLevels.has(token),
+                    ).map((token) => (
+                      <SelectItem key={token} value={String(token)}>
+                        {token}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button
+                  variant="secondary"
+                  type="button"
+                  aria-label={`Remove folder level ${index + 1}`}
+                  onClick={() => setLevels(levels.filter((_, position) => position !== index))}
+                  className=""
+                >
+                  Remove
+                </Button>
+              </div>
             ))}
-            <SelectItem value={String('custom')}>Custom template</SelectItem>
-          </SelectContent>
-        </Select>
-      </Field>
-      <details className="settings-disclosure" open={showCustomName || Boolean(error)}>
-        <summary>Customize filenames</summary>
-        <label className="settings-row">
-          <span>
-            <strong>File name template</strong>
-            <small>The actual image extension is added automatically.</small>
-          </span>
-          <Input
-            className=""
-            aria-label="File name template"
-            aria-invalid={Boolean(error)}
-            aria-describedby={`output-filename-help${error ? ' output-filename-error' : ''}`}
-            value={value.outputFileNameTemplate}
-            onChange={(event) =>
-              onChange((current) => ({ ...current, outputFileNameTemplate: event.target.value }))
-            }
-          />
-        </label>
-        <p id="output-filename-help" className="studio-muted text-xs">
-          Tokens: {OUTPUT_NAME_TOKENS.map((token) => `{${token}}`).join(', ')}
-        </p>
-      </details>
-      {error ? (
-        <p
-          id="output-filename-error"
-          role="alert"
-          className="text-sm text-[color:var(--wb-danger)]"
-        >
-          {error}
-        </p>
-      ) : (
-        <div className="settings-output-preview">
-          <strong>Example path</strong>
-          <output>
-            {root.replaceAll('\\', '/')}/{relative}
-          </output>
-          <small>Running jobs keep their current naming settings.</small>
-        </div>
-      )}
-    </section>
+            {levels.length < OUTPUT_FOLDER_TOKENS.length && (
+              <Button
+                variant="secondary"
+                type="button"
+                onClick={() =>
+                  setLevels([
+                    ...levels,
+                    OUTPUT_FOLDER_TOKENS.find((token) => !selectedLevels.has(token))!,
+                  ])
+                }
+                className=""
+              >
+                Add folder level
+              </Button>
+            )}
+          </div>
+        </details>
+        <SettingsRow id="filenamePreset">
+          <Select<string>
+            modal={false}
+            value={String(showCustomName ? 'custom' : value.outputFileNameTemplate)}
+            onValueChange={(nextValue: string | null) => {
+              setCustomName((nextValue ?? '') === 'custom');
+              if ((nextValue ?? '') !== 'custom')
+                onChange((current) => ({ ...current, outputFileNameTemplate: nextValue ?? '' }));
+            }}
+            items={[
+              ...[
+                NAME_PRESETS.map((item) => ({
+                  value: String(item.value),
+                  label: String(item.label),
+                })),
+              ]
+                .flat()
+                .filter((item) => item != null && typeof item === 'object'),
+              { value: String('custom'), label: 'Custom template' },
+            ]}
+          >
+            <SelectTrigger className="" aria-label="Filename preset">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {NAME_PRESETS.map((item) => (
+                <SelectItem key={item.value} value={String(item.value)}>
+                  {item.label}
+                </SelectItem>
+              ))}
+              <SelectItem value={String('custom')}>Custom template</SelectItem>
+            </SelectContent>
+          </Select>
+        </SettingsRow>
+        <details className="settings-disclosure" open={showCustomName || Boolean(error)}>
+          <summary>Customize filenames</summary>
+          <SettingsRow id="filenameTemplate">
+            <Input
+              className=""
+              aria-label="File name template"
+              aria-invalid={Boolean(error)}
+              aria-describedby={`output-filename-help${error ? ' output-filename-error' : ''}`}
+              value={value.outputFileNameTemplate}
+              onChange={(event) =>
+                onChange((current) => ({ ...current, outputFileNameTemplate: event.target.value }))
+              }
+            />
+          </SettingsRow>
+          <p id="output-filename-help" className="settings-note">
+            Tokens: {OUTPUT_NAME_TOKENS.map((token) => `{${token}}`).join(', ')}
+          </p>
+        </details>
+        {error ? (
+          <p
+            id="output-filename-error"
+            role="alert"
+            className="text-sm text-[color:var(--wb-danger)]"
+          >
+            {error}
+          </p>
+        ) : (
+          <div
+            className="settings-output-preview"
+            data-tooltip="Running jobs keep their current naming settings."
+          >
+            <strong>Example path</strong>
+            <output>
+              {root.replaceAll('\\', '/')}/{relative}
+            </output>
+          </div>
+        )}
+      </SettingsGroup>
+    </div>
   );
 }

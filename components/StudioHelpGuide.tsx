@@ -5,10 +5,6 @@ export function StudioHelpGuide() {
     <section className="studio-help-guide" aria-label="Getting started with Studio" tabIndex={-1}>
       <div className="studio-help-intro">
         <CozyMascot state="welcome" />
-        <div>
-          <h3 className="text-xl font-semibold">Getting started</h3>
-          <p className="studio-muted">From an idea to a result you can find again.</p>
-        </div>
       </div>
       <ol className="settings-form-stack">
         <li>

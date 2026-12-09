@@ -10,6 +10,36 @@
     />
     <link rel="icon" type="image/svg+xml" href="/assets/logo.svg" />
     <link rel="stylesheet" href="/index.css" />
+    <script>
+      // First paint: put the saved appearance and theme on <html> before the app loads, so a
+      // saved theme does not flash the default. hooks/useTheme.ts writes the token cache.
+      (function () {
+        try {
+          var root = document.documentElement;
+          var read = function (key) {
+            var raw = localStorage.getItem(key);
+            return raw ? JSON.parse(raw) : null;
+          };
+          var mode = read('cozy-studio-appearance');
+          var dark =
+            mode === 'system'
+              ? matchMedia('(prefers-color-scheme: dark)').matches
+              : mode === 'dark';
+          var appearance = dark ? 'dark' : 'light';
+          root.classList.toggle('dark', dark);
+          root.setAttribute('data-appearance', appearance);
+          root.setAttribute('data-theme', dark ? 'carbon' : 'paper');
+          root.style.colorScheme = appearance;
+          var boot = read('cozy-studio-theme-boot');
+          if (boot && boot.appearance === appearance && boot.tokens) {
+            root.setAttribute('data-surface-theme', boot.theme);
+            for (var name in boot.tokens) root.style.setProperty(name, boot.tokens[name]);
+          }
+        } catch (error) {
+          // No storage: the default Warm Paper theme paints first.
+        }
+      })();
+    </script>
   </head>
   <body class="antialiased font-sans">
     <div id="root"></div>

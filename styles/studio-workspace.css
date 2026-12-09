@@ -4656,20 +4656,6 @@ html[data-theme='paper'] .cozy-mark {
 .studio-navigation-rail[data-expanded='false'] .studio-logo > span:last-child {
   display: none;
 }
-.studio-settings-nav-group {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.studio-settings-nav-group + .studio-settings-nav-group {
-  margin-top: 12px;
-}
-.studio-settings-nav-group h3 {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted-foreground);
-  padding: 4px 12px;
-}
 @media (min-width: 640px) {
   .studio-status-mobile-jobs {
     display: none;

@@ -1,4 +1,3 @@
-import { Field, FieldLabel } from '@/components/ui/field';
 import {
   Select,
   SelectTrigger,
@@ -20,6 +19,7 @@ import { RECIPE_DISCOVERY_CATALOG } from '../../lib/recipeCatalog';
 import type { StudioSettingsFormState } from '../../lib/studioSettingsForm';
 import type { StudioLanguage } from '../../packages/shared/src/studioSettings';
 import { useT } from '../../lib/i18n';
+import { SettingsGroup, SettingsRow } from './SettingsLayout';
 
 // Each language is named in itself so a user can find theirs whatever the current language is.
 const LANGUAGE_OPTIONS: { value: StudioLanguage; label: string }[] = [
@@ -36,14 +36,9 @@ export function SettingsGeneralPanel({
 }) {
   const { t } = useT();
   return (
-    <section className="settings-form-stack">
-      <div className="settings-group">
-        <h3>{t('settings.language.heading')}</h3>
-        <Field className="settings-row">
-          <FieldLabel aria-label={t('settings.language.label')} className="block min-w-0">
-            <strong>{t('settings.language.label')}</strong>
-            <small>{t('settings.language.hint')}</small>
-          </FieldLabel>
+    <div className="settings-form-stack">
+      <SettingsGroup id="general.language">
+        <SettingsRow id="language">
           <Select<string>
             modal={false}
             value={String(value.language)}
@@ -79,15 +74,10 @@ export function SettingsGeneralPanel({
               ))}
             </SelectContent>
           </Select>
-        </Field>
-      </div>
-      <div className="settings-group">
-        <h3>{t('settings.general.startup')}</h3>
-        <Field className="settings-row">
-          <FieldLabel aria-label={t('settings.general.startupWorkflow')} className="block min-w-0">
-            <strong>{t('settings.general.startupWorkflow')}</strong>
-            <small>{t('settings.general.startupWorkflowHint')}</small>
-          </FieldLabel>
+        </SettingsRow>
+      </SettingsGroup>
+      <SettingsGroup id="general.startup">
+        <SettingsRow id="startupWorkflow">
           <Select<string>
             modal={false}
             value={String(value.preferredWorkflow)}
@@ -148,39 +138,30 @@ export function SettingsGeneralPanel({
               })}
             </SelectContent>
           </Select>
-        </Field>
-      </div>
-      <div className="settings-group">
-        <h3>{t('settings.general.styleDefaults')}</h3>
-        <label className="settings-row">
-          <span>
-            <strong>{t('settings.general.styleIntensity')}</strong>
-            <small>{t('settings.general.styleIntensityHint')}</small>
+        </SettingsRow>
+      </SettingsGroup>
+      <SettingsGroup id="general.styles">
+        <SettingsRow id="styleIntensity">
+          <Slider
+            className=""
+            aria-label={t('settings.general.styleIntensity')}
+            aria-valuetext={`${Math.round(value.defaultStyleIntensity * 100)}%`}
+            min={0.1}
+            max={1}
+            step={0.05}
+            value={value.defaultStyleIntensity}
+            onValueChange={(nextValue) =>
+              onChange((current) => ({
+                ...current,
+                defaultStyleIntensity: nextValue,
+              }))
+            }
+          />
+          <span className="settings-slider-value">
+            {Math.round(value.defaultStyleIntensity * 100)}%
           </span>
-          <span className="flex items-center gap-2">
-            <Slider
-              className=""
-              aria-label={t('settings.general.styleIntensity')}
-              aria-valuetext={`${Math.round(value.defaultStyleIntensity * 100)}%`}
-              min={0.1}
-              max={1}
-              step={0.05}
-              value={value.defaultStyleIntensity}
-              onValueChange={(nextValue) =>
-                onChange((current) => ({
-                  ...current,
-                  defaultStyleIntensity: nextValue,
-                }))
-              }
-            />
-            <span>{Math.round(value.defaultStyleIntensity * 100)}%</span>
-          </span>
-        </label>
-        <Field className="settings-row">
-          <FieldLabel aria-label={t('settings.general.referenceMode')} className="block min-w-0">
-            <strong>{t('settings.general.referenceMode')}</strong>
-            <small>{t('settings.general.referenceModeHint')}</small>
-          </FieldLabel>
+        </SettingsRow>
+        <SettingsRow id="referenceMode">
           <Select<string>
             modal={false}
             value={String(value.defaultStyleReferenceMode)}
@@ -211,15 +192,8 @@ export function SettingsGeneralPanel({
               </SelectItem>
             </SelectContent>
           </Select>
-        </Field>
-      </div>
-      <details className="settings-disclosure">
-        <summary>{t('settings.general.advancedStyle')}</summary>
-        <label className="settings-row">
-          <span>
-            <strong>{t('settings.general.detailedInstructions')}</strong>
-            <small>{t('settings.general.detailedInstructionsHint')}</small>
-          </span>
+        </SettingsRow>
+        <SettingsRow id="detailedInstructions">
           <Switch
             aria-label={t('settings.general.detailedInstructions')}
             checked={value.intentionalStylesV1}
@@ -227,9 +201,9 @@ export function SettingsGeneralPanel({
               onChange((current) => ({ ...current, intentionalStylesV1: nextChecked }))
             }
           />
-        </label>
-      </details>
-    </section>
+        </SettingsRow>
+      </SettingsGroup>
+    </div>
   );
 }
 

@@ -11,7 +11,7 @@ import {
   getStudioSettingsFormState,
   OUTPUT_SUBFOLDER_PRESETS,
 } from '../lib/studioSettingsForm';
-import { STUDIO_SETTINGS_DOMAIN_TABS } from '../lib/studioSettingsDomains';
+import { visibleStudioSettingsDomainTabs } from '../lib/studioSettingsDomains';
 import { setLanguage, t } from '../lib/i18n';
 import { findCatalogDuplicates } from '../services/studio-api/maintenance';
 import { archiveCatalogByFilter } from '../services/studio-api/catalog';
@@ -115,7 +115,7 @@ it('finds Spanish settings and focuses maintenance and Library archive controls'
   fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar ajustes' }), {
     target: { value: 'almacenamiento' },
   });
-  fireEvent.click(screen.getByRole('button', { name: /Auditoría de almacenamiento/ }));
+  fireEvent.click(screen.getByRole('button', { name: /^Almacenamiento/ }));
   expect(document.activeElement).toBe(
     screen.getByRole('button', { name: t('settings.maintenance.audit') }),
   );
@@ -123,7 +123,7 @@ it('finds Spanish settings and focuses maintenance and Library archive controls'
   fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar ajustes' }), {
     target: { value: 'archivo de biblioteca' },
   });
-  fireEvent.click(screen.getByRole('button', { name: /Archivo de Biblioteca/ }));
+  fireEvent.click(screen.getByRole('button', { name: /^Archivo de la Biblioteca/ }));
   expect(document.activeElement).toBe(
     screen.getByRole('button', { name: 'Export this workspace' }),
   );
@@ -135,13 +135,13 @@ it('explains blocked saving from every section and returns focus to the invalid 
     value: vi.fn(),
   });
   renderSettingsModal();
-  fireEvent.click(screen.getByRole('button', { name: 'Files & naming' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Generation & output' }));
   fireEvent.change(screen.getByLabelText('File name template'), { target: { value: '{unknown}' } });
   expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
   const error = screen.getByRole('alert').textContent;
-  fireEvent.click(screen.getByRole('button', { name: 'Creation & startup' }));
+  fireEvent.click(screen.getByRole('button', { name: 'General' }));
   expect(screen.getByRole('status').textContent).toContain(error);
-  expect(screen.getByRole('button', { name: 'Files & naming · Error' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Generation & output · Error' })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Fix filename template' }));
   expect(document.activeElement).toBe(screen.getByLabelText('File name template'));
   fireEvent.click(screen.getByRole('button', { name: 'Fix filename template' }));
@@ -149,7 +149,7 @@ it('explains blocked saving from every section and returns focus to the invalid 
   fireEvent.change(screen.getByLabelText('File name template'), { target: { value: '{jobId}' } });
   expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(false);
   expect(screen.queryByRole('button', { name: 'Fix filename template' })).toBeNull();
-  expect(screen.getByRole('button', { name: 'Files & naming' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Generation & output' })).toBeTruthy();
 });
 
 describe('StudioSettingsModal provider defaults', () => {
@@ -190,7 +190,7 @@ describe('StudioSettingsModal provider defaults', () => {
       failed: [{ id: 'locked', reason: 'operation_failed', message: 'File is locked' }],
     });
     renderSettingsModal();
-    fireEvent.click(screen.getByRole('button', { name: 'Advanced & maintenance' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Maintenance' }));
     fireEvent.click(screen.getByRole('button', { name: 'Find duplicates in Test workspace' }));
     await screen.findByText('Checked 4 of 4 images');
     expect(
@@ -311,16 +311,14 @@ describe('StudioSettingsModal provider defaults', () => {
       within(nav)
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual(STUDIO_SETTINGS_DOMAIN_TABS.map((tab) => t(tab.labelKey)));
+    ).toEqual(visibleStudioSettingsDomainTabs().map((tab) => t(tab.labelKey)));
     // Tags and Styles panels need the workspace provider and live in their own files.
-    for (const tab of STUDIO_SETTINGS_DOMAIN_TABS.filter(
-      ({ id }) => id !== 'organization' && id !== 'extensions',
-    )) {
+    for (const tab of visibleStudioSettingsDomainTabs().filter(({ id }) => id !== 'extensions')) {
       fireEvent.click(screen.getByRole('button', { name: t(tab.labelKey) }));
       expect(document.body.textContent).not.toContain('Preferred Output Path');
       expect(document.querySelector('[class*="bg-zinc-950"]')).toBeNull();
     }
-    fireEvent.click(screen.getByRole('button', { name: 'Data folder & imports' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Library' }));
     expect(screen.getByLabelText(EXTERNAL_SCAN_PATH_LABEL)).toBeTruthy();
     expect(screen.getByText(EXTERNAL_SCAN_PATH_HELP)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Export this workspace' })).toBeTruthy();
@@ -361,7 +359,7 @@ describe('StudioSettingsModal provider defaults', () => {
       ),
     );
     expect(workspaceState.createWorkspace).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Accounts & models' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Providers' }));
     const radios = within(
       screen.getByRole('radiogroup', { name: 'Default provider' }),
     ).getAllByRole('radio');

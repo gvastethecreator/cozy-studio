@@ -6,22 +6,43 @@ export const WORKBENCH_PRESENTATION = 'utility';
 export const APPEARANCE_STORAGE_KEY = 'cozy-studio-appearance';
 
 export type WorkbenchAppearance = 'dark' | 'light';
+/** What the person picked: a fixed appearance or the operating system's. */
+export type AppearanceMode = WorkbenchAppearance | 'system';
 export type WorkbenchThemeName = 'carbon' | 'paper';
+/** A fresh Studio opens in Warm Paper light. */
+export const DEFAULT_APPEARANCE_MODE: AppearanceMode = 'light';
 
 export function appearanceToWorkbenchTheme(appearance: WorkbenchAppearance): WorkbenchThemeName {
   return appearance === 'light' ? 'paper' : 'carbon';
 }
 
-export function readStoredWorkbenchAppearance(): WorkbenchAppearance {
-  if (typeof window === 'undefined') return 'dark';
+export function isAppearanceMode(value: unknown): value is AppearanceMode {
+  return value === 'light' || value === 'dark' || value === 'system';
+}
+
+export function systemAppearance(): WorkbenchAppearance {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return 'light';
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+export function resolveAppearanceMode(mode: AppearanceMode): WorkbenchAppearance {
+  return mode === 'system' ? systemAppearance() : mode;
+}
+
+export function readStoredAppearanceMode(): AppearanceMode {
+  if (typeof window === 'undefined') return DEFAULT_APPEARANCE_MODE;
   try {
     const raw = window.localStorage.getItem(APPEARANCE_STORAGE_KEY);
-    if (!raw) return 'dark';
+    if (!raw) return DEFAULT_APPEARANCE_MODE;
     const parsed = JSON.parse(raw) as unknown;
-    return parsed === 'light' ? 'light' : 'dark';
+    return isAppearanceMode(parsed) ? parsed : DEFAULT_APPEARANCE_MODE;
   } catch {
-    return 'dark';
+    return DEFAULT_APPEARANCE_MODE;
   }
+}
+
+export function readStoredWorkbenchAppearance(): WorkbenchAppearance {
+  return resolveAppearanceMode(readStoredAppearanceMode());
 }
 
 /** Gate every CSS feature used by the selected Ambient 0.4.0 kernel. */

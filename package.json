@@ -46,6 +46,7 @@
     "ui:chunks": "bun run scripts/report-ui-chunks.ts",
     "ui:chunks:verify": "bun run scripts/report-ui-chunks.ts --verify",
     "architecture:source:verify": "bun run scripts/architecture-source-rules.ts",
+    "theme:contrast": "bun run scripts/check-theme-contrast.ts",
     "ui:responsive": "tsx ./scripts/verify-responsive-mobile.ts",
     "ui:responsive:verify": "tsx ./scripts/verify-responsive-mobile.ts --verify",
     "styles:render": "bun run scripts/report-style-render-budget.ts",

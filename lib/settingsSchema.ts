@@ -1,0 +1,636 @@
+import type { MessageKey } from './i18n/en';
+
+/**
+ * Declarative map of Studio Settings: sections (left rail), groups (titled cards inside a section)
+ * and rows (one setting each). Panels render rows by id through `SettingsRow`, so labels,
+ * tooltips, search and deep links all come from this one list and cannot drift.
+ */
+
+export type SettingsIconName =
+  | 'general'
+  | 'appearance'
+  | 'providers'
+  | 'output'
+  | 'library'
+  | 'extensions'
+  | 'promptWizard'
+  | 'maintenance'
+  | 'about'
+  | 'language'
+  | 'startup'
+  | 'styles'
+  | 'theme'
+  | 'display'
+  | 'fineTune'
+  | 'sounds'
+  | 'layout'
+  | 'history'
+  | 'defaultProvider'
+  | 'accounts'
+  | 'folder'
+  | 'naming'
+  | 'dataFolder'
+  | 'sources'
+  | 'tags'
+  | 'archive'
+  | 'packs'
+  | 'modules'
+  | 'agents'
+  | 'storage'
+  | 'duplicates'
+  | 'repair'
+  | 'updates'
+  | 'guide';
+
+export const SETTINGS_SECTIONS = [
+  { id: 'general', labelKey: 'settings.nav.general', icon: 'general', hue: 250 },
+  { id: 'appearance', labelKey: 'settings.nav.appearance', icon: 'appearance', hue: 340 },
+  { id: 'providers', labelKey: 'settings.nav.providers', icon: 'providers', hue: 290 },
+  { id: 'output', labelKey: 'settings.nav.output', icon: 'output', hue: 155 },
+  { id: 'library', labelKey: 'settings.nav.library', icon: 'library', hue: 70 },
+  { id: 'extensions', labelKey: 'settings.nav.extensions', icon: 'extensions', hue: 200 },
+  { id: 'prompt-wizard', labelKey: 'promptWizard.settings.nav', icon: 'promptWizard', hue: 30 },
+  { id: 'maintenance', labelKey: 'settings.nav.maintenance', icon: 'maintenance', hue: 225 },
+  { id: 'help', labelKey: 'settings.nav.help', icon: 'about', hue: 110 },
+] as const satisfies readonly {
+  id: string;
+  labelKey: MessageKey;
+  icon: SettingsIconName;
+  /** OKLCH hue of the section's soft icon tile. */
+  hue: number;
+}[];
+
+export type SettingsSectionId = (typeof SETTINGS_SECTIONS)[number]['id'];
+
+type GroupDefinition = {
+  id: string;
+  section: SettingsSectionId;
+  labelKey: MessageKey;
+  icon: SettingsIconName;
+};
+
+export const SETTINGS_GROUPS = [
+  {
+    id: 'general.language',
+    section: 'general',
+    labelKey: 'settings.language.heading',
+    icon: 'language',
+  },
+  {
+    id: 'general.startup',
+    section: 'general',
+    labelKey: 'settings.general.startup',
+    icon: 'startup',
+  },
+  {
+    id: 'general.styles',
+    section: 'general',
+    labelKey: 'settings.general.styleDefaults',
+    icon: 'styles',
+  },
+  {
+    id: 'appearance.theme',
+    section: 'appearance',
+    labelKey: 'settings.group.theme',
+    icon: 'theme',
+  },
+  {
+    id: 'appearance.display',
+    section: 'appearance',
+    labelKey: 'settings.group.display',
+    icon: 'display',
+  },
+  {
+    id: 'appearance.fineTune',
+    section: 'appearance',
+    labelKey: 'settings.group.fineTune',
+    icon: 'fineTune',
+  },
+  {
+    id: 'appearance.sounds',
+    section: 'appearance',
+    labelKey: 'settings.group.sounds',
+    icon: 'sounds',
+  },
+  {
+    id: 'appearance.layout',
+    section: 'appearance',
+    labelKey: 'settings.group.layout',
+    icon: 'layout',
+  },
+  {
+    id: 'appearance.history',
+    section: 'appearance',
+    labelKey: 'settings.group.history',
+    icon: 'history',
+  },
+  {
+    id: 'providers.default',
+    section: 'providers',
+    labelKey: 'settings.group.defaultProvider',
+    icon: 'defaultProvider',
+  },
+  {
+    id: 'providers.accounts',
+    section: 'providers',
+    labelKey: 'settings.group.accounts',
+    icon: 'accounts',
+  },
+  {
+    id: 'output.folder',
+    section: 'output',
+    labelKey: 'settings.group.outputFolder',
+    icon: 'folder',
+  },
+  { id: 'output.naming', section: 'output', labelKey: 'settings.group.naming', icon: 'naming' },
+  {
+    id: 'library.data',
+    section: 'library',
+    labelKey: 'settings.group.dataFolder',
+    icon: 'dataFolder',
+  },
+  {
+    id: 'library.sources',
+    section: 'library',
+    labelKey: 'settings.group.sources',
+    icon: 'sources',
+  },
+  { id: 'library.organization', section: 'library', labelKey: 'settings.group.tags', icon: 'tags' },
+  {
+    id: 'library.archive',
+    section: 'library',
+    labelKey: 'settings.group.archive',
+    icon: 'archive',
+  },
+  {
+    id: 'extensions.packs',
+    section: 'extensions',
+    labelKey: 'settings.group.packs',
+    icon: 'packs',
+  },
+  {
+    id: 'extensions.modules',
+    section: 'extensions',
+    labelKey: 'settings.group.modules',
+    icon: 'modules',
+  },
+  {
+    id: 'prompt-wizard.main',
+    section: 'prompt-wizard',
+    labelKey: 'promptWizard.settings.nav',
+    icon: 'promptWizard',
+  },
+  {
+    id: 'maintenance.agents',
+    section: 'maintenance',
+    labelKey: 'settings.agents.heading',
+    icon: 'agents',
+  },
+  {
+    id: 'maintenance.storage',
+    section: 'maintenance',
+    labelKey: 'settings.maintenance.heading',
+    icon: 'storage',
+  },
+  {
+    id: 'maintenance.duplicates',
+    section: 'maintenance',
+    labelKey: 'settings.duplicates.heading',
+    icon: 'duplicates',
+  },
+  {
+    id: 'maintenance.repair',
+    section: 'maintenance',
+    labelKey: 'settings.maintenance.repairData',
+    icon: 'repair',
+  },
+  { id: 'help.updates', section: 'help', labelKey: 'settings.group.updates', icon: 'updates' },
+  { id: 'help.guide', section: 'help', labelKey: 'settings.group.guide', icon: 'guide' },
+] as const satisfies readonly GroupDefinition[];
+
+export type SettingsGroupId = (typeof SETTINGS_GROUPS)[number]['id'];
+
+type RowDefinition = {
+  id: string;
+  group: SettingsGroupId;
+  labelKey: MessageKey;
+  tooltipKey?: MessageKey;
+  /** Extra English search words (synonyms); labels and tooltips are searched already. */
+  keywords?: readonly string[];
+};
+
+export const SETTINGS_ROWS = [
+  {
+    id: 'language',
+    group: 'general.language',
+    labelKey: 'settings.language.label',
+    tooltipKey: 'settings.language.hint',
+    keywords: ['english', 'spanish', 'español'],
+  },
+  {
+    id: 'startupWorkflow',
+    group: 'general.startup',
+    labelKey: 'settings.general.startupWorkflow',
+    tooltipKey: 'settings.general.startupWorkflowHint',
+    keywords: ['open', 'launch'],
+  },
+  {
+    id: 'styleIntensity',
+    group: 'general.styles',
+    labelKey: 'settings.general.styleIntensity',
+    tooltipKey: 'settings.general.styleIntensityHint',
+    keywords: ['strength'],
+  },
+  {
+    id: 'referenceMode',
+    group: 'general.styles',
+    labelKey: 'settings.general.referenceMode',
+    tooltipKey: 'settings.general.referenceModeHint',
+    keywords: ['preserve', 'reinterpret'],
+  },
+  {
+    id: 'detailedInstructions',
+    group: 'general.styles',
+    labelKey: 'settings.general.detailedInstructions',
+    tooltipKey: 'settings.general.detailedInstructionsHint',
+  },
+  {
+    id: 'theme',
+    group: 'appearance.theme',
+    labelKey: 'settings.row.theme',
+    tooltipKey: 'settings.tip.theme',
+    keywords: [
+      'paper',
+      'graphite',
+      'slate',
+      'sage',
+      'lavender',
+      'ink',
+      'dune',
+      'midnight',
+      'color',
+    ],
+  },
+  {
+    id: 'appearanceMode',
+    group: 'appearance.theme',
+    labelKey: 'settings.row.appearanceMode',
+    tooltipKey: 'settings.tip.appearanceMode',
+    keywords: ['dark', 'light', 'system', 'night'],
+  },
+  {
+    id: 'accent',
+    group: 'appearance.theme',
+    labelKey: 'settings.row.accent',
+    tooltipKey: 'settings.tip.accent',
+    keywords: ['color', 'highlight'],
+  },
+  {
+    id: 'textSize',
+    group: 'appearance.display',
+    labelKey: 'settings.row.textSize',
+    tooltipKey: 'settings.tip.textSize',
+    keywords: ['font', 'typography', 'zoom'],
+  },
+  {
+    id: 'motion',
+    group: 'appearance.display',
+    labelKey: 'settings.row.motion',
+    tooltipKey: 'settings.tip.motion',
+    keywords: ['animation', 'reduce'],
+  },
+  {
+    id: 'zoomSensitivity',
+    group: 'appearance.display',
+    labelKey: 'settings.appearance.zoomSensitivity',
+    tooltipKey: 'settings.appearance.zoomSensitivityHint',
+    keywords: ['wheel', 'pinch'],
+  },
+  {
+    id: 'surfaceBrightness',
+    group: 'appearance.fineTune',
+    labelKey: 'settings.row.surfaceBrightness',
+    tooltipKey: 'settings.tip.surfaceBrightness',
+  },
+  {
+    id: 'surfaceContrast',
+    group: 'appearance.fineTune',
+    labelKey: 'settings.row.surfaceContrast',
+    tooltipKey: 'settings.tip.surfaceContrast',
+  },
+  {
+    id: 'surfaceSaturation',
+    group: 'appearance.fineTune',
+    labelKey: 'settings.row.surfaceSaturation',
+    tooltipKey: 'settings.tip.surfaceSaturation',
+  },
+  {
+    id: 'surfaceTint',
+    group: 'appearance.fineTune',
+    labelKey: 'settings.row.surfaceTint',
+    tooltipKey: 'settings.tip.surfaceTint',
+  },
+  {
+    id: 'spacing',
+    group: 'appearance.fineTune',
+    labelKey: 'settings.row.spacing',
+    tooltipKey: 'settings.tip.spacing',
+    keywords: ['density', 'padding'],
+  },
+  {
+    id: 'uiSounds',
+    group: 'appearance.sounds',
+    labelKey: 'settings.row.uiSounds',
+    tooltipKey: 'settings.tip.uiSounds',
+    keywords: ['audio'],
+  },
+  {
+    id: 'soundVolume',
+    group: 'appearance.sounds',
+    labelKey: 'settings.row.soundVolume',
+    tooltipKey: 'settings.tip.soundVolume',
+  },
+  {
+    id: 'toolsPanel',
+    group: 'appearance.layout',
+    labelKey: 'settings.row.toolsPanel',
+    keywords: ['left', 'right'],
+  },
+  {
+    id: 'jobsPanel',
+    group: 'appearance.layout',
+    labelKey: 'settings.row.jobsPanel',
+    keywords: ['left', 'right'],
+  },
+  {
+    id: 'compactControls',
+    group: 'appearance.layout',
+    labelKey: 'settings.row.compactControls',
+    tooltipKey: 'settings.tip.compactControls',
+  },
+  {
+    id: 'allResults',
+    group: 'appearance.history',
+    labelKey: 'settings.row.allResults',
+    tooltipKey: 'settings.tip.allResults',
+    keywords: ['carousel'],
+  },
+  {
+    id: 'clearReview',
+    group: 'appearance.history',
+    labelKey: 'settings.row.clearReview',
+    tooltipKey: 'settings.tip.clearReview',
+    keywords: ['jobs', 'failed'],
+  },
+  {
+    id: 'defaultProvider',
+    group: 'providers.default',
+    labelKey: 'settings.row.defaultProvider',
+    tooltipKey: 'settings.tip.defaultProvider',
+    keywords: ['chatgpt', 'codex', 'google', 'comfyui'],
+  },
+  {
+    id: 'modelSettings',
+    group: 'providers.default',
+    labelKey: 'settings.row.modelSettings',
+    tooltipKey: 'settings.tip.modelSettings',
+    keywords: ['model', 'effort', 'reasoning'],
+  },
+  {
+    id: 'accounts',
+    group: 'providers.accounts',
+    labelKey: 'settings.row.accounts',
+    tooltipKey: 'settings.tip.accounts',
+    keywords: ['sign in', 'login', 'credits', 'usage'],
+  },
+  {
+    id: 'outputDirectory',
+    group: 'output.folder',
+    labelKey: 'settings.row.outputDirectory',
+    tooltipKey: 'settings.tip.outputDirectory',
+    keywords: ['folder', 'path', 'save'],
+  },
+  {
+    id: 'workspaceFolders',
+    group: 'output.folder',
+    labelKey: 'settings.output.workspaceFolders',
+    tooltipKey: 'settings.output.workspaceFoldersHint',
+  },
+  {
+    id: 'applyWorkspaceFolders',
+    group: 'output.folder',
+    labelKey: 'settings.output.applyWorkspaceFolders',
+    tooltipKey: 'settings.output.applyWorkspaceFoldersHint',
+    keywords: ['move'],
+  },
+  {
+    id: 'folderStructure',
+    group: 'output.naming',
+    labelKey: 'settings.row.folderStructure',
+    tooltipKey: 'settings.tip.folderStructure',
+    keywords: ['subfolder', 'preset'],
+  },
+  {
+    id: 'filenamePreset',
+    group: 'output.naming',
+    labelKey: 'settings.row.filenamePreset',
+    tooltipKey: 'settings.tip.filenamePreset',
+    keywords: ['name', 'template'],
+  },
+  {
+    id: 'filenameTemplate',
+    group: 'output.naming',
+    labelKey: 'settings.row.filenameTemplate',
+    tooltipKey: 'settings.tip.filenameTemplate',
+    keywords: ['tokens'],
+  },
+  {
+    id: 'dataFolder',
+    group: 'library.data',
+    labelKey: 'settings.row.dataFolder',
+    tooltipKey: 'settings.tip.dataFolder',
+    keywords: ['database', 'path'],
+  },
+  {
+    id: 'externalFolder',
+    group: 'library.data',
+    labelKey: 'settings.row.externalFolder',
+    tooltipKey: 'settings.tip.externalFolder',
+    keywords: ['scan', 'import'],
+  },
+  {
+    id: 'discoverImages',
+    group: 'library.data',
+    labelKey: 'settings.row.discoverImages',
+    tooltipKey: 'settings.tip.discoverImages',
+    keywords: ['scan', 'detect'],
+  },
+  {
+    id: 'importSources',
+    group: 'library.sources',
+    labelKey: 'settings.row.importSources',
+    tooltipKey: 'settings.tip.importSources',
+    keywords: ['external', 'output source', 'folder'],
+  },
+  {
+    id: 'tagsCollections',
+    group: 'library.organization',
+    labelKey: 'settings.row.tagsCollections',
+    tooltipKey: 'settings.tip.tagsCollections',
+    keywords: ['rename', 'merge', 'organize'],
+  },
+  {
+    id: 'libraryArchive',
+    group: 'library.archive',
+    labelKey: 'settings.row.libraryArchive',
+    tooltipKey: 'settings.tip.libraryArchive',
+    keywords: ['backup', 'zip', 'export', 'import'],
+  },
+  {
+    id: 'workspaceMetadata',
+    group: 'library.archive',
+    labelKey: 'settings.row.workspaceMetadata',
+    tooltipKey: 'settings.tip.workspaceMetadata',
+    keywords: ['snapshot', 'legacy'],
+  },
+  {
+    id: 'stylePacks',
+    group: 'extensions.packs',
+    labelKey: 'settings.row.stylePacks',
+    tooltipKey: 'settings.tip.stylePacks',
+    keywords: ['install', 'extensions', 'styles'],
+  },
+  {
+    id: 'workflowModules',
+    group: 'extensions.modules',
+    labelKey: 'settings.row.workflowModules',
+    tooltipKey: 'settings.tip.workflowModules',
+    keywords: ['prompt wizard', 'modules', 'turn on'],
+  },
+  {
+    id: 'promptWizard',
+    group: 'prompt-wizard.main',
+    labelKey: 'promptWizard.settings.nav',
+    keywords: ['analysis', 'agent'],
+  },
+  {
+    id: 'agentAccess',
+    group: 'maintenance.agents',
+    labelKey: 'settings.agents.access',
+    tooltipKey: 'settings.agents.accessHint',
+    keywords: ['mcp', 'claude', 'codex'],
+  },
+  {
+    id: 'importFolders',
+    group: 'maintenance.agents',
+    labelKey: 'settings.agents.importFolders',
+    tooltipKey: 'settings.agents.importFoldersHint',
+    keywords: ['mcp', 'allowed'],
+  },
+  {
+    id: 'storage',
+    group: 'maintenance.storage',
+    labelKey: 'settings.row.storage',
+    tooltipKey: 'settings.tip.storage',
+    keywords: ['audit', 'cleanup', 'thumbnails', 'logs', 'database'],
+  },
+  {
+    id: 'duplicates',
+    group: 'maintenance.duplicates',
+    labelKey: 'settings.duplicates.heading',
+    tooltipKey: 'settings.duplicates.hint',
+    keywords: ['same image', 'archive'],
+  },
+  {
+    id: 'rebuild',
+    group: 'maintenance.repair',
+    labelKey: 'settings.maintenance.rebuild',
+    tooltipKey: 'settings.maintenance.rebuildHint',
+    keywords: ['reset', 'repair'],
+  },
+  {
+    id: 'notifyUpdates',
+    group: 'help.updates',
+    labelKey: 'settings.row.notifyUpdates',
+    tooltipKey: 'settings.tip.notifyUpdates',
+  },
+  {
+    id: 'studioUpdates',
+    group: 'help.updates',
+    labelKey: 'settings.row.studioUpdates',
+    tooltipKey: 'settings.tip.studioUpdates',
+    keywords: ['version', 'channel', 'restart', 'check'],
+  },
+  {
+    id: 'gettingStarted',
+    group: 'help.guide',
+    labelKey: 'settings.row.gettingStarted',
+    tooltipKey: 'settings.tip.gettingStarted',
+    keywords: ['help', 'guide'],
+  },
+] as const satisfies readonly RowDefinition[];
+
+export type SettingsRowId = (typeof SETTINGS_ROWS)[number]['id'];
+export type SettingsRowDefinition = RowDefinition & { id: SettingsRowId };
+
+export function settingsRow(id: SettingsRowId): SettingsRowDefinition {
+  return SETTINGS_ROWS.find((row) => row.id === id)!;
+}
+
+export function settingsGroup(id: SettingsGroupId): GroupDefinition {
+  return SETTINGS_GROUPS.find((group) => group.id === id)!;
+}
+
+export function settingsSection(id: SettingsSectionId) {
+  return SETTINGS_SECTIONS.find((section) => section.id === id)!;
+}
+
+export function sectionOfRow(id: SettingsRowId): SettingsSectionId {
+  return settingsGroup(settingsRow(id).group).section;
+}
+
+export type SettingsSearchResult = {
+  row: SettingsRowDefinition;
+  section: SettingsSectionId;
+  label: string;
+  context: string;
+};
+
+/**
+ * Rows whose label, tooltip, group, section or keywords contain every word of the query.
+ * `translate` turns message keys into the active language.
+ */
+export function searchSettings(
+  query: string,
+  translate: (key: MessageKey) => string,
+  visibleSections: readonly SettingsSectionId[],
+): SettingsSearchResult[] {
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const results: SettingsSearchResult[] = [];
+  for (const row of SETTINGS_ROWS as readonly SettingsRowDefinition[]) {
+    const group = settingsGroup(row.group);
+    if (!visibleSections.includes(group.section)) continue;
+    const label = translate(row.labelKey);
+    const sectionLabel = translate(settingsSection(group.section).labelKey);
+    const groupLabel = translate(group.labelKey);
+    const haystack = [
+      label,
+      row.tooltipKey ? translate(row.tooltipKey) : '',
+      groupLabel,
+      sectionLabel,
+      ...(row.keywords ?? []),
+    ]
+      .join(' ')
+      .toLowerCase();
+    if (words.every((word) => haystack.includes(word))) {
+      results.push({
+        row,
+        section: group.section,
+        label,
+        context: groupLabel === sectionLabel ? sectionLabel : `${sectionLabel} · ${groupLabel}`,
+      });
+    }
+  }
+  return results;
+}

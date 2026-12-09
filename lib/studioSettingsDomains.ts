@@ -1,57 +1,51 @@
-import type { MessageKey } from './i18n/en';
 import { isWorkflowModuleEnabled } from './workflowModuleState';
+import { SETTINGS_SECTIONS, type SettingsRowId, type SettingsSectionId } from './settingsSchema';
 
-export const STUDIO_SETTINGS_DOMAIN_TABS = [
-  { id: 'general', labelKey: 'settings.nav.general' },
-  { id: 'appearance', labelKey: 'settings.nav.appearance' },
-  { id: 'providers', labelKey: 'settings.nav.providers' },
-  { id: 'output', labelKey: 'settings.nav.output' },
-  { id: 'library', labelKey: 'settings.nav.library' },
-  { id: 'organization', labelKey: 'settings.nav.organization' },
-  { id: 'extensions', labelKey: 'settings.nav.extensions' },
-  { id: 'prompt-wizard', labelKey: 'promptWizard.settings.nav' },
-  { id: 'maintenance', labelKey: 'settings.nav.maintenance' },
-  { id: 'help', labelKey: 'settings.nav.help' },
-] as const satisfies readonly { id: string; labelKey: MessageKey }[];
+export type StudioSettingsDomainId = SettingsSectionId;
 
-/** The tabs Settings shows. Prompt Wizard's section disappears while its module is off. */
+/** The sections Settings shows. Prompt Wizard's section disappears while its module is off. */
 export function visibleStudioSettingsDomainTabs() {
-  return STUDIO_SETTINGS_DOMAIN_TABS.filter(
-    (tab) => tab.id !== 'prompt-wizard' || isWorkflowModuleEnabled('prompt-wizard'),
+  return SETTINGS_SECTIONS.filter(
+    (section) => section.id !== 'prompt-wizard' || isWorkflowModuleEnabled('prompt-wizard'),
   );
 }
 
-export type StudioSettingsDomainId = (typeof STUDIO_SETTINGS_DOMAIN_TABS)[number]['id'];
+/** Older names that still open the section that took them in. */
+const SECTION_ALIASES = {
+  organization: { section: 'library', row: 'tagsCollections' },
+} as const satisfies Record<string, { section: SettingsSectionId; row: SettingsRowId }>;
 
-export const STUDIO_SETTINGS_GROUPS = [
-  { labelKey: 'settings.group.studio', domains: ['general', 'appearance'] },
-  { labelKey: 'settings.group.generation', domains: ['providers', 'output'] },
-  { labelKey: 'settings.group.library', domains: ['library', 'organization'] },
-  { labelKey: 'settings.group.extensions', domains: ['extensions', 'prompt-wizard'] },
-  { labelKey: 'settings.group.system', domains: ['maintenance', 'help'] },
-] as const satisfies readonly {
-  labelKey: MessageKey;
-  domains: readonly StudioSettingsDomainId[];
-}[];
+type SettingsRequestTarget = StudioSettingsDomainId | keyof typeof SECTION_ALIASES;
 
 let requestedDomain: StudioSettingsDomainId | null = null;
+let requestedRow: SettingsRowId | null = null;
 
-/** Asks Studio Settings to show this domain the next time it opens. */
-export function requestStudioSettingsDomain(domain: StudioSettingsDomainId) {
-  requestedDomain = domain;
+/** Asks Studio Settings to show this section (and row) the next time it opens. */
+export function requestStudioSettingsDomain(target: SettingsRequestTarget, row?: SettingsRowId) {
+  const alias =
+    target in SECTION_ALIASES ? SECTION_ALIASES[target as keyof typeof SECTION_ALIASES] : null;
+  requestedDomain = alias ? alias.section : (target as StudioSettingsDomainId);
+  requestedRow = row ?? alias?.row ?? null;
 }
 
-/** Returns the requested domain once, then forgets it. */
+/** Returns the requested section once, then forgets it. */
 export function takeRequestedStudioSettingsDomain() {
   const domain = requestedDomain;
   requestedDomain = null;
   return domain;
 }
 
+/** Returns the requested row once, then forgets it. */
+export function takeRequestedStudioSettingsRow() {
+  const row = requestedRow;
+  requestedRow = null;
+  return row;
+}
+
 /** Window event that opens Studio Settings from surfaces far from the settings state. */
 export const STUDIO_OPEN_SETTINGS_EVENT = 'studio:open-settings';
 
-export function openStudioSettings(domain?: StudioSettingsDomainId) {
-  if (domain) requestStudioSettingsDomain(domain);
+export function openStudioSettings(target?: SettingsRequestTarget, row?: SettingsRowId) {
+  if (target) requestStudioSettingsDomain(target, row);
   window.dispatchEvent(new Event(STUDIO_OPEN_SETTINGS_EVENT));
 }

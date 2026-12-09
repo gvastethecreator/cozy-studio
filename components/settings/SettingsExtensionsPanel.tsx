@@ -225,7 +225,10 @@ function PromptWizardDataRow() {
 }
 
 /** Turns optional workflow modules on or off; the change applies after a reload (ADR 0011). */
-function WorkflowModulesSection({ onChanged }: { onChanged: () => void }) {
+/** Workflow modules on/off; a change applies after a reload. */
+export function WorkflowModulesPanel() {
+  const [needsReload, setNeedsReload] = useState(false);
+  const onChanged = () => setNeedsReload(true);
   const [disabled, setDisabled] = useState<WorkflowModuleId[] | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -254,11 +257,14 @@ function WorkflowModulesSection({ onChanged }: { onChanged: () => void }) {
 
   return (
     <section className="grid gap-3" aria-label="Workflow modules">
-      <h3 className="text-sm font-semibold">Workflow modules</h3>
-      <p className="text-xs studio-muted">
-        Hide workflows you don’t use. Existing jobs and images stay in the library. Create and
-        Styles are always on.
-      </p>
+      {needsReload ? (
+        <div role="status" className="studio-list-row flex items-center justify-between gap-3 p-3">
+          <span className="text-xs">Reload Studio to apply your changes.</span>
+          <Button variant="secondary" type="button" onClick={() => window.location.reload()}>
+            Reload now
+          </Button>
+        </div>
+      ) : null}
       {error ? (
         <p role="alert" className="text-xs text-[color:var(--wb-danger)]">
           {error}
@@ -561,9 +567,7 @@ export function SettingsExtensionsPanel() {
   const [bulkWithCards, setBulkWithCards] = useState(false);
   const [bulkProgress, setBulkProgress] = useState<string | null>(null);
   const [openKey, setOpenKey] = useState<string | null>(null);
-  const [section, setSection] = useState<'installed' | 'discover' | 'updates' | 'modules'>(
-    'installed',
-  );
+  const [section, setSection] = useState<'installed' | 'discover' | 'updates'>('installed');
   const [query, setQuery] = useState('');
   const matches = (pack: BrowsablePack) =>
     `${pack.title} ${pack.packId} ${pack.subtitle}`
@@ -833,7 +837,6 @@ export function SettingsExtensionsPanel() {
                     ['installed', `Installed (${installed?.extensions.length ?? '…'})`],
                     ['discover', `Discover (${sources ? discoveryCount : '…'})`],
                     ['updates', `Updates (${sources ? updateCount : '…'})`],
-                    ['modules', 'Modules'],
                   ] as const
                 ).map(([id, label]) => (
                   <Button
@@ -849,7 +852,7 @@ export function SettingsExtensionsPanel() {
                   </Button>
                 ))}
               </nav>
-              {section !== 'modules' && (
+              {
                 <div className="styles-catalog-search">
                   <Input
                     type="search"
@@ -862,7 +865,7 @@ export function SettingsExtensionsPanel() {
                     onClear={() => setQuery('')}
                   />
                 </div>
-              )}
+              }
             </div>
             {section === 'installed' && (
               <InstalledPacksSection
@@ -911,10 +914,6 @@ export function SettingsExtensionsPanel() {
 
                 {section === 'discover' && <PrivateHubSection onChanged={refresh} />}
               </section>
-            )}
-
-            {section === 'modules' && (
-              <WorkflowModulesSection onChanged={() => setNeedsReload(true)} />
             )}
           </MotionDiv>
         )}

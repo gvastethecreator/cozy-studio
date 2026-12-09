@@ -13,8 +13,12 @@ import {
 } from './workbenchAmbient';
 
 describe('workbenchAmbient', () => {
+  it('opens a fresh Studio in Paper (Warm Paper light)', () => {
+    expect(workbenchAmbientRootProps()['data-theme']).toBe('paper');
+  });
+
   it('exposes Carbon Comfortable root props with a lighting gate', () => {
-    const props = workbenchAmbientRootProps();
+    const props = workbenchAmbientRootProps('dark');
     expect(props.className.split(/\s+/)).toEqual(
       expect.arrayContaining(['wb', 'wb-ambient', 'wbp-system']),
     );
@@ -38,7 +42,7 @@ describe('workbenchAmbient', () => {
   });
 
   it('keeps portaled menus inside the Ambient Carbon scope', () => {
-    const props = workbenchAmbientPortalProps();
+    const props = workbenchAmbientPortalProps('dark');
     expect(props.className.split(/\s+/)).toEqual(
       expect.arrayContaining(['wb', 'wb-ambient', 'wbp-system', 'studio-popover']),
     );
@@ -46,7 +50,7 @@ describe('workbenchAmbient', () => {
   });
 
   it('stamps Carbon Comfortable on the document element', () => {
-    applyWorkbenchAmbientToDocument();
+    applyWorkbenchAmbientToDocument(document, 'dark');
     expect(document.documentElement.classList.contains('wb-ambient')).toBe(true);
     expect(document.documentElement.classList.contains('wbp-system')).toBe(true);
     expect(document.documentElement.getAttribute('data-theme')).toBe('carbon');

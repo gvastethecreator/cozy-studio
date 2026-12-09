@@ -75,4 +75,28 @@ describe('accent palettes', () => {
     render(app());
     expect(screen.getByRole('button', { name: /Cozy Studio.*Apricot/ })).toBeTruthy();
   });
+
+  it('opens a fresh Studio in Warm Paper at 18 px and moves only the old 16 px default', () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    window.localStorage.setItem('cozy-studio-font-size', '16');
+    const app = () => React.createElement(ThemeProvider, null, React.createElement(Logo));
+    const view = render(app());
+    const root = document.documentElement;
+    expect(root.dataset.surfaceTheme).toBe('warm-paper');
+    expect(root.classList.contains('dark')).toBe(false);
+    expect(root.style.getPropertyValue('--background')).toMatch(/ 85\.0\)$/);
+    expect(root.style.getPropertyValue('--app-font-size')).toBe('18px');
+    expect(JSON.parse(window.localStorage.getItem('cozy-studio-theme-boot') ?? '{}')).toMatchObject(
+      { appearance: 'light', theme: 'warm-paper' },
+    );
+    view.unmount();
+    // A size the person chose stays, and the migration runs once.
+    window.localStorage.setItem('cozy-studio-font-size', '16');
+    render(app());
+    expect(root.style.getPropertyValue('--app-font-size')).toBe('16px');
+  });
 });

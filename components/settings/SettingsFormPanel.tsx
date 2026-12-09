@@ -1,4 +1,3 @@
-import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { SettingsAppearancePanel } from './SettingsAppearancePanel';
@@ -10,12 +9,12 @@ import type {
   GenerationProviderRuntimePreflightResponse,
 } from '../../packages/shared/src/providerCapabilities';
 import {
-  EXTERNAL_SCAN_PATH_HELP,
   EXTERNAL_SCAN_PATH_LABEL,
   type StudioSettingsFormState,
 } from '../../lib/studioSettingsForm';
 import { type StudioSettingsDomainId } from '../../lib/studioSettingsDomains';
 import { SettingsProvidersPanel } from './SettingsProvidersPanel';
+import { SettingsGroup, SettingsRow } from './SettingsLayout';
 
 interface SettingsFormPanelProps {
   domain: Extract<StudioSettingsDomainId, 'appearance' | 'library' | 'providers' | 'output'>;
@@ -41,15 +40,13 @@ export function SettingsFormPanel({
   return (
     <div className="settings-form-stack">
       {domain === 'library' && (
-        <section className="settings-group">
-          <h3>Studio data folder</h3>
-          <p className="settings-path">{libraryDir ?? 'Loading data folder…'}</p>
-          <h3>Import discovery</h3>
-          <Field className="settings-row">
-            <FieldLabel className="block">
-              <strong>{EXTERNAL_SCAN_PATH_LABEL}</strong>
-              <small>{EXTERNAL_SCAN_PATH_HELP}</small>
-            </FieldLabel>
+        <SettingsGroup id="library.data">
+          <SettingsRow id="dataFolder">
+            <output className="settings-path" data-tooltip={libraryDir ?? undefined}>
+              {libraryDir ?? 'Loading data folder…'}
+            </output>
+          </SettingsRow>
+          <SettingsRow id="externalFolder">
             <Input
               className=""
               value={formState.preferredOutputPath}
@@ -59,9 +56,8 @@ export function SettingsFormPanel({
                 setFormState((prev) => ({ ...prev, preferredOutputPath: event.target.value }))
               }
             />
-          </Field>
-          <label className="settings-row">
-            <strong>Discover external images</strong>
+          </SettingsRow>
+          <SettingsRow id="discoverImages">
             <Switch
               aria-label="Discover external images"
               checked={formState.autoDetectOutputSources}
@@ -69,8 +65,8 @@ export function SettingsFormPanel({
                 setFormState((prev) => ({ ...prev, autoDetectOutputSources: nextChecked }))
               }
             />
-          </label>
-        </section>
+          </SettingsRow>
+        </SettingsGroup>
       )}
       {domain === 'appearance' && (
         <SettingsAppearancePanel value={formState} onChange={setFormState} />

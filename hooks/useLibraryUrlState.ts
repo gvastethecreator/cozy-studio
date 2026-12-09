@@ -2,8 +2,13 @@ import { useState } from 'react';
 import { parseAsBoolean, parseAsString, parseAsStringLiteral, useQueryStates } from 'nuqs';
 import type { ImageGridSortOption } from '../lib/imageGridPresentation';
 
+export const LIBRARY_ORIGIN_FILTERS = ['outputs', 'input', 'all'] as const;
+export type LibraryOriginFilter = (typeof LIBRARY_ORIGIN_FILTERS)[number];
+
 export const libraryQueryParsers = {
   workspace: parseAsString,
+  scope: parseAsStringLiteral(['all'] as const),
+  origin: parseAsStringLiteral(LIBRARY_ORIGIN_FILTERS).withDefault('outputs'),
   q: parseAsString.withDefault(''),
   collection: parseAsString,
   favorites: parseAsBoolean.withDefault(false),
@@ -19,6 +24,8 @@ export const libraryQueryParsers = {
 };
 
 export interface LibraryFilters {
+  scope?: 'all' | null;
+  origin?: LibraryOriginFilter;
   q: string;
   favorites: boolean;
   /** Only images with no tags and no collection, the same filter agents page with. */

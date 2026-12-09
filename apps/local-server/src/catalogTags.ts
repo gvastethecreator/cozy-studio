@@ -36,6 +36,23 @@ export function listCatalogTags(workspaceId: string, db?: Database): CatalogTag[
     .all(workspaceId) as CatalogTag[];
 }
 
+export function listAllWorkspaceCatalogTags(db?: Database): CatalogTag[] {
+  return getDb(db)
+    .query(`WITH image_tag AS MATERIALIZED (
+      SELECT DISTINCT image.id AS image_id, tag_value.value AS name
+      FROM catalog_images image, json_each(${catalogTagArraySql}) AS tag_value
+      WHERE image.is_deleted = 0
+    )
+    SELECT tag.name,
+      MAX(tag.color) AS color,
+      MAX(tag.last_used_at) AS lastUsedAt,
+      (SELECT COUNT(DISTINCT image_id) FROM image_tag WHERE image_tag.name = tag.name) AS imageCount
+    FROM catalog_tags tag
+    GROUP BY tag.name
+    ORDER BY MAX(tag.last_used_at) DESC, tag.name ASC`)
+    .all() as CatalogTag[];
+}
+
 export function createCatalogTag(
   workspaceId: string,
   name: string,

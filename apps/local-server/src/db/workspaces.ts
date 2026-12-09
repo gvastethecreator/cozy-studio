@@ -59,7 +59,7 @@ function readSortOrder(value: unknown): StudioWorkspaceSortOrder {
 function mapWorkspace(row: Record<string, unknown>): StudioWorkspace {
   return {
     id: String(row.id),
-    name: typeof row.name === 'string' && row.name.trim() ? row.name : 'Default',
+    name: typeof row.name === 'string' && row.name.trim() ? row.name : 'Outputs',
     filter: parseJson(typeof row.filter_json === 'string' ? row.filter_json : null),
     sortOrder: readSortOrder(row.sort_order),
     accent: normalizeWorkspaceAccent(row.accent),
@@ -83,7 +83,7 @@ export function ensureDefaultWorkspaceRow(database: Database) {
     database
       .query(
         `UPDATE workspaces
-         SET name = COALESCE(NULLIF(name, ''), 'Default'),
+         SET name = COALESCE(NULLIF(NULLIF(name, ''), 'Default'), 'Outputs'),
              updated_at = COALESCE(updated_at, created_at, ?)
          WHERE id = ?`,
       )
@@ -97,7 +97,7 @@ export function ensureDefaultWorkspaceRow(database: Database) {
        (id, name, filter_json, sort_order, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?)`,
     )
-    .run(DEFAULT_WORKSPACE_ID, 'Default', '{}', 'newest', timestamp, timestamp);
+    .run(DEFAULT_WORKSPACE_ID, 'Outputs', '{}', 'newest', timestamp, timestamp);
   return getWorkspaceFromDb(database, DEFAULT_WORKSPACE_ID)!;
 }
 

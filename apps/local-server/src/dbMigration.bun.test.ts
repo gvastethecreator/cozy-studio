@@ -997,7 +997,7 @@ describe('catalog image origin migration', () => {
         database.query("PRAGMA table_info('workspaces')").all() as Array<{ name: string }>
       ).map((row) => row.name);
       expect(wsCols).toEqual(expect.arrayContaining(['accent', 'emoji']));
-      expect(LATEST_DATABASE_SCHEMA_VERSION).toBe(31);
+      expect(LATEST_DATABASE_SCHEMA_VERSION).toBe(32);
     } finally {
       database.close();
     }

@@ -3,6 +3,8 @@ import { useCatalogPage, type UseCatalogResult } from './useCatalogPage';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type {
   CatalogImage,
+  CatalogOriginFilter,
+  CatalogScope,
   CatalogSortOption,
   CatalogWorkspaceSummary,
 } from '../packages/shared/src';
@@ -32,6 +34,8 @@ export interface UseStudioCatalogControllerOptions {
   unorganized?: boolean;
   collectionId?: string;
   sort?: CatalogSortOption;
+  scope?: CatalogScope;
+  origin?: CatalogOriginFilter;
   historyEnabled?: boolean;
   historyRecipeId?: string | null;
   historySelectedId?: string | null;
@@ -75,6 +79,8 @@ export function useStudioCatalogController({
   unorganized = false,
   collectionId,
   sort = 'desc',
+  scope = 'workspace',
+  origin = 'outputs',
   historyEnabled = false,
   historyRecipeId,
   historySelectedId,
@@ -82,19 +88,28 @@ export function useStudioCatalogController({
   isTrashOpen,
   addToast,
 }: UseStudioCatalogControllerOptions): UseStudioCatalogControllerResult {
+  const isAllScope = scope === 'all';
   const activeCatalog = useCatalogPage({
     q: query,
     favorite: favorites ? true : undefined,
     unorganized: unorganized ? true : undefined,
     sort,
-    workspaceId: activeWorkspaceId,
-    collectionId,
+    scope: isAllScope ? 'all' : undefined,
+    origin,
+    workspaceId: isAllScope ? undefined : activeWorkspaceId,
+    collectionId: isAllScope ? undefined : collectionId,
     deleted: false,
     pageSize: CATALOG_RENDER_BUDGET.activePageSize,
     preserveLoadedPages: true,
   });
   const hasLibraryFilters =
-    Boolean(query) || favorites || unorganized || sort !== 'desc' || Boolean(collectionId);
+    Boolean(query) ||
+    favorites ||
+    unorganized ||
+    sort !== 'desc' ||
+    Boolean(collectionId) ||
+    isAllScope ||
+    origin !== 'outputs';
   const historyCatalogEnabled = historyEnabled || hasLibraryFilters;
   const historyCatalog = useCatalogPage({
     selectedId: historyEnabled ? historySelectedId : undefined,

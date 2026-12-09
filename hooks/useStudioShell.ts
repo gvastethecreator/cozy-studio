@@ -287,6 +287,8 @@ export function useStudioShell(): StudioShellController {
           unorganized: libraryFilters.unorganized,
           collectionId: libraryFilters.collection || undefined,
           sort: libraryFilters.sort,
+          scope: libraryFilters.scope === 'all' ? 'all' : 'workspace',
+          origin: libraryFilters.origin ?? 'outputs',
         }
       : { query: '', favorites: false, sort: 'desc' }),
     historyEnabled: isCreateRoute,
@@ -562,6 +564,9 @@ export function useStudioShell(): StudioShellController {
     onNewWorkspace: openPreferredWorkflow,
   });
 
+  const selectionScopeKey =
+    route.view === 'studio' && libraryFilters.scope === 'all' ? '@all' : activeWorkspaceId;
+
   const {
     allImages,
     imagesWithConfig,
@@ -578,7 +583,7 @@ export function useStudioShell(): StudioShellController {
     handleClearWorkspace,
   } = useStudioGallery({
     catalogView: activeCatalog.view,
-    activeWorkspaceId,
+    activeWorkspaceId: selectionScopeKey,
     deleteImage: deleteCatalogImage,
     deleteImages: deleteCatalogImages,
     toggleImageFavorite: toggleCatalogFavorite,
@@ -955,8 +960,11 @@ export function useStudioShell(): StudioShellController {
       onOpenJobs: () => viewState.queue.setIsOpen(true),
       activeWorkspaceId,
       activeWorkspaceAccent:
-        workspacesWithThumbs.find((workspace) => workspace.id === activeWorkspaceId)?.accent ??
-        null,
+        libraryFilters.scope === 'all'
+          ? null
+          : (workspacesWithThumbs.find((workspace) => workspace.id === activeWorkspaceId)?.accent ??
+            null),
+      workspaces: workspacesWithThumbs,
       allImages,
       imagesWithConfig,
       selectedImageIds,
@@ -1154,11 +1162,19 @@ export function useStudioShell(): StudioShellController {
     ],
   );
 
+  const isAllWorkspacesScope = libraryFilters.scope === 'all' && currentView === 'studio';
+  const handleSelectAllWorkspaces = useCallback(() => {
+    setLibraryFilters({ scope: 'all', collection: null });
+    if (currentView !== 'studio') handleViewChange('studio');
+  }, [currentView, handleViewChange, setLibraryFilters]);
+
   const headerToolbarProps = useMemo<HeaderToolbarProps>(
     () => ({
       isGenerating: pipeline.isGenerating,
       workspaces: workspacesWithThumbs,
       activeWorkspaceId,
+      isAllWorkspaces: isAllWorkspacesScope,
+      onSelectAllWorkspaces: handleSelectAllWorkspaces,
       onSwitchWorkspace: (workspaceId) =>
         runWorkspaceSwitchLifecycle({
           workspaceId,
@@ -1215,6 +1231,8 @@ export function useStudioShell(): StudioShellController {
       studioRuntime.status.diagnostics.usage,
       workspacesWithThumbs,
       activeWorkspaceId,
+      isAllWorkspacesScope,
+      handleSelectAllWorkspaces,
       setActiveWorkspace,
       handleAddWorkspace,
       handleDeleteWorkspace,

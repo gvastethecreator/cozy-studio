@@ -446,6 +446,15 @@ const DATABASE_MIGRATIONS = [
       }
     },
   },
+  {
+    version: 32,
+    name: 'workspace-default-outputs-name',
+    migrate(database: Database) {
+      database.run(
+        `UPDATE workspaces SET name = 'Outputs' WHERE id = 'default' AND (name IS NULL OR name = '' OR name = 'Default')`,
+      );
+    },
+  },
 ] as const;
 
 export const LATEST_DATABASE_SCHEMA_VERSION =

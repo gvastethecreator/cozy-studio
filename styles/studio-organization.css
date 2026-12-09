@@ -407,6 +407,34 @@
 .library-surface[data-ws-accent] .library-toolbar.library-toolbar-stable {
   box-shadow: inset 0 2px 0 color-mix(in oklab, var(--ws-accent) 55%, transparent);
 }
+.library-card-origin-badge,
+.library-card-workspace-badge {
+  position: absolute;
+  top: 8px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100% - 16px);
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--wb-panel) 88%, transparent);
+  color: var(--wb-ink);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  box-shadow: var(--shadow-sm);
+  pointer-events: none;
+}
+.library-card-origin-badge {
+  left: 8px;
+}
+.library-card-workspace-badge {
+  right: 8px;
+}
+.library-card[data-selected='true'] .library-card-origin-badge {
+  left: 34px;
+}
 .library-toolbar.library-toolbar-stable {
   display: grid;
   grid-template-columns: minmax(200px, 1fr) auto;

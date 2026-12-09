@@ -45,7 +45,8 @@ export function MoveToWorkspaceDialog({
     listWorkspaces().then(
       (workspaces) => {
         if (!active) return;
-        const others = workspaces.filter(({ id }) => id !== workspaceId);
+        const others =
+          workspaceId === '@all' ? workspaces : workspaces.filter(({ id }) => id !== workspaceId);
         setTargets(others);
         setTarget(others[0]?.id ?? '');
       },

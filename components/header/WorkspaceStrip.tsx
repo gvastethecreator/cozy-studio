@@ -44,6 +44,8 @@ interface WorkspaceStripWorkspace extends Workspace {
 interface WorkspaceStripProps {
   workspaces: WorkspaceStripWorkspace[];
   activeWorkspaceId: string;
+  isAllWorkspaces?: boolean;
+  onSelectAllWorkspaces?: () => void;
   onSwitchWorkspace: (id: string) => void;
   onAddWorkspace: () => void;
   onDeleteWorkspace: (id: string) => void;
@@ -127,6 +129,8 @@ const getWorkspaceLocationLabel = (filePath: string | undefined) => {
 export function WorkspaceStrip({
   workspaces,
   activeWorkspaceId,
+  isAllWorkspaces = false,
+  onSelectAllWorkspaces,
   onSwitchWorkspace,
   onAddWorkspace,
   onDeleteWorkspace,
@@ -309,11 +313,52 @@ export function WorkspaceStrip({
             </div>
           ) : (
             <div className="workspace-card-layout" data-view={view}>
+              {isCompact && onSelectAllWorkspaces && !query && quickFilter === 'all' ? (
+                <div
+                  data-workspace-card="@all"
+                  className="workspace-organized-card relative group flex shrink-0 items-center gap-1 w-full min-w-0"
+                >
+                  <div className="workspace-card-footer">
+                    <Button
+                      variant="ghost"
+                      type="button"
+                      aria-current={isAllWorkspaces ? 'page' : undefined}
+                      aria-label="All workspaces"
+                      onClick={() => {
+                        setWorkspaceUi({ editingWorkspaceId: null, contextMenuWorkspaceId: null });
+                        onSelectAllWorkspaces();
+                      }}
+                      className={`studio-command-surface studio-hit-target min-h-10 w-full min-w-0 max-w-none rounded-[var(--wb-radius)] border transition-[color,background-color,border-color,opacity,transform,box-shadow] relative flex items-center gap-2 overflow-hidden px-1.5 pr-2 text-left cursor-pointer ${
+                        isAllWorkspaces
+                          ? 'border-[color:var(--border)] bg-accent-tint text-[color:var(--wb-ink)] shadow-[0_0_18px_rgba(var(--accent-500),0.12)]'
+                          : 'border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] text-[color:var(--wb-muted)] opacity-75 hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)] hover:opacity-100'
+                      }`}
+                    >
+                      <ViewGrid width={16} height={16} className="shrink-0" aria-hidden="true" />
+                      <span className="workspace-card-name min-w-0 flex-1 text-[length:var(--wbp-label)] tracking-normal">
+                        All workspaces
+                      </span>
+                      <span
+                        aria-label={`${workspaces.reduce((total, w) => total + (w.imageCount ?? 0), 0)} images`}
+                        className={`shrink-0 rounded-[var(--wb-radius)] px-1.5 py-0.5 text-[length:var(--wbp-label)] font-semibold tabular-nums ${
+                          isAllWorkspaces
+                            ? 'bg-accent-tint text-[color:var(--wb-ink)]'
+                            : 'bg-[color:var(--wb-well)] text-[color:var(--wb-muted)]'
+                        }`}
+                      >
+                        {formatWorkspaceImageCount(
+                          workspaces.reduce((total, w) => total + (w.imageCount ?? 0), 0),
+                        )}
+                      </span>
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
               {visible.map((workspace) => {
                 const index = workspaces.indexOf(workspace);
                 const label = getWorkspaceLabel(workspace, index);
                 const gradientClass = getWorkspaceGradient(index);
-                const isActive = activeWorkspaceId === workspace.id;
+                const isActive = !isAllWorkspaces && activeWorkspaceId === workspace.id;
                 const workspaceName = getWorkspaceDisplayName(workspace, label);
                 const imageCount = workspace.imageCount ?? 0;
                 const formattedImageCount = formatWorkspaceImageCount(imageCount);

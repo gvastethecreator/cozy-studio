@@ -198,6 +198,9 @@ export function createCatalogRoutes({
 
   routes.get('/tags', (c) => {
     try {
+      if (c.req.query('scope') === 'all') {
+        return c.json(catalogStore.listAllTags ? catalogStore.listAllTags() : []);
+      }
       return c.json(
         catalogStore.listTags(validateCatalogCollectionWorkspaceId(c.req.query('workspace_id'))),
       );

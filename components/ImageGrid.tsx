@@ -5,8 +5,9 @@ import { Slider } from '@/components/ui/Slider';
 import { formatNumber, t, useT } from '../lib/i18n';
 import { OPEN_WORKSPACE_SWITCHER } from '../lib/workspaceLifecycle';
 import type { MessageKey } from '../lib/i18n/en';
-import type { LibraryFilters } from '../hooks/useLibraryUrlState';
+import type { LibraryFilters, LibraryOriginFilter } from '../hooks/useLibraryUrlState';
 import { CozyLoader as Loader2 } from './CozyMascot';
+import { WorkspaceMark } from './workspaces/WorkspaceMark';
 import React, {
   useCallback,
   useEffect,
@@ -21,6 +22,7 @@ import type {
   GeneratedImageWithConfig,
   ImageGenerationConfig,
   StudioGenerationPlaceholder,
+  Workspace,
 } from '../types';
 import {
   IconDownloadFilled as Download,
@@ -112,6 +114,8 @@ type SelectionModifiers = Pick<React.MouseEvent, 'shiftKey' | 'ctrlKey' | 'metaK
 
 interface ImageItemProps {
   workspaceId: string;
+  imageWorkspace?: Workspace;
+  isAllWorkspaces?: boolean;
   image: GeneratedImageWithConfig;
   isSelected: boolean;
   onImageClick: (
@@ -292,6 +296,7 @@ export interface ImageGridProps {
   /** Images in the other workspaces; an empty workspace then says so instead of "first run". */
   otherWorkspaceImageCount?: number;
   workspaceAccent?: import('../packages/shared/src/workspaceContracts').WorkspaceAccent | null;
+  workspaces?: Workspace[];
 }
 
 function subscribeViewportSize(onStoreChange: () => void) {
@@ -483,6 +488,8 @@ function useImageItem(props: ImageItemProps) {
   return {
     frameAspectRatio,
     workspaceId: props.workspaceId,
+    isAllWorkspaces: props.isAllWorkspaces,
+    imageWorkspace: props.imageWorkspace,
     transitionName,
     imageLoadFailed,
     imageSrc,
@@ -703,6 +710,20 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
             <Check width={14} height={14} />
           </span>
         ) : null}
+        {image.origin === 'input' ? <span className="library-card-origin-badge">Input</span> : null}
+        {model.isAllWorkspaces && model.imageWorkspace ? (
+          <span
+            className="library-card-workspace-badge"
+            data-tooltip={model.imageWorkspace.name || 'Outputs'}
+          >
+            <WorkspaceMark
+              accent={model.imageWorkspace.accent}
+              emoji={model.imageWorkspace.emoji}
+              size="xs"
+            />
+            <span className="truncate">{model.imageWorkspace.name || 'Outputs'}</span>
+          </span>
+        ) : null}
       </div>
       <div className="library-card-toolbar">
         {shouldMountActions || isCoarsePointer ? <ImageItemActions model={model} compact /> : null}
@@ -862,6 +883,7 @@ function useImageGrid(props: ImageGridProps) {
       favorites: showFavoritesOnly,
       unorganized: showUnorganizedOnly = false,
       collection: collectionId = null,
+      origin: originFilter = 'outputs',
     },
     onLibraryFiltersChange,
     onCreate,
@@ -874,8 +896,14 @@ function useImageGrid(props: ImageGridProps) {
     onRetryCatalog,
     otherWorkspaceImageCount = 0,
     workspaceAccent = null,
+    workspaces = [],
     generationPlaceholders = EMPTY_GENERATION_PLACEHOLDERS,
   } = props;
+  const isAllWorkspaces = workspaceId === '@all';
+  const workspacesById = useMemo(
+    () => new Map(workspaces.map((workspace) => [workspace.id, workspace] as const)),
+    [workspaces],
+  );
   const { t } = useT();
   const { addToast } = useToastUi();
   const [isSortMenuOpen, setIsSortMenuOpen] = useState(false);
@@ -933,6 +961,7 @@ function useImageGrid(props: ImageGridProps) {
   const [gridMeasuredWidth, setGridMeasuredWidth] = useState(0);
   const catalogScope = JSON.stringify([
     workspaceId,
+    originFilter,
     searchQuery,
     sortOrder,
     showFavoritesOnly,
@@ -1241,12 +1270,13 @@ function useImageGrid(props: ImageGridProps) {
   const handleSelectAllByQuery = useCallback(async () => {
     try {
       const page = await queryCatalogIds({
-        workspaceId,
+        ...(isAllWorkspaces ? { scope: 'all' as const } : { workspaceId }),
+        origin: originFilter,
         q: searchQuery || undefined,
         sort: sortOrder,
         favorite: showFavoritesOnly || undefined,
         unorganized: showUnorganizedOnly || undefined,
-        collectionId: collectionId || undefined,
+        collectionId: isAllWorkspaces ? undefined : collectionId || undefined,
       });
       setBatchNotice(null);
       onSelectIds(page.ids, 'replace');
@@ -1266,7 +1296,9 @@ function useImageGrid(props: ImageGridProps) {
   }, [
     addToast,
     collectionId,
+    isAllWorkspaces,
     onSelectIds,
+    originFilter,
     searchQuery,
     showFavoritesOnly,
     showUnorganizedOnly,
@@ -1550,6 +1582,9 @@ function useImageGrid(props: ImageGridProps) {
 
   const handleMoved = useCallback(
     (result: CatalogMoveResult, targetName: string) => {
+      const originByImageId = new Map(
+        selectedImages.map((entry) => [entry.id, entry.workspaceId || 'default']),
+      );
       const sourceWorkspace = workspaceId;
       const movedIds = result.moved.map((entry) => entry.id);
       setMoveWorkspace(null);
@@ -1559,7 +1594,21 @@ function useImageGrid(props: ImageGridProps) {
       setBatchNotice({
         message: t('library.move.done', { count: movedIds.length, workspace: targetName }),
         onUndo: () => {
-          void moveCatalogImages(sourceWorkspace, movedIds).then(
+          const restorePromise =
+            sourceWorkspace === '@all'
+              ? Promise.all(
+                  [
+                    ...movedIds.reduce((acc, id) => {
+                      const prevWs = originByImageId.get(id) ?? 'default';
+                      const list = acc.get(prevWs);
+                      if (list) list.push(id);
+                      else acc.set(prevWs, [id]);
+                      return acc;
+                    }, new Map<string, string[]>()),
+                  ].map(([prevWs, ids]) => moveCatalogImages(prevWs, ids)),
+                )
+              : moveCatalogImages(sourceWorkspace, movedIds);
+          void restorePromise.then(
             () => {
               onRetryCatalog?.();
               onSelectIds(movedIds, 'replace');
@@ -1571,7 +1620,7 @@ function useImageGrid(props: ImageGridProps) {
         },
       });
     },
-    [addToast, onDeselectAll, onRetryCatalog, onSelectIds, t, workspaceId],
+    [addToast, onDeselectAll, onRetryCatalog, onSelectIds, selectedImages, t, workspaceId],
   );
 
   const batchActions = useMemo<BatchAction[]>(() => {
@@ -1658,7 +1707,10 @@ function useImageGrid(props: ImageGridProps) {
     showFavoritesOnly,
     showUnorganizedOnly,
     collectionId,
+    originFilter,
     workspaceId,
+    isAllWorkspaces,
+    workspacesById,
     onLibraryFiltersChange,
     onCreate,
     onOpenJobs,
@@ -1761,7 +1813,13 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
       {model.organizationImages && (
         <ImageOrganizationDialog
           images={model.organizationImages}
-          workspaceId={model.workspaceId}
+          workspaceId={(() => {
+            if (!model.isAllWorkspaces) return model.workspaceId;
+            const distinct = new Set(
+              model.organizationImages.map((entry) => entry.workspaceId || 'default'),
+            );
+            return distinct.size === 1 ? [...distinct][0]! : '@all';
+          })()}
           onClose={model.handleOrganizationClose}
           onSaved={model.onRetryCatalog}
         />
@@ -1953,6 +2011,43 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
           }
           onCatalogChanged={model.onRetryCatalog}
         />
+        <div
+          role="group"
+          aria-label="Image origin filter"
+          className="flex h-10 shrink-0 items-center gap-0.5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-1"
+        >
+          {(
+            [
+              { value: 'outputs', label: 'Outputs', tip: 'Generated and imported images' },
+              { value: 'input', label: 'Inputs', tip: 'Uploaded references and imports' },
+              { value: 'all', label: 'All', tip: 'Show Outputs and Inputs together' },
+            ] as const satisfies ReadonlyArray<{
+              value: LibraryOriginFilter;
+              label: string;
+              tip: string;
+            }>
+          ).map((option) => {
+            const selected = model.originFilter === option.value;
+            return (
+              <Tooltip key={option.value} content={option.tip} position="bottom">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => onLibraryFiltersChange({ origin: option.value })}
+                  className={`studio-segment h-8 min-h-8 rounded-[var(--wb-radius)] px-2.5 text-xs ${
+                    selected
+                      ? ''
+                      : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]'
+                  }`}
+                >
+                  {option.label}
+                </Button>
+              </Tooltip>
+            );
+          })}
+        </div>
       </div>
       <div className="library-toolbar-actions" role="toolbar" aria-label={t('library.actions')}>
         <ImageGridActions model={model} />
@@ -2091,10 +2186,12 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
                     : t('library.downloadCount', { count: String(model.imageCount) })}
                 </span>
               </MenuItem>
-              <MenuItem variant="destructive" onClick={() => model.onClearWorkspace()}>
-                <Trash2 width={15} height={15} />
-                <span>{t('library.archiveWorkspace')}</span>
-              </MenuItem>
+              {!model.isAllWorkspaces && (
+                <MenuItem variant="destructive" onClick={() => model.onClearWorkspace()}>
+                  <Trash2 width={15} height={15} />
+                  <span>{t('library.archiveWorkspace')}</span>
+                </MenuItem>
+              )}
             </MenuContent>
           </Menu>
         )}
@@ -2183,7 +2280,7 @@ function ImageGridActions({ model }: { model: ImageGridModel }) {
           <span className="library-filter-label text-xs">{t('library.unorganized')}</span>
         </Toggle>
       </Tooltip>
-      {showUnorganizedOnly && imageCount > 0 && (
+      {!model.isAllWorkspaces && showUnorganizedOnly && imageCount > 0 && (
         <Tooltip content={t('library.suggest')} position="bottom">
           <Button
             type="button"
@@ -2200,7 +2297,7 @@ function ImageGridActions({ model }: { model: ImageGridModel }) {
           </Button>
         </Tooltip>
       )}
-      {suggestionsWorkspace === model.workspaceId && (
+      {!model.isAllWorkspaces && suggestionsWorkspace === model.workspaceId && (
         <OrganizeSuggestionsDialog
           key={suggestionsWorkspace}
           workspaceId={suggestionsWorkspace}
@@ -2287,7 +2384,9 @@ function ImageGridVirtualCells({ model }: { model: ImageGridModel }) {
             className={activeModalImageId === image.id ? 'opacity-0' : 'opacity-100'}
           >
             <ImageItem
-              workspaceId={model.workspaceId}
+              workspaceId={image.workspaceId || model.workspaceId}
+              imageWorkspace={model.workspacesById.get(image.workspaceId || 'default')}
+              isAllWorkspaces={model.isAllWorkspaces}
               image={image}
               isSelected={selectedImageIdSet.has(image.id)}
               onImageClick={onImageClick}

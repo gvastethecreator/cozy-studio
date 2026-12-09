@@ -183,13 +183,23 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
     : DEFAULT_WORKSPACE_ID;
   const libraryFilters = useMemo(
     () => ({
+      scope: query.scope ?? null,
+      origin: query.origin,
       q: query.q,
       favorites: query.favorites,
       unorganized: query.unorganized,
       sort: query.sort,
       collection: query.collection,
     }),
-    [query.q, query.favorites, query.unorganized, query.sort, query.collection],
+    [
+      query.scope,
+      query.origin,
+      query.q,
+      query.favorites,
+      query.unorganized,
+      query.sort,
+      query.collection,
+    ],
   );
   const setLibraryFilters = useCallback(
     (filters: Partial<LibraryFilters>) => {
@@ -444,11 +454,11 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
 
   const setActiveWorkspace = useCallback(
     (id: string) => {
-      if (!state.workspaces.some((workspace) => workspace.id === id) || id === activeWorkspaceId)
-        return;
-      void setQuery({ workspace: id, collection: null }, { history: 'push' });
+      if (!state.workspaces.some((workspace) => workspace.id === id)) return;
+      if (id === activeWorkspaceId && query.scope !== 'all') return;
+      void setQuery({ workspace: id, scope: null, collection: null }, { history: 'push' });
     },
-    [state.workspaces, activeWorkspaceId, setQuery],
+    [state.workspaces, activeWorkspaceId, query.scope, setQuery],
   );
 
   const resetWorkspaces = useCallback(() => {
@@ -456,6 +466,8 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
     void setQuery(
       {
         workspace: DEFAULT_WORKSPACE_ID,
+        scope: null,
+        origin: 'outputs',
         q: '',
         favorites: false,
         unorganized: false,

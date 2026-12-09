@@ -63,19 +63,44 @@ export function ImageTagsEditor({
     setSaved(false);
     try {
       setSaving(true);
-      // All or nothing: a rejected call changes no image.
-      const result = await organizeWithUndo({
-        workspaceId,
-        imageIds: imageTags.map((image) => image.id),
-        ...changes,
-      });
-      confirmedRef.current = true;
-      setImageTags((current) =>
-        current.map((image) => ({
-          ...image,
-          tags: applyOrganizeResult(image.id, image.tags, result),
-        })),
-      );
+      if (workspaceId === '@all') {
+        const byWorkspace = new Map<string, string[]>();
+        for (const image of images) {
+          const wsId = image.workspaceId || 'default';
+          const list = byWorkspace.get(wsId);
+          if (list) list.push(image.id);
+          else byWorkspace.set(wsId, [image.id]);
+        }
+        const results = await Promise.all(
+          [...byWorkspace.entries()].map(([wsId, imageIds]) =>
+            organizeWithUndo({ workspaceId: wsId, imageIds, ...changes }),
+          ),
+        );
+        confirmedRef.current = true;
+        setImageTags((current) =>
+          current.map((item) => ({
+            ...item,
+            tags: results.reduce(
+              (nextTags, res) => applyOrganizeResult(item.id, nextTags, res),
+              item.tags,
+            ),
+          })),
+        );
+      } else {
+        // All or nothing: a rejected call changes no image.
+        const result = await organizeWithUndo({
+          workspaceId,
+          imageIds: imageTags.map((image) => image.id),
+          ...changes,
+        });
+        confirmedRef.current = true;
+        setImageTags((current) =>
+          current.map((image) => ({
+            ...image,
+            tags: applyOrganizeResult(image.id, image.tags, result),
+          })),
+        );
+      }
       onSaved?.();
       if (clearInput) setInput('');
       setSaved(true);

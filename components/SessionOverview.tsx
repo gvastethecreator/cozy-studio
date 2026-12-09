@@ -1,4 +1,11 @@
 import { Button } from '@/components/ui/button';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { summarizePersistentJobs } from '../lib/persistentJobSummary';
 import React, { useState } from 'react';
 import { Input } from '@/components/ui/input';
@@ -34,6 +41,14 @@ function getJobTone(job: StudioJob) {
       return 'text-accent-ink border-accent-500/2 bg-accent-500/10';
   }
 }
+
+const statusItems = [
+  { value: 'all', label: 'All statuses' },
+  ...['queued', 'running', 'needs_review', 'completed', 'failed', 'cancelled'].map((value) => ({
+    value,
+    label: value.replaceAll('_', ' '),
+  })),
+];
 
 export const SessionOverview: React.FC<SessionOverviewProps> = ({
   workspaces,
@@ -87,24 +102,26 @@ export const SessionOverview: React.FC<SessionOverviewProps> = ({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
-            <label className="flex items-center gap-2 text-xs">
+            <div className="flex items-center gap-2 text-xs">
               Status
-              <select
-                aria-label="Filter jobs by status"
+              <Select<string>
+                modal={false}
                 value={status}
-                onChange={(event) => setStatus(event.target.value)}
-                className="min-w-0 flex-1 rounded-md border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] px-2 py-2"
+                onValueChange={(next: string | null) => setStatus(next ?? 'all')}
+                items={statusItems}
               >
-                <option value="all">All statuses</option>
-                {['queued', 'running', 'needs_review', 'completed', 'failed', 'cancelled'].map(
-                  (value) => (
-                    <option key={value} value={value}>
-                      {value.replaceAll('_', ' ')}
-                    </option>
-                  ),
-                )}
-              </select>
-            </label>
+                <SelectTrigger aria-label="Filter jobs by status" className="min-w-0 flex-1">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent align="start">
+                  {statusItems.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             <p className="text-xs text-[color:var(--wb-muted)]" role="status">
               {recentJobs.length} of {studioJobs.length} jobs
             </p>

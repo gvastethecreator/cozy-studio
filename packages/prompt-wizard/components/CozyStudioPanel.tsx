@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  CoffeeCup as Coffee,
-  EditPencil as PencilLine,
-  List,
-  ViewColumns2 as Scale,
-  Refresh as RefreshCw,
-  Square,
-  MagicWand as WandSparkles,
-} from 'iconoir-react';
+  IconCoffee as Coffee,
+  IconPencilFilled as PencilLine,
+  IconList as List,
+  IconLayoutColumns as Scale,
+  IconRefresh as RefreshCw,
+  IconSquare as Square,
+  IconWandFilled as WandSparkles,
+} from '@tabler/icons-react';
 import { useT } from '../../../lib/i18n';
 import { DEFAULT_GENERATION_CONFIG } from '../../../constants';
 import { requestStudioOpen } from '../../../hooks/useStudioOpenRequest';

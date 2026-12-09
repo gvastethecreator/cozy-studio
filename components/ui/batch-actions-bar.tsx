@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Undo, Xmark } from 'iconoir-react';
+import { IconArrowBackUp as Undo, IconX as Xmark } from '@tabler/icons-react';
 
 import { Button } from '@/components/ui/button';
 import Tooltip from '../StudioTooltip';

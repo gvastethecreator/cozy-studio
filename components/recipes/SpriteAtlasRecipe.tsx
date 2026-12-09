@@ -18,19 +18,19 @@ import {
 } from './RecipeWorkbenchContext';
 import React from 'react';
 import {
-  WarningTriangle as AlertTriangle,
-  Check,
-  DataTransferBoth,
-  NavArrowDown as ChevronDown,
-  List as ClipboardList,
-  Import as FileImport,
-  Page as FileText,
-  Folder,
-  Package,
-  Plus,
-  Refresh as RefreshCw,
-  Search,
-} from 'iconoir-react';
+  IconAlertTriangleFilled as AlertTriangle,
+  IconCheck as Check,
+  IconArrowsExchange as DataTransferBoth,
+  IconChevronDown as ChevronDown,
+  IconList as ClipboardList,
+  IconFileImport as FileImport,
+  IconFileFilled as FileText,
+  IconFolderFilled as Folder,
+  IconPackageFilled as Package,
+  IconPlus as Plus,
+  IconRefresh as RefreshCw,
+  IconSearchFilled as Search,
+} from '@tabler/icons-react';
 import { buildGeneratedImageContextAttachment } from '../../hooks/useGenerationConfig';
 import {
   createSpriteAtlasContract,

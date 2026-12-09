@@ -6,8 +6,7 @@ import {
   removeToastFromStore,
   subscribeToasts,
 } from '../../contexts/toastStore';
-import { Xmark } from 'iconoir-react';
-import { LayoutRight as SidebarRight } from 'iconoir-react';
+import { IconX as Xmark, IconLayoutSidebarRightFilled as SidebarRight } from '@tabler/icons-react';
 
 import type { UseCatalogResult } from '../../hooks/useCatalogPage';
 import type { StudioCommandCenterProjection } from '../../lib/commandCenterProjection';

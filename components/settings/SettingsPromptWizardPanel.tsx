@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Download, Trash, Upload } from 'iconoir-react';
+import {
+  IconDownloadFilled as Download,
+  IconTrashFilled as Trash,
+  IconUpload as Upload,
+} from '@tabler/icons-react';
 import { useT } from '../../lib/i18n';
 import { AnalysisClientsSettings } from '../../packages/prompt-wizard/components/AnalysisClientsSettings';
 import { promptWizardEraseError } from './promptWizardErase';

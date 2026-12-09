@@ -28,7 +28,7 @@ import {
   useWorkbenchPanelSize,
 } from '../../components/ui/WorkbenchSplitHandle';
 import { useTheme } from '../../hooks/useTheme';
-import { HalfMoon, SunLight } from 'iconoir-react';
+import { IconMoonFilled as HalfMoon, IconSunFilled as SunLight } from '@tabler/icons-react';
 import { runViewTransition } from './utils/viewTransition';
 import { useWorkspaceStore } from './store/workspaceStore';
 import { navigateWizard, readWizardNavigation, requiresSession } from './store/navigation';

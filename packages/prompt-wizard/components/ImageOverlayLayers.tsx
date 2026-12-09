@@ -1,5 +1,10 @@
 import { useState } from 'react';
-import { CurveArray, Position, SquareDashed, ViewGrid } from 'iconoir-react';
+import {
+  IconVectorBezier as CurveArray,
+  IconCrosshair as Position,
+  IconSquareDashed as SquareDashed,
+  IconLayoutGridFilled as ViewGrid,
+} from '@tabler/icons-react';
 import { useT } from '../../../lib/i18n';
 import { useReportFocus } from '../store/reportFocus';
 import type { Session } from '../types';

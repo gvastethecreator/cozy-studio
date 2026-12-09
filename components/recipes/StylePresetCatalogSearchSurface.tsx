@@ -4,16 +4,17 @@ import { Input } from '@/components/ui/input';
 import { CozyLoader as LoaderCircle } from '../CozyMascot';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Search,
-  Xmark as X,
-  ArrowRight,
-  Database,
-  Sparks as Sparkles,
-  InfoCircle as Info,
-  Heart,
-  Copy,
-  TextBox as TextPlus,
-} from 'iconoir-react';
+  IconSearchFilled as Search,
+  IconX as X,
+  IconArrowRight as ArrowRight,
+  IconDatabaseFilled as Database,
+  IconSparklesFilled as Sparkles,
+  IconInfoCircleFilled as Info,
+  IconHeart as Heart,
+  IconHeartFilled as HeartSolid,
+  IconCopyFilled as Copy,
+  IconBlockquote as TextPlus,
+} from '@tabler/icons-react';
 import { getStyleCategoryImage, getStyleThumbnail } from '../../lib/styleThumbnailCatalog';
 import { styleCategoryImageKey } from '../../lib/recipeAssetKeys';
 import { resolveStylePreviewImage } from '../../lib/stylePresetVisuals';
@@ -579,11 +580,11 @@ function StyleCatalogSearchResults({
                           aria-pressed={favoriteIds.has(result.id)}
                           onClick={() => onToggleFavorite(result.id)}
                         >
-                          <Heart
-                            width={16}
-                            height={16}
-                            fill={favoriteIds.has(result.id) ? 'currentColor' : 'none'}
-                          />
+                          {favoriteIds.has(result.id) ? (
+                            <HeartSolid width={16} height={16} />
+                          ) : (
+                            <Heart width={16} height={16} />
+                          )}
                         </Button>
                       )}
                       {onCopyPrompt && (

@@ -3,13 +3,13 @@ import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/Slider';
 import React, { useCallback, useMemo } from 'react';
 import {
-  SunLight as Sun,
-  Camera,
-  Palette,
-  Tv as MonitorPlay,
-  Fingerprint,
-  Text as TextIcon,
-} from 'iconoir-react';
+  IconSunFilled as Sun,
+  IconCameraFilled as Camera,
+  IconPaletteFilled as Palette,
+  IconDeviceTvFilled as MonitorPlay,
+  IconFingerprint as Fingerprint,
+  IconTypography as TextIcon,
+} from '@tabler/icons-react';
 import type { ImageGenerationConfig } from '../../types';
 import { useRecipeContextRegistration } from '../../hooks/useRecipeContextRegistration';
 import { RecipeLayout } from './RecipeLayout';

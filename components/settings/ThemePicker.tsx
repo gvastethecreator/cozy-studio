@@ -1,6 +1,6 @@
 import type { CSSProperties, KeyboardEvent } from 'react';
 import { useRef } from 'react';
-import { Check } from 'iconoir-react';
+import { IconCheck as Check } from '@tabler/icons-react';
 import { useT } from '../../lib/i18n';
 import {
   SURFACE_THEMES,

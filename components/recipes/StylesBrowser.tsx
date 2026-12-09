@@ -7,15 +7,16 @@ import { runtimeLogger } from '../../utils/runtimeLogger';
 import { AnimatePresence } from '../../lib/gsapMotion';
 import { useToastUi, useWorkspaceState } from '../../contexts/GlobalContext';
 import {
-  Check,
-  Heart,
-  ViewGrid as LayoutGrid,
-  MultiplePages as Layers,
-  Play,
-  ControlSlider as SlidersHorizontal,
-  Sparks as Sparkles,
-  Xmark as X,
-} from 'iconoir-react';
+  IconCheck as Check,
+  IconHeart as Heart,
+  IconHeartFilled as HeartSolid,
+  IconLayoutGridFilled as LayoutGrid,
+  IconStack2Filled as Layers,
+  IconPlayerPlayFilled as Play,
+  IconAdjustmentsHorizontalFilled as SlidersHorizontal,
+  IconSparklesFilled as Sparkles,
+  IconX as X,
+} from '@tabler/icons-react';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLatestRef } from '../../hooks/useLatestRef';
 import {
@@ -1714,7 +1715,7 @@ function useStylesBrowserController({
         countLabel: `${favorites.length}`,
         tabId: FAVORITES_PACK_ID,
         theme: PERSONAL_PACK_THEMES[FAVORITES_PACK_ID],
-        icon: <Heart width={14} height={14} fill="currentColor" />,
+        icon: <HeartSolid width={14} height={14} />,
       },
     ];
 

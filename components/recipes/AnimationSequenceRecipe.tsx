@@ -21,14 +21,14 @@ import {
 import React from 'react';
 import { AnimationFramePreview } from './AnimationFramePreview';
 import {
-  WarningTriangle as AlertTriangle,
-  Check,
-  Download,
-  GifFormat as Gif,
-  Play,
-  Refresh as RefreshCw,
-  Sparks as Sparkles,
-} from 'iconoir-react';
+  IconAlertTriangleFilled as AlertTriangle,
+  IconCheck as Check,
+  IconDownloadFilled as Download,
+  IconGif as Gif,
+  IconPlayerPlayFilled as Play,
+  IconRefresh as RefreshCw,
+  IconSparklesFilled as Sparkles,
+} from '@tabler/icons-react';
 import {
   ANIMATION_SEQUENCE_MAX_REQUEST_IMAGES,
   createAnimationSequenceContract,

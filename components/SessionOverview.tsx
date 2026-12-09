@@ -9,7 +9,12 @@ import {
 import { summarizePersistentJobs } from '../lib/persistentJobSummary';
 import React, { useState } from 'react';
 import { Input } from '@/components/ui/input';
-import { Activity, Database, MultiplePagesEmpty as Layers3, Terminal } from 'iconoir-react';
+import {
+  IconActivity as Activity,
+  IconDatabaseFilled as Database,
+  IconLayersIntersect as Layers3,
+  IconTerminal2Filled as Terminal,
+} from '@tabler/icons-react';
 
 import type { ShellActivityJob as StudioJob } from '../lib/shellActivityJob';
 import type { LogEntry, Workspace } from '../types';

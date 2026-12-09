@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight } from 'iconoir-react';
+import { IconArrowRight as ArrowRight } from '@tabler/icons-react';
 import type { RecipeAliasId } from '../../lib/recipeAliases';
 import type { RecipeCatalogDisplayEntry } from '../../lib/recipeCatalog';
 import { RECIPE_CARD_IMAGES } from '../../lib/recipeCardCatalog';

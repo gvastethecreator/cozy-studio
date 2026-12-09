@@ -79,4 +79,4 @@ If analysis, prompt-format or storage logic changes, update:
 
 ## Toolchain
 
-Cozy's: Bun, `oxfmt`/`oxlint`, iconoir icons, Vitest. Do not add a second bundler or package manager.
+Cozy's: Bun, `oxfmt`/`oxlint`, Tabler icons, Vitest. Do not add a second bundler or package manager.

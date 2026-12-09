@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import React, { Component, ErrorInfo, ReactNode } from 'react';
-import { WarningTriangle as AlertTriangle } from 'iconoir-react';
+import { IconAlertTriangleFilled as AlertTriangle } from '@tabler/icons-react';
 import { runtimeLogger } from '../utils/runtimeLogger';
 
 interface Props {

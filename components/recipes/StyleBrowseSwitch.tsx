@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { Compass, BookStack as Library } from 'iconoir-react';
+import { IconCompassFilled as Compass, IconBook2Filled as Library } from '@tabler/icons-react';
 
 export function StyleBrowseSwitch({
   catalogOpen,

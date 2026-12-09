@@ -2,11 +2,11 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import React from 'react';
 import {
-  WarningTriangle as AlertTriangle,
-  RefreshCircle as RotateCcw,
-  ShieldAlert,
-  Xmark as X,
-} from 'iconoir-react';
+  IconAlertTriangleFilled as AlertTriangle,
+  IconRefresh as RotateCcw,
+  IconShieldExclamation as ShieldAlert,
+  IconX as X,
+} from '@tabler/icons-react';
 
 import type { ConfirmationTone } from '../hooks/useStudioActionConfirmations';
 

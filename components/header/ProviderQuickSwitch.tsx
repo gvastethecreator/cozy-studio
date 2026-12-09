@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import React from 'react';
-import { NavArrowDown as ChevronDown } from 'iconoir-react';
+import { IconChevronDown as ChevronDown } from '@tabler/icons-react';
 
 import { cn } from '../../lib/utils';
 import type { CommandCenterProviderProjection } from '../../lib/commandCenterProjection';

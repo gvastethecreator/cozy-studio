@@ -1,7 +1,7 @@
 import { PopoverContent } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { type ReactNode } from 'react';
-import { Xmark as X } from 'iconoir-react';
+import { IconX as X } from '@tabler/icons-react';
 
 import type { StudioCommandCenterProjection } from '../../lib/commandCenterProjection';
 import type { StudioRuntimeStatusItem, StudioUsageSummary } from '../../lib/studioDiagnostics';

@@ -1,5 +1,9 @@
 import { Button } from '@/components/ui/button';
-import { Check, Copy as CopyIcon, OpenNewWindow } from 'iconoir-react';
+import {
+  IconCheck as Check,
+  IconCopyFilled as CopyIcon,
+  IconExternalLink as OpenNewWindow,
+} from '@tabler/icons-react';
 import { useCallback, useEffect, useState } from 'react';
 
 import type {

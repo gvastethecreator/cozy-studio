@@ -1,5 +1,10 @@
 import React, { useMemo } from 'react';
-import { LayoutLeft as Layout, Palette, Camera, UserScan as ScanFace } from 'iconoir-react';
+import {
+  IconLayoutSidebarFilled as Layout,
+  IconPaletteFilled as Palette,
+  IconCameraFilled as Camera,
+  IconUserScan as ScanFace,
+} from '@tabler/icons-react';
 import type { ImageGenerationConfig } from '../../types';
 import { useRecipeContextRegistration } from '../../hooks/useRecipeContextRegistration';
 import { RecipeLayout } from './RecipeLayout';

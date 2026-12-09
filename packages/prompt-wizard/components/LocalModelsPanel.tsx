@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Download, Folder, Trash } from 'iconoir-react';
+import {
+  IconDownloadFilled as Download,
+  IconFolderFilled as Folder,
+  IconTrashFilled as Trash,
+} from '@tabler/icons-react';
 import { formatNumber, t, useT } from '../../../lib/i18n';
 import { getStudioApiBase, request, StudioApiError } from '../../../services/studio-api/http';
 import { Button } from './ui/Button';

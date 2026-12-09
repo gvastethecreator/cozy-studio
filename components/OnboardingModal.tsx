@@ -8,22 +8,22 @@ import { CozyMascot, CozyLoader } from './CozyMascot';
 import React from 'react';
 import { MotionDiv } from '../lib/gsapMotion';
 import {
-  ArrowRight,
-  CheckCircle as CheckCircle2,
-  WarningCircle as CircleAlert,
-  Circle as CircleDashed,
-  PasteClipboard as Clipboard,
-  ClipboardCheck,
-  Folder,
-  Palette,
-  MediaImage,
-  OpenNewWindow,
-  Play,
-  Refresh as RefreshCw,
-  Sparks as Sparkles,
-  Terminal,
-  Xmark as X,
-} from 'iconoir-react';
+  IconArrowRight as ArrowRight,
+  IconCircleCheckFilled as CheckCircle2,
+  IconAlertCircleFilled as CircleAlert,
+  IconCircle as CircleDashed,
+  IconClipboardFilled as Clipboard,
+  IconClipboardCheckFilled as ClipboardCheck,
+  IconFolderFilled as Folder,
+  IconPaletteFilled as Palette,
+  IconPhotoFilled as MediaImage,
+  IconExternalLink as OpenNewWindow,
+  IconPlayerPlayFilled as Play,
+  IconRefresh as RefreshCw,
+  IconSparklesFilled as Sparkles,
+  IconTerminal2Filled as Terminal,
+  IconX as X,
+} from '@tabler/icons-react';
 import {
   buildCozyStudioSetupPrompt,
   COZY_STUDIO_SETUP_SKILL_PATH,

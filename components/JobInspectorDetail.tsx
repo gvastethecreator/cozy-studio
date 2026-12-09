@@ -7,19 +7,19 @@ import {
   readableJobError,
 } from '../lib/studioJobRetry';
 import {
-  Activity,
-  WarningCircle as AlertCircle,
-  Brain as BrainCircuit,
-  Clock as Clock3,
-  Eye,
-  Page as FileText,
-  MediaImage,
-  MultiplePagesEmpty as Layers3,
-  Link as Link2,
-  ChatBubble as MessageSquare,
-  RefreshCircle as RotateCcw,
-  Wrench,
-} from 'iconoir-react';
+  IconActivity as Activity,
+  IconAlertCircleFilled as AlertCircle,
+  IconBrain as BrainCircuit,
+  IconClockFilled as Clock3,
+  IconEyeFilled as Eye,
+  IconFileFilled as FileText,
+  IconPhotoFilled as MediaImage,
+  IconLayersIntersect as Layers3,
+  IconLink as Link2,
+  IconMessageCircleFilled as MessageSquare,
+  IconRefresh as RotateCcw,
+  IconToolFilled as Wrench,
+} from '@tabler/icons-react';
 
 import type { Job as StudioJob, JobDetailResponse } from '../packages/shared/src';
 import {

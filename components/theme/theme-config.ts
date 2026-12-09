@@ -176,7 +176,7 @@ export const defaultTheme: ThemeConfig = {
   infoColor: DEFAULT_INFO_COLOR,
   dangerColor: DEFAULT_DANGER_COLOR,
   appearance: 'dark',
-  iconLibrary: 'lucide',
+  iconLibrary: 'tabler',
   contrast: 'standard',
   // Typography
   fontFamily: DEFAULT_FONT_FAMILY,

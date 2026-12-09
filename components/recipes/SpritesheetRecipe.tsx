@@ -4,17 +4,17 @@ import { Textarea } from '@/components/ui/textarea';
 import { getRecipeStringParam } from '../../lib/recipeIdentity';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
-  ViewGrid as Grid3X3,
-  Palette,
-  FillColor as PaintBucket,
-  Eye,
-  ExpandLines as SeparatorHorizontal,
-  Hashtag as Hash,
-  ScanBarcode as ScanLine,
-  EditPencil as Edit3,
-  Xmark as X,
-  NavArrowLeft as ChevronLeft,
-} from 'iconoir-react';
+  IconLayoutGridFilled as Grid3X3,
+  IconPaletteFilled as Palette,
+  IconBucketDroplet as PaintBucket,
+  IconEyeFilled as Eye,
+  IconArrowsVertical as SeparatorHorizontal,
+  IconHash as Hash,
+  IconScan as ScanLine,
+  IconPencilFilled as Edit3,
+  IconX as X,
+  IconChevronLeft as ChevronLeft,
+} from '@tabler/icons-react';
 import type { ImageGenerationConfig, AspectRatio } from '../../types';
 import { RATIO_MAP } from '../../constants';
 import { useRecipeContextRegistration } from '../../hooks/useRecipeContextRegistration';

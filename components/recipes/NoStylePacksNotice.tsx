@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { Palette, Refresh } from 'iconoir-react';
+import { IconPaletteFilled as Palette, IconRefresh as Refresh } from '@tabler/icons-react';
 import { useDefaultStylePack } from '../../hooks/useDefaultStylePack';
 import { useT } from '../../lib/i18n';
 import { openStudioSettings } from '../../lib/studioSettingsDomains';

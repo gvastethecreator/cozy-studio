@@ -1,19 +1,19 @@
 import { Button } from '@/components/ui/button';
 import React, { useState, useRef, useMemo, useCallback } from 'react';
 import {
-  Movie as Clapperboard,
-  VideoCamera as Video,
-  Lens as Aperture,
-  Movie as Film,
-  Xmark as X,
-  SunLight as Sun,
-  ViewGrid as Grid3X3,
-  Clock,
-  Rain as CloudRain,
-  ViewColumns2 as LayoutTemplate,
-  Square as RectangleHorizontal,
-  Upload,
-} from 'iconoir-react';
+  IconMovieFilled as Clapperboard,
+  IconVideoFilled as Video,
+  IconAperture as Aperture,
+  IconMovieFilled as Film,
+  IconX as X,
+  IconSunFilled as Sun,
+  IconLayoutGridFilled as Grid3X3,
+  IconClockFilled as Clock,
+  IconCloudRain as CloudRain,
+  IconLayoutColumns as LayoutTemplate,
+  IconSquare as RectangleHorizontal,
+  IconUpload as Upload,
+} from '@tabler/icons-react';
 import type { Attachment, ImageGenerationConfig } from '../../types';
 import { RATIO_MAP } from '../../constants';
 import { useRecipeContextRegistration } from '../../hooks/useRecipeContextRegistration';

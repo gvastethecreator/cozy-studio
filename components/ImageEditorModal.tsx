@@ -4,11 +4,11 @@ import { Button } from '@/components/ui/button';
 import { CozyLoader } from './CozyMascot';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import {
-  DesignPencil as Brush,
-  Erase as Eraser,
-  Sparks as Sparkles,
-  Xmark as X,
-} from 'iconoir-react';
+  IconPencilFilled as Brush,
+  IconEraser as Eraser,
+  IconSparklesFilled as Sparkles,
+  IconX as X,
+} from '@tabler/icons-react';
 import React, { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { isImageEditorApplyDisabled } from '../lib/grokImagineUiPolicy';
 import { useT } from '../lib/i18n';

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check } from 'iconoir-react';
+import { IconCheck as Check } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { requestStudioSettingsDomain } from '../../lib/studioSettingsDomains';
 import type { CommandCenterProviderProjection } from '../../lib/commandCenterProjection';

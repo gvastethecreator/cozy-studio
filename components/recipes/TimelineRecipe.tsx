@@ -3,20 +3,22 @@ import { Button } from '@/components/ui/button';
 import { getRecipeStringParam } from '../../lib/recipeIdentity';
 import React, { useState, useEffect, useRef, useMemo, useCallback, useContext } from 'react';
 import {
-  Clock,
-  FastArrowLeft as StepBack,
-  FastArrowRight as StepForward,
-  Lock,
-  VideoCamera as Video,
-  SkipNext as FastForward,
-  SkipPrev as Rewind,
-  Hourglass,
-  Movie as Film,
-  Upload,
-  MultiplePages as Layers,
-  Activity,
-  SunLight as Sun,
-} from 'iconoir-react';
+  IconClockFilled as Clock,
+  IconPlayerSkipBack as StepBack,
+  IconPlayerSkipBackFilled as StepBackFilled,
+  IconPlayerSkipForward as StepForward,
+  IconPlayerSkipForwardFilled as StepForwardFilled,
+  IconLockFilled as Lock,
+  IconVideoFilled as Video,
+  IconPlayerSkipForwardFilled as FastForward,
+  IconPlayerSkipBackFilled as Rewind,
+  IconHourglassFilled as Hourglass,
+  IconMovieFilled as Film,
+  IconUpload as Upload,
+  IconStack2Filled as Layers,
+  IconActivity as Activity,
+  IconSunFilled as Sun,
+} from '@tabler/icons-react';
 import { AnimatePresence } from '../../lib/gsapMotion';
 import type { Attachment, ImageGenerationConfig, GeneratedImageWithConfig } from '../../types';
 import type { CatalogImage } from '../../packages/shared/src';
@@ -233,11 +235,11 @@ function TimelineBottomDock({
             aria-pressed={direction === 'backward'}
             className={`relative flex-1 justify-center px-4 py-2 flex items-center gap-2 rounded-[var(--wb-radius)] transition-colors ${direction === 'backward' ? 'text-[color:var(--wb-accent-ink)]' : 'text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]'}`}
           >
-            <StepBack
-              width={14}
-              height={14}
-              fill={direction === 'backward' ? 'currentColor' : 'none'}
-            />
+            {direction === 'backward' ? (
+              <StepBackFilled width={14} height={14} />
+            ) : (
+              <StepBack width={14} height={14} />
+            )}
             <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal">
               Prev
             </span>
@@ -253,11 +255,11 @@ function TimelineBottomDock({
             <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal">
               Next
             </span>
-            <StepForward
-              width={14}
-              height={14}
-              fill={direction === 'forward' ? 'currentColor' : 'none'}
-            />
+            {direction === 'forward' ? (
+              <StepForwardFilled width={14} height={14} />
+            ) : (
+              <StepForward width={14} height={14} />
+            )}
           </Button>
         </div>
       </div>

@@ -13,13 +13,13 @@ import React, {
   useState,
 } from 'react';
 import {
-  Check,
-  NavArrowDown as ChevronDown,
-  Lock,
-  Search,
-  Sparks as Sparkles,
-  Xmark as X,
-} from 'iconoir-react';
+  IconCheck as Check,
+  IconChevronDown as ChevronDown,
+  IconLockFilled as Lock,
+  IconSearchFilled as Search,
+  IconSparklesFilled as Sparkles,
+  IconX as X,
+} from '@tabler/icons-react';
 import type { Attachment, ImageGenerationConfig } from '../../types';
 import { useGenerationDraft } from '../../contexts/GenerationContext';
 import { useWorkspaceState } from '../../contexts/WorkspaceContext';

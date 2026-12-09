@@ -1,7 +1,7 @@
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import React, { useId, useRef, useState } from 'react';
-import { ColorPicker as Pipette } from 'iconoir-react';
+import { IconColorPicker as Pipette } from '@tabler/icons-react';
 
 import { Select, SelectContent, SelectItem, SelectTrigger } from '../ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';

@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { NavArrowLeft as ChevronLeft } from 'iconoir-react';
+import { IconChevronLeft as ChevronLeft } from '@tabler/icons-react';
 import React from 'react';
 
 import type { StyleTabId } from './styleTabRouting';

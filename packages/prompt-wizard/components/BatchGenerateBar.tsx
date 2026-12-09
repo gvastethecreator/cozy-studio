@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { List, Xmark } from 'iconoir-react';
+import { IconList as List, IconX as Xmark } from '@tabler/icons-react';
 import { useT } from '../../../lib/i18n';
 import { openStudioSettings } from '../../../lib/studioSettingsDomains';
 import { requestStudioOpen } from '../../../hooks/useStudioOpenRequest';

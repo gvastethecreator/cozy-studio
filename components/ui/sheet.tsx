@@ -6,7 +6,7 @@ import { bindDrag, dispatch, type ChangeDetails } from '@ui-sdk/core';
 import { createVelocityTracker, projectDistance } from '@ui-sdk/react/gesture';
 import type { SnapPoint } from '@ui-sdk/core/drawer';
 
-import { Xmark } from 'iconoir-react';
+import { IconX as Xmark } from '@tabler/icons-react';
 import type { AnimationEngine } from '@/lib/animation';
 import { useMergedRef, usePopupEntry } from '@/lib/animation/popup-entry';
 import { usePortalContainer } from '@/lib/portal-container';

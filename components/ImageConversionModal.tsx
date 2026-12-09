@@ -11,7 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Slider } from '@/components/ui/Slider';
 import { Button } from '@/components/ui/button';
 import React, { useRef, useState } from 'react';
-import { Xmark as X } from 'iconoir-react';
+import { IconX as X } from '@tabler/icons-react';
 import type { GeneratedImage } from '../types';
 import {
   DEFAULT_IMAGE_CONVERSION_OPTIONS,

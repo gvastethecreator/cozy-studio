@@ -3,13 +3,13 @@ import { Button } from '@/components/ui/button';
 import { RecipeControls } from './RecipeWorkbenchContext';
 import React, { useMemo } from 'react';
 import {
-  RefreshDouble as RotateCw,
-  ArrowUp as ArrowUpFromLine,
-  ZoomIn,
-  Eye,
-  Axes as Move3d,
-  CursorPointer as MousePointer2,
-} from 'iconoir-react';
+  IconRefresh as RotateCw,
+  IconArrowUp as ArrowUpFromLine,
+  IconZoomInFilled as ZoomIn,
+  IconEyeFilled as Eye,
+  IconAxisX as Move3d,
+  IconPointerFilled as MousePointer2,
+} from '@tabler/icons-react';
 import type { ImageGenerationConfig } from '../../types';
 import { useCameraViewport } from '../../hooks/useCameraViewport';
 import { useRecipeContextRegistration } from '../../hooks/useRecipeContextRegistration';

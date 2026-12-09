@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from 'react';
-import { MoreHoriz } from 'iconoir-react';
+import { IconDots as MoreHoriz } from '@tabler/icons-react';
 
 /** A compact caption and an upward disclosure, shared by image catalogs. */
 export function CatalogCardBackdrop({

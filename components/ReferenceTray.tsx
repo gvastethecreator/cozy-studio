@@ -1,7 +1,11 @@
 import { FileUploadInput } from '@/components/ui/file-upload';
 import { Button } from '@/components/ui/button';
 import React, { useState } from 'react';
-import { EditPencil as Pencil, Refresh, Xmark as X } from 'iconoir-react';
+import {
+  IconPencilFilled as Pencil,
+  IconRefresh as Refresh,
+  IconX as X,
+} from '@tabler/icons-react';
 import type { Attachment } from '../types';
 
 export function ReferenceTray({

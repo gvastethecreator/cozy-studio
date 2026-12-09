@@ -6,13 +6,6 @@ import { canResumeStudioJob } from '../lib/studioJobRetry';
 import type { ShellActivityJob as StudioJob } from '../lib/shellActivityJob';
 import { markStudioJobFailed } from '../services/studio-api/jobs';
 
-const BUTTON =
-  'min-h-8 rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-2 text-xs text-[color:var(--wb-ink)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] disabled:opacity-50';
-
-/**
- * Resolves several Review jobs at once with the per-job actions: Resume for a job whose remote
- * result Studio can still read, and Mark as failed, behind the same usage warning, for the rest.
- */
 export function QueueReviewBulkBar({
   jobs,
   selectedIds,
@@ -61,48 +54,45 @@ export function QueueReviewBulkBar({
   };
 
   return (
-    <div className="space-y-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] p-2 text-xs text-[color:var(--wb-ink)]">
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="flex min-h-8 items-center gap-2">
-          <Checkbox
-            aria-label="Select all jobs in Review"
-            checked={allSelected}
-            indeterminate={selected.length > 0 && !allSelected}
-            onCheckedChange={() =>
-              onSelectionChange(new Set(allSelected ? [] : jobs.map((job) => job.id)))
-            }
-          />
+    <div className="batch-actions-bar flex flex-wrap items-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] px-2.5 py-2 text-xs text-[color:var(--wb-ink)]">
+      <label className="flex min-h-8 items-center gap-2">
+        <Checkbox
+          aria-label="Select all jobs in Review"
+          checked={allSelected}
+          indeterminate={selected.length > 0 && !allSelected}
+          onCheckedChange={() =>
+            onSelectionChange(new Set(allSelected ? [] : jobs.map((job) => job.id)))
+          }
+        />
+        <span>
           {selected.length > 0 ? `${selected.length} selected` : `Select all ${jobs.length}`}
-        </label>
-        <span className="flex-1" />
-        {onResume && resumable.length > 0 ? (
-          <Button
-            variant="ghost"
-            type="button"
-            disabled={isWorking}
-            onClick={resume}
-            className={BUTTON}
-          >
-            Resume {resumable.length}
-          </Button>
-        ) : null}
-        {failable.length > 0 ? (
-          <Button
-            variant="ghost"
-            type="button"
-            disabled={isWorking}
-            onClick={() => setIsConfirming(true)}
-            className={BUTTON}
-          >
-            {isWorking ? 'Marking…' : `Mark ${failable.length} as failed`}
-          </Button>
-        ) : null}
-      </div>
-      <p className="text-sm leading-snug text-[color:var(--wb-muted)]">
-        Select jobs to resume an existing result or mark unconfirmed results as failed.
-      </p>
+        </span>
+      </label>
+      <span className="flex-1" />
+      {onResume && resumable.length > 0 ? (
+        <Button
+          variant="ghost"
+          type="button"
+          disabled={isWorking}
+          onClick={resume}
+          className="studio-ghost-control min-h-8 px-2.5 text-xs"
+        >
+          Resume {resumable.length}
+        </Button>
+      ) : null}
+      {failable.length > 0 ? (
+        <Button
+          variant="ghost"
+          type="button"
+          disabled={isWorking}
+          onClick={() => setIsConfirming(true)}
+          className="studio-ghost-control min-h-8 px-2.5 text-xs"
+        >
+          {isWorking ? 'Marking…' : `Mark ${failable.length} as failed`}
+        </Button>
+      ) : null}
       {error ? (
-        <p role="alert" className="text-[color:var(--wb-danger)]">
+        <p role="alert" className="basis-full text-[color:var(--wb-danger)]">
           {error}
         </p>
       ) : null}

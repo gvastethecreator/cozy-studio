@@ -43,24 +43,19 @@ import { QueueBatchCard } from './QueueBatchCard';
 import { QueueReviewBulkBar } from './QueueReviewBulkBar';
 import type { QueueLink } from '../hooks/useJobsDeepLink';
 import type { TerminalJobStatus } from '../packages/shared/src';
-import type { WorkerStatus } from '../packages/shared/src/workerContracts';
-import { formatDate, formatDateTime, useT } from '../lib/i18n';
+import { formatDateTime, useT } from '../lib/i18n';
+import {
+  formatDurationMs,
+  formatQueueTaskLabel,
+  formatWaitReason,
+  getServerStatusColor,
+  jobTimeLabel,
+  resolveQueueRecipeLabel,
+  splitSharedPromptOpening,
+  toEpochMs,
+} from './jobs/jobListModel';
 
-function formatWaitReason(wait: WorkerStatus['waiting'][number]) {
-  const provider = getProviderFacts(wait.providerId)?.label ?? wait.providerId;
-  switch (wait.reason) {
-    case 'provider_capacity':
-      return `Waiting for ${provider} capacity`;
-    case 'global_capacity':
-      return 'Waiting for a worker slot';
-    case 'provider_turn':
-      return `Waiting for ${provider}'s turn`;
-    case 'provider_paused':
-      return `Paused until you sign in to ${provider} again in Settings`;
-    case 'stopping':
-      return 'Worker stopping; job remains queued';
-  }
-}
+export { splitSharedPromptOpening };
 
 interface QueuePanelProps {
   results?: StudioQueueResultPreview[];
@@ -70,6 +65,8 @@ interface QueuePanelProps {
   onRetryServerJob?: (jobId: string) => void;
   onCancelServerJob: (jobId: string) => void;
   onClose?: () => void;
+  onOpenJobsView?: () => void;
+  mode?: 'rail' | 'full';
   /** What a startup link asked for: the Review list, or one batch card above the list. */
   link?: QueueLink | null;
   onDismissLink?: () => void;
@@ -77,73 +74,6 @@ interface QueuePanelProps {
 
 const EMPTY_RESULTS: StudioQueueResultPreview[] = [];
 const EMPTY_SERVER_JOBS: StudioJob[] = [];
-
-function getServerStatusColor(status: StudioJob['status']) {
-  switch (status) {
-    case 'completed':
-      return 'text-[color:var(--wb-success)]';
-    case 'failed':
-      return 'text-[color:var(--wb-danger)]';
-    case 'cancelled':
-      return 'text-[color:var(--wb-muted)]';
-    case 'needs_review':
-      return 'text-[color:var(--wb-warning)] ';
-    default:
-      return 'text-accent-400';
-  }
-}
-
-function toEpochMs(value: string | null | undefined) {
-  if (!value) return null;
-  const parsed = Date.parse(value);
-  return Number.isFinite(parsed) ? parsed : null;
-}
-
-function formatDurationMs(value: number | null) {
-  if (value === null || value < 0) return '—';
-  const totalSeconds = Math.floor(value / 1000);
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return minutes <= 0 ? `${seconds}s` : `${minutes}m ${seconds}s`;
-}
-
-function formatQueueTaskLabel(value: string | null | undefined) {
-  if (!value) return 'Task';
-  return value.replace(/_/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
-
-function resolveQueueRecipeLabel(
-  recipeId: string | null | undefined,
-  fallbackTask?: string | null,
-) {
-  return (
-    getActiveRecipeIndicator(isRegisteredRecipeId(recipeId) ? recipeId : null)?.title ??
-    formatQueueTaskLabel(fallbackTask)
-  );
-}
-
-/**
- * Jobs in one group often share a long opening ("Create one portrait 3:4 style-preview image.
- * Preview brief: …"). Each card then shows only the part after it, so the cards differ at a glance.
- */
-export function splitSharedPromptOpening(prompts: string[]) {
-  if (prompts.length < 2) return { opening: '', tails: prompts };
-  let shared = prompts[0];
-  for (const prompt of prompts.slice(1)) {
-    let index = 0;
-    while (index < shared.length && index < prompt.length && shared[index] === prompt[index])
-      index += 1;
-    shared = shared.slice(0, index);
-  }
-  // Cut after a sentence, a colon or at least a word, never inside one.
-  const boundary = Math.max(shared.lastIndexOf('. '), shared.lastIndexOf(': '));
-  const cut = boundary >= 0 ? boundary + 2 : shared.lastIndexOf(' ') + 1;
-  if (cut < 24) return { opening: '', tails: prompts };
-  return {
-    opening: shared.slice(0, cut).trim(),
-    tails: prompts.map((prompt) => prompt.slice(cut).trim() || prompt),
-  };
-}
 
 function QueueNavigation({
   workspaceFilter,
@@ -154,6 +84,7 @@ function QueueNavigation({
   setView,
   activeJobs,
   reviewJobs,
+  railOnly = false,
 }: {
   workspaceFilter: string;
   setWorkspaceFilter: React.Dispatch<React.SetStateAction<string>>;
@@ -163,7 +94,11 @@ function QueueNavigation({
   setView: React.Dispatch<React.SetStateAction<'active' | 'review' | 'history'>>;
   activeJobs: StudioJob[];
   reviewJobs: StudioJob[];
+  railOnly?: boolean;
 }) {
+  const tabs = railOnly
+    ? (['active', 'review'] as const)
+    : (['active', 'review', 'history'] as const);
   return (
     <div className="space-y-3 border-b border-[color:var(--wb-border)] px-3 pb-3">
       <Field className="block text-xs text-[color:var(--wb-muted)]">
@@ -208,9 +143,12 @@ function QueueNavigation({
       <div
         role="group"
         aria-label="Job views"
-        className="grid grid-cols-3 gap-1 rounded-[var(--wb-radius)] bg-[color:var(--wb-well)] p-1"
+        className={cn(
+          'grid gap-1 rounded-[var(--wb-radius)] bg-[color:var(--wb-well)] p-1',
+          railOnly ? 'grid-cols-2' : 'grid-cols-3',
+        )}
       >
-        {(['active', 'review', 'history'] as const).map((item) => (
+        {tabs.map((item) => (
           <Button
             variant="ghost"
             key={item}
@@ -730,12 +668,16 @@ export const QueuePanel: React.FC<QueuePanelProps> = React.memo(
     onRetryServerJob,
     onCancelServerJob,
     onClose,
+    onOpenJobsView,
+    mode = 'full',
     link,
     onDismissLink,
   }) => {
     // Memoized: subscribe so job dates follow the language.
     useT();
     const data = useQueuePanelData(results, serverJobs, onClose, link);
+    const railOnly = mode === 'rail';
+    const effectiveView = railOnly && data.view === 'history' ? 'active' : data.view;
     const {
       setActiveResultId,
       panelRef,
@@ -771,6 +713,16 @@ export const QueuePanel: React.FC<QueuePanelProps> = React.memo(
         <div className="flex items-center justify-between px-3 py-3">
           <h3 className="text-sm font-semibold text-[color:var(--wb-ink)]/90">Jobs</h3>
           <div className="flex shrink-0 items-center gap-1">
+            {onOpenJobsView ? (
+              <Button
+                variant="ghost"
+                type="button"
+                onClick={onOpenJobsView}
+                className="studio-hit-target rounded-[var(--wb-radius)] px-2 py-1.5 text-xs font-medium text-accent-ink hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]"
+              >
+                Open Jobs
+              </Button>
+            ) : null}
             <Button
               variant="ghost"
               type="button"
@@ -810,10 +762,11 @@ export const QueuePanel: React.FC<QueuePanelProps> = React.memo(
           setWorkspaceFilter={setWorkspaceFilter}
           setVisibleCount={setVisibleCount}
           jobHistory={jobHistory}
-          view={view}
+          view={effectiveView}
           setView={setView}
           activeJobs={activeJobs}
           reviewJobs={reviewJobs}
+          railOnly={railOnly}
         />
         <div
           key={`${view}:${workspaceFilter}`}
@@ -1048,12 +1001,6 @@ function JobStatusIcon({ status }: { status: StudioJob['status'] }) {
   );
 }
 
-function jobTimeLabel(job: StudioJob, nowMs: number, createdAtMs: number | null) {
-  return job.status === 'running' || job.status === 'queued'
-    ? formatDurationMs(createdAtMs === null ? null : nowMs - createdAtMs)
-    : formatDate(job.createdAt, { month: 'short', day: 'numeric' });
-}
-
 const ServerJobItem: React.FC<{
   job: StudioJob;
   showBatch?: boolean;
@@ -1102,8 +1049,8 @@ const ServerJobItem: React.FC<{
       className={cn(
         'overflow-hidden rounded-[var(--wb-radius)] border p-2',
         isSelected
-          ? 'border-[color:var(--border)] bg-accent-tint'
-          : 'border-[color:var(--wb-border)] bg-white/[0.025]',
+          ? 'border-[color:var(--wb-accent)] bg-accent-tint'
+          : 'border-[color:var(--wb-border)] bg-[color:var(--wb-panel)]',
       )}
     >
       <div className={cn('flex gap-2', isActive ? 'items-center' : 'items-start')}>

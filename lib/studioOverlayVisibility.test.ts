@@ -25,8 +25,6 @@ function createController(): StudioOverlayController {
     },
     systemOverlays: {
       flags: {
-        isDebugPanelOpen: false,
-        isDashboardModalOpen: false,
         isChatPanelOpen: false,
         isLoadingSelectedJob: false,
         isCheckingOnboarding: false,
@@ -41,10 +39,8 @@ function createController(): StudioOverlayController {
         isRegisteringOutputSource: false,
         isResettingStudio: false,
       },
-      closeDebugPanel: () => {},
       closeChatPanel: () => {},
       mergedLogs: [],
-      closeDashboard: () => {},
       visualGroupsCount: 0,
       workspaces: [],
       studioJobs: [],
@@ -90,18 +86,15 @@ describe('hasMountedStudioOverlay', () => {
     expect(hasMountedStudioOverlay(createController())).toBe(false);
   });
 
-  it.each([
-    'isDebugPanelOpen',
-    'isDashboardModalOpen',
-    'isChatPanelOpen',
-    'isOnboardingOpen',
-    'isSettingsModalOpen',
-  ] as const)('mounts the overlay chunk for %s', (flag) => {
-    const controller = createController();
-    controller.systemOverlays.flags[flag] = true;
+  it.each(['isChatPanelOpen', 'isOnboardingOpen', 'isSettingsModalOpen'] as const)(
+    'mounts the overlay chunk for %s',
+    (flag) => {
+      const controller = createController();
+      controller.systemOverlays.flags[flag] = true;
 
-    expect(hasMountedStudioOverlay(controller)).toBe(true);
-  });
+      expect(hasMountedStudioOverlay(controller)).toBe(true);
+    },
+  );
 
   it('mounts for image, editor, trash, and confirmation surfaces', () => {
     const imageController = createController();

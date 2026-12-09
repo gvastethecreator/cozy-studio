@@ -24,7 +24,7 @@ import { WorkspaceMark } from '../workspaces/WorkspaceMark';
 import { OPEN_WORKSPACE_SWITCHER } from '../../lib/workspaceLifecycle';
 
 export interface StudioStatusBarProps {
-  currentView?: 'studio' | 'recipes' | 'styles' | 'prompt-wizard';
+  currentView?: 'studio' | 'recipes' | 'styles' | 'prompt-wizard' | 'jobs';
   selectedCount?: number;
   onClearSelection?: () => void;
   providerUsage: Partial<Record<'codex' | 'chatgpt' | 'antigravity', StudioUsageSummary>>;

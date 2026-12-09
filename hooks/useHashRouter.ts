@@ -10,7 +10,7 @@ import {
   type RecipeAliasId,
 } from '../lib/recipeAliases';
 
-export type StudioModuleView = 'styles' | 'prompt-wizard';
+export type StudioModuleView = 'styles' | 'prompt-wizard' | 'jobs';
 export type StudioSectionView = 'studio' | 'recipes' | StudioModuleView;
 export type AppPageView = StudioSectionView | 'recipe';
 export type AppOverlayView = 'none' | 'editor' | 'modal';
@@ -87,7 +87,11 @@ export function resolveHashRouterState(
     return { ...previous, overlay: 'modal' };
   }
 
-  if (hash === 'styles' || (hash === 'prompt-wizard' && isWorkflowModuleEnabled('prompt-wizard'))) {
+  if (
+    hash === 'styles' ||
+    hash === 'jobs' ||
+    (hash === 'prompt-wizard' && isWorkflowModuleEnabled('prompt-wizard'))
+  ) {
     return { ...DEFAULT_ROUTE, view: hash };
   }
 

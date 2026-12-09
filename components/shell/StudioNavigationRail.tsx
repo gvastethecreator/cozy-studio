@@ -148,12 +148,13 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
             variant="ghost"
             className="studio-rail-item"
             type="button"
-            aria-label="Open studio activity"
-            data-tooltip="Activity"
-            onClick={() => run(props.onToggleDebug)}
+            aria-label="Open jobs"
+            data-tooltip="Jobs"
+            aria-current={props.currentView === 'jobs' ? 'page' : undefined}
+            onClick={() => run(() => props.onViewChange('jobs'))}
           >
             <Activity width={21} height={21} aria-hidden="true" />
-            <span className="studio-rail-label">Activity</span>
+            <span className="studio-rail-label">Jobs</span>
           </Button>
           {showLabels === expanded && (
             <Button

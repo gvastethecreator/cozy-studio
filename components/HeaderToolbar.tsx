@@ -109,7 +109,9 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps & WorkspaceSheetState> = ({
               ? t('nav.create')
               : currentView === 'styles'
                 ? t('nav.styles')
-                : t('nav.promptWizard')}
+                : currentView === 'jobs'
+                  ? 'Jobs'
+                  : t('nav.promptWizard')}
         </h1>
         <div className="studio-toolbar-workflow flex min-w-0 justify-center">
           {currentView === 'studio' || currentView === 'recipes' ? (

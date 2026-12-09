@@ -87,9 +87,14 @@ export function useStudioNavigation({
 
   const previousViewIndexRef = useRef(0);
   const currentView = route.view === 'recipe' ? 'recipes' : route.view;
-  const currentViewIndex = ['studio', 'recipes', 'recipe', 'styles', 'prompt-wizard'].indexOf(
-    route.view,
-  );
+  const currentViewIndex = [
+    'studio',
+    'recipes',
+    'recipe',
+    'styles',
+    'prompt-wizard',
+    'jobs',
+  ].indexOf(route.view);
   let direction = 0;
   if (currentViewIndex !== previousViewIndexRef.current) {
     direction = currentViewIndex > previousViewIndexRef.current ? 1 : -1;
@@ -162,7 +167,7 @@ export function useStudioNavigation({
     (newView: StudioSectionView) => {
       persistCreateRoute(route);
       if (newView === 'prompt-wizard' && !isWorkflowModuleEnabled('prompt-wizard')) return;
-      if (newView === 'styles' || newView === 'prompt-wizard') {
+      if (newView === 'styles' || newView === 'prompt-wizard' || newView === 'jobs') {
         if (route.view !== newView || route.overlay !== 'none') navigateToModule(newView);
         return;
       }

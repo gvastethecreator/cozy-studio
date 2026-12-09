@@ -48,22 +48,25 @@ import { formatDateTime, formatNumber } from '../lib/i18n';
 
 interface JobInspectorDetailProps {
   detail: JobDetailResponse;
-  onClearSelectedJob: () => void;
+  onClearSelectedJob?: () => void;
   onRetryJob?: (jobId: string) => void;
+  onCancelJob?: (jobId: string) => void;
+  onRetryFailedBatch?: (batchId: string) => void;
+  onOpenInLibrary?: (job: { workspaceId: string }) => void;
 }
 
 function toneForStatus(status: StudioJob['status']) {
   switch (status) {
     case 'completed':
-      return 'border-emerald-500/2 bg-emerald-500/10 text-[color:var(--wb-success)] ';
+      return 'border-emerald-500/20 bg-emerald-500/10 text-[color:var(--wb-success)]';
     case 'cancelled':
       return 'border-[color:var(--wb-border)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] text-[color:var(--wb-ink)]';
     case 'failed':
-      return 'border-rose-500/2 bg-rose-500/10 text-[color:var(--wb-danger)] ';
+      return 'border-rose-500/20 bg-rose-500/10 text-[color:var(--wb-danger)]';
     case 'needs_review':
-      return 'border-amber-500/2 bg-amber-500/10 text-[color:var(--wb-warning)] ';
+      return 'border-amber-500/20 bg-amber-500/10 text-[color:var(--wb-warning)]';
     default:
-      return 'border-accent-500/2 bg-accent-500/10 text-accent-ink';
+      return 'border-accent-500/20 bg-accent-500/10 text-accent-ink';
   }
 }
 
@@ -74,11 +77,11 @@ function toneForTimeline(item: JobInspectorTimelineItem) {
 
   switch (item.tone) {
     case 'reasoning':
-      return 'border-fuchsia-500/2 bg-fuchsia-500/8 text-fuchsia-100';
+      return 'border-fuchsia-500/20 bg-fuchsia-500/10 text-[color:var(--wb-ink)]';
     case 'tool':
-      return 'border-cyan-500/2 bg-cyan-500/8 text-cyan-100';
+      return 'border-cyan-500/20 bg-cyan-500/10 text-[color:var(--wb-ink)]';
     case 'message':
-      return 'border-emerald-500/2 bg-emerald-500/8 text-[color:var(--wb-success)] ';
+      return 'border-emerald-500/20 bg-emerald-500/10 text-[color:var(--wb-success)]';
     default:
       return 'border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] text-[color:var(--wb-ink)]';
   }
@@ -125,7 +128,7 @@ function JobFailureBanner({ detail }: { detail: JobDetailResponse }) {
       : 'This job was cancelled before it could complete.';
 
   return (
-    <section className="rounded-[var(--wb-radius)] border border-rose-500/2 bg-rose-500/8 p-5">
+    <section className="rounded-[var(--wb-radius)] border border-rose-500/20 bg-rose-500/10 p-5">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="flex items-start gap-3">
           <AlertCircle
@@ -134,8 +137,8 @@ function JobFailureBanner({ detail }: { detail: JobDetailResponse }) {
             className="mt-0.5 shrink-0 text-[color:var(--wb-danger)]"
           />
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-[color:var(--wb-danger)] ">{title}</h3>
-            <p className="mt-2 text-[13px] leading-6 text-[color:var(--wb-danger)]  [overflow-wrap:anywhere]">
+            <h3 className="text-sm font-semibold text-[color:var(--wb-danger)]">{title}</h3>
+            <p className="mt-2 text-[13px] leading-6 text-[color:var(--wb-danger)] [overflow-wrap:anywhere]">
               {body}
             </p>
             {isFailure && canRetryStudioJob(detail.job) ? (
@@ -170,7 +173,7 @@ function JobStatusBanner({
     const transcriptPath = detail.turn?.transcriptPath;
 
     return (
-      <section className="rounded-[var(--wb-radius)] border border-amber-500/2 bg-amber-500/8 p-5">
+      <section className="rounded-[var(--wb-radius)] border border-amber-500/20 bg-amber-500/10 p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex items-start gap-3">
             <Eye
@@ -180,10 +183,10 @@ function JobStatusBanner({
             />
             <div className="min-w-0 space-y-3">
               <div>
-                <h3 className="text-sm font-semibold text-[color:var(--wb-warning)] ">
+                <h3 className="text-sm font-semibold text-[color:var(--wb-warning)]">
                   Review the provider result
                 </h3>
-                <p className="mt-2 text-[13px] leading-6 text-[color:var(--wb-warning)] ">
+                <p className="mt-2 text-[13px] leading-6 text-[color:var(--wb-warning)]">
                   {readableJobError(detail.job)} Check the activity timeline and the provider
                   runtime for this job.{' '}
                   {canResumeStudioJob(detail.job)
@@ -194,14 +197,14 @@ function JobStatusBanner({
               </div>
 
               {hasReadableAssistantReply ? (
-                <div className="rounded-[var(--wb-radius)] border border-amber-500/2 bg-[color:var(--wb-well)] px-3 py-2.5 text-[12px] leading-5 text-[color:var(--wb-warning)] ">
+                <div className="rounded-[var(--wb-radius)] border border-amber-500/20 bg-[color:var(--wb-well)] px-3 py-2.5 text-[12px] leading-5 text-[color:var(--wb-warning)]">
                   The final assistant response is already captured in the timeline below, so we do
                   not repeat it here.
                 </div>
               ) : null}
 
               {transcriptPath ? (
-                <div className="rounded-[var(--wb-radius)] border border-amber-500/2 bg-[color:var(--wb-well)] px-3 py-2.5">
+                <div className="rounded-[var(--wb-radius)] border border-amber-500/20 bg-[color:var(--wb-well)] px-3 py-2.5">
                   <p className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-warning)]">
                     Transcript path
                   </p>
@@ -712,7 +715,7 @@ function JobReferencePreview({
   return (
     <section className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] overflow-hidden">
       <div className="flex items-center gap-2 border-b border-[color:var(--wb-line)] px-4 py-3 text-[11px] font-semibold tracking-normal text-[color:var(--wb-ink)]">
-        <Layers3 width={14} height={14} className="text-indigo-300" />
+        <Layers3 width={14} height={14} className="text-accent-ink" />
         <span>Reference context</span>
       </div>
 
@@ -748,7 +751,7 @@ function JobReferencePreview({
         </div>
         <div className="h-1.5 rounded-full bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]">
           <div
-            className="h-full rounded-full bg-indigo-300"
+            className="h-full rounded-full bg-accent-400"
             style={{
               width: `${Math.max(0, Math.min(100, (referenceSourceSpec?.strength ?? 0) * 100))}%`,
             }}
@@ -875,9 +878,12 @@ function JobInspectorHeader({
   model,
   onClearSelectedJob,
   onRetryJob,
+  onCancelJob,
+  onRetryFailedBatch,
+  onOpenInLibrary,
 }: JobInspectorDetailProps & { model: ReturnType<typeof buildJobInspectorDetailModel> }) {
   const titlePrompt = detail.job.finalPromptUsed || detail.job.originalPrompt;
-  const referenceArtifacts = model.request.referenceArtifacts;
+  const isActive = detail.job.status === 'queued' || detail.job.status === 'running';
   return (
     <div className="border-b border-[color:var(--wb-line)] px-5 py-4 sm:px-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -889,7 +895,7 @@ function JobInspectorHeader({
                 toneForStatus(detail.job.status),
               )}
             >
-              {detail.job.status}
+              {detail.job.status.replace(/_/g, ' ')}
             </span>
             <span className="rounded-full border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2.5 py-1 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)]">
               {detail.job.kind.replace(/_/g, ' ')}
@@ -899,69 +905,74 @@ function JobInspectorHeader({
             </span>
           </div>
 
-          <p className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-            Job inspector
-          </p>
-          <h2 className="mt-2 max-w-5xl text-[21px] font-semibold leading-tight text-[color:var(--wb-ink)]">
+          <h2 className="max-w-5xl text-[19px] font-semibold leading-tight text-[color:var(--wb-ink)]">
             {truncateHeadline(titlePrompt)}
           </h2>
           <JobAttemptHistory detail={detail} />
-          <p className="mt-2 text-sm text-[color:var(--wb-muted)]">
+          <p className="mt-2 text-xs text-[color:var(--wb-muted)]">
             Accepted execution:{' '}
             {detail.job.execution?.providerOptions?.codex
               ? describeCodexExecution(detail.job.execution.providerOptions.codex)
-              : `${detail.job.providerId ?? 'Provider'} · ${detail.job.status === 'queued' || detail.job.status === 'running' ? 'execution details pending' : 'transport not recorded'}`}
+              : `${detail.job.providerId ?? 'Provider'} · ${isActive ? 'execution details pending' : 'transport not recorded'}`}
           </p>
-          <details className="mt-3 text-xs text-[color:var(--wb-muted)]">
-            <summary className="cursor-pointer">Execution details</summary>
-            <div className="mt-3 flex flex-wrap items-center gap-3 text-[11px] text-[color:var(--wb-muted)]">
-              <span className="font-mono [overflow-wrap:anywhere]">{detail.job.id}</span>
-              <span>
-                {detail.job.attemptQueuedAt
-                  ? `Attempt ${detail.job.attempt ?? 1}`
-                  : 'Earlier attempt timing unavailable'}
-              </span>
-              <span>•</span>
-              <span>{model.stats.transcriptCount} transcript steps</span>
-              {model.stats.collapsedTranscriptCount > 0 ? (
-                <>
-                  <span>•</span>
-                  <span>{model.stats.collapsedTranscriptCount} streaming updates compacted</span>
-                </>
-              ) : null}
-              <span>•</span>
-              <span>{model.stats.eventCount} system events</span>
-              <span>•</span>
-              <span>{model.stats.outputCount} returned images</span>
-              <span>•</span>
-              <span>{referenceArtifacts.length} reference context</span>
-            </div>
-          </details>
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {onOpenInLibrary && detail.catalogImages.length > 0 ? (
+            <Button
+              variant="ghost"
+              type="button"
+              onClick={() => onOpenInLibrary(detail.job)}
+              className="studio-ghost-control inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium"
+            >
+              <MediaImage width={14} height={14} />
+              <span>Open in Library</span>
+            </Button>
+          ) : null}
+          {onCancelJob && isActive ? (
+            <Button
+              variant="ghost"
+              type="button"
+              onClick={() => onCancelJob(detail.job.id)}
+              className="inline-flex items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-rose-500/25 bg-rose-500/10 px-3.5 py-2 text-xs font-semibold text-[color:var(--wb-danger)] hover:bg-rose-500/20"
+            >
+              Cancel job
+            </Button>
+          ) : null}
           {onRetryJob && (canRetryStudioJob(detail.job) || canResumeStudioJob(detail.job)) ? (
             <Button
               variant="ghost"
               type="button"
               onClick={() => onRetryJob(detail.job.id)}
-              className="inline-flex items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-accent-500/2 bg-[color:var(--wb-well)] px-4 py-2.5 text-[length:var(--wbp-label)] font-semibold tracking-normal text-accent-100 transition-colors hover:border-accent-400/2 hover:bg-[color:var(--wb-well)] hover:text-[color:var(--wb-ink)] cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-accent-500/25 bg-accent-tint px-3.5 py-2 text-xs font-semibold text-[color:var(--wb-ink)] transition-colors hover:border-accent-400/40"
             >
               <RotateCcw width={14} height={14} />
               <span>{canResumeStudioJob(detail.job) ? 'Resume job' : 'Retry job'}</span>
             </Button>
           ) : null}
+          {onRetryFailedBatch && detail.job.batchId && detail.job.status === 'failed' ? (
+            <Button
+              variant="ghost"
+              type="button"
+              onClick={() => onRetryFailedBatch(detail.job.batchId!)}
+              className="studio-ghost-control px-3 py-2 text-xs font-medium"
+            >
+              Retry failed in batch
+            </Button>
+          ) : null}
           {canMarkStudioJobFailed(detail.job) ? (
             <MarkJobFailedAction jobId={detail.job.id} prompt={titlePrompt} />
           ) : null}
-          <Button
-            variant="ghost"
-            type="button"
-            onClick={onClearSelectedJob}
-            className="shrink-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-4 py-2.5 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)] cursor-pointer"
-          >
-            Back to activity
-          </Button>
+          {onClearSelectedJob ? (
+            <Button
+              variant="ghost"
+              type="button"
+              onClick={onClearSelectedJob}
+              className="studio-ghost-control px-3 py-2 text-xs"
+            >
+              Clear selection
+            </Button>
+          ) : null}
         </div>
       </div>
     </div>
@@ -1047,7 +1058,13 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
   detail,
   onClearSelectedJob,
   onRetryJob,
+  onCancelJob,
+  onRetryFailedBatch,
+  onOpenInLibrary,
 }) => {
+  const [activeTab, setActiveTab] = useState<'outputs' | 'prompt' | 'execution' | 'timeline'>(
+    'outputs',
+  );
   const model = useMemo(
     () =>
       buildJobInspectorDetailModel(detail, {
@@ -1065,6 +1082,7 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
 
   const requestFactMap = new Map(model.request.facts.map((fact) => [fact.label, fact.value]));
   const snapshotItems = [
+    ['Job ID', detail.job.id],
     ['Task', requestFactMap.get('Task') ?? detail.job.kind],
     ['Provider', requestFactMap.get('Provider') ?? detail.job.providerId ?? '—'],
     ['Input assets', requestFactMap.get('Input assets') ?? '0'],
@@ -1078,52 +1096,89 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
 
   const executionItems = executionFacts(detail);
 
+  const tabs: Array<{ id: typeof activeTab; label: string }> = [
+    { id: 'outputs', label: `Outputs (${model.outputs.length})` },
+    { id: 'prompt', label: `Prompt & Refs (${referenceArtifacts.length})` },
+    { id: 'execution', label: 'Execution' },
+    { id: 'timeline', label: `Timeline (${model.timeline.length})` },
+  ];
+
   return (
-    <section className="overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] shadow-[0_28px_90px_rgba(0,0,0,0.45)]">
+    <section className="overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)]">
       <JobInspectorHeader
         detail={detail}
         model={model}
         onClearSelectedJob={onClearSelectedJob}
         onRetryJob={onRetryJob}
+        onCancelJob={onCancelJob}
+        onRetryFailedBatch={onRetryFailedBatch}
+        onOpenInLibrary={onOpenInLibrary}
       />
 
-      <div className="space-y-5 p-5 sm:p-6">
-        <div
-          className={
-            referenceArtifacts.length > 0
-              ? 'grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,0.9fr)]'
-              : 'grid gap-4'
-          }
-        >
-          <JobStatusBanner detail={detail} hasReadableAssistantReply={hasReadableAssistantReply} />
-
-          <JobOutputPreview detail={detail} primaryOutput={primaryOutput} />
-
-          <JobReferencePreview detail={detail} referenceArtifacts={referenceArtifacts} />
-        </div>
-
-        <section className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] overflow-hidden">
-          <div className="flex items-center justify-between border-b border-[color:var(--wb-line)] px-4 py-3">
-            <div className="flex items-center gap-2 text-[11px] font-semibold tracking-normal text-[color:var(--wb-ink)]">
-              <FileText width={14} height={14} className="text-violet-300" />
-              <span>Prompt used</span>
-            </div>
-          </div>
-          <div className="p-4">
-            {model.prompt.blocks.length > 0 ? (
-              <p className="whitespace-pre-wrap text-[14px] leading-7 text-[color:var(--wb-ink)]">
-                “{model.prompt.blocks.map((block) => block.text).join('\n\n')}”
-              </p>
-            ) : (
-              <p className="text-sm text-[color:var(--wb-muted)]">
-                No prompt text captured for this job.
-              </p>
+      <div
+        role="tablist"
+        aria-label="Job details"
+        className="flex flex-wrap gap-1 border-b border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-5 py-2 sm:px-6"
+      >
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            className={cn(
+              'studio-tab min-h-8 px-3 text-xs font-medium',
+              activeTab === tab.id && 'is-active',
             )}
-          </div>
-        </section>
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
 
-        <details className="rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] p-4">
-          <summary className="cursor-pointer text-sm">Execution details and metrics</summary>{' '}
+      <div role="tabpanel" className="space-y-5 p-5 sm:p-6">
+        {activeTab === 'outputs' ? (
+          <>
+            <JobStatusBanner
+              detail={detail}
+              hasReadableAssistantReply={hasReadableAssistantReply}
+            />
+            <JobOutputPreview detail={detail} primaryOutput={primaryOutput} />
+            {model.outputs.length > 1 ? (
+              <OutputPreviewStrip
+                title={`All outputs (${model.outputs.length})`}
+                emptyMessage="No additional outputs."
+                artifacts={model.outputs}
+              />
+            ) : null}
+          </>
+        ) : null}
+
+        {activeTab === 'prompt' ? (
+          <div className="space-y-4">
+            <section className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] overflow-hidden">
+              <div className="flex items-center gap-2 border-b border-[color:var(--wb-line)] px-4 py-3 text-[11px] font-semibold tracking-normal text-[color:var(--wb-ink)]">
+                <FileText width={14} height={14} className="text-accent-ink" />
+                <span>Prompt used</span>
+              </div>
+              <div className="p-4">
+                {model.prompt.blocks.length > 0 ? (
+                  <p className="whitespace-pre-wrap text-[14px] leading-7 text-[color:var(--wb-ink)]">
+                    “{model.prompt.blocks.map((block) => block.text).join('\n\n')}”
+                  </p>
+                ) : (
+                  <p className="text-sm text-[color:var(--wb-muted)]">
+                    No prompt text captured for this job.
+                  </p>
+                )}
+              </div>
+            </section>
+            <JobReferencePreview detail={detail} referenceArtifacts={referenceArtifacts} />
+          </div>
+        ) : null}
+
+        {activeTab === 'execution' ? (
           <div className="grid gap-4 xl:grid-cols-3">
             <section className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-4">
               <TaskMetricSummary metrics={detail.metrics} />
@@ -1131,7 +1186,7 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
 
             <section className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-4 space-y-3">
               <div className="flex items-center gap-2 text-[11px] font-semibold tracking-normal text-[color:var(--wb-ink)]">
-                <BrainCircuit width={14} height={14} className="text-[color:var(--wb-success)] " />
+                <BrainCircuit width={14} height={14} className="text-[color:var(--wb-success)]" />
                 <span>Execution facts</span>
               </div>
               <dl className="space-y-2.5">
@@ -1150,7 +1205,7 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
 
             <section className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-4 space-y-3">
               <div className="flex items-center gap-2 text-[11px] font-semibold tracking-normal text-[color:var(--wb-ink)]">
-                <Layers3 width={14} height={14} className="text-[color:var(--wb-warning)] " />
+                <Layers3 width={14} height={14} className="text-[color:var(--wb-warning)]" />
                 <span>Job snapshot</span>
               </div>
               <dl className="space-y-2.5">
@@ -1167,13 +1222,10 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
               </dl>
             </section>
           </div>
-        </details>
+        ) : null}
 
-        <details className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-4">
-          <summary className="cursor-pointer text-[11px] font-semibold tracking-normal text-[color:var(--wb-ink)]">
-            Activity timeline ({model.timeline.length})
-          </summary>
-          <div className="mt-4 space-y-3">
+        {activeTab === 'timeline' ? (
+          <div className="space-y-3">
             {model.timeline.length > 0 ? (
               model.timeline.map((item) => <TimelineItemCard key={item.id} item={item} />)
             ) : (
@@ -1182,7 +1234,7 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
               </div>
             )}
           </div>
-        </details>
+        ) : null}
       </div>
     </section>
   );

@@ -85,7 +85,7 @@ export function projectStatusBarItems({
   updateStatus,
   skippedVersion,
 }: {
-  currentView?: 'studio' | 'recipes' | 'styles' | 'prompt-wizard';
+  currentView?: 'studio' | 'recipes' | 'styles' | 'prompt-wizard' | 'jobs';
   isAllWorkspaces?: boolean;
   selectedCount?: number;
   totalCount?: number;

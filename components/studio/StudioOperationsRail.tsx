@@ -20,6 +20,7 @@ export interface StudioOperationsRailProps {
   retryPersistentJob?: (jobId: string) => void;
   cancelPersistentJob: (jobId: string) => void;
   onInspectJob: (jobId: string) => void;
+  onOpenJobsView?: () => void;
   queueLink: QueueLink | null;
   clearQueueLink: () => void;
 }
@@ -35,6 +36,7 @@ export const StudioOperationsRail: React.FC<StudioOperationsRailProps> = ({
   retryPersistentJob,
   cancelPersistentJob,
   onInspectJob,
+  onOpenJobsView,
   queueLink,
   clearQueueLink,
 }) => {
@@ -56,6 +58,7 @@ export const StudioOperationsRail: React.FC<StudioOperationsRailProps> = ({
             }
           >
             <QueuePanel
+              mode="rail"
               results={queueResults}
               serverJobs={studioJobs}
               selectedJobId={selectedStudioJobId}
@@ -63,6 +66,7 @@ export const StudioOperationsRail: React.FC<StudioOperationsRailProps> = ({
               onCancelServerJob={cancelPersistentJob}
               onInspectJob={onInspectJob}
               onClose={() => setIsQueueOpen(false)}
+              onOpenJobsView={onOpenJobsView}
               link={queueLink}
               onDismissLink={clearQueueLink}
             />

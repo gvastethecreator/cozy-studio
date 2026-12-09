@@ -35,11 +35,6 @@ export interface StudioViewStateController {
     setRatio: React.Dispatch<React.SetStateAction<AspectRatio | null>>;
   };
   overlays: {
-    dashboard: {
-      isOpen: boolean;
-      open: () => void;
-      close: () => void;
-    };
     settings: {
       isOpen: boolean;
       open: () => void;
@@ -69,19 +64,10 @@ export function useStudioViewState({
   const [editorState, setEditorState] = useState<EditorState>(INITIAL_EDITOR_STATE);
   const editorDrafts = useRef(new Map<string, ImageEditorDraft>());
   const [previewRatio, setPreviewRatio] = useState<AspectRatio | null>(null);
-  const [isDashboardModalOpen, setIsDashboardModalOpen] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const settingsOpenRef = useRef(false);
   const [isTrashModalOpen, setIsTrashModalOpen] = useState(false);
   const [isChatPanelOpen, setIsChatPanelOpen] = useState(false);
-
-  const openDashboard = useCallback(() => {
-    setIsDashboardModalOpen(true);
-  }, []);
-
-  const closeDashboard = useCallback(() => {
-    setIsDashboardModalOpen(false);
-  }, []);
 
   const openSettings = useCallback(() => {
     settingsOpenRef.current = true;
@@ -153,7 +139,6 @@ export function useStudioViewState({
     setIsQueueOpen(false);
     setEditorState(INITIAL_EDITOR_STATE);
     setPreviewRatio(null);
-    setIsDashboardModalOpen(false);
     setIsSettingsModalOpen(false);
     setIsTrashModalOpen(false);
     setIsChatPanelOpen(false);
@@ -197,11 +182,6 @@ export function useStudioViewState({
       setRatio: setPreviewRatio,
     },
     overlays: {
-      dashboard: {
-        isOpen: isDashboardModalOpen,
-        open: openDashboard,
-        close: closeDashboard,
-      },
       settings: {
         isOpen: isSettingsModalOpen,
         open: openSettings,

@@ -32,7 +32,6 @@ import {
   NavArrowDown as ChevronDown,
   MultiplePages as Layers,
   PlusCircle,
-  Minus,
   Plus,
   ControlSlider as SlidersHorizontal,
   Sparks as Sparkles,
@@ -40,14 +39,14 @@ import {
   Xmark as X,
   Flash as Zap,
 } from 'iconoir-react';
-import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import React from 'react';
 import {
   formatCodexModelLabel,
-  formatCodexSpeedLabel,
   normalizeCodexReasoningEffort,
   normalizeCodexSpeed,
 } from '../lib/codexExecution';
-import { ANTIGRAVITY_REASONING_EFFORTS } from '../packages/shared/src/antigravityUsage';
+import { formatAntigravityModelShortLabel } from '../packages/shared/src/antigravityUsage';
 import {
   buildComposerProviderProjection,
   resolveProviderAspectRatio,
@@ -64,7 +63,6 @@ import type {
   CodexServiceTier,
   GenerationProviderId,
 } from '../packages/shared/src';
-import { useT } from '../lib/i18n';
 import type {
   CodexExecutionTransport,
   CodexHttpImageModelOption,
@@ -78,7 +76,6 @@ import {
   type GoogleImageSize,
 } from '../packages/shared/src/googleImageContract';
 import type { AspectRatio, Attachment, ImageGenerationConfig } from '../types';
-import { OutputBackgroundControl } from './create/OutputBackgroundControl';
 import { getRatioOrientation, RATIO_ORIENTATION_LABELS } from '../utils/imageGenSizing';
 import Tooltip from './StudioTooltip';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
@@ -91,8 +88,8 @@ import { GenerationElapsedStatus, LivePromptTextarea } from './ToolbarLiveStatus
 
 const loadToolbarDeferred = () => import('./ToolbarExecutionOptions');
 const ToolbarExecutionOptions = React.lazy(loadToolbarDeferred);
-const ToolbarNanoBananaAdvanced = React.lazy(() =>
-  loadToolbarDeferred().then((m) => ({ default: m.ToolbarNanoBananaAdvanced })),
+const ToolbarTuningOptions = React.lazy(() =>
+  loadToolbarDeferred().then((m) => ({ default: m.ToolbarTuningOptions })),
 );
 const ToolbarMobileSheet = React.lazy(() =>
   loadToolbarDeferred().then((m) => ({ default: m.ToolbarMobileSheet })),
@@ -214,6 +211,7 @@ function useToolbarController(props: ToolbarProps) {
   const batchButtonRef = useRef<HTMLButtonElement>(null);
   const negativeInputRef = useRef<HTMLInputElement>(null);
   const executionButtonRef = useRef<HTMLButtonElement>(null);
+  const [footerEl, setFooterEl] = useState<HTMLDivElement | null>(null);
 
   const { localPrompt, setLocalPrompt, commitPrompt } = useToolbarPrompt(
     generationConfig.prompt,
@@ -226,15 +224,34 @@ function useToolbarController(props: ToolbarProps) {
   // Menu States
   const [isAspectRatioOpen, setIsAspectRatioOpen] = useState(false);
   const [isExecutionOpen, setIsExecutionOpen] = useState(false);
+  const [isTuningOpen, setIsTuningOpen] = useState(false);
   const [isSizeOpen, setIsSizeOpen] = useState(false);
   const [isBatchOpen, setIsBatchOpen] = useState(false);
   const [isMobileControlsOpen, setIsMobileControlsOpen] = useState(false);
+  const [menuProviderId, setMenuProviderId] = useState(activeProviderId);
+  if (menuProviderId !== activeProviderId) {
+    setMenuProviderId(activeProviderId);
+    setIsExecutionOpen(false);
+    setIsTuningOpen(false);
+  }
 
   // Logic AI Popover States
   const [isNegativeOpen, setIsNegativeOpen] = useState(false);
   const [composerDragDepth, setComposerDragDepth] = useState(0);
 
+  const outputImageModel = props.providerDefaultImageModel;
+  const gifModelAvailable = supportsDirectGifGeneration(activeProviderId, outputImageModel);
+  const canGenerateGif =
+    gifModelAvailable &&
+    (!activeRecipe || activeRecipe === 'styles') &&
+    (!generationConfig.recipeParams?.task ||
+      generationConfig.recipeParams.task === 'image_generate') &&
+    generationConfig.attachments.length === 0 &&
+    resolveGenerationBackground({ ...generationConfig, recipeId: activeRecipe }) !== 'transparent';
+
   const {
+    controls,
+    tuningControls,
     generateBlock,
     selectedCodexTransport,
     maxOutputCount,
@@ -272,16 +289,7 @@ function useToolbarController(props: ToolbarProps) {
     executionSpeedOptions,
     handleSelectExecutionSpeed,
     executionSourceMessage,
-  } = useToolbarProvider(props);
-  const outputImageModel = props.providerDefaultImageModel;
-  const gifModelAvailable = supportsDirectGifGeneration(activeProviderId, outputImageModel);
-  const canGenerateGif =
-    gifModelAvailable &&
-    (!activeRecipe || activeRecipe === 'styles') &&
-    (!generationConfig.recipeParams?.task ||
-      generationConfig.recipeParams.task === 'image_generate') &&
-    generationConfig.attachments.length === 0 &&
-    resolveGenerationBackground({ ...generationConfig, recipeId: activeRecipe }) !== 'transparent';
+  } = useToolbarProvider(props, canGenerateGif);
   const outputFormatContext = JSON.stringify([
     activeWorkspaceId,
     interactionScope,
@@ -309,6 +317,7 @@ function useToolbarController(props: ToolbarProps) {
   const closeAllMenus = useCallback(() => {
     setIsAspectRatioOpen(false);
     setIsExecutionOpen(false);
+    setIsTuningOpen(false);
     setIsSizeOpen(false);
     setIsBatchOpen(false);
     setIsInteracting(false);
@@ -617,7 +626,62 @@ function useToolbarController(props: ToolbarProps) {
     ],
   );
 
+  const tuningNotes: string[] = [];
+  if (tuningControls.includes('background') && removesBackground) {
+    tuningNotes.push('Transparent background');
+  }
+  if (activeProviderId === 'codex' && selectedCodexTransport !== 'subscription_http') {
+    const defaultReasoning = selectedExecutionModel?.defaultReasoningEffort ?? 'medium';
+    if (
+      generationConfig.executionReasoningEffort &&
+      generationConfig.executionReasoningEffort !== 'provider_default' &&
+      generationConfig.executionReasoningEffort !== defaultReasoning
+    ) {
+      tuningNotes.push(`Reasoning ${generationConfig.executionReasoningEffort}`);
+    }
+    if (generationConfig.executionSpeed && generationConfig.executionSpeed !== 'standard') {
+      tuningNotes.push('Fast');
+    }
+  }
+  if (activeProviderId === 'google') {
+    const defaultSize = isGoogleUpscale ? '2K' : '1K';
+    if (
+      tuningControls.includes('size') &&
+      selectedGoogleImageSize &&
+      selectedGoogleImageSize !== defaultSize
+    ) {
+      tuningNotes.push(selectedGoogleImageSize);
+    }
+    if (generationConfig.googleImageOptions?.operation) {
+      tuningNotes.push(
+        generationConfig.googleImageOptions.operation === 'upscale' ? 'Upscale' : 'Layered SVG',
+      );
+    }
+    if (generationConfig.googleImageOptions?.thinkingLevel && !isGoogleUpscale) {
+      tuningNotes.push(`Thinking ${generationConfig.googleImageOptions.thinkingLevel}`);
+    }
+    if (generationConfig.googleImageOptions?.previousInteractionId?.trim()) {
+      tuningNotes.push('Chained interaction');
+    }
+  }
+  if (activeProviderId === 'antigravity' && antigravityReasoningEffort) {
+    tuningNotes.push(`Reasoning ${antigravityReasoningEffort.toUpperCase()}`);
+  }
+  if (activeProviderId === 'openai' && outputMimeType !== 'image/png') {
+    tuningNotes.push('Animated GIF');
+  }
+  const hasActiveTuning = tuningNotes.length > 0;
+  const tuningTooltip = hasActiveTuning
+    ? `Provider options · ${tuningNotes.join(' · ')}`
+    : 'Provider options';
+
   return {
+    controls,
+    tuningControls,
+    hasActiveTuning,
+    tuningTooltip,
+    footerEl,
+    setFooterEl,
     isGoogleUpscale,
     draftPersistence,
     showCodexPromptTools,
@@ -672,6 +736,7 @@ function useToolbarController(props: ToolbarProps) {
     formatOrientation,
     setIsAspectRatioOpen,
     setIsExecutionOpen,
+    setIsTuningOpen,
     setIsSizeOpen,
     setIsBatchOpen,
     currentRatios,
@@ -713,6 +778,7 @@ function useToolbarController(props: ToolbarProps) {
     handleSelectAntigravityEffort,
     executionButtonRef,
     isExecutionOpen,
+    isTuningOpen,
     executionSummary,
     executionChipLabel,
     isLoadingCodexModelCatalog,
@@ -847,315 +913,18 @@ function ToolbarDraftPersistence({ model }: { model: ToolbarModel }) {
   );
 }
 
-const NANO_BANANA_3_OPERATIONS = [
-  { value: 'prompt', label: 'Generate / edit' },
-  { value: 'upscale', label: 'Upscale sources' },
-  { value: 'svg_layering', label: 'Layered SVG' },
-] as const;
-
-const NANO_BANANA_3_THINKING = [
-  { value: 'default', label: 'Provider default' },
-  { value: 'minimal', label: 'Minimal' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'high', label: 'High' },
-] as const;
-
-function RailSelectField({
-  label,
-  ariaLabel,
-  value,
-  options,
-  onValueChange,
-  itemDataAttr,
-}: {
-  label: string;
-  ariaLabel: string;
-  value: string;
-  options: readonly { value: string; label: string }[];
-  onValueChange: (value: string) => void;
-  itemDataAttr?: (value: string) => Record<string, string>;
-}) {
-  return (
-    <div className="create-field">
-      <span className="create-field-label">{label}</span>
-      <Select<string>
-        modal={false}
-        value={value}
-        onValueChange={(next: string | null) => {
-          if (next) onValueChange(next);
-        }}
-        items={options.map((item) => ({ value: item.value, label: item.label }))}
-      >
-        <SelectTrigger className="create-select-field min-w-0" aria-label={ariaLabel}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent align="start">
-          {options.map((item) => (
-            <SelectItem key={item.value} value={item.value} {...itemDataAttr?.(item.value)}>
-              {item.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
-  );
-}
-
-function ToolbarRailProviderOptions({ model }: { model: ToolbarModel }) {
-  const {
-    activeProviderId,
-    selectedCodexTransport,
-    selectedGoogleImageModel,
-    googleImageSizes,
-    selectedGoogleImageSize,
-    handleSelectGoogleImageSize,
-    generationConfig,
-    updateConfig,
-    executionReasoningOptions,
-    executionSpeedOptions,
-    handleSelectExecutionSpeed,
-    handleSelectAntigravityEffort,
-  } = model;
-  const [nb3AdvancedOpen, setNb3AdvancedOpen] = useState(false);
-
-  if (activeProviderId === 'google') {
-    const nanoBanana3 = selectedGoogleImageModel?.id === GOOGLE_NANO_BANANA_3_MODEL;
-    const options = generationConfig.googleImageOptions ?? {};
-    const operation = options.operation ?? 'prompt';
-    const currentSize = selectedGoogleImageSize ?? googleImageSizes[0] ?? '1K';
-
-    return (
-      <div className="create-provider-options">
-        <div className="create-output-grid">
-          <RailSelectField
-            label="Size"
-            ariaLabel={`Google image size: ${currentSize}`}
-            value={currentSize}
-            options={googleImageSizes.map((size) => ({ value: size, label: size }))}
-            onValueChange={(value) => handleSelectGoogleImageSize(value as GoogleImageSize)}
-            itemDataAttr={(size) => ({ 'data-google-image-size': size })}
-          />
-          {nanoBanana3 && (
-            <RailSelectField
-              label="Operation"
-              ariaLabel="Nano Banana 3 operation"
-              value={operation}
-              options={NANO_BANANA_3_OPERATIONS}
-              onValueChange={(value) => {
-                const next = value as 'prompt' | 'upscale' | 'svg_layering';
-                updateConfig('googleImageOptions', {
-                  ...options,
-                  operation: next === 'prompt' ? undefined : next,
-                  ...(next === 'svg_layering' ? { previousInteractionId: undefined } : {}),
-                });
-                if (
-                  next === 'upscale' &&
-                  (selectedGoogleImageSize === '1K' || !selectedGoogleImageSize)
-                ) {
-                  updateConfig('imageSize', '2K');
-                }
-              }}
-            />
-          )}
-        </div>
-        {nanoBanana3 && operation !== 'upscale' && (
-          <RailSelectField
-            label="Thinking level"
-            ariaLabel="Thinking level"
-            value={options.thinkingLevel ?? 'default'}
-            options={NANO_BANANA_3_THINKING}
-            onValueChange={(value) => {
-              const next = value as 'default' | 'minimal' | 'medium' | 'high';
-              updateConfig('googleImageOptions', {
-                ...options,
-                thinkingLevel: next === 'default' ? undefined : next,
-              });
-            }}
-          />
-        )}
-        {nanoBanana3 && operation !== 'svg_layering' && (
-          <details
-            className="create-provider-advanced"
-            open={nb3AdvancedOpen}
-            onToggle={(event) => setNb3AdvancedOpen(event.currentTarget.open)}
-          >
-            <summary>Nano Banana 3 options</summary>
-            {nb3AdvancedOpen && (
-              <React.Suspense fallback={null}>
-                <ToolbarNanoBananaAdvanced
-                  options={options}
-                  operation={operation}
-                  localPrompt={model.localPrompt}
-                  setLocalPrompt={model.setLocalPrompt}
-                  updateGoogleOptions={(next) => updateConfig('googleImageOptions', next)}
-                />
-              </React.Suspense>
-            )}
-          </details>
-        )}
-      </div>
-    );
-  }
-
-  if (activeProviderId === 'codex' && selectedCodexTransport !== 'subscription_http') {
-    return (
-      <div className="create-provider-options">
-        <div className="create-output-grid">
-          <RailSelectField
-            label="Reasoning"
-            ariaLabel="Reasoning"
-            value={generationConfig.executionReasoningEffort ?? 'provider_default'}
-            options={executionReasoningOptions.map((effort) => ({
-              value: effort,
-              label:
-                effort === 'provider_default'
-                  ? 'Auto'
-                  : effort.charAt(0).toUpperCase() + effort.slice(1),
-            }))}
-            onValueChange={(value) => {
-              if (value !== 'provider_default') {
-                updateConfig(
-                  'executionReasoningEffort',
-                  value as ImageGenerationConfig['executionReasoningEffort'],
-                );
-              }
-            }}
-          />
-          <RailSelectField
-            label="Speed"
-            ariaLabel="Speed"
-            value={generationConfig.executionSpeed ?? 'standard'}
-            options={executionSpeedOptions.map((speed) => ({
-              value: speed,
-              label: formatCodexSpeedLabel(speed),
-            }))}
-            onValueChange={(value) => handleSelectExecutionSpeed(value as CodexServiceTier)}
-          />
-        </div>
-      </div>
-    );
-  }
-
-  if (activeProviderId === 'antigravity') {
-    return (
-      <div className="create-provider-options">
-        <RailSelectField
-          label="Reasoning effort"
-          ariaLabel="Antigravity reasoning effort"
-          value={generationConfig.antigravityReasoningEffort?.trim() || 'auto'}
-          options={[
-            { value: 'auto', label: 'Auto' },
-            ...ANTIGRAVITY_REASONING_EFFORTS.map((effort) => ({
-              value: effort,
-              label:
-                effort === 'xhigh' ? 'XHigh' : effort.charAt(0).toUpperCase() + effort.slice(1),
-            })),
-          ]}
-          onValueChange={(value) =>
-            handleSelectAntigravityEffort(
-              value === 'auto'
-                ? undefined
-                : (value as ImageGenerationConfig['antigravityReasoningEffort']),
-            )
-          }
-        />
-      </div>
-    );
-  }
-
-  if (activeProviderId === 'openai') {
-    return (
-      <div className="create-provider-options">
-        <ToolbarOutputFormat model={model} />
-      </div>
-    );
-  }
-
-  return null;
-}
-
 function ToolbarRailOutput({ model }: { model: ToolbarModel }) {
-  const { showSizeControl, activeProviderId } = model;
-  const showChatgptSize = showSizeControl && activeProviderId !== 'google';
+  const { controls } = model;
   return (
-    <>
-      <div className="create-output-grid" data-has-size={showChatgptSize ? 'true' : undefined}>
-        <ToolbarRailRatioField model={model} />
-        {showChatgptSize ? (
-          <React.Suspense fallback={null}>
-            <ToolbarRailSizeFieldLazy model={model} />
-          </React.Suspense>
-        ) : null}
-        <ToolbarRailCountField model={model} />
-      </div>
-      <ToolbarRailProviderOptions model={model} />
-    </>
-  );
-}
-
-function ToolbarOutputFormat({ model }: { model: ToolbarModel }) {
-  const {
-    activeProviderId,
-    canGenerateGif,
-    gifModelAvailable,
-    outputMimeType,
-    selectOutputMimeType,
-  } = model;
-  if (activeProviderId !== 'openai') return null;
-  return (
-    <div className="create-field">
-      <Select<string>
-        modal={false}
-        value={String(outputMimeType)}
-        onValueChange={(nextValue: string | null) =>
-          selectOutputMimeType(
-            (nextValue ?? '') as NonNullable<ImageGenerationConfig['outputMimeType']>,
-          )
-        }
-        items={[
-          { value: String('image/png'), label: 'Static image' },
-          {
-            value: String('image/gif'),
-            label: String(
-              gifModelAvailable ? 'Animated GIF' : 'Animated GIF · select GPT Image 2.6',
-            ),
-            disabled: !canGenerateGif,
-          },
-        ]}
-      >
-        <SelectTrigger
-          aria-label="Output format"
-          className=""
-          title={
-            canGenerateGif
-              ? 'Generate a static image or an animated GIF.'
-              : 'Animated GIF needs GPT Image 2.6 Flare or Sunburst through the OpenAI API, a normal generation without references, and Maintain background.'
-          }
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={String('image/png')}>Static image</SelectItem>
-          <SelectItem value={String('image/gif')} disabled={!canGenerateGif}>
-            {gifModelAvailable ? 'Animated GIF' : 'Animated GIF · select GPT Image 2.6'}
-          </SelectItem>
-        </SelectContent>
-      </Select>
+    <div className="create-output-grid">
+      <ToolbarRailRatioField model={model} />
+      {controls.includes('count') ? <ToolbarRailCountField model={model} /> : null}
     </div>
   );
 }
 
 function ToolbarRail({ model }: { model: ToolbarModel }) {
-  const {
-    toolScrollRef,
-    isContextOnly,
-    railTools,
-    generationConfig,
-    activeRecipe,
-    activeProviderId,
-    selectedCodexTransport,
-    updateConfig,
-  } = model;
+  const { toolScrollRef, isContextOnly, railTools } = model;
   if (isContextOnly) {
     return (
       <div ref={toolScrollRef} className="create-tool-scroll min-h-0 flex-1">
@@ -1168,13 +937,6 @@ function ToolbarRail({ model }: { model: ToolbarModel }) {
     <div className="create-tool-body min-h-0 flex-1">
       <div className="create-tool-primary">
         <ToolbarRailPrompt model={model} />
-        <OutputBackgroundControl
-          config={{ ...generationConfig, recipeId: activeRecipe }}
-          providerId={activeProviderId}
-          googleImageModel={model.selectedGoogleImageModel?.id}
-          transport={selectedCodexTransport}
-          onChange={(value) => updateConfig('outputBackground', value)}
-        />
       </div>
       <div ref={toolScrollRef} className="create-tool-scroll min-h-0 flex-1">
         {railTools}
@@ -1301,7 +1063,11 @@ function ToolbarProviderControls({ model }: { model: ToolbarModel }) {
     showGoogleModelChrome,
     showAntigravityModelChrome,
     activeProviderId,
+    controls,
   } = model;
+  const hasModelChip =
+    controls.includes('model') &&
+    (showCodexModelChrome || showGoogleModelChrome || showAntigravityModelChrome);
   return (
     <div className={isRail ? 'create-tool-provider-row' : 'contents'}>
       {commandCenter && onSelectProvider ? (
@@ -1309,6 +1075,7 @@ function ToolbarProviderControls({ model }: { model: ToolbarModel }) {
           provider={commandCenter.provider}
           providerOptions={commandCenter.providerOptions}
           compactMode={commandCenter.compactMode}
+          hasSiblingChip={hasModelChip}
           isProviderSaving={isProviderSaving}
           onSelectProvider={onSelectProvider}
           onOpenSettings={onOpenSettings}
@@ -1320,7 +1087,7 @@ function ToolbarProviderControls({ model }: { model: ToolbarModel }) {
         />
       ) : null}
 
-      {showCodexModelChrome || showGoogleModelChrome || showAntigravityModelChrome ? (
+      {hasModelChip ? (
         <ToolbarExecutionPicker model={model} />
       ) : commandCenter && onSelectProvider ? null : (
         <div
@@ -1340,13 +1107,14 @@ function ToolbarProviderControls({ model }: { model: ToolbarModel }) {
 }
 
 function ToolbarGenerateAction({ model }: { model: ToolbarModel }) {
-  const { generateBlock, isRail } = model;
+  const { generateBlock, isRail, outputSummary } = model;
+  const summaryNote = outputSummary.includes(' · ') ? outputSummary : null;
   return (
     <Tooltip
-      content={generateBlock?.message || 'Generate images'}
+      content={generateBlock?.message || summaryNote || 'Generate images'}
       position="top"
-      className={isRail ? 'w-full' : undefined}
-      hidden={isRail && !generateBlock}
+      className={isRail ? 'flex-1 min-w-0' : undefined}
+      hidden={isRail && !generateBlock && !summaryNote}
     >
       <ToolbarGenerateButton model={model} />
     </Tooltip>
@@ -1365,10 +1133,18 @@ function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
   const showsUsageNotice = Boolean(
     usageNotice && !generateBlock && !isGenerating && !requirement && !shouldShowQuickStartError,
   );
+  const statusMessage =
+    generateBlock?.message ??
+    (isGenerating
+      ? 'Generating'
+      : shouldShowQuickStartError
+        ? ''
+        : (requirement?.message ?? usageNotice ?? 'Ready to generate'));
   return (
     <div className="create-footer-meta">
       <span
         className={`create-local-status${showsUsageNotice || generateBlock ? ' is-warning' : ''}`}
+        data-tooltip={statusMessage || undefined}
       >
         <span className="create-status-dot" aria-hidden="true" />
         <span
@@ -1385,12 +1161,7 @@ function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
               : undefined
           }
         >
-          {generateBlock?.message ??
-            (isGenerating
-              ? 'Generating'
-              : shouldShowQuickStartError
-                ? ''
-                : (requirement?.message ?? usageNotice ?? 'Ready to generate'))}
+          {statusMessage}
         </span>
       </span>
       {isGenerating ? null : <kbd className="create-shortcut-hint">{shortcutHint}</kbd>}
@@ -1401,16 +1172,15 @@ function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
 function ToolbarDockOutputOptions({ model }: { model: ToolbarModel }) {
   const {
     isRail,
+    controls,
+    tuningControls,
     generationConfig,
-    activeRecipe,
-    activeProviderId,
-    selectedCodexTransport,
     updateConfig,
     isContextOnly,
-    aspectRatioButtonRef,
     setIsAspectRatioOpen,
     isAspectRatioOpen,
     setIsExecutionOpen,
+    setIsTuningOpen,
     setIsBatchOpen,
     btnClass,
     currentRatios,
@@ -1423,16 +1193,6 @@ function ToolbarDockOutputOptions({ model }: { model: ToolbarModel }) {
   } = model;
   return (
     <div className="grid grid-cols-2 gap-2 sm:contents">
-      {!isRail && (
-        <OutputBackgroundControl
-          config={{ ...generationConfig, recipeId: activeRecipe }}
-          providerId={activeProviderId}
-          googleImageModel={model.selectedGoogleImageModel?.id}
-          transport={selectedCodexTransport}
-          onChange={(value) => updateConfig('outputBackground', value)}
-        />
-      )}
-      {!isRail && !isContextOnly ? <ToolbarOutputFormat model={model} /> : null}
       {isRail || isContextOnly ? null : (
         <RatioPicker
           ratios={currentRatios}
@@ -1451,6 +1211,7 @@ function ToolbarDockOutputOptions({ model }: { model: ToolbarModel }) {
             setIsAspectRatioOpen(open);
             if (open) {
               setIsExecutionOpen(false);
+              setIsTuningOpen(false);
               setIsBatchOpen(false);
               setIsSizeOpen(false);
             } else setPreviewRatio(null);
@@ -1470,14 +1231,17 @@ function ToolbarDockOutputOptions({ model }: { model: ToolbarModel }) {
           <ToolbarRailSizeFieldLazy model={model} variant="dock" />
         </React.Suspense>
       ) : null}
-      {isRail || isContextOnly ? null : (
+      {isRail || isContextOnly || !controls.includes('count') ? null : (
         <Select<string>
           modal={false}
           value={String(generationConfig.batchCount || 1)}
           open={isBatchOpen}
           onOpenChange={(open) => {
             setIsBatchOpen(open);
-            if (open) setIsExecutionOpen(false);
+            if (open) {
+              setIsExecutionOpen(false);
+              setIsTuningOpen(false);
+            }
           }}
           items={batchCounts.map((count) => ({ value: String(count), label: String(count) }))}
           onValueChange={(value: string | null) => {
@@ -1504,13 +1268,16 @@ function ToolbarDockOutputOptions({ model }: { model: ToolbarModel }) {
       )}
 
       <ToolbarProviderControls model={model} />
+      {!isRail && tuningControls.length > 0 ? <ToolbarTuningPicker model={model} /> : null}
     </div>
   );
 }
 
 function ToolbarControls({ model }: { model: ToolbarModel }) {
   const {
+    setFooterEl,
     isRail,
+    tuningControls,
     closeAllMenus,
     setIsNegativeOpen,
     setIsMobileControlsOpen,
@@ -1520,8 +1287,10 @@ function ToolbarControls({ model }: { model: ToolbarModel }) {
     requirement,
     railAction,
   } = model;
+  const showTuningPicker = tuningControls.length > 0;
   return (
     <div
+      ref={isRail ? setFooterEl : undefined}
       className={
         isRail
           ? 'create-tool-footer'
@@ -1554,14 +1323,25 @@ function ToolbarControls({ model }: { model: ToolbarModel }) {
           {requirement.message}
         </p>
       ) : null}
-      {isRail ? railAction : null}
-      {isRail && !isContextOnly && model.outputSummary.includes(' · ') ? (
-        <p className="create-output-summary studio-muted text-center text-sm">
-          {model.outputSummary}
-        </p>
+      {isRail ? (
+        isContextOnly ? (
+          <div className={showTuningPicker ? 'create-tool-action-row' : 'contents'}>
+            {showTuningPicker ? <ToolbarTuningPicker model={model} /> : null}
+            {railAction}
+          </div>
+        ) : (
+          <>
+            {railAction}
+            <div className="create-tool-action-row">
+              {showTuningPicker ? <ToolbarTuningPicker model={model} /> : null}
+              <ToolbarGenerateAction model={model} />
+            </div>
+            <ToolbarFooterStatus model={model} />
+          </>
+        )
+      ) : !isContextOnly ? (
+        <ToolbarGenerateAction model={model} />
       ) : null}
-      {!isContextOnly ? <ToolbarGenerateAction model={model} /> : null}
-      {isRail && !isContextOnly ? <ToolbarFooterStatus model={model} /> : null}
     </div>
   );
 }
@@ -1574,18 +1354,15 @@ function ToolbarRailRatioField({ model }: { model: ToolbarModel }) {
     formatOrientation,
     setIsAspectRatioOpen,
     setIsExecutionOpen,
+    setIsTuningOpen,
     setIsSizeOpen,
     setIsBatchOpen,
     currentRatios,
     updateConfig,
     setPreviewRatio,
-    showSizeControl,
   } = model;
   return (
     <div className="create-field">
-      <span className="create-field-label" id="create-format-label">
-        Format
-      </span>
       <RatioPicker
         ratios={currentRatios}
         value={generationConfig.aspectRatio}
@@ -1597,11 +1374,17 @@ function ToolbarRailRatioField({ model }: { model: ToolbarModel }) {
             ? 'Format: Match source'
             : `Format: ${generationConfig.aspectRatio}, ${formatOrientation}`
         }
+        data-tooltip={
+          model.isGoogleUpscale
+            ? 'Format · Match source'
+            : `Format · ${generationConfig.aspectRatio} (${formatOrientation})`
+        }
         className="create-select-field"
         onOpenChange={(open) => {
           setIsAspectRatioOpen(open);
           if (open) {
             setIsExecutionOpen(false);
+            setIsTuningOpen(false);
             setIsSizeOpen(false);
             setIsBatchOpen(false);
           } else setPreviewRatio(null);
@@ -1617,9 +1400,6 @@ function ToolbarRailRatioField({ model }: { model: ToolbarModel }) {
           <strong id="create-format-value">
             {model.isGoogleUpscale ? 'Match source' : generationConfig.aspectRatio}
           </strong>
-          <small id="create-format-orientation">
-            {model.isGoogleUpscale ? 'Original format' : formatOrientation}
-          </small>
         </span>
       </RatioPicker>
     </div>
@@ -1629,10 +1409,7 @@ function ToolbarRailRatioField({ model }: { model: ToolbarModel }) {
 function ToolbarRailCountField({ model }: { model: ToolbarModel }) {
   const { currentBatch, updateConfig, maxOutputCount } = model;
   return (
-    <div className="create-field">
-      <label className="create-field-label" htmlFor="create-quantity-input">
-        Images
-      </label>
+    <div className="create-field" data-tooltip={`Image count (1–${maxOutputCount})`}>
       <InputNumberField
         id="create-quantity-input"
         aria-label="Image count"
@@ -1852,7 +1629,7 @@ function useToolbarPrompt(prompt: string | undefined, updateConfig: ToolbarProps
   return { localPrompt: draft.value, setLocalPrompt, commitPrompt: () => pushPrompt(draft.value) };
 }
 
-function useToolbarProvider(props: ToolbarProps) {
+function useToolbarProvider(props: ToolbarProps, canGenerateGif: boolean) {
   const {
     activeProviderId,
     activeRecipe = null,
@@ -1895,6 +1672,7 @@ function useToolbarProvider(props: ToolbarProps) {
         executionReasoningEffort: generationConfig.executionReasoningEffort,
         executionSpeed: generationConfig.executionSpeed,
         imageSize: generationConfig.imageSize,
+        canGenerateGif,
         catalogError: codexModelCatalogError,
       }),
     [
@@ -1918,10 +1696,13 @@ function useToolbarProvider(props: ToolbarProps) {
       generationConfig.executionReasoningEffort,
       generationConfig.executionSpeed,
       generationConfig.imageSize,
+      canGenerateGif,
       activeProviderReadiness,
     ],
   );
   const {
+    controls,
+    tuningControls,
     generateBlock,
     ratios: currentRatios,
     showCodexPromptTools,
@@ -1950,27 +1731,15 @@ function useToolbarProvider(props: ToolbarProps) {
   const showSizeControl = execution.showImageSizeControl;
   const executionSourceMessage = execution.sourceMessage;
   const executionSummary = execution.summary;
-  const googleModeTag =
-    selectedGoogleImageModel?.id === GOOGLE_NANO_BANANA_3_MODEL
-      ? generationConfig.googleImageOptions?.operation === 'upscale'
-        ? 'Upscale'
-        : generationConfig.googleImageOptions?.operation === 'svg_layering'
-          ? 'SVG'
-          : generationConfig.googleImageOptions?.previousInteractionId?.trim()
-            ? 'Chain'
-            : null
-      : null;
   const executionChipLabel = selectedGoogleImageModel
-    ? [selectedGoogleImageModel.shortName, googleModeTag, selectedGoogleImageSize]
-        .filter(Boolean)
-        .join(' · ')
+    ? selectedGoogleImageModel.shortName
     : showAntigravityModelChrome
-      ? [
-          selectedAntigravityModel?.label.replace(/^Gemini\s+/i, '') ?? 'CLI default',
-          antigravityReasoningEffort ? antigravityReasoningEffort.toUpperCase() : null,
-        ]
-          .filter(Boolean)
-          .join(' · ')
+      ? selectedAntigravityModel
+        ? formatAntigravityModelShortLabel(
+            selectedAntigravityModel.id,
+            selectedAntigravityModel.label,
+          )
+        : 'CLI default'
       : selectedExecutionImageModel
         ? selectedExecutionImageModel.shortName
         : formatCodexModelLabel(
@@ -2054,6 +1823,8 @@ function useToolbarProvider(props: ToolbarProps) {
   );
 
   return {
+    controls,
+    tuningControls,
     generateBlock,
     selectedCodexTransport,
     maxOutputCount,
@@ -2102,10 +1873,6 @@ function ToolbarRailContext({ model }: { model: ToolbarModel }) {
     composerDragDepth,
     setComposerDragDepth,
     acceptRailImageDrop,
-    activeRecipe,
-    activeProviderId,
-    selectedCodexTransport,
-    updateConfig,
   } = model;
   return (
     <>
@@ -2161,13 +1928,6 @@ function ToolbarRailContext({ model }: { model: ToolbarModel }) {
           </div>
         </div>
       </section>
-      <OutputBackgroundControl
-        config={{ ...generationConfig, recipeId: activeRecipe }}
-        providerId={activeProviderId}
-        googleImageModel={model.selectedGoogleImageModel?.id}
-        transport={selectedCodexTransport}
-        onChange={(value) => updateConfig('outputBackground', value)}
-      />
     </>
   );
 }
@@ -2240,9 +2000,11 @@ function ToolbarRailPrompt({ model }: { model: ToolbarModel }) {
 
 function ToolbarExecutionPicker({ model }: { model: ToolbarModel }) {
   const {
+    footerEl,
     executionButtonRef,
     setIsExecutionOpen,
     isExecutionOpen,
+    setIsTuningOpen,
     setIsAspectRatioOpen,
     setIsSizeOpen,
     setIsBatchOpen,
@@ -2261,6 +2023,7 @@ function ToolbarExecutionPicker({ model }: { model: ToolbarModel }) {
         onOpenChange={(open) => {
           setIsExecutionOpen(open);
           if (open) {
+            setIsTuningOpen(false);
             setIsAspectRatioOpen(false);
             setIsSizeOpen(false);
             setIsBatchOpen(false);
@@ -2282,16 +2045,12 @@ function ToolbarExecutionPicker({ model }: { model: ToolbarModel }) {
           } task execution: ${executionSummary}`}
           aria-haspopup="dialog"
           aria-expanded={isExecutionOpen}
+          data-tooltip={`Model · ${executionSummary}`}
           className={isRail ? 'create-tool-chip' : btnClass}
         >
           {isRail ? null : <BrainCircuit width={14} height={14} />}
           {isRail ? (
             <span className="create-engine-copy">
-              {activeProviderId !== 'chatgpt' &&
-                activeProviderId !== 'google' &&
-                activeProviderId !== 'antigravity' && (
-                  <span className="create-engine-kicker">Model</span>
-                )}
               <span className="create-engine-name">{executionChipLabel}</span>
             </span>
           ) : (
@@ -2304,7 +2063,8 @@ function ToolbarExecutionPicker({ model }: { model: ToolbarModel }) {
         <PopoverContent
           data-toolbar-popup
           side="top"
-          align="end"
+          align="center"
+          anchor={isRail ? footerEl : undefined}
           aria-label="Image generation settings"
           className="create-execution-menu"
         >
@@ -2317,6 +2077,73 @@ function ToolbarExecutionPicker({ model }: { model: ToolbarModel }) {
               }
             >
               <ToolbarExecutionOptions model={model} />
+            </React.Suspense>
+          )}
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+}
+
+function ToolbarTuningPicker({ model }: { model: ToolbarModel }) {
+  const {
+    footerEl,
+    isTuningOpen,
+    setIsTuningOpen,
+    setIsExecutionOpen,
+    setIsAspectRatioOpen,
+    setIsSizeOpen,
+    setIsBatchOpen,
+    hasActiveTuning,
+    tuningTooltip,
+    isRail,
+    btnClass,
+  } = model;
+  const [hasOpened, setHasOpened] = useState(isTuningOpen);
+  if (isTuningOpen && !hasOpened) setHasOpened(true);
+  return (
+    <div className="relative shrink-0">
+      <Popover
+        open={isTuningOpen}
+        onOpenChange={(open) => {
+          setIsTuningOpen(open);
+          if (open) {
+            setIsExecutionOpen(false);
+            setIsAspectRatioOpen(false);
+            setIsSizeOpen(false);
+            setIsBatchOpen(false);
+          }
+        }}
+      >
+        <PopoverTrigger
+          render={<Button variant="ghost" />}
+          type="button"
+          aria-label="Provider options"
+          aria-haspopup="dialog"
+          aria-expanded={isTuningOpen}
+          data-tooltip={tuningTooltip}
+          className={isRail ? 'create-tool-chip create-tuning-trigger' : btnClass}
+        >
+          <SlidersHorizontal width={16} height={16} aria-hidden="true" />
+          {hasActiveTuning ? <span className="create-tuning-dot" aria-hidden="true" /> : null}
+        </PopoverTrigger>
+        <PopoverContent
+          data-toolbar-popup
+          side="top"
+          align="center"
+          anchor={isRail ? footerEl : undefined}
+          aria-label="Provider options"
+          className="create-execution-menu"
+        >
+          {hasOpened && (
+            <React.Suspense
+              fallback={
+                <div className="create-execution-body" role="status">
+                  Loading provider options…
+                </div>
+              }
+            >
+              <ToolbarTuningOptions model={model} />
             </React.Suspense>
           )}
         </PopoverContent>

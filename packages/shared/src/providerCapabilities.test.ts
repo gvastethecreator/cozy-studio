@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { createGenerationProviderCapabilities } from './providerCapabilities';
+import {
+  createGenerationProviderCapabilities,
+  PROVIDER_FACTS,
+  resolveProviderComposerControls,
+  resolveProviderTuningControls,
+} from './providerCapabilities';
 
 describe('providerCapabilities', () => {
   it('keeps ChatGPT executable without Codex and does not make Codex executable from HTTP auth', () => {
@@ -150,5 +155,57 @@ describe('providerCapabilities', () => {
         }),
       ]),
     );
+  });
+
+  it('resolves supported composer and tuning controls per provider and hides unsupported options', () => {
+    expect(PROVIDER_FACTS.chatgpt.controls).not.toContain('size');
+    expect(resolveProviderTuningControls(resolveProviderComposerControls('chatgpt'))).toEqual([
+      'background',
+    ]);
+    expect(resolveProviderTuningControls(resolveProviderComposerControls('codex'))).toEqual([
+      'reasoning',
+      'speed',
+    ]);
+    expect(resolveProviderTuningControls(resolveProviderComposerControls('antigravity'))).toEqual([
+      'reasoning',
+    ]);
+    expect(
+      resolveProviderTuningControls(
+        resolveProviderComposerControls('google', {
+          googleImageModel: 'gemini-nano-banana-3',
+          googleImageSizesCount: 4,
+        }),
+      ),
+    ).toEqual(['background', 'size', 'operation', 'thinking', 'interaction']);
+    expect(
+      resolveProviderTuningControls(
+        resolveProviderComposerControls('google', {
+          googleImageModel: 'gemini-nano-banana-3',
+          googleOperation: 'upscale',
+          googleImageSizesCount: 3,
+        }),
+      ),
+    ).toEqual(['size', 'operation', 'interaction']);
+    expect(
+      resolveProviderTuningControls(
+        resolveProviderComposerControls('google', {
+          googleImageModel: 'gemini-3.1-flash-lite-image',
+          googleImageSizesCount: 1,
+        }),
+      ),
+    ).toEqual([]);
+    expect(
+      resolveProviderTuningControls(
+        resolveProviderComposerControls('openai', { canGenerateGif: false }),
+      ),
+    ).toEqual([]);
+    expect(
+      resolveProviderTuningControls(
+        resolveProviderComposerControls('openai', { canGenerateGif: true }),
+      ),
+    ).toEqual(['outputFormat']);
+    expect(resolveProviderComposerControls('grok')).toEqual(['ratio']);
+    expect(resolveProviderComposerControls('fal')).toEqual(['ratio', 'count', 'negative']);
+    expect(resolveProviderComposerControls('replicate')).toEqual(['ratio']);
   });
 });

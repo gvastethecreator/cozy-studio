@@ -24,16 +24,20 @@ function AnchoredTooltip({
   const popup = useRef<HTMLDivElement>(null);
   useEffect(() => {
     setOpen(false);
-    if (!anchor) return;
+    if (!anchor || anchor.getAttribute('aria-expanded') === 'true') return;
     const timer = window.setTimeout(() => {
-      if (anchor.isConnected) {
+      if (anchor.isConnected && anchor.getAttribute('aria-expanded') !== 'true') {
         setShown({ anchor, content: latestContent.current });
         setOpen(true);
       }
     }, delay);
     return () => window.clearTimeout(timer);
   }, [anchor, delay]);
-  const visible = open && shown?.anchor === anchor && !!anchor?.isConnected;
+  const visible =
+    open &&
+    shown?.anchor === anchor &&
+    !!anchor?.isConnected &&
+    anchor.getAttribute('aria-expanded') !== 'true';
   React.useLayoutEffect(() => {
     if (!visible || !anchor || !popup.current) return;
     const previous = anchor.getAttribute('aria-describedby');
@@ -155,6 +159,7 @@ export function ControlTooltips() {
       );
       const next =
         control &&
+        control.getAttribute('aria-expanded') !== 'true' &&
         !control.closest('[data-tooltip-off]') &&
         !control.closest('.tooltip, [role="tooltip"]')
           ? control
@@ -193,6 +198,13 @@ export function ControlTooltips() {
   const content =
     anchor?.dataset.tooltip || anchor?.getAttribute('aria-label') || anchor?.textContent?.trim();
   return (
-    <AnchoredTooltip anchor={anchor?.isConnected && content ? anchor : null} content={content} />
+    <AnchoredTooltip
+      anchor={
+        anchor?.isConnected && anchor.getAttribute('aria-expanded') !== 'true' && content
+          ? anchor
+          : null
+      }
+      content={content}
+    />
   );
 }

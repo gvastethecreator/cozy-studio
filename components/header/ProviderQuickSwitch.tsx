@@ -15,6 +15,7 @@ export interface ProviderQuickSwitchProps {
   provider: CommandCenterProviderProjection;
   providerOptions: CommandCenterProviderProjection[];
   compactMode?: boolean;
+  hasSiblingChip?: boolean;
   isProviderSaving: boolean;
   onSelectProvider: (providerId: GenerationProviderId) => Promise<void> | void;
   onOpenSettings?: () => void;
@@ -29,6 +30,7 @@ export function ProviderQuickSwitch({
   provider,
   providerOptions,
   compactMode = false,
+  hasSiblingChip = false,
   isProviderSaving,
   onSelectProvider,
   onOpenSettings,
@@ -62,6 +64,7 @@ export function ProviderQuickSwitch({
           <ProviderTrigger
             provider={provider}
             compactMode={compactMode}
+            hasSiblingChip={hasSiblingChip}
             triggerClassName={triggerClassName}
             showLabel={showLabel}
             isRail={isRail}
@@ -96,11 +99,15 @@ export function ProviderQuickSwitch({
 function ProviderTrigger({
   provider,
   compactMode,
+  hasSiblingChip,
   triggerClassName,
   showLabel,
   isRail,
   open,
-}: Pick<ProviderQuickSwitchProps, 'provider' | 'compactMode' | 'triggerClassName' | 'showLabel'> & {
+}: Pick<
+  ProviderQuickSwitchProps,
+  'provider' | 'compactMode' | 'hasSiblingChip' | 'triggerClassName' | 'showLabel'
+> & {
   isRail: boolean;
   open: boolean;
 }) {
@@ -113,21 +120,27 @@ function ProviderTrigger({
       aria-haspopup="dialog"
       aria-expanded={open}
       aria-controls="provider-quick-switch"
+      data-tooltip={isRail ? `${provider.label} · ${provider.statusDetail}` : undefined}
       className={
         triggerClassName ??
         `studio-command-surface studio-hit-target flex h-8 w-8 items-center justify-center gap-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-1 text-[color:var(--wb-ink)] transition-[color,background-color,border-color,opacity,transform] hover:border-accent-400/2 hover:bg-accent-500/10 hover:text-[color:var(--wb-ink)] lg:w-auto lg:justify-start lg:gap-1.5 lg:px-2 ${compactMode ? 'lg:max-w-20' : 'lg:max-w-32'}`
       }
     >
-      <ProviderBrandMark providerId={provider.id} size="xs" />
+      <ProviderBrandMark
+        providerId={provider.id}
+        size="xs"
+        canExecute={provider.canExecute}
+        status={provider.status}
+      />
       {showLabel ? (
         <span
           className={
             isRail
-              ? 'create-engine-name'
+              ? 'create-engine-name create-provider-chip-label'
               : `hidden min-w-0 truncate text-[length:var(--wbp-label)] font-semibold tracking-normal lg:inline`
           }
         >
-          {isRail ? providerLabel : provider.toolbarLabel}
+          {isRail ? (hasSiblingChip ? provider.shortLabel : providerLabel) : provider.toolbarLabel}
         </span>
       ) : null}
       <ChevronDown

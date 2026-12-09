@@ -1086,11 +1086,11 @@ button.studio-status-provider:hover {
 .create-tools .reference-item,
 .create-reference-list .reference-item,
 .create-add-reference {
-  width: 72px;
-  height: 72px;
-  min-width: 56px;
-  max-width: 72px;
-  flex: 0 0 72px;
+  width: 80px;
+  height: 80px;
+  min-width: 80px;
+  max-width: 80px;
+  flex: 0 0 80px;
   padding: 0;
   overflow: hidden;
   border: var(--wb-border-width) solid var(--create-line);
@@ -1101,6 +1101,13 @@ button.studio-status-provider:hover {
 .create-reference-list .reference-item > .reference-item-preview {
   width: 100%;
   height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  display: block;
 }
 .reference-item-actions.is-overlay {
   position: absolute;
@@ -1108,7 +1115,7 @@ button.studio-status-provider:hover {
   z-index: 3;
   display: flex;
   justify-content: center;
-  gap: 2px;
+  gap: 3px;
   visibility: hidden;
   translate: 0 4px;
   pointer-events: none;
@@ -1124,14 +1131,19 @@ button.studio-status-provider:hover {
 }
 .reference-item-actions.is-overlay > * {
   display: inline-flex;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  flex: 0 0 22px;
+  padding: 0;
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  background: var(--wb-panel);
+  background: color-mix(in oklab, var(--wb-panel) 92%, transparent);
   color: var(--wb-ink);
   border: var(--wb-border-width) solid var(--wb-border);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
 }
 .reference-item-remove {
   position: static;
@@ -1139,16 +1151,18 @@ button.studio-status-provider:hover {
   right: auto;
   z-index: 3;
   display: inline-flex;
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
   align-items: center;
   justify-content: center;
   padding: 0;
   border: var(--wb-border-width) solid var(--wb-border);
   border-radius: 999px;
-  background: var(--wb-panel);
+  background: color-mix(in oklab, var(--wb-panel) 92%, transparent);
   color: var(--wb-ink);
-  box-shadow: 0 1px 4px color-mix(in srgb, #000 35%, transparent);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
   cursor: pointer;
 }
 .reference-item-remove:hover,
@@ -1185,13 +1199,10 @@ button.studio-status-provider:hover {
 .create-output-grid {
   display: grid;
   flex-shrink: 0;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
-.create-output-grid[data-has-size='true'] {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.create-output-grid[data-has-size='true'] > .create-field:first-child {
+.create-output-grid > :only-child {
   grid-column: 1 / -1;
 }
 .create-field {
@@ -1401,17 +1412,14 @@ button.studio-status-provider:hover {
   padding-bottom: 3px;
 }
 .create-tool-footer {
-  --create-control-gap: var(--space-3);
+  --create-control-gap: 8px;
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: var(--create-control-gap);
   padding: var(--space-4) 20px;
   border-top: var(--wb-border-width) solid var(--create-line);
   background: var(--create-panel);
   flex-shrink: 0;
-}
-.create-tool-footer > .create-output-grid {
-  margin-bottom: var(--create-control-gap);
 }
 .create-tool-execution {
   display: flex;
@@ -1421,11 +1429,12 @@ button.studio-status-provider:hover {
   gap: var(--create-control-gap);
 }
 .create-tool-provider-row {
+  container-type: inline-size;
   display: grid;
   grid-column: 1 / -1;
   width: 100%;
   min-width: 0;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 8px;
   border: 0;
   background: transparent;
@@ -1438,12 +1447,17 @@ button.studio-status-provider:hover {
 .create-tool-provider-row > :only-child {
   grid-column: 1 / -1;
 }
+@container (max-width: 250px) {
+  .create-tool-provider-row > :not(:only-child) .create-provider-chip-label {
+    display: none;
+  }
+}
 .create-tool-chip {
   display: flex;
   width: 100%;
   min-width: 0;
-  height: var(--wb-control-height);
-  min-height: var(--wb-control-height);
+  height: 44px;
+  min-height: 44px;
   align-items: center;
   justify-content: flex-start;
   gap: 8px;
@@ -1454,13 +1468,58 @@ button.studio-status-provider:hover {
   background: var(--create-input);
   box-shadow: none;
   color: var(--create-text);
-  font-size: 12px;
+  font-size: var(--type-ui, 15px);
   font-weight: 500;
   letter-spacing: 0;
   line-height: 1.2;
   text-transform: none;
   white-space: nowrap;
   cursor: pointer;
+}
+.create-tool-action-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+.create-tool-action-row > .tooltip {
+  flex: 1 1 0%;
+  width: auto;
+  min-width: 0;
+}
+.create-tuning-trigger {
+  position: relative;
+  width: 44px;
+  min-width: 44px;
+  padding: 0;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.create-tool-chip.create-tuning-trigger > svg,
+.create-tool-chip.create-tuning-trigger > svg:first-child:not(:last-child),
+.create-tool-chip.create-tuning-trigger > svg:last-child {
+  width: 17px;
+  height: 17px;
+  margin-left: 0;
+  color: var(--create-text);
+}
+.create-tuning-checkbox [role='checkbox'] {
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  min-height: 18px;
+  flex: 0 0 18px;
+  padding: 0;
+}
+.create-tuning-dot {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--primary);
 }
 .create-engine-copy {
   display: flex;
@@ -1508,7 +1567,8 @@ button.studio-status-provider:hover {
   border-color: var(--create-line-hover);
 }
 .create-execution-menu {
-  width: min(420px, calc(100vw - 24px));
+  width: min(var(--anchor-width, 304px), calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
   max-height: min(calc(100dvh - 24px), var(--available-height, calc(100dvh - 24px)));
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -1645,7 +1705,7 @@ button.studio-status-provider:hover {
 .create-tool-footer [data-studio-generate-button] {
   width: 100%;
   min-width: 0;
-  margin: var(--create-control-gap) 0 0;
+  margin: 0;
 }
 .create-tool-footer .tooltip {
   width: 100%;
@@ -1653,9 +1713,9 @@ button.studio-status-provider:hover {
 .create-tool-footer .create-generate-button {
   display: flex;
   width: 100%;
-  height: auto;
-  min-height: 48px;
-  padding: 10px 14px;
+  height: 44px;
+  min-height: 44px;
+  padding: 8px 14px;
   align-items: center;
   justify-content: center;
   gap: 10px;
@@ -1730,6 +1790,12 @@ button.studio-status-provider:hover {
   min-width: 0;
   align-items: center;
   gap: 6px;
+}
+.create-local-status > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .create-status-dot {
   width: 4px;

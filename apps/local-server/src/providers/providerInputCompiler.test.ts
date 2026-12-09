@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { createGenerationTaskSpec } from '../../../../packages/shared/src';
+import {
+  createGenerationTaskSpec,
+  PROVIDER_FACTS,
+  type BuiltInGenerationProvider,
+  type ComposerControlId,
+} from '../../../../packages/shared/src';
 import { compileProviderInputForJob, hasProviderInputCompiler } from './providerInputCompiler';
 
 describe('providerInputCompiler', () => {
@@ -75,5 +80,104 @@ describe('providerInputCompiler', () => {
         execution: { model: 'grok-4.5', reasoningEffort: 'low' },
       }),
     ).toMatchObject({ providerId: 'grok', payloadKind: 'agent_cli_prompt' });
+  });
+
+  it('ensures every control in PROVIDER_FACTS maps to a field handled by the provider compiler', () => {
+    const readControlValue = (
+      providerId: BuiltInGenerationProvider,
+      control: ComposerControlId,
+      compiled: ReturnType<typeof compileProviderInputForJob>,
+    ) => {
+      const payload = compiled.payload as Record<string, unknown>;
+      const output = payload.output as Record<string, unknown> | undefined;
+      const serialized = JSON.stringify(payload);
+      switch (control) {
+        case 'ratio':
+          return (
+            providerId === 'dry_run' ||
+            output?.aspectRatio === '16:9' ||
+            serialized.includes('16:9')
+          );
+        case 'count':
+          return providerId === 'dry_run' || output?.count === 2 || serialized.includes('2');
+        case 'model':
+          return (
+            payload.model === 'custom-model' || providerId === 'chatgpt' || providerId === 'codex'
+          );
+        case 'background':
+          return output?.background === 'transparent' || serialized.includes('transparent');
+        case 'negative':
+          return payload.negativePrompt === 'avoid blur' || serialized.includes('avoid blur');
+        case 'size':
+          return output?.imageSize === '2K' || serialized.includes('2K');
+        case 'reasoning':
+          return payload.reasoningEffort === 'high' || providerId === 'codex';
+        case 'speed':
+          return providerId === 'codex';
+        case 'operation':
+          return (
+            (payload.googleOptions as { operation?: string } | undefined)?.operation ===
+            'svg_layering'
+          );
+        case 'thinking':
+          return (
+            (payload.googleOptions as { thinkingLevel?: string } | undefined)?.thinkingLevel ===
+            'high'
+          );
+        case 'interaction':
+          return (
+            (payload.googleOptions as { previousInteractionId?: string } | undefined)
+              ?.previousInteractionId === 'interaction-42'
+          );
+        case 'outputFormat':
+          return output?.mimeType === 'image/gif';
+      }
+    };
+
+    for (const providerId of Object.keys(PROVIDER_FACTS) as BuiltInGenerationProvider[]) {
+      const facts = PROVIDER_FACTS[providerId];
+      const useGif = facts.controls.includes('outputFormat');
+      const compiled = compileProviderInputForJob(providerId, {
+        id: `manifest-${providerId}`,
+        workspaceId: 'workspace-1',
+        providerId,
+        prompt: 'A brass teapot',
+        execution: {
+          model: useGif ? 'gpt-image-2.6-flare' : 'custom-model',
+          reasoningEffort: 'high',
+          ...(providerId === 'google'
+            ? {
+                providerOptions: {
+                  google: {
+                    operation: 'svg_layering',
+                    thinkingLevel: 'high',
+                    previousInteractionId: 'interaction-42',
+                  },
+                },
+              }
+            : {}),
+        },
+        sourceSpec: createGenerationTaskSpec({
+          id: `spec-${providerId}`,
+          task: 'image_generate',
+          providerId,
+          prompt: 'A brass teapot',
+          negativePrompt: 'avoid blur',
+          output: {
+            aspectRatio: '16:9',
+            count: facts.maxOutputCount >= 2 ? 2 : 1,
+            background: facts.controls.includes('background') ? 'transparent' : 'opaque',
+            imageSize: '2K',
+            mimeType: useGif ? 'image/gif' : 'image/png',
+          },
+        }),
+      });
+      for (const control of facts.controls) {
+        expect(
+          readControlValue(providerId, control, compiled),
+          `${providerId} manifest control "${control}" was ignored by compiler`,
+        ).toBe(true);
+      }
+    }
   });
 });

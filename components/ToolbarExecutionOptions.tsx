@@ -2,16 +2,30 @@ import React from 'react';
 import { Check, Computer as Monitor, Xmark } from 'iconoir-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { Toggle } from '@/components/ui/toggle';
 import { CozyLoader as Loader2 } from './CozyMascot';
+import { OutputBackgroundControl } from './create/OutputBackgroundControl';
 import type { ImageGenerationConfig } from '../types';
-import { formatCodexModelLabel, getCodexSpeedOptions } from '../lib/codexExecution';
+import {
+  formatCodexModelLabel,
+  formatCodexSpeedLabel,
+  getCodexSpeedOptions,
+} from '../lib/codexExecution';
 import { useT } from '../lib/i18n';
-import type { CodexModel } from '../packages/shared/src';
-import { formatAntigravityModelLabel } from '../packages/shared/src/antigravityUsage';
-import { describeGoogleImageModelCapabilities } from '../packages/shared/src/googleImageContract';
+import type { CodexModel, CodexServiceTier } from '../packages/shared/src';
+import {
+  ANTIGRAVITY_REASONING_EFFORTS,
+  formatAntigravityModelLabel,
+} from '../packages/shared/src/antigravityUsage';
+import type { GoogleImageSize } from '../packages/shared/src/googleImageContract';
 import type { ToolbarModel } from './Toolbar';
 
 function ToolbarGoogleModelOptions({ model }: { model: ToolbarModel }) {
@@ -22,16 +36,7 @@ function ToolbarGoogleModelOptions({ model }: { model: ToolbarModel }) {
     generationConfig,
     updateConfig,
   } = model;
-  const capabilities = describeGoogleImageModelCapabilities(selectedGoogleImageModel?.id);
-  const capabilitySummary = [
-    `${capabilities.sizes[0]}–${capabilities.sizes.at(-1)}`,
-    `${capabilities.maxReferenceImages} refs`,
-    capabilities.supportsTransparentBackground ? 'Transparent' : null,
-    capabilities.supportsUpscale ? 'Upscale' : null,
-    capabilities.supportsSvgLayering ? 'SVG' : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  void selectedGoogleImageModel;
 
   return (
     <div className="create-execution-body">
@@ -71,9 +76,6 @@ function ToolbarGoogleModelOptions({ model }: { model: ToolbarModel }) {
             );
           })}
         </div>
-        <p className="mt-1.5 text-[11px] leading-relaxed text-[color:var(--wb-muted)]">
-          {capabilitySummary}
-        </p>
       </section>
     </div>
   );
@@ -237,7 +239,7 @@ function ToolbarImageModels({ model }: { model: ToolbarModel }) {
               key={imageModel.id}
               data-codex-image-model={imageModel.id}
               pressed={isSelected}
-              aria-label={`${imageModel.displayName}${imageModel.id.startsWith('gpt-image-2.6-') ? ' (requested alias)' : ''}`}
+              aria-label={imageModel.displayName}
               onClick={() => handleSelectExecutionImageModel(imageModel)}
               className="create-execution-choice"
             >
@@ -247,9 +249,6 @@ function ToolbarImageModels({ model }: { model: ToolbarModel }) {
               {imageModel.lifecycle === 'previous' && (
                 <span className="create-execution-badge">Previous</span>
               )}
-              {imageModel.id.startsWith('gpt-image-2.6-') ? (
-                <span className="create-execution-badge">Requested alias</span>
-              ) : null}
               {isSelected && <Check width={14} height={14} aria-hidden="true" />}
             </Toggle>
           );
@@ -624,13 +623,259 @@ export function ToolbarSizeField({
               </span>
             </SelectItem>
           ))}
-          <p className="px-2 py-1 text-xs text-muted-foreground">
-            {selectedExecutionImageSize?.experimental
-              ? 'ChatGPT marks output above 2560×1440 as experimental.'
-              : 'Available with ChatGPT Sign in and GPT Image models.'}
-          </p>
         </SelectContent>
       </Select>
     </div>
+  );
+}
+
+const NANO_BANANA_3_OPERATIONS = [
+  { value: 'prompt', label: 'Generate / edit' },
+  { value: 'upscale', label: 'Upscale sources' },
+  { value: 'svg_layering', label: 'Layered SVG' },
+] as const;
+
+const NANO_BANANA_3_THINKING = [
+  { value: 'default', label: 'Provider default' },
+  { value: 'minimal', label: 'Minimal' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'high', label: 'High' },
+] as const;
+
+function TuningSelectField({
+  label,
+  ariaLabel,
+  value,
+  options,
+  onValueChange,
+  itemDataAttr,
+}: {
+  label: string;
+  ariaLabel: string;
+  value: string;
+  options: readonly { value: string; label: string }[];
+  onValueChange: (value: string) => void;
+  itemDataAttr?: (value: string) => Record<string, string>;
+}) {
+  return (
+    <div className="create-field flex min-w-0 flex-col gap-1.5">
+      <span className="create-field-label text-[13px] font-medium text-[color:var(--wb-muted)]">
+        {label}
+      </span>
+      <Select<string>
+        modal={false}
+        value={value}
+        onValueChange={(next: string | null) => {
+          if (next) onValueChange(next);
+        }}
+        items={options.map((item) => ({ value: item.value, label: item.label }))}
+      >
+        <SelectTrigger className="w-full min-w-0" aria-label={ariaLabel}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent align="start">
+          {options.map((item) => (
+            <SelectItem key={item.value} value={item.value} {...itemDataAttr?.(item.value)}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
+export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
+  const {
+    activeProviderId,
+    activeRecipe,
+    tuningControls,
+    selectedCodexTransport,
+    selectedGoogleImageModel,
+    googleImageSizes,
+    selectedGoogleImageSize,
+    handleSelectGoogleImageSize,
+    generationConfig,
+    updateConfig,
+    executionReasoningOptions,
+    executionSpeedOptions,
+    handleSelectExecutionSpeed,
+    handleSelectAntigravityEffort,
+    outputMimeType,
+    selectOutputMimeType,
+    setIsTuningOpen,
+  } = model;
+  const googleOptions = generationConfig.googleImageOptions ?? {};
+  const googleOperation = googleOptions.operation ?? 'prompt';
+  const currentGoogleSize = selectedGoogleImageSize ?? googleImageSizes[0] ?? '1K';
+  const show = (control: (typeof tuningControls)[number]) => tuningControls.includes(control);
+
+  return (
+    <>
+      <header className="create-execution-header">
+        <div>
+          <h3>Options</h3>
+        </div>
+        <Button
+          variant="secondary"
+          size="icon"
+          type="button"
+          aria-label="Close provider options"
+          onClick={() => setIsTuningOpen(false)}
+        >
+          <Xmark width={14} height={14} />
+        </Button>
+      </header>
+      <div className="create-execution-body">
+        {show('background') ? (
+          <OutputBackgroundControl
+            config={{ ...generationConfig, recipeId: activeRecipe }}
+            providerId={activeProviderId}
+            googleImageModel={selectedGoogleImageModel?.id}
+            transport={selectedCodexTransport}
+            onChange={(value) => updateConfig('outputBackground', value)}
+          />
+        ) : null}
+
+        {activeProviderId === 'google' && show('size') ? (
+          <TuningSelectField
+            label="Size"
+            ariaLabel={`Google image size: ${currentGoogleSize}`}
+            value={currentGoogleSize}
+            options={googleImageSizes.map((size) => ({ value: size, label: size }))}
+            onValueChange={(value) => handleSelectGoogleImageSize(value as GoogleImageSize)}
+            itemDataAttr={(size) => ({ 'data-google-image-size': size })}
+          />
+        ) : null}
+
+        {activeProviderId === 'google' && show('operation') ? (
+          <TuningSelectField
+            label="Operation"
+            ariaLabel="Nano Banana 3 operation"
+            value={googleOperation}
+            options={NANO_BANANA_3_OPERATIONS}
+            onValueChange={(value) => {
+              const next = value as 'prompt' | 'upscale' | 'svg_layering';
+              updateConfig('googleImageOptions', {
+                ...googleOptions,
+                operation: next === 'prompt' ? undefined : next,
+                ...(next === 'svg_layering' ? { previousInteractionId: undefined } : {}),
+              });
+              if (
+                next === 'upscale' &&
+                (selectedGoogleImageSize === '1K' || !selectedGoogleImageSize)
+              ) {
+                updateConfig('imageSize', '2K');
+              }
+            }}
+          />
+        ) : null}
+
+        {activeProviderId === 'google' && show('thinking') ? (
+          <TuningSelectField
+            label="Thinking level"
+            ariaLabel="Thinking level"
+            value={googleOptions.thinkingLevel ?? 'default'}
+            options={NANO_BANANA_3_THINKING}
+            onValueChange={(value) => {
+              const next = value as 'default' | 'minimal' | 'medium' | 'high';
+              updateConfig('googleImageOptions', {
+                ...googleOptions,
+                thinkingLevel: next === 'default' ? undefined : next,
+              });
+            }}
+          />
+        ) : null}
+
+        {activeProviderId === 'google' && show('interaction') ? (
+          <div className="create-field flex min-w-0 flex-col gap-1.5">
+            <span className="create-field-label text-[13px] font-medium text-[color:var(--wb-muted)]">
+              Interaction & templates
+            </span>
+            <ToolbarNanoBananaAdvanced
+              options={googleOptions}
+              operation={googleOperation}
+              localPrompt={model.localPrompt}
+              setLocalPrompt={model.setLocalPrompt}
+              updateGoogleOptions={(next) => updateConfig('googleImageOptions', next)}
+            />
+          </div>
+        ) : null}
+
+        {activeProviderId === 'codex' && show('reasoning') ? (
+          <TuningSelectField
+            label="Reasoning"
+            ariaLabel="Reasoning"
+            value={generationConfig.executionReasoningEffort ?? 'provider_default'}
+            options={executionReasoningOptions.map((effort) => ({
+              value: effort,
+              label:
+                effort === 'provider_default'
+                  ? 'Auto'
+                  : effort.charAt(0).toUpperCase() + effort.slice(1),
+            }))}
+            onValueChange={(value) => {
+              if (value !== 'provider_default') {
+                updateConfig(
+                  'executionReasoningEffort',
+                  value as ImageGenerationConfig['executionReasoningEffort'],
+                );
+              }
+            }}
+          />
+        ) : null}
+
+        {activeProviderId === 'codex' && show('speed') ? (
+          <TuningSelectField
+            label="Speed"
+            ariaLabel="Speed"
+            value={generationConfig.executionSpeed ?? 'standard'}
+            options={executionSpeedOptions.map((speed) => ({
+              value: speed,
+              label: formatCodexSpeedLabel(speed),
+            }))}
+            onValueChange={(value) => handleSelectExecutionSpeed(value as CodexServiceTier)}
+          />
+        ) : null}
+
+        {activeProviderId === 'antigravity' && show('reasoning') ? (
+          <TuningSelectField
+            label="Reasoning effort"
+            ariaLabel="Antigravity reasoning effort"
+            value={generationConfig.antigravityReasoningEffort?.trim() || 'auto'}
+            options={[
+              { value: 'auto', label: 'Auto' },
+              ...ANTIGRAVITY_REASONING_EFFORTS.map((effort) => ({
+                value: effort,
+                label:
+                  effort === 'xhigh' ? 'XHigh' : effort.charAt(0).toUpperCase() + effort.slice(1),
+              })),
+            ]}
+            onValueChange={(value) =>
+              handleSelectAntigravityEffort(
+                value === 'auto'
+                  ? undefined
+                  : (value as ImageGenerationConfig['antigravityReasoningEffort']),
+              )
+            }
+          />
+        ) : null}
+
+        {activeProviderId === 'openai' && show('outputFormat') ? (
+          <TuningSelectField
+            label="Output format"
+            ariaLabel="Output format"
+            value={String(outputMimeType)}
+            options={[
+              { value: 'image/png', label: 'Static image' },
+              { value: 'image/gif', label: 'Animated GIF' },
+            ]}
+            onValueChange={(value) =>
+              selectOutputMimeType(value as NonNullable<ImageGenerationConfig['outputMimeType']>)
+            }
+          />
+        ) : null}
+      </div>
+    </>
   );
 }

@@ -42,6 +42,7 @@ describe('composerProviderProjection', () => {
     expect(projection.kind).toBe('codex');
     expect(projection.showCodexModelChrome).toBe(true);
     expect(projection.showCodexPromptTools).toBe(true);
+    expect(projection.tuningControls).toEqual(['reasoning', 'speed']);
     expect(projection.maxOutputCount).toBe(10);
     expect(projection.generateBlock).toBeNull();
     expect(resolveProviderMaxInputImages('codex')).toBe(10);
@@ -65,6 +66,8 @@ describe('composerProviderProjection', () => {
     expect(projection.kind).toBe('grok');
     expect(projection.showCodexModelChrome).toBe(false);
     expect(projection.showCodexPromptTools).toBe(false);
+    expect(projection.controls).toEqual(['ratio']);
+    expect(projection.tuningControls).toEqual([]);
     expect(projection.maxOutputCount).toBe(1);
     expect(projection.generateBlock).toMatchObject({ code: 'unsupported_grok_recipe' });
   });
@@ -85,6 +88,7 @@ describe('composerProviderProjection', () => {
     };
     const projection = buildComposerProviderProjection(input);
     expect(projection.generateBlock).toBeNull();
+    expect(projection.tuningControls).toEqual(['background']);
     expect(projection.execution.selectedModel?.id).toBe('gpt-6-sol');
     expect(projection.execution.summary).toContain('Flare');
     expect(projection.execution.selectedImageModel?.id).toBe('gpt-image-2.5-flare');
@@ -216,6 +220,7 @@ describe('composerProviderProjection', () => {
     });
     expect(ready.kind).toBe('google');
     expect(ready.showGoogleModelChrome).toBe(true);
+    expect(ready.tuningControls).toEqual(['size']);
     expect(ready.generateBlock).toBeNull();
     expect(ready.execution.selectedGoogleImageModel?.id).toBe('gemini-3.1-flash-image');
     expect(ready.execution.selectedGoogleImageSize).toBe('512px');
@@ -269,6 +274,7 @@ describe('composerProviderProjection', () => {
       catalogError: null,
     });
     expect(ready.showAntigravityModelChrome).toBe(true);
+    expect(ready.tuningControls).toEqual(['reasoning']);
     expect(ready.generateBlock).toBeNull();
     expect(ready.execution.selectedAntigravityModel?.label).toBe('Gemini 4 Carbon (High)');
     expect(ready.execution.antigravityReasoningEffort).toBe('xhigh');

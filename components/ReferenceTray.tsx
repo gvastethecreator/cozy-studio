@@ -68,15 +68,16 @@ export function ReferenceTray({
                     disabled={attachment.isProcessing}
                     aria-label={`Edit ${attachment.name}`}
                     data-tooltip="Edit"
+                    className="h-[22px]! w-[22px]! min-h-[22px]! min-w-[22px]! p-0"
                   >
-                    <Pencil width={11} height={11} />
+                    <Pencil width={13} height={13} />
                   </Button>
-                  <label className="relative inline-flex size-5 cursor-pointer items-center justify-center">
-                    <Refresh width={11} height={11} aria-hidden="true" />
+                  <label className="relative inline-flex h-[22px] w-[22px] min-h-[22px] min-w-[22px] cursor-pointer items-center justify-center p-0">
+                    <Refresh width={13} height={13} aria-hidden="true" />
                     <FileUploadInput
                       accept="image/*"
                       aria-label={`Replace ${attachment.name}`}
-                      className="absolute inset-0 w-full opacity-0 cursor-pointer"
+                      className="absolute inset-0 w-full cursor-pointer opacity-0"
                       onChange={(event) => {
                         const file = event.target.files?.[0];
                         if (!file) return;
@@ -91,9 +92,9 @@ export function ReferenceTray({
                     onClick={() => onRemove(attachment.id)}
                     aria-label={`Remove ${attachment.name}`}
                     data-tooltip="Remove"
-                    className="reference-item-remove"
+                    className="reference-item-remove h-[22px]! w-[22px]! min-h-[22px]! min-w-[22px]! p-0"
                   >
-                    <X width={11} height={11} />
+                    <X width={13} height={13} />
                   </Button>
                 </div>
               ) : (

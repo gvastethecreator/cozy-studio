@@ -76,8 +76,8 @@ it('offers image choices while preserving custom OpenAI models', () => {
   );
   const chatgptModel = screen.getByRole('combobox', { name: 'ChatGPT default image model' });
   fireEvent.click(chatgptModel);
-  expect(screen.getByRole('option', { name: 'gpt-image-2.6-sunburst' })).toBeTruthy();
-  fireEvent.click(screen.getByRole('option', { name: 'gpt-image-2.6-flare' }));
+  expect(screen.getByRole('option', { name: 'GPT Image 2.6 Sunburst' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('option', { name: 'GPT Image 2.6 Flare' }));
   expect(formState.providerDefaults.chatgpt?.imageModel).toBe('gpt-image-2.6-flare');
 });
 

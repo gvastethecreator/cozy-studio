@@ -47,18 +47,20 @@ Use one validation level per integration. Each broader gate includes the narrowe
 
 In VS Code, **Test file** runs the active `.test.ts` or `.test.tsx` file. **Test** runs the full Vitest suite; **Bun tests** runs the native cases.
 
-| Script                           | Purpose                                    |
-| -------------------------------- | ------------------------------------------ |
-| `bun run validate:fast`          | Fixed unit subset + server typecheck       |
-| `bun run validate`               | Main PR gate                               |
-| `bun run validate:release`       | Release gate                               |
-| `bun run typecheck:environments` | Web, server, shared, and script boundaries |
-| `bun run docs:check`             | Broken local doc links                     |
-| `bun run repo:hygiene:verify`    | Reject tracked secrets, DBs, and scratch   |
-| `bun run repo:assets:audit`      | Core budget and optional pack hashes       |
-| `bun run repo:assets:lock`       | Refresh optional pack integrity lock       |
-| `bun run core-assets:smoke`      | Isolated build and route smoke, no packs   |
-| `bun run portability:smoke`      | Isolated local API health smoke            |
+| Script                               | Purpose                                                  |
+| ------------------------------------ | -------------------------------------------------------- |
+| `bun run check`                      | Format, lint, typecheck, and architecture source rules   |
+| `bun run architecture:source:verify` | Enforce architecture and ADR 0011 catalog-agnostic rules |
+| `bun run validate:fast`              | Fixed unit subset + server typecheck                     |
+| `bun run validate`                   | Main PR gate                                             |
+| `bun run validate:release`           | Release gate                                             |
+| `bun run typecheck:environments`     | Web, server, shared, and script boundaries               |
+| `bun run docs:check`                 | Broken local doc links                                   |
+| `bun run repo:hygiene:verify`        | Reject tracked secrets, DBs, and scratch                 |
+| `bun run repo:assets:audit`          | Core budget and optional pack hashes                     |
+| `bun run repo:assets:lock`           | Refresh optional pack integrity lock                     |
+| `bun run core-assets:smoke`          | Isolated build and route smoke, no packs                 |
+| `bun run portability:smoke`          | Isolated local API health smoke                          |
 
 ## Complete test pass
 

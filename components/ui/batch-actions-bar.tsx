@@ -1,0 +1,167 @@
+import * as React from 'react';
+import { Undo, Xmark } from 'iconoir-react';
+
+import { Button } from '@/components/ui/button';
+import Tooltip from '../StudioTooltip';
+
+/**
+ * Adapted from the customUI registry recipe `batch-actions-bar`: a bar that rises with a selection
+ * and acts on every selected record. After an action that changes or removes records it stays up
+ * with an Undo, so the way back sits where the action was. Studio's version uses icon keys with
+ * tooltips, Studio's Button and icon set, and leaves the noun to the caller.
+ *
+ * Entry rises and scales in; exit fades. Reduced motion drops the movement. While nothing is
+ * selected and no Undo is offered, the bar is `inert`, so it leaves the tab order.
+ */
+
+export type BatchAction = {
+  id: string;
+  /** Tooltip and accessible name. */
+  label: string;
+  icon: React.ReactNode;
+  /** A destructive action is the last one, in the destructive tone. */
+  destructive?: boolean;
+  disabled?: boolean;
+};
+
+/** The result of the last action and its way back. */
+export type BatchNotice = { message: string; onUndo?: () => void };
+
+export interface BatchActionsBarProps {
+  /** Number of selected records. The bar rises when it is above zero. */
+  count: number;
+  /** The count with its noun, such as "12 images". */
+  countLabel: string;
+  actions: BatchAction[];
+  onAction: (id: string) => void;
+  onClear: () => void;
+  clearLabel: string;
+  undoLabel: string;
+  /** Shown in place of the actions, with Undo, after an action that changed records. */
+  notice?: BatchNotice | null;
+  /** A short status, such as loading the selected entries; it disables the actions. */
+  busyMessage?: string | null;
+  /** Extra keys after the actions, such as an overflow menu. */
+  extra?: React.ReactNode;
+  /** Called when the bar sinks while focus is inside it, so the page can take focus back. */
+  onReturnFocus?: () => void;
+  ariaLabel: string;
+  className?: string;
+}
+
+export function BatchActionsBar({
+  count,
+  countLabel,
+  actions,
+  onAction,
+  onClear,
+  clearLabel,
+  undoLabel,
+  notice,
+  busyMessage,
+  extra,
+  onReturnFocus,
+  ariaLabel,
+  className,
+}: BatchActionsBarProps) {
+  const rootRef = React.useRef<HTMLDivElement>(null);
+  const open = count > 0 || Boolean(notice);
+  const regular = actions.filter((action) => !action.destructive);
+  const destructive = actions.filter((action) => action.destructive);
+
+  // Focus follows what replaces the pressed control: the Undo when a notice appears, the page
+  // (through onReturnFocus) when the bar sinks. Only a press inside the bar moves it.
+  const pressedRef = React.useRef(false);
+  const press = (run: () => void) => () => {
+    pressedRef.current = true;
+    run();
+  };
+  React.useLayoutEffect(() => {
+    if (!pressedRef.current) return;
+    pressedRef.current = false;
+    if (notice?.onUndo) rootRef.current?.querySelector<HTMLElement>('[data-batch-undo]')?.focus();
+    else if (!open) onReturnFocus?.();
+  });
+
+  const renderAction = (action: BatchAction) => (
+    <Tooltip key={action.id} content={action.label} position="top">
+      <Button
+        type="button"
+        variant={action.destructive ? 'destructive' : 'ghost'}
+        size="icon"
+        aria-label={action.label}
+        disabled={action.disabled || Boolean(busyMessage)}
+        onClick={press(() => onAction(action.id))}
+      >
+        {action.icon}
+      </Button>
+    </Tooltip>
+  );
+
+  return (
+    <div className={['batch-actions-bar-frame', className].filter(Boolean).join(' ')}>
+      <div
+        ref={rootRef}
+        role="region"
+        aria-label={ariaLabel}
+        data-slot="batch-actions-bar"
+        data-state={open ? 'open' : 'closed'}
+        inert={!open}
+        className="batch-actions-bar"
+      >
+        {notice ? (
+          <>
+            <p role="status" className="batch-actions-bar-message">
+              {notice.message}
+            </p>
+            {notice.onUndo ? (
+              <Button
+                type="button"
+                variant="secondary"
+                data-batch-undo=""
+                onClick={press(notice.onUndo)}
+              >
+                <Undo width={16} height={16} />
+                {undoLabel}
+              </Button>
+            ) : null}
+            <Tooltip content={clearLabel} position="top">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={clearLabel}
+                onClick={press(onClear)}
+              >
+                <Xmark width={16} height={16} />
+              </Button>
+            </Tooltip>
+          </>
+        ) : (
+          <>
+            <div className="batch-actions-bar-count">
+              <span aria-live="polite">{busyMessage ?? countLabel}</span>
+              <Tooltip content={clearLabel} position="top">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={clearLabel}
+                  onClick={press(onClear)}
+                >
+                  <Xmark width={16} height={16} />
+                </Button>
+              </Tooltip>
+            </div>
+            <div className="batch-actions-bar-actions" role="toolbar" aria-label={ariaLabel}>
+              {regular.map(renderAction)}
+              {extra}
+              {destructive.length > 0 ? <span className="batch-actions-bar-divider" /> : null}
+              {destructive.map(renderAction)}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

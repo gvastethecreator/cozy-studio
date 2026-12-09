@@ -8,7 +8,7 @@ interface UseStudioGalleryProps {
   catalogView?: StudioCatalogView;
   activeWorkspaceId: string;
   deleteImage: (imageId: string) => void;
-  deleteImages: (imageIds: string[]) => void;
+  deleteImages: (imageIds: string[]) => void | Promise<unknown>;
   toggleImageFavorite: (imageId: string) => void;
   clearWorkspace: (workspaceId: string) => void;
   log: (message: string) => void;
@@ -44,6 +44,7 @@ export function useStudioGallery({
     selectedImages,
     clearWorkspaceSelection,
     handleSelectionChange,
+    handleSelectIds,
     handleDelete,
     handleDeleteSelected,
     handleSelectAll,
@@ -70,6 +71,7 @@ export function useStudioGallery({
     selectedImages,
     clearWorkspaceSelection,
     handleSelectionChange,
+    handleSelectIds,
     handleDelete,
     handleDeleteSelected,
     handleSelectAll,

@@ -26,6 +26,30 @@ export function resolveCatalogEntryThumbnailUrl(
     : toStudioAssetUrl(entry.publicUrl, { variant: 'thumb', maxEdge });
 }
 
+/** Two responsive grid thumbnail widths (320w, 640w) for `/library/...` originals. */
+export function resolveCatalogThumbnailSrcSet(sourceUrl?: string | null): string | undefined {
+  if (!sourceUrl) return undefined;
+  try {
+    const url = new URL(sourceUrl);
+    if (
+      !url.pathname.startsWith('/library/') ||
+      url.pathname.includes('/.studio/thumbnails/') ||
+      url.pathname.includes('/thumbnails/')
+    ) {
+      return undefined;
+    }
+    const build = (maxEdge: number) => {
+      const variant = new URL(url.toString());
+      variant.searchParams.set('variant', 'thumb');
+      variant.searchParams.set('max', String(maxEdge));
+      return `${variant.toString()} ${maxEdge}w`;
+    };
+    return `${build(320)}, ${build(640)}`;
+  } catch {
+    return undefined;
+  }
+}
+
 export function resolveCatalogEntryPreviewUrl(
   entry: Pick<CatalogImage, 'publicUrl' | 'thumbnailUrl' | 'sourceExists'>,
   maxEdge = MODAL_PREVIEW_MAX_EDGE,

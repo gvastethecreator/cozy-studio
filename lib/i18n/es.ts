@@ -63,9 +63,29 @@ export const es: Dictionary = {
   'library.createFirst': 'Crea tu primera imagen para empezar.',
   'library.showAll': 'Mostrar todas las imágenes',
   'library.clearFilters': 'Quitar filtros',
-  'library.selectLoaded': {
-    one: 'Seleccionar imagen cargada ({count})',
-    other: 'Seleccionar imágenes cargadas ({count})',
+  'library.selectAll': {
+    one: 'Seleccionar todo ({count}) · Ctrl+A',
+    other: 'Seleccionar todo ({count}) · Ctrl+A',
+  },
+  'library.selectTruncated':
+    'Se seleccionaron las primeras {count} de {total} imágenes que coinciden.',
+  'library.selectAllFailed': 'No se pudieron seleccionar todas las imágenes que coinciden.',
+  'library.batch.region': 'Acciones de la selección',
+  'library.batch.count': { one: '{count} imagen', other: '{count} imágenes' },
+  'library.batch.clear': 'Quitar selección · Esc',
+  'library.batch.loading': { one: 'Cargando {count} imagen…', other: 'Cargando {count} imágenes…' },
+  'library.batch.copy': 'Copiar imagen',
+  'library.batch.more': 'Más acciones',
+  'library.batch.undo': 'Deshacer',
+  'library.batch.undone': 'Deshecho.',
+  'library.batch.undoFailed': 'No se pudo deshacer.',
+  'library.batch.archived': {
+    one: '{count} imagen movida a la Papelera.',
+    other: '{count} imágenes movidas a la Papelera.',
+  },
+  'library.batch.organized': {
+    one: 'Se cambiaron las etiquetas o colecciones de {count} imagen.',
+    other: 'Se cambiaron las etiquetas o colecciones de {count} imágenes.',
   },
   'library.organizeSelected': {
     one: 'Etiquetas y colecciones ({count} seleccionada)',

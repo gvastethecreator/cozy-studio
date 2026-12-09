@@ -1457,7 +1457,7 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
           ref={scrollContainerRef}
           onScroll={handleScroll}
           style={{ overflowAnchor: 'none' }}
-          className="custom-scrollbar relative min-h-0 flex-1 overflow-y-auto px-3 pt-3 pb-8 sm:px-5"
+          className="custom-scrollbar relative min-h-0 flex-1 overflow-y-auto px-(--gutter) pt-3 pb-8"
         >
           <ImageGridVirtualCells model={model} />
           <div ref={autoLoadSentinelRef} className="h-px w-full" aria-hidden="true" />

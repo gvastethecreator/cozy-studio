@@ -407,8 +407,8 @@
 .library-toolbar.library-toolbar-stable {
   display: grid;
   grid-template-columns: minmax(200px, 1fr) auto;
-  gap: 10px;
-  padding: 10px 20px;
+  gap: var(--stack-3);
+  padding: var(--stack-3) var(--gutter);
 }
 .library-filter-row {
   min-width: 0;
@@ -416,8 +416,11 @@
   align-items: center;
   gap: 8px;
 }
+/* The search stops at the content width; the actions stay grouped at the end. */
 .library-toolbar-stable .library-search {
   min-width: 0;
+  width: 100%;
+  max-width: var(--content-max);
 }
 .library-toolbar-stable .library-toolbar-actions {
   flex-wrap: nowrap;
@@ -427,11 +430,11 @@
   margin-inline-start: 0;
 }
 .library-toolbar-stable .library-toolbar-actions > [role='group'] {
-  height: 36px;
+  height: var(--wb-control-height);
   padding: 2px;
 }
 .library-toolbar-stable .library-toolbar-actions > [role='group'] button {
-  min-height: 30px;
+  min-height: calc(var(--wb-control-height) - 6px);
   min-width: 32px;
 }
 .library-toolbar-stable .library-toolbar-actions button[aria-pressed='true'] {

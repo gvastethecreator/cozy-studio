@@ -23,6 +23,9 @@ function preloadStudioViewportPlan(plan: RoutePreloadPlan) {
   }
 }
 
+// Workspace width of a 2400px window after the rail and gutters.
+const ULTRAWIDE_WORKSPACE_WIDTH = 2280;
+
 const StudioGenerationDockFallback: React.FC = () => (
   <div
     className="create-tool-dock-loading min-h-0 flex-1"
@@ -128,6 +131,22 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
       : workspaceWidth >= 720
         ? 'split'
         : 'single';
+  // Ultrawide screens open the Styles column next to the composer, so the canvas does not float
+  // in empty space. It opens once per crossing; the person can close it, and leaving ultrawide
+  // closes it again only if it opened on its own.
+  const ultrawide = layout === 'wide' && workspaceWidth >= ULTRAWIDE_WORKSPACE_WIDTH;
+  const autoOpenedStyles = useRef(false);
+  useEffect(() => {
+    if (ultrawide) {
+      if (pane !== 'prompt' || panelExpanded) return;
+      autoOpenedStyles.current = true;
+      setPane('styles');
+    } else if (autoOpenedStyles.current) {
+      autoOpenedStyles.current = false;
+      if (pane === 'styles' && !panelExpanded) setPane('prompt');
+    }
+    // Only a crossing of the ultrawide breakpoint opens or closes the column.
+  }, [ultrawide]);
   const promptHidden = panelExpanded || (layout !== 'wide' && pane !== 'prompt');
   const singlePane = layout === 'single' ? workspaceTab : null;
   const tabs = ['prompt', 'workflow', 'styles'] as const;
@@ -194,6 +213,7 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
         data-catalog-pane={pane !== 'prompt'}
         data-active-pane={pane}
         data-catalog-expanded={panelExpanded}
+        data-ultrawide={ultrawide || undefined}
         data-workspace-view={workspaceTab}
       >
         <div className="create-tray-stack" inert={singlePane === 'preview'}>

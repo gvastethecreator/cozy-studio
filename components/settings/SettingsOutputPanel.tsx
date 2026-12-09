@@ -114,6 +114,7 @@ export function SettingsOutputPanel({
         <Input
           className=""
           aria-label="Output directory"
+          data-tooltip={value.outputDirectory || undefined}
           value={value.outputDirectory}
           placeholder={`${libraryDir ?? 'Studio data folder'}/outputs`}
           onChange={(event) =>

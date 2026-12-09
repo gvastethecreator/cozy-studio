@@ -95,11 +95,12 @@ describe('StylePresetCard', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('opens details without changing the mix and preserves prompt actions', () => {
+  it('opens actions in a contextual menu without changing the mix and supports hover corner favorite', async () => {
     const onApply = vi.fn();
     const onInspect = vi.fn();
     const onUsePrompt = vi.fn();
     const onCopy = vi.fn();
+    const onToggleFavorite = vi.fn();
     render(
       <StylePresetCard
         preset={PRESET}
@@ -127,25 +128,32 @@ describe('StylePresetCard', () => {
         onInspect={onInspect}
         onCopy={onCopy}
         onUsePrompt={onUsePrompt}
-        onToggleFavorite={() => {}}
+        onToggleFavorite={onToggleFavorite}
       />,
     );
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Select style Polished Glass' })[0]);
     expect(onApply).toHaveBeenCalledExactlyOnceWith(PRESET);
-    expect(screen.queryByRole('dialog')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Copy prompt for Polished Glass' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Use Polished Glass as prompt' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Favorite Polished Glass' }));
+    expect(onToggleFavorite).toHaveBeenCalledExactlyOnceWith(PRESET.id);
+
+    const actionsTrigger = screen.getByRole('button', { name: 'Actions for Polished Glass' });
+    fireEvent.click(actionsTrigger);
+    fireEvent.click(await screen.findByRole('menuitem', { name: /copy prompt/i }));
     expect(onCopy).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(actionsTrigger);
+    fireEvent.click(await screen.findByRole('menuitem', { name: /use as prompt/i }));
     expect(onUsePrompt).toHaveBeenCalledExactlyOnceWith(PRESET);
-    expect(onApply).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Information about Polished Glass' }));
+
+    fireEvent.click(actionsTrigger);
+    fireEvent.click(await screen.findByRole('menuitem', { name: /details & preview/i }));
     expect(onInspect).toHaveBeenCalledExactlyOnceWith(PRESET);
-    expect(screen.queryByRole('dialog')).toBeNull();
     expect(onApply).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps preview available but disables adding when all five slots are occupied', () => {
+  it('keeps preview available via contextual menu even when all five slots are occupied', async () => {
     const onApply = vi.fn();
     const onInspect = vi.fn();
 
@@ -180,17 +188,19 @@ describe('StylePresetCard', () => {
       />,
     );
 
-    const imageAction = screen.getByRole('button', { name: 'Information about Polished Glass' });
     const selectionActions = screen.getAllByRole('button', { name: 'Select style Polished Glass' });
-
-    expect((imageAction as HTMLButtonElement).disabled).toBe(false);
     for (const action of selectionActions) {
       expect((action as HTMLButtonElement).disabled).toBe(true);
       fireEvent.click(action);
     }
     expect(onApply).not.toHaveBeenCalled();
+
     fireEvent.click(screen.getByRole('button', { name: 'Preview style Polished Glass' }));
     expect(onInspect).toHaveBeenCalledExactlyOnceWith(PRESET);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Polished Glass' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: /details & preview/i }));
+    expect(onInspect).toHaveBeenCalledTimes(2);
     expect(onApply).not.toHaveBeenCalled();
   });
 });

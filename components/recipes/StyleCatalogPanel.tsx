@@ -18,7 +18,9 @@ import { getStyleCategoryDisplayName } from './styles/collections/categoryDispla
 import {
   NavArrowLeft as ChevronLeft,
   NavArrowRight as ChevronRight,
+  Collapse,
   Copy,
+  Expand,
   Filter,
   Heart,
   ViewGrid as LayoutGrid,
@@ -46,7 +48,6 @@ import { resolveStyleCategoryIdentity } from './styleCategoryIdentity';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Menu, MenuContent, MenuTrigger, MenuItem } from '../ui/menu';
 import { LazySurfaceFallback } from '../ui/LazySurfaceFallback';
-import { StyleBrowseSwitch } from './StyleBrowseSwitch';
 import { StyleFilterCombobox } from './StyleFilterCombobox';
 import { WorkbenchSplitHandle, useWorkbenchPanelSize } from '../ui/WorkbenchSplitHandle';
 import { STYLE_BROWSER_FLAT_GROUP_KEY, type StyleBrowserSortOrder } from './styleBrowserRenderPlan';
@@ -105,7 +106,7 @@ function StyleGridPlaceholderCells({
   return (
     <div
       data-style-grid-placeholder
-      className="grid gap-2.5"
+      className="grid gap-2"
       style={{
         gridTemplateColumns: `repeat(${gridColumns}, minmax(0, 1fr))`,
       }}
@@ -164,12 +165,13 @@ const StylePresetGroupSection = React.memo(
     scrollRootRef,
     scrollContainerWidth,
     initiallyVisible,
+    showHeader = true,
     headerClassName,
     accentClassName,
     titleClassName,
     dividerClassName,
     renderPresetCard,
-  }: StylePresetGroupSectionProps) => {
+  }: StylePresetGroupSectionProps & { showHeader?: boolean }) => {
     const sectionRef = useRef<HTMLDivElement>(null);
     const gridRef = useRef<HTMLDivElement>(null);
     const [isNearViewport, setIsNearViewport] = useState(() => initiallyVisible);
@@ -299,18 +301,20 @@ const StylePresetGroupSection = React.memo(
         className="relative"
         style={isNearViewport ? undefined : { minHeight: placeholderHeight }}
       >
-        <div
-          className={`sticky top-0 z-30 mb-2 flex items-center gap-2 border-y border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] px-2 py-2 shadow-[0_10px_18px_rgba(0,0,0,0.28)] ${headerClassName}`}
-        >
-          <div className={`h-4 w-1 rounded-[var(--wb-radius)] ${accentClassName}`} />
-          {icon ? <span className="text-[color:var(--wb-muted)]">{icon}</span> : null}
-          <h3
-            className={`text-[length:var(--wbp-label)] font-semibold tracking-normal ${titleClassName}`}
+        {showHeader ? (
+          <div
+            className={`sticky top-0 z-30 mb-1.5 flex items-center gap-2 border-y border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] px-2 py-1.5 ${headerClassName}`}
           >
-            {title}
-          </h3>
-          <div className={`h-px flex-1 ${dividerClassName}`} />
-        </div>
+            <div className={`h-3.5 w-1 rounded-[var(--wb-radius)] ${accentClassName}`} />
+            {icon ? <span className="text-[color:var(--wb-muted)]">{icon}</span> : null}
+            <h3
+              className={`text-[length:var(--wbp-label)] font-semibold tracking-normal ${titleClassName}`}
+            >
+              {title}
+            </h3>
+            <div className={`h-px flex-1 ${dividerClassName}`} />
+          </div>
+        ) : null}
 
         {isNearViewport ? (
           <>
@@ -328,7 +332,7 @@ const StylePresetGroupSection = React.memo(
                 presetCount={presets.length}
               />
               <div
-                className="grid gap-2.5"
+                className="grid gap-2"
                 style={{
                   gridTemplateColumns: `repeat(${gridColumns}, minmax(0, 1fr))`,
                 }}
@@ -774,18 +778,85 @@ function StyleCatalogHeader({
   return (
     <div className="styles-catalog-chrome">
       <div className="styles-catalog-header">
-        {!standaloneCatalog && (
-          <h2 className="styles-catalog-title">{catalogExpanded ? 'Style explorer' : 'Styles'}</h2>
-        )}
+        {standaloneCatalog && <h2 className="styles-catalog-title">Styles</h2>}
         <StyleCatalogTabs model={model} />
+        <div className="styles-catalog-actions">
+          {!standaloneCatalog && (
+            <Button
+              variant="ghost"
+              size="icon"
+              type="button"
+              onClick={() => openStyleCatalog(!catalogExpanded)}
+              aria-label={catalogExpanded ? 'Collapse style catalog' : 'Expand style catalog'}
+              aria-pressed={catalogExpanded}
+              data-tooltip={catalogExpanded ? 'Dock panel' : 'Expand explorer'}
+              className="style-catalog-control style-catalog-icon"
+            >
+              {catalogExpanded ? (
+                <Collapse width={15} height={15} />
+              ) : (
+                <Expand width={15} height={15} />
+              )}
+            </Button>
+          )}
+          {!isPackLandingOpen && <StyleCatalogDisplayOptions model={model} />}
+          {standaloneCatalog && !isPackLandingOpen && (
+            <Button
+              variant="secondary"
+              type="button"
+              onClick={() => openStudioSettings('extensions')}
+            >
+              Manage packs
+            </Button>
+          )}
+          <StyleCatalogManagement model={model} />
+          {finishCatalog && (
+            <Button
+              variant="default"
+              type="button"
+              onClick={finishCatalog}
+              className="styles-explorer-done"
+            >
+              {selectionCount > 0
+                ? t(standaloneCatalog ? 'styleExplorer.useInCreate' : 'styleExplorer.useSelected', {
+                    count: selectionCount,
+                  })
+                : t('styleExplorer.backToCreate')}
+            </Button>
+          )}
+          {!standaloneCatalog && (
+            <Button
+              variant="ghost"
+              size="icon"
+              type="button"
+              data-close-style-catalog
+              aria-label="Close style catalog"
+              data-tooltip="Close"
+              onClick={closeStyleCatalog}
+              className="style-catalog-control style-catalog-icon"
+            >
+              <X width={15} height={15} />
+            </Button>
+          )}
+        </div>
+      </div>
+      <div className="styles-catalog-toolbar">
         <div className="styles-catalog-search">
           <Input
-            leading={<Search width={16} height={16} aria-hidden="true" />}
+            leading={<Search width={15} height={15} aria-hidden="true" />}
             containerClassName="styles-catalog-search-well"
             type="search"
             aria-label="Search styles"
             placeholder="Search styles…"
             value={searchQuery}
+            onClear={
+              searchQuery
+                ? () => {
+                    updateFilters({ searchQuery: '' });
+                  }
+                : undefined
+            }
+            clearLabel="Clear search"
             onChange={(event) => {
               const nextQuery = event.target.value;
               if (isPackLandingOpen) {
@@ -797,52 +868,6 @@ function StyleCatalogHeader({
             }}
           />
         </div>
-        {!standaloneCatalog && (
-          <StyleBrowseSwitch
-            catalogOpen
-            expanded={catalogExpanded}
-            onCatalog={() => openStyleCatalog(false)}
-            onExplore={() => openStyleCatalog(true)}
-          />
-        )}
-        {finishCatalog && (
-          <Button
-            variant="default"
-            type="button"
-            onClick={finishCatalog}
-            className={`styles-explorer-done ${selectionCount > 0 ? '' : ''}`}
-          >
-            {selectionCount > 0
-              ? t(standaloneCatalog ? 'styleExplorer.useInCreate' : 'styleExplorer.useSelected', {
-                  count: selectionCount,
-                })
-              : t('styleExplorer.backToCreate')}
-          </Button>
-        )}
-        {!isPackLandingOpen && <StyleCatalogDisplayOptions model={model} />}
-        {standaloneCatalog && !isPackLandingOpen && (
-          <Button
-            variant="secondary"
-            type="button"
-            onClick={() => openStudioSettings('extensions')}
-          >
-            Manage packs
-          </Button>
-        )}
-        <StyleCatalogManagement model={model} />
-        {!standaloneCatalog && (
-          <Button
-            variant="ghost"
-            type="button"
-            data-close-style-catalog
-            aria-label="Close style catalog"
-            onClick={closeStyleCatalog}
-            className="styles-catalog-close"
-          >
-            <X width={14} height={14} />
-            Close
-          </Button>
-        )}
       </div>
     </div>
   );
@@ -1064,6 +1089,7 @@ function StyleCatalogGroups({
               <StylePresetGroupSection
                 key={`${groupKey}:${gridColumns}:${styleScrollWidth}:${presets.length}`}
                 groupKey={groupKey}
+                showHeader={!isFlatStyleGroup}
                 title={
                   isFlatStyleGroup
                     ? 'All Styles'
@@ -1418,18 +1444,20 @@ function StyleCatalogFolder({
           </Button>
         </div>
       ) : null}
-      {/* Pack Header Info + Search Bar */}
-      <div
-        data-nav-open={isStyleNavigationPanelOpen ? 'true' : 'false'}
-        className={`style-folder-heading grid min-h-12 min-w-0 items-center gap-4 border-b border-[color:var(--wb-line)] px-4 py-2.5 sm:px-5 2xl:px-6 ${
-          isStyleNavigationPanelOpen ? 'lg:hidden' : 'lg:grid-cols-[40px_minmax(0,1fr)]'
-        }`}
-      >
-        <div className="hidden lg:block" aria-hidden="true" />
-        <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-          <StyleCategoryNavigation model={model} />
+      {/* Pack Header Info + Category Filter */}
+      {!model.isGlobalStyleBrowseTab || model.activeCategory ? (
+        <div
+          data-nav-open={isStyleNavigationPanelOpen ? 'true' : 'false'}
+          className={`style-folder-heading grid min-h-10 min-w-0 items-center gap-3 border-b border-[color:var(--wb-line)] px-3 py-1.5 sm:px-4 ${
+            isStyleNavigationPanelOpen ? 'lg:hidden' : 'lg:grid-cols-[40px_minmax(0,1fr)]'
+          }`}
+        >
+          <div className="hidden lg:block" aria-hidden="true" />
+          <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+            <StyleCategoryNavigation model={model} />
+          </div>
         </div>
-      </div>
+      ) : null}
 
       <div
         className={`style-folder-layout grid min-h-0 min-w-0 flex-1 gap-4 px-4 py-3 sm:px-5 2xl:px-6 ${

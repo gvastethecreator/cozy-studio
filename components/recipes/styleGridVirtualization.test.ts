@@ -1,16 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  STYLE_GRID_CARD_FOOTER_HEIGHT_PX,
   STYLE_GRID_WINDOW_TARGET_PRESET_COUNT,
   createStyleGridVirtualWindow,
   estimateStyleGridMountedPresetCount,
   estimateStyleGroupPlaceholderHeight,
   fitStyleGridColumns,
+  resolveAutoStyleGridColumns,
   resolveStyleGridColumns,
 } from './styleGridVirtualization';
 
 describe('styleGridVirtualization', () => {
-  it('fits more than 7 columns on a 2400px catalog at the 120px min card', () => {
+  it('fits at least 4 columns on docked widths and more than 7 on ultrawide', () => {
+    expect(resolveAutoStyleGridColumns(400)).toBeGreaterThanOrEqual(4);
+    expect(resolveAutoStyleGridColumns(540)).toBeGreaterThanOrEqual(4);
     expect(fitStyleGridColumns(2400)).toBeGreaterThan(7);
     expect(resolveStyleGridColumns('auto', fitStyleGridColumns(2400))).toBe(
       fitStyleGridColumns(2400),
@@ -56,7 +60,9 @@ describe('styleGridVirtualization', () => {
     });
 
     expect(firstWindow.startIndex).toBe(0);
-    expect(firstWindow.cardHeight).toBeCloseTo(firstWindow.cardWidth * (4 / 3) + 64);
+    expect(firstWindow.cardHeight).toBeCloseTo(
+      firstWindow.cardWidth * (4 / 3) + STYLE_GRID_CARD_FOOTER_HEIGHT_PX,
+    );
     expect(firstWindow.renderedPresetCount).toBeGreaterThanOrEqual(
       STYLE_GRID_WINDOW_TARGET_PRESET_COUNT,
     );

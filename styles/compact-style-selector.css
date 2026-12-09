@@ -850,9 +850,25 @@
 
 .styles-catalog-header {
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 12px;
-  padding: 10px 16px 8px;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px 4px;
+}
+
+.styles-catalog-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+}
+
+.styles-catalog-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 8px;
 }
 
 /* A single customUI well; this wrapper participates only in header layout. */
@@ -861,15 +877,14 @@
 .studio-experience .styles-catalog-panel[data-workspace-expanded='true'] .styles-catalog-search {
   display: flex;
   min-width: 0;
-  flex: 1 1 18rem;
-  max-width: 48rem;
-  height: 44px;
+  flex: 1 1 14rem;
+  max-width: none;
   padding: 0;
 }
 .styles-catalog-search .styles-catalog-search-well {
   flex: 1;
   min-width: 0;
-  min-height: 44px;
+  min-height: 36px;
 }
 .studio-experience .styles-catalog-search .styles-catalog-search-well input {
   min-width: 0;
@@ -880,26 +895,18 @@
   border-radius: 0;
   background: transparent;
   box-shadow: none;
-  font-size: 15px;
+  font-size: 13px;
   outline: none;
-}
-@container style-catalog (max-width: 620px) {
-  .studio-experience .styles-catalog-panel .styles-catalog-search,
-  .studio-experience .styles-catalog-panel[data-workspace-expanded='true'] .styles-catalog-search {
-    order: 2;
-    flex: 1 0 100%;
-    max-width: none;
-  }
 }
 
 .styles-catalog-tabs {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 4px;
   min-width: 0;
-  min-height: 44px;
+  min-height: 36px;
   height: auto;
-  padding: 4px 16px 8px;
+  padding: 0;
   overflow: visible;
 }
 
@@ -999,18 +1006,8 @@
 }
 
 @media (max-width: 1023px) {
-  .styles-catalog-header {
-    flex-wrap: wrap;
-  }
-
-  .styles-catalog-search {
-    flex: 1 1 12rem;
-    max-width: none;
-  }
-
   .styles-catalog-tabs {
     height: auto;
-    padding-bottom: 8px;
   }
 }
 
@@ -1151,8 +1148,9 @@
 }
 
 .style-catalog-control {
-  min-height: var(--studio-action-height);
-  gap: 6px;
+  min-height: 32px;
+  height: 32px;
+  gap: 5px;
   padding: 0 8px;
   font-size: var(--wbp-label);
   font-weight: 500;
@@ -1171,7 +1169,10 @@
   cursor: not-allowed;
 }
 .style-catalog-icon {
-  width: var(--studio-action-height);
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
   padding: 0;
 }
 .style-catalog-menu-action {
@@ -1338,15 +1339,16 @@
   opacity: 1;
 }
 
-/* Keep the virtual grid's 3:4 + 64px row contract. Extra footer room is
-   taken from the cropped preview, never from the action hit targets. */
+/* Keep the virtual grid's 3:4 + 36px compact single-row footer contract. */
 .style-preset-tile {
   container: style-card / inline-size;
 }
 .studio-experience .style-preset-tile .style-card-media {
-  aspect-ratio: auto;
-  height: 0;
-  padding-top: calc(133.333333% - 24px);
+  position: relative;
+  aspect-ratio: 3 / 4;
+  height: auto;
+  padding-top: 0;
+  overflow: hidden;
   border-radius: var(--wb-radius) var(--wb-radius) 0 0;
 }
 .studio-experience .style-preset-tile .style-card-image-hit[data-slot='button'] {
@@ -1354,60 +1356,88 @@
   min-height: 0;
   border-radius: 0;
 }
+.studio-experience .style-preset-tile .style-card-favorite-corner[data-slot='button'] {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 2;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.78));
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 150ms var(--wb-ease),
+    scale 150ms var(--wb-ease);
+}
+.studio-experience .style-preset-tile .style-card-favorite-corner[data-slot='button']:hover {
+  background: rgb(0 0 0 / 0.18);
+}
+.studio-experience
+  .style-preset-tile:is(:hover, :focus-within)
+  .style-card-favorite-corner[data-slot='button'] {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (hover: none), (pointer: coarse) {
+  .studio-experience .style-preset-tile .style-card-favorite-corner[data-slot='button'] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
 .studio-experience .style-preset-tile .style-card-footer {
-  height: 88px;
+  height: 36px;
   display: grid;
-  grid-template-rows: 44px 44px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px;
+  padding: 0 3px 0 7px;
   border-top: 0;
   box-shadow: inset 0 1px var(--wb-line);
   border-radius: 0 0 var(--wb-radius) var(--wb-radius);
 }
 .studio-experience .style-preset-tile .style-tile-caption {
-  height: 44px;
-  min-height: 44px;
-  padding: 0 8px;
-  font-size: 15px;
-  line-height: 18px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 2px;
+  justify-content: flex-start;
+  font-size: 11px;
+  line-height: 13px;
   white-space: normal;
-  font-weight: 400;
+  font-weight: 500;
 }
 .studio-experience .style-preset-tile .style-tile-caption > span {
-  line-height: 18px;
+  font-size: 11px;
+  line-height: 13px;
   white-space: normal;
 }
 .studio-experience .style-preset-tile .style-card-actions {
-  height: 44px;
-  align-items: stretch;
+  display: flex;
+  align-items: center;
+  height: auto;
 }
 .studio-experience .style-preset-tile .style-card-actions button[data-slot='button'] {
-  width: 100%;
-  min-width: 0;
-  height: 44px;
-  min-height: 44px;
+  width: 26px;
+  min-width: 26px;
+  height: 28px;
+  min-height: 28px;
   padding: 0;
+  border-radius: calc(var(--wb-radius) - 2px);
   color: var(--wb-muted);
 }
 .studio-experience
   .style-preset-tile
   .style-card-actions
-  button[data-slot='button'][aria-pressed='true'] {
-  color: var(--wb-accent);
-  background: var(--accent-tint);
-}
-@container style-card (max-width: 175px) {
-  .studio-experience .style-preset-tile .style-card-media {
-    padding-top: calc(133.333333% - 68px);
-  }
-  .studio-experience .style-preset-tile .style-card-footer {
-    height: 132px;
-    grid-template-rows: 44px 88px;
-  }
-  .studio-experience .style-preset-tile .style-card-actions {
-    height: 88px;
-    grid-auto-flow: row;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: repeat(2, 44px);
-  }
+  button[data-slot='button']:is(:hover, :focus-visible, [aria-expanded='true']) {
+  color: var(--wb-ink);
+  background: color-mix(in srgb, var(--wb-ink) 8%, transparent);
 }
 
 .studio-experience button[data-pack-cover] {

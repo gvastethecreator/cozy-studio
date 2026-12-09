@@ -8,8 +8,8 @@
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
-  gap: var(--stack-3);
-  padding: var(--stack-3) var(--panel-inset) 0;
+  gap: 8px;
+  padding: 10px var(--panel-inset) 0;
 }
 @supports (animation-timeline: scroll()) {
   .create-workspace .create-tool-body {
@@ -31,14 +31,55 @@
   overflow: visible;
   scrollbar-gutter: auto;
 }
+.studio-experience
+  .create-workspace
+  .create-tools.workbench-config
+  .create-tool-body:has(.create-prompt-input)
+  .create-tool-primary {
+  flex: 1 0 auto;
+  min-height: 0;
+}
+.studio-experience
+  .create-workspace
+  .create-tools.workbench-config
+  .create-tool-body:has(.create-prompt-input)
+  .create-prompt-section {
+  flex: 1 0 auto;
+  min-height: 0;
+}
+.studio-experience
+  .create-workspace
+  .create-tools.workbench-config
+  .create-tool-body:has(.create-prompt-input)
+  .create-composer {
+  flex: 1 0 auto;
+  min-height: 170px;
+}
+.studio-experience
+  .create-workspace
+  .create-tools.workbench-config
+  .create-tool-body:has(.create-prompt-input)
+  .create-prompt-input {
+  flex: 1 1 100px;
+  min-height: 96px;
+  max-height: none;
+}
+.studio-experience
+  .create-workspace
+  .create-tools.workbench-config
+  .create-tool-body:has(.create-prompt-input)
+  .create-tool-scroll {
+  flex: 0 0 auto;
+}
 .create-workspace .create-reference-list {
-  min-height: 80px;
+  min-height: 68px;
   gap: 8px;
   flex-wrap: nowrap;
 }
 .create-workspace .create-reference-list > div {
-  flex: 1 1 0;
+  flex: 0 1 auto;
   min-width: 0;
+  max-width: calc(100% - 76px);
 }
 .create-workspace .create-reference-list .reference-tray {
   display: flex;
@@ -48,11 +89,11 @@
   max-width: 100%;
 }
 .create-workspace .create-reference-list :is(.reference-item, .create-add-reference) {
-  width: 80px;
-  height: 80px;
-  flex: 0 0 80px;
-  min-width: 80px;
-  max-width: 80px;
+  width: 68px;
+  height: 68px;
+  flex: 0 0 68px;
+  min-width: 68px;
+  max-width: 68px;
 }
 .create-workspace .create-reference-list .reference-item > .reference-item-preview {
   width: 100%;
@@ -72,8 +113,8 @@
   display: block;
 }
 .create-workspace .create-tool-scroll {
-  gap: var(--stack-3);
-  padding: var(--stack-3) var(--panel-inset);
+  gap: 10px;
+  padding: 10px var(--panel-inset);
 }
 .create-workspace .create-tool-primary .create-prompt-section {
   flex: 0 0 auto;
@@ -84,21 +125,22 @@
   min-height: 0;
 }
 .create-workspace .create-tools .create-tool-body .create-prompt-input {
-  flex: 0 0 auto;
   min-height: 84px;
-  max-height: clamp(112px, 16vh, 180px);
   overflow-y: auto;
   scrollbar-gutter: stable;
 }
 /* Short windows keep Background and Style mix closer to the fold. */
 @media (max-height: 860px) {
-  .create-workspace .create-tools .create-tool-body .create-prompt-input {
-    min-height: 72px;
-    max-height: 96px;
+  .studio-experience
+    .create-workspace
+    .create-tools.workbench-config
+    .create-tool-body:has(.create-prompt-input)
+    .create-prompt-input {
+    min-height: 76px;
   }
 }
 .create-workspace .create-reference-area {
-  padding: var(--stack-2) var(--stack-3);
+  padding: 8px 10px;
 }
 .create-workspace .create-reference-heading {
   margin-bottom: var(--stack-1);
@@ -115,7 +157,7 @@
 .create-workspace .create-tool-footer {
   --create-control-gap: 8px;
   gap: var(--create-control-gap);
-  padding: var(--stack-3) var(--panel-inset);
+  padding: 10px var(--panel-inset);
 }
 .create-workspace .create-tool-footer > .create-output-grid {
   margin-bottom: 0;
@@ -132,12 +174,23 @@
 }
 .create-workspace
   .create-tool-footer
-  :is(.create-select-field, .create-tool-chip, .create-generate-button) {
-  height: 44px;
-  min-height: 44px;
+  :is(.create-select-field, .create-tool-chip, .create-stepper) {
+  height: var(--studio-compact-control-height, 34px);
+  min-height: var(--studio-compact-control-height, 34px);
 }
 .create-workspace .create-tool-footer .create-field > :is(div, [role='group']) {
-  min-height: 44px;
+  min-height: var(--studio-compact-control-height, 34px);
+}
+.create-workspace
+  .create-tool-footer
+  .create-tool-action-row
+  :is(.create-tuning-trigger, .create-generate-button) {
+  height: 36px;
+  min-height: 36px;
+}
+.create-workspace .create-tool-footer .create-tuning-trigger {
+  width: 36px;
+  min-width: 36px;
 }
 .create-workspace .create-tool-footer .create-generate-button {
   padding: 6px 10px;

@@ -95,9 +95,10 @@
   margin-top: 8px;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: var(--wb-control-height);
-  padding: 0 7px 0 8px;
+  gap: 6px;
+  height: var(--studio-compact-control-height, 34px);
+  min-height: var(--studio-compact-control-height, 34px);
+  padding: 0 10px;
   border: var(--wb-border-width) solid var(--wb-line);
   background: var(--wb-bar);
   border-radius: var(--wb-radius);
@@ -252,11 +253,12 @@
 
 .cs-empty {
   width: 100%;
-  height: var(--wb-control-height);
+  height: var(--studio-compact-control-height, 34px);
+  min-height: var(--studio-compact-control-height, 34px);
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  padding: 0 11px;
+  padding: 0 10px;
   gap: 8px;
   border: var(--wb-border-width) dashed var(--wb-line);
   border-radius: calc(var(--wb-radius) + 2px);
@@ -853,22 +855,30 @@
   flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 6px 10px 4px;
+  gap: 6px;
+  padding: 6px var(--panel-inset) 4px;
 }
 
 .styles-catalog-actions {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
+}
+
+.studio-experience .styles-catalog-panel .styles-catalog-actions :is(button, [data-slot='button']) {
+  width: var(--studio-toolbar-control-height, 30px);
+  min-width: var(--studio-toolbar-control-height, 30px);
+  height: var(--studio-toolbar-control-height, 30px);
+  min-height: var(--studio-toolbar-control-height, 30px);
+  padding: 0;
 }
 
 .styles-catalog-toolbar {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 10px 8px;
+  gap: 6px;
+  padding: 4px var(--panel-inset) 8px;
 }
 
 /* A single customUI well; this wrapper participates only in header layout. */
@@ -884,7 +894,8 @@
 .styles-catalog-search .styles-catalog-search-well {
   flex: 1;
   min-width: 0;
-  min-height: 36px;
+  height: 32px;
+  min-height: 32px;
 }
 .studio-experience .styles-catalog-search .styles-catalog-search-well input {
   min-width: 0;
@@ -1325,14 +1336,6 @@
 
   :is(.cs-popover, .cs-weight, .cs-preview)[data-keyboard] {
     transition: none;
-  }
-
-  :is(.cs-add, .cs-empty) > svg:last-child {
-    transition: rotate var(--dropdown-open-dur) var(--dropdown-ease);
-  }
-
-  :is(.cs-add, .cs-empty)[aria-expanded='true'] > svg:last-child {
-    rotate: 180deg;
   }
 }
 .style-preset-tile:is(:hover, :focus-within) [data-style-active-image-label] {

@@ -3,9 +3,9 @@
 
 .studio-toolbar-shell.vt-top-toolbar,
 .vt-top-toolbar.studio-toolbar-shell {
-  min-height: calc(var(--control-height-sm) + var(--space-4));
-  padding: var(--space-2) var(--gutter);
-  gap: var(--wbp-gap, 12px);
+  min-height: 44px;
+  padding: 6px var(--panel-inset);
+  gap: 8px;
   background: var(--wb-panel);
   border-bottom: var(--wb-border-width) solid var(--wb-line) !important;
   box-shadow: var(--control-shadow) !important;
@@ -18,17 +18,27 @@
   border: var(--wb-border-width) solid var(--wb-border) !important;
   box-shadow: none !important;
   border-radius: var(--wb-radius);
-  min-height: var(--wb-control-height);
+  height: 32px;
+  min-height: 32px;
   font-size: var(--wb-font-size);
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
 }
 
+.vt-top-toolbar .studio-icon-action {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+}
+
 .studio-toolbar-shell .studio-nav-tab {
   display: inline-flex;
   flex-shrink: 0;
-  height: var(--wb-control-height);
+  height: 32px;
+  min-height: 32px;
   align-items: center;
   padding: 0 var(--space-3);
   border: 0;

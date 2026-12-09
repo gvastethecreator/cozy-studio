@@ -37,6 +37,8 @@
   --wb-mono: var(--app-font-mono);
   --wb-ease: var(--motion-ease-out);
   --studio-action-height: var(--wb-control-height);
+  --studio-toolbar-control-height: 30px;
+  --studio-compact-control-height: 34px;
   --wba-panel-albedo: var(--surface-panel);
   --wba-control-albedo: var(--secondary);
   --wba-knob-albedo: var(--muted-foreground);

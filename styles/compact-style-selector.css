@@ -261,7 +261,7 @@
   border: var(--wb-border-width) dashed var(--wb-line);
   border-radius: calc(var(--wb-radius) + 2px);
   color: var(--wb-muted);
-  background: var(--wb-well);
+  background: var(--wb-bar);
   font-size: var(--wb-font-size);
 }
 

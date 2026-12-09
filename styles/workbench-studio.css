@@ -666,21 +666,23 @@
   justify-self: end;
   accent-color: var(--wb-accent);
 }
-.settings-accent-picker legend {
-  margin-bottom: 12px;
-  font-size: 14px;
-  font-weight: var(--app-font-weight);
+.settings-accent-picker {
+  align-items: start;
+}
+.settings-accent-picker > strong {
+  padding-top: 6px;
 }
 .settings-accent-picker > div {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 .settings-accent-option {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
-  padding: 8px 12px;
+  height: 32px;
+  padding: 0 10px;
   border: var(--wb-border-width) solid var(--wb-line);
   border-radius: var(--wb-radius);
   font-size: 12px;

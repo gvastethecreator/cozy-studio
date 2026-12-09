@@ -60,11 +60,18 @@ export function ImageOrganizationDialog({
         </header>
         <div className="space-y-5">
           <ImageTagsEditor images={images} workspaceId={workspaceId} onSaved={onSaved} />
-          <ImageCollectionsEditor
-            workspaceId={workspaceId}
-            imageIds={images.map((image) => image.id)}
-            onSaved={onSaved}
-          />
+          {workspaceId === '@all' ? (
+            <p className="rounded-[var(--wb-radius)] bg-[color:var(--wb-well)] px-3 py-2 text-xs text-[color:var(--wb-muted)]">
+              Collections belong to a single workspace. Select images from one workspace to add them
+              to a collection.
+            </p>
+          ) : (
+            <ImageCollectionsEditor
+              workspaceId={workspaceId}
+              imageIds={images.map((image) => image.id)}
+              onSaved={onSaved}
+            />
+          )}
         </div>
         <Button
           variant="secondary"

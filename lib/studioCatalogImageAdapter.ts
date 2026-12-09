@@ -123,6 +123,8 @@ export function materializeCatalogEntryImage(
     localPath: entry.filePath || undefined,
     sourceUrl,
     sourceExists: entry.sourceExists,
+    origin: entry.origin,
+    workspaceId: entry.workspaceId ?? undefined,
   };
 }
 

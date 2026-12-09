@@ -1,3 +1,4 @@
+import Tooltip from './StudioTooltip';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { organizeWithUndo } from '../hooks/useCatalogOrganization';
@@ -226,6 +227,7 @@ function OrganizationMenu({
   const search = parseCatalogSearch(query);
   const searchTags = new Set(search.tags);
   const isTag = kind === 'tag';
+  const isAllScope = workspaceId === '@all';
   const title = t(isTag ? 'library.organize.tags' : 'library.organize.collections');
   const Icon = isTag ? Hashtag : Folder;
   const changeCollection = async (action: () => Promise<unknown>) => {
@@ -269,29 +271,38 @@ function OrganizationMenu({
   return (
     <div className="relative">
       <Popover
-        open={open}
+        open={open && !(isAllScope && !isTag)}
         onOpenChange={(next) => {
+          if (isAllScope && !isTag) return;
           setOpen(next);
           setLimit(15);
           setFilter('');
           if (next) refresh();
         }}
       >
-        <PopoverTrigger
-          render={<Button variant="secondary" />}
-          ref={ref}
-          type="button"
-          aria-label={title}
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          className=" "
+        <Tooltip
+          content={isAllScope && !isTag ? 'Collections belong to a single workspace' : title}
+          position="bottom"
         >
-          {active?.emoji ? <span>{active.emoji}</span> : <Icon width={16} height={16} />}
-          <span className="hidden max-w-28 truncate text-xs lg:inline">
-            {active?.name ?? title}
-          </span>
-          {isTag && search.tags.length > 0 && <span className="text-xs">{search.tags.length}</span>}
-        </PopoverTrigger>
+          <PopoverTrigger
+            render={<Button variant="secondary" />}
+            ref={ref}
+            type="button"
+            disabled={isAllScope && !isTag}
+            aria-label={title}
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            className=" "
+          >
+            {active?.emoji ? <span>{active.emoji}</span> : <Icon width={16} height={16} />}
+            <span className="hidden max-w-28 truncate text-xs lg:inline">
+              {active?.name ?? title}
+            </span>
+            {isTag && search.tags.length > 0 && (
+              <span className="text-xs">{search.tags.length}</span>
+            )}
+          </PopoverTrigger>
+        </Tooltip>
         <PopoverContent
           side="bottom"
           align="start"

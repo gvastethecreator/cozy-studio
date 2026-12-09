@@ -104,6 +104,7 @@ export interface StudioCatalogStore {
   undoOrganize(operationId: string): CatalogOrganizeUndoResult | null;
   listOrganizeHistory(workspaceId: string, limit?: number): CatalogOrganizeHistoryEntry[];
   listTags(workspaceId: string): CatalogTag[];
+  listAllTags?: () => CatalogTag[];
   createTag(workspaceId: string, name: string, color: string | null): CatalogTag;
   updateTag(workspaceId: string, name: string, patch: CatalogTagPatch): CatalogTag | null;
 }
@@ -137,7 +138,7 @@ export async function createDefaultCatalogStore(): Promise<StudioCatalogStore> {
     listCatalogOrganizeHistory,
     updateCatalogCollection,
   } = collections;
-  const { listCatalogTags, createCatalogTag, updateCatalogTag } = tags;
+  const { listCatalogTags, listAllWorkspaceCatalogTags, createCatalogTag, updateCatalogTag } = tags;
   const withLiveCount = (collection: CatalogCollection): CatalogCollection =>
     collection.kind === 'smart'
       ? {
@@ -177,6 +178,7 @@ export async function createDefaultCatalogStore(): Promise<StudioCatalogStore> {
     undoOrganize: undoCatalogOrganize,
     listOrganizeHistory: listCatalogOrganizeHistory,
     listTags: listCatalogTags,
+    listAllTags: listAllWorkspaceCatalogTags,
     createTag: createCatalogTag,
     updateTag: updateCatalogTag,
   };

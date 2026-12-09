@@ -33,6 +33,7 @@ export interface StudioStatusBarProps {
     accent?: WorkspaceAccent | null;
     emoji?: string | null;
   };
+  isAllWorkspaces?: boolean;
   imageHistory?: {
     total: number;
     isLoading: boolean;
@@ -97,6 +98,7 @@ export function StudioStatusBar({
   providerUsage,
   commandCenter,
   activeWorkspace,
+  isAllWorkspaces = false,
   imageHistory,
   isQueueOpen,
   onToggleQueue,
@@ -226,16 +228,26 @@ export function StudioStatusBar({
           })}
       </ul>
 
-      {activeWorkspace ? (
+      {isAllWorkspaces || activeWorkspace ? (
         <Button
           variant="ghost"
           type="button"
           onClick={() => window.dispatchEvent(new Event(OPEN_WORKSPACE_SWITCHER))}
-          aria-label={`Workspace ${activeWorkspace.name || 'Default'}`}
+          aria-label={
+            isAllWorkspaces ? 'All workspaces' : `Workspace ${activeWorkspace?.name || 'Outputs'}`
+          }
           className="flex h-7 min-h-0 max-w-44 shrink-0 items-center gap-1.5 rounded-[var(--wb-radius)] px-2 text-xs text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
         >
-          <WorkspaceMark accent={activeWorkspace.accent} emoji={activeWorkspace.emoji} size="xs" />
-          <span className="truncate font-medium">{activeWorkspace.name || 'Default'}</span>
+          {!isAllWorkspaces ? (
+            <WorkspaceMark
+              accent={activeWorkspace?.accent}
+              emoji={activeWorkspace?.emoji}
+              size="xs"
+            />
+          ) : null}
+          <span className="truncate font-medium">
+            {isAllWorkspaces ? 'All workspaces' : activeWorkspace?.name || 'Outputs'}
+          </span>
         </Button>
       ) : null}
 

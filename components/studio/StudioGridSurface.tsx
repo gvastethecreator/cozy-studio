@@ -3,7 +3,7 @@ import type { LibraryFilters } from '../../hooks/useLibraryUrlState';
 import React, { useCallback, useRef, useState } from 'react';
 
 import type { WorkspaceAccent } from '../../packages/shared/src/workspaceContracts';
-import type { AspectRatio, GeneratedImage, GeneratedImageWithConfig } from '../../types';
+import type { AspectRatio, GeneratedImage, GeneratedImageWithConfig, Workspace } from '../../types';
 import { getCatalogRegenerateIssue } from '../../utils/catalogImageGenerationConfig';
 import { downloadMultipleImagesAsZip } from '../../utils/fileUtils';
 import { useToastUi } from '../../contexts/GlobalContext';
@@ -19,6 +19,7 @@ export interface StudioGridSurfaceProps {
   onOpenJobs?: () => void;
   activeWorkspaceId: string;
   activeWorkspaceAccent?: WorkspaceAccent | null;
+  workspaces?: Workspace[];
   allImages: GeneratedImage[];
   imagesWithConfig: GeneratedImageWithConfig[];
   selectedImageIds: string[];
@@ -70,6 +71,7 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
   onOpenJobs,
   activeWorkspaceId,
   activeWorkspaceAccent = null,
+  workspaces = [],
   allImages,
   imagesWithConfig,
   selectedImageIds,
@@ -203,6 +205,8 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
     handleClearWorkspace(activeWorkspaceId);
   }, [activeWorkspaceId, handleClearWorkspace]);
 
+  const libraryScopeKey = libraryFilters.scope === 'all' ? '@all' : activeWorkspaceId;
+
   return (
     <div className="flex-1 h-full relative overflow-hidden flex flex-col">
       {exportState && (
@@ -238,11 +242,12 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
           <ImageGrid
             libraryFilters={libraryFilters}
             onLibraryFiltersChange={onLibraryFiltersChange}
-            workspaceId={activeWorkspaceId}
+            workspaceId={libraryScopeKey}
             workspaceAccent={activeWorkspaceAccent}
+            workspaces={workspaces}
             onCreate={onCreate}
             onOpenJobs={onOpenJobs}
-            key={activeWorkspaceId}
+            key={libraryScopeKey}
             images={imagesWithConfig}
             selectedImageIds={selectedImageIds}
             selectedImages={selectedImages}

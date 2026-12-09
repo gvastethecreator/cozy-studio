@@ -43,7 +43,7 @@ export async function loadDurableWorkspacesFromApi(): Promise<{
   const remote = await listWorkspaces();
   const workspaces = remote.map(mapStudioWorkspaceToUi);
   if (!workspaces.some((workspace) => workspace.id === DEFAULT_WORKSPACE_ID)) {
-    workspaces.unshift({ id: DEFAULT_WORKSPACE_ID, name: 'Default', createdAt: Date.now() });
+    workspaces.unshift({ id: DEFAULT_WORKSPACE_ID, name: 'Outputs', createdAt: Date.now() });
   }
   const storedActiveId = await get<string>('app-active-workspace-id');
   return {

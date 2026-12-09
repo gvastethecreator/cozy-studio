@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import React from 'react';
 import {
   IconBriefcaseFilled as Briefcase,
+  IconLayoutGridFilled as AllWorkspacesIcon,
   IconSunFilled as Sun,
   IconMoonFilled as Moon,
 } from '@tabler/icons-react';
@@ -27,6 +28,8 @@ export interface HeaderToolbarProps {
   isGenerating: boolean;
   workspaces: WorkspaceWithThumbs[];
   activeWorkspaceId: string;
+  isAllWorkspaces?: boolean;
+  onSelectAllWorkspaces?: () => void;
   onSwitchWorkspace: (id: string) => void;
   onAddWorkspace: () => void;
   onDeleteWorkspace: (id: string) => void;
@@ -69,6 +72,8 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps & WorkspaceSheetState> = ({
   setWorkspaceOpen,
   workspaces,
   activeWorkspaceId,
+  isAllWorkspaces = false,
+  onSelectAllWorkspaces,
   onSwitchWorkspace,
   onAddWorkspace,
   onDeleteWorkspace,
@@ -151,6 +156,8 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps & WorkspaceSheetState> = ({
             setWorkspaceOpen={setWorkspaceOpen}
             workspaces={workspaces}
             activeWorkspaceId={activeWorkspaceId}
+            isAllWorkspaces={isAllWorkspaces}
+            onSelectAllWorkspaces={onSelectAllWorkspaces}
             onSwitchWorkspace={onSwitchWorkspace}
             onAddWorkspace={onAddWorkspace}
             onDeleteWorkspace={onDeleteWorkspace}
@@ -171,6 +178,8 @@ function WorkspaceMenu({
   setWorkspaceOpen: setIsWorkspaceOpen,
   workspaces,
   activeWorkspaceId,
+  isAllWorkspaces = false,
+  onSelectAllWorkspaces,
   onSwitchWorkspace,
   onAddWorkspace,
   onDeleteWorkspace,
@@ -181,6 +190,8 @@ function WorkspaceMenu({
   HeaderToolbarProps,
   | 'workspaces'
   | 'activeWorkspaceId'
+  | 'isAllWorkspaces'
+  | 'onSelectAllWorkspaces'
   | 'onSwitchWorkspace'
   | 'onAddWorkspace'
   | 'onDeleteWorkspace'
@@ -196,7 +207,7 @@ function WorkspaceMenu({
     setIsWorkspaceOpen(true);
   }, [setIsWorkspaceOpen]);
   const activeWorkspace = workspaces.find((workspace) => workspace.id === activeWorkspaceId);
-  const workspaceLabel = activeWorkspace?.name || 'Studio';
+  const workspaceLabel = isAllWorkspaces ? 'All workspaces' : activeWorkspace?.name || 'Outputs';
   React.useEffect(() => {
     const open = () => openWorkspace();
     window.addEventListener(OPEN_WORKSPACE_SWITCHER, open);
@@ -215,14 +226,20 @@ function WorkspaceMenu({
           aria-controls="studio-workspace-sheet"
           className="studio-command-surface  studio-hit-target flex h-8 w-auto cursor-pointer items-center justify-center gap-1.5 rounded px-2 transition-[color,background-color,border-color,opacity,transform]"
         >
-          <Briefcase width={15} height={15} />
+          {isAllWorkspaces ? (
+            <AllWorkspacesIcon width={15} height={15} />
+          ) : (
+            <Briefcase width={15} height={15} />
+          )}
           <span className="hidden text-xs text-[color:var(--wb-muted)] lg:inline">Workspace</span>
-          <WorkspaceMark
-            accent={activeWorkspace?.accent}
-            emoji={activeWorkspace?.emoji}
-            size="xs"
-            className="hidden lg:inline-flex"
-          />
+          {!isAllWorkspaces ? (
+            <WorkspaceMark
+              accent={activeWorkspace?.accent}
+              emoji={activeWorkspace?.emoji}
+              size="xs"
+              className="hidden lg:inline-flex"
+            />
+          ) : null}
           <span className="hidden max-w-28 truncate text-xs font-medium lg:inline">
             {workspaceLabel}
           </span>
@@ -246,6 +263,15 @@ function WorkspaceMenu({
             layout="compact"
             workspaces={workspaces}
             activeWorkspaceId={activeWorkspaceId}
+            isAllWorkspaces={isAllWorkspaces}
+            onSelectAllWorkspaces={
+              onSelectAllWorkspaces
+                ? () => {
+                    onSelectAllWorkspaces();
+                    setIsWorkspaceOpen(false);
+                  }
+                : undefined
+            }
             onSwitchWorkspace={(id) => {
               onSwitchWorkspace(id);
               setIsWorkspaceOpen(false);

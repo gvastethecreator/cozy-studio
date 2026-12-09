@@ -382,6 +382,7 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
                 activeWorkspace={shell.headerToolbar.props.workspaces.find(
                   (workspace) => workspace.id === shell.headerToolbar.props.activeWorkspaceId,
                 )}
+                isAllWorkspaces={shell.headerToolbar.props.isAllWorkspaces}
                 imageHistory={
                   isWorkspace
                     ? shell.history

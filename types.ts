@@ -1,5 +1,6 @@
 import React from 'react';
 import type {
+  CatalogOrigin,
   CodexHttpImageModel,
   CodexReasoningEffort,
   CodexServiceTier,
@@ -98,6 +99,8 @@ export interface GeneratedImage {
   localPath?: string;
   sourceUrl?: string;
   sourceExists?: boolean;
+  origin?: CatalogOrigin;
+  workspaceId?: string;
 }
 
 export interface GeneratedImageWithConfig extends GeneratedImage {

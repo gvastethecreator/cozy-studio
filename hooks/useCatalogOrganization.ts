@@ -36,10 +36,13 @@ function loadCatalogOrganization(workspaceId: string) {
   const key = `${organizationGeneration}:${workspaceId}`;
   const pending = pendingOrganization.get(key);
   if (pending) return pending;
-  const request = Promise.allSettled([
-    listCatalogTags(workspaceId),
-    listCatalogCollections(workspaceId),
-  ]);
+  const request =
+    workspaceId === '@all'
+      ? Promise.allSettled([
+          listCatalogTags('@all', { scope: 'all' }),
+          Promise.resolve(EMPTY_COLLECTIONS),
+        ])
+      : Promise.allSettled([listCatalogTags(workspaceId), listCatalogCollections(workspaceId)]);
   pendingOrganization.set(key, request);
   void request.then(() => pendingOrganization.delete(key));
   return request;

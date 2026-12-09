@@ -235,7 +235,10 @@ export function notifyCatalogOrganizationChanged(result?: CatalogOrganizeResult)
 /** A `CustomEvent<string>` with the workspace id of a new Catalog Entry. */
 export const CATALOG_WORKSPACE_SEEN = 'studio:catalog-workspace-seen';
 
-export function listCatalogTags(workspaceId: string) {
+export function listCatalogTags(workspaceId: string, options?: { scope?: 'all' }) {
+  if (options?.scope === 'all' || workspaceId === '@all') {
+    return request<CatalogTag[]>('/api/catalog/tags?scope=all');
+  }
   return request<CatalogTag[]>(
     `/api/catalog/tags?${new URLSearchParams({ workspace_id: workspaceId })}`,
   );

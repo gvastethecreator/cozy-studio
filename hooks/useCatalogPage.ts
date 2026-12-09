@@ -56,6 +56,7 @@ export function useCatalogPage({
   const [hasMore, setHasMore] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
+  const nextCursorRef = useRef<string | null>(null);
 
   const filtersRef = useLatestRef(filters);
   const filtersKey = createCatalogFilterKey(filters);
@@ -75,6 +76,7 @@ export function useCatalogPage({
     setIsLoading(enabled);
     setTotal(0);
     setHasMore(false);
+    nextCursorRef.current = null;
     setError(null);
     requestGate.invalidate();
     detailRequestsRef.current.clear();
@@ -105,13 +107,14 @@ export function useCatalogPage({
       token: CatalogRequestToken,
       requestFilters: CatalogQueryParams,
       propagateError = false,
+      cursor?: string | null,
     ) => {
       setIsLoading(true);
       setError(null);
       try {
         const page = await queryCatalogPage({
           ...requestFilters,
-          offset,
+          ...(cursor ? { cursor } : { offset }),
           limit: requestFilters.limit ?? pageSize,
         });
         if (!requestGate.isCurrent(token)) return;
@@ -124,6 +127,7 @@ export function useCatalogPage({
         );
         setTotal(page.total);
         setHasMore(page.hasMore);
+        nextCursorRef.current = page.nextCursor ?? null;
       } catch (loadError) {
         if (!requestGate.isCurrent(token)) return;
         const normalizedError = normalizeCatalogError(loadError);
@@ -192,6 +196,7 @@ export function useCatalogPage({
       setEntries([...new Map(refreshed.map((entry) => [entry.id, entry])).values()]);
       setTotal(page.total);
       setHasMore(page.hasMore);
+      nextCursorRef.current = page.nextCursor ?? null;
     } catch (error) {
       if (!requestGate.isCurrent(token)) return;
       const normalizedError = normalizeCatalogError(error);
@@ -217,7 +222,14 @@ export function useCatalogPage({
     if (!hasMore) return;
     const token = requestGate.beginAppend();
     if (!token) return;
-    await loadPage(entries.length, 'append', token, { ...filtersRef.current });
+    await loadPage(
+      entries.length,
+      'append',
+      token,
+      { ...filtersRef.current },
+      false,
+      nextCursorRef.current,
+    );
   }, [entries.length, filtersRef, hasMore, loadPage, requestGate]);
 
   const hydrateDetail = useCallback(

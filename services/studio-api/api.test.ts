@@ -239,7 +239,7 @@ describe('durable workspaces', () => {
       name: 'Concept',
       filter: {},
       sortOrder: 'newest',
-      styleScope: [{ packId: 'fixture_pack' }],
+      styleScope: [{ packId: 'fixture_ac' }],
       createdAt: '2026-01-02T00:00:00.000Z',
       updatedAt: '2026-01-02T00:00:00.000Z',
     });
@@ -248,7 +248,7 @@ describe('durable workspaces', () => {
       name: 'Concept',
       createdAt: Date.parse('2026-01-02T00:00:00.000Z'),
       updatedAt: '2026-01-02T00:00:00.000Z',
-      styleScope: [{ packId: 'fixture_pack' }],
+      styleScope: [{ packId: 'fixture_ac' }],
     });
   });
 });

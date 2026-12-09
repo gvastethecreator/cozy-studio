@@ -23,137 +23,147 @@ import {
   MagicWand as Wand2,
 } from 'iconoir-react';
 import type React from 'react';
+import { getInstalledStylePackSummary } from '../../lib/installedStylePacks';
+import { STYLE_PACK_ACCENTS, type StylePackAccent } from '../../packages/shared/src/extensions';
 import type { StyleCollection } from './styles/collections';
 import type { StyleTheme } from './StyleRecipeNavigationPanel';
 import { USER_STYLE_PACK_ID } from './userStyleRuntimeAdapter';
 
 const FAVORITES_PACK_ID = 'favorites';
 
-export const PACK_THEMES: Record<string, StyleTheme> = {
-  [USER_STYLE_PACK_ID]: {
+/** Generic accent palette for style packs and collections (ADR 0011). */
+export const STYLE_ACCENT_THEMES: Readonly<Record<StylePackAccent, StyleTheme>> = {
+  sky: {
     color: 'sky',
     bg: 'bg-sky-500',
     border: 'border-sky-500/2',
     text: 'text-[color:var(--wb-info)]',
   },
+  rose: {
+    color: 'rose',
+    bg: 'bg-rose-500',
+    border: 'border-rose-500/2',
+    text: 'text-[color:var(--wb-danger)]',
+  },
+  cyan: {
+    color: 'cyan',
+    bg: 'bg-cyan-500',
+    border: 'border-cyan-500/2',
+    text: 'text-cyan-400',
+  },
+  indigo: {
+    color: 'indigo',
+    bg: 'bg-indigo-500',
+    border: 'border-indigo-500/2',
+    text: 'text-indigo-400',
+  },
+  fuchsia: {
+    color: 'fuchsia',
+    bg: 'bg-fuchsia-500',
+    border: 'border-fuchsia-500/2',
+    text: 'text-fuchsia-400',
+  },
+  red: {
+    color: 'red',
+    bg: 'bg-red-600',
+    border: 'border-red-600/2',
+    text: 'text-red-500',
+  },
+  amber: {
+    color: 'amber',
+    bg: 'bg-amber-500',
+    border: 'border-amber-500/2',
+    text: 'text-[color:var(--wb-warning)]',
+  },
+  emerald: {
+    color: 'emerald',
+    bg: 'bg-emerald-500',
+    border: 'border-emerald-500/2',
+    text: 'text-[color:var(--wb-success)]',
+  },
+  violet: {
+    color: 'violet',
+    bg: 'bg-violet-500',
+    border: 'border-violet-500/2',
+    text: 'text-violet-400',
+  },
+  lime: {
+    color: 'lime',
+    bg: 'bg-lime-500',
+    border: 'border-lime-500/2',
+    text: 'text-lime-400',
+  },
+  blue: {
+    color: 'blue',
+    bg: 'bg-blue-500',
+    border: 'border-blue-500/2',
+    text: 'text-blue-400',
+  },
+  orange: {
+    color: 'orange',
+    bg: 'bg-orange-500',
+    border: 'border-orange-500/2',
+    text: 'text-orange-400',
+  },
+  pink: {
+    color: 'pink',
+    bg: 'bg-pink-500',
+    border: 'border-pink-500/2',
+    text: 'text-pink-400',
+  },
+  teal: {
+    color: 'teal',
+    bg: 'bg-teal-500',
+    border: 'border-teal-500/2',
+    text: 'text-teal-400',
+  },
+  green: {
+    color: 'green',
+    bg: 'bg-green-500',
+    border: 'border-green-500/2',
+    text: 'text-green-400',
+  },
+};
+
+export const PERSONAL_PACK_THEMES: Readonly<Record<string, StyleTheme>> = {
+  [USER_STYLE_PACK_ID]: STYLE_ACCENT_THEMES.sky,
   [FAVORITES_PACK_ID]: {
     color: 'rose',
     bg: 'bg-rose-600',
     border: 'border-rose-600/2',
     text: 'text-rose-500',
   },
-  fixture_pack: {
-    color: 'cyan',
-    bg: 'bg-cyan-500',
-    border: 'border-cyan-500/2',
-    text: 'text-cyan-400',
-  }, // Sample Pack A
-  fixture_pack: {
-    color: 'indigo',
-    bg: 'bg-indigo-500',
-    border: 'border-indigo-500/2',
-    text: 'text-indigo-400',
-  }, // Sample Pack B
-  fixture_pack: {
-    color: 'rose',
-    bg: 'bg-rose-500',
-    border: 'border-rose-500/2',
-    text: 'text-[color:var(--wb-danger)]',
-  }, // Sample Pack C
-  fixture_pack: {
-    color: 'fuchsia',
-    bg: 'bg-fuchsia-500',
-    border: 'border-fuchsia-500/2',
-    text: 'text-fuchsia-400',
-  }, // Sample Pack D
-  fixture_pack: {
-    color: 'red',
-    bg: 'bg-red-600',
-    border: 'border-red-600',
-    text: 'text-red-500',
-  }, // Anime & Manga Universes
-  fixture_pack: {
-    color: 'amber',
-    bg: 'bg-amber-500',
-    border: 'border-amber-500/2',
-    text: 'text-[color:var(--wb-warning)]',
-  }, // Sample Pack E
-  fixture_pack: {
-    color: 'emerald',
-    bg: 'bg-emerald-500',
-    border: 'border-emerald-500/2',
-    text: 'text-[color:var(--wb-success)]',
-  }, // Architecture & Interior
-  fixture_pack: {
-    color: 'violet',
-    bg: 'bg-violet-500',
-    border: 'border-violet-500/2',
-    text: 'text-violet-400',
-  }, // Sample Pack F
-  fixture_pack: {
-    color: 'lime',
-    bg: 'bg-lime-500',
-    border: 'border-lime-500/2',
-    text: 'text-lime-400',
-  }, // Sample Pack G
-  fixture_pack: {
-    color: 'blue',
-    bg: 'bg-blue-500',
-    border: 'border-blue-500/2',
-    text: 'text-blue-400',
-  }, // Sample Pack H
-  fixture_pack: {
-    color: 'orange',
-    bg: 'bg-orange-500',
-    border: 'border-orange-500/2',
-    text: 'text-orange-400',
-  }, // Miscellaneous & Fun
-  fixture_pack: {
-    color: 'emerald',
-    bg: 'bg-emerald-500',
-    border: 'border-emerald-500/2',
-    text: 'text-[color:var(--wb-success)]',
-  }, // Sample Pack I
-  fixture_pack: {
-    color: 'pink',
-    bg: 'bg-pink-500',
-    border: 'border-pink-500/2',
-    text: 'text-pink-400',
-  }, // Anime Character & Lifestyle
-  fixture_pack: {
-    color: 'violet',
-    bg: 'bg-violet-500',
-    border: 'border-violet-500/2',
-    text: 'text-violet-400',
-  }, // Catalog Pack
-  fixture_pack: {
-    color: 'teal',
-    bg: 'bg-teal-500',
-    border: 'border-teal-500/2',
-    text: 'text-teal-400',
-  }, // Sample Pack J
-  fixture_pack: {
-    color: 'rose',
-    bg: 'bg-rose-500',
-    border: 'border-rose-500/2',
-    text: 'text-[color:var(--wb-danger)]',
-  }, // Anime Classics & Prestige
-  fixture_pack: {
-    color: 'green',
-    bg: 'bg-green-500',
-    border: 'border-green-500/2',
-    text: 'text-green-400',
-  }, // Sample Pack K
 };
 
+const FALLBACK_ACCENTS: readonly StylePackAccent[] = STYLE_PACK_ACCENTS.filter(
+  (accent) => accent !== 'sky',
+);
+
+export function resolveStylePackAccent(packId: string): StylePackAccent {
+  if (packId === USER_STYLE_PACK_ID) return 'sky';
+  if (packId === FAVORITES_PACK_ID) return 'rose';
+  const declared = getInstalledStylePackSummary(packId)?.accent;
+  if (declared) return declared;
+  let hash = 2166136261;
+  for (let index = 0; index < packId.length; index += 1) {
+    hash ^= packId.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return FALLBACK_ACCENTS[(hash >>> 0) % FALLBACK_ACCENTS.length] ?? 'cyan';
+}
+
+export function getStylePackTheme(packId: string): StyleTheme {
+  return PERSONAL_PACK_THEMES[packId] ?? STYLE_ACCENT_THEMES[resolveStylePackAccent(packId)];
+}
+
 export const COLLECTION_FAMILY_THEMES: Record<string, StyleTheme> = {
-  personal: PACK_THEMES[USER_STYLE_PACK_ID],
-  capture_reality: PACK_THEMES.fixture_pack,
-  screen_motion: PACK_THEMES.fixture_pack,
-  illustration_art_media: PACK_THEMES.fixture_pack,
-  design_assets_materials: PACK_THEMES.fixture_pack,
-  worlds_genres: PACK_THEMES.fixture_pack,
-  experimental_play: PACK_THEMES.fixture_pack,
+  personal: STYLE_ACCENT_THEMES.sky,
+  capture_reality: STYLE_ACCENT_THEMES.cyan,
+  screen_motion: STYLE_ACCENT_THEMES.indigo,
+  illustration_art_media: STYLE_ACCENT_THEMES.fuchsia,
+  design_assets_materials: STYLE_ACCENT_THEMES.lime,
+  worlds_genres: STYLE_ACCENT_THEMES.teal,
+  experimental_play: STYLE_ACCENT_THEMES.blue,
 };
 
 export function getStyleCollectionIcon(icon: string, size = 18): React.ReactNode {
@@ -213,5 +223,5 @@ export function getStyleCollectionIcon(icon: string, size = 18): React.ReactNode
 }
 
 export function getStyleCollectionTheme(collection: StyleCollection): StyleTheme {
-  return COLLECTION_FAMILY_THEMES[collection.familyId] ?? PACK_THEMES.fixture_pack;
+  return COLLECTION_FAMILY_THEMES[collection.familyId] ?? STYLE_ACCENT_THEMES.cyan;
 }

@@ -15,16 +15,16 @@ import type { StylePresetCatalogSearchIndex } from './stylePresetManifests';
 
 const index: StylePresetCatalogSearchIndex = {
   packs: [
-    { id: 'fixture_pack', name: 'Photography', presetCount: 2 },
-    { id: 'fixture_pack', name: 'Art', presetCount: 1 },
+    { id: 'fixture_a', name: 'Photography', presetCount: 2 },
+    { id: 'fixture_f', name: 'Art', presetCount: 1 },
   ],
   totalPresetCount: 3,
   presets: [
     {
       id: 'SPXA-001',
       name: 'Silver Grain',
-      ref: 'fixture_pack/SPXA-001.yaml',
-      packId: 'fixture_pack',
+      ref: 'fixture_a/SPXA-001.yaml',
+      packId: 'fixture_a',
       packName: 'Photography',
       categoryId: 'film',
       categoryName: 'Film Stocks',
@@ -35,8 +35,8 @@ const index: StylePresetCatalogSearchIndex = {
     {
       id: 'SPXA-002',
       name: 'Noir Lighting',
-      ref: 'fixture_pack/SPXA-002.yaml',
-      packId: 'fixture_pack',
+      ref: 'fixture_a/SPXA-002.yaml',
+      packId: 'fixture_a',
       packName: 'Photography',
       categoryId: 'light',
       categoryName: 'Lighting',
@@ -47,8 +47,8 @@ const index: StylePresetCatalogSearchIndex = {
     {
       id: 'SPXF-001',
       name: 'Linocut',
-      ref: 'fixture_pack/SPXF-001.yaml',
-      packId: 'fixture_pack',
+      ref: 'fixture_f/SPXF-001.yaml',
+      packId: 'fixture_f',
       packName: 'Art',
       categoryId: 'print',
       categoryName: 'Print',
@@ -71,23 +71,23 @@ describe('compactStyleCatalog', () => {
     ).toEqual([]);
     expect(
       planCompactStyleCatalogPackIds({
-        route: { view: 'styles', packId: 'fixture_pack', categoryId: 'film' },
+        route: { view: 'styles', packId: 'fixture_a', categoryId: 'film' },
         query: '',
         packSummaries: index.packs,
       }),
-    ).toEqual(['fixture_pack']);
+    ).toEqual(['fixture_a']);
     expect(
       planCompactStyleCatalogPackIds({
         route: { view: 'all' },
         query: 'grain',
         packSummaries: index.packs,
       }),
-    ).toEqual(['fixture_pack', 'fixture_pack']);
+    ).toEqual(['fixture_a', 'fixture_f']);
     expect(
-      compactStyleParentRoute({ view: 'styles', packId: 'fixture_pack', categoryId: 'film' }),
+      compactStyleParentRoute({ view: 'styles', packId: 'fixture_a', categoryId: 'film' }),
     ).toEqual({
       view: 'categories',
-      packId: 'fixture_pack',
+      packId: 'fixture_a',
     });
   });
 
@@ -120,7 +120,7 @@ describe('compactStyleCatalog', () => {
     expect(
       filterCompactStyleCatalog({
         index,
-        route: { view: 'categories', packId: 'fixture_pack' },
+        route: { view: 'categories', packId: 'fixture_a' },
         query: '',
         favorites: [],
       }).map((item) => item.id),
@@ -129,7 +129,7 @@ describe('compactStyleCatalog', () => {
       groupCompactStylePresetsByCategory(
         filterCompactStyleCatalog({
           index,
-          route: { view: 'categories', packId: 'fixture_pack' },
+          route: { view: 'categories', packId: 'fixture_a' },
           query: '',
           favorites: [],
         }),
@@ -140,7 +140,7 @@ describe('compactStyleCatalog', () => {
     ]);
     expect(
       compactStyleMenuTitle({
-        route: { view: 'categories', packId: 'fixture_pack' },
+        route: { view: 'categories', packId: 'fixture_a' },
         query: '',
         resultCount: 0,
         packs: index.packs,
@@ -150,9 +150,9 @@ describe('compactStyleCatalog', () => {
 
   it('lists only the workspace project styles on the project route', () => {
     const projectScope = [
-      { packId: 'fixture_pack', category: 'Lighting' },
-      { packId: 'fixture_pack', presetId: 'SPXF-001' },
-      { packId: 'fixture_pack' },
+      { packId: 'fixture_a', category: 'Lighting' },
+      { packId: 'fixture_f', presetId: 'SPXF-001' },
+      { packId: 'fixture_az' },
     ];
     expect(
       planCompactStyleCatalogPackIds({
@@ -161,7 +161,7 @@ describe('compactStyleCatalog', () => {
         packSummaries: index.packs,
         projectScope,
       }),
-    ).toEqual(['fixture_pack', 'fixture_pack']);
+    ).toEqual(['fixture_a', 'fixture_f']);
     expect(
       filterCompactStyleCatalog({
         index,
@@ -202,8 +202,8 @@ describe('compactStyleCatalog', () => {
       'user-1',
     ]);
     expect(listCompactStylePacks(index.packs, extra).map((pack) => pack.id)).toEqual([
-      'fixture_pack',
-      'fixture_pack',
+      'fixture_a',
+      'fixture_f',
       'user_styles',
     ]);
   });

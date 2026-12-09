@@ -22,7 +22,7 @@ function installed(packId: string): ExtensionManifest {
   };
 }
 
-beforeAll(() => registerInstalledStylePacks([installed('fixture_pack'), installed('fixture_pack')]));
+beforeAll(() => registerInstalledStylePacks([installed('fixture_b'), installed('fixture_a')]));
 import {
   chunkStyleRuntimePackIds,
   resolveRequiredStyleRuntimePackIds,
@@ -32,11 +32,11 @@ describe('resolveRequiredStyleRuntimePackIds', () => {
   it('deduplicates focused packs and rejects non-runtime tabs', () => {
     expect(
       resolveRequiredStyleRuntimePackIds({
-        requiredPackIds: ['fixture_pack', 'favorites', 'fixture_pack', 'fixture_pack'],
+        requiredPackIds: ['fixture_a', 'favorites', 'fixture_a', 'fixture_b'],
         loadAll: false,
       }),
-    ).toEqual(['fixture_pack', 'fixture_pack']);
-    expect(STYLE_RUNTIME_PACK_SUMMARIES.map((pack) => pack.id)).toEqual(['fixture_pack', 'fixture_pack']);
+    ).toEqual(['fixture_a', 'fixture_b']);
+    expect(STYLE_RUNTIME_PACK_SUMMARIES.map((pack) => pack.id)).toEqual(['fixture_a', 'fixture_b']);
   });
 
   it('returns the canonical summary order for all-pack views', () => {
@@ -46,9 +46,11 @@ describe('resolveRequiredStyleRuntimePackIds', () => {
   });
 
   it('loads global browse packs in small batches', () => {
-    expect(chunkStyleRuntimePackIds(['fixture_pack', 'fixture_pack', 'fixture_pack', 'fixture_pack'], 2)).toEqual([
-      ['fixture_pack', 'fixture_pack'],
-      ['fixture_pack', 'fixture_pack'],
+    expect(
+      chunkStyleRuntimePackIds(['fixture_a', 'fixture_b', 'fixture_c', 'fixture_d'], 2),
+    ).toEqual([
+      ['fixture_a', 'fixture_b'],
+      ['fixture_c', 'fixture_d'],
     ]);
   });
 });

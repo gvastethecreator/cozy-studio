@@ -1,5 +1,7 @@
 import { createStyleBrowserProcessedData } from './styleBrowserRenderPlan';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { registerInstalledStylePacks } from '../../lib/installedStylePacks';
+import type { ExtensionManifest } from '../../packages/shared/src/extensions';
 import { buildRecipeProviderDirectives, getRecipeModule } from '../../lib/recipeModules';
 import { buildStylePromptText } from './stylePromptText';
 import {
@@ -122,7 +124,7 @@ describe('curation end-to-end boundaries', () => {
   });
 
   it('does not infer photographic negatives from pack ownership', () => {
-    for (const packId of ['fixture_pack', 'fixture_pack', 'fixture_pack']) {
+    for (const packId of ['fixture_pack_a', 'fixture_pack_b', 'fixture_pack_c']) {
       const plan = createSelectedStylesGenerationPlan({
         slots: [{ ...slot, packId }],
         hasReferenceImages: false,
@@ -132,26 +134,85 @@ describe('curation end-to-end boundaries', () => {
   });
 
   it('searches new labels without changing canonical grouping keys', () => {
+    const manifest: ExtensionManifest = {
+      schemaVersion: 1,
+      id: 'example.pack-a',
+      kind: 'style-pack',
+      version: '1.0.0',
+      studio: '>=0.0.0',
+      title: 'Fixture Pack',
+      files: {
+        pack: 'pack.json',
+        runtime: 'runtime.json',
+        search: 'search.json',
+        thumbnails: 'thumbnails.json',
+      },
+      stylePack: {
+        id: 'fixture_pack_a',
+        name: 'Fixture Pack',
+        description: '',
+        presetCount: 1,
+        categoryDisplayNames: { '2. Lighting Techniques': 'Light studies' },
+      },
+      assets: [],
+    };
+    registerInstalledStylePacks([manifest]);
     const fixture = { ...slot.preset, category: '2. Lighting Techniques' };
     const result = createStyleBrowserProcessedData({
-      activePack: { id: 'fixture_pack', name: 'Photos', description: '', presets: [fixture] },
-      currentPackId: 'fixture_pack',
+      activePack: {
+        id: 'fixture_pack_a',
+        name: 'Fixture Pack',
+        description: '',
+        presets: [fixture],
+      },
+      currentPackId: 'fixture_pack_a',
       favoritesPackId: 'favorites',
       favoritePresets: [],
       favoriteIds: [],
       searchQuery: 'light studies',
       sortOrder: 'source',
       showFavoritesOnly: false,
-      searchTagsForPreset: (preset) => [getStyleCategoryDisplayName('fixture_pack', preset.category!)],
+      searchTagsForPreset: (preset) => [
+        getStyleCategoryDisplayName('fixture_pack_a', preset.category!),
+      ],
     });
     expect(Object.keys(result.groups)).toEqual(['2. Lighting Techniques']);
     expect(result.flatPresets.map((preset) => preset.id)).toEqual(['fixture']);
   });
 
   it('resolves display labels with actual pack ownership, never by preset ID prefixes', () => {
-    expect(getStyleCategoryDisplayName('fixture_pack', '2. Lighting Techniques')).toBe('Light studies');
+    const manifest: ExtensionManifest = {
+      schemaVersion: 1,
+      id: 'example.pack-a',
+      kind: 'style-pack',
+      version: '1.0.0',
+      studio: '>=0.0.0',
+      title: 'Fixture Pack',
+      files: {
+        pack: 'pack.json',
+        runtime: 'runtime.json',
+        search: 'search.json',
+        thumbnails: 'thumbnails.json',
+      },
+      stylePack: {
+        id: 'fixture_pack_a',
+        name: 'Fixture Pack',
+        description: '',
+        presetCount: 1,
+        categoryDisplayNames: { '2. Lighting Techniques': 'Light studies' },
+      },
+      assets: [],
+    };
+    registerInstalledStylePacks([manifest]);
+    expect(getStyleCategoryDisplayName('fixture_pack_a', '2. Lighting Techniques')).toBe(
+      'Light studies',
+    );
     expect(getStyleCategoryDisplayName('unknown', '2. Lighting Techniques')).toBe(
       '2. Lighting Techniques',
     );
   });
+});
+
+afterEach(() => {
+  registerInstalledStylePacks([]);
 });

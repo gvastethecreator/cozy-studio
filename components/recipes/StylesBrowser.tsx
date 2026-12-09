@@ -21,7 +21,6 @@ import { useLatestRef } from '../../hooks/useLatestRef';
 import {
   getStyleCategoryImage,
   getStyleThumbnail,
-  STYLE_CATEGORY_PREVIEWS,
   resolveStyleDefaultImageVariantThumbnails,
 } from '../../lib/styleThumbnailCatalog';
 import { styleCategoryImageKey } from '../../lib/recipeAssetKeys';
@@ -30,6 +29,7 @@ import { hasStylePresetIdentity } from '../../lib/recipeIdentity';
 import {
   getStyleLandingFolder,
   stylePackIdsCopyingFrom,
+  stylePackIdsWithArchivedPresets,
   stylePresetCopySources,
   subscribeInstalledStylePacks,
 } from '../../lib/installedStylePacks';
@@ -93,9 +93,11 @@ import { useStyleBrowserNavigation } from './useStyleBrowserNavigation';
 import { projectActiveStylePack } from './styleActivePackProjection';
 import { groupStyleResultImagesByPreset } from './styleResultImagesByPreset';
 import {
-  PACK_THEMES,
+  PERSONAL_PACK_THEMES,
+  STYLE_ACCENT_THEMES,
   getStyleCollectionIcon,
   getStyleCollectionTheme,
+  getStylePackTheme,
 } from './styleNavigationPresentation';
 import { getPackIcon } from './stylePackIcons';
 import type {
@@ -162,7 +164,7 @@ function styleRuntimePackIds() {
   return styleRuntimePackIdsCache;
 }
 function defaultStylePackId() {
-  return styleRuntimePackIds()[0] ?? 'fixture_pack';
+  return styleRuntimePackIds()[0] ?? '';
 }
 let styleTabRouteOptionsCache: StyleTabRouteOptions | null = null;
 subscribeInstalledStylePacks(() => {
@@ -254,8 +256,7 @@ function createStylePresetVisualState({
     ? (getStyleThumbnail(styleCategoryImageKey(presetPackId, preset.category)) ??
       getStyleCategoryImage(styleCategoryImageKey(presetPackId, preset.category)))
     : undefined;
-  const previewImage =
-    categoryImage || (preset.category ? STYLE_CATEGORY_PREVIEWS[preset.category] : undefined);
+  const previewImage = categoryImage;
 
   return {
     presetPackName,
@@ -477,9 +478,9 @@ function resolveCatalogTheme(
   allCategories: boolean,
 ) {
   if (collection) return getStyleCollectionTheme(collection);
-  if (allCards) return PACK_THEMES.fixture_pack;
-  if (allCategories) return PACK_THEMES.fixture_pack;
-  return PACK_THEMES[packId] || PACK_THEMES.fixture_pack;
+  if (allCards) return STYLE_ACCENT_THEMES.amber;
+  if (allCategories) return STYLE_ACCENT_THEMES.blue;
+  return getStylePackTheme(packId);
 }
 
 function useArchivedStyleFavorites(
@@ -490,9 +491,8 @@ function useArchivedStyleFavorites(
 ) {
   const retiredFavoriteIds = useMemo(() => {
     if (currentPackId !== FAVORITES_PACK_ID || normalizedStyleSearchQuery) return [];
-    return favorites.filter(
-      (presetId) => !presetPackIdById.has(presetId) && /^SP(?:14|15)-\d{3}$/.test(presetId),
-    );
+    if (stylePackIdsWithArchivedPresets().length === 0) return [];
+    return favorites.filter((presetId) => !presetPackIdById.has(presetId));
   }, [currentPackId, favorites, normalizedStyleSearchQuery, presetPackIdById]);
   const [archivedFavoriteEntries, setArchivedFavoriteEntries] = useState<
     ArchivedStylePresetEntry[]
@@ -1579,7 +1579,7 @@ function useStylesBrowserController({
             displayName: `Archived · ${getStyleRuntimePresetDisplayName(preset)}`,
           }
         : preset;
-      const presetTheme = PACK_THEMES[presetPackId] || activeTheme;
+      const presetTheme = presetPackId ? getStylePackTheme(presetPackId) : activeTheme;
       return (
         <StylePresetCard
           key={preset.id}
@@ -1657,7 +1657,7 @@ function useStylesBrowserController({
         caption: 'Global',
         countLabel: `${globalStyleCategoryCount}`,
         tabId: ALL_STYLE_CATEGORIES_TAB_ID,
-        theme: PACK_THEMES.fixture_pack,
+        theme: STYLE_ACCENT_THEMES.blue,
         icon: <Layers width={14} height={14} />,
       },
       {
@@ -1666,7 +1666,7 @@ function useStylesBrowserController({
         caption: 'Global',
         countLabel: `${globalStylePresetCount}`,
         tabId: ALL_STYLE_CARDS_TAB_ID,
-        theme: PACK_THEMES.fixture_pack,
+        theme: STYLE_ACCENT_THEMES.amber,
         icon: <LayoutGrid width={14} height={14} />,
       },
     ];
@@ -1692,7 +1692,7 @@ function useStylesBrowserController({
         caption: 'Personal',
         countLabel: `${userStylePresets.length}`,
         tabId: USER_STYLE_PACK_ID,
-        theme: PACK_THEMES[USER_STYLE_PACK_ID],
+        theme: PERSONAL_PACK_THEMES[USER_STYLE_PACK_ID],
         icon: <Sparkles width={14} height={14} />,
       },
       {
@@ -1701,7 +1701,7 @@ function useStylesBrowserController({
         caption: 'Personal',
         countLabel: `${favorites.length}`,
         tabId: FAVORITES_PACK_ID,
-        theme: PACK_THEMES[FAVORITES_PACK_ID],
+        theme: PERSONAL_PACK_THEMES[FAVORITES_PACK_ID],
         icon: <Heart width={14} height={14} fill="currentColor" />,
       },
     ];
@@ -1739,7 +1739,7 @@ function useStylesBrowserController({
         id: 'source',
         title: 'Source',
         items: STYLE_RUNTIME_PACK_SUMMARIES.map((pack) => {
-          const theme = PACK_THEMES[pack.id] ?? PACK_THEMES.fixture_pack;
+          const theme = getStylePackTheme(pack.id);
           return {
             id: `source:${pack.id}`,
             label: pack.name,

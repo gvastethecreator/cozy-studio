@@ -41,7 +41,7 @@ describe('userStyleDraftBuilders', () => {
 
   it('clones a runtime preset into a user style input', () => {
     const session = prepareUserStyleEditorSession(
-      { kind: 'clone', preset, packId: 'fixture_pack', packName: 'Graphic Novel' },
+      { kind: 'clone', preset, packId: 'fixture_d', packName: 'Graphic Novel' },
       [],
     )!;
     const input = createUserStyleInputFromDraft(session.draft, session.source);
@@ -57,7 +57,7 @@ describe('userStyleDraftBuilders', () => {
       {
         kind: 'clone',
         preset: { ...preset, displayName: 'Graphic Circuit System' },
-        packId: 'fixture_pack',
+        packId: 'fixture_d',
         packName: 'Graphic Novel',
       },
       [],
@@ -74,7 +74,7 @@ describe('userStyleDraftBuilders', () => {
   it('turns selected style layers into a saved blend draft', () => {
     const slot: SelectedStyleSlot = {
       preset,
-      packId: 'fixture_pack',
+      packId: 'fixture_d',
       packName: 'Graphic Novel',
       strength: 0.75,
       enabled: true,

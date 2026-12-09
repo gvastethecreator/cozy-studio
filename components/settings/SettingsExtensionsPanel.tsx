@@ -471,6 +471,7 @@ export function SettingsExtensionsPanel() {
         return {
           key: `installed:${extension.id}`,
           packId: extension.stylePack.id,
+          icon: extension.stylePack.icon,
           version: extension.version,
           title: extension.title,
           subtitle: `${formatCount(count, 'style', 'styles')} included${
@@ -494,6 +495,7 @@ export function SettingsExtensionsPanel() {
             .map((extension) => ({
               key: `remote:${source.id}:${extension.id}`,
               packId: extension.id,
+              icon: extension.icon,
               version: extension.version,
               title: extension.title,
               subtitle: `${statusLabel(extension)} · ${formatBytes(extension.bytes)}`,

@@ -14,11 +14,7 @@ import {
   Copy,
   TextBox as TextPlus,
 } from 'iconoir-react';
-import {
-  getStyleCategoryImage,
-  getStyleThumbnail,
-  STYLE_CATEGORY_PREVIEWS,
-} from '../../lib/styleThumbnailCatalog';
+import { getStyleCategoryImage, getStyleThumbnail } from '../../lib/styleThumbnailCatalog';
 import { styleCategoryImageKey } from '../../lib/recipeAssetKeys';
 import { resolveStylePreviewImage } from '../../lib/stylePresetVisuals';
 import { getLanguage, useT } from '../../lib/i18n';
@@ -458,7 +454,7 @@ function StyleCatalogSearchResults({
               );
               const resultImageFromPreview = resolveStylePreviewImage({
                 categoryImage,
-                categoryPreviewImage: STYLE_CATEGORY_PREVIEWS[result.categoryName],
+                categoryPreviewImage: undefined,
               });
               const resultImage = resultImageFromDefault || resultImageFromPreview;
               const resultImageIsPreview =

@@ -616,7 +616,7 @@ describe('Library archives', () => {
     const database = openLibrary(path.join(root, 'library.sqlite'), root);
     try {
       const workspace = createWorkspaceInDb(database, { name: 'Sprites', sortOrder: 'oldest' });
-      const styleScope = [{ packId: 'fixture_pack' }, { packId: 'fixture_pack', presetId: 'SPZB-103' }];
+      const styleScope = [{ packId: 'fixture_ac' }, { packId: 'fixture_az', presetId: 'SPZB-103' }];
       updateWorkspaceInDb(database, workspace.id, { styleScope });
       const png = await sharp({
         create: { width: 2, height: 2, channels: 4, background: '#aa3300' },
@@ -692,7 +692,7 @@ describe('Library archives', () => {
           database,
           library: { id: LIBRARY_ID, path: root },
           publishEvent: (type, payload) => events.push({ type, payload }),
-          installedStylePackIds: async () => new Set(['fixture_pack']),
+          installedStylePackIds: async () => new Set(['fixture_ac']),
         }),
       );
       expect((await app.request('/api/workspaces/unknown/export')).status).toBe(404);
@@ -734,10 +734,10 @@ describe('Library archives', () => {
         workspace: {
           name: 'Sprites (imported)',
           sortOrder: 'oldest',
-          styleScope: [{ packId: 'fixture_pack' }],
+          styleScope: [{ packId: 'fixture_ac' }],
         },
         missing: manifest.missing,
-        skippedStylePacks: ['fixture_pack'],
+        skippedStylePacks: ['fixture_az'],
       });
       expect(result.workspace.id).not.toBe(workspace.id);
       const rows = (

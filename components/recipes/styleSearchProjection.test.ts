@@ -28,26 +28,26 @@ describe('styleSearchProjection', () => {
     expect(
       resolveStylePresetCatalogSearchPackIds({
         packSummaries: [
-          { id: 'fixture_pack', name: 'Pack 1', presetCount: 1 },
-          { id: 'fixture_pack', name: 'Pack 2', presetCount: 10 },
+          { id: 'fixture_a', name: 'Pack 1', presetCount: 1 },
+          { id: 'fixture_b', name: 'Pack 2', presetCount: 10 },
         ],
         filters,
       }),
-    ).toEqual(['fixture_pack', 'fixture_pack']);
+    ).toEqual(['fixture_a', 'fixture_b']);
     expect(STYLE_SEARCH_TASK_FILTERS.map((filter) => filter.id)).toContain('style_preset_card');
   });
 
   it('projects loaded search-index results through the same filter contract', () => {
     const results = searchStylePresetCatalogIndex(
       {
-        packs: [{ id: 'fixture_pack', name: 'Pack 1', presetCount: 2 }],
+        packs: [{ id: 'fixture_a', name: 'Pack 1', presetCount: 2 }],
         totalPresetCount: 2,
         presets: [
           {
             id: 'SPXA-001',
             name: 'Ink Study',
-            ref: 'fixture_pack/SPXA-001.yaml',
-            packId: 'fixture_pack',
+            ref: 'fixture_a/SPXA-001.yaml',
+            packId: 'fixture_a',
             packName: 'Pack 1',
             categoryId: 'ink',
             categoryName: 'Ink',
@@ -58,8 +58,8 @@ describe('styleSearchProjection', () => {
           {
             id: 'SPXA-002',
             name: 'Oil Study',
-            ref: 'fixture_pack/SPXA-002.yaml',
-            packId: 'fixture_pack',
+            ref: 'fixture_a/SPXA-002.yaml',
+            packId: 'fixture_a',
             packName: 'Pack 1',
             categoryId: 'paint',
             categoryName: 'Paint',

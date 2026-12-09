@@ -9,6 +9,8 @@ import { getPackIcon } from '../recipes/stylePackIcons';
 export interface BrowsablePack {
   key: string;
   packId: string;
+  /** Generic Studio icon key declared by the extension manifest or release index. */
+  icon?: string;
   /** Pack version; a new release gets a fresh preview. */
   version: string;
   title: string;
@@ -128,7 +130,11 @@ function PackCover({
       </span>
       <span className="flex min-w-0 items-start gap-2 px-2.5 py-2">
         <span className="mt-0.5 shrink-0 text-[color:var(--wb-muted)]">
-          {getPackIcon(pack.packId, 16)}
+          {getPackIcon(
+            pack.packId,
+            16,
+            pack.icon ?? (state.status === 'ready' ? state.value.preview.icon : undefined),
+          )}
         </span>
         <span className="grid min-w-0 gap-0.5">
           <span className="line-clamp-2 text-sm font-semibold">{pack.title}</span>
@@ -187,7 +193,9 @@ export function PackDetail({
       </div>
       <div>
         <h3 className="flex items-center gap-2 text-base font-semibold">
-          <span className="shrink-0 text-[color:var(--wb-muted)]">{getPackIcon(pack.packId)}</span>
+          <span className="shrink-0 text-[color:var(--wb-muted)]">
+            {getPackIcon(pack.packId, 18, pack.icon ?? preview?.icon)}
+          </span>
           <span>{pack.title}</span>
         </h3>
         <p className="text-xs studio-muted">{pack.subtitle}</p>

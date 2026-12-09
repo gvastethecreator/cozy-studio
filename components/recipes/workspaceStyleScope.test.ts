@@ -10,25 +10,25 @@ import {
 describe('workspaceStyleScope', () => {
   it('suggests project packs by name and edits pack and category links', () => {
     const packs = [
-      { id: 'fixture_pack', name: 'Project Atlas', project: { name: 'Project Atlas' } },
-      { id: 'fixture_pack', name: 'Project Beacon Jam', project: { name: 'Project Beacon' } },
-      { id: 'fixture_pack', name: 'Photography' },
+      { id: 'fixture_ac', name: 'Project Atlas', project: { name: 'Project Atlas' } },
+      { id: 'fixture_ad', name: 'Project Beacon Jam', project: { name: 'Project Beacon' } },
+      { id: 'fixture_a', name: 'Photography' },
     ];
     expect(suggestWorkspaceProjectPacks('Project Atlas biomes', packs).map((p) => p.id)).toEqual([
-      'fixture_pack',
+      'fixture_ac',
     ]);
-    expect(suggestWorkspaceProjectPacks('Project Beacon The Game', packs).map((p) => p.id)).toEqual([
-      'fixture_pack',
-    ]);
+    expect(suggestWorkspaceProjectPacks('Project Beacon The Game', packs).map((p) => p.id)).toEqual(
+      ['fixture_ad'],
+    );
     expect(suggestWorkspaceProjectPacks('Flagstone', packs)).toEqual([]);
 
     const categories = ['1. Biomes', '2. Characters'];
-    const single = { packId: 'fixture_pack', presetId: 'SPYG-009' };
-    const whole = setStylePackLinked([single], 'fixture_pack', true);
-    expect(whole).toEqual([single, { packId: 'fixture_pack' }]);
-    const narrowed = setStyleCategoryLinked(whole, 'fixture_pack', categories, '1. Biomes', false);
-    expect(narrowed).toEqual([single, { packId: 'fixture_pack', category: '2. Characters' }]);
-    expect(setStyleCategoryLinked(narrowed, 'fixture_pack', categories, '1. Biomes', true)).toEqual(
+    const single = { packId: 'fixture_ac', presetId: 'SPYG-009' };
+    const whole = setStylePackLinked([single], 'fixture_ac', true);
+    expect(whole).toEqual([single, { packId: 'fixture_ac' }]);
+    const narrowed = setStyleCategoryLinked(whole, 'fixture_ac', categories, '1. Biomes', false);
+    expect(narrowed).toEqual([single, { packId: 'fixture_ac', category: '2. Characters' }]);
+    expect(setStyleCategoryLinked(narrowed, 'fixture_ac', categories, '1. Biomes', true)).toEqual(
       whole,
     );
 

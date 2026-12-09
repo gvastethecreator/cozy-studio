@@ -50,7 +50,7 @@ function selectedStyles(facts: JobFacts) {
     ? params.selectedStyles.filter(isRecord)
     : [];
   if (styles.length) return styles;
-  // A style preview card names only its preset. Built-in preset ids carry their pack: SPYG is fixture_pack.
+  // A style preview card names only its preset. Numbered preset ids carry their pack prefix.
   const presetId = facts.sourceSpec?.stylePresetId;
   if (!presetId) return [];
   const pack = /^SP(\d{2})-/i.exec(presetId)?.[1];

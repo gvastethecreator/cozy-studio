@@ -6,7 +6,7 @@ describe('stylesBrowserGate', () => {
   it('passes when DOM, demand-mount state, and console state all match', () => {
     const expectation = createStylesBrowserGateExpectation({
       packBudget: {
-        packId: 'fixture_pack',
+        packId: 'fixture_e',
         mountedCategorySections: 4,
         eagerCategorySections: 2,
         placeholderCategorySections: 2,
@@ -25,7 +25,7 @@ describe('stylesBrowserGate', () => {
     });
 
     const violations = evaluateStylesBrowserGate(expectation, {
-      packId: 'fixture_pack',
+      packId: 'fixture_e',
       collapsed: {
         groups: 4,
         eagerGroups: 2,
@@ -62,7 +62,7 @@ describe('stylesBrowserGate', () => {
   it('reports count mismatches, eager demand-mount regressions, and console noise', () => {
     const expectation = createStylesBrowserGateExpectation({
       packBudget: {
-        packId: 'fixture_pack',
+        packId: 'fixture_e',
         mountedCategorySections: 4,
         eagerCategorySections: 2,
         placeholderCategorySections: 2,
@@ -81,7 +81,7 @@ describe('stylesBrowserGate', () => {
     });
 
     const violations = evaluateStylesBrowserGate(expectation, {
-      packId: 'fixture_pack',
+      packId: 'fixture_e',
       collapsed: {
         groups: 4,
         eagerGroups: 3,

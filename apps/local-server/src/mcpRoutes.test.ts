@@ -935,8 +935,8 @@ describe('Studio MCP boundary', () => {
     const writes: [string, object][] = [
       ['studio_update_settings', { notifyOnUpdates: false }],
       ['studio_retry_batch', retry],
-      ['studio_install_extension', { sourceId: 'styles', extensionId: 'pack-1' }],
-      ['studio_remove_extension', { extensionId: 'pack-1' }],
+      ['studio_install_extension', { sourceId: 'styles', extensionId: 'fixture-a' }],
+      ['studio_remove_extension', { extensionId: 'fixture-a' }],
       ['studio_apply_update', { commit }],
     ];
     const before = requests.length;
@@ -983,18 +983,18 @@ describe('Studio MCP boundary', () => {
     expect(requests.slice(beforeRetry).map(({ method }) => method)).toEqual(['GET']);
     await call('studio_install_extension', {
       sourceId: 'styles',
-      extensionId: 'pack-1',
+      extensionId: 'fixture-a',
       layers: ['cards'],
     });
     expect(requests.at(-1)).toEqual({
       method: 'POST',
       path: '/api/extensions/install',
-      body: { sourceId: 'styles', id: 'pack-1', layers: ['cards'] },
+      body: { sourceId: 'styles', id: 'fixture-a', layers: ['cards'] },
     });
-    expect(await (await call('studio_remove_extension', { extensionId: 'pack-1' })).json()).toEqual(
-      { removed: 'pack-1' },
-    );
-    expect(requests.at(-1)).toMatchObject({ method: 'DELETE', path: '/api/extensions/pack-1' });
+    expect(
+      await (await call('studio_remove_extension', { extensionId: 'fixture-a' })).json(),
+    ).toEqual({ removed: 'fixture-a' });
+    expect(requests.at(-1)).toMatchObject({ method: 'DELETE', path: '/api/extensions/fixture-a' });
     expect((await call('studio_apply_update', { commit: 'main' })).status).toBe(400);
     expect((await call('studio_apply_update', { commit })).status).toBe(200);
     expect(requests.at(-1)).toEqual({

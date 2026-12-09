@@ -17,8 +17,18 @@ export interface ResolveStyleRuntimePackLoadRequestOptions {
   visibleCollectionSourcePackIds?: readonly string[];
 }
 
+const VIRTUAL_PACK_IDS = new Set([
+  'favorites',
+  'user_styles',
+  'user-styles',
+  'all_cards',
+  'all_categories',
+  'all-style-cards',
+  'packs',
+]);
+
 export function isStyleThumbnailPackId(packId: string) {
-  return /^pack_\d+$/.test(packId);
+  return Boolean(packId) && !VIRTUAL_PACK_IDS.has(packId) && !packId.startsWith('collection:');
 }
 
 function uniquePackIds(packIds: readonly string[]) {

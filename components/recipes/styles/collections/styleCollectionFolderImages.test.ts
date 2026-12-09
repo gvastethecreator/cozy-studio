@@ -11,7 +11,7 @@ const thumbnailCatalog = {
   pack_good__good_category: '/good-category.webp',
   'SPGOOD-001': '/good-featured.webp',
   'SPGOOD-002': '/good-preset.webp',
-  'SPXL-001': '/source-preset.webp',
+  'SP98-001': '/source-preset.webp',
 };
 
 function collection(overrides: Partial<StyleCollection>): StyleCollection {
@@ -68,8 +68,8 @@ describe('style collection folder images', () => {
 
   it('keeps source pack cards able to fall back to source pack preset thumbnails', () => {
     const images = getStyleFolderImages({
-      seedId: 'fixture_pack',
-      sourcePackIds: ['fixture_pack'],
+      seedId: 'fixture_98',
+      sourcePackIds: ['fixture_98'],
       thumbnailCatalog,
     });
 

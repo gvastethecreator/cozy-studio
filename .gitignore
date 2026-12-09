@@ -129,7 +129,7 @@ Desktop.ini
 # Vitest 5 artifacts
 .vitest/
 
-# Local reference material, never versioned (fixture_pack source sheets, UI design handoff)
+# Local reference material, never versioned (local source sheets, UI design handoff)
 /Cozy_Studio_Fichas_Completas_*/
 /cozy-studio-handoff/
 

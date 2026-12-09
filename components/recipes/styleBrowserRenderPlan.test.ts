@@ -30,8 +30,8 @@ function preset(id: string, category: string): StyleRuntimePreset {
 
 function pack(presets: StyleRuntimePreset[]): StyleRuntimePack {
   return {
-    id: 'fixture_pack',
-    name: 'style packs',
+    id: 'fixture_a',
+    name: 'Pack 01',
     description: 'Test pack',
     presets,
   };
@@ -45,7 +45,7 @@ describe('styleBrowserRenderPlan', () => {
 
     const processedData = createStyleBrowserProcessedData({
       activePack: pack([activePackPreset]),
-      currentPackId: 'fixture_pack',
+      currentPackId: 'fixture_a',
       favoritesPackId: 'favorites',
       favoritePresets: [],
       searchPresets: [activePackPreset, otherPackPreset],
@@ -79,7 +79,7 @@ describe('styleBrowserRenderPlan', () => {
     ];
     const explore = createStyleBrowserProcessedData({
       activePack: pack(presets),
-      currentPackId: 'fixture_pack',
+      currentPackId: 'fixture_a',
       favoritesPackId: 'favorites',
       favoritePresets: [],
       searchPresets: presets,
@@ -109,12 +109,12 @@ describe('styleBrowserRenderPlan', () => {
     ]);
     const tagged = {
       ...pack([named('plain', 'Quiet Harbor')]),
-      id: 'fixture_pack',
+      id: 'fixture_b',
       tags: ['risograph'],
     };
     const explore = createStyleBrowserProcessedData({
       activePack: untagged,
-      currentPackId: 'fixture_pack',
+      currentPackId: 'fixture_a',
       favoritesPackId: 'favorites',
       favoritePresets: [],
       searchPresets: [...untagged.presets, ...tagged.presets],
@@ -139,7 +139,7 @@ describe('styleBrowserRenderPlan', () => {
 
     const processedData = createStyleBrowserProcessedData({
       activePack: pack([activePackPreset]),
-      currentPackId: 'fixture_pack',
+      currentPackId: 'fixture_a',
       favoritesPackId: 'favorites',
       favoritePresets: [],
       searchPresets: [activePackPreset, favoriteOtherPackPreset],
@@ -163,7 +163,7 @@ describe('styleBrowserRenderPlan', () => {
     ];
     const processedData = createStyleBrowserProcessedData({
       activePack: pack(presets),
-      currentPackId: 'fixture_pack',
+      currentPackId: 'fixture_a',
       favoritesPackId: 'favorites',
       favoritePresets: [],
       favoriteIds: [],
@@ -197,7 +197,7 @@ describe('styleBrowserRenderPlan', () => {
     const presets = [preset('fav', 'A'), preset('other', 'B')];
     const processedData = createStyleBrowserProcessedData({
       activePack: pack(presets),
-      currentPackId: 'fixture_pack',
+      currentPackId: 'fixture_a',
       favoritesPackId: 'favorites',
       favoritePresets: [],
       favoriteIds: ['fav'],
@@ -230,7 +230,7 @@ describe('styleBrowserRenderPlan', () => {
 
     const processedData = createStyleBrowserProcessedData({
       activePack: pack(presets),
-      currentPackId: 'fixture_pack',
+      currentPackId: 'fixture_a',
       favoritesPackId: 'favorites',
       favoritePresets: [],
       favoriteIds: [],
@@ -269,7 +269,7 @@ describe('styleBrowserRenderPlan', () => {
 
     const processedData = createStyleBrowserProcessedData({
       activePack: pack(presets),
-      currentPackId: 'fixture_pack',
+      currentPackId: 'fixture_a',
       favoritesPackId: 'favorites',
       favoritePresets: [],
       favoriteIds: ['z-late-name'],
@@ -320,7 +320,7 @@ describe('styleBrowserRenderPlan', () => {
 
     const createdData = createStyleBrowserProcessedData({
       activePack: pack(presets),
-      currentPackId: 'fixture_pack',
+      currentPackId: 'fixture_a',
       favoritesPackId: 'favorites',
       favoritePresets: [],
       favoriteIds: [],
@@ -331,7 +331,7 @@ describe('styleBrowserRenderPlan', () => {
     });
     const updatedData = createStyleBrowserProcessedData({
       activePack: pack(presets),
-      currentPackId: 'fixture_pack',
+      currentPackId: 'fixture_a',
       favoritesPackId: 'favorites',
       favoritePresets: [],
       favoriteIds: [],
@@ -402,7 +402,7 @@ describe('styleBrowserRenderPlan', () => {
     ];
     const processedData = createStyleBrowserProcessedData({
       activePack: pack(presets),
-      currentPackId: 'fixture_pack',
+      currentPackId: 'fixture_a',
       favoritesPackId: 'favorites',
       favoritePresets: [],
       favoriteIds: [],
@@ -430,7 +430,7 @@ describe('styleBrowserRenderPlan', () => {
     const presets = [preset('a-1', 'A'), preset('a-2', 'A'), preset('b-1', 'B')];
     const processedData = createStyleBrowserProcessedData({
       activePack: pack(presets),
-      currentPackId: 'fixture_pack',
+      currentPackId: 'fixture_a',
       favoritesPackId: 'favorites',
       favoritePresets: [],
       favoriteIds: [],
@@ -466,7 +466,7 @@ describe('styleBrowserRenderPlan', () => {
     ];
     const processedData = createStyleBrowserProcessedData({
       activePack: pack(presets),
-      currentPackId: 'fixture_pack',
+      currentPackId: 'fixture_a',
       favoritesPackId: 'favorites',
       favoritePresets: [],
       favoriteIds: [],

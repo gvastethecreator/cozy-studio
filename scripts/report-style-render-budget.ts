@@ -23,32 +23,49 @@ const MAX_INITIAL_RENDERED_PRESET_CARDS =
 const MAX_EXPANDED_GROUP_PRESET_CARDS = MAX_INITIAL_RENDERED_PRESET_CARDS;
 const MAX_EAGER_PRESET_CARDS = 256;
 
-const SEARCH_SCENARIOS = [
-  {
-    name: 'fixture_pack_a',
-    packId: 'fixture_pack',
-    query: 'boudoir',
-    maxRenderedPresetCards: MAX_INITIAL_RENDERED_PRESET_CARDS,
-    maxEagerPresetCards: MAX_EAGER_PRESET_CARDS,
-    minMatchedPresetCards: 1,
-  },
-  {
-    name: 'fixture_pack_a',
-    packId: 'fixture_pack',
-    query: '',
-    maxRenderedPresetCards: MAX_INITIAL_RENDERED_PRESET_CARDS,
-    maxEagerPresetCards: MAX_EAGER_PRESET_CARDS,
-    minMatchedPresetCards: 100,
-  },
-  {
-    name: 'fixture_pack_a',
-    packId: 'fixture_pack',
-    query: '',
-    maxRenderedPresetCards: MAX_INITIAL_RENDERED_PRESET_CARDS,
-    maxEagerPresetCards: MAX_EAGER_PRESET_CARDS,
-    minMatchedPresetCards: 100,
-  },
-] as const;
+function buildDynamicSearchScenarios(loadedPacks: readonly StyleRuntimePack[]) {
+  const scenarios: {
+    name: string;
+    pack: StyleRuntimePack;
+    query: string;
+    maxRenderedPresetCards: number;
+    maxEagerPresetCards: number;
+    minMatchedPresetCards: number;
+  }[] = [];
+  const firstPack = loadedPacks.find((pack) => pack.presets.length > 0);
+  if (firstPack) {
+    const token =
+      firstPack.presets[0]?.name
+        .split(/\s+/)
+        .find((word) => word.length >= 4)
+        ?.toLowerCase() ?? '';
+    if (token) {
+      scenarios.push({
+        name: `${firstPack.id}_narrow_query`,
+        pack: firstPack,
+        query: token,
+        maxRenderedPresetCards: MAX_INITIAL_RENDERED_PRESET_CARDS,
+        maxEagerPresetCards: MAX_EAGER_PRESET_CARDS,
+        minMatchedPresetCards: 1,
+      });
+    }
+  }
+  const largestPacks = [...loadedPacks]
+    .filter((pack) => pack.presets.length >= 50)
+    .sort((a, b) => b.presets.length - a.presets.length)
+    .slice(0, 2);
+  for (const pack of largestPacks) {
+    scenarios.push({
+      name: `${pack.id}_all_presets`,
+      pack,
+      query: '',
+      maxRenderedPresetCards: MAX_INITIAL_RENDERED_PRESET_CARDS,
+      maxEagerPresetCards: MAX_EAGER_PRESET_CARDS,
+      minMatchedPresetCards: Math.min(100, pack.presets.length),
+    });
+  }
+  return scenarios;
+}
 
 interface StyleRenderGroupBudget {
   category: string;
@@ -386,17 +403,10 @@ export async function createStyleRenderBudgetReport({
     gridColumns,
     containerWidth,
   });
-  const packById = new Map(loadedPacks.map((pack) => [pack.id, pack]));
-  // Style packs are installed extensions, so a checkout without them (CI) budgets what it has.
-  const skippedSearchScenarios = SEARCH_SCENARIOS.filter(
-    (scenario) => !packById.has(scenario.packId),
-  ).map((scenario) => `${scenario.name} (${scenario.packId} not installed)`);
-  const searchScenarios = SEARCH_SCENARIOS.flatMap((scenario) => {
-    const pack = packById.get(scenario.packId);
-    return pack
-      ? [createSearchScenarioBudget({ pack, gridColumns, containerWidth, ...scenario })]
-      : [];
-  });
+  const skippedSearchScenarios: string[] = [];
+  const searchScenarios = buildDynamicSearchScenarios(loadedPacks).map((scenario) =>
+    createSearchScenarioBudget({ gridColumns, containerWidth, ...scenario }),
+  );
   const violations = packs.flatMap((pack) => {
     const errors: string[] = [];
     if (pack.initialRenderedCategories > MAX_INITIAL_RENDERED_CATEGORIES) {

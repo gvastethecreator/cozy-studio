@@ -10,6 +10,10 @@ import {
 } from '@/components/ui/select';
 import { Slider } from '@/components/ui/Slider';
 import { Input } from '@/components/ui/input';
+import {
+  getInstalledStylePackSummary,
+  stylePackHasComponents,
+} from '../../lib/installedStylePacks';
 import { getStyleCategoryDisplayName } from './styles/collections/categoryDisplayNames';
 import {
   NavArrowLeft as ChevronLeft,
@@ -990,13 +994,16 @@ function StyleCatalogGroups({
     filteredStylePresets,
   } = model;
 
+  const hasPackComponents = stylePackHasComponents(currentPackId);
+  const packComponentsCount = getInstalledStylePackSummary(currentPackId)?.componentsCount;
+
   return (
     <div className="w-full space-y-6 pb-20">
-      {currentPackId === 'fixture_pack' ? (
+      {hasPackComponents ? (
         <div
           className="flex w-fit flex-wrap gap-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-1"
           role="group"
-          aria-label="Trading card atlas sections"
+          aria-label="Pack component sections"
         >
           <Button
             variant="ghost"
@@ -1014,12 +1021,13 @@ function StyleCatalogGroups({
             aria-pressed={tcgCatalogView === 'components'}
             className="rounded-[var(--wb-radius)] px-3 py-1.5 text-xs font-semibold text-[color:var(--wb-ink)] transition-colors aria-pressed:bg-[color-mix(in_srgb,var(--wb-ink)_12%,transparent)]"
           >
-            Components · 42
+            {packComponentsCount ? `Components · ${packComponentsCount}` : 'Components'}
           </Button>
         </div>
       ) : null}
-      {currentPackId === 'fixture_pack' && tcgCatalogView === 'components' ? (
+      {hasPackComponents && tcgCatalogView === 'components' ? (
         <TcgComponentStudio
+          packId={currentPackId}
           query={searchQuery}
           images={images}
           onGenerateArtwork={generateTcgRecipeArt}

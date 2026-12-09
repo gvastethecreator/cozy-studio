@@ -113,8 +113,15 @@ const TASKS: Record<string, TaskDefinition> = {
     ],
   },
   check: {
-    description: 'Run unified format, lint, and type checks.',
-    steps: [{ label: 'Check', command: 'vp', args: ['check'], appendExtraArgs: true }],
+    description: 'Run unified format, lint, type, and architecture source checks.',
+    steps: [
+      {
+        label: 'Architecture Source Verify',
+        command: 'bun',
+        args: ['run', 'architecture:source:verify'],
+      },
+      { label: 'Check', command: 'vp', args: ['check'], appendExtraArgs: true },
+    ],
   },
   'check:fix': {
     description: 'Apply unified formatting and lint fixes.',

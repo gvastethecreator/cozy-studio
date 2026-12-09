@@ -22,20 +22,20 @@ describe('createStyleRuntimeRegistry', () => {
     const loadPack = vi.fn(() => deferred.promise);
     const loadThumbnail = vi.fn(async () => {});
     const registry = createStyleRuntimeRegistry({
-      packIds: () => ['pack-1'],
+      packIds: () => ['fixture-a'],
       loadPack,
       loadThumbnail,
     });
 
-    const focused = registry.loadRuntimePack('pack-1');
+    const focused = registry.loadRuntimePack('fixture-a');
     const all = registry.loadRuntimePacks();
-    deferred.resolve(createPack('pack-1'));
+    deferred.resolve(createPack('fixture-a'));
 
     const [focusedPack, allPacks] = await Promise.all([focused, all]);
     expect(focusedPack).toBe(allPacks[0]);
     expect(loadPack).toHaveBeenCalledTimes(1);
     expect(loadThumbnail).toHaveBeenCalledTimes(1);
-    await registry.loadRuntimePack('pack-1');
+    await registry.loadRuntimePack('fixture-a');
     expect(loadPack).toHaveBeenCalledTimes(1);
   });
 
@@ -43,15 +43,15 @@ describe('createStyleRuntimeRegistry', () => {
     const loadPack = vi
       .fn()
       .mockRejectedValueOnce(new Error('load failed'))
-      .mockResolvedValueOnce(createPack('pack-1'));
+      .mockResolvedValueOnce(createPack('fixture-a'));
     const registry = createStyleRuntimeRegistry({
-      packIds: () => ['pack-1'],
+      packIds: () => ['fixture-a'],
       loadPack,
       loadThumbnail: vi.fn(async () => {}),
     });
 
-    await expect(registry.loadRuntimePack('pack-1')).rejects.toThrow('load failed');
-    await expect(registry.loadRuntimePack('pack-1')).resolves.toMatchObject({ id: 'pack-1' });
+    await expect(registry.loadRuntimePack('fixture-a')).rejects.toThrow('load failed');
+    await expect(registry.loadRuntimePack('fixture-a')).resolves.toMatchObject({ id: 'fixture-a' });
     expect(loadPack).toHaveBeenCalledTimes(2);
   });
 });

@@ -9,17 +9,12 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { ChangeEvent } from 'react';
+import { fetchStylePackFile } from '../../../lib/installedStylePacks';
 import type { GeneratedImageWithConfig } from '../../../types';
-import {
-  TCG_FINISHES,
-  TCG_LAYOUTS,
-  TCG_RECIPES,
-  buildTcgRecipeArtPrompt,
-  resolveTcgRecipe,
-} from './tcgComponentModel';
-import type { TcgFinish, TcgLayout, TcgRecipe } from './tcgComponentModel';
+import { buildTcgRecipeArtPrompt, resolveTcgRecipe } from './tcgComponentModel';
+import type { TcgComponentAtlas, TcgFinish, TcgLayout, TcgRecipe } from './tcgComponentModel';
 import { getRequiredTcgArtworkCount, getRequiredTcgMasks } from './tcgCardRenderer';
 import type { TcgArtworkSource, TcgRenderInput } from './tcgCardRenderer';
 import { getTcgCompositionReadiness, useTcgCompositionPreview } from './useTcgCompositionPreview';
@@ -27,10 +22,15 @@ import { t, useT } from '../../../lib/i18n';
 import { downloadBlob } from '../../../utils/fileUtils';
 
 export interface TcgComponentStudioProps {
+  packId: string;
   query: string;
   images: GeneratedImageWithConfig[];
   onGenerateArtwork: (artPrompt: string) => void;
   isGenerating?: boolean;
+}
+
+interface TcgComponentStudioLoadedProps extends Omit<TcgComponentStudioProps, 'packId'> {
+  atlas: TcgComponentAtlas;
 }
 
 type ArtworkChoice =
@@ -58,13 +58,15 @@ const EMPTY_CARD_FIELDS: CardFields[] = [
 ];
 
 function useTcgComponentStudioController({
+  atlas,
   query,
   images,
   onGenerateArtwork,
   isGenerating = false,
-}: TcgComponentStudioProps) {
+}: TcgComponentStudioLoadedProps) {
   useT();
-  const initialRecipe = TCG_RECIPES[0];
+  const { finishes, layouts, recipes } = atlas;
+  const initialRecipe = recipes[0]!;
   const [recipeId, setRecipeId] = useState<TcgRecipe['id']>(initialRecipe.id);
   const [finishId, setFinishId] = useState<TcgFinish['id']>(initialRecipe.finishId);
   const [layoutId, setLayoutId] = useState<TcgLayout['id']>(initialRecipe.layoutId);
@@ -77,12 +79,12 @@ function useTcgComponentStudioController({
   const [fileError, setFileError] = useState('');
   const [generationError, setGenerationError] = useState('');
 
-  const selectedRecipe = TCG_RECIPES.find((entry) => entry.id === recipeId) ?? initialRecipe;
-  const selectedFinish = TCG_FINISHES.find((entry) => entry.id === finishId) ?? TCG_FINISHES[0];
-  const selectedLayout = TCG_LAYOUTS.find((entry) => entry.id === layoutId) ?? TCG_LAYOUTS[0];
+  const selectedRecipe = recipes.find((entry) => entry.id === recipeId) ?? initialRecipe;
+  const selectedFinish = finishes.find((entry) => entry.id === finishId) ?? finishes[0]!;
+  const selectedLayout = layouts.find((entry) => entry.id === layoutId) ?? layouts[0]!;
   const imageById = useMemo(() => new Map(images.map((image) => [image.id, image])), [images]);
   const requiredArtworkCount = getRequiredTcgArtworkCount(layoutId);
-  const requiredMaskKeys = getRequiredTcgMasks(finishId, layoutId);
+  const requiredMaskKeys = getRequiredTcgMasks(finishId, layoutId, finishes);
 
   const artwork = useMemo<TcgArtworkSource[]>(
     () =>
@@ -108,26 +110,29 @@ function useTcgComponentStudioController({
     () => ({
       layoutId,
       finishId,
+      finishes,
       artwork,
       masks: maskSources,
       activeFace,
       panoramaColumns,
     }),
-    [layoutId, finishId, artwork, maskSources, activeFace, panoramaColumns],
+    [layoutId, finishId, finishes, artwork, maskSources, activeFace, panoramaColumns],
   );
 
   const normalizedQuery = query.trim().toLocaleLowerCase();
-  const filterCatalog = <T extends { id: string; name: string; summary: string }>(entries: T[]) =>
+  const filterCatalog = <T extends { id: string; name: string; summary: string }>(
+    entries: readonly T[],
+  ) =>
     normalizedQuery
       ? entries.filter((entry) =>
           `${entry.id} ${entry.name} ${entry.summary}`
             .toLocaleLowerCase()
             .includes(normalizedQuery),
         )
-      : entries;
-  const matchedFinishes = filterCatalog(TCG_FINISHES);
-  const matchedLayouts = filterCatalog(TCG_LAYOUTS);
-  const matchedRecipes = filterCatalog(TCG_RECIPES);
+      : [...entries];
+  const matchedFinishes = filterCatalog(finishes);
+  const matchedLayouts = filterCatalog(layouts);
+  const matchedRecipes = filterCatalog(recipes);
   const filteredCatalogCount =
     matchedFinishes.length + matchedLayouts.length + matchedRecipes.length;
 
@@ -145,7 +150,7 @@ function useTcgComponentStudioController({
   });
 
   const setRecipe = (newRecipeId: TcgRecipe['id']) => {
-    const recipe = TCG_RECIPES.find((entry) => entry.id === newRecipeId);
+    const recipe = recipes.find((entry) => entry.id === newRecipeId);
     if (!recipe) return;
     setRecipeId(recipe.id);
     setFinishId(recipe.finishId);
@@ -207,7 +212,7 @@ function useTcgComponentStudioController({
     }
     setGenerationError('');
     try {
-      onGenerateArtwork(buildTcgRecipeArtPrompt(recipeId, subjectPrompt.trim()));
+      onGenerateArtwork(buildTcgRecipeArtPrompt(atlas, recipeId, subjectPrompt.trim()));
     } catch (error) {
       setGenerationError(error instanceof Error ? error.message : t('tcg.error.startGeneration'));
     }
@@ -231,7 +236,7 @@ function useTcgComponentStudioController({
     }, 'image/png');
   };
 
-  const recipeResolution = resolveTcgRecipe(recipeId);
+  const recipeResolution = resolveTcgRecipe(atlas, recipeId);
   const getArtworkSlotLabel = (index: number) => {
     if (layoutId === 'TCG-L009') return t(index === 0 ? 'tcg.slot.faceA' : 'tcg.slot.faceB');
     if (layoutId === 'TCG-L008') return t('tcg.slot.panelOfFour', { index: index + 1 });
@@ -241,6 +246,9 @@ function useTcgComponentStudioController({
   };
 
   return {
+    finishes,
+    layouts,
+    recipes,
     recipeId,
     setRecipe,
     selectedRecipe,
@@ -292,6 +300,9 @@ type TcgComponentStudioViewModel = ReturnType<typeof useTcgComponentStudioContro
 
 function TcgComponentStudioView({ model }: { model: TcgComponentStudioViewModel }) {
   const {
+    finishes,
+    layouts,
+    recipes,
     recipeId,
     setRecipe,
     setFinishId,
@@ -334,7 +345,7 @@ function TcgComponentStudioView({ model }: { model: TcgComponentStudioViewModel 
       >
         <summary className="cursor-pointer text-sm font-semibold text-[color:var(--wb-ink)]">
           {t('tcg.atlas.summary', {
-            total: TCG_FINISHES.length + TCG_LAYOUTS.length + TCG_RECIPES.length,
+            total: finishes.length + layouts.length + recipes.length,
             count: filteredCatalogCount,
           })}
         </summary>
@@ -346,14 +357,14 @@ function TcgComponentStudioView({ model }: { model: TcgComponentStudioViewModel 
         <div className="mt-3 grid gap-4 lg:grid-cols-3">
           <CatalogGroup
             title={t('tcg.atlas.finishes')}
-            count={TCG_FINISHES.length}
+            count={finishes.length}
             entries={matchedFinishes}
             selectedId={finishId}
             onSelect={(id) => setFinishId(id as TcgFinish['id'])}
           />
           <CatalogGroup
             title={t('tcg.atlas.layouts')}
-            count={TCG_LAYOUTS.length}
+            count={layouts.length}
             entries={matchedLayouts}
             selectedId={layoutId}
             onSelect={(id) => {
@@ -363,7 +374,7 @@ function TcgComponentStudioView({ model }: { model: TcgComponentStudioViewModel 
           />
           <CatalogGroup
             title={t('tcg.atlas.recipes')}
-            count={TCG_RECIPES.length}
+            count={recipes.length}
             entries={matchedRecipes}
             selectedId={recipeId}
             onSelect={(id) => setRecipe(id as TcgRecipe['id'])}
@@ -374,9 +385,47 @@ function TcgComponentStudioView({ model }: { model: TcgComponentStudioViewModel 
   );
 }
 
-export const TcgComponentStudio: React.FC<TcgComponentStudioProps> = (props) => {
+function TcgComponentStudioLoaded(props: TcgComponentStudioLoadedProps) {
   const view = useTcgComponentStudioController(props);
   return <TcgComponentStudioView model={view} />;
+}
+
+export const TcgComponentStudio: React.FC<TcgComponentStudioProps> = ({ packId, ...rest }) => {
+  const [atlas, setAtlas] = useState<TcgComponentAtlas | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setAtlas(null);
+    setError(null);
+    fetchStylePackFile<TcgComponentAtlas>(packId, 'components')
+      .then((loaded) => {
+        if (!cancelled) setAtlas(loaded);
+      })
+      .catch((reason: unknown) => {
+        if (!cancelled) setError(reason instanceof Error ? reason.message : String(reason));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [packId]);
+
+  if (error) {
+    return (
+      <p role="alert" className="text-xs text-[color:var(--wb-danger)]">
+        {error}
+      </p>
+    );
+  }
+  if (
+    !atlas ||
+    atlas.recipes.length === 0 ||
+    atlas.finishes.length === 0 ||
+    atlas.layouts.length === 0
+  ) {
+    return <p className="text-xs text-[color:var(--wb-muted)]">Loading pack components…</p>;
+  }
+  return <TcgComponentStudioLoaded atlas={atlas} {...rest} />;
 };
 
 interface CatalogGroupProps {
@@ -455,6 +504,7 @@ function TcgRecipePicker({
 }: {
   model: Pick<
     TcgComponentStudioViewModel,
+    | 'recipes'
     | 'recipeId'
     | 'setRecipe'
     | 'selectedRecipe'
@@ -493,7 +543,7 @@ function TcgRecipePicker({
           {t('tcg.recipe.heading')}
         </h3>
         <span className="text-[10px] text-[color:var(--wb-dim)]">
-          {t('tcg.recipe.count', { count: TCG_RECIPES.length })}
+          {t('tcg.recipe.count', { count: model.recipes.length })}
         </span>
       </div>
       <label
@@ -511,7 +561,7 @@ function TcgRecipePicker({
         }
         items={[
           ...[
-            TCG_RECIPES.map((recipe) => ({
+            model.recipes.map((recipe) => ({
               value: String(recipe.id),
               label: String(recipe.name) + ' ' + '—' + ' ' + String(recipe.id),
             })),
@@ -524,7 +574,7 @@ function TcgRecipePicker({
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {TCG_RECIPES.map((recipe) => (
+          {model.recipes.map((recipe) => (
             <SelectItem key={recipe.id} value={String(recipe.id)}>
               {recipe.name} — {recipe.id}
             </SelectItem>
@@ -596,6 +646,8 @@ function TcgLayoutControls({
 }: {
   model: Pick<
     TcgComponentStudioViewModel,
+    | 'layouts'
+    | 'finishes'
     | 'layoutId'
     | 'setLayoutId'
     | 'setActiveFace'
@@ -635,7 +687,7 @@ function TcgLayoutControls({
           {t('tcg.layout.heading')}
         </h3>
         <span className="text-[10px] text-[color:var(--wb-dim)]">
-          {t('tcg.layout.count', { count: TCG_LAYOUTS.length })}
+          {t('tcg.layout.count', { count: model.layouts.length })}
         </span>
       </div>
       <label
@@ -654,7 +706,7 @@ function TcgLayoutControls({
         }}
         items={[
           ...[
-            TCG_LAYOUTS.map((layout) => ({
+            model.layouts.map((layout) => ({
               value: String(layout.id),
               label: String(layout.name) + ' ' + '—' + ' ' + String(layout.id),
             })),
@@ -667,7 +719,7 @@ function TcgLayoutControls({
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {TCG_LAYOUTS.map((layout) => (
+          {model.layouts.map((layout) => (
             <SelectItem key={layout.id} value={String(layout.id)}>
               {layout.name} — {layout.id}
             </SelectItem>
@@ -739,7 +791,7 @@ function TcgLayoutControls({
             {t('tcg.finish.heading')}
           </h3>
           <span className="text-[10px] text-[color:var(--wb-dim)]">
-            {t('tcg.finish.count', { count: TCG_FINISHES.length })}
+            {t('tcg.finish.count', { count: model.finishes.length })}
           </span>
         </div>
         <label
@@ -757,7 +809,7 @@ function TcgLayoutControls({
           }
           items={[
             ...[
-              TCG_FINISHES.map((finish) => ({
+              model.finishes.map((finish) => ({
                 value: String(finish.id),
                 label: String(finish.name) + ' ' + '—' + ' ' + String(finish.id),
               })),
@@ -770,7 +822,7 @@ function TcgLayoutControls({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {TCG_FINISHES.map((finish) => (
+            {model.finishes.map((finish) => (
               <SelectItem key={finish.id} value={String(finish.id)}>
                 {finish.name} — {finish.id}
               </SelectItem>

@@ -13,18 +13,23 @@ import { createExtensionStore } from './extensionStore';
 
 const manifest = {
   schemaVersion: 1,
-  id: 'example.pack-xx',
+  id: 'example.pack-n',
   kind: 'style-pack',
   version: '1.0.0',
   studio: '>=0.1.0',
-  title: 'Catalog Pack',
+  title: 'Fixture Pack Alpha',
   files: {
     pack: 'pack.json',
     runtime: 'runtime.json',
     search: 'search.json',
     thumbnails: 'thumbnails.json',
   },
-  stylePack: { id: 'fixture_pack', name: 'Catalog Pack', description: 'Myths.', presetCount: 197 },
+  stylePack: {
+    id: 'fixture_n',
+    name: 'Fixture Pack Alpha',
+    description: 'Myths.',
+    presetCount: 197,
+  },
   assets: [],
 };
 
@@ -32,7 +37,7 @@ let source = '';
 
 const previewJson = {
   schemaVersion: 1,
-  title: 'Catalog Pack',
+  title: 'Fixture Pack Alpha',
   description: 'Myths.',
   presetCount: 197,
   categories: [{ name: 'Sample Heroes', presetCount: 22 }],
@@ -43,9 +48,9 @@ afterEach(() => rm(source, { recursive: true, force: true }));
 
 async function createRoutes() {
   source = await mkdtemp(path.join(tmpdir(), 'cozy-extensions-'));
-  await mkdir(path.join(source, 'example.pack-xx'));
-  await writeFile(path.join(source, 'example.pack-xx', 'extension.json'), JSON.stringify(manifest));
-  await writeFile(path.join(source, 'example.pack-xx', 'pack.json'), '{"packManifest":{}}');
+  await mkdir(path.join(source, 'example.pack-n'));
+  await writeFile(path.join(source, 'example.pack-n', 'extension.json'), JSON.stringify(manifest));
+  await writeFile(path.join(source, 'example.pack-n', 'pack.json'), '{"packManifest":{}}');
   await writeFile(path.join(source, 'secret.json'), '{"token":"x"}');
   await mkdir(path.join(source, 'broken'));
   await writeFile(path.join(source, 'broken', 'extension.json'), '{"id":"Broken"}');
@@ -64,7 +69,7 @@ describe('extension routes', () => {
       );
     }
     const body = await (await routes.request('/')).json();
-    expect(body.extensions.map((item: { id: string }) => item.id)).toEqual(['example.pack-xx']);
+    expect(body.extensions.map((item: { id: string }) => item.id)).toEqual(['example.pack-n']);
     expect(body.invalid).toEqual([
       expect.objectContaining({ folder: 'broken', issues: expect.any(Array) }),
     ]);
@@ -72,13 +77,13 @@ describe('extension routes', () => {
 
   it('serves files inside an extension and refuses paths outside it', async () => {
     const routes = await createRoutes();
-    const pack = await routes.request('/example.pack-xx/files/pack.json');
+    const pack = await routes.request('/example.pack-n/files/pack.json');
     expect(pack.status).toBe(200);
     expect(await pack.json()).toEqual({ packManifest: {} });
-    expect((await routes.request('/example.pack-xx/files/..%2Fsecret.json')).status).toBe(404);
-    expect((await routes.request('/example.pack-xx/files/extension.exe')).status).toBe(400);
+    expect((await routes.request('/example.pack-n/files/..%2Fsecret.json')).status).toBe(404);
+    expect((await routes.request('/example.pack-n/files/extension.exe')).status).toBe(400);
     expect((await routes.request('/cozy.missing/files/pack.json')).status).toBe(404);
-    const original = path.join(source, 'example.pack-xx', 'example.webp');
+    const original = path.join(source, 'example.pack-n', 'example.webp');
     await sharp({ create: { width: 4, height: 3, channels: 4, background: '#818cf8' } })
       .webp()
       .toFile(original);
@@ -88,12 +93,12 @@ describe('extension routes', () => {
       generatedAt: '2026-10-15',
       studioVersion: 'test',
     });
-    const metadata = await routes.request('/example.pack-xx/files/example.webp?metadata=true');
+    const metadata = await routes.request('/example.pack-n/files/example.webp?metadata=true');
     expect(await metadata.json()).toMatchObject({
       metadata: { prompt: 'Original example prompt', model: 'test' },
     });
     expect(
-      (await routes.request('/example.pack-xx/files/..%2Fsecret.json?metadata=true')).status,
+      (await routes.request('/example.pack-n/files/..%2Fsecret.json?metadata=true')).status,
     ).toBe(404);
   });
 });
@@ -107,9 +112,9 @@ describe('remote extension install', () => {
     const installDir = await mkdtemp(path.join(tmpdir(), 'cozy-installed-'));
     source = builtin;
     if (localPack) {
-      await mkdir(path.join(builtin, 'example.pack-xx'));
+      await mkdir(path.join(builtin, 'example.pack-n'));
       await writeFile(
-        path.join(builtin, 'example.pack-xx', 'extension.json'),
+        path.join(builtin, 'example.pack-n', 'extension.json'),
         JSON.stringify(manifest),
       );
     }
@@ -127,23 +132,24 @@ describe('remote extension install', () => {
     previewZip.file('thumbnails/SPXN-142.webp', 'thumb');
     const previewArchive = await previewZip.generateAsync({ type: 'uint8array' });
     const entry = {
-      id: 'example.pack-xx',
+      id: 'example.pack-n',
       version: '1.1.0',
-      title: 'Catalog Pack',
-      tag: 'example.pack-xx-v1.1.0',
-      archive: 'example.pack-xx-1.1.0.zip',
+      title: 'Fixture Pack Alpha',
+      tag: 'example.pack-n-v1.1.0',
+      archive: 'example.pack-n-1.1.0.zip',
+      default: true,
       sha256: createHash('sha256').update(archive).digest('hex'),
       bytes: archive.byteLength,
       layers: [
         {
           name: 'cards' as const,
-          archive: 'example.pack-xx-1.1.0-cards.zip',
+          archive: 'example.pack-n-1.1.0-cards.zip',
           sha256: createHash('sha256').update(cardsArchive).digest('hex'),
           bytes: cardsArchive.byteLength,
         },
       ],
       preview: {
-        archive: 'example.pack-xx-1.1.0-preview.zip',
+        archive: 'example.pack-n-1.1.0-preview.zip',
         sha256: createHash('sha256').update(previewArchive).digest('hex'),
         bytes: previewArchive.byteLength,
       },
@@ -206,16 +212,16 @@ describe('remote extension install', () => {
       expect(available.sources[1]).toMatchObject({
         id: 'cozy-hub',
         label: 'Private hub · hub.example.com',
-        extensions: [{ id: 'example.pack-xx' }],
+        extensions: [{ id: 'example.pack-n' }],
       });
 
       const install = await routes.request('/install', {
         method: 'POST',
-        body: JSON.stringify({ sourceId: 'cozy-hub', id: 'example.pack-xx', layers: ['cards'] }),
+        body: JSON.stringify({ sourceId: 'cozy-hub', id: 'example.pack-n', layers: ['cards'] }),
       });
       expect(install.status).toBe(200);
       // The cards layer holds only main cards; a variant falls back to its thumbnail.
-      const variant = await routes.request('/example.pack-xx/files/cards/SPXN-142-01.webp');
+      const variant = await routes.request('/example.pack-n/files/cards/SPXN-142-01.webp');
       expect(await variant.text()).toBe('variant-thumb');
 
       expect((await routes.request('/hub', { method: 'DELETE' })).status).toBe(204);
@@ -229,7 +235,6 @@ describe('remote extension install', () => {
   it('installs the default pack once when Studio has no style pack', async () => {
     const { routes, installDir } = await createRemoteRoutes({
       localPack: false,
-      defaultPackId: 'example.pack-xx',
     });
     try {
       const started = await routes.request('/default-pack', { method: 'POST' });
@@ -241,10 +246,10 @@ describe('remote extension install', () => {
       }
       expect(state).toEqual({ state: 'installed' });
       const listed = await (await routes.request('/')).json();
-      expect(listed.origins['example.pack-xx'].from).toBe('download');
+      expect(listed.origins['example.pack-n'].from).toBe('download');
 
       // A removed default pack stays removed.
-      await routes.request('/example.pack-xx', { method: 'DELETE' });
+      await routes.request('/example.pack-n', { method: 'DELETE' });
       const again = await routes.request('/default-pack', { method: 'POST' });
       expect(await again.json()).toEqual({ state: 'skipped' });
     } finally {
@@ -255,16 +260,16 @@ describe('remote extension install', () => {
   it('downloads, verifies and caches a remote preview, then serves its images', async () => {
     const { routes, installDir } = await createRemoteRoutes();
     try {
-      const response = await routes.request('/remote-preview?source=cozy-styles&id=example.pack-xx');
+      const response = await routes.request('/remote-preview?source=cozy-styles&id=example.pack-n');
       const body = await response.json();
       expect(body.preview.samples[0].presetId).toBe('SPXN-142');
-      expect(body.imageBase).toBe('/api/extensions/remote-preview-files/example.pack-xx@1.1.0/');
+      expect(body.imageBase).toBe('/api/extensions/remote-preview-files/example.pack-n@1.1.0/');
       const image = await routes.request(
-        '/remote-preview-files/example.pack-xx@1.1.0/thumbnails/SPXN-142.webp',
+        '/remote-preview-files/example.pack-n@1.1.0/thumbnails/SPXN-142.webp',
       );
       expect(await image.text()).toBe('thumb');
       expect(
-        (await routes.request('/remote-preview-files/example.pack-xx@1.1.0/..%2F..%2Fsecret.json'))
+        (await routes.request('/remote-preview-files/example.pack-n@1.1.0/..%2F..%2Fsecret.json'))
           .status,
       ).toBe(400);
     } finally {
@@ -274,7 +279,7 @@ describe('remote extension install', () => {
   });
 
   it('does not install the default pack when a style pack is present', async () => {
-    const { routes, installDir } = await createRemoteRoutes({ defaultPackId: 'example.pack-xx' });
+    const { routes, installDir } = await createRemoteRoutes({ defaultPackId: 'example.pack-n' });
     try {
       const response = await routes.request('/default-pack', { method: 'POST' });
       expect(await response.json()).toEqual({ state: 'skipped' });
@@ -295,13 +300,13 @@ describe('remote extension install', () => {
 
       const install = await routes.request('/install', {
         method: 'POST',
-        body: JSON.stringify({ sourceId: 'cozy-styles', id: 'example.pack-xx', layers: ['cards'] }),
+        body: JSON.stringify({ sourceId: 'cozy-styles', id: 'example.pack-n', layers: ['cards'] }),
       });
       expect(install.status).toBe(200);
       expect((await install.json()).installedLayers).toEqual(['cards']);
-      const card = await routes.request('/example.pack-xx/files/cards/SPXN-142.webp');
+      const card = await routes.request('/example.pack-n/files/cards/SPXN-142.webp');
       expect(await card.text()).toBe('full-card');
-      const pack = await routes.request('/example.pack-xx/files/pack.json');
+      const pack = await routes.request('/example.pack-n/files/pack.json');
       expect(await pack.json()).toEqual({ version: '1.1.0' });
       const after = await (await routes.request('/available')).json();
       expect(after.sources[0].extensions[0]).toMatchObject({
@@ -311,13 +316,13 @@ describe('remote extension install', () => {
         updateAvailable: false,
       });
       const listed = await (await routes.request('/')).json();
-      expect(listed.origins['example.pack-xx'].from).toBe('download');
+      expect(listed.origins['example.pack-n'].from).toBe('download');
 
-      expect((await routes.request('/example.pack-xx', { method: 'DELETE' })).status).toBe(204);
+      expect((await routes.request('/example.pack-n', { method: 'DELETE' })).status).toBe(204);
       const restored = await (await routes.request('/')).json();
       expect(restored.extensions[0].version).toBe('1.0.0');
-      expect(restored.origins['example.pack-xx'].from).toBe('local');
-      expect((await routes.request('/example.pack-xx', { method: 'DELETE' })).status).toBe(409);
+      expect(restored.origins['example.pack-n'].from).toBe('local');
+      expect((await routes.request('/example.pack-n', { method: 'DELETE' })).status).toBe(409);
     } finally {
       await rm(installDir, { recursive: true, force: true });
     }

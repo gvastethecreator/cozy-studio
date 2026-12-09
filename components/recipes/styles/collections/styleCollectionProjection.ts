@@ -163,6 +163,7 @@ function collectExcludedPresetIds(
 export function resolveStyleCollection(
   collection: StyleCollection,
   index: StyleCollectionSourceIndex,
+  options?: { resolveCategoryDisplayName?: (packId: string, sourceCategory: string) => string },
 ): ResolvedStyleCollection {
   const excludedPresetIds = collectExcludedPresetIds(collection.entries, index);
   const seenPresetIds = new Set<string>();
@@ -179,13 +180,14 @@ export function resolveStyleCollection(
       const categoryPackId = resolved.source?.packId ?? resolved.pack.id;
       const category =
         (resolved.source ? resolved.source.category : resolved.preset.category) ?? 'General';
+      const resolveCategory = options?.resolveCategoryDisplayName ?? getStyleCategoryDisplayName;
       presets.push({
         preset: resolved.preset,
         presetId,
         sourcePackId: resolved.pack.id,
         sourceCategory: category,
         displayCategory:
-          resolved.entry.displayCategory ?? getStyleCategoryDisplayName(categoryPackId, category),
+          resolved.entry.displayCategory ?? resolveCategory(categoryPackId, category),
         collectionId: collection.id,
         collectionEntryId: resolved.entry.id,
         collectionRole: fallbackRole(resolved.entry.role),

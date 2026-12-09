@@ -113,16 +113,16 @@ describe('updateWorkspaceInDb', () => {
     createWorkspaceInDb(database, { id: 'ws-a', name: 'Project Atlas biomes' });
     updateWorkspaceInDb(database, 'ws-a', {
       styleScope: [
-        { packId: 'fixture_pack', category: '1. Biomes' },
-        { packId: 'fixture_pack', category: '1. Biomes' },
-        { packId: 'fixture_pack', category: 'ignored', presetId: 'SPYH-001' },
+        { packId: 'fixture_ac', category: '1. Biomes' },
+        { packId: 'fixture_ac', category: '1. Biomes' },
+        { packId: 'fixture_ad', category: 'ignored', presetId: 'SPYH-001' },
         { packId: ' ' },
       ],
     });
     updateWorkspaceInDb(database, 'ws-a', { name: 'Biomas' });
     expect(getWorkspaceFromDb(database, 'ws-a')?.styleScope).toEqual([
-      { packId: 'fixture_pack', category: '1. Biomes' },
-      { packId: 'fixture_pack', presetId: 'SPYH-001' },
+      { packId: 'fixture_ac', category: '1. Biomes' },
+      { packId: 'fixture_ad', presetId: 'SPYH-001' },
     ]);
     updateWorkspaceInDb(database, 'ws-a', { styleScope: [] });
     const row = database

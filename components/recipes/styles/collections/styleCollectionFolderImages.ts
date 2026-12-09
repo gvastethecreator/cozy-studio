@@ -1,3 +1,4 @@
+import { getInstalledStylePackSummary } from '../../../../lib/installedStylePacks';
 import { styleCategoryImageKey } from '../../../../lib/recipeAssetKeys';
 import { getStyleThumbnailCatalog } from '../../../../lib/styleThumbnailCatalog';
 import type { StyleCollection, StyleCollectionEntry } from './styleCollectionTypes';
@@ -23,15 +24,11 @@ export interface StyleFolderImageCandidate {
 
 type StyleThumbnailCatalog = Record<string, string | undefined>;
 
-const PACK_CARD_PRESET_PREFIXES: Record<string, string[]> = {
-  fixture_pack: ['SPXE-', 'SPXM-'],
-};
-
 function getStylePackPresetThumbnailPrefixes(packId: string) {
-  const explicitPrefixes = PACK_CARD_PRESET_PREFIXES[packId];
-  if (explicitPrefixes) return explicitPrefixes;
+  const declared = getInstalledStylePackSummary(packId)?.presetThumbnailPrefixes;
+  if (declared && declared.length > 0) return declared;
 
-  const match = packId.match(/^pack_(\d+)$/);
+  const match = packId.match(/_(\d+)$/);
   return match ? [`SP${match[1].padStart(2, '0')}-`] : [];
 }
 

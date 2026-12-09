@@ -91,7 +91,7 @@ describe('resolveHashRouterState', () => {
       activeRecipeAliasId: null,
       overlay: 'none',
     });
-    expect(resolveHashRouterState(studioRoute, '#recipes/fixture_pack')).toEqual(next);
+    expect(resolveHashRouterState(studioRoute, '#recipes/fixture_a')).toEqual(next);
   });
 
   it('maps recipe hashes to the concrete recipe page', () => {
@@ -106,7 +106,7 @@ describe('resolveHashRouterState', () => {
   });
 
   it('keeps style pack subroutes on the styles recipe page', () => {
-    const next = resolveHashRouterState(studioRoute, '#recipe-styles/fixture_pack');
+    const next = resolveHashRouterState(studioRoute, '#recipe-styles/fixture_a');
 
     expect(next).toEqual({
       view: 'recipe',

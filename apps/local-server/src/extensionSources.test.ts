@@ -6,11 +6,11 @@ import {
 
 const source = { id: 'owner/cozy-styles-dev', repo: 'owner/cozy-styles-dev' };
 const entry = {
-  id: 'example.pack-xx',
+  id: 'example.pack-n',
   version: '1.1.0',
-  title: 'Catalog Pack',
-  tag: 'example.pack-xx-v1.1.0',
-  archive: 'example.pack-xx-1.1.0.zip',
+  title: 'Fixture Pack Alpha',
+  tag: 'example.pack-n-v1.1.0',
+  archive: 'example.pack-n-1.1.0.zip',
   sha256: 'a'.repeat(64),
   bytes: 3,
 };
@@ -41,7 +41,7 @@ describe('GitHub extension source client', () => {
     expect([...bytes]).toEqual([1, 2, 3]);
     expect(fetchImpl.mock.calls.map(([url]) => url)).toEqual([
       'https://api.test/repos/owner/cozy-styles-dev/contents/index.json',
-      'https://api.test/repos/owner/cozy-styles-dev/releases/tags/example.pack-xx-v1.1.0',
+      'https://api.test/repos/owner/cozy-styles-dev/releases/tags/example.pack-n-v1.1.0',
       'https://api.test/assets/9',
     ]);
     for (const [, init] of fetchImpl.mock.calls)

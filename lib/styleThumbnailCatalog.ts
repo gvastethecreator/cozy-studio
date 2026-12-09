@@ -7,38 +7,6 @@ import {
 } from './installedStylePacks';
 import type { StylePresetImageVariant } from './stylePresetVisuals';
 
-const stylePreviewImageFiles = import.meta.glob('../assets/recipes/styles/previews/*.webp', {
-  query: '?url',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>;
-
-function styleAssetKey(filePath: string) {
-  return filePath
-    .split('/')
-    .pop()
-    ?.replace(/\.[^.]+$/i, '');
-}
-
-function sourceRelativeUrl(filePath: string) {
-  return new URL(filePath, import.meta.url).href;
-}
-
-function buildUrlCatalog(files: Record<string, string>) {
-  const catalog: Record<string, string> = {};
-
-  for (const filePath of Object.keys(files)) {
-    const key = styleAssetKey(filePath);
-    if (key) {
-      catalog[key] = files[filePath] ?? sourceRelativeUrl(filePath);
-    }
-  }
-
-  return catalog;
-}
-
-const stylePreviewCatalog = buildUrlCatalog(stylePreviewImageFiles);
-
 const styleCardThumbnails: Record<string, string> = {};
 const styleCategoryImages: Record<string, string> = {};
 // Thumbnail URL -> full-quality card URL, for packs with the `cards` layer installed.
@@ -57,11 +25,15 @@ function notifyStyleThumbnailCatalog() {
   styleThumbnailCatalogListeners.forEach((listener) => listener());
 }
 
+function isCategoryThumbnailKey(key: string) {
+  return key.includes('__');
+}
+
 function rememberThumbnailProjection(projection: Record<string, string>) {
   Object.assign(styleCardThumbnails, projection);
   Object.assign(
     styleCategoryImages,
-    Object.fromEntries(Object.entries(projection).filter(([key]) => key.startsWith('pack_'))),
+    Object.fromEntries(Object.entries(projection).filter(([key]) => isCategoryThumbnailKey(key))),
   );
 }
 
@@ -80,7 +52,7 @@ export function loadStyleThumbnailPack(packId: string): Promise<Record<string, s
     rememberThumbnailProjection(projection);
     if (stylePackHasFullCards(packId))
       for (const [key, url] of Object.entries(projection))
-        if (!key.startsWith('pack_'))
+        if (!isCategoryThumbnailKey(key))
           styleFullCardByThumbnail.set(url, stylePackFileUrl(packId, `cards/${key}.webp`));
     notifyStyleThumbnailCatalog();
     return projection;
@@ -126,11 +98,3 @@ export function resolveStyleDefaultImageVariantThumbnails(
 
   return variants;
 }
-
-export const STYLE_CATEGORY_PREVIEWS: Record<string, string> = {
-  '1. Portrait Styles': stylePreviewCatalog['fixture_pack_a'] ?? '',
-  '2. Film Stocks': stylePreviewCatalog['fixture_pack_a'] ?? '',
-  '3. Camera Types': stylePreviewCatalog['fixture_pack_a'] ?? '',
-  '4. Lighting': stylePreviewCatalog['fixture_pack_a'] ?? '',
-  '5. Genres': stylePreviewCatalog['fixture_pack_a'] ?? '',
-};

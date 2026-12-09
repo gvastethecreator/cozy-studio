@@ -27,7 +27,7 @@ function previewResponse(description: string): StylePackPreviewResponse {
 function pack(key: string, version: string, loadPreview: BrowsablePack['loadPreview']) {
   return {
     key,
-    packId: 'fixture_pack',
+    packId: 'fixture_d',
     version,
     title: 'Ink studies',
     subtitle: '3 styles',

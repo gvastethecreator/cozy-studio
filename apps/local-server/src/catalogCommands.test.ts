@@ -26,6 +26,7 @@ function catalogImage(overrides: Partial<CatalogImage> = {}): CatalogImage {
     isFavorite: false,
     isDeleted: false,
     deletedAt: null,
+    origin: 'generated',
     tags: [],
     generationConfig: null,
     createdAt: '2026-05-25T00:00:00.000Z',

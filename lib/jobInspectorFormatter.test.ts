@@ -139,6 +139,7 @@ describe('buildJobInspectorDetailModel', () => {
           isFavorite: false,
           isDeleted: false,
           deletedAt: null,
+          origin: 'generated',
           tags: [],
           generationConfig: null,
           createdAt: '2026-05-26T10:00:19.000Z',

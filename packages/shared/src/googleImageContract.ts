@@ -116,3 +116,47 @@ export function resolveGoogleMaxReferenceImages(model?: string | null): number {
   // The Flash Lite model does not share the 14-image reference contract.
   return resolved === 'gemini-3.1-flash-lite-image' ? 10 : GOOGLE_MAX_REFERENCE_IMAGES;
 }
+
+export interface GoogleImageModelCapabilities {
+  id: GoogleImageModel;
+  displayName: string;
+  shortName: string;
+  sizes: readonly GoogleImageSize[];
+  usesInteractions: boolean;
+  supportsTransparentBackground: boolean;
+  supportsExtendedRatios: boolean;
+  supportsHardMask: boolean;
+  supportsUpscale: boolean;
+  supportsSvgLayering: boolean;
+  supportsPreviousInteraction: boolean;
+  supportsThinkingLevel: boolean;
+  maxReferenceImages: number;
+}
+
+export function describeGoogleImageModelCapabilities(
+  model?: string | null,
+): GoogleImageModelCapabilities {
+  const option = getGoogleImageModelOption(model);
+  const isNb3 = option.id === GOOGLE_NANO_BANANA_3_MODEL;
+  return {
+    id: option.id,
+    displayName: option.displayName,
+    shortName: option.shortName,
+    sizes: option.sizes,
+    usesInteractions: isNb3,
+    supportsTransparentBackground: supportsGoogleTransparentBackground(option.id),
+    supportsExtendedRatios: supportsGoogleExtendedImageRatios(option.id),
+    supportsHardMask: isNb3,
+    supportsUpscale: isNb3,
+    supportsSvgLayering: isNb3,
+    supportsPreviousInteraction: isNb3,
+    supportsThinkingLevel: isNb3,
+    maxReferenceImages: resolveGoogleMaxReferenceImages(option.id),
+  };
+}
+
+export function listGoogleImageModelCapabilities(): GoogleImageModelCapabilities[] {
+  return GOOGLE_IMAGE_MODEL_OPTIONS.map((option) =>
+    describeGoogleImageModelCapabilities(option.id),
+  );
+}

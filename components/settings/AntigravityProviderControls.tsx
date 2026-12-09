@@ -2,7 +2,9 @@ import { Button } from '@/components/ui/button';
 import { useCallback, useEffect, useState } from 'react';
 
 import {
+  formatAntigravityModelLabel,
   formatAntigravityWindowLabel,
+  type AntigravityModelOption,
   type AntigravityUsageStatus,
 } from '../../packages/shared/src/antigravityUsage';
 import type { GenerationProviderRuntimePreflight } from '../../packages/shared/src/providerCapabilities';
@@ -41,10 +43,16 @@ function summarizeAntigravityUsageLine(usage: AntigravityUsageStatus | null): st
 export function AntigravityProviderControls({
   canExecute,
   localRuntimeState,
+  cliVersion,
+  defaultModel,
+  availableModelOptions,
   onRefreshProviders,
 }: {
   canExecute: boolean;
   localRuntimeState?: GenerationProviderRuntimePreflight['localRuntimeState'];
+  cliVersion?: string | null;
+  defaultModel?: string | null;
+  availableModelOptions?: readonly AntigravityModelOption[];
   onRefreshProviders?: () => Promise<void> | void;
 }) {
   const [usage, setUsage] = useState<AntigravityUsageStatus | null>(null);
@@ -126,10 +134,23 @@ export function AntigravityProviderControls({
   };
 
   const usageLine = summarizeAntigravityUsageLine(usage);
+  const defaultModelLabel = defaultModel
+    ? formatAntigravityModelLabel(
+        defaultModel,
+        availableModelOptions?.find((entry) => entry.id === defaultModel)?.label,
+      )
+    : null;
+  const runtimeMetaLine = [
+    cliVersion ? `agy v${cliVersion}` : null,
+    defaultModelLabel ? `Default: ${defaultModelLabel}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const showLoginButton = !canExecute && localRuntimeState !== 'missing';
 
   return (
     <div className="settings-account-auth" data-compact="true">
+      {runtimeMetaLine ? <p className="settings-google-meta">{runtimeMetaLine}</p> : null}
       {usageLine ? <p className="settings-google-meta">{usageLine}</p> : null}
       <div className="settings-google-actions">
         {showLoginButton ? (

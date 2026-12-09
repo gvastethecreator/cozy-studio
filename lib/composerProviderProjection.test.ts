@@ -246,4 +246,46 @@ describe('composerProviderProjection', () => {
     });
     expect(unready.generateBlock?.code).toBe('google_not_ready');
   });
+
+  it('projects Antigravity CLI models, reasoning effort, and quota exhaustion blocks', () => {
+    const models = [
+      { id: 'gemini-4-hydrogen-low', label: 'Gemini 4 Hydrogen (Low)' },
+      { id: 'gemini-4-carbon-high', label: 'Gemini 4 Carbon (High)' },
+    ];
+    const ready = buildComposerProviderProjection({
+      providerId: 'antigravity',
+      recipeId: null,
+      aspectRatio: '1:1',
+      attachments: emptyAttachments,
+      providerReadiness: { canExecute: true },
+      codexModelCatalog: null,
+      executionModel: 'gpt-5.4-mini',
+      executionReasoningEffort: 'low',
+      executionSpeed: 'standard',
+      antigravityModels: models,
+      antigravityDefaultModel: 'gemini-4-hydrogen-low',
+      antigravityModel: 'gemini-4-carbon-high',
+      antigravityReasoningEffort: 'xhigh',
+      catalogError: null,
+    });
+    expect(ready.showAntigravityModelChrome).toBe(true);
+    expect(ready.generateBlock).toBeNull();
+    expect(ready.execution.selectedAntigravityModel?.label).toBe('Gemini 4 Carbon (High)');
+    expect(ready.execution.antigravityReasoningEffort).toBe('xhigh');
+    expect(ready.execution.summary).toBe('Gemini 4 Carbon (High) · XHIGH');
+
+    const exhausted = buildComposerProviderProjection({
+      providerId: 'antigravity',
+      recipeId: null,
+      aspectRatio: '1:1',
+      attachments: emptyAttachments,
+      providerReadiness: { canExecute: true, antigravityExhausted: true },
+      codexModelCatalog: null,
+      executionModel: 'gpt-5.4-mini',
+      executionReasoningEffort: 'low',
+      executionSpeed: 'standard',
+      catalogError: null,
+    });
+    expect(exhausted.generateBlock?.code).toBe('antigravity_quota_exhausted');
+  });
 });

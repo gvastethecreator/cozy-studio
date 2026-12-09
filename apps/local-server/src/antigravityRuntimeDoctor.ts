@@ -1,5 +1,9 @@
 import { existsSync } from 'node:fs';
 import {
+  formatAntigravityModelLabel,
+  type AntigravityModelOption,
+} from '../../../packages/shared/src/antigravityUsage';
+import {
   createAntigravityChildEnvironment,
   listAntigravityExecutableCandidates,
   resolveAntigravityExecutable,
@@ -30,6 +34,7 @@ export interface AntigravityRuntimeDoctorReport {
   selectedVersionNumber: string | null;
   defaultModel: string | null;
   availableModels: string[];
+  availableModelOptions?: AntigravityModelOption[];
   headlessSupported: boolean;
   generateImageSupported: boolean;
   recommendedAction: string;
@@ -80,19 +85,34 @@ function isVersionAtLeast(actual: string | null, minimum: string) {
   return true;
 }
 
-export function parseAvailableAntigravityModels(output: string) {
-  const models = output.split(/\r?\n/).flatMap((line) => {
-    const model = line.split('\t', 1)[0]?.trim() ?? '';
-    return MODEL_ID_PATTERN.test(model) && model.includes('-') ? [model] : [];
-  });
-  return [...new Set(models)];
+export function parseAvailableAntigravityModelOptions(output: string): AntigravityModelOption[] {
+  const seen = new Set<string>();
+  const options: AntigravityModelOption[] = [];
+  for (const line of output.split(/\r?\n/)) {
+    const [rawId, ...rest] = line.split('\t');
+    const id = rawId?.trim() ?? '';
+    if (!MODEL_ID_PATTERN.test(id) || !id.includes('-') || seen.has(id)) continue;
+    seen.add(id);
+    const label = formatAntigravityModelLabel(id, rest.join(' ').trim());
+    options.push({ id, label });
+  }
+  return options;
 }
 
-/** Prefer a lightweight Flash model so dispatching image generation does not spend heavy reasoning quota. */
+export function parseAvailableAntigravityModels(output: string) {
+  return parseAvailableAntigravityModelOptions(output).map((option) => option.id);
+}
+
+/** Prefer a lightweight Gemini low-effort model so dispatching image generation does not spend heavy reasoning quota. */
 export function pickRecommendedAntigravityModel(availableModels: readonly string[]): string | null {
   return (
     availableModels.find((model) => /^gemini-.*flash.*-low$/i.test(model)) ??
+    availableModels.find((model) => /^gemini-.*hydrogen.*-low$/i.test(model)) ??
+    availableModels.find((model) => /^gemini-.*carbon.*-low$/i.test(model)) ??
+    availableModels.find((model) => /^gemini-(?!.*orchestrator).*-low$/i.test(model)) ??
     availableModels.find((model) => /^gemini-.*flash/i.test(model)) ??
+    availableModels.find((model) => /^gemini-(?!.*orchestrator)/i.test(model)) ??
+    availableModels[0] ??
     null
   );
 }
@@ -157,11 +177,13 @@ async function inspectCandidate({
     }
   }
 
+  let availableModelOptions: AntigravityModelOption[] = [];
   let availableModels: string[] = [];
   if (issues.length === 0) {
     const models = await probe(['models']);
     const modelsText = outputText(models);
-    availableModels = parseAvailableAntigravityModels(models.stdout);
+    availableModelOptions = parseAvailableAntigravityModelOptions(models.stdout);
+    availableModels = availableModelOptions.map((option) => option.id);
     const loginBlocked = /authentication required|not logged in|login required|sign in/i.test(
       modelsText,
     );
@@ -188,6 +210,7 @@ async function inspectCandidate({
     selectedVersionNumber,
     defaultModel: pickRecommendedAntigravityModel(availableModels),
     availableModels,
+    availableModelOptions,
     headlessSupported,
     generateImageSupported,
     issues,
@@ -231,6 +254,7 @@ export async function inspectAntigravityRuntime({
     selectedVersionNumber: selected.selectedVersionNumber,
     defaultModel: selected.defaultModel,
     availableModels: selected.availableModels,
+    availableModelOptions: selected.availableModelOptions,
     headlessSupported: selected.headlessSupported,
     generateImageSupported: selected.generateImageSupported,
     recommendedAction: selected.canRunJobs
@@ -255,6 +279,7 @@ function createCheckingAntigravityRuntimeReport(): AntigravityRuntimeDoctorRepor
     selectedVersionNumber: null,
     defaultModel: null,
     availableModels: [],
+    availableModelOptions: [],
     headlessSupported: false,
     generateImageSupported: false,
     recommendedAction: 'Antigravity CLI readiness is still being checked.',

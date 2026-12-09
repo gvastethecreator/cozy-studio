@@ -31,6 +31,10 @@ import {
 import { resolveLibraryPath, resolveLibraryPathFromRoot } from '../library';
 import { isManagedGenerationAssetPath } from '../managedAssetPolicy';
 import { isPathInside } from '../pathContainment';
+import {
+  ANTIGRAVITY_REASONING_EFFORTS,
+  isAntigravityReasoningEffort,
+} from '../../../../packages/shared/src/antigravityUsage';
 import type { JobLibraryContext } from '../../../../packages/shared/src';
 import type {
   ExternalProviderExecutionContext,
@@ -219,8 +223,10 @@ export function buildAntigravityImageArgs(payload: AntigravityImageCompiledPaylo
   ];
   if (payload.model) args.push('--model', payload.model);
   if (payload.reasoningEffort) {
-    if (!['low', 'medium', 'high'].includes(payload.reasoningEffort)) {
-      throw new Error('Antigravity reasoning effort must be low, medium, or high.');
+    if (!isAntigravityReasoningEffort(payload.reasoningEffort)) {
+      throw new Error(
+        `Antigravity reasoning effort must be one of: ${ANTIGRAVITY_REASONING_EFFORTS.join(', ')}.`,
+      );
     }
     args.push('--effort', payload.reasoningEffort);
   }

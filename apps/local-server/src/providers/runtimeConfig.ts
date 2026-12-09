@@ -12,6 +12,7 @@ import {
 } from '../../../../packages/shared/src/grokImagineContract';
 import {
   DEFAULT_GOOGLE_IMAGE_MODEL,
+  GOOGLE_IMAGE_MODEL_OPTIONS,
   GOOGLE_IMAGE_MODELS,
 } from '../../../../packages/shared/src/googleImageContract';
 import { readCodexRuntimeDoctor } from '../codexRuntimeDoctor';
@@ -242,6 +243,10 @@ export function createGoogleRuntimePreflight(
     canAttemptExecution: credentialReady,
     diagnostics,
     availableModels: [...GOOGLE_IMAGE_MODELS],
+    availableModelOptions: GOOGLE_IMAGE_MODEL_OPTIONS.map(({ id, displayName }) => ({
+      id,
+      label: displayName,
+    })),
     defaultModel: DEFAULT_GOOGLE_IMAGE_MODEL,
   };
 }
@@ -338,7 +343,9 @@ export function createAntigravityRuntimePreflight(
         ? runtime.issues.map((issue) => `${issue.message} ${issue.action}`)
         : [runtime.recommendedAction],
     availableModels: runtime.availableModels,
+    availableModelOptions: runtime.availableModelOptions,
     defaultModel: runtime.defaultModel,
+    cliVersion: runtime.selectedVersionNumber,
   };
 }
 

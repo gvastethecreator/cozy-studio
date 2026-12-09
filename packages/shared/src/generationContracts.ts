@@ -44,7 +44,6 @@ export const GENERATION_PROVIDER_PRESENTATION_ORDER = [
 
 /** Adapters not yet verified against the live service. The UI and docs label them Untested. */
 const UNTESTED_GENERATION_PROVIDERS: readonly string[] = [
-  'google',
   'fal',
   'openai',
   'replicate',

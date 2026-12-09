@@ -115,6 +115,12 @@ describe('grokImagineUiPolicy', () => {
     });
     expect(resolveImageEditorRequiresMask('grok')).toBe(false);
     expect(resolveImageEditorRequiresMask('antigravity')).toBe(false);
+    expect(resolveImageEditorRequiresMask('google', 'gemini-nano-banana-2.1')).toBe(false);
+    expect(resolveImageEditorRequiresMask('google', 'gemini-nano-banana-3')).toBe(true);
+    expect(describeGrokImagineEditNotice('google', 'gemini-nano-banana-2.1')).toMatch(
+      /Nano Banana 3/,
+    );
+    expect(describeGrokImagineEditNotice('google', 'gemini-nano-banana-3')).toMatch(/hard-mask/i);
     expect(
       isImageEditorApplyDisabled({
         isGenerating: false,

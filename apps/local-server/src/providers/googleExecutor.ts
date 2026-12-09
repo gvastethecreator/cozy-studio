@@ -340,7 +340,16 @@ async function validateInteractionMask(base: InteractionImagePart, mask: Interac
     throw new Error('Nano Banana 3 hard-mask editing requires a lossless PNG mask.');
   }
   const { authoringSharp } = await import('../sharpAuthoringAdapter');
-  const baseMetadata = await authoringSharp(Buffer.from(base.data, 'base64')).metadata();
+  const baseImage = authoringSharp(Buffer.from(base.data, 'base64'));
+  const baseMetadata = await baseImage.metadata();
+  if (baseMetadata.hasAlpha) {
+    const alphaPixels = await baseImage.clone().extractChannel('alpha').raw().toBuffer();
+    if (alphaPixels.some((value) => value < 255)) {
+      throw new Error(
+        'Nano Banana 3 hard-mask editing requires an opaque base image (transparent alpha pixels are not supported). Flatten the background first or run a prompt-guided edit without a mask.',
+      );
+    }
+  }
   const maskImage = authoringSharp(Buffer.from(mask.data, 'base64'));
   const maskMetadata = await maskImage.metadata();
   const swap = [5, 6, 7, 8].includes(baseMetadata.orientation ?? 1);

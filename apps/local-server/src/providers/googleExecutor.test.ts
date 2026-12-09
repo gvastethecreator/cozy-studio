@@ -459,6 +459,24 @@ describe('google executor', () => {
         model,
       ),
     ).rejects.toThrow('matching the oriented base image dimensions');
+    const transparentBase = await authoringSharp({
+      create: {
+        width: 32,
+        height: 32,
+        channels: 4,
+        background: { r: 255, g: 255, b: 255, alpha: 0 },
+      },
+    })
+      .png()
+      .toBuffer();
+    await expect(
+      createGoogleInteractionsRequestBody(
+        masked.payload,
+        masked.task,
+        (path) => (path.includes('mask') ? png : transparentBase),
+        model,
+      ),
+    ).rejects.toThrow('requires an opaque base image');
 
     const upscale = createGoogleContext({
       model,

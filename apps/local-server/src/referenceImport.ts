@@ -69,9 +69,19 @@ export interface ReferenceImportDependencies {
   workspaceId?: string;
 }
 
-function requestHash(input: Pick<ValidatedReference, 'name' | 'mimeType' | 'sha256'>) {
+function requestHash(
+  input: Pick<ValidatedReference, 'name' | 'mimeType' | 'sha256'>,
+  preservePng = false,
+) {
   return createHash('sha256')
-    .update(JSON.stringify({ mimeType: input.mimeType, name: input.name, sha256: input.sha256 }))
+    .update(
+      JSON.stringify({
+        mimeType: input.mimeType,
+        name: input.name,
+        sha256: input.sha256,
+        ...(preservePng ? { preservePng: true } : {}),
+      }),
+    )
     .digest('hex');
 }
 
@@ -110,12 +120,12 @@ function isInsideLibrary(libraryPath: string, filePath: string) {
   );
 }
 
-function managedPath(libraryPath: string, sha256: string) {
+function managedPath(libraryPath: string, sha256: string, extension: 'webp' | 'png' = 'webp') {
   const destination = resolveLibraryPathFromRoot(
     libraryPath,
     'references',
     'imports',
-    `${sha256}.webp`,
+    `${sha256}.${extension}`,
   );
   if (!isInsideLibrary(libraryPath, destination)) {
     throw new Error('Reference import could not be stored in the Studio Library.');
@@ -357,7 +367,9 @@ export async function importStudioReference(
       Buffer.from(parsed.data.base64, 'base64'),
       parsed.data.sha256,
     );
-    return await persistReference(input.requestId, validated, deps);
+    return await persistReference(input.requestId, validated, deps, {
+      preservePng: parsed.data.preservePng === true,
+    });
   } catch (error) {
     throw publicImportError(error);
   }
@@ -379,7 +391,9 @@ export async function importStudioReferenceFile(
       throw new Error('Reference image name is invalid. Supply a name of up to 200 characters.');
     }
     const validated = await validateReferenceBytes(name, mimeType, bytes);
-    return await persistReference(parsed.data.requestId, validated, deps);
+    return await persistReference(parsed.data.requestId, validated, deps, {
+      preservePng: parsed.data.preservePng === true,
+    });
   } catch (error) {
     throw publicImportError(error);
   }
@@ -389,8 +403,13 @@ async function persistReference(
   requestId: string,
   validated: ValidatedReference,
   deps: ReferenceImportDependencies,
+  options: { preservePng?: boolean } = {},
 ): Promise<StudioReferenceImportResult> {
-  const hash = requestHash(validated);
+  const preservePng = options.preservePng === true;
+  if (preservePng && validated.mimeType !== 'image/png') {
+    throw new Error('Reference preservePng requires a PNG image.');
+  }
+  const hash = requestHash(validated, preservePng);
   const database = deps.database ?? getDb();
   const library = deps.library ?? ensureDefaultLibrary();
   if (!library) throw new Error('No studio library registered.');
@@ -417,8 +436,8 @@ async function persistReference(
     return toResult(existing);
   }
 
-  const stored = await optimizeReference(validated);
-  const destination = managedPath(library.path, stored.sha256);
+  const stored = preservePng ? validated : await optimizeReference(validated);
+  const destination = managedPath(library.path, stored.sha256, preservePng ? 'png' : 'webp');
   // Bytes are durable before the receipt commits. A crash keeps one managed file and no second catalog row.
   if (!reusableCatalogId(database, library, validated.sha256, stored.bytes)) {
     placeManagedFile(destination, stored.bytes);

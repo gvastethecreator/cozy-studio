@@ -167,6 +167,7 @@ export function SettingsProvidersPanel({
           value={selectedProviderDefaults}
           onChange={updateSelectedProviderDefaults}
           availableModels={preflightByProvider.get(defaultProviderId)?.availableModels}
+          availableModelOptions={preflightByProvider.get(defaultProviderId)?.availableModelOptions}
           providerDefaultModel={preflightByProvider.get(defaultProviderId)?.defaultModel}
         />
       </details>
@@ -278,6 +279,9 @@ export function SettingsProvidersPanel({
                       <AntigravityProviderControls
                         canExecute={provider.canExecute}
                         localRuntimeState={preflight?.localRuntimeState}
+                        cliVersion={preflight?.cliVersion}
+                        defaultModel={preflight?.defaultModel}
+                        availableModelOptions={preflight?.availableModelOptions}
                         onRefreshProviders={onRefreshProviders}
                       />
                     ) : null}

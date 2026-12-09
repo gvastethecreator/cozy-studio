@@ -242,6 +242,14 @@ export function createWorkerController({
       remote && (remote.providerId === 'chatgpt' || remote.providerId === 'codex')
         ? remote.reportedImageModel
         : undefined;
+    const googleInteractionId =
+      job.providerId === 'google' &&
+      remote?.providerId === 'google' &&
+      remote.phase === 'completed' &&
+      typeof remote.interactionId === 'string' &&
+      remote.interactionId.trim()
+        ? remote.interactionId.trim()
+        : undefined;
     const imageModelMetadata = {
       ...(job.providerId === 'chatgpt'
         ? {
@@ -252,6 +260,13 @@ export function createWorkerController({
         ? {
             googleImageModel: job.execution?.model,
             googleImageOptions: job.execution?.providerOptions?.google,
+            ...(googleInteractionId ? { googleInteractionId } : {}),
+          }
+        : {}),
+      ...(job.providerId === 'antigravity'
+        ? {
+            antigravityModel: job.execution?.model,
+            antigravityReasoningEffort: job.execution?.reasoningEffort,
           }
         : {}),
       ...(reportedImageModel ? { reportedImageModel } : {}),

@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_WORKSPACE_ID,
+  WORKSPACE_ACCENTS,
   isDefaultWorkspaceId,
+  normalizeWorkspaceAccent,
+  normalizeWorkspaceEmoji,
   normalizeWorkspaceId,
+  pickNextWorkspaceAccent,
   readWorkspaceIdFromSourceSpecMetadata,
   resolveJobWorkspaceId,
+  validateWorkspaceEmoji,
   withWorkspaceMetadata,
 } from './workspaceContracts';
 
@@ -43,5 +48,18 @@ describe('workspaceContracts', () => {
     expect(readWorkspaceIdFromSourceSpecMetadata(null)).toBe(null);
     const next = withWorkspaceMetadata({ prompt: 'x', metadata: { batchId: 'b1' } }, 'ws-2');
     expect(next?.metadata).toEqual({ batchId: 'b1', workspaceId: 'ws-2' });
+  });
+
+  it('normalizes fixed 12-color accents, single-grapheme emojis, and cycles free colors', () => {
+    expect(WORKSPACE_ACCENTS).toHaveLength(12);
+    expect(normalizeWorkspaceAccent(' ROSE ')).toBe('rose');
+    expect(normalizeWorkspaceAccent('magenta')).toBe(null);
+    expect(normalizeWorkspaceEmoji('  🎨 ')).toBe('🎨');
+    expect(normalizeWorkspaceEmoji('🎨🚀')).toBe(null);
+    expect(normalizeWorkspaceEmoji('abc')).toBe(null);
+    expect(() => validateWorkspaceEmoji('invalid')).toThrow('Choose one emoji.');
+    expect(validateWorkspaceEmoji('')).toBe(null);
+    expect(pickNextWorkspaceAccent(['rose', 'red'])).toBe('orange');
+    expect(pickNextWorkspaceAccent([...WORKSPACE_ACCENTS])).toBe('rose');
   });
 });

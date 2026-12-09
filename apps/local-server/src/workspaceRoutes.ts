@@ -7,7 +7,11 @@ import {
   ReorderStudioWorkspacesRequestSchema,
 } from '../../../packages/shared/src/studioApiSchemas';
 import type { CatalogBatchCommandResult } from '../../../packages/shared/src/types';
-import type { WorkspaceStyleRef } from '../../../packages/shared/src/workspaceContracts';
+import {
+  validateWorkspaceEmoji,
+  type WorkspaceAccent,
+  type WorkspaceStyleRef,
+} from '../../../packages/shared/src/workspaceContracts';
 
 import {
   createWorkspaceInDb,
@@ -33,6 +37,8 @@ function createCatalogWorkspace(input: {
   name: string;
   filter?: Record<string, unknown>;
   sortOrder?: 'newest' | 'oldest' | 'favorite';
+  accent?: WorkspaceAccent | null;
+  emoji?: string | null;
 }) {
   return createWorkspaceInDb(getDb(), input);
 }
@@ -43,6 +49,8 @@ function updateCatalogWorkspace(
     name?: string;
     filter?: Record<string, unknown>;
     sortOrder?: 'newest' | 'oldest' | 'favorite';
+    accent?: WorkspaceAccent | null;
+    emoji?: string | null;
     styleScope?: readonly WorkspaceStyleRef[];
   },
 ) {
@@ -124,6 +132,12 @@ export function createWorkspaceRoutes(
     );
     if (Exit.isFailure(decoded)) return invalidWorkspaceBody(c);
     const body = decoded.value;
+    let emoji: string | null | undefined;
+    try {
+      emoji = body.emoji === undefined ? undefined : validateWorkspaceEmoji(body.emoji);
+    } catch {
+      return invalidWorkspaceBody(c);
+    }
     const requestedId = typeof body.id === 'string' ? body.id.trim() : '';
     const existingWorkspace = requestedId ? readWorkspace(requestedId) : null;
     if (existingWorkspace) {
@@ -135,6 +149,8 @@ export function createWorkspaceRoutes(
         name: body.name?.trim() || 'Untitled Workspace',
         filter: body.filter ?? {},
         sortOrder: body.sortOrder ?? 'newest',
+        accent: body.accent,
+        emoji,
       }),
       201,
     );
@@ -150,10 +166,18 @@ export function createWorkspaceRoutes(
     );
     if (Exit.isFailure(decoded)) return invalidWorkspaceBody(c);
     const body = decoded.value;
+    let emoji: string | null | undefined;
+    try {
+      emoji = body.emoji === undefined ? undefined : validateWorkspaceEmoji(body.emoji);
+    } catch {
+      return invalidWorkspaceBody(c);
+    }
     const workspace = updateWorkspace(c.req.param('id'), {
       name: body.name,
       filter: body.filter,
       sortOrder: body.sortOrder,
+      accent: body.accent,
+      emoji,
       styleScope: body.styleScope,
     });
     return workspace ? c.json(workspace) : c.json({ error: 'Workspace not found' }, 404);

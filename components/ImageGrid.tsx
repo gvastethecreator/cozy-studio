@@ -291,6 +291,7 @@ export interface ImageGridProps {
   onRetryCatalog?: () => void;
   /** Images in the other workspaces; an empty workspace then says so instead of "first run". */
   otherWorkspaceImageCount?: number;
+  workspaceAccent?: import('../packages/shared/src/workspaceContracts').WorkspaceAccent | null;
 }
 
 function subscribeViewportSize(onStoreChange: () => void) {
@@ -872,6 +873,7 @@ function useImageGrid(props: ImageGridProps) {
     onLoadMore,
     onRetryCatalog,
     otherWorkspaceImageCount = 0,
+    workspaceAccent = null,
     generationPlaceholders = EMPTY_GENERATION_PLACEHOLDERS,
   } = props;
   const { t } = useT();
@@ -1697,6 +1699,7 @@ function useImageGrid(props: ImageGridProps) {
     hasMore,
     onLoadMore,
     otherWorkspaceImageCount,
+    workspaceAccent,
   };
 }
 type ImageGridModel = ReturnType<typeof useImageGrid>;
@@ -1729,7 +1732,10 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
     Boolean(openConversion) || (selectedImageCount >= 2 && Boolean(onCompareSelected));
 
   return (
-    <div className="library-surface w-full h-full relative flex min-h-0 flex-col">
+    <div
+      className="library-surface w-full h-full relative flex min-h-0 flex-col"
+      data-ws-accent={model.workspaceAccent ?? undefined}
+    >
       <ImageGridToolbar model={model} />
       {generationPlaceholders.length > 0 && (
         <div className="library-job-summary" role="status">

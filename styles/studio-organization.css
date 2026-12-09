@@ -404,6 +404,9 @@
 .library-surface {
   container-type: inline-size;
 }
+.library-surface[data-ws-accent] .library-toolbar.library-toolbar-stable {
+  box-shadow: inset 0 2px 0 color-mix(in oklab, var(--ws-accent) 55%, transparent);
+}
 .library-toolbar.library-toolbar-stable {
   display: grid;
   grid-template-columns: minmax(200px, 1fr) auto;

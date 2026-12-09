@@ -433,6 +433,19 @@ const DATABASE_MIGRATIONS = [
       }
     },
   },
+  {
+    version: 31,
+    name: 'workspace-accent-and-emoji',
+    migrate(database: Database) {
+      const columns = database.query('PRAGMA table_info(workspaces)').all() as { name: string }[];
+      if (!columns.some((column) => column.name === 'accent')) {
+        database.run('ALTER TABLE workspaces ADD COLUMN accent TEXT');
+      }
+      if (!columns.some((column) => column.name === 'emoji')) {
+        database.run('ALTER TABLE workspaces ADD COLUMN emoji TEXT');
+      }
+    },
+  },
 ] as const;
 
 export const LATEST_DATABASE_SCHEMA_VERSION =

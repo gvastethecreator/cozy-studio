@@ -9,7 +9,7 @@ Agent work rules live in `AGENTS.md`; setup guidance lives in `skills/cozy-studi
 ### Storage and catalog
 
 **Workspace**:
-User-visible durable organization unit for generations and Catalog Entries. Owns exactly one Library. Stored in SQLite and exposed through `/api/workspaces`. Default id is the literal string `default`.
+User-visible durable organization unit for generations and Catalog Entries. Owns exactly one Library, optional fixed-palette `accent` color (`rose..fuchsia`) and optional single `emoji`. Stored in SQLite and exposed through `/api/workspaces`. Default id is the literal string `default`.
 _Avoid_: project (product), board, browser-only folder
 
 **Library**:

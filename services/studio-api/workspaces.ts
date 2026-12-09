@@ -2,6 +2,7 @@ import type { Workspace } from '../../types';
 import type {
   StudioWorkspace,
   StudioWorkspaceSortOrder,
+  WorkspaceAccent,
   WorkspaceStyleRef,
 } from '../../packages/shared/src';
 import {
@@ -27,6 +28,8 @@ export function mapStudioWorkspaceToUi(workspace: StudioWorkspace): Workspace {
     id: workspace.id,
     name: workspace.name,
     createdAt: Number.isFinite(createdAtMs) ? createdAtMs : Date.now(),
+    accent: workspace.accent ?? null,
+    emoji: workspace.emoji ?? null,
     styleScope: normalizeWorkspaceStyleScope(workspace.styleScope),
     updatedAt: workspace.updatedAt,
   };
@@ -87,6 +90,8 @@ export async function createWorkspace(input: {
   name: string;
   filter?: Record<string, unknown>;
   sortOrder?: StudioWorkspaceSortOrder;
+  accent?: WorkspaceAccent | null;
+  emoji?: string | null;
 }) {
   return request<StudioWorkspace>('/api/workspaces', {
     method: 'POST',
@@ -100,6 +105,8 @@ export async function updateWorkspace(
     name?: string;
     filter?: Record<string, unknown>;
     sortOrder?: StudioWorkspaceSortOrder;
+    accent?: WorkspaceAccent | null;
+    emoji?: string | null;
     styleScope?: readonly WorkspaceStyleRef[];
   },
 ) {

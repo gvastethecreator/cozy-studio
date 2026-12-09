@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import type { LibraryFilters } from '../../hooks/useLibraryUrlState';
 import React, { useCallback, useRef, useState } from 'react';
 
+import type { WorkspaceAccent } from '../../packages/shared/src/workspaceContracts';
 import type { AspectRatio, GeneratedImage, GeneratedImageWithConfig } from '../../types';
 import { getCatalogRegenerateIssue } from '../../utils/catalogImageGenerationConfig';
 import { downloadMultipleImagesAsZip } from '../../utils/fileUtils';
@@ -17,6 +18,7 @@ export interface StudioGridSurfaceProps {
   onCreate?: () => void;
   onOpenJobs?: () => void;
   activeWorkspaceId: string;
+  activeWorkspaceAccent?: WorkspaceAccent | null;
   allImages: GeneratedImage[];
   imagesWithConfig: GeneratedImageWithConfig[];
   selectedImageIds: string[];
@@ -67,6 +69,7 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
   onCreate,
   onOpenJobs,
   activeWorkspaceId,
+  activeWorkspaceAccent = null,
   allImages,
   imagesWithConfig,
   selectedImageIds,
@@ -236,6 +239,7 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
             libraryFilters={libraryFilters}
             onLibraryFiltersChange={onLibraryFiltersChange}
             workspaceId={activeWorkspaceId}
+            workspaceAccent={activeWorkspaceAccent}
             onCreate={onCreate}
             onOpenJobs={onOpenJobs}
             key={activeWorkspaceId}

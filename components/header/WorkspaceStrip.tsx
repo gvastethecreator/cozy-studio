@@ -16,15 +16,19 @@ import {
   IconFolderFilled as Folder,
   IconPhotoFilled as Photo,
   IconPlus as Plus,
+  IconPaletteFilled as Palette,
   IconTrashFilled as Trash2,
 } from '@tabler/icons-react';
 import React from 'react';
+import type { WorkspaceAccent } from '../../packages/shared/src/workspaceContracts';
 import { isDefaultWorkspace } from '../../lib/workspaceLifecycle';
 import type { Workspace } from '../../types';
 import Tooltip from '../StudioTooltip';
 import { Popover, PopoverContent } from '../ui/popover';
 import { Menu, MenuContent, MenuItem } from '../ui/menu';
 import { formatBytes, formatDate, formatNumber, useT } from '../../lib/i18n';
+import { WorkspaceMark } from '../workspaces/WorkspaceMark';
+import { WorkspaceAppearancePicker } from '../workspaces/WorkspaceAppearancePicker';
 
 interface WorkspaceStripWorkspace extends Workspace {
   lastImage?: string;
@@ -44,6 +48,10 @@ interface WorkspaceStripProps {
   onAddWorkspace: () => void;
   onDeleteWorkspace: (id: string) => void;
   onRenameWorkspace: (id: string, name: string) => void;
+  onUpdateWorkspaceAppearance?: (
+    id: string,
+    patch: { accent?: WorkspaceAccent | null; emoji?: string | null },
+  ) => void;
   onReorderWorkspaces: (ids: readonly string[]) => Promise<void>;
   layout?: 'desktop' | 'compact';
 }
@@ -123,6 +131,7 @@ export function WorkspaceStrip({
   onAddWorkspace,
   onDeleteWorkspace,
   onRenameWorkspace,
+  onUpdateWorkspaceAppearance,
   onReorderWorkspaces,
   layout = 'desktop',
 }: WorkspaceStripProps) {
@@ -332,6 +341,7 @@ export function WorkspaceStrip({
                   <div
                     key={workspace.id}
                     data-workspace-card={workspace.id}
+                    data-ws-accent={workspace.accent ?? undefined}
                     onPointerEnter={() => setPreviewId(workspace.id)}
                     onFocusCapture={() => setPreviewId(workspace.id)}
                     onDragOver={(event) => {
@@ -415,12 +425,17 @@ export function WorkspaceStrip({
                                   className={`flex size-full items-center justify-center bg-linear-to-br ${gradientClass}`}
                                 >
                                   <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-ink)] drop-shadow-md">
-                                    {label}
+                                    {workspace.emoji || label}
                                   </span>
                                 </span>
                               )}
                             </span>
                           )}
+                          <WorkspaceMark
+                            accent={workspace.accent}
+                            emoji={workspace.emoji}
+                            size="md"
+                          />
                           <span className="workspace-card-name min-w-0 flex-1 text-[length:var(--wbp-label)] tracking-normal">
                             {workspaceName}
                           </span>
@@ -524,10 +539,11 @@ export function WorkspaceStrip({
                     </div>
                     <WorkspaceRename
                       open={editingWorkspaceId === workspace.id}
-                      workspaceId={workspace.id}
+                      workspace={workspace}
                       editingName={editingName}
                       setEditingName={setEditingName}
                       onSubmit={handleRenameSubmit}
+                      onUpdateAppearance={onUpdateWorkspaceAppearance}
                       onClose={() =>
                         setWorkspaceUi((prev) => ({ ...prev, editingWorkspaceId: null }))
                       }
@@ -566,6 +582,22 @@ export function WorkspaceStrip({
                           updatedLabel={updatedLabel}
                           createdLabel={createdLabel}
                         />
+                        {onUpdateWorkspaceAppearance ? (
+                          <MenuItem
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setEditingName(workspaceName);
+                              setWorkspaceUi({
+                                editingWorkspaceId: workspace.id,
+                                contextMenuWorkspaceId: null,
+                              });
+                            }}
+                            className="flex w-full items-center gap-2 rounded-[var(--wb-radius)] px-2 py-1.5 text-left text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]"
+                          >
+                            <Palette width={13} height={13} />
+                            <span>Customize color & emoji</span>
+                          </MenuItem>
+                        ) : null}
                         <MenuItem
                           variant="destructive"
                           disabled={!canDeleteWorkspace}
@@ -670,7 +702,12 @@ const WorkspacePreview = React.memo(function WorkspacePreview({
       aria-label="Workspace preview"
       data-workspace-preview={workspace.id}
     >
-      <h2>{workspace.name ?? 'Default'}</h2>
+      <h2>
+        <span className="inline-flex items-center gap-2">
+          <WorkspaceMark accent={workspace.accent} emoji={workspace.emoji} size="md" />
+          <span>{workspace.name ?? 'Default'}</span>
+        </span>
+      </h2>
       <p>
         {workspace.imageCount ?? 0} images · Last activity{' '}
         {formatWorkspaceDate(
@@ -834,23 +871,28 @@ function WorkspaceInformation({
 }
 
 function WorkspaceRename({
-  workspaceId,
+  workspace,
   open,
   editingName,
   setEditingName,
   onSubmit,
+  onUpdateAppearance,
   onClose,
 }: {
-  workspaceId: string;
+  workspace: WorkspaceStripWorkspace;
   open: boolean;
   editingName: string;
   setEditingName: (name: string) => void;
   onSubmit: (id: string) => void;
+  onUpdateAppearance?: (
+    id: string,
+    patch: { accent?: WorkspaceAccent | null; emoji?: string | null },
+  ) => void;
   onClose: () => void;
 }) {
   const anchor = () =>
     document.querySelector<HTMLElement>(
-      `[data-workspace-card="${CSS.escape(workspaceId)}"] button[aria-haspopup="menu"]`,
+      `[data-workspace-card="${CSS.escape(workspace.id)}"] button[aria-haspopup="menu"]`,
     );
   return (
     <Popover
@@ -865,19 +907,39 @@ function WorkspaceRename({
         initialFocus="input"
         side="bottom"
         align="center"
-        aria-label="Rename workspace"
-        className="w-fit p-2"
+        aria-label="Customize workspace"
+        className="w-72 p-3"
       >
-        <Input
-          value={editingName}
-          onChange={(event) => setEditingName(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') onSubmit(workspaceId);
-          }}
-          aria-label="Rename workspace"
-          className="w-36 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 py-1.5 text-xs text-[color:var(--wb-ink)] focus-visible:outline-focus-ring"
-          placeholder="Workspace name"
-        />
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center gap-2">
+            <Input
+              value={editingName}
+              onChange={(event) => setEditingName(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') onSubmit(workspace.id);
+              }}
+              aria-label="Rename workspace"
+              className="h-9 min-w-0 flex-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 text-xs text-[color:var(--wb-ink)] focus-visible:outline-focus-ring"
+              placeholder="Workspace name"
+            />
+            <Button
+              variant="secondary"
+              size="sm"
+              type="button"
+              onClick={() => onSubmit(workspace.id)}
+              className="h-9 shrink-0 px-2.5 text-xs"
+            >
+              Save
+            </Button>
+          </div>
+          {onUpdateAppearance ? (
+            <WorkspaceAppearancePicker
+              accent={workspace.accent}
+              emoji={workspace.emoji}
+              onChange={(patch) => onUpdateAppearance(workspace.id, patch)}
+            />
+          ) : null}
+        </div>
       </PopoverContent>
     </Popover>
   );

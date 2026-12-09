@@ -4,11 +4,14 @@ import { randomUUID } from 'node:crypto';
 import {
   DEFAULT_WORKSPACE_ID,
   isDefaultWorkspaceId,
+  normalizeWorkspaceAccent,
+  normalizeWorkspaceEmoji,
   normalizeWorkspaceStyleScope,
 } from '../../../../packages/shared/src/workspaceContracts';
 import type {
   StudioWorkspace,
   StudioWorkspaceSortOrder,
+  WorkspaceAccent,
   WorkspaceStyleRef,
 } from '../../../../packages/shared/src/workspaceContracts';
 import type { CatalogBatchCommandResult } from '../../../../packages/shared/src/types';
@@ -59,6 +62,8 @@ function mapWorkspace(row: Record<string, unknown>): StudioWorkspace {
     name: typeof row.name === 'string' && row.name.trim() ? row.name : 'Default',
     filter: parseJson(typeof row.filter_json === 'string' ? row.filter_json : null),
     sortOrder: readSortOrder(row.sort_order),
+    accent: normalizeWorkspaceAccent(row.accent),
+    emoji: normalizeWorkspaceEmoji(row.emoji),
     styleScope: readStyleScope(row.style_scope_json),
     displayOrder: typeof row.display_order === 'number' ? row.display_order : undefined,
     createdAt: String(row.created_at),
@@ -111,6 +116,8 @@ export function createWorkspaceInDb(
     name: string;
     filter?: Record<string, unknown>;
     sortOrder?: StudioWorkspaceSortOrder;
+    accent?: WorkspaceAccent | null;
+    emoji?: string | null;
   },
 ) {
   const timestamp = now();
@@ -119,6 +126,8 @@ export function createWorkspaceInDb(
     name: input.name.trim() || 'Untitled Workspace',
     filter: input.filter ?? {},
     sortOrder: input.sortOrder ?? 'newest',
+    accent: normalizeWorkspaceAccent(input.accent),
+    emoji: normalizeWorkspaceEmoji(input.emoji),
     styleScope: [],
     displayOrder: (
       database
@@ -131,14 +140,16 @@ export function createWorkspaceInDb(
   database
     .query(
       `INSERT INTO workspaces
-       (id, name, filter_json, sort_order, created_at, updated_at, display_order)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+       (id, name, filter_json, sort_order, accent, emoji, created_at, updated_at, display_order)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       workspace.id,
       workspace.name,
       JSON.stringify(workspace.filter),
       workspace.sortOrder,
+      workspace.accent ?? null,
+      workspace.emoji ?? null,
       workspace.createdAt,
       workspace.updatedAt,
       workspace.displayOrder!,
@@ -172,21 +183,29 @@ export function updateWorkspaceInDb(
     name?: string;
     filter?: Record<string, unknown>;
     sortOrder?: StudioWorkspaceSortOrder;
+    accent?: WorkspaceAccent | null;
+    emoji?: string | null;
     styleScope?: readonly WorkspaceStyleRef[];
   },
 ) {
   const current = getWorkspaceFromDb(database, id);
   if (!current) return null;
+  const accent =
+    patch.accent === undefined ? (current.accent ?? null) : normalizeWorkspaceAccent(patch.accent);
+  const emoji =
+    patch.emoji === undefined ? (current.emoji ?? null) : normalizeWorkspaceEmoji(patch.emoji);
   database
     .query(
       `UPDATE workspaces
-       SET name = ?, filter_json = ?, sort_order = ?, style_scope_json = ?, updated_at = ?
+       SET name = ?, filter_json = ?, sort_order = ?, accent = ?, emoji = ?, style_scope_json = ?, updated_at = ?
        WHERE id = ?`,
     )
     .run(
       patch.name ?? current.name,
       JSON.stringify(patch.filter === undefined ? current.filter : patch.filter),
       patch.sortOrder ?? current.sortOrder,
+      accent,
+      emoji,
       writeStyleScope(
         patch.styleScope === undefined
           ? current.styleScope

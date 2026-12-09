@@ -6,7 +6,12 @@ import {
   validateCollectionEmoji,
 } from './catalogCollections';
 import { isRecord } from './types';
-import { MAX_WORKSPACE_STYLE_REFS, type StudioWorkspace } from './workspaceContracts';
+import {
+  MAX_WORKSPACE_STYLE_REFS,
+  normalizeWorkspaceAccent,
+  normalizeWorkspaceEmoji,
+  type StudioWorkspace,
+} from './workspaceContracts';
 
 export const LIBRARY_ARCHIVE_FORMAT = 'cozy-studio.library';
 /** Version 2 adds the workspace's linked styles. Import still reads version 1. */
@@ -108,6 +113,18 @@ export const libraryArchiveManifest = z
       .object({
         name: z.string().trim().min(1).max(128),
         sortOrder: z.enum(['newest', 'oldest', 'favorite']),
+        accent: z
+          .string()
+          .max(64)
+          .nullable()
+          .optional()
+          .transform((value) => normalizeWorkspaceAccent(value)),
+        emoji: z
+          .string()
+          .max(64)
+          .nullable()
+          .optional()
+          .transform((value) => normalizeWorkspaceEmoji(value)),
         styleScope: z
           .array(
             z

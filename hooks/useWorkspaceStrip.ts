@@ -4,7 +4,11 @@ import {
   type WorkspaceWithThumbs,
 } from '../lib/workspaceCatalogProjection';
 import { useCallback, useEffect, useMemo } from 'react';
-import type { CatalogWorkspaceSummary } from '../packages/shared/src';
+import {
+  pickNextWorkspaceAccent,
+  type CatalogWorkspaceSummary,
+  type WorkspaceAccent,
+} from '../packages/shared/src';
 import type { StudioCatalogView } from '../lib/studioCatalogView';
 import {
   isDefaultWorkspace,
@@ -20,6 +24,10 @@ interface UseWorkspaceStripProps {
   createWorkspace: (workspace: Workspace, options?: { activate?: boolean }) => void;
   deleteWorkspace: (id: string) => void;
   renameWorkspace: (id: string, name: string) => void;
+  updateWorkspaceAppearance?: (
+    id: string,
+    patch: { accent?: WorkspaceAccent | null; emoji?: string | null },
+  ) => void;
   clearWorkspace?: RunWorkspaceDeleteLifecycleArgs['clearWorkspace'];
   addToast: (message: string, type?: 'success' | 'error' | 'info' | 'warning') => void;
   onRequestDeleteWorkspace?: (workspace: WorkspaceWithThumbs) => void;
@@ -37,6 +45,7 @@ export function useWorkspaceStrip({
   createWorkspace,
   deleteWorkspace,
   renameWorkspace,
+  updateWorkspaceAppearance,
   clearWorkspace,
   addToast,
   onRequestDeleteWorkspace,
@@ -72,10 +81,11 @@ export function useWorkspaceStrip({
 
   const handleAddWorkspace = useCallback(() => {
     const newId = `ws-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
-    createWorkspace({ id: newId, createdAt: Date.now() }, { activate: true });
+    const accent = pickNextWorkspaceAccent(syncedWorkspaces.map((workspace) => workspace.accent));
+    createWorkspace({ id: newId, accent, createdAt: Date.now() }, { activate: true });
     onNewWorkspace?.();
     addToast('New workspace created', 'success');
-  }, [addToast, createWorkspace, onNewWorkspace]);
+  }, [addToast, createWorkspace, onNewWorkspace, syncedWorkspaces]);
 
   const handleDeleteWorkspace = useCallback(
     (id: string) => {
@@ -122,10 +132,18 @@ export function useWorkspaceStrip({
     [addToast, renameWorkspace],
   );
 
+  const handleUpdateWorkspaceAppearance = useCallback(
+    (id: string, patch: { accent?: WorkspaceAccent | null; emoji?: string | null }) => {
+      updateWorkspaceAppearance?.(id, patch);
+    },
+    [updateWorkspaceAppearance],
+  );
+
   return {
     workspacesWithThumbs,
     handleAddWorkspace,
     handleDeleteWorkspace,
     handleRenameWorkspace,
+    handleUpdateWorkspaceAppearance,
   };
 }

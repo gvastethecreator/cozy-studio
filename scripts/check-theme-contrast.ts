@@ -11,7 +11,8 @@ import {
   resolveSurfaceTheme,
   type SurfaceTheme,
 } from '../lib/surfaceThemes';
-import { contrastRatio, relativeLuminance, type Oklab } from '../lib/themeColor';
+import { WORKSPACE_ACCENT_SPECS } from '../packages/shared/src/workspaceContracts';
+import { contrastRatio, mixOklab, oklch, relativeLuminance, type Oklab } from '../lib/themeColor';
 
 type Check = { name: string; value: number; target: number };
 
@@ -103,6 +104,26 @@ for (const theme of SURFACE_THEMES) {
         : relativeLuminance(high) >= relativeLuminance(low);
       if (!ok)
         failures.push(`${scope} | surface ladder: ${lowName} must be darker than ${highName}`);
+    }
+
+    // Workspace 12-color palette: >= 3:1 marker contrast + >= 4.5:1 foreground on 14% surface tint.
+    for (const ws of WORKSPACE_ACCENT_SPECS) {
+      const [l, c, h] = appearance === 'light' ? ws.light : ws.dark;
+      const wsColor = oklch(l, c, h);
+      for (const surfaceName of ['background', 'panel', 'card'] as const) {
+        const surface =
+          surfaceName === 'background'
+            ? colors.background
+            : surfaceName === 'panel'
+              ? colors.panel
+              : colors.card;
+        record(`${scope} ws:${ws.id}`, ratio(`ws marker on ${surfaceName}`, wsColor, surface, 3));
+        const tint = mixOklab(wsColor, surface, 0.14);
+        record(
+          `${scope} ws:${ws.id}`,
+          ratio(`text on 14% ws tint (${surfaceName})`, colors.foreground, tint, 4.5),
+        );
+      }
     }
   }
 }

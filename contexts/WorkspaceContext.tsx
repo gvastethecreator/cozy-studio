@@ -25,6 +25,9 @@ import { isStudioOfflineError, STUDIO_OFFLINE_MESSAGE } from '../services/studio
 import { migrateIndexedDbWorkspacesToServer } from '../lib/workspaceIdbMigration';
 import {
   DEFAULT_WORKSPACE_ID,
+  normalizeWorkspaceAccent,
+  normalizeWorkspaceEmoji,
+  type WorkspaceAccent,
   type WorkspaceStyleRef,
 } from '../packages/shared/src/workspaceContracts';
 import { useToastUi } from './ToastUiContext';
@@ -41,6 +44,12 @@ type WorkspaceAction =
   | { type: 'DELETE'; id: string }
   | { type: 'REORDER'; ids: readonly string[] }
   | { type: 'RENAME'; id: string; name: string }
+  | {
+      type: 'UPDATE_APPEARANCE';
+      id: string;
+      accent?: WorkspaceAccent | null;
+      emoji?: string | null;
+    }
   | { type: 'SET_STYLE_SCOPE'; id: string; styleScope: WorkspaceStyleRef[] };
 
 function ensureDefaultWorkspace(workspaces: Workspace[]): Workspace[] {
@@ -108,6 +117,19 @@ function workspaceReducer(state: WorkspaceState, action: WorkspaceAction): Works
           w.id === action.id ? { ...w, name: action.name } : w,
         ),
       };
+    case 'UPDATE_APPEARANCE':
+      return {
+        ...state,
+        workspaces: state.workspaces.map((w) =>
+          w.id === action.id
+            ? {
+                ...w,
+                ...(action.accent !== undefined ? { accent: action.accent } : {}),
+                ...(action.emoji !== undefined ? { emoji: action.emoji } : {}),
+              }
+            : w,
+        ),
+      };
     case 'SET_STYLE_SCOPE':
       return {
         ...state,
@@ -129,6 +151,10 @@ export interface WorkspaceContextValue {
   adoptWorkspace: (workspace: Workspace, options?: { activate?: boolean }) => void;
   deleteWorkspace: (id: string) => void;
   renameWorkspace: (id: string, name: string) => void;
+  updateWorkspaceAppearance: (
+    id: string,
+    patch: { accent?: WorkspaceAccent | null; emoji?: string | null },
+  ) => void;
   reorderWorkspaces: (ids: readonly string[]) => Promise<void>;
   /** Saves the styles linked to a workspace's project. Never changes a draft or a generation. */
   setWorkspaceStyleScope: (id: string, styleScope: WorkspaceStyleRef[]) => void;
@@ -280,9 +306,17 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
       void createWorkspaceApi({
         id: workspace.id,
         name: workspace.name?.trim() || 'Untitled Workspace',
+        ...(workspace.accent !== undefined ? { accent: workspace.accent } : {}),
+        ...(workspace.emoji !== undefined ? { emoji: workspace.emoji } : {}),
       })
         .then((created) => {
           dispatch({ type: 'RENAME', id: workspace.id, name: created.name });
+          dispatch({
+            type: 'UPDATE_APPEARANCE',
+            id: workspace.id,
+            accent: created.accent ?? null,
+            emoji: created.emoji ?? null,
+          });
           if (created.id !== workspace.id) {
             dispatch({ type: 'DELETE', id: workspace.id });
             dispatch({
@@ -290,6 +324,8 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
               workspace: {
                 id: created.id,
                 name: created.name,
+                accent: created.accent ?? null,
+                emoji: created.emoji ?? null,
                 createdAt: workspace.createdAt,
               },
               activate: options?.activate ?? true,
@@ -358,6 +394,38 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
     [addToast, state.workspaces],
   );
 
+  const updateWorkspaceAppearance = useCallback(
+    (id: string, patch: { accent?: WorkspaceAccent | null; emoji?: string | null }) => {
+      const current = state.workspaces.find((workspace) => workspace.id === id);
+      const nextAccent =
+        patch.accent === undefined ? undefined : normalizeWorkspaceAccent(patch.accent);
+      const nextEmoji =
+        patch.emoji === undefined ? undefined : normalizeWorkspaceEmoji(patch.emoji);
+      dispatch({
+        type: 'UPDATE_APPEARANCE',
+        id,
+        ...(nextAccent !== undefined ? { accent: nextAccent } : {}),
+        ...(nextEmoji !== undefined ? { emoji: nextEmoji } : {}),
+      });
+      void updateWorkspaceApi(id, {
+        ...(nextAccent !== undefined ? { accent: nextAccent } : {}),
+        ...(nextEmoji !== undefined ? { emoji: nextEmoji } : {}),
+      }).catch((error) => {
+        runtimeLogger.error('Failed to update workspace appearance', error);
+        if (current) {
+          dispatch({
+            type: 'UPDATE_APPEARANCE',
+            id,
+            accent: current.accent ?? null,
+            emoji: current.emoji ?? null,
+          });
+        }
+        addToast('Unable to update workspace look. Check the backend and try again.', 'error');
+      });
+    },
+    [addToast, state.workspaces],
+  );
+
   const setWorkspaceStyleScope = useCallback(
     (id: string, styleScope: WorkspaceStyleRef[]) => {
       const previous = state.workspaces.find((workspace) => workspace.id === id)?.styleScope ?? [];
@@ -405,6 +473,7 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
       adoptWorkspace,
       deleteWorkspace,
       renameWorkspace,
+      updateWorkspaceAppearance,
       reorderWorkspaces,
       setWorkspaceStyleScope,
       activeWorkspaceId,
@@ -424,6 +493,7 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
       adoptWorkspace,
       deleteWorkspace,
       renameWorkspace,
+      updateWorkspaceAppearance,
       reorderWorkspaces,
       setWorkspaceStyleScope,
       setActiveWorkspace,

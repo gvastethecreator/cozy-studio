@@ -245,7 +245,8 @@ async function readChatgptHttpCatalog(key: string): Promise<CodexModelCatalogRes
 
 /**
  * A running app-server answers first. Otherwise the Studio ChatGPT sign-in lists models over HTTP.
- * App-server starts only without a ChatGPT sign-in, where the Codex CLI login is the only source.
+ * Without either, the built-in list answers. A model list never starts app-server; only a Codex
+ * job or an explicit Codex action does, and the next read then comes from it.
  * Successful answers are cached for 10 minutes and concurrent callers share one read.
  */
 export async function getCodexModelCatalog(): Promise<CodexModelCatalogResponse> {
@@ -255,7 +256,11 @@ export async function getCodexModelCatalog(): Promise<CodexModelCatalogResponse>
   }
   if (inFlightCatalog?.key === key) return inFlightCatalog.promise;
   const promise = (
-    key.startsWith('chatgpt:') ? readChatgptHttpCatalog(key) : createCodexModelCatalogReader()()
+    key.startsWith('chatgpt:')
+      ? readChatgptHttpCatalog(key)
+      : key === 'app-server'
+        ? createCodexModelCatalogReader()()
+        : Promise.resolve(buildFallbackCatalog('Codex app-server is not running.'))
   )
     .then((catalog) => {
       if (catalog.source !== 'fallback' && catalog !== cachedCatalog?.catalog) {

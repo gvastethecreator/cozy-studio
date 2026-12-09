@@ -152,8 +152,8 @@ export function mergeCozyObservation(
 
 /**
  * One provider per session. The one picked in this session; otherwise the remembered one,
- * Cozy's default or the first ready provider, in that order, as long as it is ready. With none
- * ready, Cozy's default with its real state.
+ * or Cozy's default, in that order, as long as it is ready. Otherwise Cozy's default with its real
+ * state (never another provider, so a signed-out default shows its sign-in blocker).
  */
 export function resolveSessionProvider(
   studio: CozyStudioState,
@@ -172,7 +172,6 @@ export function resolveSessionProvider(
     find(picked) ??
     ready(remembered) ??
     ready(studio.defaultProviderId) ??
-    providers.find((provider) => provider.state === 'ready') ??
     find(studio.defaultProviderId) ??
     providers[0] ??
     null

@@ -22,14 +22,14 @@ const fieldVariants = cva(
   {
     variants: {
       orientation: {
-        vertical: 'flex-col [&>*]:w-full [&>.sr-only]:w-auto',
+        vertical: 'flex-col [&>*:not([popover])]:w-full [&>.sr-only]:w-auto',
         horizontal: [
           'flex-row items-center gap-3',
           '[&>[data-slot=field-label]]:flex-auto',
           'has-[>[data-slot=field-content]]:items-start has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio],[role=switch]]:mt-0.5',
         ],
         responsive: [
-          'flex-col @md/field-group:flex-row @md/field-group:items-center @md/field-group:gap-4 [&>*]:w-full @md/field-group:[&>*]:w-auto [&>.sr-only]:w-auto',
+          'flex-col @md/field-group:flex-row @md/field-group:items-center @md/field-group:gap-4 [&>*:not([popover])]:w-full @md/field-group:[&>*]:w-auto [&>.sr-only]:w-auto',
           '@md/field-group:[&>[data-slot=field-label]]:flex-auto',
           '@md/field-group:has-[>[data-slot=field-content]]:items-start',
         ],

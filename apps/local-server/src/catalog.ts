@@ -24,11 +24,18 @@ import {
   type CatalogSmartRule,
   type CatalogFacets,
 } from '../../../packages/shared/src/catalogCollections';
-import type {
-  CatalogCommandFilter,
-  CatalogSortOption,
-  CatalogUnorganizedCount,
-  CatalogWorkspaceSummary,
+import {
+  IMPORTED_REFERENCE_TAG,
+  MAX_CATALOG_SELECT_IDS,
+  inferCatalogOrigin,
+  type CatalogCommandFilter,
+  type CatalogIdsPage,
+  type CatalogOrigin,
+  type CatalogOriginFilter,
+  type CatalogScope,
+  type CatalogSortOption,
+  type CatalogUnorganizedCount,
+  type CatalogWorkspaceSummary,
 } from '../../../packages/shared/src';
 
 export interface CatalogImage {
@@ -56,7 +63,9 @@ export interface CatalogImage {
   isFavorite: boolean;
   isDeleted: boolean;
   deletedAt: string | null;
+  deletedFromPath?: string | null;
   tags: string[];
+  origin: CatalogOrigin;
   generationConfig: Record<string, unknown> | null;
   createdAt: string;
   detailLevel?: 'summary' | 'detail';
@@ -66,6 +75,7 @@ export interface CatalogPage {
   images: CatalogImage[];
   total: number;
   hasMore: boolean;
+  nextCursor?: string | null;
 }
 
 function now() {
@@ -103,7 +113,9 @@ const CATALOG_IMAGE_SUMMARY_COLUMNS = [
   'is_favorite',
   'is_deleted',
   'deleted_at',
+  'deleted_from_path',
   'tags',
+  'origin',
   'created_at',
 ].join(', ');
 
@@ -153,7 +165,9 @@ function mapCatalogImage(
     isFavorite: Boolean(row.is_favorite),
     isDeleted: Boolean(row.is_deleted),
     deletedAt: row.deleted_at,
+    ...(row.deleted_from_path ? { deletedFromPath: row.deleted_from_path } : {}),
     tags: parseJson<string[]>(row.tags, []),
+    origin: row.origin,
     ...(typeof row.style_name === 'string' && row.style_name.trim()
       ? { styleName: row.style_name.trim() }
       : {}),
@@ -197,6 +211,8 @@ export function registerCatalogImage(
     /** Collection of the image's workspace to join, created if missing. */
     collectionName?: string | null;
     generationConfig?: Record<string, unknown> | null;
+    /** Defaults to the origin the job, tags and config imply (inferCatalogOrigin). */
+    origin?: CatalogOrigin;
   },
   db?: Database,
 ) {
@@ -227,8 +243,9 @@ export function registerCatalogImage(
         INSERT INTO catalog_images (
           id, library_id, file_path, thumbnail_path, public_url, thumbnail_url,
           prompt, negative_prompt, aspect_ratio, image_size, width, height, mime_type,
-          file_size_bytes, job_id, workspace_id, batch_id, recipe_id, tags, generation_config, created_at, is_favorite
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          file_size_bytes, job_id, workspace_id, batch_id, recipe_id, tags, generation_config, created_at, is_favorite,
+          origin
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `)
       .run(
         id,
@@ -255,6 +272,7 @@ export function registerCatalogImage(
           : storedGenerationConfig(input.generationConfig, input.prompt ?? null),
         createdAt,
         input.isFavorite ? 1 : 0,
+        input.origin ?? inferCatalogOrigin(input),
       );
     recordCatalogTagUse(workspaceId, input.tags ?? [], database);
     if (input.collectionName) {
@@ -267,6 +285,56 @@ export function registerCatalogImage(
     }
     return getCatalogImage(id, database)!;
   })();
+}
+
+/**
+ * Files a Create reference as an Input entry of a workspace. The file stays in the reference store
+ * (`.studio/references/content`). One entry per workspace and file: an upload of the same image
+ * returns the live entry, or brings an archived one back. Returns null for an unknown workspace.
+ */
+export function registerReferenceInput(
+  input: {
+    libraryId?: string | null;
+    filePath: string;
+    name: string;
+    mimeType: string;
+    fileSizeBytes: number;
+    width: number | null;
+    height: number | null;
+    workspaceId: string;
+  },
+  db?: Database,
+) {
+  const database = getDb(db);
+  if (!database.query('SELECT 1 FROM workspaces WHERE id = ?').get(input.workspaceId)) return null;
+  const existing = database
+    .query(
+      `SELECT id, is_deleted FROM catalog_images
+       WHERE COALESCE(workspace_id, 'default') = ? AND file_path = ? AND origin = 'input'
+       ORDER BY is_deleted ASC, created_at ASC LIMIT 1`,
+    )
+    .get(input.workspaceId, input.filePath) as { id: string; is_deleted: number } | null;
+  if (existing) {
+    return existing.is_deleted
+      ? restoreCatalogImage(existing.id, database)
+      : getCatalogImage(existing.id, database);
+  }
+  return registerCatalogImage(
+    {
+      libraryId: input.libraryId,
+      filePath: input.filePath,
+      prompt: input.name,
+      mimeType: input.mimeType,
+      fileSizeBytes: input.fileSizeBytes,
+      width: input.width,
+      height: input.height,
+      workspaceId: input.workspaceId,
+      origin: 'input',
+      tags: [IMPORTED_REFERENCE_TAG],
+      generationConfig: { source: 'create reference' },
+    },
+    database,
+  );
 }
 
 export function getCatalogImage(id: string, db?: Database) {
@@ -318,7 +386,9 @@ function pushFilterClauses(
   if (filters.unorganized) {
     // CROSS JOIN looks up the image's memberships by image_id; a plain JOIN walked every
     // collection of the workspace for each image (808 in one workspace, 330 ms per count).
-    clauses.push(`${CATALOG_TAG_COUNT_SQL} = 0
+    // Inputs stay out of Unorganized so uploaded references do not flood the counter.
+    clauses.push(`origin <> 'input'
+      AND ${CATALOG_TAG_COUNT_SQL} = 0
       AND NOT EXISTS (
         SELECT 1 FROM catalog_collection_images
         CROSS JOIN catalog_collections ON catalog_collections.id = catalog_collection_images.collection_id
@@ -385,50 +455,97 @@ export function countUnorganizedCatalogImages(db?: Database): CatalogUnorganized
     .all(...params) as CatalogUnorganizedCount[];
 }
 
-export function listCatalogFacets(workspaceId: string, db?: Database): CatalogFacets {
+export function listCatalogFacets(workspaceId: string | null, db?: Database): CatalogFacets {
   const database = getDb(db);
-  const where = "is_deleted = 0 AND COALESCE(workspace_id, 'default') = ?";
+  const where =
+    workspaceId === null
+      ? 'is_deleted = 0'
+      : "is_deleted = 0 AND COALESCE(workspace_id, 'default') = ?";
+  const params = workspaceId === null ? [] : [workspaceId];
   const providers = database
     .query(
       `SELECT ${CATALOG_PROVIDER} AS id, COUNT(*) AS count FROM catalog_images WHERE ${where} GROUP BY 1 HAVING ${CATALOG_PROVIDER} IS NOT NULL AND ${CATALOG_PROVIDER} != '' ORDER BY id COLLATE NOCASE`,
     )
-    .all(workspaceId) as CatalogFacets['providers'];
+    .all(...params) as CatalogFacets['providers'];
   const recipes = database
     .query(
       `SELECT ${DEFAULT_RECIPE} AS id, COUNT(*) AS count FROM catalog_images WHERE ${where} GROUP BY 1 ORDER BY id COLLATE NOCASE`,
     )
-    .all(workspaceId) as CatalogFacets['recipes'];
+    .all(...params) as CatalogFacets['recipes'];
   const styles = database
     .query(`WITH live AS (SELECT id, ${SAFE_GENERATION_CONFIG} AS config FROM catalog_images WHERE ${where}), styles AS (
     SELECT live.id AS image_id, json_extract(config, '$.recipeParams.presetId') AS presetId, json_extract(config, '$.recipeParams.presetName') AS name FROM live
     UNION ALL
     SELECT live.id AS image_id, json_extract(CASE WHEN style.type = 'object' THEN style.value ELSE '{}' END, '$.presetId'), json_extract(CASE WHEN style.type = 'object' THEN style.value ELSE '{}' END, '$.presetName') FROM live, json_each(live.config, '$.recipeParams.selectedStyles') AS style
   ) SELECT presetId, COALESCE(MAX(NULLIF(name, '')), presetId) AS name, COUNT(DISTINCT image_id) AS count FROM styles WHERE presetId IS NOT NULL AND presetId != '' GROUP BY presetId ORDER BY name COLLATE NOCASE`)
-    .all(workspaceId) as CatalogFacets['styles'];
+    .all(...params) as CatalogFacets['styles'];
   return { providers, recipes, styles };
 }
 
-function queryCatalogInternal(
-  filters: {
-    id?: string;
-    libraryId?: string | null;
-    workspaceId?: string | null;
-    recipeId?: string | null;
-    jobId?: string | null;
-    batchId?: string | null;
-    collectionId?: string | null;
-    unorganized?: boolean;
-    favorite?: boolean;
-    isDeleted?: boolean;
-    q?: string | null;
-    sort?: CatalogSortOption;
-    offset?: number;
-    limit?: number;
-  } = {},
-  options: { includeGenerationConfig?: boolean; summary?: boolean } = {},
-  db?: Database,
-): CatalogPage {
-  const database = getDb(db);
+interface CatalogQueryFilters {
+  id?: string;
+  libraryId?: string | null;
+  workspaceId?: string | null;
+  scope?: CatalogScope;
+  origin?: CatalogOriginFilter;
+  recipeId?: string | null;
+  jobId?: string | null;
+  batchId?: string | null;
+  collectionId?: string | null;
+  unorganized?: boolean;
+  favorite?: boolean;
+  isDeleted?: boolean;
+  q?: string | null;
+  sort?: CatalogSortOption;
+  cursor?: string | null;
+  offset?: number;
+  limit?: number;
+}
+
+export interface CatalogCursor {
+  createdAt: string;
+  id: string;
+}
+
+export function parseCatalogCursor(cursor: string): CatalogCursor | null {
+  try {
+    const parsed = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as Record<
+      string,
+      unknown
+    > | null;
+    if (
+      !parsed ||
+      typeof parsed !== 'object' ||
+      typeof parsed.createdAt !== 'string' ||
+      !parsed.createdAt ||
+      typeof parsed.id !== 'string' ||
+      !parsed.id
+    ) {
+      return null;
+    }
+    return { createdAt: parsed.createdAt, id: parsed.id };
+  } catch {
+    return null;
+  }
+}
+
+function encodeCatalogCursor(image: Pick<CatalogImage, 'createdAt' | 'id'>): string {
+  return Buffer.from(JSON.stringify({ createdAt: image.createdAt, id: image.id }), 'utf8').toString(
+    'base64url',
+  );
+}
+
+const CATALOG_ORDER_BY: Record<CatalogSortOption, string> = {
+  desc: 'created_at DESC, id DESC',
+  asc: 'created_at ASC, id ASC',
+  prompt: "COALESCE(NULLIF(prompt, ''), id) COLLATE NOCASE ASC, id ASC",
+  prompt_desc: "COALESCE(NULLIF(prompt, ''), id) COLLATE NOCASE DESC, id DESC",
+  ratio: "COALESCE(aspect_ratio, '1:1') ASC, id ASC",
+  id: 'id ASC',
+};
+
+/** The WHERE of a catalog query, or null when it can match nothing (a missing collection). */
+function buildCatalogQueryWhere(filters: CatalogQueryFilters, database: Database) {
   const clauses: string[] = [];
   const params: any[] = [];
   if (filters.id) {
@@ -439,10 +556,20 @@ function queryCatalogInternal(
     clauses.push('library_id = ?');
     params.push(filters.libraryId);
   }
-  const workspaceClause = buildCatalogWorkspaceClause(filters.workspaceId);
-  if (workspaceClause) {
-    clauses.push(workspaceClause.clause);
-    params.push(...workspaceClause.params);
+  if (filters.scope !== 'all') {
+    const workspaceClause = buildCatalogWorkspaceClause(filters.workspaceId);
+    if (workspaceClause) {
+      clauses.push(workspaceClause.clause);
+      params.push(...workspaceClause.params);
+    }
+  }
+  if (filters.origin && filters.origin !== 'all') {
+    if (filters.origin === 'outputs') {
+      clauses.push("origin IN ('generated', 'imported')");
+    } else {
+      clauses.push('origin = ?');
+      params.push(filters.origin);
+    }
   }
   if (filters.jobId) {
     clauses.push('job_id = ?');
@@ -456,13 +583,13 @@ function queryCatalogInternal(
     const collection = database
       .query('SELECT workspace_id, rule_json FROM catalog_collections WHERE id = ?')
       .get(filters.collectionId) as { workspace_id: string; rule_json: string | null } | null;
-    if (!collection) return { images: [], total: 0, hasMore: false };
+    if (!collection) return null;
     if (collection.rule_json !== null) {
       let rule: CatalogSmartRule;
       try {
         rule = parseCatalogSmartRule(JSON.parse(collection.rule_json));
       } catch {
-        return { images: [], total: 0, hasMore: false };
+        return null;
       }
       clauses.push("COALESCE(workspace_id, 'default') = ?");
       params.push(collection.workspace_id);
@@ -481,31 +608,92 @@ function queryCatalogInternal(
     }
   }
   pushFilterClauses(filters, clauses, params);
-  clauses.push('is_deleted = ?');
-  params.push(filters.isDeleted ? 1 : 0);
-  const where = `WHERE ${clauses.join(' AND ')}`;
+  if (filters.scope === 'all') {
+    clauses.push('is_deleted = 0');
+  } else if (filters.scope === 'trash') {
+    clauses.push('is_deleted = 1');
+  } else {
+    clauses.push('is_deleted = ?');
+    params.push(filters.isDeleted ? 1 : 0);
+  }
+  return { where: `WHERE ${clauses.join(' AND ')}`, params };
+}
+
+function countCatalogRows(database: Database, where: string, params: any[]): number {
+  return (
+    (database.query(`SELECT COUNT(*) as count FROM catalog_images ${where}`).get(...params) as any)
+      ?.count ?? 0
+  );
+}
+
+function queryCatalogInternal(
+  filters: CatalogQueryFilters = {},
+  options: { includeGenerationConfig?: boolean; summary?: boolean } = {},
+  db?: Database,
+): CatalogPage {
+  const database = getDb(db);
+  const query = buildCatalogQueryWhere(filters, database);
+  if (!query) return { images: [], total: 0, hasMore: false };
+  const { where, params } = query;
+  const sort = filters.sort ?? 'desc';
   const limit = Math.min(Math.max(Number(filters.limit ?? 50), 1), 200);
   const offset = Math.max(Number(filters.offset ?? 0), 0);
-  const orderBy: Record<CatalogSortOption, string> = {
-    desc: 'created_at DESC, id DESC',
-    asc: 'created_at ASC, id ASC',
-    prompt: "COALESCE(NULLIF(prompt, ''), id) COLLATE NOCASE ASC, id ASC",
-    prompt_desc: "COALESCE(NULLIF(prompt, ''), id) COLLATE NOCASE DESC, id DESC",
-    ratio: "COALESCE(aspect_ratio, '1:1') ASC, id ASC",
-    id: 'id ASC',
-  };
-  const total =
-    (database.query(`SELECT COUNT(*) as count FROM catalog_images ${where}`).get(...params) as any)
-      ?.count ?? 0;
-  const images = database
+  const total = countCatalogRows(database, where, params);
+  const selectColumns = `${
+    options.includeGenerationConfig ? '*' : CATALOG_IMAGE_SUMMARY_COLUMNS
+  }, ${CATALOG_PROVIDER} AS provider_id, ${CATALOG_STYLE_NAME} AS style_name`;
+  let images: CatalogImage[];
+  let hasMore: boolean;
+  if (filters.cursor) {
+    if (sort !== 'desc' && sort !== 'asc') {
+      throw new Error('Invalid catalog cursor');
+    }
+    const cursor = parseCatalogCursor(filters.cursor);
+    if (!cursor) {
+      throw new Error('Invalid catalog cursor');
+    }
+    const op = sort === 'asc' ? '>' : '<';
+    const pageWhere = `${where} AND (created_at ${op} ? OR (created_at = ? AND id ${op} ?))`;
+    const rows = database
+      .query(
+        `SELECT ${selectColumns} FROM catalog_images ${pageWhere} ORDER BY ${CATALOG_ORDER_BY[sort]} LIMIT ?`,
+      )
+      .all(...params, cursor.createdAt, cursor.createdAt, cursor.id, limit + 1);
+    hasMore = rows.length > limit;
+    images = (hasMore ? rows.slice(0, limit) : rows).map((row) => mapCatalogImage(row, options));
+  } else {
+    images = database
+      .query(
+        `SELECT ${selectColumns} FROM catalog_images ${where} ORDER BY ${CATALOG_ORDER_BY[sort]} LIMIT ? OFFSET ?`,
+      )
+      .all(...params, limit, offset)
+      .map((row) => mapCatalogImage(row, options));
+    hasMore = offset + images.length < total;
+  }
+  const nextCursor =
+    (sort === 'desc' || sort === 'asc') && hasMore && images.length > 0
+      ? encodeCatalogCursor(images.at(-1)!)
+      : null;
+  return { images, total, hasMore, ...(nextCursor ? { nextCursor } : {}) };
+}
+
+/**
+ * Ids of every entry a Library query matches, in its order, up to MAX_CATALOG_SELECT_IDS. Offset and
+ * limit do not apply: select all covers the whole result.
+ */
+export function queryCatalogIds(filters: CatalogQueryFilters = {}, db?: Database): CatalogIdsPage {
+  const database = getDb(db);
+  const query = buildCatalogQueryWhere(filters, database);
+  if (!query) return { ids: [], total: 0, truncated: false };
+  const { where, params } = query;
+  const total = countCatalogRows(database, where, params);
+  const ids = database
     .query(
-      `SELECT ${
-        options.includeGenerationConfig ? '*' : CATALOG_IMAGE_SUMMARY_COLUMNS
-      }, ${CATALOG_PROVIDER} AS provider_id, ${CATALOG_STYLE_NAME} AS style_name FROM catalog_images ${where} ORDER BY ${orderBy[filters.sort ?? 'desc']} LIMIT ? OFFSET ?`,
+      `SELECT id FROM catalog_images ${where} ORDER BY ${CATALOG_ORDER_BY[filters.sort ?? 'desc']} LIMIT ?`,
     )
-    .all(...params, limit, offset)
-    .map((row) => mapCatalogImage(row, options));
-  return { images, total, hasMore: offset + images.length < total };
+    .all(...params, MAX_CATALOG_SELECT_IDS)
+    .map((row: any) => String(row.id));
+  return { ids, total, truncated: ids.length < total };
 }
 
 export function queryCatalog(
@@ -744,41 +932,83 @@ export function updateCatalogImageFileSize(id: string, fileSizeBytes: number) {
   return getCatalogImage(id);
 }
 
-export function softDeleteCatalogImage(id: string) {
-  const image = getCatalogImage(id);
+/**
+ * Create references live once in the reference store, and jobs read them there on retry and replay.
+ * Their Input entries are archived, restored and purged without moving or deleting that file.
+ */
+function isSharedReferenceFile(image: CatalogImage, db?: Database) {
+  if (image.origin !== 'input') return false;
+  const library = getLibrary(image.libraryId, getDb(db)) ?? ensureDefaultLibrary();
+  const store = resolveLibraryPathFromRoot(library.path, 'references', 'content');
+  const relative = path.relative(store, image.filePath);
+  return Boolean(relative) && !relative.startsWith('..') && !path.isAbsolute(relative);
+}
+
+export function softDeleteCatalogImage(id: string, db?: Database) {
+  const image = getCatalogImage(id, db);
   if (!image || image.isDeleted) return image;
-  const library = getLibrary(image.libraryId) ?? ensureDefaultLibrary();
+  if (isSharedReferenceFile(image, db)) {
+    getDb(db)
+      .query('UPDATE catalog_images SET is_deleted = 1, deleted_at = ? WHERE id = ?')
+      .run(now(), id);
+    return getCatalogImage(id, db);
+  }
+  const library = getLibrary(image.libraryId, getDb(db)) ?? ensureDefaultLibrary();
   const trashLibrary = library.kind === 'output' ? ensureDefaultLibrary() : library;
   const trashDir = resolveLibraryPathFromRoot(trashLibrary.path, '.trash', 'assets');
   mkdirSync(trashDir, { recursive: true });
+  const relativeFromLibrary = path.relative(library.path, image.filePath);
+  const deletedFromPath =
+    relativeFromLibrary &&
+    !relativeFromLibrary.startsWith('..') &&
+    !path.isAbsolute(relativeFromLibrary)
+      ? relativeFromLibrary
+      : null;
   const trashedPath = path.join(trashDir, `${id}-${path.basename(image.filePath)}`);
   if (existsSync(image.filePath)) {
     copyFileSync(image.filePath, trashedPath, constants.COPYFILE_EXCL);
     unlinkSync(image.filePath);
   }
-  getDb()
+  getDb(db)
     .query(
-      'UPDATE catalog_images SET is_deleted = 1, deleted_at = ?, file_path = ?, public_url = ? WHERE id = ?',
+      'UPDATE catalog_images SET is_deleted = 1, deleted_at = ?, deleted_from_path = ?, file_path = ?, public_url = ? WHERE id = ?',
     )
     .run(
       now(),
+      deletedFromPath,
       trashedPath,
       toPublicAssetUrl(trashedPath, { libraryId: trashLibrary.id, rootPath: trashLibrary.path }),
       id,
     );
-  return getCatalogImage(id);
+  return getCatalogImage(id, db);
 }
 
-export function restoreCatalogImage(id: string) {
-  const image = getCatalogImage(id);
+export function restoreCatalogImage(id: string, db?: Database) {
+  const database = getDb(db);
+  const image = getCatalogImage(id, database);
   if (!image || !image.isDeleted) return image;
-  const library = getLibrary(image.libraryId) ?? ensureDefaultLibrary();
-  const assetsDir =
+  const library = getLibrary(image.libraryId, database) ?? ensureDefaultLibrary();
+  if (isSharedReferenceFile(image, database)) {
+    database
+      .query('UPDATE catalog_images SET is_deleted = 0, deleted_at = NULL WHERE id = ?')
+      .run(id);
+    recordCatalogTagUse(image.workspaceId ?? 'default', image.tags, database);
+    return getCatalogImage(id, database);
+  }
+  let targetDir =
     library.kind === 'output' ? library.path : resolveLibraryPathFromRoot(library.path, 'assets');
-  mkdirSync(assetsDir, { recursive: true });
-  const desired = path.parse(
-    path.join(assetsDir, path.basename(image.filePath).replace(`${id}-`, '')),
+  let desired = path.parse(
+    path.join(targetDir, path.basename(image.filePath).replace(`${id}-`, '')),
   );
+  if (image.deletedFromPath) {
+    const candidate = path.resolve(library.path, image.deletedFromPath);
+    const relative = path.relative(library.path, candidate);
+    if (relative && !relative.startsWith('..') && !path.isAbsolute(relative)) {
+      targetDir = path.dirname(candidate);
+      desired = path.parse(candidate);
+    }
+  }
+  mkdirSync(targetDir, { recursive: true });
   let restoredPath = path.join(desired.dir, `${desired.name}${desired.ext}`);
   for (let index = 2; existsSync(restoredPath); index += 1)
     restoredPath = path.join(desired.dir, `${desired.name}-${index}${desired.ext}`);
@@ -786,9 +1016,9 @@ export function restoreCatalogImage(id: string) {
     copyFileSync(image.filePath, restoredPath, constants.COPYFILE_EXCL);
     unlinkSync(image.filePath);
   }
-  getDb()
+  database
     .query(
-      'UPDATE catalog_images SET is_deleted = 0, deleted_at = NULL, file_path = ?, public_url = ? WHERE id = ?',
+      'UPDATE catalog_images SET is_deleted = 0, deleted_at = NULL, deleted_from_path = NULL, file_path = ?, public_url = ? WHERE id = ?',
     )
     .run(
       restoredPath,
@@ -796,21 +1026,23 @@ export function restoreCatalogImage(id: string) {
       id,
     );
   // A workspace delete removes its tag rows, so a restored image brings its tags back.
-  recordCatalogTagUse(image.workspaceId ?? 'default', image.tags);
-  return getCatalogImage(id);
+  recordCatalogTagUse(image.workspaceId ?? 'default', image.tags, database);
+  return getCatalogImage(id, database);
 }
 
-export function purgeCatalogImage(id: string) {
-  const image = getCatalogImage(id);
+export function purgeCatalogImage(id: string, db?: Database) {
+  const database = getDb(db);
+  const image = getCatalogImage(id, database);
   // Only trashed images can be purged; this guard covers every caller.
   if (!image?.isDeleted) return null;
+  const sharedFiles = isSharedReferenceFile(image, database) ? [] : [image.filePath];
 
-  for (const filePath of [image.filePath, image.thumbnailPath]) {
+  for (const filePath of [...sharedFiles, image.thumbnailPath]) {
     if (filePath && existsSync(filePath)) {
       rmSync(filePath, { force: true });
     }
   }
 
-  getDb().query('DELETE FROM catalog_images WHERE id = ?').run(id);
+  database.query('DELETE FROM catalog_images WHERE id = ?').run(id);
   return image;
 }

@@ -1,6 +1,7 @@
 export * from './types';
 export * from './catalogTags';
 export * from './catalogCollections';
+export * from './catalogOrigin';
 export * from './jobRecovery';
 export * from './codexExecutionContract';
 export * from './jobBatches';

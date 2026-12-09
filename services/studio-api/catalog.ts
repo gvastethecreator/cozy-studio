@@ -16,8 +16,11 @@ import {
   type CatalogTag,
   type CatalogTagPatch,
   type CatalogCommandFilter,
+  type CatalogIdsPage,
   type CatalogImage,
+  type CatalogOriginFilter,
   type CatalogPage,
+  type CatalogScope,
   type CatalogSortOption,
   type CatalogWorkspaceSummary,
   type StudioLibrary,
@@ -31,6 +34,8 @@ export async function listLibraries() {
 export interface CatalogQueryParams {
   id?: string;
   workspaceId?: string;
+  scope?: CatalogScope;
+  origin?: CatalogOriginFilter;
   recipeId?: string | null;
   libraryId?: string;
   jobId?: string;
@@ -42,6 +47,7 @@ export interface CatalogQueryParams {
   deleted?: boolean;
   q?: string;
   sort?: CatalogSortOption;
+  cursor?: string;
   offset?: number;
   limit?: number;
 }
@@ -50,6 +56,8 @@ export function buildCatalogQuery(params: CatalogQueryParams = {}) {
   const search = new URLSearchParams();
   if (params.id) search.set('id', params.id);
   if (params.workspaceId) search.set('workspace_id', params.workspaceId);
+  if (params.scope) search.set('scope', params.scope);
+  if (params.origin) search.set('origin', params.origin);
   if (params.collectionId) search.set('collection_id', params.collectionId);
   if (params.unorganized) search.set('unorganized', 'true');
   if (params.recipeId !== undefined) search.set('recipe_id', params.recipeId ?? 'default');
@@ -60,6 +68,7 @@ export function buildCatalogQuery(params: CatalogQueryParams = {}) {
   if (params.deleted !== undefined) search.set('deleted', String(params.deleted));
   if (params.q) search.set('q', params.q);
   if (params.sort) search.set('sort', params.sort);
+  if (params.cursor) search.set('cursor', params.cursor);
   if (params.offset !== undefined) search.set('offset', String(params.offset));
   if (params.limit !== undefined) search.set('limit', String(params.limit));
   return search.size > 0 ? `?${search.toString()}` : '';
@@ -67,6 +76,11 @@ export function buildCatalogQuery(params: CatalogQueryParams = {}) {
 
 export async function queryCatalog(params: CatalogQueryParams = {}) {
   return request<CatalogPage>(`/api/catalog${buildCatalogQuery(params)}`);
+}
+
+/** Ids of every entry the query matches (capped at MAX_CATALOG_SELECT_IDS), for select all. */
+export async function queryCatalogIds(params: Omit<CatalogQueryParams, 'offset' | 'limit'>) {
+  return request<CatalogIdsPage>(`/api/catalog/ids${buildCatalogQuery(params)}`);
 }
 
 export async function getCatalogImageDetail(imageId: string) {
@@ -194,10 +208,9 @@ export async function listCatalogCollections(workspaceId: string) {
   return request<CatalogCollection[]>(`/api/catalog/collections?${search}`);
 }
 
-export async function getCatalogFacets(workspaceId: string) {
-  return request<CatalogFacets>(
-    `/api/catalog/facets?${new URLSearchParams({ workspace_id: workspaceId })}`,
-  );
+export async function getCatalogFacets(workspaceId?: string | null) {
+  const query = workspaceId ? `workspace_id=${encodeURIComponent(workspaceId)}` : 'scope=all';
+  return request<CatalogFacets>(`/api/catalog/facets?${query}`);
 }
 
 export async function createCatalogCollection(input: {

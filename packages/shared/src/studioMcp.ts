@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ANTIGRAVITY_REASONING_EFFORTS } from './antigravityUsage';
 import { MAX_CATALOG_MOVE_IMAGES, validateCatalogCollectionName } from './catalogCollections';
+import { CATALOG_ORIGINS } from './catalogOrigin';
 import { normalizeImageHashtag } from './catalogTags';
 import { EXTENSION_LAYERS } from './extensions';
 import { CATALOG_SORT_OPTIONS, JOB_LIST_STATUS_FILTERS } from './types';
@@ -360,12 +361,13 @@ export const studioMcpTools = {
   studio_catalog: {
     access: 'read',
     description:
-      'Search the Library images (generated and imported) of one workspace by text or #tag, collection, job, batch or workflow. collection_id also opens a smart collection, whose images update automatically. workspace_id is required: use the id from studio_workspaces, or the workspaceId that studio_generate, studio_batch or studio_job with detail: true returns. A search never spans workspaces. unorganized: true returns images with no tags and no manual collection in their workspace. Use sort: "asc" to page through a whole workspace in a stable order. Each row has id, prompt, tags, thumbnailPath and filePath: open thumbnailPath to look at an image, filePath for full detail. Rows do not list collections; page collection_id for each collection instead. Image IDs work as studio_generate referenceIds.',
+      'Search the Library images (generated, imported, or input) of one workspace by text or #tag, origin, collection, job, batch or workflow. collection_id also opens a smart collection, whose images update automatically. workspace_id is required: use the id from studio_workspaces, or the workspaceId that studio_generate, studio_batch or studio_job with detail: true returns. A search never spans workspaces. unorganized: true returns images with no tags and no manual collection in their workspace (excluding inputs). Use sort: "asc" to page through a whole workspace in a stable order. Each row has id, origin, prompt, tags, thumbnailPath and filePath: open thumbnailPath to look at an image, filePath for full detail. Rows do not list collections; page collection_id for each collection instead. Image IDs work as studio_generate referenceIds.',
     schema: z.strictObject({
       ...page,
       offset: z.number().int().min(0).default(0),
       q: z.string().max(2000).optional(),
       workspace_id: id,
+      origin: z.enum(CATALOG_ORIGINS).optional(),
       collection_id: id.optional(),
       job_id: id.optional(),
       batch_id: id.optional(),

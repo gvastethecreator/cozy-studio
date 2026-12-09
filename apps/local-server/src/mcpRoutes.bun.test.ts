@@ -188,8 +188,19 @@ describe('studio_import_reference', () => {
                   ? Response.json(image)
                   : Response.json({ error: 'Catalog image not found' }, { status: 404 });
               }
-              if (requestPath.startsWith('/api/catalog'))
-                return Response.json(queryCatalog({}, database));
+              if (requestPath.startsWith('/api/catalog')) {
+                const originParam = new URL(requestPath, 'http://localhost').searchParams.get(
+                  'origin',
+                );
+                return Response.json(
+                  queryCatalog(
+                    originParam
+                      ? { origin: originParam as 'generated' | 'input' | 'imported' }
+                      : {},
+                    database,
+                  ),
+                );
+              }
               return Response.json({ ok: true });
             },
           }),
@@ -292,12 +303,13 @@ describe('studio_import_reference', () => {
         { request_id: 'reference-mcp-import-again' },
       ]);
 
-      const listed = await call('studio_catalog', { workspace_id: 'default' });
+      const listed = await call('studio_catalog', { workspace_id: 'default', origin: 'input' });
       expect(listed.status).toBe(200);
       expect(await listed.json()).toMatchObject({
         images: [
           {
             id: createdBody.catalogImageId,
+            origin: 'input',
             mimeType: 'image/webp',
             jobId: null,
             providerId: null,
@@ -309,6 +321,13 @@ describe('studio_import_reference', () => {
         ],
         total: 1,
       });
+
+      const emptyOutputs = await call('studio_catalog', {
+        workspace_id: 'default',
+        origin: 'generated',
+      });
+      expect(emptyOutputs.status).toBe(200);
+      expect(await emptyOutputs.json()).toMatchObject({ images: [], total: 0 });
 
       const generated = await call('studio_generate', {
         requestId: 'batch-imported-reference',

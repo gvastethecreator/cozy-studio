@@ -7,6 +7,7 @@ import type { OnboardingProbe, OnboardingStagePayload } from './onboardingContra
 import type { SubscriptionAuthUpdatedEventPayload } from './subscriptionAuth';
 import type { CodexExecutionPolicy } from './codexExecutionContract';
 import type { ChatgptUsageStatus } from './chatgptUsage';
+import type { CatalogOrigin } from './catalogOrigin';
 
 export type JobStatus =
   | 'queued'
@@ -499,7 +500,11 @@ export interface CatalogImage {
   isFavorite: boolean;
   isDeleted: boolean;
   deletedAt: string | null;
+  /** Relative path inside the library root recorded when archived, so restore puts it back. */
+  deletedFromPath?: string | null;
   tags: string[];
+  /** Where the entry came from: a Studio job, a user's input image, or an import. */
+  origin: CatalogOrigin;
   /** The style's display name from the generation config, when the image used one. */
   styleName?: string;
   generationConfig: Record<string, unknown> | null;
@@ -525,6 +530,19 @@ export interface CatalogPage {
   images: CatalogImage[];
   total: number;
   hasMore: boolean;
+  /** Keyset cursor for fetching the next page on `desc` or `asc` sorts. */
+  nextCursor?: string | null;
+}
+
+/** Most ids one select-all returns: the largest selection one organize call accepts. */
+export const MAX_CATALOG_SELECT_IDS = 2000;
+
+/** Ids of the entries a Library query matches, in its order, for select all. */
+export interface CatalogIdsPage {
+  ids: string[];
+  total: number;
+  /** True when more than MAX_CATALOG_SELECT_IDS entries match. */
+  truncated: boolean;
 }
 
 /** Live images with no tag and no manual collection in one workspace. */
@@ -787,6 +805,8 @@ export interface ReferenceHandoffRequest {
     dataUrl: string;
     strength: number;
   }[];
+  /** When set, each saved reference also becomes an Input Catalog Entry in this workspace. */
+  workspaceId?: string;
 }
 
 export interface ReferenceHandoffResponse {
@@ -800,6 +820,8 @@ export interface ReferenceHandoffResponse {
     fileSizeBytes: number;
     width: number | null;
     height: number | null;
+    /** The Input Catalog Entry, when the request named a workspace. */
+    catalogImageId?: string;
   }[];
 }
 

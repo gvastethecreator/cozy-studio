@@ -31,7 +31,11 @@ import {
 import { createCatalogCommands } from './catalogCommands';
 import { createCatalogRoutes } from './catalogRoutes';
 import { createImageConversionRoutes } from './imageConversionRoutes';
-import { moveCatalogImageFile, updateCatalogImageFileSize } from './catalog';
+import {
+  moveCatalogImageFile,
+  registerReferenceInput,
+  updateCatalogImageFileSize,
+} from './catalog';
 import {
   applyWorkspaceFolders,
   moveImageToWorkspace,
@@ -823,6 +827,12 @@ export async function createStudioApp(
       },
       isReferenceProcessingError: (error): error is ReferenceProcessingError =>
         error instanceof ReferenceProcessingError,
+      registerReferenceInput: (input) => {
+        const image = registerReferenceInput(input);
+        // A refresh, not a new-output notice: Inputs are not new work of the workspace.
+        if (image) publishEvent('catalog.updated', image);
+        return image;
+      },
     }),
   );
 

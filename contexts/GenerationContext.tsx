@@ -136,6 +136,7 @@ export const GenerationProvider: React.FC<GenerationProviderProps> = ({ children
     notify: (message) => addToast(message, 'warning', 10_000),
     recipeAliasId: route.activeRecipeAliasId,
     scopeKey: `${activeWorkspaceId}:${activeRecipe === 'styles' ? 'studio' : (activeRecipe ?? 'studio')}`,
+    workspaceId: activeWorkspaceId,
   });
   const generationConfigRef = useLatestRef(configHook.generationConfig);
 

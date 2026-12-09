@@ -198,6 +198,7 @@ function createFakeCatalogStore(overrides?: Partial<StudioCatalogStore>): Studio
     isFavorite: false,
     isDeleted: false,
     deletedAt: null,
+    origin: 'generated' as const,
     tags: [],
     generationConfig: null,
     createdAt: '2026-05-31T00:00:00.000Z',
@@ -206,6 +207,7 @@ function createFakeCatalogStore(overrides?: Partial<StudioCatalogStore>): Studio
   const store: StudioCatalogStore = {
     getCatalogImage: vi.fn((id: string) => (id === image.id ? image : null)),
     queryCatalog: vi.fn(() => ({ images: [image], total: 1, hasMore: false })),
+    queryCatalogIds: vi.fn(() => ({ ids: [image.id], total: 1, truncated: false })),
     queryWorkspaceSummaries: vi.fn(() => [
       {
         workspaceId: image.workspaceId ?? 'default',
@@ -225,7 +227,11 @@ function createFakeCatalogStore(overrides?: Partial<StudioCatalogStore>): Studio
     restoreCatalogImage: vi.fn(() => image),
     purgeCatalogImage: vi.fn((id: string) => (id === image.id ? image : null)),
     listCollections: vi.fn(() => []),
-    listFacets: vi.fn(() => ({ providers: [], recipes: [], styles: [] })),
+    listFacets: vi.fn((_workspaceId: string | null) => ({
+      providers: [],
+      recipes: [],
+      styles: [],
+    })),
     countUnorganized: vi.fn(() => []),
     listCollectionSelection: vi.fn(() => []),
     listTags: vi.fn(() => []),
@@ -522,6 +528,7 @@ describe('createStudioApp', () => {
             isFavorite: false,
             isDeleted: true,
             deletedAt: '2026-05-31T00:00:00.000Z',
+            origin: 'generated' as const,
             tags: [],
             generationConfig: null,
             createdAt: '2026-05-31T00:00:00.000Z',

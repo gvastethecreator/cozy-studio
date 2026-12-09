@@ -205,6 +205,8 @@ export function createImageConversion({
           recipeId: source.recipeId,
           tags: source.tags,
           jobId: null,
+          // A converted copy keeps the origin of the image it was made from.
+          origin: source.origin,
           generationConfig: {
             ...source.generationConfig,
             imageConversion: {

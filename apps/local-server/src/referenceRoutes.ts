@@ -17,6 +17,16 @@ interface ReferenceRoutesDependencies {
   readLibraryDir: () => string;
   toPublicAssetUrl: (filePath: string) => string;
   isReferenceProcessingError: (error: unknown) => error is ReferenceProcessingError;
+  /** Files a saved reference as an Input Catalog Entry; null when the workspace is unknown. */
+  registerReferenceInput: (input: {
+    filePath: string;
+    name: string;
+    mimeType: string;
+    fileSizeBytes: number;
+    width: number | null;
+    height: number | null;
+    workspaceId: string;
+  }) => { id: string } | null;
 }
 
 const ReferenceHandoffRequestSchema = Schema.Struct({
@@ -27,6 +37,7 @@ const ReferenceHandoffRequestSchema = Schema.Struct({
       strength: Schema.Number,
     }),
   ),
+  workspaceId: Schema.optional(Schema.String),
 });
 
 function decodeReferenceHandoffRequest(body: unknown) {
@@ -39,6 +50,7 @@ export function createReferenceRoutes({
   readLibraryDir,
   toPublicAssetUrl,
   isReferenceProcessingError,
+  registerReferenceInput,
 }: ReferenceRoutesDependencies) {
   const routes = new Hono();
 
@@ -79,18 +91,34 @@ export function createReferenceRoutes({
         readLibraryDir(),
       );
 
+      const { workspaceId } = decodedBody.value;
       const response: ReferenceHandoffResponse = {
         handoffId,
-        references: processed.persistedRefs.map((reference) => ({
-          name: reference.name,
-          localPath: reference.path,
-          publicUrl: toPublicAssetUrl(reference.path),
-          strength: reference.strength,
-          mimeType: reference.mimeType,
-          fileSizeBytes: reference.fileSizeBytes,
-          width: reference.width,
-          height: reference.height,
-        })),
+        references: processed.persistedRefs.map((reference) => {
+          // The entry points at the same stored file that jobs read, so nothing is copied.
+          const entry = workspaceId
+            ? registerReferenceInput({
+                filePath: reference.path,
+                name: reference.name,
+                mimeType: reference.mimeType,
+                fileSizeBytes: reference.fileSizeBytes,
+                width: reference.width,
+                height: reference.height,
+                workspaceId,
+              })
+            : null;
+          return {
+            name: reference.name,
+            localPath: reference.path,
+            publicUrl: toPublicAssetUrl(reference.path),
+            strength: reference.strength,
+            mimeType: reference.mimeType,
+            fileSizeBytes: reference.fileSizeBytes,
+            width: reference.width,
+            height: reference.height,
+            ...(entry && { catalogImageId: entry.id }),
+          };
+        }),
       };
 
       return c.json(response, 201);

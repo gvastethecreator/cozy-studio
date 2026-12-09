@@ -1,6 +1,8 @@
 import { Hono } from 'hono';
 import {
+  CATALOG_ORIGIN_FILTERS,
   CATALOG_PURGE_CONFIRMATION,
+  CATALOG_SCOPES,
   CATALOG_SORT_OPTIONS,
   CatalogOrganizeError,
   CatalogOrganizeConflict,
@@ -29,7 +31,10 @@ import type { WorkspaceFoldersResult } from './workspaceFolders';
 import { extractMetadata, type embedMetadata as embedMetadataFn } from './metadataEmbedder';
 import type { getJob as getJobFn } from './db/jobs';
 import { catalogImageMetadata, jobImageMetadata } from './providers/jobImageMetadata';
-import type { updateCatalogImageFileSize as updateCatalogImageFileSizeFn } from './catalog';
+import {
+  parseCatalogCursor,
+  type updateCatalogImageFileSize as updateCatalogImageFileSizeFn,
+} from './catalog';
 import { realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { getLibrary as getLibraryDefault } from './libraries';
@@ -85,10 +90,15 @@ function jsonNotFound(c: { json: (payload: unknown, status: 404) => Response }) 
 
 function catalogFiltersFromUrl(url: string) {
   const searchParams = new URL(url).searchParams;
+  const scope = CATALOG_SCOPES.find((option) => option === searchParams.get('scope'));
+  const origin = CATALOG_ORIGIN_FILTERS.find((option) => option === searchParams.get('origin'));
+  const cursor = searchParams.get('cursor') || undefined;
   return {
     ...(searchParams.has('id') ? { id: searchParams.get('id')! } : {}),
     libraryId: searchParams.get('library_id'),
     workspaceId: searchParams.get('workspace_id'),
+    ...(scope ? { scope } : {}),
+    ...(origin ? { origin } : {}),
     recipeId: searchParams.has('recipe_id')
       ? searchParams.get('recipe_id') === 'default'
         ? null
@@ -102,9 +112,34 @@ function catalogFiltersFromUrl(url: string) {
     isDeleted: searchParams.get('deleted') === 'true',
     q: searchParams.get('q'),
     sort: CATALOG_SORT_OPTIONS.find((option) => option === searchParams.get('sort')),
+    ...(cursor ? { cursor } : {}),
     offset: Number(searchParams.get('offset') || 0),
     limit: Number(searchParams.get('limit') || 50),
   };
+}
+
+function validateCatalogQueryParams(
+  url: string,
+  filters: ReturnType<typeof catalogFiltersFromUrl>,
+  options: { allowCursor?: boolean } = {},
+): string | null {
+  const searchParams = new URL(url).searchParams;
+  if (searchParams.has('sort') && !filters.sort) {
+    return 'Invalid catalog sort';
+  }
+  if (searchParams.has('scope') && !filters.scope) {
+    return 'Invalid catalog scope';
+  }
+  if (searchParams.has('origin') && !filters.origin) {
+    return 'Invalid catalog origin';
+  }
+  if (options.allowCursor && filters.cursor) {
+    const sort = filters.sort ?? 'desc';
+    if ((sort !== 'desc' && sort !== 'asc') || !parseCatalogCursor(filters.cursor)) {
+      return 'Invalid catalog cursor';
+    }
+  }
+  return null;
 }
 
 async function readCatalogCommandFilter(
@@ -209,10 +244,17 @@ export function createCatalogRoutes({
 
   routes.get('/', (c) => {
     const filters = catalogFiltersFromUrl(c.req.url);
-    if (new URL(c.req.url).searchParams.has('sort') && !filters.sort) {
-      return c.json({ error: 'Invalid catalog sort' }, 400);
-    }
+    const error = validateCatalogQueryParams(c.req.url, filters, { allowCursor: true });
+    if (error) return c.json({ error }, 400);
     return c.json(catalogStore.queryCatalog(filters));
+  });
+
+  // Select all: the ids behind the Library's current query, not only its loaded pages.
+  routes.get('/ids', (c) => {
+    const filters = catalogFiltersFromUrl(c.req.url);
+    const error = validateCatalogQueryParams(c.req.url, filters);
+    if (error) return c.json({ error }, 400);
+    return c.json(catalogStore.queryCatalogIds(filters));
   });
 
   routes.get('/collections', (c) => {
@@ -240,9 +282,13 @@ export function createCatalogRoutes({
 
   routes.get('/facets', (c) => {
     try {
+      const searchParams = new URL(c.req.url).searchParams;
+      if (searchParams.get('scope') === 'all') {
+        return c.json(catalogStore.listFacets(null));
+      }
       return c.json(
         catalogStore.listFacets(
-          validateCatalogCollectionWorkspaceId(new URL(c.req.url).searchParams.get('workspace_id')),
+          validateCatalogCollectionWorkspaceId(searchParams.get('workspace_id')),
         ),
       );
     } catch (error) {

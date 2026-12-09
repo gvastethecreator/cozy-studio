@@ -3,13 +3,17 @@ import type {
   CatalogCollectionPatch,
   CatalogCollectionSelection,
   CatalogCommandFilter,
+  CatalogIdsPage,
   CatalogImage,
+  CatalogOrigin,
+  CatalogOriginFilter,
   CatalogOrganizeInput,
   CatalogOrganizeResult,
   CatalogOrganizeSuggestion,
   CatalogOrganizeUndoResult,
   CatalogOrganizeHistoryEntry,
   CatalogPage,
+  CatalogScope,
   CatalogSortOption,
   CatalogUnorganizedCount,
   CatalogWorkspaceSummary,
@@ -37,6 +41,8 @@ export interface RegisterCatalogImageInput {
   recipeId?: string | null;
   tags?: string[];
   generationConfig?: Record<string, unknown> | null;
+  /** Defaults to the origin the job, tags and config imply. */
+  origin?: CatalogOrigin;
 }
 
 export interface QueryCatalogFilters {
@@ -44,6 +50,8 @@ export interface QueryCatalogFilters {
   recipeId?: string | null;
   libraryId?: string | null;
   workspaceId?: string | null;
+  scope?: CatalogScope;
+  origin?: CatalogOriginFilter;
   jobId?: string | null;
   batchId?: string | null;
   favorite?: boolean;
@@ -52,6 +60,7 @@ export interface QueryCatalogFilters {
   isDeleted?: boolean;
   q?: string | null;
   sort?: CatalogSortOption;
+  cursor?: string | null;
   offset?: number;
   limit?: number;
 }
@@ -64,6 +73,8 @@ export type CatalogUpdatePatch = {
 export interface StudioCatalogStore {
   getCatalogImage(id: string): CatalogImage | null;
   queryCatalog(filters?: QueryCatalogFilters): CatalogPage;
+  /** Ids of every entry the filters match, for select all; offset and limit are ignored. */
+  queryCatalogIds(filters?: QueryCatalogFilters): CatalogIdsPage;
   queryWorkspaceSummaries(filters?: {
     libraryId?: string | null;
     isDeleted?: boolean;
@@ -75,7 +86,7 @@ export interface StudioCatalogStore {
   restoreCatalogImage(id: string): CatalogImage | null;
   purgeCatalogImage(id: string): CatalogImage | null;
   listCollections(workspaceId: string): CatalogCollection[];
-  listFacets(workspaceId: string): CatalogFacets;
+  listFacets(workspaceId: string | null): CatalogFacets;
   countUnorganized(): CatalogUnorganizedCount[];
   listCollectionSelection(workspaceId: string, imageIds: string[]): CatalogCollectionSelection[];
   createCollection(input: {
@@ -109,6 +120,7 @@ export async function createDefaultCatalogStore(): Promise<StudioCatalogStore> {
     listCatalogImageIds,
     purgeCatalogImage,
     queryCatalog,
+    queryCatalogIds,
     queryCatalogWorkspaceSummaries,
     registerCatalogImage,
     restoreCatalogImage,
@@ -142,6 +154,7 @@ export async function createDefaultCatalogStore(): Promise<StudioCatalogStore> {
     getCatalogImage,
     listCatalogImageIds,
     queryCatalog,
+    queryCatalogIds,
     queryWorkspaceSummaries: queryCatalogWorkspaceSummaries,
     registerCatalogImage,
     updateCatalogImage,

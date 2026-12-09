@@ -393,6 +393,46 @@ const DATABASE_MIGRATIONS = [
       }
     },
   },
+  {
+    version: 29,
+    name: 'catalog-image-origin',
+    migrate(database: Database) {
+      // Where each entry came from. Only metadata changes: no file moves, no tag rewrite. The
+      // backfill is the rule of inferCatalogOrigin (packages/shared/src/catalogOrigin.ts).
+      const columns = database.query('PRAGMA table_info(catalog_images)').all() as {
+        name: string;
+      }[];
+      if (!columns.some((column) => column.name === 'origin')) {
+        database.run(`ALTER TABLE catalog_images ADD COLUMN origin TEXT NOT NULL DEFAULT 'imported'
+          CHECK (origin IN ('generated', 'input', 'imported'))`);
+      }
+      const config = "CASE WHEN json_valid(generation_config) THEN generation_config ELSE '{}' END";
+      database.run(`UPDATE catalog_images SET origin = CASE
+          WHEN EXISTS (
+            SELECT 1 FROM json_each(CASE WHEN json_valid(tags) THEN tags ELSE '[]' END)
+            WHERE value = 'imported reference'
+          ) OR json_extract(${config}, '$.source') = 'imported reference' THEN 'input'
+          WHEN job_id IS NOT NULL
+            OR json_extract(${config}, '$.imageConversion.sourceJobId') IS NOT NULL THEN 'generated'
+          ELSE 'imported' END`);
+      database.run(`CREATE INDEX IF NOT EXISTS idx_catalog_images_deleted_origin
+        ON catalog_images (is_deleted, origin, created_at DESC, id DESC)`);
+      database.run(`CREATE INDEX IF NOT EXISTS idx_catalog_images_all_created
+        ON catalog_images (is_deleted, created_at DESC, id DESC)`);
+    },
+  },
+  {
+    version: 30,
+    name: 'catalog-image-deleted-from-path',
+    migrate(database: Database) {
+      const columns = database.query('PRAGMA table_info(catalog_images)').all() as {
+        name: string;
+      }[];
+      if (!columns.some((column) => column.name === 'deleted_from_path')) {
+        database.run('ALTER TABLE catalog_images ADD COLUMN deleted_from_path TEXT');
+      }
+    },
+  },
 ] as const;
 
 export const LATEST_DATABASE_SCHEMA_VERSION =

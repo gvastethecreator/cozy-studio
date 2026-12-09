@@ -52,6 +52,14 @@ _Avoid_: asset table, gallery cache
 One image record inside the Image Catalog.
 _Avoid_: asset row, generated image record
 
+**Catalog Entry Origin**:
+Where a Catalog Entry came from: `generated` (produced by a Persistent Job or converted from one), `input` (reference image uploaded or imported for Studio to work from), or `imported` (brought in from an External Output Source, Library Archive, or other external folder).
+_Avoid_: asset type, file source flag
+
+**Inputs**:
+Catalog Entries with `origin = 'input'`, including Create reference handoffs and MCP or Prompt Wizard reference imports. Excluded from Unorganized Image counts; shared files under `.studio/references/content/` stay in place on archive and purge so job retries keep working.
+_Avoid_: attachments-only, generated assets
+
 **Image Collection**:
 Named set of Catalog Entries inside one Workspace's Library. An image can belong to many Image Collections. Stored in SQLite and opened from the Library beside tag search.
 _Avoid_: disk folder, Workspace, tag
@@ -73,7 +81,7 @@ The tags and manual Image Collection that a generation request asks Studio to ap
 _Avoid_: auto-tagging, post-generation cleanup
 
 **Unorganized Image**:
-Catalog Entry with no tags and no membership in a manual Image Collection of its own Workspace.
+Non-Input Catalog Entry (`origin <> 'input'`) with no tags and no membership in a manual Image Collection of its own Workspace.
 _Avoid_: untagged image, uncollected image
 
 **Catalog Page**:

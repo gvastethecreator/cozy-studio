@@ -35,19 +35,9 @@ interface StudioOverlayEditorContext {
   defaultGoogleImageModel?: StudioImageOverlaysProps['defaultGoogleImageModel'];
 }
 
-interface StudioOverlayDebugPanelContext {
-  isOpen: StudioSystemOverlayFlags['isDebugPanelOpen'];
-  close: StudioSystemOverlaysProps['closeDebugPanel'];
-}
-
 interface StudioOverlayChatPanelContext {
   isOpen: StudioSystemOverlayFlags['isChatPanelOpen'];
   close: StudioSystemOverlaysProps['closeChatPanel'];
-}
-
-interface StudioOverlayDashboardContext {
-  isOpen: StudioSystemOverlayFlags['isDashboardModalOpen'];
-  close: StudioSystemOverlaysProps['closeDashboard'];
 }
 
 interface StudioOverlayActivityContext {
@@ -100,9 +90,7 @@ interface StudioOverlayWorkspaceActions {
 }
 
 interface StudioShellOverlayChromeContext {
-  debugPanel: StudioOverlayDebugPanelContext;
   chatPanel: StudioOverlayChatPanelContext;
-  dashboard: StudioOverlayDashboardContext;
 }
 
 interface StudioShellOverlayRuntimeContext {
@@ -124,9 +112,7 @@ type StartTransition = (callback: () => void) => void;
 export interface BuildStudioOverlayControllerArgs {
   image: StudioOverlayImageContext;
   editor: StudioOverlayEditorContext;
-  debugPanel: StudioOverlayDebugPanelContext;
   chatPanel: StudioOverlayChatPanelContext;
-  dashboard: StudioOverlayDashboardContext;
   activity: StudioOverlayActivityContext;
   vault: StudioOverlayVaultContext;
   onboarding: StudioOverlayOnboardingContext;
@@ -160,9 +146,7 @@ export interface BuildStudioShellOverlayControllerArgs {
 export function buildStudioOverlayController({
   image,
   editor,
-  debugPanel,
   chatPanel,
-  dashboard,
   activity,
   vault,
   onboarding,
@@ -200,8 +184,6 @@ export function buildStudioOverlayController({
     },
     systemOverlays: {
       flags: {
-        isDebugPanelOpen: debugPanel.isOpen,
-        isDashboardModalOpen: dashboard.isOpen,
         isChatPanelOpen: chatPanel.isOpen,
         isLoadingSelectedJob: activity.isLoadingSelectedJob,
         isCheckingOnboarding: onboarding.isChecking,
@@ -216,10 +198,8 @@ export function buildStudioOverlayController({
         isRegisteringOutputSource: settingsModule.outputSourcesDomain.isRegisteringOutputSource,
         isResettingStudio: settingsModule.isResettingStudio,
       },
-      closeDebugPanel: debugPanel.close,
       closeChatPanel: chatPanel.close,
       mergedLogs: activity.mergedLogs,
-      closeDashboard: dashboard.close,
       visualGroupsCount: workspace.catalogVisualGroupCount,
       workspaces: workspace.workspaces,
       studioJobs: activity.studioJobs,
@@ -278,9 +258,7 @@ export function buildStudioShellOverlayController({
   return buildStudioOverlayController({
     image,
     editor,
-    debugPanel: chrome.debugPanel,
     chatPanel: chrome.chatPanel,
-    dashboard: chrome.dashboard,
     activity: {
       mergedLogs: runtime.mergedLogs,
       studioJobs: runtime.studioJobs,

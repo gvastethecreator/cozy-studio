@@ -493,9 +493,7 @@ function AppOverlayBoundary({ model }: { model: AppWorkbenchModel }) {
           shell.overlays;
         imageOverlays.closeModal();
         imageOverlays.closeEditor();
-        systemOverlays.closeDebugPanel();
         systemOverlays.closeChatPanel();
-        systemOverlays.closeDashboard();
         systemOverlays.closeOnboarding();
         systemOverlays.settingsModule.close();
         workspaceOverlays.closeTrash();

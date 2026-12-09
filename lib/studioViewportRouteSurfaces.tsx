@@ -5,6 +5,7 @@ import type { RecipeId } from '../types';
 import type { RecipePage as RecipePageComponent } from '../components/RecipePage';
 import type { RecipesView as RecipesViewComponent } from '../components/RecipesView';
 import type { StudioGridSurface as StudioGridSurfaceComponent } from '../components/studio/StudioGridSurface';
+import type { JobsView as JobsViewComponent } from '../components/jobs/JobsView';
 import { preloadRecipeComponent } from './recipeRouteModules';
 import type { RoutePreloadSurface } from './routePreloadBudget';
 
@@ -47,6 +48,10 @@ export const studioPageSurface = createPreloadableSurface<
   })),
 );
 
+export const jobsViewSurface = createPreloadableSurface<
+  React.ComponentProps<typeof JobsViewComponent>
+>(() => import('../components/jobs/JobsView').then((module) => ({ default: module.JobsView })));
+
 export function preloadStudioViewportRoute(routeView: AppPageView, activeRecipe: RecipeId | null) {
   if (routeView === 'recipe' && activeRecipe) {
     return Promise.all([recipePageSurface.load(), preloadRecipeComponent(activeRecipe)]).then(
@@ -55,6 +60,7 @@ export function preloadStudioViewportRoute(routeView: AppPageView, activeRecipe:
   }
 
   if (routeView === 'studio') return studioPageSurface.load().then(() => {});
+  if (routeView === 'jobs') return jobsViewSurface.load().then(() => {});
   return Promise.all([recipePageSurface.load(), preloadRecipeComponent('styles')]).then(() => {});
 }
 
@@ -66,5 +72,7 @@ export function preloadStudioViewportSurface(surface: RoutePreloadSurface) {
       return recipesViewSurface.load();
     case 'recipe-page':
       return recipePageSurface.load();
+    case 'jobs-view':
+      return jobsViewSurface.load();
   }
 }

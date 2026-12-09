@@ -62,8 +62,6 @@ export interface StudioImageOverlaysProps {
 }
 
 export interface StudioSystemOverlayFlags {
-  isDebugPanelOpen: boolean;
-  isDashboardModalOpen: boolean;
   isChatPanelOpen: boolean;
   isLoadingSelectedJob: boolean;
   isCheckingOnboarding: boolean;
@@ -81,10 +79,8 @@ export interface StudioSystemOverlayFlags {
 
 export interface StudioSystemOverlaysProps {
   flags: StudioSystemOverlayFlags;
-  closeDebugPanel: () => void;
   closeChatPanel: () => void;
   mergedLogs: LogEntry[];
-  closeDashboard: () => void;
   visualGroupsCount: number;
   workspaces: Workspace[];
   studioJobs: StudioJob[];

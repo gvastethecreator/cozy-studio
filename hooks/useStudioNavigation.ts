@@ -87,9 +87,13 @@ export function useStudioNavigation({
 
   const previousViewIndexRef = useRef(0);
   const currentView = route.view === 'recipe' ? 'recipes' : route.view;
-  const currentViewIndex = ['studio', 'recipes', 'recipe', 'styles'].indexOf(
-    route.view,
-  );
+  const currentViewIndex = [
+    'studio',
+    'recipes',
+    'recipe',
+    'styles',
+    'jobs',
+  ].indexOf(route.view);
   let direction = 0;
   if (currentViewIndex !== previousViewIndexRef.current) {
     direction = currentViewIndex > previousViewIndexRef.current ? 1 : -1;
@@ -161,7 +165,7 @@ export function useStudioNavigation({
   const handleViewChange = useCallback(
     (newView: StudioSectionView) => {
       persistCreateRoute(route);
-      if (newView === 'styles') {
+      if (newView === 'styles' || newView === 'jobs') {
         if (route.view !== newView || route.overlay !== 'none') navigateToModule(newView);
         return;
       }

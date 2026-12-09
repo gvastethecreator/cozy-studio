@@ -1,7 +1,7 @@
 import type { AppPageView } from '../hooks/useHashRouter';
 import type { RecipeId } from '../types';
 
-export type RoutePreloadSurface = 'studio-page' | 'recipes-view' | 'recipe-page';
+export type RoutePreloadSurface = 'studio-page' | 'recipes-view' | 'recipe-page' | 'jobs-view';
 
 export interface RoutePreloadPlan {
   delayMs: number;
@@ -44,6 +44,14 @@ export function buildRoutePreloadPlan({
       delayMs: ROUTE_PRELOAD_BUDGET.recipesIdleDelayMs,
       surfaces: [],
       recipeIds: ['styles'],
+    };
+  }
+
+  if (routeView === 'jobs') {
+    return {
+      delayMs: ROUTE_PRELOAD_BUDGET.recipesIdleDelayMs,
+      surfaces: ['jobs-view'],
+      recipeIds: [],
     };
   }
 

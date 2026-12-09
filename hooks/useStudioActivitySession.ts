@@ -9,9 +9,9 @@ import type { ShellActivityJob } from '../lib/shellActivityJob';
 interface UseStudioActivitySessionOptions {
   studioJobs: ShellActivityJob[];
   addToast: (message: string, type?: ToastMessage['type']) => void;
-  isDebugPanelOpen: boolean;
-  openDebugPanel: () => void;
-  closeDebugPanel: () => void;
+  isJobsRoute: boolean;
+  openJobsRoute: () => void;
+  closeJobsRoute: () => void;
 }
 
 export interface StudioActivitySessionController {
@@ -32,9 +32,9 @@ export interface StudioActivitySessionController {
 export function useStudioActivitySession({
   studioJobs,
   addToast,
-  isDebugPanelOpen,
-  openDebugPanel,
-  closeDebugPanel,
+  isJobsRoute,
+  openJobsRoute,
+  closeJobsRoute,
 }: UseStudioActivitySessionOptions): StudioActivitySessionController {
   const retryingJobIdsRef = useLazyRef(() => new Set<string>());
   const {
@@ -51,20 +51,19 @@ export function useStudioActivitySession({
   const handleInspectStudioJob = useCallback(
     (jobId: string) => {
       inspectStudioJob(jobId);
-      openDebugPanel();
+      openJobsRoute();
     },
-    [inspectStudioJob, openDebugPanel],
+    [inspectStudioJob, openJobsRoute],
   );
 
   const handleToggleDebugPanel = useCallback(() => {
-    if (isDebugPanelOpen) {
-      closeDebugPanel();
+    if (isJobsRoute) {
+      closeJobsRoute();
       return;
     }
 
-    clearSelectedJob();
-    openDebugPanel();
-  }, [clearSelectedJob, closeDebugPanel, isDebugPanelOpen, openDebugPanel]);
+    openJobsRoute();
+  }, [closeJobsRoute, isJobsRoute, openJobsRoute]);
 
   const handleRetryStudioJob = useCallback(
     (jobId: string) => {
@@ -84,7 +83,7 @@ export function useStudioActivitySession({
             'info',
           );
 
-          if (isDebugPanelOpen) {
+          if (isJobsRoute) {
             inspectStudioJob(createdJob.id);
           }
         })
@@ -98,7 +97,7 @@ export function useStudioActivitySession({
           retryingJobIdsRef.current.delete(jobId);
         });
     },
-    [addToast, inspectStudioJob, isDebugPanelOpen, retryingJobIdsRef],
+    [addToast, inspectStudioJob, isJobsRoute, retryingJobIdsRef],
   );
 
   const handleCancelStudioJob = useCallback(

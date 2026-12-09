@@ -8,12 +8,6 @@ import { getMountedSystemSurfaceKeys } from './studioSystemOverlaysUtils';
 import { useRuntimeLogs } from '../../contexts/RuntimeLogContext';
 import { requestStudioSettingsDomain } from '../../lib/studioSettingsDomains';
 
-const DebugPanel = React.lazy(() =>
-  import('../DebugPanel').then((m) => ({ default: m.DebugPanel })),
-);
-const DashboardModal = React.lazy(() =>
-  import('../DashboardModal').then((m) => ({ default: m.DashboardModal })),
-);
 const OnboardingModal = React.lazy(() =>
   import('../OnboardingModal').then((m) => ({ default: m.OnboardingModal })),
 );
@@ -26,10 +20,7 @@ const StudioChatPanel = React.lazy(() =>
 
 export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
   flags: {
-    isDebugPanelOpen,
-    isDashboardModalOpen,
     isChatPanelOpen,
-    isLoadingSelectedJob,
     isCheckingOnboarding,
     isDesktopRuntime,
     isOnboardingOpen,
@@ -37,18 +28,10 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
     isStartingAppServer,
     isSettingsModalOpen,
   },
-  closeDebugPanel,
   closeChatPanel,
   mergedLogs: backendMergedLogs,
-  closeDashboard,
-  visualGroupsCount,
   workspaces,
   studioJobs,
-  imagesCount,
-  selectedJobDetail,
-  onInspectJob,
-  onClearSelectedJob,
-  onRetryJob,
   handleGenerate,
   isGenerating,
   activeProviderId,
@@ -109,8 +92,6 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
   }, [backendMergedLogs, clientSessionLogs]);
 
   const mountedSurfaces = getMountedSystemSurfaceKeys({
-    isDebugPanelOpen,
-    isDashboardModalOpen,
     isOnboardingOpen,
     isSettingsModalOpen,
     isChatPanelOpen,
@@ -127,54 +108,6 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
 
   return (
     <AnimatePresence>
-      {presentSurfaces.includes('debug') ? (
-        <ErrorBoundary fallbackMessage="Could not load studio activity.">
-          <Suspense
-            fallback={
-              <LazySurfaceFallback
-                label="Loading activity"
-                className="fixed inset-y-0 left-0 z-50 grid w-96 max-w-full place-items-center border-r border-[color:var(--wb-line)] studio-dialog"
-              />
-            }
-          >
-            <DebugPanel
-              isOpen={isDebugPanelOpen}
-              onOpenChangeComplete={(open) => completed('debug', open)}
-              onClose={closeDebugPanel}
-              logs={mergedLogs}
-              workspaces={workspaces}
-              studioJobs={studioJobs}
-              visualGroupsCount={visualGroupsCount}
-              imagesCount={imagesCount}
-              selectedJobDetail={selectedJobDetail}
-              isLoadingSelectedJob={isLoadingSelectedJob}
-              onInspectJob={onInspectJob}
-              onClearSelectedJob={onClearSelectedJob}
-              onRetryJob={onRetryJob}
-            />
-          </Suspense>
-        </ErrorBoundary>
-      ) : null}
-      {presentSurfaces.includes('dashboard') ? (
-        <ErrorBoundary fallbackMessage="Could not load the dashboard.">
-          <Suspense
-            fallback={
-              <LazySurfaceFallback
-                label="Loading dashboard"
-                className="fixed inset-0 z-50 grid place-items-center studio-scrim"
-              />
-            }
-          >
-            <DashboardModal
-              isOpen={isDashboardModalOpen}
-              onOpenChangeComplete={(open) => completed('dashboard', open)}
-              onClose={closeDashboard}
-              imagesCount={imagesCount}
-              workspaces={workspaces}
-            />
-          </Suspense>
-        </ErrorBoundary>
-      ) : null}
       {presentSurfaces.includes('onboarding') ? (
         <ErrorBoundary fallbackMessage="Could not load setup." onDismiss={closeOnboarding}>
           <Suspense

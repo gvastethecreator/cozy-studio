@@ -10,6 +10,7 @@ import type { RecipePageRuntimeProps } from '../components/RecipePage';
 import type { GenerationToolbarRuntimeArgs } from '../components/shell/StudioGenerationDock';
 import type { StudioGridSurfaceProps } from '../components/studio/StudioGridSurface';
 import type { StudioOperationsRailProps } from '../components/studio/StudioOperationsRail';
+import type { JobsViewProps } from '../components/jobs/JobsView';
 import type { RecipeAliasId } from '../lib/recipeAliases';
 import type { RecipeId } from '../types';
 import { useRuntimeLogActions, useToastUi, useWorkspaceState } from '../contexts/GlobalContext';
@@ -94,6 +95,7 @@ export interface StudioShellController {
     activeRecipeAliasId: RecipeAliasId | null;
     recipePageProps: RecipePageRuntimeProps;
     studioGridProps: StudioGridSurfaceProps;
+    jobsViewProps: JobsViewProps;
     onSelectRecipe: (recipeId: RecipeId, aliasId?: RecipeAliasId | null) => void;
     onReturnToCreate: () => void;
   };
@@ -225,7 +227,7 @@ export function useStudioShell(): StudioShellController {
   const catalogQuery = libraryFilters.q;
   const deferredCatalogQuery = useDeferredValue(catalogQuery);
   const { log } = useRuntimeLogActions();
-  const { addToast, isDebugPanelOpen, openDebugPanel, closeDebugPanel } = useToastUi();
+  const { addToast } = useToastUi();
   const resetStudioState = resetWorkspaces;
 
   const {
@@ -355,9 +357,9 @@ export function useStudioShell(): StudioShellController {
   const activitySession = useStudioActivitySession({
     studioJobs: studioRuntime.activity.studioJobs,
     addToast,
-    isDebugPanelOpen,
-    openDebugPanel,
-    closeDebugPanel,
+    isJobsRoute: route.view === 'jobs',
+    openJobsRoute: () => navigateToModule('jobs'),
+    closeJobsRoute: () => navigateToStudio(),
   });
 
   const { exportLegacyWorkspaceSnapshot } = useVaultTransfer({
@@ -777,17 +779,9 @@ export function useStudioShell(): StudioShellController {
           defaultGoogleImageModel,
         },
         chrome: {
-          debugPanel: {
-            isOpen: isDebugPanelOpen,
-            close: closeDebugPanel,
-          },
           chatPanel: {
             isOpen: viewState.overlays.chat.isOpen,
             close: viewState.overlays.chat.close,
-          },
-          dashboard: {
-            isOpen: viewState.overlays.dashboard.isOpen,
-            close: viewState.overlays.dashboard.close,
           },
         },
         runtime: {
@@ -869,12 +863,8 @@ export function useStudioShell(): StudioShellController {
       handleExecuteEdit,
       isEditingImage,
       defaultGoogleImageModel,
-      isDebugPanelOpen,
-      closeDebugPanel,
       viewState.overlays.chat.isOpen,
       viewState.overlays.chat.close,
-      viewState.overlays.dashboard.isOpen,
-      viewState.overlays.dashboard.close,
       studioRuntime.activity.mergedLogs,
       studioRuntime.activity.studioJobs,
       studioRuntime.onboarding.apiBase,
@@ -1075,6 +1065,7 @@ export function useStudioShell(): StudioShellController {
       retryPersistentJob: activitySession.selection.retryJob,
       cancelPersistentJob: activitySession.selection.cancelJob,
       onInspectJob: activitySession.selection.inspectJob,
+      onOpenJobsView: () => navigateToModule('jobs'),
       queueLink,
       clearQueueLink,
     }),
@@ -1088,6 +1079,7 @@ export function useStudioShell(): StudioShellController {
       activitySession.selection.retryJob,
       activitySession.selection.cancelJob,
       activitySession.selection.inspectJob,
+      navigateToModule,
       queueLink,
       clearQueueLink,
     ],
@@ -1240,7 +1232,7 @@ export function useStudioShell(): StudioShellController {
       activeRecipeAliasId: route.activeRecipeAliasId,
       onCloseRecipe: handleCloseRecipe,
       onSelectRecipe: handleRecipeSelection,
-      onOpenDashboard: viewState.overlays.dashboard.open,
+      onOpenDashboard: () => handleNavViewChange('jobs'),
       onOpenOnboarding: () => studioRuntime.onboarding.open(),
       onOpenSupport: () => setSupportOpen(true),
       onOpenChat: viewState.overlays.chat.open,
@@ -1289,7 +1281,6 @@ export function useStudioShell(): StudioShellController {
       handleRenameWorkspace,
       handleUpdateWorkspaceAppearance,
       reorderWorkspaces,
-      viewState.overlays.dashboard.open,
       studioRuntime.onboarding.open,
       viewState.overlays.chat.open,
       trashSummary?.totalCount,
@@ -1308,6 +1299,44 @@ export function useStudioShell(): StudioShellController {
     ],
   );
 
+  const handleOpenJobInLibrary = useCallback(
+    (job: { workspaceId: string }) => {
+      if (job.workspaceId && job.workspaceId !== activeWorkspaceId) {
+        setActiveWorkspace(job.workspaceId);
+      }
+      setLibraryFilters({ scope: null, collection: null, trashWorkspace: null });
+      navigateToStudio();
+    },
+    [activeWorkspaceId, navigateToStudio, setActiveWorkspace, setLibraryFilters],
+  );
+
+  const jobsViewProps = useMemo<JobsViewProps>(
+    () => ({
+      studioJobs: studioRuntime.activity.studioJobs,
+      queueResults,
+      selectedJobId: activitySession.selection.selectedStudioJobId,
+      selectedJobDetail: activitySession.selection.selectedJobDetail,
+      isLoadingSelectedJob: activitySession.selection.isLoadingSelectedJob,
+      onInspectJob: activitySession.selection.inspectJob,
+      onClearSelectedJob: activitySession.selection.clearSelectedJob,
+      onRetryJob: activitySession.selection.retryJob,
+      onCancelJob: activitySession.selection.cancelJob,
+      onOpenInLibrary: handleOpenJobInLibrary,
+    }),
+    [
+      studioRuntime.activity.studioJobs,
+      queueResults,
+      activitySession.selection.selectedStudioJobId,
+      activitySession.selection.selectedJobDetail,
+      activitySession.selection.isLoadingSelectedJob,
+      activitySession.selection.inspectJob,
+      activitySession.selection.clearSelectedJob,
+      activitySession.selection.retryJob,
+      activitySession.selection.cancelJob,
+      handleOpenJobInLibrary,
+    ],
+  );
+
   const onMainClick = useCallback(() => {
     ui.setIsInteractingWithToolbar(false);
     ui.setIsKeyPopoverOpen(false);
@@ -1316,7 +1345,6 @@ export function useStudioShell(): StudioShellController {
   const isUiChromeSuppressed =
     modal.isModalOpen ||
     viewState.editor.isOpen ||
-    viewState.overlays.dashboard.isOpen ||
     viewState.overlays.trash.isOpen ||
     viewState.overlays.chat.isOpen;
 
@@ -1354,6 +1382,7 @@ export function useStudioShell(): StudioShellController {
         activeRecipeAliasId: route.activeRecipeAliasId,
         recipePageProps,
         studioGridProps,
+        jobsViewProps,
         onSelectRecipe: handleRecipeSelection,
         onReturnToCreate: handleCloseRecipe,
       },
@@ -1392,6 +1421,7 @@ export function useStudioShell(): StudioShellController {
       route.activeRecipeAliasId,
       recipePageProps,
       studioGridProps,
+      jobsViewProps,
       handleRecipeSelection,
       handleCloseRecipe,
       modal.isModalOpen,

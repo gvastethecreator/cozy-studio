@@ -16,16 +16,19 @@ import {
   type RoutePreloadPlan,
 } from '../../lib/routePreloadBudget';
 import {
+  jobsViewSurface,
   preloadStudioViewportSurface,
   recipePageSurface,
   recipesViewSurface,
   studioPageSurface,
 } from '../../lib/studioViewportRouteSurfaces';
+import type { JobsViewProps } from '../jobs/JobsView';
 import {
   getStudioViewportTransitionClassName,
   resolveStudioViewportRouteKey,
 } from './studioViewportRouting';
 
+const JobsView = jobsViewSurface.Component;
 const RecipePage = recipePageSurface.Component;
 const RecipesView = recipesViewSurface.Component;
 const StudioPage = studioPageSurface.Component;
@@ -49,6 +52,7 @@ interface StudioViewportProps {
   activeRecipeAliasId: RecipeAliasId | null;
   recipePageProps: RecipePageRuntimeProps;
   studioGridProps: StudioGridSurfaceProps;
+  jobsViewProps?: JobsViewProps;
   onSelectRecipe: (recipeId: RecipeId, aliasId?: RecipeAliasId | null) => void;
   onReturnToCreate: () => void;
 }
@@ -93,6 +97,7 @@ export const StudioViewport: React.FC<StudioViewportProps> = ({
   activeRecipeAliasId,
   recipePageProps,
   studioGridProps,
+  jobsViewProps,
   onSelectRecipe,
   onReturnToCreate,
 }) => {
@@ -154,6 +159,8 @@ export const StudioViewport: React.FC<StudioViewportProps> = ({
             />
           ) : routeView === 'studio' ? (
             <StudioPage {...studioGridProps} />
+          ) : routeView === 'jobs' && jobsViewProps ? (
+            <JobsView {...jobsViewProps} />
           ) : (
             <RecipesView onPreviewRecipe={handlePreviewRecipe} onSelectRecipe={onSelectRecipe} />
           )}

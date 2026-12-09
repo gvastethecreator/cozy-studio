@@ -6,8 +6,6 @@ describe('StudioSystemOverlays', () => {
   it('mounts only the Demand-Mounted Surfaces that are open', () => {
     expect(
       getMountedSystemSurfaceKeys({
-        isDebugPanelOpen: false,
-        isDashboardModalOpen: false,
         isOnboardingOpen: false,
         isSettingsModalOpen: false,
         isChatPanelOpen: false,
@@ -16,12 +14,10 @@ describe('StudioSystemOverlays', () => {
 
     expect(
       getMountedSystemSurfaceKeys({
-        isDebugPanelOpen: true,
-        isDashboardModalOpen: false,
         isOnboardingOpen: true,
         isSettingsModalOpen: false,
         isChatPanelOpen: true,
       }),
-    ).toEqual(['debug', 'onboarding', 'chat']);
+    ).toEqual(['onboarding', 'chat']);
   });
 });

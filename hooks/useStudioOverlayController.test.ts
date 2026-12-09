@@ -64,17 +64,9 @@ describe('buildStudioOverlayController', () => {
         },
         isEditingImage: true,
       },
-      debugPanel: {
-        isOpen: true,
-        close: () => calls.push('closeDebug'),
-      },
       chatPanel: {
         isOpen: true,
         close: () => calls.push('closeChat'),
-      },
-      dashboard: {
-        isOpen: true,
-        close: () => calls.push('closeDashboard'),
       },
       activity: {
         mergedLogs: [{ id: 'log-1', message: 'hello', timestamp: 1 }],
@@ -319,22 +311,10 @@ describe('buildStudioOverlayController', () => {
         isEditingImage: false,
       },
       chrome: {
-        debugPanel: {
-          isOpen: false,
-          close: () => {
-            calls.push('closeDebug');
-          },
-        },
         chatPanel: {
           isOpen: false,
           close: () => {
             calls.push('closeChat');
-          },
-        },
-        dashboard: {
-          isOpen: false,
-          close: () => {
-            calls.push('closeDashboard');
           },
         },
       },

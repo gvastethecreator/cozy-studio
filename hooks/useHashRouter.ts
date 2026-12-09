@@ -86,6 +86,12 @@ export function resolveHashRouterState(
     return { ...previous, overlay: 'modal' };
   }
 
+  if (
+    hash === 'styles' ||
+    hash === 'jobs' ||
+  ) {
+    return { ...DEFAULT_ROUTE, view: hash };
+  }
 
   if (hash === 'recipes' || hash.startsWith('recipes/')) {
     return {

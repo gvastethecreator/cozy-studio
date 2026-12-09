@@ -54,6 +54,7 @@ it('keeps the API sort across pages and passes favorites before pagination', asy
 it('counts the entire active workspace before confirming archive and refuses an unknown count', async () => {
   api.query.mockResolvedValue({ ...emptyPage, total: 6840 });
   const clearWorkspace = vi.fn();
+  const emptyTrash = vi.fn();
   const addToast = vi.fn();
   const { result } = renderHook(() =>
     useStudioActionConfirmations({
@@ -62,7 +63,7 @@ it('counts the entire active workspace before confirming archive and refuses an 
       deleteWorkspace: vi.fn(),
       resetStudio: vi.fn(),
       restoreAllFromTrash: vi.fn(),
-      emptyTrash: vi.fn(),
+      emptyTrash,
     }),
   );
   await act(() => result.current.requestClearWorkspace('default'));
@@ -80,6 +81,11 @@ it('counts the entire active workspace before confirming archive and refuses an 
   await act(() => result.current.requestClearWorkspace('default'));
   expect(result.current.pendingConfirmation).toBeNull();
   expect(addToast).toHaveBeenCalledWith('Catalog unavailable', 'error');
+  // Emptying a Trash filtered to one workspace purges only that workspace.
+  act(() => result.current.requestEmptyTrash(3, { id: 'ws-a', name: 'Sprites' }));
+  expect(result.current.pendingConfirmation?.title).toContain('Sprites');
+  await act(() => result.current.confirmPendingAction());
+  expect(emptyTrash).toHaveBeenCalledWith('ws-a');
 });
 
 it('keeps loaded pages and their tail when a refresh prepends a new image', async () => {

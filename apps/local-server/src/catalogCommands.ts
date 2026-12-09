@@ -18,6 +18,7 @@ export type CatalogCommandResult =
 
 export interface CreateCatalogCommandsDependencies {
   listCatalogImageIds: (filters: CatalogCommandFilter) => string[];
+  getCatalogImage: (id: string) => CatalogImage | null;
   updateCatalogImage: (id: string, patch: CatalogUpdatePatch) => CatalogImage | null;
   softDeleteCatalogImage: (id: string) => CatalogImage | null;
   restoreCatalogImage: (id: string) => CatalogImage | null;
@@ -57,6 +58,7 @@ function resolveBatchEventScope(
 
 export function createCatalogCommands({
   listCatalogImageIds,
+  getCatalogImage,
   updateCatalogImage,
   softDeleteCatalogImage,
   restoreCatalogImage,
@@ -148,8 +150,9 @@ export function createCatalogCommands({
           continue;
         }
         try {
+          const fromWorkspaceId = getCatalogImage(id)?.workspaceId || 'default';
           const image = updateCatalogImage(id, { workspaceId });
-          if (image) result.moved.push({ id, filePath: image.filePath });
+          if (image) result.moved.push({ id, filePath: image.filePath, fromWorkspaceId });
           else result.skipped.push({ id, reason: 'not_found' });
         } catch (error) {
           result.failed.push({ id, error: error instanceof Error ? error.message : String(error) });
@@ -181,11 +184,18 @@ export function createCatalogCommands({
       });
     },
     restoreByFilter(filters: CatalogCommandFilter) {
-      return runBatchCommand({
+      let rehomedCount = 0;
+      const result = runBatchCommand({
         action: 'restore',
         filters: { ...filters, isDeleted: filters.isDeleted ?? true },
-        run: restoreCatalogImage,
+        run: (id) => {
+          const before = getCatalogImage(id)?.workspaceId || 'default';
+          const image = restoreCatalogImage(id);
+          if (image && (image.workspaceId || 'default') !== before) rehomedCount += 1;
+          return image;
+        },
       });
+      return rehomedCount > 0 ? { ...result, rehomedCount } : result;
     },
     purgeByFilter(filters: CatalogCommandFilter) {
       return runBatchCommand({

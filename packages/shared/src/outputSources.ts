@@ -93,6 +93,8 @@ export interface ImportExternalOutputSourceResult {
   imported: ImportedExternalOutputAsset[];
   skipped: { sourceFile: string; reason: string }[];
   alreadyImportedCount?: number;
+  /** importAllNew: new files left for a next request; at least this many when the listing was capped. */
+  remainingCount?: number;
 }
 
 export function createDefaultExternalOutputSourceRegistry(): ExternalOutputSourceRegistry {

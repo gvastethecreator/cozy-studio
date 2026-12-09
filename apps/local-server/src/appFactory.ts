@@ -333,6 +333,7 @@ export async function createStudioApp(
   };
   const catalogCommands = createCatalogCommands({
     listCatalogImageIds: (...args) => catalogStore.listCatalogImageIds(...args),
+    getCatalogImage: (id) => catalogStore.getCatalogImage(id),
     updateCatalogImage: (id, patch) => {
       const { workspaceId } = patch;
       if (workspaceId === undefined) return catalogStore.updateCatalogImage(id, patch);

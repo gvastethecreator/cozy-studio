@@ -79,15 +79,22 @@ export function summarizeOrganizeCounts(counts: CatalogOrganizeHistoryEntry['cou
   return parts.join('; ');
 }
 
-export async function undoOrganization(operationId: string, summary: string) {
+/** Reverses one organize change, or several (newest first) that one action made together. */
+export async function undoOrganization(operationIds: string | string[], summary: string) {
+  const ids = typeof operationIds === 'string' ? [operationIds] : [...operationIds].reverse();
   try {
-    const result = await undoCatalogOrganize(operationId);
-    notifyCatalogOrganizationChanged(result);
+    let skipped = 0;
+    let alreadyUndone = true;
+    for (const operationId of ids) {
+      const result = await undoCatalogOrganize(operationId);
+      notifyCatalogOrganizationChanged(result);
+      skipped += result.skippedImageIds.length;
+      alreadyUndone &&= Boolean(result.alreadyUndone);
+    }
     if (organizeToastId) removeToastFromStore(organizeToastId);
     organizeToastId = null;
-    const skipped = result.skippedImageIds.length;
     addToastToStore(
-      `${result.alreadyUndone ? 'Already undone' : 'Undid'}: ${summary}${skipped ? `. ${skipped} images skipped` : ''}`,
+      `${alreadyUndone ? 'Already undone' : 'Undid'}: ${summary}${skipped ? `. ${skipped} images skipped` : ''}`,
       'success',
     );
   } catch (cause) {
@@ -98,30 +105,80 @@ export async function undoOrganization(operationId: string, summary: string) {
   }
 }
 
+function summarizeOrganizeResults(results: CatalogOrganizeResult[]) {
+  const tagsAdded: Record<string, number> = {};
+  const tagsRemoved: Record<string, number> = {};
+  for (const result of results) {
+    for (const [tag, ids] of Object.entries(result.tags.added))
+      tagsAdded[tag] = (tagsAdded[tag] ?? 0) + ids.length;
+    for (const [tag, ids] of Object.entries(result.tags.removed))
+      tagsRemoved[tag] = (tagsRemoved[tag] ?? 0) + ids.length;
+  }
+  const [single] = results;
+  return summarizeOrganizeCounts({
+    tagsAdded,
+    tagsRemoved,
+    collection:
+      results.length === 1 && single.collection
+        ? { name: single.collection.name, added: single.collection.addedImageIds.length }
+        : null,
+    removedFrom:
+      results.length === 1 && single.removedFrom
+        ? { name: single.removedFrom.name, removed: single.removedFrom.removedImageIds.length }
+        : null,
+  });
+}
+
+/** One Undo toast for one user action, even when it changed several workspaces. */
+function showOrganizeUndoToast(results: CatalogOrganizeResult[]) {
+  const operationIds = results.flatMap((result) =>
+    result.operationId ? [result.operationId] : [],
+  );
+  if (operationIds.length === 0) return;
+  const summary = summarizeOrganizeResults(results);
+  if (organizeToastId) removeToastFromStore(organizeToastId);
+  organizeToastId = addToastToStore(summary, 'success', 8000, {
+    label: 'Undo',
+    run: () => undoOrganization(operationIds, summary),
+  });
+}
+
 export async function organizeWithUndo(input: Omit<CatalogOrganizeInput, 'source'>) {
   const result = await organizeCatalogImages({ ...input, source: 'ui' });
   notifyCatalogOrganizationChanged(result);
-  if (result.operationId) {
-    const operationId = result.operationId;
-    const countTags = (tags: Record<string, string[]>) =>
-      Object.fromEntries(Object.entries(tags).map(([tag, ids]) => [tag, ids.length]));
-    const summary = summarizeOrganizeCounts({
-      tagsAdded: countTags(result.tags.added),
-      tagsRemoved: countTags(result.tags.removed),
-      collection: result.collection
-        ? { name: result.collection.name, added: result.collection.addedImageIds.length }
-        : null,
-      removedFrom: result.removedFrom
-        ? { name: result.removedFrom.name, removed: result.removedFrom.removedImageIds.length }
-        : null,
-    });
-    if (organizeToastId) removeToastFromStore(organizeToastId);
-    organizeToastId = addToastToStore(summary, 'success', 8000, {
-      label: 'Undo',
-      run: () => undoOrganization(operationId, summary),
-    });
-  }
+  showOrganizeUndoToast([result]);
   return result;
+}
+
+/**
+ * Applies one tag change to images of several workspaces (All workspaces). The server organizes
+ * one workspace per call, so this keeps the action whole on the client: a failed call reverses
+ * the workspaces already changed and rethrows, and a single Undo reverses every workspace.
+ */
+export async function organizeAcrossWorkspacesWithUndo(
+  groups: { workspaceId: string; imageIds: string[] }[],
+  changes: Omit<CatalogOrganizeInput, 'source' | 'workspaceId' | 'imageIds'>,
+) {
+  const results: CatalogOrganizeResult[] = [];
+  try {
+    for (const group of groups) {
+      const result = await organizeCatalogImages({ ...changes, ...group, source: 'ui' });
+      notifyCatalogOrganizationChanged(result);
+      results.push(result);
+    }
+  } catch (cause) {
+    for (const done of [...results].reverse()) {
+      if (!done.operationId) continue;
+      try {
+        notifyCatalogOrganizationChanged(await undoCatalogOrganize(done.operationId));
+      } catch {
+        /* The rethrown error below already tells the user the change failed. */
+      }
+    }
+    throw cause;
+  }
+  showOrganizeUndoToast(results);
+  return results;
 }
 
 export function useCatalogOrganization(workspaceId: string, enabled = true) {

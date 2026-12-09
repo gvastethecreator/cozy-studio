@@ -3,6 +3,10 @@ import { inflateSync } from 'node:zlib';
 
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 const MAX_COMFY_PNG_HEADER_BYTES = 2 * 1024 * 1024;
+/** Only the API prompt graph is read; the editor `workflow` chunk is skipped. */
+const COMFY_PROMPT_KEY = 'prompt';
+/** A compressed text chunk may not expand past this, so a crafted PNG cannot exhaust memory. */
+const INFLATE_LIMIT = { maxOutputLength: 4 * 1024 * 1024 };
 
 export interface ComfyPngMetadata {
   prompt: string | null;
@@ -35,7 +39,7 @@ function readPngTextChunks(filePath: string): Record<string, string> {
         const nul = data.indexOf(0);
         if (nul > 0) {
           const key = data.toString('latin1', 0, nul);
-          if (key === 'prompt' || key === 'workflow') {
+          if (key === COMFY_PROMPT_KEY) {
             chunks[key] = data.toString('utf8', nul + 1);
           }
         }
@@ -43,9 +47,9 @@ function readPngTextChunks(filePath: string): Record<string, string> {
         const nul = data.indexOf(0);
         if (nul > 0 && nul + 2 <= data.length && data[nul + 1] === 0) {
           const key = data.toString('latin1', 0, nul);
-          if (key === 'prompt' || key === 'workflow') {
+          if (key === COMFY_PROMPT_KEY) {
             try {
-              chunks[key] = inflateSync(data.subarray(nul + 2)).toString('utf8');
+              chunks[key] = inflateSync(data.subarray(nul + 2), INFLATE_LIMIT).toString('utf8');
             } catch {
               /* Ignore corrupt compressed chunk. */
             }
@@ -55,7 +59,7 @@ function readPngTextChunks(filePath: string): Record<string, string> {
         const nul = data.indexOf(0);
         if (nul > 0 && nul + 3 <= data.length) {
           const key = data.toString('latin1', 0, nul);
-          if (key === 'prompt' || key === 'workflow') {
+          if (key === COMFY_PROMPT_KEY) {
             const compressed = data[nul + 1] === 1;
             const langEnd = data.indexOf(0, nul + 3);
             const translatedEnd = langEnd >= 0 ? data.indexOf(0, langEnd + 1) : -1;
@@ -63,7 +67,7 @@ function readPngTextChunks(filePath: string): Record<string, string> {
               const rawText = data.subarray(translatedEnd + 1);
               try {
                 chunks[key] = compressed
-                  ? inflateSync(rawText).toString('utf8')
+                  ? inflateSync(rawText, INFLATE_LIMIT).toString('utf8')
                   : rawText.toString('utf8');
               } catch {
                 /* Ignore corrupt iTXt chunk. */

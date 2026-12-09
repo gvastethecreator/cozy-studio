@@ -26,7 +26,8 @@ interface UseStudioActionConfirmationsProps {
   deleteWorkspace: (workspaceId: string) => void | Promise<void>;
   resetStudio: () => void | Promise<void>;
   restoreAllFromTrash: () => void;
-  emptyTrash: () => void;
+  /** Purges the whole Trash, or only one workspace's trashed images when given its id. */
+  emptyTrash: (workspaceId?: string | null) => void;
 }
 
 export function useStudioActionConfirmations({
@@ -149,11 +150,16 @@ export function useStudioActionConfirmations({
   );
 
   const requestEmptyTrash = useCallback(
-    (groupCount: number) => {
+    (groupCount: number, workspace?: { id: string; name?: string | null } | null) => {
+      const workspaceLabel = workspace ? `“${workspace.name || workspace.id}”` : null;
       requestConfirmation(
         {
-          title: 'Permanently empty Trash',
-          description: 'This permanently deletes trashed images from disk and cannot be undone.',
+          title: workspaceLabel
+            ? `Permanently empty Trash for ${workspaceLabel}`
+            : 'Permanently empty Trash',
+          description: workspaceLabel
+            ? `This permanently deletes the trashed images of ${workspaceLabel} from disk and cannot be undone. Trash of other workspaces is kept.`
+            : 'This permanently deletes trashed images from disk and cannot be undone.',
           confirmLabel: 'Empty Trash',
           tone: 'danger',
           details: [
@@ -161,7 +167,7 @@ export function useStudioActionConfirmations({
             'This action cannot be undone.',
           ],
         },
-        emptyTrash,
+        () => emptyTrash(workspace?.id ?? null),
       );
     },
     [emptyTrash, requestConfirmation],

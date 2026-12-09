@@ -24,5 +24,6 @@ Accepted (2026-12-09).
 ## Consequences
 
 - Workspaces remain separate Libraries for writes, tags, and collections; `scope=all` is strictly a read/UI projection.
-- Builds older than migration 29 ignore `origin` (inserting new rows with the SQLite `DEFAULT 'imported'`) and `deleted_from_path` (`NULL`).
+- Builds older than migration 29 ignore `origin` (inserting new rows with the SQLite `DEFAULT 'imported'`) and `deleted_from_path` (`NULL`). They also treat an Input entry's shared reference file like any other image file, so archiving it and emptying the Trash in such a build moves or deletes a file that job history and other workspaces' Input entries use. Rows they mislabel stay mislabelled, because migration 29 does not run again.
+- Studio now refuses to open a database whose ledger holds a schema version newer than it knows, and names the newest pre-migration copy it can open. Builds released before this guard cannot be protected from inside the database: they read no version marker, and they change files before any SQL statement that a trigger could stop.
 - Existing pre-migration Create uploads in `.studio/references/content/` remain unbackfilled unless explicitly approved in a separate metadata-only step.

@@ -993,7 +993,21 @@ export function useStudioShell(): StudioShellController {
       handleDeleteSelected,
       handleRestoreSelected: restoreCatalogImages,
       handlePurgeSelected: purgeCatalogImages,
-      handleEmptyTrash: () => requestEmptyTrash(trashSummary?.totalCount ?? activeCatalog.total),
+      // A Trash filtered to one workspace empties only that workspace.
+      handleEmptyTrash: () => {
+        const trashWorkspace = libraryFilters.trashWorkspace;
+        if (!trashWorkspace) {
+          requestEmptyTrash(trashSummary?.totalCount ?? activeCatalog.total);
+          return;
+        }
+        const facet = trashSummary?.workspaces.find(
+          (entry) => entry.workspaceId === trashWorkspace,
+        );
+        requestEmptyTrash(facet?.count ?? activeCatalog.total, {
+          id: trashWorkspace,
+          name: facet?.name ?? null,
+        });
+      },
       trashSummary,
       handleClearWorkspace,
       chrome: {
@@ -1051,6 +1065,7 @@ export function useStudioShell(): StudioShellController {
     purgeCatalogImages,
     requestEmptyTrash,
     trashSummary,
+    libraryFilters.trashWorkspace,
     handleClearWorkspace,
     viewState.preview.ratio,
     config.aspectRatio,

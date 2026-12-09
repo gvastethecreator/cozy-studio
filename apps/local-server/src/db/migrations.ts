@@ -520,16 +520,52 @@ export function readSchemaVersion(database: Database) {
   return versions.length ? Math.max(...versions) : null;
 }
 
-/** Stops before any write when the database predates the baseline. A new database passes. */
+/** The newest pre-migration copy that this Studio can open, or null. */
+function findOpenablePreMigrationBackup(databasePath: string) {
+  const backupDir = path.join(path.dirname(databasePath), PRE_MIGRATION_BACKUP_DIR);
+  const baseName = path.parse(databasePath).name;
+  try {
+    return (
+      readdirSync(backupDir)
+        .filter((name) => {
+          const match = name.startsWith(`${baseName}-`) && /-schema-v(\d+)\.sqlite$/.exec(name);
+          return match ? Number(match[1]) <= LATEST_DATABASE_SCHEMA_VERSION : false;
+        })
+        .sort()
+        .map((name) => path.join(backupDir, name))
+        .at(-1) ?? null
+    );
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Stops before any write when the database predates the baseline, or when a newer Studio has
+ * already migrated it past this build. An older build would otherwise run on a schema it does not
+ * know: it mislabels new rows and handles shared reference files with older rules. A new database
+ * passes.
+ */
 function assertSupportedSchema(database: Database, appliedVersions: Set<number>) {
+  const file = database.filename && database.filename !== ':memory:' ? database.filename : null;
+  const newest = appliedVersions.size ? Math.max(...appliedVersions) : null;
+  if (newest !== null && newest > LATEST_DATABASE_SCHEMA_VERSION) {
+    const backup = file ? findOpenablePreMigrationBackup(file) : null;
+    throw new Error(
+      `Studio cannot open the database${file ? ` ${file}` : ''}: a newer Studio updated it to ` +
+        `schema version ${newest}, and this Studio knows schema version ` +
+        `${LATEST_DATABASE_SCHEMA_VERSION} and earlier. The database is unchanged. Update Studio ` +
+        'to the newer version to keep using it.' +
+        (backup
+          ? ` The copy made before that update is ${backup}; it does not hold changes made since.`
+          : ''),
+    );
+  }
   if (appliedVersions.has(BASELINE_SCHEMA_VERSION)) return;
   if (appliedVersions.size === 0 && !hasStudioTables(database)) return;
-  const found = appliedVersions.size
-    ? `schema version ${Math.max(...appliedVersions)}`
-    : 'no schema version';
-  const file = database.filename && database.filename !== ':memory:' ? ` ${database.filename}` : '';
+  const found = newest !== null ? `schema version ${newest}` : 'no schema version';
   throw new Error(
-    `Studio cannot open the database${file}: it has ${found}, and this Studio opens schema ` +
+    `Studio cannot open the database${file ? ` ${file}` : ''}: it has ${found}, and this Studio opens schema ` +
       `version ${BASELINE_SCHEMA_VERSION} and later. The database is unchanged. To keep its data, ` +
       `open it once in Studio v0.2.0 (the release ZIP at ${BASELINE_UPDATE_RELEASE_URL}), which ` +
       'updates it to a supported version. Then open it in this Studio.',

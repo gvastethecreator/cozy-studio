@@ -388,23 +388,37 @@ export function useStudioSettings({
       setError(null);
 
       try {
-        const result = await importExternalOutputSourceFiles(sourceId, {
+        // Each request imports one capped batch; continue while new files remain and a batch
+        // still imports something, so a large folder is imported in full.
+        let importedCount = 0;
+        let result = await importExternalOutputSourceFiles(sourceId, {
           importAllNew: true,
           workspaceId,
         });
+        importedCount += result.imported.length;
+        for (
+          let batch = 1;
+          batch < 200 && (result.remainingCount ?? 0) > 0 && result.imported.length > 0;
+          batch += 1
+        ) {
+          result = await importExternalOutputSourceFiles(sourceId, {
+            importAllNew: true,
+            workspaceId,
+          });
+          importedCount += result.imported.length;
+        }
         const refreshed = await listExternalOutputSourceFiles(sourceId, 500).catch(() => null);
         if (isMountedRef.current) {
           if (refreshed) {
             setOutputSourceFiles((current) => ({ ...current, [sourceId]: refreshed.files }));
           }
-          const summary = summarizeImportOperationResult(result);
           const already = result.alreadyImportedCount ?? 0;
           const base =
-            summary.importedCount > 0
-              ? `Imported ${summary.importedCount} new image${summary.importedCount === 1 ? '' : 's'}`
+            importedCount > 0
+              ? `Imported ${importedCount} new image${importedCount === 1 ? '' : 's'}`
               : 'No new images to import';
           const suffix = already > 0 ? ` (${already} already imported)` : '';
-          addToast?.(`${base}${suffix}`, summary.importedCount > 0 ? 'success' : 'info');
+          addToast?.(`${base}${suffix}`, importedCount > 0 ? 'success' : 'info');
         }
       } catch (importError) {
         const message =

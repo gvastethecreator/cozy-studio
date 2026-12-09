@@ -1,6 +1,9 @@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { organizeWithUndo } from '../hooks/useCatalogOrganization';
+import {
+  organizeAcrossWorkspacesWithUndo,
+  organizeWithUndo,
+} from '../hooks/useCatalogOrganization';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { parseImageHashtags, type CatalogTagChanges } from '../packages/shared/src/catalogTags';
 import type { GeneratedImage } from '../types';
@@ -71,10 +74,10 @@ export function ImageTagsEditor({
           if (list) list.push(image.id);
           else byWorkspace.set(wsId, [image.id]);
         }
-        const results = await Promise.all(
-          [...byWorkspace.entries()].map(([wsId, imageIds]) =>
-            organizeWithUndo({ workspaceId: wsId, imageIds, ...changes }),
-          ),
+        // All or nothing across workspaces, with one Undo for the whole change.
+        const results = await organizeAcrossWorkspacesWithUndo(
+          [...byWorkspace.entries()].map(([wsId, imageIds]) => ({ workspaceId: wsId, imageIds })),
+          changes,
         );
         confirmedRef.current = true;
         setImageTags((current) =>

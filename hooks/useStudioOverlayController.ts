@@ -86,7 +86,10 @@ interface StudioOverlayWorkspaceContext {
 
 interface StudioOverlayWorkspaceActions {
   requestRestoreAllTrash: (groupCount: number) => void;
-  requestEmptyTrash: (groupCount: number) => void;
+  requestEmptyTrash: (
+    groupCount: number,
+    workspace?: { id: string; name?: string | null } | null,
+  ) => void;
 }
 
 interface StudioShellOverlayChromeContext {

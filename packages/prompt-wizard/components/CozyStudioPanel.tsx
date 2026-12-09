@@ -258,16 +258,17 @@ export function CozyStudioPanel({
       }
     });
 
-  /** The prompt and the references go to Create to refine them there. */
-  const openCreate = () =>
+  /** The prompt and the references go to Create to refine them there (replace or append). */
+  const openCreate = (mode: 'replace' | 'append' = 'replace') =>
     runAction('create', async () => {
       const referenceUrls =
         useSource && referenceImage?.mimeType.startsWith('image/')
           ? [await cozyGeneration.importReference(referenceImage)]
           : [];
-      if (!requestStudioOpen({ kind: 'create', prompt, referenceIds, referenceUrls }))
+      if (!requestStudioOpen({ kind: 'create', prompt, referenceIds, referenceUrls, mode }))
         setNotice({ kind: 'createUnavailable' });
     });
+  const [createMenuOpen, setCreateMenuOpen] = useState(false);
 
   const canRetry = Boolean(
     activeLink &&
@@ -421,18 +422,49 @@ export function CozyStudioPanel({
             {t('promptWizard.generate.cancel')}
           </Button>
         )}
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="min-h-11"
-          onClick={() => void openCreate()}
-          disabled={blocked || !prompt.trim()}
-          isLoading={busy === 'create'}
-          icon={<PencilLine className="h-3.5 w-3.5" />}
-        >
-          {t('promptWizard.generate.openCreate')}
-        </Button>
+        {createMenuOpen ? (
+          <div className="flex items-center gap-1 rounded-lg border border-app-line bg-app-inset p-1">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="min-h-9 px-2.5 text-xs"
+              disabled={blocked || !prompt.trim()}
+              onClick={() => {
+                setCreateMenuOpen(false);
+                void openCreate('replace');
+              }}
+            >
+              Replace Create
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="min-h-9 px-2.5 text-xs"
+              disabled={blocked || !prompt.trim()}
+              onClick={() => {
+                setCreateMenuOpen(false);
+                void openCreate('append');
+              }}
+            >
+              Append
+            </Button>
+          </div>
+        ) : (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="min-h-11"
+            onClick={() => setCreateMenuOpen(true)}
+            disabled={blocked || !prompt.trim()}
+            isLoading={busy === 'create'}
+            icon={<PencilLine className="h-3.5 w-3.5" />}
+          >
+            {t('promptWizard.generate.openCreate')}
+          </Button>
+        )}
         {referenceImage && resultIds.length > 0 && (
           <Button
             type="button"

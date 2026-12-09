@@ -8,12 +8,21 @@ export type StudioOpenRequest =
   | { kind: 'batch'; batchId: string }
   /** `imageIds` are the images the viewer browses; the default is only `imageId`. */
   | { kind: 'image'; imageId: string; imageIds?: string[] }
-  /** Create gets this prompt and these references (catalog image ids and Library paths). */
+  /** Opens Cozy's Styles browser, optionally prefilled with a search query. */
+  | { kind: 'styles'; query?: string }
+  /** Create gets this prompt, optional mode ('replace' | 'append'), style slot, and references. */
   | {
       kind: 'create';
       prompt: string;
       referenceIds: readonly string[];
       referenceUrls: readonly string[];
+      mode?: 'replace' | 'append';
+      selectedStyle?: {
+        id: string;
+        name: string;
+        packId?: string;
+        directions?: string;
+      };
     };
 
 /** True when the shell took the request. A page without the shell, such as Prompt Wizard's own page, gets false. */

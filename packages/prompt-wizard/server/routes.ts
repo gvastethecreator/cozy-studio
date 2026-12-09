@@ -334,6 +334,17 @@ export function createPromptWizardRoutes(
     }
   });
 
+  routes.get('/library/analyzed-catalog-ids', async (context) => {
+    try {
+      return context.json({
+        schemaVersion: 1,
+        catalogImageIds: await library.run((opened) => opened.listAnalyzedCatalogIds()),
+      });
+    } catch {
+      return fail(context, 500, 'library_unavailable');
+    }
+  });
+
   routes.post(
     '/library',
     bodyLimit({

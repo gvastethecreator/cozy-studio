@@ -150,11 +150,21 @@ export interface ImageComposition {
  * Measured in the browser from the session image. Only the browser writes it, never the
  * agent. Everything outside `measured` is an estimate.
  */
+export interface MeasuredImageFacts {
+  meanSaturation: number;
+  meanBrightness: number;
+  colorfulness: number;
+  dominantHueDeg: number;
+  contrastRatioTopPair: number | null;
+}
+
 export interface MeasuredImage {
   /** Dominant colors, largest area first. */
   palette: { hex: string; area_pct: number }[];
   /** 32 luma bins, each a share of the pixels (the bins sum to 1). */
   histogram: number[];
+  /** Scalar metrics measured client-side alongside palette and histogram. */
+  facts?: MeasuredImageFacts;
   /** Size of the measured, downscaled image. */
   w: number;
   h: number;

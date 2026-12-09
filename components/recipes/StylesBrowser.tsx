@@ -752,6 +752,17 @@ function useStylesBrowserController({
     },
     [navigateToTab],
   );
+  useEffect(() => {
+    const onSearchRequest = (event: Event) => {
+      const q = (event as CustomEvent<string>).detail;
+      if (typeof q === 'string') {
+        updateFilters({ searchQuery: q });
+        navigateToStyleTab(ALL_STYLE_CARDS_TAB_ID);
+      }
+    };
+    window.addEventListener('cozy:styles-search-request', onSearchRequest);
+    return () => window.removeEventListener('cozy:styles-search-request', onSearchRequest);
+  }, [navigateToStyleTab, updateFilters]);
   const normalizedStyleSearchQuery = searchQuery.trim();
   const isGlobalStyleSearchActive = normalizedStyleSearchQuery.length > 0 && !activeCategory;
   const {

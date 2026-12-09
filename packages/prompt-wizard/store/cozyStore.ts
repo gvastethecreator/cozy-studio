@@ -170,9 +170,9 @@ export function resolveSessionProvider(
   };
   return (
     find(picked) ??
-    ready(remembered) ??
     ready(studio.defaultProviderId) ??
     find(studio.defaultProviderId) ??
+    ready(remembered) ??
     providers[0] ??
     null
   );

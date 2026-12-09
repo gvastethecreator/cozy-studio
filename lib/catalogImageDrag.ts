@@ -10,21 +10,51 @@ export function writeCatalogImageDrag(event: React.DragEvent, imageId: string) {
 
 /** A catalog image on its way to Prompt Wizard. The Wizard page may not be mounted yet. */
 export const WIZARD_ANALYZE_EVENT = 'cozy:wizard-analyze-image';
-let pendingWizardImageId: string | null = null;
+let pendingWizardImageIds: string[] = [];
+let pendingWizardSource: { name: string; dataUrl: string } | null = null;
 
 /** Opens the Prompt Wizard tab and starts an analysis session with this catalog image. */
 export function requestWizardAnalysis(imageId: string) {
   if (!isWorkflowModuleEnabled('prompt-wizard')) return;
-  pendingWizardImageId = imageId;
+  pendingWizardImageIds = [imageId];
+  pendingWizardSource = null;
   if (window.location.hash !== '#prompt-wizard') window.location.hash = '#prompt-wizard';
   window.dispatchEvent(new Event(WIZARD_ANALYZE_EVENT));
 }
 
-/** The Wizard takes the request once it is ready. A second call returns null. */
+/** Queues multiple catalog images for sequential analysis in Prompt Wizard. */
+export function requestWizardBatchAnalysis(imageIds: readonly string[]) {
+  if (!isWorkflowModuleEnabled('prompt-wizard') || imageIds.length === 0) return;
+  pendingWizardImageIds = [...imageIds];
+  pendingWizardSource = null;
+  if (window.location.hash !== '#prompt-wizard') window.location.hash = '#prompt-wizard';
+  window.dispatchEvent(new Event(WIZARD_ANALYZE_EVENT));
+}
+
+/** Opens the Prompt Wizard tab with an uploaded Create reference image. */
+export function requestWizardAnalysisFromSource(name: string, dataUrl: string) {
+  if (!isWorkflowModuleEnabled('prompt-wizard') || !dataUrl) return;
+  pendingWizardImageIds = [];
+  pendingWizardSource = { name, dataUrl };
+  if (window.location.hash !== '#prompt-wizard') window.location.hash = '#prompt-wizard';
+  window.dispatchEvent(new Event(WIZARD_ANALYZE_EVENT));
+}
+
+/** The Wizard takes the queued request(s) once ready. A second call returns empty. */
 export function takePendingWizardImage(): string | null {
-  const id = pendingWizardImageId;
-  pendingWizardImageId = null;
-  return id;
+  return pendingWizardImageIds.shift() ?? null;
+}
+
+export function takePendingWizardBatch(): string[] {
+  const next = [...pendingWizardImageIds];
+  pendingWizardImageIds = [];
+  return next;
+}
+
+export function takePendingWizardSource(): { name: string; dataUrl: string } | null {
+  const source = pendingWizardSource;
+  pendingWizardSource = null;
+  return source;
 }
 
 /** Drop target props for the Wizard tab: a catalog image dropped on it opens an analysis. */

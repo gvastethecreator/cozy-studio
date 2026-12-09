@@ -423,6 +423,7 @@ export function useStudioShell(): StudioShellController {
     setGenerationConfig: config.setGenerationConfig,
     maxAttachments: config.maxAttachments,
     openCreate: () => handleViewChange('recipes'),
+    openStyles: () => handleViewChange('styles'),
   });
 
   const activeProviderId =

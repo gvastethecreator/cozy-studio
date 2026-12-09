@@ -20,6 +20,7 @@ import { applyAnalysisResult } from '../domain/analysis/applyResult';
 import { measureImage } from '../lib/measure/measure';
 import { logger } from '../lib/logger';
 import { ensureBase64Data } from '../utils/imageUtils';
+import { addToastToStore } from '../../../contexts/toastStore';
 import { t } from '../../../lib/i18n';
 import { analysisProviderName } from './providerName';
 import { describeAnalysisError, timeoutErrorInfo } from './analysisError';
@@ -226,7 +227,28 @@ export async function performAnalysis(params: any, attempt?: AnalysisAttempt): P
     analysis.finishAnalysis('completed', signal);
     // The report is the page now, so Options fold away. The header button reopens them.
     ui.setIsInspectorOpen(false);
-    ui.addToast(t('promptWizard.analysis.toast.done'), 'success');
+    const activeWorkspace = useWorkspaceStore.getState().activeWorkspaceId;
+    const stillViewing = readWizardNavigation().session === sessionId;
+    if (stillViewing) {
+      ui.addToast(t('promptWizard.analysis.toast.done'), 'success');
+    } else {
+      addToastToStore(t('promptWizard.analysis.toast.done'), 'success', 9000, {
+        label: 'Open breakdown',
+        run: () => {
+          const targetProject =
+            useWorkspaceStore
+              .getState()
+              .workspaces.find((w) => w.sessions.some((s) => s.id === sessionId))?.id ??
+            activeWorkspace;
+          if (window.location.hash !== '#prompt-wizard') window.location.hash = '#prompt-wizard';
+          navigateWizard({
+            project: targetProject,
+            session: sessionId,
+            view: SessionMode.ANALYZER,
+          });
+        },
+      });
+    }
   } catch (error) {
     if (signal.aborted || !analysis.isAnalysisCurrent(signal)) return;
     if (error instanceof StudioApiError && error.code === 'CLIENT_AUTH_REQUIRED') {

@@ -48,7 +48,11 @@ import {
   IconFolderPlus as FolderPlus,
   IconArrowRight as ArrowRight,
   IconDots as MoreHoriz,
+  IconWand as Wand,
 } from '@tabler/icons-react';
+import { requestWizardBatchAnalysis } from '../lib/catalogImageDrag';
+import { isWorkflowModuleEnabled } from '../lib/workflowModuleState';
+import { requestPromptWizard } from '../services/studio-api/promptWizard';
 import { ImageActionsMenu } from './ImageActionsMenu';
 import { COMPARE_MAX_IMAGES } from './ImageComparison';
 import { ImageTagsMenu, ImageCollectionsMenu } from './ImageCollectionsMenu';
@@ -119,6 +123,7 @@ interface ImageItemProps {
   imageWorkspace?: Workspace;
   isAllWorkspaces?: boolean;
   isTrash?: boolean;
+  isAnalyzed?: boolean;
   onRestoreImage?: (id: string) => void;
   onPurgeImage?: (id: string) => void;
   image: GeneratedImageWithConfig;
@@ -524,6 +529,7 @@ function useImageItem(props: ImageItemProps) {
     workspaceId: props.workspaceId,
     isAllWorkspaces: props.isAllWorkspaces,
     isTrash: props.isTrash,
+    isAnalyzed: props.isAnalyzed,
     onRestoreImage: props.onRestoreImage,
     onPurgeImage: props.onPurgeImage,
     imageWorkspace: props.imageWorkspace,
@@ -748,6 +754,14 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
           </span>
         ) : null}
         {image.origin === 'input' ? <span className="library-card-origin-badge">Input</span> : null}
+        {model.isAnalyzed && !model.isTrash ? (
+          <span
+            className="library-card-origin-badge right-2 left-auto bg-accent-tint text-[color:var(--wb-ink)]"
+            title="Analyzed in Prompt Wizard"
+          >
+            Analyzed
+          </span>
+        ) : null}
         {(model.isAllWorkspaces || model.isTrash) && model.imageWorkspace ? (
           <span
             className="library-card-workspace-badge"
@@ -973,6 +987,24 @@ function useImageGrid(props: ImageGridProps) {
     workspaces = [],
     generationPlaceholders = EMPTY_GENERATION_PLACEHOLDERS,
   } = props;
+  const [analyzedCatalogIds, setAnalyzedCatalogIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const promptWizardEnabled = isWorkflowModuleEnabled('prompt-wizard');
+  useEffect(() => {
+    if (!promptWizardEnabled) return;
+    let active = true;
+    void requestPromptWizard<{ catalogImageIds?: string[] }>('/library/analyzed-catalog-ids')
+      .then((res) => {
+        if (active && Array.isArray(res.catalogImageIds)) {
+          setAnalyzedCatalogIds(new Set(res.catalogImageIds));
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [promptWizardEnabled]);
   const isTrash = libraryScope === 'trash';
   const isAllWorkspaces = workspaceId === '@all';
   const workspacesById = useMemo(
@@ -1653,6 +1685,10 @@ function useImageGrid(props: ImageGridProps) {
         if (ids.length > 0) setPurgeConfirmIds(ids);
         return;
       }
+      if (actionId === 'analyze' && selectedImageIds.length > 0) {
+        requestWizardBatchAnalysis(selectedImageIds);
+        return;
+      }
       if (actionId === 'archive') {
         const ids = [...selectedImageIds];
         void Promise.resolve(onDeleteSelected(ids)).then((archived) => {
@@ -1772,6 +1808,13 @@ function useImageGrid(props: ImageGridProps) {
         icon: <Copy width={16} height={16} />,
       });
     }
+    if (promptWizardEnabled) {
+      actions.push({
+        id: 'analyze',
+        label: `Analyze in Prompt Wizard (${selectedImageCount})`,
+        icon: <Wand width={16} height={16} />,
+      });
+    }
     actions.push({
       id: 'archive',
       label: t('library.archiveSelected', { count: String(selectedImageCount) }),
@@ -1779,7 +1822,7 @@ function useImageGrid(props: ImageGridProps) {
       destructive: true,
     });
     return actions;
-  }, [isExporting, isTrash, selectedImageCount, t]);
+  }, [isExporting, isTrash, promptWizardEnabled, selectedImageCount, t]);
 
   const missingEntryCount = Math.max(0, selectedImageIds.length - selectedImages.length);
   const batchBusyMessage = pendingAction
@@ -1832,6 +1875,7 @@ function useImageGrid(props: ImageGridProps) {
     workspaceId,
     isAllWorkspaces,
     isTrash,
+    analyzedCatalogIds,
     trashWorkspace,
     trashSummary,
     onEmptyTrash,
@@ -2691,6 +2735,7 @@ function ImageGridVirtualCells({ model }: { model: ImageGridModel }) {
               })()}
               isAllWorkspaces={model.isAllWorkspaces}
               isTrash={model.isTrash}
+              isAnalyzed={model.analyzedCatalogIds.has(image.id)}
               onRestoreImage={
                 model.onRestoreSelected
                   ? (id) => {
@@ -2751,6 +2796,7 @@ function ImageGridNoMatches({ model }: { model: ImageGridModel }) {
   const { t } = useT();
   const {
     isTrash,
+    analyzedCatalogIds,
     trashWorkspace,
     searchQuery,
     showFavoritesOnly,

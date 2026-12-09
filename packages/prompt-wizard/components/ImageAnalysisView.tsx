@@ -1,11 +1,7 @@
-import React, { Suspense, lazy, memo, useCallback, useEffect, useId, useState } from 'react';
-import {
-  WorkbenchSplitHandle,
-  useWorkbenchPanelSize,
-} from '../../../components/ui/WorkbenchSplitHandle';
-import { IconSparkles, IconList, IconGrid, IconTerminal, IconCamera } from './Icons';
+import React, { Suspense, lazy, memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { IconCamera, IconGrid, IconList, IconSparkles, IconX as IconCancel } from './Icons';
 import { SessionImage } from './SessionImage';
-import { ImageOverlayLayers } from './ImageOverlayLayers';
+import { ImageOverlayLayers, type OverlayLayerKey } from './ImageOverlayLayers';
 import {
   handleMediaUpload,
   measureSessionImage,
@@ -13,7 +9,7 @@ import {
   useSessionProviderId,
 } from '../store';
 import { useCurrentSession } from '../store/currentSession';
-import { useAnalysisStore } from '../store/analysisStore';
+import { analysisPhaseLabel, useAnalysisStore } from '../store/analysisStore';
 import { useSettingsStore } from '../store/settingsStore';
 import { useUIStore } from '../store/uiStore';
 import { useWorkspaceStore } from '../store/workspaceStore';
@@ -29,6 +25,8 @@ import {
   visualTransportIsAutomatic,
 } from '../domain/analysis/providers';
 import { inspectVisualClients } from '../services/visualAnalysisClient';
+import { buildMeasuredImageMaps, type PixelMapsResult } from '../lib/measure/maps';
+import { ElapsedClock } from './ElapsedClock';
 import { Button } from './ui/Button';
 import { useT } from '../../../lib/i18n';
 import { AnalysisErrorBanner, NewSessionConfirm } from './AnalysisFlowNotices';
@@ -40,63 +38,56 @@ const VideoFormatPicker = lazy(() =>
 const AnalysisExchangePanel = lazy(() =>
   import('./AnalysisExchangePanel').then((module) => ({ default: module.AnalysisExchangePanel })),
 );
-
-// V4: the written report is drawn after the first paint, from chunks of its own.
-const TechnicalSheet = lazy(() =>
-  import('./TechnicalSheet').then((module) => ({ default: module.TechnicalSheet })),
-);
-const AnalysisReport = lazy(() =>
-  import('./AnalysisReport').then((module) => ({ default: module.AnalysisReport })),
+const BreakdownBoard = lazy(() =>
+  import('./report/BreakdownBoard').then((module) => ({ default: module.BreakdownBoard })),
 );
 const ElementsSection = lazy(() =>
   import('./ElementsSection').then((module) => ({ default: module.ElementsSection })),
 );
-
-/** The overlay reads the boxes, the composition and the id: a save of anything else skips it. */
-const ReferenceOverlay = memo(
-  ImageOverlayLayers,
-  (previous, next) =>
-    previous.session === next.session ||
-    (previous.session.id === next.session.id &&
-      previous.session.visualAnalysis === next.session.visualAnalysis &&
-      previous.session.elements === next.session.elements),
+const CompareWithReference = lazy(() =>
+  import('./CompareWithReference').then((module) => ({ default: module.CompareWithReference })),
 );
+
+const ReferenceOverlay = memo(ImageOverlayLayers);
+
+type ReportTab = 'breakdown' | 'prompts' | 'pieces' | 'compare';
+type BitmapMode = 'none' | 'notan3' | 'notan5' | 'edges' | 'palette';
+
+const LIVE_STEPS = [
+  'preparing',
+  'starting',
+  'thinking',
+  'writing',
+  'checking',
+  'completed',
+] as const;
 
 interface ImageAnalysisViewProps {
   resultsLayout: 'grid' | 'list';
   setResultsLayout: (layout: 'grid' | 'list') => void;
 }
 
-// The report column is resizable on wide screens; narrower screens stack it above the prompts.
-const REPORT_MIN_WIDTH = 320;
-const REPORT_DEFAULT_WIDTH = 440;
-const REPORT_MAX_WIDTH = 680;
-
-/** Shown for a moment while the report sections load. */
 const ReportFallback = ({ label }: { label: string }) => (
-  <div role="status" aria-label={label} className="h-24 animate-pulse rounded-xl bg-app-inset" />
+  <div role="status" aria-label={label} className="h-32 animate-pulse rounded-xl bg-app-inset" />
 );
 
 let lastAgentCheck = 0;
-/** Checking is read-only but starts a few processes, so a recent result is reused. */
 const AGENT_CHECK_REUSE_MS = 60_000;
 
 const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
   resultsLayout,
   setResultsLayout,
 }) => {
-  const reportId = useId();
-  const [reportWidth, setReportWidth] = useWorkbenchPanelSize(
-    'prompt-wizard-report',
-    REPORT_DEFAULT_WIDTH,
-  );
-  const reportSize = Math.min(REPORT_MAX_WIDTH, Math.max(REPORT_MIN_WIDTH, reportWidth));
-  // V3: each value comes from the one store that owns it, so a save or a tick of the analysis
-  // does not wake the whole view.
   const currentSession = useCurrentSession();
   const updateSession = useWorkspaceStore((state) => state.handleUpdateSession);
   const updateInspectorState = useWorkspaceStore((state) => state.updateInspectorState);
   const isAnalyzing = useAnalysisStore((state) => state.isAnalyzing);
+  const analysisSessionId = useAnalysisStore((state) => state.analysisSessionId);
+  const analysisPhase = useAnalysisStore((state) => state.phase);
+  const analysisEngine = useAnalysisStore((state) => state.engine);
+  const skipWait = useAnalysisStore((state) => state.skipWait);
+  const analysisAgentName = useAnalysisStore((state) => state.agentName);
+  const stopAnalysis = useAnalysisStore((state) => state.stopAnalysis);
   const ollamaModel = useSettingsStore((state) => state.globalSettings.ollamaModel);
   const setSessionProvider = useUIStore((state) => state.setSessionProvider);
   const toggleInspector = useUIStore((state) => state.toggleInspector);
@@ -105,16 +96,50 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
   const capabilities = useProviderCapabilities();
   const providerId = useSessionProviderId(currentSession?.id);
   const [checking, setChecking] = useState(false);
+
+  const [activeTab, setActiveTab] = useState<ReportTab>('breakdown');
+  const [promptFilter, setPromptFilter] = useState<'all' | 't2i' | 'i2i' | 'video'>('all');
+  const [overlayLayers, setOverlayLayers] = useState<Record<OverlayLayerKey, boolean>>({
+    thirds: false,
+    golden: false,
+    diagonals: false,
+    cross: false,
+    focal: false,
+    guides: false,
+    perspective: false,
+    weight: false,
+    boxes: false,
+  });
+  const [bitmapMode, setBitmapMode] = useState<BitmapMode>('none');
+  const [highlightedHex, setHighlightedHex] = useState<string | null>(null);
+  const [maps, setMaps] = useState<PixelMapsResult | null>(null);
+
   const sessionId = currentSession?.id;
+  const previewUrl = currentSession?.media?.previewUrl;
   const needsMeasure = !!currentSession?.media && !currentSession.measured;
 
-  // Older sessions have no measure yet. Measure once when they are opened.
   useEffect(() => {
-    if (needsMeasure && currentSession)
+    if (needsMeasure && currentSession) {
       void measureSessionImage(currentSession.id, currentSession.media);
-  }, [needsMeasure, currentSession?.id]);
+    }
+  }, [needsMeasure, currentSession]);
 
-  // The agents are checked when a session opens, so Analyze already knows its answer.
+  useEffect(() => {
+    let active = true;
+    setMaps(null);
+    setBitmapMode('none');
+    setHighlightedHex(null);
+    if (!previewUrl) return undefined;
+    void buildMeasuredImageMaps(previewUrl)
+      .then((res) => {
+        if (active) setMaps(res);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [previewUrl, sessionId]);
+
   const checkAgents = (force: boolean) => {
     if (!force && capabilities.length > 0 && Date.now() - lastAgentCheck < AGENT_CHECK_REUSE_MS)
       return () => undefined;
@@ -133,7 +158,6 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
     return checkAgents(false);
   }, [sessionId]);
 
-  // The cards are `memo`: these handlers keep their identity, so a save repaints only its card.
   const updatePrompt = useCallback(
     (id: string, content: string, target: 't2i' | 'i2i', expectedContent: string) =>
       updateSession((prev) => ({
@@ -144,7 +168,6 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
             target === 't2i' ? r.contentT2I || r.content || '' : r.contentI2I || r.content || '';
           if (current !== expectedContent)
             throw new Error(t('promptWizard.analysis.view.promptChanged'));
-          // An edited prompt survives a new analysis.
           const editedAt = Date.now();
           return target === 't2i'
             ? { ...r, content, contentT2I: content, editedAt }
@@ -178,8 +201,18 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
     [updateSession],
   );
 
+  const heroBitmapUrl = useMemo(() => {
+    if (!maps || bitmapMode === 'none') return null;
+    if (bitmapMode === 'notan3') return maps.notan3Url;
+    if (bitmapMode === 'notan5') return maps.notan5Url;
+    if (bitmapMode === 'edges') return maps.edgesUrl;
+    if (bitmapMode === 'palette' && highlightedHex) return maps.highlightColorUrl(highlightedHex);
+    return null;
+  }, [bitmapMode, highlightedHex, maps]);
+
   if (!currentSession) return null;
 
+  const isAnalyzingThis = isAnalyzing && analysisSessionId === currentSession.id;
   const results = currentSession.results;
   const uploadedMedia = currentSession.media || null;
   const providerReady = providerReadyForAnalysis(providerId, capabilities);
@@ -215,7 +248,6 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
       <AnalysisClientSelector
         value={providerId}
         disabled={isAnalyzing}
-        // The choice belongs to this session. The default in Settings does not change.
         onChange={(value) => setSessionProvider(currentSession.id, value)}
       />
       {videoSelected && inspectorState && (
@@ -288,7 +320,7 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
     </div>
   );
 
-  // --- ESTADO 1: INGESTA ---
+  // --- STATE 1: INGESTA ---
   if (!uploadedMedia) {
     return (
       <div className="relative flex h-full flex-1 flex-col overflow-hidden bg-app-surface animate-fade-in">
@@ -319,23 +351,35 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
     );
   }
 
-  // --- ESTADO 2: PREPARACIÓN ---
-  if (!currentSession.isAnalyzed) {
+  // --- STATE 2: PREPARATION (not yet analyzed and not currently analyzing this session) ---
+  if (!currentSession.isAnalyzed && !isAnalyzingThis) {
     return (
       <div className="h-full w-full flex-1 overflow-y-auto bg-app-surface p-5 sm:p-8">
-        <div className="mx-auto flex min-h-full max-w-5xl flex-col gap-8 xl:flex-row xl:items-start">
-          <figure className="min-w-0 flex-1">
-            <figcaption className="mb-4 text-sm font-medium text-app-text">
+        <div className="mx-auto flex min-h-full max-w-6xl flex-col gap-8 xl:flex-row xl:items-start">
+          <figure className="min-w-0 flex-1 space-y-3">
+            <figcaption className="text-sm font-medium text-app-text">
               {t('promptWizard.analysis.view.referenceCaption')}
             </figcaption>
             <div className="flex min-h-48 items-center justify-center studio-well wizard-card p-3 sm:min-h-80">
               <SessionImage
                 src={uploadedMedia.previewUrl}
-                className="h-full max-h-[46vh] w-full object-contain"
+                className="h-full max-h-[52vh] w-full object-contain"
                 alt={t('promptWizard.analysis.view.referenceAlt')}
               />
             </div>
-            <p className="mt-3 truncate text-xs text-app-muted">
+            {currentSession.measured?.palette.length ? (
+              <div className="flex items-center gap-1.5">
+                {currentSession.measured.palette.slice(0, 8).map((item) => (
+                  <span
+                    key={item.hex}
+                    title={`${item.hex} (${item.area_pct}%)`}
+                    className="h-4 flex-1 rounded border border-app-line"
+                    style={{ backgroundColor: item.hex }}
+                  />
+                ))}
+              </div>
+            ) : null}
+            <p className="truncate text-xs text-app-muted">
               {t('promptWizard.analysis.view.savedLine', { name: currentSession.name })}
             </p>
           </figure>
@@ -358,138 +402,312 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
     );
   }
 
-  // --- ESTADO 3: WORKSTATION (Doble Panel Seamless) ---
-  const showTechnicalReport = currentSession.inspectorState?.generateTechnicalReport ?? true;
+  // --- STATE 3: VISUAL REPORT BOARD (Sticky Hero + Breakdown / Prompts / Pieces / Compare) ---
+  const filteredResults =
+    promptFilter === 'all'
+      ? results
+      : results.filter((item) =>
+          promptFilter === 't2i'
+            ? Boolean(item.contentT2I || item.content)
+            : promptFilter === 'i2i'
+              ? Boolean(item.contentI2I)
+              : Boolean(item.contentVideo),
+        );
 
   return (
-    <div className="flex-1 flex min-h-0 flex-col xl:flex-row bg-app-surface w-full h-full overflow-hidden relative animate-fade-in">
-      {/* PANEL IZQUIERDO: REPORTE (Seamless Border) */}
-      {showTechnicalReport && (
-        <div
-          id={reportId}
-          style={{ '--wizard-report-width': `${reportSize}px` } as React.CSSProperties}
-          className="w-full max-h-[40dvh] xl:max-h-none xl:w-[var(--wizard-report-width)] flex-shrink-0 flex flex-col bg-app-surface border-r border-app-line overflow-hidden"
-        >
-          <div className="px-6 py-4 border-b border-app-line bg-app-surface backdrop-blur-md flex items-center gap-3">
-            <IconTerminal className="w-4 h-4 text-app-muted" />
-            <h3 className="text-xs font-black text-app-muted uppercase tracking-[0.2em]">
-              {t('promptWizard.analysis.view.reportTitle')}
-            </h3>
+    <div className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden bg-app-surface lg:flex-row">
+      {/* LEFT STICKY HERO (~40%) */}
+      <aside className="flex w-full shrink-0 flex-col gap-3 border-b border-app-line bg-app-surface p-4 lg:w-[40%] lg:min-w-[340px] lg:max-w-[660px] lg:border-b-0 lg:border-r lg:overflow-y-auto custom-scrollbar">
+        <div className="relative flex items-center justify-center overflow-hidden rounded-xl border border-app-line bg-app-inset">
+          <div className="relative inline-block max-w-full">
+            <SessionImage
+              src={uploadedMedia.previewUrl}
+              className="block max-h-[52vh] w-auto max-w-full"
+              alt={t('promptWizard.analysis.view.analyzedAlt')}
+            />
+            <ReferenceOverlay
+              session={currentSession}
+              layers={overlayLayers}
+              onLayersChange={(next) => setOverlayLayers(next)}
+              bitmapUrl={heroBitmapUrl}
+            />
+            {isAnalyzingThis && <div className="wizard-scan-line" aria-hidden="true" />}
           </div>
-          <div className="flex-1 overflow-y-auto custom-scrollbar p-6">
-            {/* The box has the image's exact size, so the layer maps 0–1000 directly. */}
-            <figure className="mb-6 flex justify-center xl:sticky xl:-top-6 xl:z-10 xl:-mx-6 xl:-mt-6 xl:border-b xl:border-app-line xl:bg-app-surface xl:px-6 xl:pt-6 xl:pb-4">
-              <div className="relative inline-block overflow-hidden rounded-xl border border-app-line bg-app-inset">
-                <SessionImage
-                  src={uploadedMedia.previewUrl}
-                  className="block max-h-[40vh] w-auto max-w-full"
-                  alt={t('promptWizard.analysis.view.analyzedAlt')}
-                />
-                <ReferenceOverlay session={currentSession} />
-              </div>
-            </figure>
-            <Suspense
-              fallback={<ReportFallback label={t('promptWizard.analysis.view.reportTitle')} />}
+        </div>
+
+        {/* Hero interactive bitmap & composition controls */}
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          {(
+            [
+              ['none', 'Original'],
+              ['notan3', 'Notan 3'],
+              ['notan5', 'Notan 5'],
+              ['edges', 'Edges'],
+            ] as const
+          ).map(([mode, label]) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => {
+                setBitmapMode(mode);
+                setHighlightedHex(null);
+              }}
+              aria-pressed={bitmapMode === mode}
+              className={`rounded border px-2 py-1 text-[11px] ${
+                bitmapMode === mode
+                  ? 'border-[color:var(--wb-accent)] bg-accent-tint text-app-text'
+                  : 'border-app-line bg-app-inset text-app-muted hover:text-app-text'
+              }`}
             >
-              <TechnicalSheet session={currentSession} />
-              <AnalysisReport
-                content={currentSession.technicalAnalysis || ''}
-                visualAnalysis={currentSession.visualAnalysis}
-                sceneComposition={currentSession.sceneComposition}
-              />
-              <ElementsSection session={currentSession} />
-            </Suspense>
-            <details className="mt-5 border-t border-app-line pt-4">
-              <summary className="mb-4 cursor-pointer text-sm text-app-text">
-                {t('promptWizard.analysis.view.reanalyze')}
-              </summary>
-              {analysisControls}
-            </details>
-          </div>
-        </div>
-      )}
-      {showTechnicalReport && (
-        <div className="hidden xl:flex">
-          <WorkbenchSplitHandle
-            label={t('promptWizard.analysis.view.reportResize')}
-            controls={reportId}
-            size={reportSize}
-            minSize={REPORT_MIN_WIDTH}
-            maxSize={REPORT_MAX_WIDTH}
-            defaultSize={REPORT_DEFAULT_WIDTH}
-            onResize={setReportWidth}
-          />
-        </div>
-      )}
-
-      {/* PANEL DERECHO: GENERACIONES */}
-      <div className="flex-1 flex min-h-0 flex-col min-w-0 bg-app-surface">
-        <div className="px-4 py-4 sm:px-8 border-b border-app-line bg-app-surface backdrop-blur-md flex flex-wrap gap-3 justify-between items-center sticky top-0 z-20">
-          <div className="flex items-center gap-4">
-            <IconSparkles className="w-4 h-4 text-app-accent" />
-            <h3 className="text-xs font-black text-app-text uppercase tracking-[0.2em]">
-              {t('promptWizard.analysis.view.promptsTitle')}
-            </h3>
-            <span className="text-xs font-mono text-app-muted bg-app-surface px-2 rounded-sm">
-              {results.length}
-            </span>
-          </div>
-          <div className="flex gap-4">
-            <div className="flex bg-app-surface p-1 rounded-xl">
-              <button
-                onClick={() => setResultsLayout('grid')}
-                type="button"
-                aria-label={t('promptWizard.analysis.view.gridLayout')}
-                aria-pressed={resultsLayout === 'grid'}
-                className={`p-2 rounded-lg ${resultsLayout === 'grid' ? 'bg-app-surface text-app-text' : 'text-app-muted hover:text-app-text'}`}
-              >
-                <IconGrid className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => setResultsLayout('list')}
-                type="button"
-                aria-label={t('promptWizard.analysis.view.listLayout')}
-                aria-pressed={resultsLayout === 'list'}
-                className={`p-2 rounded-lg ${resultsLayout === 'list' ? 'bg-app-surface text-app-text' : 'text-app-muted hover:text-app-text'}`}
-              >
-                <IconList className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
+              {label}
+            </button>
+          ))}
         </div>
 
-        <div className="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-8">
-          <p className="mb-5 text-sm text-app-muted">
-            {t('promptWizard.analysis.view.promptsHint')}
-          </p>
-          {!showTechnicalReport && (
-            <details className="mb-5">
-              <summary className="mb-4 cursor-pointer text-sm text-app-text">
-                {t('promptWizard.analysis.view.reanalyze')}
-              </summary>
-              {analysisControls}
-            </details>
-          )}
-          <div
-            className={`grid gap-8 ${resultsLayout === 'grid' ? 'grid-cols-1 xl:grid-cols-2' : 'grid-cols-1'}`}
-          >
-            {results.map((p) => {
-              // Video results use the same card: it opens on its Video tab.
+        {/* Palette strip under hero: click swatch to highlight pixels */}
+        {currentSession.measured?.palette.length ? (
+          <div className="flex items-center gap-1">
+            {currentSession.measured.palette.slice(0, 8).map((swatch) => {
+              const active = bitmapMode === 'palette' && highlightedHex === swatch.hex;
               return (
-                <ImageGeneratorCard
-                  key={p.id}
-                  prompt={p}
-                  originalMedia={uploadedMedia}
-                  onUpdate={updatePrompt}
-                  onDelete={deletePrompt}
-                  onToggleSelect={toggleSelect}
-                  onToggleFavorite={toggleFavorite}
-                  layout={resultsLayout === 'list' ? 'horizontal' : 'vertical'}
+                <button
+                  key={swatch.hex}
+                  type="button"
+                  onClick={() => {
+                    if (active) {
+                      setBitmapMode('none');
+                      setHighlightedHex(null);
+                    } else {
+                      setBitmapMode('palette');
+                      setHighlightedHex(swatch.hex);
+                    }
+                  }}
+                  title={`${swatch.hex} (${swatch.area_pct}%) — click to highlight regions`}
+                  aria-pressed={active}
+                  className={`h-5 flex-1 rounded border transition-transform ${
+                    active
+                      ? 'scale-105 border-white ring-2 ring-[color:var(--wb-accent)]'
+                      : 'border-app-line'
+                  }`}
+                  style={{ backgroundColor: swatch.hex }}
                 />
               );
             })}
           </div>
-          <div className="h-40" />
+        ) : null}
+
+        {/* Live Step Rail shown inline during active analysis without blocking UI */}
+        {isAnalyzingThis && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="space-y-2 rounded-xl border border-[color:var(--wb-accent)]/40 bg-app-inset p-3 text-xs"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold text-app-text">
+                {analysisPhase
+                  ? analysisPhaseLabel(analysisPhase, analysisAgentName)
+                  : 'Analyzing…'}
+              </span>
+              <span className="text-app-muted">
+                <ElapsedClock />
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {LIVE_STEPS.map((step) => {
+                const currentIdx = analysisPhase
+                  ? LIVE_STEPS.indexOf(analysisPhase as (typeof LIVE_STEPS)[number])
+                  : 0;
+                const stepIdx = LIVE_STEPS.indexOf(step);
+                const done = stepIdx < currentIdx;
+                const active = stepIdx === currentIdx;
+                return (
+                  <span
+                    key={step}
+                    className={`rounded px-1.5 py-0.5 text-[10px] capitalize ${
+                      active
+                        ? 'bg-[color:var(--wb-accent)] text-white font-semibold'
+                        : done
+                          ? 'bg-app-surface text-app-text'
+                          : 'text-app-muted opacity-60'
+                    }`}
+                  >
+                    {step}
+                  </span>
+                );
+              })}
+            </div>
+            {analysisEngine && <div className="text-[11px] text-app-muted">{analysisEngine}</div>}
+            <div className="flex flex-wrap gap-2 pt-1">
+              <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={stopAnalysis}>
+                <IconCancel className="size-3.5" /> Cancel
+              </Button>
+              {skipWait && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="h-7 px-2 text-xs"
+                  onClick={skipWait}
+                >
+                  Analyze without waiting
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
+
+        <details className="mt-auto border-t border-app-line pt-3">
+          <summary className="cursor-pointer text-xs font-medium text-app-muted hover:text-app-text">
+            {t('promptWizard.analysis.view.reanalyze')}
+          </summary>
+          <div className="mt-3">{analysisControls}</div>
+        </details>
+      </aside>
+
+      {/* RIGHT CONTENT BOARD */}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-app-surface">
+        <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 border-b border-app-line bg-app-surface px-4 py-2.5 sm:px-6">
+          <div
+            role="tablist"
+            aria-label="Prompt Wizard report sections"
+            className="flex items-center gap-1"
+          >
+            {(
+              [
+                ['breakdown', 'Breakdown'],
+                ['prompts', `Prompts (${results.length})`],
+                ['pieces', `Pieces (${currentSession.elements?.length ?? 0})`],
+                ['compare', 'Compare'],
+              ] as const
+            ).map(([tabId, label]) => (
+              <button
+                key={tabId}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === tabId}
+                onClick={() => setActiveTab(tabId)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                  activeTab === tabId
+                    ? 'bg-[color:var(--wb-segment-selected)] text-app-text'
+                    : 'text-app-muted hover:text-app-text'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {activeTab === 'prompts' && (
+            <div className="flex items-center gap-2">
+              <div className="flex rounded-lg border border-app-line bg-app-inset p-0.5 text-xs">
+                {(['all', 't2i', 'i2i', 'video'] as const).map((filter) => (
+                  <button
+                    key={filter}
+                    type="button"
+                    aria-pressed={promptFilter === filter}
+                    onClick={() => setPromptFilter(filter)}
+                    className={`rounded px-2 py-1 text-[11px] uppercase ${
+                      promptFilter === filter ? 'bg-app-surface text-app-text' : 'text-app-muted'
+                    }`}
+                  >
+                    {filter}
+                  </button>
+                ))}
+              </div>
+              <div className="flex rounded-lg border border-app-line bg-app-inset p-0.5">
+                <button
+                  onClick={() => setResultsLayout('grid')}
+                  type="button"
+                  aria-label={t('promptWizard.analysis.view.gridLayout')}
+                  aria-pressed={resultsLayout === 'grid'}
+                  className={`rounded p-1.5 ${resultsLayout === 'grid' ? 'bg-app-surface text-app-text' : 'text-app-muted'}`}
+                >
+                  <IconGrid className="size-3.5" />
+                </button>
+                <button
+                  onClick={() => setResultsLayout('list')}
+                  type="button"
+                  aria-label={t('promptWizard.analysis.view.listLayout')}
+                  aria-pressed={resultsLayout === 'list'}
+                  className={`rounded p-1.5 ${resultsLayout === 'list' ? 'bg-app-surface text-app-text' : 'text-app-muted'}`}
+                >
+                  <IconList className="size-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 custom-scrollbar">
+          {activeTab === 'breakdown' && (
+            <Suspense fallback={<ReportFallback label="Loading breakdown" />}>
+              <BreakdownBoard
+                session={currentSession}
+                maps={maps}
+                activeBitmapMode={bitmapMode}
+                onSelectBitmapMode={(mode, hex) => {
+                  setBitmapMode(mode);
+                  if (hex) setHighlightedHex(hex);
+                  else if (mode !== 'palette') setHighlightedHex(null);
+                }}
+                highlightedHex={highlightedHex}
+                activeOverlayLayers={overlayLayers}
+                onToggleOverlayLayer={(key) =>
+                  setOverlayLayers((prev) => ({
+                    ...prev,
+                    [key]: !prev[key as OverlayLayerKey],
+                  }))
+                }
+                onJumpToTab={(tab) => setActiveTab(tab)}
+              />
+            </Suspense>
+          )}
+
+          {activeTab === 'prompts' && (
+            <div className="space-y-4">
+              <div
+                className={`grid gap-6 ${
+                  resultsLayout === 'grid'
+                    ? 'grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3'
+                    : 'grid-cols-1'
+                }`}
+              >
+                {filteredResults.map((p) => (
+                  <ImageGeneratorCard
+                    key={p.id}
+                    prompt={p}
+                    originalMedia={uploadedMedia}
+                    onUpdate={updatePrompt}
+                    onDelete={deletePrompt}
+                    onToggleSelect={toggleSelect}
+                    onToggleFavorite={toggleFavorite}
+                    layout={resultsLayout === 'list' ? 'horizontal' : 'vertical'}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'pieces' && (
+            <Suspense fallback={<ReportFallback label="Loading pieces" />}>
+              <ElementsSection session={currentSession} />
+            </Suspense>
+          )}
+
+          {activeTab === 'compare' && (
+            <Suspense fallback={<ReportFallback label="Loading comparison" />}>
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                {results.map((prompt) => (
+                  <CompareWithReference
+                    key={prompt.id}
+                    prompt={prompt}
+                    promptText={prompt.contentT2I || prompt.content || prompt.contentI2I || ''}
+                  />
+                ))}
+              </div>
+            </Suspense>
+          )}
+          <div className="h-32" />
         </div>
       </div>
     </div>
@@ -498,8 +716,8 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
 
 export const ImageAnalysisView: React.FC<ImageAnalysisViewProps> = (props) => (
   <>
+    <NewSessionConfirm />
     <AnalysisErrorBanner />
     <ImageAnalysisContent {...props} />
-    <NewSessionConfirm />
   </>
 );

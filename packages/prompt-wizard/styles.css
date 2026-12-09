@@ -52,6 +52,38 @@
     padding: var(--wbp-pad);
   }
 
+  .wizard-content-wide {
+    width: 100%;
+    padding: var(--wbp-pad);
+  }
+
+  .wizard-scan-line {
+    position: absolute;
+    inset-inline: 0;
+    height: 3px;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in srgb, var(--wb-accent) 85%, white) 50%,
+      transparent 100%
+    );
+    box-shadow: 0 0 12px color-mix(in srgb, var(--wb-accent) 70%, transparent);
+    animation: wizardScanSweep 2.2s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  @keyframes wizardScanSweep {
+    0% {
+      top: 4%;
+    }
+    50% {
+      top: 94%;
+    }
+    100% {
+      top: 4%;
+    }
+  }
+
   .wizard-heading {
     font: 650 22px / 1.3 var(--wbp-font-heading);
   }
@@ -352,7 +384,13 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    :is(.animate-fade-in, .animate-fade-in-up, .animate-scale-in, .animate-slide-up-fade) {
+    :is(
+      .animate-fade-in,
+      .animate-fade-in-up,
+      .animate-scale-in,
+      .animate-slide-up-fade,
+      .wizard-scan-line
+    ) {
       animation: none;
     }
   }

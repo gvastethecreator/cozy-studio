@@ -1,15 +1,25 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CATALOG_IMAGE_DRAG_TYPE } from '../../../lib/catalogImageDrag';
 import { useT } from '../../../lib/i18n';
+import type { CatalogImage, UserStylePreset } from '../../shared/src';
+import { toStudioAssetUrl } from '../../../services/studio-api/assetUrls';
+import { queryCatalog } from '../../../services/studio-api/catalog';
+import { listUserStylePresets } from '../../../services/studio-api/userStyles';
+import { useAnalysisStore } from '../store/analysisStore';
 import { navigateWizard } from '../store/navigation';
 import { startAnalysisWithCatalogImage, startAnalysisWithFile } from '../store/intake';
-import { SessionMode, Workspace } from '../types';
+import { useSettingsStore } from '../store/settingsStore';
+import { providerReadyForAnalysis, selectedAnalysisProviderId } from '../domain/analysis/providers';
+import { useProviderCapabilities } from './AnalysisClientsSettings';
+import { SessionMode, type Session, type Workspace } from '../types';
 import {
   IconBox,
   IconChevronRight,
   IconGrid,
   IconLoader,
+  IconPalette,
   IconPlus,
+  IconSparkles,
   IconTrash,
   IconUpload,
 } from './Icons';
@@ -22,17 +32,53 @@ interface WelcomeScreenProps {
   active?: boolean;
 }
 
+type SessionStatusFilter = 'all' | 'analyzed' | 'pending' | 'prompts';
+
 const isImageFile = (file: File) => file.type.startsWith('image/');
 
+function formatElapsedDate(timestamp: number): string {
+  const days = Math.max(0, Math.floor((Date.now() - timestamp) / 86_400_000));
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  return `${days}d ago`;
+}
+
 export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) => {
-  const { t, formatDate } = useT();
+  const { t } = useT();
   const { workspaces, createWorkspace, deleteWorkspace } = useAppStore();
+  const isAnalyzing = useAnalysisStore((state) => state.isAnalyzing);
+  const analysisSessionId = useAnalysisStore((state) => state.analysisSessionId);
+  const defaultAgentId = useSettingsStore((state) => state.globalSettings.analysisProviderId);
+  const capabilities = useProviderCapabilities();
+
   const [pendingDelete, setPendingDelete] = useState<Workspace | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<SessionStatusFilter>('all');
+  const [libraryRecent, setLibraryRecent] = useState<CatalogImage[]>([]);
+  const [userStyles, setUserStyles] = useState<UserStylePreset[]>([]);
+
   const inputRef = useRef<HTMLInputElement>(null);
   const busyRef = useRef(false);
+
+  useEffect(() => {
+    let mounted = true;
+    void queryCatalog({ scope: 'all', origin: 'outputs', limit: 20, deleted: false })
+      .then((page) => {
+        if (mounted) setLibraryRecent(page.images);
+      })
+      .catch(() => undefined);
+    void listUserStylePresets()
+      .then((res) => {
+        if (mounted) setUserStyles(res.styles.slice(0, 6));
+      })
+      .catch(() => undefined);
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const start = useCallback(
     async (job: () => Promise<unknown>) => {
@@ -66,7 +112,6 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
     [start, t],
   );
 
-  // A pasted image opens a session wherever focus is, as long as this screen is showing.
   useEffect(() => {
     if (!active) return undefined;
     const paste = (event: ClipboardEvent) => {
@@ -104,26 +149,70 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
     );
   };
 
-  const getFirstImage = (workspace: Workspace) => {
-    for (const session of workspace.sessions) {
-      if (session.media?.previewUrl) return session.media.previewUrl;
-      const generated = session.results.find((result) => result.generatedImage);
-      if (generated?.generatedImage) return generated.generatedImage;
-    }
-    return null;
+  const handleSessionClick = (workspaceId: string, sessionId: string) => {
+    runViewTransition(() =>
+      navigateWizard({ project: workspaceId, session: sessionId, view: SessionMode.ANALYZER }),
+    );
   };
+
+  const resolvedProviderId = selectedAnalysisProviderId(defaultAgentId);
+  const agentCap = capabilities.find((c) => c.id === resolvedProviderId);
+  const agentReady = providerReadyForAnalysis(resolvedProviderId, capabilities);
+  const agentLabel = agentCap?.label ?? resolvedProviderId;
+
+  const allSessions = useMemo(() => {
+    const list: Array<{ session: Session; workspace: Workspace }> = [];
+    for (const workspace of workspaces) {
+      for (const session of workspace.sessions) {
+        if (!session.isDeleted) list.push({ session, workspace });
+      }
+    }
+    return list.sort((a, b) => b.session.updatedAt - a.session.updatedAt);
+  }, [workspaces]);
+
+  const filteredSessions = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return allSessions.filter(({ session, workspace }) => {
+      if (statusFilter === 'analyzed' && !session.isAnalyzed) return false;
+      if (statusFilter === 'pending' && session.isAnalyzed) return false;
+      if (statusFilter === 'prompts' && session.results.length === 0) return false;
+      if (!q) return true;
+      return (
+        session.name.toLowerCase().includes(q) ||
+        workspace.name.toLowerCase().includes(q) ||
+        (session.detectedTags ?? []).some((tag) => tag.toLowerCase().includes(q))
+      );
+    });
+  }, [allSessions, searchQuery, statusFilter]);
 
   return (
     <div className="flex h-full flex-1 flex-col overflow-hidden">
-      <div className="h-full overflow-y-auto">
-        <main className="wizard-content">
-          <section aria-labelledby="start-title">
-            <h1 id="start-title" className="wizard-heading">
-              {t('promptWizard.shell.welcome.title')}
-            </h1>
-            <p className="mt-1 text-app-muted">{t('promptWizard.shell.welcome.intro')}</p>
+      <div className="h-full overflow-y-auto custom-scrollbar">
+        <main className="wizard-content-wide space-y-6">
+          {/* TOP BAND: Drop zone + Library 20 strip + Agent status chip */}
+          <section aria-labelledby="start-title" className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h1 id="start-title" className="wizard-heading">
+                  {t('promptWizard.shell.welcome.title')}
+                </h1>
+                <p className="mt-0.5 text-sm text-app-muted">
+                  {t('promptWizard.shell.welcome.intro')}
+                </p>
+              </div>
+              <div
+                className="flex items-center gap-2 rounded-full border border-app-line bg-app-inset px-3 py-1.5 text-xs"
+                title={agentLabel}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`size-2 rounded-full ${agentReady ? 'bg-app-success' : 'bg-app-warning'}`}
+                />
+                <span className="font-medium text-app-text">{agentLabel}</span>
+              </div>
+            </div>
 
-            <div className="wizard-start-grid">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
               <button
                 type="button"
                 onClick={() => inputRef.current?.click()}
@@ -159,7 +248,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
                         ? t('promptWizard.shell.welcome.dropActive')
                         : t('promptWizard.shell.welcome.dropTitle')}
                   </strong>
-                  <span className="mt-1 block text-app-muted">
+                  <span className="mt-0.5 block text-xs text-app-muted">
                     {t('promptWizard.shell.welcome.dropBody')}
                   </span>
                 </span>
@@ -176,115 +265,299 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
                 }}
               />
 
-              <button
-                type="button"
-                onClick={() => void createWorkspace()}
-                className="studio-list-row wizard-start-action"
-              >
-                <span className="wizard-action-icon">
-                  <IconPlus className="size-4" />
-                </span>
-                <span>
-                  <strong className="block font-semibold">
-                    {t('promptWizard.shell.welcome.createProject')}
-                  </strong>
-                  <span className="mt-1 block text-app-muted">
-                    {t('promptWizard.shell.welcome.createProjectBody')}
-                  </span>
-                </span>
-                <IconChevronRight className="ml-auto size-4 shrink-0 text-app-muted" />
-              </button>
+              {/* Analyze from Library horizontal strip */}
+              <div className="flex min-w-0 flex-col justify-between rounded-xl border border-app-line bg-app-inset p-3">
+                <div className="mb-2 flex items-center justify-between text-xs">
+                  <span className="font-semibold text-app-text">Analyze from Library</span>
+                  <span className="text-app-muted">{libraryRecent.length} latest</span>
+                </div>
+                <div className="flex gap-2 overflow-x-auto pb-1">
+                  {libraryRecent.map((img) => (
+                    <button
+                      key={img.id}
+                      type="button"
+                      disabled={isBusy}
+                      title={img.prompt || 'Analyze Library image'}
+                      onClick={() => void start(() => startAnalysisWithCatalogImage(img.id))}
+                      className="group relative size-16 shrink-0 overflow-hidden rounded-lg border border-app-line bg-app-surface hover:border-[color:var(--wb-accent)]"
+                    >
+                      <SmartImage
+                        src={toStudioAssetUrl(img.thumbnailUrl || img.publicUrl)}
+                        alt=""
+                        className="size-full object-cover"
+                      />
+                    </button>
+                  ))}
+                  {libraryRecent.length === 0 && (
+                    <span className="text-xs text-app-muted">
+                      Library images will appear here for 1-click breakdown.
+                    </span>
+                  )}
+                </div>
+              </div>
             </div>
             {error && (
-              <p role="alert" className="mt-3 text-sm text-app-danger">
+              <p role="alert" className="text-sm text-app-danger">
                 {error}
               </p>
             )}
           </section>
 
-          <section aria-labelledby="recent-title" className="wizard-section">
-            <h2 id="recent-title" className="wizard-section-title">
-              {t('promptWizard.shell.welcome.recent')}
-            </h2>
-
-            {workspaces.length === 0 ? (
-              <div className="studio-well wizard-empty">
-                <div>
-                  <IconBox className="mx-auto h-8 w-8 text-app-muted" />
-                  <p className="mt-4 font-semibold text-app-text">
-                    {t('promptWizard.shell.welcome.emptyTitle')}
-                  </p>
-                  <p className="mt-1 text-sm text-app-muted">
-                    {t('promptWizard.shell.welcome.emptyBody')}
-                  </p>
+          {/* MAIN WORKBENCH GRID + SIDE COLUMN */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_300px] 2xl:grid-cols-[minmax(0,1fr)_340px]">
+            {/* RECENT SESSIONS */}
+            <section aria-labelledby="recent-title" className="min-w-0 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 id="recent-title" className="wizard-section-title">
+                  Recent analyses ({filteredSessions.length})
+                </h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Filter sessions or tags…"
+                    aria-label="Filter sessions"
+                    className="h-9 rounded-lg border border-app-line bg-app-inset px-3 text-xs text-app-text outline-none focus:border-[color:var(--wb-accent)]"
+                  />
+                  <div className="flex rounded-lg border border-app-line bg-app-inset p-0.5 text-xs">
+                    {(
+                      [
+                        ['all', 'All'],
+                        ['analyzed', 'Analyzed'],
+                        ['pending', 'Pending'],
+                        ['prompts', 'Prompts'],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        aria-pressed={statusFilter === key}
+                        onClick={() => setStatusFilter(key)}
+                        className={`rounded px-2.5 py-1 text-xs ${
+                          statusFilter === key ? 'bg-app-surface text-app-text' : 'text-app-muted'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
-            ) : (
-              <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {workspaces.map((workspace) => {
-                  const image = getFirstImage(workspace);
-                  return (
-                    <article
+
+              {allSessions.length === 0 ? (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <div className="studio-surface wizard-card p-4 space-y-3">
+                    <div className="flex gap-1.5">
+                      {['#2d3348', '#895b45', '#d9a473', '#f2e8dc', '#5f8a8b'].map((c) => (
+                        <span
+                          key={c}
+                          className="h-10 flex-1 rounded"
+                          style={{ backgroundColor: c }}
+                        />
+                      ))}
+                    </div>
+                    <div className="text-xs font-semibold text-app-text">
+                      Color palette & pixel regions
+                    </div>
+                  </div>
+                  <div className="studio-surface wizard-card p-4 space-y-3">
+                    <div className="relative h-10 rounded border border-app-line bg-app-inset">
+                      <span className="absolute inset-x-0 top-1/3 border-t border-dashed border-app-muted/40" />
+                      <span className="absolute inset-y-0 left-1/3 border-l border-dashed border-app-muted/40" />
+                    </div>
+                    <div className="text-xs font-semibold text-app-text">
+                      Composition, light & camera overlays
+                    </div>
+                  </div>
+                  <div className="studio-surface wizard-card p-4 space-y-3">
+                    <div className="flex flex-wrap gap-1">
+                      <span className="rounded bg-app-inset px-2 py-1 text-[11px] text-app-accent">
+                        T2I
+                      </span>
+                      <span className="rounded bg-app-inset px-2 py-1 text-[11px] text-app-muted">
+                        I2I
+                      </span>
+                      <span className="rounded bg-app-inset px-2 py-1 text-[11px] text-app-muted">
+                        Style DNA
+                      </span>
+                    </div>
+                    <div className="text-xs font-semibold text-app-text">
+                      Prompts ready to send to Create
+                    </div>
+                  </div>
+                </div>
+              ) : filteredSessions.length === 0 ? (
+                <div className="studio-well wizard-empty py-10">
+                  <IconBox className="mx-auto size-7 text-app-muted" />
+                  <p className="mt-2 text-sm text-app-muted">
+                    No analyses match your current filter.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 min-[2400px]:grid-cols-6">
+                  {filteredSessions.map(({ session, workspace }) => {
+                    const swatches = (
+                      session.measured?.palette?.slice(0, 5) ??
+                      session.visualAnalysis?.palette?.slice(0, 5) ??
+                      []
+                    ).map((s) => s.hex);
+                    const isRunning = isAnalyzing && analysisSessionId === session.id;
+                    const badge = isRunning
+                      ? 'Analyzing'
+                      : session.isAnalyzed
+                        ? 'Analyzed'
+                        : 'Pending';
+
+                    return (
+                      <article
+                        key={session.id}
+                        className="studio-surface wizard-card group flex flex-col"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => handleSessionClick(workspace.id, session.id)}
+                          className="flex flex-1 flex-col text-left"
+                        >
+                          <div className="relative aspect-[4/3] w-full overflow-hidden bg-app-inset">
+                            {session.media?.previewUrl ? (
+                              <SmartImage
+                                src={session.media.previewUrl}
+                                alt=""
+                                className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                              />
+                            ) : (
+                              <div className="grid h-full place-items-center text-app-muted">
+                                <IconGrid className="size-7" />
+                              </div>
+                            )}
+                            <span className="absolute left-2.5 top-2.5 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
+                              {badge}
+                            </span>
+                          </div>
+                          {swatches.length > 0 && (
+                            <div className="flex h-2 w-full">
+                              {swatches.map((hex) => (
+                                <span
+                                  key={hex}
+                                  className="flex-1"
+                                  style={{ backgroundColor: hex }}
+                                />
+                              ))}
+                            </div>
+                          )}
+                          <div className="space-y-1 p-3">
+                            <div className="truncate text-sm font-semibold text-app-text">
+                              {session.name}
+                            </div>
+                            <div className="flex items-center gap-1.5 text-xs text-app-muted">
+                              <span
+                                className="size-2 shrink-0 rounded-full"
+                                style={{ backgroundColor: workspace.color }}
+                              />
+                              <span className="truncate">{workspace.name}</span>
+                              <span className="ml-auto shrink-0">
+                                {formatElapsedDate(session.updatedAt)}
+                              </span>
+                            </div>
+                          </div>
+                        </button>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+
+            {/* SIDE COLUMN: Projects + Prompts Archive + Saved Styles */}
+            <aside className="space-y-5">
+              <div className="studio-surface wizard-card p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+                    Projects
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => void createWorkspace()}
+                    className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs text-app-accent hover:bg-app-inset"
+                  >
+                    <IconPlus className="size-3.5" /> New
+                  </button>
+                </div>
+                <ul className="space-y-1.5">
+                  {workspaces.map((workspace) => (
+                    <li
                       key={workspace.id}
-                      className="studio-surface wizard-card group relative"
+                      className="group flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-app-inset"
                     >
                       <button
                         type="button"
                         onClick={() => handleWorkspaceClick(workspace.id)}
-                        className="block w-full text-left"
-                        aria-label={t('promptWizard.shell.welcome.openProject', {
-                          name: workspace.name,
-                        })}
+                        className="flex min-w-0 flex-1 items-center gap-2 text-left text-xs"
                       >
-                        <div className="relative aspect-[16/7] overflow-hidden bg-app-inset">
-                          {image ? (
-                            <SmartImage src={image} alt="" className="size-full object-cover" />
-                          ) : (
-                            <div className="grid h-full place-items-center text-app-muted">
-                              <IconGrid className="h-7 w-7" />
-                            </div>
-                          )}
-                          <span
-                            className="absolute left-4 top-4 h-2.5 w-2.5 rounded-full ring-4 ring-black/30"
-                            style={{ backgroundColor: workspace.color }}
-                          />
-                        </div>
-                        <div className="flex items-end justify-between gap-4 p-4">
-                          <div className="min-w-0">
-                            <h3 className="truncate font-semibold text-app-text">
-                              {workspace.name}
-                            </h3>
-                            <p className="mt-1 text-sm text-app-muted">
-                              {t('promptWizard.shell.sessions', {
-                                count: workspace.sessions.length,
-                              })}{' '}
-                              ·{' '}
-                              {formatDate(workspace.updatedAt, {
-                                day: '2-digit',
-                                month: 'short',
-                                year: 'numeric',
-                              })}
-                            </p>
-                          </div>
-                          <IconChevronRight className="h-5 w-5 shrink-0 text-app-muted transition-transform group-hover:translate-x-1 group-hover:text-app-text" />
-                        </div>
+                        <span
+                          className="size-2.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: workspace.color }}
+                        />
+                        <span className="truncate font-medium text-app-text">{workspace.name}</span>
+                        <span className="ml-auto shrink-0 text-app-muted">
+                          {workspace.sessions.length}
+                        </span>
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => setPendingDelete(workspace)}
-                        aria-label={t('promptWizard.shell.welcome.trashProject', {
-                          name: workspace.name,
-                        })}
-                        className="studio-ghost-control wizard-danger absolute right-3 top-3"
-                      >
-                        <IconTrash className="h-4 w-4" />
-                      </button>
-                    </article>
-                  );
-                })}
+                      {!workspace.inbox && (
+                        <button
+                          type="button"
+                          onClick={() => setPendingDelete(workspace)}
+                          aria-label={t('promptWizard.shell.welcome.trashProject', {
+                            name: workspace.name,
+                          })}
+                          className="opacity-0 transition-opacity group-hover:opacity-100 text-app-muted hover:text-app-danger"
+                        >
+                          <IconTrash className="size-3.5" />
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
               </div>
-            )}
-          </section>
+
+              <div className="studio-surface wizard-card p-4 space-y-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigateWizard({
+                      project: workspaces[0]?.id ?? null,
+                      session: null,
+                      view: SessionMode.PROMPTS,
+                    })
+                  }
+                  className="flex w-full items-center justify-between rounded-lg bg-app-inset px-3 py-2 text-xs font-medium text-app-text hover:opacity-90"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <IconSparkles className="size-3.5 text-app-accent" />
+                    Prompts archive
+                  </span>
+                  <IconChevronRight className="size-3.5 text-app-muted" />
+                </button>
+              </div>
+
+              {userStyles.length > 0 && (
+                <div className="studio-surface wizard-card p-4 space-y-2.5">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-app-muted">
+                    <IconPalette className="size-3.5" />
+                    <span>Saved user styles</span>
+                  </div>
+                  <ul className="space-y-1.5 text-xs">
+                    {userStyles.map((style) => (
+                      <li key={style.id} className="truncate text-app-text">
+                        {style.name}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </aside>
+          </div>
         </main>
       </div>
 

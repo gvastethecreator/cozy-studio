@@ -16,12 +16,16 @@ import { AppProvider, useAppStore } from './contexts/AppContext';
 import { watchLibraryRevision } from './services/storage';
 import { SessionMode } from './types';
 import { IconLoader } from './components/Icons';
-import { WIZARD_ANALYZE_EVENT, takePendingWizardImage } from '../../lib/catalogImageDrag';
+import {
+  WIZARD_ANALYZE_EVENT,
+  takePendingWizardBatch,
+  takePendingWizardSource,
+} from '../../lib/catalogImageDrag';
 import { useT } from '../../lib/i18n';
 import { addToastToStore } from '../../contexts/toastStore';
 import { ToastUiProvider } from '../../contexts/ToastUiContext';
 import ToastContainer from '../../components/ToastContainer';
-import { startAnalysisWithCatalogImage } from './store/intake';
+import { startAnalysisWithCatalogImage, startAnalysisWithFile } from './store/intake';
 import { useUIStore } from './store/uiStore';
 import {
   WorkbenchSplitHandle,
@@ -61,9 +65,6 @@ const BatchGenerateBar = lazy(() =>
   import('./components/BatchGenerateBar').then((module) => ({
     default: module.BatchGenerateBar,
   })),
-);
-const AnalysisOverlay = lazy(() =>
-  import('./components/AnalysisOverlay').then((module) => ({ default: module.AnalysisOverlay })),
 );
 const ShortcutsHelp = lazy(() =>
   import('./components/ShortcutsHelp').then((module) => ({ default: module.ShortcutsHelp })),
@@ -115,9 +116,6 @@ const MainLayout = ({ active, standalone }: { active: boolean; standalone: boole
     activeWorkspaceId,
     currentSession,
     isAnalyzing,
-    stopAnalysis,
-    analysisLogs,
-    metrics,
     viewMode,
     isInspectorOpen,
     setIsInspectorOpen,
@@ -332,7 +330,7 @@ const MainLayout = ({ active, standalone }: { active: boolean; standalone: boole
 
                   <main
                     ref={mainScrollRef}
-                    className={`relative z-[50] min-w-0 flex-1 overflow-y-auto bg-app-base custom-scrollbar transition-opacity ${isAnalyzing ? 'pointer-events-none opacity-60' : ''}`}
+                    className="relative z-[50] min-w-0 flex-1 overflow-y-auto bg-app-base custom-scrollbar"
                   >
                     <ErrorBoundary>
                       <Suspense fallback={<ViewFallback />}>
@@ -354,18 +352,6 @@ const MainLayout = ({ active, standalone }: { active: boolean; standalone: boole
                       </Suspense>
                     </ErrorBoundary>
                   </main>
-
-                  {active && isAnalyzing && (
-                    <Suspense fallback={null}>
-                      <AnalysisOverlay
-                        logs={analysisLogs}
-                        metrics={metrics}
-                        sessionName={currentSession?.name}
-                        mediaPreview={currentSession?.media?.previewUrl}
-                        onDismiss={stopAnalysis}
-                      />
-                    </Suspense>
-                  )}
                 </div>
               )}
             </div>
@@ -393,16 +379,37 @@ const LibraryShell = ({ active, standalone }: { active: boolean; standalone: boo
   );
 };
 
-/** A Library image sent to the Wizard (menu or drop on the tab) opens a session with it. */
+/** Library images or Create references sent to Prompt Wizard open sessions directly. */
 function useCatalogHandoff(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return undefined;
     const run = () => {
-      const imageId = takePendingWizardImage();
-      if (!imageId) return;
-      startAnalysisWithCatalogImage(imageId).catch((error: unknown) =>
-        addToastToStore(error instanceof Error ? error.message : String(error), 'error', 12000),
-      );
+      const source = takePendingWizardSource();
+      if (source) {
+        void fetch(source.dataUrl)
+          .then((res) => res.blob())
+          .then((blob) => {
+            const file = new File([blob], source.name || 'reference.png', {
+              type: blob.type || 'image/png',
+            });
+            return startAnalysisWithFile(file);
+          })
+          .catch((error: unknown) =>
+            addToastToStore(error instanceof Error ? error.message : String(error), 'error', 12000),
+          );
+        return;
+      }
+      const batch = takePendingWizardBatch();
+      if (batch.length === 0) return;
+      void (async () => {
+        for (const imageId of batch) {
+          try {
+            await startAnalysisWithCatalogImage(imageId);
+          } catch (error) {
+            addToastToStore(error instanceof Error ? error.message : String(error), 'error', 12000);
+          }
+        }
+      })();
     };
     run();
     window.addEventListener(WIZARD_ANALYZE_EVENT, run);

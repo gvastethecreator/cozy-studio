@@ -178,6 +178,20 @@ export class LocalLibrary {
     return parsed;
   }
 
+  /** Distinct Cozy catalog image IDs that have at least one analyzed session. */
+  listAnalyzedCatalogIds(): string[] {
+    const rows = this.db
+      .prepare(
+        `SELECT DISTINCT json_extract(body, '$.media.catalogImageId') AS catalog_id
+         FROM sessions
+         WHERE json_valid(body)
+           AND json_extract(body, '$.isAnalyzed') = 1
+           AND json_extract(body, '$.media.catalogImageId') IS NOT NULL`,
+      )
+      .all() as Array<{ catalog_id: string | null }>;
+    return rows.map((row) => row.catalog_id).filter((id): id is string => Boolean(id));
+  }
+
   // --- Projects ---------------------------------------------------------------------------
 
   /** Every project with its sessions, built from the rows. No image bytes. */

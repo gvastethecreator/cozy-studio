@@ -15,6 +15,7 @@ interface PromptWizardOpenRequestsOptions {
   setGenerationConfig: React.Dispatch<React.SetStateAction<ImageGenerationConfig>>;
   maxAttachments: number;
   openCreate: () => void;
+  openStyles?: () => void;
 }
 
 /**
@@ -29,6 +30,7 @@ export function usePromptWizardOpenRequests({
   setGenerationConfig,
   maxAttachments,
   openCreate,
+  openStyles,
 }: PromptWizardOpenRequestsOptions): GeneratedImageWithConfig[] | null {
   const [requestedImages, setRequestedImages] = useState<GeneratedImageWithConfig[] | null>(null);
   useStudioOpenRequest('image', ({ imageId, imageIds = [imageId] }) => {
@@ -51,32 +53,84 @@ export function usePromptWizardOpenRequests({
     wasModalOpen.current = isModalOpen;
   }, [isModalOpen]);
 
-  useStudioOpenRequest('create', ({ prompt, referenceIds, referenceUrls }) => {
-    void Promise.allSettled(referenceIds.map((id) => getCatalogImageDetail(id))).then((results) => {
-      const fromCatalog = results.flatMap((result) =>
-        result.status === 'fulfilled'
-          ? [
-              buildGeneratedImageContextAttachment(
-                materializeCatalogEntryImageWithConfig(result.value),
-              ),
-            ]
-          : [],
-      );
-      const fromLibrary = referenceUrls.map((url, index) => ({
-        id: `prompt-wizard-${Date.now()}-${index}`,
-        name: 'Reference',
-        dataUrl: toStudioAssetUrl(url),
-        sourceUrl: toStudioAssetUrl(url),
-        strength: 1,
-      }));
-      setGenerationConfig((current) => ({
-        ...current,
-        prompt,
-        attachments: [...fromLibrary, ...fromCatalog].slice(0, maxAttachments),
-      }));
-      openCreate();
-    });
+  useStudioOpenRequest('styles', ({ query }) => {
+    if (query) {
+      window.dispatchEvent(new CustomEvent('cozy:styles-search-request', { detail: query }));
+    }
+    openStyles?.();
   });
+
+  useStudioOpenRequest(
+    'create',
+    ({ prompt, referenceIds, referenceUrls, mode = 'replace', selectedStyle }) => {
+      void Promise.allSettled(referenceIds.map((id) => getCatalogImageDetail(id))).then(
+        (results) => {
+          const fromCatalog = results.flatMap((result) =>
+            result.status === 'fulfilled'
+              ? [
+                  buildGeneratedImageContextAttachment(
+                    materializeCatalogEntryImageWithConfig(result.value),
+                  ),
+                ]
+              : [],
+          );
+          const fromLibrary = referenceUrls.map((url, index) => ({
+            id: `prompt-wizard-${Date.now()}-${index}`,
+            name: 'Reference',
+            dataUrl: toStudioAssetUrl(url),
+            sourceUrl: toStudioAssetUrl(url),
+            strength: 1,
+          }));
+          const incomingAttachments = [...fromLibrary, ...fromCatalog];
+          setGenerationConfig((current) => {
+            const nextPrompt =
+              mode === 'append' && current.prompt?.trim() && prompt.trim()
+                ? `${current.prompt.trim()}, ${prompt.trim()}`
+                : prompt || current.prompt || '';
+            const nextAttachments =
+              mode === 'append'
+                ? [
+                    ...current.attachments,
+                    ...incomingAttachments.filter(
+                      (inc) => !current.attachments.some((ext) => ext.dataUrl === inc.dataUrl),
+                    ),
+                  ].slice(0, maxAttachments)
+                : incomingAttachments.slice(0, maxAttachments);
+            const currentParams = (current.recipeParams ?? {}) as Record<string, unknown>;
+            const currentStyles = Array.isArray(currentParams.selectedStyles)
+              ? (currentParams.selectedStyles as Array<Record<string, unknown>>)
+              : [];
+            const nextStyles = selectedStyle
+              ? [
+                  ...currentStyles.filter((item) => item?.presetId !== selectedStyle.id),
+                  {
+                    presetId: selectedStyle.id,
+                    presetName: selectedStyle.name,
+                    ...(selectedStyle.packId ? { packId: selectedStyle.packId } : {}),
+                    strength: 0.75,
+                    ...(selectedStyle.directions ? { notes: selectedStyle.directions } : {}),
+                  },
+                ]
+              : currentStyles;
+            return {
+              ...current,
+              prompt: nextPrompt,
+              attachments: nextAttachments,
+              ...(selectedStyle
+                ? {
+                    recipeParams: {
+                      ...currentParams,
+                      selectedStyles: nextStyles,
+                    },
+                  }
+                : {}),
+            };
+          });
+          openCreate();
+        },
+      );
+    },
+  );
 
   return requestedImages;
 }

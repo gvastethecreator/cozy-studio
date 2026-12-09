@@ -4,8 +4,11 @@ import React, { useState } from 'react';
 import {
   IconPencilFilled as Pencil,
   IconRefresh as Refresh,
+  IconWand as Wand,
   IconX as X,
 } from '@tabler/icons-react';
+import { requestWizardAnalysisFromSource } from '../lib/catalogImageDrag';
+import { isWorkflowModuleEnabled } from '../lib/workflowModuleState';
 import type { Attachment } from '../types';
 
 export function ReferenceTray({
@@ -125,6 +128,24 @@ export function ReferenceTray({
                       <Pencil width={14} height={14} />
                       {isCompact ? null : <span className="sr-only">Edit</span>}
                     </Button>
+                    {isWorkflowModuleEnabled('prompt-wizard') && (
+                      <Button
+                        variant="ghost"
+                        type="button"
+                        onClick={() =>
+                          requestWizardAnalysisFromSource(
+                            attachment.name,
+                            attachment.sourceUrl || attachment.dataUrl,
+                          )
+                        }
+                        disabled={attachment.isProcessing}
+                        aria-label={`Analyze ${attachment.name} in Prompt Wizard`}
+                        data-tooltip="Analyze in Prompt Wizard"
+                        className="inline-flex size-7 items-center justify-center rounded-md text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
+                      >
+                        <Wand width={14} height={14} />
+                      </Button>
+                    )}
                     <label className="relative inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]">
                       <Refresh width={14} height={14} aria-hidden="true" />
                       <FileUploadInput

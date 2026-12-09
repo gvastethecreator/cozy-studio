@@ -27,6 +27,7 @@ export function PagedStyleCatalog({
   favoritesOnly,
   extraIndex,
   loadedPacks,
+  userStylePack,
   loadPacks,
   renderCard,
   columns,
@@ -39,6 +40,7 @@ export function PagedStyleCatalog({
   favoritesOnly: boolean;
   extraIndex: StylePresetCatalogSearchIndex | null;
   loadedPacks: Record<string, StyleRuntimePack>;
+  userStylePack?: StyleRuntimePack;
   loadPacks: (ids: readonly string[]) => Promise<StyleRuntimePack[]>;
   renderCard: (preset: StyleRuntimePreset) => React.ReactNode;
   columns: number;
@@ -175,16 +177,34 @@ export function PagedStyleCatalog({
         }),
       }));
   }, [layout, viewport, columns]);
-  const visibleEntries = visibleSections.flatMap((section) =>
-    section.entries.slice(section.window.startIndex, section.window.endIndex),
+  const visibleEntries = useMemo(
+    () =>
+      visibleSections.flatMap((section) =>
+        section.entries.slice(section.window.startIndex, section.window.endIndex),
+      ),
+    [visibleSections],
   );
-  const visiblePackIds = [...new Set(visibleEntries.map((entry) => entry.packId))];
-  const presetById = new Map(
-    visiblePackIds.flatMap((id) =>
-      (loadedPacks[id]?.presets ?? []).map((preset) => [preset.id, preset] as const),
-    ),
+  const visiblePackIds = useMemo(
+    () => [...new Set(visibleEntries.map((entry) => entry.packId))],
+    [visibleEntries],
   );
-  const unloadedPackKey = visiblePackIds.filter((id) => !loadedPacks[id]).join('|');
+  const presetById = useMemo(
+    () =>
+      new Map(
+        visiblePackIds.flatMap((id) => {
+          const pack = userStylePack && id === userStylePack.id ? userStylePack : loadedPacks[id];
+          return (pack?.presets ?? []).map((preset) => [preset.id, preset] as const);
+        }),
+      ),
+    [loadedPacks, userStylePack, visiblePackIds],
+  );
+  const unloadedPackKey = useMemo(
+    () =>
+      visiblePackIds
+        .filter((id) => !(userStylePack && id === userStylePack.id) && !loadedPacks[id])
+        .join('|'),
+    [loadedPacks, userStylePack, visiblePackIds],
+  );
   useEffect(() => {
     if (!unloadedPackKey) return;
     let cancelled = false;

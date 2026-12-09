@@ -675,12 +675,7 @@ function useThemeState(): ThemeContextValue {
   }, [setStoredPalette]);
 
   const toggleAppearance = useCallback(() => {
-    setAppearance((current) => {
-      const next: WorkbenchAppearance =
-        resolveAppearanceMode(current) === 'light' ? 'dark' : 'light';
-      applyWorkbenchAmbientToDocument(document, next);
-      return next;
-    });
+    setAppearance((current) => (resolveAppearanceMode(current) === 'light' ? 'dark' : 'light'));
   }, [setAppearance]);
 
   useLayoutEffect(() => {
@@ -714,7 +709,22 @@ function useThemeState(): ThemeContextValue {
     ACCENT_PALETTES.find((entry) => entry.name === storedPalette) ?? ACCENT_PALETTES[0];
   const savedAppearance: WorkbenchAppearance =
     storedAppearance === 'system' ? system : resolveAppearanceMode(storedAppearance);
+  const lastBootKeyRef = useRef('');
   useLayoutEffect(() => {
+    const bootKey = JSON.stringify([
+      storedAppearance,
+      savedAppearance,
+      storedTheme,
+      storedSurfaceBrightness,
+      storedSurfaceContrast,
+      storedSurfaceSaturation,
+      storedSurfaceTint,
+      storedSpacing,
+      storedFontSize,
+      savedPalette.name,
+    ]);
+    if (lastBootKeyRef.current === bootKey) return;
+    lastBootKeyRef.current = bootKey;
     writeThemeBootCache(
       storedAppearance,
       {
@@ -742,33 +752,51 @@ function useThemeState(): ThemeContextValue {
     savedPalette,
   ]);
 
+  const lastSurfaceKeyRef = useRef(`${appearance}:${theme}`);
+  const lastAccentColorsRef = useRef<AccentPalette['colors'] | null>(null);
+
   useLayoutEffect(() => {
     const root = document.documentElement;
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-    if (!initialized.current || reducedMotion?.matches || motion === 'reduced') {
+    const nextSurfaceKey = `${appearance}:${theme}`;
+    const surfaceChanged = lastSurfaceKeyRef.current !== nextSurfaceKey;
+    lastSurfaceKeyRef.current = nextSurfaceKey;
+
+    const toColors = Object.fromEntries(
+      Object.entries(palette.colors).map(([shade, target]) => [
+        shade,
+        surfaceSaturation === 100 ? target : adjustRgbSaturation(target, surfaceSaturation),
+      ]),
+    ) as AccentPalette['colors'];
+
+    if (
+      !initialized.current ||
+      surfaceChanged ||
+      !lastAccentColorsRef.current ||
+      reducedMotion?.matches ||
+      motion === 'reduced'
+    ) {
       initialized.current = true;
+      lastAccentColorsRef.current = toColors;
       applyAccentPaletteToDocument(palette, root, surfaceSaturation);
       return;
     }
 
-    // Interpolate shared tokens once per frame, including portal and SVG consumers.
-    // A new click starts from the displayed colors and cancels the previous frame.
-    const computed = getComputedStyle(root);
-    const shades = Object.entries(palette.colors).map(([shade, target]) => ({
+    const fromColors = lastAccentColorsRef.current;
+    const shades = Object.entries(toColors).map(([shade, target]) => ({
       shade,
-      from: computed.getPropertyValue(`--accent-${shade}`).trim().split(/\s+/).map(Number),
-      to: (surfaceSaturation === 100 ? target : adjustRgbSaturation(target, surfaceSaturation))
-        .split(' ')
-        .map(Number),
+      from: (fromColors[shade as keyof AccentPalette['colors']] ?? target).split(/\s+/).map(Number),
+      to: target.split(' ').map(Number),
     }));
     const start = performance.now();
     let frame = 0;
     const finish = () => {
       cancelAnimationFrame(frame);
+      lastAccentColorsRef.current = toColors;
       applyAccentPaletteToDocument(palette, root, surfaceSaturation);
     };
     const tick = (now: number) => {
-      const progress = Math.max(0, Math.min(1, (now - start) / 280));
+      const progress = Math.max(0, Math.min(1, (now - start) / 220));
       const eased = 1 - (1 - progress) ** 3;
       const colors = Object.fromEntries(
         shades.map(({ shade, from, to }) => [
@@ -778,6 +806,7 @@ function useThemeState(): ThemeContextValue {
             .join(' '),
         ]),
       ) as AccentPalette['colors'];
+      lastAccentColorsRef.current = colors;
       applyAccentPaletteToDocument({ name: palette.name, hue: palette.hue, colors }, root, 100);
       if (progress < 1) frame = requestAnimationFrame(tick);
     };
@@ -787,7 +816,7 @@ function useThemeState(): ThemeContextValue {
       cancelAnimationFrame(frame);
       reducedMotion?.removeEventListener('change', finish);
     };
-  }, [palette, motion, surfaceSaturation]);
+  }, [palette, motion, surfaceSaturation, appearance, theme]);
 
   return useMemo(
     () => ({

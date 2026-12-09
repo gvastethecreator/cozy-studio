@@ -1291,20 +1291,44 @@ function useStylesBrowserController({
 
   const resultImagesByPresetId = useMemo(() => groupStyleResultImagesByPreset(images), [images]);
 
+  const presetVisualStateCacheRef = useRef<{
+    depsKey: unknown[];
+    cache: Map<string, StylePresetVisualState>;
+  }>({ depsKey: [], cache: new Map() });
   const getPresetVisualState = useCallback(
     (preset: StyleRuntimePreset) => {
+      const cache = presetVisualStateCacheRef.current;
+      const deps = [
+        activePack,
+        archivedFavoriteById,
+        getPackIdForPreset,
+        loadedStylePacksById,
+        resultImagesByPresetId,
+        userStylePack,
+      ];
+      if (
+        cache.depsKey.length !== deps.length ||
+        deps.some((dep, idx) => cache.depsKey[idx] !== dep)
+      ) {
+        cache.depsKey = deps;
+        cache.cache = new Map();
+      }
+      const existing = cache.cache.get(preset.id);
+      if (existing) return existing;
       const presetPackId = getPackIdForPreset(preset);
       const archivedEntry = archivedFavoriteById.get(preset.id);
       const presetPack =
         presetPackId === USER_STYLE_PACK_ID
           ? userStylePack
           : (loadedStylePacksById[presetPackId] ?? activePack);
-      return createStylePresetVisualState({
+      const created = createStylePresetVisualState({
         preset,
         presetPackId,
         presetPackName: archivedEntry ? `Archived · ${archivedEntry.packName}` : presetPack.name,
         images: resultImagesByPresetId.get(preset.id) ?? EMPTY_IMAGES,
       });
+      cache.cache.set(preset.id, created);
+      return created;
     },
     [
       activePack,
@@ -1582,6 +1606,38 @@ function useStylesBrowserController({
     [setInteractionState, timeoutRef],
   );
 
+  const handleUseStylePromptForMenu = useCallback(
+    (preset: StyleRuntimePreset) => {
+      void handleUseStylePrompt(preset).catch(() =>
+        setPromptNotice('Could not load this style prompt. Please try again.'),
+      );
+    },
+    [handleUseStylePrompt],
+  );
+  const handleInspectStyleCard = useCallback(
+    (preset: StyleRuntimePreset) => {
+      const presetPackId = getPackIdForPreset(preset);
+      inspectTriggerRef.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      setInspectedStyle({ preset, packId: presetPackId });
+      setInteractionState((prev) => ({
+        ...prev,
+        activePresetId: preset.id,
+        sourcePresetId: recipePresetId,
+      }));
+    },
+    [getPackIdForPreset, inspectTriggerRef, recipePresetId, setInspectedStyle, setInteractionState],
+  );
+  const handleApplyStyleCard = useCallback(
+    (preset: StyleRuntimePreset) => {
+      const presetPackId = getPackIdForPreset(preset);
+      const archivedEntry = archivedFavoriteById.get(preset.id);
+      handleApplyStyleRef.current(preset, presetPackId, archivedEntry?.packName);
+    },
+    [archivedFavoriteById, getPackIdForPreset, handleApplyStyleRef],
+  );
+  const favoriteIdSet = useMemo(() => new Set(favorites), [favorites]);
+
   const renderPresetCard = React.useCallback(
     (preset: StyleRuntimePreset) => {
       const presetPackId = getPackIdForPreset(preset);
@@ -1603,35 +1659,19 @@ function useStylesBrowserController({
           active={!workflowPromptOnly && selectedStyleIds.has(preset.id)}
           workflowPromptOnly={workflowPromptOnly}
           previewOnClick={catalogExpanded}
-          onInspect={() => {
-            inspectTriggerRef.current =
-              document.activeElement instanceof HTMLElement ? document.activeElement : null;
-            setInspectedStyle({ preset, packId: presetPackId });
-            setInteractionState((prev) => ({
-              ...prev,
-              activePresetId: preset.id,
-              sourcePresetId: recipePresetId,
-            }));
-          }}
+          onInspect={handleInspectStyleCard}
           selectionDisabled={
             !workflowPromptOnly &&
             selectedStyles.length >= MAX_SELECTED_STYLE_SLOTS &&
             !selectedStyleIds.has(preset.id)
           }
           copied={copiedStyleId === preset.id}
-          favorite={favorites.includes(preset.id)}
+          favorite={favoriteIdSet.has(preset.id)}
           theme={presetTheme}
           FadeImageComponent={StyleFadeImage}
-          onApply={() => handleApplyStyleRef.current(preset, presetPackId, archivedEntry?.packName)}
-          onCopy={(event) => handleCopyStylePrompt(event, preset)}
-          onUsePrompt={
-            workflowPromptOnly
-              ? undefined
-              : () =>
-                  void handleUseStylePrompt(preset).catch(() =>
-                    setPromptNotice('Could not load this style prompt. Please try again.'),
-                  )
-          }
+          onApply={handleApplyStyleCard}
+          onCopy={handleCopyStylePrompt}
+          onUsePrompt={workflowPromptOnly ? undefined : handleUseStylePromptForMenu}
           onToggleFavorite={toggleFavorite}
         />
       );
@@ -1642,7 +1682,7 @@ function useStylesBrowserController({
       selectedStyleIds,
       selectedStyles.length,
       copiedStyleId,
-      favorites,
+      favoriteIdSet,
       activeTheme,
       styleSourceByPresetId,
       archivedFavoriteById,
@@ -1650,13 +1690,10 @@ function useStylesBrowserController({
       toggleFavorite,
       eagerPresetVisualStateById,
       getPresetVisualState,
+      handleApplyStyleCard,
       handleCopyStylePrompt,
-      handleUseStylePrompt,
-      handleApplyStyleRef,
-      recipePresetId,
-      inspectTriggerRef,
-      setInspectedStyle,
-      setInteractionState,
+      handleInspectStyleCard,
+      handleUseStylePromptForMenu,
     ],
   );
 

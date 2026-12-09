@@ -408,7 +408,7 @@
   display: grid;
   grid-template-columns: minmax(200px, 1fr) auto;
   gap: var(--stack-3);
-  padding: var(--stack-3) var(--gutter);
+  padding: var(--gutter);
 }
 .library-filter-row {
   min-width: 0;

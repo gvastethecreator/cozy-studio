@@ -9,7 +9,7 @@
   flex: 0 0 auto;
   flex-direction: column;
   gap: 8px;
-  padding: 10px var(--panel-inset) 0;
+  padding: var(--panel-inset) var(--panel-inset) 0;
 }
 @supports (animation-timeline: scroll()) {
   .create-workspace .create-tool-body {

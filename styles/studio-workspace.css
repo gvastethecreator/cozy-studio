@@ -592,7 +592,7 @@ button.studio-status-provider:hover {
   min-width: 0;
   min-height: 0;
   height: 100%;
-  padding: var(--stack-2) var(--gutter) var(--gutter);
+  padding: var(--gutter);
   background: transparent;
 }
 .create-tray-stack {
@@ -4608,6 +4608,13 @@ html[data-theme='paper'] .cozy-mark {
 .studio-workspace-sheet[data-side] {
   width: min(1120px, 96vw);
   background: var(--wb-panel);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  contain: layout style paint;
+  will-change: transform;
+}
+.workspace-organized-card {
+  contain: layout style;
 }
 .studio-workspace-sheet [data-slot='sheet-body'] {
   overflow: hidden;
@@ -4716,7 +4723,10 @@ html[data-theme='paper'] .cozy-mark {
 .studio-workspace-sheet[data-entry='css'],
 .studio-navigation-sheet[data-entry='css'] {
   transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-  transition-duration: 220ms;
+  transition-duration: 170ms;
+}
+.studio-workspace-sheet[data-entry='css'][data-ending-style] {
+  transition-duration: 130ms;
 }
 @media (max-width: 639px) {
   .studio-shell-layout {
@@ -4747,21 +4757,23 @@ html[data-theme='paper'] .cozy-mark {
 
 .create-workspace[data-animation-engine] .create-side-panel {
   opacity: 1;
-  transform: translateX(0);
+  transform: translate3d(0, 0, 0);
+  will-change: transform, opacity;
   transition:
-    opacity 220ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
-    display 220ms allow-discrete;
+    opacity 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    display 180ms allow-discrete;
 }
 @starting-style {
   .create-workspace[data-animation-engine] .create-side-panel:not([hidden]) {
     opacity: 0;
-    transform: translateX(-10px);
+    transform: translate3d(-8px, 0, 0);
   }
 }
 .create-workspace[data-animation-engine] .create-side-panel[hidden] {
   opacity: 0;
-  transform: translateX(-10px);
+  transform: translate3d(-8px, 0, 0);
+  transition-duration: 130ms;
   pointer-events: none;
 }
 .create-workspace[data-animation-engine][data-reduced-motion='true'] .create-side-panel {

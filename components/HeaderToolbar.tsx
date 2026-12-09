@@ -217,7 +217,8 @@ function WorkspaceMenu({
         <SheetContent
           id="studio-workspace-sheet"
           className="studio-workspace-sheet"
-          motion={{ duration: 220, fastDuration: 200, ease: [0.16, 1, 0.3, 1] }}
+          backdropBlur={false}
+          motion={{ duration: 170, fastDuration: 130, ease: [0.16, 1, 0.3, 1] }}
           finalFocus={() => openerRef.current}
         >
           <SheetHeader>

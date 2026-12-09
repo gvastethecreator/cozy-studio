@@ -883,7 +883,7 @@ function RecipeResultContext({
             aria-pressed={showReference}
             aria-label={showReference ? 'Show result' : 'Compare reference'}
             onClick={() => setShowReference((current) => !current)}
-            className="h-8 min-h-8 px-3 whitespace-nowrap"
+            className="px-2.5 whitespace-nowrap"
           >
             {showReference ? 'Result' : 'Compare'}
           </Button>

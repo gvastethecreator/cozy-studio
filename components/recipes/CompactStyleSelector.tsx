@@ -370,7 +370,7 @@ function CompactStyleSelectorView({ model }: { model: CompactStyleSelectorViewMo
             onClick={toggleCatalog}
             className="cs-empty"
           >
-            <Plus width={14} height={14} />
+            {catalogOpen ? <X width={14} height={14} /> : <Plus width={14} height={14} />}
             <span>{catalogOpen ? 'Hide styles' : 'Add a style'}</span>
           </Button>
         ) : (
@@ -470,7 +470,7 @@ function CompactStyleSelectorView({ model }: { model: CompactStyleSelectorViewMo
         onClick={toggleCatalog}
         className="cs-add"
       >
-        <Plus width={13} height={13} />
+        {catalogOpen ? <X width={13} height={13} /> : <Plus width={13} height={13} />}
         <span>{catalogOpen ? 'Hide styles' : 'Add a style'}</span>
       </Button>
       <div className="cs-live sr-only" role="status" aria-live="polite" aria-atomic="true">

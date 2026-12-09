@@ -120,7 +120,7 @@ react-scan-overlay,
     --studio-chrome-block: 350px;
     /* Layout scale: one page gutter, one panel inset, and a 4/8/12/16/24 stack. */
     --gutter: 16px;
-    --panel-inset: 16px;
+    --panel-inset: 12px;
     --stack-1: 4px;
     --stack-2: 8px;
     --stack-3: 12px;

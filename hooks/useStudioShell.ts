@@ -261,11 +261,12 @@ export function useStudioShell(): StudioShellController {
     navigateToRecipe,
     hasInitialLibraryLink,
   );
+  const isTrashScopeActive = route.view === 'studio' && libraryFilters.scope === 'trash';
   const {
     activeCatalog,
     historyCatalog,
     workspaceSummaries,
-    trashCatalog,
+    trashSummary,
     catalogVisualGroupCount,
     queueResults,
     queueResultPreviews,
@@ -273,6 +274,8 @@ export function useStudioShell(): StudioShellController {
     refreshCatalogs,
     deleteCatalogImage,
     deleteCatalogImages,
+    restoreCatalogImages,
+    purgeCatalogImages,
     toggleCatalogFavorite,
     clearCatalogWorkspace,
     restoreCatalogBatch,
@@ -287,7 +290,12 @@ export function useStudioShell(): StudioShellController {
           unorganized: libraryFilters.unorganized,
           collectionId: libraryFilters.collection || undefined,
           sort: libraryFilters.sort,
-          scope: libraryFilters.scope === 'all' ? 'all' : 'workspace',
+          scope: isTrashScopeActive
+            ? 'trash'
+            : libraryFilters.scope === 'all'
+              ? 'all'
+              : 'workspace',
+          trashWorkspaceId: libraryFilters.trashWorkspace,
           origin: libraryFilters.origin ?? 'outputs',
         }
       : { query: '', favorites: false, sort: 'desc' }),
@@ -298,7 +306,7 @@ export function useStudioShell(): StudioShellController {
       recipe.activeRecipe,
     ),
     activeWorkspaceId,
-    isTrashOpen: viewState.overlays.trash.isOpen,
+    isTrashOpen: isTrashScopeActive,
     addToast,
   });
 
@@ -983,6 +991,10 @@ export function useStudioShell(): StudioShellController {
       handleSelectAll,
       handleDeselectAll,
       handleDeleteSelected,
+      handleRestoreSelected: restoreCatalogImages,
+      handlePurgeSelected: purgeCatalogImages,
+      handleEmptyTrash: () => requestEmptyTrash(trashSummary?.totalCount ?? activeCatalog.total),
+      trashSummary,
       handleClearWorkspace,
       chrome: {
         isModalOpen: modal.isModalOpen,
@@ -1035,6 +1047,10 @@ export function useStudioShell(): StudioShellController {
     handleSelectAll,
     handleDeselectAll,
     handleDeleteSelected,
+    restoreCatalogImages,
+    purgeCatalogImages,
+    requestEmptyTrash,
+    trashSummary,
     handleClearWorkspace,
     viewState.preview.ratio,
     config.aspectRatio,
@@ -1164,9 +1180,39 @@ export function useStudioShell(): StudioShellController {
 
   const isAllWorkspacesScope = libraryFilters.scope === 'all' && currentView === 'studio';
   const handleSelectAllWorkspaces = useCallback(() => {
-    setLibraryFilters({ scope: 'all', collection: null });
+    setLibraryFilters({
+      scope: 'all',
+      trashWorkspace: null,
+      collection: null,
+      ...(libraryFilters.sort === 'deleted_desc' ? { sort: 'desc' as const } : {}),
+    });
+    if (currentView !== 'studio') handleViewChange('studio');
+  }, [currentView, handleViewChange, libraryFilters.sort, setLibraryFilters]);
+
+  const handleOpenTrashView = useCallback(() => {
+    setLibraryFilters({
+      scope: 'trash',
+      trashWorkspace: null,
+      collection: null,
+      unorganized: false,
+      sort: 'deleted_desc',
+    });
     if (currentView !== 'studio') handleViewChange('studio');
   }, [currentView, handleViewChange, setLibraryFilters]);
+
+  const handleNavViewChange = useCallback(
+    (nextView: HeaderToolbarProps['currentView']) => {
+      if (nextView === 'studio' && libraryFilters.scope === 'trash') {
+        setLibraryFilters({
+          scope: null,
+          trashWorkspace: null,
+          ...(libraryFilters.sort === 'deleted_desc' ? { sort: 'desc' as const } : {}),
+        });
+      }
+      handleViewChange(nextView);
+    },
+    [handleViewChange, libraryFilters.scope, libraryFilters.sort, setLibraryFilters],
+  );
 
   const headerToolbarProps = useMemo<HeaderToolbarProps>(
     () => ({
@@ -1189,7 +1235,7 @@ export function useStudioShell(): StudioShellController {
       onReorderWorkspaces: reorderWorkspaces,
       currentView,
       routeView: route.view,
-      onViewChange: handleViewChange,
+      onViewChange: handleNavViewChange,
       activeRecipe: recipe.activeRecipe,
       activeRecipeAliasId: route.activeRecipeAliasId,
       onCloseRecipe: handleCloseRecipe,
@@ -1198,8 +1244,9 @@ export function useStudioShell(): StudioShellController {
       onOpenOnboarding: () => studioRuntime.onboarding.open(),
       onOpenSupport: () => setSupportOpen(true),
       onOpenChat: viewState.overlays.chat.open,
-      onOpenTrash: viewState.overlays.trash.open,
-      trashCount: catalogTrashGroups.length,
+      onOpenTrash: handleOpenTrashView,
+      isTrashOpen: isTrashScopeActive,
+      trashCount: trashSummary?.totalCount ?? 0,
       onToggleDebug: activitySession.debugPanel.toggle,
       usage: studioRuntime.status.diagnostics.usage,
       commandCenter: buildStudioCommandCenterProjection({
@@ -1223,6 +1270,7 @@ export function useStudioShell(): StudioShellController {
       pipeline.isGenerating,
       route.view,
       currentView,
+      handleNavViewChange,
       handleViewChange,
       recipe.activeRecipe,
       route.activeRecipeAliasId,
@@ -1233,6 +1281,8 @@ export function useStudioShell(): StudioShellController {
       activeWorkspaceId,
       isAllWorkspacesScope,
       handleSelectAllWorkspaces,
+      handleOpenTrashView,
+      isTrashScopeActive,
       setActiveWorkspace,
       handleAddWorkspace,
       handleDeleteWorkspace,
@@ -1242,8 +1292,7 @@ export function useStudioShell(): StudioShellController {
       viewState.overlays.dashboard.open,
       studioRuntime.onboarding.open,
       viewState.overlays.chat.open,
-      viewState.overlays.trash.open,
-      catalogTrashGroups.length,
+      trashSummary?.totalCount,
       activitySession.debugPanel.toggle,
       studioSettings.data.settingsDomain.settings,
       studioSettings.data.providerDomain.capabilities,

@@ -229,7 +229,8 @@ export function deleteWorkspaceFromDb(
   if (isDefaultWorkspaceId(id)) {
     return { ok: false, status: 400, error: 'The default workspace cannot be deleted.' };
   }
-  if (!getWorkspaceFromDb(database, id)) {
+  const existing = getWorkspaceFromDb(database, id);
+  if (!existing) {
     return { ok: false, status: 404, error: 'Workspace not found' };
   }
   // File moves cannot join a SQLite transaction, so they run first. A failure keeps the workspace.
@@ -239,7 +240,7 @@ export function deleteWorkspaceFromDb(
       ok: false,
       status: 500,
       failed,
-      error: `${failed.length} image(s) could not move to Archived Images. The workspace, its tags and its collections were kept. Try again.`,
+      error: `${failed.length} image(s) could not move to Trash. The workspace, its tags and its collections were kept. Try again.`,
     };
   }
   return database.transaction((): DeleteWorkspaceResult => {
@@ -251,6 +252,9 @@ export function deleteWorkspaceFromDb(
     if (live.count > 0) {
       return { ok: false, status: 409, error: 'New images arrived in this workspace. Try again.' };
     }
+    database
+      .query('UPDATE catalog_images SET deleted_workspace_name = ? WHERE workspace_id = ?')
+      .run(existing.name, id);
     database.query('DELETE FROM catalog_tags WHERE workspace_id = ?').run(id);
     database.query('DELETE FROM catalog_organize_history WHERE workspace_id = ?').run(id);
     // Collection members cascade (FK ON DELETE CASCADE).

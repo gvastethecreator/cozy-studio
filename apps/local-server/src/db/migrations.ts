@@ -483,6 +483,13 @@ const DATABASE_MIGRATIONS = [
           AND json_extract(generation_config, '$.importedFromExternalOutputSource.relativePath') IS NOT NULL`);
     },
   },
+  {
+    version: 34,
+    name: 'add-deleted-workspace-name',
+    migrate(database: Database) {
+      database.run('ALTER TABLE catalog_images ADD COLUMN deleted_workspace_name TEXT');
+    },
+  },
 ] as const;
 
 export const LATEST_DATABASE_SCHEMA_VERSION =

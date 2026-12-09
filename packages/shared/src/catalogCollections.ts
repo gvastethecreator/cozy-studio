@@ -43,10 +43,24 @@ export interface CatalogSmartRule {
   createdTo?: string;
 }
 
+export interface CatalogTrashWorkspaceFacet {
+  workspaceId: string;
+  name: string | null;
+  count: number;
+  totalFileSizeBytes: number;
+}
+
+export interface CatalogTrashSummaryFacet {
+  totalCount: number;
+  totalFileSizeBytes: number;
+  workspaces: CatalogTrashWorkspaceFacet[];
+}
+
 export interface CatalogFacets {
   providers: { id: string; count: number }[];
   recipes: { id: string; count: number }[];
   styles: { presetId: string; name: string; count: number }[];
+  trash?: CatalogTrashSummaryFacet;
 }
 
 /** The complete saved-filter grammar, shared by HTTP, MCP and archive import. */

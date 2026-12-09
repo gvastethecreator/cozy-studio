@@ -7,7 +7,8 @@ export type LibraryOriginFilter = (typeof LIBRARY_ORIGIN_FILTERS)[number];
 
 export const libraryQueryParsers = {
   workspace: parseAsString,
-  scope: parseAsStringLiteral(['all'] as const),
+  scope: parseAsStringLiteral(['all', 'trash'] as const),
+  trashWorkspace: parseAsString,
   origin: parseAsStringLiteral(LIBRARY_ORIGIN_FILTERS).withDefault('outputs'),
   q: parseAsString.withDefault(''),
   collection: parseAsString,
@@ -16,6 +17,7 @@ export const libraryQueryParsers = {
   sort: parseAsStringLiteral([
     'desc',
     'asc',
+    'deleted_desc',
     'prompt',
     'prompt_desc',
     'ratio',
@@ -24,7 +26,8 @@ export const libraryQueryParsers = {
 };
 
 export interface LibraryFilters {
-  scope?: 'all' | null;
+  scope?: 'all' | 'trash' | null;
+  trashWorkspace?: string | null;
   origin?: LibraryOriginFilter;
   q: string;
   favorites: boolean;

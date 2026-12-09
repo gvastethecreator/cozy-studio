@@ -79,15 +79,15 @@ export function useStudioActionConfirmations({
       }
       requestConfirmation(
         {
-          title: 'Archive workspace images',
+          title: 'Move workspace images to Trash',
           description:
-            'This moves every active image in this workspace to Archived Images, including images hidden by search or favorites filters.',
-          confirmLabel: 'Archive workspace',
+            'This moves every active image in this workspace to Trash, including images hidden by search or favorites filters.',
+          confirmLabel: 'Move to Trash',
           tone: 'warning',
           details: [
             `Workspace: ${workspaces.find((workspace) => workspace.id === workspaceId)?.name || workspaceId}`,
-            `${imageCount} image${imageCount === 1 ? '' : 's'} will leave the active workspace.`,
-            'Archived images can still be restored later from Archived Images.',
+            `${imageCount} image${imageCount === 1 ? '' : 's'} will move to Trash.`,
+            'You can restore them anytime from Trash.',
           ],
           note: 'No image files are deleted permanently by this action.',
         },
@@ -106,12 +106,12 @@ export function useStudioActionConfirmations({
         {
           title: 'Delete workspace',
           description:
-            'This deletes the workspace with its tags and collections. Its images move to Archived Images, where you can restore them.',
+            'This deletes the workspace with its tags and collections. Its images move to Trash, where you can restore them.',
           confirmLabel: 'Delete workspace',
           tone: 'danger',
           details: [
             `Workspace: ${workspaceLabel}`,
-            `${imageCount} image${imageCount === 1 ? '' : 's'} will move to Archived Images.`,
+            `${imageCount} image${imageCount === 1 ? '' : 's'} will move to Trash.`,
             'Its tags and collections will be deleted.',
           ],
           note: 'The default workspace is protected.',
@@ -152,14 +152,13 @@ export function useStudioActionConfirmations({
     (groupCount: number) => {
       requestConfirmation(
         {
-          title: 'Permanently empty trash',
-          description:
-            'This permanently removes archived catalog image groups from the in-app archive and they will no longer be recoverable from the Studio UI.',
-          confirmLabel: 'Empty trash',
+          title: 'Permanently empty Trash',
+          description: 'This permanently deletes trashed images from disk and cannot be undone.',
+          confirmLabel: 'Empty Trash',
           tone: 'danger',
           details: [
-            `${groupCount} archived image group${groupCount === 1 ? '' : 's'} will be permanently deleted.`,
-            'This action cannot be undone from the Studio interface.',
+            `${groupCount} image${groupCount === 1 ? '' : 's'} will be permanently deleted from disk.`,
+            'This action cannot be undone.',
           ],
         },
         emptyTrash,

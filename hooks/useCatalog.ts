@@ -1,11 +1,12 @@
 import { useCatalogWorkspaceSummaries } from './useCatalogWorkspaceSummaries';
 import { useCatalogPage, type UseCatalogResult } from './useCatalogPage';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   CatalogImage,
   CatalogOriginFilter,
   CatalogScope,
   CatalogSortOption,
+  CatalogTrashSummaryFacet,
   CatalogWorkspaceSummary,
 } from '../packages/shared/src';
 import { buildArchivedImageGroupsFromCatalog } from '../lib/studioCatalogTrashView';
@@ -22,6 +23,7 @@ import {
 import {
   deleteCatalogImage as deleteCatalogImageRequest,
   archiveCatalogByFilter,
+  getCatalogTrashFacets,
   purgeCatalogByFilter,
   restoreCatalogByFilter,
   updateCatalogImage as updateCatalogImageRequest,
@@ -35,6 +37,7 @@ export interface UseStudioCatalogControllerOptions {
   collectionId?: string;
   sort?: CatalogSortOption;
   scope?: CatalogScope;
+  trashWorkspaceId?: string | null;
   origin?: CatalogOriginFilter;
   historyEnabled?: boolean;
   historyRecipeId?: string | null;
@@ -49,6 +52,7 @@ export interface UseStudioCatalogControllerResult {
   historyCatalog: UseCatalogResult;
   workspaceSummaries: CatalogWorkspaceSummary[];
   trashCatalog: UseCatalogResult;
+  trashSummary: CatalogTrashSummaryFacet | null;
   catalogVisualGroupCount: number;
   queueResults: ReturnType<typeof buildStudioQueueResultPreviews>;
   queueResultPreviews: Array<{ id: string; src: string }>;
@@ -57,11 +61,13 @@ export interface UseStudioCatalogControllerResult {
   deleteCatalogImage: (imageId: string) => void;
   /** Resolves true when the archive call succeeded. */
   deleteCatalogImages: (imageIds: string[]) => Promise<boolean>;
+  restoreCatalogImages: (imageIds: string[]) => Promise<boolean>;
+  purgeCatalogImages: (imageIds: string[]) => Promise<boolean>;
   toggleCatalogFavorite: (imageId: string) => void;
   clearCatalogWorkspace: (workspaceId: string) => Promise<void>;
   restoreCatalogBatch: (batchId: string) => void;
   restoreAllCatalogTrash: () => void;
-  emptyCatalogTrash: () => void;
+  emptyCatalogTrash: (workspaceId?: string | null) => void;
   hydrateCatalogDetail: (imageId: string) => Promise<void>;
 }
 
@@ -80,6 +86,7 @@ export function useStudioCatalogController({
   collectionId,
   sort = 'desc',
   scope = 'workspace',
+  trashWorkspaceId = null,
   origin = 'outputs',
   historyEnabled = false,
   historyRecipeId,
@@ -89,16 +96,21 @@ export function useStudioCatalogController({
   addToast,
 }: UseStudioCatalogControllerOptions): UseStudioCatalogControllerResult {
   const isAllScope = scope === 'all';
+  const isTrashScope = scope === 'trash';
   const activeCatalog = useCatalogPage({
     q: query,
     favorite: favorites ? true : undefined,
-    unorganized: unorganized ? true : undefined,
+    unorganized: isTrashScope || !unorganized ? undefined : true,
     sort,
-    scope: isAllScope ? 'all' : undefined,
+    scope: isTrashScope ? 'trash' : isAllScope ? 'all' : undefined,
     origin,
-    workspaceId: isAllScope ? undefined : activeWorkspaceId,
-    collectionId: isAllScope ? undefined : collectionId,
-    deleted: false,
+    workspaceId: isTrashScope
+      ? trashWorkspaceId || undefined
+      : isAllScope
+        ? undefined
+        : activeWorkspaceId,
+    collectionId: isTrashScope || isAllScope ? undefined : collectionId,
+    deleted: isTrashScope,
     pageSize: CATALOG_RENDER_BUDGET.activePageSize,
     preserveLoadedPages: true,
   });
@@ -109,6 +121,7 @@ export function useStudioCatalogController({
     sort !== 'desc' ||
     Boolean(collectionId) ||
     isAllScope ||
+    isTrashScope ||
     origin !== 'outputs';
   const historyCatalogEnabled = historyEnabled || hasLibraryFilters;
   const historyCatalog = useCatalogPage({
@@ -124,9 +137,21 @@ export function useStudioCatalogController({
   });
   const refreshHistory = historyCatalog.refresh;
   const workspaceSummaryCatalog = useCatalogWorkspaceSummaries();
+  const [trashSummary, setTrashSummary] = useState<CatalogTrashSummaryFacet | null>(null);
+  const refreshTrashSummary = useCallback(async () => {
+    try {
+      const facets = await getCatalogTrashFacets();
+      setTrashSummary(facets.trash ?? { totalCount: 0, totalFileSizeBytes: 0, workspaces: [] });
+    } catch {
+      /* Preserve last known trash summary while offline or restarting. */
+    }
+  }, []);
+  useEffect(() => {
+    void refreshTrashSummary();
+  }, [refreshTrashSummary]);
   const trashCatalog = useCatalogPage({
     deleted: true,
-    enabled: isTrashOpen,
+    enabled: false,
     pageSize: CATALOG_RENDER_BUDGET.trashPageSize,
   });
 
@@ -151,7 +176,6 @@ export function useStudioCatalogController({
 
   const refreshActiveCatalog = activeCatalog.refresh;
   const refreshWorkspaceSummaries = workspaceSummaryCatalog.refresh;
-  const refreshTrashCatalog = trashCatalog.refresh;
   const mutationReconciliationRef = useRef<CatalogMutationReconciliationPolicy | null>(null);
   const refreshCatalogs = useCallback(
     async (scope: CatalogRefreshScope = { kind: 'all' }) => {
@@ -171,13 +195,17 @@ export function useStudioCatalogController({
         await Promise.all([
           ...(affectsActiveWorkspace ? [refreshActiveCatalog()] : []),
           refreshWorkspaceSummaries(),
+          refreshTrashSummary(),
         ]);
         reconciliationPolicy?.acknowledge(scope, reconciliationGeneration);
         return;
       }
 
       if (scope.kind === 'trash') {
-        if (isTrashOpen) await refreshTrashCatalog();
+        await Promise.all([
+          ...(isTrashOpen ? [refreshActiveCatalog()] : []),
+          refreshTrashSummary(),
+        ]);
         reconciliationPolicy?.acknowledge(scope, reconciliationGeneration);
         return;
       }
@@ -185,14 +213,14 @@ export function useStudioCatalogController({
       await Promise.all([
         refreshActiveCatalog(),
         refreshWorkspaceSummaries(),
-        ...(isTrashOpen ? [refreshTrashCatalog()] : []),
+        refreshTrashSummary(),
       ]);
       reconciliationPolicy?.acknowledge(scope, reconciliationGeneration);
     },
     [
       refreshActiveCatalog,
       refreshWorkspaceSummaries,
-      refreshTrashCatalog,
+      refreshTrashSummary,
       isTrashOpen,
       historyCatalogEnabled,
       refreshHistory,
@@ -253,6 +281,28 @@ export function useStudioCatalogController({
     [runCatalogMutation],
   );
 
+  const restoreCatalogImages = useCallback(
+    (imageIds: string[]) => {
+      if (imageIds.length === 0) return Promise.resolve(false);
+      return runCatalogMutation(
+        restoreCatalogByFilter({ ids: imageIds, isDeleted: true }),
+        'Unable to restore selected images',
+      );
+    },
+    [runCatalogMutation],
+  );
+
+  const purgeCatalogImages = useCallback(
+    (imageIds: string[]) => {
+      if (imageIds.length === 0) return Promise.resolve(false);
+      return runCatalogMutation(
+        purgeCatalogByFilter({ ids: imageIds, isDeleted: true }),
+        'Unable to permanently delete selected images',
+      );
+    },
+    [runCatalogMutation],
+  );
+
   const toggleCatalogFavorite = useCallback(
     (imageId: string) => {
       const current = historyCatalog.view.byId.get(imageId) ?? activeCatalog.view.byId.get(imageId);
@@ -305,22 +355,22 @@ export function useStudioCatalogController({
     );
   }, [runCatalogMutation, trashCatalog.entries]);
 
-  const emptyCatalogTrash = useCallback(() => {
-    if (trashCatalog.entries.length === 0) {
-      return;
-    }
-
-    void runCatalogMutation(
-      purgeCatalogByFilter({ isDeleted: true }),
-      'Unable to empty catalog trash',
-    );
-  }, [runCatalogMutation, trashCatalog.entries]);
+  const emptyCatalogTrash = useCallback(
+    (workspaceId?: string | null) => {
+      void runCatalogMutation(
+        purgeCatalogByFilter({ isDeleted: true, ...(workspaceId ? { workspaceId } : {}) }),
+        'Unable to empty catalog trash',
+      );
+    },
+    [runCatalogMutation],
+  );
 
   return {
     activeCatalog,
     historyCatalog,
     workspaceSummaries: workspaceSummaryCatalog.summaries,
     trashCatalog,
+    trashSummary,
     catalogVisualGroupCount,
     queueResults,
     queueResultPreviews,
@@ -328,6 +378,8 @@ export function useStudioCatalogController({
     refreshCatalogs,
     deleteCatalogImage,
     deleteCatalogImages,
+    restoreCatalogImages,
+    purgeCatalogImages,
     toggleCatalogFavorite,
     clearCatalogWorkspace,
     restoreCatalogBatch,

@@ -1,5 +1,6 @@
 import { Toggle } from '@/components/ui/toggle';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/Slider';
 import { formatNumber, t, useT } from '../lib/i18n';
@@ -57,6 +58,7 @@ import {
   type CatalogMoveResult,
   type CatalogOrganizeResult,
   type CatalogOrganizeUndoResult,
+  type CatalogTrashSummaryFacet,
 } from '../packages/shared/src';
 import { ImageOrganizationDialog } from './ImageOrganizationDialog';
 import { MoveToWorkspaceDialog } from './MoveToWorkspaceDialog';
@@ -116,6 +118,9 @@ interface ImageItemProps {
   workspaceId: string;
   imageWorkspace?: Workspace;
   isAllWorkspaces?: boolean;
+  isTrash?: boolean;
+  onRestoreImage?: (id: string) => void;
+  onPurgeImage?: (id: string) => void;
   image: GeneratedImageWithConfig;
   isSelected: boolean;
   onImageClick: (
@@ -188,6 +193,11 @@ const ImageItem: React.FC<ImageItemProps> = React.memo((props) => {
 
 const EMPTY_GENERATION_PLACEHOLDERS: StudioGenerationPlaceholder[] = [];
 const IMAGE_GRID_SORT_OPTIONS = [
+  {
+    value: 'deleted_desc',
+    labelKey: 'library.sort.deletedDesc',
+    descriptionKey: 'library.sort.deletedDescDescription',
+  },
   {
     value: 'desc',
     labelKey: 'library.sort.newest',
@@ -281,6 +291,10 @@ export interface ImageGridProps {
   onDownloadSelected: (images: GeneratedImageWithConfig[]) => void;
   onDownloadAll: (images: GeneratedImageWithConfig[]) => void;
   onDeleteSelected: (imageIds: string[]) => void | Promise<unknown>;
+  onRestoreSelected?: (imageIds: string[]) => Promise<boolean>;
+  onPurgeSelected?: (imageIds: string[]) => Promise<boolean>;
+  onEmptyTrash?: () => void;
+  trashSummary?: CatalogTrashSummaryFacet | null;
   onClearWorkspace: () => void;
   workspaceId: string;
   libraryFilters: LibraryFilters;
@@ -324,6 +338,24 @@ export const ImageGrid: React.FC<ImageGridProps> = React.memo((props) => {
   const model = useImageGrid(props);
   return <ImageGridView model={model} />;
 });
+
+function formatRelativeDeletedLabel(deletedAt?: string | null): string | null {
+  if (!deletedAt) return null;
+  const ms = Date.parse(deletedAt);
+  if (!Number.isFinite(ms)) return null;
+  const days = Math.max(0, Math.floor((Date.now() - ms) / 86_400_000));
+  if (days === 0) return 'Deleted today';
+  if (days === 1) return 'Deleted yesterday';
+  return `Deleted ${days}d ago`;
+}
+
+function formatTrashByteSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 MB';
+  const mb = bytes / (1024 * 1024);
+  if (mb < 1) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  if (mb >= 1024) return `${(mb / 1024).toFixed(1)} GB`;
+  return `${mb.toFixed(1)} MB`;
+}
 
 function useImageItem(props: ImageItemProps) {
   const {
@@ -384,7 +416,9 @@ function useImageItem(props: ImageItemProps) {
     image.height > 0
       ? `${image.width}x${image.height}`
       : null;
+  const relativeDeleted = props.isTrash ? formatRelativeDeletedLabel(image.deletedAt) : null;
   const metaItems = [
+    relativeDeleted,
     image.providerId ? providerBrandChipLabel(image.providerId) : null,
     // An imported image has no generation config: its default ratio is not a real size.
     dimensionsLabel || (image.providerId ? image.config.aspectRatio : null),
@@ -489,6 +523,9 @@ function useImageItem(props: ImageItemProps) {
     frameAspectRatio,
     workspaceId: props.workspaceId,
     isAllWorkspaces: props.isAllWorkspaces,
+    isTrash: props.isTrash,
+    onRestoreImage: props.onRestoreImage,
+    onPurgeImage: props.onPurgeImage,
     imageWorkspace: props.imageWorkspace,
     transitionName,
     imageLoadFailed,
@@ -711,7 +748,7 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
           </span>
         ) : null}
         {image.origin === 'input' ? <span className="library-card-origin-badge">Input</span> : null}
-        {model.isAllWorkspaces && model.imageWorkspace ? (
+        {(model.isAllWorkspaces || model.isTrash) && model.imageWorkspace ? (
           <span
             className="library-card-workspace-badge"
             data-tooltip={model.imageWorkspace.name || 'Outputs'}
@@ -742,6 +779,9 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
 
 function ImageItemActions({ model, compact }: { model: ImageItemModel; compact: boolean }) {
   const {
+    isTrash,
+    onRestoreImage,
+    onPurgeImage,
     onAddToContext,
     image,
     handleCopyPrompt,
@@ -762,6 +802,34 @@ function ImageItemActions({ model, compact }: { model: ImageItemModel; compact: 
     onRegenerate,
     onDelete,
   } = model;
+  if (isTrash) {
+    return (
+      <div className="library-card-actions catalog-hover-actions">
+        {onRestoreImage ? (
+          <CompactActionButton
+            onClick={() => onRestoreImage(image.id)}
+            icon={<RefreshCw width={14} height={14} />}
+            label="Restore"
+            variant="primary"
+          />
+        ) : null}
+        <CompactActionButton
+          onClick={handleSelectClick}
+          icon={<Check width={14} height={14} />}
+          label={isSelected ? 'Deselect' : 'Select'}
+          isActive={isSelected}
+        />
+        {onPurgeImage ? (
+          <CompactActionButton
+            onClick={() => onPurgeImage(image.id)}
+            icon={<Trash2 width={14} height={14} />}
+            label="Delete permanently"
+            variant="danger"
+          />
+        ) : null}
+      </div>
+    );
+  }
   return (
     <div className="library-card-actions catalog-hover-actions">
       <CompactActionButton
@@ -875,9 +943,15 @@ function useImageGrid(props: ImageGridProps) {
     onDownloadSelected,
     onDownloadAll,
     onDeleteSelected,
+    onRestoreSelected,
+    onPurgeSelected,
+    onEmptyTrash,
+    trashSummary = null,
     onClearWorkspace,
     workspaceId,
     libraryFilters: {
+      scope: libraryScope = null,
+      trashWorkspace = null,
       q: searchQuery,
       sort: sortOrder,
       favorites: showFavoritesOnly,
@@ -899,6 +973,7 @@ function useImageGrid(props: ImageGridProps) {
     workspaces = [],
     generationPlaceholders = EMPTY_GENERATION_PLACEHOLDERS,
   } = props;
+  const isTrash = libraryScope === 'trash';
   const isAllWorkspaces = workspaceId === '@all';
   const workspacesById = useMemo(
     () => new Map(workspaces.map((workspace) => [workspace.id, workspace] as const)),
@@ -931,6 +1006,8 @@ function useImageGrid(props: ImageGridProps) {
   const [moveWorkspace, setMoveWorkspace] = useState<string | null>(null);
   if (moveWorkspace && moveWorkspace !== workspaceId) setMoveWorkspace(null);
   const [batchNotice, setBatchNotice] = useState<BatchNotice | null>(null);
+  const [purgeConfirmIds, setPurgeConfirmIds] = useState<string[] | null>(null);
+  const [isPurgingConfirm, setIsPurgingConfirm] = useState(false);
   const [pendingAction, setPendingAction] = useState<
     'organize' | 'export' | 'copy' | 'compare' | 'convert' | null
   >(null);
@@ -1547,6 +1624,35 @@ function useImageGrid(props: ImageGridProps) {
         setMoveWorkspace(workspaceId);
         return;
       }
+      if (actionId === 'restore' && onRestoreSelected) {
+        const ids = [...selectedImageIds];
+        if (ids.length === 0) return;
+        void onRestoreSelected(ids).then((restored) => {
+          if (!restored) return;
+          onDeselectAll();
+          setBatchNotice({
+            message: t('library.batch.restored', { count: String(ids.length) }),
+            onUndo: () => {
+              void Promise.resolve(onDeleteSelected(ids)).then((reArchived) => {
+                if (reArchived === false) {
+                  addToast(t('library.batch.undoFailed'), 'error');
+                  return;
+                }
+                onRetryCatalog?.();
+                onSelectIds(ids, 'replace');
+                setBatchNotice(null);
+                addToast(t('library.batch.undone'), 'info');
+              });
+            },
+          });
+        });
+        return;
+      }
+      if (actionId === 'purge') {
+        const ids = [...selectedImageIds];
+        if (ids.length > 0) setPurgeConfirmIds(ids);
+        return;
+      }
       if (actionId === 'archive') {
         const ids = [...selectedImageIds];
         void Promise.resolve(onDeleteSelected(ids)).then((archived) => {
@@ -1624,6 +1730,21 @@ function useImageGrid(props: ImageGridProps) {
   );
 
   const batchActions = useMemo<BatchAction[]>(() => {
+    if (isTrash) {
+      return [
+        {
+          id: 'restore',
+          label: t('library.trash.restoreSelected', { count: String(selectedImageCount) }),
+          icon: <RefreshCw width={16} height={16} />,
+        },
+        {
+          id: 'purge',
+          label: t('library.trash.deleteSelected', { count: String(selectedImageCount) }),
+          icon: <Trash2 width={16} height={16} />,
+          destructive: true,
+        },
+      ];
+    }
     const actions: BatchAction[] = [
       {
         id: 'organize',
@@ -1658,7 +1779,7 @@ function useImageGrid(props: ImageGridProps) {
       destructive: true,
     });
     return actions;
-  }, [isExporting, selectedImageCount, t]);
+  }, [isExporting, isTrash, selectedImageCount, t]);
 
   const missingEntryCount = Math.max(0, selectedImageIds.length - selectedImages.length);
   const batchBusyMessage = pendingAction
@@ -1710,6 +1831,16 @@ function useImageGrid(props: ImageGridProps) {
     originFilter,
     workspaceId,
     isAllWorkspaces,
+    isTrash,
+    trashWorkspace,
+    trashSummary,
+    onEmptyTrash,
+    onRestoreSelected,
+    onPurgeSelected,
+    purgeConfirmIds,
+    setPurgeConfirmIds,
+    isPurgingConfirm,
+    setIsPurgingConfirm,
     workspacesById,
     onLibraryFiltersChange,
     onCreate,
@@ -1781,7 +1912,8 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
   const emptyContent = imageCount === 0 ? <ImageGridEmptyState model={model} /> : null;
   const barOpen = selectedImageCount > 0 || Boolean(batchNotice);
   const hasExtraMenu =
-    Boolean(openConversion) || (selectedImageCount >= 2 && Boolean(onCompareSelected));
+    !model.isTrash &&
+    (Boolean(openConversion) || (selectedImageCount >= 2 && Boolean(onCompareSelected)));
 
   return (
     <div
@@ -1910,6 +2042,61 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
           ) : null
         }
       />
+      <Dialog
+        open={Boolean(model.purgeConfirmIds?.length)}
+        onOpenChange={(open) => {
+          if (!open && !model.isPurgingConfirm) model.setPurgeConfirmIds(null);
+        }}
+      >
+        <DialogContent
+          aria-label="Delete permanently"
+          showCloseButton={false}
+          className="max-w-md space-y-4 p-5"
+        >
+          <div className="space-y-1.5">
+            <h2 className="text-base font-semibold text-[color:var(--wb-ink)]">
+              Delete {model.purgeConfirmIds?.length ?? 0}{' '}
+              {(model.purgeConfirmIds?.length ?? 0) === 1 ? 'image' : 'images'} permanently?
+            </h2>
+            <p className="text-xs leading-relaxed text-[color:var(--wb-muted)]">
+              This removes the files from disk and cannot be undone.
+            </p>
+          </div>
+          <div className="flex items-center justify-end gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              type="button"
+              disabled={model.isPurgingConfirm}
+              onClick={() => model.setPurgeConfirmIds(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              type="button"
+              disabled={model.isPurgingConfirm}
+              onClick={() => {
+                const ids = model.purgeConfirmIds;
+                if (!ids?.length || !model.onPurgeSelected) return;
+                model.setIsPurgingConfirm(true);
+                void model
+                  .onPurgeSelected(ids)
+                  .then((purged) => {
+                    if (purged) model.onDeselectAll();
+                  })
+                  .finally(() => {
+                    model.setIsPurgingConfirm(false);
+                    model.setPurgeConfirmIds(null);
+                  });
+              }}
+            >
+              {model.isPurgingConfirm ? 'Deleting…' : 'Delete permanently'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -1994,23 +2181,97 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
           <span className="sr-only">{t('library.search')}</span>
           <LibrarySearchInput query={searchQuery} onCommit={(q) => onLibraryFiltersChange({ q })} />
         </label>
-        <ImageTagsMenu
-          workspaceId={model.workspaceId}
-          query={searchQuery}
-          onQueryChange={(q) => model.onLibraryFiltersChange({ q, unorganized: false })}
-        />
-        <ImageCollectionsMenu
-          workspaceId={model.workspaceId}
-          collectionId={model.collectionId}
-          selectedImageIds={model.selectedImageIds}
-          query={searchQuery}
-          favorites={model.showFavoritesOnly}
-          unorganized={model.showUnorganizedOnly}
-          onOpenCollection={(collection) =>
-            model.onLibraryFiltersChange({ collection, unorganized: false })
-          }
-          onCatalogChanged={model.onRetryCatalog}
-        />
+        {!model.isTrash ? (
+          <>
+            <ImageTagsMenu
+              workspaceId={model.workspaceId}
+              query={searchQuery}
+              onQueryChange={(q) => model.onLibraryFiltersChange({ q, unorganized: false })}
+            />
+            <ImageCollectionsMenu
+              workspaceId={model.workspaceId}
+              collectionId={model.collectionId}
+              selectedImageIds={model.selectedImageIds}
+              query={searchQuery}
+              favorites={model.showFavoritesOnly}
+              unorganized={model.showUnorganizedOnly}
+              onOpenCollection={(collection) =>
+                model.onLibraryFiltersChange({ collection, unorganized: false })
+              }
+              onCatalogChanged={model.onRetryCatalog}
+            />
+          </>
+        ) : (
+          <Menu modal={false}>
+            <MenuTrigger
+              render={<Button variant="secondary" size="sm" />}
+              type="button"
+              aria-label="Filter trash by workspace"
+              className="h-10 gap-1.5 px-2.5 text-xs font-normal"
+            >
+              {(() => {
+                const selectedId = model.trashWorkspace;
+                if (!selectedId) {
+                  return (
+                    <span>
+                      All workspaces ({model.trashSummary?.totalCount ?? model.totalCount})
+                    </span>
+                  );
+                }
+                const liveWs = model.workspacesById.get(selectedId);
+                const summaryWs = model.trashSummary?.workspaces.find(
+                  (entry) => entry.workspaceId === selectedId,
+                );
+                return (
+                  <span className="max-w-36 truncate">
+                    {liveWs?.name || summaryWs?.name || selectedId}
+                  </span>
+                );
+              })()}
+            </MenuTrigger>
+            <MenuContent side="bottom" align="start" className="w-64 p-1.5">
+              <MenuRadioGroup
+                value={model.trashWorkspace ?? '__all__'}
+                onValueChange={(value) =>
+                  onLibraryFiltersChange({ trashWorkspace: value === '__all__' ? null : value })
+                }
+              >
+                <MenuRadioItem value="__all__" label="All workspaces">
+                  <span className="flex w-full items-center justify-between text-xs">
+                    <span>All workspaces</span>
+                    <span className="text-[color:var(--wb-dim)]">
+                      {model.trashSummary?.totalCount ?? model.totalCount}
+                    </span>
+                  </span>
+                </MenuRadioItem>
+                {(model.trashSummary?.workspaces ?? []).map((entry) => {
+                  const liveWs = model.workspacesById.get(entry.workspaceId);
+                  const displayName = liveWs?.name || entry.name || entry.workspaceId;
+                  return (
+                    <MenuRadioItem
+                      key={entry.workspaceId}
+                      value={entry.workspaceId}
+                      label={displayName}
+                    >
+                      <span className="flex w-full items-center justify-between gap-2 text-xs">
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <WorkspaceMark accent={liveWs?.accent} emoji={liveWs?.emoji} size="xs" />
+                          <span className="truncate">{displayName}</span>
+                          {!liveWs && (
+                            <span className="shrink-0 text-[10px] text-[color:var(--wb-dim)]">
+                              deleted
+                            </span>
+                          )}
+                        </span>
+                        <span className="shrink-0 text-[color:var(--wb-dim)]">{entry.count}</span>
+                      </span>
+                    </MenuRadioItem>
+                  );
+                })}
+              </MenuRadioGroup>
+            </MenuContent>
+          </Menu>
+        )}
         <div
           role="group"
           aria-label="Image origin filter"
@@ -2134,7 +2395,9 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
                 }
                 className="grid gap-1"
               >
-                {IMAGE_GRID_SORT_OPTIONS.map((option) => {
+                {IMAGE_GRID_SORT_OPTIONS.filter(
+                  (option) => model.isTrash || option.value !== 'deleted_desc',
+                ).map((option) => {
                   const selected = option.value === sortOrder;
 
                   return (
@@ -2163,37 +2426,61 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
             </MenuContent>
           </Menu>
         </div>
-        {model.imageCount > 0 && !model.isPartialCatalog && (
-          <Menu modal={false}>
-            <Tooltip content={t('library.actions')} position="bottom">
-              <MenuTrigger
-                render={<Button variant="secondary" size="icon" />}
+        {model.isTrash ? (
+          <div className="flex shrink-0 items-center gap-2">
+            {model.trashSummary ? (
+              <span className="hidden whitespace-nowrap text-xs text-[color:var(--wb-muted)] xl:inline">
+                {formatNumber(model.trashSummary.totalCount)} items ·{' '}
+                {formatTrashByteSize(model.trashSummary.totalFileSizeBytes)}
+              </span>
+            ) : null}
+            {(model.trashSummary?.totalCount ?? model.totalCount) > 0 && model.onEmptyTrash ? (
+              <Button
+                variant="destructive"
+                size="sm"
                 type="button"
-                aria-label={t('library.actions')}
+                onClick={model.onEmptyTrash}
+                className="h-10 gap-1.5 whitespace-nowrap px-3 text-xs font-medium"
               >
-                <MoreHoriz width={16} height={16} />
-              </MenuTrigger>
-            </Tooltip>
-            <MenuContent side="bottom" align="end" className="w-56 p-1.5">
-              <MenuItem
-                disabled={model.isExporting}
-                onClick={() => model.onDownloadAll(model.sortedImages)}
-              >
-                <Download width={15} height={15} />
-                <span>
-                  {model.isExporting
-                    ? t('library.preparingDownload')
-                    : t('library.downloadCount', { count: String(model.imageCount) })}
-                </span>
-              </MenuItem>
-              {!model.isAllWorkspaces && (
-                <MenuItem variant="destructive" onClick={() => model.onClearWorkspace()}>
-                  <Trash2 width={15} height={15} />
-                  <span>{t('library.archiveWorkspace')}</span>
+                <Trash2 width={14} height={14} />
+                <span>Empty trash</span>
+              </Button>
+            ) : null}
+          </div>
+        ) : (
+          model.imageCount > 0 &&
+          !model.isPartialCatalog && (
+            <Menu modal={false}>
+              <Tooltip content={t('library.actions')} position="bottom">
+                <MenuTrigger
+                  render={<Button variant="secondary" size="icon" />}
+                  type="button"
+                  aria-label={t('library.actions')}
+                >
+                  <MoreHoriz width={16} height={16} />
+                </MenuTrigger>
+              </Tooltip>
+              <MenuContent side="bottom" align="end" className="w-56 p-1.5">
+                <MenuItem
+                  disabled={model.isExporting}
+                  onClick={() => model.onDownloadAll(model.sortedImages)}
+                >
+                  <Download width={15} height={15} />
+                  <span>
+                    {model.isExporting
+                      ? t('library.preparingDownload')
+                      : t('library.downloadCount', { count: String(model.imageCount) })}
+                  </span>
                 </MenuItem>
-              )}
-            </MenuContent>
-          </Menu>
+                {!model.isAllWorkspaces && (
+                  <MenuItem variant="destructive" onClick={() => model.onClearWorkspace()}>
+                    <Trash2 width={15} height={15} />
+                    <span>{t('library.archiveWorkspace')}</span>
+                  </MenuItem>
+                )}
+              </MenuContent>
+            </Menu>
+          )
         )}
       </div>
     </div>
@@ -2267,19 +2554,21 @@ function ImageGridActions({ model }: { model: ImageGridModel }) {
           <span className="library-filter-label text-xs">{t('library.favorites')}</span>
         </Toggle>
       </Tooltip>
-      <Tooltip content={t('library.unorganized')} position="bottom">
-        <Toggle
-          variant="default"
-          className="h-(--control-height) min-w-(--control-height) gap-1.5 px-2.5"
-          aria-label={t('library.unorganized')}
-          pressed={showUnorganizedOnly}
-          onClick={(event) => event.stopPropagation()}
-          onPressedChange={(pressed) => onLibraryFiltersChange({ unorganized: pressed })}
-        >
-          {<Label width={15} height={15} strokeWidth={2.2} />}
-          <span className="library-filter-label text-xs">{t('library.unorganized')}</span>
-        </Toggle>
-      </Tooltip>
+      {!model.isTrash && (
+        <Tooltip content={t('library.unorganized')} position="bottom">
+          <Toggle
+            variant="default"
+            className="h-(--control-height) min-w-(--control-height) gap-1.5 px-2.5"
+            aria-label={t('library.unorganized')}
+            pressed={showUnorganizedOnly}
+            onClick={(event) => event.stopPropagation()}
+            onPressedChange={(pressed) => onLibraryFiltersChange({ unorganized: pressed })}
+          >
+            {<Label width={15} height={15} strokeWidth={2.2} />}
+            <span className="library-filter-label text-xs">{t('library.unorganized')}</span>
+          </Toggle>
+        </Tooltip>
+      )}
       {!model.isAllWorkspaces && showUnorganizedOnly && imageCount > 0 && (
         <Tooltip content={t('library.suggest')} position="bottom">
           <Button
@@ -2385,8 +2674,31 @@ function ImageGridVirtualCells({ model }: { model: ImageGridModel }) {
           >
             <ImageItem
               workspaceId={image.workspaceId || model.workspaceId}
-              imageWorkspace={model.workspacesById.get(image.workspaceId || 'default')}
+              imageWorkspace={(() => {
+                const wsId = image.workspaceId || 'default';
+                const live = model.workspacesById.get(wsId);
+                if (live) return live;
+                if (model.isTrash) {
+                  return {
+                    id: wsId,
+                    name: image.deletedWorkspaceName || wsId,
+                    createdAt: 0,
+                    accent: null,
+                    emoji: null,
+                  };
+                }
+                return undefined;
+              })()}
               isAllWorkspaces={model.isAllWorkspaces}
+              isTrash={model.isTrash}
+              onRestoreImage={
+                model.onRestoreSelected
+                  ? (id) => {
+                      void model.onRestoreSelected?.([id]);
+                    }
+                  : undefined
+              }
+              onPurgeImage={(id) => model.setPurgeConfirmIds([id])}
               image={image}
               isSelected={selectedImageIdSet.has(image.id)}
               onImageClick={onImageClick}
@@ -2438,6 +2750,8 @@ function ImageGridPagination({ model }: { model: ImageGridModel }) {
 function ImageGridNoMatches({ model }: { model: ImageGridModel }) {
   const { t } = useT();
   const {
+    isTrash,
+    trashWorkspace,
     searchQuery,
     showFavoritesOnly,
     showUnorganizedOnly,
@@ -2446,6 +2760,33 @@ function ImageGridNoMatches({ model }: { model: ImageGridModel }) {
     onCreate,
     otherWorkspaceImageCount,
   } = model;
+  if (isTrash) {
+    const trashFiltered = Boolean(searchQuery || showFavoritesOnly || trashWorkspace);
+    return (
+      <div className="max-w-md space-y-3">
+        <h2 className="text-lg font-semibold">
+          {trashFiltered ? t('library.noMatches') : 'Trash is empty'}
+        </h2>
+        <p className="text-sm text-[color:var(--wb-muted)]">
+          {trashFiltered
+            ? 'No trashed images match these filters.'
+            : 'Images you delete stay here until you restore them or empty Trash.'}
+        </p>
+        {trashFiltered ? (
+          <Button
+            variant="secondary"
+            type="button"
+            onClick={() =>
+              onLibraryFiltersChange({ q: '', favorites: false, trashWorkspace: null })
+            }
+            className="px-4 py-2"
+          >
+            {t('library.clearFilters')}
+          </Button>
+        ) : null}
+      </div>
+    );
+  }
   const filtered = Boolean(searchQuery || showFavoritesOnly || showUnorganizedOnly || collectionId);
   if (!filtered && otherWorkspaceImageCount > 0)
     return (

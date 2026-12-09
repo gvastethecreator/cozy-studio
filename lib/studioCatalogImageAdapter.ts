@@ -125,6 +125,8 @@ export function materializeCatalogEntryImage(
     sourceExists: entry.sourceExists,
     origin: entry.origin,
     workspaceId: entry.workspaceId ?? undefined,
+    ...(entry.deletedAt ? { deletedAt: entry.deletedAt } : {}),
+    ...(entry.deletedWorkspaceName ? { deletedWorkspaceName: entry.deletedWorkspaceName } : {}),
   };
 }
 

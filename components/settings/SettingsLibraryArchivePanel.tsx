@@ -81,14 +81,14 @@ export function SettingsLibraryArchivePanel() {
           onClick={() => picker.current?.click()}
           className=" px-3"
         >
-          Import a Library archive
+          Import workspace ZIP
         </Button>
         <FileUploadInput
           ref={picker}
 
           accept=".zip,application/zip"
           className="hidden"
-          aria-label="Library archive ZIP"
+          aria-label="Workspace archive ZIP"
           disabled={busy}
           onChange={(event) => {
             const file = event.currentTarget.files?.[0];

@@ -502,6 +502,8 @@ export interface CatalogImage {
   deletedAt: string | null;
   /** Relative path inside the library root recorded when archived, so restore puts it back. */
   deletedFromPath?: string | null;
+  /** Last known workspace name when the item or its workspace was moved to trash. */
+  deletedWorkspaceName?: string | null;
   tags: string[];
   /** Where the entry came from: a Studio job, a user's input image, or an import. */
   origin: CatalogOrigin;
@@ -519,6 +521,7 @@ export interface CatalogImageSummary extends Omit<CatalogImage, 'generationConfi
 export const CATALOG_SORT_OPTIONS = [
   'desc',
   'asc',
+  'deleted_desc',
   'prompt',
   'prompt_desc',
   'ratio',

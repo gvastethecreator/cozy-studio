@@ -197,23 +197,65 @@ react-scan-overlay,
     scrollbar-width: none;
   }
 
-  .custom-scrollbar::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-  .custom-scrollbar::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 10px;
-  }
-  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.2);
-  }
   .custom-scrollbar {
     scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+
+  .studio-experience,
+  .studio-experience *,
+  [role='dialog'],
+  [role='dialog'] * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+
+  @supports not (scrollbar-color: auto) {
+    .custom-scrollbar,
+    .studio-experience,
+    .studio-experience *,
+    [role='dialog'],
+    [role='dialog'] * {
+      scrollbar-width: auto;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar,
+    .studio-experience::-webkit-scrollbar,
+    .studio-experience *::-webkit-scrollbar,
+    [role='dialog']::-webkit-scrollbar,
+    [role='dialog'] *::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-track,
+    .studio-experience::-webkit-scrollbar-track,
+    .studio-experience *::-webkit-scrollbar-track,
+    [role='dialog']::-webkit-scrollbar-track,
+    [role='dialog'] *::-webkit-scrollbar-track {
+      background: var(--scrollbar-track);
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb,
+    .studio-experience::-webkit-scrollbar-thumb,
+    .studio-experience *::-webkit-scrollbar-thumb,
+    [role='dialog']::-webkit-scrollbar-thumb,
+    [role='dialog'] *::-webkit-scrollbar-thumb {
+      background: var(--scrollbar-thumb);
+      border-radius: 999px;
+      border: 2px solid transparent;
+      background-clip: content-box;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover,
+    .studio-experience::-webkit-scrollbar-thumb:hover,
+    .studio-experience *::-webkit-scrollbar-thumb:hover,
+    [role='dialog']::-webkit-scrollbar-thumb:hover,
+    [role='dialog'] *::-webkit-scrollbar-thumb:hover {
+      background: var(--scrollbar-thumb-hover);
+      border: 2px solid transparent;
+      background-clip: content-box;
+    }
   }
 
   .studio-hit-target {
@@ -234,14 +276,48 @@ react-scan-overlay,
   }
 
   .vt-top-toolbar.studio-toolbar-shell {
-    border-bottom: var(--wb-border-width) solid var(--wb-line) !important;
-    box-shadow: var(--control-shadow) !important;
+    border-bottom: 0 !important;
+    box-shadow: none !important;
+    background: var(--wb-bg) !important;
   }
 
   .vt-top-toolbar .studio-command-group,
   .vt-top-toolbar .studio-command-surface {
     border: var(--wb-border-width) solid var(--wb-border) !important;
     box-shadow: none !important;
+  }
+
+  .dark
+    :is(
+      [data-slot='button'],
+      [data-slot='input'],
+      [data-slot='textarea'],
+      [data-slot='select-trigger'],
+      [data-slot='toggle'],
+      .studio-well,
+      .studio-control,
+      .studio-field,
+      .studio-ghost-control,
+      .create-select-field,
+      .create-tool-chip,
+      .create-composer,
+      .create-stepper,
+      .create-reference-area,
+      .cs-add,
+      .cs-empty
+    ):not([aria-invalid='true']) {
+    border-color: transparent;
+  }
+
+  .dark
+    :is(
+      [data-slot='input'],
+      [data-slot='textarea'],
+      [data-slot='select-trigger'],
+      .studio-well,
+      .create-composer
+    ):not([aria-invalid='true']):hover {
+    border-color: transparent;
   }
 
   .vt-top-toolbar .studio-command-active {

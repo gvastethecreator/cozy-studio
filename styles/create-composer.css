@@ -9,13 +9,13 @@
   flex: 0 0 auto;
   flex-direction: column;
   gap: 8px;
-  padding: 8px 20px 0;
+  padding: 8px 16px 0;
 }
 .create-workspace .create-tool-body .create-tool-scroll {
-  min-height: 100px;
+  min-height: 92px;
 }
 .create-workspace .create-reference-list {
-  min-height: 56px;
+  min-height: 44px;
   flex-wrap: nowrap;
 }
 .create-workspace .create-reference-list > div {
@@ -28,14 +28,14 @@
   max-width: 100%;
 }
 .create-workspace .create-reference-list :is(.reference-item, .create-add-reference) {
-  width: 56px;
-  height: 56px;
-  flex: 0 0 56px;
-  min-width: 56px;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  min-width: 44px;
 }
 .create-workspace .create-tool-scroll {
   gap: 8px;
-  padding-block: 8px;
+  padding: 8px 16px;
 }
 .create-workspace .create-tool-primary .create-prompt-section {
   flex: 0 0 auto;
@@ -47,8 +47,8 @@
 }
 .create-workspace .create-tools .create-tool-body .create-prompt-input {
   flex: 0 0 auto;
-  min-height: 96px;
-  max-height: clamp(96px, 13vh, 160px);
+  min-height: 84px;
+  max-height: clamp(112px, 16vh, 180px);
   overflow-y: auto;
   scrollbar-gutter: stable;
 }
@@ -64,6 +64,22 @@
 }
 .create-workspace .create-tool-footer .create-output-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.create-workspace .create-tool-footer .create-provider-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.create-workspace .create-tool-footer .create-provider-advanced {
+  border-radius: var(--wb-radius);
+  background: var(--wb-well);
+  padding: 6px 8px;
+  font-size: var(--type-xs);
+}
+.create-workspace .create-tool-footer .create-provider-advanced summary {
+  cursor: pointer;
+  color: var(--wb-muted);
+  font-weight: 500;
 }
 .create-workspace .create-tool-footer .create-field {
   min-width: 0;

@@ -2,12 +2,12 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import React from 'react';
 import {
-  Trash as Trash2,
-  RefreshCircle as RotateCcw,
-  Xmark as X,
-  Trash,
-  WarningCircle as AlertCircle,
-} from 'iconoir-react';
+  IconTrashFilled as Trash2,
+  IconRefresh as RotateCcw,
+  IconX as X,
+  IconTrashFilled as Trash,
+  IconAlertCircleFilled as AlertCircle,
+} from '@tabler/icons-react';
 import type { ArchivedImageGroup } from '../lib/studioCatalogTrashView';
 import { formatDateTime } from '../lib/i18n';
 

@@ -1,4 +1,4 @@
-import { NavArrowRight } from 'iconoir-react';
+import { IconChevronRight as NavArrowRight } from '@tabler/icons-react';
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 export interface StyleNavigationNode {

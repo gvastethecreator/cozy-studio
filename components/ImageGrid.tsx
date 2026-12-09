@@ -23,29 +23,29 @@ import type {
   StudioGenerationPlaceholder,
 } from '../types';
 import {
-  Download,
-  PlusCircle,
-  Refresh as RefreshCw,
-  Trash as Trash2,
-  Check,
-  Copy,
-  Heart,
-  HeartSolid,
-  Label,
-  MediaImageXmark as ImageOff,
-  MediaImage as Photo,
-  Sort as ArrowUpDown,
-  ViewGrid as LayoutGrid,
-  ViewColumns3 as LayoutCollage,
-  List as LayoutList,
-  ViewStructureUp as LayoutCards,
-  CheckSquare,
-  Square,
-  ViewColumns2,
-  FolderPlus,
-  ArrowRight,
-  MoreHoriz,
-} from 'iconoir-react';
+  IconDownloadFilled as Download,
+  IconCirclePlusFilled as PlusCircle,
+  IconRefresh as RefreshCw,
+  IconTrashFilled as Trash2,
+  IconCheck as Check,
+  IconCopyFilled as Copy,
+  IconHeart as Heart,
+  IconHeartFilled as HeartSolid,
+  IconTagFilled as Label,
+  IconPhotoOff as ImageOff,
+  IconPhotoFilled as Photo,
+  IconArrowsSort as ArrowUpDown,
+  IconLayoutGridFilled as LayoutGrid,
+  IconColumns3 as LayoutCollage,
+  IconList as LayoutList,
+  IconHierarchy2 as LayoutCards,
+  IconSquareCheckFilled as CheckSquare,
+  IconSquare as Square,
+  IconLayoutColumns as ViewColumns2,
+  IconFolderPlus as FolderPlus,
+  IconArrowRight as ArrowRight,
+  IconDots as MoreHoriz,
+} from '@tabler/icons-react';
 import { ImageActionsMenu } from './ImageActionsMenu';
 import { COMPARE_MAX_IMAGES } from './ImageComparison';
 import { ImageTagsMenu, ImageCollectionsMenu } from './ImageCollectionsMenu';
@@ -2156,14 +2156,11 @@ function ImageGridActions({ model }: { model: ImageGridModel }) {
           onClick={(event) => event.stopPropagation()}
           onPressedChange={(pressed) => onLibraryFiltersChange({ favorites: pressed })}
         >
-          {
-            <Heart
-              width={15}
-              height={15}
-              fill={showFavoritesOnly ? 'currentColor' : 'none'}
-              strokeWidth={2.2}
-            />
-          }
+          {showFavoritesOnly ? (
+            <HeartSolid width={15} height={15} />
+          ) : (
+            <Heart width={15} height={15} stroke={2.2} />
+          )}
           <span className="library-filter-label text-xs">{t('library.favorites')}</span>
         </Toggle>
       </Tooltip>

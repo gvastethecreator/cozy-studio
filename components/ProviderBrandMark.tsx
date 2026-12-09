@@ -1,4 +1,4 @@
-import { PlugTypeA, Flask } from 'iconoir-react';
+import { IconPlug as PlugTypeA, IconFlaskFilled as Flask } from '@tabler/icons-react';
 import codexMark from '../assets/providers/codex.svg';
 import grokMark from '../assets/providers/grok.svg';
 import googleMark from '../assets/providers/google.svg';

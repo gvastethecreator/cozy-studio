@@ -1,6 +1,11 @@
 import { Button } from '@/components/ui/button';
 import { useEffect, useRef, useState } from 'react';
-import { Copy, Check, Plus, Xmark as X } from 'iconoir-react';
+import {
+  IconCopyFilled as Copy,
+  IconCheck as Check,
+  IconPlus as Plus,
+  IconX as X,
+} from '@tabler/icons-react';
 import { resolveStyleFullCardUrl } from '../../lib/styleThumbnailCatalog';
 import type { StylePresetVisualState } from './StylePresetCardSurface';
 import { getStyleRuntimePresetDisplayName, type StyleRuntimePreset } from './stylesData';

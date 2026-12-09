@@ -1,16 +1,16 @@
 import { Button } from '@/components/ui/button';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu';
 import {
-  Check,
-  Copy,
-  Heart,
-  HeartSolid,
-  InfoCircle as Eye,
-  MoreHoriz,
-  Palette,
-  Plus,
-  TextBox as TextPlus,
-} from 'iconoir-react';
+  IconCheck as Check,
+  IconCopyFilled as Copy,
+  IconHeart as Heart,
+  IconHeartFilled as HeartSolid,
+  IconInfoCircleFilled as Eye,
+  IconDots as MoreHoriz,
+  IconPaletteFilled as Palette,
+  IconPlus as Plus,
+  IconBlockquote as TextPlus,
+} from '@tabler/icons-react';
 import React, { useMemo } from 'react';
 
 import type { GeneratedImageWithConfig } from '../../types';

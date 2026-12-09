@@ -1,7 +1,13 @@
 import { Button } from '@/components/ui/button';
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Copy, Download, Xmark, Minus, Plus } from 'iconoir-react';
+import {
+  IconCopyFilled as Copy,
+  IconDownloadFilled as Download,
+  IconX as Xmark,
+  IconMinus as Minus,
+  IconPlus as Plus,
+} from '@tabler/icons-react';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useImagePanZoom } from '../../lib/imagePanZoom';
 import { useToastUi } from '../../contexts/GlobalContext';

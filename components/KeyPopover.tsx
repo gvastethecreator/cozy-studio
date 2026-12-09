@@ -1,6 +1,11 @@
 import { Button } from '@/components/ui/button';
 import React from 'react';
-import { Key, OpenNewWindow as ExternalLink, ShieldCheck, Xmark as X } from 'iconoir-react';
+import {
+  IconKeyFilled as Key,
+  IconExternalLink as ExternalLink,
+  IconShieldCheckFilled as ShieldCheck,
+  IconX as X,
+} from '@tabler/icons-react';
 import { Popover, PopoverContent } from '@/components/ui/popover';
 
 interface KeyPopoverProps {

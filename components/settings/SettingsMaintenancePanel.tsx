@@ -1,6 +1,10 @@
 import { Button } from '@/components/ui/button';
 import { CozyLoader as LoaderCircle } from '../CozyMascot';
-import { Database, MediaImage as FileImage, Refresh as RefreshCw } from 'iconoir-react';
+import {
+  IconDatabaseFilled as Database,
+  IconPhotoFilled as FileImage,
+  IconRefresh as RefreshCw,
+} from '@tabler/icons-react';
 import { useMemo, useState } from 'react';
 import { ConfirmationModal } from '../ConfirmationModal';
 import type {

@@ -1,12 +1,12 @@
 import { Button } from '@/components/ui/button';
 import React, { useEffect, useState } from 'react';
 import {
-  Xmark as X,
-  WarningCircle as AlertCircle,
-  CheckCircle,
-  InfoCircle as Info,
-  WarningTriangle as AlertTriangle,
-} from 'iconoir-react';
+  IconX as X,
+  IconAlertCircleFilled as AlertCircle,
+  IconCircleCheckFilled as CheckCircle,
+  IconInfoCircleFilled as Info,
+  IconAlertTriangleFilled as AlertTriangle,
+} from '@tabler/icons-react';
 import type { ToastMessage } from '../hooks/useToasts';
 import { MotionDiv } from '../lib/gsapMotion';
 

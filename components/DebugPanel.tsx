@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import React, { useEffect, useRef } from 'react';
-import { Brain as BrainCircuit, Xmark as X } from 'iconoir-react';
+import { IconBrain as BrainCircuit, IconX as X } from '@tabler/icons-react';
 
 import type { JobDetailResponse } from '../packages/shared/src';
 import type { ShellActivityJob as StudioJob } from '../lib/shellActivityJob';

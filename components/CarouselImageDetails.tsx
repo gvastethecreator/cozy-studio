@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import React, { useEffect, useState } from 'react';
-import { Copy, Check } from 'iconoir-react';
+import { IconCopyFilled as Copy, IconCheck as Check } from '@tabler/icons-react';
 import type { GeneratedImageWithConfig } from '../types';
 import { providerBrandChipLabel } from '../lib/providerBrand';
 import { formatAntigravityModelLabel } from '../packages/shared/src/antigravityUsage';

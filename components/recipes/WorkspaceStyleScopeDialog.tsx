@@ -2,7 +2,10 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { NavArrowDown, NavArrowRight } from 'iconoir-react';
+import {
+  IconChevronDown as NavArrowDown,
+  IconChevronRight as NavArrowRight,
+} from '@tabler/icons-react';
 
 import type { StylePackSummary } from '../../packages/shared/src/extensions';
 import type { WorkspaceStyleRef } from '../../packages/shared/src/workspaceContracts';

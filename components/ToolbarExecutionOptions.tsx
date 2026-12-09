@@ -1,5 +1,9 @@
 import React from 'react';
-import { Check, Computer as Monitor, Xmark } from 'iconoir-react';
+import {
+  IconCheck as Check,
+  IconDeviceDesktopFilled as Monitor,
+  IconX as Xmark,
+} from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {

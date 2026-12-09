@@ -2,10 +2,10 @@ import { openStudioSettings } from '../../lib/studioSettingsDomains';
 import { Button } from '@/components/ui/button';
 import { CatalogCardBackdrop } from '../CatalogCardBackdrop';
 import {
-  NavArrowLeft as ChevronLeft,
-  NavArrowRight as ChevronRight,
-  MultiplePages as Layers,
-} from 'iconoir-react';
+  IconChevronLeft as ChevronLeft,
+  IconChevronRight as ChevronRight,
+  IconStack2Filled as Layers,
+} from '@tabler/icons-react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   STYLE_COLLECTION_FAMILIES,

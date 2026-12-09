@@ -12,13 +12,13 @@ import {
 } from '@/components/ui/select';
 import { buildStylePromptText } from './stylePromptText';
 import {
-  Copy,
-  FloppyDisk as Save,
-  Sparks as Sparkles,
-  Trash as Trash2,
-  Upload,
-  Xmark as X,
-} from 'iconoir-react';
+  IconCopyFilled as Copy,
+  IconDeviceFloppyFilled as Save,
+  IconSparklesFilled as Sparkles,
+  IconTrashFilled as Trash2,
+  IconUpload as Upload,
+  IconX as X,
+} from '@tabler/icons-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import type {

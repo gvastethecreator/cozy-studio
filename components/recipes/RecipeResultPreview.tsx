@@ -2,18 +2,18 @@ import { Button } from '@/components/ui/button';
 import type { UseCatalogResult } from '../../hooks/useCatalogPage';
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  NavArrowLeft as ChevronLeft,
-  NavArrowRight as ChevronRight,
-  Copy,
-  Download,
-  Heart,
-  HeartSolid,
-  Minus,
-  Plus,
-  Expand as OpenFull,
-  Attachment as Paperclip,
-  MediaImage as Photo,
-} from 'iconoir-react';
+  IconChevronLeft as ChevronLeft,
+  IconChevronRight as ChevronRight,
+  IconCopyFilled as Copy,
+  IconDownloadFilled as Download,
+  IconHeart as Heart,
+  IconHeartFilled as HeartSolid,
+  IconMinus as Minus,
+  IconPlus as Plus,
+  IconArrowsMaximize as OpenFull,
+  IconPaperclip as Paperclip,
+  IconPhotoFilled as Photo,
+} from '@tabler/icons-react';
 
 import { buildCarouselThumbnailWindow } from '../../lib/imageCarouselThumbnails';
 import { useImagePanZoom } from '../../lib/imagePanZoom';

@@ -1,60 +1,61 @@
 import {
-  Book,
-  Bookmark,
-  Box3dCenter,
-  Building,
-  Camera,
-  Car,
-  Coins,
-  ColorFilter,
-  Compass,
-  CreditCard,
-  Crown,
-  DesignPencil,
-  Droplet,
-  EditPencil,
-  Emoji,
-  EmojiPuzzled,
-  FireFlame,
-  Fish,
-  Flash,
-  Frame,
-  Gamepad,
-  GitBranch,
-  GlassFragile,
-  Globe,
-  Heart,
-  HistoricShieldAlt,
-  Leaf,
-  MagicWand,
-  Map as MapIcon,
-  MaskSquare,
-  Medal,
-  MoonSat,
-  Movie,
-  MultiplePages,
-  Page,
-  Palette,
-  PerspectiveView,
-  Printer,
-  Puzzle,
-  Shield,
-  Shirt,
-  Sparks,
-  Star,
-  Strategy,
-  SunLight,
-  TextBox,
-  Threads,
-  Tools,
-  Tower,
-  TriangleFlag,
-  Tv,
-  UserSquare,
-  ViewGrid,
-  WarningTriangle,
-  Wolf,
-} from 'iconoir-react';
+  IconBookFilled as Book,
+  IconBookmarkFilled as Bookmark,
+  IconCube as Box3dCenter,
+  IconBuilding as Building,
+  IconCameraFilled as Camera,
+  IconCarFilled as Car,
+  IconCoins as Coins,
+  IconColorFilter as ColorFilter,
+  IconCompassFilled as Compass,
+  IconCreditCardFilled as CreditCard,
+  IconCrownFilled as Crown,
+  IconPencilFilled as DesignPencil,
+  IconDropletFilled as Droplet,
+  IconPencilFilled as EditPencil,
+  IconMoodSmileFilled as Emoji,
+  IconMoodConfusedFilled as EmojiPuzzled,
+  IconFlameFilled as FireFlame,
+  IconFish as Fish,
+  IconBoltFilled as Flash,
+  IconFrame as Frame,
+  IconDeviceGamepad2Filled as Gamepad,
+  IconGitBranch as GitBranch,
+  IconGlassFullFilled as GlassFragile,
+  IconWorldFilled as Globe,
+  IconHeart as Heart,
+  IconHeartFilled as HeartSolid,
+  IconShieldFilled as HistoricShieldAlt,
+  IconLeafFilled as Leaf,
+  IconWandFilled as MagicWand,
+  IconMapFilled as MapIcon,
+  IconMasksTheater as MaskSquare,
+  IconAwardFilled as Medal,
+  IconMoonStars as MoonSat,
+  IconMovieFilled as Movie,
+  IconStack2Filled as MultiplePages,
+  IconFileFilled as Page,
+  IconPaletteFilled as Palette,
+  IconPerspective as PerspectiveView,
+  IconPrinter as Printer,
+  IconPuzzleFilled as Puzzle,
+  IconShieldFilled as Shield,
+  IconShirtFilled as Shirt,
+  IconSparklesFilled as Sparks,
+  IconStarFilled as Star,
+  IconChessFilled as Strategy,
+  IconSunFilled as SunLight,
+  IconBlockquote as TextBox,
+  IconNeedleThread as Threads,
+  IconTools as Tools,
+  IconTowerFilled as Tower,
+  IconPennantFilled as TriangleFlag,
+  IconDeviceTvFilled as Tv,
+  IconUserSquareRoundedFilled as UserSquare,
+  IconLayoutGridFilled as ViewGrid,
+  IconAlertTriangleFilled as WarningTriangle,
+  IconPawFilled as Wolf,
+} from '@tabler/icons-react';
 import { getInstalledStylePackSummary } from '../../lib/installedStylePacks';
 import { FAVORITES_PACK_ID } from './styleTabRouting';
 import { USER_STYLE_PACK_ID } from './userStyleRuntimeAdapter';
@@ -121,7 +122,7 @@ const ICON_BY_NAME = new Map<string, typeof MultiplePages>([
 function resolvePackIconComponent(id: string, explicitIconName?: string) {
   if (explicitIconName) return ICON_BY_NAME.get(explicitIconName) ?? MultiplePages;
   if (id === USER_STYLE_PACK_ID) return Sparks;
-  if (id === FAVORITES_PACK_ID) return Heart;
+  if (id === FAVORITES_PACK_ID) return HeartSolid;
   const declared = getInstalledStylePackSummary(id)?.icon;
   return (declared ? ICON_BY_NAME.get(declared) : undefined) ?? MultiplePages;
 }
@@ -129,13 +130,6 @@ function resolvePackIconComponent(id: string, explicitIconName?: string) {
 export function getPackIcon(id: string, size = 18, iconName?: string) {
   const Icon = resolvePackIconComponent(id, iconName);
   return (
-    <Icon
-      aria-hidden="true"
-      focusable="false"
-      className="shrink-0"
-      width={size}
-      height={size}
-      fill={id === FAVORITES_PACK_ID ? 'currentColor' : 'none'}
-    />
+    <Icon aria-hidden="true" focusable="false" className="shrink-0" width={size} height={size} />
   );
 }

@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { OpenNewWindow } from 'iconoir-react';
+import { IconExternalLink as OpenNewWindow } from '@tabler/icons-react';
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 
 import type { GoogleCredentialsPublicStatus } from '../../packages/shared/src/subscriptionAuth';

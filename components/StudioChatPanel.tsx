@@ -4,15 +4,15 @@ import { Textarea } from '@/components/ui/textarea';
 import { CozyLoader as Loader2 } from './CozyMascot';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  WarningTriangle as AlertTriangle,
-  ElectronicsChip as Bot,
-  CheckCircle as CheckCircle2,
-  Clock,
-  ChatBubble as MessageSquare,
-  SendDiagonal as Send,
-  User,
-  Xmark as X,
-} from 'iconoir-react';
+  IconAlertTriangleFilled as AlertTriangle,
+  IconCpu2 as Bot,
+  IconCircleCheckFilled as CheckCircle2,
+  IconClockFilled as Clock,
+  IconMessageCircleFilled as MessageSquare,
+  IconSend2Filled as Send,
+  IconUserFilled as User,
+  IconX as X,
+} from '@tabler/icons-react';
 
 import { cn } from '../lib/utils';
 import { useLatestRef } from '../hooks/useLatestRef';

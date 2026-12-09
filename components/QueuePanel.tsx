@@ -11,16 +11,16 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { CozyLoader as Loader2 } from './CozyMascot';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  WarningTriangle as AlertTriangle,
-  CheckCircle as CheckCircle2,
-  NavArrowLeft as ChevronLeft,
-  NavArrowRight as ChevronRight,
-  Clock,
-  MultiplePages as Layers,
-  Expand as Maximize2,
-  RefreshCircle as RotateCcw,
-  XmarkCircle as XCircle,
-} from 'iconoir-react';
+  IconAlertTriangleFilled as AlertTriangle,
+  IconCircleCheckFilled as CheckCircle2,
+  IconChevronLeft as ChevronLeft,
+  IconChevronRight as ChevronRight,
+  IconClockFilled as Clock,
+  IconStack2Filled as Layers,
+  IconArrowsMaximize as Maximize2,
+  IconRefresh as RotateCcw,
+  IconCircleXFilled as XCircle,
+} from '@tabler/icons-react';
 
 import { getActiveRecipeIndicator } from '../lib/activeRecipeIndicator';
 import { getProviderFacts } from '../packages/shared/src/providerCapabilities';

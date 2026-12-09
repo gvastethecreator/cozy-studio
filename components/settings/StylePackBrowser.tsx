@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, MediaImage } from 'iconoir-react';
+import { IconArrowLeft as ArrowLeft, IconPhotoFilled as MediaImage } from '@tabler/icons-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { previewImageUrl } from '../../services/studio-api/extensions';
 import type { StylePackPreviewResponse } from '../../packages/shared/src/extensions';

@@ -1,4 +1,5 @@
 import * as React from 'react';
+import tablerCatalog from './icon-catalogs/tabler';
 import {
   AlertCircle,
   ArrowLeft,
@@ -124,7 +125,7 @@ type LoadedIconCatalog = {
   renderIcon: (icon: unknown, props: SharedIconProps) => React.ReactNode;
 };
 
-const IconLibraryContext = React.createContext<IconLibrary>('lucide');
+const IconLibraryContext = React.createContext<IconLibrary>('tabler');
 
 export type AppIconName =
   | 'alert-circle'
@@ -725,7 +726,9 @@ export const _APP_ICON_EXPORTS: Partial<
   },
 };
 
-const loadedLibraryCache = new Map<Exclude<IconLibrary, 'lucide'>, LoadedIconCatalog>();
+const loadedLibraryCache = new Map<Exclude<IconLibrary, 'lucide'>, LoadedIconCatalog>([
+  ['tabler', tablerCatalog],
+]);
 const loadingLibraryCache = new Map<Exclude<IconLibrary, 'lucide'>, Promise<LoadedIconCatalog>>();
 
 const LUCIDE_ICONS: Record<ThemeIconName, ComponentIcon> = {

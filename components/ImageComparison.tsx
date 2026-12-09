@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Heart, HeartSolid } from 'iconoir-react';
+import { IconHeart as Heart, IconHeartFilled as HeartSolid } from '@tabler/icons-react';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useImagePanZoom } from '../lib/imagePanZoom';
 import { providerBrandChipLabel } from '../lib/providerBrand';

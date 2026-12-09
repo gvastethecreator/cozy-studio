@@ -20,12 +20,12 @@ import { SettingsLibraryArchivePanel } from './settings/SettingsLibraryArchivePa
 import { StudioHelpGuide } from './StudioHelpGuide';
 import { ConfirmationModal } from './ConfirmationModal';
 import {
-  Refresh as RefreshCw,
-  FloppyDisk as Save,
-  Search,
-  Settings,
-  Xmark as X,
-} from 'iconoir-react';
+  IconRefresh as RefreshCw,
+  IconDeviceFloppyFilled as Save,
+  IconSearchFilled as Search,
+  IconSettingsFilled as Settings,
+  IconX as X,
+} from '@tabler/icons-react';
 import type React from 'react';
 import {
   lazy,

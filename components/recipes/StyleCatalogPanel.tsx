@@ -16,24 +16,25 @@ import {
 } from '../../lib/installedStylePacks';
 import { getStyleCategoryDisplayName } from './styles/collections/categoryDisplayNames';
 import {
-  NavArrowLeft as ChevronLeft,
-  NavArrowRight as ChevronRight,
-  Collapse,
-  Copy,
-  Expand,
-  Filter,
-  Heart,
-  ViewGrid as LayoutGrid,
-  MultiplePages as Layers,
-  MoreHoriz,
-  EditPencil as PenTool,
-  Plus,
-  Search,
-  ControlSlider as SlidersHorizontal,
-  Sparks as Sparkles,
-  MagicWand as Wand2,
-  Xmark as X,
-} from 'iconoir-react';
+  IconChevronLeft as ChevronLeft,
+  IconChevronRight as ChevronRight,
+  IconArrowsMinimize as Collapse,
+  IconCopyFilled as Copy,
+  IconArrowsMaximize as Expand,
+  IconFilterFilled as Filter,
+  IconHeart as Heart,
+  IconHeartFilled as HeartSolid,
+  IconLayoutGridFilled as LayoutGrid,
+  IconStack2Filled as Layers,
+  IconDots as MoreHoriz,
+  IconPencilFilled as PenTool,
+  IconPlus as Plus,
+  IconSearchFilled as Search,
+  IconAdjustmentsHorizontalFilled as SlidersHorizontal,
+  IconSparklesFilled as Sparkles,
+  IconWandFilled as Wand2,
+  IconX as X,
+} from '@tabler/icons-react';
 import React, {
   useCallback,
   useEffect,
@@ -512,7 +513,11 @@ function StyleCatalogDisplayOptions({
               onClick={() => toggleFavoritesOnly()}
               className="style-display-favorites"
             >
-              <Heart width={15} height={15} fill={showFavoritesOnly ? 'currentColor' : 'none'} />{' '}
+              {showFavoritesOnly ? (
+                <HeartSolid width={15} height={15} />
+              ) : (
+                <Heart width={15} height={15} />
+              )}{' '}
               Favorites only
             </Button>
           )}
@@ -691,13 +696,11 @@ function StyleCatalogTabs({
             !isPackLandingOpen && currentPackId === FAVORITES_PACK_ID,
           )}
         >
-          <Heart
-            width={15}
-            height={15}
-            fill={
-              !isPackLandingOpen && currentPackId === FAVORITES_PACK_ID ? 'currentColor' : 'none'
-            }
-          />
+          {!isPackLandingOpen && currentPackId === FAVORITES_PACK_ID ? (
+            <HeartSolid width={15} height={15} />
+          ) : (
+            <Heart width={15} height={15} />
+          )}
           Favorites
         </Button>
       </div>

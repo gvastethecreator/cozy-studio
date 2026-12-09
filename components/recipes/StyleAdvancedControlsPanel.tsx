@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/Slider';
-import { Check } from 'iconoir-react';
+import { IconCheck as Check } from '@tabler/icons-react';
 import React from 'react';
 import { getStyleRuntimePresetDisplayName, type StyleRuntimePreset } from './stylesData';
 import {

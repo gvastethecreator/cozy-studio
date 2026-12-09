@@ -2,14 +2,14 @@ import { Popover, PopoverContent } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/Slider';
 import {
-  NavArrowDown as ChevronDown,
-  NavArrowUp as ChevronUp,
-  ViewGrid as LayoutGrid,
-  Pause,
-  Play,
-  Plus,
-  Xmark as X,
-} from 'iconoir-react';
+  IconChevronDown as ChevronDown,
+  IconChevronUp as ChevronUp,
+  IconLayoutGridFilled as LayoutGrid,
+  IconPlayerPauseFilled as Pause,
+  IconPlayerPlayFilled as Play,
+  IconPlus as Plus,
+  IconX as X,
+} from '@tabler/icons-react';
 import React, { useCallback, useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 

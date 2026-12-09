@@ -1,7 +1,11 @@
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { CozyLoader as LoaderCircle } from '../CozyMascot';
-import { MediaImage as FileImage, FolderPlus, Upload } from 'iconoir-react';
+import {
+  IconPhotoFilled as FileImage,
+  IconFolderPlus as FolderPlus,
+  IconUpload as Upload,
+} from '@tabler/icons-react';
 import { useState } from 'react';
 import type {
   ExternalOutputSourceCandidate,

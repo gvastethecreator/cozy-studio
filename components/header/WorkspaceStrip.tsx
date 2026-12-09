@@ -5,17 +5,21 @@ import { INSTALLED_STYLE_PACK_SUMMARIES } from '../../lib/installedStylePacks';
 import { useAnimationEngine } from '../../lib/animation';
 import { AnimatePresence } from '../../lib/gsapMotion';
 import { listCatalogTags, listCatalogCollections } from '../../services/studio-api/catalog';
-import { NavArrowUp, NavArrowDown, ViewGrid, ListSelect, Drag } from 'iconoir-react';
-import React from 'react';
 import {
-  Clock,
-  Database,
-  MoreVert as DotsVertical,
-  Folder,
-  MediaImage as Photo,
-  Plus,
-  Trash as Trash2,
-} from 'iconoir-react';
+  IconChevronUp as NavArrowUp,
+  IconChevronDown as NavArrowDown,
+  IconLayoutGridFilled as ViewGrid,
+  IconListDetailsFilled as ListSelect,
+  IconGripVertical as Drag,
+  IconClockFilled as Clock,
+  IconDatabaseFilled as Database,
+  IconDotsVertical as DotsVertical,
+  IconFolderFilled as Folder,
+  IconPhotoFilled as Photo,
+  IconPlus as Plus,
+  IconTrashFilled as Trash2,
+} from '@tabler/icons-react';
+import React from 'react';
 import { isDefaultWorkspace } from '../../lib/workspaceLifecycle';
 import type { Workspace } from '../../types';
 import Tooltip from '../StudioTooltip';

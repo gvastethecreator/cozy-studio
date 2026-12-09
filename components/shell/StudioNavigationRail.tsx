@@ -1,19 +1,19 @@
 import React, { useRef, useState } from 'react';
 import {
-  Activity,
-  BookStack,
-  HelpCircle,
-  MagicWand,
-  Menu,
-  Palette,
-  Sparks,
-  Settings,
-  Trash,
-  LayoutLeft,
-  ListSelect,
-  Heart,
-  ChatBubble,
-} from 'iconoir-react';
+  IconActivity as Activity,
+  IconBook2Filled as BookStack,
+  IconHelpCircleFilled as HelpCircle,
+  IconWandFilled as MagicWand,
+  IconMenu2 as Menu,
+  IconPaletteFilled as Palette,
+  IconSparklesFilled as Sparks,
+  IconSettingsFilled as Settings,
+  IconTrashFilled as Trash,
+  IconLayoutSidebarFilled as LayoutLeft,
+  IconListDetailsFilled as ListSelect,
+  IconHeart as Heart,
+  IconMessageCircleFilled as ChatBubble,
+} from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet';

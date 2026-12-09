@@ -43,5 +43,5 @@ it('resolves icons declaratively from installed manifests or explicit icon keys'
   expect(declared).not.toBe(generic);
   expect(declared).toContain('aria-hidden="true"');
   expect(declared).toContain('width="14"');
-  expect(declared).toContain('fill="none"');
+  expect(declared).toContain('tabler-icon');
 });

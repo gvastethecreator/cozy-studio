@@ -27,18 +27,18 @@ import {
 } from '../packages/shared/src/generationRequirements';
 import { useGenerationDraft } from '../contexts/GenerationContext';
 import {
-  Prohibition as Ban,
-  Brain as BrainCircuit,
-  NavArrowDown as ChevronDown,
-  MultiplePages as Layers,
-  PlusCircle,
-  Plus,
-  ControlSlider as SlidersHorizontal,
-  Sparks as Sparkles,
-  MagicWand as Wand2,
-  Xmark as X,
-  Flash as Zap,
-} from 'iconoir-react';
+  IconBan as Ban,
+  IconBrain as BrainCircuit,
+  IconChevronDown as ChevronDown,
+  IconStack2Filled as Layers,
+  IconCirclePlusFilled as PlusCircle,
+  IconPlus as Plus,
+  IconAdjustmentsHorizontalFilled as SlidersHorizontal,
+  IconSparklesFilled as Sparkles,
+  IconWandFilled as Wand2,
+  IconX as X,
+  IconBoltFilled as Zap,
+} from '@tabler/icons-react';
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import React from 'react';
 import {

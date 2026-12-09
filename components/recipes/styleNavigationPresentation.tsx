@@ -1,27 +1,27 @@
 import {
-  Flash as Bolt,
-  Book as BookOpen,
-  Box3dCenter as Box,
-  Building,
-  Camera,
-  Movie as Clapperboard,
-  Gamepad as Gamepad2,
-  Heart,
-  MultiplePages as Layers,
-  MoonSat as MoonStars,
-  Palette,
-  EditPencil as PenTool,
-  Play,
-  Search,
-  Shirt,
-  ControlSlider as SlidersHorizontal,
-  Emoji as SmilePlus,
-  Sparks as Sparkles,
-  Star,
-  Shield as Sword,
-  Tv,
-  MagicWand as Wand2,
-} from 'iconoir-react';
+  IconBoltFilled as Bolt,
+  IconBookFilled as BookOpen,
+  IconCube as Box,
+  IconBuilding as Building,
+  IconCameraFilled as Camera,
+  IconMovieFilled as Clapperboard,
+  IconDeviceGamepad2Filled as Gamepad2,
+  IconHeartFilled as HeartSolid,
+  IconStack2Filled as Layers,
+  IconMoonStars as MoonStars,
+  IconPaletteFilled as Palette,
+  IconPencilFilled as PenTool,
+  IconPlayerPlayFilled as Play,
+  IconSearchFilled as Search,
+  IconShirtFilled as Shirt,
+  IconAdjustmentsHorizontalFilled as SlidersHorizontal,
+  IconMoodSmileFilled as SmilePlus,
+  IconSparklesFilled as Sparkles,
+  IconStarFilled as Star,
+  IconShieldFilled as Sword,
+  IconDeviceTvFilled as Tv,
+  IconWandFilled as Wand2,
+} from '@tabler/icons-react';
 import type React from 'react';
 import { getInstalledStylePackSummary } from '../../lib/installedStylePacks';
 import { STYLE_PACK_ACCENTS, type StylePackAccent } from '../../packages/shared/src/extensions';
@@ -171,7 +171,7 @@ export function getStyleCollectionIcon(icon: string, size = 18): React.ReactNode
     case 'sparkles':
       return <Sparkles width={size} height={size} />;
     case 'heart':
-      return <Heart width={size} height={size} fill="currentColor" />;
+      return <HeartSolid width={size} height={size} />;
     case 'clock':
       return <Star width={size} height={size} />;
     case 'camera':

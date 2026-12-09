@@ -1,7 +1,10 @@
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import React, { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react';
-import { NavArrowDown, MediaImage } from 'iconoir-react';
+import {
+  IconChevronDown as NavArrowDown,
+  IconPhotoFilled as MediaImage,
+} from '@tabler/icons-react';
 
 import type { RecipeAliasId } from '../../lib/recipeAliases';
 import { createRecipeDiscoveryProjection } from '../../lib/recipeDiscoveryProjection';

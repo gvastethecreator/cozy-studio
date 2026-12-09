@@ -2,7 +2,11 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { CozyLoader as LoaderCircle } from '../CozyMascot';
-import { Refresh as RefreshCw, Search, Trash } from 'iconoir-react';
+import {
+  IconRefresh as RefreshCw,
+  IconSearchFilled as Search,
+  IconTrashFilled as Trash,
+} from '@tabler/icons-react';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { useT } from '../../lib/i18n';
 import { AnimatePresence, MotionDiv } from '../../lib/gsapMotion';

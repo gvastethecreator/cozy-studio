@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { organizeWithUndo } from '../hooks/useCatalogOrganization';
 import React, { useEffect, useRef, useState } from 'react';
-import { Folder, Hashtag } from 'iconoir-react';
+import { IconFolderFilled as Folder, IconHash as Hashtag } from '@tabler/icons-react';
 import {
   useCatalogOrganization,
   summarizeOrganizeCounts,

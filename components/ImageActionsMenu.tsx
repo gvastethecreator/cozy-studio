@@ -1,21 +1,21 @@
 import React from 'react';
 import {
-  Copy,
-  DesignPencil as Brush,
-  Download,
-  Expand,
-  Heart,
-  HeartSolid,
-  PlusCircle,
-  Refresh,
-  Sparks,
-  Trash,
-  Folder,
-  Hashtag,
-  MediaImage,
-  Clock,
-  MagicWand,
-} from 'iconoir-react';
+  IconCopyFilled as Copy,
+  IconPencilFilled as Brush,
+  IconDownloadFilled as Download,
+  IconArrowsMaximize as Expand,
+  IconHeart as Heart,
+  IconHeartFilled as HeartSolid,
+  IconCirclePlusFilled as PlusCircle,
+  IconRefresh as Refresh,
+  IconSparklesFilled as Sparks,
+  IconTrashFilled as Trash,
+  IconFolderFilled as Folder,
+  IconHash as Hashtag,
+  IconPhotoFilled as MediaImage,
+  IconClockFilled as Clock,
+  IconWandFilled as MagicWand,
+} from '@tabler/icons-react';
 import type { GeneratedImageWithConfig } from '../types';
 import {
   Menu,

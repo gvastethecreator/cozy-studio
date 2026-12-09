@@ -2,13 +2,13 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import React from 'react';
 import {
-  Xmark as X,
-  User,
-  Download,
-  Database,
-  MultiplePages as Layers,
-  Computer as HardDrive,
-} from 'iconoir-react';
+  IconX as X,
+  IconUserFilled as User,
+  IconDownloadFilled as Download,
+  IconDatabaseFilled as Database,
+  IconStack2Filled as Layers,
+  IconDeviceDesktopFilled as HardDrive,
+} from '@tabler/icons-react';
 import type { Workspace } from '../types';
 
 interface DashboardModalProps {

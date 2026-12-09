@@ -49,12 +49,12 @@ The product calls these Workflows. The MCP tool and field names remain `studio_r
 
 `studio_generate` makes single images. Send these requests to the Studio UI and tell the user why.
 
-| Work                           | Why it stays in the UI                                                              |
-| ------------------------------ | ----------------------------------------------------------------------------------- |
-| Sprite Atlas runs              | A run coordinates row prompts, layout guides, extraction and QA across many frames. |
-| Animation Sequence runs        | A run builds frames one by one, with a correction flow and GIF export.              |
-| Masked edits                   | `studio_generate` has no mask input. Use the image editor in Studio.                |
-| Component Studio (TCG layouts) | It composes and exports a PNG in the UI. No MCP tool drives it.                     |
+| Work                                      | Why it stays in the UI                                                              |
+| ----------------------------------------- | ----------------------------------------------------------------------------------- |
+| Sprite Atlas runs                         | A run coordinates row prompts, layout guides, extraction and QA across many frames. |
+| Animation Sequence runs                   | A run builds frames one by one, with a correction flow and GIF export.              |
+| Masked edits                              | `studio_generate` has no mask input. Use the image editor in Studio.                |
+| Component Studio (pack component layouts) | It composes and exports a PNG in the UI. No MCP tool drives it.                     |
 
 A UI-only workflow returns 400 "This workflow needs its run in the Studio UI (Workflows). studio_generate makes single images."
 

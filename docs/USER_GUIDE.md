@@ -11,7 +11,7 @@ An invalid or empty filename template blocks Save and stays visible in the foote
 | Section                | Use it for                                                                    |
 | ---------------------- | ----------------------------------------------------------------------------- |
 | Creation & startup     | Language, startup workflow, workflow for new workspaces and style defaults    |
-| Appearance & layout    | Theme, accent, motion and panel positions                                     |
+| Appearance & layout    | Theme, accent, surface saturation, UI sounds, motion and panel positions      |
 | Accounts & models      | Sign in, provider selection and model execution defaults                      |
 | Files & naming         | Generated image destination, subfolders and filename templates                |
 | Data folder & imports  | Scan external images; export and import Library ZIPs with images and metadata |
@@ -184,11 +184,13 @@ Studio loads styles only from installed style packs. Settings → Styles & workf
 - To add sources, set `STUDIO_EXTENSION_REMOTE_SOURCES=owner/repo,owner/repo`. A private source also needs `COZY_STYLES_GITHUB_TOKEN` in `.env.local`.
 - To use packs built on this machine, point `STUDIO_EXTENSION_SOURCES` at their build folder.
 
+- To pick a specific starter pack on first run instead of the source's `default: true` entry, set `STUDIO_DEFAULT_STYLE_PACK` in `.env.local`.
+
 If someone shares a private pack hub with you, open **Private packs** in the same panel. Enter its link and password, and select **Unlock**. Studio checks the password with the hub and lists the hub's packs under **Get more packs**. **Forget** removes the hub. Studio keeps the password in a private file next to its sign-in tokens, not in Studio Settings.
 
 Each pack downloads with small thumbnails. Tick **Full-quality cards** to also download its large sample cards. An update keeps the cards you already have. After you install or remove a pack, reload Studio to see the change in Styles.
 
-Essentials copies its styles from the full packs. When you install a full pack, Studio hides the matching Essentials copies, so a style never shows twice. Collections list only the collections that your installed packs add styles to.
+When a starter or compilation pack copies styles from full packs (`copiedFrom`), installing the full pack hides the matching duplicate copies so a style never shows twice. Editorial collections, category display names, pack icons and themes come declaratively from your installed packs, and collections list only what your installed packs contribute.
 
 ## Providers
 
@@ -252,7 +254,7 @@ Open the workflow picker in Create to switch between image, character, camera, a
 
 - Timeline Frame prepares neighboring storyboard frames. Animation Sequence owns frame sequences and GIF export.
 - Character views share the source character within a workspace. Each keeps its own action, prompt, appearance, format and background drafts.
-- The style catalog also holds the Medieval and TCG visual catalogs. The TCG finishes, layouts and crossover recipes open in Component Studio. It exports a digital PNG composition and does not certify a physical print process.
+- Style packs that ship declarative component atlases (`files.components`) open their finishes, layouts and recipes in Component Studio. It exports a digital PNG composition and does not certify a physical print process.
 
 ### Prompt Wizard
 

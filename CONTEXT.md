@@ -185,8 +185,8 @@ Pack-scoped runtime view of style thumbnail asset URLs derived from style manife
 _Avoid_: thumbnail import glob, eager global image map, style data source
 
 **Style Pack Manifest**:
-Lightweight grouping record for style pack metadata, categories, ordering, and references to Style Preset Manifests.
-_Avoid_: monolithic preset pack, category dump, generated style bundle
+Lightweight grouping record for style pack metadata, categories, ordering, presentation (`icon`, `accent`, `displayOrder`, `displayTitle`, `categoryDisplayNames`, `categoryIcons`, `collectionFamilies`, `collections`), optional declarative `files.components`, and references to Style Preset Manifests.
+_Avoid_: monolithic preset pack, category dump, generated style bundle, hardcoded Studio catalog tables
 
 **Project Style Pack**:
 Private style pack made for one project, such as one game. Its Style Pack Manifest sets `project.name`. Studio lists it under Projects in the style explorer, outside the style collections, and suggests it to Workspaces whose name holds that project name.
@@ -197,7 +197,7 @@ The style packs, pack categories and single presets that the user links to one W
 _Avoid_: style defaults, workspace styles preset, auto-applied styles
 
 **Cozy Extension**:
-Versioned declarative content package, such as a style pack, installed from an Extension Source. It holds data and images, never code that Studio runs.
+Versioned declarative content package, such as a style pack, installed from an Extension Source. It holds data, presentation metadata, optional declarative component atlases, and images — never code that Studio runs. Studio stays strictly catalog-agnostic (ADR 0011) and owns only personal scopes (`my_styles`, `favorites`, `recent`, `workspace_styles`) plus generic fallbacks.
 _Avoid_: plugin, runtime module, code extension
 
 **Extension Source**:
@@ -355,7 +355,7 @@ _Avoid_: direct repair command, secret-printing audit, destructive storage scan
 - The **Codex Product Runtime** powers interactive Codex jobs. The **Codex Automation Surface** supports non-interactive maintenance workflows.
 - A **Style Search Projection** is derived from **Style Preset Manifests** and **Style Pack Manifests**.
 - A **Style Pack Manifest** groups many **Style Preset Manifests** without owning all preset content inline.
-- An **Extension Source** offers many **Cozy Extensions**. A style-pack extension carries one **Style Pack Manifest** and its **Style Preset Manifests**.
+- An **Extension Source** offers many **Cozy Extensions**. A style-pack extension carries one **Style Pack Manifest** (including its declarative presentation, editorial collection contributions, and optional component atlases) and its **Style Preset Manifests**. Studio merges them at runtime without hardcoding catalog entries.
 - A **Workspace** has one **Workspace Style Scope**, which may be empty. It links by pack id, so it can name packs that are not installed; Studio then says so and keeps the link.
 - A **Local Generation Run** creates one or more **Persistent Jobs** and returns their catalog-derived image results.
 - **Local Studio Sync** mirrors **Persistent Jobs** and requests scoped **Image Catalog** reconciliation.

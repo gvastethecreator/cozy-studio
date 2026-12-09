@@ -20,7 +20,7 @@
 
 ## What you get
 
-- **Styles catalog.** Browse installed presets by pack or category, find filters by typing, and resize the preview next to the grid. Mix up to five styles in Default Create, or add a preset's visual directions to any workflow prompt. Essentials, a curated pack of about 100 styles, installs on first start.
+- **Styles catalog.** Browse installed presets by pack or category, find filters by typing, and resize the preview next to the grid. Mix up to five styles in Default Create, or add a preset's visual directions to any workflow prompt. When a configured extension source marks a starter pack as default, Studio installs it on first start.
 - **Prompt Wizard (optional module, off by default).** Turn it on in Settings → Styles & workflows. It reads a reference image into a technical sheet, a report and prompts for the pieces it contains, in image or video format. It compares a result with its reference, turns an analysis into a Cozy style, and generates through Cozy, filing results in the `Prompt Wizard` workspace. Open it from the Studio toolbar or at `/prompt-wizard.html`.
 - **Your ChatGPT plan, no API key.** Sign in from Studio Settings and generate with GPT Image models over ChatGPT's own HTTP path. You do not need `OPENAI_API_KEY`, and ordinary jobs do not start `codex app-server`.
 - **Files you can find.** Images go to a `Cozy Studio` folder in your Pictures folder, all in one place, named `{timestampUtc}_{generation}_{style}_{prompt}`, for example `2026-10-03_183042Z_000127_kodak-portra-400_retired-lighthouse-keeper-selling-handmade-kites.png`. Sorting by name follows the generation date, time and sequence.

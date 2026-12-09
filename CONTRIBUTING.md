@@ -23,6 +23,7 @@ In VS Code, open **Terminal → Run Task**. The tracked tasks are Dev, Test, Che
 - Provider execution and credentials stay behind backend adapters. A unit test or preflight does not authorize a live generation.
 - Use isolated temporary Studio data folders in tests. Never change a real user's data to validate a code change.
 - Keep user images, logs, SQLite databases, Studio data folders, `.env.local`, scratch captures and secrets out of Git. Reviewed product assets and documentation screenshots stay at their tracked locations.
+- Style packs are external declarative extensions ([ADR 0011](docs/adr/0011-declarative-extensions-and-style-pack-sources.md)). Keep `cozy-studio` strictly catalog-agnostic: never add concrete style pack IDs, editorial collections, category display names, pack icons/themes, or private project names to production code, tests, docs, or commits. Use synthetic fixture IDs in tests.
 - Document new environment variables in `.env.example` and in the relevant user or contributor guide. Document public scripts in [Tooling](docs/TOOLING.md).
 - For dependency work, follow [Dependencies](docs/DEPENDENCIES.md). Do not update packages as part of an unrelated fix.
 - Preserve unrelated work and existing product contracts.

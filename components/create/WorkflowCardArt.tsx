@@ -87,3 +87,7 @@ export function WorkflowCardArt({ id }: { id: PreferredWorkflow }) {
 export function WorkflowCardDescription({ id }: { id: PreferredWorkflow }) {
   return <>{WORKFLOW_CARDS[id].description}</>;
 }
+
+export function workflowCardDescription(id: PreferredWorkflow): string {
+  return WORKFLOW_CARDS[id].description;
+}

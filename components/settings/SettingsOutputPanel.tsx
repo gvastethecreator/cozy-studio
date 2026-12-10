@@ -23,6 +23,7 @@ import {
 import type { StudioOutputOrganizationSettings } from '../../packages/shared/src/studioSettings';
 import { useT } from '../../lib/i18n';
 import { applyWorkspaceFolders } from '../../services/studio-api/catalog';
+import { FolderPicker } from '../FolderPicker';
 import { SettingsGroup, SettingsRow } from './SettingsLayout';
 
 const NAME_PRESETS = [
@@ -115,6 +116,12 @@ export function SettingsOutputPanel({
             onChange={(event) =>
               onChange((current) => ({ ...current, outputDirectory: event.target.value }))
             }
+          />
+          <FolderPicker
+            purpose="images"
+            allowTyping={false}
+            value={value.outputDirectory}
+            onPick={(outputDirectory) => onChange((current) => ({ ...current, outputDirectory }))}
           />
         </SettingsRow>
         <SettingsRow id="workspaceFolders">

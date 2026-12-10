@@ -908,6 +908,14 @@ describe('Studio MCP boundary', () => {
       probe: { path: '/api/onboarding/probe' },
       readiness: { path: '/api/readiness' },
       chatgptAuth: { path: '/api/auth/codex' },
+      progress: { lastStep: 'welcome', skipped: [] },
+      steps: [
+        { id: 'library', state: 'todo' },
+        { id: 'providers', state: 'todo' },
+        { id: 'styles', state: 'todo' },
+        { id: 'workflows', state: 'todo' },
+        { id: 'agents', state: 'todo' },
+      ],
     });
     for (const name of ['studio_settings', 'studio_available_extensions', 'studio_updates'])
       expect((await call(name)).status).toBe(200);

@@ -6,7 +6,7 @@ For installation and your first image, start with the [README](../README.md#quic
 
 Open Settings from the app header. Settings starts in **Creation & startup**. Search opens the matching section and focuses its control. Changes apply when you select **Save**. **Discard** restores the saved values, including the theme, accent and motion previews. Refreshing diagnostics keeps your unsaved edits.
 
-An invalid or empty filename template blocks Save and stays visible in the footer from any section. **Fix filename template** returns to the field. Provider settings and the onboarding **Connections** open **Accounts & models**.
+An invalid or empty filename template blocks Save and stays visible in the footer from any section. **Fix filename template** returns to the field. Provider settings and the setup guide's **Open in Settings** open **Accounts & models**.
 
 | Section                | Use it for                                                                    |
 | ---------------------- | ----------------------------------------------------------------------------- |
@@ -155,7 +155,9 @@ Save copies in the current output folder and Library, or prepare a download (a Z
 
 ### Change storage locations
 
-Onboarding shows the actual images destination. Studio uses the Pictures folder that your OS reports. To use another images folder for new jobs, change it in Settings → Files & naming. Existing files do not move.
+The setup guide walks through the Library, a way to generate, styles, workflows and agent access. Only the Library is required, progress is saved, and you can reopen it from **Help** in the navigation rail or **Settings → General → Setup guide**.
+
+The setup guide shows the actual images destination. Studio uses the Pictures folder that your OS reports. To use another images folder for new jobs, change it in Settings → Files & naming. Existing files do not move.
 
 To group new images by workspace, turn on **Use workspace as the top folder** in Settings → Files & naming and save. Studio adds a workspace subfolder inside the selected output directory, before any other folder levels. Jobs already in the queue keep the destination captured when they were submitted.
 

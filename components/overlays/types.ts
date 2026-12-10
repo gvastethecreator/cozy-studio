@@ -1,6 +1,4 @@
 import type {
-  ChatgptUsageCopy,
-  HealthResponse,
   EditableStudioSettings,
   EditableStudioSettingsPatch,
   ExternalOutputSourcesResponse,
@@ -8,15 +6,14 @@ import type {
   GenerationProviderCapabilitiesResponse,
   GenerationProviderRuntimePreflightResponse,
   JobDetailResponse,
-  LocalCodexSessionResponse,
-  OnboardingProbe,
   RegisterExternalOutputSourceInput,
-  StudioReadinessSnapshot,
   StorageMaintenanceAuditReport,
   StorageMaintenanceCompactResult,
   StorageMaintenanceThumbnailBackfillResult,
   ToolingLogsPruneResult,
 } from '../../packages/shared/src';
+import type { StudioOnboardingController } from '../../hooks/useStudioOnboarding';
+import type { ChatgptUsageCopy } from '../../packages/shared/src/chatgptUsage';
 import type {
   Attachment,
   GeneratedImageWithConfig,
@@ -65,11 +62,7 @@ export interface StudioImageOverlaysProps {
 export interface StudioSystemOverlayFlags {
   isChatPanelOpen: boolean;
   isLoadingSelectedJob: boolean;
-  isCheckingOnboarding: boolean;
-  isDesktopRuntime: boolean;
   isOnboardingOpen: boolean;
-  isOnboardingReady: boolean;
-  isStartingAppServer: boolean;
   isSettingsModalOpen: boolean;
   isLoadingSettings: boolean;
   isSavingSettings: boolean;
@@ -98,17 +91,9 @@ export interface StudioSystemOverlaysProps {
   isGenerating: boolean;
   activeProviderId: string;
   handleExportLegacyWorkspaceSnapshot: () => void;
-  apiBase: string;
-  onboardingError: string | null;
-  onboardingHealth: HealthResponse | null;
-  onboardingProbe: OnboardingProbe | null;
-  localCodexSession: LocalCodexSessionResponse | null;
+  onboarding: StudioOnboardingController;
   chatgptUsage: ChatgptUsageCopy | null;
-  readiness: StudioReadinessSnapshot;
-  closeOnboarding: () => void;
-  completeOnboarding: () => void;
-  refreshOnboardingHealth: () => void;
-  ensureAppServer: () => void;
+  openStudioView: (view: 'recipes' | 'studio') => void;
   settingsModule: {
     close: () => void;
     open: () => void;

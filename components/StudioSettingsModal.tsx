@@ -99,6 +99,7 @@ interface StudioSettingsModalProps {
   onExportLegacyWorkspaceSnapshot: () => void;
   isOpen: boolean;
   onClose: () => void;
+  onOpenSetup?: () => void;
   onOpenChangeComplete?: (open: boolean) => void;
   settings: EditableStudioSettings | null;
   libraryDir: string | null;
@@ -195,7 +196,11 @@ function SettingsDomainContent({
       return (
         <fieldset disabled={formDisabled} className="min-w-0">
           <legend className="sr-only">{domainLabel}</legend>
-          <SettingsGeneralPanel value={formState} onChange={setFormState} />
+          <SettingsGeneralPanel
+            value={formState}
+            onChange={setFormState}
+            onOpenSetup={hasChanges ? undefined : modal.onOpenSetup}
+          />
         </fieldset>
       );
     case 'appearance':

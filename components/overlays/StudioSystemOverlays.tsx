@@ -8,8 +8,8 @@ import { getMountedSystemSurfaceKeys } from './studioSystemOverlaysUtils';
 import { useRuntimeLogs } from '../../contexts/RuntimeLogContext';
 import { requestStudioSettingsDomain } from '../../lib/studioSettingsDomains';
 
-const OnboardingModal = React.lazy(() =>
-  import('../OnboardingModal').then((m) => ({ default: m.OnboardingModal })),
+const OnboardingWizard = React.lazy(() =>
+  import('../onboarding/OnboardingWizard').then((m) => ({ default: m.OnboardingWizard })),
 );
 const StudioSettingsModal = React.lazy(() =>
   import('../StudioSettingsModal').then((m) => ({ default: m.StudioSettingsModal })),
@@ -19,15 +19,7 @@ const StudioChatPanel = React.lazy(() =>
 );
 
 export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
-  flags: {
-    isChatPanelOpen,
-    isCheckingOnboarding,
-    isDesktopRuntime,
-    isOnboardingOpen,
-    isOnboardingReady,
-    isStartingAppServer,
-    isSettingsModalOpen,
-  },
+  flags: { isChatPanelOpen, isOnboardingOpen, isSettingsModalOpen },
   closeChatPanel,
   mergedLogs: backendMergedLogs,
   workspaces,
@@ -36,17 +28,8 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
   isGenerating,
   activeProviderId,
   handleExportLegacyWorkspaceSnapshot,
-  apiBase,
-  onboardingError,
-  onboardingHealth,
-  onboardingProbe,
-  localCodexSession,
-  chatgptUsage,
-  readiness,
-  closeOnboarding,
-  completeOnboarding,
-  refreshOnboardingHealth,
-  ensureAppServer,
+  onboarding,
+  openStudioView,
   settingsModule,
 }) => {
   const {
@@ -110,7 +93,7 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
   return (
     <AnimatePresence>
       {presentSurfaces.includes('onboarding') ? (
-        <ErrorBoundary fallbackMessage="Could not load setup." onDismiss={closeOnboarding}>
+        <ErrorBoundary fallbackMessage="Could not load setup." onDismiss={onboarding.close}>
           <Suspense
             fallback={
               <LazySurfaceFallback
@@ -119,40 +102,15 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
               />
             }
           >
-            <OnboardingModal
-              apiBase={apiBase}
-              error={onboardingError}
-              health={onboardingHealth}
-              probe={onboardingProbe}
-              localCodexSession={localCodexSession}
-              chatgptUsage={chatgptUsage}
-              readiness={readiness}
-              status={
-                isOnboardingReady
-                  ? 'ready'
-                  : isCheckingOnboarding
-                    ? 'checking'
-                    : isStartingAppServer
-                      ? 'starting'
-                      : 'idle'
-              }
-              isDesktopRuntime={isDesktopRuntime}
-              isOpen={isOnboardingOpen}
+            <OnboardingWizard
+              controller={onboarding}
               onOpenChangeComplete={(open) => completed('onboarding', open)}
-              onClose={closeOnboarding}
-              onComplete={completeOnboarding}
-              onRefresh={refreshOnboardingHealth}
-              onStartAppServer={ensureAppServer}
-              onOpenSettings={() => {
-                requestStudioSettingsDomain('providers');
+              onOpenSettings={(section) => {
+                requestStudioSettingsDomain(section);
                 settingsModule.open();
-                closeOnboarding();
+                onboarding.close();
               }}
-              onOpenStylePacks={() => {
-                requestStudioSettingsDomain('styles');
-                settingsModule.open();
-                closeOnboarding();
-              }}
+              onOpenStudioView={openStudioView}
             />
           </Suspense>
         </ErrorBoundary>
@@ -172,6 +130,10 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
               isOpen={isSettingsModalOpen}
               onOpenChangeComplete={(open) => completed('settings', open)}
               onClose={closeSettings}
+              onOpenSetup={() => {
+                closeSettings();
+                onboarding.open({ step: 'welcome' });
+              }}
               settings={settings}
               libraryDir={settingsLibraryDir}
               isLoading={isLoadingSettings}

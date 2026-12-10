@@ -66,8 +66,11 @@ import {
   type CodexExecutionTransport,
 } from '../packages/shared/src/codexExecutionContract';
 import type { EditableStudioSettings } from '../packages/shared/src/studioSettings';
+import type { GenerationProviderCapability } from '../packages/shared/src/providerCapabilities';
+import type { SetupReminderChipProps } from '../components/shell/SetupReminderChip';
 
 const EMPTY_RUNTIME_LOGS: LogEntry[] = [];
+const EMPTY_PROVIDERS: GenerationProviderCapability[] = [];
 
 export interface StudioShellController {
   history: ReturnType<typeof useStudioCatalogController>['historyCatalog'];
@@ -86,6 +89,7 @@ export interface StudioShellController {
     props: HeaderToolbarProps;
     providerUsage: ReturnType<typeof useStudioRuntime>['status']['diagnostics']['providerUsage'];
     runtimeDetails: RuntimeStatusDetails;
+    setupReminder: SetupReminderChipProps | null;
   };
   support: {
     isOpen: boolean;
@@ -272,6 +276,7 @@ export function useStudioShell(): StudioShellController {
     activeCatalog,
     historyCatalog,
     workspaceSummaries,
+    areWorkspaceSummariesLoaded,
     trashSummary,
     catalogVisualGroupCount,
     queueResults,
@@ -325,7 +330,16 @@ export function useStudioShell(): StudioShellController {
     logs: EMPTY_RUNTIME_LOGS,
     log,
     addToast,
-    shouldAutoOpen: workspaceSummaries.length === 0 && route.view === 'studio',
+    // An empty Studio lands on Create, which can redirect before the setup facts have loaded.
+    shouldAutoOpen:
+      areWorkspaceSummariesLoaded &&
+      workspaceSummaries.length === 0 &&
+      (route.view === 'studio' || route.view === 'recipes'),
+    setup: {
+      settings: studioSettings.data.settingsDomain.settings,
+      saveSettings: studioSettings.data.settingsDomain.patch,
+      providers: studioSettings.data.providerDomain.capabilities?.providers ?? EMPTY_PROVIDERS,
+    },
     onCatalogChanged: refreshCatalogs,
   });
   const queueCounts = useMemo(() => {
@@ -816,22 +830,9 @@ export function useStudioShell(): StudioShellController {
           mergedLogs: studioRuntime.activity.mergedLogs,
           studioJobs: studioRuntime.activity.studioJobs,
           onboarding: {
-            apiBase: studioRuntime.onboarding.apiBase,
-            error: studioRuntime.onboarding.error,
-            health: studioRuntime.onboarding.health,
-            probe: studioRuntime.onboarding.probe,
-            localCodexSession: studioRuntime.status.localCodexSession,
+            controller: studioRuntime.onboarding,
+            openStudioView: (view) => handleViewChange(view),
             chatgptUsage: chatgptUsageCopy,
-            readiness: studioRuntime.status.readiness,
-            isChecking: studioRuntime.onboarding.isChecking,
-            isDesktopRuntime: studioRuntime.onboarding.isDesktopRuntime,
-            isOpen: studioRuntime.onboarding.isOpen,
-            isReady: studioRuntime.onboarding.isReady,
-            isStartingAppServer: studioRuntime.onboarding.isStartingAppServer,
-            close: studioRuntime.onboarding.close,
-            complete: studioRuntime.onboarding.complete,
-            refreshHealth: studioRuntime.onboarding.refreshHealth,
-            ensureAppServer: studioRuntime.onboarding.ensureAppServer,
           },
         },
         activity: {
@@ -896,22 +897,9 @@ export function useStudioShell(): StudioShellController {
       viewState.overlays.chat.close,
       studioRuntime.activity.mergedLogs,
       studioRuntime.activity.studioJobs,
-      studioRuntime.onboarding.apiBase,
-      studioRuntime.onboarding.error,
-      studioRuntime.onboarding.health,
-      studioRuntime.onboarding.probe,
-      studioRuntime.status.localCodexSession,
+      studioRuntime.onboarding,
+      handleViewChange,
       chatgptUsageCopy,
-      studioRuntime.status.readiness,
-      studioRuntime.onboarding.isChecking,
-      studioRuntime.onboarding.isDesktopRuntime,
-      studioRuntime.onboarding.isOpen,
-      studioRuntime.onboarding.isReady,
-      studioRuntime.onboarding.isStartingAppServer,
-      studioRuntime.onboarding.close,
-      studioRuntime.onboarding.complete,
-      studioRuntime.onboarding.refreshHealth,
-      studioRuntime.onboarding.ensureAppServer,
       activitySession.selection.selectedJobDetail,
       activitySession.selection.isLoadingSelectedJob,
       activitySession.selection.inspectJob,
@@ -1279,7 +1267,7 @@ export function useStudioShell(): StudioShellController {
       onCloseRecipe: handleCloseRecipe,
       onSelectRecipe: handleRecipeSelection,
       onOpenDashboard: () => handleNavViewChange('jobs'),
-      onOpenOnboarding: () => studioRuntime.onboarding.open(),
+      onOpenOnboarding: () => studioRuntime.onboarding.open({ step: 'welcome' }),
       onOpenSupport: () => setSupportOpen(true),
       onOpenChat: viewState.overlays.chat.open,
       onOpenTrash: handleOpenTrashView,
@@ -1486,6 +1474,11 @@ export function useStudioShell(): StudioShellController {
           stuckJobCount: queueCounts.stuckJobCount,
           lastJobError: queueCounts.lastJobError,
         },
+        setupReminder: studioRuntime.onboarding.reminder && {
+          reminder: studioRuntime.onboarding.reminder,
+          onOpen: (step) => studioRuntime.onboarding.open(step ? { step } : undefined),
+          onHide: studioRuntime.onboarding.hideReminder,
+        },
       },
       support: {
         isOpen: isSupportOpen,
@@ -1526,6 +1519,7 @@ export function useStudioShell(): StudioShellController {
       onMainClick,
       isUiChromeSuppressed,
       headerToolbarProps,
+      studioRuntime.onboarding,
       providerUsage,
       studioRuntime.status.diagnostics.statusItems,
       queueCounts.stuckJobCount,

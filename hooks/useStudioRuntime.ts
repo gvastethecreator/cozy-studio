@@ -1,10 +1,16 @@
 import { useCallback } from 'react';
 
 import type { LogEntry, Toast } from '../types';
+import type {
+  EditableStudioSettings,
+  EditableStudioSettingsPatch,
+  GenerationProviderCapability,
+} from '../packages/shared/src';
+import { buildCozyStudioSetupPrompt } from '../lib/onboardingSetupPrompt';
 import { buildStudioReadinessSnapshot } from '../lib/studioReadiness';
 import { buildStudioDiagnosticsSnapshot } from '../lib/studioDiagnostics';
 import { useLocalStudioSync } from './useLocalStudioSync';
-import { useStudioOnboarding } from './useStudioOnboarding';
+import { useStudioOnboarding, type StudioOnboardingController } from './useStudioOnboarding';
 import { useStudioReadiness } from './useStudioReadiness';
 import type { CatalogRefreshScope } from '../lib/catalogOperationResult';
 
@@ -13,6 +19,11 @@ interface UseStudioRuntimeProps {
   log: (message: string) => void;
   addToast: (message: string, type?: Toast['type'] | 'warning', duration?: number) => void;
   shouldAutoOpen: boolean;
+  setup: {
+    settings: EditableStudioSettings | null;
+    saveSettings: (patch: EditableStudioSettingsPatch) => Promise<boolean>;
+    providers: readonly GenerationProviderCapability[];
+  };
   onCatalogChanged?: (scope?: CatalogRefreshScope) => void;
 }
 
@@ -34,6 +45,7 @@ export function useStudioRuntime({
   log,
   addToast,
   shouldAutoOpen,
+  setup,
   onCatalogChanged,
 }: UseStudioRuntimeProps) {
   const sync = useLocalStudioSync({
@@ -48,13 +60,15 @@ export function useStudioRuntime({
     await readinessState.refresh();
   }, [readinessState.refresh]);
   const onboarding = useStudioOnboarding({
-    log,
     addToast,
     shouldAutoOpen,
     health: readinessState.health,
+    probe: readinessState.onboardingProbe,
     refreshHealth,
     healthError: readinessState.error,
     isCheckingHealth: readinessState.isRefreshing,
+    chatgptUsage: readinessState.chatgptSession?.usageStatus ?? null,
+    ...setup,
   });
 
   const readiness = buildStudioReadinessSnapshot({
@@ -70,6 +84,17 @@ export function useStudioRuntime({
     hasFetchedDiagnostics: readinessState.serverSnapshot !== null,
     isBackendConnected: sync.activity.isBackendConnected,
   });
+
+  const setupController: StudioOnboardingController = {
+    ...onboarding,
+    setupPrompt: buildCozyStudioSetupPrompt({
+      apiBase: onboarding.apiBase,
+      health: readinessState.health,
+      isDesktopRuntime: onboarding.runtime.isDesktop,
+      localCodexSession: readinessState.localCodexSession,
+      readiness,
+    }),
+  };
 
   const verifyCodexSession = useCallback(async () => {
     try {
@@ -102,22 +127,7 @@ export function useStudioRuntime({
       readiness,
       runtime: onboarding.runtime,
     },
-    onboarding: {
-      apiBase: onboarding.apiBase,
-      error: onboarding.error,
-      health: onboarding.health,
-      probe: readinessState.onboardingProbe,
-      isChecking: onboarding.isChecking,
-      isDesktopRuntime: onboarding.isDesktopRuntime,
-      isOpen: onboarding.isOpen,
-      isReady: onboarding.isReady,
-      isStartingAppServer: onboarding.isStartingAppServer,
-      open: onboarding.openOnboarding,
-      close: onboarding.closeOnboarding,
-      complete: onboarding.completeOnboarding,
-      refreshHealth: onboarding.refreshHealth,
-      ensureAppServer: onboarding.ensureAppServer,
-    },
+    onboarding: setupController,
     maintenance: {
       verifyCodexSession,
       refreshDiagnostics: readinessState.refresh,

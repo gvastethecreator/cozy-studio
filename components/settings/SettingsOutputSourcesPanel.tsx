@@ -25,6 +25,7 @@ import Tooltip from '../StudioTooltip';
 import { openStudioSettings } from '../../lib/studioSettingsDomains';
 import { updateComfyManualSettings } from '../../services/studio-api/outputSources';
 import { StudioApiError } from '../../services/studio-api/http';
+import { FolderPicker } from '../FolderPicker';
 
 interface SettingsOutputSourcesPanelProps {
   outputSources: ExternalOutputSourcesResponse | null;
@@ -614,6 +615,7 @@ function ComfyManualSettingsForm({
             {t('settings.comfy.manual.folderHint')}
           </span>
         </label>
+        <FolderPicker purpose="comfy" allowTyping={false} value={folder} onPick={setFolder} />
         <label className="grid min-w-0 gap-1">
           <span className="text-[length:var(--wbp-label)] font-medium text-[color:var(--wb-ink)]">
             {t('settings.comfy.manual.url')}

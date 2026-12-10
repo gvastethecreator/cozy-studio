@@ -6,6 +6,7 @@ import {
   looksLikeAbsoluteLibraryPath,
   onboardingFactsFromHealth,
   parseOnboardingHostActionRequest,
+  parseOnboardingProgress,
   resolvePrimaryCta,
   type OnboardingFacts,
   type OnboardingPrimaryCta,
@@ -221,5 +222,19 @@ describe('parseOnboardingHostActionRequest', () => {
     expect(parseOnboardingHostActionRequest({ consent: true, action: 'codex exec' }).action).toBe(
       null,
     );
+  });
+});
+
+describe('parseOnboardingProgress', () => {
+  it('fills missing fields and rejects an unknown step', () => {
+    expect(parseOnboardingProgress({ skipped: ['styles'] })).toMatchObject({
+      version: 2,
+      finishedAt: null,
+      lastStep: 'welcome',
+      skipped: ['styles'],
+      visited: [],
+    });
+    expect(parseOnboardingProgress({ skipped: ['billing'] })).toBe(null);
+    expect(parseOnboardingProgress({ lastStep: 'billing' })).toBe(null);
   });
 });

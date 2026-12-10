@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { Exit, Schema } from 'effect';
-import type { EditableStudioSettings } from '../../../packages/shared/src';
+import { parseOnboardingProgress, type EditableStudioSettings } from '../../../packages/shared/src';
 
 interface SettingsRoutesDependencies {
   readSettings: () => EditableStudioSettings;
@@ -36,6 +36,18 @@ export function createSettingsRoutes({ readSettings, updateSettings }: SettingsR
           error: 'Invalid request body',
           code: 'invalid_request_body',
           reason: 'Settings patch must be a JSON object.',
+        },
+        400,
+      );
+    }
+
+    const { onboardingProgress } = decodedBody.value;
+    if (onboardingProgress !== undefined && !parseOnboardingProgress(onboardingProgress)) {
+      return c.json(
+        {
+          error: 'Invalid request body',
+          code: 'invalid_request_body',
+          reason: 'onboardingProgress has an unknown step or a wrong shape.',
         },
         400,
       );

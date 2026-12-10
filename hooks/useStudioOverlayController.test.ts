@@ -5,6 +5,7 @@ import {
   buildStudioOverlayController,
   buildStudioShellOverlayController,
 } from './useStudioOverlayController';
+import type { StudioOnboardingController } from './useStudioOnboarding';
 import { toShellActivityJob } from '../lib/shellActivityJob';
 
 describe('buildStudioOverlayController', () => {
@@ -99,34 +100,9 @@ describe('buildStudioOverlayController', () => {
         },
       },
       onboarding: {
-        apiBase: 'http://localhost:17223',
-        error: null,
-        health: null,
-        probe: null,
-        localCodexSession: null,
+        controller: { isOpen: true } as StudioOnboardingController,
+        openStudioView: (view) => calls.push(`openView:${view}`),
         chatgptUsage: null,
-        readiness: {
-          stage: 'checking',
-          isReady: false,
-          nextAction: null,
-          title: 'Desktop runtime checking',
-          description:
-            'Refreshing backend health, app-server diagnostics, and the Local Codex Session.',
-          checks: [],
-        },
-        isChecking: false,
-        isDesktopRuntime: false,
-        isOpen: true,
-        isReady: false,
-        isStartingAppServer: false,
-        close: () => calls.push('closeOnboarding'),
-        complete: () => calls.push('completeOnboarding'),
-        refreshHealth: () => {
-          calls.push('refreshOnboardingHealth');
-        },
-        ensureAppServer: () => {
-          calls.push('ensureAppServer');
-        },
       },
       isSettingsModalOpen: false,
       settingsModule: {
@@ -240,11 +216,8 @@ describe('buildStudioOverlayController', () => {
     expect(controller.systemOverlays.imagesCount).toBe(2);
     expect(controller.systemOverlays.visualGroupsCount).toBe(3);
 
-    controller.systemOverlays.closeOnboarding();
-    controller.systemOverlays.completeOnboarding();
+    controller.systemOverlays.openStudioView('recipes');
     controller.systemOverlays.closeChatPanel();
-    controller.systemOverlays.refreshOnboardingHealth();
-    controller.systemOverlays.ensureAppServer();
     controller.systemOverlays.settingsModule.close();
     controller.systemOverlays.handleExportLegacyWorkspaceSnapshot();
     void controller.systemOverlays.settingsModule.settingsDomain.refresh();
@@ -253,12 +226,8 @@ describe('buildStudioOverlayController', () => {
 
     expect(calls).toEqual([
       'transition',
-      'closeOnboarding',
-      'transition',
-      'completeOnboarding',
+      'openView:recipes',
       'closeChat',
-      'refreshOnboardingHealth',
-      'ensureAppServer',
       'closeSettings',
       'exportLegacyWorkspaceSnapshot',
       'refreshSettings',
@@ -322,105 +291,9 @@ describe('buildStudioOverlayController', () => {
         mergedLogs: [],
         studioJobs: [],
         onboarding: {
-          apiBase: 'http://localhost:17223',
-          error: null,
-          health: {
-            ok: true,
-            checkedAt: '2026-05-27T00:00:00.000Z',
-            libraryDir: 'D:/from-onboarding',
-            runtime: {
-              platform: 'win32',
-              arch: 'x64',
-              bunVersion: '1.3.13',
-              nodeVersion: '22.15.0',
-              cwd: 'D:/cozy-studio',
-              envLocalPath: 'D:/cozy-studio/.env.local',
-              envLocalPresent: true,
-            },
-            config: {
-              serverPort: 17223,
-              codexWsPort: 17224,
-            },
-            library: {
-              exists: true,
-              writable: true,
-              readmePresent: true,
-              missingFolders: [],
-            },
-            codexCli: {
-              available: true,
-              version: '1.0.0',
-              command: 'codex',
-            },
-            codexRuntime: {
-              status: 'ready',
-              canRunJobs: true,
-              checkedAt: '2026-05-27T00:00:00.000Z',
-              selectedExecutable: 'codex',
-              selectedCommand: 'codex --version',
-              selectedVersion: 'codex-cli 1.0.0',
-              selectedVersionNumber: '1.0.0',
-              appServerSupported: true,
-              recommendedAction: 'Codex Product Runtime is ready.',
-              issues: [],
-              candidates: [],
-            },
-            appServer: {
-              running: true,
-              wsUrl: 'ws://127.0.0.1:17224',
-              pid: 1234,
-              lastExitCode: null,
-              lastExitAt: null,
-              lastInvocation: null,
-              lastStartAt: null,
-              lastStartError: null,
-              lastEnsureAt: null,
-              lastEnsureReason: null,
-            },
-            checks: {
-              libraryReady: true,
-              codexReady: true,
-              onboardingReady: true,
-            },
-            worker: {
-              maxConcurrentJobs: 1,
-              activeWorkerCount: 0,
-              queuedJobs: 0,
-              trackedJobs: 0,
-              providerLimits: {},
-              activeByProvider: {},
-              waiting: [],
-              stopping: false,
-            },
-          },
-          probe: null,
-          localCodexSession: null,
+          controller: { isOpen: false } as StudioOnboardingController,
+          openStudioView: () => {},
           chatgptUsage: null,
-          readiness: {
-            stage: 'checking',
-            isReady: false,
-            nextAction: null,
-            title: 'Checking',
-            description: 'Checking runtime',
-            checks: [],
-          },
-          isChecking: false,
-          isDesktopRuntime: false,
-          isOpen: false,
-          isReady: false,
-          isStartingAppServer: false,
-          close: () => {
-            calls.push('closeOnboarding');
-          },
-          complete: () => {
-            calls.push('completeOnboarding');
-          },
-          refreshHealth: () => {
-            calls.push('refreshOnboardingHealth');
-          },
-          ensureAppServer: () => {
-            calls.push('ensureAppServer');
-          },
         },
       },
       activity: {

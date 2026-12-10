@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildOnboardingProbe, detectCloudSyncLibraryPath } from '../packages/shared/src';
 import {
@@ -82,20 +80,5 @@ describe('in-app Setup form', () => {
       initLibrary: true,
       installDeps: true,
     });
-  });
-});
-
-describe('OnboardingModal Setup surface', () => {
-  it('wires consent-gated in-app Setup and does not add a second generate folder', () => {
-    const onboardingSource = readFileSync(
-      path.join(import.meta.dirname, '..', 'components', 'OnboardingModal.tsx'),
-      'utf8',
-    );
-    expect(onboardingSource).toContain('runOnboardingSetup');
-    expect(onboardingSource).toContain('inAppSetupCanSubmit');
-    expect(onboardingSource).toContain('Studio data folder path');
-    expect(onboardingSource).not.toMatch(/preferredOutputPath/);
-    expect(onboardingSource).not.toMatch(/Preferred Output Path/);
-    expect(onboardingSource).not.toMatch(/External folder to scan/);
   });
 });

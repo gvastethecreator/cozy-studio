@@ -6,6 +6,11 @@ import { isRecord } from './types';
 import type { RepositoryUpdateChannel } from './repositoryUpdates';
 import { isCodexHttpImageModel, type CodexHttpImageModel } from './codexExecutionContract';
 import { isChatgptCreditSpendPolicy, type ChatgptCreditSpendPolicy } from './chatgptUsage';
+import {
+  createDefaultOnboardingProgress,
+  parseOnboardingProgress,
+  type OnboardingProgress,
+} from './onboardingContracts';
 
 const EDITABLE_STUDIO_SETTINGS_VERSION = 'editable-studio-settings/v2' as const;
 
@@ -65,6 +70,8 @@ export interface EditableStudioSettings {
   autoTagGenerated: boolean;
   /** Optional workflow modules the user turned off (ADR 0011). */
   disabledWorkflowModules: WorkflowModuleId[];
+  /** Where the user is in the guided setup. */
+  onboardingProgress: OnboardingProgress;
   showWorkspaceHistoryInCarousel: boolean;
   preferredLibraryId: string | null;
   preferredOutputPath: string | null;
@@ -99,6 +106,7 @@ export interface EditableStudioSettingsPatch {
   intentionalStylesV1?: boolean;
   autoTagGenerated?: boolean;
   disabledWorkflowModules?: WorkflowModuleId[];
+  onboardingProgress?: OnboardingProgress;
   showWorkspaceHistoryInCarousel?: boolean;
   preferredLibraryId?: string | null;
   preferredOutputPath?: string | null;
@@ -231,6 +239,7 @@ export function createDefaultEditableStudioSettings(): EditableStudioSettings {
     intentionalStylesV1: false,
     autoTagGenerated: true,
     disabledWorkflowModules: [],
+    onboardingProgress: createDefaultOnboardingProgress(),
     showWorkspaceHistoryInCarousel: true,
     preferredLibraryId: null,
     preferredOutputPath: null,
@@ -345,6 +354,8 @@ export function sanitizeEditableStudioSettingsPatch(value: unknown): EditableStu
   if (typeof value.autoTagGenerated === 'boolean') {
     patch.autoTagGenerated = value.autoTagGenerated;
   }
+  const onboardingProgress = parseOnboardingProgress(value.onboardingProgress);
+  if (onboardingProgress) patch.onboardingProgress = onboardingProgress;
   if (preferredLibraryId !== undefined) patch.preferredLibraryId = preferredLibraryId;
   if (preferredOutputPath !== undefined) patch.preferredOutputPath = preferredOutputPath;
   if (outputOrganization) patch.outputOrganization = outputOrganization;
@@ -459,6 +470,8 @@ export function mergeEditableStudioSettingsPatch(
     intentionalStylesV1: patch.intentionalStylesV1 ?? current.intentionalStylesV1,
     autoTagGenerated: patch.autoTagGenerated ?? current.autoTagGenerated ?? true,
     disabledWorkflowModules: patch.disabledWorkflowModules ?? current.disabledWorkflowModules ?? [],
+    onboardingProgress:
+      patch.onboardingProgress ?? current.onboardingProgress ?? createDefaultOnboardingProgress(),
     showWorkspaceHistoryInCarousel:
       patch.showWorkspaceHistoryInCarousel ?? current.showWorkspaceHistoryInCarousel ?? true,
     preferredLibraryId:

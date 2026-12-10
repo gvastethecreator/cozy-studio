@@ -92,6 +92,7 @@ export interface UseStudioCatalogControllerResult {
   activeCatalog: UseCatalogResult;
   historyCatalog: UseCatalogResult;
   workspaceSummaries: CatalogWorkspaceSummary[];
+  areWorkspaceSummariesLoaded: boolean;
   trashCatalog: UseCatalogResult;
   trashSummary: CatalogTrashSummaryFacet | null;
   catalogVisualGroupCount: number;
@@ -421,6 +422,7 @@ export function useStudioCatalogController({
     activeCatalog,
     historyCatalog,
     workspaceSummaries: workspaceSummaryCatalog.summaries,
+    areWorkspaceSummariesLoaded: workspaceSummaryCatalog.isLoaded,
     trashCatalog,
     trashSummary,
     catalogVisualGroupCount,

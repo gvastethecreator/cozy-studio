@@ -23,11 +23,11 @@ VS Code, Obsidian, ComfyUI, Raycast, Figma and Grafana informed the choices belo
 
 ### Three kinds of features
 
-| Kind | What it is | Where it lives | Runs code |
-| --- | --- | --- | --- |
-| **Built-in module** | A Workflow Module. Studio code that ships and is versioned with the app. | `cozy-studio` | Yes, in the Studio process |
-| **Data extension** | A Cozy Extension of kind `style-pack`. Data files and images. | `cozy-styles-dev`, `cozy-styles` | Never |
-| **Code extension** | A Cozy Extension of kind `code`. A server bundle and a UI bundle that use only the Extension API. | `cozy-extensions` | Yes, in its own process |
+| Kind                | What it is                                                                                        | Where it lives                   | Runs code                  |
+| ------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------- | -------------------------- |
+| **Built-in module** | A Workflow Module. Studio code that ships and is versioned with the app.                          | `cozy-studio`                    | Yes, in the Studio process |
+| **Data extension**  | A Cozy Extension of kind `style-pack`. Data files and images.                                     | `cozy-styles-dev`, `cozy-styles` | Never                      |
+| **Code extension**  | A Cozy Extension of kind `code`. A server bundle and a UI bundle that use only the Extension API. | `cozy-extensions`                | Yes, in its own process    |
 
 - A code extension is installed, enabled, updated and removed by the user. Studio works fully without any code extension.
 - Style packs stay data only. Nothing in this ADR lets a style pack carry code.
@@ -83,14 +83,22 @@ cozy-extensions/
     "mcpToolPrefix": "organizer_",
     "tools": [
       { "name": "organizer_get_plan", "access": "read", "input": "schemas/get_plan.json" },
-      { "name": "organizer_propose_plan", "access": "organize", "input": "schemas/propose_plan.json" }
+      {
+        "name": "organizer_propose_plan",
+        "access": "organize",
+        "input": "schemas/propose_plan.json"
+      }
     ],
     "contributes": {
       "rail": { "icon": "tags", "labelKey": "ext.organizer.rail" },
       "settingsPanel": true,
       "libraryActions": ["organize-selection"]
     },
-    "runtime": { "kind": "llama-server", "catalog": "runtime/catalog.json", "downloadsOnInstall": false }
+    "runtime": {
+      "kind": "llama-server",
+      "catalog": "runtime/catalog.json",
+      "downloadsOnInstall": false
+    }
   }
 }
 ```
@@ -108,18 +116,18 @@ cozy-extensions/
 
 The server entry exports `defineServer((ctx) => ({ routes, tools, start, stop, migrate }))`. `ctx` is the only door to Studio:
 
-| API | What it gives | Permission |
-| --- | --- | --- |
-| `ctx.routes` | A Hono app served by the child on an ephemeral loopback port (`127.0.0.1:0`) with a per-start token. Studio reverse-proxies `/api/ext/<id>/*` to it over HTTP. | always |
-| `ctx.storage` | The extension's own data folder `ExtensionData/<id>/` and its own SQLite file in it. | `storage` |
-| `ctx.settings` | The extension's own settings, validated by a schema it declares. Stored by Studio, outside Studio Settings. | always |
-| `ctx.catalog.read` | Workspaces, catalog pages, tags, collections, image bytes and contact sheets, all by id. | `catalog.read` |
-| `ctx.catalog.organize` | Tag and collection changes through `organizeCatalogImages`, at most 100 images per call, each call with its own `operationId` and undo. A larger plan (up to 500 images) keeps the list of its `operationId`s, and undoing the plan reverts them newest first, as the Organizer does today. | `catalog.organize` |
-| `ctx.jobs` | Read jobs; submit provider-independent Generation Task Specs through job intake. Provider and usage rules stay Studio's. | `jobs.read`, `jobs.submit` |
-| `ctx.events` | Emit `ext.<id>.*` events on Studio's event channel; subscribe to `job.*` and `catalog.*`. | always (emit), `jobs.read`/`catalog.read` (subscribe) |
-| `ctx.tools` | Register MCP tools. Names must start with the manifest's `mcpToolPrefix`. Each tool declares `read`, `organize` or `write`; Studio checks Agent access on every call. A handler that refuses on purpose throws the SDK's `ToolError(code, message, status)` with status 400, 404 or 409; the agent receives that `code` and status (for example 409 `plan_stale`). | always |
-| `ctx.runtime` | Start and stop helper processes from the extension's own runtime folder only, on loopback, with a scrubbed environment; wait for a free GPU (reads ComfyUI jobs, never stops one). | `runtime` |
-| `ctx.log` | Studio's logger, tagged with the extension id. | always |
+| API                    | What it gives                                                                                                                                                                                                                                                                                                                                                      | Permission                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------- |
+| `ctx.routes`           | A Hono app served by the child on an ephemeral loopback port (`127.0.0.1:0`) with a per-start token. Studio reverse-proxies `/api/ext/<id>/*` to it over HTTP.                                                                                                                                                                                                     | always                                                |
+| `ctx.storage`          | The extension's own data folder `ExtensionData/<id>/` and its own SQLite file in it.                                                                                                                                                                                                                                                                               | `storage`                                             |
+| `ctx.settings`         | The extension's own settings, validated by a schema it declares. Stored by Studio, outside Studio Settings.                                                                                                                                                                                                                                                        | always                                                |
+| `ctx.catalog.read`     | Workspaces, catalog pages, tags, collections, image bytes and contact sheets, all by id.                                                                                                                                                                                                                                                                           | `catalog.read`                                        |
+| `ctx.catalog.organize` | Tag and collection changes through `organizeCatalogImages`, at most 100 images per call, each call with its own `operationId` and undo. A larger plan (up to 500 images) keeps the list of its `operationId`s, and undoing the plan reverts them newest first, as the Organizer does today.                                                                        | `catalog.organize`                                    |
+| `ctx.jobs`             | Read jobs; submit provider-independent Generation Task Specs through job intake. Provider and usage rules stay Studio's.                                                                                                                                                                                                                                           | `jobs.read`, `jobs.submit`                            |
+| `ctx.events`           | Emit `ext.<id>.*` events on Studio's event channel; subscribe to `job.*` and `catalog.*`.                                                                                                                                                                                                                                                                          | always (emit), `jobs.read`/`catalog.read` (subscribe) |
+| `ctx.tools`            | Register MCP tools. Names must start with the manifest's `mcpToolPrefix`. Each tool declares `read`, `organize` or `write`; Studio checks Agent access on every call. A handler that refuses on purpose throws the SDK's `ToolError(code, message, status)` with status 400, 404 or 409; the agent receives that `code` and status (for example 409 `plan_stale`). | always                                                |
+| `ctx.runtime`          | Start and stop helper processes from the extension's own runtime folder only, on loopback, with a scrubbed environment; wait for a free GPU (reads ComfyUI jobs, never stops one).                                                                                                                                                                                 | `runtime`                                             |
+| `ctx.log`              | Studio's logger, tagged with the extension id.                                                                                                                                                                                                                                                                                                                     | always                                                |
 
 An extension may never:
 
@@ -193,17 +201,18 @@ Code extensions run on Windows, macOS and Linux, on x64 and arm64.
   4. The installed files still hash to the recorded value. A changed file loses the official mark and needs the dialog again.
 
   A dev source is never official, even when it builds the same code. Once Ed25519 signing is active, "official" means "signed by the official publisher key", and the source list becomes a fallback for older releases.
+
 - Third-party extensions remain out of scope until a later ADR. The reserved signature field and trust dialog are the base they need.
 
 ### Lifecycle
 
-| Step | What happens |
-| --- | --- |
-| Install | Verify sizes, sha256 (and Ed25519 signature once remote publishing is active), manifest, `studioApi` range and permissions. Swap the folder atomically. Extension stays off. |
-| Enable | Official extension: the switch. Any other: the trust dialog. Studio adds the routes, rail item and tools. The process starts on first use. |
-| Disable | Stop the process and its helpers. Routes answer 404 `extension_disabled`; `tools/list` leaves the tools out. Data stays. |
-| Update | Same checks as install. On the next start, Studio backs up `ExtensionData/<id>/`, then calls `migrate(fromVersion)`. A failed migrate restores the backup and keeps the old version. |
-| Uninstall | Remove the code folder. `ExtensionData/<id>/` stays. Settings → Extensions lists kept data with its size and an Erase action that makes a checked backup first. |
+| Step      | What happens                                                                                                                                                                         |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Install   | Verify sizes, sha256 (and Ed25519 signature once remote publishing is active), manifest, `studioApi` range and permissions. Swap the folder atomically. Extension stays off.         |
+| Enable    | Official extension: the switch. Any other: the trust dialog. Studio adds the routes, rail item and tools. The process starts on first use.                                           |
+| Disable   | Stop the process and its helpers. Routes answer 404 `extension_disabled`; `tools/list` leaves the tools out. Data stays.                                                             |
+| Update    | Same checks as install. On the next start, Studio backs up `ExtensionData/<id>/`, then calls `migrate(fromVersion)`. A failed migrate restores the backup and keeps the old version. |
+| Uninstall | Remove the code folder. `ExtensionData/<id>/` stays. Settings → Extensions lists kept data with its size and an Erase action that makes a checked backup first.                      |
 
 Jobs an extension submitted are Studio jobs. They and their images stay in their workspaces after disable or uninstall.
 

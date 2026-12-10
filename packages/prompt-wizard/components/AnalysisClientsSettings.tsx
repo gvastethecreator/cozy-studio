@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react';
-import { IconRefresh } from '@tabler/icons-react';
+import { IconCheck, IconCopy, IconRefresh } from '@tabler/icons-react';
 import type { GlobalSettings } from '../types';
 import { AnalysisAgentMark } from './AnalysisAgentMark';
 import type { AnalysisProviderId } from '../domain/analysis/contracts';
@@ -44,21 +44,6 @@ const clientStatus = (capability: VisualProviderCapability) =>
   capability.id === 'manual'
     ? t('promptWizard.analysis.manual.status')
     : providerStatusLabel(capability, t);
-
-function clientPillClass(tone: ClientReadinessTone): string {
-  if (tone === 'ready')
-    return 'border-emerald-500/20 bg-emerald-500/12 text-[color:var(--wb-success)]';
-  if (tone === 'unavailable')
-    return 'border-rose-500/20 bg-rose-500/12 text-[color:var(--wb-danger)]';
-  return 'border-amber-500/20 bg-amber-500/12 text-[color:var(--wb-warning)]';
-}
-
-function clientPillLabel(capability: VisualProviderCapability, tone: ClientReadinessTone): string {
-  if (capability.id === 'manual') return t('promptWizard.settings.agent.pill.alwaysReady');
-  if (tone === 'ready') return t('promptWizard.settings.agent.pill.ready');
-  if (tone === 'unavailable') return t('promptWizard.settings.agent.pill.unavailable');
-  return t('promptWizard.settings.agent.pill.action');
-}
 
 /**
  * What to do about an unready state, and whether re-probing can verify a fix.
@@ -111,19 +96,45 @@ function clientAction(
   return null;
 }
 
+/**
+ * A prompt for another agent that installs and sets up a local analysis client. Agent prompts stay
+ * English. Only local processes get one; sign-ins and Cozy's own Codex stay with the user.
+ */
+function clientSetupPrompt(capability: VisualProviderCapability): string | null {
+  if (capability.id === 'ollama')
+    return [
+      'Set up Ollama on this computer for local image analysis.',
+      '1. Install Ollama from https://ollama.com if it is missing, and start it so it listens only on 127.0.0.1:11434.',
+      `2. Pull one vision model, the first that fits this GPU: ${OLLAMA_SUGGESTED_VISION_MODELS.join(', ')}.`,
+      '3. Do not expose Ollama beyond loopback and do not change other tools.',
+      '4. Run `ollama list` and report the installed vision model.',
+    ].join('\n');
+  if (capability.id === 'opencode')
+    return [
+      'Set up the OpenCode CLI on this computer for image analysis.',
+      '1. Install OpenCode from https://opencode.ai if it is missing, so the `opencode` command is on PATH.',
+      '2. Configure a model that accepts image input. Sign-ins and API keys stay with the user: ask for them, never print them.',
+      '3. Confirm that `opencode --version` and `opencode acp --pure` start without errors.',
+      '4. Report the version and the model you configured.',
+    ].join('\n');
+  if (capability.transport === 'acp' || isCustomAcpId(capability.id))
+    return [
+      `Set up the ${capability.label} client on this computer for image analysis.`,
+      '1. Install or update it to a version that speaks the Agent Client Protocol (ACP) with image input.',
+      '2. Sign-ins and API keys stay with the user: ask for them, never print them.',
+      '3. Confirm that its ACP command starts from the command line without errors.',
+      '4. Report the command and the version.',
+    ].join('\n');
+  return null;
+}
+
 /** Claude Code's `--model` and `--effort`. Empty means the account's own default. */
 function ClaudeCodeOptions() {
   const model = useSettingsStore((state) => state.globalSettings.claudeModel);
   const effort = useSettingsStore((state) => state.globalSettings.claudeEffort);
   const updateGlobalSettings = useSettingsStore((state) => state.updateGlobalSettings);
   return (
-    <div className="min-w-0 space-y-2.5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-well)] p-3 text-xs text-[color:var(--wb-muted)]">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-semibold text-[color:var(--wb-ink)]">
-          {t('promptWizard.settings.claude.heading')} defaults
-        </span>
-        <span className="text-[11px]">Subscription session · no API key</span>
-      </div>
+    <div className="min-w-0 space-y-2 text-xs text-[color:var(--wb-muted)]">
       <div className="grid min-w-0 gap-3 sm:grid-cols-2">
         <div className="block min-w-0 space-y-1.5">
           <span className="font-medium text-[color:var(--wb-ink)]">
@@ -316,81 +327,100 @@ function buildDisplayCapabilities(
   return items;
 }
 
-function CapabilityPill({
-  label,
-  tone = 'neutral',
+/** What the client can do, as one tooltip line. */
+function capabilitySummary(capability: VisualProviderCapability): string {
+  const parts: string[] = [];
+  if (capability.image === 'supported') parts.push(t('promptWizard.settings.cap.vision'));
+  else if (capability.image === 'unsupported') parts.push(t('promptWizard.settings.cap.noVision'));
+  else parts.push(t('promptWizard.settings.cap.visionUnchecked'));
+
+  if (capability.structuredReport === 'supported' || capability.automaticAnalysis)
+    parts.push(t('promptWizard.settings.cap.report'));
+  else if (capability.manualTransfer) parts.push(t('promptWizard.settings.cap.manualImport'));
+
+  if (capability.id === 'claude-code') {
+    parts.push(
+      capability.authentication === 'succeeded'
+        ? t('promptWizard.settings.cap.subscriptionActive')
+        : capability.authentication === 'required'
+          ? t('promptWizard.settings.cap.subscriptionSignIn')
+          : t('promptWizard.settings.cap.authUnverified'),
+    );
+  } else if (capability.id === 'ollama' || capability.id === 'local-model') {
+    parts.push(t('promptWizard.settings.cap.localOnly'));
+  } else if (capability.id === 'manual') {
+    parts.push(t('promptWizard.settings.cap.noAuth'));
+  } else if (capability.transport === 'acp' || isCustomAcpId(capability.id)) {
+    parts.push(
+      capability.protocol === 'error'
+        ? t('promptWizard.settings.cap.acpError')
+        : t('promptWizard.settings.cap.acpToolsDenied'),
+    );
+  } else if (capability.id === 'codex') {
+    parts.push(
+      capability.availability === 'detected'
+        ? t('promptWizard.settings.cap.cozyCliReady')
+        : t('promptWizard.settings.cap.cozyCliCheck'),
+    );
+  }
+  return parts.join(' · ');
+}
+
+function ClientAction({
+  action,
+  busy,
+  onRetry,
 }: {
-  label: string;
-  tone?: 'good' | 'warn' | 'bad' | 'neutral';
+  action: { text: string; retry: boolean };
+  busy: boolean;
+  onRetry: () => void;
 }) {
-  const toneClass =
-    tone === 'good'
-      ? 'border-emerald-500/20 bg-emerald-500/10 text-[color:var(--wb-success)]'
-      : tone === 'warn'
-        ? 'border-amber-500/20 bg-amber-500/10 text-[color:var(--wb-warning)]'
-        : tone === 'bad'
-          ? 'border-rose-500/20 bg-rose-500/10 text-[color:var(--wb-danger)]'
-          : 'border-[color:var(--wb-line)] bg-[var(--wb-well)] text-[color:var(--wb-muted)]';
   return (
-    <span
-      className={`inline-flex items-center rounded-[var(--wb-radius)] border px-2 py-0.5 text-[11px] font-medium ${toneClass}`}
-    >
-      {label}
-    </span>
+    <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs">
+      <p className="min-w-0 flex-1 leading-relaxed text-[color:var(--wb-ink)]">{action.text}</p>
+      {action.retry && (
+        <Button type="button" variant="secondary" size="xs" disabled={busy} onClick={onRetry}>
+          <IconRefresh className="size-3" aria-hidden="true" />
+          {t('promptWizard.settings.action.retry')}
+        </Button>
+      )}
+    </div>
   );
 }
 
-function capabilityPills(capability: VisualProviderCapability) {
-  const pills: { label: string; tone: 'good' | 'warn' | 'bad' | 'neutral' }[] = [];
-  if (capability.image === 'supported') {
-    pills.push({ label: 'Image vision', tone: 'good' });
-  } else if (capability.image === 'unsupported') {
-    pills.push({ label: 'No image input', tone: 'bad' });
-  } else {
-    pills.push({ label: 'Vision unchecked', tone: 'neutral' });
-  }
-
-  if (capability.structuredReport === 'supported' || capability.automaticAnalysis) {
-    pills.push({ label: 'Structured report', tone: 'good' });
-  } else if (capability.manualTransfer) {
-    pills.push({ label: 'Manual import', tone: 'neutral' });
-  }
-
-  if (capability.id === 'claude-code') {
-    pills.push({
-      label:
-        capability.authentication === 'succeeded'
-          ? 'Subscription active'
-          : capability.authentication === 'required'
-            ? 'Subscription sign-in needed'
-            : 'Auth unverified',
-      tone:
-        capability.authentication === 'succeeded'
-          ? 'good'
-          : capability.authentication === 'required'
-            ? 'warn'
-            : 'neutral',
-    });
-  } else if (capability.id === 'ollama' || capability.id === 'local-model') {
-    pills.push({ label: 'Local only', tone: 'good' });
-  } else if (capability.id === 'manual') {
-    pills.push({ label: 'No auth needed', tone: 'neutral' });
-  } else if (capability.transport === 'acp' || isCustomAcpId(capability.id)) {
-    pills.push({
-      label: capability.protocol === 'error' ? 'ACP error' : 'ACP tools denied',
-      tone: capability.protocol === 'error' ? 'bad' : 'neutral',
-    });
-  } else if (capability.id === 'codex') {
-    pills.push({
-      label: capability.availability === 'detected' ? 'Cozy CLI ready' : 'Cozy CLI check',
-      tone: capability.availability === 'detected' ? 'good' : 'neutral',
-    });
-  }
-
-  return pills;
+function CopySetupPromptButton({ prompt }: { prompt: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="xs"
+      data-tooltip={t('promptWizard.settings.agent.copySetupHint')}
+      onClick={() => {
+        void navigator.clipboard
+          ?.writeText(prompt)
+          .then(() => setCopied(true))
+          .catch(() => undefined);
+      }}
+    >
+      {copied ? (
+        <IconCheck className="size-3" aria-hidden="true" />
+      ) : (
+        <IconCopy className="size-3" aria-hidden="true" />
+      )}
+      {copied
+        ? t('promptWizard.settings.agent.copied')
+        : t('promptWizard.settings.agent.copySetup')}
+    </Button>
+  );
 }
 
-/** Visual Client Setup Cards + Built-in Local Model Setup for Prompt Wizard settings. */
+/** Analysis agent choice for Prompt Wizard settings, plus Built-in Local Model Setup. */
 export function AnalysisClientsSettings({
   settings,
   onUpdate,
@@ -436,6 +466,13 @@ export function AnalysisClientsSettings({
   };
 
   const displayClients = buildDisplayCapabilities(capabilities);
+  // The chosen agent always stays in the list, even when it stopped working.
+  const usable = displayClients.filter(
+    (item) => item.id === selectedId || clientReadinessTone(item) !== 'unavailable',
+  );
+  const unavailable = displayClients.filter(
+    (item) => item.id !== selectedId && clientReadinessTone(item) === 'unavailable',
+  );
 
   return (
     <div className="min-w-0 space-y-6">
@@ -445,164 +482,58 @@ export function AnalysisClientsSettings({
       >
         <header className="settings-group-header">
           <h3 id="wizard-clients-heading">{t('promptWizard.settings.agent.heading')}</h3>
-          <div className="settings-group-action">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              disabled={busy}
-              onClick={() => void runInspect()}
-            >
-              <IconRefresh
-                className={`size-3.5 ${busy ? 'animate-spin' : ''}`}
-                aria-hidden="true"
-              />
-              {busy
-                ? t('promptWizard.settings.agent.checking')
-                : t('promptWizard.settings.agent.check')}
-            </Button>
-          </div>
         </header>
 
         <div className="settings-group-body min-w-0 grid-cols-1">
-          <div className="settings-row min-w-0" data-layout="stack">
-            <div className="settings-row-label">
-              <span>{t('promptWizard.settings.agent.defaultLabel')}</span>
-              <span className="settings-row-status">
-                {t('promptWizard.settings.agent.defaultHint')}
-              </span>
-            </div>
-            <div className="settings-row-control min-w-0 space-y-3">
-              <RadioGroup
-                aria-label={t('promptWizard.settings.agent.defaultLabel')}
-                value={selectedId}
-                onValueChange={(nextValue) => {
-                  const next = parseAnalysisProviderId(nextValue);
-                  if (next) onUpdate({ ...settings, analysisProviderId: next });
-                }}
-                className="grid min-w-0 grid-cols-1 items-stretch gap-3 sm:grid-cols-2"
-              >
-                {displayClients.map((provider) => {
-                  const isDefault = provider.id === selectedId;
-                  const tone = clientReadinessTone(provider);
-                  const dotClass = clientDotClass(tone);
-                  const pillClass = clientPillClass(tone);
-                  const pillLabel = clientPillLabel(provider, tone);
-                  const action = clientAction(provider);
-                  const definition = ANALYSIS_PROVIDER_REGISTRY.find(
-                    (item) => item.id === provider.id,
-                  );
-                  const pills = capabilityPills(provider);
-                  const title = clientLabel(provider.id, provider.label);
+          <div className="min-w-0 space-y-3">
+            <RadioGroup
+              aria-label={t('promptWizard.settings.agent.defaultLabel')}
+              value={selectedId}
+              onValueChange={(nextValue) => {
+                const next = parseAnalysisProviderId(nextValue);
+                if (next) onUpdate({ ...settings, analysisProviderId: next });
+              }}
+              className="grid min-w-0 grid-cols-1 gap-1.5"
+            >
+              {usable.map((provider) => (
+                <AgentRow
+                  key={provider.id}
+                  provider={provider}
+                  selected={provider.id === selectedId}
+                  busy={busy}
+                  onRetry={() => void runInspect()}
+                />
+              ))}
+            </RadioGroup>
 
-                  return (
-                    <div
+            {unavailable.length > 0 && (
+              <div className="min-w-0 space-y-1.5">
+                <h4 className="text-[11px] font-semibold text-[color:var(--wb-muted)]">
+                  {t('promptWizard.settings.agent.notAvailable')}
+                </h4>
+                <ul className="grid min-w-0 gap-1">
+                  {unavailable.map((provider) => (
+                    <UnavailableAgentRow
                       key={provider.id}
-                      className={`settings-provider-account min-w-0 max-w-full transition-colors ${
-                        isDefault
-                          ? 'border-[color:var(--wb-accent)]/60 bg-[var(--accent-tint)]/25'
-                          : ''
-                      }`}
-                      data-provider={provider.id}
-                      data-selected={isDefault}
-                    >
-                      <div className="settings-provider-account-header">
-                        <AnalysisAgentMark id={provider.id} />
-                        <div className="settings-provider-account-heading">
-                          <div className="settings-provider-account-title">
-                            <span className="flex flex-wrap items-center gap-1.5">{title}</span>
-                            <small>{clientStatus(provider)}</small>
-                          </div>
-                          <span
-                            className={`inline-flex h-6 shrink-0 items-center gap-1.5 rounded-[var(--wb-radius)] border px-2 text-[11px] font-semibold ${pillClass}`}
-                          >
-                            <span
-                              aria-hidden="true"
-                              className={`size-1.5 rounded-full ${dotClass}`}
-                            />
-                            {pillLabel}
-                          </span>
-                        </div>
-                      </div>
+                      provider={provider}
+                      busy={busy}
+                      onRetry={() => void runInspect()}
+                    />
+                  ))}
+                </ul>
+              </div>
+            )}
 
-                      <div className="mt-3 flex flex-wrap gap-1.5">
-                        {pills.map((pill) => (
-                          <CapabilityPill key={pill.label} label={pill.label} tone={pill.tone} />
-                        ))}
-                      </div>
-
-                      {action && (
-                        <div className="mt-3 space-y-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-well)] p-2.5 text-xs">
-                          <p className="leading-relaxed text-[color:var(--wb-ink)]">
-                            {action.text}
-                          </p>
-                          {action.retry && (
-                            <Button
-                              type="button"
-                              variant="secondary"
-                              size="xs"
-                              disabled={busy}
-                              onClick={() => void runInspect()}
-                            >
-                              <IconRefresh className="size-3" aria-hidden="true" />
-                              {t('promptWizard.settings.action.retry')}
-                            </Button>
-                          )}
-                        </div>
-                      )}
-
-                      {provider.id === 'claude-code' && (
-                        <div className="mt-3">
-                          <ClaudeCodeOptions />
-                        </div>
-                      )}
-
-                      {provider.id === 'ollama' && (
-                        <div className="mt-3">
-                          <OllamaModelPicker capability={provider} />
-                        </div>
-                      )}
-
-                      {/* One default control per card: the radio. The selected card also
-                          gets the accent border. */}
-                      <div className="mt-3 border-t border-[color:var(--wb-line)] pt-3">
-                        <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[color:var(--wb-ink)]">
-                          <RadioGroupItem
-                            value={provider.id}
-                            aria-label={t('promptWizard.settings.agent.useAsDefault', {
-                              agent: title,
-                            })}
-                          />
-                          <span>
-                            {isDefault
-                              ? t('promptWizard.settings.agent.isDefault')
-                              : t('promptWizard.settings.agent.makeDefault')}
-                          </span>
-                        </label>
-                      </div>
-
-                      {definition?.detail && (
-                        <details className="settings-provider-details">
-                          <summary>{t('promptWizard.settings.agent.connectionDetails')}</summary>
-                          <p>{definition.detail}</p>
-                        </details>
-                      )}
-                    </div>
-                  );
-                })}
-              </RadioGroup>
-
-              {message && (
-                <p role="status" className="text-xs leading-relaxed text-[color:var(--wb-ink)]">
-                  {message}
-                </p>
-              )}
-
-              <p className="text-xs leading-relaxed text-[color:var(--wb-muted)]">
-                {t('promptWizard.settings.agent.privacy')}{' '}
-                {t('promptWizard.settings.agent.otherAgents')}
+            {message && (
+              <p role="status" className="text-xs leading-relaxed text-[color:var(--wb-ink)]">
+                {message}
               </p>
-            </div>
+            )}
+
+            <p className="text-xs leading-relaxed text-[color:var(--wb-muted)]">
+              {t('promptWizard.settings.agent.privacy')}{' '}
+              {t('promptWizard.settings.agent.otherAgents')}
+            </p>
           </div>
         </div>
       </section>
@@ -611,5 +542,109 @@ export function AnalysisClientsSettings({
         <LocalModelsSettings />
       </Suspense>
     </div>
+  );
+}
+
+/** One line per agent; only the chosen one opens its options. */
+function AgentRow({
+  provider,
+  selected,
+  busy,
+  onRetry,
+}: {
+  provider: VisualProviderCapability;
+  selected: boolean;
+  busy: boolean;
+  onRetry: () => void;
+}) {
+  const tone: ClientReadinessTone = clientReadinessTone(provider);
+  const title = clientLabel(provider.id, provider.label);
+  const action = selected ? clientAction(provider) : null;
+  const definition = ANALYSIS_PROVIDER_REGISTRY.find((item) => item.id === provider.id);
+  const hasOptions =
+    selected &&
+    (provider.id === 'claude-code' || provider.id === 'ollama' || !!action || !!definition?.detail);
+  return (
+    <div
+      className={`min-w-0 rounded-[var(--wb-radius)] border transition-colors ${
+        selected
+          ? 'border-[color:var(--wb-accent)]/60 bg-[var(--accent-tint)]/25'
+          : 'border-[color:var(--wb-line)] bg-[var(--wb-panel)]'
+      }`}
+      data-provider={provider.id}
+      data-selected={selected}
+    >
+      <label
+        className="flex min-h-(--control-height-lg) min-w-0 cursor-pointer items-center gap-2.5 px-3 py-1.5 text-xs"
+        data-tooltip={capabilitySummary(provider)}
+      >
+        <RadioGroupItem
+          value={provider.id}
+          aria-label={t('promptWizard.settings.agent.useAsDefault', { agent: title })}
+        />
+        <AnalysisAgentMark id={provider.id} size="sm" />
+        <span className="min-w-0 shrink-0 font-semibold text-[color:var(--wb-ink)]">{title}</span>
+        {selected && (
+          <span className="shrink-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-accent)]/40 px-1.5 text-[10px] font-semibold leading-4 text-[color:var(--wb-accent)]">
+            {t('promptWizard.settings.agent.defaultPill')}
+          </span>
+        )}
+        <span className="min-w-0 flex-1 truncate text-[color:var(--wb-muted)]">
+          {clientStatus(provider)}
+        </span>
+        <span
+          aria-hidden="true"
+          className={`size-2 shrink-0 rounded-full ${clientDotClass(tone)}`}
+        />
+      </label>
+      {hasOptions && (
+        <div className="min-w-0 space-y-3 border-t border-[color:var(--wb-line)] px-3 py-2.5">
+          {action && <ClientAction action={action} busy={busy} onRetry={onRetry} />}
+          {provider.id === 'claude-code' && <ClaudeCodeOptions />}
+          {provider.id === 'ollama' && <OllamaModelPicker capability={provider} />}
+          {definition?.detail && (
+            <details className="settings-provider-details">
+              <summary>{t('promptWizard.settings.agent.connectionDetails')}</summary>
+              <p>{definition.detail}</p>
+            </details>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function UnavailableAgentRow({
+  provider,
+  busy,
+  onRetry,
+}: {
+  provider: VisualProviderCapability;
+  busy: boolean;
+  onRetry: () => void;
+}) {
+  const title = clientLabel(provider.id, provider.label);
+  const action = clientAction(provider);
+  const setupPrompt = clientSetupPrompt(provider);
+  return (
+    <li
+      className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-[var(--wb-radius)] border border-dashed border-[color:var(--wb-line)] px-3 py-1.5 text-xs"
+      data-provider={provider.id}
+    >
+      <AnalysisAgentMark id={provider.id} size="sm" />
+      <span className="shrink-0 font-medium text-[color:var(--wb-ink)]">{title}</span>
+      <span className="min-w-0 flex-1 basis-48 text-[color:var(--wb-muted)]">
+        {action?.text ?? clientStatus(provider)}
+      </span>
+      <span className="flex shrink-0 items-center gap-1">
+        {setupPrompt && <CopySetupPromptButton prompt={setupPrompt} />}
+        {(action?.retry ?? true) && (
+          <Button type="button" variant="secondary" size="xs" disabled={busy} onClick={onRetry}>
+            <IconRefresh className="size-3" aria-hidden="true" />
+            {t('promptWizard.settings.action.retry')}
+          </Button>
+        )}
+      </span>
+    </li>
   );
 }

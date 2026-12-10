@@ -223,12 +223,6 @@ export const SETTINGS_GROUPS = [
     icon: 'storage',
   },
   {
-    id: 'maintenance.diagnostics',
-    section: 'maintenance',
-    labelKey: 'settings.group.diagnostics',
-    icon: 'diagnostics',
-  },
-  {
     id: 'maintenance.duplicates',
     section: 'maintenance',
     labelKey: 'settings.duplicates.heading',
@@ -638,9 +632,11 @@ export const SETTINGS_ROWS = [
   },
   {
     id: 'agentDiagnostics',
-    group: 'maintenance.diagnostics',
+    group: 'maintenance.storage',
     labelKey: 'settings.row.agentDiagnostics',
     tooltipKey: 'settings.tip.agentDiagnostics',
+    // The diagnostic prompts sit inside the health dashboard's tiles.
+    fallbackRow: 'storage',
     keywords: [
       'mcp',
       'prompts',

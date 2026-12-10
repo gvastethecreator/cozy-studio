@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   IconDatabase,
   IconDownload,
+  IconRefresh,
   IconShieldCheck,
   IconSparkles,
   IconTrash,
@@ -184,13 +185,13 @@ export function SettingsPromptWizardPanel() {
 
   return (
     <section className="settings-form-stack min-w-0 grid-cols-1">
-      <WizardSetupBanner
+      <WizardSetupHeader
         activeClientId={activeClientId}
         activeClientName={activeClientName}
         isActiveReady={isActiveReady}
         bannerTone={bannerTone}
-        library={library}
-        libraryError={libraryError}
+        checking={inspecting}
+        onCheck={() => void recheckClients()}
       />
 
       <WizardSettingsStatusNotice
@@ -260,21 +261,21 @@ export function SettingsPromptWizardPanel() {
   );
 }
 
-/** Setup summary. The one check action lives in the agent section below, not here. */
-function WizardSetupBanner({
+/** Module status and the one check action. The library location sits in Details at the end. */
+function WizardSetupHeader({
   activeClientId,
   activeClientName,
   isActiveReady,
   bannerTone,
-  library,
-  libraryError,
+  checking,
+  onCheck,
 }: {
   activeClientId: string;
   activeClientName: string;
   isActiveReady: boolean;
   bannerTone: ReturnType<typeof clientReadinessTone>;
-  library: LibraryStatus | null;
-  libraryError: string;
+  checking: boolean;
+  onCheck: () => void;
 }) {
   const { t } = useT();
   const bannerPillClass = isActiveReady
@@ -284,71 +285,37 @@ function WizardSetupBanner({
       : 'border-amber-500/20 bg-amber-500/12 text-[color:var(--wb-warning)]';
 
   return (
-    <div className="min-w-0 space-y-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-panel)] p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-3">
-          <span className="grid size-9 shrink-0 place-items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-well)] text-[color:var(--wb-ink)]">
-            <IconSparkles className="size-4" aria-hidden="true" />
-          </span>
-          <div className="min-w-0 space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm font-semibold text-[color:var(--wb-ink)]">
-                {t('promptWizard.settings.setup.title')}
-              </h2>
-              <span
-                className={`inline-flex h-6 shrink-0 items-center gap-1.5 rounded-[var(--wb-radius)] border px-2 text-[11px] font-semibold ${bannerPillClass}`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`size-1.5 rounded-full ${clientDotClass(bannerTone)}`}
-                />
-                {isActiveReady
-                  ? t('promptWizard.settings.agent.pill.ready')
-                  : t('promptWizard.settings.agent.pill.action')}
-              </span>
-            </div>
-            <p className="text-xs text-[color:var(--wb-muted)]">
-              {isActiveReady
-                ? t('promptWizard.settings.intro')
-                : t('promptWizard.settings.setup.next')}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
-        <div className="flex min-w-0 items-center justify-between gap-2 overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-well)] px-3 py-1.5 text-xs">
-          <span className="shrink-0 text-[color:var(--wb-muted)]">
-            {t('promptWizard.settings.setup.activeAgent')}
-          </span>
-          <span className="flex min-w-0 items-center gap-1.5 font-semibold text-[color:var(--wb-ink)]">
-            <AnalysisAgentMark id={activeClientId} size="sm" />
-            <span className="truncate">{activeClientName}</span>
-          </span>
-        </div>
-
-        <div className="flex min-w-0 items-center justify-between gap-2 overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-well)] px-3 py-1.5 text-xs">
-          <span className="shrink-0 text-[color:var(--wb-muted)]">
-            {t('promptWizard.settings.setup.library')}
-          </span>
-          {library ? (
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-panel)] px-4 py-3">
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="grid size-8 shrink-0 place-items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-well)] text-[color:var(--wb-ink)]">
+          <IconSparkles className="size-4" aria-hidden="true" />
+        </span>
+        <div className="min-w-0 space-y-0.5">
+          <h2 className="text-sm font-semibold text-[color:var(--wb-ink)]">
+            {t('promptWizard.settings.header.title')}
+          </h2>
+          <span
+            className={`inline-flex h-6 max-w-full items-center gap-1.5 rounded-[var(--wb-radius)] border px-2 text-[11px] font-semibold ${bannerPillClass}`}
+          >
             <span
-              className="min-w-0 max-w-full flex-1 overflow-hidden text-right font-mono text-[11px] text-ellipsis whitespace-nowrap text-[color:var(--wb-ink)]"
-              title={`${library.location} (${library.libraryId})`}
-            >
-              {library.location}
+              aria-hidden="true"
+              className={`size-1.5 shrink-0 rounded-full ${clientDotClass(bannerTone)}`}
+            />
+            <AnalysisAgentMark id={activeClientId} size="sm" />
+            <span className="truncate">
+              {isActiveReady
+                ? t('promptWizard.settings.header.ready', { agent: activeClientName })
+                : t('promptWizard.settings.header.action', { agent: activeClientName })}
             </span>
-          ) : libraryError ? (
-            <span className="min-w-0 max-w-full flex-1 truncate text-right text-[color:var(--wb-warning)]">
-              {libraryError}
-            </span>
-          ) : (
-            <span className="text-[color:var(--wb-muted)]">
-              {t('promptWizard.settings.setup.reading')}
-            </span>
-          )}
+          </span>
         </div>
       </div>
+      <Button type="button" variant="secondary" size="sm" disabled={checking} onClick={onCheck}>
+        <IconRefresh className={`size-3.5 ${checking ? 'animate-spin' : ''}`} aria-hidden="true" />
+        {checking
+          ? t('promptWizard.settings.agent.checking')
+          : t('promptWizard.settings.agent.check')}
+      </Button>
     </div>
   );
 }

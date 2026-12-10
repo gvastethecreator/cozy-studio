@@ -237,3 +237,8 @@ export function createStorageRepairPlanFromAudit(
     },
   };
 }
+
+/** Images added to the Library per week (UTC, Monday start), oldest first. Trashed images are left out. */
+export interface LibraryGrowthReport {
+  weeks: { weekStart: string; count: number }[];
+}

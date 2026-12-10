@@ -81,7 +81,6 @@ import { useT } from '../lib/i18n';
 import { SettingsOutputSourcesPanel } from './settings/SettingsOutputSourcesPanel';
 import { SettingsExtensionsPanel, WorkflowModulesPanel } from './settings/SettingsExtensionsPanel';
 import {
-  SettingsAgentDiagnosticPromptsPanel,
   SettingsMaintenancePanel,
   type SettingsMaintenancePanelProps,
 } from './settings/SettingsMaintenancePanel';
@@ -344,12 +343,10 @@ function SettingsDomainContent({
           </fieldset>
           <SettingsGroup id="maintenance.storage">
             <SettingsRow id="storage" layout="stack">
-              <SettingsMaintenancePanel maintenance={maintenance} />
-            </SettingsRow>
-          </SettingsGroup>
-          <SettingsGroup id="maintenance.diagnostics">
-            <SettingsRow id="agentDiagnostics" layout="stack">
-              <SettingsAgentDiagnosticPromptsPanel />
+              <SettingsMaintenancePanel
+                maintenance={maintenance}
+                providerCapabilities={providerCapabilities}
+              />
             </SettingsRow>
           </SettingsGroup>
           <SettingsGroup id="maintenance.duplicates">

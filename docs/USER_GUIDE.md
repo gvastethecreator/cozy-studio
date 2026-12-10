@@ -242,7 +242,7 @@ Studio never reads or copies Antigravity credentials. It runs one sandboxed head
 Settings marks these adapters **Untested**. They follow each API's documented request shape but have not run against the live service. Each one shows Setup until its backend setting exists.
 
 - fal.ai: `FAL_KEY` or `FAL_API_KEY`. `FAL_MODEL` overrides the model.
-- OpenAI Images API: `OPENAI_API_KEY`. `OPENAI_IMAGE_MODEL` overrides `gpt-image-2.6-flare`. In **Settings → Accounts & models**, select OpenAI and open **Model and execution settings** to choose Flare or `gpt-image-2.6-sunburst`. For a direct animation, choose OpenAI in **Create**, describe the motion without references, and select **Animated GIF**. Studio saves the returned GIF in the Library. GIF generation requires the API provider; Studio's ChatGPT subscription route currently rejects it.
+- OpenAI Images API: `OPENAI_API_KEY`. `OPENAI_IMAGE_MODEL` overrides `gpt-image-2.6-flare`. In **Settings → Accounts & models**, select OpenAI and use **Model and execution settings** below the list to choose Flare or `gpt-image-2.6-sunburst`. For a direct animation, choose OpenAI in **Create**, describe the motion without references, and select **Animated GIF**. Studio saves the returned GIF in the Library. GIF generation requires the API provider; Studio's ChatGPT subscription route currently rejects it.
 - Replicate: `REPLICATE_API_TOKEN`. `REPLICATE_MODEL` overrides `black-forest-labs/flux-schnell`. Text-to-image only.
 - ComfyUI local: `COMFY_API_URL` or `COMFYUI_API_URL`, plus `COMFY_WORKFLOW_TEMPLATE_PATH`.
 

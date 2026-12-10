@@ -17,4 +17,5 @@ export const antigravityProviderManifest = defineProviderManifest({
     missingDetail: 'Install Antigravity CLI and complete its local login.',
   },
   order: 3,
+  reportsUsage: true,
 });

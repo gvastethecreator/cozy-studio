@@ -77,6 +77,29 @@ function createRoutes(sources: ProviderRuntimeSources) {
 }
 
 describe('providerRoutes', () => {
+  it('serves one usage shape for the providers that report usage', async () => {
+    const routes = createRoutes({
+      readSettings: () => createDefaultEditableStudioSettings(),
+      readCodexRuntime: () => createCodexRuntimeReport(),
+      readGrokRuntime: () => createGrokRuntimeReport(),
+      readAntigravityRuntime: () => createAntigravityRuntimeReport(),
+    });
+    expect(await (await routes.request('/chatgpt/usage')).json()).toMatchObject({
+      providerId: 'chatgpt',
+      state: 'unknown',
+      notice: null,
+      detail: { state: 'unknown', creditPolicy: 'ask', creditCost: [] },
+    });
+    expect(await (await routes.request('/antigravity/usage')).json()).toMatchObject({
+      providerId: 'antigravity',
+      state: 'unknown',
+      detail: { available: false },
+    });
+    const none = await routes.request('/grok/usage');
+    expect(none.status).toBe(404);
+    expect(await none.json()).toMatchObject({ code: 'provider_usage_unavailable' });
+  });
+
   it('uses one doctor snapshot per capability response', async () => {
     let codexReads = 0;
     let grokReads = 0;

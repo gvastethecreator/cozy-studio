@@ -18,4 +18,5 @@ export const chatgptProviderManifest = defineProviderManifest({
     missingDetail: 'Sign in with ChatGPT in Studio Settings.',
   },
   order: 0,
+  reportsUsage: true,
 });

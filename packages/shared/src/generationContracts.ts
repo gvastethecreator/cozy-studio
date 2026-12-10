@@ -1,5 +1,6 @@
 import { getGenerationRequirement } from './generationRequirements';
 import { isRecord } from './types';
+import { getProviderManifest, PRESENTED_PROVIDER_COUNT } from './providers/registry';
 
 const GENERATION_TASK_SPEC_VERSION = 'generation-task-spec/v1' as const;
 
@@ -29,36 +30,16 @@ export const BUILT_IN_GENERATION_PROVIDERS = [
 export type BuiltInGenerationProvider = (typeof BUILT_IN_GENERATION_PROVIDERS)[number];
 export type GenerationProviderId = BuiltInGenerationProvider | (string & {});
 
-/** Visible order. This does not reorder `BUILT_IN_GENERATION_PROVIDERS` or the capability catalog. */
-export const GENERATION_PROVIDER_PRESENTATION_ORDER = [
-  'chatgpt',
-  'codex',
-  'grok',
-  'antigravity',
-  'google',
-  'fal',
-  'openai',
-  'replicate',
-  'comfy',
-] as const satisfies readonly GenerationProviderId[];
-
-/** Adapters not yet verified against the live service. The UI and docs label them Untested. */
-const UNTESTED_GENERATION_PROVIDERS: readonly string[] = [
-  'fal',
-  'openai',
-  'replicate',
-  'comfy',
-] satisfies readonly GenerationProviderId[];
-
+/** Adapters not verified against the live service carry the Untested label (manifest `tested`). */
 export function isUntestedGenerationProvider(providerId: string) {
-  return UNTESTED_GENERATION_PROVIDERS.includes(providerId);
+  const manifest = getProviderManifest(providerId);
+  return manifest ? !manifest.tested : false;
 }
 
+/** Visible order from the manifests. It does not reorder `BUILT_IN_GENERATION_PROVIDERS`. */
 export function compareGenerationProviderPresentation(left: string, right: string) {
-  const rank = (providerId: string) => {
-    const index = (GENERATION_PROVIDER_PRESENTATION_ORDER as readonly string[]).indexOf(providerId);
-    return index === -1 ? GENERATION_PROVIDER_PRESENTATION_ORDER.length : index;
-  };
+  const rank = (providerId: string) =>
+    getProviderManifest(providerId)?.order ?? PRESENTED_PROVIDER_COUNT;
   return rank(left) - rank(right);
 }
 

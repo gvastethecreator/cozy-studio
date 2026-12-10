@@ -1,0 +1,34 @@
+import { GOOGLE_MAX_REFERENCE_IMAGES } from '../googleImageContract';
+import { defineProviderManifest } from './manifest';
+
+export const googleProviderManifest = defineProviderManifest({
+  id: 'google',
+  label: 'Nano Banana',
+  shortLabel: 'Google',
+  runtimeKind: 'hosted_api',
+  auth: { apiKey: true, signIn: 'google' },
+  requiresSecret: true,
+  facts: {
+    maxInputImages: GOOGLE_MAX_REFERENCE_IMAGES,
+    maxOutputCount: 1,
+    imageSizes: ['512px', '1K', '2K', '4K', '8K'],
+    controls: [
+      'ratio',
+      'model',
+      'negative',
+      'background',
+      'size',
+      'operation',
+      'thinking',
+      'outputFormat',
+      'interaction',
+    ],
+  },
+  readiness: {
+    activeDetail: 'Nano Banana is ready through the Gemini API.',
+    subscriptionReadyDetail: 'Google OAuth is connected for direct Nano Banana requests.',
+    plannedDetail: 'Google Nano Banana adapter is available.',
+    missingDetail: 'Add a Gemini API key or connect Google Cloud OAuth in Studio Settings.',
+  },
+  order: 4,
+});

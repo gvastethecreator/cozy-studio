@@ -1,0 +1,21 @@
+import { defineProviderManifest } from './manifest';
+
+export const comfyProviderManifest = defineProviderManifest({
+  id: 'comfy',
+  label: 'ComfyUI local',
+  shortLabel: 'Comfy',
+  runtimeKind: 'local_workflow',
+  requiresLocalRuntime: true,
+  facts: {
+    controls: ['ratio', 'count', 'negative'],
+  },
+  readiness: {
+    activeDetail: 'ComfyUI adapter is available.',
+    plannedDetail:
+      'Local runtime endpoint detected. Configure the workflow template before enabling this adapter.',
+    missingDetail:
+      'Configure a backend ComfyUI endpoint and workflow template before enabling this adapter.',
+  },
+  tested: false,
+  order: 8,
+});

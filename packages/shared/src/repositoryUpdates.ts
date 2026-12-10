@@ -21,6 +21,15 @@ export interface RepositoryUpdateStatus {
    */
   canForceUpdate: boolean;
   canRestart: boolean;
+  /** True when a launcher started Studio and can start it again after it exits. */
+  managedRestart: boolean;
+  /**
+   * True when queued or running jobs are the only reason canRestart is false. Restarting with
+   * force: true then goes ahead, as canForceUpdate does for updates.
+   */
+  canForceRestart: boolean;
+  /** Queued and running jobs, which a restart interrupts and then resumes. */
+  activeJobs: number;
   blocker: string | null;
   error: string | null;
 }

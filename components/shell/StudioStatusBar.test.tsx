@@ -246,6 +246,9 @@ describe('StudioStatusBar', () => {
             canUpdate: true,
             canForceUpdate: false,
             canRestart: false,
+            managedRestart: true,
+            canForceRestart: false,
+            activeJobs: 0,
             blocker: null,
             error: null,
             checkedAt: new Date().toISOString(),
@@ -299,6 +302,9 @@ describe('StudioStatusBar', () => {
             canUpdate: false,
             canForceUpdate: false,
             canRestart: false,
+            managedRestart: true,
+            canForceRestart: false,
+            activeJobs: 0,
             blocker: null,
             error: 'No remote configured',
             checkedAt: new Date().toISOString(),
@@ -330,5 +336,47 @@ describe('StudioStatusBar', () => {
     expect(screen.queryByRole('list', { name: 'Provider status' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Workspace Outputs/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /open activity/i })).toBeNull();
+  });
+
+  it('restarts from the status button only after confirming how many jobs it interrupts', async () => {
+    const restart = vi.fn().mockResolvedValue(undefined);
+    const status = {
+      source: 'git' as const,
+      channel: 'commits' as const,
+      phase: 'idle' as const,
+      currentCommit: null,
+      currentVersion: null,
+      latestCommit: null,
+      latestVersion: null,
+      behind: 0,
+      commits: [],
+      canUpdate: false,
+      canForceUpdate: false,
+      canRestart: false,
+      managedRestart: true,
+      canForceRestart: true,
+      activeJobs: 2,
+      blocker: null,
+      error: null,
+      checkedAt: null,
+      instanceId: 'test',
+    };
+    render(
+      <StudioStatusBar
+        providerUsage={{}}
+        commandCenter={commandCenter}
+        isQueueOpen={false}
+        onToggleQueue={vi.fn()}
+        onOpenOnboarding={vi.fn()}
+        updateState={{ status, refresh: vi.fn().mockResolvedValue(status), restart }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open runtime status: Ready' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Restart Studio' }));
+    expect(await screen.findByText(/2 running or queued jobs will be interrupted/)).toBeTruthy();
+    expect(restart).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Restart Studio' }));
+    expect(restart).toHaveBeenCalledWith(true);
   });
 });

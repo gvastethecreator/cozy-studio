@@ -105,10 +105,10 @@ export async function triggerRepositoryUpdateApply(commit: string) {
   }
 }
 
-export async function triggerStudioRestart() {
+export async function triggerStudioRestart(force = false) {
   setSnapshot({ busy: true, error: null });
   try {
-    const status = await restartStudio();
+    const status = await restartStudio(force);
     rememberStudioRestart(status.instanceId);
     setSnapshot({ status, connectionError: null });
     return status;

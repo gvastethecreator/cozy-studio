@@ -11,7 +11,7 @@ export function createRepositoryUpdateRoutes(updates: RepositoryUpdates, stop?: 
       return c.json(
         {
           error:
-            'Send the header Content-Type: application/json. The body can be empty or {}; only /apply reads it.',
+            'Send the header Content-Type: application/json. The body can be empty or {}; only /apply and /restart read it.',
         },
         415,
       );
@@ -31,9 +31,10 @@ export function createRepositoryUpdateRoutes(updates: RepositoryUpdates, stop?: 
       return c.json({ error: (error as Error).message }, 409);
     }
   });
-  routes.post('/restart', (c) => {
+  routes.post('/restart', async (c) => {
+    const body = await c.req.json().catch(() => null);
     try {
-      return c.json(updates.restart(), 202);
+      return c.json(updates.restart(body?.force === true), 202);
     } catch (error) {
       return c.json({ error: (error as Error).message }, 409);
     }

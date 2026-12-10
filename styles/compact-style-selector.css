@@ -119,12 +119,11 @@
 
 .cs-row {
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) 26px;
-  grid-template-rows: 23px 23px;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
   align-items: center;
-  gap: 3px;
-  min-height: 60px;
-  padding: 5px;
+  gap: 2px;
+  min-height: 40px;
+  padding: 3px 4px 3px 3px;
   background: var(--wb-bar);
   border: var(--wb-border-width) solid var(--wb-line);
   border-radius: calc(var(--wb-radius) + 2px);
@@ -140,12 +139,11 @@
 
 .cs-row[data-enabled='false'] .cs-name,
 .cs-row[data-enabled='false'] .cs-strength {
-  grid-column: 2;
-  grid-row: 2;
-  align-self: end;
-  margin-inline-start: 38px;
-  z-index: 1;
   color: var(--wb-muted);
+}
+
+.cs-row[data-enabled='false'] .cs-name img {
+  opacity: 0.5;
 }
 
 .cs-enable,
@@ -171,29 +169,19 @@
 }
 
 .cs-enable {
-  grid-column: 1;
-  grid-row: 1 / 3;
-  width: 22px;
-  height: 28px;
-  display: flex;
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  padding: 0;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   border-radius: var(--wb-radius);
-  color: var(--wb-muted);
+  color: var(--wb-dim);
 }
 
-.cs-enable::before {
-  content: '';
-  width: 5px;
-  height: 5px;
-  background: #aebbb2;
-  border: 1px solid #aebbb2;
-  border-radius: 50%;
-}
-
-.cs-enable[aria-pressed='false']::before {
-  background: transparent;
-  border-color: var(--wb-dim);
+.cs-enable[aria-pressed='false'] {
+  color: var(--wb-ink);
 }
 
 .cs-enable:hover,
@@ -208,12 +196,12 @@
 .cs-name {
   display: flex;
   align-items: center;
-  gap: 7px;
-  grid-column: 2;
-  grid-row: 1 / 3;
+  justify-content: flex-start;
+  gap: 8px;
   min-width: 0;
-  padding: 0 5px;
-  height: 46px;
+  min-height: 0;
+  padding: 0 4px 0 2px;
+  height: 34px;
   text-align: left;
   font-size: var(--wb-font-size);
   overflow: hidden;
@@ -224,14 +212,10 @@
 }
 
 .cs-strength {
-  grid-column: 2;
-  grid-row: 2;
-  align-self: end;
-  margin-inline-start: 38px;
-  z-index: 1;
-  padding: 0;
-  width: 46px;
-  height: 26px;
+  min-width: 40px;
+  min-height: 0;
+  padding: 0 6px;
+  height: 24px;
   font-size: var(--wbp-label);
   font-variant-numeric: tabular-nums;
   color: var(--wb-muted);
@@ -240,10 +224,10 @@
 }
 
 .cs-remove {
-  grid-column: 3;
-  grid-row: 1;
-  height: 26px;
-  width: 26px;
+  height: 24px;
+  width: 24px;
+  min-height: 0;
+  padding: 0;
   color: var(--wb-muted);
   border-radius: var(--wb-radius);
   display: inline-flex;
@@ -1071,7 +1055,6 @@
 @media (pointer: coarse) {
   .cs-row {
     min-height: 44px;
-    grid-template-columns: 27px minmax(0, 1fr) 30px;
   }
 
   .cs-peek {
@@ -1095,9 +1078,9 @@
 
 .cs-name img,
 .cs-thumbnail-empty {
-  width: 30px;
-  height: 40px;
-  flex: 0 0 30px;
+  width: 24px;
+  height: 32px;
+  flex: 0 0 24px;
   border-radius: 4px;
   object-fit: cover;
 }
@@ -1111,8 +1094,6 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  align-self: flex-start;
-  padding-top: 3px;
 }
 .styles-catalog-title {
   margin: 0;
@@ -1442,14 +1423,14 @@
   min-height: 32px;
   padding: 0 2px;
   justify-content: flex-start;
-  font-size: 11px;
-  line-height: 13px;
+  font-size: 9px;
+  line-height: 11px;
   white-space: normal;
   font-weight: 500;
 }
 .studio-experience .style-preset-tile .style-tile-caption > span {
-  font-size: 11px;
-  line-height: 13px;
+  font-size: 9px;
+  line-height: 11px;
   white-space: normal;
 }
 .studio-experience .style-preset-tile .style-card-actions {

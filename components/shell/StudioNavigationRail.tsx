@@ -68,8 +68,8 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
     action();
   };
   const destinations = [
-    { id: 'studio', label: t('nav.library'), name: t('nav.libraryOpen'), Icon: BookStack },
     { id: 'recipes', label: t('nav.create'), name: t('nav.createOpen'), Icon: Sparks },
+    { id: 'studio', label: t('nav.library'), name: t('nav.libraryOpen'), Icon: BookStack },
     { id: 'styles', label: t('nav.styles'), name: t('nav.styles'), Icon: Palette },
   ] as const;
   function items(showLabels: boolean) {

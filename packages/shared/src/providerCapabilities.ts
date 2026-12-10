@@ -94,7 +94,7 @@ export interface ProviderFacts {
   label: string;
   /** Brand name next to the provider mark, such as `Antigravity`. */
   shortLabel: string;
-  /** Narrow chrome such as the status bar and the provider switch, such as `AGY`. */
+  /** Narrow chrome such as the status bar and the provider switch. */
   compactLabel: string;
   maxInputImages: number;
   /** Images one generation can request. */
@@ -162,7 +162,6 @@ export const PROVIDER_FACTS: Readonly<Record<BuiltInGenerationProvider, Provider
     ],
   }),
   antigravity: providerFacts('Antigravity', 'Antigravity', {
-    compactLabel: 'AGY',
     maxOutputCount: 1,
     controls: ['ratio', 'model', 'negative', 'reasoning'],
   }),

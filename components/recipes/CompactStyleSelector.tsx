@@ -398,15 +398,6 @@ function CompactStyleSelectorView({ model }: { model: CompactStyleSelectorViewMo
                 <Button
                   variant="ghost"
                   type="button"
-                  aria-pressed={enabled}
-                  aria-label={`${enabled ? 'Pause' : 'Enable'} ${name}`}
-                  data-tooltip={`${enabled ? 'Pause' : 'Enable'} style`}
-                  onClick={() => onToggleEnabled(slot.preset.id)}
-                  className="cs-enable"
-                />
-                <Button
-                  variant="ghost"
-                  type="button"
                   data-preview={slot.preset.id}
                   aria-label={`Preview ${name}`}
                   onClick={(event) => void showPreview(result, event.currentTarget, true)}
@@ -443,6 +434,21 @@ function CompactStyleSelectorView({ model }: { model: CompactStyleSelectorViewMo
                   className="cs-strength"
                 >
                   {formatCompactStyleStrength(slot.strength)}
+                </Button>
+                <Button
+                  variant="ghost"
+                  type="button"
+                  aria-pressed={enabled}
+                  aria-label={`${enabled ? 'Pause' : 'Enable'} ${name}`}
+                  data-tooltip={`${enabled ? 'Pause' : 'Enable'} style`}
+                  onClick={() => onToggleEnabled(slot.preset.id)}
+                  className="cs-enable"
+                >
+                  {enabled ? (
+                    <Pause width={12} height={12} aria-hidden="true" />
+                  ) : (
+                    <Play width={12} height={12} aria-hidden="true" />
+                  )}
                 </Button>
                 <Button
                   variant="ghost"

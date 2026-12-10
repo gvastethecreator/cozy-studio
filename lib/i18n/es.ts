@@ -309,7 +309,7 @@ export const es: Dictionary = {
   'settings.nav.providers': 'Proveedores',
   'settings.nav.output': 'Generación y salida',
   'settings.nav.library': 'Biblioteca',
-  'settings.nav.extensions': 'Extensiones y módulos',
+  'settings.nav.extensions': 'Extensiones',
   'settings.nav.maintenance': 'Mantenimiento',
   'settings.nav.help': 'Acerca de y actualizaciones',
   'settings.chrome.title': 'Ajustes de Studio',
@@ -907,6 +907,11 @@ export const es: Dictionary = {
     'Los estilos vienen de paquetes de estilos. Instala uno para llenar este catálogo.',
   'status.providerReady': '{provider} está listo para generar.',
   'settings.importSources.destination': 'Las imágenes seleccionadas se importarán a "{workspace}".',
+  'settings.importSources.none': 'No se encontraron fuentes de salida externas.',
+  'settings.importSources.storageLink':
+    'El tamaño y el estado de la Biblioteca están en Mantenimiento',
+  'providers.menu.title': 'Proveedor de imágenes',
+  'providers.menu.settings': 'Ajustes y diagnóstico de proveedores',
   'styleCatalog.title': 'Catálogo de estilos',
   'styleCatalog.loaded': '{loaded} cargados de {total} estilos',
   'styleCatalog.loading': 'Cargando catálogo…',
@@ -1106,6 +1111,10 @@ export const es: Dictionary = {
   'settings.output.examplePath': 'Ruta de ejemplo',
   'settings.output.runningJobsKeep':
     'Los trabajos en curso mantienen su configuración de nombres actual.',
+  // Workflow panel texts
+  },
+  },
+  },
   'imageRecipe.restored': 'Configuración restaurada.',
   'settings.providers.defaultPill': 'Predeterminado',
   'settings.providers.optionsFor': 'Opciones de {provider}',

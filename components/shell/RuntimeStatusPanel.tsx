@@ -130,7 +130,7 @@ export function RuntimeStatusPanel({
               <span className="flex min-w-0 items-center gap-2">
                 <ProviderBrandMark providerId={provider.id} size="xs" />
                 <span className="truncate">
-                  {provider.label}
+                  {provider.shortLabel}
                   {provider.id === commandCenter.provider.id ? (
                     <small className="ml-1 text-[color:var(--wb-muted)]">Default</small>
                   ) : null}

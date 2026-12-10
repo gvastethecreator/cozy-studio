@@ -1,6 +1,7 @@
 import React from 'react';
 import { IconCheck as Check } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
+import { useT } from '../../lib/i18n';
 import { requestStudioSettingsDomain } from '../../lib/studioSettingsDomains';
 import type { CommandCenterProviderProjection } from '../../lib/commandCenterProjection';
 import type { GenerationProviderId } from '../../packages/shared/src';
@@ -22,17 +23,22 @@ export default function ProviderQuickSwitchMenu({
   onOpenSettings?: () => void;
   onClose: () => void;
 }) {
+  const { t } = useT();
   return (
     <>
       <div className="px-2 pb-1 pt-1">
         <div className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-          Image provider
+          {t('providers.menu.title')}
         </div>
       </div>
-      <div className="space-y-1">
+      <div className="space-y-0.5">
         {providerOptions.map((option) => {
           const isSelected = option.id === providerId;
           const isUnavailable = !option.canExecute;
+          const detailLabel = option.label !== option.shortLabel ? option.label : null;
+          const accessibleName = detailLabel
+            ? `${option.shortLabel}, ${detailLabel}`
+            : option.shortLabel;
           const optionTooltip =
             option.tooltip && option.tooltip !== option.statusDetail
               ? `${option.statusDetail} · ${option.tooltip}`
@@ -45,16 +51,18 @@ export default function ProviderQuickSwitchMenu({
               data-dropdown-item
               aria-pressed={isSelected}
               aria-label={
-                isUntestedGenerationProvider(option.id) ? `${option.label}, untested` : option.label
+                isUntestedGenerationProvider(option.id)
+                  ? `${accessibleName}, untested`
+                  : accessibleName
               }
               disabled={isProviderSaving || isUnavailable}
               data-tooltip={optionTooltip}
               onClick={() => selectProvider(option.id)}
-              className={`flex min-h-(--control-height-lg) w-full items-center gap-2.5 rounded-[var(--wb-radius)] border px-2.5 py-1 text-left transition-[color,background-color,border-color,opacity,transform] ${
+              className={`flex min-h-(--control-height-lg) w-full items-center gap-2.5 rounded-[var(--wb-radius)] px-2.5 py-1 text-left text-[color:var(--wb-ink)] transition-[color,background-color,opacity] ${
                 isSelected
-                  ? 'border-[color:var(--border)] bg-accent-tint text-[color:var(--wb-ink)]'
-                  : 'border-transparent bg-[color-mix(in_srgb,var(--wb-ink)_3%,transparent)] text-[color:var(--wb-ink)] hover:border-[color:var(--wb-border)] hover:bg-white/[0.07]'
-              } disabled:cursor-not-allowed `}
+                  ? 'bg-accent-tint'
+                  : 'bg-transparent hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)]'
+              } disabled:cursor-not-allowed`}
             >
               <ProviderBrandMark
                 providerId={option.id}
@@ -65,12 +73,17 @@ export default function ProviderQuickSwitchMenu({
               <span className="min-w-0 flex-1">
                 <span className="flex min-w-0 items-center gap-1.5">
                   <span className="truncate text-[length:var(--wbp-label)] font-semibold tracking-normal">
-                    {option.label}
+                    {option.shortLabel}
                   </span>
                   {option.status === 'not_configured' ? null : (
                     <ProviderUntestedBadge providerId={option.id} />
                   )}
                 </span>
+                {detailLabel ? (
+                  <span className="block truncate text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]">
+                    {detailLabel}
+                  </span>
+                ) : null}
               </span>
               {isSelected ? <Check width={15} height={15} aria-hidden="true" /> : null}
             </Button>
@@ -89,7 +102,7 @@ export default function ProviderQuickSwitchMenu({
           }}
           className="mt-2 w-full rounded-[var(--wb-radius)] border-t border-[color:var(--wb-line)] px-3 py-2 text-left text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)] transition-colors hover:text-[color:var(--wb-ink)]"
         >
-          Provider settings and diagnostics
+          {t('providers.menu.settings')}
         </Button>
       ) : null}
     </>

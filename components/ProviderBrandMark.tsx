@@ -8,6 +8,7 @@ import comfyMark from '../assets/providers/comfy.svg';
 import { providerBrandWellClass, providerRuntimeStatusDotClass } from '../lib/providerBrand';
 import { isUntestedGenerationProvider } from '../packages/shared/src/generationContracts';
 import { useT } from '../lib/i18n';
+import { Badge } from './ui/badge';
 
 const SIZE = {
   xs: { well: 'size-6', icon: 18 },
@@ -106,19 +107,14 @@ export function ProviderUntestedBadge({
   status?: string;
 }) {
   const { t } = useT();
-  if (status === 'not_configured')
-    return (
-      <span className="inline-flex shrink-0 items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] px-1 text-[10px] font-semibold text-[color:var(--wb-muted)]">
-        {t('settings.providers.notConfigured')}
-      </span>
-    );
+  if (status === 'not_configured') return <Badge>{t('settings.providers.notConfigured')}</Badge>;
   if (!isUntestedGenerationProvider(providerId)) return null;
   return (
-    <span
+    <Badge
       title="This adapter has not been tested against the live service."
-      className="inline-flex shrink-0 items-center rounded-[var(--wb-radius)] border border-amber-500/20 bg-amber-500/12 px-1 text-[10px] font-semibold text-[color:var(--wb-warning)]"
+      className="border-amber-500/20 bg-amber-500/12 text-[color:var(--wb-warning)]"
     >
       Untested
-    </span>
+    </Badge>
   );
 }

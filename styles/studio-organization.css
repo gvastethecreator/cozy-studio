@@ -611,6 +611,15 @@
     padding: 6px var(--space-2) 6px var(--space-3);
   }
 }
+@container (max-width: 520px) {
+  /* Phone width: the origin filter and the actions need their own rows, or they overlap. */
+  .library-toolbar.library-toolbar-stable {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .library-filter-row {
+    flex-wrap: wrap;
+  }
+}
 
 /* Preserve the menu's fixed actions; only the items scroll. */
 .organization-toolbar-menu {

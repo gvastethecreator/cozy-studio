@@ -66,6 +66,12 @@ import { ImageActionsMenu } from './ImageActionsMenu';
 import { COMPARE_MAX_IMAGES } from './ImageComparison';
 import { ImageTagsMenu, ImageCollectionsMenu } from './ImageCollectionsMenu';
 import {
+  clearedLibraryFilters,
+  LibraryFilterBar,
+  libraryFilterChips,
+  useLibraryViewCounts,
+} from './LibraryActiveFilters';
+import {
   MAX_CATALOG_SELECT_IDS,
   parseCatalogSearch,
   type CatalogMoveResult,
@@ -1303,9 +1309,9 @@ function useImageGrid(props: ImageGridProps) {
     (next: ImageGridTitleMode) => setViewPreference({ titleMode: next }),
     [setViewPreference],
   );
-  const { tags: tagDefinitions } = useCatalogOrganization(
+  const { tags: tagDefinitions, collections } = useCatalogOrganization(
     workspaceId,
-    viewMode === 'list' && libraryScope !== 'trash',
+    (viewMode === 'list' || Boolean(collectionId)) && libraryScope !== 'trash',
   );
   const tagColors = useMemo(
     () => new Map(tagDefinitions.map((tag) => [tag.name, tag.color] as const)),
@@ -2144,7 +2150,24 @@ function useImageGrid(props: ImageGridProps) {
     scrollContainerRef.current?.focus({ preventScroll: true });
   }, []);
 
+  const filterChips = libraryFilterChips(props.libraryFilters, {
+    t,
+    collectionName: collections.find((collection) => collection.id === collectionId)?.name,
+    trashWorkspaceName: trashWorkspace
+      ? (workspacesById.get(trashWorkspace)?.name ??
+        trashSummary?.workspaces.find((entry) => entry.workspaceId === trashWorkspace)?.name ??
+        undefined)
+      : undefined,
+  });
+  const viewCounts = useLibraryViewCounts(
+    workspaceId,
+    filterChips.length > 0 || imageCount === 0,
+    `${totalCount}:${isCatalogLoading}`,
+  );
+
   return {
+    filterChips,
+    viewCounts,
     selectedImageIdSet: effectiveSelectedIdSet,
     organizationImages,
     setOrganizationImages,
@@ -2298,6 +2321,15 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
       data-ws-accent={model.workspaceAccent ?? undefined}
     >
       <ImageGridToolbar model={model} />
+      <LibraryFilterBar
+        chips={model.filterChips}
+        shown={model.isCatalogLoading || model.catalogError ? null : model.totalCount}
+        total={model.viewCounts?.all ?? null}
+        onChange={model.onLibraryFiltersChange}
+        onClear={() =>
+          model.onLibraryFiltersChange(clearedLibraryFilters(model.isTrash, model.viewCounts))
+        }
+      />
       {generationPlaceholders.length > 0 && (
         <div className="library-job-summary" role="status">
           <Loader2 size={18} />
@@ -2666,23 +2698,27 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
         {!model.isTrash ? (
           <div
             role="group"
-            aria-label="Image origin filter"
+            aria-label={t('library.origin.label')}
             className="flex h-(--control-height) shrink-0 items-center gap-0.5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-0.5"
           >
             {(
               [
-                { value: 'outputs', label: 'Outputs', tip: 'Generated and imported images' },
-                { value: 'input', label: 'Inputs', tip: 'Uploaded references and imports' },
-                { value: 'all', label: 'All', tip: 'Show Outputs and Inputs together' },
+                {
+                  value: 'outputs',
+                  label: 'library.origin.outputs',
+                  tip: 'library.origin.outputsTip',
+                },
+                { value: 'input', label: 'library.origin.input', tip: 'library.origin.inputTip' },
+                { value: 'all', label: 'library.origin.all', tip: 'library.origin.allTip' },
               ] as const satisfies ReadonlyArray<{
                 value: LibraryOriginFilter;
-                label: string;
-                tip: string;
+                label: MessageKey;
+                tip: MessageKey;
               }>
             ).map((option) => {
               const selected = model.originFilter === option.value;
               return (
-                <Tooltip key={option.value} content={option.tip} position="bottom">
+                <Tooltip key={option.value} content={t(option.tip)} position="bottom">
                   <Button
                     variant="ghost"
                     size="sm"
@@ -2695,7 +2731,7 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
                         : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]'
                     }`}
                   >
-                    {option.label}
+                    {t(option.label)}
                   </Button>
                 </Tooltip>
               );
@@ -3201,8 +3237,10 @@ function ImageGridNoMatches({ model }: { model: ImageGridModel }) {
   const { t } = useT();
   const {
     isTrash,
-    analyzedCatalogIds,
-    trashWorkspace,
+    isAllWorkspaces,
+    filterChips,
+    viewCounts,
+    originFilter,
     searchQuery,
     showFavoritesOnly,
     showUnorganizedOnly,
@@ -3211,23 +3249,51 @@ function ImageGridNoMatches({ model }: { model: ImageGridModel }) {
     onCreate,
     otherWorkspaceImageCount,
   } = model;
-  if (isTrash) {
-    const trashFiltered = Boolean(searchQuery || showFavoritesOnly || trashWorkspace);
+  const filtered = filterChips.length > 0;
+  const hidden = viewCounts?.all ?? 0;
+  // Filters hide everything: say how many images are behind them and clear them in one click.
+  if (filtered && hidden > 0)
     return (
       <div className="max-w-md space-y-3">
         <h2 className="text-lg font-semibold">
-          {trashFiltered ? t('library.noMatches') : t('library.trash.isEmpty')}
+          {t(
+            isTrash
+              ? 'library.filters.hidingTrash'
+              : isAllWorkspaces
+                ? 'library.filters.hidingAll'
+                : 'library.filters.hidingWorkspace',
+            { count: String(hidden) },
+          )}
         </h2>
         <p className="text-sm text-[color:var(--wb-muted)]">
-          {trashFiltered ? t('library.trash.noMatchesHint') : t('library.trash.isEmptyHint')}
+          {t('library.filters.hidingHint', {
+            filters: filterChips.map((chip) => chip.label).join(' · '),
+          })}
         </p>
-        {trashFiltered ? (
+        <Button
+          variant="default"
+          type="button"
+          onClick={() => onLibraryFiltersChange(clearedLibraryFilters(isTrash, viewCounts))}
+          className="px-4 py-2"
+        >
+          {t('library.clearFilters')}
+        </Button>
+      </div>
+    );
+  if (isTrash) {
+    return (
+      <div className="max-w-md space-y-3">
+        <h2 className="text-lg font-semibold">
+          {filtered ? t('library.noMatches') : t('library.trash.isEmpty')}
+        </h2>
+        <p className="text-sm text-[color:var(--wb-muted)]">
+          {filtered ? t('library.trash.noMatchesHint') : t('library.trash.isEmptyHint')}
+        </p>
+        {filtered ? (
           <Button
             variant="secondary"
             type="button"
-            onClick={() =>
-              onLibraryFiltersChange({ q: '', favorites: false, trashWorkspace: null })
-            }
+            onClick={() => onLibraryFiltersChange(clearedLibraryFilters(true, viewCounts))}
             className="px-4 py-2"
           >
             {t('library.clearFilters')}
@@ -3236,7 +3302,29 @@ function ImageGridNoMatches({ model }: { model: ImageGridModel }) {
       </div>
     );
   }
-  const filtered = Boolean(searchQuery || showFavoritesOnly || showUnorganizedOnly || collectionId);
+  // The default view leaves inputs out, so a workspace of references alone is not empty.
+  if (!filtered && originFilter === 'outputs' && hidden > 0)
+    return (
+      <div className="max-w-md space-y-3">
+        <h2 className="text-lg font-semibold">{t('library.filters.noOutputs')}</h2>
+        <p className="text-sm text-[color:var(--wb-muted)]">
+          {t('library.filters.noOutputsHint', { count: String(hidden) })}
+        </p>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Button
+            variant="default"
+            type="button"
+            onClick={() => onLibraryFiltersChange({ origin: 'all' })}
+            className="px-4 py-2"
+          >
+            {t('library.filters.showInputs')}
+          </Button>
+          <Button variant="secondary" type="button" onClick={onCreate} className="px-4 py-2">
+            {t('library.createImage')}
+          </Button>
+        </div>
+      </div>
+    );
   if (!filtered && otherWorkspaceImageCount > 0)
     return (
       <div className="max-w-md space-y-3">
@@ -3281,14 +3369,7 @@ function ImageGridNoMatches({ model }: { model: ImageGridModel }) {
         <Button
           variant="secondary"
           type="button"
-          onClick={() => {
-            onLibraryFiltersChange({
-              q: '',
-              favorites: false,
-              unorganized: false,
-              collection: null,
-            });
-          }}
+          onClick={() => onLibraryFiltersChange(clearedLibraryFilters(false, viewCounts))}
           className=" px-4 py-2"
         >
           {collectionId && !searchQuery && !showFavoritesOnly && !showUnorganizedOnly

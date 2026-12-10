@@ -182,7 +182,7 @@ STUDIO_LIBRARY_DIR=/home/<your-user>/Cozy Studio Library
 
 Studio loads styles only from installed style packs. Settings → Styles & workflows shows each pack's cover and sample cards before you install it. It installs and updates packs published on GitHub.
 
-- The default source is the public `gvastethecreator/cozy-styles` repository, which needs no token. Browse its styles at <https://gvastethecreator.github.io/cozy-styles/>.
+- The default sources are the public `gvastethecreator/cozy-styles` repository, which holds style packs, and the public `gvastethecreator/cozy-extensions` repository, which holds the official code extensions such as Cozy Organizer. Neither needs a token. Browse the styles at <https://gvastethecreator.github.io/cozy-styles/>. Code extensions appear under **Settings > Extensions > Code extensions**, not in the pack browser.
 - To add sources, set `STUDIO_EXTENSION_REMOTE_SOURCES=owner/repo,owner/repo`. A private source also needs `COZY_STYLES_GITHUB_TOKEN` in `.env.local`.
 - To use packs built on this machine, point `STUDIO_EXTENSION_SOURCES` at their build folder.
 
@@ -197,6 +197,9 @@ When a starter or compilation pack copies styles from full packs (`copiedFrom`),
 ## Code extensions
 
 A code extension adds a view in the rail and tools for agents. It runs its own code in a separate process on this computer, so Settings → Extensions → **Code extensions** installs every one turned off.
+
+- **Available from your sources** lists the code extensions your sources publish. **Install** only copies the files. Agents cannot install, remove or turn on a code extension.
+- **Cozy Organizer** plans tags and collections for Library images. You review each plan before it changes anything, and every applied plan can be undone. On its first start it moves the plans the old Prompt Wizard Organizer kept: Studio backs up the Prompt Wizard library first and keeps the old rows there under a new table name.
 
 - An official extension, released by the Cozy Extensions project and verified at install, turns on with its switch. The row says what it can do. If an update asks for a new permission, Studio asks you again before it runs.
 - Any other extension opens a dialog first. The dialog shows the publisher, the source, the agent tools and each permission. Turn on only extensions you trust: extensions are not sandboxed.

@@ -65,9 +65,10 @@ describe('GitHub extension source client', () => {
     expect(missing.tokenConfigured).toBe(false);
   });
 
-  it('defaults to the public cozy-styles repository', () => {
+  it('defaults to the public cozy-styles and cozy-extensions repositories', () => {
     expect(resolveRemoteExtensionSources({})).toEqual([
       { id: 'gvastethecreator/cozy-styles', repo: 'gvastethecreator/cozy-styles' },
+      { id: 'gvastethecreator/cozy-extensions', repo: 'gvastethecreator/cozy-extensions' },
     ]);
     expect(
       resolveRemoteExtensionSources({

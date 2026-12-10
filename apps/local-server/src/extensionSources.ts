@@ -9,7 +9,8 @@ export interface RemoteExtensionSource {
   repo: string;
 }
 
-const DEFAULT_REMOTE_SOURCES = ['gvastethecreator/cozy-styles'];
+/** Released style packs, and the official code extensions (ADR 0016). */
+const DEFAULT_REMOTE_SOURCES = ['gvastethecreator/cozy-styles', 'gvastethecreator/cozy-extensions'];
 
 /**
  * Official code extensions (ADR 0016 → Trust and signing): releases from these sources under this
@@ -24,7 +25,7 @@ const REPO_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
 /**
  * Remote sources from `STUDIO_EXTENSION_REMOTE_SOURCES` (comma-separated `owner/repo`), else the
- * public cozy-styles repository. Invalid entries are skipped.
+ * public cozy-styles and cozy-extensions repositories. Invalid entries are skipped.
  */
 export function resolveRemoteExtensionSources(
   env: Record<string, string | undefined> = process.env,

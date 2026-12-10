@@ -31,7 +31,17 @@ export interface ExternalOutputSourceRegistry {
   sources: RegisteredExternalOutputSource[];
 }
 
-export type ComfyInstallFlavor = 'desktop' | 'portable' | 'git' | 'running';
+/**
+ * `desktop` is Comfy Desktop (the current app), `desktop-legacy` the older Electron ComfyUI
+ * Desktop, `manual` the folder the user set in Settings.
+ */
+export type ComfyInstallFlavor =
+  | 'desktop'
+  | 'desktop-legacy'
+  | 'portable'
+  | 'git'
+  | 'manual'
+  | 'running';
 
 export interface ComfyInstallCandidate {
   id: string;
@@ -43,14 +53,55 @@ export interface ComfyInstallCandidate {
   inputDir: string | null;
   outputIsShared?: boolean;
   runningUrl?: string | null;
+  /** The file or folder this install was found from. */
+  foundIn?: string | null;
+  /** Loopback ports this install is likely to serve on, best first. */
+  portHints?: number[];
   outputSourceId: string;
   status: ExternalOutputSourceStatus;
+}
+
+/** What the user set by hand in Settings. A manual value wins over detection. */
+export interface ComfyManualSettings {
+  folder: string | null;
+  serverUrl: string | null;
+}
+
+export interface ComfyServerReport {
+  /** `not_checked` until a probe runs; `not_found` when no URL answered. */
+  state: 'running' | 'not_found' | 'not_checked';
+  /** The URL that answered, or the manual URL that did not. */
+  url: string | null;
+  version: string | null;
+  source: 'manual' | 'detected' | null;
+  checkedUrls: string[];
+}
+
+export interface ComfyConnectionReport {
+  manual: ComfyManualSettings;
+  /** Why the manual folder is not used, when it is set but fails the checks. */
+  folderProblem: ComfyManualFolderProblem | null;
+  server: ComfyServerReport;
+}
+
+export type ComfyManualFolderProblem =
+  | 'folder_must_be_absolute'
+  | 'folder_not_found'
+  | 'folder_inside_studio_library'
+  | 'folder_not_comfy';
+
+export type ComfyManualSettingsProblem = ComfyManualFolderProblem | 'url_invalid';
+
+export interface UpdateComfyManualSettingsInput {
+  folder?: string | null;
+  serverUrl?: string | null;
 }
 
 export interface ExternalOutputSourcesResponse {
   registry: ExternalOutputSourceRegistry;
   candidates: ExternalOutputSourceCandidate[];
   comfyInstalls?: ComfyInstallCandidate[];
+  comfy?: ComfyConnectionReport;
 }
 
 export interface ExternalOutputSourceFile {

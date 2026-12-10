@@ -1,10 +1,12 @@
 import type {
+  ComfyManualSettings,
   ExternalOutputSourcesResponse,
   ImportExternalOutputSourceInput,
   ImportExternalOutputSourceResult,
   ListExternalOutputSourceFilesResponse,
   RegisteredExternalOutputSource,
   RegisterExternalOutputSourceInput,
+  UpdateComfyManualSettingsInput,
 } from '../../packages/shared/src';
 import { request } from './http';
 
@@ -16,6 +18,14 @@ export async function getExternalOutputSources(options?: { probe?: boolean }) {
 export async function registerExternalOutputSource(input: RegisterExternalOutputSourceInput) {
   return request<RegisteredExternalOutputSource>('/api/output-sources', {
     method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+/** Saves the ComfyUI folder or server URL set by hand; `null` clears a field. */
+export async function updateComfyManualSettings(input: UpdateComfyManualSettingsInput) {
+  return request<ComfyManualSettings>('/api/output-sources/comfy', {
+    method: 'PUT',
     body: JSON.stringify(input),
   });
 }

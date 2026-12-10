@@ -193,6 +193,8 @@ export function detectExternalOutputSourceCandidates({
   if (!settings.autoDetectOutputSources) return [];
 
   const homeDir = os.homedir();
+  // ComfyUI folders come from install detection (which also scans ~/ComfyUI and ~/comfy), so a
+  // folder that does not exist is never offered here as a "missing" guess.
   const comfyDirs = detectComfyInstalls({ libraryDir, env, homeDir, pathExists })
     .map((install) => install.outputDir)
     .filter((dir): dir is string => Boolean(dir));
@@ -201,8 +203,6 @@ export function detectExternalOutputSourceCandidates({
     ...splitEnvPaths(env.STUDIO_EXTERNAL_OUTPUT_SOURCES),
     ...comfyDirs,
     path.join(homeDir, '.codex', 'generated_images'),
-    path.join(homeDir, 'ComfyUI', 'output'),
-    path.join(homeDir, 'comfy', 'output'),
   ].filter((sourcePath): sourcePath is string => Boolean(sourcePath));
 
   const libraryPath = normalizePath(libraryDir);

@@ -5,6 +5,7 @@ import { cancelStudioJob, retryStudioJobById } from '../services/studio-api/jobs
 import { withCreditSpendConfirmation } from '../services/creditSpendConfirmation';
 import { useLazyRef } from './useLazyRef';
 import type { ShellActivityJob } from '../lib/shellActivityJob';
+import { t } from '../lib/i18n';
 
 interface UseStudioActivitySessionOptions {
   studioJobs: ShellActivityJob[];
@@ -72,14 +73,14 @@ export function useStudioActivitySession({
       }
 
       retryingJobIdsRef.current.add(jobId);
-      addToast('Recovering backend job...', 'info');
+      addToast(t('jobs.toast.retrying'), 'info');
 
       void withCreditSpendConfirmation((confirmCreditSpend) =>
         retryStudioJobById(jobId, confirmCreditSpend),
       )
         .then((createdJob) => {
           addToast(
-            createdJob.remoteExecution ? 'Remote job resume queued' : 'Retry queued',
+            createdJob.remoteExecution ? t('jobs.toast.resumeQueued') : t('jobs.toast.retryQueued'),
             'info',
           );
 
@@ -88,10 +89,7 @@ export function useStudioActivitySession({
           }
         })
         .catch((error) => {
-          addToast(
-            error instanceof Error ? error.message : 'Unable to retry the selected job',
-            'error',
-          );
+          addToast(error instanceof Error ? error.message : t('jobs.toast.retryFailed'), 'error');
         })
         .finally(() => {
           retryingJobIdsRef.current.delete(jobId);
@@ -106,15 +104,15 @@ export function useStudioActivitySession({
         .then((job) => {
           addToast(
             job.status === 'needs_review'
-              ? job.error || 'Review the remote job result'
+              ? job.error || t('jobs.toast.reviewRemote')
               : job.status === 'cancelled'
-                ? 'Backend job cancelled'
-                : 'Cancellation requested',
+                ? t('jobs.toast.cancelled')
+                : t('jobs.toast.cancelRequested'),
             'info',
           );
         })
         .catch((error) => {
-          addToast(error instanceof Error ? error.message : 'Unable to cancel the job', 'error');
+          addToast(error instanceof Error ? error.message : t('jobs.toast.cancelFailed'), 'error');
         });
     },
     [addToast],

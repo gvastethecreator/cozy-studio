@@ -106,7 +106,7 @@ describe('QueuePanel views', () => {
     );
     expect(screen.getByText('Queued image')).toBeTruthy();
     expect(screen.queryByText('Review image 0')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel backend job queued' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel job: Queued image' }));
     expect(cancel).toHaveBeenCalledWith('queued');
     fireEvent.click(screen.getByRole('button', { name: /Review\s*25/ }));
     expect(screen.queryByText('Queued image')).toBeNull();
@@ -129,7 +129,7 @@ describe('QueuePanel views', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Inspect job: Review image 0' }));
     expect(inspect).toHaveBeenCalledWith('review-0');
     fireEvent.click(screen.getByRole('button', { name: 'History' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Retry backend job failed' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Retry job: Failed image' }));
     expect(retry).toHaveBeenCalledWith('failed');
     fireEvent.click(screen.getByRole('button', { name: 'Load older jobs' }));
     expect(state.loadMore).toHaveBeenCalledOnce();

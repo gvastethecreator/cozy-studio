@@ -4,8 +4,10 @@ import {
   canMarkStudioJobFailed,
   canRetryStudioJob,
   canResumeStudioJob,
+  jobErrorNeedsAccount,
   readableJobError,
 } from '../lib/studioJobRetry';
+import { openStudioSettings } from '../lib/studioSettingsDomains';
 import {
   IconActivity as Activity,
   IconAlertCircleFilled as AlertCircle,
@@ -44,7 +46,7 @@ import { markStudioJobFailed } from '../services/studio-api/jobs';
 import { ConfirmationModal } from './ConfirmationModal';
 import { readLatestSubscriptionHttpDiagnostic } from '../lib/subscriptionHttpDiagnosticView';
 import { SubscriptionHttpDiagnosticNotice } from './SubscriptionHttpDiagnosticNotice';
-import { formatDateTime, formatNumber } from '../lib/i18n';
+import { formatDateTime, formatNumber, useT } from '../lib/i18n';
 
 interface JobInspectorDetailProps {
   detail: JobDetailResponse;
@@ -116,6 +118,7 @@ function formatTimestamp(value: string | null) {
 }
 
 function JobFailureBanner({ detail }: { detail: JobDetailResponse }) {
+  const { t } = useT();
   const { status } = detail.job;
   const error = readableJobError(detail.job);
   const diagnostic = readLatestSubscriptionHttpDiagnostic(detail.events);
@@ -146,6 +149,16 @@ function JobFailureBanner({ detail }: { detail: JobDetailResponse }) {
                 Retry sends the same request again. If the input needs changing, correct it in
                 Create before sending a new job.
               </p>
+            ) : null}
+            {isFailure && jobErrorNeedsAccount(error) ? (
+              <Button
+                variant="outline"
+                type="button"
+                className="mt-3"
+                onClick={() => openStudioSettings('providers', 'accounts')}
+              >
+                {t('jobs.failure.openAccounts')}
+              </Button>
             ) : null}
             {isFailure && diagnostic ? (
               <SubscriptionHttpDiagnosticNotice value={diagnostic} />

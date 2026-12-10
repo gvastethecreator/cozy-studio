@@ -180,12 +180,13 @@ function PerceptionModeArt({
   variant: 'icon' | 'card';
   className?: string;
 }) {
-  const art = VISUAL_PERCEPTION_MODE_ART[mode];
-  const src = variant === 'icon' ? art.icon : art.card;
-  return src ? (
-    <img src={src} alt="" draggable={false} className={`object-cover ${className}`} />
-  ) : (
-    <span aria-hidden="true" className={className} style={{ background: art.fallback }} />
+  return (
+    <img
+      src={VISUAL_PERCEPTION_MODE_ART[mode][variant]}
+      alt=""
+      draggable={false}
+      className={`object-cover ${className}`}
+    />
   );
 }
 

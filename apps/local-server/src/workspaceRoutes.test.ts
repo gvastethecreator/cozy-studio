@@ -7,6 +7,7 @@ import {
   getWorkspaceFromDb,
   listWorkspacesFromDb,
   reorderWorkspacesInDb,
+  setWorkspaceAppearanceInDb,
   updateWorkspaceInDb,
 } from './db/workspaces';
 import { createWorkspaceRoutes, type WorkspaceRoutesDependencies } from './workspaceRoutes';
@@ -96,6 +97,45 @@ describe('Workspace API shared boundary', () => {
     });
     expect(cleared.status).toBe(200);
     await expect(cleared.json()).resolves.toMatchObject({ accent: null, emoji: null });
+
+    // Appearance saves the workspace and its tag colors together, or nothing.
+    db.query(
+      "INSERT INTO catalog_tags (workspace_id, name, color) VALUES ('ws-color', 'ink', NULL)",
+    ).run();
+    const appearanceRoutes = createWorkspaceRoutes({
+      setWorkspaceAppearance: (id, appearance) => setWorkspaceAppearanceInDb(db, id, appearance),
+      trashWorkspaceImages: vi.fn(),
+    });
+    const putAppearance = (body: unknown) =>
+      appearanceRoutes.request('/ws-color/appearance', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+    const tagColor = () =>
+      db
+        .query("SELECT color FROM catalog_tags WHERE workspace_id = 'ws-color' AND name = 'ink'")
+        .get();
+    const unknown = await putAppearance({
+      accent: 'rose',
+      tagColors: [
+        { name: 'ink', color: '#e56161' },
+        { name: 'missing', color: '#e56161' },
+      ],
+    });
+    expect(unknown.status).toBe(400);
+    await expect(unknown.json()).resolves.toMatchObject({ unknownTags: ['missing'] });
+    expect(getWorkspaceFromDb(db, 'ws-color')).toMatchObject({ accent: null });
+    expect(tagColor()).toEqual({ color: null });
+
+    const saved = await putAppearance({
+      accent: 'rose',
+      emoji: '🖋️',
+      tagColors: [{ name: '#Ink', color: '#e56161' }],
+    });
+    expect(saved.status).toBe(200);
+    await expect(saved.json()).resolves.toMatchObject({ accent: 'rose', emoji: '🖋️' });
+    expect(tagColor()).toEqual({ color: '#e56161' });
   });
 });
 

@@ -1,20 +1,32 @@
 # Maintenance and cleanup
 
-Agent Library and storage maintenance is read-only. No MCP tool deletes or archives images, compacts storage, prunes logs or resets Studio data. You inspect, explain and propose; the user applies these changes. App updates and pack removal use separate tools and consent rules in [SKILL.md](../SKILL.md).
+Agent Library and storage maintenance is read-only, with one exception: `studio_restore_images` brings images back from the Trash. No MCP tool deletes images or moves them to the Trash, compacts storage, prunes logs or resets Studio data. You inspect, explain and propose; the user applies these changes. App updates and pack removal use separate tools and consent rules in [SKILL.md](../SKILL.md).
 
 ## "Clean up my library" means organize
 
 Follow [organize-library.md](organize-library.md). Propose tags and collections, not deletion.
 
-If the user wants images out of the Library, they archive the images in Studio: select the images, then click **Archive selected (N)** in the Library toolbar. **Tools > Archive** in the header opens the archived images. There the user restores them or deletes them permanently.
+If the user wants images out of the Library, they move them to the Trash in Studio: select the images, then click **Archive selected (N)** in the Library toolbar, or choose **Move to trash** on one image. **Trash** in the navigation rail opens the Trash. There the user restores images or deletes them permanently. To read the Trash, call `studio_catalog` with `scope: "trash"`. When the user asks to bring images back, call `studio_restore_images` with their ids.
 
-For duplicate review, direct the user to Settings > Advanced & maintenance > **Duplicate images**. The scan covers the active workspace and reports missing or unreadable files. The user reviews each group, keeps at least one image, and confirms which copies move to Archived Images. This does not permanently delete them.
+## Find duplicates
+
+1. Scan.
+   - Call `studio_find_duplicates` with `workspaceId`. Call it again while `pending` is above zero; Studio keeps the hashes between calls.
+   - Done when `pending` is zero.
+
+2. Report.
+   - For each group, name the suggested `keeperId` and why (size, favorite, newest), and the copies. Report `skipped` files.
+   - Done when the user has every group.
+
+3. Hand over.
+   - The user resolves the groups in Settings > Maintenance > **Duplicate images**: they keep at least one image and confirm which copies move to the Trash. This does not delete them permanently. No tool moves the copies (**Never delete, trash or move images**).
 
 ## Check Studio state
 
 | Question                                         | Tool                                                                                                                                                       |
 | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Is Studio healthy? Is an update available?       | `studio_status`: `health`, `update` and `notice`.                                                                                                          |
+| How fast does the Library grow? How full is it?  | `studio_library_health`: `growth` (12 weeks), the storage audit (`storage`) and the Trash size (`trash`).                                                  |
 | How many images have no tags and no collection?  | `studio_status`: `unorganized.total` for all workspaces, `unorganized.workspaces` for each one. For one workspace: `studio_workspaces` with `workspaceId`. |
 | What is running, queued or waiting for review?   | `studio_status` `jobs`, or `studio_jobs` with `summary: true`: counts, batches in progress and failures of the last 24 hours, with no job lists.           |
 | Which jobs failed, and why?                      | `studio_jobs` with `status: "failed"`, then `studio_job` with `detail: true`.                                                                              |
@@ -26,7 +38,7 @@ Done when you can name each finding and the step that fixes it.
 
 ## Audit storage
 
-With a shell in the Studio checkout, run only these commands. They open the Studio database read-only.
+Call `studio_library_health` first: its `storage` is the same audit. With a shell in the Studio checkout, run only these commands for the repair plan and dry runs. They open the Studio database read-only.
 
 | Command                                              | Result                                                                                                                                                                                  |
 | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -35,7 +47,7 @@ With a shell in the Studio checkout, run only these commands. They open the Stud
 | `bun run storage:compact`                            | A dry run of the inline-payload compaction.                                                                                                                                             |
 | `bun run storage:thumbnails:backfill`                | A dry run of the missing-thumbnail backfill.                                                                                                                                            |
 
-Without a shell, ask the user to click **Audit storage** in Settings > Advanced & maintenance > Storage maintenance, and to share the result.
+Without a shell, the dry runs are in Settings > Maintenance > Storage maintenance: ask the user to plan the fix there and share the result.
 
 Done when you have the audit and, for each fix, its dry-run result.
 
@@ -43,15 +55,15 @@ Done when you have the audit and, for each fix, its dry-run result.
 
 Show the dry-run result. Then give the user the control or the command. The confirm tokens in these commands are for the user (**Ask before destructive steps**).
 
-| Change                    | In Studio                                                                                                                                                                                         | From a shell                                                                                 |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Compact inline payloads   | Storage maintenance > **Plan database cleanup**, then **Apply plan**.                                                                                                                             | Stop Studio, then `bun run storage:compact -- --write --confirm=compact-inline-payloads`.    |
-| Create missing thumbnails | Storage maintenance > **Plan missing thumbnails**, then **Apply plan**.                                                                                                                           | `bun run storage:thumbnails:backfill -- --limit=1000 --write --confirm=backfill-thumbnails`. |
-| Prune diagnostic logs     | Storage maintenance > **Prune diagnostic logs**.                                                                                                                                                  | `bun run tooling:logs:prune`                                                                 |
-| Hide finished jobs        | **Clear** in the Jobs header. It keeps the images and the job records.                                                                                                                            |                                                                                              |
-| Empty the Archive         | **Tools > Archive** in the header, then **Delete permanently**. This cannot be undone.                                                                                                            |                                                                                              |
-| Rebuild Studio data       | Settings > Advanced & maintenance > **Rebuild Studio data**. It deletes and recreates the Studio data folder for all workspaces: assets, references, thumbnails, archived items and the database. |                                                                                              |
+| Change                    | In Studio                                                                                                                                                                         | From a shell                                                                                 |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Compact inline payloads   | Storage maintenance > **Plan database cleanup**, then **Apply plan**.                                                                                                             | Stop Studio, then `bun run storage:compact -- --write --confirm=compact-inline-payloads`.    |
+| Create missing thumbnails | Storage maintenance > **Plan missing thumbnails**, then **Apply plan**.                                                                                                           | `bun run storage:thumbnails:backfill -- --limit=1000 --write --confirm=backfill-thumbnails`. |
+| Prune diagnostic logs     | Storage maintenance > **Prune diagnostic logs**.                                                                                                                                  | `bun run tooling:logs:prune`                                                                 |
+| Hide finished jobs        | **Clear** in the Jobs header. It keeps the images and the job records.                                                                                                            |                                                                                              |
+| Empty the Trash           | **Trash** in the navigation rail, select the images, then **Delete permanently**. This cannot be undone.                                                                          |                                                                                              |
+| Rebuild Studio data       | Settings > Maintenance > **Rebuild Studio data**. It deletes and recreates the Studio data folder for all workspaces: assets, references, thumbnails, the Trash and the database. |                                                                                              |
 
-**Leave user-only actions to the user** says when to mention emptying the Archive or **Rebuild Studio data**. For a stuck Studio, start with the audit and [troubleshooting.md](troubleshooting.md).
+**Leave user-only actions to the user** says when to mention permanent deletion or **Rebuild Studio data**. For a stuck Studio, start with the audit and [troubleshooting.md](troubleshooting.md).
 
 Done when the user has the dry-run result and the exact control or command for each write they want.

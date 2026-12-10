@@ -2,33 +2,34 @@
 
 ## Agent access
 
-The user sets Agent access (MCP) in Settings > Advanced & maintenance. Studio reads it on every call, so a change applies to the next call. All local MCP clients share it. `studio_status` returns `mcpAccess` and `mcpAccessLabel`. Each level adds tools to the level before it:
+The user sets Agent access (MCP) in Settings > Maintenance > Local agents. Studio reads it on every call, so a change applies to the next call. All local MCP clients share it. `studio_status` returns `mcpAccess` and `mcpAccessLabel`. Each level adds tools to the level before it:
 
 - Off (`off`): no Studio tool. Every call returns 403. `studio_guide` still works.
 - Read only (`read`), the default: every read tool, including `studio_plan_generation` and `studio_find_styles`.
-- Organize (`organize`): adds `studio_organize_images`, `studio_undo_organize`, `studio_save_smart_collection` and `studio_set_appearance`. These change tags, manual collection membership, saved Smart Collection rules, or workspace and tag colors. They never delete, archive or move images and never use provider usage.
+- Organize (`organize`): adds `studio_organize_images`, `studio_undo_organize`, `studio_save_smart_collection`, `studio_set_appearance`, `studio_create_workspace` and `studio_restore_images`. These change tags, manual collection membership, saved Smart Collection rules, workspace and tag colors, create empty workspaces, or restore images from the Trash. They never delete images, move them to the Trash or to another workspace, and never use provider usage.
 - Full control (`write`): adds `studio_generate`, `studio_retry_batch`, `studio_cancel`, `studio_import_reference`, `studio_import_reference_file`, `studio_move_images`, `studio_update_settings`, `studio_install_extension`, `studio_remove_extension` and `studio_apply_update`.
 
 Rules:
 
 - Before a task, compare `mcpAccessLabel` with the level the task needs. Ask the user for the lowest level that works: Organize to organize images; Full control to generate, import, move images between workspaces, change settings, manage packs or update Studio.
-- A 403 returns `access` (the current level) and `required`. Tell the user to set `required` at Settings > Advanced & maintenance > Agent access (MCP).
+- A 403 returns `access` (the current level) and `required`. Tell the user to set `required` at Settings > Maintenance > Local agents > Agent access (MCP).
 - No tool changes Agent access or Allowed import folders.
 
 ## Change settings
 
 `studio_update_settings` needs Full control. It accepts only these fields. Any other field rejects the whole call with `Invalid tool arguments`. The user sees each field at the Settings path in brackets.
 
-- `language`: `en` or `es`. [Creation & startup > Language]
-- `preferredWorkflow`: `default`, `remaster`, `character-poses`, `character-sprites`, `character-scenes`, `character-variants`, `character-transforms`, `character`, `character-lab`, `camera`, `cinematic`, `timeline`, `animation-sequence`, `spritesheet` or `sprite-atlas`. [Creation & startup > Startup workflow]
-- `disabledWorkflowModules`: module ids from the tool schema, for example `camera` or `sprite-atlas`. The list replaces the saved list. Create (`default`) is not a module and stays on. [Styles & workflows > Workflow modules]
-- `defaultStyleIntensity`: 0.1 to 1, the `strength` of styles that do not set one. [Creation & startup > Default style intensity]
-- `defaultStyleReferenceMode`: `preserve` or `reinterpret`. [Creation & startup > Default style reference mode]
-- `intentionalStylesV1`: `true` or `false`. It picks the style compiler: see [styles-and-packs.md](styles-and-packs.md). [Creation & startup > Detailed style instructions]
-- `outputOrganization.subfolderTokens`: up to 6 of `workspace`, `date`, `provider`, `model`, `recipe` and `workflow`, in folder order. The list replaces the saved list. `[]` means no subfolders. [Files & naming > Folder structure]
-- `outputOrganization.fileNameTemplate`: up to 120 characters, without `< > : " / \ | ? *`. Tokens: `{date}`, `{time}`, `{timestamp}`, `{timestampUtc}`, `{generation}`, `{workspace}`, `{workflow}`, `{provider}`, `{model}`, `{job}`, `{jobId}`, `{recipe}`, `{prompt}` and `{style}`. The default is `{timestampUtc}_{generation}_{style}_{prompt}`. [Files & naming > File name template]
-- `notifyOnUpdates`: `true` or `false`. When true, Studio checks for updates every hour while it is visible. [Help & updates > Update notifications]
-- `updateChannel`: `commits` or `releases`. A Git checkout defaults to Commits; portable installs always use Releases. Read `studio_updates.channel` for the effective channel. [Help & updates > Update channel]
+- `language`: `en` or `es`. [General > Language]
+- `preferredWorkflow`: `default`, `remaster`, `character-poses`, `character-sprites`, `character-scenes`, `character-variants`, `character-transforms`, `character`, `character-lab`, `camera`, `cinematic`, `timeline`, `animation-sequence`, `spritesheet` or `sprite-atlas`. [General > Startup workflow]
+- `disabledWorkflowModules`: module ids from the tool schema, for example `camera` or `sprite-atlas`. The list replaces the saved list. Create (`default`) is not a module and stays on. [Extensions > Workflow modules]
+- `defaultStyleIntensity`: 0.1 to 1, the `strength` of styles that do not set one. [General > Default style intensity]
+- `defaultStyleReferenceMode`: `preserve` or `reinterpret`. [General > Default style reference mode]
+- `intentionalStylesV1`: `true` or `false`. It picks the style compiler: see [styles-and-packs.md](styles-and-packs.md). [General > Detailed style instructions]
+- `outputOrganization.subfolderTokens`: up to 6 of `workspace`, `date`, `provider`, `model`, `recipe` and `workflow`, in folder order. The list replaces the saved list. `[]` means no subfolders. [Generation & output > Folders & file names]
+- `outputOrganization.fileNameTemplate`: up to 120 characters, without `< > : " / \ | ? *`. Tokens: `{date}`, `{time}`, `{timestamp}`, `{timestampUtc}`, `{generation}`, `{workspace}`, `{workflow}`, `{provider}`, `{model}`, `{job}`, `{jobId}`, `{recipe}`, `{prompt}` and `{style}`. The default is `{timestampUtc}_{generation}_{style}_{prompt}`. [Generation & output > Folders & file names]
+- `notifyOnUpdates`: `true` or `false`. When true, Studio checks for updates every hour while it is visible. [About & updates > Updates]
+- `updateChannel`: `commits` or `releases`. A Git checkout defaults to Commits; portable installs always use Releases. Read `studio_updates.channel` for the effective channel. [About & updates > Updates]
+- `autoTagGenerated`: `true` or `false`. When true, new images without filing get tags from their workflow, styles and the workspace tags their prompt names. No model call. [Library > Data folder & discovery]
 
 1. Read the current values.
    - Call `studio_settings`.
@@ -66,19 +67,20 @@ Some providers read a key from `.env.local` in the checkout, for example `OPENAI
 
 Agents cannot do these. Tell the user where to do them.
 
-| Action                                                                       | Where                                                                                     |
-| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Sign in or out (ChatGPT, xAI, Google)                                        | Settings > Accounts & models                                                              |
-| Default provider, model defaults, execution settings                         | Settings > Accounts & models                                                              |
-| Output directory                                                             | Settings > Files & naming > Output directory                                              |
-| External folders, import sources, metadata export, Library ZIP import/export | Settings > Data folder & imports                                                          |
-| Rename or recolor tags and collections                                       | Settings > Tags & collections                                                             |
-| Agent access, Allowed import folders                                         | Settings > Advanced & maintenance                                                         |
-| Storage cleanup, thumbnail repair, log cleanup, Rebuild Studio data          | Settings > Advanced & maintenance                                                         |
-| Review duplicates and archive selected copies                                | Settings > Advanced & maintenance > Duplicate images                                      |
-| Empty the Archive (permanent)                                                | **Tools > Archive** in the header > **Delete permanently** (deletes every archived image) |
-| Delete a workspace                                                           | The workspace menu > Delete workspace                                                     |
-| Private pack hub password                                                    | Settings > Styles & workflows                                                             |
-| Provider keys, ports, Studio data folder, pack sources, worker limits        | `.env.local`, then restart Studio                                                         |
+| Action                                                                | Where                                                                                        |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Sign in or out (ChatGPT, xAI, Google)                                 | Settings > Providers > Accounts                                                              |
+| Default provider, model defaults, execution settings                  | Settings > Providers                                                                         |
+| Output directory                                                      | Settings > Generation & output > Output folder                                               |
+| Data folder, import sources, Library ZIP backup and export            | Settings > Library                                                                           |
+| Rename or recolor tags and collections                                | Settings > Library > Tags & collections                                                      |
+| Rename or delete a workspace                                          | Settings > Workspaces. The default workspace cannot be deleted.                              |
+| Agent access, Allowed import folders                                  | Settings > Maintenance > Local agents                                                        |
+| Storage cleanup, thumbnail repair, log cleanup, Rebuild Studio data   | Settings > Maintenance                                                                       |
+| Review duplicates and move selected copies to the Trash               | Settings > Maintenance > Duplicate images                                                    |
+| Move images to the Trash                                              | Select them in the Library, then **Archive selected (N)**, or **Move to trash** on one image |
+| Delete images permanently                                             | **Trash** in the navigation rail, select images, then **Delete permanently**                 |
+| Private pack hub password                                             | Settings > Extensions > Style packs                                                          |
+| Provider keys, ports, Studio data folder, pack sources, worker limits | `.env.local`, then restart Studio                                                            |
 
 Removing a style pack and applying an app update are agent tools, but they need the user's agreement first: see [SKILL.md](../SKILL.md).

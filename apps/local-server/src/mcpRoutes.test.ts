@@ -488,11 +488,15 @@ describe('Studio MCP boundary', () => {
     expect(denied.status).toBe(403);
     expect(await denied.json()).toMatchObject({
       error:
-        'This tool needs Full control access. Agent access is Read only. Ask the user to change Agent access (MCP) in Studio Settings > Advanced & maintenance. Do not work around this with HTTP calls.',
+        'This tool needs Full control access. Agent access is Read only. Ask the user to change Agent access (MCP) in Studio Settings > Maintenance > Local agents. Do not work around this with HTTP calls.',
       access: 'read',
       required: 'write',
     });
     expect((await call('studio_cancel', { jobId: 'job-1' })).status).toBe(403);
+    // studio_image reads a file outside the Library only inside Allowed import folders.
+    const beforeInspect = requests.length;
+    expect((await call('studio_image', { path: 'C:/outside/image.png' })).status).toBe(400);
+    expect(requests).toHaveLength(beforeInspect);
     const organize = {
       workspaceId: 'default',
       imageIds: ['image-1', 'image-2'],

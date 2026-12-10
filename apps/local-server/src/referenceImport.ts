@@ -234,7 +234,8 @@ function isAbsoluteImportPath(value: string) {
   return path.isAbsolute(value) && !value.split(/[\\/]/).includes('..');
 }
 
-async function readAllowedReference(filePath: string, allowedRoots: string[]) {
+/** The bytes of an image inside Allowed import folders (up to 8 MiB), read once and stable. */
+export async function readAllowedReference(filePath: string, allowedRoots: string[]) {
   if (allowedRoots.length === 0) {
     throw new Error(
       'Reference file import is disabled. Set Allowed import folders in Studio Settings.',

@@ -217,6 +217,51 @@ export function updateWorkspaceInDb(
   return getWorkspaceFromDb(database, id);
 }
 
+export type SetWorkspaceAppearanceResult =
+  | { ok: true; workspace: NonNullable<ReturnType<typeof getWorkspaceFromDb>> }
+  | { ok: false; error: 'unknown_workspace' }
+  | { ok: false; error: 'unknown_tags'; unknownTags: string[] };
+
+/**
+ * Sets a workspace's accent and emoji and the colors of its tags in one transaction: every change
+ * is saved, or none is. Tag names must already exist in the workspace.
+ */
+export function setWorkspaceAppearanceInDb(
+  database: Database,
+  id: string,
+  appearance: {
+    accent?: WorkspaceAccent | null;
+    emoji?: string | null;
+    tagColors?: readonly { name: string; color: string | null }[];
+  },
+): SetWorkspaceAppearanceResult {
+  return database
+    .transaction((): SetWorkspaceAppearanceResult => {
+      const current = getWorkspaceFromDb(database, id);
+      if (!current) return { ok: false, error: 'unknown_workspace' };
+      const tagExists = database.query(
+        'SELECT 1 FROM catalog_tags WHERE workspace_id = ? AND name = ?',
+      );
+      const unknownTags = (appearance.tagColors ?? [])
+        .map(({ name }) => name)
+        .filter((name) => !tagExists.get(id, name));
+      if (unknownTags.length) return { ok: false, error: 'unknown_tags', unknownTags };
+      const workspace =
+        appearance.accent !== undefined || appearance.emoji !== undefined
+          ? updateWorkspaceInDb(database, id, {
+              accent: appearance.accent,
+              emoji: appearance.emoji,
+            })
+          : current;
+      const setColor = database.query(
+        'UPDATE catalog_tags SET color = ? WHERE workspace_id = ? AND name = ?',
+      );
+      for (const { name, color } of appearance.tagColors ?? []) setColor.run(color, id, name);
+      return { ok: true, workspace: workspace ?? current };
+    })
+    .immediate();
+}
+
 /**
  * Deletes a workspace with its Library: its live images move to the trash through
  * `trashImages`, then its tags, collections and row go in one transaction.

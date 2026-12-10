@@ -44,6 +44,13 @@ const SERVER_TYPECHECK_ARGS = [
   'apps/local-server/tsconfig.json',
 ];
 
+// Every API route and editable setting has an agent decision (AGENTS.md > Code).
+const AGENT_SURFACE_STEP = {
+  label: 'Agent Surface Verify',
+  command: 'bun',
+  args: ['run', 'scripts/check-agent-surface.ts'],
+};
+
 const UNIT_TEST_FILES = [
   'hooks/useHashRouter.test.ts',
   'lib/workspaceIdbMigration.test.ts',
@@ -113,13 +120,14 @@ const TASKS: Record<string, TaskDefinition> = {
     ],
   },
   check: {
-    description: 'Run unified format, lint, type, and architecture source checks.',
+    description: 'Run unified format, lint, type, architecture source and agent surface checks.',
     steps: [
       {
         label: 'Architecture Source Verify',
         command: 'bun',
         args: ['run', 'architecture:source:verify'],
       },
+      AGENT_SURFACE_STEP,
       { label: 'Check', command: 'vp', args: ['check'], appendExtraArgs: true },
     ],
   },
@@ -188,6 +196,7 @@ const TASKS: Record<string, TaskDefinition> = {
         command: 'bun',
         args: ['run', 'architecture:source:verify'],
       },
+      AGENT_SURFACE_STEP,
       { label: 'Check', command: 'vp', args: ['check'] },
       {
         label: 'Environment Typecheck',

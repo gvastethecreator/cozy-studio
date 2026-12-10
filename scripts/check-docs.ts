@@ -1,8 +1,13 @@
 #!/usr/bin/env bun
-/** Fail when versionable Markdown entrypoints link to missing or ignored local paths. */
+/**
+ * Fail when versionable Markdown entrypoints link to missing or ignored local paths, or when the
+ * agent surface (docs/agents/agent-surface.json) falls behind the routes, settings and tools.
+ */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+
+import { findAgentSurfaceProblems } from './check-agent-surface';
 
 const linkPattern = /\[[^\]]+\]\(([^)]+)\)/g;
 
@@ -79,11 +84,14 @@ if (import.meta.main) {
   const versionableFileList = readVersionableFiles(cwd);
   const versionableFiles = new Set(versionableFileList);
   const markdownFiles = versionableFileList.filter((file) => file.toLowerCase().endsWith('.md'));
-  const errors = findBrokenDocLinks({
-    cwd,
-    markdownFiles,
-    trackedFiles: versionableFiles,
-  });
+  const errors = [
+    ...findBrokenDocLinks({
+      cwd,
+      markdownFiles,
+      trackedFiles: versionableFiles,
+    }),
+    ...findAgentSurfaceProblems({ cwd }).problems,
+  ];
 
   if (errors.length > 0) {
     console.error('docs:check failed:');

@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted. Amended by [ADR 0016](0016-code-extensions.md): the Extension API contract in `packages/shared/src/extensionApi/` is the first real package boundary.
 
 ## Context
 

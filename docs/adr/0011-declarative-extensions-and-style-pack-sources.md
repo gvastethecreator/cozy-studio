@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted. Amended by [ADR 0016](0016-code-extensions.md): a Cozy Extension can now also be of kind `code`.
 
 ## Decision
 

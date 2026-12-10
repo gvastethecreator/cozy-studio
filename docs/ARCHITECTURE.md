@@ -153,7 +153,7 @@ All paths are under `apps/local-server/src/`. `appFactory.ts` composes the route
 
 ### Extensions and style authoring
 
-- Style packs are Cozy Extensions ([ADR 0011](adr/0011-declarative-extensions-and-style-pack-sources.md)). `extensionRoutes.ts` installs and updates them from local build folders or GitHub release indexes. Extension content stays data only.
+- Style packs are Cozy Extensions ([ADR 0011](adr/0011-declarative-extensions-and-style-pack-sources.md)). `extensionRoutes.ts` installs and updates them from local build folders or GitHub release indexes. Style pack content stays data only.
 - Cozy Studio is strictly catalog-agnostic: no concrete style pack IDs, editorial collections, category display names, pack icons/themes, ordering, component atlases, or private project names live in Studio. All pack presentation (`icon`, `accent`, `displayOrder`, `displayTitle`, `categoryDisplayNames`, `categoryIcons`, `presetThumbnailPrefixes`, `collectionFamilies`, `collections`), optional `files.components`, and onboarding default selection (`default: true` in `index.json`, or `STUDIO_DEFAULT_STYLE_PACK`) travel declaratively inside extensions and are merged at runtime.
 - `lib/installedStylePackRegistry.ts` holds the pure, server-safe installed pack registry separately from browser API loaders (`lib/installedStylePacks.ts`), so shared and server modules stay free of DOM imports.
 - `bun run architecture:source:verify` (included in `bun run check` and `bun run validate`) enforces catalog agnosticism across source, tests, and docs.

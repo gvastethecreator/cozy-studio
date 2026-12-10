@@ -149,30 +149,27 @@ const ImageGeneratorCardComponent: React.FC<ImageGeneratorCardProps> = ({
   );
   const textTab = activeTab === 'i2i' ? 'i2i' : 't2i';
 
-  // Initialize contents with fallback to main content if specific one is missing
-  const [editableContentT2I, setEditableContentT2I] = useState(
-    prompt.contentT2I || prompt.content || '',
-  );
-  const [editableContentI2I, setEditableContentI2I] = useState(
-    prompt.contentI2I || prompt.content || '',
-  );
+  const derivedT2I = prompt.contentT2I || prompt.content || '';
+  const derivedI2I = prompt.contentI2I || prompt.content || '';
+  const [draftContentT2I, setDraftContentT2I] = useState(derivedT2I);
+  const [draftContentI2I, setDraftContentI2I] = useState(derivedI2I);
 
-  const currentEditableContent = textTab === 't2i' ? editableContentT2I : editableContentI2I;
-  const setContent = textTab === 't2i' ? setEditableContentT2I : setEditableContentI2I;
+  const currentEditableContent = isEditing
+    ? textTab === 't2i'
+      ? draftContentT2I
+      : draftContentI2I
+    : textTab === 't2i'
+      ? derivedT2I
+      : derivedI2I;
+  const setContent = textTab === 't2i' ? setDraftContentT2I : setDraftContentI2I;
   const editBaseline = useRef('');
   const [editError, setEditError] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
-  useEffect(() => {
-    if (isEditing) return;
-    setEditableContentT2I(prompt.contentT2I || prompt.content || '');
-    setEditableContentI2I(prompt.contentI2I || prompt.content || '');
-  }, [prompt.content, prompt.contentT2I, prompt.contentI2I, isEditing]);
   const beginEdit = () => {
-    editBaseline.current =
-      textTab === 't2i'
-        ? prompt.contentT2I || prompt.content || ''
-        : prompt.contentI2I || prompt.content || '';
-    setContent(editBaseline.current);
+    const baseline = textTab === 't2i' ? derivedT2I : derivedI2I;
+    editBaseline.current = baseline;
+    setDraftContentT2I(derivedT2I);
+    setDraftContentI2I(derivedI2I);
     setEditError('');
     setIsEditing(true);
   };
@@ -272,14 +269,14 @@ const ImageGeneratorCardComponent: React.FC<ImageGeneratorCardProps> = ({
                 <button
                   aria-label={t('promptWizard.card.prevImage')}
                   onClick={handlePrevImage}
-                  className="absolute left-2 top-1/2 -translate-y-1/2 p-2 bg-black/40 hover:bg-black/80 text-white rounded-full opacity-0 group-hover/media:opacity-100 transition-all z-20 backdrop-blur-sm"
+                  className="absolute left-2 top-1/2 -translate-y-1/2 p-2 bg-black/40 hover:bg-black/80 text-white rounded-full opacity-0 group-hover/media:opacity-100 transition-[opacity,background-color] z-20 backdrop-blur-sm"
                 >
                   <IconChevronLeft className="w-5 h-5" />
                 </button>
                 <button
                   aria-label={t('promptWizard.card.nextImage')}
                   onClick={handleNextImage}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-2 bg-black/40 hover:bg-black/80 text-white rounded-full opacity-0 group-hover/media:opacity-100 transition-all z-20 backdrop-blur-sm"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-2 bg-black/40 hover:bg-black/80 text-white rounded-full opacity-0 group-hover/media:opacity-100 transition-[opacity,background-color] z-20 backdrop-blur-sm"
                 >
                   <IconChevronRight className="w-5 h-5" />
                 </button>
@@ -287,7 +284,7 @@ const ImageGeneratorCardComponent: React.FC<ImageGeneratorCardProps> = ({
             )}
 
             <div
-              className={`absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 p-1.5 bg-app-inset backdrop-blur-md rounded-2xl border border-app-line transition-all duration-300 z-20 opacity-0 translate-y-4 group-hover/media:opacity-100 group-hover/media:translate-y-0 focus-within:opacity-100 focus-within:translate-y-0`}
+              className={`absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 p-1.5 bg-app-inset backdrop-blur-md rounded-2xl border border-app-line transition-[opacity,transform] duration-300 z-20 opacity-0 translate-y-4 group-hover/media:opacity-100 group-hover/media:translate-y-0 focus-within:opacity-100 focus-within:translate-y-0`}
             >
               <button
                 onClick={handleDownload}
@@ -413,24 +410,17 @@ const ImageGeneratorCardComponent: React.FC<ImageGeneratorCardProps> = ({
                   disabled={savingEdit}
                 />
               ) : (
-                <div
-                  className="cursor-text"
-                  role="button"
-                  tabIndex={0}
+                <button
+                  type="button"
+                  className="block w-full cursor-text text-left"
                   aria-label={t('promptWizard.card.editRegion')}
                   onClick={beginEdit}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault();
-                      beginEdit();
-                    }
-                  }}
                 >
                   <MarkdownRenderer
                     content={currentEditableContent}
                     className="text-sm leading-relaxed text-app-text"
                   />
-                </div>
+                </button>
               )}
 
               {editError && (

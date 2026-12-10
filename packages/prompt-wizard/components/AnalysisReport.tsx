@@ -119,8 +119,8 @@ export const AnalysisReport = React.memo<{
           </p>
           {antiSlop.flags?.length > 0 && (
             <ul className="space-y-2">
-              {antiSlop.flags.map((flag, index) => (
-                <li key={index} className="text-sm leading-relaxed">
+              {antiSlop.flags.map((flag) => (
+                <li key={`${flag.issue}:${flag.antidote}`} className="text-sm leading-relaxed">
                   <span className="font-medium text-app-warning">{flag.issue}</span>
                   <span className="block text-app-muted">
                     {t('promptWizard.report.languageFix', { fix: flag.antidote })}

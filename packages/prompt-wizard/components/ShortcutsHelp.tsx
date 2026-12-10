@@ -24,19 +24,23 @@ export const ShortcutsHelp: React.FC<ShortcutsHelpProps> = ({ isOpen, onClose })
       aria-modal="true"
       aria-labelledby="shortcuts-title"
       className="studio-modal studio-scrim flex items-center justify-center p-4"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
     >
-      <div className="studio-dialog relative w-full max-w-lg p-4 sm:p-6">
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label={t('promptWizard.shell.shortcuts.closeDialog')}
+        onClick={onClose}
+        className="fixed inset-0 cursor-default"
+      />
+      <div className="studio-dialog relative z-10 w-full max-w-lg p-4 sm:p-6">
         <h2 id="shortcuts-title" className="studio-dialog-title mb-4 pr-10">
           {t('promptWizard.shell.shortcuts.title')}
         </h2>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-          {SHORTCUTS.map((s, i) => (
+          {SHORTCUTS.map((s) => (
             <div
-              key={i}
+              key={s.action}
               className="flex items-center justify-between p-3 rounded-lg bg-app-surface border border-app-line group hover:border-brand-500/30 transition-colors"
             >
               <span className="text-app-muted font-medium group-hover:text-app-text">

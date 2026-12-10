@@ -36,7 +36,8 @@ import {
 import { useWorkspaceStore } from '../store/workspaceStore';
 import { Button } from './ui/Button';
 import type { UploadedMedia } from '../types';
-import { BatchBlockerText, BatchFailureText, batchBlockerMessage } from './BatchGenerateBar';
+import { BatchBlockerText, BatchFailureText } from './BatchGenerateBar';
+import { batchBlockerMessage } from './batchBlockerMessage';
 
 export interface CozyStudioPanelProps {
   promptId: string;
@@ -355,30 +356,34 @@ export function CozyStudioPanel({
         <BatchBlockerText blocker={generateCause} />
       )}
       {shownNotice && <PanelNoticeText notice={shownNotice} />}
-      {resultIds.length > 0 && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {resultIds.map((id, index) => (
-            <div key={id} className="min-w-0 space-y-1">
-              <CozyResultThumb id={id} index={index} batchIds={resultIds} />
-              <label className="flex min-h-8 min-w-0 items-center gap-1 text-xs text-app-muted">
-                <input
-                  type="checkbox"
-                  checked={referenceIds.includes(id)}
-                  disabled={blocked || unsettled}
-                  onChange={() =>
-                    setReferenceIds((current) =>
-                      current.includes(id)
-                        ? current.filter((item) => item !== id)
-                        : [...current, id],
-                    )
-                  }
-                />
-                {t('promptWizard.generate.asReference')}
-              </label>
+      {resultIds.length > 0 &&
+        (() => {
+          const selectedRefs = new Set(referenceIds);
+          return (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {resultIds.map((id, index) => (
+                <div key={id} className="min-w-0 space-y-1">
+                  <CozyResultThumb id={id} index={index} batchIds={resultIds} />
+                  <label className="flex min-h-8 min-w-0 items-center gap-1 text-xs text-app-muted">
+                    <input
+                      type="checkbox"
+                      checked={selectedRefs.has(id)}
+                      disabled={blocked || unsettled}
+                      onChange={() =>
+                        setReferenceIds((current) =>
+                          selectedRefs.has(id)
+                            ? current.filter((item) => item !== id)
+                            : [...current, id],
+                        )
+                      }
+                    />
+                    {t('promptWizard.generate.asReference')}
+                  </label>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      )}
+          );
+        })()}
       <div className="flex flex-wrap gap-2">
         <Button
           type="button"

@@ -25,6 +25,7 @@ import { useWorkspaceStore } from '../store/workspaceStore';
 import type { Session } from '../types';
 import { Button } from './ui/Button';
 import { Select } from './ui/Form';
+import { batchBlockerMessage } from './batchBlockerMessage';
 
 type Translate = ReturnType<typeof useT>['t'];
 
@@ -93,35 +94,6 @@ function selectedBatchItems(
     });
   }
   return { items, names, empty };
-}
-
-/** The cause in words. Shared by the bar and every prompt card. */
-export function batchBlockerMessage(t: Translate, blocker: BatchBlocker): string {
-  switch (blocker.code) {
-    case 'studio_checking':
-      return t('promptWizard.generate.checking');
-    case 'studio_unavailable':
-      return t('promptWizard.generate.error.unavailable');
-    case 'nothing_selected':
-      return t('promptWizard.batch.blocked.nothing');
-    case 'no_prompt':
-      return blocker.names.length
-        ? t('promptWizard.batch.blocked.noPrompt', {
-            count: blocker.names.length,
-            names: blocker.names.join(', '),
-          })
-        : t('promptWizard.generate.blocked.noPrompt');
-    case 'too_many':
-      return t('promptWizard.batch.blocked.tooMany', { max: blocker.max });
-    case 'busy':
-      return t('promptWizard.generate.blocked.busy');
-    case 'provider_missing':
-      return t('promptWizard.provider.missing');
-    case 'provider_sign_in':
-      return t('promptWizard.provider.signIn', { name: blocker.provider });
-    case 'provider_setup':
-      return t('promptWizard.provider.setup', { name: blocker.provider });
-  }
 }
 
 /** The cause, with a way out when the fix is in Cozy's Settings. */
@@ -285,10 +257,10 @@ export function BatchGenerateBar() {
     >
       {floating && (
         // The plan floats over the content above the bar and never pushes it.
-        <div
-          role="dialog"
+        <dialog
+          open
           aria-label={t('promptWizard.batch.planTitle')}
-          className="absolute right-3 bottom-full mb-2 max-h-[50vh] w-[min(28rem,calc(100%-1.5rem))] space-y-1 overflow-y-auto rounded-xl border border-app-line bg-app-surface p-3 text-xs text-app-text shadow-2xl"
+          className="absolute right-3 bottom-full left-auto m-0 mb-2 max-h-[50vh] w-[min(28rem,calc(100%-1.5rem))] space-y-1 overflow-y-auto rounded-xl border border-app-line bg-app-surface p-3 text-xs text-app-text shadow-2xl"
         >
           <div className="flex items-start gap-2">
             <p className="min-w-0 flex-1 font-semibold">
@@ -329,10 +301,10 @@ export function BatchGenerateBar() {
             </p>
           )}
           {failure && <BatchFailureText failure={failure} />}
-        </div>
+        </dialog>
       )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[min(100%,18rem)] flex-1">
           {cause ? (
             <BatchBlockerText blocker={cause} />
           ) : (
@@ -354,7 +326,7 @@ export function BatchGenerateBar() {
                   Math.min(MAX_IMAGES_PER_ITEM, Math.max(1, Number(event.target.value) || 1)),
                 )
               }
-              className="min-h-11 w-16 rounded-lg border border-app-line bg-app-inset px-2 text-sm text-app-text"
+              className="h-8 w-16 rounded-lg border border-app-line bg-app-inset px-2 text-sm text-app-text"
             />
           </label>
         )}
@@ -366,7 +338,7 @@ export function BatchGenerateBar() {
               value={providerId ?? ''}
               onValueChange={setProvider}
               disabled={Boolean(busy)}
-              className="min-h-11 max-w-48"
+              className="max-w-48"
               containerClassName="min-w-0"
               options={providers.map((option) => ({
                 value: option.providerId,
@@ -387,7 +359,6 @@ export function BatchGenerateBar() {
           type="button"
           variant="secondary"
           size="sm"
-          className="min-h-11"
           onClick={() => void checkPlan()}
           isLoading={busy === 'plan'}
           disabled={Boolean(busy) || Boolean(cause)}
@@ -398,7 +369,6 @@ export function BatchGenerateBar() {
         <Button
           type="button"
           size="sm"
-          className="min-h-11"
           onClick={() => void send()}
           isLoading={busy === 'send'}
           disabled={Boolean(busy) || Boolean(cause) || !plan}
@@ -413,7 +383,6 @@ export function BatchGenerateBar() {
             type="button"
             variant="ghost"
             size="sm"
-            className="min-h-11"
             onClick={() => void retry()}
             isLoading={busy === 'retry'}
             disabled={Boolean(busy)}
@@ -426,7 +395,6 @@ export function BatchGenerateBar() {
             type="button"
             variant="ghost"
             size="sm"
-            className="min-h-11"
             onClick={() => {
               requestStudioOpen({ kind: 'batch', batchId: batchIds[0]! });
             }}

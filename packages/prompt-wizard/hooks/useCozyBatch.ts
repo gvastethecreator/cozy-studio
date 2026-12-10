@@ -25,6 +25,39 @@ function isWatched(link: CozyGenerationLink) {
   );
 }
 
+/** Coalesces bursts of Cozy receipt updates with both settle and max-wait bounds. */
+function createCozyBatchCoalescer(onFlush: (batchIds: Set<string>) => void) {
+  const dirty = new Set<string>();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let firstMarkAt = 0;
+  let stopped = false;
+
+  const flush = () => {
+    timer = undefined;
+    const batchIds = new Set(dirty);
+    dirty.clear();
+    if (!stopped && batchIds.size > 0) onFlush(batchIds);
+  };
+
+  return {
+    schedule(ids: Iterable<string>) {
+      if (stopped) return;
+      for (const id of ids) dirty.add(id);
+      if (!dirty.size) return;
+      const now = Date.now();
+      if (timer === undefined) firstMarkAt = now;
+      clearTimeout(timer);
+      const wait = Math.min(EVENT_SETTLE_MS, Math.max(0, firstMarkAt + EVENT_MAX_WAIT_MS - now));
+      timer = setTimeout(flush, wait);
+    },
+    stop() {
+      stopped = true;
+      clearTimeout(timer);
+      dirty.clear();
+    },
+  };
+}
+
 /**
  * The one monitor for a session's Cozy receipts, on prompt cards and on pieces.
  * It reads a batch when Cozy's event channel says one of its jobs or images changed, once when it
@@ -44,18 +77,12 @@ export function useCozyBatch(session: Session | undefined) {
   const seen = useRef(new Set<string>());
 
   useEffect(() => {
-    if (!sessionId) return undefined;
+    if (!sessionId) return;
     const stream = createStudioEventStream();
-    const dirty = new Set<string>();
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let firstMarkAt = 0;
     let queue = Promise.resolve();
     let stopped = false;
 
-    const flush = () => {
-      timer = undefined;
-      const batchIds = new Set(dirty);
-      dirty.clear();
+    const coalescer = createCozyBatchCoalescer((batchIds) => {
       queue = queue.then(async () => {
         const entries: ReceiptEntry[] = latest.current.filter(({ link }) =>
           batchIds.has(batchKey(link)),
@@ -64,17 +91,13 @@ export function useCozyBatch(session: Session | undefined) {
         // A failed read waits for the next event or reconnect; the card shows saved errors.
         await refreshReceipts(entries).catch(() => undefined);
       });
-    };
+    });
     const mark = (batchIds: Iterable<string>) => {
       if (stopped) return;
       const known = new Set(latest.current.map(({ link }) => batchKey(link)));
-      for (const id of batchIds) if (known.has(id)) dirty.add(id);
-      if (!dirty.size) return;
-      const now = Date.now();
-      if (!timer) firstMarkAt = now;
-      clearTimeout(timer);
-      const wait = Math.min(EVENT_SETTLE_MS, Math.max(0, firstMarkAt + EVENT_MAX_WAIT_MS - now));
-      timer = setTimeout(flush, wait);
+      const matched: string[] = [];
+      for (const id of batchIds) if (known.has(id)) matched.push(id);
+      if (matched.length) coalescer.schedule(matched);
     };
     const markAll = () => mark(latest.current.map(({ link }) => batchKey(link)));
     markRef.current = mark;
@@ -95,7 +118,7 @@ export function useCozyBatch(session: Session | undefined) {
     markAll();
     return () => {
       stopped = true;
-      clearTimeout(timer);
+      coalescer.stop();
       markRef.current = () => undefined;
       offJob();
       offCatalog();

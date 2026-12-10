@@ -31,13 +31,13 @@ export const ExplainTracePanel: React.FC<ExplainTracePanelProps> = ({ trace, onC
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-4">
           <div>
-            <label className="text-[8px] font-bold text-app-muted uppercase tracking-tighter block mb-1">
+            <span className="text-[8px] font-bold text-app-muted uppercase tracking-tighter block mb-1">
               Pasos ejecutados
-            </label>
+            </span>
             <div className="flex flex-wrap gap-1">
-              {trace.appliedMethods?.map((m, i) => (
+              {trace.appliedMethods?.map((m) => (
                 <span
-                  key={i}
+                  key={m}
                   className="px-1.5 py-0.5 rounded bg-app-surface border border-app-line text-[8px] text-app-muted flex items-center gap-1"
                 >
                   <IconCheck className="w-2 h-2 text-app-accent" /> {m.replace(/-/g, ' ')}
@@ -49,21 +49,21 @@ export const ExplainTracePanel: React.FC<ExplainTracePanelProps> = ({ trace, onC
 
         <div className="space-y-4">
           <div>
-            <label className="text-[8px] font-bold text-app-accent uppercase tracking-tighter block mb-1">
+            <span className="text-[8px] font-bold text-app-accent uppercase tracking-tighter block mb-1">
               Reglas aplicadas
-            </label>
+            </span>
             <div className="flex flex-wrap gap-1">
-              {(trace as any).locks?.map((lock: string, i: number) => (
+              {(trace as any).locks?.map((lock: string) => (
                 <span
-                  key={i}
+                  key={lock}
                   className="px-1.5 py-0.5 rounded bg-brand-900/20 border border-brand-500/30 text-[8px] text-app-accent flex items-center gap-1 uppercase font-black"
                 >
                   <IconLayers className="w-2 h-2" /> {lock}
                 </span>
               ))}
-              {trace.slotsFilled?.map((s, i) => (
+              {trace.slotsFilled?.map((s) => (
                 <span
-                  key={i}
+                  key={s}
                   className="px-1.5 py-0.5 rounded bg-app-surface border border-app-line text-[8px] text-app-muted font-mono"
                 >
                   ${s.toUpperCase()}

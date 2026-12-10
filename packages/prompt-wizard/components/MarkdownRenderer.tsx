@@ -21,11 +21,22 @@ const HEADING_CLASSES = [
   'text-sm font-medium text-app-muted',
 ];
 
-const renderInline = (text: string): ReactNode[] =>
-  text.split(INLINE_MARKUP).map((part, index) => {
+function makeKeyer(prefix: string) {
+  const seen = new Map<string, number>();
+  return (seed: string) => {
+    const count = (seen.get(seed) ?? 0) + 1;
+    seen.set(seed, count);
+    return `${prefix}:${seed.slice(0, 32)}:${count}`;
+  };
+}
+
+const renderInline = (text: string): ReactNode[] => {
+  const keyOf = makeKeyer('in');
+  return text.split(INLINE_MARKUP).map((part) => {
+    const k = keyOf(part);
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
       return (
-        <strong key={index} className="font-semibold text-app-text">
+        <strong key={k} className="font-semibold text-app-text">
           {part.slice(2, -2)}
         </strong>
       );
@@ -33,7 +44,7 @@ const renderInline = (text: string): ReactNode[] =>
     if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
       return (
         <code
-          key={index}
+          key={k}
           className="rounded border border-app-line bg-app-inset px-1 py-0.5 font-mono text-[0.85em]"
         >
           {part.slice(1, -1)}
@@ -42,13 +53,14 @@ const renderInline = (text: string): ReactNode[] =>
     }
     if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
       return (
-        <em key={index} className="italic">
+        <em key={k} className="italic">
           {part.slice(1, -1)}
         </em>
       );
     }
-    return <Fragment key={index}>{part}</Fragment>;
+    return <Fragment key={k}>{part}</Fragment>;
   });
+};
 
 type Block = { kind: 'code'; language: string; text: string } | { kind: 'lines'; lines: string[] };
 
@@ -98,59 +110,70 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
 }
 
 function renderLines(lines: string[], copySections: boolean, keyPrefix: string) {
-  return lines.map((line, i) => {
-    const key = `${keyPrefix}-${i}`;
+  const keyOf = makeKeyer(keyPrefix);
+  const out: ReactNode[] = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i]!;
     const trimmed = line.trim();
-    if (!trimmed) return <div key={key} className="h-2" aria-hidden="true" />;
+    const key = keyOf(trimmed || 'blank');
+    if (!trimmed) {
+      out.push(<div key={key} className="h-2" aria-hidden="true" />);
+      continue;
+    }
 
     const heading = HEADING.exec(trimmed);
     if (heading) {
       const level = heading[1]!.length;
       const title = heading[2]!;
       const Tag = `h${Math.min(6, level + 2)}` as 'h3';
-      return (
+      out.push(
         <div key={key} className="mt-4 mb-1 flex items-center justify-between gap-2 first:mt-0">
           <Tag className={HEADING_CLASSES[level - 1]}>{renderInline(title)}</Tag>
           {copySections && (
             <CopyButton text={sectionText(lines, i, level)} label={title.replace(/[*`]/g, '')} />
           )}
-        </div>
+        </div>,
       );
+      continue;
     }
 
     if (/^[-*•]\s+/.test(trimmed)) {
-      return (
+      out.push(
         <div key={key} className="ml-1 flex items-start gap-2">
           <span className="mt-2 size-1 shrink-0 rounded-full bg-app-muted" aria-hidden="true" />
           <span>{renderInline(trimmed.replace(/^[-*•]\s+/, ''))}</span>
-        </div>
+        </div>,
       );
+      continue;
     }
 
     const numbered = /^(\d+)[.)]\s+(.*)$/.exec(trimmed);
     if (numbered) {
-      return (
+      out.push(
         <div key={key} className="ml-1 flex items-start gap-2">
           <span className="shrink-0 tabular-nums text-app-muted">{numbered[1]}.</span>
           <span>{renderInline(numbered[2]!)}</span>
-        </div>
+        </div>,
       );
+      continue;
     }
 
     if (trimmed.startsWith('> ')) {
-      return (
+      out.push(
         <blockquote key={key} className="my-2 border-l-2 border-app-line pl-3 text-app-muted">
           {renderInline(trimmed.slice(2))}
-        </blockquote>
+        </blockquote>,
       );
+      continue;
     }
 
-    return (
+    out.push(
       <p key={key} className="leading-relaxed">
         {renderInline(trimmed)}
-      </p>
+      </p>,
     );
-  });
+  }
+  return out;
 }
 
 /** Readable Markdown in the UI font: headings of any level, lists, quotes and code blocks. */
@@ -162,12 +185,16 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
   const text =
     typeof content === 'string' ? content : content ? JSON.stringify(content, null, 2) : '';
   if (!text) return null;
+  const blockKeyOf = makeKeyer('blk');
 
   return (
     <div className={`space-y-1 text-sm text-app-text ${className}`}>
-      {toBlocks(text).map((block, index) =>
-        block.kind === 'code' ? (
-          <div key={index} className="my-3 overflow-hidden rounded-lg border border-app-line">
+      {toBlocks(text).map((block) => {
+        const blockKey = blockKeyOf(
+          block.kind === 'code' ? `code:${block.language}:${block.text}` : (block.lines[0] ?? ''),
+        );
+        return block.kind === 'code' ? (
+          <div key={blockKey} className="my-3 overflow-hidden rounded-lg border border-app-line">
             {block.language && (
               <div className="border-b border-app-line bg-app-inset px-3 py-1 text-xs text-app-muted">
                 {block.language}
@@ -178,9 +205,9 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
             </pre>
           </div>
         ) : (
-          <Fragment key={index}>{renderLines(block.lines, copySections, String(index))}</Fragment>
-        ),
-      )}
+          <Fragment key={blockKey}>{renderLines(block.lines, copySections, blockKey)}</Fragment>
+        );
+      })}
     </div>
   );
 };

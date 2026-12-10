@@ -143,9 +143,9 @@ export const TechnicalSheet = memo(function TechnicalSheet({ session }: Technica
           )}
           {surfaces.length > 0 && (
             <ul className="space-y-1">
-              {surfaces.map((surface, index) => (
+              {surfaces.map((surface) => (
                 <li
-                  key={`${surface.material}-${index}`}
+                  key={`${surface.material}:${surface.finish}:${surface.roughness}:${surface.metalness}`}
                   className="rounded-md border border-dashed border-app-line bg-app-inset px-2 py-1 text-xs text-app-text"
                 >
                   {t('promptWizard.sheet.technique.surface', {

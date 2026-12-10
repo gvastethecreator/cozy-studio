@@ -93,11 +93,12 @@ export const NewSessionConfirm: React.FC = () => {
   if (!pendingMedia) return null;
   const close = () => setPendingMedia(null);
   return (
-    <div
+    <dialog
+      open
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="pw-new-session-title"
-      className="studio-scrim absolute inset-0 z-[240] grid place-items-center p-4"
+      className="studio-scrim absolute inset-0 z-[240] m-0 grid h-full max-h-none w-full max-w-none place-items-center border-0 bg-transparent p-4"
       onKeyDown={(event) => event.key === 'Escape' && close()}
     >
       <div className="studio-surface wizard-card w-full max-w-sm space-y-3 p-4">
@@ -121,6 +122,6 @@ export const NewSessionConfirm: React.FC = () => {
           </Button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 };

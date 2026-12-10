@@ -49,7 +49,7 @@ export class ErrorBoundary extends Component<Props, State> {
           </p>
           <button
             onClick={() => window.location.reload()}
-            className="flex items-center gap-2 px-6 py-3 bg-app-surface hover:bg-app-surface text-app-text text-xs font-black uppercase tracking-widest rounded-xl transition-all shadow-lg active:scale-95 border border-app-line"
+            className="flex items-center gap-2 px-6 py-3 bg-app-surface hover:bg-app-surface text-app-text text-xs font-black uppercase tracking-widest rounded-xl transition-transform shadow-lg active:scale-95 border border-app-line"
           >
             <IconRotateCcw className="w-4 h-4" /> {t('promptWizard.shell.errorBoundary.reload')}
           </button>

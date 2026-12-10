@@ -21,21 +21,23 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 }) => {
   const { t } = useT();
   const titleId = useId();
-  const dialogRef = useModalDialog<HTMLDivElement>(true, onClose);
+  const dialogRef = useModalDialog<HTMLDialogElement>(true, onClose);
   return (
-    <div
-      className="fixed inset-0 z-[210] grid place-items-center studio-scrim p-4"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div
+    <div className="fixed inset-0 z-[210] grid place-items-center p-4">
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label={t('promptWizard.shell.confirm.cancel')}
+        onClick={onClose}
+        className="fixed inset-0 cursor-default studio-scrim"
+      />
+      <dialog
+        open
         ref={dialogRef}
-        role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="studio-dialog w-full max-w-md p-6"
+        className="studio-dialog relative z-10 m-0 w-full max-w-md p-6"
       >
         <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-app-danger/10 text-app-danger">
           <IconAlert className="h-5 w-5" />
@@ -59,7 +61,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             {confirmLabel}
           </button>
         </div>
-      </div>
+      </dialog>
     </div>
   );
 };

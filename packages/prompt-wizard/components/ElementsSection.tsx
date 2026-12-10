@@ -411,41 +411,41 @@ function AddPieceForm({ sessionId }: { sessionId: string }) {
   return (
     <form
       className="mt-3 space-y-2 rounded-lg border border-app-line p-3"
-      onSubmit={(event) => {
+      onSubmit={async (event) => {
         event.preventDefault();
-        if (!label.trim()) return;
-        if (asking) return;
+        if (!label.trim() || asking) return;
         setFailed(false);
         setAskError(null);
         const typed = prompt.trim();
-        void useWorkspaceStore
-          .getState()
-          .addElement(sessionId, { kind, label, prompt: typed })
-          .then(
-            async (elementId) => {
-              // No prompt typed, so the session's agent writes it. The piece stays either way.
-              if (!typed) {
-                setAsking(true);
-                try {
-                  await askPiecePrompt(sessionId, elementId);
-                } catch (error) {
-                  const reason = askFailure(error);
-                  if (reason) {
-                    // The piece exists without a prompt: the form clears so it is not added twice.
-                    setLabel('');
-                    setAskError(reason);
-                    setAsking(false);
-                    return;
-                  }
-                }
-                setAsking(false);
-              }
+        let elementId: string;
+        try {
+          elementId = await useWorkspaceStore
+            .getState()
+            .addElement(sessionId, { kind, label, prompt: typed });
+        } catch {
+          setFailed(true);
+          return;
+        }
+        // No prompt typed, so the session's agent writes it. The piece stays either way.
+        if (!typed) {
+          setAsking(true);
+          try {
+            await askPiecePrompt(sessionId, elementId);
+          } catch (error) {
+            const reason = askFailure(error);
+            if (reason) {
+              // The piece exists without a prompt: the form clears so it is not added twice.
               setLabel('');
-              setPrompt('');
-              setOpen(false);
-            },
-            () => setFailed(true),
-          );
+              setAskError(reason);
+              return;
+            }
+          } finally {
+            setAsking(false);
+          }
+        }
+        setLabel('');
+        setPrompt('');
+        setOpen(false);
       }}
     >
       <div className="grid gap-2 sm:grid-cols-[1fr_auto]">

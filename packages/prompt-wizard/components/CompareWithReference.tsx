@@ -14,7 +14,8 @@ import {
   type UploadedMedia,
 } from '../types';
 import { CopyButton } from './MarkdownRenderer';
-import { CompareDeltaBars, comparePalettes, deltaLevel } from './report/charts/CompareDeltaBars';
+import { CompareDeltaBars } from './report/charts/CompareDeltaBars';
+import { comparePalettes, deltaLevel } from './report/charts/comparePalettes';
 import { Button } from './ui/Button';
 import { Select } from './ui/Form';
 

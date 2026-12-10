@@ -637,7 +637,8 @@ export default function LocalModelsPanel() {
                   </div>
                   {confirming === entry.id && (
                     <div
-                      role="alertdialog"
+                      role="region"
+                      aria-label={`${action} ${entry.label}`}
                       className="studio-list-row flex flex-wrap items-center gap-2 px-3 py-2"
                     >
                       <p className="flex-1">

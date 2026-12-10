@@ -16,7 +16,9 @@ export function LocalLibraryGate({ onReady }: { onReady: () => void }) {
     setError('');
     try {
       await ensureLibrarySettings();
-      if (current === attempt.current) onReady();
+      if (current === attempt.current) {
+        onReady();
+      }
     } catch (cause) {
       if (current !== attempt.current) return;
       setError(
@@ -24,6 +26,7 @@ export function LocalLibraryGate({ onReady }: { onReady: () => void }) {
           ? cause.message
           : t('promptWizard.shell.library.failed'),
       );
+    } finally {
       setBusy(false);
     }
   }, [onReady, t]);

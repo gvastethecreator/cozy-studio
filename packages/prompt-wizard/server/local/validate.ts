@@ -292,7 +292,7 @@ export function validateSession(value: unknown): Record<string, unknown> {
     }
   }
   measureJson(session, MAX_RECORD_BYTES, 'The session');
-  return JSON.parse(JSON.stringify(session)) as Record<string, unknown>;
+  return structuredClone(session) as Record<string, unknown>;
 }
 
 /** The project document: metadata only. Its sessions are rows of their own (`validateSession`). */
@@ -316,7 +316,7 @@ export function validateWorkspaceMeta(value: unknown): Record<string, unknown> {
     fail('The project has no session list.');
   const { sessions: _sessions, revivedSessionIds: _revived, ...meta } = workspace;
   measureJson(meta, MAX_META_BYTES, 'The project');
-  return JSON.parse(JSON.stringify(meta)) as Record<string, unknown>;
+  return structuredClone(meta) as Record<string, unknown>;
 }
 
 /** A whole project with its sessions, as backups and the trash keep it. */
@@ -346,7 +346,7 @@ export function validateTrash(value: unknown): Record<string, unknown> {
     if (item[key] !== undefined) requireId(item[key], 'La papelera');
   }
   measureJson(item, MAX_RECORD_BYTES, 'La papelera');
-  return JSON.parse(JSON.stringify(item)) as Record<string, unknown>;
+  return structuredClone(item) as Record<string, unknown>;
 }
 
 function assertNoSecrets(value: unknown): void {
@@ -394,7 +394,7 @@ export function validatePreferences(value: unknown): Record<string, unknown> {
   }
   optionalBoolean(preferences.enableHighFidelity, 'Las preferencias');
   measureJson(preferences, MAX_PREFERENCE_BYTES, 'Las preferencias');
-  return JSON.parse(JSON.stringify(preferences)) as Record<string, unknown>;
+  return structuredClone(preferences) as Record<string, unknown>;
 }
 
 export function parseLegacyBackup(

@@ -175,7 +175,12 @@ function resultImage(image: CatalogImage): CozyResultImage {
 }
 
 function referenceName(url: string) {
-  return decodeURIComponent(url.slice(url.lastIndexOf('/') + 1)) || 'reference';
+  const segment = url.slice(url.lastIndexOf('/') + 1);
+  try {
+    return decodeURIComponent(segment) || 'reference';
+  } catch {
+    return segment || 'reference';
+  }
 }
 
 /**

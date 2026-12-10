@@ -17,11 +17,9 @@ export function resolveWizardNavigation(
   requested: WizardNavigation,
 ): WizardNavigation {
   const project = workspaces.find((item) => !item.isDeleted && item.id === requested.project);
+  const deletedSessionIds = new Set(project?.deletedSessionIds ?? []);
   const session = project?.sessions.find(
-    (item) =>
-      !item.isDeleted &&
-      !project.deletedSessionIds?.includes(item.id) &&
-      item.id === requested.session,
+    (item) => !item.isDeleted && !deletedSessionIds.has(item.id) && item.id === requested.session,
   );
   const view =
     (!project && requested.view !== SessionMode.TRASH) ||

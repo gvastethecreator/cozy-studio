@@ -3,13 +3,14 @@ import { IconCamera, IconGrid, IconList, IconSparkles, IconX as IconCancel } fro
 import { SessionImage } from './SessionImage';
 import { ImageOverlayLayers, type OverlayLayerKey } from './ImageOverlayLayers';
 import {
+  analysisParamsFor,
   handleMediaUpload,
   measureSessionImage,
   performAnalysis,
   useSessionProviderId,
 } from '../store';
 import { useCurrentSession } from '../store/currentSession';
-import { analysisPhaseLabel, useAnalysisStore } from '../store/analysisStore';
+import { analysisPhaseLabel, formatBytes, useAnalysisStore } from '../store/analysisStore';
 import { useSettingsStore } from '../store/settingsStore';
 import { useUIStore } from '../store/uiStore';
 import { useWorkspaceStore } from '../store/workspaceStore';
@@ -30,7 +31,7 @@ import { ElapsedClock } from './ElapsedClock';
 import { Button } from './ui/Button';
 import { useT } from '../../../lib/i18n';
 import { AnalysisErrorBanner, NewSessionConfirm } from './AnalysisFlowNotices';
-import { PromptFormat, type PromptStyle } from '../types';
+import { PromptFormat } from '../types';
 
 const VideoFormatPicker = lazy(() =>
   import('./VideoFormatPicker').then((module) => ({ default: module.VideoFormatPicker })),
@@ -53,14 +54,15 @@ const ReferenceOverlay = memo(ImageOverlayLayers);
 type ReportTab = 'breakdown' | 'prompts' | 'pieces' | 'compare';
 type BitmapMode = 'none' | 'notan3' | 'notan5' | 'edges' | 'palette';
 
-const LIVE_STEPS = [
-  'preparing',
-  'starting',
-  'thinking',
-  'writing',
-  'checking',
-  'completed',
-] as const;
+/** The phases an analysis really reports (`AnalysisPhase`), in order. */
+const LIVE_STEPS = ['preparing', 'starting', 'thinking', 'writing'] as const;
+
+/** 102 s → 1:42. */
+const clock = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(Math.max(0, Math.round(seconds) % 60)).padStart(2, '0')}`;
+
+/** Sessions measured before `facts` existed are measured again once per page load. */
+const remeasured = new Set<string>();
 
 interface ImageAnalysisViewProps {
   resultsLayout: 'grid' | 'list';
@@ -87,6 +89,8 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
   const analysisEngine = useAnalysisStore((state) => state.engine);
   const skipWait = useAnalysisStore((state) => state.skipWait);
   const analysisAgentName = useAnalysisStore((state) => state.agentName);
+  const analysisDeadlineMs = useAnalysisStore((state) => state.deadlineMs);
+  const sentImage = useAnalysisStore((state) => state.sentImage);
   const stopAnalysis = useAnalysisStore((state) => state.stopAnalysis);
   const ollamaModel = useSettingsStore((state) => state.globalSettings.ollamaModel);
   const setSessionProvider = useUIStore((state) => state.setSessionProvider);
@@ -106,7 +110,6 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
     cross: false,
     focal: false,
     guides: false,
-    perspective: false,
     weight: false,
     boxes: false,
   });
@@ -116,10 +119,15 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
 
   const sessionId = currentSession?.id;
   const previewUrl = currentSession?.media?.previewUrl;
-  const needsMeasure = !!currentSession?.media && !currentSession.measured;
+  // A session measured before `facts` existed lacks them; the browser measure adds them.
+  const needsMeasure =
+    !!currentSession?.media &&
+    (!currentSession.measured ||
+      (!currentSession.measured.facts && !remeasured.has(currentSession.id)));
 
   useEffect(() => {
     if (needsMeasure && currentSession) {
+      if (currentSession.measured) remeasured.add(currentSession.id);
       void measureSessionImage(currentSession.id, currentSession.media);
     }
   }, [needsMeasure, currentSession]);
@@ -236,12 +244,7 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
   const analyze = () => {
     const state = currentSession.inspectorState;
     if (!state) return;
-    void performAnalysis({
-      ...state,
-      count: state.promptCount,
-      formats: state.formats as PromptFormat[],
-      styles: state.styles as PromptStyle[],
-    });
+    void performAnalysis(analysisParamsFor(state));
   };
   const analysisControls = (
     <div className="space-y-4">
@@ -260,24 +263,27 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
       )}
       {automatic ? (
         <>
-          <p
-            role={blocked ? 'status' : undefined}
-            className="text-sm leading-relaxed text-app-muted"
-          >
-            {blocked ? t(blocked.key, blocked.params) : t('promptWizard.analysis.view.ready')}
-            {blocked && !checking && (
-              <>
-                {' '}
-                <button
-                  type="button"
-                  className="text-app-accent underline underline-offset-2"
-                  onClick={() => setSessionProvider(currentSession.id, 'manual')}
-                >
-                  {t('promptWizard.flow.reason.useManual')}
-                </button>
-              </>
-            )}
-          </p>
+          {/* While the check runs, the agent selector and the Check button already say so. */}
+          {!(blocked && checking) && (
+            <p
+              role={blocked ? 'status' : undefined}
+              className="text-sm leading-relaxed text-app-muted"
+            >
+              {blocked ? t(blocked.key, blocked.params) : t('promptWizard.analysis.view.ready')}
+              {blocked && (
+                <>
+                  {' '}
+                  <button
+                    type="button"
+                    className="text-app-accent underline underline-offset-2"
+                    onClick={() => setSessionProvider(currentSession.id, 'manual')}
+                  >
+                    {t('promptWizard.flow.reason.useManual')}
+                  </button>
+                </>
+              )}
+            </p>
+          )}
           <Button
             className="w-full"
             size="lg"
@@ -291,32 +297,30 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
               ? t('promptWizard.analysis.view.analyzeAgain')
               : t('promptWizard.analysis.view.analyze')}
           </Button>
-          {!providerReady && (
-            <Button
-              variant="secondary"
-              className="w-full"
-              isLoading={checking}
-              onClick={() => checkAgents(true)}
-            >
-              {t('promptWizard.analysis.view.checkAgents')}
-            </Button>
-          )}
         </>
       ) : (
         <Suspense fallback={null}>
           <AnalysisExchangePanel />
         </Suspense>
       )}
-      <Button
-        variant="ghost"
-        className="w-full"
-        onClick={toggleInspector}
-        aria-pressed={isInspectorOpen}
-      >
-        {isInspectorOpen
-          ? t('promptWizard.analysis.view.closeOptions')
-          : t('promptWizard.analysis.view.openOptions')}
-      </Button>
+      {/* One primary action; the rest are compact secondary actions on one row. */}
+      <div className="flex flex-wrap items-center gap-2">
+        {automatic && !providerReady && (
+          <Button
+            variant="secondary"
+            size="sm"
+            isLoading={checking}
+            onClick={() => checkAgents(true)}
+          >
+            {t('promptWizard.analysis.view.checkAgents')}
+          </Button>
+        )}
+        <Button variant="ghost" size="sm" onClick={toggleInspector} aria-pressed={isInspectorOpen}>
+          {isInspectorOpen
+            ? t('promptWizard.analysis.view.closeOptions')
+            : t('promptWizard.analysis.view.openOptions')}
+        </Button>
+      </div>
     </div>
   );
 
@@ -428,7 +432,7 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
             <ReferenceOverlay
               session={currentSession}
               layers={overlayLayers}
-              onLayersChange={(next) => setOverlayLayers(next)}
+              onLayersChange={setOverlayLayers}
               bitmapUrl={heroBitmapUrl}
             />
             {isAnalyzingThis && <div className="wizard-scan-line" aria-hidden="true" />}
@@ -455,7 +459,7 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
               aria-pressed={bitmapMode === mode}
               className={`rounded border px-2 py-1 text-[11px] ${
                 bitmapMode === mode
-                  ? 'border-[color:var(--wb-accent)] bg-accent-tint text-app-text'
+                  ? 'border-transparent bg-accent-tint text-app-text'
                   : 'border-app-line bg-app-inset text-app-muted hover:text-app-text'
               }`}
             >
@@ -505,9 +509,11 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
           >
             <div className="flex items-center justify-between gap-2">
               <span className="font-semibold text-app-text">
-                {analysisPhase
-                  ? analysisPhaseLabel(analysisPhase, analysisAgentName)
-                  : 'Analyzing…'}
+                {analysisEngine
+                  ? t(`promptWizard.flow.engine.${analysisEngine}`)
+                  : analysisPhase
+                    ? analysisPhaseLabel(analysisPhase, analysisAgentName)
+                    : t('promptWizard.analysis.view.analyzing')}
               </span>
               <span className="text-app-muted">
                 <ElapsedClock />
@@ -524,7 +530,7 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
                 return (
                   <span
                     key={step}
-                    className={`rounded px-1.5 py-0.5 text-[10px] capitalize ${
+                    className={`rounded px-1.5 py-0.5 text-[10px] ${
                       active
                         ? 'bg-[color:var(--wb-accent)] text-white font-semibold'
                         : done
@@ -532,15 +538,33 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
                           : 'text-app-muted opacity-60'
                     }`}
                   >
-                    {step}
+                    {analysisPhaseLabel(step, analysisAgentName)}
                   </span>
                 );
               })}
             </div>
-            {analysisEngine && <div className="text-[11px] text-app-muted">{analysisEngine}</div>}
+            {sentImage && (
+              <div className="text-[11px] text-app-muted">
+                {t('promptWizard.flow.log.image', {
+                  sent: formatBytes(sentImage.sentBytes),
+                  original: formatBytes(sentImage.originalBytes),
+                  size:
+                    sentImage.width && sentImage.height
+                      ? `${sentImage.width}×${sentImage.height} px · `
+                      : '',
+                })}
+              </div>
+            )}
+            {analysisDeadlineMs > 0 && (
+              <div className="text-[11px] text-app-muted">
+                {t('promptWizard.flow.overlay.limit', {
+                  limit: clock(analysisDeadlineMs / 1000),
+                })}
+              </div>
+            )}
             <div className="flex flex-wrap gap-2 pt-1">
               <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={stopAnalysis}>
-                <IconCancel className="size-3.5" /> Cancel
+                <IconCancel className="size-3.5" /> {t('promptWizard.analysis.overlay.cancel')}
               </Button>
               {skipWait && (
                 <Button
@@ -548,8 +572,9 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
                   size="sm"
                   className="h-7 px-2 text-xs"
                   onClick={skipWait}
+                  title={t('promptWizard.flow.engine.skipWaitHint')}
                 >
-                  Analyze without waiting
+                  {t('promptWizard.flow.engine.skipWait')}
                 </Button>
               )}
             </div>
@@ -650,7 +675,6 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
                   if (hex) setHighlightedHex(hex);
                   else if (mode !== 'palette') setHighlightedHex(null);
                 }}
-                highlightedHex={highlightedHex}
                 activeOverlayLayers={overlayLayers}
                 onToggleOverlayLayer={(key) =>
                   setOverlayLayers((prev) => ({

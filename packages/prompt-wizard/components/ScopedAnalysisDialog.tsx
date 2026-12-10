@@ -92,7 +92,7 @@ function ScopedAnalysisDialog({
 }) {
   const { t } = useT();
   const titleId = useId();
-  const dialogRef = useModalDialog<HTMLDivElement>(true, onCancel);
+  const dialogRef = useModalDialog<HTMLDialogElement>(true, onCancel);
   const fileRef = useRef<HTMLInputElement>(null);
   const [exchange, setExchange] = useState<ManualAnalysisExchange | null>(null);
   const [pasted, setPasted] = useState('');
@@ -182,19 +182,21 @@ function ScopedAnalysisDialog({
     });
 
   return (
-    <div
-      className="fixed inset-0 z-[400] grid place-items-center studio-scrim p-4"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onCancel();
-      }}
-    >
-      <div
+    <div className="fixed inset-0 z-[400] grid place-items-center p-4">
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label={t('promptWizard.scoped.cancel')}
+        onClick={onCancel}
+        className="fixed inset-0 cursor-default studio-scrim"
+      />
+      <dialog
+        open
         ref={dialogRef}
-        role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="studio-dialog w-full max-w-lg space-y-4 p-6"
+        className="studio-dialog relative z-10 m-0 w-full max-w-lg space-y-4 p-6"
       >
         <div className="space-y-1">
           <h2 id={titleId} className="wizard-section-title">
@@ -250,7 +252,7 @@ function ScopedAnalysisDialog({
           accept=".json,application/json"
           className="hidden"
           aria-label={t('promptWizard.exchange.upload.aria')}
-          onChange={(event) => {
+          onChange={async (event) => {
             const file = event.target.files?.[0];
             event.target.value = '';
             if (!file) return;
@@ -258,7 +260,11 @@ function ScopedAnalysisDialog({
               setNotice({ error: true, text: t('promptWizard.exchange.error.tooBig') });
               return;
             }
-            void file.text().then(importAnswer);
+            try {
+              importAnswer(await file.text());
+            } catch {
+              setNotice({ error: true, text: t('promptWizard.exchange.error.generic') });
+            }
           }}
         />
         {notice && (
@@ -274,7 +280,7 @@ function ScopedAnalysisDialog({
             {t('promptWizard.scoped.cancel')}
           </Button>
         </div>
-      </div>
+      </dialog>
     </div>
   );
 }

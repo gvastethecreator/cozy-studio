@@ -161,7 +161,8 @@ export function cozyLibraryUrl(value: unknown): string {
 }
 
 function onlyKeys(value: Record<string, unknown>, keys: readonly string[]) {
-  if (Object.keys(value).some((key) => !keys.includes(key))) throw new CozyContractError();
+  const allowed = new Set(keys);
+  if (Object.keys(value).some((key) => !allowed.has(key))) throw new CozyContractError();
 }
 
 function cozyWorkspaceName(value: unknown): string {

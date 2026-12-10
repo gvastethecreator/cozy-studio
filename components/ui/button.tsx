@@ -68,7 +68,7 @@ const buttonVariants = cva(
         link: 'text-primary shadow-none underline-offset-4 hover:underline active:translate-y-0 active:scale-100 aria-disabled:hover:no-underline',
       },
       size: {
-        default: 'min-h-(--control-height) px-4 py-2 has-[>svg]:px-3',
+        default: 'min-h-(--control-height) px-3.5 py-1.5 has-[>svg]:px-3',
         xs: "min-h-[calc(var(--control-height-sm)-4px)] gap-1 rounded-md px-2 text-xs [&_svg:not([class*='size-'])]:size-3",
         sm: 'min-h-(--control-height-sm) gap-2 rounded-md px-3 has-[>svg]:px-2',
         lg: 'min-h-(--control-height-lg) px-5 text-[0.9375rem] has-[>svg]:px-4',

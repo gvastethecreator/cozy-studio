@@ -218,15 +218,16 @@ export function useStudioGenerationActions({
   const handleLoadRecipe = useCallback(
     async (
       nextConfig: ImageGenerationConfig,
-      options?: { restoreOriginalReferences?: boolean },
+      /** quiet: the caller reports the outcome in one toast of its own. */
+      options?: { restoreOriginalReferences?: boolean; quiet?: boolean },
     ) => {
       const request = ++restoreRequest.current;
+      const notify: typeof addToast = (...args) => {
+        if (!options?.quiet) addToast(...args);
+      };
       if (options?.restoreOriginalReferences) {
         if (!nextConfig.attachments.length) {
-          addToast(
-            'Original references are not available. Current references were kept.',
-            'warning',
-          );
+          notify('Original references are not available. Current references were kept.', 'warning');
           return false;
         }
         try {
@@ -244,10 +245,7 @@ export function useStudioGenerationActions({
               throw new Error('Original reference is not an image.');
           }
         } catch {
-          addToast(
-            'Original references could not be read. Current references were kept.',
-            'warning',
-          );
+          notify('Original references could not be read. Current references were kept.', 'warning');
           return false;
         }
       }
@@ -267,7 +265,7 @@ export function useStudioGenerationActions({
       } else {
         onViewChange('recipes');
       }
-      addToast(
+      notify(
         options?.restoreOriginalReferences
           ? 'Settings and original references restored'
           : 'Settings restored. Current references kept.',

@@ -154,7 +154,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({
                     aria-label={`Restore batch ${group.id}`}
                     onClick={() => onRestore(group.id)}
                     data-tooltip="Restore image group"
-                    className="flex h-11 w-full items-center justify-center font-normal sm:w-auto"
+                    className="flex h-(--control-height) w-full items-center justify-center font-normal sm:w-auto"
                   >
                     <RotateCcw width={18} height={18} />
                     <span>Restore</span>

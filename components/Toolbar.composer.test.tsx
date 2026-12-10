@@ -252,9 +252,9 @@ describe('Toolbar composer chrome', () => {
       updateConfig,
     });
     fireEvent.click(screen.getByRole('button', { name: 'Provider options' }));
-    const checkbox = await screen.findByRole('checkbox', { name: 'Remove background' });
-    expect(checkbox.getAttribute('aria-checked')).toBe('true');
-    fireEvent.click(checkbox);
+    const toggle = await screen.findByRole('switch', { name: 'Remove background' });
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(toggle);
     expect(updateConfig).toHaveBeenCalledWith('outputBackground', 'workflow');
     view.unmount();
     renderToolbar({
@@ -264,7 +264,7 @@ describe('Toolbar composer chrome', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Provider options' }));
     expect(
-      (await screen.findByRole('checkbox', { name: 'Remove background' })).getAttribute(
+      (await screen.findByRole('switch', { name: 'Remove background' })).getAttribute(
         'aria-checked',
       ),
     ).toBe('false');
@@ -280,7 +280,7 @@ describe('Toolbar composer chrome', () => {
     expect(updateConfig).toHaveBeenCalledWith('outputBackground', 'workflow');
     fireEvent.click(screen.getByRole('button', { name: 'Provider options' }));
     expect(await screen.findByRole('combobox', { name: 'Reasoning' })).toBeTruthy();
-    expect(screen.queryByRole('checkbox', { name: 'Remove background' })).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Remove background' })).toBeNull();
   });
 
   it('submits GIF explicitly and hides Output format when the generation context cannot use GIF', async () => {
@@ -350,7 +350,7 @@ describe('Toolbar composer chrome', () => {
     expect(screen.queryByRole('button', { name: 'Provider options' })).toBeNull();
     view.rerender(<Toolbar {...view.props} activeProviderId="chatgpt" generationConfig={draft} />);
     fireEvent.click(screen.getByRole('button', { name: 'Provider options' }));
-    expect(await screen.findByRole('checkbox', { name: 'Remove background' })).toBeTruthy();
+    expect(await screen.findByRole('switch', { name: 'Remove background' })).toBeTruthy();
     expect(screen.queryByRole('combobox', { name: 'Output format' })).toBeNull();
     view.rerender(<Toolbar {...view.props} activeProviderId="codex" generationConfig={draft} />);
     expect(screen.queryByRole('combobox', { name: 'Output format' })).toBeNull();
@@ -800,8 +800,8 @@ describe('Toolbar composer chrome', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Provider options' }));
     expect(await screen.findByRole('combobox', { name: 'Google image size: 1K' })).toBeTruthy();
-    expect(screen.queryByRole('combobox', { name: 'Nano Banana 3 operation' })).toBeNull();
-    expect(screen.queryByRole('checkbox', { name: 'Remove background' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Nano Banana 3 operation' })).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Remove background' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Close provider options' }));
     fireEvent.click(screen.getByRole('button', { name: /google task execution/i }));
     const nanoBanana3 = await screen.findByRole('button', { name: 'Nano Banana 3' });
@@ -816,14 +816,13 @@ describe('Toolbar composer chrome', () => {
       />,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Provider options' }));
-    expect(await screen.findByRole('combobox', { name: 'Nano Banana 3 operation' })).toBeTruthy();
-    expect(screen.getByRole('combobox', { name: 'Thinking level' })).toBeTruthy();
-    expect(screen.getByRole('checkbox', { name: 'Remove background' })).toBeTruthy();
+    expect(await screen.findByRole('group', { name: 'Nano Banana 3 operation' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Thinking level' })).toBeTruthy();
+    expect(screen.getByRole('switch', { name: 'Remove background' })).toBeTruthy();
     fireEvent.click(screen.getByRole('combobox', { name: 'Google image size: 1K' }));
     fireEvent.click(await screen.findByRole('option', { name: '8K' }));
     expect(updateConfig).toHaveBeenCalledWith('imageSize', '8K');
-    fireEvent.click(screen.getByRole('combobox', { name: 'Nano Banana 3 operation' }));
-    fireEvent.click(await screen.findByRole('option', { name: 'Upscale sources' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Upscale' }));
     expect(updateConfig).toHaveBeenCalledWith('googleImageOptions', { operation: 'upscale' });
   });
 

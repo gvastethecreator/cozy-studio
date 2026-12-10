@@ -444,7 +444,7 @@ function JobsFilterHeader({
       <div
         role="tablist"
         aria-label={t('jobs.segmentsLabel')}
-        className="grid grid-cols-4 gap-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-1"
+        className="flex flex-wrap gap-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-1"
       >
         {segmentTabs.map((tab) => (
           <button
@@ -454,7 +454,7 @@ function JobsFilterHeader({
             aria-selected={segment === tab.id}
             onClick={() => onSelectSegment(tab.id)}
             className={cn(
-              'min-h-9 rounded-[var(--wb-radius)] px-2 text-xs font-medium transition-colors',
+              'min-h-(--control-height-sm) flex-[1_0_auto] whitespace-nowrap rounded-[var(--wb-radius)] px-2 text-xs font-medium transition-colors',
               segment === tab.id
                 ? 'bg-accent-tint font-semibold text-[color:var(--wb-ink)]'
                 : 'text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]',

@@ -8,7 +8,7 @@
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
   padding: var(--panel-inset) var(--panel-inset) 0;
 }
 @supports (animation-timeline: scroll()) {
@@ -73,7 +73,7 @@
 }
 .create-workspace .create-reference-list {
   min-height: 68px;
-  gap: 8px;
+  gap: var(--space-2);
   flex-wrap: nowrap;
 }
 .create-workspace .create-reference-list > div {
@@ -83,7 +83,7 @@
 }
 .create-workspace .create-reference-list .reference-tray {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   overflow-x: auto;
   overflow-y: hidden;
   max-width: 100%;
@@ -113,7 +113,7 @@
   display: block;
 }
 .create-workspace .create-tool-scroll {
-  gap: 10px;
+  gap: var(--space-3);
   padding: var(--panel-inset);
 }
 .create-workspace .create-tool-primary .create-prompt-section {
@@ -140,7 +140,7 @@
   }
 }
 .create-workspace .create-reference-area {
-  padding: 8px 10px;
+  padding: var(--space-2) var(--space-3);
 }
 .create-workspace .create-reference-heading {
   margin-bottom: var(--stack-1);
@@ -164,7 +164,7 @@
 }
 .create-workspace .create-tool-footer .create-output-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--space-2);
 }
 .create-workspace .create-tool-footer .create-output-grid > :only-child {
   grid-column: 1 / -1;
@@ -193,7 +193,7 @@
   min-width: 36px;
 }
 .create-workspace .create-tool-footer .create-generate-button {
-  padding: 6px 10px;
+  padding: 6px var(--space-3);
   gap: 6px;
   white-space: nowrap;
 }
@@ -220,7 +220,7 @@
   white-space: nowrap;
 }
 .create-workspace .cs-heading .cs-browse button {
-  padding-inline: 10px;
+  padding-inline: var(--space-3);
   gap: 6px;
   font-weight: 400;
 }

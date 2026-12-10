@@ -46,7 +46,7 @@ export interface StudioImageOverlaysProps {
   handleUpscaleWithGoogle?: (image: GeneratedImageWithConfig) => void;
   handleLoadRecipe: (
     config: ImageGenerationConfig,
-    options?: { restoreOriginalReferences?: boolean },
+    options?: { restoreOriginalReferences?: boolean; quiet?: boolean },
   ) => Promise<boolean>;
   handleLoadRecipeFromImage?: (imageId: string) => Promise<boolean>;
   handleToggleFavorite: (imageId: string) => void;

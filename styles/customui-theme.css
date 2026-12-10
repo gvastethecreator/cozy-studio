@@ -154,7 +154,7 @@
 }
 
 /* customUI Warm Paper light; paired with Graphite-derived neutral dark surfaces below. */
-/* customui-theme-config {"radius":"0.625rem","primaryColor":"oklch(0.430 0.032 85.000)","fontSize":18,"surfacePadding":28,"sectionGap":28,"itemGap":12,"controlHeight":44,"borderStrength":1.2,"surfaceTintStrength":0.55,"material":"flat","glow":0.15} */
+/* customui-theme-config {"radius":"0.625rem","primaryColor":"oklch(0.430 0.032 85.000)","fontSize":18,"surfacePadding":28,"sectionGap":28,"itemGap":12,"controlHeight":32,"borderStrength":1.2,"surfaceTintStrength":0.55,"material":"flat","glow":0.15} */
 :root {
   --radius: 0.625rem;
   --brand: oklch(0.43 0.032 85);
@@ -223,9 +223,9 @@
   --surface-padding: 28px;
   --section-gap: 28px;
   --item-gap: 12px;
-  --control-height: 44px;
-  --control-height-sm: 40px;
-  --control-height-lg: 48px;
+  --control-height: 32px;
+  --control-height-sm: 30px;
+  --control-height-lg: 36px;
   --border-size: 1px;
   --border-style: solid;
   --border-strength: 1;

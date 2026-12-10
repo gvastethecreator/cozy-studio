@@ -133,9 +133,9 @@
   --surface-padding: 24px;
   --section-gap: 24px;
   --item-gap: 10px;
-  --control-height: 40px;
-  --control-height-sm: 36px;
-  --control-height-lg: 44px;
+  --control-height: 32px;
+  --control-height-sm: 30px;
+  --control-height-lg: 36px;
   /* Borders: the width of every hairline, its style, and a strength that multiplies every edge
      color (the theme writes the palette's edges at that strength; alpha edges multiply by it). */
   --border-size: 1px;

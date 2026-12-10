@@ -291,7 +291,7 @@ interface UseLoadImageRecipeProps {
   defaultStyleIntensity?: number;
   handleLoadRecipe: (
     nextConfig: ImageGenerationConfig,
-    options?: { restoreOriginalReferences?: boolean },
+    options?: { restoreOriginalReferences?: boolean; quiet?: boolean },
   ) => Promise<boolean>;
   addToast: ToastUiActionsValue['addToast'];
 }
@@ -316,8 +316,10 @@ export function useLoadImageRecipe({
       });
       if (!plan) return false;
 
+      // One toast per restore: the steps stay quiet and the result speaks once below.
       let restored = await handleLoadRecipe(plan.config, {
         restoreOriginalReferences: plan.restoreOriginalReferences,
+        quiet: true,
       });
       const warnings: ImageRecipeRestoreWarnings = {
         ...plan.warnings,
@@ -327,12 +329,15 @@ export function useLoadImageRecipe({
 
       if (!restored && plan.restoreOriginalReferences) {
         warnings.unmatchedReferences += plan.config.attachments.length;
-        restored = await handleLoadRecipe(plan.config, { restoreOriginalReferences: false });
+        restored = await handleLoadRecipe(plan.config, {
+          restoreOriginalReferences: false,
+          quiet: true,
+        });
       }
       if (!restored) return false;
 
       const warning = formatImageRecipeRestoreWarning(warnings);
-      if (warning) addToast(warning, 'warning');
+      addToast(warning ?? t('imageRecipe.restored'), warning ? 'warning' : 'success');
       return true;
     },
     [addToast, defaultStyleIntensity, generationConfigRef, handleLoadRecipe, maxAttachments],

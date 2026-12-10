@@ -296,8 +296,10 @@ function useToolbarController(props: ToolbarProps) {
     handleSelectExecutionSpeed,
     executionSourceMessage,
   } = useToolbarProvider(props, canGenerateGif);
+  // The composer kind from the manifest decides which provider fields a job carries.
+  const composerKind = resolveComposerProviderKind(activeProviderId);
   const canSelectGoogleOutputFormat =
-    activeProviderId === 'google' &&
+    composerKind === 'google' &&
     selectedGoogleImageModel?.id === 'gemini-nano-banana-3' &&
     generationConfig.googleImageOptions?.operation !== 'svg_layering';
   const requiresLosslessPng =
@@ -436,19 +438,19 @@ function useToolbarController(props: ToolbarProps) {
         recipeId: activeRecipe,
         codexTransport: selectedCodexTransport,
         imageSize:
-          activeProviderId === 'google'
+          composerKind === 'google'
             ? (selectedGoogleImageSize ?? '1K')
             : resolveProviderImageSize(activeProviderId, generationConfig.imageSize),
         batchCount: Math.min(generationConfig.batchCount || 1, maxOutputCount),
         outputMimeType,
-        ...(activeProviderId === 'chatgpt'
+        ...(composerKind === 'chatgpt'
           ? {
               codexImageModel: resolveCodexHttpImageModel(
                 generationConfig.codexImageModel ?? props.providerDefaultImageModel,
               ),
             }
           : {}),
-        ...(activeProviderId === 'google'
+        ...(composerKind === 'google'
           ? {
               googleImageModel: resolveGoogleImageModel(
                 generationConfig.googleImageModel ?? props.providerDefaultImageModel,
@@ -458,7 +460,7 @@ function useToolbarController(props: ToolbarProps) {
                 : {}),
             }
           : {}),
-        ...(activeProviderId === 'antigravity'
+        ...(composerKind === 'antigravity'
           ? {
               antigravityModel: generationConfig.antigravityModel,
               antigravityReasoningEffort: generationConfig.antigravityReasoningEffort,
@@ -578,8 +580,7 @@ function useToolbarController(props: ToolbarProps) {
       ? '⌘ ↵'
       : 'Ctrl ↵';
   // A used-up ChatGPT window that spends credits warns here; a stopped state is a generate block.
-  const providerUsage =
-    activeProviderId === 'chatgpt' ? props.activeProviderReadiness?.usage : null;
+  const providerUsage = composerKind === 'chatgpt' ? props.activeProviderReadiness?.usage : null;
   const usageNotice =
     providerUsage?.state === 'credits' && !providerUsage.blocksGeneration
       ? providerUsage.line
@@ -649,7 +650,6 @@ function useToolbarController(props: ToolbarProps) {
     ],
   );
 
-  const composerKind = resolveComposerProviderKind(activeProviderId);
   const outputFormats = getProviderManifest(activeProviderId)?.ui.outputFormats;
   const tuningNotes: string[] = [];
   if (tuningControls.includes('background') && removesBackground) {
@@ -1680,7 +1680,9 @@ function useToolbarProvider(props: ToolbarProps, canGenerateGif: boolean) {
     updateConfig,
   } = props;
   const selectedCodexTransport: CodexExecutionTransport =
-    activeProviderId === 'chatgpt' ? 'subscription_http' : 'codex_app_server';
+    resolveComposerProviderKind(activeProviderId) === 'chatgpt'
+      ? 'subscription_http'
+      : 'codex_app_server';
 
   const providerChrome = useMemo(
     () =>
@@ -2296,7 +2298,7 @@ function ToolbarReferenceList({ model }: { model: ToolbarModel }) {
 function ToolbarActiveGoogleChips({ model }: { model: ToolbarModel }) {
   const { activeProviderId, selectedGoogleImageModel, generationConfig, updateConfig } = model;
   if (
-    activeProviderId !== 'google' ||
+    resolveComposerProviderKind(activeProviderId) !== 'google' ||
     selectedGoogleImageModel?.id !== GOOGLE_NANO_BANANA_3_MODEL
   ) {
     return null;

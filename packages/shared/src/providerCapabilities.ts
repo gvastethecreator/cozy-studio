@@ -4,7 +4,6 @@ import type {
   ProviderRuntimeKind,
 } from './generationContracts';
 import type { EditableStudioSettings } from './studioSettings';
-import { GOOGLE_NANO_BANANA_3_MODEL } from './googleImageContract';
 import type { ProviderManifest } from './providers/manifest';
 import { BUILT_IN_PROVIDER_MANIFESTS, getProviderManifest } from './providers/registry';
 
@@ -128,38 +127,33 @@ export function getProviderFacts(providerId: string | null | undefined): Provide
 }
 
 export interface ResolveComposerControlsContext {
-  googleImageModel?: string | null;
-  googleOperation?: 'prompt' | 'upscale' | 'svg_layering';
-  googleImageSizesCount?: number;
+  imageModel?: string | null;
+  operation?: string;
+  imageSizesCount?: number;
   canGenerateGif?: boolean;
 }
 
-/** Active controls for a provider in the current model/context, hiding unsupported options. */
+/**
+ * Active controls for a provider in the current model and operation: the manifest's controls,
+ * filtered by its `ui.controlRules`.
+ */
 export function resolveProviderComposerControls(
   providerId: GenerationProviderId,
   context?: ResolveComposerControlsContext,
 ): ComposerControlId[] {
-  const baseControls = (getProviderFacts(providerId) ?? PROVIDER_FACTS.dry_run).controls;
-  if (providerId === 'google') {
-    const isNb3 = context?.googleImageModel === GOOGLE_NANO_BANANA_3_MODEL;
-    const operation = context?.googleOperation ?? 'prompt';
-    const sizesCount = context?.googleImageSizesCount ?? 2;
-    return baseControls.filter((control) => {
-      if (control === 'size') return sizesCount > 1;
-      if (control === 'background') return isNb3 && operation !== 'upscale';
-      if (control === 'operation') return isNb3;
-      if (control === 'thinking') return isNb3 && operation !== 'upscale';
-      if (control === 'outputFormat') return isNb3 && operation !== 'svg_layering';
-      if (control === 'interaction') return isNb3 && operation !== 'svg_layering';
-      return true;
-    });
-  }
-  if (providerId === 'openai') {
-    return baseControls.filter((control) =>
-      control === 'outputFormat' ? Boolean(context?.canGenerateGif) : true,
-    );
-  }
-  return [...baseControls];
+  const manifest = getProviderManifest(providerId);
+  const baseControls = (manifest ? PROVIDER_FACTS[manifest.id] : PROVIDER_FACTS.dry_run).controls;
+  const rules = manifest?.ui.controlRules ?? {};
+  const operation = context?.operation ?? 'prompt';
+  return baseControls.filter((control) => {
+    const rule = rules[control];
+    if (!rule) return true;
+    if (rule.models && !rule.models.includes(context?.imageModel ?? '')) return false;
+    if (rule.hiddenForOperations?.includes(operation)) return false;
+    if (rule.needsSizeChoice && (context?.imageSizesCount ?? 2) <= 1) return false;
+    if (rule.needsGif && !context?.canGenerateGif) return false;
+    return true;
+  });
 }
 
 export function resolveProviderTuningControls(

@@ -83,12 +83,29 @@ export type ProviderComposerKind =
   | 'antigravity'
   | 'other';
 
+/**
+ * When a declared composer control shows. Every condition that is set must hold; a control
+ * without a rule always shows.
+ */
+export interface ComposerControlRule {
+  /** Shows only for these image models. */
+  models?: readonly string[];
+  /** Hidden while one of these operations is selected. */
+  hiddenForOperations?: readonly string[];
+  /** Shows only when there is more than one image size to choose from. */
+  needsSizeChoice?: boolean;
+  /** Shows only when the selected model can make animated GIFs. */
+  needsGif?: boolean;
+}
+
 /** How Studio renders a provider's settings and per-job options. */
 export interface ProviderUi {
   settings: ProviderSettingsPanel;
   composer: ProviderComposerKind;
   /** Output formats the composer offers when its `outputFormat` control shows. */
   outputFormats?: readonly ProviderFieldChoice[];
+  /** Conditions for controls in `facts.controls` that depend on the model or operation. */
+  controlRules?: Partial<Record<ComposerControlId, ComposerControlRule>>;
 }
 
 export const SERVICE_TIER_CHOICES: readonly ProviderFieldChoice[] = [

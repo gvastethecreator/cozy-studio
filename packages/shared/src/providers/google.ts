@@ -1,4 +1,4 @@
-import { GOOGLE_MAX_REFERENCE_IMAGES } from '../googleImageContract';
+import { GOOGLE_MAX_REFERENCE_IMAGES, GOOGLE_NANO_BANANA_3_MODEL } from '../googleImageContract';
 import { defineProviderManifest } from './manifest';
 
 export const googleProviderManifest = defineProviderManifest({
@@ -31,5 +31,16 @@ export const googleProviderManifest = defineProviderManifest({
     missingDetail: 'Add a Gemini API key or connect Google Cloud OAuth in Studio Settings.',
   },
   order: 4,
-  ui: { settings: { kind: 'google_image' }, composer: 'google' },
+  ui: {
+    settings: { kind: 'google_image' },
+    composer: 'google',
+    controlRules: {
+      size: { needsSizeChoice: true },
+      background: { models: [GOOGLE_NANO_BANANA_3_MODEL], hiddenForOperations: ['upscale'] },
+      operation: { models: [GOOGLE_NANO_BANANA_3_MODEL] },
+      thinking: { models: [GOOGLE_NANO_BANANA_3_MODEL], hiddenForOperations: ['upscale'] },
+      outputFormat: { models: [GOOGLE_NANO_BANANA_3_MODEL], hiddenForOperations: ['svg_layering'] },
+      interaction: { models: [GOOGLE_NANO_BANANA_3_MODEL], hiddenForOperations: ['svg_layering'] },
+    },
+  },
 });

@@ -19,6 +19,11 @@ export function readableFileTitle(localPath: string | undefined) {
   return stem;
 }
 
+/** The style names saved with an image's generation config, in order. */
+export function libraryImageStyleNames(config: GeneratedImageWithConfig['config']) {
+  return styleNames(config.recipeParams);
+}
+
 function styleNames(recipeParams: Record<string, unknown> | null | undefined) {
   const selected = Array.isArray(recipeParams?.selectedStyles) ? recipeParams.selectedStyles : [];
   const names = selected.flatMap((style: unknown) => {

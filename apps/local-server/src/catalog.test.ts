@@ -24,12 +24,15 @@ describe('buildCatalogWorkspaceClause', () => {
       sqlite.exec(`
         CREATE TABLE jobs (id TEXT, provider_id TEXT);
         CREATE TABLE catalog_tags (workspace_id TEXT, name TEXT, color TEXT, last_used_at TEXT, PRIMARY KEY (workspace_id, name));
+        CREATE TABLE catalog_collections (id TEXT PRIMARY KEY, workspace_id TEXT, name TEXT, created_at TEXT, updated_at TEXT, emoji TEXT, last_used_at TEXT, rule_json TEXT);
+        CREATE TABLE catalog_collection_images (collection_id TEXT, image_id TEXT, added_at TEXT, PRIMARY KEY (collection_id, image_id));
         CREATE TABLE catalog_images (
           id TEXT PRIMARY KEY, library_id TEXT, file_path TEXT DEFAULT '/missing-test-image.png', thumbnail_path TEXT,
           public_url TEXT, thumbnail_url TEXT, prompt TEXT, negative_prompt TEXT,
           aspect_ratio TEXT, image_size TEXT, width INTEGER, height INTEGER, mime_type TEXT,
           file_size_bytes INTEGER, job_id TEXT, workspace_id TEXT, batch_id TEXT, recipe_id TEXT,
           is_favorite INTEGER, is_deleted INTEGER, deleted_at TEXT, deleted_from_path TEXT,
+          deleted_workspace_name TEXT,
           tags TEXT, created_at TEXT, generation_config TEXT, origin TEXT DEFAULT 'generated'
         );
       `);

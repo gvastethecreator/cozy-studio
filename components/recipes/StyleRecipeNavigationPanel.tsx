@@ -58,7 +58,7 @@ export function StyleRecipeNavigationPanel({
             data-style-detail-navigation-toggle
             aria-label="Hide style map"
             data-tooltip="Hide style map"
-            className="flex size-7 shrink-0 items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
+            className="flex size-[30px] min-h-0 min-w-0 shrink-0 items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
           >
             <ChevronLeft width={14} height={14} />
           </Button>
@@ -66,6 +66,7 @@ export function StyleRecipeNavigationPanel({
         <StyleNavigationTree
           label="Style packs and categories"
           selectedId={activeCategory ? 'category:' + activeCategory : activeTabId}
+          defaultExpandedDepth={1}
           nodes={sections
             .filter((section) => section.items.length > 0)
             .map((section) => ({

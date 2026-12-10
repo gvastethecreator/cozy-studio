@@ -1,5 +1,6 @@
 import type { Database } from 'bun:sqlite';
 import {
+  pickTagColor,
   validateCatalogTags,
   type CatalogTag,
   type CatalogTagPatch,
@@ -10,14 +11,38 @@ const catalogTagArraySql = `CASE WHEN json_valid(image.tags)
   THEN CASE WHEN json_type(image.tags) = 'array' THEN image.tags ELSE '[]' END
   ELSE '[]' END`;
 
+/** The colors of a workspace's tags, the most recently created first (rowid follows inserts). */
+function listWorkspaceTagColors(workspaceId: string, database: Database): (string | null)[] {
+  return (
+    database
+      .query('SELECT color FROM catalog_tags WHERE workspace_id = ? ORDER BY rowid DESC')
+      .all(workspaceId) as { color: string | null }[]
+  ).map((row) => row.color);
+}
+
+// A tag that does not exist yet gets a palette color at creation; existing tags keep theirs.
 export function recordCatalogTagUse(workspaceId: string, tags: string[], db?: Database) {
   const database = getDb(db);
   const timestamp = new Date().toISOString();
+  let usedColors: (string | null)[] | null = null;
   for (const tag of tags) {
+    const exists = database
+      .query('SELECT 1 FROM catalog_tags WHERE workspace_id = ? AND name = ?')
+      .get(workspaceId, tag);
+    if (exists) {
+      database
+        .query('UPDATE catalog_tags SET last_used_at = ? WHERE workspace_id = ? AND name = ?')
+        .run(timestamp, workspaceId, tag);
+      continue;
+    }
+    usedColors ??= listWorkspaceTagColors(workspaceId, database);
+    const color = pickTagColor(usedColors);
+    usedColors.unshift(color);
     database
-      .query(`INSERT INTO catalog_tags (workspace_id, name, last_used_at) VALUES (?, ?, ?)
-      ON CONFLICT(workspace_id, name) DO UPDATE SET last_used_at = excluded.last_used_at`)
-      .run(workspaceId, tag, timestamp);
+      .query(
+        'INSERT INTO catalog_tags (workspace_id, name, color, last_used_at) VALUES (?, ?, ?, ?)',
+      )
+      .run(workspaceId, tag, color, timestamp);
   }
 }
 
@@ -34,6 +59,17 @@ export function listCatalogTags(workspaceId: string, db?: Database): CatalogTag[
       (SELECT COUNT(DISTINCT image_id) FROM image_tag WHERE image_tag.name = tag.name) AS imageCount
     FROM catalog_tags tag WHERE tag.workspace_id = ?1 ORDER BY tag.last_used_at DESC, tag.name ASC`)
     .all(workspaceId) as CatalogTag[];
+}
+
+/** Only the tag names of a workspace, most recently used first. Reads no image rows. */
+export function listCatalogTagNames(workspaceId: string, db?: Database): string[] {
+  return (
+    getDb(db)
+      .query(
+        'SELECT name FROM catalog_tags WHERE workspace_id = ? ORDER BY last_used_at DESC, name ASC',
+      )
+      .all(workspaceId) as { name: string }[]
+  ).map((row) => row.name);
 }
 
 export function listAllWorkspaceCatalogTags(db?: Database): CatalogTag[] {
@@ -67,10 +103,12 @@ export function createCatalogTag(
   ) {
     throw new Error('A tag with that name already exists in this workspace.');
   }
+  // No chosen color means a palette color that differs from the recent tags.
+  const tagColor = color ?? pickTagColor(listWorkspaceTagColors(workspaceId, database));
   database
     .query('INSERT INTO catalog_tags (workspace_id, name, color) VALUES (?, ?, ?)')
-    .run(workspaceId, name, color);
-  return { name, color, imageCount: 0, lastUsedAt: null };
+    .run(workspaceId, name, tagColor);
+  return { name, color: tagColor, imageCount: 0, lastUsedAt: null };
 }
 
 export function updateCatalogTag(

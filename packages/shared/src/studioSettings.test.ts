@@ -18,6 +18,7 @@ describe('studioSettings', () => {
       defaultProviderId: 'chatgpt',
       defaultOutputMode: 'studio_library',
       autoDetectOutputSources: true,
+      autoTagGenerated: true,
       notifyOnUpdates: false,
       updateChannel: 'commits',
       clearReviewJobsOnStartup: false,

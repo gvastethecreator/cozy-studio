@@ -778,11 +778,43 @@ function StyleCatalogHeader({
       ? closeStyleCatalog
       : undefined;
 
+  const search = (
+    <div className="styles-catalog-search">
+      <Input
+        leading={<Search width={15} height={15} aria-hidden="true" />}
+        containerClassName="styles-catalog-search-well"
+        type="search"
+        aria-label="Search styles"
+        placeholder="Search styles…"
+        value={searchQuery}
+        onClear={
+          searchQuery
+            ? () => {
+                updateFilters({ searchQuery: '' });
+              }
+            : undefined
+        }
+        clearLabel="Clear search"
+        onChange={(event) => {
+          const nextQuery = event.target.value;
+          if (isPackLandingOpen) {
+            applyStyleTab(ALL_STYLE_CARDS_TAB_ID, {
+              browserStatePatch: { searchQuery: nextQuery },
+            });
+            writeStyleTabHash(ALL_STYLE_CARDS_TAB_ID);
+          } else updateFilters({ searchQuery: nextQuery });
+        }}
+      />
+    </div>
+  );
+
   return (
     <div className="styles-catalog-chrome">
-      <div className="styles-catalog-header">
+      <div className="styles-catalog-header" data-search-inline={standaloneCatalog || undefined}>
         {standaloneCatalog && <h2 className="styles-catalog-title">Styles</h2>}
         <StyleCatalogTabs model={model} />
+        {/* The full Styles view keeps search in the title row; the docked panel gives it its own row. */}
+        {standaloneCatalog && search}
         <div className="styles-catalog-actions">
           {!standaloneCatalog && (
             <Button
@@ -807,6 +839,7 @@ function StyleCatalogHeader({
             <Button
               variant="secondary"
               type="button"
+              className="styles-catalog-text-action"
               onClick={() => openStudioSettings('extensions')}
             >
               Manage packs
@@ -818,7 +851,7 @@ function StyleCatalogHeader({
               variant="default"
               type="button"
               onClick={finishCatalog}
-              className="styles-explorer-done"
+              className="styles-explorer-done styles-catalog-text-action"
             >
               {selectionCount > 0
                 ? t(standaloneCatalog ? 'styleExplorer.useInCreate' : 'styleExplorer.useSelected', {
@@ -843,35 +876,7 @@ function StyleCatalogHeader({
           )}
         </div>
       </div>
-      <div className="styles-catalog-toolbar">
-        <div className="styles-catalog-search">
-          <Input
-            leading={<Search width={15} height={15} aria-hidden="true" />}
-            containerClassName="styles-catalog-search-well"
-            type="search"
-            aria-label="Search styles"
-            placeholder="Search styles…"
-            value={searchQuery}
-            onClear={
-              searchQuery
-                ? () => {
-                    updateFilters({ searchQuery: '' });
-                  }
-                : undefined
-            }
-            clearLabel="Clear search"
-            onChange={(event) => {
-              const nextQuery = event.target.value;
-              if (isPackLandingOpen) {
-                applyStyleTab(ALL_STYLE_CARDS_TAB_ID, {
-                  browserStatePatch: { searchQuery: nextQuery },
-                });
-                writeStyleTabHash(ALL_STYLE_CARDS_TAB_ID);
-              } else updateFilters({ searchQuery: nextQuery });
-            }}
-          />
-        </div>
-      </div>
+      {!standaloneCatalog && <div className="styles-catalog-toolbar">{search}</div>}
     </div>
   );
 }
@@ -1497,7 +1502,7 @@ function StyleCatalogFolder({
               data-style-detail-navigation-toggle
               aria-label="Show style map"
               data-tooltip="Show style map"
-              className="flex size-7 items-center justify-center rounded-[var(--wb-radius)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
+              className="flex size-[30px] min-h-0 min-w-0 items-center justify-center rounded-[var(--wb-radius)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
             >
               <ChevronRight width={14} height={14} />
             </Button>

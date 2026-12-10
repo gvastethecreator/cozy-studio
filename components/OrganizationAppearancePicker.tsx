@@ -1,20 +1,10 @@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import React from 'react';
+import { TAG_COLOR_PALETTE } from '../packages/shared/src/catalogTags';
 import { useT } from '../lib/i18n';
 
-const COLORS = [
-  '#e879a0',
-  '#f59e0b',
-  '#eab308',
-  '#4ade80',
-  '#2dd4bf',
-  '#38bdf8',
-  '#818cf8',
-  '#c084fc',
-  '#fb7185',
-  '#94a3b8',
-];
+const COLORS: readonly string[] = TAG_COLOR_PALETTE;
 const EMOJIS = [
   '📁',
   '⭐',

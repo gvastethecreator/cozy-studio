@@ -12,11 +12,45 @@ export const THUMBNAIL_SIZE_STEP = 8;
 export const IMAGE_GRID_COLUMN_GAP = 16;
 /** Caption block under a Grid or Mosaic card image, in px: one muted prompt line. */
 export const IMAGE_GRID_CAPTION_HEIGHT = 36;
-/** Cards view keeps a two-line prompt plus the meta line. */
-export const IMAGE_GRID_CARDS_CAPTION_HEIGHT = 64;
+/** Cards view: a title line, a file line (size, weight, format) and a badge line. */
+export const IMAGE_GRID_CARDS_CAPTION_HEIGHT = 76;
 
-export function resolveImageGridCaptionHeight(viewMode: ImageGridViewMode) {
-  return viewMode === 'cards' ? IMAGE_GRID_CARDS_CAPTION_HEIGHT : IMAGE_GRID_CAPTION_HEIGHT;
+/** Grid and Mosaic titles: always under the image, or only over it on hover and focus. */
+export type ImageGridTitleMode = 'always' | 'hover';
+export const DEFAULT_IMAGE_GRID_TITLE_MODE: ImageGridTitleMode = 'hover';
+
+/** Library view preferences, kept per browser: view mode, thumbnail size and Grid/Mosaic titles. */
+export interface LibraryViewPreferences {
+  viewMode: ImageGridViewMode;
+  thumbnailSize: number;
+  titleMode: ImageGridTitleMode;
+}
+
+export const LIBRARY_VIEW_PREFERENCES_KEY = 'cozy-studio-library-view';
+
+/** Reads stored preferences; a missing or invalid value falls back to its default. */
+export function readLibraryViewPreferences(value: unknown): LibraryViewPreferences {
+  const stored = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
+  const viewMode = (['grid', 'mosaic', 'list', 'cards'] as const).find(
+    (mode) => mode === stored.viewMode,
+  );
+  const size = Number(stored.thumbnailSize);
+  return {
+    viewMode: viewMode ?? DEFAULT_IMAGE_GRID_VIEW_MODE,
+    thumbnailSize: Number.isFinite(size)
+      ? Math.min(MAX_THUMBNAIL_SIZE, Math.max(MIN_THUMBNAIL_SIZE, size))
+      : DEFAULT_THUMBNAIL_SIZE,
+    titleMode: stored.titleMode === 'always' ? 'always' : DEFAULT_IMAGE_GRID_TITLE_MODE,
+  };
+}
+
+export function resolveImageGridCaptionHeight(
+  viewMode: ImageGridViewMode,
+  titleMode: ImageGridTitleMode = 'always',
+) {
+  if (viewMode === 'cards') return IMAGE_GRID_CARDS_CAPTION_HEIGHT;
+  // On hover the title floats over the image, so the card is the image alone.
+  return titleMode === 'hover' ? 0 : IMAGE_GRID_CAPTION_HEIGHT;
 }
 export const IMAGE_GRID_MAX_COLUMNS = 12;
 export const IMAGE_GRID_CARD_MIN_WIDTH = 256;
@@ -170,6 +204,12 @@ export function resolveImageGridItemWidth({
   );
 }
 
+/** Rows view thumbnail: 60–112 px, following the size slider. */
+export function resolveImageGridListThumbnailSize(thumbnailSize: number) {
+  return Math.max(60, Math.min(112, Math.round(thumbnailSize * 0.42)));
+}
+
+/** A row is its thumbnail plus padding; narrow rows fold their columns into the name cell. */
 export function estimateImageGridListItemHeight({
   thumbnailSize,
   viewportWidth,
@@ -177,21 +217,23 @@ export function estimateImageGridListItemHeight({
   thumbnailSize: number;
   viewportWidth: number;
 }) {
-  const listThumbnailSize = Math.max(88, Math.min(136, Math.round(thumbnailSize * 0.66)));
-  return viewportWidth < 640 ? listThumbnailSize + 104 : Math.max(listThumbnailSize + 16, 104);
+  const listThumbnailSize = resolveImageGridListThumbnailSize(thumbnailSize);
+  return viewportWidth < 640 ? listThumbnailSize + 48 : Math.max(listThumbnailSize + 16, 84);
 }
 
 export function estimateImageGridCardItemHeight({
   image,
   itemWidth,
   viewMode,
+  titleMode,
 }: {
   image: Pick<GeneratedImageWithConfig, 'config' | 'width' | 'height'>;
   itemWidth: number;
   viewMode: ImageGridViewMode;
+  titleMode?: ImageGridTitleMode;
 }) {
   if (viewMode === 'list') return 104;
-  const captionHeight = resolveImageGridCaptionHeight(viewMode);
+  const captionHeight = resolveImageGridCaptionHeight(viewMode, titleMode);
   if (viewMode === 'grid') return itemWidth + captionHeight;
   const ratio = resolveImageGridNumericRatio(image);
   return itemWidth / ratio + captionHeight;

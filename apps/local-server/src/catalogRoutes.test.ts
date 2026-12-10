@@ -977,13 +977,17 @@ describe('catalog routes', () => {
     store.updateTag('default', 'before', { name: 'after' });
     expect(await (await undo(renamed.operationId)).json()).toMatchObject({ imageCount: 0 });
     expect(tagsOf('image-1')).toEqual(['after']);
-    for (let index = 0; index < 22; index++) {
+    for (let index = 0; index < 99; index++) {
       await organize({
         imageIds: ['image-1'],
         ...(index % 2 ? { removeTags: ['cycle'] } : { addTags: ['cycle'] }),
       });
     }
     expect(await history()).toHaveLength(20);
+    // Retention keeps 100 operations per workspace: after 99 newer ops, `renamed` is still retained.
+    expect((await undo(renamed.operationId)).status).toBe(200);
+    // One more operation evicts `renamed` beyond the 100-entry retention cap.
+    await organize({ imageIds: ['image-1'], removeTags: ['cycle'] });
     expect((await undo(renamed.operationId)).status).toBe(404);
   });
 

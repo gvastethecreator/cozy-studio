@@ -121,9 +121,9 @@ it('finds Spanish settings and focuses maintenance and Library archive controls'
   );
   expect(screen.getByRole('searchbox', { name: 'Buscar ajustes' })).toHaveProperty('value', '');
   fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar ajustes' }), {
-    target: { value: 'archivo de biblioteca' },
+    target: { value: 'exportar espacio' },
   });
-  fireEvent.click(screen.getByRole('button', { name: /^Archivo de la Biblioteca/ }));
+  fireEvent.click(screen.getByRole('button', { name: /^Exportar \/ importar espacio/ }));
   expect(document.activeElement).toBe(
     screen.getByRole('button', { name: 'Export this workspace' }),
   );
@@ -206,18 +206,15 @@ describe('StudioSettingsModal provider defaults', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Archive image favorite' }));
     expect(screen.getByText('Keep at least one image in each group.')).toBeTruthy();
     expect(
-      (screen.getByRole('button', { name: 'Move 4 to Archived Images' }) as HTMLButtonElement)
-        .disabled,
+      (screen.getByRole('button', { name: 'Move 4 to Trash' }) as HTMLButtonElement).disabled,
     ).toBe(true);
     fireEvent.click(screen.getByRole('checkbox', { name: 'Archive image keeper' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Archive image favorite' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Move 2 to Archived Images' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Move 2 to Trash' }));
     expect(archiveCatalogByFilter).not.toHaveBeenCalled();
-    const confirmation = screen.getByRole('dialog', { name: 'Move 2 to Archived Images' });
-    expect(confirmation.textContent).toContain('restored from Archived Images');
-    fireEvent.click(
-      within(confirmation).getByRole('button', { name: 'Move 2 to Archived Images' }),
-    );
+    const confirmation = screen.getByRole('dialog', { name: 'Move 2 to Trash' });
+    expect(confirmation.textContent).toContain('restored from Trash');
+    fireEvent.click(within(confirmation).getByRole('button', { name: 'Move 2 to Trash' }));
     await waitFor(() =>
       expect(archiveCatalogByFilter).toHaveBeenCalledWith({
         ids: ['copy', 'locked'],
@@ -225,7 +222,7 @@ describe('StudioSettingsModal provider defaults', () => {
       }),
     );
     await screen.findByText('Checked 3 of 3 images');
-    expect(screen.getByText('Moved 1 to Archived Images.')).toBeTruthy();
+    expect(screen.getByText('Moved 1 to Trash.')).toBeTruthy();
     expect(screen.getByText('locked: File is locked')).toBeTruthy();
     expect(screen.queryByRole('checkbox', { name: 'Archive image copy' })).toBeNull();
     expect(findCatalogDuplicates).toHaveBeenCalledTimes(2);
@@ -322,7 +319,7 @@ describe('StudioSettingsModal provider defaults', () => {
     expect(screen.getByLabelText(EXTERNAL_SCAN_PATH_LABEL)).toBeTruthy();
     expect(screen.getByText(EXTERNAL_SCAN_PATH_HELP)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Export this workspace' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Import a Library archive' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Import workspace ZIP' })).toBeTruthy();
     expect(
       screen.getByText('Selected images will be imported into "Current workspace".'),
     ).toBeTruthy();
@@ -344,7 +341,7 @@ describe('StudioSettingsModal provider defaults', () => {
       missing: [],
       skippedStylePacks: [],
     });
-    fireEvent.change(screen.getByLabelText('Library archive ZIP'), {
+    fireEvent.change(screen.getByLabelText('Workspace archive ZIP'), {
       target: { files: [new File(['fixture'], 'library.zip', { type: 'application/zip' })] },
     });
     await waitFor(() =>

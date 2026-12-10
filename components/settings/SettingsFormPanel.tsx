@@ -15,6 +15,7 @@ import {
 import { type StudioSettingsDomainId } from '../../lib/studioSettingsDomains';
 import { SettingsProvidersPanel } from './SettingsProvidersPanel';
 import { SettingsGroup, SettingsRow } from './SettingsLayout';
+import { useT } from '../../lib/i18n';
 
 interface SettingsFormPanelProps {
   domain: Extract<StudioSettingsDomainId, 'appearance' | 'library' | 'providers' | 'output'>;
@@ -37,6 +38,7 @@ export function SettingsFormPanel({
   providerRuntimePreflight,
   onRefreshProviders,
 }: SettingsFormPanelProps) {
+  const { t } = useT();
   return (
     <div className="settings-form-stack">
       {domain === 'library' && (
@@ -63,6 +65,15 @@ export function SettingsFormPanel({
               checked={formState.autoDetectOutputSources}
               onCheckedChange={(nextChecked) =>
                 setFormState((prev) => ({ ...prev, autoDetectOutputSources: nextChecked }))
+              }
+            />
+          </SettingsRow>
+          <SettingsRow id="autoTagGenerated">
+            <Switch
+              aria-label={t('settings.row.autoTagGenerated')}
+              checked={formState.autoTagGenerated}
+              onCheckedChange={(nextChecked) =>
+                setFormState((prev) => ({ ...prev, autoTagGenerated: nextChecked }))
               }
             />
           </SettingsRow>

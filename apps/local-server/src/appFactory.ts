@@ -28,6 +28,7 @@ import {
 } from './antigravityUsage';
 import { createCatalogCommands } from './catalogCommands';
 import { createCatalogRoutes } from './catalogRoutes';
+import { listCatalogTagNames } from './catalogTags';
 import { createImageConversionRoutes } from './imageConversionRoutes';
 import {
   moveCatalogImageFile,
@@ -654,6 +655,7 @@ export async function createStudioApp(
       readLibraryDir: () => ensureDefaultLibrary().path,
       readLibraryContext,
       readEditableSettings: () => readEditableStudioSettings(settingsStorage),
+      readWorkspaceTagNames: (workspaceId) => listCatalogTagNames(workspaceId),
       resolveBootstrapExecution: (providerId) =>
         resolveBootstrapProviderExecutionOptions(providerId, process.env, {
           grokRuntime: readGrokRuntimeDoctorFn(),

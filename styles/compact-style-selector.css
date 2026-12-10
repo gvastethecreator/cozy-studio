@@ -873,6 +873,37 @@
   min-height: var(--studio-toolbar-control-height, 30px);
   padding: 0;
 }
+/* Labelled actions ("Manage packs", "Use in Create") keep their text width at the same height. */
+.studio-experience
+  .styles-catalog-panel
+  .styles-catalog-actions
+  .styles-catalog-text-action:is(button, [data-slot='button']) {
+  width: auto;
+  min-width: 0;
+  padding-inline: 12px;
+  white-space: nowrap;
+}
+.styles-catalog-actions {
+  gap: 6px;
+}
+/* Full Styles view: title, tabs, search and actions share one row; search wraps below when narrow. */
+.styles-catalog-panel .styles-catalog-header[data-search-inline='true'] {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+.styles-catalog-panel .styles-catalog-header[data-search-inline='true'] .styles-catalog-search {
+  flex: 1 1 220px;
+  max-width: 520px;
+  margin-inline-start: auto;
+}
+@container style-catalog (max-width: 760px) {
+  .styles-catalog-panel .styles-catalog-header[data-search-inline='true'] .styles-catalog-search {
+    order: 2;
+    flex-basis: 100%;
+    max-width: none;
+    margin-inline-start: 0;
+  }
+}
 
 .styles-catalog-toolbar {
   display: flex;

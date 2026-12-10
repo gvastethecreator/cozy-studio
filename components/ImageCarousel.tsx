@@ -463,6 +463,7 @@ function ViewerHeader({
           aria-label={detailsOpen ? t('viewer.hideDetails') : t('viewer.showDetails')}
           aria-expanded={detailsOpen}
           aria-controls="carousel-image-details"
+          className="viewer-details-toggle"
         >
           <SidebarRight width={16} height={16} aria-hidden="true" />
           <span className="viewer-hide-narrow">{t('viewer.detailsShort')}</span>
@@ -484,16 +485,14 @@ function ViewerHeader({
           )}
         </Button>
         <Button
-          variant="secondary"
-          size="sm"
+          variant="ghost"
+          size="icon"
           type="button"
           onClick={onClose}
           aria-label={t('viewer.close')}
-          className="viewer-close"
+          data-tooltip={`${t('viewer.closeShort')} (Esc)`}
         >
           <X width={16} height={16} aria-hidden="true" />
-          <span className="viewer-hide-narrow">{t('viewer.closeShort')}</span>
-          <kbd className="viewer-hide-narrow">Esc</kbd>
         </Button>
       </div>
     </header>

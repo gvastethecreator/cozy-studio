@@ -69,9 +69,6 @@
   align-items: center;
   gap: 6px;
 }
-.viewer-close kbd {
-  margin-left: 2px;
-}
 
 /* Keyboard shortcuts */
 .viewer-shortcuts {
@@ -646,6 +643,12 @@
   }
   .viewer-header-title {
     gap: 8px;
+  }
+  /* Icon only here, so it takes the same box as Close. */
+  .viewer-header .viewer-details-toggle {
+    width: var(--control-height);
+    min-height: var(--control-height);
+    padding: 0;
   }
   .viewer-header-title h2 {
     font-size: 14px;

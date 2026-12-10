@@ -70,6 +70,28 @@
   border-radius: 4px;
   flex-shrink: 0;
 }
+/* Tag chips: the tag's color is the surface; lib/tagColor.ts picks black or white for the label. */
+.tag-chip {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 2px 9px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+:root [data-tag-color][style] {
+  border-color: color-mix(in oklab, var(--wb-ink) 14%, transparent);
+  background: var(--tag-surface);
+  color: var(--tag-ink);
+}
+:root button[data-tag-color][style]:hover {
+  background: color-mix(in oklab, var(--tag-surface) 86%, var(--tag-hover));
+}
 .organization-menu-separator {
   height: 1px;
   margin: 5px 0;

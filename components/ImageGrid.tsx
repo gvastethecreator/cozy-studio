@@ -71,6 +71,7 @@ import {
   libraryFilterChips,
   useLibraryViewCounts,
 } from './LibraryActiveFilters';
+import { tagChipProps } from '../lib/tagColor';
 import {
   MAX_CATALOG_SELECT_IDS,
   parseCatalogSearch,
@@ -833,12 +834,15 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
                 <span className="library-row-secondary">{t('library.row.unorganized')}</span>
               ) : null}
               {tags.slice(0, 3).map((tag) => (
-                <span key={`tag-${tag}`} className="library-chip" data-kind="tag">
-                  <span
-                    className="library-chip-dot"
-                    style={{ backgroundColor: model.tagColors?.get(tag) ?? undefined }}
-                    aria-hidden="true"
-                  />
+                <span
+                  key={`tag-${tag}`}
+                  className="library-chip"
+                  data-kind="tag"
+                  {...tagChipProps(model.tagColors?.get(tag))}
+                >
+                  {model.tagColors?.get(tag) ? null : (
+                    <span className="library-chip-dot" aria-hidden="true" />
+                  )}
                   {tag}
                 </span>
               ))}
@@ -1311,7 +1315,9 @@ function useImageGrid(props: ImageGridProps) {
   );
   const { tags: tagDefinitions, collections } = useCatalogOrganization(
     workspaceId,
-    (viewMode === 'list' || Boolean(collectionId)) && libraryScope !== 'trash',
+    // Tag colors paint the Rows chips and the active tag filters.
+    (viewMode === 'list' || Boolean(collectionId) || searchQuery.includes('#')) &&
+      libraryScope !== 'trash',
   );
   const tagColors = useMemo(
     () => new Map(tagDefinitions.map((tag) => [tag.name, tag.color] as const)),
@@ -2323,6 +2329,7 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
       <ImageGridToolbar model={model} />
       <LibraryFilterBar
         chips={model.filterChips}
+        tagColors={model.tagColors}
         shown={model.isCatalogLoading || model.catalogError ? null : model.totalCount}
         total={model.viewCounts?.all ?? null}
         onChange={model.onLibraryFiltersChange}

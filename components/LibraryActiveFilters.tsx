@@ -3,12 +3,15 @@ import { IconFilterFilled as Filter, IconX as Close } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button';
 import type { LibraryFilters } from '../hooks/useLibraryUrlState';
 import { formatNumber, useT } from '../lib/i18n';
+import { tagChipProps } from '../lib/tagColor';
 import { formatCatalogSearchTag, parseCatalogSearch } from '../packages/shared/src';
 import { queryCatalog } from '../services/studio-api/catalog';
 
 export interface LibraryFilterChip {
   id: string;
   label: string;
+  /** Set on tag chips, to paint them with the tag's color. */
+  tag?: string;
   /** The filter change that removes only this chip. */
   remove: Partial<LibraryFilters>;
 }
@@ -42,6 +45,7 @@ export function libraryFilterChips(
   for (const tag of tags)
     chips.push({
       id: `tag:${tag}`,
+      tag,
       label: formatCatalogSearchTag(tag),
       remove: {
         q: search(
@@ -141,12 +145,14 @@ export function useLibraryViewCounts(
 /** The active filters, between the toolbar and the grid. */
 export function LibraryFilterBar({
   chips,
+  tagColors,
   shown,
   total,
   onChange,
   onClear,
 }: {
   chips: LibraryFilterChip[];
+  tagColors?: ReadonlyMap<string, string | null>;
   shown: number | null;
   total: number | null;
   onChange: (filters: Partial<LibraryFilters>) => void;
@@ -173,6 +179,7 @@ export function LibraryFilterBar({
               aria-label={t('library.filters.remove', { filter: chip.label })}
               onClick={() => onChange(chip.remove)}
               className="min-w-0 max-w-full gap-1.5 px-2.5 text-xs font-medium"
+              {...tagChipProps(chip.tag ? tagColors?.get(chip.tag) : null)}
             >
               <span className="truncate">{chip.label}</span>
               <Close width={13} height={13} aria-hidden="true" />

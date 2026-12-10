@@ -19,6 +19,7 @@ import { openStudioSettings } from '../lib/studioSettingsDomains';
 import { useT } from '../lib/i18n';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { OrganizationCreatePopover } from './OrganizationCreatePopover';
+import { OrganizationItemLabel } from './OrganizationItemLabel';
 import {
   deleteCatalogCollection,
   notifyCatalogOrganizationChanged,
@@ -488,14 +489,11 @@ function OrganizationMenuList({
             aria-checked={item.selected}
             onClick={() => onSelectItem(item)}
           >
-            <span
-              aria-hidden="true"
-              className="organization-mark"
-              style={item.color ? { backgroundColor: item.color } : undefined}
-            >
-              {item.emoji ?? (isTag ? '' : '📁')}
-            </span>
-            <span className="min-w-0 flex-1 truncate">{item.name}</span>
+            <OrganizationItemLabel
+              name={item.name}
+              color={item.color}
+              mark={item.emoji ?? (isTag ? '' : '📁')}
+            />
             {item.smart && (
               <span className="text-[var(--wb-muted)]">{t('smartCollection.marker')}</span>
             )}

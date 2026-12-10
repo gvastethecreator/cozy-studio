@@ -11,6 +11,7 @@ import { applyOrganizeResult, useCatalogOrganization } from '../hooks/useCatalog
 import { CATALOG_ORGANIZATION_CHANGED } from '../services/studio-api/catalog';
 import type { CatalogOrganizeResult } from '../packages/shared/src';
 import { useT } from '../lib/i18n';
+import { tagChipProps } from '../lib/tagColor';
 
 export function ImageTagsEditor({
   images,
@@ -122,12 +123,12 @@ export function ImageTagsEditor({
         {[...tagCounts].map(([tag, count]) => (
           <span
             key={tag}
-            style={{ borderColor: tagColors.get(tag) }}
+            {...tagChipProps(tagColors.get(tag))}
             className="inline-flex max-w-full items-center gap-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] px-2 py-1"
           >
             <span className="break-all">{tag.includes(' ') ? tag : `#${tag}`}</span>
             {imageTags.length > 1 && (
-              <span className="text-[color:var(--wb-muted)]">
+              <span className={tagColors.get(tag) ? undefined : 'text-[color:var(--wb-muted)]'}>
                 {count}/{imageTags.length}
               </span>
             )}

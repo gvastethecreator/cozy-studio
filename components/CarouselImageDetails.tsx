@@ -13,6 +13,7 @@ import { useCatalogOrganization } from '../hooks/useCatalogOrganization';
 import { getCatalogCollectionSelection } from '../services/studio-api/catalog';
 import type { CatalogCollectionSelection } from '../packages/shared/src';
 import { ImageOrganizationPicker } from './ImageOrganizationPicker';
+import { tagChipProps } from '../lib/tagColor';
 import { formatBytes, formatDateTime, useT } from '../lib/i18n';
 import { readAppliedStyles } from '../utils/catalogImageGenerationConfig';
 
@@ -309,12 +310,14 @@ export function CarouselImageDetails({
             {userTags.length ? (
               <div className="viewer-chips">
                 {userTags.map((name) => (
-                  <span key={name} className="viewer-chip">
-                    <span
-                      aria-hidden="true"
-                      className="organization-mark"
-                      style={{ backgroundColor: tagColor(name) ?? 'var(--wb-dim)' }}
-                    />
+                  <span key={name} className="viewer-chip" {...tagChipProps(tagColor(name))}>
+                    {tagColor(name) ? null : (
+                      <span
+                        aria-hidden="true"
+                        className="organization-mark"
+                        style={{ backgroundColor: 'var(--wb-dim)' }}
+                      />
+                    )}
                     #{name}
                   </span>
                 ))}
@@ -403,7 +406,11 @@ export function CarouselImageDetails({
               <span>{t('viewer.details.sourceTags')}</span>
               <div className="viewer-chips">
                 {sourceTags.map((name) => (
-                  <span key={name} className="viewer-chip is-quiet">
+                  <span
+                    key={name}
+                    className="viewer-chip is-quiet"
+                    {...tagChipProps(tagColor(name))}
+                  >
                     #{name}
                   </span>
                 ))}

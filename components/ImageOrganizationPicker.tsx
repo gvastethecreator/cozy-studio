@@ -11,6 +11,7 @@ import {
   CATALOG_ORGANIZATION_CHANGED,
 } from '../services/studio-api/catalog';
 import { OrganizationCreatePopover } from './OrganizationCreatePopover';
+import { OrganizationItemLabel } from './OrganizationItemLabel';
 
 export function ImageOrganizationPicker({
   kind,
@@ -178,14 +179,11 @@ export function ImageOrganizationPicker({
               aria-checked={item.count === images.length ? true : item.count > 0 ? 'mixed' : false}
               disabled={busy}
             >
-              <span
-                aria-hidden="true"
-                className="organization-mark"
-                style={item.color ? { backgroundColor: item.color } : undefined}
-              >
-                {item.emoji ?? (kind === 'tag' ? '' : '📁')}
-              </span>
-              <span className="min-w-0 flex-1 truncate">{item.name}</span>
+              <OrganizationItemLabel
+                name={item.name}
+                color={item.color}
+                mark={item.emoji ?? (kind === 'tag' ? '' : '📁')}
+              />
               <span aria-hidden="true">
                 {item.count === images.length ? '✓' : item.count > 0 ? '−' : ''}
               </span>

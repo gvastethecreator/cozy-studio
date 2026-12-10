@@ -7,28 +7,17 @@ import type {
   JobLibraryContext,
   CodexExecutionTransport,
 } from '../../../packages/shared/src';
-import {
-  CODEX_HTTP_EXECUTION_DEFAULTS,
-  resolveCodexExecutionPolicy,
-  resolveChatgptExecutionPolicy,
-} from '../../../packages/shared/src/codexExecutionContract';
+import { CODEX_HTTP_EXECUTION_DEFAULTS } from '../../../packages/shared/src/codexExecutionContract';
 import { parseLibraryOrganization } from '../../../packages/shared/src/catalogCollections';
 import {
   deriveBatchCollectionName,
   deriveLibraryTags,
 } from '../../../packages/shared/src/autoLibraryOrganization';
-import { collectGrokImagineJobIssues } from '../../../packages/shared/src/grokImagineContract';
 import { collectDirectGifJobIssues } from '../../../packages/shared/src/openaiImageContract';
 import { createDefaultEditableStudioSettings } from '../../../packages/shared/src/studioSettings';
 import { findWorkflowModuleForRecipe } from '../../../packages/shared/src/workflowModules';
 import { validateWorkflowSpec } from '../../../lib/recipeModules/taskSpec';
 import { validateGenerationTaskSpec } from '../../../packages/shared/src/generationContracts';
-import { readAntigravityRuntimeDoctor } from './providers/antigravity/antigravityRuntimeDoctor';
-import { readGrokRuntimeDoctor } from './providers/grok/grokRuntimeDoctor';
-import {
-  ANTIGRAVITY_REASONING_EFFORTS,
-  isAntigravityReasoningEffort,
-} from '../../../packages/shared/src/antigravityUsage';
 import {
   normalizeWorkspaceId,
   readWorkspaceIdFromSourceSpecMetadata,
@@ -40,16 +29,8 @@ import { validateManagedGenerationAssets } from './managedAssetPolicy';
 import { resolveEffectiveJobExecutionOptions } from './providerExecutionPolicy';
 import { resolveBootstrapProviderExecutionOptions } from './providers/providerExecutionDefaults';
 import { isRecord } from '../../../packages/shared/src/types';
-import { checkChatgptCreditSpend } from './providers/chatgpt/chatgptCreditPolicy';
-import {
-  GOOGLE_NANO_BANANA_3_MODEL,
-  GOOGLE_EXTENDED_IMAGE_RATIOS,
-  isGoogleImageModel,
-  isGoogleImageSizeSupported,
-  normalizeGoogleImageSizeTier,
-  resolveGoogleMaxReferenceImages,
-  supportsGoogleExtendedImageRatios,
-} from '../../../packages/shared/src/googleImageContract';
+import type { ProviderIntakeError, ProviderIntakeServices } from './providers/adapter';
+import { getProviderAdapter, listProviderAdapters } from './providers/registry';
 
 interface ProcessReferencesResult {
   augmentedPrompt: string;
@@ -114,10 +95,7 @@ export interface PersistentJobIntakeDependencies {
   onJobsAccepted?: (jobs: Job[]) => Promise<void>;
 }
 
-export type PersistentJobIntakeError = {
-  status: 400 | 409;
-  body: Record<string, unknown>;
-};
+export type PersistentJobIntakeError = ProviderIntakeError;
 
 export type PersistentJobIntakeResult =
   | { ok: true; status: 201; job: Job }
@@ -243,8 +221,8 @@ export function createPersistentJobIntake({
   readCodexTransportAvailability,
   validateManagedAssets = validateManagedGenerationAssets,
   resolveProviderExecutionBlocker,
-  readGrokAvailableModels = () => readGrokRuntimeDoctor().availableModels,
-  readAntigravityAvailableModels = () => readAntigravityRuntimeDoctor().availableModels,
+  readGrokAvailableModels,
+  readAntigravityAvailableModels,
   readChatgptUsageStatus,
   isReferenceProcessingError,
   publishEvent,
@@ -253,16 +231,16 @@ export function createPersistentJobIntake({
   validateDispatch = async () => null,
   onJobsAccepted = async () => {},
 }: PersistentJobIntakeDependencies) {
-  /** Applies the credits policy before a ChatGPT job is queued. */
-  async function checkCreditSpend(confirmed: boolean): Promise<PersistentJobIntakeError | null> {
-    if (!readChatgptUsageStatus) return null;
-    const block = checkChatgptCreditSpend({
-      usage: await readChatgptUsageStatus(),
-      policy: readEditableSettings().chatgptCreditSpend,
-      confirmed,
-    });
-    return block ? { status: 409, body: { ...block } } : null;
-  }
+  const liveModelReaders: Record<string, (() => string[]) | undefined> = {
+    grok: readGrokAvailableModels,
+    antigravity: readAntigravityAvailableModels,
+  };
+  const intakeServices: ProviderIntakeServices = {
+    readEditableSettings,
+    readCodexTransportAvailability,
+    readChatgptUsageStatus,
+    readLiveModels: (providerId) => liveModelReaders[providerId]?.(),
+  };
 
   function resolveWorkspaceId(request: CreateJobRequest) {
     return normalizeWorkspaceId(
@@ -414,93 +392,35 @@ export function createPersistentJobIntake({
           ? CODEX_HTTP_EXECUTION_DEFAULTS
           : resolveBootstrapExecution(providerId),
     });
-    const googleOptions = execution.providerOptions?.google;
-    const isNanoBanana3 = providerId === 'google' && execution.model === GOOGLE_NANO_BANANA_3_MODEL;
+    const intake = getProviderAdapter(providerId)?.intake;
+    // The getter hands each hook the task spec as it stands at that step (hydrated after references).
+    const intakeInput = {
+      request,
+      execution,
+      get sourceSpec() {
+        return sourceSpec;
+      },
+      services: intakeServices,
+    };
     const output = sourceSpec?.output;
-    const assets = sourceSpec?.assets ?? [];
-    const googleIssue = (() => {
-      if (providerId !== 'google')
-        return request.execution?.providerOptions?.google !== undefined
-          ? 'Google image options require the Google provider.'
-          : null;
-      if (!isGoogleImageModel(execution.model))
-        return `Unsupported Google image model: ${execution.model}.`;
-      if (googleOptions !== undefined) {
-        if (!isNanoBanana3) return 'Native Google image options require Nano Banana 3.';
-        if (
-          !isRecord(googleOptions) ||
-          Object.keys(googleOptions).some(
-            (key) => !['thinkingLevel', 'operation', 'previousInteractionId'].includes(key),
-          )
-        )
-          return 'Invalid Google image options.';
-        if (
-          googleOptions.thinkingLevel !== undefined &&
-          (typeof googleOptions.thinkingLevel !== 'string' ||
-            !['minimal', 'medium', 'high'].includes(googleOptions.thinkingLevel))
-        )
-          return 'Invalid Google thinking level.';
-        if (
-          googleOptions.operation !== undefined &&
-          (typeof googleOptions.operation !== 'string' ||
-            !['upscale', 'svg_layering'].includes(googleOptions.operation))
-        )
-          return 'Invalid Google image operation.';
-        if (
-          googleOptions.previousInteractionId !== undefined &&
-          (typeof googleOptions.previousInteractionId !== 'string' ||
-            !/^[A-Za-z0-9._~=-]{1,512}$/.test(googleOptions.previousInteractionId))
-        )
-          return 'Invalid previous Google interaction ID.';
-      }
-      const size = normalizeGoogleImageSizeTier(output?.imageSize);
-      if (size && !isGoogleImageSizeSupported(execution.model, size))
-        return `Google image model ${execution.model} does not support ${size}.`;
+    const requestedOptions = request.execution?.providerOptions as
+      | Record<string, unknown>
+      | undefined;
+    for (const adapter of listProviderAdapters()) {
+      const issue = adapter.intake?.foreignOptionsIssue;
       if (
-        output?.aspectRatio &&
-        (GOOGLE_EXTENDED_IMAGE_RATIOS as readonly string[]).includes(output.aspectRatio) &&
-        !supportsGoogleExtendedImageRatios(execution.model)
+        issue &&
+        adapter.manifest.id !== providerId &&
+        requestedOptions?.[adapter.manifest.id] !== undefined
       )
-        return 'The selected Google model does not support that aspect ratio.';
-      if (assets.length > resolveGoogleMaxReferenceImages(execution.model))
-        return 'Too many source images for the selected Google model.';
-      const masks = assets.filter((asset) => asset.role === 'mask');
-      if (
-        googleOptions?.previousInteractionId &&
-        (masks.length > 0 ||
-          googleOptions.operation === 'svg_layering' ||
-          (googleOptions.operation === 'upscale' && assets.length > 0))
-      )
-        return 'Previous Google interactions cannot be combined with hard masks, SVG layering or explicit upscaling sources.';
-      if (
-        masks.length > 0 &&
-        (!isNanoBanana3 ||
-          masks.length !== 1 ||
-          sourceSpec?.task !== 'image_edit' ||
-          assets.length !== 2 ||
-          !assets.some((asset) => asset.role === 'input' || asset.role === 'external_output'))
-      )
-        return 'Hard-mask editing requires Nano Banana 3, one base image, and one matching PNG mask.';
-      if (
-        googleOptions?.operation === 'upscale' &&
-        ((assets.length === 0 && !googleOptions.previousInteractionId) ||
-          masks.length > 0 ||
-          sourceSpec?.task !== 'image_edit' ||
-          !size ||
-          !['2K', '4K', '8K'].includes(size) ||
-          googleOptions.thinkingLevel !== undefined)
-      )
-        return 'Native upscaling requires source images, an image edit task, 2K/4K/8K, and no thinking option.';
-      if (googleOptions?.operation === 'svg_layering' && masks.length > 0)
-        return 'Layered SVG and hard-mask editing are separate operations.';
-      return null;
-    })();
-    if (googleIssue)
-      return {
-        ok: false,
-        error: { status: 400, body: { error: googleIssue, code: 'google_execution_unsupported' } },
-      };
-    if (output?.background === 'transparent' && providerId !== 'chatgpt' && !isNanoBanana3) {
+        return { ok: false, error: { status: 400, body: { ...issue } } };
+    }
+    const executionIssue = intake?.checkExecution?.(intakeInput);
+    if (executionIssue) return { ok: false, error: executionIssue };
+    if (
+      output?.background === 'transparent' &&
+      !(intake?.supportsTransparentOutput?.(execution) ?? false)
+    ) {
       return {
         ok: false,
         error: {
@@ -513,10 +433,11 @@ export function createPersistentJobIntake({
       };
     }
     // Before references are saved, so a stopped job leaves nothing behind.
-    if (providerId === 'chatgpt') {
-      const creditBlock = await checkCreditSpend(request.confirmCreditSpend === true);
-      if (creditBlock) return { ok: false, error: creditBlock };
-    }
+    const spendBlock = await intake?.checkSpend?.({
+      confirmed: request.confirmCreditSpend === true,
+      services: intakeServices,
+    });
+    if (spendBlock) return { ok: false, error: spendBlock };
 
     let finalPrompt = prompt;
     const libraryContext = readLibraryContext?.(workspaceId) ?? {
@@ -525,11 +446,9 @@ export function createPersistentJobIntake({
     };
     try {
       const libraryDir = libraryContext.rootPath;
-      const processedReferences = isNanoBanana3
-        ? await processReferences(prompt, request.references || [], libraryDir, {
-            preserveOriginals: true,
-            maxCount: resolveGoogleMaxReferenceImages(execution.model),
-          })
+      const referenceOptions = intake?.referenceOptions?.(execution);
+      const processedReferences = referenceOptions
+        ? await processReferences(prompt, request.references || [], libraryDir, referenceOptions)
         : await processReferences(prompt, request.references || [], libraryDir);
       finalPrompt = processedReferences.augmentedPrompt;
       sourceSpec = hydrateSourceSpecAssetPaths(
@@ -579,57 +498,9 @@ export function createPersistentJobIntake({
       }
     }
 
-    if (providerId === 'codex' || providerId === 'chatgpt') {
-      const transport = providerId === 'chatgpt' ? 'subscription_http' : 'codex_app_server';
-      if (
-        providerId === 'codex' &&
-        request.execution?.providerOptions?.codex?.transport === 'subscription_http'
-      ) {
-        return {
-          ok: false,
-          error: {
-            status: 400,
-            body: {
-              error: 'Select the ChatGPT provider for direct HTTP generation.',
-              code: 'codex_transport_unavailable',
-            },
-          },
-        };
-      }
-      const availability = readCodexTransportAvailability?.();
-      if (availability && availability[transport] !== true) {
-        return {
-          ok: false,
-          error: {
-            status: 400,
-            body: {
-              error: `${providerId === 'chatgpt' ? 'ChatGPT Sign in' : 'Codex app-server'} is not ready. Open Studio Settings and complete its setup before generating.`,
-              code: `${providerId}_transport_unavailable`,
-              transport,
-            },
-          },
-        };
-      }
-      try {
-        execution.providerOptions =
-          providerId === 'chatgpt'
-            ? {
-                chatgpt: resolveChatgptExecutionPolicy(execution, sourceSpec),
-              }
-            : { codex: resolveCodexExecutionPolicy(execution, sourceSpec, 'codex_app_server') };
-      } catch (error) {
-        return {
-          ok: false,
-          error: {
-            status: 400,
-            body: {
-              error: error instanceof Error ? error.message : 'Invalid execution options.',
-              code: `${providerId}_execution_unsupported`,
-            },
-          },
-        };
-      }
-    }
+    const providerOptions = intake?.resolveProviderOptions?.(intakeInput);
+    if (providerOptions && !providerOptions.ok) return { ok: false, error: providerOptions.error };
+    if (providerOptions) execution.providerOptions = providerOptions.providerOptions;
     const gifIssues = collectDirectGifJobIssues({
       providerId,
       imageModel: execution.model,
@@ -644,60 +515,8 @@ export function createPersistentJobIntake({
         },
       };
     }
-    if (providerId === 'grok') {
-      const grokIssues = collectGrokImagineJobIssues({
-        sourceSpec,
-        execution,
-        availableModels: readGrokAvailableModels(),
-      });
-      if (grokIssues.length > 0) {
-        return {
-          ok: false,
-          error: {
-            status: 400,
-            body: {
-              error: grokIssues[0]!.message,
-              code: grokIssues[0]!.code,
-              field: grokIssues[0]!.field,
-              reason: grokIssues[0]!.message,
-              issues: grokIssues,
-            },
-          },
-        };
-      }
-    }
-
-    if (providerId === 'antigravity') {
-      const availableAntigravityModels = readAntigravityAvailableModels();
-      if (
-        execution.model &&
-        availableAntigravityModels.length > 0 &&
-        !availableAntigravityModels.includes(execution.model)
-      ) {
-        return {
-          ok: false,
-          error: {
-            status: 400,
-            body: {
-              error: `Antigravity model "${execution.model}" is unavailable. Available models: ${availableAntigravityModels.join(', ')}.`,
-              code: 'antigravity_execution_unsupported',
-            },
-          },
-        };
-      }
-      if (execution.reasoningEffort && !isAntigravityReasoningEffort(execution.reasoningEffort)) {
-        return {
-          ok: false,
-          error: {
-            status: 400,
-            body: {
-              error: `Antigravity reasoning effort must be one of: ${ANTIGRAVITY_REASONING_EFFORTS.join(', ')}.`,
-              code: 'antigravity_execution_unsupported',
-            },
-          },
-        };
-      }
-    }
+    const preparedIssue = intake?.checkPreparedExecution?.(intakeInput);
+    if (preparedIssue) return { ok: false, error: preparedIssue };
 
     return {
       ok: true,
@@ -736,9 +555,18 @@ export function createPersistentJobIntake({
       }
     }
   }
+  /** The provider's spend check, for retries that skip `prepareJob`. */
+  async function checkSpend(providerId: string, confirmed: boolean) {
+    return (
+      (await getProviderAdapter(providerId)?.intake?.checkSpend?.({
+        confirmed,
+        services: intakeServices,
+      })) ?? null
+    );
+  }
   return {
     prepareJob,
-    checkCreditSpend,
+    checkSpend,
     dispatchJobs,
     /** The automatic tags of a job without its own filing, as `prepareJob` would set them. */
     automaticTagsFor(request: CreateJobRequest) {

@@ -1,9 +1,18 @@
-import type { JobExecutionOptions } from '../../../../packages/shared/src';
+import type {
+  ChatgptUsageStatus,
+  CodexExecutionTransport,
+  CreateJobRequest,
+  EditableStudioSettings,
+  GenerationTaskSpec,
+  Job,
+  JobExecutionOptions,
+} from '../../../../packages/shared/src';
 import type { ProviderManifest } from '../../../../packages/shared/src/providers/manifest';
 import type { AntigravityRuntimeDoctorReport } from './antigravity/antigravityRuntimeDoctor';
 import type { GrokRuntimeDoctorReport } from './grok/grokRuntimeDoctor';
 import type { ExternalProviderExecutor } from './externalProvider';
 import type { ProviderInputCompiler } from './providerInputCompiler';
+import type { TurnResult } from '../codex/turn';
 
 /** Worker runtime that runs a provider's jobs. Only Codex keeps its own runtime. */
 export type ProviderWorkerTarget = 'codex' | 'external' | 'dry_run';
@@ -24,6 +33,75 @@ export interface ProviderEnvRuntime {
   defaultModel?: (env: Record<string, string | undefined>) => string;
 }
 
+/** A job intake rejection: the HTTP status and the JSON body. */
+export interface ProviderIntakeError {
+  status: 400 | 409;
+  body: Record<string, unknown>;
+}
+
+/** Readers that job intake passes to the provider hooks; tests replace them. */
+export interface ProviderIntakeServices {
+  readEditableSettings: () => EditableStudioSettings;
+  readCodexTransportAvailability?: () => Partial<Record<CodexExecutionTransport, boolean>>;
+  readChatgptUsageStatus?: () => Promise<ChatgptUsageStatus>;
+  /** Models a provider's runtime reports, when the caller injects a reader. */
+  readLiveModels?: (providerId: string) => string[] | undefined;
+}
+
+export interface ProviderIntakeInput {
+  request: CreateJobRequest;
+  execution: JobExecutionOptions;
+  sourceSpec: GenerationTaskSpec | null;
+  services: ProviderIntakeServices;
+}
+
+/**
+ * Provider checks during job intake, in the order intake runs them. Each hook sees only jobs for
+ * its own provider; generic fact checks stay in `persistentJobIntake.ts`.
+ */
+export interface ProviderIntakeHooks {
+  /** Rejection message when another provider's job carries this provider's options. */
+  foreignOptionsIssue?: { error: string; code: string };
+  /** First provider check, before the transparent output check. */
+  checkExecution?(input: ProviderIntakeInput): ProviderIntakeError | null;
+  /** Native transparent output for this execution. */
+  supportsTransparentOutput?(execution: JobExecutionOptions): boolean;
+  /**
+   * Spend check before references are saved, so a stopped job leaves nothing behind. Retries and
+   * batch retries run it too.
+   */
+  checkSpend?(input: {
+    confirmed: boolean;
+    services: ProviderIntakeServices;
+  }): Promise<ProviderIntakeError | null>;
+  /** Reference processing options, when the provider keeps original reference files. */
+  referenceOptions?(
+    execution: JobExecutionOptions,
+  ): { preserveOriginals: boolean; maxCount?: number } | undefined;
+  /** Provider options to store on the job, after the task spec validates. */
+  resolveProviderOptions?(
+    input: ProviderIntakeInput,
+  ):
+    | { ok: true; providerOptions: JobExecutionOptions['providerOptions'] }
+    | { ok: false; error: ProviderIntakeError }
+    | null;
+  /** Last provider check, after the generic GIF check. */
+  checkPreparedExecution?(input: ProviderIntakeInput): ProviderIntakeError | null;
+}
+
+/** Provider checks when a stored job is retried. */
+export interface ProviderRetryHooks {
+  /** A retry needs the provider options that intake stored on the job. */
+  requiresStoredProviderOptions?: boolean;
+  /** The provider whose readiness and spend checks gate a retry of this job. */
+  gateProviderId?(job: Job): string;
+  /** Re-checks a job that has no saved output yet. */
+  checkRetry?(input: {
+    job: Job;
+    readLiveModels: (providerId: string) => string[] | undefined;
+  }): ProviderIntakeError | null;
+}
+
 /** One built-in Generation Provider behind the Provider Boundary (ADR 0017). */
 export interface ProviderAdapter {
   manifest: ProviderManifest;
@@ -36,4 +114,15 @@ export interface ProviderAdapter {
   createExecutor?: () => ExternalProviderExecutor;
   /** Env-only readiness; providers with a sign-in or a CLI keep their own preflight. */
   envRuntime?: ProviderEnvRuntime;
+  intake?: ProviderIntakeHooks;
+  retry?: ProviderRetryHooks;
+  /** Provider facts the Library keeps with the images of this provider's jobs. */
+  catalogMetadata?(job: Job): Record<string, unknown>;
+  /** Extra fields on the `external.completed` job event. */
+  completedEventFields?(result: TurnResult): Record<string, unknown>;
+  /**
+   * A stopped job whose request was already sent has no remote job to cancel or read back, so
+   * the worker closes the submission and cancels the job instead of asking for review.
+   */
+  stopClosesSubmission?: boolean;
 }

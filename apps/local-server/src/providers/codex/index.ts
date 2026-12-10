@@ -2,6 +2,7 @@ import { getBuiltInProviderManifest } from '../../../../../packages/shared/src/p
 import { getSettings } from '../../config';
 import type { ProviderAdapter } from '../adapter';
 import { compileCodexImagegenInput } from '../openaiImageInput';
+import { resolveCodexFamilyProviderOptions } from './transportIntake';
 
 /** Codex app-server jobs run on the Codex worker runtime, not the external executor. */
 export const codexProviderAdapter: ProviderAdapter = {
@@ -16,4 +17,16 @@ export const codexProviderAdapter: ProviderAdapter = {
       serviceTier: settings.codexImagegenServiceTier,
     };
   },
+  intake: {
+    resolveProviderOptions: (input) => resolveCodexFamilyProviderOptions('codex', input),
+  },
+  retry: {
+    requiresStoredProviderOptions: true,
+    /** Older Codex jobs that stored the HTTP transport run through ChatGPT Sign in. */
+    gateProviderId: (job) =>
+      job.execution?.providerOptions?.codex?.transport === 'subscription_http'
+        ? 'chatgpt'
+        : 'codex',
+  },
+  stopClosesSubmission: true,
 };

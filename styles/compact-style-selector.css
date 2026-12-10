@@ -1477,7 +1477,7 @@
 .studio-experience button[data-pack-cover] {
   display: grid;
   height: auto;
-  min-height: 44px;
+  min-height: var(--control-height-lg, 36px);
   justify-content: stretch;
   align-items: stretch;
   white-space: normal;

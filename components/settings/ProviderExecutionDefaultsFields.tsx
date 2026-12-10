@@ -42,8 +42,8 @@ function ChatGptExecutionDefaults({
     (value.reasoningEffort && value.reasoningEffort !== CODEX_HTTP_REASONING) ||
     value.serviceTier;
   return (
-    <div className="md:col-span-2 space-y-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] p-4">
-      <Field className="flex min-w-0 flex-col gap-2">
+    <div className="md:col-span-2 space-y-(--space-3) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] p-(--space-4)">
+      <Field className="flex min-w-0 flex-col gap-(--space-2)">
         <FieldLabel
           aria-label="ChatGPT default image model"
           className="text-xs text-[color:var(--wb-dim)]"
@@ -100,7 +100,7 @@ function ChatGptExecutionDefaults({
             serviceTier: null,
           })
         }
-        className="rounded bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] px-3 py-2 text-xs text-[color:var(--wb-ink)]"
+        className="rounded bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] px-(--space-3) py-(--space-2) text-xs text-[color:var(--wb-ink)]"
       >
         Apply HTTP execution settings
       </Button>
@@ -124,13 +124,8 @@ function GoogleExecutionDefaults({
   const isNb3 = effectiveModel === GOOGLE_NANO_BANANA_3_MODEL;
 
   return (
-    <div className="md:col-span-2 grid gap-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] p-4 md:grid-cols-2">
-      <div className="md:col-span-2">
-        <div className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-          Google Nano Banana defaults
-        </div>
-      </div>
-      <Field className="flex min-w-0 flex-col gap-2">
+    <div className="md:col-span-2 grid gap-(--space-3) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] p-(--space-4) md:grid-cols-2">
+      <Field className="flex min-w-0 flex-col gap-(--space-2)">
         <FieldLabel
           aria-label="Provider default model"
           className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]"
@@ -173,7 +168,7 @@ function GoogleExecutionDefaults({
         </Select>
       </Field>
       {isNb3 ? (
-        <Field className="flex min-w-0 flex-col gap-2">
+        <Field className="flex min-w-0 flex-col gap-(--space-2)">
           <FieldLabel
             aria-label="Nano Banana 3 default thinking level"
             className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]"
@@ -220,7 +215,7 @@ function GoogleExecutionDefaults({
           </Select>
         </Field>
       ) : (
-        <div className="flex items-end pb-2 text-xs text-[color:var(--wb-muted)]">
+        <div className="flex items-end pb-(--space-2) text-xs text-[color:var(--wb-muted)]">
           Select Nano Banana 3 for 8K, hard masks, upscaling, layered SVG, and thinking level.
         </div>
       )}
@@ -260,7 +255,7 @@ function ProviderModelField({
     ? `${defaultSource} default (${labelFor(providerDefaultModel)})`
     : `${defaultSource} default`;
   return (
-    <Field className="flex min-w-0 flex-col gap-2">
+    <Field className="flex min-w-0 flex-col gap-(--space-2)">
       <FieldLabel
         aria-label="Provider default model"
         className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]"
@@ -373,12 +368,7 @@ export function ProviderExecutionDefaultsFields({
       ];
 
   return (
-    <div className="md:col-span-2 grid gap-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] p-4 md:grid-cols-3">
-      <div className="md:col-span-3">
-        <div className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-          Execution defaults
-        </div>
-      </div>
+    <div className="md:col-span-2 grid gap-(--space-3) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] p-(--space-4) md:grid-cols-3">
       <ProviderModelField
         value={value}
         onChange={onChange}
@@ -387,7 +377,7 @@ export function ProviderExecutionDefaultsFields({
         providerDefaultModel={providerDefaultModel}
         isAgentCli={isAgentCli}
       />
-      <Field className="flex min-w-0 flex-col gap-2">
+      <Field className="flex min-w-0 flex-col gap-(--space-2)">
         <FieldLabel
           aria-label="Provider default reasoning effort"
           className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]"
@@ -429,7 +419,7 @@ export function ProviderExecutionDefaultsFields({
         )}
       </Field>
       {isAgentCli ? null : (
-        <Field className="flex min-w-0 flex-col gap-2">
+        <Field className="flex min-w-0 flex-col gap-(--space-2)">
           <FieldLabel
             aria-label="Provider default service tier"
             className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]"

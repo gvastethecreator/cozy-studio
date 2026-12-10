@@ -69,8 +69,8 @@ export function SettingsUserStylesPanel() {
   };
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-(--space-3)">
+      <div className="flex flex-wrap items-center justify-between gap-(--space-2)">
         {library.loading ? (
           <span role="status" className="settings-note">
             {t('settings.styles.loading')}
@@ -97,28 +97,31 @@ export function SettingsUserStylesPanel() {
       ) : null}
 
       {!library.loading && library.presets.length === 0 ? (
-        <p role="status" className="studio-list-row p-3 text-sm text-[color:var(--wb-muted)]">
+        <p
+          role="status"
+          className="studio-list-row p-(--space-3) text-sm text-[color:var(--wb-muted)]"
+        >
           {t('settings.styles.emptyUserStyles')}
         </p>
       ) : null}
 
       {library.presets.length > 0 ? (
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-(--space-2)">
           {library.presets.map((style) => (
             <div
               key={style.id}
-              className="studio-list-row flex flex-wrap items-center justify-between gap-3 px-3 py-2.5"
+              className="studio-list-row flex flex-wrap items-center justify-between gap-(--space-3) px-(--space-3) py-(--space-3)"
             >
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium text-[color:var(--wb-ink)]">{style.name}</div>
-                <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]">
+                <div className="mt-0.5 flex flex-wrap items-center gap-(--space-2) text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]">
                   <span>{style.category}</span>
                   {style.tags.length > 0 ? (
                     <span>· {style.tags.slice(0, 4).join(', ')}</span>
                   ) : null}
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-(--space-2)">
                 <Button
                   variant="secondary"
                   type="button"
@@ -220,9 +223,12 @@ export function SettingsWorkspaceStylesPanel() {
     : [];
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-(--space-2)">
       {packs.length === 0 ? (
-        <p role="status" className="studio-list-row p-3 text-sm text-[color:var(--wb-muted)]">
+        <p
+          role="status"
+          className="studio-list-row p-(--space-3) text-sm text-[color:var(--wb-muted)]"
+        >
           {t('settings.styles.noInstalledPacks')}
         </p>
       ) : null}
@@ -236,22 +242,22 @@ export function SettingsWorkspaceStylesPanel() {
         return (
           <div
             key={workspace.id}
-            className="studio-list-row flex flex-wrap items-center justify-between gap-3 px-3 py-2.5"
+            className="studio-list-row flex flex-wrap items-center justify-between gap-(--space-3) px-(--space-3) py-(--space-3)"
           >
-            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+            <div className="flex min-w-0 flex-1 items-center gap-(--space-3)">
               <WorkspaceMark accent={workspace.accent} emoji={workspace.emoji} size="sm" />
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-(--space-2)">
                   <span className="truncate font-medium text-[color:var(--wb-ink)]">
                     {displayName}
                   </span>
                   {isActive ? (
-                    <span className="rounded-[var(--wb-radius)] bg-[color:var(--accent-tint)] px-2 py-0.5 text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-ink)]">
+                    <span className="rounded-[var(--wb-radius)] bg-[color:var(--accent-tint)] px-(--space-2) py-0.5 text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-ink)]">
                       {t('settings.workspaces.activeBadge')}
                     </span>
                   ) : null}
                 </div>
-                <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]">
+                <div className="mt-0.5 flex flex-wrap items-center gap-(--space-2) text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]">
                   <span>
                     {scope.length > 0
                       ? t('settings.styles.linkedCount', { count: scope.length })

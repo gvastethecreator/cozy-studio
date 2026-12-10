@@ -198,14 +198,14 @@ export function SettingsUpdatesPanel({
         {updateStatusText(status, busy)}
       </p>
       {/* Details sit below the buttons, so lines that appear after a check never move them. */}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-(--space-2)">
         <Button
           variant="secondary"
           type="button"
           disabled={controlsDisabled || status?.phase === 'checking'}
           aria-label="Check for updates"
           onClick={() => void check()}
-          className="px-4"
+          className="px-(--space-4)"
         >
           Check for updates
         </Button>
@@ -222,7 +222,7 @@ export function SettingsUpdatesPanel({
           type="button"
           disabled={controlsDisabled || !status?.canRestart}
           onClick={() => status && setConfirmation({ action: 'restart', status })}
-          className="px-4"
+          className="px-(--space-4)"
         >
           Restart Studio
         </Button>

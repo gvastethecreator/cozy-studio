@@ -98,7 +98,6 @@ function InstalledPacksSection({
     return <p className="text-xs studio-muted">Reading installed packs…</p>;
   }
   const { extensions, origins, invalid } = listing;
-  const styleCount = extensions.reduce((total, item) => total + item.stylePack.presetCount, 0);
   const localFolders = [
     ...new Set(
       extensions
@@ -109,19 +108,13 @@ function InstalledPacksSection({
   ];
 
   return (
-    <section className="grid gap-2" aria-label="Installed style packs">
+    <section className="grid gap-(--space-2)" aria-label="Installed style packs">
       {extensions.length === 0 ? (
-        <p className="studio-list-row p-3 text-xs">
+        <p className="studio-list-row p-(--space-3) text-xs">
           No style packs yet. Styles stays empty until you install a pack from Discover.
         </p>
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-[color:var(--wb-muted)]">
-            <span>
-              {formatCount(extensions.length, 'pack', 'packs')} ·{' '}
-              {formatCount(styleCount, 'style', 'styles')} included before deduplication
-            </span>
-          </div>
           {localFolders.map((folder) => (
             <div key={folder} className="flex items-center gap-1.5 text-xs studio-muted">
               <span className="font-mono break-all">{folder}</span>
@@ -180,11 +173,15 @@ function isDefaultOffModule(workflowModule: WorkflowModule): boolean {
 
 type RegisteredWorkflowModule = (typeof WORKFLOW_MODULES)[number];
 
-function featureTooltipText(workflowModule: WorkflowModule): string {
-  if (isDefaultOffModule(workflowModule)) {
-    return `${workflowModule.description} Starts disabled by default. Turn it on and reload Studio to enable its workspace and Settings.`;
-  }
-  return `${workflowModule.description} Turning this off hides its workflows without removing existing jobs or Library images.`;
+function featureTooltipText(
+  workflowModule: WorkflowModule,
+  t: ReturnType<typeof useT>['t'],
+): string {
+  return `${workflowModule.description} ${t(
+    isDefaultOffModule(workflowModule)
+      ? 'settings.modules.tipDefaultOff'
+      : 'settings.modules.tipOff',
+  )}`;
 }
 
 /** Modules with their own settings. The gear opens them; a module that is off shows its kept data. */
@@ -216,7 +213,11 @@ function ModuleSettingsButton({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger render={trigger} aria-haspopup="dialog" aria-expanded={open} />
-      <PopoverContent align="end" aria-label={label} className="grid w-80 gap-2 p-3 text-xs">
+      <PopoverContent
+        align="end"
+        aria-label={label}
+        className="grid w-80 gap-(--space-2) p-(--space-3) text-xs"
+      >
         <strong className="text-sm text-[color:var(--wb-ink)]">{label}</strong>
         <p className="text-[color:var(--wb-muted)]">{t('settings.modules.offSettings')}</p>
       </PopoverContent>
@@ -238,21 +239,21 @@ function FeatureCard({
   const { t } = useT();
   const switchId = useId();
   const Icon = FEATURE_ICONS[workflowModule.id] ?? Puzzle;
-  const tooltip = featureTooltipText(workflowModule);
+  const tooltip = featureTooltipText(workflowModule, t);
 
   return (
     <article
       data-workflow-module={workflowModule.id}
       data-enabled={enabled ? 'true' : 'false'}
-      className={`flex flex-col gap-3 rounded-[var(--wb-radius)] border px-(--space-3) py-(--space-2) transition-colors ${
+      className={`flex flex-col gap-(--space-3) rounded-[var(--wb-radius)] border px-(--space-3) py-(--space-2) transition-colors ${
         enabled
           ? 'border-[color:var(--wb-line)] bg-[color:var(--wb-panel)]'
           : 'border-[color:var(--wb-line)] bg-[color:var(--wb-well)]'
       }`}
     >
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-(--space-3)">
         <div
-          className={`flex min-w-0 items-center gap-2.5 transition-opacity ${enabled ? '' : 'opacity-55'}`}
+          className={`flex min-w-0 items-center gap-(--space-3) transition-opacity ${enabled ? '' : 'opacity-55'}`}
         >
           <span
             className={`inline-grid size-8 shrink-0 place-items-center rounded-[calc(var(--wb-radius)+2px)] border ${
@@ -288,7 +289,7 @@ function FeatureCard({
           <Switch
             id={switchId}
             className="shrink-0"
-            aria-label={`${workflowModule.title} on`}
+            aria-label={t('settings.modules.switch', { name: workflowModule.title })}
             checked={enabled}
             disabled={switchDisabled}
             onCheckedChange={onToggle}
@@ -301,6 +302,7 @@ function FeatureCard({
 
 /** Turns optional Studio features and workflow modules on or off; changes apply after a reload (ADR 0011). */
 export function WorkflowModulesPanel() {
+  const { t } = useT();
   const [needsReload, setNeedsReload] = useState(false);
   const [disabled, setDisabled] = useState<WorkflowModuleId[] | null>(null);
   const [saving, setSaving] = useState(false);
@@ -347,27 +349,18 @@ export function WorkflowModulesPanel() {
   });
 
   return (
-    <section className="grid gap-3.5" aria-label="Studio features and workflow modules">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 text-xs text-[color:var(--wb-muted)]">
-          <span>
-            {enabledCount} / {orderedModules.length} enabled
-          </span>
-          <SettingsInfo
-            text="Discover, enable, or hide optional Studio features. Create and Styles stay active."
-            label="Studio features and workflow modules"
-          />
-        </div>
+    <section className="grid gap-(--space-3)" aria-label={t('settings.group.modules')}>
+      <div className="flex flex-wrap items-center gap-(--space-3)">
         <div
           className="flex flex-wrap items-center gap-1.5"
           role="group"
-          aria-label="Filter features"
+          aria-label={t('settings.modules.filter')}
         >
           {(
             [
-              ['all', `All (${orderedModules.length})`],
-              ['enabled', `Enabled (${enabledCount})`],
-              ['disabled', `Disabled (${disabledCount})`],
+              ['all', t('settings.modules.filterAll', { count: String(orderedModules.length) })],
+              ['enabled', t('settings.modules.filterOn', { count: String(enabledCount) })],
+              ['disabled', t('settings.modules.filterOff', { count: String(disabledCount) })],
             ] as const
           ).map(([id, label]) => (
             <Button
@@ -388,10 +381,10 @@ export function WorkflowModulesPanel() {
       {needsReload ? (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--wb-radius)] border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5"
+          className="flex flex-wrap items-center justify-between gap-(--space-3) rounded-[var(--wb-radius)] border border-amber-500/30 bg-amber-500/10 px-(--space-4) py-(--space-3)"
         >
           <span className="text-xs font-medium text-[color:var(--wb-ink)]">
-            Reload Studio to apply feature changes.
+            {t('settings.modules.reloadHint')}
           </span>
           <Button
             variant="secondary"
@@ -400,7 +393,7 @@ export function WorkflowModulesPanel() {
             onClick={() => window.location.reload()}
           >
             <RefreshCw className="size-3.5" aria-hidden="true" />
-            Reload now
+            {t('settings.modules.reloadNow')}
           </Button>
         </div>
       ) : null}
@@ -414,12 +407,12 @@ export function WorkflowModulesPanel() {
       {visibleModules.length === 0 ? (
         <p
           role="status"
-          className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-4 text-xs text-[color:var(--wb-muted)]"
+          className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-(--space-4) text-xs text-[color:var(--wb-muted)]"
         >
-          No {filter} features right now.
+          {t(filter === 'enabled' ? 'settings.modules.noneOn' : 'settings.modules.noneOff')}
         </p>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-(--space-3) sm:grid-cols-2">
           {visibleModules.map((workflowModule) => (
             <FeatureCard
               key={workflowModule.id}
@@ -474,7 +467,7 @@ function PrivateHubSection({ onChanged }: { onChanged: () => Promise<void> }) {
         />
       </summary>
       {hub?.configured ? (
-        <div className="studio-list-row flex items-center justify-between gap-3 p-3">
+        <div className="studio-list-row flex items-center justify-between gap-(--space-3) p-(--space-3)">
           <span className="min-w-0 text-xs">
             Unlocked: <strong className="break-all">{hub.url}</strong>. Its packs show above.
           </span>
@@ -483,14 +476,14 @@ function PrivateHubSection({ onChanged }: { onChanged: () => Promise<void> }) {
             type="button"
             disabled={busy}
             onClick={() => void act(forgetExtensionHub)}
-            className="px-3"
+            className="px-(--space-3)"
           >
             Forget
           </Button>
         </div>
       ) : (
         <form
-          className="grid gap-2"
+          className="grid gap-(--space-2)"
           onSubmit={(event) => {
             event.preventDefault();
             void act(() => unlockExtensionHub(url, password));
@@ -519,7 +512,7 @@ function PrivateHubSection({ onChanged }: { onChanged: () => Promise<void> }) {
             variant="secondary"
             type="submit"
             disabled={busy}
-            className="justify-self-start px-3"
+            className="justify-self-start px-(--space-3)"
           >
             {busy ? 'Checking…' : 'Unlock'}
           </Button>
@@ -575,7 +568,7 @@ function RemotePackActions({
   return (
     <>
       {cardsLayer && canInstall ? (
-        <label className="flex items-center gap-2 text-xs">
+        <label className="flex items-center gap-(--space-2) text-xs">
           <Switch
             checked={wantsCards}
             disabled={busyId !== null}
@@ -594,7 +587,7 @@ function RemotePackActions({
           onClick={() =>
             void run(extension.id, () => installExtension(source.id, extension.id, layers))
           }
-          className="px-3"
+          className="px-(--space-3)"
         >
           {busy ? 'Installing…' : extension.installedVersion ? 'Update' : 'Install'}
         </Button>
@@ -607,7 +600,7 @@ function RemotePackActions({
           onClick={() =>
             void run(extension.id, () => installExtension(source.id, extension.id, ['cards']))
           }
-          className="px-3"
+          className="px-(--space-3)"
         >
           {busy ? 'Downloading…' : `Add full cards (${formatBytes(cardsLayer.bytes)})`}
         </Button>
@@ -630,7 +623,11 @@ function AvailablePackSources({
   return (
     <>
       {sources?.map((source) => (
-        <section key={source.id} className="grid gap-2" aria-label={`Source ${source.label}`}>
+        <section
+          key={source.id}
+          className="grid gap-(--space-2)"
+          aria-label={`Source ${source.label}`}
+        >
           <h4 className="text-xs font-semibold">{source.label}</h4>
           {source.error ? (
             <p className="text-xs text-[color:var(--wb-danger)]">{source.error}</p>
@@ -671,17 +668,17 @@ function BulkInstallControl({
   return (
     <>
       {count > 1 ? (
-        <div className="studio-list-row flex flex-wrap items-center gap-3 p-3 text-xs">
+        <div className="studio-list-row flex flex-wrap items-center gap-(--space-3) p-(--space-3) text-xs">
           <Button
             variant="secondary"
             type="button"
             disabled={busyId !== null}
             onClick={() => void installAll()}
-            className="px-3"
+            className="px-(--space-3)"
           >
             Install all {count} ({formatBytes(bulkBytes)})
           </Button>
-          <label className="flex items-center gap-2">
+          <label className="flex items-center gap-(--space-2)">
             <Switch
               checked={bulkWithCards}
               disabled={busyId !== null}
@@ -903,7 +900,7 @@ export function SettingsExtensionsPanel() {
         type="button"
         disabled={busyId !== null}
         onClick={() => void run(openInstalled.id, () => removeExtension(openInstalled.id))}
-        className="px-3"
+        className="px-(--space-3)"
       >
         {busyId === openInstalled.id ? 'Removing…' : 'Remove'}
       </Button>
@@ -925,7 +922,7 @@ export function SettingsExtensionsPanel() {
   );
 
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-(--space-4)">
       <ExtensionsHeaderBar
         installed={installed}
         installedStyleCount={installedStyleCount}
@@ -953,7 +950,7 @@ export function SettingsExtensionsPanel() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
-            className="grid gap-4"
+            className="grid gap-(--space-4)"
           >
             <ExtensionsPackListSection
               section={section}
@@ -1004,18 +1001,18 @@ function ExtensionsHeaderBar({
 }) {
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[color:var(--wb-line)] pb-3">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-(--space-3) border-b border-[color:var(--wb-line)] pb-(--space-3)">
+        <div className="flex flex-wrap items-center gap-(--space-2)">
           {installed ? (
-            <div className="flex flex-wrap items-center gap-2 text-[11px]">
-              <span className="inline-flex h-5 items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 font-medium text-[color:var(--wb-ink)]">
+            <div className="flex flex-wrap items-center gap-(--space-2) text-[11px]">
+              <span className="inline-flex h-5 items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-(--space-2) font-medium text-[color:var(--wb-ink)]">
                 {formatCount(installed.extensions.length, 'pack', 'packs')} installed
               </span>
-              <span className="inline-flex h-5 items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 font-medium text-[color:var(--wb-muted)]">
+              <span className="inline-flex h-5 items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-(--space-2) font-medium text-[color:var(--wb-muted)]">
                 {formatCount(installedStyleCount, 'style', 'styles')}
               </span>
               {updateCount > 0 ? (
-                <span className="inline-flex h-5 items-center rounded-[var(--wb-radius)] border border-amber-500/25 bg-amber-500/12 px-2 font-semibold text-[color:var(--wb-warning)]">
+                <span className="inline-flex h-5 items-center rounded-[var(--wb-radius)] border border-amber-500/25 bg-amber-500/12 px-(--space-2) font-semibold text-[color:var(--wb-warning)]">
                   {formatCount(updateCount, 'update', 'updates')} ready
                 </span>
               ) : null}
@@ -1031,7 +1028,7 @@ function ExtensionsHeaderBar({
           type="button"
           onClick={onRefresh}
           disabled={loading}
-          className="flex items-center gap-2 px-3"
+          className="flex items-center gap-(--space-2) px-(--space-3)"
         >
           {loading ? (
             <LoaderCircle size={13} className="animate-spin" />
@@ -1043,13 +1040,16 @@ function ExtensionsHeaderBar({
       </div>
 
       {needsReload ? (
-        <div role="status" className="studio-list-row flex items-center justify-between gap-3 p-3">
+        <div
+          role="status"
+          className="studio-list-row flex items-center justify-between gap-(--space-3) p-(--space-3)"
+        >
           <span className="text-xs">Reload Studio to apply your changes.</span>
           <Button
             variant="secondary"
             type="button"
             onClick={() => window.location.reload()}
-            className="px-3"
+            className="px-(--space-3)"
           >
             Reload now
           </Button>
@@ -1112,8 +1112,8 @@ function ExtensionsPackListSection({
 }) {
   return (
     <>
-      <div className="sticky top-0 z-10 grid gap-3 bg-[color:var(--card)] py-2">
-        <nav aria-label="Pack sections" className="flex flex-wrap gap-2">
+      <div className="sticky top-0 z-10 grid gap-(--space-3) bg-[color:var(--card)] py-(--space-2)">
+        <nav aria-label="Pack sections" className="flex flex-wrap gap-(--space-2)">
           {(
             [
               ['installed', `Installed (${installed?.extensions.length ?? '…'})`],
@@ -1157,7 +1157,7 @@ function ExtensionsPackListSection({
 
       {(section === 'discover' || section === 'updates') && (
         <section
-          className="grid gap-2 border-t border-[color:var(--wb-line)] pt-4"
+          className="grid gap-(--space-2) border-t border-[color:var(--wb-line)] pt-(--space-4)"
           aria-label="Get more packs"
         >
           <div className="flex items-center gap-1.5">

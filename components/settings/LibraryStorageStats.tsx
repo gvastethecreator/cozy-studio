@@ -101,18 +101,18 @@ export function LibraryStorageStats() {
 
   return (
     <section
-      className="mb-4 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-3.5 text-[color:var(--wb-ink)]"
+      className="mb-(--space-4) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-(--space-4) text-[color:var(--wb-ink)]"
       data-testid="library-storage-stats"
       aria-label="Library storage statistics"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-(--space-2)">
+        <div className="flex min-w-0 items-center gap-(--space-2)">
           <Database width={15} height={15} className="shrink-0 text-[color:var(--wb-muted)]" />
           <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-ink)]">
             Library Storage
           </span>
           {audit ? (
-            <span className="rounded-[var(--wb-radius)] bg-[color:var(--wb-well)] px-2 py-0.5 font-mono text-[11px] font-medium text-[color:var(--wb-muted)] tabular-nums">
+            <span className="rounded-[var(--wb-radius)] bg-[color:var(--wb-well)] px-(--space-2) py-0.5 font-mono text-[11px] font-medium text-[color:var(--wb-muted)] tabular-nums">
               {formatBytes(totalDirectoryBytes + audit.database.bytes + walShmBytes)} total
             </span>
           ) : null}
@@ -124,7 +124,7 @@ export function LibraryStorageStats() {
           onClick={() => void loadAudit()}
           disabled={isLoading}
           aria-label="Refresh Stats"
-          className="h-8 shrink-0 gap-1.5 px-2.5 text-xs"
+          className="h-8 shrink-0 gap-1.5 px-(--space-3) text-xs"
         >
           <RefreshCw width={13} height={13} className={isLoading ? 'animate-spin' : undefined} />
           Refresh Stats
@@ -134,7 +134,7 @@ export function LibraryStorageStats() {
       {error ? (
         <div
           role="alert"
-          className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-3 py-2 text-xs text-[color:var(--wb-danger)]"
+          className="mt-(--space-3) flex flex-wrap items-center justify-between gap-(--space-2) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-(--space-3) py-(--space-2) text-xs text-[color:var(--wb-danger)]"
         >
           <span className="min-w-0 flex-1 break-words">{error}</span>
           <Button
@@ -143,7 +143,7 @@ export function LibraryStorageStats() {
             type="button"
             onClick={() => void loadAudit()}
             disabled={isLoading}
-            className="h-7 shrink-0 px-2 text-xs"
+            className="h-7 shrink-0 px-(--space-2) text-xs"
           >
             Retry
           </Button>
@@ -153,7 +153,7 @@ export function LibraryStorageStats() {
       {isLoading && !audit ? (
         <div
           role="status"
-          className="mt-3 flex items-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-3 py-4 text-xs text-[color:var(--wb-muted)]"
+          className="mt-(--space-3) flex items-center gap-(--space-2) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-(--space-3) py-(--space-4) text-xs text-[color:var(--wb-muted)]"
         >
           <LoaderCircle size={14} className="animate-spin shrink-0" />
           <span>Scanning SQLite database and library folders…</span>
@@ -161,9 +161,9 @@ export function LibraryStorageStats() {
       ) : null}
 
       {audit ? (
-        <div className="mt-3 space-y-3">
-          <div className="grid gap-2 sm:grid-cols-3">
-            <div className="min-w-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-2.5">
+        <div className="mt-(--space-3) space-y-(--space-3)">
+          <div className="grid gap-(--space-2) sm:grid-cols-3">
+            <div className="min-w-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-(--space-3)">
               <div className="flex items-center gap-1.5 text-[11px] font-medium text-[color:var(--wb-muted)]">
                 <Database width={12} height={12} className="shrink-0" />
                 <span>SQLite Database</span>
@@ -186,7 +186,7 @@ export function LibraryStorageStats() {
               </div>
             </div>
 
-            <div className="min-w-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-2.5">
+            <div className="min-w-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-(--space-3)">
               <div className="flex items-center gap-1.5 text-[11px] font-medium text-[color:var(--wb-muted)]">
                 <FileImage width={12} height={12} className="shrink-0" />
                 <span>Catalog Images</span>
@@ -212,7 +212,7 @@ export function LibraryStorageStats() {
               )}
             </div>
 
-            <div className="min-w-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-2.5">
+            <div className="min-w-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-(--space-3)">
               <div className="flex items-center gap-1.5 text-[11px] font-medium text-[color:var(--wb-muted)]">
                 <Folder width={12} height={12} className="shrink-0" />
                 <span>Folder Storage</span>
@@ -231,8 +231,8 @@ export function LibraryStorageStats() {
             </div>
           </div>
 
-          <div className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3">
-            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-(--space-3)">
+            <div className="mb-(--space-3) flex flex-wrap items-center justify-between gap-(--space-2)">
               <span className="text-[11px] font-semibold text-[color:var(--wb-muted)]">
                 Library Folders
               </span>
@@ -247,7 +247,7 @@ export function LibraryStorageStats() {
             </div>
 
             {directoryEntries.length > 0 ? (
-              <div className="space-y-2.5">
+              <div className="space-y-(--space-3)">
                 {directoryEntries.map(([key, stats]) => {
                   const sharePct =
                     totalDirectoryBytes > 0 ? (stats.bytes / totalDirectoryBytes) * 100 : 0;
@@ -255,7 +255,7 @@ export function LibraryStorageStats() {
                   const label = formatDirectoryLabel(key);
                   return (
                     <div key={key} className="space-y-1">
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-(--space-2) text-xs">
                         <div className="flex min-w-0 items-center gap-1.5">
                           <Folder
                             width={13}
@@ -266,7 +266,7 @@ export function LibraryStorageStats() {
                             {label}
                           </span>
                         </div>
-                        <div className="flex shrink-0 items-center gap-3 tabular-nums">
+                        <div className="flex shrink-0 items-center gap-(--space-3) tabular-nums">
                           <span className="text-[11px] text-[color:var(--wb-muted)]">
                             {stats.files.toLocaleString()} files
                           </span>

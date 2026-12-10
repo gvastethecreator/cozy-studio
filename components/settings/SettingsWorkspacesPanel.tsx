@@ -88,7 +88,7 @@ function WorkspaceSettingsRow({
         side="bottom"
         align="start"
         aria-label={t('settings.workspaces.appearanceLabel', { name: displayName })}
-        className="w-auto max-w-[min(300px,calc(100vw-2rem))] p-3"
+        className="w-auto max-w-[min(300px,calc(100vw-2rem))] p-(--space-3)"
       >
         <WorkspaceAppearancePicker
           accent={workspace.accent ?? null}
@@ -102,7 +102,7 @@ function WorkspaceSettingsRow({
   if (editing) {
     return (
       <form
-        className="studio-list-row flex flex-wrap items-center gap-2 px-3 py-2"
+        className="studio-list-row flex flex-wrap items-center gap-(--space-2) px-(--space-3) py-(--space-2)"
         onSubmit={handleSave}
       >
         {appearanceControl}
@@ -133,31 +133,34 @@ function WorkspaceSettingsRow({
 
   return (
     <div
-      className="studio-list-row flex flex-wrap items-center justify-between gap-3 px-3 py-2.5"
+      className="studio-list-row flex flex-wrap items-center justify-between gap-(--space-3) px-(--space-3) py-(--space-3)"
       data-settings-workspace-id={workspace.id}
     >
-      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+      <div className="flex min-w-0 flex-1 items-center gap-(--space-3)">
         {appearanceControl}
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-(--space-2)">
             <span className="truncate font-medium text-[color:var(--wb-ink)]">{displayName}</span>
             {isDefault ? (
-              <span className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 py-0.5 text-[length:var(--wbp-label)] font-medium text-[color:var(--wb-muted)]">
+              <span className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-(--space-2) py-0.5 text-[length:var(--wbp-label)] font-medium text-[color:var(--wb-muted)]">
                 {t('settings.workspaces.defaultBadge')}
               </span>
             ) : null}
             {isActive ? (
-              <span className="rounded-[var(--wb-radius)] bg-[color:var(--accent-tint)] px-2 py-0.5 text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-ink)]">
+              <span className="rounded-[var(--wb-radius)] bg-[color:var(--accent-tint)] px-(--space-2) py-0.5 text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-ink)]">
                 {t('settings.workspaces.activeBadge')}
               </span>
             ) : null}
           </div>
-          <div className="mt-0.5 truncate font-mono text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]">
+          <div
+            className="mt-0.5 truncate font-mono text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]"
+            title={folderPath}
+          >
             {folderPath}
           </div>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-(--space-2)">
         {!isActive && onSwitch ? (
           <Button variant="secondary" type="button" onClick={() => onSwitch(workspace.id)}>
             {t('settings.workspaces.switch')}
@@ -227,8 +230,8 @@ export function SettingsWorkspacesPanel({
     <div className="settings-form-stack">
       <SettingsGroup id="workspaces.list">
         <SettingsRow id="workspacesList" layout="stack">
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
-            <form className="flex flex-wrap items-center gap-2" onSubmit={handleCreate}>
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-(--space-3)">
+            <form className="flex flex-wrap items-center gap-(--space-2)" onSubmit={handleCreate}>
               <Input
                 value={newName}
                 onChange={(event) => setNewName(event.target.value)}
@@ -242,7 +245,7 @@ export function SettingsWorkspacesPanel({
                 {t('settings.workspaces.create')}
               </Button>
             </form>
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-(--space-2)">
               {workspaces.map((workspace) => (
                 <WorkspaceSettingsRow
                   key={workspace.id}
@@ -265,7 +268,7 @@ export function SettingsWorkspacesPanel({
 
       <SettingsGroup id="workspaces.default">
         <SettingsRow id="defaultWorkspace">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-(--space-2)">
             {defaultWorkspace ? (
               <WorkspaceMark
                 accent={defaultWorkspace.accent}

@@ -143,7 +143,7 @@ it('finds Spanish settings and focuses maintenance and Library archive controls'
   fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar ajustes' }), {
     target: { value: 'almacenamiento' },
   });
-  fireEvent.click(screen.getByRole('button', { name: /^Almacenamiento/ }));
+  fireEvent.click(screen.getByRole('button', { name: /^Mantenimiento del almacenamiento/ }));
   expect(document.activeElement).toBe(
     screen.getByRole('button', { name: t('settings.health.checkAll') }),
   );

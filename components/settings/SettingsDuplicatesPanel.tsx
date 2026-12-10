@@ -106,17 +106,17 @@ function WorkspaceDuplicatesPanel({
   }
 
   return (
-    <section className="grid gap-2" aria-label={t('settings.duplicates.heading')}>
+    <section className="grid gap-(--space-2)" aria-label={t('settings.duplicates.heading')}>
       <Button
         variant="secondary"
         type="button"
         disabled={busy}
         onClick={() => void scan()}
-        className=" mt-3 px-3"
+        className="justify-self-start px-(--space-3)"
       >
         {t('settings.duplicates.scan', { workspace: workspaceName })}
       </Button>
-      <div role="status" aria-live="polite" className="studio-muted mt-2 text-sm">
+      <div role="status" aria-live="polite" className="studio-muted text-sm">
         {phase === 'scanning' && !result && t('settings.duplicates.starting')}
         {result &&
           t('settings.duplicates.progress', { checked: result.checked, total: result.total })}
@@ -129,12 +129,12 @@ function WorkspaceDuplicatesPanel({
         )}
       </div>
       {error && (
-        <p role="alert" className="mt-2 text-sm text-[color:var(--wb-warning)]">
+        <p role="alert" className="mt-(--space-2) text-sm text-[color:var(--wb-warning)]">
           {error}
         </p>
       )}
       {archiveResult && archiveResult.failed.length > 0 && (
-        <div role="alert" className="mt-2 text-sm text-[color:var(--wb-warning)]">
+        <div role="alert" className="mt-(--space-2) text-sm text-[color:var(--wb-warning)]">
           <p>{t('settings.duplicates.failed', { count: archiveResult.failed.length })}</p>
           <ul>
             {archiveResult.failed.map((failure) => (
@@ -146,17 +146,17 @@ function WorkspaceDuplicatesPanel({
         </div>
       )}
       {result && result.groups.length > 0 && (
-        <div className="mt-3 grid gap-3">
+        <div className="mt-(--space-3) grid gap-(--space-3)">
           {result.groups.map((group, index) => (
             <fieldset
               key={group.keeperId}
               disabled={busy}
-              className="min-w-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] p-3"
+              className="min-w-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] p-(--space-3)"
             >
               <legend className="px-1 text-sm">
                 {t('settings.duplicates.group', { number: index + 1, count: group.images.length })}
               </legend>
-              <div className="flex gap-3 overflow-x-auto pb-2">
+              <div className="flex gap-(--space-3) overflow-x-auto pb-(--space-2)">
                 {group.images.map((image) => (
                   <div key={image.id} className="w-36 shrink-0 text-xs">
                     <a
@@ -172,7 +172,7 @@ function WorkspaceDuplicatesPanel({
                         className="h-28 w-full rounded object-contain bg-[color:var(--wb-well)]"
                       />
                     </a>
-                    <label className="mt-2 flex items-start gap-2">
+                    <label className="mt-(--space-2) flex items-start gap-(--space-2)">
                       <Checkbox
                         checked={selected.has(image.id)}
                         aria-label={t('settings.duplicates.select', { id: image.id })}
@@ -221,7 +221,7 @@ function WorkspaceDuplicatesPanel({
             type="button"
             disabled={!canArchive}
             onClick={() => setConfirming(true)}
-            className=" justify-self-start px-3"
+            className=" justify-self-start px-(--space-3)"
           >
             {phase === 'archiving'
               ? t('settings.duplicates.archiving')

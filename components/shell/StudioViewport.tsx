@@ -77,7 +77,7 @@ function ConnectedRecipePage({
 
   return (
     <Component
-      key={`${activeWorkspaceId}:${activeRecipe}`}
+      key={activeWorkspaceId}
       {...runtimeProps}
       activeRecipe={activeRecipe}
       activeRecipeAliasId={activeRecipeAliasId}
@@ -88,6 +88,46 @@ function ConnectedRecipePage({
       handleAddToContext={draft.handleAddToContext}
     />
   );
+}
+
+function ViewportRouteContent({
+  routeView,
+  standaloneCatalog,
+  activeRecipe,
+  activeRecipeAliasId,
+  recipePageProps,
+  studioGridProps,
+  jobsViewProps,
+  onPreviewRecipe,
+  onSelectRecipe,
+  onReturnToCreate,
+}: {
+  routeView: AppPageView;
+  standaloneCatalog: boolean;
+  activeRecipe: RecipeId | null;
+  activeRecipeAliasId: RecipeAliasId | null;
+  recipePageProps: RecipePageRuntimeProps;
+  studioGridProps: StudioGridSurfaceProps;
+  jobsViewProps?: JobsViewProps;
+  onPreviewRecipe: (recipeId: RecipeId) => void;
+  onSelectRecipe: (recipeId: RecipeId, aliasId?: RecipeAliasId | null) => void;
+  onReturnToCreate: () => void;
+}) {
+  if (standaloneCatalog || routeView === 'recipes' || (routeView === 'recipe' && activeRecipe)) {
+    return (
+      <ConnectedRecipePage
+        Component={RecipePage}
+        activeRecipe={standaloneCatalog ? null : activeRecipe}
+        {...recipePageProps}
+        activeRecipeAliasId={activeRecipeAliasId}
+        standaloneCatalog={standaloneCatalog}
+        onReturnToCreate={onReturnToCreate}
+      />
+    );
+  }
+  if (routeView === 'studio') return <StudioPage {...studioGridProps} />;
+  if (routeView === 'jobs' && jobsViewProps) return <JobsView {...jobsViewProps} />;
+  return <RecipesView onPreviewRecipe={onPreviewRecipe} onSelectRecipe={onSelectRecipe} />;
 }
 
 export const StudioViewport: React.FC<StudioViewportProps> = ({
@@ -103,6 +143,8 @@ export const StudioViewport: React.FC<StudioViewportProps> = ({
 }) => {
   const standaloneCatalog = routeView === 'styles';
   const routeKey = resolveStudioViewportRouteKey(routeView, activeRecipe, activeRecipeAliasId);
+  const surfaceKey =
+    routeView === 'recipes' || routeView === 'recipe' ? 'create-workbench' : routeKey;
   const transitionClassName = getStudioViewportTransitionClassName(direction);
   const surfaceClassName =
     routeKey === 'studio'
@@ -112,22 +154,17 @@ export const StudioViewport: React.FC<StudioViewportProps> = ({
   useEffect(() => {
     const plan = buildRoutePreloadPlan({ routeView, activeRecipe });
     const preload = () => preloadStudioViewportPlan(plan);
-
     let idleId: number | null = null;
     const timeoutId = window.setTimeout(() => {
       if ('requestIdleCallback' in window) {
         idleId = window.requestIdleCallback(preload, { timeout: 1000 });
         return;
       }
-
       preload();
     }, plan.delayMs);
-
     return () => {
       window.clearTimeout(timeoutId);
-      if (idleId !== null) {
-        window.cancelIdleCallback(idleId);
-      }
+      if (idleId !== null) window.cancelIdleCallback(idleId);
     };
   }, [activeRecipe, routeView]);
 
@@ -138,7 +175,7 @@ export const StudioViewport: React.FC<StudioViewportProps> = ({
   return (
     <ErrorBoundary fallbackMessage="Could not load this studio view.">
       <div
-        key={routeKey}
+        key={surfaceKey}
         className={surfaceClassName}
         data-route-key={routeKey}
         data-route-view={routeView}
@@ -146,24 +183,18 @@ export const StudioViewport: React.FC<StudioViewportProps> = ({
         data-active-recipe-alias={activeRecipeAliasId ?? undefined}
       >
         <Suspense fallback={<LazySurfaceFallback label="Loading view" />}>
-          {standaloneCatalog ||
-          routeView === 'recipes' ||
-          (routeView === 'recipe' && activeRecipe) ? (
-            <ConnectedRecipePage
-              Component={RecipePage}
-              activeRecipe={standaloneCatalog ? null : activeRecipe}
-              {...recipePageProps}
-              activeRecipeAliasId={activeRecipeAliasId}
-              standaloneCatalog={standaloneCatalog}
-              onReturnToCreate={onReturnToCreate}
-            />
-          ) : routeView === 'studio' ? (
-            <StudioPage {...studioGridProps} />
-          ) : routeView === 'jobs' && jobsViewProps ? (
-            <JobsView {...jobsViewProps} />
-          ) : (
-            <RecipesView onPreviewRecipe={handlePreviewRecipe} onSelectRecipe={onSelectRecipe} />
-          )}
+          <ViewportRouteContent
+            routeView={routeView}
+            standaloneCatalog={standaloneCatalog}
+            activeRecipe={activeRecipe}
+            activeRecipeAliasId={activeRecipeAliasId}
+            recipePageProps={recipePageProps}
+            studioGridProps={studioGridProps}
+            jobsViewProps={jobsViewProps}
+            onPreviewRecipe={handlePreviewRecipe}
+            onSelectRecipe={onSelectRecipe}
+            onReturnToCreate={onReturnToCreate}
+          />
         </Suspense>
       </div>
     </ErrorBoundary>

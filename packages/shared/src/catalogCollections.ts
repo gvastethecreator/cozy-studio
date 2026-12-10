@@ -63,20 +63,21 @@ export interface CatalogFacets {
   trash?: CatalogTrashSummaryFacet;
 }
 
+const SMART_RULE_KEYS = new Set([
+  'q',
+  'favorite',
+  'unorganized',
+  'providerId',
+  'recipeId',
+  'stylePresetId',
+  'withinDays',
+  'createdFrom',
+  'createdTo',
+]);
+
 /** The complete saved-filter grammar, shared by HTTP, MCP and archive import. */
 export function parseCatalogSmartRule(value: unknown): CatalogSmartRule {
-  const keys = [
-    'q',
-    'favorite',
-    'unorganized',
-    'providerId',
-    'recipeId',
-    'stylePresetId',
-    'withinDays',
-    'createdFrom',
-    'createdTo',
-  ];
-  if (!isRecord(value) || Object.keys(value).some((key) => !keys.includes(key))) {
+  if (!isRecord(value) || Object.keys(value).some((key) => !SMART_RULE_KEYS.has(key))) {
     throw new Error('Smart collection rules must contain only supported filter fields.');
   }
   const rule: CatalogSmartRule = {};

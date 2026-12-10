@@ -68,7 +68,7 @@ export const JobsView: React.FC<JobsViewProps> = ({
   onOpenInLibrary,
 }) => {
   const { t } = useT();
-  const [segment, setSegment] = useState<JobsSegment>('active');
+  const [manualSegment, setSegment] = useState<JobsSegment | null>(null);
   const [workspaceFilter, setWorkspaceFilter] = useState('');
   const [providerFilter, setProviderFilter] = useState('');
   const [dateWindow, setDateWindow] = useState<DateWindow>('all');
@@ -79,7 +79,7 @@ export const JobsView: React.FC<JobsViewProps> = ({
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const historyStatusParam =
-    segment === 'failed' ? 'failed' : segment === 'done' ? 'completed' : '';
+    manualSegment === 'failed' ? 'failed' : manualSegment === 'done' ? 'completed' : '';
   const jobHistory = useJobHistory(studioJobs, workspaceFilter, historyStatusParam);
   const worker = useWorkerDiagnostics();
   const waitReasons = useMemo(
@@ -120,24 +120,20 @@ export const JobsView: React.FC<JobsViewProps> = ({
     return () => window.clearInterval(id);
   }, [hasLiveDurations]);
 
-  // Switch automatically to Review on open if no active job is running and items await review.
-  const [didAutoSegment, setDidAutoSegment] = useState(false);
-  useEffect(() => {
-    if (didAutoSegment || jobHistory.loading) return;
-    setDidAutoSegment(true);
-    if (activeJobs.length === 0 && reviewJobs.length > 0) setSegment('review');
-    else if (activeJobs.length === 0 && reviewJobs.length === 0 && failedJobs.length > 0)
-      setSegment('failed');
-    else if (activeJobs.length === 0 && reviewJobs.length === 0 && doneJobs.length > 0)
-      setSegment('done');
-  }, [
-    activeJobs.length,
-    didAutoSegment,
-    doneJobs.length,
-    failedJobs.length,
-    jobHistory.loading,
-    reviewJobs.length,
-  ]);
+  // Default automatically to the first non-empty bucket on open without cascading effect state.
+  const segment: JobsSegment =
+    manualSegment ??
+    (jobHistory.loading
+      ? 'active'
+      : activeJobs.length > 0
+        ? 'active'
+        : reviewJobs.length > 0
+          ? 'review'
+          : failedJobs.length > 0
+            ? 'failed'
+            : doneJobs.length > 0
+              ? 'done'
+              : 'active');
 
   const providerOptions = useMemo(() => {
     const ids = new Set<string>();
@@ -293,78 +289,84 @@ export const JobsView: React.FC<JobsViewProps> = ({
             />
           </label>
 
-          <div className="grid grid-cols-3 gap-2">
-            <Select<string>
-              modal={false}
-              value={workspaceFilter}
-              onValueChange={(nextValue: string | null) => setWorkspaceFilter(nextValue ?? '')}
-              items={[
-                { value: '', label: 'All workspaces' },
-                ...jobHistory.workspaces.map((ws) => ({ value: ws.id, label: ws.name })),
-              ]}
-            >
-              <SelectTrigger
-                aria-label="Filter jobs by workspace"
-                className="h-8 w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] px-2 text-xs text-[color:var(--wb-ink)]"
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="min-w-0 sm:col-span-2">
+              <Select<string>
+                modal={false}
+                value={workspaceFilter}
+                onValueChange={(nextValue: string | null) => setWorkspaceFilter(nextValue ?? '')}
+                items={[
+                  { value: '', label: 'All workspaces' },
+                  ...jobHistory.workspaces.map((ws) => ({ value: ws.id, label: ws.name })),
+                ]}
               >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="">All workspaces</SelectItem>
-                {jobHistory.workspaces.map((ws) => (
-                  <SelectItem key={ws.id} value={ws.id}>
-                    {ws.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+                <SelectTrigger
+                  aria-label="Filter jobs by workspace"
+                  className="h-8 w-full min-w-0 truncate rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] px-2.5 text-xs text-[color:var(--wb-ink)]"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">All workspaces</SelectItem>
+                  {jobHistory.workspaces.map((ws) => (
+                    <SelectItem key={ws.id} value={ws.id}>
+                      {ws.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
 
-            <Select<string>
-              modal={false}
-              value={providerFilter}
-              onValueChange={(nextValue: string | null) => setProviderFilter(nextValue ?? '')}
-              items={[{ value: '', label: 'All providers' }, ...providerOptions]}
-            >
-              <SelectTrigger
-                aria-label="Filter jobs by provider"
-                className="h-8 w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] px-2 text-xs text-[color:var(--wb-ink)]"
+            <div className="min-w-0">
+              <Select<string>
+                modal={false}
+                value={providerFilter}
+                onValueChange={(nextValue: string | null) => setProviderFilter(nextValue ?? '')}
+                items={[{ value: '', label: 'All providers' }, ...providerOptions]}
               >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="">All providers</SelectItem>
-                {providerOptions.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+                <SelectTrigger
+                  aria-label="Filter jobs by provider"
+                  className="h-8 w-full min-w-0 truncate rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] px-2.5 text-xs text-[color:var(--wb-ink)]"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">All providers</SelectItem>
+                  {providerOptions.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
 
-            <Select<string>
-              modal={false}
-              value={dateWindow}
-              onValueChange={(nextValue: string | null) =>
-                setDateWindow((nextValue as DateWindow) || 'all')
-              }
-              items={[
-                { value: 'all', label: 'Any time' },
-                { value: '24h', label: 'Today' },
-                { value: '7d', label: 'Last 7 days' },
-              ]}
-            >
-              <SelectTrigger
-                aria-label="Filter jobs by date"
-                className="h-8 w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] px-2 text-xs text-[color:var(--wb-ink)]"
+            <div className="min-w-0">
+              <Select<string>
+                modal={false}
+                value={dateWindow}
+                onValueChange={(nextValue: string | null) =>
+                  setDateWindow((nextValue as DateWindow) || 'all')
+                }
+                items={[
+                  { value: 'all', label: 'Any time' },
+                  { value: '24h', label: 'Today' },
+                  { value: '7d', label: 'Last 7 days' },
+                ]}
               >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Any time</SelectItem>
-                <SelectItem value="24h">Today</SelectItem>
-                <SelectItem value="7d">Last 7 days</SelectItem>
-              </SelectContent>
-            </Select>
+                <SelectTrigger
+                  aria-label="Filter jobs by date"
+                  className="h-8 w-full min-w-0 truncate rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] px-2.5 text-xs text-[color:var(--wb-ink)]"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Any time</SelectItem>
+                  <SelectItem value="24h">Today</SelectItem>
+                  <SelectItem value="7d">Last 7 days</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </div>
 

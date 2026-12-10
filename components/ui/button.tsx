@@ -23,34 +23,30 @@ import type { MotionPreference } from '@/lib/animation/motion';
  * no shake). The labels swap in one stacked cell, so the button keeps its width; the change runs
  * through the selected engine and is announced in a polite (or, for errors, assertive) live region.
  */
-// Surface style finish: a layer over the face and under the label (`--layer-below` in the button stacking
-// context) that paints the theme gradient and an inset bevel per rest, hover and press. It leaves
-// the variant shadows, press physics and focus outline alone. Ghost and link take no finish.
-// Filled and outlined buttons also carry the theme's edge (width and style; the color is the base
-// `--border`), so an installed button matches the stage. Ghost and link stay edgeless.
-const finishLayerClass =
-  'border border-border isolate after:pointer-events-none after:absolute after:inset-0 after:z-(--layer-below) after:rounded-[inherit] after:bg-(image:--surface-button-gradient) after:shadow-(--surface-button-shadow) hover:after:shadow-(--surface-button-shadow-hover) active:after:shadow-(--surface-button-shadow-press) aria-disabled:hover:after:shadow-(--surface-button-shadow) aria-disabled:active:after:shadow-(--surface-button-shadow)';
+// Surface finish for filled and outlined buttons: crisp flat border without ambient glow or
+// bevel shadows. Ghost and link stay edgeless.
+const finishLayerClass = 'border border-border';
 
 const buttonVariants = cva(
   [
     'relative inline-flex shrink-0 touch-manipulation items-center justify-center gap-2 rounded-lg align-middle text-sm font-normal whitespace-nowrap [font-variant-numeric:tabular-nums] outline-hidden select-none',
     // Feedback colors. Variants override them; only the `feedback` layers read them.
-    '[--button-glow:var(--signal)] [--button-ink:var(--signal-glow)] [--button-plinth:var(--well)]',
+    '[--button-glow:var(--signal)] [--button-ink:color-mix(in_oklab,var(--foreground)_14%,transparent)] [--button-plinth:var(--well)]',
     // Status tone: the ring, the edge and, on quiet surfaces, the status icon.
     '[--button-status-tone:var(--signal)] [--button-status-ink:var(--button-status-tone)] data-[status=success]:[--button-status-tone:var(--success)] data-[status=error]:[--button-status-tone:var(--destructive)]',
     // `aria-disabled` keeps focus and looks like `disabled`: dim, no hover, no press. Pending work
     // sets it too (to tell assistive tech) and keeps its full face with a progress cursor.
-    'aria-disabled:cursor-not-allowed aria-disabled:hover:brightness-100 aria-disabled:active:translate-y-0 aria-disabled:active:scale-100 aria-disabled:not-data-[status=pending]:opacity-(--disabled-opacity) aria-disabled:not-data-[status=pending]:shadow-none data-[status=pending]:cursor-progress',
+    'aria-disabled:cursor-not-allowed aria-disabled:active:translate-y-0 aria-disabled:active:scale-100 aria-disabled:not-data-[status=pending]:opacity-(--disabled-opacity) aria-disabled:not-data-[status=pending]:shadow-none data-[status=pending]:cursor-progress',
     // Opacity would dim the focus ring too (2.66:1 in light): with the keyboard on it, the key
     // keeps its full opacity, so the ring holds its contrast, and dims its label instead.
     'aria-disabled:not-data-[status=pending]:focus-visible:text-muted-foreground aria-disabled:not-data-[status=pending]:focus-visible:opacity-100',
     // Release springs back; press sinks fast.
-    'origin-(--interaction-transform-origin) transition-[translate,scale,box-shadow,filter,background-color,color] duration-(--motion-spring-duration) ease-(--motion-spring)',
-    // Under reduced motion the press keeps its shadow and brightness and does not travel.
+    'origin-(--interaction-transform-origin) transition-[translate,scale,border-color,background-color,color] duration-(--motion-spring-duration) ease-(--motion-spring)',
+    // Under reduced motion the press keeps its surface contrast and does not travel.
     'motion-safe:active:translate-y-(--interaction-press-translate) motion-safe:active:scale-(--interaction-press-scale) active:duration-(--motion-press-duration) active:ease-(--motion-ease-out)',
-    // Hover raises brightness. A lift and a grow come only from an opt-in Buttons profile (the
-    // tokens are 0 px and 1 otherwise); a button inside an effect leaves its transform to the effect.
-    'hover:brightness-[1.12] active:brightness-100 motion-safe:not-data-effect:not-aria-disabled:hover:not-active:translate-y-(--interaction-hover-translate) motion-safe:not-data-effect:not-aria-disabled:hover:not-active:scale-(--interaction-hover-scale)',
+    // A lift and a grow come only from an opt-in Buttons profile (the tokens are 0 px and 1
+    // otherwise); a button inside an effect leaves its transform to the effect.
+    'motion-safe:not-data-effect:not-aria-disabled:hover:not-active:translate-y-(--interaction-hover-translate) motion-safe:not-data-effect:not-aria-disabled:hover:not-active:scale-(--interaction-hover-scale)',
     'focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-solid focus-visible:outline-focus-ring',
     'disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) disabled:shadow-none',
     'aria-invalid:outline-2 aria-invalid:outline-offset-2 aria-invalid:outline-destructive',
@@ -61,13 +57,15 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: `${finishLayerClass} bg-primary bg-[linear-gradient(color-mix(in_oklab,var(--primary),var(--highlight-color)_22%),var(--primary))] text-primary-foreground shadow-[inset_0_1px_0_color-mix(in_oklab,var(--highlight-color)_45%,transparent),var(--edge-shade),0_calc(8px*var(--drop-y))_calc(20px*var(--drop-blur))_calc(-8px*var(--shadow-blur-scale))_oklch(from_var(--primary-drop)_l_c_h/calc(alpha*var(--drop-alpha)))] [--button-ink:color-mix(in_oklab,var(--highlight-color)_55%,transparent)] [--button-plinth:color-mix(in_oklab,var(--primary),var(--shadow-color)_50%)] [--button-status-ink:currentColor] active:shadow-[inset_0_1px_3px_color-mix(in_oklab,var(--shadow-color)_35%,transparent),0_2px_8px_-4px_oklch(from_var(--primary-drop)_l_c_h/calc(alpha*0.82*var(--drop-alpha)))]`,
-        destructive: `${finishLayerClass} bg-destructive bg-[linear-gradient(color-mix(in_oklab,var(--destructive),var(--highlight-color)_16%),var(--destructive))] text-destructive-foreground shadow-[inset_0_1px_0_color-mix(in_oklab,var(--highlight-color)_32%,transparent),var(--edge-shade),0_calc(8px*var(--drop-y))_calc(20px*var(--drop-blur))_calc(-10px*var(--shadow-blur-scale))_oklch(from_var(--destructive-drop)_l_c_h/calc(alpha*var(--drop-alpha)))] [--button-glow:var(--destructive)] [--button-ink:color-mix(in_oklab,var(--highlight-color)_45%,transparent)] [--button-plinth:color-mix(in_oklab,var(--destructive),var(--shadow-color)_50%)] [--button-status-ink:currentColor] active:shadow-[inset_0_1px_3px_color-mix(in_oklab,var(--shadow-color)_35%,transparent)]`,
-        outline: `${finishLayerClass} bg-transparent text-foreground shadow-(--control-shadow) hover:bg-foreground/5 active:shadow-(--control-shadow-press) aria-disabled:hover:bg-transparent`,
-        secondary: `${finishLayerClass} bg-[linear-gradient(var(--control-top),var(--control-bottom))] text-foreground shadow-(--control-shadow) active:shadow-(--control-shadow-press)`,
+        default:
+          'border border-transparent bg-primary text-primary-foreground shadow-none not-aria-disabled:hover:bg-[color-mix(in_oklab,var(--primary)_90%,var(--foreground))] not-aria-disabled:active:bg-[color-mix(in_oklab,var(--primary)_84%,var(--foreground))] [--button-ink:color-mix(in_oklab,var(--highlight-color)_35%,transparent)] [--button-plinth:color-mix(in_oklab,var(--primary),var(--shadow-color)_50%)] [--button-status-ink:currentColor]',
+        destructive:
+          'border border-transparent bg-destructive text-destructive-foreground shadow-none not-aria-disabled:hover:bg-[color-mix(in_oklab,var(--destructive)_88%,var(--foreground))] not-aria-disabled:active:bg-[color-mix(in_oklab,var(--destructive)_80%,var(--foreground))] [--button-glow:var(--destructive)] [--button-ink:color-mix(in_oklab,var(--highlight-color)_35%,transparent)] [--button-plinth:color-mix(in_oklab,var(--destructive),var(--shadow-color)_50%)] [--button-status-ink:currentColor]',
+        outline: `${finishLayerClass} bg-transparent text-foreground shadow-none hover:bg-foreground/6 active:bg-foreground/10 aria-disabled:hover:bg-transparent aria-disabled:active:bg-transparent`,
+        secondary: `${finishLayerClass} bg-secondary text-secondary-foreground shadow-none not-aria-disabled:hover:bg-[color-mix(in_oklab,var(--secondary)_88%,var(--foreground))] not-aria-disabled:active:bg-[color-mix(in_oklab,var(--secondary)_82%,var(--foreground))]`,
         ghost:
-          'text-foreground hover:bg-foreground/7 active:bg-foreground/10 aria-disabled:hover:bg-transparent aria-disabled:active:bg-transparent',
-        link: 'text-primary underline-offset-4 hover:underline active:translate-y-0 active:scale-100 aria-disabled:hover:no-underline',
+          'text-foreground shadow-none hover:bg-foreground/7 active:bg-foreground/10 aria-disabled:hover:bg-transparent aria-disabled:active:bg-transparent',
+        link: 'text-primary shadow-none underline-offset-4 hover:underline active:translate-y-0 active:scale-100 aria-disabled:hover:no-underline',
       },
       size: {
         default: 'min-h-(--control-height) px-4 py-2 has-[>svg]:px-3',
@@ -87,10 +85,9 @@ const buttonVariants = cva(
         ripple: 'isolate',
         sheen: 'isolate',
         glow: 'isolate',
-        // The key sits on a 4 px plinth and sinks 3 px into it; the plinth shadow shrinks by the
-        // same distance, so its bottom edge stays still.
+        // The key sits on a 3 px plinth and sinks into it with crisp flat contrast (no drop blur).
         depth:
-          'shadow-[var(--edge-highlight),0_4px_0_var(--button-plinth),0_10px_18px_-8px_color-mix(in_oklab,var(--shadow-color)_60%,transparent)] active:scale-100 active:shadow-[var(--edge-highlight),0_1px_0_var(--button-plinth),0_3px_6px_-3px_color-mix(in_oklab,var(--shadow-color)_60%,transparent)] motion-safe:active:translate-y-0.75',
+          'shadow-[0_3px_0_var(--button-plinth)] active:scale-100 active:shadow-[0_1px_0_var(--button-plinth)] motion-safe:active:translate-y-0.75',
       },
     },
     defaultVariants: {
@@ -243,7 +240,7 @@ function ButtonFeedbackLayers({
           ref={glowRef}
           aria-hidden="true"
           data-slot="button-glow"
-          className="pointer-events-none absolute inset-0 z-(--layer-below) rounded-[inherit] opacity-0 shadow-[0_0_0_1.5px_var(--button-glow),0_0_18px_2px_var(--button-glow)]"
+          className="pointer-events-none absolute inset-0 z-(--layer-below) rounded-[inherit] opacity-0 shadow-[0_0_0_1.5px_var(--button-glow)]"
         />
       ) : null}
     </>
@@ -523,7 +520,7 @@ function ButtonStatusContent({
         aria-hidden="true"
         data-slot="button-status-ring"
         data-animation-engine={engine}
-        className="pointer-events-none absolute inset-0 z-(--layer-below) rounded-[inherit] opacity-0 shadow-[0_0_0_1.5px_var(--button-status-tone),0_0_16px_1px_color-mix(in_oklab,var(--button-status-tone)_calc(var(--glow)*140%),transparent)] in-data-[status=error]:opacity-100"
+        className="pointer-events-none absolute inset-0 z-(--layer-below) rounded-[inherit] opacity-0 shadow-[0_0_0_1.5px_var(--button-status-tone)] in-data-[status=error]:opacity-100"
       />
       <span
         data-slot="button-status"

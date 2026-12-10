@@ -83,10 +83,10 @@ export function useJobsDeepLink({
     actions.current.openQueue();
   });
 
-  useEffect(() => {
-    if (!isQueueOpen) setQueueLink(null);
-  }, [isQueueOpen]);
+  if (!isQueueOpen && queueLink !== null) {
+    setQueueLink(null);
+  }
 
   const clearQueueLink = useCallback(() => setQueueLink(null), []);
-  return { queueLink, clearQueueLink };
+  return { queueLink: isQueueOpen ? queueLink : null, clearQueueLink };
 }

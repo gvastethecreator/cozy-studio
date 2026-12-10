@@ -51,7 +51,7 @@ export const StyleAdvancedControlsPanel: React.FC<StyleAdvancedControlsPanelProp
   return (
     <div
       data-style-advanced-controls
-      className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-2 shadow-lg shadow-black/35"
+      className="min-w-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-2 shadow-lg shadow-black/35"
     >
       <div className="space-y-2">
         {selectedStyles.map((slot, index) => {
@@ -83,7 +83,7 @@ export const StyleAdvancedControlsPanel: React.FC<StyleAdvancedControlsPanelProp
                   aria-pressed={enabled}
                   className={`flex h-7 shrink-0 items-center gap-1 rounded-[var(--wb-radius)] border px-2 text-[length:var(--wbp-label)] font-semibold tracking-normal transition-colors ${
                     enabled
-                      ? 'border-emerald-400/2 bg-emerald-500/14 text-[color:var(--wb-success)] '
+                      ? 'border-emerald-400/30 bg-emerald-500/14 text-[color:var(--wb-success)] '
                       : 'border-[color:var(--wb-line)] bg-white/7 text-[color:var(--wb-muted)]'
                   }`}
                 >

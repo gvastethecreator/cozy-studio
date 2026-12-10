@@ -102,11 +102,12 @@ function workspaceReducer(state: WorkspaceState, action: WorkspaceAction): Works
     }
     case 'REORDER': {
       const byId = new Map(state.workspaces.map((workspace) => [workspace.id, workspace]));
+      const orderedIds = new Set(action.ids);
       return {
         ...state,
         workspaces: [
           ...action.ids.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : [])),
-          ...state.workspaces.filter((workspace) => !action.ids.includes(workspace.id)),
+          ...state.workspaces.filter((workspace) => !orderedIds.has(workspace.id)),
         ],
       };
     }

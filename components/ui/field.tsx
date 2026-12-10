@@ -330,21 +330,48 @@ function Field({
     }
     return cancel;
   }, [apply, cancel, disabled]);
+  const onFieldChange = React.useEffectEvent(() => {
+    sync();
+    if (revealed) snapshot();
+    if (validationMode === 'onChange' || (validationMode === 'onSubmit' && submitted.current))
+      run(true);
+  });
+  const onFieldBlur = React.useEffectEvent((event: FocusEvent) => {
+    const node = root.current;
+    if (node && event.relatedTarget instanceof Node && node.contains(event.relatedTarget)) return;
+    setTouched(true);
+    if (validationMode === 'onBlur') run();
+  });
+  const onFieldSubmit = React.useEffectEvent((event: Event) => {
+    submitted.current = true;
+    if (run()) {
+      event.preventDefault();
+      validControl()?.reportValidity();
+    }
+  });
+  const onFieldInvalid = React.useEffectEvent((event: Event, first: boolean) => {
+    const node = root.current;
+    if (node && event.target instanceof Node && node.contains(event.target)) {
+      setRevealed(true);
+      snapshot();
+    }
+    if (first && validationMode === 'onSubmit') run();
+  });
+  const onFieldReset = React.useEffectEvent(() => {
+    cancel();
+    apply(null);
+    submitted.current = false;
+    setRevealed(false);
+    setTouched(false);
+    queueMicrotask(() => {
+      initial.current = read();
+      sync();
+    });
+  });
   React.useEffect(() => {
     const node = root.current;
     const form = getForm();
-    if (!node) return;
-    const change = () => {
-      sync();
-      if (revealed) snapshot();
-      if (validationMode === 'onChange' || (validationMode === 'onSubmit' && submitted.current))
-        run(true);
-    };
-    const blur = (event: FocusEvent) => {
-      if (event.relatedTarget instanceof Node && node.contains(event.relatedTarget)) return;
-      setTouched(true);
-      if (validationMode === 'onBlur') run();
-    };
+    if (!node) return () => {};
     let submitAttempt = false;
     const markAttempt = () => {
       if (submitAttempt) return false;
@@ -355,47 +382,37 @@ function Field({
       submitted.current = true;
       return true;
     };
+    const change = () => onFieldChange();
+    const blur = (event: FocusEvent) => onFieldBlur(event);
     const submit = (event: Event) => {
       markAttempt();
-      if (run()) {
-        event.preventDefault();
-        validControl()?.reportValidity();
-      }
+      onFieldSubmit(event);
     };
     const invalidEvent = (event: Event) => {
       const first = markAttempt();
-      if (event.target instanceof Node && node.contains(event.target)) {
-        setRevealed(true);
-        snapshot();
-      }
-      if (first && validationMode === 'onSubmit') run();
+      onFieldInvalid(event, first);
     };
-    const reset = () => {
-      cancel();
-      apply(null);
-      submitted.current = false;
-      setRevealed(false);
-      setTouched(false);
-      queueMicrotask(() => {
-        initial.current = read();
-        sync();
-      });
-    };
+    const reset = () => onFieldReset();
+    const invalidTarget = form ?? node;
     node.addEventListener('input', change);
     node.addEventListener('change', change);
     node.addEventListener('focusout', blur);
-    (form ?? node).addEventListener('invalid', invalidEvent, true);
-    form?.addEventListener('submit', submit, true);
-    form?.addEventListener('reset', reset);
+    invalidTarget.addEventListener('invalid', invalidEvent, true);
+    if (form) {
+      form.addEventListener('submit', submit, true);
+      form.addEventListener('reset', reset);
+    }
     return () => {
       node.removeEventListener('input', change);
       node.removeEventListener('change', change);
       node.removeEventListener('focusout', blur);
-      (form ?? node).removeEventListener('invalid', invalidEvent, true);
-      form?.removeEventListener('submit', submit, true);
-      form?.removeEventListener('reset', reset);
+      invalidTarget.removeEventListener('invalid', invalidEvent, true);
+      if (form) {
+        form.removeEventListener('submit', submit, true);
+        form.removeEventListener('reset', reset);
+      }
     };
-  }, [apply, cancel, getForm, read, run, sync, validationMode, revealed, snapshot]);
+  }, [getForm]);
   const interaction = React.useMemo(
     () => ({
       dirty: controlledDirty ?? dirty,

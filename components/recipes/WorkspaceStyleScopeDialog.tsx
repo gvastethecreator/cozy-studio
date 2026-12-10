@@ -184,18 +184,22 @@ export function WorkspaceStyleScopeDialog({
   const missingPackIds = [
     ...new Set(draft.map((ref) => ref.packId).filter((id) => !installedIds.has(id))),
   ];
+  const suggestedPackSet = useMemo(() => new Set(suggestedPackIds), [suggestedPackIds]);
   const renderPacks = (list: readonly StylePackSummary[]) => (
     <ul className="grid gap-1.5">
-      {list.map((pack) => (
-        <PackRow
-          key={pack.id}
-          pack={pack}
-          scope={draft}
-          suggested={suggestedPackIds.includes(pack.id)}
-          initiallyOpen={suggestedPackIds.includes(pack.id)}
-          onChange={setDraft}
-        />
-      ))}
+      {list.map((pack) => {
+        const isSuggested = suggestedPackSet.has(pack.id);
+        return (
+          <PackRow
+            key={pack.id}
+            pack={pack}
+            scope={draft}
+            suggested={isSuggested}
+            initiallyOpen={isSuggested}
+            onChange={setDraft}
+          />
+        );
+      })}
     </ul>
   );
 

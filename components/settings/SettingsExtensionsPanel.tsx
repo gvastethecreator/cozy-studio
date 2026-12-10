@@ -3,15 +3,32 @@ import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { CozyLoader as LoaderCircle } from '../CozyMascot';
 import {
+  IconCameraFilled as Camera,
+  IconClockFilled as Clock,
+  IconCube3dSphere as Sphere3d,
+  IconDatabaseFilled as Database,
+  IconLayoutGridFilled as ViewGrid,
+  IconMicroscope as Microscope,
+  IconMovieFilled as Movie,
+  IconPlayerPlayFilled as Play,
+  IconPuzzleFilled as Puzzle,
   IconRefresh as RefreshCw,
   IconSearchFilled as Search,
   IconTrashFilled as Trash,
+  IconUserFilled as User,
+  IconUsersGroup as Community,
+  IconWandFilled as MagicWand,
 } from '@tabler/icons-react';
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { useT } from '../../lib/i18n';
 import { AnimatePresence, MotionDiv } from '../../lib/gsapMotion';
 import type { ExtensionManifest } from '../../packages/shared/src/extensions';
-import { WORKFLOW_MODULES, type WorkflowModuleId } from '../../packages/shared/src/workflowModules';
+import {
+  WORKFLOW_MODULES,
+  type WorkflowModule,
+  type WorkflowModuleId,
+} from '../../packages/shared/src/workflowModules';
+import { SettingsInfo } from './SettingsLayout';
 import {
   getEditableStudioSettings,
   updateEditableStudioSettings,
@@ -136,8 +153,254 @@ function InstalledPacksSection({
 /**
  */
 
-/** Turns optional workflow modules on or off; the change applies after a reload (ADR 0011). */
-/** Workflow modules on/off; a change applies after a reload. */
+const FEATURE_ICONS: Record<string, typeof Puzzle> = {
+  remaster: MagicWand,
+  'visual-perception': Sphere3d,
+  'character-lab': Community,
+  'character-sheet': User,
+  camera: Camera,
+  cinematic: Movie,
+  timeline: Clock,
+  'animation-sequence': Play,
+  spritesheet: ViewGrid,
+  'sprite-atlas': Database,
+};
+
+function isDefaultOffModule(workflowModule: WorkflowModule): boolean {
+  return Boolean(workflowModule.defaultOff);
+}
+
+type RegisteredWorkflowModule = (typeof WORKFLOW_MODULES)[number];
+
+function featureTooltipText(workflowModule: WorkflowModule): string {
+  if (isDefaultOffModule(workflowModule)) {
+    return `${workflowModule.description} Starts disabled by default. Turn it on and reload Studio to enable its workspace and Settings.`;
+  }
+  return `${workflowModule.description} Turning this off hides its workflows without removing existing jobs or Library images.`;
+}
+
+function FeatureStatusPill({ enabled }: { enabled: boolean }) {
+  return (
+    <span
+      className={`inline-flex h-5 shrink-0 items-center gap-1.5 rounded-[var(--wb-radius)] border px-1.5 text-[11px] font-semibold ${
+        enabled
+          ? 'border-emerald-500/25 bg-emerald-500/12 text-[color:var(--wb-success)]'
+          : 'border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] text-[color:var(--wb-muted)]'
+      }`}
+    >
+      <span
+        className={`size-1.5 rounded-full ${enabled ? 'bg-emerald-400' : 'bg-zinc-400'}`}
+        aria-hidden="true"
+      />
+      {enabled ? 'Enabled' : 'Disabled'}
+    </span>
+  );
+}
+
+function FeatureCard({
+  workflowModule,
+  enabled,
+  switchDisabled,
+  onToggle,
+}: {
+  workflowModule: WorkflowModule;
+  enabled: boolean;
+  switchDisabled: boolean;
+  onToggle: (nextChecked: boolean) => void;
+}) {
+  const switchId = useId();
+  const Icon = FEATURE_ICONS[workflowModule.id] ?? Puzzle;
+  const tooltip = featureTooltipText(workflowModule);
+
+  return (
+    <article
+      data-workflow-module={workflowModule.id}
+      className={`flex flex-col gap-3 rounded-[var(--wb-radius)] border p-3.5 transition-colors ${
+        enabled
+          ? 'border-[color:var(--wb-line)] bg-[color:var(--wb-panel)]'
+          : 'border-[color:var(--wb-line)] bg-[color:var(--wb-well)]'
+      }`}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-2.5">
+          <span
+            className={`inline-grid size-9 shrink-0 place-items-center rounded-[calc(var(--wb-radius)+2px)] border ${
+              enabled
+                ? 'border-transparent bg-[color:var(--accent-tint)] text-[color:var(--wb-ink)]'
+                : 'border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] text-[color:var(--wb-muted)]'
+            }`}
+            aria-hidden="true"
+          >
+            <Icon width={17} height={17} />
+          </span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1">
+              <label
+                htmlFor={switchId}
+                className="cursor-pointer text-sm leading-snug font-semibold text-[color:var(--wb-ink)]"
+              >
+                {workflowModule.title}
+              </label>
+              <SettingsInfo text={tooltip} label={workflowModule.title} />
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+              <FeatureStatusPill enabled={enabled} />
+              {isDefaultOffModule(workflowModule) ? (
+                <span className="text-[11px] text-[color:var(--wb-muted)]">Optional add-on</span>
+              ) : null}
+            </div>
+          </div>
+        </div>
+        <Switch
+          id={switchId}
+          className="mt-0.5 shrink-0"
+          aria-label={`${workflowModule.title} on`}
+          checked={enabled}
+          disabled={switchDisabled}
+          onCheckedChange={onToggle}
+        />
+      </div>
+
+      <p className="text-xs leading-relaxed text-[color:var(--wb-muted)]">
+        {workflowModule.description}
+      </p>
+
+      ) : null}
+    </article>
+  );
+}
+
+/** Turns optional Studio features and workflow modules on or off; changes apply after a reload (ADR 0011). */
+export function WorkflowModulesPanel() {
+  const [needsReload, setNeedsReload] = useState(false);
+  const [disabled, setDisabled] = useState<WorkflowModuleId[] | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<'all' | 'enabled' | 'disabled'>('all');
+
+  useEffect(() => {
+    getEditableStudioSettings()
+      .then((settings) => setDisabled(settings.disabledWorkflowModules))
+      .catch((reason: unknown) => setError(errorText(reason)));
+  }, []);
+
+  const toggle = async (id: WorkflowModuleId, enabled: boolean) => {
+    if (!disabled) return;
+    const next = enabled ? disabled.filter((item) => item !== id) : [...disabled, id];
+    setSaving(true);
+    setError(null);
+    try {
+      const saved = await updateEditableStudioSettings({ disabledWorkflowModules: next });
+      setDisabled(saved.disabledWorkflowModules);
+      setNeedsReload(true);
+    } catch (reason) {
+      setError(errorText(reason));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const orderedModules = useMemo<RegisteredWorkflowModule[]>(
+    () =>
+      [...WORKFLOW_MODULES].sort(
+        (left, right) => Number(isDefaultOffModule(right)) - Number(isDefaultOffModule(left)),
+      ),
+    [],
+  );
+
+  const isModuleEnabled = (id: WorkflowModuleId) => (disabled ? !disabled.includes(id) : true);
+  const enabledCount = orderedModules.filter((item) => isModuleEnabled(item.id)).length;
+  const disabledCount = orderedModules.length - enabledCount;
+  const visibleModules = orderedModules.filter((item) => {
+    if (filter === 'enabled') return isModuleEnabled(item.id);
+    if (filter === 'disabled') return !isModuleEnabled(item.id);
+    return true;
+  });
+
+  return (
+    <section className="grid gap-3.5" aria-label="Studio features and workflow modules">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs leading-relaxed text-[color:var(--wb-muted)]">
+          Discover, enable, or hide optional Studio features.{' '}
+          <span className="font-medium text-[color:var(--wb-ink)]">Create</span> and{' '}
+          <span className="font-medium text-[color:var(--wb-ink)]">Styles</span> stay active.
+        </p>
+        <div
+          className="flex flex-wrap items-center gap-1.5"
+          role="group"
+          aria-label="Filter features"
+        >
+          {(
+            [
+              ['all', `All (${orderedModules.length})`],
+              ['enabled', `Enabled (${enabledCount})`],
+              ['disabled', `Disabled (${disabledCount})`],
+            ] as const
+          ).map(([id, label]) => (
+            <Button
+              key={id}
+              type="button"
+              variant="secondary"
+              size="xs"
+              aria-pressed={filter === id}
+              className="font-normal aria-pressed:bg-[color:var(--accent-tint)] aria-pressed:font-semibold"
+              onClick={() => setFilter(id)}
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
+      </div>
+
+      {needsReload ? (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--wb-radius)] border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5"
+        >
+          <span className="text-xs font-medium text-[color:var(--wb-ink)]">
+            Reload Studio to apply feature changes.
+          </span>
+          <Button
+            variant="secondary"
+            size="sm"
+            type="button"
+            onClick={() => window.location.reload()}
+          >
+            <RefreshCw className="size-3.5" aria-hidden="true" />
+            Reload now
+          </Button>
+        </div>
+      ) : null}
+
+      {error ? (
+        <p role="alert" className="text-xs text-[color:var(--wb-danger)]">
+          {error}
+        </p>
+      ) : null}
+
+      {visibleModules.length === 0 ? (
+        <p
+          role="status"
+          className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-4 text-xs text-[color:var(--wb-muted)]"
+        >
+          No {filter} features right now.
+        </p>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {visibleModules.map((workflowModule) => (
+            <FeatureCard
+              key={workflowModule.id}
+              workflowModule={workflowModule}
+              enabled={isModuleEnabled(workflowModule.id)}
+              switchDisabled={!disabled || saving}
+              onToggle={(nextChecked) => void toggle(workflowModule.id, nextChecked)}
+            />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
 
 /** Unlocks a private pack hub with the link and password its owner shared. */
 function PrivateHubSection({ onChanged }: { onChanged: () => Promise<void> }) {
@@ -610,14 +873,36 @@ export function SettingsExtensionsPanel() {
       />
     );
 
+  const installedStyleCount = (installed?.extensions ?? []).reduce(
+    (total, item) => total + item.stylePack.presetCount,
+    0,
+  );
+
   return (
     <div className="grid gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h3 className="text-sm font-semibold">Style packs</h3>
-          <p className="mt-1 text-xs studio-muted">
-            Packs add the styles you pick in Styles and Create. Open a pack to see its styles.
-          </p>
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[color:var(--wb-line)] pb-3">
+        <div className="grid gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs leading-relaxed text-[color:var(--wb-muted)]">
+              Packs add the styles you pick in Styles and Create. Open a pack to inspect or manage
+              its styles.
+            </span>
+          </div>
+          {installed ? (
+            <div className="flex flex-wrap items-center gap-2 text-[11px]">
+              <span className="inline-flex h-5 items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 font-medium text-[color:var(--wb-ink)]">
+                {formatCount(installed.extensions.length, 'pack', 'packs')} installed
+              </span>
+              <span className="inline-flex h-5 items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 font-medium text-[color:var(--wb-muted)]">
+                {formatCount(installedStyleCount, 'style', 'styles')}
+              </span>
+              {updateCount > 0 ? (
+                <span className="inline-flex h-5 items-center rounded-[var(--wb-radius)] border border-amber-500/25 bg-amber-500/12 px-2 font-semibold text-[color:var(--wb-warning)]">
+                  {formatCount(updateCount, 'update', 'updates')} ready
+                </span>
+              ) : null}
+            </div>
+          ) : null}
         </div>
         <Button
           variant="secondary"
@@ -675,7 +960,7 @@ export function SettingsExtensionsPanel() {
             transition={{ duration: 0.15 }}
             className="grid gap-4"
           >
-            <div className="sticky top-0 z-10 grid gap-3 bg-[color:var(--wb-panel)] py-2">
+            <div className="sticky top-0 z-10 grid gap-3 bg-[color:var(--card)] py-2">
               <nav aria-label="Pack sections" className="flex flex-wrap gap-2">
                 {(
                   [

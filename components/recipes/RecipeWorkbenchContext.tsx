@@ -1,5 +1,9 @@
 import { Button } from '@/components/ui/button';
-import { RecipeWorkbenchContext, type WorkflowPrompt } from './recipeWorkbenchContextState';
+import {
+  RecipeWorkbenchContext,
+  RecipeWorkbenchResultsContext,
+  type WorkflowPrompt,
+} from './recipeWorkbenchContextState';
 import React, { useContext, useEffect, useLayoutEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -13,7 +17,7 @@ export function RecipeControls({
   const context = useContext(RecipeWorkbenchContext);
   const target = compact ? context.compactControls : context.controls;
   return target
-    ? createPortal(<section className="recipe-controls">{children}</section>, target)
+    ? createPortal(<section className="recipe-controls min-w-0">{children}</section>, target)
     : children;
 }
 
@@ -67,12 +71,17 @@ export function RecipeSidePanel({ children }: { children: React.ReactNode }) {
 }
 
 export function RecipeResults() {
-  return <>{useContext(RecipeWorkbenchContext).results ?? null}</>;
+  const split = useContext(RecipeWorkbenchResultsContext);
+  const legacy = useContext(RecipeWorkbenchContext);
+  return <>{(split ? split.results : legacy.results) ?? null}</>;
 }
 
 /** Keep the editor mounted when viewing results so its local draft and canvas survive. */
 export function RecipeEditor({ label, children }: { label: string; children: React.ReactNode }) {
-  const { results, latestResultId } = useContext(RecipeWorkbenchContext);
+  const split = useContext(RecipeWorkbenchResultsContext);
+  const legacy = useContext(RecipeWorkbenchContext);
+  const results = split ? split.results : legacy.results;
+  const latestResultId = split ? split.latestResultId : legacy.latestResultId;
   const [selected, setSelected] = useState<'editor' | 'results'>('editor');
   const previousResult = useRef(latestResultId);
   const id = useId();
@@ -82,7 +91,7 @@ export function RecipeEditor({ label, children }: { label: string; children: Rea
   }, [latestResultId]);
 
   return (
-    <div className="recipe-editor">
+    <div className="recipe-editor min-w-0">
       <div className="recipe-stage-tabs" role="tablist" aria-label="Workflow view">
         {(['editor', 'results'] as const).map((view) => (
           <button
@@ -117,7 +126,7 @@ export function RecipeEditor({ label, children }: { label: string; children: Rea
         id={`${id}-editor`}
         role="tabpanel"
         aria-labelledby={`${id}-editor-tab`}
-        className="recipe-editor-content"
+        className="recipe-editor-content min-w-0"
         hidden={selected !== 'editor'}
       >
         {children}
@@ -126,7 +135,7 @@ export function RecipeEditor({ label, children }: { label: string; children: Rea
         id={`${id}-results`}
         role="tabpanel"
         aria-labelledby={`${id}-results-tab`}
-        className="recipe-editor-content"
+        className="recipe-editor-content min-w-0"
         hidden={selected !== 'results'}
       >
         {results}
@@ -192,14 +201,15 @@ export function RecipeOptionsPanel({
           hidden={!open}
           inert={!open}
           tabIndex={-1}
-          className="recipe-detail-section"
+          className="recipe-detail-section min-w-0"
         >
           <div className="create-side-panel-head">
-            <strong>{title}</strong>
+            <strong className="min-w-0 truncate">{title}</strong>
             <Button
               variant="ghost"
               type="button"
               aria-label={`Close ${title.toLowerCase()}`}
+              className="shrink-0"
               onClick={() => {
                 setOpen(false);
                 triggerRef.current?.focus();

@@ -127,7 +127,8 @@ describe('HeaderToolbar chrome', () => {
     expect(nav.contains(screen.getByRole('button', { name: 'Workflow: Default' }))).toBe(false);
     expect(screen.queryByRole('button', { name: /change provider/i })).toBeNull();
     expect(nav.contains(screen.getByRole('button', { name: /open jobs/i }))).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Expand navigation labels' }));
+    expect(nav.contains(screen.getByRole('button', { name: 'Jobs' }))).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }));
     expect(nav.getAttribute('data-expanded')).toBe('true');
     expect(localStorage.getItem('cozy-studio-navigation-expanded')).toBe('true');
     expect(document.querySelector('.studio-toolbar-shell.studio-bar')).toBeTruthy();
@@ -145,12 +146,12 @@ describe('HeaderToolbar chrome', () => {
     expect(document.documentElement.getAttribute('data-theme')).toBe('paper');
   });
 
-  it('opens Help and Archive directly from navigation', () => {
+  it('opens Help and Trash directly from navigation', () => {
     const onOpenOnboarding = vi.fn();
     const onOpenTrash = vi.fn();
     renderHeader({ onOpenOnboarding, onOpenTrash });
     fireEvent.click(screen.getByRole('button', { name: 'Open help and setup' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Open archived images' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open trash' }));
     expect(onOpenOnboarding).toHaveBeenCalledOnce();
     expect(onOpenTrash).toHaveBeenCalledOnce();
   });

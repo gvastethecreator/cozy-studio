@@ -25,6 +25,15 @@ function preloadStudioViewportPlan(plan: RoutePreloadPlan) {
 
 // Workspace width of a 2400px window after the rail and gutters.
 const ULTRAWIDE_WORKSPACE_WIDTH = 2280;
+let lastMeasuredWorkspaceWidth: number | null = null;
+
+function readInitialWorkspaceWidth() {
+  if (lastMeasuredWorkspaceWidth !== null) return lastMeasuredWorkspaceWidth;
+  if (typeof window !== 'undefined' && window.innerWidth > 0) {
+    return Math.max(720, window.innerWidth - 72);
+  }
+  return 1280;
+}
 
 const StudioGenerationDockFallback: React.FC = () => (
   <div
@@ -79,12 +88,24 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
 }) => {
   const { reduceMotion, animationEngine } = useAnimationEngine();
   const workspaceRef = useRef<HTMLDivElement>(null);
-  const [workspaceWidth, setWorkspaceWidth] = useState(720);
+  const [workspaceWidth, setWorkspaceWidth] = useState(readInitialWorkspaceWidth);
   const context = useContext(RecipeWorkbenchContext);
   const [pane, setPane] = useState<'prompt' | 'workflow' | 'styles'>(
     workflowName ? 'workflow' : 'prompt',
   );
   const [panelExpanded, setPanelExpanded] = useState(false);
+  const [syncedRouteKey, setSyncedRouteKey] = useState(routeKey);
+  if (syncedRouteKey !== routeKey) {
+    setSyncedRouteKey(routeKey);
+    setPane(workflowName ? 'workflow' : 'prompt');
+    setPanelExpanded(false);
+  }
+  const paneRef = useRef(pane);
+  const panelExpandedRef = useRef(panelExpanded);
+  useLayoutEffect(() => {
+    paneRef.current = pane;
+    panelExpandedRef.current = panelExpanded;
+  }, [pane, panelExpanded]);
   const previousPane = useRef(pane);
   const catalogTrigger = useRef<HTMLElement | null>(null);
   const restoreControlsFocus = React.useCallback(
@@ -109,21 +130,18 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
     },
     [],
   );
-  const openStyles = React.useCallback(
-    (expanded = false) => {
-      if (expanded) previousPane.current = pane;
-      catalogTrigger.current =
-        document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      setPane('styles');
-      setPanelExpanded(expanded);
-    },
-    [pane],
-  );
+  const openStyles = React.useCallback((expanded = false) => {
+    if (expanded) previousPane.current = paneRef.current;
+    catalogTrigger.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setPane('styles');
+    setPanelExpanded(expanded);
+  }, []);
   const closeStyles = React.useCallback(() => {
-    setPane(panelExpanded ? previousPane.current : 'prompt');
+    setPane(panelExpandedRef.current ? previousPane.current : 'prompt');
     setPanelExpanded(false);
     restoreControlsFocus(catalogTrigger.current, true);
-  }, [panelExpanded, restoreControlsFocus]);
+  }, [restoreControlsFocus]);
   const layout =
     workspaceWidth >=
     (pane === 'styles' ? 1520 : routeKey === 'recipe-animation-sequence' ? 1380 : 1120)
@@ -136,17 +154,7 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
   // closes it again only if it opened on its own.
   const ultrawide = layout === 'wide' && workspaceWidth >= ULTRAWIDE_WORKSPACE_WIDTH;
   const autoOpenedStyles = useRef(false);
-  useEffect(() => {
-    if (ultrawide) {
-      if (pane !== 'prompt' || panelExpanded) return;
-      autoOpenedStyles.current = true;
-      setPane('styles');
-    } else if (autoOpenedStyles.current) {
-      autoOpenedStyles.current = false;
-      if (pane === 'styles' && !panelExpanded) setPane('prompt');
-    }
-    // Only a crossing of the ultrawide breakpoint opens or closes the column.
-  }, [ultrawide]);
+  const wasUltrawide = useRef(false);
   const promptHidden = panelExpanded || (layout !== 'wide' && pane !== 'prompt');
   const singlePane = layout === 'single' ? workspaceTab : null;
   const tabs = ['prompt', 'workflow', 'styles'] as const;
@@ -185,8 +193,25 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
     if (!element) return;
     const resize = () => {
       const width = element.clientWidth;
-      setWorkspaceWidth(width);
+      if (width > 0) {
+        lastMeasuredWorkspaceWidth = width;
+        setWorkspaceWidth((prev) => (prev === width ? prev : width));
+      }
       onNarrowChange?.(width < 720);
+      const isUltrawideNow = width >= ULTRAWIDE_WORKSPACE_WIDTH;
+      if (isUltrawideNow && !wasUltrawide.current) {
+        wasUltrawide.current = true;
+        if (paneRef.current === 'prompt' && !panelExpandedRef.current) {
+          autoOpenedStyles.current = true;
+          setPane('styles');
+        }
+      } else if (!isUltrawideNow && wasUltrawide.current) {
+        wasUltrawide.current = false;
+        if (autoOpenedStyles.current) {
+          autoOpenedStyles.current = false;
+          if (paneRef.current === 'styles' && !panelExpandedRef.current) setPane('prompt');
+        }
+      }
     };
     resize();
     const observer = new ResizeObserver(resize);
@@ -219,7 +244,7 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
         <div className="create-tray-stack" inert={singlePane === 'preview'}>
           {workflowName ? (
             <div
-              className="create-pane-switch"
+              className="create-pane-switch min-w-0"
               role="tablist"
               aria-label="Configure panel"
               inert={panelExpanded}
@@ -282,7 +307,11 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
               hidden={!workflowName || (layout !== 'wide' && !panelExpanded)}
             >
               {workflowName ? (
-                <div className="create-secondary-tabs" role="tablist" aria-label="Workflow panels">
+                <div
+                  className="create-secondary-tabs min-w-0"
+                  role="tablist"
+                  aria-label="Workflow panels"
+                >
                   {tabs
                     .filter((tab) => tab !== 'prompt')
                     .map((tab) => (
@@ -324,6 +353,7 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
                 variant="ghost"
                 type="button"
                 aria-label="Close controls panel"
+                className="shrink-0"
                 onClick={() => {
                   selectPane('prompt');
                   restoreControlsFocus();
@@ -334,7 +364,7 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
             </div>
             {workflowName && (
               <div
-                className="create-workflow-panel workbench-config custom-scrollbar"
+                className="create-workflow-panel workbench-config custom-scrollbar min-w-0"
                 role="tabpanel"
                 aria-label={`${workflowName} controls`}
                 hidden={pane !== 'workflow'}

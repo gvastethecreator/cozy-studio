@@ -69,6 +69,8 @@ export interface StudioGridSurfaceProps {
   };
 }
 
+const EMPTY_WORKSPACES: Workspace[] = [];
+
 export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
   libraryFilters,
   onLibraryFiltersChange,
@@ -76,7 +78,7 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
   onOpenJobs,
   activeWorkspaceId,
   activeWorkspaceAccent = null,
-  workspaces = [],
+  workspaces = EMPTY_WORKSPACES,
   allImages,
   imagesWithConfig,
   selectedImageIds,

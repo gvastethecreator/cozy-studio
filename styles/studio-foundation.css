@@ -310,7 +310,7 @@ react-scan-overlay,
 
   .dark
     :is(
-      [data-slot='button'],
+      [data-slot='button']:not([data-variant='outline']),
       [data-slot='input'],
       [data-slot='textarea'],
       [data-slot='select-trigger'],
@@ -328,6 +328,10 @@ react-scan-overlay,
       .cs-empty
     ):not([aria-invalid='true']) {
     border-color: transparent;
+  }
+
+  .dark [data-slot='button'][data-variant='outline']:not([aria-invalid='true']) {
+    border-color: color-mix(in oklab, var(--foreground) 18%, transparent);
   }
 
   .dark
@@ -373,9 +377,8 @@ react-scan-overlay,
 
   @media (prefers-reduced-motion: no-preference) {
     html:not([data-transition-type='route']) .studio-route-enter {
-      animation: studio-route-enter var(--studio-route-dur, 180ms) cubic-bezier(0.16, 1, 0.3, 1)
+      animation: studio-route-enter var(--studio-route-dur, 120ms) cubic-bezier(0.16, 1, 0.3, 1)
         both;
-      transform-origin: center;
     }
   }
   .studio-viewport-route {
@@ -412,34 +415,30 @@ react-scan-overlay,
       animation: none;
     }
     html[data-transition-type='route']::view-transition-old(studio-workbench) {
-      animation: studio-workbench-exit 120ms cubic-bezier(0.2, 0, 0, 1) both;
+      animation: studio-workbench-exit 100ms cubic-bezier(0.2, 0, 0, 1) both;
     }
     html[data-transition-type='route']::view-transition-new(studio-workbench) {
-      animation: studio-workbench-enter 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation: studio-workbench-enter 130ms cubic-bezier(0.16, 1, 0.3, 1) both;
     }
   }
 
   @keyframes studio-workbench-exit {
     to {
       opacity: 0;
-      transform: translate3d(calc(var(--studio-route-from-x) * -0.6), 0, 0);
     }
   }
   @keyframes studio-workbench-enter {
     from {
       opacity: 0;
-      transform: translate3d(var(--studio-route-from-x), 0, 0) scale(0.996);
     }
   }
 
   @keyframes studio-route-enter {
     from {
       opacity: 0;
-      transform: translate3d(var(--studio-route-from-x, 0px), 4px, 0) scale(0.996);
     }
     to {
       opacity: 1;
-      transform: translate3d(0, 0, 0) scale(1);
     }
   }
 
@@ -507,24 +506,18 @@ react-scan-overlay,
   @keyframes character-lab-panel-enter {
     from {
       opacity: 0;
-      transform: translateY(10px);
-      filter: blur(2px);
     }
     to {
       opacity: 1;
-      transform: translateY(0);
-      filter: blur(0);
     }
   }
 
   @keyframes character-lab-option-card-enter {
     from {
       opacity: 0;
-      transform: translateY(8px) scale(0.985);
     }
     to {
       opacity: 1;
-      transform: translateY(0) scale(1);
     }
   }
 

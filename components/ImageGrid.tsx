@@ -51,7 +51,6 @@ import {
   IconWand as Wand,
   IconSparklesFilled as Sparkles,
 } from '@tabler/icons-react';
-import { isWorkflowModuleEnabled } from '../lib/workflowModuleState';
 import { ImageActionsMenu } from './ImageActionsMenu';
 import { COMPARE_MAX_IMAGES } from './ImageComparison';
 import { ImageTagsMenu, ImageCollectionsMenu } from './ImageCollectionsMenu';
@@ -1035,7 +1034,7 @@ function useImageGrid(props: ImageGridProps) {
   const scrollRafRef = useRef<number | null>(null);
   const autoLoadPendingRef = useRef(false);
   const scrollTopRef = useRef(0);
-  const scrollViewportHeightRef = useRef(getViewportHeightSnapshot());
+  const scrollViewportHeightRef = useRef(900);
   const selectionAnchorIdRef = useRef<string | null>(null);
   const sortMenuId = React.useId();
   const viewportWidth = useSyncExternalStore(
@@ -1997,7 +1996,7 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
           tabIndex={-1}
           onScroll={handleScroll}
           style={{ overflowAnchor: 'none' }}
-          className={`custom-scrollbar relative min-h-0 flex-1 overflow-y-auto px-(--gutter) pt-(--gutter) ${barOpen ? 'pb-24' : 'pb-8'}`}
+          className={`custom-scrollbar relative min-h-0 flex-1 overflow-y-auto px-(--gutter) pt-(--gutter) ${barOpen ? 'pb-24' : 'pb-(--gutter)'}`}
         >
           <div ref={surfaceRef} className="library-grid-surface relative min-h-full">
             <ImageGridVirtualCells model={model} />
@@ -2644,9 +2643,9 @@ function ImageGridEmptyState({ model }: { model: ImageGridModel }) {
   const { catalogError, onRetryCatalog, isCatalogLoading } = model;
   const offline = catalogError === STUDIO_OFFLINE_MESSAGE;
   return (
-    <div className="flex min-h-0 flex-1 w-full items-center justify-center px-6 text-center">
+    <div className="flex min-h-0 flex-1 w-full items-center justify-center p-(--gutter) text-center">
       {catalogError ? (
-        <div className="max-w-md rounded-[var(--wb-radius)] border border-rose-500/2 bg-rose-950/20 p-4 text-sm text-[color:var(--wb-danger)] ">
+        <div className="max-w-md rounded-[var(--wb-radius)] border border-rose-500/20 bg-rose-950/20 p-4 text-sm text-[color:var(--wb-danger)] ">
           <div className="font-semibold">
             {offline ? t('library.offlineTitle') : t('library.catalogError')}
           </div>
@@ -2658,7 +2657,7 @@ function ImageGridEmptyState({ model }: { model: ImageGridModel }) {
               variant="ghost"
               type="button"
               onClick={onRetryCatalog}
-              className="mt-3 rounded-[var(--wb-radius)] border border-rose-300/2 px-3 py-1.5 text-xs font-bold tracking-normal text-[color:var(--wb-danger)]  hover:bg-rose-300/10"
+              className="mt-3 rounded-[var(--wb-radius)] border border-rose-300/20 px-3 py-1.5 text-xs font-bold tracking-normal text-[color:var(--wb-danger)]  hover:bg-rose-300/10"
             >
               {t('library.retry')}
             </Button>
@@ -2695,11 +2694,48 @@ function ImageGridVirtualCells({ model }: { model: ImageGridModel }) {
     visibleIndices,
   } = model;
 
+  const onRestoreSelected = model.onRestoreSelected;
+  const setPurgeConfirmIds = model.setPurgeConfirmIds;
+  const handleRestoreImage = useCallback(
+    (id: string) => {
+      void onRestoreSelected?.([id]);
+    },
+    [onRestoreSelected],
+  );
+  const handlePurgeImage = useCallback(
+    (id: string) => {
+      setPurgeConfirmIds([id]);
+    },
+    [setPurgeConfirmIds],
+  );
+  const trashWorkspaceFallbacks = useMemo(() => {
+    if (!model.isTrash) return null;
+    const map = new Map<
+      string,
+      { id: string; name: string; createdAt: number; accent: null; emoji: null }
+    >();
+    for (const image of sortedImages) {
+      const wsId = image.workspaceId || 'default';
+      if (!model.workspacesById.has(wsId) && !map.has(wsId)) {
+        map.set(wsId, {
+          id: wsId,
+          name: image.deletedWorkspaceName || wsId,
+          createdAt: 0,
+          accent: null,
+          emoji: null,
+        });
+      }
+    }
+    return map;
+  }, [model.isTrash, model.workspacesById, sortedImages]);
+
   return (
     <div ref={cellsRef} className="relative w-full" style={{ height: layout.totalHeight }}>
       {visibleIndices.map((index) => {
         const image = sortedImages[index];
         if (!image) return null;
+        const wsId = image.workspaceId || 'default';
+        const imageWorkspace = model.workspacesById.get(wsId) ?? trashWorkspaceFallbacks?.get(wsId);
         return (
           <div
             key={image.id}
@@ -2715,32 +2751,12 @@ function ImageGridVirtualCells({ model }: { model: ImageGridModel }) {
           >
             <ImageItem
               workspaceId={image.workspaceId || model.workspaceId}
-              imageWorkspace={(() => {
-                const wsId = image.workspaceId || 'default';
-                const live = model.workspacesById.get(wsId);
-                if (live) return live;
-                if (model.isTrash) {
-                  return {
-                    id: wsId,
-                    name: image.deletedWorkspaceName || wsId,
-                    createdAt: 0,
-                    accent: null,
-                    emoji: null,
-                  };
-                }
-                return undefined;
-              })()}
+              imageWorkspace={imageWorkspace}
               isAllWorkspaces={model.isAllWorkspaces}
               isTrash={model.isTrash}
               isAnalyzed={model.analyzedCatalogIds.has(image.id)}
-              onRestoreImage={
-                model.onRestoreSelected
-                  ? (id) => {
-                      void model.onRestoreSelected?.([id]);
-                    }
-                  : undefined
-              }
-              onPurgeImage={(id) => model.setPurgeConfirmIds([id])}
+              onRestoreImage={onRestoreSelected ? handleRestoreImage : undefined}
+              onPurgeImage={handlePurgeImage}
               image={image}
               isSelected={selectedImageIdSet.has(image.id)}
               onImageClick={onImageClick}

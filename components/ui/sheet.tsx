@@ -42,9 +42,11 @@ function useSheetState({
 }: SheetProps) {
   const [ownController] = React.useState(() => SheetPrimitive.createDialogController());
   const [ownSnap, setOwnSnap] = React.useState(defaultSnapPoint);
-  React.useLayoutEffect(() => {
+  const [wasOpen, setWasOpen] = React.useState(Boolean(open));
+  if (Boolean(open) !== wasOpen) {
+    setWasOpen(Boolean(open));
     if (open) setOwnSnap(defaultSnapPoint);
-  }, [open, defaultSnapPoint]);
+  }
   const active = snapPoint === undefined ? ownSnap : snapPoint;
   return {
     side,

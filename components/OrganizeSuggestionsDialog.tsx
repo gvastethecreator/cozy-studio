@@ -326,9 +326,10 @@ export function OrganizeSuggestionsDialog({
                   item.kind === 'manual' &&
                   item.name.toLocaleLowerCase() === group.collection.trim().toLocaleLowerCase(),
               );
+              const groupKey = `${group.collection}-${group.imageIds.join(',')}`;
               return (
                 <fieldset
-                  key={index}
+                  key={groupKey}
                   disabled={busy || saved || !!uncertainGroup}
                   className="studio-well p-3"
                 >

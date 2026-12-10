@@ -48,7 +48,7 @@ function EditorBackground({
 const VARIATION_HOLD_MS = 5000;
 
 /** "1 variation · ChatGPT · uses credits": what the variation runs on and what it spends. */
-export function describeVariation(
+function describeVariation(
   config: Pick<ImageGenerationConfig, 'batchCount'>,
   providerId: string,
   chatgptUsage: ChatgptUsageCopy | null,

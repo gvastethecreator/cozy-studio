@@ -352,8 +352,15 @@ export function organizeCatalogImages(
           name: string;
         }[]
       ).map(({ name }) => name);
-      const record = (byTag: Record<string, string[]>, from: string[], to: string[], id: string) =>
-        from.filter((tag) => !to.includes(tag)).forEach((tag) => (byTag[tag] ??= []).push(id));
+      const record = (
+        byTag: Record<string, string[]>,
+        from: string[],
+        to: string[],
+        id: string,
+      ) => {
+        const toSet = new Set(to);
+        from.filter((tag) => !toSet.has(tag)).forEach((tag) => (byTag[tag] ??= []).push(id));
+      };
       const rejected: string[] = [];
       let tagError = '';
       for (const id of imageIds) {
@@ -572,22 +579,29 @@ export function undoCatalogOrganize(
       ).map(({ name }) => name),
     );
     const setTags = database.query('UPDATE catalog_images SET tags = ? WHERE id = ?');
+    const addedByTag = Object.entries(changes.tags.added).map(
+      ([tag, imageIds]) => [tag, new Set(imageIds)] as const,
+    );
+    const removedByTag = Object.entries(changes.tags.removed).map(
+      ([tag, imageIds]) => [tag, new Set(imageIds)] as const,
+    );
     for (const [id, previous] of byId) {
-      let tags = [...previous];
-      for (const [tag, imageIds] of Object.entries(changes.tags.added)) {
-        if (!knownTags.has(tag) || !imageIds.includes(id) || !tags.includes(tag)) continue;
-        tags = tags.filter((value) => value !== tag);
+      const tagSet = new Set(previous);
+      for (const [tag, imageIdSet] of addedByTag) {
+        if (!knownTags.has(tag) || !imageIdSet.has(id) || !tagSet.has(tag)) continue;
+        tagSet.delete(tag);
         (result.tags.removed[tag] ??= []).push(id);
       }
-      for (const [tag, imageIds] of Object.entries(changes.tags.removed)) {
-        if (!knownTags.has(tag) || !imageIds.includes(id) || tags.includes(tag)) continue;
-        if (tags.length >= 32) {
+      for (const [tag, imageIdSet] of removedByTag) {
+        if (!knownTags.has(tag) || !imageIdSet.has(id) || tagSet.has(tag)) continue;
+        if (tagSet.size >= 32) {
           skipped.add(id);
           continue;
         }
-        tags.push(tag);
+        tagSet.add(tag);
         (result.tags.added[tag] ??= []).push(id);
       }
+      const tags = [...tagSet];
       if (tags.join('\n') !== previous.join('\n')) setTags.run(JSON.stringify(tags), id);
     }
     const timestamp = now();

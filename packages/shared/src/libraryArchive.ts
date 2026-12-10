@@ -108,90 +108,79 @@ const id = z.string().regex(/^[A-Za-z0-9-]{1,64}$/);
 const text = z.string().max(65_536).nullable();
 const shortText = z.string().max(256).nullable();
 export const libraryArchiveManifest = z
-  .object({
+  .strictObject({
     format: z.literal(LIBRARY_ARCHIVE_FORMAT),
     version: z.union([z.literal(1), z.literal(2), z.literal(LIBRARY_ARCHIVE_VERSION)]),
     exportedAt: z.iso.datetime(),
     studioVersion: z.string().min(1).max(64),
-    workspace: z
-      .object({
-        name: z.string().trim().min(1).max(128),
-        sortOrder: z.enum(['newest', 'oldest', 'favorite']),
-        accent: z
-          .string()
-          .max(64)
-          .nullable()
-          .optional()
-          .transform((value) => normalizeWorkspaceAccent(value)),
-        emoji: z
-          .string()
-          .max(64)
-          .nullable()
-          .optional()
-          .transform((value) => normalizeWorkspaceEmoji(value)),
-        styleScope: z
-          .array(
-            z
-              .object({
-                packId: z.string().trim().min(1).max(200),
-                category: z.string().trim().min(1).max(200).optional(),
-                presetId: z.string().trim().min(1).max(200).optional(),
-              })
-              .strict(),
-          )
-          .max(MAX_WORKSPACE_STYLE_REFS)
-          .optional(),
-      })
-      .strict(),
+    workspace: z.strictObject({
+      name: z.string().trim().min(1).max(128),
+      sortOrder: z.enum(['newest', 'oldest', 'favorite']),
+      accent: z
+        .string()
+        .max(64)
+        .nullable()
+        .optional()
+        .transform((value) => normalizeWorkspaceAccent(value)),
+      emoji: z
+        .string()
+        .max(64)
+        .nullable()
+        .optional()
+        .transform((value) => normalizeWorkspaceEmoji(value)),
+      styleScope: z
+        .array(
+          z.strictObject({
+            packId: z.string().trim().min(1).max(200),
+            category: z.string().trim().min(1).max(200).optional(),
+            presetId: z.string().trim().min(1).max(200).optional(),
+          }),
+        )
+        .max(MAX_WORKSPACE_STYLE_REFS)
+        .optional(),
+    }),
     tags: z
       .array(
-        z
-          .object({
-            name: validated((value) => validateCatalogTags([value])[0]),
-            color: validated(validateTagColor),
-          })
-          .strict(),
+        z.strictObject({
+          name: validated((value) => validateCatalogTags([value])[0]),
+          color: validated(validateTagColor),
+        }),
       )
       .max(20_000),
     collections: z
       .array(
-        z
-          .object({
-            name: validated(validateCatalogCollectionName),
-            emoji: validated(validateCollectionEmoji),
-            imageIds: z.array(id).max(20_000),
-            rule: validated(parseCatalogSmartRule).optional(),
-          })
-          .strict(),
+        z.strictObject({
+          name: validated(validateCatalogCollectionName),
+          emoji: validated(validateCollectionEmoji),
+          imageIds: z.array(id).max(20_000),
+          rule: validated(parseCatalogSmartRule).optional(),
+        }),
       )
       .max(20_000),
     images: z
       .array(
-        z
-          .object({
-            id,
-            file: z.string().regex(LIBRARY_ARCHIVE_IMAGE_PATH),
-            mimeType: z.enum(['image/png', 'image/jpeg', 'image/webp', 'image/gif']),
-            width: z.number().int().positive().nullable(),
-            height: z.number().int().positive().nullable(),
-            prompt: text,
-            negativePrompt: text,
-            aspectRatio: shortText,
-            imageSize: shortText,
-            recipeId: shortText,
-            batchId: shortText,
-            tags: validated(validateCatalogTags),
-            isFavorite: z.boolean(),
-            createdAt: z.iso.datetime(),
-            providerId: shortText,
-            generationConfig: z.record(z.string(), z.unknown()).transform(portableGenerationConfig),
-          })
-          .strict(),
+        z.strictObject({
+          id,
+          file: z.string().regex(LIBRARY_ARCHIVE_IMAGE_PATH),
+          mimeType: z.enum(['image/png', 'image/jpeg', 'image/webp', 'image/gif']),
+          width: z.number().int().positive().nullable(),
+          height: z.number().int().positive().nullable(),
+          prompt: text,
+          negativePrompt: text,
+          aspectRatio: shortText,
+          imageSize: shortText,
+          recipeId: shortText,
+          batchId: shortText,
+          tags: validated(validateCatalogTags),
+          isFavorite: z.boolean(),
+          createdAt: z.iso.datetime(),
+          providerId: shortText,
+          generationConfig: z.record(z.string(), z.unknown()).transform(portableGenerationConfig),
+        }),
       )
       .max(20_000),
-    missing: z.array(z.object({ id, reason: z.literal('file_missing') }).strict()).max(20_000),
+    missing: z.array(z.strictObject({ id, reason: z.literal('file_missing') })).max(20_000),
   })
-  .strict()
   .superRefine((manifest, ctx) => {
     const unique = (values: string[], label: string) => {
       if (new Set(values).size !== values.length)

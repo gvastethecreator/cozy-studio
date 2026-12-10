@@ -19,6 +19,7 @@ import type {
 import { formatBytes, useT } from '../../lib/i18n';
 import { useWorkspaceState } from '../../contexts/GlobalContext';
 import Tooltip from '../StudioTooltip';
+import { LibraryStorageStats } from './LibraryStorageStats';
 
 interface SettingsOutputSourcesPanelProps {
   outputSources: ExternalOutputSourcesResponse | null;
@@ -125,6 +126,7 @@ export function SettingsOutputSourcesPanel({
 
   return (
     <div className="settings-sources">
+      <LibraryStorageStats />
       <div className="studio-list-row mb-4 min-w-0 p-3" data-testid="comfyui-settings-card">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">

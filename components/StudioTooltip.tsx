@@ -19,7 +19,9 @@ function AnchoredTooltip({
     null,
   );
   const latestContent = useRef(content);
-  latestContent.current = content;
+  React.useLayoutEffect(() => {
+    latestContent.current = content;
+  }, [content]);
   const [open, setOpen] = useState(false);
   const popup = useRef<HTMLDivElement>(null);
   useEffect(() => {

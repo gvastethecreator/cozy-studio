@@ -482,17 +482,18 @@ function NumberWell({
   );
 
   // Escape restores the value the drag started from, wherever focus is.
+  const onScrubEscape = React.useEffectEvent((event: KeyboardEvent) => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    endScrub(true);
+  });
   React.useEffect(() => {
     if (!scrubbing) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault();
-      event.stopPropagation();
-      endScrub(true);
-    };
+    const onKey = (event: KeyboardEvent) => onScrubEscape(event);
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [endScrub, scrubbing]);
+  }, [scrubbing]);
 
   const scrubHandlers = scrub
     ? {

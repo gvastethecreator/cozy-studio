@@ -207,7 +207,14 @@ export function ImageActionsMenu({
         )}
         {originalHref ? (
           <MenuItem
-            render={<a href={originalHref} target="_blank" rel="noopener noreferrer" />}
+            render={
+              <a
+                href={originalHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={t('imageMenu.openNewTab')}
+              />
+            }
             onSelect={closeMenu}
           >
             <MediaImage width={15} />

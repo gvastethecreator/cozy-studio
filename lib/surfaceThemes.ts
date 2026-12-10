@@ -579,14 +579,26 @@ export function resolveSurfaceTheme(
   };
 }
 
+type StylePropertyTarget = {
+  style: {
+    removeProperty(name: string): string;
+    setProperty(name: string, value: string): void;
+  };
+};
+
 /** Writes a resolved theme onto the root and clears tokens a previous theme set. */
 export function applySurfaceThemeTokens(
   tokens: Record<string, string>,
-  root: HTMLElement = document.documentElement,
+  root?: StylePropertyTarget,
 ) {
+  const target =
+    root ??
+    (globalThis as { document?: { documentElement?: StylePropertyTarget } }).document
+      ?.documentElement;
+  if (!target) return;
   for (const name of SURFACE_THEME_TOKENS) {
     const value = tokens[name];
-    if (value === undefined) root.style.removeProperty(name);
-    else root.style.setProperty(name, value);
+    if (value === undefined) target.style.removeProperty(name);
+    else target.style.setProperty(name, value);
   }
 }

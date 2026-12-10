@@ -83,6 +83,7 @@ export const StudioImageOverlays: React.FC<
   handleContinueGoogleInteraction,
   handleUpscaleWithGoogle,
   handleLoadRecipe,
+  handleLoadRecipeFromImage,
   handleToggleFavorite,
   setActiveCarouselId,
   isEditorOpen,
@@ -159,6 +160,13 @@ export const StudioImageOverlays: React.FC<
           onLoadConfig={async (config, options) => {
             if (await handleLoadRecipe(config, options)) closeModal();
           }}
+          onLoadFromImage={
+            handleLoadRecipeFromImage
+              ? async (imageId) => {
+                  if (await handleLoadRecipeFromImage(imageId)) closeModal();
+                }
+              : undefined
+          }
           onToggleFavorite={handleToggleFavorite}
           onActiveImageChange={setActiveCarouselId}
           transitionName="master-canvas"

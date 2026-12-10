@@ -85,6 +85,7 @@ import {
   undoCatalogOrganize,
 } from '../services/studio-api/catalog';
 import { STUDIO_OFFLINE_MESSAGE } from '../services/studio-api/http';
+import { catalogImageOriginalUrl } from '../services/studio-api/imageRecipe';
 import { buildGenerationConfigFromCatalogImage } from '../utils/catalogImageGenerationConfig';
 import { useToastUi } from '../contexts/GlobalContext';
 import { useImageConversion } from '../contexts/ImageConversionContext';
@@ -146,6 +147,7 @@ interface ImageItemProps {
   onRegenerate: (config: ImageGenerationConfig) => void;
   onAddToContext: (image: GeneratedImageWithConfig) => void;
   onLoadConfig: (config: ImageGenerationConfig) => void;
+  onLoadFromImage?: (id: string) => void | Promise<unknown>;
   onDelete: (id: string) => void;
   onToggleFavorite: (id: string) => void;
   transitionName?: string;
@@ -299,6 +301,7 @@ export interface ImageGridProps {
   onRegenerate: (config: ImageGenerationConfig) => void;
   onAddToContext: (image: GeneratedImageWithConfig) => void;
   onLoadConfig: (config: ImageGenerationConfig) => void;
+  onLoadFromImage?: (id: string) => void | Promise<unknown>;
   onDelete: (id: string) => void;
   onToggleFavorite: (id: string) => void;
   isGenerating: boolean;
@@ -495,7 +498,7 @@ function useImageItem(props: ImageItemProps) {
     setIsActionSurfaceFocused(false);
   };
 
-  const handleDownload = () => {
+  const runDownload = (stripMetadata: boolean) => {
     const smartName = generateSmartFilename(
       image.config.prompt,
       image.id,
@@ -505,10 +508,16 @@ function useImageItem(props: ImageItemProps) {
       image.mimeType,
       image.localPath,
     );
-    void downloadImage(image.sourceUrl ?? image.src, smartName).catch(() =>
+    const source = stripMetadata
+      ? catalogImageOriginalUrl(image.id, { stripMetadata: true })
+      : (image.sourceUrl ?? image.src);
+    void downloadImage(source, smartName).catch(() =>
       addToast('Could not download image.', 'error'),
     );
   };
+
+  const handleDownload = () => runDownload(false);
+  const handleDownloadWithoutMetadata = () => runDownload(true);
 
   const withFullConfig = async (
     action: (config: ImageGenerationConfig) => void | Promise<void>,
@@ -558,6 +567,7 @@ function useImageItem(props: ImageItemProps) {
     handleCopyPrompt,
     copiedPrompt,
     handleDownload,
+    handleDownloadWithoutMetadata,
     addToast,
     onToggleFavorite,
     handleSelectClick,
@@ -571,6 +581,7 @@ function useImageItem(props: ImageItemProps) {
     openConversion,
     withFullConfig,
     onLoadConfig,
+    onLoadFromImage: props.onLoadFromImage,
     onRegenerate,
     onDelete,
     isListView,
@@ -973,6 +984,7 @@ function ImageItemActions({ model, compact }: { model: ImageItemModel; compact: 
     handleCopyPrompt,
     copiedPrompt,
     handleDownload,
+    handleDownloadWithoutMetadata,
     onToggleFavorite,
     handleSelectClick,
     isSelected,
@@ -985,6 +997,7 @@ function ImageItemActions({ model, compact }: { model: ImageItemModel; compact: 
     openConversion,
     withFullConfig,
     onLoadConfig,
+    onLoadFromImage,
     onRegenerate,
     onDelete,
   } = model;
@@ -1087,6 +1100,7 @@ function ImageItemActions({ model, compact }: { model: ImageItemModel; compact: 
           onReference={() => onAddToContext(image)}
           onFavorite={() => onToggleFavorite(image.id)}
           onDownload={handleDownload}
+          onDownloadWithoutMetadata={handleDownloadWithoutMetadata}
           onCopyPrompt={handleCopyPrompt}
           onCopyImage={() => {
             void copyImageToClipboard(image.sourceUrl ?? image.src).then(
@@ -1100,6 +1114,7 @@ function ImageItemActions({ model, compact }: { model: ImageItemModel; compact: 
           }}
           onConvert={openConversion ? () => openConversion([image]) : undefined}
           onLoadConfig={() => void withFullConfig(onLoadConfig)}
+          onLoadFromImage={onLoadFromImage ? () => void onLoadFromImage(image.id) : undefined}
           onRegenerate={() => void withFullConfig(onRegenerate)}
           onDelete={() => onDelete(image.id)}
         />
@@ -1121,6 +1136,7 @@ function useImageGrid(props: ImageGridProps) {
     onRegenerate,
     onAddToContext,
     onLoadConfig,
+    onLoadFromImage,
     onDelete,
     onToggleFavorite,
     transitioningImageId,
@@ -1663,11 +1679,13 @@ function useImageGrid(props: ImageGridProps) {
     onRegenerate,
     onAddToContext,
     onLoadConfig,
+    onLoadFromImage,
     onDelete,
     onToggleFavorite,
     selectedImageIdSet,
     layout,
   });
+  const hasOnLoadFromImage = Boolean(onLoadFromImage);
   const itemHandlers = useMemo(
     () => ({
       onImageClick: (
@@ -1706,10 +1724,13 @@ function useImageGrid(props: ImageGridProps) {
         latestItemHandlers.current.onAddToContext(image),
       onLoadConfig: (config: ImageGenerationConfig) =>
         latestItemHandlers.current.onLoadConfig(config),
+      onLoadFromImage: hasOnLoadFromImage
+        ? (id: string) => latestItemHandlers.current.onLoadFromImage?.(id)
+        : undefined,
       onDelete: (id: string) => latestItemHandlers.current.onDelete(id),
       onToggleFavorite: (id: string) => latestItemHandlers.current.onToggleFavorite(id),
     }),
-    [latestItemHandlers],
+    [hasOnLoadFromImage, latestItemHandlers],
   );
 
   // Keyboard selection & card navigation (Ctrl+A, Escape, Arrow keys, Space).
@@ -3003,6 +3024,7 @@ function ImageGridVirtualCells({ model }: { model: ImageGridModel }) {
     onRegenerate,
     onAddToContext,
     onLoadConfig,
+    onLoadFromImage,
     onDelete,
     onToggleFavorite,
     transitioningImageId,
@@ -3085,6 +3107,7 @@ function ImageGridVirtualCells({ model }: { model: ImageGridModel }) {
               onRegenerate={onRegenerate}
               onAddToContext={onAddToContext}
               onLoadConfig={onLoadConfig}
+              onLoadFromImage={onLoadFromImage}
               onDelete={onDelete}
               onToggleFavorite={onToggleFavorite}
               transitionName={transitioningImageId === image.id ? 'master-canvas' : undefined}

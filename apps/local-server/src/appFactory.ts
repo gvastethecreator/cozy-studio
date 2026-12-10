@@ -30,8 +30,10 @@ import {
 } from './antigravityUsage';
 import { createCatalogCommands } from './catalogCommands';
 import { createCatalogRoutes } from './catalogRoutes';
+import { createRecipeContextResolver } from './cozyRecipeBuilder';
 import { listCatalogTagNames } from './catalogTags';
 import { createImageConversionRoutes } from './imageConversionRoutes';
+import { createImageRecipeRoutes, listCatalogImagesBySize } from './imageRecipeRoutes';
 import {
   moveCatalogImageFile,
   registerReferenceInput,
@@ -57,7 +59,7 @@ import {
 } from './db/jobs';
 import { getDb } from './db/connection';
 import { getSettingValue, setSettingValue } from './db/settings';
-import { ensureDefaultWorkspace, listWorkspaces } from './db/workspaces';
+import { ensureDefaultWorkspace, getWorkspace, listWorkspaces } from './db/workspaces';
 import { workspaceOutputSlugMap } from './outputOrganization';
 import { sanitizeEditableStudioSettingsPatch } from '../../../packages/shared/src/studioSettings';
 import { validateOutputTemplate } from '../../../packages/shared/src/outputLayout';
@@ -319,6 +321,15 @@ export async function createStudioApp(
       readEditableStudioSettings,
       resolveJobCatalogContext,
       resolveWorkerRuntimeTarget,
+      resolveRecipeContext: createRecipeContextResolver({
+        getWorkspaceName: (id) => getWorkspace(id)?.name ?? null,
+        listStylePackVersions: async () =>
+          Object.fromEntries(
+            (await extensionStore.list()).extensions.flatMap(({ manifest }) =>
+              manifest.kind === 'style-pack' ? [[manifest.stylePack.id, manifest.version]] : [],
+            ),
+          ),
+      }),
     });
   // Workspace folders apply while workspace is the first output folder level.
   const readWorkspaceFolderLayout = (): WorkspaceFolderLayout | null => {
@@ -884,6 +895,14 @@ export async function createStudioApp(
       readLibraryContext,
       readLibraryDir: () => ensureDefaultLibrary().path,
       publishEvent,
+    }),
+  );
+
+  app.route(
+    '/api/catalog',
+    createImageRecipeRoutes({
+      getCatalogImage: (id) => catalogStore.getCatalogImage(id),
+      listCatalogImagesBySize,
     }),
   );
 

@@ -42,6 +42,7 @@ import { getWorkspace } from './db/workspaces';
 import { isPathInside } from './pathContainment';
 import { isLoopbackHostname } from './localApiSecurity';
 import { openContainingFolder as openContainingFolderDefault } from './openContainingFolder';
+import { STUDIO_VERSION } from './studioVersion';
 
 interface CatalogCommandsBoundary {
   update(
@@ -610,7 +611,7 @@ export function createCatalogRoutes({
       recipeId: image.recipeId,
       batchId: image.batchId,
       generatedAt: image.createdAt,
-      studioVersion: '0.0.0',
+      studioVersion: STUDIO_VERSION,
       ...metadata,
       libraryId: image.libraryId,
       catalogId: image.id,

@@ -22,6 +22,7 @@ import {
 } from '../contexts/GenerationContext';
 import { useHashRouter, type AppPageView } from './useHashRouter';
 import { useImageInputSurface } from './useImageInputSurface';
+import { useLoadImageRecipe } from './useLoadImageRecipe';
 import { useStudioActionConfirmations } from './useStudioActionConfirmations';
 import { useStudioActivitySession } from './useStudioActivitySession';
 import { useJobsDeepLink } from './useJobsDeepLink';
@@ -107,6 +108,7 @@ export interface StudioShellController {
     activeRecipe: RecipeId | null;
     isDragging: boolean;
     toolbarArgs: GenerationToolbarRuntimeArgs;
+    onFilesDrop?: (files: File[], replaceId?: string) => void;
   };
   operationsRail: StudioOperationsRailProps;
   overlays: StudioOverlayController;
@@ -647,8 +649,30 @@ export function useStudioShell(): StudioShellController {
     log,
   });
 
+  const { loadRecipeFromCatalogImage, tryLoadRecipeFromDroppedFiles } = useLoadImageRecipe({
+    activeWorkspaceId,
+    generationConfigRef: config.generationConfigRef,
+    maxAttachments: config.maxAttachments,
+    defaultStyleIntensity: studioSettings.data.settingsDomain.settings?.defaultStyleIntensity,
+    handleLoadRecipe,
+    addToast,
+  });
+
+  const handleDroppedImageFiles = useCallback(
+    (files: File[], replaceId?: string) => {
+      if (replaceId) {
+        config.handlePastedFiles(files, replaceId);
+        return;
+      }
+      void tryLoadRecipeFromDroppedFiles(files).then((loaded) => {
+        if (!loaded) config.handlePastedFiles(files);
+      });
+    },
+    [config.handlePastedFiles, tryLoadRecipeFromDroppedFiles],
+  );
+
   const { isDragging, handleDragOver, handleDragLeave, handleDrop } = useImageInputSurface({
-    onFiles: config.handlePastedFiles,
+    onFiles: handleDroppedImageFiles,
     enabled: isCreateRoute || route.view === 'studio',
   });
 
@@ -778,6 +802,7 @@ export function useStudioShell(): StudioShellController {
             : undefined,
           handleUpscaleWithGoogle: googleCanExecute ? handleUpscaleWithGoogle : undefined,
           handleLoadRecipe,
+          handleLoadRecipeFromImage: loadRecipeFromCatalogImage,
           handleToggleFavorite,
           setActiveCarouselId: modal.setActiveCarouselId,
         },
@@ -866,6 +891,7 @@ export function useStudioShell(): StudioShellController {
       handleContinueGoogleInteraction,
       handleUpscaleWithGoogle,
       handleLoadRecipe,
+      loadRecipeFromCatalogImage,
       handleToggleFavorite,
       modal.setActiveCarouselId,
       viewState.editor.isOpen,
@@ -986,6 +1012,7 @@ export function useStudioShell(): StudioShellController {
       handleAddToContext: handleUseAsReference,
       handleUseAsSource,
       handleLoadRecipe,
+      handleLoadRecipeFromImage: loadRecipeFromCatalogImage,
       handleDelete,
       handleToggleFavorite,
       transitioningImageId: modal.transitioningImageId,
@@ -1055,6 +1082,7 @@ export function useStudioShell(): StudioShellController {
     handleUseAsReference,
     handleUseAsSource,
     handleLoadRecipe,
+    loadRecipeFromCatalogImage,
     handleDelete,
     handleToggleFavorite,
     pipeline.isGenerating,
@@ -1422,6 +1450,7 @@ export function useStudioShell(): StudioShellController {
         activeRecipe: recipe.activeRecipe,
         isDragging,
         toolbarArgs,
+        onFilesDrop: handleDroppedImageFiles,
       },
       operationsRail,
       overlays: overlayController,
@@ -1456,6 +1485,7 @@ export function useStudioShell(): StudioShellController {
       modal.isModalOpen,
       isDragging,
       toolbarArgs,
+      handleDroppedImageFiles,
       operationsRail,
       overlayController,
     ],

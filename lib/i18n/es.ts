@@ -1208,6 +1208,19 @@ export const es: Dictionary = {
     other: 'Se encolaron {count} reintentos del lote.',
   },
   'jobs.batch.retryError': 'No se pudo reintentar el lote fallido.',
+  // Image recipe metadata & privacy (ADR 0015)
+  'imageMenu.loadFromImage': 'Cargar configuración desde la imagen',
+  'imageMenu.downloadWithoutMetadata': 'Descargar sin metadatos',
+  'imageRecipe.noMetadata': 'No se encontró configuración de generación en esta imagen.',
+  'imageRecipe.loadFailed': 'No se pudo leer la configuración de generación de esta imagen.',
+  'imageRecipe.partialRestore': 'Configuración restaurada. Falta: {details}.',
+  'imageRecipe.missingWorkflow': 'flujo "{id}"',
+  'imageRecipe.missingStylePacks': 'paquete(s) de estilos {packs}',
+  'imageRecipe.missingStylePresets': 'estilo(s) {presets}',
+  'imageRecipe.unmatchedReferences': {
+    one: '{count} referencia no encontrada en la Biblioteca',
+    other: '{count} referencias no encontradas en la Biblioteca',
+  },
   // Batch E: Workspaces & Styles Settings sections + Didactic Maintenance
   'settings.nav.workspaces': 'Espacios',
   'settings.nav.styles': 'Estilos',

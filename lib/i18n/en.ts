@@ -1180,6 +1180,19 @@ export const en = {
     other: 'Queued {count} batch retry jobs.',
   },
   'jobs.batch.retryError': 'Unable to retry failed batch.',
+  // Image recipe metadata & privacy (ADR 0015)
+  'imageMenu.loadFromImage': 'Load setup from image',
+  'imageMenu.downloadWithoutMetadata': 'Download without metadata',
+  'imageRecipe.noMetadata': 'No generation setup was found in this image.',
+  'imageRecipe.loadFailed': 'Could not read generation setup from this image.',
+  'imageRecipe.partialRestore': 'Setup restored. Missing: {details}.',
+  'imageRecipe.missingWorkflow': 'workflow "{id}"',
+  'imageRecipe.missingStylePacks': 'style pack(s) {packs}',
+  'imageRecipe.missingStylePresets': 'style preset(s) {presets}',
+  'imageRecipe.unmatchedReferences': {
+    one: '{count} reference not found in Library',
+    other: '{count} references not found in Library',
+  },
   // Batch E: Workspaces & Styles Settings sections + Didactic Maintenance
   'settings.nav.workspaces': 'Workspaces',
   'settings.nav.styles': 'Styles',

@@ -15,6 +15,7 @@ import { embedMetadata, extractMetadata, type CozyRecipeInput } from './metadata
 import { reserveOutputPath } from './outputDestination';
 import { isPathInside } from './pathContainment';
 import { authoringSharp } from './sharpAuthoringAdapter';
+import { STUDIO_VERSION } from './studioVersion';
 
 export class ImageConversionError extends Error {
   constructor(
@@ -57,7 +58,7 @@ async function sourceMetadata(image: CatalogImage, getJob: ImageConversionDepend
     recipeId: image.recipeId,
     batchId: image.batchId,
     generatedAt: image.createdAt,
-    studioVersion: '0.0.0',
+    studioVersion: STUDIO_VERSION,
   } satisfies CozyRecipeInput;
 }
 

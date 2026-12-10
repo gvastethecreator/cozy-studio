@@ -4,7 +4,7 @@ vi.mock('../config', () => ({
   getCodexWsUrl: () => 'ws://127.0.0.1:4317',
 }));
 
-vi.mock('../codexExecutable', () => ({
+vi.mock('../providers/codex/codexExecutable', () => ({
   resolveCodexInvocation: () => ['codex', 'app-server'],
 }));
 

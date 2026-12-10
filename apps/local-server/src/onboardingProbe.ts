@@ -4,8 +4,11 @@ import {
   type OnboardingProbe,
 } from '../../../packages/shared/src';
 import { getSettings, hasEnvLocalFile } from './config';
-import { loadCodexRuntimeDoctor } from './codexRuntimeDoctor';
-import { grokOnboardingFactsFromDoctor, loadGrokRuntimeDoctor } from './grokRuntimeDoctor';
+import { loadCodexRuntimeDoctor } from './providers/codex/codexRuntimeDoctor';
+import {
+  grokOnboardingFactsFromDoctor,
+  loadGrokRuntimeDoctor,
+} from './providers/grok/grokRuntimeDoctor';
 import { inspectLibrary } from './library';
 import { isAppServerRunning } from './codex/processSupervisor';
 import { getSubscriptionAuthStore, isSubscriptionLoggedIn } from './auth/store';

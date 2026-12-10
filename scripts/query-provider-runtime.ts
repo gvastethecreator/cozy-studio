@@ -3,9 +3,9 @@ import {
   getExternalProviderRuntimePreflight,
   readGenerationProviderRuntimePreflights,
 } from '../apps/local-server/src/providers/runtimeConfig';
-import { loadCodexRuntimeDoctor } from '../apps/local-server/src/codexRuntimeDoctor';
-import { loadGrokRuntimeDoctor } from '../apps/local-server/src/grokRuntimeDoctor';
-import { loadAntigravityRuntimeDoctor } from '../apps/local-server/src/antigravityRuntimeDoctor';
+import { loadCodexRuntimeDoctor } from '../apps/local-server/src/providers/codex/codexRuntimeDoctor';
+import { loadGrokRuntimeDoctor } from '../apps/local-server/src/providers/grok/grokRuntimeDoctor';
+import { loadAntigravityRuntimeDoctor } from '../apps/local-server/src/providers/antigravity/antigravityRuntimeDoctor';
 import type { GenerationProviderRuntimePreflight } from '../packages/shared/src';
 import type { GenerationProviderId } from '../packages/shared/src';
 

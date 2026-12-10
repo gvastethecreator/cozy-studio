@@ -1,8 +1,8 @@
 import { getBuiltInProviderManifest } from '../../../../../packages/shared/src/providers/registry';
-import { readAntigravityRuntimeDoctor } from '../../antigravityRuntimeDoctor';
+import { readAntigravityRuntimeDoctor } from './antigravityRuntimeDoctor';
 import type { ProviderAdapter } from '../adapter';
-import { compileAntigravityImageInput } from '../antigravityImageInput';
-import { createAntigravityImageExecutor } from '../antigravityImageExecutor';
+import { compileAntigravityImageInput } from './antigravityImageInput';
+import { createAntigravityImageExecutor } from './antigravityImageExecutor';
 
 export const antigravityProviderAdapter: ProviderAdapter = {
   manifest: getBuiltInProviderManifest('antigravity'),

@@ -10,8 +10,8 @@ import {
   createProviderRuntimeSnapshotReader,
   type ProviderRuntimeSources,
 } from './providerRuntimeSnapshot';
-import type { GrokRuntimeDoctorReport } from './grokRuntimeDoctor';
-import type { AntigravityRuntimeDoctorReport } from './antigravityRuntimeDoctor';
+import type { GrokRuntimeDoctorReport } from './providers/grok/grokRuntimeDoctor';
+import type { AntigravityRuntimeDoctorReport } from './providers/antigravity/antigravityRuntimeDoctor';
 
 function createCodexRuntimeReport(
   overrides: Partial<CodexRuntimeDoctorReport> = {},

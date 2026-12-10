@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createStyleAuthoringRoutes } from './styleAuthoringRoutes';
-import { createChatgptTextAuthoring } from './providers/chatgptTextAuthoring';
+import { createChatgptTextAuthoring } from './providers/chatgpt/chatgptTextAuthoring';
 import { SubscriptionHttpError } from './providers/subscriptionHttpError';
 import {
   STYLE_AUTHORING_MAX_OUTPUT_CHARS,

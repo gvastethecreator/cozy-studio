@@ -5,8 +5,8 @@ import type {
   GenerationProviderRuntimePreflight,
 } from '../../../packages/shared/src';
 import type { EditableStudioSettings } from '../../../packages/shared/src/studioSettings';
-import type { AntigravityRuntimeDoctorReport } from './antigravityRuntimeDoctor';
-import type { GrokRuntimeDoctorReport } from './grokRuntimeDoctor';
+import type { AntigravityRuntimeDoctorReport } from './providers/antigravity/antigravityRuntimeDoctor';
+import type { GrokRuntimeDoctorReport } from './providers/grok/grokRuntimeDoctor';
 import {
   getProviderExecutionBlocker,
   readProviderCapabilities,

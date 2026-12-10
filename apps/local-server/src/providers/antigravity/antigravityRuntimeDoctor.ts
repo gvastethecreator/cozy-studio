@@ -2,15 +2,15 @@ import { existsSync } from 'node:fs';
 import {
   formatAntigravityModelLabel,
   type AntigravityModelOption,
-} from '../../../packages/shared/src/antigravityUsage';
+} from '../../../../../packages/shared/src/antigravityUsage';
 import {
   createAntigravityChildEnvironment,
   listAntigravityExecutableCandidates,
   resolveAntigravityExecutable,
   type AntigravityExecutableCandidate,
 } from './antigravityExecutable';
-import { runCliProbe, type CliProbeResult, type CliProbeRunner } from './cliProbe';
-import { createRuntimeDoctorCache } from './runtimeDoctorCache';
+import { runCliProbe, type CliProbeResult, type CliProbeRunner } from '../../cliProbe';
+import { createRuntimeDoctorCache } from '../../runtimeDoctorCache';
 
 export type AntigravityRuntimeDoctorIssueCode =
   | 'antigravity_cli_unavailable'

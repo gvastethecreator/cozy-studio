@@ -1,6 +1,6 @@
 import type { CatalogImage, Job } from '../../../../packages/shared/src/types';
 import { compileGoogleImageApiInput } from './externalProviderInputs';
-import { createGooglePromptText } from './googleExecutor';
+import { createGooglePromptText } from './google/googleExecutor';
 import { compileProviderInputForJob, hasProviderInputCompiler } from './providerInputCompiler';
 
 /** Reuse the provider's prompt compiler and only report a known image model. */

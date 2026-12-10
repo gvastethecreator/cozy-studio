@@ -1,13 +1,13 @@
 import { Effect } from 'effect';
-import { providerSync } from './providerEffect';
+import { providerSync } from '../providerEffect';
 import { describe, expect, it } from 'vitest';
 
-import { createGenerationTaskSpec } from '../../../../packages/shared/src';
-import type { TurnResult } from '../codex/turn';
+import { createGenerationTaskSpec } from '../../../../../packages/shared/src/index';
+import type { TurnResult } from '../../codex/turn';
 import { createGrokImagineHttpExecutor } from './grokImagineHttpExecutor';
 import { createGrokRuntimeExecutor } from './grokRuntimeExecutor';
 import { compileGrokImagineInput } from './grokImagineInput';
-import type { ProviderRuntimePreflight } from './runtimeConfig';
+import type { ProviderRuntimePreflight } from '../runtimeConfig';
 
 const READY_PREFLIGHT: ProviderRuntimePreflight = {
   providerId: 'grok',

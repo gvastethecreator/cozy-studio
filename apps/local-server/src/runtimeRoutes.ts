@@ -9,7 +9,10 @@ import {
   type StudioReadinessRefreshRequest,
 } from '../../../packages/shared/src';
 import type { getSettings } from './config';
-import { createCheckingCodexRuntimeReport, readCodexRuntimeDoctor } from './codexRuntimeDoctor';
+import {
+  createCheckingCodexRuntimeReport,
+  readCodexRuntimeDoctor,
+} from './providers/codex/codexRuntimeDoctor';
 import type { getAppServerDiagnostics } from './codex/processSupervisor';
 import type { inspectLibrary } from './library';
 import type { StudioStorage } from './studioStorage';

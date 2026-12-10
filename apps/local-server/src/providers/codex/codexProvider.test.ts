@@ -1,21 +1,21 @@
 import { Effect } from 'effect';
-import { providerSync } from './providerEffect';
+import { providerSync } from '../providerEffect';
 import { describe, expect, it } from 'vitest';
 
 import {
   createGenerationTaskSpec,
   createRecipeProviderDirectives,
-} from '../../../../packages/shared/src';
+} from '../../../../../packages/shared/src/index';
 import {
   CODEX_IMAGEGEN_DENOISE_INSTRUCTION,
   compileCodexImagegenInput,
   createCodexGenerationProvider,
 } from './codexProvider';
-import { compileChatgptImageInput } from './openaiImageInput';
-import { buildGenerationTaskSpecFromRecipe } from '../../../../lib/recipeModules';
-import { DEFAULT_GENERATION_CONFIG } from '../../../../constants';
-import type { CodexTurn, TurnParams, TurnResult } from '../codex/turn';
-import { SubscriptionHttpError } from './subscriptionHttpError';
+import { compileChatgptImageInput } from '../openaiImageInput';
+import { buildGenerationTaskSpecFromRecipe } from '../../../../../lib/recipeModules/index';
+import { DEFAULT_GENERATION_CONFIG } from '../../../../../constants';
+import type { CodexTurn, TurnParams, TurnResult } from '../../codex/turn';
+import { SubscriptionHttpError } from '../subscriptionHttpError';
 
 function createTurnResult(overrides: Partial<TurnResult> = {}): TurnResult {
   return {

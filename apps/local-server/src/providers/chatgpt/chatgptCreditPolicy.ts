@@ -6,7 +6,7 @@ import {
   formatChatgptCreditBalance,
   type ChatgptCreditSpendPolicy,
   type ChatgptUsageStatus,
-} from '../../../packages/shared/src/chatgptUsage';
+} from '../../../../../packages/shared/src/chatgptUsage';
 
 export interface ChatgptCreditSpendBlock {
   error: string;

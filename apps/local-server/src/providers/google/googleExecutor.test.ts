@@ -4,12 +4,12 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   createGenerationTaskSpec,
   type GoogleImageExecutionOptions,
-} from '../../../../packages/shared/src';
-import { compileGoogleImageApiInput } from './externalProviderInputs';
+} from '../../../../../packages/shared/src/index';
+import { compileGoogleImageApiInput } from '../externalProviderInputs';
 import { createGoogleImageExecutor, createGoogleInteractionsRequestBody } from './googleExecutor';
 import { uploadGoogleInteractionFile } from './googleFilesApi';
-import { authoringSharp } from '../sharpAuthoringAdapter';
-import { getExternalProviderRuntimePreflight } from './runtimeConfig';
+import { authoringSharp } from '../../sharpAuthoringAdapter';
+import { getExternalProviderRuntimePreflight } from '../runtimeConfig';
 
 const PNG_B64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';

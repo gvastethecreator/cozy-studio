@@ -5,7 +5,7 @@ import type {
   StudioReadinessRefreshRequest,
 } from '../../../packages/shared/src';
 import { readStudioChatgptSession } from './codex/chatgptAccountHttp';
-import { refreshCodexRuntimeDoctor } from './codexRuntimeDoctor';
+import { refreshCodexRuntimeDoctor } from './providers/codex/codexRuntimeDoctor';
 
 interface StudioReadinessLifecycleDependencies {
   now?: () => Date;

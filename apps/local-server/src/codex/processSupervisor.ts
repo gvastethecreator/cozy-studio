@@ -1,6 +1,6 @@
 import { getCodexWsUrl } from '../config';
-import { readCodexRuntimeDoctor } from '../codexRuntimeDoctor';
-import { resolveCodexInvocationForExecutable } from '../codexExecutable';
+import { readCodexRuntimeDoctor } from '../providers/codex/codexRuntimeDoctor';
+import { resolveCodexInvocationForExecutable } from '../providers/codex/codexExecutable';
 import { resolveLibraryPath } from '../library';
 import { log } from '../logger';
 import { appendRotatingLog } from '../rotatingLog';

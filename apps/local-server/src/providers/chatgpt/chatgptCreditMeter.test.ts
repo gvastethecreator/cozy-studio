@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { ChatgptUsageStatus } from '../../../packages/shared/src/chatgptUsage';
+import type { ChatgptUsageStatus } from '../../../../../packages/shared/src/chatgptUsage';
 import { createChatgptCreditMeter } from './chatgptCreditMeter';
-import type { ChatgptCreditChargeInput } from './db/chatgptCredits';
+import type { ChatgptCreditChargeInput } from '../../db/chatgptCredits';
 
 function setup(readings: Array<[ChatgptUsageStatus['state'], number]>) {
   let clock = 0;

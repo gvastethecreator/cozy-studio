@@ -5,7 +5,7 @@ import type {
   GoogleCredentialsPublicStatus,
   SaveGoogleCredentialsInput,
 } from '../../../../packages/shared/src';
-import { resolveGoogleApiBase } from '../providers/googleApiBase';
+import { resolveGoogleApiBase } from '../providers/google/googleApiBase';
 import { studioUserAgent } from './constants';
 import { atomicWrite, resolveSubscriptionAuthFilePath } from './store';
 import type { AuthFetch } from './tokens';

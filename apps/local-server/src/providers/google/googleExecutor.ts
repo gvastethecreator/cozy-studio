@@ -5,10 +5,10 @@ import {
   providerBody,
   type ProviderEffect,
   type ProviderSleep,
-} from './providerEffect';
+} from '../providerEffect';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname } from 'node:path';
-import type { GenerationTaskKind } from '../../../../packages/shared/src';
+import type { GenerationTaskKind } from '../../../../../packages/shared/src/index';
 import {
   DEFAULT_GOOGLE_IMAGE_MODEL,
   GOOGLE_IMAGE_MODELS,
@@ -19,23 +19,23 @@ import {
   normalizeGoogleImageSizeTier,
   type GoogleImageModel,
   type GoogleImageSize,
-} from '../../../../packages/shared/src/googleImageContract';
-import { readGoogleOAuthConfig } from '../auth/googleOAuthConfig';
+} from '../../../../../packages/shared/src/googleImageContract';
+import { readGoogleOAuthConfig } from '../../auth/googleOAuthConfig';
 import {
   getUsableAccessToken,
   invalidateStoredAccessToken,
   readGoogleApiKey,
-} from '../auth/tokens';
-import type { TurnResult } from '../codex/turn';
-import { resolveLibraryPath } from '../library';
+} from '../../auth/tokens';
+import type { TurnResult } from '../../codex/turn';
+import { resolveLibraryPath } from '../../library';
 import type {
   ExternalProviderExecutionContext,
   ExternalProviderExecutor,
-} from './externalProvider';
+} from '../externalProvider';
 import type {
   HostedImageApiCompiledPayload,
   ProviderAssetInputRef,
-} from './externalProviderInputs';
+} from '../externalProviderInputs';
 import {
   fetchExternalProviderWithRetry,
   findFirstInlineImageData,
@@ -46,11 +46,11 @@ import {
   storeInlineImageResults,
   type ExternalProviderFetch,
   type InlineImageData,
-} from './externalProviderResults';
+} from '../externalProviderResults';
 import { resolveGoogleApiBase } from './googleApiBase';
 import { uploadGoogleInteractionFile } from './googleFilesApi';
-import { SubscriptionHttpError } from './subscriptionHttpError';
-import { ProviderExecutionUncertainError } from '../workerErrors';
+import { SubscriptionHttpError } from '../subscriptionHttpError';
+import { ProviderExecutionUncertainError } from '../../workerErrors';
 
 export { resolveGoogleApiBase };
 
@@ -339,7 +339,7 @@ async function validateInteractionMask(base: InteractionImagePart, mask: Interac
   if (mask.mime_type !== 'image/png') {
     throw new Error('Nano Banana 3 hard-mask editing requires a lossless PNG mask.');
   }
-  const { authoringSharp } = await import('../sharpAuthoringAdapter');
+  const { authoringSharp } = await import('../../sharpAuthoringAdapter');
   const baseImage = authoringSharp(Buffer.from(base.data, 'base64'));
   const baseMetadata = await baseImage.metadata();
   if (baseMetadata.hasAlpha) {
@@ -374,7 +374,7 @@ async function validateUpscaleInput(
   image: InteractionImagePart,
   imageSize: GoogleImageSize | null,
 ) {
-  const { authoringSharp } = await import('../sharpAuthoringAdapter');
+  const { authoringSharp } = await import('../../sharpAuthoringAdapter');
   const { width, height } = await authoringSharp(Buffer.from(image.data, 'base64')).metadata();
   const shortest = Math.min(width, height);
   const longest = Math.max(width, height);
@@ -438,7 +438,7 @@ export async function createGoogleInteractionsRequestBody(
       (a, b) => INTERACTIONS_ASSET_ROLE_ORDER[a.role] - INTERACTIONS_ASSET_ROLE_ORDER[b.role],
     );
   if (assets.length) {
-    const { authoringSharp } = await import('../sharpAuthoringAdapter');
+    const { authoringSharp } = await import('../../sharpAuthoringAdapter');
     await Promise.all(
       assets.map(async ({ image }) => {
         const metadata = await authoringSharp(Buffer.from(image.data, 'base64')).metadata();

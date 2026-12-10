@@ -1,6 +1,6 @@
 import type { PromptWizardServer } from '../../../packages/prompt-wizard/server/index';
 import { resolveLibraryFile as resolvePromptWizardLibraryFile } from '../../../packages/prompt-wizard/server/local/paths';
-import { resolveCodexExecutable } from './codexExecutable';
+import { resolveCodexExecutable } from './providers/codex/codexExecutable';
 import { createMcpRoutes } from './mcpRoutes';
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
@@ -17,24 +17,27 @@ import {
   resolveStudioDataRoot,
 } from './config';
 import studioPackage from '../../../package.json';
-import { createCheckingCodexRuntimeReport, readCodexRuntimeDoctor } from './codexRuntimeDoctor';
+import {
+  createCheckingCodexRuntimeReport,
+  readCodexRuntimeDoctor,
+} from './providers/codex/codexRuntimeDoctor';
 import { isCodexHttpCredentialReady } from './auth/tokens';
 import {
   grokOnboardingFactsFromDoctor,
   loadGrokRuntimeDoctor,
   readGrokRuntimeDoctor,
   type GrokRuntimeDoctorReport,
-} from './grokRuntimeDoctor';
+} from './providers/grok/grokRuntimeDoctor';
 import {
   loadAntigravityRuntimeDoctor,
   readAntigravityRuntimeDoctor,
   refreshAntigravityRuntimeDoctor,
   type AntigravityRuntimeDoctorReport,
-} from './antigravityRuntimeDoctor';
+} from './providers/antigravity/antigravityRuntimeDoctor';
 import {
   clearAntigravityUsageCache,
   readAntigravityUsageStatus as readLiveAntigravityUsageStatus,
-} from './antigravityUsage';
+} from './providers/antigravity/antigravityUsage';
 import { createCatalogCommands } from './catalogCommands';
 import { createCatalogRoutes } from './catalogRoutes';
 import { createRecipeContextResolver } from './cozyRecipeBuilder';

@@ -4,13 +4,13 @@ import {
   providerFetch,
   providerOperation,
   type ProviderSleep,
-} from './providerEffect';
+} from '../providerEffect';
 import {
   isRecord,
   readResponseTextLimited,
   type ExternalProviderFetch,
-} from './externalProviderResults';
-import { isAbortError } from './subscriptionHttpError';
+} from '../externalProviderResults';
+import { isAbortError } from '../subscriptionHttpError';
 
 const MAX_FILE_METADATA_BYTES = 128 * 1024;
 const FILE_STATUS_POLL_LIMIT = 30;

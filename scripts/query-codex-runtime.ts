@@ -1,4 +1,4 @@
-import { refreshCodexRuntimeDoctor } from '../apps/local-server/src/codexRuntimeDoctor';
+import { refreshCodexRuntimeDoctor } from '../apps/local-server/src/providers/codex/codexRuntimeDoctor';
 
 const asJson = process.argv.includes('--json');
 const report = await refreshCodexRuntimeDoctor();

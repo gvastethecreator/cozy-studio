@@ -16,12 +16,12 @@ import {
   GOOGLE_IMAGE_MODEL_OPTIONS,
   GOOGLE_IMAGE_MODELS,
 } from '../../../../packages/shared/src/googleImageContract';
-import { readCodexRuntimeDoctor } from '../codexRuntimeDoctor';
+import { readCodexRuntimeDoctor } from './codex/codexRuntimeDoctor';
 import {
   readAntigravityRuntimeDoctor,
   type AntigravityRuntimeDoctorReport,
-} from '../antigravityRuntimeDoctor';
-import { readGrokRuntimeDoctor, type GrokRuntimeDoctorReport } from '../grokRuntimeDoctor';
+} from './antigravity/antigravityRuntimeDoctor';
+import { readGrokRuntimeDoctor, type GrokRuntimeDoctorReport } from './grok/grokRuntimeDoctor';
 import {
   isCodexHttpCredentialReady,
   isGoogleOAuthCredentialReady,

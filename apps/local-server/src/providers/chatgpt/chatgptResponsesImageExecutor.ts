@@ -1,41 +1,41 @@
 import { Effect, Exit, Result } from 'effect';
-import { providerOperation, providerSync, providerPromise, providerFetch } from './providerEffect';
+import { providerOperation, providerSync, providerPromise, providerFetch } from '../providerEffect';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname } from 'node:path';
-import { resolveLibraryPath } from '../library';
+import { resolveLibraryPath } from '../../library';
 import {
   CODEX_RESPONSES_BASE_URL,
   studioCodexOriginator,
   studioUserAgent,
-} from '../auth/constants';
-import { readChatgptAccountId } from '../auth/jwt';
-import { getUsableAccessToken, invalidateStoredAccessToken } from '../auth/tokens';
+} from '../../auth/constants';
+import { readChatgptAccountId } from '../../auth/jwt';
+import { getUsableAccessToken, invalidateStoredAccessToken } from '../../auth/tokens';
 import {
   compileChatgptImageInput,
   compileCodexImagegenInput,
   type CodexImagegenInputItem,
-} from './openaiImageInput';
-import type { GenerationProviderJob } from './types';
+} from '../openaiImageInput';
+import type { GenerationProviderJob } from '../types';
 import {
   isRecord,
   readResponseTextLimited,
   responseSnippet,
   storeInlineImageResult,
   type ExternalProviderFetch,
-} from './externalProviderResults';
-import { SubscriptionHttpError } from './subscriptionHttpError';
-import { extractSubscriptionHttpDiagnostic } from './subscriptionHttpDiagnostic';
-import type { SubscriptionHttpDiagnostic } from '../../../../packages/shared/src/subscriptionHttpDiagnostic';
-import { ProviderExecutionUncertainError } from '../workerErrors';
-import { resolveCodexExecutionPolicy } from '../../../../packages/shared/src/codexExecutionContract';
-import { consumeSseJson } from './subscriptionSse';
-import type { SubscriptionHttpSubmission } from '../../../../packages/shared/src';
+} from '../externalProviderResults';
+import { SubscriptionHttpError } from '../subscriptionHttpError';
+import { extractSubscriptionHttpDiagnostic } from '../subscriptionHttpDiagnostic';
+import type { SubscriptionHttpDiagnostic } from '../../../../../packages/shared/src/subscriptionHttpDiagnostic';
+import { ProviderExecutionUncertainError } from '../../workerErrors';
+import { resolveCodexExecutionPolicy } from '../../../../../packages/shared/src/codexExecutionContract';
+import { consumeSseJson } from '../subscriptionSse';
+import type { SubscriptionHttpSubmission } from '../../../../../packages/shared/src/index';
 import {
   formatChatgptCreditBalance,
   formatChatgptUsageReset,
   type ChatgptUsageStatus,
-} from '../../../../packages/shared/src/chatgptUsage';
-import type { ChatgptCreditMeter, ChatgptCreditMeterHandle } from '../chatgptCreditMeter';
+} from '../../../../../packages/shared/src/chatgptUsage';
+import type { ChatgptCreditMeter, ChatgptCreditMeterHandle } from './chatgptCreditMeter';
 
 type ReadLocalFile = (path: string) => Uint8Array;
 

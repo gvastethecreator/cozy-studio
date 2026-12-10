@@ -6,7 +6,7 @@ import {
   parseStyleAuthoringRequest,
   STYLE_AUTHORING_MAX_REQUEST_BYTES,
 } from '../../../packages/shared/src/styleAuthoring';
-import { createChatgptTextAuthoring } from './providers/chatgptTextAuthoring';
+import { createChatgptTextAuthoring } from './providers/chatgpt/chatgptTextAuthoring';
 import { SubscriptionHttpError } from './providers/subscriptionHttpError';
 
 interface StyleAuthoringRoutesDependencies {

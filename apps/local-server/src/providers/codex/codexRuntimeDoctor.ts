@@ -3,16 +3,16 @@ import path from 'node:path';
 import type {
   CodexRuntimeDoctorIssue,
   CodexRuntimeDoctorReport,
-} from '../../../packages/shared/src';
-import { runCliProbe, type CliProbeResult, type CliProbeRunner } from './cliProbe';
+} from '../../../../../packages/shared/src/index';
+import { runCliProbe, type CliProbeResult, type CliProbeRunner } from '../../cliProbe';
 import {
   resolveCodexExecutable,
   resolveCodexInvocation,
   resolveCodexInvocationForExecutable,
   resolveWindowsCommandInvocation,
 } from './codexExecutable';
-import { listPlatformPathCandidates } from './platformPaths';
-import { createRuntimeDoctorCache } from './runtimeDoctorCache';
+import { listPlatformPathCandidates } from '../../platformPaths';
+import { createRuntimeDoctorCache } from '../../runtimeDoctorCache';
 
 export interface CodexRuntimeDoctorDependencies {
   now?: () => Date;

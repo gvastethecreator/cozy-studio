@@ -17,8 +17,8 @@ import { createAnimationSequenceRunParticipant } from './animationSequenceRunRec
 import { publishEvent } from './events';
 import { createSpriteAtlasService } from './spriteAtlasService';
 import { createSpriteAtlasRunParticipant } from './spriteAtlasRunReconciler';
-import { readAntigravityRuntimeDoctor } from './antigravityRuntimeDoctor';
-import { readGrokRuntimeDoctor } from './grokRuntimeDoctor';
+import { readAntigravityRuntimeDoctor } from './providers/antigravity/antigravityRuntimeDoctor';
+import { readGrokRuntimeDoctor } from './providers/grok/grokRuntimeDoctor';
 import {
   createStudioApp,
   type StudioAssetStore,
@@ -91,7 +91,7 @@ vi.mock('./animationSequenceRunReconciler', async (importOriginal) => {
   };
 });
 
-vi.mock('./grokRuntimeDoctor', () => {
+vi.mock('./providers/grok/grokRuntimeDoctor', () => {
   const report = {
     status: 'ready',
     canRunJobs: true,
@@ -113,7 +113,7 @@ vi.mock('./grokRuntimeDoctor', () => {
   };
 });
 
-vi.mock('./antigravityRuntimeDoctor', () => {
+vi.mock('./providers/antigravity/antigravityRuntimeDoctor', () => {
   const report = {
     status: 'blocked',
     canRunJobs: false,

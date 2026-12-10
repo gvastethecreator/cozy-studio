@@ -58,7 +58,7 @@ jobs:
 
       # These cases run only on Windows; the Linux Validate job reports them as skipped.
       - name: Windows launcher and path tests
-        run: bun run test -- scripts/portableLaunch.test.ts apps/local-server/src/codexRuntimeDoctor.test.ts apps/local-server/src/platformPaths.test.ts
+        run: bun run test -- scripts/portableLaunch.test.ts apps/local-server/src/providers/codex/codexRuntimeDoctor.test.ts apps/local-server/src/platformPaths.test.ts
 
       - name: Studio init (isolated storage)
         env:

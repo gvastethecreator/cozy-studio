@@ -7,6 +7,7 @@ import {
   resolveGoogleImageModel,
 } from '../packages/shared/src/googleImageContract';
 import {
+  resolveComposerProviderKind,
   resolveProviderAspectRatio,
   resolveProviderImageSize,
   resolveProviderMaxInputImages,
@@ -73,8 +74,10 @@ export function prepareStudioGenerationRequest({
     generationConfig.recipeId,
   );
   const recipe = effectiveRecipeId ? RECIPE_REFERENCE_RULES[effectiveRecipeId] : undefined;
+  // The composer kind from the manifest decides which provider fields the job carries.
+  const composerKind = resolveComposerProviderKind(providerId);
   const googleImageModel =
-    providerId === 'google'
+    composerKind === 'google'
       ? resolveGoogleImageModel(
           configOverrides?.googleImageModel ??
             generationConfig.googleImageModel ??
@@ -179,7 +182,7 @@ export function prepareStudioGenerationRequest({
       ),
       googleImageModel,
       googleImageOptions,
-      ...(providerId === 'antigravity'
+      ...(composerKind === 'antigravity'
         ? {
             antigravityModel:
               configOverrides?.antigravityModel ?? generationConfig.antigravityModel,

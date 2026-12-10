@@ -180,25 +180,25 @@ describe('providerCapabilities', () => {
     expect(
       resolveProviderTuningControls(
         resolveProviderComposerControls('google', {
-          googleImageModel: 'gemini-nano-banana-3',
-          googleImageSizesCount: 4,
+          imageModel: 'gemini-nano-banana-3',
+          imageSizesCount: 4,
         }),
       ),
     ).toEqual(['background', 'size', 'operation', 'thinking', 'outputFormat', 'interaction']);
     expect(
       resolveProviderTuningControls(
         resolveProviderComposerControls('google', {
-          googleImageModel: 'gemini-nano-banana-3',
-          googleOperation: 'upscale',
-          googleImageSizesCount: 3,
+          imageModel: 'gemini-nano-banana-3',
+          operation: 'upscale',
+          imageSizesCount: 3,
         }),
       ),
     ).toEqual(['size', 'operation', 'outputFormat', 'interaction']);
     expect(
       resolveProviderTuningControls(
         resolveProviderComposerControls('google', {
-          googleImageModel: 'gemini-3.1-flash-lite-image',
-          googleImageSizesCount: 1,
+          imageModel: 'gemini-3.1-flash-lite-image',
+          imageSizesCount: 1,
         }),
       ),
     ).toEqual([]);

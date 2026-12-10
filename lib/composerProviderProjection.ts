@@ -428,9 +428,9 @@ export function buildComposerProviderProjection({
       : null;
 
   const controls = resolveProviderComposerControls(providerId, {
-    googleImageModel: selectedGoogleImageModel?.id,
-    googleOperation: googleImageOptions?.operation,
-    googleImageSizesCount: googleImageSizes.length,
+    imageModel: selectedGoogleImageModel?.id,
+    operation: googleImageOptions?.operation,
+    imageSizesCount: googleImageSizes.length,
     canGenerateGif,
   });
   const tuningControls = resolveProviderTuningControls(controls);

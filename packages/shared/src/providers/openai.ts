@@ -32,5 +32,6 @@ export const openaiProviderManifest = defineProviderManifest({
       { value: 'image/png', label: 'Static image' },
       { value: 'image/gif', label: 'Animated GIF' },
     ],
+    controlRules: { outputFormat: { needsGif: true } },
   },
 });

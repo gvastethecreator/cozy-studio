@@ -35,6 +35,10 @@ The tool creates the collection or updates the smart collection with the same na
 
 Read the result with `studio_catalog`, sending both `workspace_id` and `collection_id`. Search filters narrow the saved rule further. Counts update as images change; matching a Smart Collection does not organize an image. Never pass a smart name to `studio_organize_images` or to generation filing. In the UI, use Collections → New smart collection, then Edit rules to change it.
 
+## Colors and icons
+
+Use `studio_set_appearance` to give a workspace an accent color and an emoji, and to color its tags: `{ "workspaceId": "default", "accent": "blue", "emoji": "📥", "tagColors": [{ "name": "storyboard", "color": "#6887e6" }] }`. Send only what changes. Tag names must match `studio_workspaces`.
+
 ## Organize while generating
 
 Every `studio_generate` call files its outputs. `studio_plan_generation` takes the same fields.

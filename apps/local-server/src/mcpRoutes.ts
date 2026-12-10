@@ -71,6 +71,7 @@ import {
 } from '../../../packages/shared/src/types';
 import {
   normalizeWorkspaceStyleScope,
+  validateWorkspaceEmoji,
   type StudioWorkspace,
   type WorkspaceStyleRef,
 } from '../../../packages/shared/src/workspaceContracts';
@@ -830,6 +831,50 @@ export function createMcpRoutes({
         return send('PATCH', `/api/workspaces/${String(args.workspaceId)}`, {
           styleScope: args.styles,
         });
+      case 'studio_set_appearance': {
+        const { workspaceId, accent, emoji, tagColors } =
+          studioMcpTools.studio_set_appearance.schema.parse(args);
+        // Check everything before the first write.
+        if (emoji !== undefined) {
+          try {
+            validateWorkspaceEmoji(emoji);
+          } catch {
+            return c.json({ error: 'Choose one emoji.' }, 400);
+          }
+        }
+        const path = `/api/workspaces/${workspaceId}`;
+        let workspace = await get(path);
+        if (workspace.status === 404) return c.json({ error: 'Unknown workspaceId.' }, 400);
+        if (!workspace.ok) return workspace;
+        if (tagColors) {
+          const tags = await list<CatalogTag>(`/api/catalog/tags?workspace_id=${workspaceId}`);
+          const known = new Set(tags.map(({ name }) => name));
+          const unknownTags = tagColors.map(({ name }) => name).filter((name) => !known.has(name));
+          if (unknownTags.length)
+            return c.json({ error: 'Unknown tags in this workspace.', unknownTags }, 400);
+        }
+        if (accent !== undefined || emoji !== undefined) {
+          workspace = await send('PATCH', path, { accent, emoji });
+          if (!workspace.ok) return workspace;
+        }
+        for (const { name, color } of tagColors ?? []) {
+          const saved = await send('PATCH', `/api/catalog/tags/${encodeURIComponent(name)}`, {
+            workspaceId,
+            color,
+          });
+          if (!saved.ok) return saved;
+        }
+        const saved = (await workspace.json()) as {
+          accent?: string | null;
+          emoji?: string | null;
+        };
+        return c.json({
+          workspaceId,
+          accent: saved.accent ?? null,
+          emoji: saved.emoji ?? null,
+          tags: tagColors ?? [],
+        });
+      }
       case 'studio_extensions':
         return get('/api/extensions');
       case 'studio_extension_json':

@@ -7,6 +7,7 @@ import { EXTENSION_LAYERS } from './extensions';
 import { CATALOG_SORT_OPTIONS, JOB_LIST_STATUS_FILTERS } from './types';
 import { isPreferredWorkflow } from './workflowCatalog';
 import { WORKFLOW_MODULES } from './workflowModules';
+import { WORKSPACE_ACCENTS } from './workspaceContracts';
 import type { StudioMcpAccess } from './studioSettings';
 
 /** The least Agent access (MCP) a tool needs. `write` is labeled Full control. */
@@ -314,6 +315,34 @@ export const studioMcpTools = {
         )
         .max(200),
     }),
+  },
+  studio_set_appearance: {
+    access: 'organize',
+    description:
+      "Set how one workspace looks in Studio: its accent color and emoji icon, and the colors of its tags. Send only what changes; null clears a value. tagColors names tags exactly as studio_workspaces lists them: one unknown tag rejects the call with nothing changed. Changes no images, tags or collections. Returns the workspace's accent and emoji and the tags it recolored. Needs Organize or Full control access. Ask the user before replacing colors or icons they chose.",
+    schema: z
+      .strictObject({
+        workspaceId: id,
+        accent: z.enum(WORKSPACE_ACCENTS).nullable().optional(),
+        emoji: z.string().max(32).nullable().optional().describe('One emoji.'),
+        tagColors: z
+          .array(
+            z.strictObject({
+              name: z.string().min(1).max(64),
+              color: z
+                .string()
+                .regex(/^#[0-9a-fA-F]{6}$/)
+                .nullable(),
+            }),
+          )
+          .min(1)
+          .max(100)
+          .optional(),
+      })
+      .refine(
+        (input) => input.accent !== undefined || input.emoji !== undefined || input.tagColors,
+        'Set accent, emoji or tagColors.',
+      ),
   },
   studio_extensions: {
     access: 'read',

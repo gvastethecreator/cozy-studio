@@ -671,8 +671,8 @@ export const QueuePanel: React.FC<QueuePanelProps> = React.memo(
     link,
     onDismissLink,
   }) => {
-    // Memoized: subscribe so job dates follow the language.
-    useT();
+    // Memoized: subscribe so job dates and labels follow the language.
+    const { t } = useT();
     const data = useQueuePanelData(results, serverJobs, onClose, link);
     const railOnly = mode === 'rail';
     const effectiveView = railOnly && data.view === 'history' ? 'active' : data.view;
@@ -704,12 +704,14 @@ export const QueuePanel: React.FC<QueuePanelProps> = React.memo(
       <div
         ref={panelRef}
         role="region"
-        aria-label="Jobs"
+        aria-label={t('activityPanel.regionLabel')}
         tabIndex={hasClose ? -1 : undefined}
         className="studio-surface flex h-full min-h-0 w-full flex-col border border-[color:var(--wb-border)] sm:w-[304px] sm:border-y-0 sm:border-r-0"
       >
         <div className="flex items-center justify-between px-3 py-3">
-          <h3 className="text-sm font-semibold text-[color:var(--wb-ink)]/90">Jobs</h3>
+          <h3 className="text-sm font-semibold text-[color:var(--wb-ink)]/90">
+            {t('activityPanel.title')}
+          </h3>
           <div className="flex shrink-0 items-center gap-1">
             {onOpenJobsView ? (
               <Button
@@ -718,7 +720,7 @@ export const QueuePanel: React.FC<QueuePanelProps> = React.memo(
                 onClick={onOpenJobsView}
                 className="studio-hit-target rounded-[var(--wb-radius)] px-2 py-1.5 text-xs font-medium text-accent-ink hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]"
               >
-                Open Jobs
+                {t('activityPanel.openJobs')}
               </Button>
             ) : null}
             <Button
@@ -735,8 +737,8 @@ export const QueuePanel: React.FC<QueuePanelProps> = React.memo(
               <Button
                 variant="ghost"
                 type="button"
-                aria-label="Close jobs"
-                data-tooltip="Close jobs"
+                aria-label={t('activityPanel.close')}
+                data-tooltip={t('activityPanel.close')}
                 onClick={onClose}
                 className="studio-hit-target rounded-[var(--wb-radius)] p-1.5 text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
               >
@@ -774,7 +776,7 @@ export const QueuePanel: React.FC<QueuePanelProps> = React.memo(
           {jobHistory.error ? (
             <div
               role="alert"
-              className="space-y-2 rounded-[var(--wb-radius)] border border-rose-500/20 p-3 text-xs text-[color:var(--wb-danger)] "
+              className="space-y-2 rounded-[var(--wb-radius)] border border-[color-mix(in_srgb,var(--wb-danger)_24%,transparent)] bg-[color-mix(in_srgb,var(--wb-danger)_10%,transparent)] p-3 text-xs text-[color:var(--wb-danger)]"
             >
               <p>{jobHistory.error}</p>
               <Button

@@ -11,6 +11,7 @@ const QueuePanel = React.lazy(() =>
 
 export interface StudioOperationsRailProps {
   hasGenerationDock?: boolean;
+  suppressed?: boolean;
   isModalOpen: boolean;
   isQueueOpen: boolean;
   setIsQueueOpen: React.Dispatch<React.SetStateAction<boolean>>;
@@ -27,6 +28,7 @@ export interface StudioOperationsRailProps {
 
 export const StudioOperationsRail: React.FC<StudioOperationsRailProps> = ({
   hasGenerationDock = false,
+  suppressed = false,
   isModalOpen,
   isQueueOpen,
   setIsQueueOpen,
@@ -42,7 +44,7 @@ export const StudioOperationsRail: React.FC<StudioOperationsRailProps> = ({
 }) => {
   return (
     <AnimatePresence>
-      {!isModalOpen && isQueueOpen && (
+      {!isModalOpen && !suppressed && isQueueOpen && (
         <div
           className="studio-operations-rail studio-surface fixed inset-x-2 z-40 flex overflow-hidden rounded-md border border-[color:var(--wb-line)] shadow-2xl sm:static sm:inset-auto sm:h-full sm:w-[304px] sm:shrink-0 sm:rounded-none sm:border-none sm:shadow-none"
           style={{

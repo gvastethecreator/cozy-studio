@@ -1340,6 +1340,7 @@ export function useStudioShell(): StudioShellController {
   const jobsViewProps = useMemo<JobsViewProps>(
     () => ({
       studioJobs: studioRuntime.activity.studioJobs,
+      logs: studioRuntime.activity.mergedLogs,
       queueResults,
       selectedJobId: activitySession.selection.selectedStudioJobId,
       selectedJobDetail: activitySession.selection.selectedJobDetail,
@@ -1352,6 +1353,7 @@ export function useStudioShell(): StudioShellController {
     }),
     [
       studioRuntime.activity.studioJobs,
+      studioRuntime.activity.mergedLogs,
       queueResults,
       activitySession.selection.selectedStudioJobId,
       activitySession.selection.selectedJobDetail,

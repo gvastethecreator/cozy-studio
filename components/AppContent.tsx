@@ -506,7 +506,11 @@ function AppWorkbench({ model }: { model: AppWorkbenchModel }) {
           </ErrorBoundary>
         </div>
       ) : null}
-      <StudioOperationsRail {...shell.operationsRail} hasGenerationDock={hasGenerationDock} />
+      <StudioOperationsRail
+        {...shell.operationsRail}
+        hasGenerationDock={hasGenerationDock}
+        suppressed={routeView === 'jobs'}
+      />
       <div ref={setOverlayTarget} className="studio-recipe-overlay" />
     </div>
   );

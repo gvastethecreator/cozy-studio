@@ -126,7 +126,10 @@ describe('StudioStatusBar', () => {
     expect(screen.queryByRole('dialog', { name: 'Codex account usage' })).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Codex usage status' }));
     expect(screen.getByRole('button', { name: 'Open runtime status: Ready' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /open jobs/i }));
+    const activityToggle = screen.getByRole('button', { name: /open activity/i });
+    expect(activityToggle.hasAttribute('data-jobs-trigger')).toBe(true);
+    expect(activityToggle.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(activityToggle);
     expect(onToggleQueue).toHaveBeenCalled();
   });
 
@@ -197,7 +200,7 @@ describe('StudioStatusBar', () => {
     );
 
     const statusBar = screen.getByRole('contentinfo', { name: 'Studio status' });
-    expect(statusBar.querySelector('[role="status"]')?.textContent).toBe('6094 images');
+    expect(statusBar.querySelector('[role="status"]')?.textContent).toBe('6,094 images');
     fireEvent.click(screen.getByRole('button', { name: 'Retry loading images' }));
     expect(loadMore).toHaveBeenCalledOnce();
     expect(refresh).not.toHaveBeenCalled();
@@ -255,7 +258,8 @@ describe('StudioStatusBar', () => {
       />,
     );
 
-    expect(screen.getByRole('status').textContent).toBe('3 selected');
+    const statuses = screen.getAllByRole('status');
+    expect(statuses.map((node) => node.textContent)).toEqual(['3 selected', 'Update available']);
     fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
     expect(onClearSelection).toHaveBeenCalledOnce();
 
@@ -269,5 +273,62 @@ describe('StudioStatusBar', () => {
     fireEvent.click(updateButton);
     fireEvent.click(screen.getByRole('button', { name: 'Skip version' }));
     expect(skipVersion).toHaveBeenCalledWith('0.2.0');
+  });
+
+  it('hides context-specific controls outside Library/Create, hides Activity on Jobs, and suppresses update errors', () => {
+    const { rerender } = render(
+      <StudioStatusBar
+        currentView="styles"
+        activeWorkspace={{ id: 'default', name: 'Outputs' }}
+        providerUsage={{ codex: usage }}
+        commandCenter={commandCenter}
+        isQueueOpen={false}
+        onToggleQueue={vi.fn()}
+        onOpenOnboarding={vi.fn()}
+        updateState={{
+          status: {
+            source: 'git',
+            channel: 'commits',
+            phase: 'error',
+            currentCommit: 'abc1234',
+            currentVersion: '0.1.0',
+            latestCommit: null,
+            latestVersion: null,
+            behind: 0,
+            commits: [],
+            canUpdate: false,
+            canForceUpdate: false,
+            canRestart: false,
+            blocker: null,
+            error: 'No remote configured',
+            checkedAt: new Date().toISOString(),
+            instanceId: 'test',
+          },
+        }}
+      />,
+    );
+
+    expect(screen.queryByRole('list', { name: 'Provider status' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Workspace Outputs/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Update failed/i })).toBeNull();
+    // Update live region stays mounted even when no notice is visible.
+    expect(screen.getByRole('status').textContent).toBe('');
+    expect(screen.getByRole('button', { name: /open activity/i })).toBeTruthy();
+
+    rerender(
+      <StudioStatusBar
+        currentView="jobs"
+        activeWorkspace={{ id: 'default', name: 'Outputs' }}
+        providerUsage={{ codex: usage }}
+        commandCenter={commandCenter}
+        isQueueOpen={false}
+        onToggleQueue={vi.fn()}
+        onOpenOnboarding={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByRole('list', { name: 'Provider status' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Workspace Outputs/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /open activity/i })).toBeNull();
   });
 });

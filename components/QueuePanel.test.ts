@@ -352,7 +352,7 @@ describe('QueuePanel views', () => {
       }),
     );
 
-    const jobsPanel = screen.getByRole('region', { name: 'Jobs' });
+    const jobsPanel = screen.getByRole('region', { name: 'Activity' });
     expect(document.activeElement).toBe(jobsPanel);
 
     fireEvent.click(screen.getByRole('button', { name: 'History' }));

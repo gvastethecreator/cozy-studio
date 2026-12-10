@@ -22,6 +22,7 @@ import { RuntimeStatusPanel, type RuntimeStatusDetails } from './RuntimeStatusPa
 import type { WorkspaceAccent } from '../../packages/shared/src/workspaceContracts';
 import { WorkspaceMark } from '../workspaces/WorkspaceMark';
 import { OPEN_WORKSPACE_SWITCHER } from '../../lib/workspaceLifecycle';
+import { t, useT } from '../../lib/i18n';
 
 export interface StudioStatusBarProps {
   currentView?: 'studio' | 'recipes' | 'styles' | 'prompt-wizard' | 'jobs';
@@ -91,7 +92,7 @@ function McpStatusPill({
         render={<Button variant="ghost" />}
         type="button"
         aria-expanded={open}
-        aria-label={`MCP agent status: ${summary.label}`}
+        aria-label={t('statusBar.mcp.ariaLabel', { label: summary.label })}
         className="flex h-7 min-h-0 shrink-0 items-center gap-1.5 rounded-[var(--wb-radius)] px-2 text-xs text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
       >
         <span
@@ -118,7 +119,7 @@ function McpStatusPill({
         <p className="m-0 text-[color:var(--wb-muted)]">{summary.detail}</p>
         {status?.lastTool ? (
           <div className="truncate font-mono text-[11px] text-[color:var(--wb-muted)]">
-            Last tool: {status.lastTool}
+            {t('statusBar.mcp.lastTool', { tool: status.lastTool })}
           </div>
         ) : null}
         <div className="flex items-center justify-end border-t border-[color:var(--wb-line)] pt-2">
@@ -132,7 +133,7 @@ function McpStatusPill({
               openStudioSettings('maintenance', 'agentAccess');
             }}
           >
-            Agent access settings
+            {t('statusBar.mcp.settings')}
           </Button>
         </div>
       </PopoverContent>
@@ -160,93 +161,106 @@ function UpdateStatusNotice({
   const [open, setOpen] = useState(false);
   const [confirmInstall, setConfirmInstall] = useState(false);
 
-  if (!summary.visible || !updateStatus) return null;
+  const liveAnnouncement = (
+    <span role="status" aria-live="polite" className="sr-only">
+      {summary.visible ? summary.label : ''}
+    </span>
+  );
+
+  if (!summary.visible || !updateStatus) return liveAnnouncement;
 
   const targetVersion = updateStatus.latestVersion ?? updateStatus.latestCommit;
   const targetCommit = updateStatus.latestCommit;
   const blockedReason = updateStatus.blocker;
   const currentVersionLabel =
     updateStatus.currentVersion ??
-    (updateStatus.currentCommit ? updateStatus.currentCommit.slice(0, 7) : 'Current');
+    (updateStatus.currentCommit
+      ? updateStatus.currentCommit.slice(0, 7)
+      : t('statusBar.update.current'));
   const inProgress = updateStatus.phase === 'updating' || updateStatus.phase === 'restarting';
   const failed = updateStatus.phase === 'error';
 
   return (
-    <Popover
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (!next) setConfirmInstall(false);
-      }}
-    >
-      <PopoverTrigger
-        render={<Button variant="ghost" />}
-        type="button"
-        aria-expanded={open}
-        aria-label={summary.label}
-        className={cn(
-          'h-7 min-h-0 shrink-0 whitespace-nowrap rounded-[var(--wb-radius)] px-2 text-xs font-medium',
-          summary.shimmer && 'studio-update-shimmer',
-          failed && 'text-[color:var(--wb-danger)]',
-        )}
+    <>
+      {liveAnnouncement}
+      <Popover
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) setConfirmInstall(false);
+        }}
       >
-        {summary.label}
-      </PopoverTrigger>
-      <PopoverContent side="top" align="end" className="w-80 space-y-2.5 p-3 text-xs">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <div className="font-medium text-[color:var(--wb-ink)]">{summary.label}</div>
-            <div className="mt-0.5 text-[11px] text-[color:var(--wb-muted)]">
-              {currentVersionLabel}
-              {targetVersion ? ` → ${targetVersion}` : ''}
-              {updateStatus.behind > 0 ? ` (${updateStatus.behind} commits)` : ''}
+        <PopoverTrigger
+          render={<Button variant="ghost" />}
+          type="button"
+          aria-expanded={open}
+          aria-label={summary.label}
+          className={cn(
+            'h-7 min-h-0 shrink-0 whitespace-nowrap rounded-[var(--wb-radius)] px-2 text-xs font-medium',
+            summary.shimmer && 'studio-update-shimmer',
+            failed && 'text-[color:var(--wb-danger)]',
+          )}
+        >
+          {summary.label}
+        </PopoverTrigger>
+        <PopoverContent side="top" align="end" className="w-80 space-y-2.5 p-3 text-xs">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <div className="font-medium text-[color:var(--wb-ink)]">{summary.label}</div>
+              <div className="mt-0.5 text-[11px] text-[color:var(--wb-muted)]">
+                {currentVersionLabel}
+                {targetVersion ? ` → ${targetVersion}` : ''}
+                {updateStatus.behind > 0
+                  ? ` ${t('statusBar.update.commitsBehind', { count: updateStatus.behind })}`
+                  : ''}
+              </div>
             </div>
           </div>
-        </div>
 
-        {error || updateStatus.error ? (
-          <p className="m-0 rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-danger)_10%,transparent)] px-2 py-1.5 text-[11px] text-[color:var(--wb-danger)]">
-            {error ?? updateStatus.error}
-          </p>
-        ) : null}
+          {error || updateStatus.error ? (
+            <p className="m-0 rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-danger)_10%,transparent)] px-2 py-1.5 text-[11px] text-[color:var(--wb-danger)]">
+              {error ?? updateStatus.error}
+            </p>
+          ) : null}
 
-        {blockedReason ? (
-          <p className="m-0 rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-warning)_12%,transparent)] px-2 py-1.5 text-[11px] text-[color:var(--wb-warning)]">
-            {blockedReason}
-          </p>
-        ) : null}
+          {blockedReason ? (
+            <p className="m-0 rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-warning)_12%,transparent)] px-2 py-1.5 text-[11px] text-[color:var(--wb-warning)]">
+              {blockedReason}
+            </p>
+          ) : null}
 
-        <UpdateStatusActions
-          failed={failed}
-          busy={busy}
-          inProgress={inProgress}
-          canUpdate={updateStatus.canUpdate}
-          targetCommit={targetCommit}
-          targetVersion={targetVersion}
-          blockedReason={blockedReason}
-          confirmInstall={confirmInstall}
-          onRetryCheck={() => void onCheck().catch(() => undefined)}
-          onInstallClick={() => {
-            if (!confirmInstall) {
-              setConfirmInstall(true);
-              return;
-            }
-            setConfirmInstall(false);
-            setOpen(false);
-            if (targetCommit) void onApply(targetCommit).catch(() => undefined);
-          }}
-          onSkipVersion={() => {
-            if (!targetVersion) return;
-            onSkipVersion(targetVersion);
-            setOpen(false);
-          }}
-          onOpenUpdates={() => {
-            setOpen(false);
-            openStudioSettings('help', 'studioUpdates');
-          }}
-        />
-      </PopoverContent>
-    </Popover>
+          <UpdateStatusActions
+            failed={failed}
+            busy={busy}
+            inProgress={inProgress}
+            canUpdate={updateStatus.canUpdate}
+            targetCommit={targetCommit}
+            targetVersion={targetVersion}
+            blockedReason={blockedReason}
+            confirmInstall={confirmInstall}
+            onRetryCheck={() => void onCheck().catch(() => undefined)}
+            onInstallClick={() => {
+              if (!confirmInstall) {
+                setConfirmInstall(true);
+                return;
+              }
+              setConfirmInstall(false);
+              setOpen(false);
+              if (targetCommit) void onApply(targetCommit).catch(() => undefined);
+            }}
+            onSkipVersion={() => {
+              if (!targetVersion) return;
+              onSkipVersion(targetVersion);
+              setOpen(false);
+            }}
+            onOpenUpdates={() => {
+              setOpen(false);
+              openStudioSettings('help', 'studioUpdates');
+            }}
+          />
+        </PopoverContent>
+      </Popover>
+    </>
   );
 }
 
@@ -289,7 +303,7 @@ function UpdateStatusActions({
             className="h-7 px-2.5 text-xs"
             onClick={onRetryCheck}
           >
-            Retry check
+            {t('statusBar.update.retryCheck')}
           </Button>
         ) : targetCommit ? (
           <Tooltip content={blockedReason ?? undefined} position="top" hidden={!blockedReason}>
@@ -301,7 +315,9 @@ function UpdateStatusActions({
               className="h-7 px-2.5 text-xs"
               onClick={onInstallClick}
             >
-              {confirmInstall ? 'Confirm install' : 'Install update'}
+              {confirmInstall
+                ? t('statusBar.update.confirmInstall')
+                : t('statusBar.update.install')}
             </Button>
           </Tooltip>
         ) : null}
@@ -315,7 +331,7 @@ function UpdateStatusActions({
             className="h-7 px-2 text-xs text-[color:var(--wb-muted)]"
             onClick={onSkipVersion}
           >
-            Skip version
+            {t('statusBar.update.skipVersion')}
           </Button>
         ) : null}
       </div>
@@ -327,7 +343,7 @@ function UpdateStatusActions({
         className="h-7 px-2 text-[11px] text-[color:var(--wb-muted)]"
         onClick={onOpenUpdates}
       >
-        Updates…
+        {t('statusBar.update.openUpdates')}
       </Button>
     </div>
   );
@@ -351,6 +367,7 @@ export function StudioStatusBar({
   mcpStatus: mcpStatusProp,
   updateState: updateStateProp,
 }: StudioStatusBarProps) {
+  const { t: translate } = useT();
   const [isStatusOpen, setIsStatusOpen] = useState(false);
   const closeStatusThen = (action: () => void) => () => {
     setIsStatusOpen(false);
@@ -385,7 +402,10 @@ export function StudioStatusBar({
   const runtimeStatus = commandCenter.runtimeStatus;
   const queueCount = commandCenter.queue.activeCount;
   const reviewCount = commandCenter.queue.reviewCount;
-  const queueLabel = `${queueCount} active, ${reviewCount} need review`;
+  const queueLabel = translate('statusBar.activity.summary', {
+    active: queueCount,
+    review: reviewCount,
+  });
   const selected = commandCenter.provider;
   const options = commandCenter.providerOptions.some((provider) => provider.id === selected.id)
     ? commandCenter.providerOptions
@@ -398,34 +418,43 @@ export function StudioStatusBar({
   if (newlyActive.length > 0)
     setSeenActive(new Set([...seenActive, ...newlyActive.map((provider) => provider.id)]));
 
-  return (
-    <footer className="studio-status-bar studio-bar" aria-label="Studio status">
-      <ul className="studio-status-providers m-0 list-none p-0" aria-label="Provider status">
-        {options
-          .filter(
-            (provider) =>
-              provider.status === 'active' ||
-              provider.id === selected.id ||
-              seenActive.has(provider.id),
-          )
-          .map((provider) => (
-            <StatusBarProviderPill
-              key={provider.id}
-              provider={provider}
-              isSelected={provider.id === selected.id}
-              providerUsage={providerUsage}
-              onOpenDashboard={onOpenDashboard}
-            />
-          ))}
-      </ul>
+  const workspaceDisplayName = activeWorkspace?.name || translate('statusBar.defaultWorkspace');
 
-      {isAllWorkspaces || activeWorkspace ? (
+  return (
+    <footer className="studio-status-bar studio-bar" aria-label={translate('statusBar.landmark')}>
+      {projection.showProviderUsage ? (
+        <ul
+          className="studio-status-providers m-0 list-none p-0"
+          aria-label={translate('statusBar.providerStatus')}
+        >
+          {options
+            .filter(
+              (provider) =>
+                provider.status === 'active' ||
+                provider.id === selected.id ||
+                seenActive.has(provider.id),
+            )
+            .map((provider) => (
+              <StatusBarProviderPill
+                key={provider.id}
+                provider={provider}
+                isSelected={provider.id === selected.id}
+                providerUsage={providerUsage}
+                onOpenDashboard={onOpenDashboard}
+              />
+            ))}
+        </ul>
+      ) : null}
+
+      {projection.showWorkspace && (isAllWorkspaces || activeWorkspace) ? (
         <Button
           variant="ghost"
           type="button"
           onClick={() => window.dispatchEvent(new Event(OPEN_WORKSPACE_SWITCHER))}
           aria-label={
-            isAllWorkspaces ? 'All workspaces' : `Workspace ${activeWorkspace?.name || 'Outputs'}`
+            isAllWorkspaces
+              ? translate('statusBar.allWorkspaces')
+              : translate('statusBar.workspace', { name: workspaceDisplayName })
           }
           className="flex h-7 min-h-0 max-w-44 shrink-0 items-center gap-1.5 rounded-[var(--wb-radius)] px-2 text-xs text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
         >
@@ -437,7 +466,7 @@ export function StudioStatusBar({
             />
           ) : null}
           <span className="truncate font-medium">
-            {isAllWorkspaces ? 'All workspaces' : activeWorkspace?.name || 'Outputs'}
+            {isAllWorkspaces ? translate('statusBar.allWorkspaces') : workspaceDisplayName}
           </span>
         </Button>
       ) : null}
@@ -449,7 +478,7 @@ export function StudioStatusBar({
             <Button
               variant="ghost"
               type="button"
-              aria-label="Clear selection"
+              aria-label={translate('statusBar.clearSelection')}
               onClick={onClearSelection}
               className="size-5 min-h-0 p-0 text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
             >
@@ -464,31 +493,17 @@ export function StudioStatusBar({
             <Button
               variant="ghost"
               type="button"
-              aria-label="Retry loading images"
+              aria-label={translate('statusBar.retryLoadingImages')}
               onClick={() =>
                 void Promise.resolve(
                   imageHistory.hasMore ? imageHistory.loadMore() : imageHistory.refresh(),
                 ).catch(() => undefined)
               }
             >
-              Retry
+              {translate('statusBar.retry')}
             </Button>
           )}
         </div>
-      ) : null}
-
-      <div className="studio-status-spacer" />
-
-      {projection.activityText ? (
-        <Button
-          variant="ghost"
-          type="button"
-          onClick={onToggleQueue}
-          aria-label={`Activity summary: ${projection.activityText}`}
-          className="hidden h-6 min-h-0 shrink-0 whitespace-nowrap rounded-full px-2 text-[11px] font-medium text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)] md:inline-flex"
-        >
-          {projection.activityText}
-        </Button>
       ) : null}
 
       <div className="studio-status-spacer" />
@@ -512,7 +527,7 @@ export function StudioStatusBar({
               render={<Button variant="ghost" />}
               type="button"
               aria-expanded={isStatusOpen}
-              aria-label={`Open runtime status: ${runtimeStatus.label}`}
+              aria-label={translate('statusBar.runtime.open', { label: runtimeStatus.label })}
               className={`studio-command-surface studio-hit-target flex min-h-0 h-7 shrink-0 items-center justify-center rounded-[var(--wb-radius)] border border-transparent px-2 ${runtimeStatus.tone === 'success' ? 'text-[color:var(--wb-success)]' : 'text-[color:var(--wb-danger)]'}`}
             >
               <CozyStatusCup healthy={runtimeStatus.tone === 'success'} />
@@ -534,41 +549,55 @@ export function StudioStatusBar({
         </Popover>
       </div>
 
-      <Tooltip
-        content={`Jobs · ${queueLabel}`}
-        position="top"
-        hidden
-        className="studio-status-mobile-jobs shrink-0"
-      >
-        <Button
-          variant="ghost"
-          type="button"
-          onClick={onToggleQueue}
-          aria-label={`${isQueueOpen ? 'Close' : 'Open'} jobs (${queueLabel})`}
-          aria-pressed={isQueueOpen}
-          className={cn(
-            'studio-command-surface studio-hit-target flex min-h-0 h-7 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[var(--wb-radius)] border px-2 text-xs transition-colors',
-            isQueueOpen
-              ? 'border-[color:var(--border)] bg-[color-mix(in_srgb,var(--wb-accent)_18%,transparent)] text-[color:var(--wb-ink)]'
-              : 'border-[color:var(--wb-border)] text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]',
-          )}
+      {projection.showActivityToggle ? (
+        <Tooltip
+          content={translate('statusBar.activity.tooltip', { summary: queueLabel })}
+          position="top"
+          className="shrink-0"
         >
-          <SidebarRight width={13} height={13} />
-          <span>Jobs</span>
-          {queueCount > 0 ? (
-            <span className="tabular-nums text-accent-ink">
-              {queueCount}
-              <span className="studio-status-job-caption"> active</span>
+          <Button
+            variant="ghost"
+            type="button"
+            data-jobs-trigger=""
+            onClick={onToggleQueue}
+            aria-label={
+              isQueueOpen
+                ? translate('statusBar.activity.close', { summary: queueLabel })
+                : translate('statusBar.activity.open', { summary: queueLabel })
+            }
+            aria-pressed={isQueueOpen}
+            className={cn(
+              'studio-command-surface studio-hit-target flex min-h-0 h-7 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[var(--wb-radius)] border px-2 text-xs transition-colors',
+              isQueueOpen
+                ? 'border-[color:var(--border)] bg-[color-mix(in_srgb,var(--wb-accent)_18%,transparent)] text-[color:var(--wb-ink)]'
+                : 'border-[color:var(--wb-border)] text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]',
+            )}
+          >
+            <SidebarRight width={13} height={13} />
+            <span className="studio-status-activity-label">
+              {translate('statusBar.activity.label')}
             </span>
-          ) : null}
-          {reviewCount > 0 ? (
-            <span className="border-l border-[color:var(--wb-line)] pl-1.5 text-[color:var(--wb-warning)]">
-              {reviewCount}
-              <span className="studio-status-job-caption"> review</span>
-            </span>
-          ) : null}
-        </Button>
-      </Tooltip>
+            {queueCount > 0 ? (
+              <span className="tabular-nums text-accent-ink">
+                {queueCount}
+                <span className="studio-status-job-caption">
+                  {' '}
+                  {translate('statusBar.activity.activeCaption')}
+                </span>
+              </span>
+            ) : null}
+            {reviewCount > 0 ? (
+              <span className="border-l border-[color:var(--wb-line)] pl-1.5 text-[color:var(--wb-warning)]">
+                {reviewCount}
+                <span className="studio-status-job-caption">
+                  {' '}
+                  {translate('statusBar.activity.reviewCaption')}
+                </span>
+              </span>
+            ) : null}
+          </Button>
+        </Tooltip>
+      ) : null}
     </footer>
   );
 }
@@ -598,8 +627,11 @@ function resolveStatusBarProviderUsage(
   const usageText =
     provider.id === 'chatgpt'
       ? usageCopy?.state === 'credits' && !usageCopy.blocksGeneration && creditBalance
-        ? `Using credits · ${creditBalance} left`
-        : [usageCopy?.short, creditBalance && `${creditBalance} credits`]
+        ? t('statusBar.provider.usingCredits', { balance: creditBalance })
+        : [
+            usageCopy?.short,
+            creditBalance && t('statusBar.provider.credits', { balance: creditBalance }),
+          ]
             .filter(Boolean)
             .join(' · ') || null
       : provider.id === 'antigravity'
@@ -607,7 +639,9 @@ function resolveStatusBarProviderUsage(
           ? usage.value
           : null
         : weeklyLimit && usage?.tone !== 'offline'
-          ? `${Math.round(weeklyLimit.availablePercent)}% left`
+          ? t('statusBar.provider.percentLeft', {
+              percent: Math.round(weeklyLimit.availablePercent),
+            })
           : null;
   const usageDot =
     provider.canExecute && usageCopy?.tone === 'warning'
@@ -621,7 +655,7 @@ function resolveStatusBarProviderUsage(
               antigravityLowestPercent <= 15
             ? 'bg-amber-400'
             : providerRuntimeStatusDotClass(provider);
-  const ariaLabel = `${provider.shortLabel}: ${provider.statusDetail}${usageCopy?.line ? `. ${usageCopy.line}` : ''}${creditBalance ? `. Credit balance ${creditBalance}.` : ''}`;
+  const ariaLabel = `${provider.shortLabel}: ${provider.statusDetail}${usageCopy?.line ? `. ${usageCopy.line}` : ''}${creditBalance ? `. ${t('statusBar.provider.creditBalanceAria', { balance: creditBalance })}` : ''}`;
   return { usage, usageText, usageDot, ariaLabel };
 }
 

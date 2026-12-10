@@ -803,6 +803,7 @@ function useStylesBrowserController({
     displayOptionsId,
   } = useStyleCatalogLayout(workbench, navigation, standaloneCatalog);
 
+  const wizardDraftActiveRef = useRef(false);
   const userStyles = useUserStyleLibrary({
     onReconciled: (style, archived) => {
       setInspectedStyle((current) =>
@@ -822,7 +823,21 @@ function useStylesBrowserController({
         composition.replacePreset(userStylePresetToRuntimePreset(style));
     },
     onSaved: (style) => {
+      const fromWizardDraft = wizardDraftActiveRef.current;
+      wizardDraftActiveRef.current = false;
       markWizardReturnSaved();
+      if (
+        !workflowPromptOnly &&
+        (fromWizardDraft ||
+          (style.source?.kind === 'prompt_wizard' && style.createdAt === style.updatedAt)) &&
+        !selectedStyleIds.has(style.id)
+      ) {
+        toggleStyle(
+          userStylePresetToRuntimePreset(style),
+          USER_STYLE_PACK_ID,
+          USER_STYLE_PACK_NAME,
+        );
+      }
       setInteractionState((prev) => ({
         ...prev,
         activePresetId: style.id,
@@ -831,6 +846,7 @@ function useStylesBrowserController({
       navigateToStyleTab(USER_STYLE_PACK_ID);
     },
     onArchived: () => {
+      wizardDraftActiveRef.current = false;
       navigateToStyleTab(USER_STYLE_PACK_ID);
     },
   });
@@ -1461,12 +1477,16 @@ function useStylesBrowserController({
   // A draft from Prompt Wizard opens the editor once; the user reviews and saves it there.
   const openUserStyleEditor = userStyles.open;
   useEffect(() => {
+    if (!userStyleEditorSession) wizardDraftActiveRef.current = false;
+  }, [userStyleEditorSession]);
+  useEffect(() => {
     if (catalogOnly || workflowPromptOnly) return undefined;
     let active = true;
     const openWaitingDraft = () => {
       const handoff = peekStyleDraft();
       if (!handoff) return;
       const { returnTo, ...draftIntent } = handoff;
+      wizardDraftActiveRef.current = true;
       void openUserStyleEditor({ kind: 'draft', ...draftIntent }).then(() => {
         // The editor is open even if this effect was replaced meanwhile: the way back must exist.
         if (returnTo) armWizardReturn(returnTo);

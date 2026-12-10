@@ -3,7 +3,7 @@ import { getProviderFacts } from '../../packages/shared/src/providerCapabilities
 import { isRegisteredRecipeId } from '../../lib/recipeIds';
 import type { ShellActivityJob as StudioJob } from '../../lib/shellActivityJob';
 import type { WorkerStatus } from '../../packages/shared/src/workerContracts';
-import { formatDate } from '../../lib/i18n';
+import { formatDate, t } from '../../lib/i18n';
 
 export type JobsSegment = 'active' | 'review' | 'failed' | 'done';
 
@@ -35,6 +35,23 @@ export function getServerStatusColor(status: StudioJob['status']) {
       return 'text-[color:var(--wb-warning)]';
     default:
       return 'text-accent-ink';
+  }
+}
+
+export function formatJobStatusLabel(status: StudioJob['status']): string {
+  switch (status) {
+    case 'queued':
+      return t('jobs.status.queued');
+    case 'running':
+      return t('jobs.status.running');
+    case 'needs_review':
+      return t('jobs.status.needsReview');
+    case 'completed':
+      return t('jobs.status.completed');
+    case 'failed':
+      return t('jobs.status.failed');
+    case 'cancelled':
+      return t('jobs.status.cancelled');
   }
 }
 

@@ -955,7 +955,13 @@ export function SettingsExtensionsPanel() {
       ]);
       if (installedResult.status === 'fulfilled') setInstalled(installedResult.value);
       if (availableResult.status === 'fulfilled') {
-        setSources(availableResult.value.sources);
+        // Code extensions install from Settings → Code extensions, never as style packs.
+        setSources(
+          availableResult.value.sources.map((source) => ({
+            ...source,
+            extensions: source.extensions.filter((extension) => extension.kind !== 'code'),
+          })),
+        );
         setTokenConfigured(availableResult.value.tokenConfigured);
       }
       const failure = [installedResult, availableResult].find((item) => item.status === 'rejected');

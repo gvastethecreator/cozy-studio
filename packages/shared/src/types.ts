@@ -8,7 +8,6 @@ import type { SubscriptionAuthUpdatedEventPayload } from './subscriptionAuth';
 import type { CodexExecutionPolicy } from './codexExecutionContract';
 import type { ChatgptUsageStatus } from './chatgptUsage';
 import type { CatalogOrigin } from './catalogOrigin';
-import type { OrganizerProgressEventPayload } from './organizer';
 
 export type JobStatus =
   | 'queued'
@@ -651,10 +650,6 @@ export type PromptWizardEvent =
   | {
       type: 'prompt_wizard.analysis_progress';
       payload: PromptWizardAnalysisProgressEventPayload;
-    }
-  | {
-      type: 'prompt_wizard.organizer_progress';
-      payload: OrganizerProgressEventPayload;
     };
 
 export type StudioEvent =

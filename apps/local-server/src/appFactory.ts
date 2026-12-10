@@ -150,6 +150,7 @@ import { createExtensionHubStore, type ExtensionHubStore } from './extensionHubS
 import { createExtensionRoutes } from './extensionRoutes';
 import { createExtensionCatalogBackend } from './extensions/host/catalogBackend';
 import { createExtensionHost } from './extensions/host/extensionHost';
+import { migrateWizardOrganizerPlans } from './extensions/host/organizerPlanMigration';
 import { createExtensionProxyRoutes } from './extensions/host/proxyRoutes';
 import { createExtensionHostRoutes } from './extensions/host/routes';
 import { createExtensionTrustStore, type ExtensionTrustStore } from './extensions/host/trustStore';
@@ -333,6 +334,21 @@ export async function createStudioApp(
     publishEvent,
     subscribeEvents,
     log: (level, message) => appLogger(level, 'extensions', message),
+    dataMigrations: {
+      // ADR 0016 → Migration: the Organizer's plans move out of the Prompt Wizard library.
+      'cozy.organizer': async (dataDir) => {
+        const result = migrateWizardOrganizerPlans({
+          wizardLibraryFile: resolvePromptWizardLibraryFile(),
+          dataDir,
+        });
+        if (result)
+          appLogger(
+            'info',
+            'extensions',
+            `[cozy.organizer] moved ${result.migrated} organizer plans from the Prompt Wizard library after a checked backup`,
+          );
+      },
+    },
   });
   const settingsStorage = options.dependencies?.settingsStorage ?? {
     getSetting: getSettingValue,

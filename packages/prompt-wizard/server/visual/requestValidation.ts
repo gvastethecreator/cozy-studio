@@ -131,47 +131,6 @@ export function validateAnalysisImage(value: unknown): VisualAnalysisRequest['im
 }
 
 /**
- * The agent of an in-app Organizer run, with the same rules as an analysis call: an automatic
- * local client or registered ACP client, and a model or effort only where that client takes one.
- */
-export function validateOrganizerAgent(value: unknown): {
-  providerId: VisualAnalysisCall['providerId'];
-  model?: string;
-  effort?: VisualAnalysisCall['effort'];
-  timeoutMs?: number;
-} {
-  if (
-    !record(value) ||
-    Object.keys(value).some((key) => !['providerId', 'model', 'effort', 'timeoutMs'].includes(key))
-  )
-    return invalid('agent');
-  const providerId = parseAnalysisProviderId(value.providerId);
-  if (!providerId || (!LOCAL_PROVIDERS.has(providerId) && !isCustomAcpId(providerId)))
-    return invalid('provider');
-  if (
-    providerId === 'ollama'
-      ? typeof value.model !== 'string' || !OLLAMA_MODEL_NAME.test(value.model)
-      : providerId === 'claude-code'
-        ? value.model !== undefined && !isClaudeCodeModel(value.model)
-        : value.model !== undefined
-  )
-    return invalid('model');
-  if (
-    value.effort !== undefined &&
-    (providerId !== 'claude-code' || !isClaudeCodeEffort(value.effort))
-  )
-    return invalid('effort');
-  if (value.timeoutMs !== undefined && !isAnalysisTimeoutOverride(providerId, value.timeoutMs))
-    return invalid('timeout');
-  return {
-    providerId,
-    ...(typeof value.model === 'string' ? { model: value.model } : {}),
-    ...(value.effort !== undefined ? { effort: value.effort as VisualAnalysisCall['effort'] } : {}),
-    ...(typeof value.timeoutMs === 'number' ? { timeoutMs: value.timeoutMs } : {}),
-  };
-}
-
-/**
  * Accepts only calls the installed Wizard builds: the schema must equal the one rebuilt from
  * the request's own options, so a browser cannot supply an arbitrary schema, references, regular
  * expressions or provider authority. The image is an id; the route reads and checks its bytes.
@@ -188,9 +147,7 @@ export function validateVisualRequest(value: unknown): VisualAnalysisCall {
     (typeof value.sessionId !== 'string' || !SESSION_ID.test(value.sessionId))
   )
     return invalid('sessionId');
-  // `organizer` names a contact sheet the server builds; the browser never sends it.
-  if (!(ANALYSIS_SCOPES as readonly unknown[]).includes(value.scope) || value.scope === 'organizer')
-    return invalid('scope');
+  if (!(ANALYSIS_SCOPES as readonly unknown[]).includes(value.scope)) return invalid('scope');
   const scope = value.scope as VisualAnalysisRequest['scope'];
   if (
     providerId === 'ollama'

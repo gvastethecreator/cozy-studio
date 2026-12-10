@@ -35,11 +35,14 @@ const send = (message: ChildToHostMessage) => {
   }
 };
 
+/** A failed `ctx` call. A Studio reason (`newer_change`) is its code, so a tool can rethrow it. */
 class ExtensionCallError extends Error {
   readonly code: string;
-  constructor({ code, message }: ExtensionError) {
+  readonly status: number | undefined;
+  constructor({ code, message, reason, status }: ExtensionError) {
     super(message);
-    this.code = code;
+    this.code = reason ?? code;
+    this.status = status;
   }
 }
 
@@ -129,10 +132,21 @@ async function shutdown(code: number) {
   process.exit(code);
 }
 
-const errorOf = (error: unknown): ExtensionError => ({
-  code: 'tool_failed',
-  message: error instanceof Error ? error.message.slice(0, 2000) : String(error).slice(0, 2000),
-});
+const TOOL_ERROR_STATUSES = new Set([400, 404, 409]);
+const errorOf = (error: unknown): ExtensionError => {
+  const { code, status } = (error ?? {}) as { code?: unknown; status?: unknown };
+  return {
+    code: 'tool_failed',
+    message: error instanceof Error ? error.message.slice(0, 2000) : String(error).slice(0, 2000),
+    // A tool's own error (`plan_stale`, 409) reaches the agent with its code and status.
+    ...(typeof code === 'string' &&
+    /^[a-z][a-z0-9_]{1,63}$/.test(code) &&
+    typeof status === 'number' &&
+    TOOL_ERROR_STATUSES.has(status)
+      ? { reason: code, status: status as 400 | 404 | 409 }
+      : {}),
+  };
+};
 
 process.on('message', (raw: unknown) => {
   const message = raw as HostToChildMessage;

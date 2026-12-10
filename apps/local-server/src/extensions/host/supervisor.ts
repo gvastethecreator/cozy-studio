@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import type { Subprocess } from 'bun';
+import { CatalogOrganizeConflict } from '../../../../../packages/shared/src/catalogCollections';
 import type { CodeExtensionProcessState } from '../../../../../packages/shared/src/extensionApi/api';
 import { STUDIO_EXTENSION_API_VERSION } from '../../../../../packages/shared/src/extensionApi/manifest';
 import {
@@ -20,11 +21,19 @@ import {
 export class ExtensionHostError extends Error {
   readonly code: ExtensionErrorCode;
   readonly status: 400 | 403 | 404 | 409 | 503 | 504;
-  constructor(code: ExtensionErrorCode, message: string, status: ExtensionHostError['status']) {
+  /** A failed tool's own error code, passed on to the agent. */
+  readonly reason: string | null;
+  constructor(
+    code: ExtensionErrorCode,
+    message: string,
+    status: ExtensionHostError['status'],
+    reason: string | null = null,
+  ) {
     super(message);
     this.name = 'ExtensionHostError';
     this.code = code;
     this.status = status;
+    this.reason = reason;
   }
 }
 
@@ -44,6 +53,8 @@ export interface SupervisorOptions {
     forward: (event: StudioEventForExtension) => void,
   ): () => void;
   log(level: 'info' | 'warn' | 'error', message: string): void;
+  /** Runs before each start of the child, such as a host data migration. */
+  beforeStart?(): Promise<void>;
   idleMs?: number;
   readyTimeoutMs?: number;
   stopTimeoutMs?: number;
@@ -224,7 +235,12 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
               if (message.ok) pending.resolve(message.value);
               else
                 pending.reject(
-                  new ExtensionHostError(message.error.code, message.error.message, 409),
+                  new ExtensionHostError(
+                    message.error.code,
+                    message.error.message,
+                    message.error.status ?? 409,
+                    message.error.reason ?? null,
+                  ),
                 );
               return;
             }
@@ -240,6 +256,10 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
                     error: {
                       code: error instanceof ExtensionHostError ? error.code : 'tool_failed',
                       message: error instanceof Error ? error.message : String(error),
+                      // A newer organize change blocks an undo: the extension can say so.
+                      ...(error instanceof CatalogOrganizeConflict
+                        ? { reason: 'newer_change', status: 409 as const }
+                        : {}),
                     },
                   }),
               );
@@ -265,7 +285,9 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
           stderrTail = (stderrTail + decoder.decode(chunk)).slice(-2000);
         }
       })().catch(() => undefined);
+      // Only a child that never said `ready` is killed; a started child keeps running.
       const timer = setTimeout(() => {
+        if (settled) return;
         fail(`did not start within ${Math.round(readyTimeoutMs / 1000)}s`);
         void killTree(proc);
       }, readyTimeoutMs);
@@ -296,10 +318,12 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
       const count = recentCrashes();
       // Backoff after a crash: 0.5 s, 1 s, 2 s.
       if (count > 0) await Bun.sleep(Math.min(500 * 2 ** (count - 1), 4000));
-      ready = start().catch((error: unknown) => {
-        ready = null;
-        throw error;
-      });
+      ready = Promise.resolve(options.beforeStart?.())
+        .then(start)
+        .catch((error: unknown) => {
+          ready = null;
+          throw error;
+        });
     }
     const value = await ready;
     touch();

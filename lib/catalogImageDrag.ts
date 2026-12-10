@@ -10,11 +10,8 @@ export function writeCatalogImageDrag(event: React.DragEvent, imageId: string) {
 
 /** A catalog image on its way to Prompt Wizard. The Wizard page may not be mounted yet. */
 export const WIZARD_ANALYZE_EVENT = 'cozy:wizard-analyze-image';
-export const WIZARD_ORGANIZE_EVENT = 'cozy:wizard-organize-images';
 let pendingWizardImageIds: string[] = [];
 let pendingWizardSource: { name: string; dataUrl: string } | null = null;
-let pendingWizardOrganizerIds: string[] = [];
-let pendingWizardOrganizerWorkspaceId: string | null = null;
 /** True when the pending images come from a Library selection, which the Wizard analyzes. */
 let pendingWizardAnalyzeBatch = false;
 
@@ -38,24 +35,6 @@ export function requestWizardBatchAnalysis(imageIds: readonly string[]) {
   window.dispatchEvent(new Event(WIZARD_ANALYZE_EVENT));
 }
 
-/** Queues selected catalog images for Cozy Organizer preview/plan inside Prompt Wizard. */
-export function requestWizardOrganizerBatch(imageIds: readonly string[]) {
-  if (!isWorkflowModuleEnabled('prompt-wizard') || imageIds.length === 0) return;
-  pendingWizardOrganizerIds = [...imageIds];
-  pendingWizardOrganizerWorkspaceId = null;
-  if (window.location.hash !== '#prompt-wizard') window.location.hash = '#prompt-wizard';
-  window.dispatchEvent(new Event(WIZARD_ORGANIZE_EVENT));
-}
-
-/** Opens Cozy Organizer with one workspace as its scope. Nothing runs until the person asks. */
-export function requestWizardOrganizerWorkspace(workspaceId: string) {
-  if (!isWorkflowModuleEnabled('prompt-wizard') || !workspaceId) return;
-  pendingWizardOrganizerIds = [];
-  pendingWizardOrganizerWorkspaceId = workspaceId;
-  if (window.location.hash !== '#prompt-wizard') window.location.hash = '#prompt-wizard';
-  window.dispatchEvent(new Event(WIZARD_ORGANIZE_EVENT));
-}
-
 /** Opens the Prompt Wizard tab with an uploaded Create reference image. */
 export function requestWizardAnalysisFromSource(name: string, dataUrl: string) {
   if (!isWorkflowModuleEnabled('prompt-wizard') || !dataUrl) return;
@@ -76,19 +55,6 @@ export function takePendingWizardBatch(): { imageIds: string[]; analyze: boolean
   const next = { imageIds: [...pendingWizardImageIds], analyze: pendingWizardAnalyzeBatch };
   pendingWizardImageIds = [];
   pendingWizardAnalyzeBatch = false;
-  return next;
-}
-
-export function takePendingWizardOrganizerBatch(): {
-  imageIds: string[];
-  workspaceId: string | null;
-} {
-  const next = {
-    imageIds: [...pendingWizardOrganizerIds],
-    workspaceId: pendingWizardOrganizerWorkspaceId,
-  };
-  pendingWizardOrganizerIds = [];
-  pendingWizardOrganizerWorkspaceId = null;
   return next;
 }
 

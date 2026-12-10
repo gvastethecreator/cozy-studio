@@ -189,7 +189,8 @@ export const es: Dictionary = {
   'library.organize.allImages': 'Todas las imágenes',
   'library.organize.showMore': 'Mostrar más',
   'library.organize.loading': 'Cargando…',
-  'library.organize.withOrganizer': 'Organizar con Cozy Organizer',
+  'library.extensionAction.selection': 'Enviar a {name} ({count})',
+  'library.extensionAction.workspace': 'Abrir en {name}',
   'library.organize.retry': 'Reintentar',
   'library.organize.you': 'Tú',
   'library.organize.agent': 'Agente',
@@ -493,6 +494,11 @@ export const es: Dictionary = {
   'extensions.panel.lead':
     'Las extensiones con código añaden vistas y herramientas para agentes. Cada una se ejecuta en su propio proceso después de que la apruebes.',
   'extensions.panel.empty': 'No hay extensiones con código instaladas.',
+  'extensions.available.title': 'Disponibles en tus fuentes',
+  'extensions.available.install': 'Instalar',
+  'extensions.available.update': 'Actualizar a {version}',
+  'extensions.available.note':
+    'Instalar solo copia los archivos. La extensión sigue apagada hasta que la enciendas.',
   'extensions.kept.title': 'Datos guardados de extensiones quitadas',
   'settings.row.storage': 'Mantenimiento del almacenamiento',
   'settings.tip.storage': 'Revisa el almacenamiento antes de planear reparaciones.',

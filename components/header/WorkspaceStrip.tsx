@@ -20,8 +20,11 @@ import {
   IconSparkles as Sparkles,
   IconTrashFilled as Trash2,
 } from '@tabler/icons-react';
-import { requestWizardOrganizerWorkspace } from '../../lib/catalogImageDrag';
-import { isWorkflowModuleEnabled } from '../../lib/workflowModuleState';
+import {
+  libraryActionExtensions,
+  openExtensionView,
+  useCodeExtensions,
+} from '../../lib/codeExtensionState';
 import React from 'react';
 import type { WorkspaceAccent } from '../../packages/shared/src/workspaceContracts';
 import { isDefaultWorkspace } from '../../lib/workspaceLifecycle';
@@ -543,6 +546,7 @@ function WorkspaceStripCard({
   onMove: (id: string, targetId: string) => void;
 }) {
   const { t } = useT();
+  const actionExtensions = libraryActionExtensions(useCodeExtensions());
   const meta = buildWorkspaceCardMeta(workspace, workspaceIndex, workspaceCount);
   const isContextMenuOpen = contextMenuWorkspaceId === workspace.id;
   const workspaceButtonClassName = `studio-command-surface studio-hit-target min-h-10 ${isCompact ? 'w-full min-w-0 max-w-none' : 'min-w-[8.5rem] max-w-[11rem]'} rounded-[var(--wb-radius)] border transition-[color,background-color,border-color,opacity,transform,box-shadow] relative flex items-center gap-2 overflow-hidden px-1.5 pr-2 text-left cursor-pointer ${
@@ -787,19 +791,23 @@ function WorkspaceStripCard({
               <span>Customize color & emoji</span>
             </MenuItem>
           ) : null}
-          {isWorkflowModuleEnabled('prompt-wizard') ? (
+          {actionExtensions.map((extension) => (
             <MenuItem
+              key={extension.id}
               onClick={(event) => {
                 event.stopPropagation();
                 setWorkspaceUi((prev) => ({ ...prev, contextMenuWorkspaceId: null }));
-                requestWizardOrganizerWorkspace(workspace.id);
+                openExtensionView(extension.id, {
+                  action: extension.libraryActions[0]!,
+                  workspaceId: workspace.id,
+                });
               }}
               className="flex w-full items-center gap-2 rounded-[var(--wb-radius)] px-2 py-1.5 text-left text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]"
             >
               <Sparkles width={13} height={13} />
-              <span>{t('library.organize.withOrganizer')}</span>
+              <span>{t('library.extensionAction.workspace', { name: extension.title })}</span>
             </MenuItem>
-          ) : null}
+          ))}
           <MenuItem
             variant="destructive"
             disabled={!meta.canDeleteWorkspace}

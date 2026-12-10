@@ -69,18 +69,10 @@ export interface AnalysisJsonSchema {
 /**
  * What one analysis covers. One bounded-analysis mechanism, with the same agent, serves an added
  * piece's prompt (`element`), "ask only for that part" of a style (`transferable_style`) and
- * comparing a result with its reference (`comparison`). `organizer` files the cells of a Cozy
- * Organizer contact sheet; only the server's Organizer run sends it, never `POST /visual/analyze`.
- * Each scope has its own instruction (`buildAnalysisInstructions`) and schema
- * (`createRequestOutputSchema`).
+ * comparing a result with its reference (`comparison`). Each scope has its own instruction
+ * (`buildAnalysisInstructions`) and schema (`createRequestOutputSchema`).
  */
-export const ANALYSIS_SCOPES = [
-  'full',
-  'element',
-  'transferable_style',
-  'comparison',
-  'organizer',
-] as const;
+export const ANALYSIS_SCOPES = ['full', 'element', 'transferable_style', 'comparison'] as const;
 export type AnalysisScope = (typeof ANALYSIS_SCOPES)[number];
 
 /** Language of the report's human text. Prompts and style fields are always English. */
@@ -379,11 +371,6 @@ export type ScopedAnalysisResult =
         AnalysisComparison,
         'palette_diff' | 'light_diff' | 'composition_diff' | 'corrected_prompt'
       >;
-    }
-  | {
-      scope: 'organizer';
-      /** One entry per answered cell; `cell` is 1-based. Tags are not yet catalog-checked. */
-      images: { cell: number; tags: string[]; collection: string | null }[];
     };
 
 export interface AnalysisNormalizationOptions {

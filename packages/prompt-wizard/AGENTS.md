@@ -36,7 +36,7 @@ Hard rules for any agent that changes `packages/prompt-wizard`. The root `AGENTS
 
 Content (what to draw) stays separate from syntax (how to write it).
 
-- `buildAnalysisInstructions` in `services/ai/analysisRequest.ts` is the only owner of the analysis instruction, for every scope (`full`, `element`, `transferable_style`, `comparison`, `organizer`). Do not add a second composer, router or template registry. Format instructions come from `services/promptStrategies.ts`.
+- `buildAnalysisInstructions` in `services/ai/analysisRequest.ts` is the only owner of the analysis instruction, for every scope (`full`, `element`, `transferable_style`, `comparison`). Do not add a second composer, router or template registry. Format instructions come from `services/promptStrategies.ts`.
 - Language: text a person reads follows Cozy's language (`getLanguage()`, English by default). Every prompt, every transferable style field and the tags are English.
 - Report contract v3 (`domain/analysis/schema.ts`): `transferableStyle` has eight fields. A v2 report reads without the retired sections (`stripRetiredVisualAnalysisFields`), and its four missing style fields stay empty and pending, never filled with generic text. `contracts.test.ts` fails when a schema goes over 90 % of `MAX_ANALYSIS_SCHEMA_BYTES`.
 - `services/promptStrategies.ts`:
@@ -67,17 +67,8 @@ Content (what to draw) stays separate from syntax (how to write it).
   - Only sessions migrated from v3 without a catalog id keep their bytes, in the `images` table (`media.imageId`). Nothing new is written there.
 - `LibraryError(code, reason, params)` carries a `reason` key with an English text (`server/local/errors.ts`). The route sends `reason` and `params`; the UI translates `promptWizard.library.error.<reason>`. A reason without a translation shows the English text. Do not write UI language in server messages.
 - The one-time schema step in `LocalLibrary.open()` backs up the file and checks the copy before it changes anything.
+- The Cozy Organizer moved to its own code extension (ADR 0016). An older library file may still hold an `organizer_plans` table. Never drop or change it: Studio's host migrator copies those rows to the extension.
 - `wizard_*` tools are declared in `packages/shared/src/studioMcp.ts`; Cozy's `apps/local-server/src/mcpRoutes.ts` runs them through `runTool` of `server/index.ts`, only while the module is on. They use the same validated operations as the UI (`server/local/operations.ts`). No arbitrary paths, commands or credentials. Generation uses `studio_generate`.
-
-## Cozy Organizer
-
-- The Organizer proposes tags and collections as an `OrganizerPlan` (`packages/shared/src/organizer.ts`), stored in this library's `organizer_plans`. It never writes to the catalog directly: every change goes through Cozy's `organizeCatalogImages` (`applyOrganizeBatch`), at most 100 images per call. It never moves, archives or deletes images.
-- A plan is `pending_review` until the user applies it in Studio (Apply confirms and applies) or confirms it for `organizer_apply_plan`. MCP apply on an unconfirmed plan answers 409 `plan_not_confirmed`. Confirm edits may only narrow or rearrange the reviewed plan: same workspaces, same image set, ids re-resolved against the catalog.
-- Apply re-reads every image first. A trashed, moved or tag-capped image leaves the plan (`skippedImageIds`) and the call answers 409 `plan_stale` before any write. Every written batch is saved at once (`operationIds`, `appliedBatches`), so a failed run finishes only the rest and a crash leaves an undoable record; `LocalLibrary.open()` turns `applying` and `analyzing` into `failed`.
-- Group tags go to every image of the group; `imageTags` holds one image's own extras. A word one image matched never lands on the whole group.
-- Run undo checks every operation first and answers 409 `newer_change` without reversing anything while a newer change in those workspaces is active. An operation whose history is gone makes the plan `partially_undone`, never `undone`. A plan that wrote to the Library is never pruned.
-- The in-app agent run (`server/visual/organizerRun.ts`) uses the analysis agent from Settings on the analysis slot (one agent at a time). Each batch is one numbered contact sheet of up to 12 images (4 x 3 cells of 384 px, built by Cozy's catalog) sent with scope `organizer`; the schema is flat per image (`{id, tags[≤5], collection?}`). A deterministic merge pass folds names onto the workspace's existing spelling. Progress goes out as `prompt_wizard.organizer_progress`. The UI shows the image and batch count before an agent run starts. Suggest is the labeled zero-cost heuristic: it reads only each image's own prompt and Wizard summary.
-- A plan covers at most 500 images: an MCP proposal over that is refused, and a scope over that is cut with `truncated: true`, never silently.
 
 ## Docs that must stay in sync
 

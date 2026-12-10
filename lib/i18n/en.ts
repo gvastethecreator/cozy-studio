@@ -185,7 +185,8 @@ export const en = {
   'library.organize.allImages': 'All images',
   'library.organize.showMore': 'Show more',
   'library.organize.loading': 'Loading…',
-  'library.organize.withOrganizer': 'Organize with Cozy Organizer',
+  'library.extensionAction.selection': 'Send to {name} ({count})',
+  'library.extensionAction.workspace': 'Open in {name}',
   'library.organize.retry': 'Retry',
   'library.organize.you': 'You',
   'library.organize.agent': 'Agent',
@@ -482,6 +483,11 @@ export const en = {
   'extensions.panel.lead':
     'Code extensions add views and agent tools. Each one runs in its own process after you approve it.',
   'extensions.panel.empty': 'No code extensions are installed.',
+  'extensions.available.title': 'Available from your sources',
+  'extensions.available.install': 'Install',
+  'extensions.available.update': 'Update to {version}',
+  'extensions.available.note':
+    'Installing only copies the files. The extension stays off until you turn it on.',
   'extensions.kept.title': 'Data kept from removed extensions',
   'settings.row.storage': 'Storage maintenance',
   'settings.tip.storage': 'Inspect storage before planning repairs.',

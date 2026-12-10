@@ -15,6 +15,14 @@ const SKIPPED_SETTINGS = new Set(['schemaVersion', 'updatedAt']);
 const TOOL_TOKEN = /\b(?:studio|wizard|organizer|page)_[a-z][a-z_]*[a-z]\b/g;
 // Words with a tool prefix that are not tools.
 const NOT_TOOLS = new Set(['studio_mcp']);
+// Tools the official Cozy Organizer code extension adds while it is enabled (ADR 0016). Its
+// manifest lives in cozy-extensions, so the docs name them without a studioMcpTools entry.
+const EXTENSION_TOOLS = [
+  'organizer_propose_plan',
+  'organizer_get_plan',
+  'organizer_apply_plan',
+  'organizer_undo_run',
+];
 
 // Checkouts with autocrlf have CRLF files; every scan below expects LF.
 const readText = (file: string) => readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
@@ -125,7 +133,12 @@ function specificity(key: string) {
 export function findAgentSurfaceProblems({ cwd }: { cwd: string }) {
   const problems: string[] = [];
   const surface = JSON.parse(readText(path.join(cwd, SURFACE_FILE))) as Surface;
-  const tools = new Set([...Object.keys(studioMcpTools), 'studio_guide', ...pageToolNames(cwd)]);
+  const tools = new Set([
+    ...Object.keys(studioMcpTools),
+    'studio_guide',
+    ...EXTENSION_TOOLS,
+    ...pageToolNames(cwd),
+  ]);
   const routes = scanRoutes(cwd);
   const mcpDoc = readText(path.join(cwd, MCP_DOC));
   const agentHttpRows = new Set(

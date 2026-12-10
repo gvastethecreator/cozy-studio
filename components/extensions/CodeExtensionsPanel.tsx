@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   IconAlertTriangleFilled as Alert,
   IconPuzzleFilled as Puzzle,
@@ -16,6 +16,8 @@ import {
 } from '../../lib/codeExtensionState';
 import type { CodeExtensionListItem } from '../../packages/shared/src/extensionApi/api';
 import type { CodeExtensionPermission } from '../../packages/shared/src/extensionApi/manifest';
+import type { AvailableExtension } from '../../packages/shared/src/extensions';
+import { installExtension, listAvailableExtensions } from '../../services/studio-api/extensions';
 import {
   disableCodeExtension,
   enableCodeExtension,
@@ -370,6 +372,88 @@ function ExtensionRow({
   );
 }
 
+type InstallableCode = { sourceId: string; extension: AvailableExtension };
+
+/** Code extensions the configured sources publish that are not installed or have an update. */
+function useInstallableCodeExtensions() {
+  const [items, setItems] = useState<InstallableCode[]>([]);
+  const load = useCallback(async () => {
+    try {
+      const { sources } = await listAvailableExtensions();
+      setItems(
+        sources.flatMap((source) =>
+          source.extensions
+            .filter(
+              (extension) =>
+                extension.kind === 'code' &&
+                (extension.installedVersion === null || extension.updateAvailable),
+            )
+            .map((extension) => ({ sourceId: source.id, extension })),
+        ),
+      );
+    } catch {
+      // No remote sources configured, or offline: nothing to offer.
+      setItems([]);
+    }
+  }, []);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  return { items, reload: load };
+}
+
+function AvailableCodeExtensions({ onChanged }: { onChanged: (error?: string) => void }) {
+  const { t } = useT();
+  const { items, reload } = useInstallableCodeExtensions();
+  const [busy, setBusy] = useState<string | null>(null);
+  if (items.length === 0) return null;
+  const install = async ({ sourceId, extension }: InstallableCode) => {
+    setBusy(extension.id);
+    try {
+      await installExtension(sourceId, extension.id);
+      forgetExtensionUi(extension.id);
+      onChanged();
+    } catch (reason) {
+      onChanged(errorText(reason));
+    } finally {
+      setBusy(null);
+      void reload();
+    }
+  };
+  return (
+    <div className="grid gap-(--space-2)" data-available-code-extensions>
+      <p className="text-xs font-semibold text-[color:var(--wb-ink)]">
+        {t('extensions.available.title')}
+      </p>
+      <p className="text-xs text-[color:var(--wb-muted)]">{t('extensions.available.note')}</p>
+      {items.map((item) => (
+        <div
+          key={`${item.sourceId}:${item.extension.id}`}
+          data-available-code-extension={item.extension.id}
+          className="flex flex-wrap items-center justify-between gap-(--space-2) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-(--space-3) py-(--space-2) text-xs"
+        >
+          <span className="min-w-0 text-[color:var(--wb-ink)]">
+            <span className="font-semibold">{item.extension.title}</span>{' '}
+            <span className="text-[color:var(--wb-muted)]">
+              {item.extension.version} · {item.extension.id}
+            </span>
+          </span>
+          <Button
+            type="button"
+            size="xs"
+            disabled={busy !== null}
+            onClick={() => void install(item)}
+          >
+            {item.extension.updateAvailable
+              ? t('extensions.available.update', { version: item.extension.version })
+              : t('extensions.available.install')}
+          </Button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function CodeExtensionsPanel() {
   const { t } = useT();
   const extensions = useCodeExtensions();
@@ -410,6 +494,7 @@ export function CodeExtensionsPanel() {
           ))}
         </div>
       )}
+      <AvailableCodeExtensions onChanged={changed} />
       {keptData.length ? (
         <div className="grid gap-(--space-2)">
           <p className="text-xs font-semibold text-[color:var(--wb-ink)]">

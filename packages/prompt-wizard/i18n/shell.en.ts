@@ -14,7 +14,6 @@ export const shellEn = {
   'promptWizard.shell.bar.projects': 'Projects',
   'promptWizard.shell.bar.prompts': 'Prompts',
   'promptWizard.shell.bar.trash': 'Trash',
-  'promptWizard.shell.bar.organizer': 'Organizer',
   'promptWizard.shell.bar.settings': 'Settings',
   'promptWizard.shell.bar.settingsLabel': 'Open Prompt Wizard settings',
   'promptWizard.shell.bar.shortcuts': 'Keyboard shortcuts',

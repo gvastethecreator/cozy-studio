@@ -63,6 +63,11 @@ export interface ExtensionHostOptions {
   publishEvent(type: string, payload: unknown): void;
   subscribeEvents(listener: (event: StudioEventForExtension) => void): () => void;
   log(level: 'info' | 'warn' | 'error', message: string): void;
+  /**
+   * Host-side data migrations by extension id, run in its data folder before each start of its
+   * child. A migration must be idempotent; a failure is logged and the extension still starts.
+   */
+  dataMigrations?: Record<string, (dataDir: string) => Promise<void>>;
   supervisor?: Partial<
     Pick<
       SupervisorOptions,
@@ -397,13 +402,30 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     const serverEntry = insideRoot(root, manifest.code.server ?? '');
     if (!manifest.code.server || !serverEntry)
       throw new ExtensionHostError('extension_not_found', `${manifest.title} has no server.`, 404);
+    const migration = options.dataMigrations?.[manifest.id];
+    const dataDir = evaluated.granted.includes('storage') ? dataDirOf(manifest.id) : null;
     const supervisor = createExtensionSupervisor({
       ...options.supervisor,
+      ...(migration && dataDir
+        ? {
+            async beforeStart() {
+              try {
+                await mkdir(dataDir, { recursive: true });
+                await migration(dataDir);
+              } catch (error) {
+                options.log(
+                  'error',
+                  `[${manifest.id}] data migration failed; nothing was renamed: ${error instanceof Error ? error.message : String(error)}`,
+                );
+              }
+            },
+          }
+        : {}),
       id: manifest.id,
       version: manifest.version,
       root,
       serverEntry,
-      dataDir: evaluated.granted.includes('storage') ? dataDirOf(manifest.id) : null,
+      dataDir,
       permissions: evaluated.granted,
       handleCtx: (method, args) => handleCtx(evaluated, method, args),
       subscribe(pattern, forward) {
@@ -451,6 +473,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       hasRuntime: Boolean(manifest.code.runtime),
       ui: manifest.code.ui ? { entry: manifest.code.ui.entry } : null,
       rail: rail ? { icon: rail.icon, labels: rail.labels ?? {} } : null,
+      libraryActions: manifest.code.contributes?.libraryActions ?? [],
       tools: (manifest.code.tools ?? []).map(({ name, access }) => ({ name, access })),
       dataBytes: await folderBytes(dataDirOf(manifest.id)),
     };
@@ -537,6 +560,23 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
           `${manifest.title} changed while the dialog was open. Review it again.`,
           409,
         );
+      // Agents find a tool by name: two enabled extensions may not share a tool prefix.
+      const prefix = manifest.code.mcpToolPrefix;
+      if (prefix) {
+        const { evaluated } = await listEvaluated();
+        const holder = evaluated.find(
+          (item) =>
+            item.state === 'enabled' &&
+            item.installed.manifest.id !== id &&
+            item.installed.manifest.code.mcpToolPrefix === prefix,
+        );
+        if (holder)
+          throw new ExtensionHostError(
+            'tool_prefix_in_use',
+            `${holder.installed.manifest.title} already uses the agent tool prefix ${prefix}. Turn it off first.`,
+            409,
+          );
+      }
       const origin = originOf(installed.root);
       hashCache.clear();
       options.trust.set(id, {

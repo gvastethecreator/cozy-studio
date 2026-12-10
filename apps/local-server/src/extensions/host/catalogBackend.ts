@@ -47,12 +47,13 @@ export function toExtensionCatalogImage(image: CatalogImage): ExtensionCatalogIm
     width: image.width,
     height: image.height,
     createdAt: image.createdAt,
+    thumbnailUrl: image.thumbnailUrl ?? null,
   };
 }
 
 /**
- * The Studio catalog behind `ctx.catalog`. It reuses the Organizer's catalog access
- * (`promptWizardCatalog.ts`), which is the prototype for this API (ADR 0016 → Migration).
+ * The Studio catalog behind `ctx.catalog`. It reuses the catalog access in
+ * `promptWizardCatalog.ts`, which the built-in Organizer used before it became an extension.
  */
 export function createExtensionCatalogBackend({
   getCatalogImage,

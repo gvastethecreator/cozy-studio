@@ -104,12 +104,6 @@ export function analysisErrorCode(error: unknown): string | undefined {
   return error instanceof StudioApiError && error.code ? error.code : undefined;
 }
 
-/** The text of a route code stored without its error, such as a failed Organizer run's code. */
-export function analysisCodeText(code: string, agent: string): string {
-  const group = GROUPS[code as AnalysisRouteErrorCode];
-  return group ? t(KEYS[group], { agent }) : t('promptWizard.analysis.error.generic');
-}
-
 /** The text a person reads for a failed analysis: the cause and what to do, in Cozy's language. */
 export function describeAnalysisError(error: unknown, agent: string): AnalysisErrorInfo {
   const code = analysisErrorCode(error);

@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { validVisualAnalysisOutput } from '../../test/fixtures/visualAnalysis';
 import type { CozyCatalogAccess } from './cozyCatalog';
 import { openLibrary, type LocalLibrary } from './library';
-import { confirmOrganizerPlan } from './organizer';
 import { runWizardTool, type WizardToolName } from './wizardTools';
 
 vi.mock('bun:sqlite', async () => ({ Database: (await import('node:sqlite')).DatabaseSync }));
@@ -206,112 +205,5 @@ describe('Prompt Wizard MCP tools', () => {
         .results.slice(0, 2)
         .map(({ id }) => id),
     ).toEqual([mine.id, generated.id]);
-  });
-
-  it('applies an organizer plan only after confirm, drops drifted images, tags per image and undoes as a unit', async () => {
-    const library = await tempLibrary();
-    // A fake Cozy catalog: 105 live images in one workspace and its organize history.
-    const live = new Map(
-      Array.from({ length: 105 }, (_, index) => [`img-${index}`, { tags: [] as string[] }]),
-    );
-    const history: { id: string; undone: boolean }[] = [];
-    const applied: { imageIds: string[]; addTags?: string[]; addToCollection?: string }[] = [];
-    const undone: string[] = [];
-    const organizer: CozyCatalogAccess = {
-      ...catalog,
-      queryForOrganizer: ({ imageIds = [] }) => ({
-        images: imageIds
-          .filter((id) => live.has(id))
-          .map((id) => ({
-            id,
-            workspaceId: 'ws-a',
-            prompt: null,
-            origin: 'generated',
-            tags: live.get(id)!.tags,
-            thumbnailUrl: null,
-          })),
-        existingTagsByWorkspace: {},
-        existingCollectionsByWorkspace: {},
-        truncated: false,
-      }),
-      applyOrganizeBatch: (input) => {
-        applied.push(input);
-        history.push({ id: `op-${history.length + 1}`, undone: false });
-        return { operationId: history.at(-1)!.id, changedCount: input.imageIds.length };
-      },
-      checkOrganizeUndo: (ids) => {
-        const oldest = Math.min(...ids.map((id) => history.findIndex((op) => op.id === id)));
-        const blocker = history.slice(oldest).find((op) => !op.undone && !ids.includes(op.id));
-        return { blockingOperationId: blocker?.id ?? null, missingOperationIds: [] };
-      },
-      undoOrganizeBatch: (opId) => {
-        const op = history.find((entry) => entry.id === opId);
-        if (!op) return null;
-        op.undone = true;
-        undone.push(opId);
-        return { alreadyUndone: false, skippedImageIds: [] };
-      },
-    };
-    const run = (name: WizardToolName, input: Record<string, unknown>) =>
-      runWizardTool(library, name, { libraryId: library.status().libraryId, ...input }, organizer);
-
-    const plan = (await run('organizer_propose_plan', {
-      groups: [
-        {
-          workspaceId: 'ws-a',
-          collection: 'Props',
-          tags: ['prop'],
-          imageIds: [...live.keys()],
-          imageTags: { 'img-0': ['umbrella'] },
-          reason: 'Props',
-        },
-      ],
-    })) as { id: string; status: string };
-    expect(plan.status).toBe('pending_review');
-    // Without planId the tool lists plans, so an agent finds a plan the user made in Studio.
-    expect(await run('organizer_get_plan', {})).toMatchObject({
-      plans: [{ planId: plan.id, status: 'pending_review', groupCount: 1 }],
-    });
-    // An agent cannot apply what the user has not confirmed in Studio.
-    await expect(run('organizer_apply_plan', { planId: plan.id })).rejects.toMatchObject({
-      params: { code: 'plan_not_confirmed' },
-    });
-    expect(applied).toEqual([]);
-
-    confirmOrganizerPlan(library, organizer, plan.id);
-    // An image trashed after the preview leaves the plan before anything is written.
-    live.delete('img-104');
-    await expect(run('organizer_apply_plan', { planId: plan.id })).rejects.toMatchObject({
-      params: { code: 'plan_stale', count: 1 },
-    });
-    expect(applied).toEqual([]);
-    expect(library.readOrganizerPlan(plan.id)!.skippedImageIds).toEqual(['img-104']);
-
-    await run('organizer_apply_plan', { planId: plan.id });
-    // The group's tags go to every image in <=100 chunks; an extra tag only to its image.
-    expect(
-      applied.map((call) => [call.imageIds.length, call.addTags, call.addToCollection]),
-    ).toEqual([
-      [100, ['prop'], 'Props'],
-      [4, ['prop'], 'Props'],
-      [1, ['umbrella'], undefined],
-    ]);
-    expect(applied[2]!.imageIds).toEqual(['img-0']);
-    expect(library.readOrganizerPlan(plan.id)).toMatchObject({
-      status: 'applied',
-      operationIds: ['op-1', 'op-2', 'op-3'],
-    });
-
-    // A newer manual change blocks the run undo before anything is reversed.
-    organizer.applyOrganizeBatch!({ source: 'ui', workspaceId: 'ws-a', imageIds: ['img-1'] });
-    await expect(run('organizer_undo_run', { planId: plan.id })).rejects.toMatchObject({
-      params: { code: 'newer_change', operationId: 'op-4' },
-    });
-    expect(undone).toEqual([]);
-    history.at(-1)!.undone = true;
-    await expect(run('organizer_undo_run', { planId: plan.id })).resolves.toMatchObject({
-      status: 'undone',
-    });
-    expect(undone).toEqual(['op-3', 'op-2', 'op-1']);
   });
 });

@@ -16,7 +16,6 @@ export const shellEs: ModuleDictionary<typeof shellEn> = {
   'promptWizard.shell.bar.projects': 'Proyectos',
   'promptWizard.shell.bar.prompts': 'Prompts',
   'promptWizard.shell.bar.trash': 'Papelera',
-  'promptWizard.shell.bar.organizer': 'Organizador',
   'promptWizard.shell.bar.settings': 'Ajustes',
   'promptWizard.shell.bar.settingsLabel': 'Abrir los ajustes de Prompt Wizard',
   'promptWizard.shell.bar.shortcuts': 'Atajos de teclado',

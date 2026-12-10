@@ -19,9 +19,7 @@ import { SessionMode } from './types';
 import { IconLoader } from './components/Icons';
 import {
   WIZARD_ANALYZE_EVENT,
-  WIZARD_ORGANIZE_EVENT,
   takePendingWizardBatch,
-  takePendingWizardOrganizerBatch,
   takePendingWizardSource,
 } from '../../lib/catalogImageDrag';
 import { useT } from '../../lib/i18n';
@@ -71,9 +69,6 @@ const BatchGenerateBar = lazy(() =>
 );
 const ShortcutsHelp = lazy(() =>
   import('./components/ShortcutsHelp').then((module) => ({ default: module.ShortcutsHelp })),
-);
-const OrganizerSheet = lazy(() =>
-  import('./components/OrganizerSheet').then((module) => ({ default: module.OrganizerSheet })),
 );
 const WizardStyleCatalog = lazy(() => import('../../components/prompt-wizard/WizardStyleCatalog'));
 
@@ -133,7 +128,6 @@ const MainLayout = ({ active, standalone }: { active: boolean; standalone: boole
   const [resultsLayout, setResultsLayout] = useState<'grid' | 'list'>('list');
   const [catalogSessionId, setCatalogSessionId] = useState<string | null>(null);
   const [showShortcuts, setShowShortcuts] = useState(false);
-  const isOrganizerOpen = useUIStore((state) => state.isOrganizerOpen);
   const { t } = useT();
   const { appearance, toggleAppearance } = useTheme();
   const appearanceLabel =
@@ -286,11 +280,6 @@ const MainLayout = ({ active, standalone }: { active: boolean; standalone: boole
         </Suspense>
       )}
       <>
-        {active && isOrganizerOpen && (
-          <Suspense fallback={<ModalFallback />}>
-            <OrganizerSheet />
-          </Suspense>
-        )}
         {active && showShortcuts && (
           <Suspense fallback={<ModalFallback />}>
             <ShortcutsHelp isOpen={showShortcuts} onClose={() => setShowShortcuts(false)} />
@@ -421,15 +410,6 @@ function useCatalogHandoff(enabled: boolean, onAnalyzeBatch: (imageIds: string[]
           );
         return;
       }
-      const organize = takePendingWizardOrganizerBatch();
-      if (organize.workspaceId) {
-        useUIStore.getState().openOrganizer([], organize.workspaceId);
-        return;
-      }
-      if (organize.imageIds.length > 0) {
-        useUIStore.getState().openOrganizer(organize.imageIds);
-        return;
-      }
       const { imageIds, analyze } = takePendingWizardBatch();
       if (imageIds.length === 0) return;
       if (analyze) {
@@ -442,10 +422,8 @@ function useCatalogHandoff(enabled: boolean, onAnalyzeBatch: (imageIds: string[]
     };
     run();
     window.addEventListener(WIZARD_ANALYZE_EVENT, run);
-    window.addEventListener(WIZARD_ORGANIZE_EVENT, run);
     return () => {
       window.removeEventListener(WIZARD_ANALYZE_EVENT, run);
-      window.removeEventListener(WIZARD_ORGANIZE_EVENT, run);
     };
   }, [enabled]);
 }

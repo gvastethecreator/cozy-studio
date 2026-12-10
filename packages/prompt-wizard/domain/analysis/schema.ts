@@ -434,32 +434,9 @@ export const createAnalysisOutputSchema = (
  * - `element`: the prompt of one piece the user named, with its box when visible.
  * - `transferable_style`: the eight style fields.
  * - `comparison`: how a generated result differs from the reference, and a corrected prompt.
- * - `organizer`: tags and a collection for each cell of a Cozy Organizer contact sheet.
  */
-/** Cells one Organizer contact sheet holds. */
-export const ORGANIZER_BATCH_SIZE = 12;
-
-/**
- * Cozy Organizer: one flat entry per contact-sheet cell. `id` is the cell number; tags are
- * lowercase English hashtags; `collection` is optional. Small on purpose (argv limit).
- */
-const organizerScopeSchema = object({
-  images: array(
-    object(
-      {
-        id: { type: 'string', pattern: '^[0-9]{1,2}$', maxLength: 2 },
-        tags: array(string(40), 5),
-        collection: string(60),
-      },
-      ['id', 'tags'],
-    ),
-    ORGANIZER_BATCH_SIZE,
-  ),
-});
-
 const SCOPED_OUTPUT_SCHEMAS = {
   element: object({ prompt: filled(24_000), box_2d: box, confidence }, ['prompt']),
-  organizer: organizerScopeSchema,
   transferable_style: transferableStyle,
   comparison: object({
     palette_diff: filled(),

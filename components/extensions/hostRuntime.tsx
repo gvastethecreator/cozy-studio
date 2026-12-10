@@ -23,6 +23,8 @@ import type {
   ExtensionUiParts,
 } from '../../packages/shared/src/extensionApi/api';
 import { STUDIO_EXTENSION_API_VERSION } from '../../packages/shared/src/extensionApi/manifest';
+import { toStudioAssetUrl } from '../../services/studio-api/assetUrls';
+import { notifyCatalogOrganizationChanged } from '../../services/studio-api/catalog';
 import { codeExtensionUrl } from '../../services/studio-api/codeExtensions';
 import { createStudioEventStream } from '../../services/studioEventSource';
 
@@ -117,6 +119,11 @@ function createUiHost(extension: CodeExtensionListItem): ExtensionUiHost {
           stream.close();
         };
       },
+    },
+    library: {
+      changed: () => notifyCatalogOrganizationChanged(),
+      thumbnail: (thumbnailUrl, maxEdge = 160) =>
+        toStudioAssetUrl(thumbnailUrl, { variant: 'thumb', maxEdge }),
     },
     ui: {
       Button: Button as never,

@@ -222,7 +222,6 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
                   {t('promptWizard.shell.welcome.intro')}
                 </p>
               </div>
-              {/* The Organizer opens from the Wizard bar: one entry point, not two. */}
               <div className="flex flex-wrap items-center gap-2">
                 <div
                   className="flex items-center gap-2 rounded-full border border-app-line bg-app-inset py-1 pr-3 pl-1 text-xs"

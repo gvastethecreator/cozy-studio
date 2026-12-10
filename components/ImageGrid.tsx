@@ -53,7 +53,12 @@ import {
   IconTextCaption as TitleCaption,
   IconFolder as FolderOutline,
 } from '@tabler/icons-react';
-import { requestWizardBatchAnalysis, requestWizardOrganizerBatch } from '../lib/catalogImageDrag';
+import { requestWizardBatchAnalysis } from '../lib/catalogImageDrag';
+import {
+  libraryActionExtensions,
+  openExtensionView,
+  useCodeExtensions,
+} from '../lib/codeExtensionState';
 import { isWorkflowModuleEnabled } from '../lib/workflowModuleState';
 import { requestPromptWizard } from '../services/studio-api/promptWizard';
 import { createStudioEventStream } from '../services/studioEventSource';
@@ -1199,6 +1204,8 @@ function useImageGrid(props: ImageGridProps) {
     () => new Set(),
   );
   const promptWizardEnabled = isWorkflowModuleEnabled('prompt-wizard');
+  const codeExtensions = useCodeExtensions();
+  const actionExtensions = useMemo(() => libraryActionExtensions(codeExtensions), [codeExtensions]);
   const analyzedIdsRef = useLatestRef(analyzedCatalogIds);
   useEffect(() => {
     if (!promptWizardEnabled) return;
@@ -1970,8 +1977,11 @@ function useImageGrid(props: ImageGridProps) {
         requestWizardBatchAnalysis(selectedImageIds);
         return;
       }
-      if (actionId === 'smart-organize' && selectedImageIds.length > 0) {
-        requestWizardOrganizerBatch(selectedImageIds);
+      // A code extension's Library action (`ext|<extension id>|<action id>`) opens its view.
+      if (actionId.startsWith('ext|') && selectedImageIds.length > 0) {
+        const [, extensionId, action] = actionId.split('|');
+        if (extensionId && action)
+          openExtensionView(extensionId, { action, imageIds: [...selectedImageIds] });
         return;
       }
       if (actionId === 'archive') {
@@ -2090,18 +2100,21 @@ function useImageGrid(props: ImageGridProps) {
       });
     }
     if (promptWizardEnabled) {
-      actions.push(
-        {
-          id: 'analyze',
-          label: `Analyze in Prompt Wizard (${selectedImageCount})`,
-          icon: <Wand width={16} height={16} />,
-        },
-        {
-          id: 'smart-organize',
-          label: `Send to Cozy Organizer (${selectedImageCount})`,
-          icon: <Sparkles width={16} height={16} />,
-        },
-      );
+      actions.push({
+        id: 'analyze',
+        label: `Analyze in Prompt Wizard (${selectedImageCount})`,
+        icon: <Wand width={16} height={16} />,
+      });
+    }
+    for (const extension of actionExtensions) {
+      actions.push({
+        id: `ext|${extension.id}|${extension.libraryActions[0]}`,
+        label: t('library.extensionAction.selection', {
+          name: extension.title,
+          count: String(selectedImageCount),
+        }),
+        icon: <Sparkles width={16} height={16} />,
+      });
     }
     actions.push({
       id: 'archive',
@@ -2110,7 +2123,7 @@ function useImageGrid(props: ImageGridProps) {
       destructive: true,
     });
     return actions;
-  }, [isExporting, isTrash, promptWizardEnabled, selectedImageCount, t]);
+  }, [actionExtensions, isExporting, isTrash, promptWizardEnabled, selectedImageCount, t]);
 
   const missingEntryCount = Math.max(0, selectedImageIds.length - selectedImages.length);
   const batchBusyMessage = pendingAction

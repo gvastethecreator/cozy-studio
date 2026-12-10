@@ -751,59 +751,6 @@ export const studioMcpTools = {
       report: z.record(z.string(), z.unknown()),
     }),
   },
-  organizer_propose_plan: {
-    access: 'organize',
-    description:
-      'Cozy Organizer: validate and store a preview organization plan (pending_review) without modifying any Library images. The user confirms the plan inside Studio before organizer_apply_plan can execute it. Needs Organize or Full control access.',
-    schema: wizardTool({
-      agentLabel: z.string().trim().min(1).max(120).optional(),
-      guidance: z.string().trim().max(500).optional(),
-      workspaceIds: z.array(id).min(1).max(32).optional(),
-      groups: z
-        .array(
-          z.strictObject({
-            workspaceId: id,
-            collection: collectionName,
-            tags: tagNames,
-            imageIds: z.array(id).min(1).max(MAX_CATALOG_MOVE_IMAGES),
-            imageTags: z
-              .record(id, tagNames)
-              .optional()
-              .describe(
-                'Extra tags for single images of this group, on top of tags: { imageId: [tag] }. An image gets only its own extras, so a word one image matched never lands on the whole group.',
-              ),
-            reason: z.string().trim().min(1).max(500),
-          }),
-        )
-        .min(1)
-        .max(64),
-      unchangedIds: z.array(id).max(500).optional(),
-    }),
-  },
-  organizer_get_plan: {
-    access: 'read',
-    description:
-      'Cozy Organizer: read a proposed or applied organizer plan and its confirmation/execution status by planId. Without planId, list the 20 newest plans (planId, status, source, agentLabel, workspaceIds, totalImages, groupCount, createdAt, updatedAt), including plans the user made in Studio.',
-    schema: wizardTool({
-      planId: wizardId.optional(),
-    }),
-  },
-  organizer_apply_plan: {
-    access: 'organize',
-    description:
-      "Cozy Organizer: execute an organizer plan only after the user explicitly confirmed it in Studio (returns 409 plan_not_confirmed otherwise). Studio's Apply button already applies a plan, so read organizer_get_plan first. Re-checks every image before writing (409 plan_stale when the Library changed), runs validated <=100-image transactions and records run history for undo.",
-    schema: wizardTool({
-      planId: wizardId,
-    }),
-  },
-  organizer_undo_run: {
-    access: 'organize',
-    description:
-      'Cozy Organizer: reverse every batch operation from an applied organizer plan, newest first. Returns 409 newer_change and reverses nothing while a newer change in those workspaces is active.',
-    schema: wizardTool({
-      planId: wizardId,
-    }),
-  },
 } as const satisfies Record<
   string,
   { description: string; schema: z.ZodType; access: StudioMcpToolAccess }

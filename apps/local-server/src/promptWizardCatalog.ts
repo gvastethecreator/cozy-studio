@@ -8,13 +8,6 @@ import {
   STUDIO_REFERENCE_IMPORT_MAX_PIXELS,
   type StudioReferenceImportInput,
 } from '../../../packages/shared/src/studioMcp';
-import {
-  listCatalogCollections,
-  organizeCatalogImages,
-  undoCatalogOrganize,
-} from './catalogCollections';
-import { queryCatalogDetails } from './catalog';
-import { listCatalogTags } from './catalogTags';
 import { getDb } from './db/connection';
 import { createWorkspaceInDb, listWorkspacesFromDb } from './db/workspaces';
 import { ensureDefaultLibrary, getLibrary } from './libraries';
@@ -48,8 +41,9 @@ const isInside = (root: string, filePath: string) => {
 };
 
 /**
- * A Cozy Organizer contact sheet: each image fitted into a numbered cell (1 at the top-left,
- * reading order) on a dark canvas, as WebP. An image sharp cannot read is left out of `placed`.
+ * The contact sheet behind `ctx.catalog.contactSheet`: each image fitted into a numbered cell (1 at
+ * the top-left, reading order) on a dark canvas, as WebP. An image sharp cannot read is left out of
+ * `placed`.
  */
 export async function composeContactSheet(
   sources: { id: string; bytes: Uint8Array }[],
@@ -165,79 +159,6 @@ export function createPromptWizardCatalog({
         ? { mimeType: 'image/webp', bytes: data, width: info.width, height: info.height }
         : { ...image, width, height };
     },
-    queryForOrganizer({ workspaceIds, imageIds, unorganizedOnly, limit = 500 }) {
-      const database = getDb();
-      const cap = Math.max(1, Math.min(500, limit));
-      const collected: CatalogImage[] = [];
-      let truncated = false;
-      if (imageIds && imageIds.length > 0) {
-        // Explicit ids are all looked up: the caller caps how many it sends.
-        for (const id of new Set(imageIds)) {
-          const item = getCatalogImage(id);
-          if (item && !item.isDeleted) collected.push(item);
-        }
-      } else {
-        const targets = workspaceIds && workspaceIds.length > 0 ? workspaceIds : [null];
-        for (const wsId of targets) {
-          let cursor: string | null = null;
-          // Page with the catalog cursor up to the cap; say when more images matched.
-          do {
-            if (collected.length >= cap) {
-              truncated = true;
-              break;
-            }
-            const page = queryCatalogDetails({
-              ...(wsId ? { workspaceId: wsId } : { scope: 'all' }),
-              ...(unorganizedOnly ? { unorganized: true } : {}),
-              sort: 'desc',
-              limit: Math.min(200, cap - collected.length),
-              ...(cursor ? { cursor } : {}),
-            });
-            collected.push(...page.images);
-            cursor = page.hasMore ? (page.nextCursor ?? null) : null;
-            if (page.hasMore && !cursor) truncated = true;
-          } while (cursor);
-          if (truncated) break;
-        }
-      }
-      const wsSet = new Set(collected.map((img) => img.workspaceId || 'default'));
-      const existingTagsByWorkspace: Record<string, string[]> = {};
-      const existingCollectionsByWorkspace: Record<string, string[]> = {};
-      for (const wsId of wsSet) {
-        existingTagsByWorkspace[wsId] = listCatalogTags(wsId, database).map((t) => t.name);
-        existingCollectionsByWorkspace[wsId] = listCatalogCollections(wsId, database).map(
-          (c) => c.name,
-        );
-      }
-      return {
-        images: collected.map((img) => ({
-          id: img.id,
-          workspaceId: img.workspaceId || 'default',
-          prompt: img.prompt,
-          origin: img.origin,
-          tags: img.tags,
-          thumbnailUrl: img.thumbnailUrl,
-        })),
-        existingTagsByWorkspace,
-        existingCollectionsByWorkspace,
-        truncated,
-      };
-    },
-    async organizerContactSheet(imageIds, layout) {
-      const sources: { id: string; bytes: Uint8Array }[] = [];
-      for (const id of imageIds) {
-        const image = getCatalogImage(id);
-        if (!image || image.isDeleted) continue;
-        const library = getLibrary(image.libraryId);
-        if (!library || !isInside(library.path, image.filePath)) continue;
-        try {
-          sources.push({ id, bytes: await readFile(image.filePath) });
-        } catch {
-          /* A missing file is left out of the sheet. */
-        }
-      }
-      return composeContactSheet(sources, layout);
-    },
     checkOrganizeUndo(operationIds) {
       const database = getDb();
       const wanted = new Set(operationIds);
@@ -274,19 +195,6 @@ export function createPromptWizardCatalog({
         blockingOperationId,
         missingOperationIds: operationIds.filter((id) => !found.has(id)),
       };
-    },
-    applyOrganizeBatch(input) {
-      const result = organizeCatalogImages(input);
-      const changedCount = new Set([
-        ...Object.values(result.tags.added).flat(),
-        ...(result.collection?.addedImageIds ?? []),
-      ]).size;
-      return { operationId: result.operationId, changedCount };
-    },
-    undoOrganizeBatch(operationId) {
-      const result = undoCatalogOrganize(operationId);
-      if (!result) return null;
-      return { alreadyUndone: result.alreadyUndone, skippedImageIds: result.skippedImageIds };
     },
   };
 }

@@ -119,7 +119,7 @@ export const WORKFLOW_MODULES = [
     recipeIds: [],
     workflows: [],
     apiPrefixes: ['/api/prompt-wizard'],
-    mcpToolPrefixes: ['wizard_', 'organizer_'],
+    mcpToolPrefixes: ['wizard_'],
     defaultOff: true,
   },
 ] as const satisfies readonly WorkflowModule[];

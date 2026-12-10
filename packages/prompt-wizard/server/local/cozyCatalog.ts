@@ -15,15 +15,6 @@ export interface CatalogImageBytes {
  * Cozy's catalog, injected by Cozy (`appFactory.ts`); this package imports nothing from
  * apps/. A session image is a catalog id, and the server reads its bytes by that id.
  */
-export interface OrganizerCatalogImageSummary {
-  id: string;
-  workspaceId: string;
-  prompt: string | null;
-  origin: string;
-  tags: string[];
-  thumbnailUrl: string | null;
-}
-
 export interface CozyCatalogAccess {
   /** The bytes of a live Library image, or null when it was deleted or its file is gone. */
   readImage(catalogImageId: string): Promise<CatalogImageBytes | null>;
@@ -43,31 +34,6 @@ export interface CozyCatalogAccess {
     maxEdge: number,
   ): Promise<CatalogImageBytes>;
   /**
-   * Lists live images + existing vocabulary for Cozy Organizer planning. A scope query pages the
-   * catalog up to `limit` (at most 500) and says `truncated` when more images matched. `imageIds`
-   * are looked up one by one, all of them; missing or trashed ids are left out.
-   */
-  queryForOrganizer?(filter: {
-    workspaceIds?: string[];
-    imageIds?: string[];
-    unorganizedOnly?: boolean;
-    limit?: number;
-  }): {
-    images: OrganizerCatalogImageSummary[];
-    existingTagsByWorkspace: Record<string, string[]>;
-    existingCollectionsByWorkspace: Record<string, string[]>;
-    truncated: boolean;
-  };
-  /**
-   * One contact sheet for an Organizer agent batch: the images' analysis copies in a numbered grid
-   * (cell 1 top-left, reading order), as WebP. `placed` lists the ids drawn, in cell order; an
-   * image whose file cannot be read is left out.
-   */
-  organizerContactSheet?(
-    imageIds: string[],
-    layout: { columns: number; cell: number },
-  ): Promise<CatalogImageBytes & { placed: string[] }>;
-  /**
    * Before a run undo: the newest active change in any of these operations' workspaces that is
    * not one of them (it blocks the undo), and the operations whose history row is gone.
    */
@@ -75,25 +41,6 @@ export interface CozyCatalogAccess {
     blockingOperationId: string | null;
     missingOperationIds: string[];
   };
-  /** Executes one validated <=100-image batch through Studio's catalog organize command. */
-  applyOrganizeBatch?(input: {
-    source: 'ui' | 'agent';
-    workspaceId: string;
-    imageIds: string[];
-    addTags?: string[];
-    addToCollection?: string;
-  }): {
-    operationId: string | null;
-    changedCount: number;
-  };
-  /**
-   * Reverses one organize operation via undoCatalogOrganize. Null when its history row is gone.
-   * Throws `CatalogOrganizeConflict` when a newer change in that workspace must be undone first.
-   */
-  undoOrganizeBatch?(operationId: string): {
-    alreadyUndone: boolean;
-    skippedImageIds: string[];
-  } | null;
 }
 
 /** A Cozy catalog id (a UUID); anything else is not looked up. */

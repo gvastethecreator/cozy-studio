@@ -29,6 +29,8 @@ export interface StudioImageOverlaysProps {
   activeGenerationConfig: ImageGenerationConfig | null;
   closeModal: () => void;
   handleDelete: (imageId: string) => void;
+  handleRestore?: (imageId: string) => Promise<number | null>;
+  handlePurge?: (imageId: string) => Promise<boolean>;
   handleGenerate: (
     promptOverride?: string,
     configOverrides?: Partial<ImageGenerationConfig>,

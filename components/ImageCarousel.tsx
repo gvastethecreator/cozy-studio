@@ -10,39 +10,40 @@ import {
   IconChevronLeft as ChevronLeft,
   IconChevronRight as ChevronRight,
   IconX as X,
-  IconDownloadFilled as Download,
-  IconCirclePlusFilled as PlusCircle,
+  IconDownload as Download,
   IconRefresh as RefreshCw,
-  IconTrashFilled as Trash2,
+  IconTrash as Trash2,
   IconArrowsMaximize as Maximize2,
   IconArrowsMinimize as Minimize2,
+  IconArrowBackUp as Restore,
   IconHistory as ClockRotateRight,
   IconPhotoPlus as MediaImagePlus,
-  IconCheck as Check,
   IconHeart as Heart,
   IconHeartFilled as HeartSolid,
   IconLayoutColumns as SplitSquareHorizontal,
+  IconLayoutSidebarRight as SidebarRight,
   IconPlus as Plus,
   IconMinus as Minus,
-  IconCopyFilled as Copy,
-  IconPencilFilled as Brush,
-  IconPhotoFilled as Photo,
-  IconLayoutSidebarLeftCollapseFilled as SidebarCollapse,
-  IconSparklesFilled as Sparks,
-  IconSunFilled as Sun,
+  IconCopy as Copy,
+  IconDots as Dots,
+  IconKeyboard as Keyboard,
+  IconPencil as Brush,
+  IconPhoto as Photo,
+  IconSparkles as Sparks,
+  IconSun as Sun,
 } from '@tabler/icons-react';
 import type { GeneratedImageWithConfig, ImageGenerationConfig } from '../types';
 import { RecipeWorkbenchContext } from './recipes/recipeWorkbenchContextState';
 import { ImageActionsMenu } from './ImageActionsMenu';
 import { CarouselImageDetails } from './CarouselImageDetails';
+import { formatRelativeDeletedLabel } from './ImageGrid';
 import { NormalMapRelightInspector } from './NormalMapRelightInspector';
 import { copyImageToClipboard, downloadImage, generateSmartFilename } from '../utils/fileUtils';
 import {
   buildCarouselThumbnailWindow,
   type CarouselThumbnailWindowItem,
 } from '../lib/imageCarouselThumbnails';
-
-import { TopToolbar } from './ui/TopToolbar';
+import { libraryCardTitle } from '../lib/libraryCardTitle';
 import {
   resolveStudioCarouselDisplaySrc,
   resolveStudioCarouselPreviewSrc,
@@ -61,15 +62,29 @@ import {
   getCatalogRegenerateIssue,
 } from '../utils/catalogImageGenerationConfig';
 
+/** What "Generate variation" runs on and spends, and why it cannot run now, if it cannot. */
+export interface VariationPlan {
+  /** "1 variation · ChatGPT · uses credits". */
+  summary: string;
+  /** The provider whose usage the variation spends. */
+  provider: string;
+  /** Set when the provider cannot run it: the reason, in the user's words. */
+  blocked: string | null;
+}
+
 interface ImageCarouselProps {
   activeImage: GeneratedImageWithConfig | null;
   allImages: GeneratedImageWithConfig[];
   activeGenerationConfig: ImageGenerationConfig | null;
   onClose: () => void;
   onDelete: (id: string) => void;
+  /** Restores a trashed image; resolves to the number of restored images, or null on failure. */
+  onRestore?: (id: string) => Promise<number | null>;
+  /** Deletes a trashed image from disk; resolves to whether it succeeded. */
+  onPurge?: (id: string) => Promise<boolean>;
   onRegenerate: (config: ImageGenerationConfig) => void;
-  /** Names what "Generate variation" runs on: count, provider and usage state. */
-  describeVariation?: (config: ImageGenerationConfig) => string;
+  planVariation?: (config: ImageGenerationConfig) => VariationPlan;
+  onOpenSettings?: () => void;
   onAddToContext: (image: GeneratedImageWithConfig) => void;
   onEditImage?: (image: GeneratedImageWithConfig) => void;
   onContinueGoogleInteraction?: (image: GeneratedImageWithConfig) => void;
@@ -113,6 +128,7 @@ const CarouselImageItem: React.FC<{
   }) => {
     const [background, setBackground] = useState('dark');
     const [originalState, setOriginalState] = useState<Record<string, 'loaded' | 'error'>>({});
+    const [attempt, setAttempt] = useState(0);
     const settleOriginal = (src: string, state: 'loaded' | 'error') =>
       setOriginalState((current) =>
         current[src] === state ? current : { ...current, [src]: state },
@@ -121,16 +137,37 @@ const CarouselImageItem: React.FC<{
     // A failed thumbnail does not condemn the original; it still loads and reports its own error.
     const originalFailed =
       originalState[layer.originalSrc] === 'error' || (failed && layer.src === layer.originalSrc);
+    const originalLoaded = originalState[layer.originalSrc] === 'loaded';
+    const showsThumbnail = layer.src !== layer.originalSrc && !failed;
+    const retryOriginal = () => {
+      setOriginalState((current) => {
+        const next = { ...current };
+        delete next[layer.originalSrc];
+        return next;
+      });
+      setAttempt((value) => value + 1);
+    };
+    // A fitted image gives the arrows back to navigation and Escape back to closing the viewer.
+    const { onKeyDown: panZoomKeyDown, ...viewportProps } = panZoom.viewportProps;
 
     return (
       <div
         ref={panZoom.viewportRef}
-        className="size-full flex items-center justify-center relative overflow-hidden touch-none select-none"
+        className="viewer-canvas size-full flex items-center justify-center relative overflow-hidden touch-none select-none"
         data-viewer-background={background}
+        data-viewer-canvas
         role="group"
         tabIndex={0}
         aria-label={t('viewer.panZoom')}
-        {...panZoom.viewportProps}
+        {...viewportProps}
+        onKeyDown={(event) => {
+          if (
+            panZoom.isFitted &&
+            (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'Escape')
+          )
+            return;
+          panZoomKeyDown(event);
+        }}
         onDoubleClick={panZoom.fit}
       >
         {controlsTarget &&
@@ -139,78 +176,81 @@ const CarouselImageItem: React.FC<{
               <div
                 role="group"
                 aria-label={t('viewer.background')}
-                className="carousel-background-controls"
+                className="viewer-background-controls"
                 onPointerDown={(event) => event.stopPropagation()}
                 onDoubleClick={(event) => event.stopPropagation()}
               >
                 {(['dark', 'light', 'checkered'] as const).map((value) => (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    key={value}
-                    type="button"
-                    aria-label={t(`viewer.background.${value}`)}
-                    aria-pressed={background === value}
-                    data-viewer-background={value}
-                    onClick={() => setBackground(value)}
-                  />
+                  <Tooltip key={value} content={t(`viewer.background.${value}`)} position="top">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      type="button"
+                      aria-label={t(`viewer.background.${value}`)}
+                      aria-pressed={background === value}
+                      data-viewer-background={value}
+                      onClick={() => setBackground(value)}
+                    />
+                  </Tooltip>
                 ))}
               </div>
               <div
                 role="group"
                 aria-label={t('viewer.zoomControls')}
-                className="carousel-zoom-controls"
+                className="viewer-zoom-controls"
                 onPointerDown={(event) => event.stopPropagation()}
                 onDoubleClick={(event) => event.stopPropagation()}
               >
                 <Tooltip content={t('viewer.zoomOut')} position="top">
                   <Button
                     type="button"
-                    variant="secondary"
+                    variant="ghost"
                     size="icon"
                     aria-label={t('viewer.zoomOut')}
-                    aria-pressed={false}
+                    disabled={!originalLoaded}
                     onClick={(event) => {
                       event.stopPropagation();
                       panZoom.zoomOut();
                     }}
                   >
-                    {<Minus width={16} height={16} />}
+                    <Minus width={16} height={16} />
                   </Button>
                 </Tooltip>
                 <Button
                   variant="ghost"
                   type="button"
-                  aria-label={t('viewer.zoomReset')}
-                  data-tooltip={t('viewer.zoomReset')}
+                  aria-label={originalLoaded ? t('viewer.zoomReset') : t('viewer.loadingOriginal')}
+                  data-tooltip={originalLoaded ? t('viewer.zoomReset') : undefined}
+                  disabled={!originalLoaded}
                   onClick={panZoom.actualSize}
-                  className="carousel-zoom-level"
+                  className="viewer-zoom-level"
                 >
-                  {Math.round(panZoom.scale * 100)}%
+                  {originalLoaded ? `${Math.round(panZoom.scale * 100)}%` : '—'}
                 </Button>
                 <Button
                   variant="ghost"
                   type="button"
                   aria-label={t('viewer.fitImage')}
                   data-tooltip={t('viewer.fitImage')}
+                  disabled={!originalLoaded}
                   onClick={panZoom.fit}
-                  className="carousel-zoom-level"
+                  className="viewer-zoom-level"
                 >
                   {t('viewer.fit')}
                 </Button>
                 <Tooltip content={t('viewer.zoomIn')} position="top">
                   <Button
                     type="button"
-                    variant="secondary"
+                    variant="ghost"
                     size="icon"
                     aria-label={t('viewer.zoomIn')}
-                    aria-pressed={false}
+                    disabled={!originalLoaded}
                     onClick={(event) => {
                       event.stopPropagation();
                       panZoom.zoomIn();
                     }}
                   >
-                    {<Plus width={16} height={16} />}
+                    <Plus width={16} height={16} />
                   </Button>
                 </Tooltip>
               </div>
@@ -242,6 +282,7 @@ const CarouselImageItem: React.FC<{
                   />
                 )}
                 <img
+                  key={isCurrent ? attempt : undefined}
                   ref={isCurrent ? panZoom.contentRef : undefined}
                   src={entry.originalSrc}
                   alt=""
@@ -269,34 +310,103 @@ const CarouselImageItem: React.FC<{
         {originalFailed && (
           <div
             role="alert"
-            className="pointer-events-none absolute bottom-24 left-1/2 z-20 -translate-x-1/2 rounded-full border border-amber-300/2 bg-amber-500/10 px-3 py-1 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-warning)]"
+            className="viewer-error-card"
+            onPointerDown={(event) => event.stopPropagation()}
+            onDoubleClick={(event) => event.stopPropagation()}
           >
-            {isComparing ? t('viewer.referenceUnavailable') : t('viewer.originalUnavailable')}
+            <strong>
+              {isComparing ? t('viewer.referenceUnavailable') : t('viewer.originalUnavailable')}
+            </strong>
+            <span>
+              {showsThumbnail ? t('viewer.showingThumbnail') : t('viewer.originalUnavailableHint')}
+            </span>
+            {!isComparing ? (
+              <Button type="button" size="sm" variant="secondary" onClick={retryOriginal}>
+                <RefreshCw width={15} height={15} aria-hidden="true" />
+                {t('viewer.retry')}
+              </Button>
+            ) : null}
           </div>
         )}
       </div>
     );
   },
 );
-interface CarouselTopBarProps {
-  actions: React.ReactNode;
-  setControlsTarget: (element: HTMLDivElement | null) => void;
-  activeIndex: number;
-  total: number;
-  loading: boolean;
-  error: boolean;
-  onRetry: () => void;
-  isFullscreen: boolean;
-  detailsOpen: boolean;
-  onToggleDetails: () => void;
-  onClose: () => void;
-  onToggleFullscreen: () => void;
+
+const SHORTCUTS = [
+  ['← →', 'viewer.shortcut.navigate'],
+  ['+ −', 'viewer.shortcut.zoom'],
+  ['0', 'viewer.shortcut.fit'],
+  ['↑ ↓ ← →', 'viewer.shortcut.pan'],
+  ['Space', 'viewer.shortcut.compare'],
+  ['Esc', 'viewer.shortcut.close'],
+  ['?', 'viewer.shortcut.help'],
+] as const;
+
+function ViewerShortcuts({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const onOpenChangeRef = useLatestRef(onOpenChange);
+  useEffect(() => {
+    if (!open) return;
+    // The list closes first, wherever focus is; the next Escape closes the viewer. The capture
+    // phase on window runs before the dialog's own Escape handling.
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      onOpenChangeRef.current(false);
+    };
+    window.addEventListener('keydown', closeOnEscape, true);
+    return () => window.removeEventListener('keydown', closeOnEscape, true);
+  }, [open, onOpenChangeRef]);
+  return (
+    <div className="viewer-shortcuts">
+      <Button
+        variant="ghost"
+        size="icon"
+        type="button"
+        aria-label={t('viewer.shortcuts')}
+        data-tooltip={t('viewer.shortcuts')}
+        aria-expanded={open}
+        aria-controls="viewer-shortcuts-list"
+        onClick={() => onOpenChange(!open)}
+        className="viewer-hide-narrow"
+      >
+        <Keyboard width={17} height={17} />
+      </Button>
+      {open ? (
+        <section
+          id="viewer-shortcuts-list"
+          className="viewer-shortcuts-panel"
+          aria-label={t('viewer.shortcuts')}
+        >
+          <h3>{t('viewer.shortcuts')}</h3>
+          <dl>
+            {SHORTCUTS.map(([keys, label]) => (
+              <div key={label}>
+                <dt>
+                  {keys.split(' ').map((key) => (
+                    <kbd key={key}>{key}</kbd>
+                  ))}
+                </dt>
+                <dd>{t(label)}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : null}
+    </div>
+  );
 }
 
-function CarouselTopBar({
-  actions,
-  setControlsTarget,
-  activeIndex,
+function ViewerHeader({
+  image,
+  position,
   total,
   loading,
   error,
@@ -304,67 +414,89 @@ function CarouselTopBar({
   isFullscreen,
   detailsOpen,
   onToggleDetails,
+  shortcutsOpen,
+  onShortcutsOpenChange,
   onClose,
   onToggleFullscreen,
-}: CarouselTopBarProps) {
+}: {
+  image: GeneratedImageWithConfig;
+  position: number;
+  total: number;
+  loading: boolean;
+  error: boolean;
+  onRetry: () => void;
+  isFullscreen: boolean;
+  detailsOpen: boolean;
+  onToggleDetails: () => void;
+  shortcutsOpen: boolean;
+  onShortcutsOpenChange: (open: boolean) => void;
+  onClose: () => void;
+  onToggleFullscreen: () => void;
+}) {
   return (
-    <TopToolbar className="carousel-top-toolbar" role="toolbar" aria-label={t('viewer.toolbar')}>
-      <div className="carousel-image-actions">{actions}</div>
-      <span className="carousel-count" role="status">
-        {activeIndex + 1} / {total}
-        {loading ? ` · ${t('viewer.loading')}` : ''}
-      </span>
-      {error && (
+    <header className="viewer-header">
+      <div className="viewer-header-title">
+        <span className="viewer-position" role="status">
+          {t('viewer.position', { index: String(position + 1), total: String(total) })}
+          {loading ? ` · ${t('viewer.loading')}` : ''}
+        </span>
+        {error && (
+          <Button
+            variant="ghost"
+            size="sm"
+            type="button"
+            onClick={onRetry}
+            aria-label={t('viewer.retryHistory')}
+          >
+            {t('viewer.retry')}
+          </Button>
+        )}
+        {image.deletedAt ? <span className="viewer-badge">{t('viewer.inTrash')}</span> : null}
+        <h2 title={image.config.prompt || undefined}>{libraryCardTitle(image)}</h2>
+      </div>
+      <div className="viewer-header-actions">
         <Button
-          variant="ghost"
-          type="button"
-          onClick={onRetry}
-          aria-label={t('viewer.retryHistory')}
-        >
-          {t('viewer.retry')}
-        </Button>
-      )}
-      <div className="carousel-view-tools" ref={setControlsTarget} />
-      <div className="carousel-window-actions">
-        <Button
-          variant="secondary"
-          size="icon"
+          variant={detailsOpen ? 'secondary' : 'ghost'}
+          size="sm"
           type="button"
           onClick={onToggleDetails}
           aria-label={detailsOpen ? t('viewer.hideDetails') : t('viewer.showDetails')}
-          data-tooltip={detailsOpen ? t('viewer.hideDetails') : t('viewer.showDetails')}
           aria-expanded={detailsOpen}
           aria-controls="carousel-image-details"
-          className="studio-icon-action "
         >
-          <SidebarCollapse width={16} height={16} />
+          <SidebarRight width={16} height={16} aria-hidden="true" />
+          <span className="viewer-hide-narrow">{t('viewer.detailsShort')}</span>
         </Button>
+        <ViewerShortcuts open={shortcutsOpen} onOpenChange={onShortcutsOpenChange} />
         <Button
           variant="ghost"
+          size="icon"
           type="button"
           onClick={onToggleFullscreen}
           aria-label={isFullscreen ? t('viewer.exitFullscreen') : t('viewer.enterFullscreen')}
           data-tooltip={isFullscreen ? t('viewer.exitFullscreen') : t('viewer.enterFullscreen')}
-          className="min-h-8 min-w-8 rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] p-1.5 text-[color:var(--wb-muted)] transition-[background-color,color,transform] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)] cursor-pointer"
+          className="viewer-hide-narrow"
         >
           {isFullscreen ? (
-            <Minimize2 width={15} height={15} />
+            <Minimize2 width={16} height={16} />
           ) : (
-            <Maximize2 width={15} height={15} />
+            <Maximize2 width={16} height={16} />
           )}
         </Button>
         <Button
-          variant="ghost"
+          variant="secondary"
+          size="sm"
           type="button"
           onClick={onClose}
           aria-label={t('viewer.close')}
-          data-tooltip={t('viewer.closeShort')}
-          className="min-h-8 min-w-8 rounded-[var(--wb-radius)] bg-[color:var(--wb-panel)] p-1.5 text-[color:var(--wb-ink)] shadow-xl transition-[background-color,color,transform] hover:bg-red-500/20 hover:text-red-500 cursor-pointer"
+          className="viewer-close"
         >
-          <X width={15} height={15} />
+          <X width={16} height={16} aria-hidden="true" />
+          <span className="viewer-hide-narrow">{t('viewer.closeShort')}</span>
+          <kbd className="viewer-hide-narrow">Esc</kbd>
         </Button>
       </div>
-    </TopToolbar>
+    </header>
   );
 }
 
@@ -389,7 +521,7 @@ function CarouselFilmstrip({
       ref={navScrollRef}
       aria-label={t('viewer.thumbnails')}
       role="toolbar"
-      className="carousel-filmstrip custom-scrollbar"
+      className="viewer-filmstrip custom-scrollbar"
       {...thumbnailDrag}
     >
       {thumbnailWindow.map(({ item: img, index: idx }) => (
@@ -406,14 +538,10 @@ function CarouselFilmstrip({
             onDragStart={(event) => writeCatalogImageDrag(event, img.id)}
             aria-label={t('viewer.openImage', { index: String(idx + 1), total: String(total) })}
             aria-pressed={idx === activeIndex}
+            // One stop for the strip in the Tab order: arrows move the image, Tab moves on.
+            tabIndex={idx === activeIndex ? 0 : -1}
             onClick={() => onJumpTo(idx)}
-            className={`carousel-thumbnail relative shrink-0 rounded-[var(--wb-radius)] overflow-hidden border snap-center cursor-pointer transition-[border-color,box-shadow,opacity] duration-150
-                            ${
-                              idx === activeIndex
-                                ? 'bg-accent-tint border-transparent opacity-100'
-                                : 'opacity-60 hover:opacity-100 border-transparent'
-                            }
-                        `}
+            className="viewer-thumbnail"
           >
             <img
               src={img.thumbnail || img.src}
@@ -421,14 +549,13 @@ function CarouselFilmstrip({
               alt=""
               width={96}
               height={74}
-              className="size-full object-contain"
               loading="lazy"
               decoding="async"
             />
             {img.isFavorite && (
-              <div className="absolute top-1 right-1">
-                <Heart width={8} height={8} className="text-accent-400 fill-accent-400" />
-              </div>
+              <span className="viewer-thumbnail-favorite" aria-hidden="true">
+                <HeartSolid width={10} height={10} />
+              </span>
             )}
           </Button>
         </div>
@@ -448,11 +575,13 @@ function useImageCarousel(props: ImageCarouselProps) {
   const {
     activeImage,
     allImages,
-    activeGenerationConfig,
     onClose: onClosed,
     onDelete,
+    onRestore,
+    onPurge,
     onRegenerate,
-    describeVariation,
+    planVariation,
+    onOpenSettings,
     onAddToContext,
     onEditImage,
     onContinueGoogleInteraction,
@@ -497,8 +626,9 @@ function useImageCarousel(props: ImageCarouselProps) {
     copiedPrompt: false,
     isComparing: false,
     detailsOpen: true,
+    shortcutsOpen: false,
   });
-  const { isFullscreen, copiedPrompt, isComparing, detailsOpen } = carouselState;
+  const { isFullscreen, copiedPrompt, isComparing, detailsOpen, shortcutsOpen } = carouselState;
   const timeoutRef = useRef<number | null>(null);
 
   React.useEffect(() => {
@@ -577,7 +707,6 @@ function useImageCarousel(props: ImageCarouselProps) {
 
   const handleNextRef = useLatestRef(handleNext);
   const handlePrevRef = useLatestRef(handlePrev);
-  const onCloseRef = useLatestRef(onClose);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -587,13 +716,17 @@ function useImageCarousel(props: ImageCarouselProps) {
         containerRef.current?.closest('[inert]') ||
         (target?.closest('dialog, [role="dialog"]') &&
           target.closest('dialog, [role="dialog"]') !== containerRef.current) ||
-        target?.closest('input, textarea, select, [contenteditable="true"]')
+        target?.closest('input, textarea, select, [contenteditable="true"], [role="menu"]')
       )
         return;
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
         e.preventDefault();
         if (e.key === 'ArrowRight') handleNextRef.current();
         else handlePrevRef.current();
+      }
+      if (e.key === '?') {
+        e.preventDefault();
+        setCarouselState((prev) => ({ ...prev, shortcutsOpen: !prev.shortcutsOpen }));
       }
       if (e.code === 'Space' && !e.repeat && !target?.closest('button'))
         setCarouselState((prev) => ({ ...prev, isComparing: true }));
@@ -607,7 +740,7 @@ function useImageCarousel(props: ImageCarouselProps) {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
-  }, [handleNextRef, handlePrevRef, onCloseRef, containerRef]);
+  }, [handleNextRef, handlePrevRef, containerRef]);
 
   const requestedImage =
     activeIndex >= 0 && activeIndex < allImages.length ? allImages[activeIndex] : activeImage;
@@ -712,9 +845,12 @@ function useImageCarousel(props: ImageCarouselProps) {
     }
   };
 
-  const handleDownloadClick = () => {
-    void executeDownload();
-  };
+  const copyImage = (image: GeneratedImageWithConfig) =>
+    void copyImageToClipboard(image.sourceUrl ?? image.src).then(
+      () => addToast(t('image.copiedToClipboard'), 'success'),
+      (error: unknown) =>
+        addToast(error instanceof Error ? error.message : t('viewer.copyImageFailed'), 'error'),
+    );
 
   const handleCopyPrompt = async () => {
     if (!currentImage || copiedPrompt) return;
@@ -749,9 +885,10 @@ function useImageCarousel(props: ImageCarouselProps) {
     originalSize,
     handleOriginalSize,
     detailsOpen,
+    shortcutsOpen,
     setControlsTarget,
-    handleDownloadClick,
     executeDownload,
+    copyImage,
     openConversion,
     onToggleFavorite,
     onAddToContext,
@@ -777,13 +914,17 @@ function useImageCarousel(props: ImageCarouselProps) {
     onLoadConfig,
     onLoadFromImage,
     onRegenerate,
-    describeVariation,
+    planVariation,
+    onOpenSettings,
     onDelete,
+    onRestore,
+    onPurge,
     handleCopyPrompt,
     copiedPrompt,
   };
 }
 type ImageCarouselModel = ReturnType<typeof useImageCarousel>;
+type CurrentImageModel = ImageCarouselModel & { currentImage: GeneratedImageWithConfig };
 type CarouselMenuTarget = {
   image: GeneratedImageWithConfig;
   point: { x: number; y: number } | null;
@@ -805,6 +946,7 @@ function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
     originalSize,
     handleOriginalSize,
     detailsOpen,
+    shortcutsOpen,
     setControlsTarget,
     activeIndex,
     displayedIndex,
@@ -858,6 +1000,8 @@ function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
     originalSize?.src === imageLayer.originalSrc && !presentation.value.isComparing
       ? { ...currentImage, width: originalSize.width, height: originalSize.height }
       : currentImage;
+  const trashed = Boolean(currentImage.deletedAt);
+  const current: CurrentImageModel = { ...model, currentImage };
 
   return (
     <Dialog
@@ -875,6 +1019,8 @@ function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
         ref={containerRef}
         aria-label={t('viewer.label')}
         aria-busy={presentation.pending}
+        // Open on the image, so no toolbar tooltip greets the user and the arrows move at once.
+        initialFocus="[data-viewer-canvas]"
         style={{ viewTransitionName: 'modal-backdrop' }}
         className="inset-0 m-0 h-dvh w-screen max-h-none max-w-none sm:max-w-none rounded-none border-none gap-0 p-0 bg-transparent overflow-hidden"
       >
@@ -884,36 +1030,9 @@ function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
           data-image-transition={Boolean(presentation.previousSrc)}
           data-details-open={detailsOpen}
         >
-          <CarouselTopBar
-            setControlsTarget={setControlsTarget}
-            actions={
-              <CarouselTopBarActionGroup
-                model={{ ...model, currentImage }}
-                workspaceId={activeWorkspaceId}
-                canRelightNormals={canRelightNormals}
-                isRelighting={isRelighting}
-                onToggleRelight={() =>
-                  setRelightingImageId((active) =>
-                    active === currentImage.id ? null : currentImage.id,
-                  )
-                }
-                menuRef={menuRef}
-                contextTriggerRef={contextTriggerRef}
-                menuOpen={menuOpen}
-                menuImage={menuImage}
-                menuAnchorPoint={menuTarget?.point}
-                onToggleMenuButton={() => {
-                  contextTriggerRef.current = null;
-                  setMenuTarget(null);
-                  setMenuOpen((open) => !open);
-                }}
-                onMenuOpenChange={(open) => {
-                  setMenuOpen(open);
-                  if (!open) setMenuTarget(null);
-                }}
-              />
-            }
-            activeIndex={Math.max(0, displayedIndex)}
+          <ViewerHeader
+            image={currentImage}
+            position={Math.max(0, displayedIndex)}
             total={history?.total ?? allImages.length}
             loading={history?.isLoading ?? false}
             error={Boolean(history?.error)}
@@ -925,28 +1044,86 @@ function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
             onToggleDetails={() =>
               setCarouselState((prev) => ({ ...prev, detailsOpen: !prev.detailsOpen }))
             }
+            shortcutsOpen={shortcutsOpen}
+            onShortcutsOpenChange={(open) =>
+              setCarouselState((prev) => ({ ...prev, shortcutsOpen: open }))
+            }
             onClose={onClose}
             onToggleFullscreen={handleToggleFullscreen}
           />
 
-          <div className="carousel-body">
-            <div className="carousel-canvas-column">
-              <CarouselStage
-                canNavigate={allImages.length > 1}
-                isRelighting={isRelighting}
-                onCloseRelight={() => setRelightingImageId(null)}
+          <div className="viewer-body">
+            <div className="viewer-stage-column">
+              <section
+                aria-label={t('viewer.preview')}
                 onContextMenu={(event) => openImageMenu(currentImage, event)}
-                onPrev={handlePrev}
-                onNext={handleNext}
-                controlsTarget={controlsTarget}
-                imageLayer={imageLayer}
-                previousImageLayer={previousImageLayer}
-                onTransitionEnd={presentation.finishTransition}
-                transitionName={transitionName}
-                failed={presentation.failed}
-                isComparing={presentation.value.isComparing}
-                onOriginalSize={handleOriginalSize}
-              />
+                className="viewer-stage"
+              >
+                {allImages.length > 1 && (
+                  <>
+                    <Button
+                      variant="secondary"
+                      size="icon"
+                      type="button"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        handlePrev();
+                      }}
+                      aria-label={t('viewer.previous')}
+                      className="viewer-nav is-prev"
+                    >
+                      <ChevronLeft width={22} height={22} />
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="icon"
+                      type="button"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        handleNext();
+                      }}
+                      aria-label={t('viewer.next')}
+                      className="viewer-nav is-next"
+                    >
+                      <ChevronRight width={22} height={22} />
+                    </Button>
+                  </>
+                )}
+                {isRelighting ? (
+                  <NormalMapRelightInspector
+                    src={imageLayer.originalSrc}
+                    onClose={() => setRelightingImageId(null)}
+                  />
+                ) : (
+                  <CarouselImageItem
+                    controlsTarget={controlsTarget}
+                    layer={imageLayer}
+                    previousLayer={previousImageLayer}
+                    onTransitionEnd={presentation.finishTransition}
+                    transitionName={transitionName}
+                    failed={presentation.failed}
+                    isComparing={presentation.value.isComparing}
+                    onOriginalSize={handleOriginalSize}
+                  />
+                )}
+                <div
+                  className="viewer-view-tools"
+                  role="toolbar"
+                  aria-label={t('viewer.toolbar')}
+                  ref={setControlsTarget}
+                >
+                  <ViewModeButtons
+                    model={current}
+                    canRelightNormals={canRelightNormals}
+                    isRelighting={isRelighting}
+                    onToggleRelight={() =>
+                      setRelightingImageId((active) =>
+                        active === currentImage.id ? null : currentImage.id,
+                      )
+                    }
+                  />
+                </div>
+              </section>
 
               <CarouselFilmstrip
                 navScrollRef={navScrollRef}
@@ -963,42 +1140,425 @@ function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
               workspaceId={activeWorkspaceId}
               hidden={!detailsOpen}
               image={detailsImage}
+              readOnly={trashed}
+              banner={trashed ? <TrashBanner model={current} /> : null}
+              favorite={trashed ? null : <FavoriteButton model={current} />}
+              promptActions={trashed ? null : <PromptActions model={current} />}
+              exportActions={<ExportActions model={current} />}
+              footer={
+                <footer className="viewer-inspector-footer">
+                  {trashed ? (
+                    <span />
+                  ) : (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      type="button"
+                      className="viewer-danger-quiet"
+                      onClick={() => model.onDelete(currentImage.id)}
+                    >
+                      <Trash2 width={15} height={15} aria-hidden="true" />
+                      {t('viewer.moveToTrash')}
+                    </Button>
+                  )}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    ref={menuRef}
+                    type="button"
+                    aria-label={t('viewer.moreActions')}
+                    aria-haspopup="menu"
+                    aria-expanded={menuOpen}
+                    onClick={() => {
+                      contextTriggerRef.current = null;
+                      setMenuTarget(null);
+                      setMenuOpen((open) => !open);
+                    }}
+                  >
+                    <Dots width={16} height={16} aria-hidden="true" />
+                    {t('viewer.more')}
+                  </Button>
+                </footer>
+              }
             >
-              <CarouselDetailActions model={{ ...model, currentImage }} />
+              {trashed ? null : <KeepCreating model={current} />}
             </CarouselImageDetails>
           </div>
+          <CarouselImageMenu
+            model={current}
+            workspaceId={activeWorkspaceId}
+            menuImage={menuImage}
+            // The More button lists only what the panel does not already show.
+            fromPanel={menuTarget === null}
+            open={menuOpen}
+            onOpenChange={(open) => {
+              setMenuOpen(open);
+              if (!open) setMenuTarget(null);
+            }}
+            triggerRef={menuTarget ? contextTriggerRef : menuRef}
+            anchorPoint={menuTarget?.point}
+          />
         </div>
       </DialogContent>
     </Dialog>
   );
 }
 
-function CarouselTopBarActionGroup({
+function ViewModeButtons({
   model,
-  workspaceId,
   canRelightNormals,
   isRelighting,
   onToggleRelight,
-  menuRef,
-  contextTriggerRef,
-  menuOpen,
-  menuImage,
-  menuAnchorPoint,
-  onToggleMenuButton,
-  onMenuOpenChange,
 }: {
-  model: ImageCarouselModel & { currentImage: GeneratedImageWithConfig };
-  workspaceId: string;
+  model: CurrentImageModel;
   canRelightNormals: boolean;
   isRelighting: boolean;
   onToggleRelight: () => void;
-  menuRef: React.RefObject<HTMLButtonElement | null>;
-  contextTriggerRef: React.RefObject<HTMLElement | null>;
-  menuOpen: boolean;
+}) {
+  const { hasReference, isComparing, setCarouselState } = model;
+  const compare = (value: boolean) => setCarouselState((prev) => ({ ...prev, isComparing: value }));
+  if (!hasReference && !canRelightNormals) return null;
+  return (
+    <div
+      className="viewer-mode-controls"
+      onPointerDown={(event) => event.stopPropagation()}
+      onDoubleClick={(event) => event.stopPropagation()}
+    >
+      {hasReference && (
+        <Tooltip content={t('viewer.compareHint')} position="top">
+          <Button
+            variant={isComparing ? 'secondary' : 'ghost'}
+            size="icon"
+            type="button"
+            aria-label={t('viewer.compare')}
+            aria-pressed={isComparing}
+            onKeyDown={(event) => {
+              if (event.key === ' ' || event.key === 'Enter') {
+                event.preventDefault();
+                compare(true);
+              }
+            }}
+            onKeyUp={(event) => {
+              if (event.key === ' ' || event.key === 'Enter') compare(false);
+            }}
+            onBlur={() => compare(false)}
+            onPointerDown={() => compare(true)}
+            onPointerUp={() => compare(false)}
+            onPointerLeave={() => compare(false)}
+          >
+            <SplitSquareHorizontal width={16} height={16} />
+          </Button>
+        </Tooltip>
+      )}
+      {canRelightNormals ? (
+        <Tooltip content={t('viewer.relightHint')} position="top">
+          <Button
+            variant={isRelighting ? 'secondary' : 'ghost'}
+            size="icon"
+            type="button"
+            aria-label={t('viewer.relight')}
+            aria-pressed={isRelighting}
+            onClick={onToggleRelight}
+          >
+            <Sun width={16} height={16} aria-hidden="true" />
+          </Button>
+        </Tooltip>
+      ) : null}
+    </div>
+  );
+}
+
+function FavoriteButton({ model }: { model: CurrentImageModel }) {
+  const { currentImage, onToggleFavorite } = model;
+  const favorite = Boolean(currentImage.isFavorite);
+  return (
+    <Button
+      variant={favorite ? 'secondary' : 'ghost'}
+      size="sm"
+      type="button"
+      aria-pressed={favorite}
+      aria-label={favorite ? t('viewer.removeFavorite') : t('viewer.addFavorite')}
+      className="viewer-favorite"
+      data-active={favorite || undefined}
+      onClick={() => onToggleFavorite(currentImage.id)}
+    >
+      {favorite ? (
+        <HeartSolid width={16} height={16} aria-hidden="true" />
+      ) : (
+        <Heart width={16} height={16} aria-hidden="true" />
+      )}
+      {t('viewer.favorite')}
+    </Button>
+  );
+}
+
+function PromptActions({ model }: { model: CurrentImageModel }) {
+  const { currentImage, onLoadConfig } = model;
+  return (
+    <div className="viewer-prompt-actions">
+      <Button
+        type="button"
+        variant="secondary"
+        className="viewer-wide"
+        onClick={() => onLoadConfig(currentImage.config)}
+      >
+        <ClockRotateRight width={16} height={16} aria-hidden="true" />
+        {t('viewer.reusePrompt')}
+      </Button>
+      {currentImage.config.attachments.length > 0 && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="viewer-wide"
+          onClick={() => onLoadConfig(currentImage.config, { restoreOriginalReferences: true })}
+        >
+          <MediaImagePlus width={15} height={15} aria-hidden="true" />
+          {t('viewer.reuseWithReferences')}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function KeepCreating({ model }: { model: CurrentImageModel }) {
+  const {
+    currentImage,
+    onRegenerate,
+    planVariation,
+    onOpenSettings,
+    onEditImage,
+    onContinueGoogleInteraction,
+    onAddToContext,
+  } = model;
+  const isSvg = currentImage.mimeType === 'image/svg+xml';
+  const plan = planVariation?.(currentImage.config) ?? null;
+  const blocked = plan?.blocked ?? null;
+  return (
+    <section className="viewer-section" aria-labelledby="viewer-create-heading">
+      <h3 id="viewer-create-heading">{t('viewer.section.keepCreating')}</h3>
+      <Button
+        type="button"
+        className="viewer-wide"
+        disabled={Boolean(blocked)}
+        aria-describedby="viewer-variation-note"
+        onClick={() => onRegenerate(currentImage.config)}
+      >
+        <RefreshCw width={16} height={16} aria-hidden="true" />
+        {t('viewer.generateVariation')}
+      </Button>
+      {blocked ? (
+        <p id="viewer-variation-note" className="viewer-note is-warning" role="status">
+          {t('viewer.variationBlocked', { reason: blocked })}
+          {onOpenSettings ? (
+            <>
+              {' '}
+              <button type="button" className="viewer-link" onClick={onOpenSettings}>
+                {t('viewer.openSettings')}
+              </button>
+            </>
+          ) : null}
+        </p>
+      ) : plan ? (
+        <p id="viewer-variation-note" className="viewer-note">
+          <span>{plan.summary}</span>
+          <span>{t('viewer.variationSpends', { provider: plan.provider })}</span>
+        </p>
+      ) : null}
+      {onContinueGoogleInteraction && currentImage.googleInteractionId && (
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          className="viewer-wide"
+          onClick={() => onContinueGoogleInteraction(currentImage)}
+        >
+          <Sparks width={15} height={15} aria-hidden="true" />
+          {t('imageMenu.continueGoogle')}
+        </Button>
+      )}
+      <div className="viewer-button-row">
+        {onEditImage && !isSvg && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => onEditImage(currentImage)}
+          >
+            <Brush width={15} height={15} aria-hidden="true" />
+            {t('imageMenu.editMask')}
+          </Button>
+        )}
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => onAddToContext(currentImage)}
+        >
+          <MediaImagePlus width={15} height={15} aria-hidden="true" />
+          {t('imageMenu.useAsReference')}
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+function ExportActions({ model }: { model: CurrentImageModel }) {
+  const { currentImage, executeDownload, copyImage, openConversion } = model;
+  return (
+    <div className="viewer-button-row">
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        aria-label={t('viewer.downloadImage')}
+        onClick={() => void executeDownload()}
+      >
+        <Download width={15} height={15} aria-hidden="true" />
+        {t('imageMenu.download')}
+      </Button>
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        aria-label={t('viewer.copyImage')}
+        onClick={() => copyImage(currentImage)}
+      >
+        <Copy width={15} height={15} aria-hidden="true" />
+        {t('viewer.copyShort')}
+      </Button>
+      {openConversion && (
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          aria-label={t('viewer.convertImage')}
+          onClick={() => openConversion([currentImage])}
+        >
+          <Photo width={15} height={15} aria-hidden="true" />
+          {t('viewer.convertShort')}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function TrashBanner({ model }: { model: CurrentImageModel }) {
+  const { currentImage, onRestore, onPurge, addToast } = model;
+  const [confirming, setConfirming] = useState(false);
+  const [pending, setPending] = useState<'restore' | 'purge' | null>(null);
+  useEffect(() => {
+    setConfirming(false);
+    setPending(null);
+  }, [currentImage.id]);
+  const deleted = formatRelativeDeletedLabel(currentImage.deletedAt);
+  const restore = async () => {
+    if (!onRestore) return;
+    setPending('restore');
+    const restored = await onRestore(currentImage.id);
+    setPending(null);
+    if (restored) addToast(t('viewer.restored'), 'success');
+  };
+  const purge = async () => {
+    if (!onPurge) return;
+    setPending('purge');
+    await onPurge(currentImage.id);
+    setPending(null);
+    setConfirming(false);
+  };
+  return (
+    <section className="viewer-trash" aria-labelledby="viewer-trash-heading">
+      <p>
+        <strong id="viewer-trash-heading">{t('viewer.inTrash')}</strong>
+        <span>
+          {[
+            deleted,
+            currentImage.deletedWorkspaceName
+              ? t('viewer.trashedFrom', { workspace: currentImage.deletedWorkspaceName })
+              : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </span>
+      </p>
+      {confirming ? (
+        <div className="viewer-trash-confirm" role="group" aria-label={t('viewer.purgeConfirm')}>
+          <p>
+            <strong>{t('viewer.purgeConfirm')}</strong> {t('library.trash.purgeBody')}
+          </p>
+          <div className="viewer-button-row">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={pending !== null}
+              onClick={() => setConfirming(false)}
+            >
+              {t('library.trash.cancel')}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              disabled={pending !== null}
+              onClick={() => void purge()}
+            >
+              {pending === 'purge'
+                ? t('library.trash.deleting')
+                : t('library.trash.deletePermanently')}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="viewer-button-row">
+          {onRestore ? (
+            <Button
+              type="button"
+              size="sm"
+              disabled={pending !== null}
+              onClick={() => void restore()}
+            >
+              <Restore width={15} height={15} aria-hidden="true" />
+              {t('library.trash.restore')}
+            </Button>
+          ) : null}
+          {onPurge ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="viewer-danger-quiet"
+              disabled={pending !== null}
+              onClick={() => setConfirming(true)}
+            >
+              <Trash2 width={15} height={15} aria-hidden="true" />
+              {t('library.trash.deletePermanently')}
+            </Button>
+          ) : null}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function CarouselImageMenu({
+  model,
+  workspaceId,
+  menuImage,
+  fromPanel,
+  open,
+  onOpenChange,
+  triggerRef,
+  anchorPoint,
+}: {
+  model: CurrentImageModel;
+  workspaceId: string;
   menuImage: GeneratedImageWithConfig;
-  menuAnchorPoint: { x: number; y: number } | null | undefined;
-  onToggleMenuButton: () => void;
-  onMenuOpenChange: (open: boolean) => void;
+  fromPanel: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  triggerRef: React.RefObject<HTMLElement | null>;
+  anchorPoint: { x: number; y: number } | null | undefined;
 }) {
   const { addToast } = model;
   const withMenuConfig = async (
@@ -1012,452 +1572,65 @@ function CarouselTopBarActionGroup({
       addToast(t('viewer.actionFailed'), 'error');
     }
   };
-
+  const isSvg = menuImage.mimeType === 'image/svg+xml';
+  // A trashed image can only be looked at, exported or restored.
+  const full = !fromPanel && !menuImage.deletedAt;
   return (
-    <>
-      <CarouselImageActions model={model} />
-      {canRelightNormals ? (
-        <Tooltip content={t('viewer.relightHint')} position="bottom">
-          {/* Icon-only like its neighbours: a text label does not fit the square action. */}
-          <Button
-            variant={isRelighting ? 'default' : 'secondary'}
-            size="icon"
-            type="button"
-            aria-label={t('viewer.relight')}
-            aria-pressed={isRelighting}
-            onClick={onToggleRelight}
-          >
-            <Sun width={16} height={16} aria-hidden="true" />
-          </Button>
-        </Tooltip>
-      ) : null}
-      <Button
-        variant="secondary"
-        ref={menuRef}
-        type="button"
-        aria-label={t('viewer.moreActions')}
-        aria-haspopup="menu"
-        aria-expanded={menuOpen}
-        onClick={onToggleMenuButton}
-        className="studio-icon-action "
-      >
-        •••
-      </Button>
-      <ImageActionsMenu
-        image={menuImage}
-        workspaceId={workspaceId}
-        open={menuOpen}
-        onOpenChange={onMenuOpenChange}
-        triggerRef={menuAnchorPoint !== undefined ? contextTriggerRef : menuRef}
-        anchorPoint={menuAnchorPoint}
-        onReference={() => model.onAddToContext(menuImage)}
-        onEditImage={
-          model.onEditImage && menuImage.mimeType !== 'image/svg+xml'
-            ? () => model.onEditImage!(menuImage)
-            : undefined
-        }
-        onContinueGoogle={
-          model.onContinueGoogleInteraction && menuImage.googleInteractionId
-            ? () => model.onContinueGoogleInteraction!(menuImage)
-            : undefined
-        }
-        onUpscaleGoogle={
-          model.onUpscaleWithGoogle && menuImage.mimeType !== 'image/svg+xml'
-            ? () => model.onUpscaleWithGoogle!(menuImage)
-            : undefined
-        }
-        onFavorite={() => model.onToggleFavorite(menuImage.id)}
-        onDownload={() => void model.executeDownload(menuImage)}
-        onDownloadWithoutMetadata={() => void model.executeDownload(menuImage, true)}
-        onCopyPrompt={() =>
-          void withMenuConfig(async (config) => {
-            await navigator.clipboard.writeText(config.prompt ?? '');
-            addToast(t('viewer.promptCopied'), 'success');
-          })
-        }
-        onCopyImage={() => {
-          void copyImageToClipboard(menuImage.sourceUrl ?? menuImage.src).then(
-            () => addToast(t('image.copiedToClipboard'), 'success'),
-            (error: unknown) =>
-              addToast(
-                error instanceof Error ? error.message : t('viewer.copyImageFailed'),
-                'error',
-              ),
-          );
-        }}
-        onConvert={model.openConversion ? () => model.openConversion!([menuImage]) : undefined}
-        onLoadConfig={() => void withMenuConfig(model.onLoadConfig)}
-        onLoadFromImage={
-          model.onLoadFromImage ? () => void model.onLoadFromImage!(menuImage.id) : undefined
-        }
-        onRegenerate={() =>
-          void withMenuConfig((config) => {
-            const issue = getCatalogRegenerateIssue(config);
-            if (issue) addToast(issue, 'info');
-            else model.onRegenerate(config);
-          })
-        }
-        onDelete={() => model.onDelete(menuImage.id)}
-      />
-    </>
-  );
-}
-
-function CarouselStage({
-  canNavigate,
-  isRelighting,
-  onCloseRelight,
-  onContextMenu,
-  onPrev,
-  onNext,
-  controlsTarget,
-  imageLayer,
-  previousImageLayer,
-  onTransitionEnd,
-  transitionName,
-  failed,
-  isComparing,
-  onOriginalSize,
-}: {
-  canNavigate: boolean;
-  isRelighting: boolean;
-  onCloseRelight: () => void;
-  onContextMenu: (event: React.MouseEvent<HTMLElement>) => void;
-  onPrev: () => void;
-  onNext: () => void;
-  controlsTarget: HTMLDivElement | null;
-  imageLayer: NonNullable<ImageCarouselModel['imageLayer']>;
-  previousImageLayer: ImageCarouselModel['previousImageLayer'];
-  onTransitionEnd: () => void;
-  transitionName: string | undefined;
-  failed: boolean;
-  isComparing: boolean;
-  onOriginalSize: ImageCarouselModel['handleOriginalSize'];
-}) {
-  return (
-    <section
-      aria-label={t('viewer.preview')}
-      onContextMenu={onContextMenu}
-      className="flex-1 min-h-0 relative overflow-hidden flex items-center justify-center"
-    >
-      {canNavigate && (
-        <>
-          <Button
-            variant="secondary"
-            size="icon"
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onPrev();
-            }}
-            aria-label={t('viewer.previous')}
-            className=" absolute left-4 z-50 size-10 bg-[color:var(--wb-panel)] group cursor-pointer"
-          >
-            <ChevronLeft
-              width={40}
-              height={40}
-              className="group-hover:-translate-x-1 transition-transform"
-            />
-          </Button>
-          <Button
-            variant="secondary"
-            size="icon"
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onNext();
-            }}
-            aria-label={t('viewer.next')}
-            className=" absolute right-4 z-50 size-10 bg-[color:var(--wb-panel)] group cursor-pointer"
-          >
-            <ChevronRight
-              width={40}
-              height={40}
-              className="group-hover:translate-x-1 transition-transform"
-            />
-          </Button>
-        </>
-      )}
-      {isRelighting ? (
-        <NormalMapRelightInspector src={imageLayer.originalSrc} onClose={onCloseRelight} />
-      ) : (
-        <CarouselImageItem
-          controlsTarget={controlsTarget}
-          layer={imageLayer}
-          previousLayer={previousImageLayer}
-          onTransitionEnd={onTransitionEnd}
-          transitionName={transitionName}
-          failed={failed}
-          isComparing={isComparing}
-          onOriginalSize={onOriginalSize}
-        />
-      )}
-    </section>
-  );
-}
-
-function CarouselImageActions({
-  model,
-}: {
-  model: ImageCarouselModel & { currentImage: GeneratedImageWithConfig };
-}) {
-  const {
-    currentImage,
-    addToast,
-    handleDownloadClick,
-    openConversion,
-    onToggleFavorite,
-    onAddToContext,
-  } = model;
-  return (
-    <>
-      <Tooltip content={t('viewer.copyImage')} position="bottom">
-        <Button
-          type="button"
-          variant="secondary"
-          size="icon"
-          aria-label={t('viewer.copyImage')}
-          aria-pressed={false}
-          onClick={(event) => {
-            event.stopPropagation();
-            (() => {
-              void copyImageToClipboard(currentImage.sourceUrl ?? currentImage.src).then(
-                () => addToast(t('image.copiedToClipboard'), 'success'),
-                (error: unknown) =>
-                  addToast(
-                    error instanceof Error ? error.message : t('viewer.copyImageFailed'),
-                    'error',
-                  ),
-              );
-            })();
-          }}
-        >
-          {<Copy width={16} height={16} />}
-        </Button>
-      </Tooltip>
-      <Tooltip content={t('viewer.downloadImage')} position="bottom">
-        <Button
-          type="button"
-          variant="secondary"
-          size="icon"
-          aria-label={t('viewer.downloadImage')}
-          aria-pressed={false}
-          onClick={(event) => {
-            event.stopPropagation();
-            handleDownloadClick();
-          }}
-        >
-          {<Download width={16} height={16} />}
-        </Button>
-      </Tooltip>
-      {openConversion && (
-        <Tooltip content={t('viewer.convertImage')} position="bottom">
-          <Button
-            type="button"
-            variant="secondary"
-            size="icon"
-            aria-label={t('viewer.convertImage')}
-            aria-pressed={false}
-            onClick={(event) => {
-              event.stopPropagation();
-              (() => openConversion([currentImage]))();
-            }}
-          >
-            {<Photo width={16} height={16} />}
-          </Button>
-        </Tooltip>
-      )}
-      <Tooltip
-        content={currentImage.isFavorite ? t('viewer.removeFavorite') : t('viewer.addFavorite')}
-        position="bottom"
-      >
-        <Button
-          type="button"
-          variant={currentImage.isFavorite ? 'default' : 'secondary'}
-          size="icon"
-          aria-label={
-            currentImage.isFavorite ? t('viewer.removeFavorite') : t('viewer.addFavorite')
-          }
-          aria-pressed={currentImage.isFavorite}
-          onClick={(event) => {
-            event.stopPropagation();
-            (() => onToggleFavorite(currentImage.id))();
-          }}
-        >
-          {currentImage.isFavorite ? (
-            <HeartSolid width={16} height={16} />
-          ) : (
-            <Heart width={16} height={16} />
-          )}
-          {currentImage.isFavorite && (
-            <span className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-signal" />
-          )}
-        </Button>
-      </Tooltip>
-      <Tooltip content={t('viewer.useAsReference')} position="bottom">
-        <Button
-          type="button"
-          variant="secondary"
-          size="icon"
-          aria-label={t('viewer.useAsReference')}
-          aria-pressed={false}
-          onClick={(event) => {
-            event.stopPropagation();
-            (() => onAddToContext(currentImage))();
-          }}
-        >
-          {<PlusCircle width={16} height={16} />}
-        </Button>
-      </Tooltip>
-    </>
-  );
-}
-
-function CarouselDetailActions({
-  model,
-}: {
-  model: ImageCarouselModel & { currentImage: GeneratedImageWithConfig };
-}) {
-  const {
-    hasReference,
-    isComparing,
-    setCarouselState,
-    onLoadConfig,
-    currentImage,
-    onRegenerate,
-    describeVariation,
-    onEditImage,
-    onContinueGoogleInteraction,
-    onDelete,
-  } = model;
-  const isSvg = currentImage.mimeType === 'image/svg+xml';
-  const variationLabel = describeVariation
-    ? t('viewer.generateDescribed', { what: describeVariation(currentImage.config) })
-    : t('viewer.generateVariation');
-  return (
-    <div className="carousel-detail-actions">
-      <Tooltip content={variationLabel} position="top">
-        <Button
-          type="button"
-          variant="default"
-          className="w-full justify-center"
-          aria-label={variationLabel}
-          onClick={(event) => {
-            event.stopPropagation();
-            (() => onRegenerate(currentImage.config))();
-          }}
-        >
-          <RefreshCw width={15} height={15} />
-          <span>{t('viewer.generateVariation')}</span>
-        </Button>
-      </Tooltip>
-
-      {onContinueGoogleInteraction && currentImage.googleInteractionId && (
-        <Button
-          type="button"
-          variant="secondary"
-          className="w-full justify-center text-xs"
-          onClick={(event) => {
-            event.stopPropagation();
-            onContinueGoogleInteraction(currentImage);
-          }}
-        >
-          <Sparks width={14} height={14} />
-          <span>{t('imageMenu.continueGoogle')}</span>
-        </Button>
-      )}
-
-      <div className="carousel-detail-secondary-actions">
-        <Tooltip content={t('viewer.reuseSettingsHint')} position="top">
-          <Button
-            type="button"
-            variant="secondary"
-            className="flex-1 justify-center text-xs"
-            aria-label={t('viewer.reuseSettingsHint')}
-            onClick={(event) => {
-              event.stopPropagation();
-              (() => onLoadConfig(currentImage.config))();
-            }}
-          >
-            <ClockRotateRight width={14} height={14} />
-            <span>{t('viewer.reuseSettings')}</span>
-          </Button>
-        </Tooltip>
-        {onEditImage && !isSvg && (
-          <Tooltip content={t('imageMenu.editMask')} position="top">
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon"
-              aria-label={t('imageMenu.editMask')}
-              onClick={(event) => {
-                event.stopPropagation();
-                onEditImage(currentImage);
-              }}
-            >
-              <Brush width={15} height={15} />
-            </Button>
-          </Tooltip>
-        )}
-        {currentImage.config.attachments.length > 0 && (
-          <Tooltip content={t('viewer.reuseWithReferences')} position="top">
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon"
-              aria-label={t('viewer.reuseWithReferences')}
-              onClick={(event) => {
-                event.stopPropagation();
-                (() => onLoadConfig(currentImage.config, { restoreOriginalReferences: true }))();
-              }}
-            >
-              <MediaImagePlus width={15} height={15} />
-            </Button>
-          </Tooltip>
-        )}
-        {hasReference && (
-          <Button
-            variant="secondary"
-            size="icon"
-            type="button"
-            aria-label={t('viewer.compare')}
-            aria-pressed={isComparing}
-            onKeyDown={(event) => {
-              if (event.key === ' ' || event.key === 'Enter') {
-                event.preventDefault();
-                setCarouselState((prev) => ({ ...prev, isComparing: true }));
-              }
-            }}
-            onKeyUp={(event) => {
-              if (event.key === ' ' || event.key === 'Enter')
-                setCarouselState((prev) => ({ ...prev, isComparing: false }));
-            }}
-            onBlur={() => setCarouselState((prev) => ({ ...prev, isComparing: false }))}
-            onPointerDown={() => setCarouselState((prev) => ({ ...prev, isComparing: true }))}
-            onPointerUp={() => setCarouselState((prev) => ({ ...prev, isComparing: false }))}
-            onPointerLeave={() => setCarouselState((prev) => ({ ...prev, isComparing: false }))}
-            data-tooltip={t('viewer.compareHint')}
-            className={`studio-icon-action ${isComparing ? 'is-active' : ''}`}
-          >
-            <SplitSquareHorizontal width={15} height={15} />
-          </Button>
-        )}
-        <Tooltip content={t('viewer.moveToTrash')} position="top">
-          <Button
-            type="button"
-            variant="secondary"
-            size="icon"
-            className="text-destructive hover:text-destructive"
-            aria-label={t('viewer.moveToTrash')}
-            onClick={(event) => {
-              event.stopPropagation();
-              (() => onDelete(currentImage.id))();
-            }}
-          >
-            <Trash2 width={15} height={15} />
-          </Button>
-        </Tooltip>
-      </div>
-    </div>
+    <ImageActionsMenu
+      image={menuImage}
+      workspaceId={workspaceId}
+      open={open}
+      onOpenChange={onOpenChange}
+      triggerRef={triggerRef}
+      anchorPoint={anchorPoint}
+      showOrganize={full}
+      onReference={full ? () => model.onAddToContext(menuImage) : undefined}
+      onEditImage={
+        full && model.onEditImage && !isSvg ? () => model.onEditImage!(menuImage) : undefined
+      }
+      onContinueGoogle={
+        full && model.onContinueGoogleInteraction && menuImage.googleInteractionId
+          ? () => model.onContinueGoogleInteraction!(menuImage)
+          : undefined
+      }
+      onUpscaleGoogle={
+        !menuImage.deletedAt && model.onUpscaleWithGoogle && !isSvg
+          ? () => model.onUpscaleWithGoogle!(menuImage)
+          : undefined
+      }
+      onFavorite={full ? () => model.onToggleFavorite(menuImage.id) : undefined}
+      onDownload={fromPanel ? undefined : () => void model.executeDownload(menuImage)}
+      onDownloadWithoutMetadata={() => void model.executeDownload(menuImage, true)}
+      onCopyPrompt={
+        fromPanel
+          ? undefined
+          : () =>
+              void withMenuConfig(async (config) => {
+                await navigator.clipboard.writeText(config.prompt ?? '');
+                addToast(t('viewer.promptCopied'), 'success');
+              })
+      }
+      onCopyImage={fromPanel ? undefined : () => model.copyImage(menuImage)}
+      onConvert={
+        !fromPanel && model.openConversion ? () => model.openConversion!([menuImage]) : undefined
+      }
+      onLoadConfig={full ? () => void withMenuConfig(model.onLoadConfig) : undefined}
+      onLoadFromImage={
+        !menuImage.deletedAt && model.onLoadFromImage
+          ? () => void model.onLoadFromImage!(menuImage.id)
+          : undefined
+      }
+      onRegenerate={
+        full
+          ? () =>
+              void withMenuConfig((config) => {
+                const issue = getCatalogRegenerateIssue(config);
+                if (issue) addToast(issue, 'info');
+                else model.onRegenerate(config);
+              })
+          : undefined
+      }
+      onDelete={full ? () => model.onDelete(menuImage.id) : undefined}
+    />
   );
 }

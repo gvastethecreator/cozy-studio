@@ -34,7 +34,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-it('keeps the canvas while hiding details and navigates from focused controls without stealing pan keys', () => {
+it('keeps the canvas while hiding details, navigates from a fitted image and pans a zoomed one', () => {
   const resizeCallbacks = new Map<Element, () => void>();
   vi.stubGlobal(
     'ResizeObserver',
@@ -106,15 +106,20 @@ it('keeps the canvas while hiding details and navigates from focused controls wi
   expect(screen.getByRole('group', { name: /Image pan and zoom area/ })).toBe(canvas);
   fireEvent.click(screen.getByRole('button', { name: 'Show image details' }));
   expect(screen.getByRole('complementary', { name: 'Image details' })).toBeDefined();
-  fireEvent.click(screen.getByRole('button', { name: 'Reuse settings · keep current references' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Reuse prompt and settings' }));
   expect(loadConfig).toHaveBeenLastCalledWith(images[0].config);
-  fireEvent.click(screen.getByRole('button', { name: 'Reuse settings and original references' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Reuse with the original references' }));
   expect(loadConfig).toHaveBeenLastCalledWith(images[0].config, {
     restoreOriginalReferences: true,
   });
   fireEvent.keyDown(screen.getByRole('button', { name: 'Next image' }), { key: 'ArrowRight' });
   expect(select).toHaveBeenCalledWith('second');
   select.mockClear();
+  // A fitted image gives the arrows to navigation; once zoomed, they pan instead.
+  fireEvent.keyDown(canvas, { key: 'ArrowLeft' });
+  expect(select).toHaveBeenCalledOnce();
+  select.mockClear();
+  fireEvent.keyDown(canvas, { key: '+' });
   fireEvent.keyDown(canvas, { key: 'ArrowLeft' });
   expect(select).not.toHaveBeenCalled();
   vi.stubGlobal('navigator', { clipboard: undefined });
@@ -189,8 +194,8 @@ it('opens full actions for an inactive thumbnail without changing selection or n
     'Open image in new tab',
     'Open containing folder',
     'Download',
-    'Load configuration',
-    'Regenerate',
+    'Reuse prompt and settings',
+    'Generate variation',
     'Move to Trash',
   ]) {
     expect(screen.getByRole('menuitem', { name })).toBeDefined();

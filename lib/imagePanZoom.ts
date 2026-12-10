@@ -303,6 +303,10 @@ export function useImagePanZoom(
     get fitScale() {
       return fitScale.current;
     },
+    /** True until the user zooms or pans; a fitted view leaves the arrows and Escape alone. */
+    get isFitted() {
+      return autoFit.current;
+    },
     setZoom,
     actualSize,
     onImageLoad: reset,

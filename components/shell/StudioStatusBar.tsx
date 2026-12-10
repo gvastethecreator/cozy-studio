@@ -19,6 +19,7 @@ import { openStudioSettings } from '../../lib/studioSettingsDomains';
 import { useMcpStatus } from '../../hooks/useMcpStatus';
 import { useRepositoryUpdateStatus } from '../../hooks/useRepositoryUpdateStatus';
 import { UsageStatusCard } from '../header/UsageStatusCard';
+import { ConfirmationModal } from '../ConfirmationModal';
 import { CozyStatusCup } from '../CozyMascot';
 import { ProviderBrandMark } from '../ProviderBrandMark';
 import Tooltip from '../StudioTooltip';
@@ -64,6 +65,8 @@ export interface StudioStatusBarProps {
     apply?: (commit: string) => Promise<unknown>;
     check?: () => Promise<unknown>;
     skipVersion?: (version: string | null) => void;
+    refresh?: () => Promise<RepositoryUpdateStatus | null>;
+    restart?: (force: boolean) => Promise<unknown>;
   };
 }
 
@@ -353,6 +356,74 @@ function UpdateStatusActions({
   );
 }
 
+/** The cup panel's "Restart Studio" button and its confirmation. */
+function useStudioRestartAction({
+  status,
+  refresh,
+  restart,
+  setPanelOpen,
+}: {
+  status: RepositoryUpdateStatus | null;
+  refresh: () => Promise<RepositoryUpdateStatus | null>;
+  restart: (force: boolean) => Promise<unknown>;
+  setPanelOpen: (open: boolean) => void;
+}) {
+  const { t: translate } = useT();
+  // The job count stays after closing, so the dialog text does not change while it fades out.
+  const [confirm, setConfirm] = useState({ open: false, jobs: 0 });
+  const [error, setError] = useState<string | null>(null);
+  const inProgress = status?.phase === 'updating' || status?.phase === 'restarting';
+  const available = Boolean(status && (status.canRestart || status.canForceRestart));
+  const reason =
+    !status || inProgress || available
+      ? null
+      : status.managedRestart
+        ? translate('statusBar.restart.busy')
+        : translate('statusBar.restart.noLauncher');
+
+  const action = {
+    reason,
+    error,
+    disabled: !available,
+    onRestart: () => {
+      setError(null);
+      setPanelOpen(false);
+      // Jobs may have started or finished since the last read.
+      void refresh().then((fresh) => {
+        const current = fresh ?? status;
+        if (current?.canRestart) setConfirm({ open: true, jobs: 0 });
+        else if (current?.canForceRestart) setConfirm({ open: true, jobs: current.activeJobs });
+        else setPanelOpen(true);
+      });
+    },
+  };
+
+  const confirmation = (
+    <ConfirmationModal
+      isOpen={confirm.open}
+      title={translate('statusBar.restart.title')}
+      description={
+        confirm.jobs
+          ? translate('statusBar.restart.jobs', { count: confirm.jobs })
+          : translate('statusBar.restart.idle')
+      }
+      confirmLabel={translate('statusBar.restart.action')}
+      cancelLabel={translate('statusBar.restart.cancel')}
+      tone={confirm.jobs ? 'warning' : 'accent'}
+      onClose={() => setConfirm((previous) => ({ ...previous, open: false }))}
+      onConfirm={() => {
+        setConfirm((previous) => ({ ...previous, open: false }));
+        void restart(confirm.jobs > 0).catch((cause: unknown) => {
+          setError(cause instanceof Error ? cause.message : String(cause));
+          setPanelOpen(true);
+        });
+      }}
+    />
+  );
+
+  return { action, confirmation };
+}
+
 export function StudioStatusBar({
   currentView = 'studio',
   selectedCount = 0,
@@ -389,6 +460,13 @@ export function StudioStatusBar({
   const applyUpdate = updateStateProp?.apply ?? liveUpdate.apply;
   const checkUpdate = updateStateProp?.check ?? liveUpdate.check;
   const skipUpdateVersion = updateStateProp?.skipVersion ?? liveUpdate.skipVersion;
+  const refreshUpdate = updateStateProp?.refresh ?? liveUpdate.refresh;
+  const studioRestart = useStudioRestartAction({
+    status: updateStatus,
+    refresh: refreshUpdate,
+    restart: updateStateProp?.restart ?? liveUpdate.restart,
+    setPanelOpen: setIsStatusOpen,
+  });
 
   const projection = projectStatusBarItems({
     currentView,
@@ -533,7 +611,13 @@ export function StudioStatusBar({
       <McpStatusPill status={mcpStatus} summary={projection.mcpSummary} />
 
       <div className="studio-status-flyout-anchor relative shrink-0">
-        <Popover open={isStatusOpen} onOpenChange={setIsStatusOpen}>
+        <Popover
+          open={isStatusOpen}
+          onOpenChange={(next) => {
+            setIsStatusOpen(next);
+            if (next) void refreshUpdate();
+          }}
+        >
           <Tooltip content={runtimeStatus.tooltip} position="top" hidden={isStatusOpen}>
             <PopoverTrigger
               render={<Button variant="ghost" />}
@@ -557,8 +641,10 @@ export function StudioStatusBar({
             onOpenJobs={closeStatusThen(() => {
               if (!isQueueOpen) onToggleQueue();
             })}
+            restart={studioRestart.action}
           />
         </Popover>
+        {studioRestart.confirmation}
       </div>
 
       {projection.showActivityToggle ? (

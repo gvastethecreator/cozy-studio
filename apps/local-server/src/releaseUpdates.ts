@@ -302,6 +302,9 @@ export function createReleaseUpdates({
     canUpdate: false,
     canForceUpdate: false,
     canRestart: false,
+    managedRestart: !!restart,
+    canForceRestart: false,
+    activeJobs: 0,
     blocker: null,
     error: null,
   };
@@ -320,12 +323,15 @@ export function createReleaseUpdates({
     const busy = updateBusyReason(work);
     const blocked = blocker();
     const ready = state.canUpdate && !blocked && !pending && !locked;
+    const restartable = !!restart && !pending && !locked;
     return {
       ...state,
       blocker: blocked ?? busy,
       canUpdate: ready && !busy,
       canForceUpdate: ready && !!busy && !updateBusyReason(work, true),
-      canRestart: !!restart && !pending && !locked && !busy,
+      canRestart: restartable && !busy,
+      canForceRestart: restartable && !!busy && !updateBusyReason(work, true),
+      activeJobs: work.jobs,
     };
   }
   function assertUnblocked(force: boolean) {
@@ -434,8 +440,9 @@ export function createReleaseUpdates({
       });
     return status();
   }
-  function restartNow() {
-    if (!status().canRestart)
+  function restartNow(force = false) {
+    const { canRestart, canForceRestart } = status();
+    if (!canRestart && !(force && canForceRestart))
       throw new Error(
         'Restart is unavailable. Finish active jobs or retry the failed update first.',
       );

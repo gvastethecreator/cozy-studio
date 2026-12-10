@@ -5,7 +5,7 @@ import { IconX as X } from '@tabler/icons-react';
 
 import type { StudioCommandCenterProjection } from '../../lib/commandCenterProjection';
 import type { StudioRuntimeStatusItem, StudioUsageSummary } from '../../lib/studioDiagnostics';
-import { formatDateTime } from '../../lib/i18n';
+import { formatDateTime, useT } from '../../lib/i18n';
 import { providerRuntimeStatusDotClass } from '../../lib/providerBrand';
 import { cn } from '../../lib/utils';
 import { useWorkerDiagnostics } from '../../hooks/useWorkerDiagnostics';
@@ -17,6 +17,14 @@ export interface RuntimeStatusDetails {
   /** Running jobs with no update for 30 minutes. */
   stuckJobCount: number;
   lastJobError: { message: string; at: string } | null;
+}
+
+export interface RuntimeRestartAction {
+  /** Why Studio cannot restart now; null leaves the reason line out. */
+  reason: string | null;
+  disabled: boolean;
+  error: string | null;
+  onRestart: () => void;
 }
 
 const ROW = 'flex items-start justify-between gap-3 py-1.5';
@@ -57,6 +65,7 @@ export function RuntimeStatusPanel({
   onOpenSettings,
   onOpenSetupGuide,
   onOpenJobs,
+  restart,
 }: {
   commandCenter: StudioCommandCenterProjection;
   providerUsage: Partial<Record<'codex' | 'chatgpt' | 'antigravity', StudioUsageSummary>>;
@@ -65,7 +74,9 @@ export function RuntimeStatusPanel({
   onOpenSettings?: () => void;
   onOpenSetupGuide: () => void;
   onOpenJobs: () => void;
+  restart: RuntimeRestartAction;
 }) {
+  const { t } = useT();
   const worker = useWorkerDiagnostics();
   const backend = details.statusItems.find((item) => item.key === 'backend');
   const serverUp = backend?.tone === 'success';
@@ -120,6 +131,28 @@ export function RuntimeStatusPanel({
         </div>
         {backend && !serverUp ? (
           <p className="text-[color:var(--wb-muted)]">{backend.detail}</p>
+        ) : null}
+        <div className="flex items-center gap-3 py-1.5">
+          <Button
+            variant="ghost"
+            type="button"
+            disabled={restart.disabled}
+            aria-describedby={restart.reason ? 'studio-restart-reason' : undefined}
+            onClick={restart.onRestart}
+            className={cn(BUTTON, 'shrink-0')}
+          >
+            {t('statusBar.restart.action')}
+          </Button>
+          {restart.reason ? (
+            <span id="studio-restart-reason" className="text-[color:var(--wb-muted)]">
+              {restart.reason}
+            </span>
+          ) : null}
+        </div>
+        {restart.error ? (
+          <p role="alert" className="text-[color:var(--wb-danger)]">
+            {restart.error}
+          </p>
         ) : null}
       </Section>
 

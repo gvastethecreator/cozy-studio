@@ -173,6 +173,12 @@ describe('repository updates', { timeout: GIT_TIMEOUT }, () => {
       f.setWork({ jobs: 3 });
       expect(f.updates.status()).toMatchObject({ canUpdate: false, canForceUpdate: true });
       expect(() => f.updates.apply(target)).toThrow('active jobs');
+      expect(f.updates.status()).toMatchObject({
+        canRestart: false,
+        canForceRestart: true,
+        activeJobs: 3,
+      });
+      expect(() => f.updates.restart()).toThrow('unavailable');
       const app = new Hono();
       app.route('/api/updates', createRepositoryUpdateRoutes(f.updates));
       const apply = await app.request('/api/updates/apply', {

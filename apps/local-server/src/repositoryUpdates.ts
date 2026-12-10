@@ -57,6 +57,9 @@ export function createRepositoryUpdates({
     canUpdate: false,
     canForceUpdate: false,
     canRestart: false,
+    managedRestart: !!restart,
+    canForceRestart: false,
+    activeJobs: 0,
     blocker: null,
     error: null,
   };
@@ -220,10 +223,13 @@ export function createRepositoryUpdates({
     const work = activeWork();
     const busy = updateBusyReason(work);
     const ready = state.canUpdate && !locked && !pending;
+    const restartable = !!restart && !locked && !pending && !needsInstall;
     return {
       ...state,
       blocker: state.blocker ?? busy,
-      canRestart: !!restart && !locked && !pending && !needsInstall && !busy,
+      canRestart: restartable && !busy,
+      canForceRestart: restartable && !!busy && !updateBusyReason(work, true),
+      activeJobs: work.jobs,
       canUpdate: ready && !busy,
       canForceUpdate: ready && !!busy && !updateBusyReason(work, true),
     };
@@ -309,8 +315,9 @@ export function createRepositoryUpdates({
     return status();
   }
 
-  function restartNow() {
-    if (!status().canRestart)
+  function restartNow(force = false) {
+    const { canRestart, canForceRestart } = status();
+    if (!canRestart && !(force && canForceRestart))
       throw new Error(
         'Restart is unavailable. Finish active jobs or retry the failed update first.',
       );

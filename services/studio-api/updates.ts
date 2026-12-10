@@ -16,8 +16,11 @@ export function applyRepositoryUpdate(commit: string) {
   });
 }
 
-export function restartStudio() {
-  return request<RepositoryUpdateStatus>('/api/updates/restart', { method: 'POST', body: '{}' });
+export function restartStudio(force = false) {
+  return request<RepositoryUpdateStatus>('/api/updates/restart', {
+    method: 'POST',
+    body: JSON.stringify({ force }),
+  });
 }
 
 const RESTART_KEY = 'studio-pending-restart';

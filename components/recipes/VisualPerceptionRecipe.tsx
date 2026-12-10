@@ -217,12 +217,12 @@ function PerceptionProviderBanner({
     );
   }
   return (
-    <div className="create-tool-block min-w-0">
-      <p className="text-xs leading-snug text-[color:var(--wb-muted)]">
-        Calibrated for{' '}
-        <strong className="text-[color:var(--wb-ink)]">Google (Nano Banana 3)</strong> or{' '}
-        <strong className="text-[color:var(--wb-ink)]">Antigravity (AGY)</strong>. Lossless PNG is
-        enforced automatically.
+    <div className="create-tool-block min-w-0 border-[color:var(--wb-warning,var(--wb-accent))]/40">
+      <p className="text-xs leading-snug text-[color:var(--wb-ink)]">
+        Visual Perception runs only on{' '}
+        <strong className="font-semibold">Google (Nano Banana 3)</strong> or{' '}
+        <strong className="font-semibold">Antigravity (AGY)</strong>. Switch the provider below to
+        generate calibrated pixel-aligned RGB maps.
       </p>
     </div>
   );

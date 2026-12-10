@@ -167,6 +167,18 @@ describe('composerProviderProjection', () => {
       message:
         'Styles does not run on fal.ai. Switch provider to Codex, ChatGPT, Grok, Google or Antigravity.',
     });
+    expect(
+      buildComposerProviderProjection({
+        ...input,
+        providerId: 'chatgpt',
+        codexAvailableTransports: ['subscription_http'],
+        recipeId: 'visual-perception',
+      }).generateBlock,
+    ).toEqual({
+      code: 'unsupported_recipe_provider',
+      message:
+        'Visual Perception does not run on ChatGPT. Switch provider to Google or Antigravity.',
+    });
     const defaultProjection = buildComposerProviderProjection({
       ...input,
       providerId: 'comfy',

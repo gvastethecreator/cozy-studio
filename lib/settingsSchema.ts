@@ -207,6 +207,12 @@ export const SETTINGS_GROUPS = [
     icon: 'modules',
   },
   {
+    id: 'extensions.code',
+    section: 'extensions',
+    labelKey: 'settings.group.codeExtensions',
+    icon: 'modules',
+  },
+  {
     id: 'maintenance.storage',
     section: 'maintenance',
     labelKey: 'settings.maintenance.heading',
@@ -604,6 +610,13 @@ export const SETTINGS_ROWS = [
       'disable',
       'turn on',
     ],
+  },
+  {
+    id: 'codeExtensions',
+    group: 'extensions.code',
+    labelKey: 'settings.row.codeExtensions',
+    tooltipKey: 'settings.tip.codeExtensions',
+    keywords: ['code extensions', 'extensions', 'trust', 'permissions', 'enable', 'disable'],
   },
   {
     keywords: ['analysis', 'agent'],

@@ -24,7 +24,12 @@ import {
   parseExtensionReleaseIndex,
   parseStylePackPreview,
 } from '../../../packages/shared/src/extensions';
-import { ExtensionInstallError, installExtensionArchive } from './extensionInstaller';
+import type { CodeExtensionManifest } from '../../../packages/shared/src/extensionApi/manifest';
+import {
+  ExtensionInstallError,
+  installCodeExtensionArchive,
+  installExtensionArchive,
+} from './extensionInstaller';
 import type { ExtensionStore } from './extensionStore';
 
 const { satisfies } = createRequire(import.meta.url)('semver') as {
@@ -237,9 +242,16 @@ async function validateContents(archive: Buffer, entry: { id: string; version: s
   return { manifest, runtimeSha256: hashes.get(manifest.files.runtime)! };
 }
 
+/** Code extension installs (ADR 0016): the host's compatibility check and its re-pin after install. */
+export interface CodeExtensionInstallHooks {
+  isCompatible: (manifest: CodeExtensionManifest) => string | null;
+  afterInstall: (id: string) => Promise<void>;
+}
+
 export function createLocalExtensionInstallHandler(
   store: ExtensionStore,
   installDir: string,
+  code?: CodeExtensionInstallHooks,
 ): Handler {
   return async (c) => {
     try {
@@ -261,6 +273,18 @@ export function createLocalExtensionInstallHandler(
         createHash('sha256').update(archive).digest('hex') !== entry.sha256
       )
         reject('Archive bytes or sha256 mismatch');
+      if (entry.kind === 'code') {
+        if (!code) reject('Code extensions are not available here');
+        const manifest = await installCodeExtensionArchive({
+          archive,
+          entry,
+          installDir,
+          isCompatible: code.isCompatible,
+        });
+        await store.list({ refresh: true });
+        await code.afterInstall(entry.id);
+        return c.json({ extension: manifest, installedLayers: [] });
+      }
       const checked = await validateContents(archive, entry);
       let installedLayers: string[] = [];
       try {

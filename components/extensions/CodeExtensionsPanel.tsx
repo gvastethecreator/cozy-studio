@@ -1,0 +1,432 @@
+import { useState } from 'react';
+import {
+  IconAlertTriangleFilled as Alert,
+  IconPuzzleFilled as Puzzle,
+  IconShieldCheckFilled as Shield,
+} from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { ConfirmationModal } from '../ConfirmationModal';
+import { useT, type TranslationKey } from '../../lib/i18n';
+import {
+  refreshCodeExtensions,
+  useCodeExtensionKeptData,
+  useCodeExtensions,
+} from '../../lib/codeExtensionState';
+import type { CodeExtensionListItem } from '../../packages/shared/src/extensionApi/api';
+import type { CodeExtensionPermission } from '../../packages/shared/src/extensionApi/manifest';
+import {
+  disableCodeExtension,
+  enableCodeExtension,
+  eraseCodeExtensionData,
+  reloadCodeExtension,
+  removeCodeExtension,
+} from '../../services/studio-api/codeExtensions';
+import { forgetExtensionUi } from './hostRuntime';
+
+// Settings → Extensions → Code extensions (ADR 0016): status, permissions, data size, the trust
+// dialog behind Enable, Disable, Reload, Remove and Erase kept data.
+
+const PERMISSION_KEYS: Record<CodeExtensionPermission, TranslationKey> = {
+  storage: 'extensions.permission.storage',
+  'catalog.read': 'extensions.permission.catalogRead',
+  'catalog.organize': 'extensions.permission.catalogOrganize',
+  'jobs.read': 'extensions.permission.jobsRead',
+  'jobs.submit': 'extensions.permission.jobsSubmit',
+  runtime: 'extensions.permission.runtime',
+};
+
+const STATE_KEYS: Record<CodeExtensionListItem['state'], TranslationKey> = {
+  disabled: 'extensions.state.disabled',
+  needs_approval: 'extensions.state.needsApproval',
+  blocked: 'extensions.state.blocked',
+  enabled: 'extensions.state.enabled',
+};
+
+function formatBytes(value: number) {
+  if (value < 1024) return `${value} B`;
+  if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`;
+  return `${(value / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function errorText(reason: unknown) {
+  return reason instanceof Error ? reason.message : String(reason);
+}
+
+function TrustDialog({
+  extension,
+  onClose,
+  onEnabled,
+}: {
+  extension: CodeExtensionListItem;
+  onClose: () => void;
+  onEnabled: () => void;
+}) {
+  const { t } = useT();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const confirm = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await enableCodeExtension(extension);
+      onEnabled();
+    } catch (reason) {
+      setError(errorText(reason));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const rows: [TranslationKey, string][] = [
+    ['extensions.trust.publisher', extension.publisher],
+    ['extensions.trust.version', extension.version],
+    [
+      'extensions.trust.source',
+      extension.origin === 'dev'
+        ? t('extensions.origin.devFolder', { folder: extension.sourceLabel })
+        : t('extensions.origin.installed'),
+    ],
+    [
+      'extensions.trust.runtime',
+      extension.hasServer ? t('extensions.trust.runtimeYes') : t('extensions.trust.runtimeNo'),
+    ],
+    [
+      'extensions.trust.tools',
+      extension.tools.length
+        ? extension.tools.map((tool) => `${tool.name} (${tool.access})`).join(', ')
+        : t('extensions.trust.noTools'),
+    ],
+  ];
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent
+        showCloseButton={false}
+        aria-label={t('extensions.trust.title', { name: extension.title })}
+        className="w-full max-w-lg gap-0 overflow-hidden p-0"
+        data-extension-trust-dialog={extension.id}
+      >
+        <div className="flex items-start gap-3 border-b border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-6">
+          <span className="grid size-11 shrink-0 place-items-center rounded-[var(--wb-radius)] border border-amber-500/30 bg-amber-500/10 text-[color:var(--wb-warning)]">
+            <Shield width={18} height={18} aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <DialogTitle className="text-sm font-semibold text-[color:var(--wb-ink)]">
+              {t('extensions.trust.title', { name: extension.title })}
+            </DialogTitle>
+            <DialogDescription className="mt-2 text-xs leading-relaxed text-[color:var(--wb-muted)]">
+              {t('extensions.trust.lead')}
+            </DialogDescription>
+          </div>
+        </div>
+        <div className="grid gap-(--space-4) px-6 py-5">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-(--space-4) gap-y-(--space-2) text-xs">
+            {rows.map(([label, value]) => (
+              <div key={label} className="contents">
+                <dt className="text-[color:var(--wb-muted)]">{t(label)}</dt>
+                <dd className="min-w-0 break-words text-[color:var(--wb-ink)]">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="grid gap-(--space-2)">
+            <p className="text-xs font-semibold text-[color:var(--wb-ink)]">
+              {t('extensions.trust.permissions')}
+            </p>
+            {extension.permissions.length ? (
+              <ul className="grid gap-1.5">
+                {extension.permissions.map((permission) => (
+                  <li
+                    key={permission}
+                    className="flex gap-2 text-xs leading-relaxed text-[color:var(--wb-ink)]"
+                  >
+                    <code className="shrink-0 text-[color:var(--wb-muted)]">{permission}</code>
+                    <span>{t(PERMISSION_KEYS[permission])}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-xs text-[color:var(--wb-muted)]">
+                {t('extensions.trust.noPermissions')}
+              </p>
+            )}
+          </div>
+          <p className="flex gap-2 rounded-[var(--wb-radius)] border border-amber-500/30 bg-amber-500/10 p-(--space-3) text-xs leading-relaxed text-[color:var(--wb-ink)]">
+            <Alert
+              width={16}
+              height={16}
+              className="mt-0.5 shrink-0 text-[color:var(--wb-warning)]"
+              aria-hidden="true"
+            />
+            {t('extensions.trust.warning')}
+          </p>
+          {error ? (
+            <p role="alert" className="text-xs text-[color:var(--wb-danger)]">
+              {error}
+            </p>
+          ) : null}
+        </div>
+        <div className="flex justify-end gap-(--space-2) border-t border-[color:var(--wb-line)] px-6 py-4">
+          <Button type="button" variant="secondary" size="sm" onClick={onClose}>
+            {t('extensions.trust.cancel')}
+          </Button>
+          <Button type="button" size="sm" disabled={busy} onClick={() => void confirm()}>
+            {t('extensions.trust.enable')}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ExtensionRow({
+  extension,
+  onTrust,
+  onChanged,
+}: {
+  extension: CodeExtensionListItem;
+  onTrust: () => void;
+  onChanged: (error?: string) => void;
+}) {
+  const { t } = useT();
+  const [confirm, setConfirm] = useState<'erase' | 'remove' | null>(null);
+  const run = async (action: () => Promise<unknown>) => {
+    try {
+      await action();
+      forgetExtensionUi(extension.id);
+      onChanged();
+    } catch (reason) {
+      onChanged(errorText(reason));
+    }
+  };
+  const enabled = extension.state === 'enabled';
+  return (
+    <article
+      data-code-extension={extension.id}
+      data-state={extension.state}
+      className="grid gap-(--space-3) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] px-(--space-3) py-(--space-3)"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-(--space-3)">
+        <div className="flex min-w-0 items-start gap-(--space-3)">
+          <span
+            aria-hidden="true"
+            className="inline-grid size-8 shrink-0 place-items-center rounded-[calc(var(--wb-radius)+2px)] bg-[color:var(--accent-tint)] text-[color:var(--wb-ink)]"
+          >
+            <Puzzle width={17} height={17} />
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-[color:var(--wb-ink)]">
+              {extension.title}{' '}
+              <span className="font-normal text-[color:var(--wb-muted)]">{extension.version}</span>
+            </p>
+            <p className="text-[11px] text-[color:var(--wb-muted)]">
+              {extension.id} ·{' '}
+              {extension.origin === 'dev'
+                ? t('extensions.origin.devFolder', { folder: extension.sourceLabel })
+                : t('extensions.origin.installed')}
+            </p>
+          </div>
+        </div>
+        <span
+          className="rounded-full border border-[color:var(--wb-line)] px-2 py-0.5 text-[11px] text-[color:var(--wb-ink)]"
+          data-extension-state={extension.state}
+        >
+          {t(STATE_KEYS[extension.state])}
+        </span>
+      </div>
+      {extension.description ? (
+        <p className="text-xs leading-relaxed text-[color:var(--wb-muted)]">
+          {extension.description}
+        </p>
+      ) : null}
+      {extension.reason ? (
+        <p className="text-xs text-[color:var(--wb-warning)]">{extension.reason}</p>
+      ) : null}
+      <dl className="grid grid-cols-[auto_1fr] gap-x-(--space-3) gap-y-1 text-[11px]">
+        <dt className="text-[color:var(--wb-muted)]">{t('extensions.row.permissions')}</dt>
+        <dd className="text-[color:var(--wb-ink)]">
+          {extension.permissions.length ? extension.permissions.join(', ') : '—'}
+        </dd>
+        <dt className="text-[color:var(--wb-muted)]">{t('extensions.row.process')}</dt>
+        <dd className="text-[color:var(--wb-ink)]">
+          {extension.hasServer ? extension.process : t('extensions.row.uiOnly')}
+        </dd>
+        <dt className="text-[color:var(--wb-muted)]">{t('extensions.row.data')}</dt>
+        <dd className="text-[color:var(--wb-ink)]">{formatBytes(extension.dataBytes)}</dd>
+        {extension.lastError ? (
+          <>
+            <dt className="text-[color:var(--wb-muted)]">{t('extensions.row.lastError')}</dt>
+            <dd className="break-words text-[color:var(--wb-danger)]">{extension.lastError}</dd>
+          </>
+        ) : null}
+      </dl>
+      <div className="flex flex-wrap gap-(--space-2)">
+        {enabled ? (
+          <Button
+            type="button"
+            variant="secondary"
+            size="xs"
+            onClick={() => void run(() => disableCodeExtension(extension.id))}
+          >
+            {t('extensions.action.disable')}
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            size="xs"
+            disabled={extension.state === 'blocked'}
+            onClick={onTrust}
+          >
+            {extension.state === 'needs_approval'
+              ? t('extensions.action.review')
+              : t('extensions.action.enable')}
+          </Button>
+        )}
+        {enabled && extension.hasServer ? (
+          <Button
+            type="button"
+            variant="secondary"
+            size="xs"
+            onClick={() => void run(() => reloadCodeExtension(extension.id))}
+          >
+            {t('extensions.action.reload')}
+          </Button>
+        ) : null}
+        {extension.dataBytes > 0 ? (
+          <Button type="button" variant="secondary" size="xs" onClick={() => setConfirm('erase')}>
+            {t('extensions.action.erase')}
+          </Button>
+        ) : null}
+        {extension.origin === 'installed' ? (
+          <Button type="button" variant="secondary" size="xs" onClick={() => setConfirm('remove')}>
+            {t('extensions.action.remove')}
+          </Button>
+        ) : null}
+      </div>
+      <ConfirmationModal
+        isOpen={confirm !== null}
+        title={
+          confirm === 'remove'
+            ? t('extensions.confirm.removeTitle', { name: extension.title })
+            : t('extensions.confirm.eraseTitle', { name: extension.title })
+        }
+        description={
+          confirm === 'remove'
+            ? t('extensions.confirm.removeDetail')
+            : t('extensions.confirm.eraseDetail')
+        }
+        confirmLabel={
+          confirm === 'remove' ? t('extensions.action.remove') : t('extensions.action.erase')
+        }
+        cancelLabel={t('extensions.trust.cancel')}
+        onClose={() => setConfirm(null)}
+        onConfirm={async () => {
+          const action = confirm;
+          setConfirm(null);
+          await run(() =>
+            action === 'remove'
+              ? removeCodeExtension(extension.id)
+              : eraseCodeExtensionData(extension.id),
+          );
+        }}
+      />
+    </article>
+  );
+}
+
+export function CodeExtensionsPanel() {
+  const { t } = useT();
+  const extensions = useCodeExtensions();
+  const keptData = useCodeExtensionKeptData();
+  const [erasing, setErasing] = useState<string | null>(null);
+  const [trusting, setTrusting] = useState<CodeExtensionListItem | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const changed = (message?: string) => {
+    setError(message ?? null);
+    void refreshCodeExtensions();
+  };
+  return (
+    <section className="grid gap-(--space-3)" aria-label={t('settings.group.codeExtensions')}>
+      <p className="text-xs leading-relaxed text-[color:var(--wb-muted)]">
+        {t('extensions.panel.lead')}
+      </p>
+      {error ? (
+        <p role="alert" className="text-xs text-[color:var(--wb-danger)]">
+          {error}
+        </p>
+      ) : null}
+      {extensions.length === 0 ? (
+        <p
+          role="status"
+          className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-(--space-4) text-xs text-[color:var(--wb-muted)]"
+        >
+          {t('extensions.panel.empty')}
+        </p>
+      ) : (
+        <div className="grid gap-(--space-3)">
+          {extensions.map((extension) => (
+            <ExtensionRow
+              key={extension.id}
+              extension={extension}
+              onTrust={() => setTrusting(extension)}
+              onChanged={changed}
+            />
+          ))}
+        </div>
+      )}
+      {keptData.length ? (
+        <div className="grid gap-(--space-2)">
+          <p className="text-xs font-semibold text-[color:var(--wb-ink)]">
+            {t('extensions.kept.title')}
+          </p>
+          {keptData.map((kept) => (
+            <div
+              key={kept.id}
+              data-kept-extension-data={kept.id}
+              className="flex flex-wrap items-center justify-between gap-(--space-2) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-(--space-3) py-(--space-2) text-xs"
+            >
+              <span className="text-[color:var(--wb-ink)]">
+                {kept.id} · {formatBytes(kept.bytes)}
+              </span>
+              <Button
+                type="button"
+                variant="secondary"
+                size="xs"
+                onClick={() => setErasing(kept.id)}
+              >
+                {t('extensions.action.erase')}
+              </Button>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      <ConfirmationModal
+        isOpen={erasing !== null}
+        title={t('extensions.confirm.eraseTitle', { name: erasing ?? '' })}
+        description={t('extensions.confirm.eraseDetail')}
+        confirmLabel={t('extensions.action.erase')}
+        cancelLabel={t('extensions.trust.cancel')}
+        onClose={() => setErasing(null)}
+        onConfirm={async () => {
+          const id = erasing;
+          setErasing(null);
+          if (!id) return;
+          try {
+            await eraseCodeExtensionData(id);
+            changed();
+          } catch (reason) {
+            changed(errorText(reason));
+          }
+        }}
+      />
+      {trusting ? (
+        <TrustDialog
+          extension={trusting}
+          onClose={() => setTrusting(null)}
+          onEnabled={() => {
+            setTrusting(null);
+            changed();
+          }}
+        />
+      ) : null}
+    </section>
+  );
+}

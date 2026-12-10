@@ -72,6 +72,7 @@ These tools need Full control access.
    - The only layer is `cards` (full-quality preview cards). Pass `layers: ["cards"]` to add cards and `layers: []` for none. Without `layers`, the call keeps the layers already installed.
    - The call can take up to 120 seconds. After a timeout, check `studio_extensions` before you retry.
    - Studio verifies every download and writes the pack in one step. A failed install keeps the previous version.
+   - A code extension (`kind: "code"`) returns 403 `user_action_required` for install and remove. Tell the user to do it in Settings > Extensions, where they approve what it may do.
    - Done when `studio_extensions` lists the pack at the new version and `studio_find_styles` with its `stylePack.id` as `packId` returns presets.
 
 3. Remove.

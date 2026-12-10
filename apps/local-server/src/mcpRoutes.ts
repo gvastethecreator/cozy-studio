@@ -40,6 +40,7 @@ import {
   STUDIO_MCP_ACCESS_LABELS,
   STUDIO_REFERENCE_IMPORT_MAX_BASE64_CHARS,
   canCallStudioMcpTool,
+  hasStudioMcpAccess,
   type StudioGenerationInput,
   type StudioMcpToolAccess,
   type StudioMcpToolName,
@@ -65,6 +66,8 @@ import {
 } from '../../../packages/shared/src/chatgptUsage';
 import type { EditableStudioSettings } from '../../../packages/shared/src/studioSettings';
 import { findWorkflowModuleForMcpTool } from '../../../packages/shared/src/workflowModules';
+import type { ExtensionHost } from './extensions/host/extensionHost';
+import { ExtensionHostError } from './extensions/host/supervisor';
 import { subscriptionProviderIdForGeneration } from '../../../packages/shared/src/subscriptionAuth';
 import type {
   JobBatchDetail,
@@ -435,6 +438,8 @@ interface Dependencies {
     allowedRoots: string[],
   ) => Promise<StudioReferenceImportResult>;
   publishEvent?: (type: string, payload: unknown) => void;
+  /** Code extensions (ADR 0016): their manifest tools, listed and called through this door. */
+  extensionHost?: Pick<ExtensionHost, 'listTools' | 'findTool' | 'callTool' | 'isCodeExtension'>;
 }
 
 export function createMcpRoutes({
@@ -443,6 +448,7 @@ export function createMcpRoutes({
   importReference,
   importReferenceFile,
   publishEvent,
+  extensionHost,
 }: Dependencies) {
   const routes = new Hono();
   const MCP_WINDOW_MS = 10 * 60_000;
@@ -503,9 +509,81 @@ export function createMcpRoutes({
 
   routes.get('/status', (c) => c.json(getMcpHealthSnapshot()));
   routes.use('/call', bodyLimit({ maxSize: STUDIO_REFERENCE_IMPORT_MAX_BASE64_CHARS + 64 * 1024 }));
+  const codeExtensionRefusal = {
+    error:
+      'This is a code extension. Only the user installs, removes or enables code extensions, in Studio Settings > Extensions.',
+    code: 'user_action_required',
+  };
+  // Tools of enabled code extensions, read from their manifests: listing never starts a process.
+  routes.get('/extension-tools', async (c) =>
+    c.json({ tools: extensionHost ? await extensionHost.listTools() : [] }),
+  );
   routes.post('/call', async (c) => {
     const clientHeader = c.req.header('X-Cozy-Mcp-Client')?.trim() || null;
     const body = await c.req.json().catch(() => null);
+    const extensionTool =
+      typeof body?.name === 'string' && !Object.hasOwn(studioMcpTools, body.name)
+        ? await extensionHost?.findTool(body.name)
+        : null;
+    if (extensionTool && extensionHost) {
+      const name = body.name as string;
+      const settings = readSettings();
+      if (!extensionTool.enabled) {
+        recordMcpCall({
+          tool: name,
+          result: 'error',
+          error: 'extension_disabled',
+          client: clientHeader,
+        });
+        return c.json(
+          {
+            error: `${extensionTool.title} is turned off. Ask the user to enable it in Settings > Extensions. Agents cannot enable extensions.`,
+            code: 'extension_disabled',
+            extensionId: extensionTool.extensionId,
+          },
+          404,
+        );
+      }
+      if (!hasStudioMcpAccess(settings.mcpAccess, extensionTool.access)) {
+        recordMcpCall({
+          tool: name,
+          result: 'denied',
+          deniedRequired: extensionTool.access,
+          client: clientHeader,
+        });
+        return c.json(
+          {
+            error: `This tool needs ${STUDIO_MCP_ACCESS_LABELS[extensionTool.access]} access. Agent access is ${STUDIO_MCP_ACCESS_LABELS[settings.mcpAccess]}. Ask the user to change Agent access (MCP) in Studio Settings > Maintenance > Local agents.`,
+            access: settings.mcpAccess,
+            required: extensionTool.access,
+          },
+          403,
+        );
+      }
+      const args = body.arguments ?? {};
+      if (!args || typeof args !== 'object' || Array.isArray(args))
+        return c.json({ error: 'Invalid tool arguments' }, 400);
+      try {
+        const value = await extensionHost.callTool(name, args as Record<string, unknown>);
+        recordMcpCall({ tool: name, result: 'ok', client: clientHeader });
+        return c.json(value ?? null);
+      } catch (error) {
+        const known = error instanceof ExtensionHostError ? error : null;
+        recordMcpCall({
+          tool: name,
+          result: 'error',
+          error: known?.code ?? 'tool_failed',
+          client: clientHeader,
+        });
+        return c.json(
+          {
+            error: error instanceof Error ? error.message : String(error),
+            code: known?.code ?? 'tool_failed',
+          },
+          known?.status ?? 500,
+        );
+      }
+    }
     if (!body || typeof body.name !== 'string' || !Object.hasOwn(studioMcpTools, body.name)) {
       recordMcpCall({
         tool: typeof body?.name === 'string' ? body.name : null,
@@ -1368,6 +1446,17 @@ export function createMcpRoutes({
       case 'studio_available_extensions':
         return get('/api/extensions/available');
       case 'studio_install_extension': {
+        // ADR 0016: only the user installs, enables or trusts code. A code release is refused.
+        const available = (await readJson('/api/extensions/available')) as {
+          sources?: { id: string; extensions: { id: string; kind?: string }[] }[];
+        } | null;
+        const published = available?.sources
+          ?.find((source) => source.id === args.sourceId)
+          ?.extensions.find((entry) => entry.id === args.extensionId);
+        const isCode =
+          published?.kind === 'code' ||
+          (await extensionHost?.isCodeExtension(String(args.extensionId)));
+        if (isCode) return c.json(codeExtensionRefusal, 403);
         // Without explicit layers, an update keeps the layers already installed.
         const installed = args.layers
           ? null
@@ -1381,6 +1470,8 @@ export function createMcpRoutes({
         });
       }
       case 'studio_remove_extension': {
+        if (await extensionHost?.isCodeExtension(String(args.extensionId)))
+          return c.json(codeExtensionRefusal, 403);
         const response = await request(`/api/extensions/${String(args.extensionId)}`, {
           method: 'DELETE',
         });

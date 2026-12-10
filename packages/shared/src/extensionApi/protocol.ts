@@ -1,0 +1,90 @@
+import type { CodeExtensionPermission } from './manifest';
+
+// The control channel between Studio and an extension's child process (ADR 0016 → Isolation).
+// HTTP routes travel over the child's loopback server; lifecycle, tools, events and `ctx` calls
+// travel over Bun IPC with `serialization: "advanced"`, so `Uint8Array` values need no base64.
+
+/** `ctx` methods the child may ask Studio to run, each with the permission it needs. */
+export const EXTENSION_CTX_METHODS = {
+  'settings.get': null,
+  'settings.set': null,
+  'catalog.workspaces': 'catalog.read',
+  'catalog.page': 'catalog.read',
+  'catalog.image': 'catalog.read',
+  'catalog.imageBytes': 'catalog.read',
+  'catalog.tags': 'catalog.read',
+  'catalog.collections': 'catalog.read',
+  'catalog.contactSheet': 'catalog.read',
+  'catalog.organize': 'catalog.organize',
+  'catalog.undo': 'catalog.organize',
+  'catalog.checkUndo': 'catalog.organize',
+  'events.emit': null,
+} as const satisfies Record<string, CodeExtensionPermission | null>;
+export type ExtensionCtxMethod = keyof typeof EXTENSION_CTX_METHODS;
+
+/** Studio event families a child may subscribe to, with the permission each needs. */
+export const EXTENSION_EVENT_SUBSCRIPTIONS = {
+  'job.*': 'jobs.read',
+  'catalog.*': 'catalog.read',
+} as const satisfies Record<string, CodeExtensionPermission>;
+export type ExtensionEventSubscription = keyof typeof EXTENSION_EVENT_SUBSCRIPTIONS;
+
+/** Error codes the host and the proxy answer with. */
+export type ExtensionErrorCode =
+  | 'extension_not_found'
+  | 'extension_disabled'
+  | 'extension_blocked'
+  | 'extension_unavailable'
+  | 'extension_failed'
+  | 'permission_denied'
+  | 'invalid_arguments'
+  | 'deadline_exceeded'
+  | 'tool_failed';
+
+export interface ExtensionError {
+  code: ExtensionErrorCode;
+  message: string;
+}
+
+export interface StudioEventForExtension {
+  type: string;
+  payload: unknown;
+  createdAt: string;
+}
+
+export type HostToChildMessage =
+  | { type: 'tool'; callId: string; name: string; args: unknown }
+  | { type: 'ctx-result'; callId: string; ok: true; value: unknown }
+  | { type: 'ctx-result'; callId: string; ok: false; error: ExtensionError }
+  | { type: 'event'; event: StudioEventForExtension }
+  | { type: 'stop' };
+
+export type ChildToHostMessage =
+  /** The child's loopback HTTP server listens; Studio proxies `/api/ext/<id>/*` to this port. */
+  | { type: 'ready'; port: number }
+  | { type: 'tool-result'; callId: string; ok: true; value: unknown }
+  | { type: 'tool-result'; callId: string; ok: false; error: ExtensionError }
+  | { type: 'ctx'; callId: string; method: ExtensionCtxMethod; args: unknown[] }
+  | { type: 'subscribe'; pattern: ExtensionEventSubscription }
+  | { type: 'log'; level: 'info' | 'warn' | 'error'; message: string }
+  | { type: 'fatal'; message: string };
+
+/**
+ * Environment Studio gives the child. The child starts with only these and a few OS variables
+ * (PATH, temp folders); no Provider Secret, sign-in token or `.env.local` value reaches it.
+ */
+export const EXTENSION_CHILD_ENV = {
+  id: 'COZY_EXT_ID',
+  root: 'COZY_EXT_ROOT',
+  entry: 'COZY_EXT_ENTRY',
+  token: 'COZY_EXT_TOKEN',
+  dataDir: 'COZY_EXT_DATA_DIR',
+  permissions: 'COZY_EXT_PERMISSIONS',
+  apiVersion: 'COZY_EXT_API_VERSION',
+  version: 'COZY_EXT_VERSION',
+} as const;
+
+/** Header that carries the per-start bearer token on proxied requests. */
+export const EXTENSION_TOKEN_HEADER = 'authorization' as const;
+/** Header that tells the child the public path its routes are served under. */
+export const EXTENSION_BASE_HEADER = 'x-cozy-extension-base' as const;

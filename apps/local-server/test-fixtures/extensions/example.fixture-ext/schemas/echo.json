@@ -1,0 +1,7 @@
+{
+  "type": "object",
+  "properties": {
+    "message": { "type": "string", "description": "Any text; it comes back unchanged." }
+  },
+  "additionalProperties": false
+}

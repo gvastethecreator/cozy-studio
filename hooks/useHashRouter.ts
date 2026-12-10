@@ -1,5 +1,6 @@
 import { prefersReducedMotion } from '../lib/motionPreference';
 import { isWorkflowModuleEnabled } from '../lib/workflowModuleState';
+import { isExtensionView, type ExtensionViewId } from '../lib/codeExtensionState';
 import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
 import type { RecipeId } from '../types';
 import { isGlobalTransitioning, startViewTransition } from '../utils/transitionUtils';
@@ -10,6 +11,7 @@ import {
   type RecipeAliasId,
 } from '../lib/recipeAliases';
 
+/** A code extension's rail view (ADR 0016), `#ext/<id>`. */
 export type StudioSectionView = 'studio' | 'recipes' | StudioModuleView;
 export type AppPageView = StudioSectionView | 'recipe';
 export type AppOverlayView = 'none' | 'editor' | 'modal';
@@ -122,6 +124,11 @@ export function resolveHashRouterState(
     hash === 'styles' ||
     hash === 'jobs' ||
   ) {
+    return { ...DEFAULT_ROUTE, view: hash };
+  }
+
+  // The view itself says when the extension is off or missing.
+  if (isExtensionView(hash)) {
     return { ...DEFAULT_ROUTE, view: hash };
   }
 

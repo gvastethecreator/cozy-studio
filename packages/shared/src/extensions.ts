@@ -5,8 +5,9 @@ import {
   type StyleCollectionFamily,
 } from './styleCollections';
 import { isRecord } from './types';
-// Cozy Extensions (ADR 0011): versioned declarative content packages. An extension holds data
-// files and images only, never code that Studio runs.
+import type { CodeExtensionManifest } from './extensionApi/manifest';
+// Cozy Extensions (ADR 0011): versioned declarative content packages. A style-pack extension holds
+// data files and images only, never code. Code extensions (ADR 0016) use `./extensionApi`.
 
 export const EXTENSION_SCHEMA_VERSION = 1 as const;
 export const EXTENSION_MANIFEST_FILE = 'extension.json' as const;
@@ -175,6 +176,16 @@ export interface ExtensionReleaseLayer {
   bytes: number;
 }
 
+/**
+ * Reserved publisher signature over a code extension's sha256 list (ADR 0016 → Trust and signing).
+ * Studio accepts and records it but does not enforce it until remote publishing starts.
+ */
+export interface ExtensionReleaseSignature {
+  alg: 'ed25519';
+  keyId: string;
+  value: string;
+}
+
 export interface ExtensionReleaseEntry {
   id: string;
   version: string;
@@ -183,6 +194,9 @@ export interface ExtensionReleaseEntry {
   archive: string;
   sha256: string;
   bytes: number;
+  /** Absent means `style-pack`. */
+  kind?: 'style-pack' | 'code';
+  signature?: ExtensionReleaseSignature;
   /** Generic Studio icon key shown in the pack browser before install. */
   icon?: string;
   /** Marks the starter pack Studio installs automatically on a fresh install. */
@@ -316,6 +330,18 @@ export function parseExtensionReleaseIndex(value: unknown): ExtensionReleaseInde
       issues.push(`extensions[${index}].icon must be a lowercase icon key`);
     else if (entry.default !== undefined && typeof entry.default !== 'boolean')
       issues.push(`extensions[${index}].default must be a boolean`);
+    else if (entry.kind !== undefined && entry.kind !== 'style-pack' && entry.kind !== 'code')
+      issues.push(`extensions[${index}].kind must be style-pack or code`);
+    else if (
+      entry.signature !== undefined &&
+      !(
+        isRecord(entry.signature) &&
+        entry.signature.alg === 'ed25519' &&
+        typeof entry.signature.keyId === 'string' &&
+        typeof entry.signature.value === 'string'
+      )
+    )
+      issues.push(`extensions[${index}].signature needs alg ed25519, keyId and value`);
     else if (entry.preview !== undefined && !isReleaseAsset(entry.preview))
       issues.push(`extensions[${index}].preview needs archive, sha256 and bytes`);
     else if (entry.layers !== undefined) {
@@ -581,7 +607,8 @@ export interface AvailableExtensionsResponse {
 }
 
 export interface ExtensionInstallResponse {
-  extension: ExtensionManifest;
+  /** A style-pack manifest, or a code extension manifest (ADR 0016). */
+  extension: ExtensionManifest | CodeExtensionManifest;
   installedLayers: string[];
 }
 

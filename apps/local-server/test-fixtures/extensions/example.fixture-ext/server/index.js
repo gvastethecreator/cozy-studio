@@ -1,0 +1,100 @@
+// Synthetic fixture code extension (ADR 0016). Plain JavaScript with no dependencies, so it runs
+// as a built bundle would. It exercises routes (JSON, binary, streaming, request bodies), ctx
+// calls, a refused permission, a tool, events, storage, a helper process and a crash.
+import { writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+let helper = null;
+
+export default function defineFixtureServer(ctx) {
+  const json = (value, status = 200) => Response.json(value, { status });
+  const routes = {
+    async fetch(request) {
+      const url = new URL(request.url);
+      const route = `${request.method} ${url.pathname}`;
+      switch (route) {
+        case 'GET /hello':
+          return json({
+            id: ctx.id,
+            version: ctx.version,
+            apiVersion: ctx.apiVersion,
+            permissions: ctx.permissions,
+            base: request.headers.get('x-cozy-extension-base'),
+          });
+        case 'GET /binary':
+          return new Response(
+            Uint8Array.from({ length: 256 }, (_, index) => index),
+            {
+              headers: { 'content-type': 'application/octet-stream' },
+            },
+          );
+        case 'GET /stream': {
+          const encoder = new TextEncoder();
+          let sent = 0;
+          return new Response(
+            new ReadableStream({
+              async pull(controller) {
+                await Bun.sleep(30);
+                controller.enqueue(encoder.encode(`chunk-${sent}\n`));
+                sent += 1;
+                if (sent === 3) controller.close();
+              },
+            }),
+            { headers: { 'content-type': 'text/plain; charset=utf-8' } },
+          );
+        }
+        case 'POST /echo':
+          return new Response(await request.arrayBuffer(), {
+            headers: {
+              'content-type': request.headers.get('content-type') ?? 'application/octet-stream',
+            },
+          });
+        case 'GET /workspaces':
+          return json({ workspaces: await ctx.catalog.workspaces() });
+        case 'GET /organize-denied':
+          try {
+            await ctx.catalog.organize({ workspaceId: 'default', imageIds: [] });
+            return json({ refused: false });
+          } catch (error) {
+            return json({ refused: true, code: error.code, message: error.message });
+          }
+        case 'GET /settings':
+          return json(await ctx.settings.get());
+        case 'POST /settings':
+          await ctx.settings.set(await request.json());
+          return json({ saved: true });
+        case 'GET /storage': {
+          writeFileSync(ctx.storage.file('visits.txt'), new Date().toISOString());
+          return json({ wrote: 'visits.txt' });
+        }
+        case 'GET /emit':
+          ctx.events.emit('ping', { at: Date.now() });
+          return json({ emitted: `ext.${ctx.id}.ping` });
+        case 'GET /helper': {
+          if (!helper) {
+            helper = Bun.spawn(
+              [process.execPath, fileURLToPath(new URL('./helper.js', import.meta.url))],
+              { stdin: 'ignore', stdout: 'ignore', stderr: 'ignore' },
+            );
+          }
+          return json({ pid: helper.pid, childPid: process.pid });
+        }
+        case 'POST /crash':
+          setTimeout(() => process.exit(3), 20);
+          return json({ crashing: true });
+        default:
+          return json({ error: 'Not found' }, 404);
+      }
+    },
+  };
+  return {
+    routes,
+    tools: {
+      fixture_echo: (args) => ({ echo: args }),
+    },
+    stop() {
+      helper?.kill();
+      helper = null;
+    },
+  };
+}

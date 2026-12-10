@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "example.fixture-ext",
+  "kind": "code",
+  "version": "1.0.0",
+  "studio": ">=0.3.0",
+  "title": "Fixture Extension",
+  "description": "A synthetic code extension that exercises the extension host in tests and demos.",
+  "code": {
+    "studioApi": "^1.0.0",
+    "server": "server/index.js",
+    "ui": { "entry": "ui/index.js", "mode": "module" },
+    "permissions": ["storage", "catalog.read"],
+    "mcpToolPrefix": "fixture_",
+    "tools": [
+      {
+        "name": "fixture_echo",
+        "access": "read",
+        "description": "Returns its arguments. A synthetic tool for extension host tests.",
+        "input": "schemas/echo.json"
+      }
+    ],
+    "contributes": {
+      "rail": {
+        "icon": "flask",
+        "labelKey": "ext.example.fixture-ext.rail",
+        "labels": { "en": "Fixture", "es": "Prueba" }
+      },
+      "settingsPanel": false
+    }
+  }
+}

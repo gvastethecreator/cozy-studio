@@ -1,0 +1,192 @@
+import React, { Component, useEffect, useState, type ReactNode } from 'react';
+import { IconAlertTriangleFilled, IconPuzzleFilled } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
+import { CozyLoader } from '../CozyMascot';
+import { useT } from '../../lib/i18n';
+import { refreshCodeExtensions, useCodeExtensions } from '../../lib/codeExtensionState';
+import { openStudioSettings } from '../../lib/studioSettingsDomains';
+import type {
+  ExtensionComponent,
+  ExtensionUiParts,
+  ExtensionViewProps,
+} from '../../packages/shared/src/extensionApi/api';
+import {
+  disableCodeExtension,
+  reloadCodeExtension,
+} from '../../services/studio-api/codeExtensions';
+import { forgetExtensionUi, loadExtensionUi } from './hostRuntime';
+
+// A code extension's rail view (ADR 0016). It loads on first visit inside an error boundary: a
+// crash shows an error card with Reload and Disable, never a blank Studio.
+
+function ExtensionCard({
+  tone = 'info',
+  title,
+  detail,
+  children,
+}: {
+  tone?: 'info' | 'error';
+  title: string;
+  detail?: string | null;
+  children?: ReactNode;
+}) {
+  const Icon = tone === 'error' ? IconAlertTriangleFilled : IconPuzzleFilled;
+  return (
+    <div className="grid h-full place-items-center p-(--space-6)">
+      <section
+        role={tone === 'error' ? 'alert' : 'status'}
+        data-extension-card={tone}
+        className="grid max-w-md gap-(--space-3) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-(--space-4)"
+      >
+        <div className="flex items-center gap-(--space-2) text-sm font-semibold text-[color:var(--wb-ink)]">
+          <Icon
+            width={18}
+            height={18}
+            aria-hidden="true"
+            className={tone === 'error' ? 'text-[color:var(--wb-danger)]' : undefined}
+          />
+          {title}
+        </div>
+        {detail ? (
+          <p className="text-xs leading-relaxed break-words text-[color:var(--wb-muted)]">
+            {detail}
+          </p>
+        ) : null}
+        {children ? <div className="flex flex-wrap gap-(--space-2)">{children}</div> : null}
+      </section>
+    </div>
+  );
+}
+
+class ExtensionErrorBoundary extends Component<
+  { renderError: (error: Error) => ReactNode; children: ReactNode },
+  { error: Error | null }
+> {
+  override state: { error: Error | null } = { error: null };
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+  override render() {
+    return this.state.error ? this.props.renderError(this.state.error) : this.props.children;
+  }
+}
+
+export function ExtensionView({ extensionId, active }: { extensionId: string; active: boolean }) {
+  const { t } = useT();
+  const extensions = useCodeExtensions();
+  const extension = extensions.find((item) => item.id === extensionId);
+  const enabled = extension?.state === 'enabled' && extension.ui !== null;
+  const [attempt, setAttempt] = useState(0);
+  const [loaded, setLoaded] = useState<{
+    key: string;
+    parts: ExtensionUiParts | null;
+    error: string | null;
+  } | null>(null);
+  const loadKey = extension ? `${extension.id}@${extension.version}#${attempt}` : '';
+
+  useEffect(() => {
+    if (!extension || !enabled) return;
+    let cancelled = false;
+    loadExtensionUi(extension).then(
+      (parts) => {
+        if (!cancelled) setLoaded({ key: loadKey, parts, error: null });
+      },
+      (error: unknown) => {
+        if (!cancelled)
+          setLoaded({
+            key: loadKey,
+            parts: null,
+            error: error instanceof Error ? error.message : String(error),
+          });
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [loadKey, enabled]);
+
+  const reload = async () => {
+    forgetExtensionUi(extensionId);
+    await reloadCodeExtension(extensionId).catch(() => undefined);
+    await refreshCodeExtensions();
+    setLoaded(null);
+    setAttempt((value) => value + 1);
+  };
+  const disable = async () => {
+    await disableCodeExtension(extensionId).catch(() => undefined);
+    forgetExtensionUi(extensionId);
+    await refreshCodeExtensions();
+  };
+  const errorActions = (
+    <>
+      <Button type="button" variant="secondary" size="sm" onClick={() => void reload()}>
+        {t('extensions.view.reload')}
+      </Button>
+      <Button type="button" variant="secondary" size="sm" onClick={() => void disable()}>
+        {t('extensions.view.disable')}
+      </Button>
+    </>
+  );
+
+  if (!extension || !enabled)
+    return (
+      <ExtensionCard
+        title={
+          extension
+            ? t('extensions.view.off', { name: extension.title })
+            : t('extensions.view.missing')
+        }
+        detail={t('extensions.view.offDetail')}
+      >
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => openStudioSettings('extensions')}
+        >
+          {t('extensions.view.openSettings')}
+        </Button>
+      </ExtensionCard>
+    );
+  if (!loaded || loaded.key !== loadKey)
+    return (
+      <div className="grid h-full place-items-center">
+        <CozyLoader
+          size={24}
+          role="status"
+          aria-label={t('extensions.view.loading', { name: extension.title })}
+        />
+      </div>
+    );
+  const Main = loaded.parts?.views?.main as ExtensionComponent<ExtensionViewProps> | undefined;
+  if (loaded.error || !Main)
+    return (
+      <ExtensionCard
+        tone="error"
+        title={t('extensions.view.loadFailed', { name: extension.title })}
+        detail={loaded.error ?? t('extensions.view.noView')}
+      >
+        {errorActions}
+      </ExtensionCard>
+    );
+  return (
+    <div className="relative h-full min-h-0 overflow-auto" data-extension-view={extension.id}>
+      <ExtensionErrorBoundary
+        key={loadKey}
+        renderError={(error) => (
+          <ExtensionCard
+            tone="error"
+            title={t('extensions.view.crashed', { name: extension.title })}
+            detail={error.message}
+          >
+            {errorActions}
+          </ExtensionCard>
+        )}
+      >
+        {React.createElement(Main as React.FC<ExtensionViewProps>, { active })}
+      </ExtensionErrorBoundary>
+    </div>
+  );
+}
+
+export default ExtensionView;

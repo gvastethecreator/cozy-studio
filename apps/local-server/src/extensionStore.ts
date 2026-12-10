@@ -9,6 +9,10 @@ import {
   type ExtensionManifest,
   type InvalidExtensionFolder,
 } from '../../../packages/shared/src/extensions';
+import {
+  parseCodeExtensionManifest,
+  type CodeExtensionManifest,
+} from '../../../packages/shared/src/extensionApi/manifest';
 
 /** One extension found in an Extension Source folder (ADR 0011). */
 export interface InstalledExtension {
@@ -19,10 +23,33 @@ export interface InstalledExtension {
   layers: string[];
 }
 
+/** A code extension found in an Extension Source folder (ADR 0016); the extension host runs it. */
+export interface InstalledCodeExtension {
+  manifest: CodeExtensionManifest;
+  root: string;
+  source: string;
+}
+
 export interface ExtensionListing {
+  /** Style-pack extensions. */
   extensions: InstalledExtension[];
+  codeExtensions: InstalledCodeExtension[];
   /** Folders that looked like extensions but failed validation, with their issues. */
   invalid: InvalidExtensionFolder[];
+}
+
+type ParsedManifest =
+  | { ok: true; kind: 'style-pack'; manifest: ExtensionManifest }
+  | { ok: true; kind: 'code'; manifest: CodeExtensionManifest }
+  | { ok: false; issues: string[] };
+
+function parseAnyManifest(raw: unknown): ParsedManifest {
+  if (raw && typeof raw === 'object' && (raw as { kind?: unknown }).kind === 'code') {
+    const parsed = parseCodeExtensionManifest(raw);
+    return parsed.ok ? { ok: true, kind: 'code', manifest: parsed.manifest } : parsed;
+  }
+  const parsed = parseExtensionManifest(raw);
+  return parsed.ok ? { ok: true, kind: 'style-pack', manifest: parsed.manifest } : parsed;
 }
 
 export interface ExtensionStore {
@@ -70,6 +97,7 @@ function insideRoot(root: string, relativePath: string) {
 export function createExtensionStore(sources: string[]): ExtensionStore {
   async function scan(): Promise<ExtensionListing> {
     const extensions: InstalledExtension[] = [];
+    const codeExtensions: InstalledCodeExtension[] = [];
     const invalid: ExtensionListing['invalid'] = [];
     const seen = new Set<string>();
     const manifests = await Promise.all(
@@ -90,7 +118,7 @@ export function createExtensionStore(sources: string[]): ExtensionStore {
               if (!existsSync(manifestPath)) return null;
               try {
                 const raw: unknown = JSON.parse(await readFile(manifestPath, 'utf8'));
-                return { root, source, parsed: parseExtensionManifest(raw) };
+                return { root, source, parsed: parseAnyManifest(raw) };
               } catch {
                 return {
                   root,
@@ -113,12 +141,17 @@ export function createExtensionStore(sources: string[]): ExtensionStore {
         }
         if (seen.has(parsed.manifest.id)) continue;
         seen.add(parsed.manifest.id);
+        if (parsed.kind === 'code') {
+          codeExtensions.push({ manifest: parsed.manifest, root, source });
+          continue;
+        }
         const layers = EXTENSION_LAYERS.filter((layer) => existsSync(path.join(root, layer)));
         extensions.push({ manifest: parsed.manifest, root, source, layers });
       }
     }
     extensions.sort((a, b) => a.manifest.id.localeCompare(b.manifest.id));
-    return { extensions, invalid };
+    codeExtensions.sort((a, b) => a.manifest.id.localeCompare(b.manifest.id));
+    return { extensions, codeExtensions, invalid };
   }
 
   let cached: Promise<ExtensionListing> | null = null;

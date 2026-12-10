@@ -12,16 +12,33 @@ import {
   IconListDetailsFilled as ListSelect,
   IconHeart as Heart,
   IconMessageCircleFilled as ChatBubble,
+  IconPuzzleFilled as Puzzle,
+  IconTagsFilled as Tags,
+  IconPhotoFilled as Photo,
+  IconFoldersFilled as Folders,
+  IconFlaskFilled as Flask,
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import type { HeaderToolbarProps } from '../HeaderToolbar';
-import { useT } from '../../lib/i18n';
+import { getLanguage, useT } from '../../lib/i18n';
 import Logo from '../Logo';
 import { useAnimationEngine } from '../../lib/animation';
+import { extensionViewId, useCodeExtensions } from '../../lib/codeExtensionState';
 
 const RAIL_KEY = 'cozy-studio-navigation-expanded';
+// Generic rail icons an extension manifest may name; anything else shows the puzzle piece.
+const EXTENSION_RAIL_ICONS: Record<string, typeof Puzzle> = {
+  puzzle: Puzzle,
+  tags: Tags,
+  sparkles: Sparks,
+  wand: MagicWand,
+  photo: Photo,
+  folders: Folders,
+  flask: Flask,
+  layout: LayoutLeft,
+};
 
 export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen: boolean }) {
   const { t } = useT();
@@ -30,6 +47,7 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
   const [mobileOpen, setMobileOpen] = useState(false);
   const [railMoved, setRailMoved] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const codeExtensions = useCodeExtensions();
   const { activeCount, reviewCount } = props.commandCenter.queue;
   const toggle = useCallback(() => {
     setExpanded((previous) => !previous);
@@ -72,11 +90,23 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
     { id: 'studio', label: t('nav.library'), name: t('nav.libraryOpen'), Icon: BookStack },
     { id: 'styles', label: t('nav.styles'), name: t('nav.styles'), Icon: Palette },
   ] as const;
+  // Enabled code extensions with a rail contribution (ADR 0016), after the built-in destinations.
+  const extensionDestinations = codeExtensions
+    .filter((extension) => extension.state === 'enabled' && extension.rail && extension.ui)
+    .map((extension) => {
+      const label = extension.rail?.labels[getLanguage()] ?? extension.title;
+      return {
+        id: extensionViewId(extension.id),
+        label,
+        name: t('nav.extensionOpen', { name: label }),
+        Icon: EXTENSION_RAIL_ICONS[extension.rail?.icon ?? ''] ?? Puzzle,
+      };
+    });
   function items(showLabels: boolean) {
     return (
       <>
         <div className="studio-rail-group">
-          {destinations.map(({ id, name, label, Icon }) => (
+          {[...destinations, ...extensionDestinations].map(({ id, name, label, Icon }) => (
             <Button
               key={id}
               variant="ghost"

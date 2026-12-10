@@ -80,6 +80,7 @@ import { SettingsGroup, SettingsIcon, SettingsRow } from './settings/SettingsLay
 import { useT } from '../lib/i18n';
 import { SettingsOutputSourcesPanel } from './settings/SettingsOutputSourcesPanel';
 import { SettingsExtensionsPanel, WorkflowModulesPanel } from './settings/SettingsExtensionsPanel';
+import { CodeExtensionsPanel } from './extensions/CodeExtensionsPanel';
 import {
   SettingsMaintenancePanel,
   type SettingsMaintenancePanelProps,
@@ -286,6 +287,11 @@ function SettingsDomainContent({
           <SettingsGroup id="extensions.modules">
             <SettingsRow id="workflowModules" layout="stack">
               <WorkflowModulesPanel />
+            </SettingsRow>
+          </SettingsGroup>
+          <SettingsGroup id="extensions.code">
+            <SettingsRow id="codeExtensions" layout="stack">
+              <CodeExtensionsPanel />
             </SettingsRow>
           </SettingsGroup>
         </div>

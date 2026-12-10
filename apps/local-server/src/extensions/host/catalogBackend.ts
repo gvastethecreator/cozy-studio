@@ -1,0 +1,131 @@
+import type { CatalogImage } from '../../../../../packages/shared/src';
+import type {
+  ExtensionCatalogImage,
+  ExtensionCatalogPage,
+  ExtensionCatalogPageQuery,
+  ExtensionContactSheet,
+  ExtensionOrganizeInput,
+  ExtensionOrganizeResult,
+  ExtensionUndoCheck,
+} from '../../../../../packages/shared/src/extensionApi/api';
+import { queryCatalogDetails } from '../../catalog';
+import {
+  listCatalogCollections,
+  organizeCatalogImages,
+  undoCatalogOrganize,
+} from '../../catalogCollections';
+import { listCatalogTags } from '../../catalogTags';
+import { listWorkspaces } from '../../db/workspaces';
+import { composeContactSheet, createPromptWizardCatalog } from '../../promptWizardCatalog';
+
+/** What `ctx.catalog` may do in Studio. Every Library change goes through organize and undo. */
+export interface ExtensionCatalogBackend {
+  workspaces(): { id: string; name: string }[];
+  page(query: ExtensionCatalogPageQuery): ExtensionCatalogPage;
+  image(id: string): ExtensionCatalogImage | null;
+  imageBytes(id: string): Promise<{ mimeType: string; bytes: Uint8Array } | null>;
+  tags(workspaceId: string): string[];
+  collections(workspaceId: string): string[];
+  contactSheet(
+    imageIds: string[],
+    layout: { columns: number; cell: number },
+  ): Promise<ExtensionContactSheet>;
+  organize(input: ExtensionOrganizeInput): ExtensionOrganizeResult;
+  undo(operationId: string): { alreadyUndone: boolean; skippedImageIds: string[] } | null;
+  checkUndo(operationIds: string[]): ExtensionUndoCheck;
+}
+
+/** Ids and metadata only: an extension never sees a file path. */
+export function toExtensionCatalogImage(image: CatalogImage): ExtensionCatalogImage {
+  return {
+    id: image.id,
+    workspaceId: image.workspaceId || 'default',
+    prompt: image.prompt,
+    origin: image.origin ?? null,
+    tags: image.tags,
+    mimeType: image.mimeType,
+    width: image.width,
+    height: image.height,
+    createdAt: image.createdAt,
+  };
+}
+
+/**
+ * The Studio catalog behind `ctx.catalog`. It reuses the Organizer's catalog access
+ * (`promptWizardCatalog.ts`), which is the prototype for this API (ADR 0016 → Migration).
+ */
+export function createExtensionCatalogBackend({
+  getCatalogImage,
+}: {
+  getCatalogImage: (id: string) => CatalogImage | null;
+}): ExtensionCatalogBackend {
+  const access = createPromptWizardCatalog({ getCatalogImage });
+  const live = (id: string) => {
+    const image = getCatalogImage(id);
+    return image && !image.isDeleted ? image : null;
+  };
+  return {
+    workspaces: () => listWorkspaces().map(({ id, name }) => ({ id, name })),
+    page({ workspaceId, unorganized, cursor, limit }) {
+      const page = queryCatalogDetails({
+        workspaceId,
+        ...(unorganized ? { unorganized: true } : {}),
+        sort: 'desc',
+        limit: Math.max(1, Math.min(200, limit ?? 50)),
+        ...(cursor ? { cursor } : {}),
+      });
+      return {
+        images: page.images.map(toExtensionCatalogImage),
+        nextCursor: page.hasMore ? (page.nextCursor ?? null) : null,
+      };
+    },
+    image: (id) => {
+      const image = live(id);
+      return image ? toExtensionCatalogImage(image) : null;
+    },
+    async imageBytes(id) {
+      const read = await access.readImage(id);
+      return read ? { mimeType: read.mimeType, bytes: new Uint8Array(read.bytes) } : null;
+    },
+    tags: (workspaceId) => listCatalogTags(workspaceId).map((tag) => tag.name),
+    collections: (workspaceId) =>
+      listCatalogCollections(workspaceId).map((collection) => collection.name),
+    async contactSheet(imageIds, layout) {
+      const sheet = await composeContactSheet(
+        await Promise.all(
+          imageIds.map(async (id) => {
+            const read = await access.readImage(id);
+            return read ? { id, bytes: read.bytes } : null;
+          }),
+        ).then((items) => items.filter((item) => item !== null)),
+        layout,
+      );
+      return { ...sheet, bytes: new Uint8Array(sheet.bytes) };
+    },
+    organize(input) {
+      const result = organizeCatalogImages({
+        source: input.source ?? 'ui',
+        workspaceId: input.workspaceId,
+        imageIds: input.imageIds,
+        addTags: input.addTags ?? [],
+        removeTags: input.removeTags ?? [],
+        ...(input.addToCollection ? { addToCollection: input.addToCollection } : {}),
+        ...(input.removeFromCollection ? { removeFromCollection: input.removeFromCollection } : {}),
+      });
+      const changed = new Set([
+        ...Object.values(result.tags.added).flat(),
+        ...Object.values(result.tags.removed).flat(),
+        ...(result.collection?.addedImageIds ?? []),
+        ...(result.removedFrom?.removedImageIds ?? []),
+      ]);
+      return { operationId: result.operationId, changedCount: changed.size };
+    },
+    undo(operationId) {
+      const result = undoCatalogOrganize(operationId);
+      return result
+        ? { alreadyUndone: result.alreadyUndone, skippedImageIds: result.skippedImageIds }
+        : null;
+    },
+    checkUndo: (operationIds) => access.checkOrganizeUndo!(operationIds),
+  };
+}

@@ -11,6 +11,11 @@ import {
   type ExtensionReleaseEntry,
   type ExtensionReleaseLayer,
 } from '../../../packages/shared/src/extensions';
+import {
+  isSafeExtensionPath,
+  parseCodeExtensionManifest,
+  type CodeExtensionManifest,
+} from '../../../packages/shared/src/extensionApi/manifest';
 
 export class ExtensionInstallError extends Error {
   constructor(message: string) {
@@ -122,6 +127,110 @@ export async function installExtensionArchive({
     validateInstalled,
   );
   return parsed.manifest;
+}
+
+/** The forward-slash sha256 list inside a code extension archive (ADR 0016 → Trust and signing). */
+export const CODE_EXTENSION_CHECKSUMS_FILE = 'sha256sums.json';
+const MAX_CODE_EXPANDED_BYTES = 512 * 1024 * 1024;
+
+/** Inflates one entry and stops past `limit`, so forged size metadata cannot bypass it. */
+function inflateBounded(file: JSZip.JSZipObject, limit: number): Promise<Uint8Array> {
+  return new Promise((resolve, reject) => {
+    const chunks: Uint8Array[] = [];
+    let bytes = 0;
+    const stream = file.nodeStream();
+    stream.on('data', (chunk: Buffer) => {
+      bytes += chunk.byteLength;
+      if (bytes > limit) {
+        stream.pause();
+        reject(new ExtensionInstallError('Expanded archive exceeds the size limit'));
+      } else chunks.push(chunk);
+    });
+    stream.on('error', reject);
+    stream.on('end', () => resolve(Buffer.concat(chunks)));
+    stream.resume();
+  });
+}
+
+/**
+ * Installs a code extension release (ADR 0016): archive size and sha256, safe paths, the manifest,
+ * the Studio and API ranges, and every file against the archive's sha256 list. Then one atomic
+ * folder swap; the previous version survives any failure. The extension stays off.
+ */
+export async function installCodeExtensionArchive({
+  archive,
+  entry,
+  installDir,
+  isCompatible,
+}: {
+  archive: Uint8Array;
+  entry: ExtensionReleaseEntry;
+  installDir: string;
+  /** Null when the manifest fits this Studio, else the reason. */
+  isCompatible: (manifest: CodeExtensionManifest) => string | null;
+}): Promise<CodeExtensionManifest> {
+  verifyArchive(entry.id, archive, entry);
+  let zip: JSZip;
+  try {
+    zip = await JSZip.loadAsync(archive);
+  } catch {
+    throw new ExtensionInstallError(`${entry.id}: invalid ZIP archive`);
+  }
+  const entries = Object.values(zip.files);
+  if (entries.length > 10_000) throw new ExtensionInstallError(`${entry.id}: too many entries`);
+  const files = new Map<string, Uint8Array>();
+  let expanded = 0;
+  for (const file of entries) {
+    const names = [file.name, file.unsafeOriginalName ?? file.name];
+    if (!names.every((name) => isSafeExtensionPath(name.replace(/\/$/, ''))))
+      throw new ExtensionInstallError(`${entry.id}: archive entry escapes the extension folder`);
+    if (file.unixPermissions && (Number(file.unixPermissions) & 0o170000) === 0o120000)
+      throw new ExtensionInstallError(`${entry.id}: archive cannot contain symbolic links`);
+    if (file.dir) continue;
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- The size cap needs a running total.
+    const bytes = await inflateBounded(file, MAX_CODE_EXPANDED_BYTES - expanded);
+    expanded += bytes.byteLength;
+    files.set(file.name, bytes);
+  }
+  const read = (name: string) => {
+    const bytes = files.get(name);
+    if (!bytes) throw new ExtensionInstallError(`${entry.id}: archive has no ${name}`);
+    try {
+      return JSON.parse(Buffer.from(bytes).toString('utf8')) as unknown;
+    } catch {
+      throw new ExtensionInstallError(`${entry.id}: ${name} is not valid JSON`);
+    }
+  };
+  const parsed = parseCodeExtensionManifest(read(EXTENSION_MANIFEST_FILE));
+  if (!parsed.ok) throw new ExtensionInstallError(`${entry.id}: ${parsed.issues.join('; ')}`);
+  const manifest = parsed.manifest;
+  if (manifest.id !== entry.id || manifest.version !== entry.version)
+    throw new ExtensionInstallError(`${entry.id}: archive does not match the release index`);
+  const incompatible = isCompatible(manifest);
+  if (incompatible) throw new ExtensionInstallError(`${manifest.title} ${incompatible}`);
+  const sums = read(CODE_EXTENSION_CHECKSUMS_FILE) as { files?: unknown } | null;
+  if (!sums || typeof sums.files !== 'object' || sums.files === null || Array.isArray(sums.files))
+    throw new ExtensionInstallError(`${entry.id}: ${CODE_EXTENSION_CHECKSUMS_FILE} needs files`);
+  const listed = sums.files as Record<string, unknown>;
+  for (const [name, bytes] of files) {
+    if (name === CODE_EXTENSION_CHECKSUMS_FILE) continue;
+    const expected = listed[name];
+    if (typeof expected !== 'string')
+      throw new ExtensionInstallError(`${entry.id}: ${name} is not in the sha256 list`);
+    if (createHash('sha256').update(bytes).digest('hex') !== expected)
+      throw new ExtensionInstallError(`${entry.id}: ${name} does not match its sha256`);
+  }
+  for (const name of Object.keys(listed))
+    if (!files.has(name)) throw new ExtensionInstallError(`${entry.id}: ${name} is missing`);
+
+  await replaceFolder(path.join(installDir, entry.id), async (stageDir) => {
+    for (const [name, bytes] of files) {
+      const target = safeEntryPath(stageDir, name);
+      await mkdir(path.dirname(target), { recursive: true });
+      await writeFile(target, bytes);
+    }
+  });
+  return manifest;
 }
 
 /** Installs an optional layer, such as `cards`, into `<extensionRoot>/<layer name>/`. */

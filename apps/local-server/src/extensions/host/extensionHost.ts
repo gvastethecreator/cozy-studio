@@ -1,0 +1,693 @@
+import { existsSync } from 'node:fs';
+import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import type {
+  CodeExtensionListItem,
+  CodeExtensionsResponse,
+  CodeExtensionState,
+} from '../../../../../packages/shared/src/extensionApi/api';
+import {
+  extensionPublisher,
+  STUDIO_EXTENSION_API_VERSION,
+  type CodeExtensionManifest,
+  type CodeExtensionPermission,
+  type CodeExtensionToolAccess,
+} from '../../../../../packages/shared/src/extensionApi/manifest';
+import {
+  EXTENSION_BASE_HEADER,
+  EXTENSION_CTX_METHODS,
+  EXTENSION_EVENT_SUBSCRIPTIONS,
+  type ExtensionCtxMethod,
+  type StudioEventForExtension,
+} from '../../../../../packages/shared/src/extensionApi/protocol';
+import type { ExtensionStore, InstalledCodeExtension } from '../../extensionStore';
+import type { ExtensionCatalogBackend } from './catalogBackend';
+import { folderBytes, hashExtensionFiles, insideRoot, listFiles } from './files';
+import {
+  createExtensionSupervisor,
+  ExtensionHostError,
+  type ExtensionSupervisor,
+  type SupervisorOptions,
+} from './supervisor';
+import type { ExtensionTrustStore } from './trustStore';
+
+const semver = createRequire(import.meta.url)('semver') as {
+  satisfies: (version: string, range: string, options?: { includePrerelease?: boolean }) => boolean;
+  minVersion: (range: string) => { version: string } | null;
+  gt: (a: string, b: string) => boolean;
+  validRange: (range: string) => string | null;
+};
+
+const MAX_SETTINGS_BYTES = 256 * 1024;
+const MAX_ORGANIZE_IMAGES = 100;
+const EVENT_NAME = /^[a-z0-9][a-z0-9._-]{0,63}$/;
+const BACKUPS_FOLDER = '.backups';
+
+export interface ExtensionHostOptions {
+  store: ExtensionStore;
+  /** Folder that receives downloaded extensions; any other source is a dev source. */
+  installDir: string;
+  /** `ExtensionData/` root: one folder per extension id. */
+  dataDir: string;
+  /** Studio-owned settings of each extension, outside Studio Settings. */
+  settingsDir: string;
+  trust: ExtensionTrustStore;
+  catalog: ExtensionCatalogBackend;
+  studioVersion: string;
+  publishEvent(type: string, payload: unknown): void;
+  subscribeEvents(listener: (event: StudioEventForExtension) => void): () => void;
+  log(level: 'info' | 'warn' | 'error', message: string): void;
+  supervisor?: Partial<
+    Pick<
+      SupervisorOptions,
+      'idleMs' | 'readyTimeoutMs' | 'stopTimeoutMs' | 'restartWindowMs' | 'maxRestarts'
+    >
+  >;
+}
+
+export interface ExtensionToolListing {
+  extensionId: string;
+  name: string;
+  access: CodeExtensionToolAccess;
+  description: string;
+  inputSchema: Record<string, unknown>;
+}
+
+interface Evaluated {
+  installed: InstalledCodeExtension;
+  origin: 'installed' | 'dev';
+  state: CodeExtensionState;
+  reason: string | null;
+  newPermissions: CodeExtensionPermission[];
+  granted: CodeExtensionPermission[];
+}
+
+export interface ExtensionHost {
+  list(): Promise<CodeExtensionsResponse>;
+  enable(
+    id: string,
+    approval: { version: string; permissions: string[] },
+  ): Promise<CodeExtensionListItem>;
+  disable(id: string): Promise<void>;
+  reload(id: string): Promise<void>;
+  remove(id: string): Promise<void>;
+  eraseData(id: string): Promise<{ backup: string; files: number }>;
+  /** Proxies `/api/ext/<id>/<rest>` to the child, starting it when needed. */
+  proxy(id: string, request: Request, rest: string): Promise<Response>;
+  /** Serves a static file of an enabled extension (`ui/*`, `assets/*`) without a process. */
+  staticFile(id: string, rest: string): Promise<{ body: Uint8Array; contentType: string } | null>;
+  /** Tools of enabled extensions, from their manifests: listing never starts a process. */
+  listTools(): Promise<ExtensionToolListing[]>;
+  /** The tool's owner and access, whatever the extension's state; null for an unknown tool. */
+  findTool(name: string): Promise<{
+    extensionId: string;
+    title: string;
+    access: CodeExtensionToolAccess;
+    enabled: boolean;
+  } | null>;
+  callTool(name: string, args: Record<string, unknown>): Promise<unknown>;
+  /** Null when the manifest fits this Studio's app and API versions, else the reason. */
+  compatibility(manifest: CodeExtensionManifest): string | null;
+  /** After a verified install: keeps the approval when no permission was added. */
+  repinAfterInstall(id: string): Promise<void>;
+  isCodeExtension(id: string): Promise<boolean>;
+  processPid(id: string): number | null;
+  shutdown(): Promise<void>;
+}
+
+const CONTENT_TYPES: Record<string, string> = {
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
+  '.svg': 'image/svg+xml',
+};
+
+/** Bare React specifiers in an extension UI bundle point at Studio's shim modules (one React). */
+const SHIMMED =
+  /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(["'])(react(?:\/jsx-runtime|\/jsx-dev-runtime)?|react-dom(?:\/client)?)\2/g;
+export const EXTENSION_SHIM_NAMES: Record<string, string> = {
+  react: 'react',
+  'react/jsx-runtime': 'react-jsx-runtime',
+  'react/jsx-dev-runtime': 'react-jsx-dev-runtime',
+  'react-dom': 'react-dom',
+  'react-dom/client': 'react-dom-client',
+};
+export function rewriteExtensionUiImports(source: string) {
+  return source.replace(
+    SHIMMED,
+    (_match, lead: string, quote: string, specifier: string) =>
+      `${lead}${quote}/api/ext-host/shims/${EXTENSION_SHIM_NAMES[specifier]}.js${quote}`,
+  );
+}
+
+export function createExtensionHost(options: ExtensionHostOptions): ExtensionHost {
+  const supervisors = new Map<string, { key: string; supervisor: ExtensionSupervisor }>();
+  const hashCache = new Map<string, string>();
+  const schemaCache = new Map<string, Record<string, unknown>>();
+
+  const originOf = (root: string): 'installed' | 'dev' =>
+    path.resolve(path.dirname(root)) === path.resolve(options.installDir) ? 'installed' : 'dev';
+  const dataDirOf = (id: string) => path.join(options.dataDir, id);
+  const settingsFileOf = (id: string) => path.join(options.settingsDir, `${id}.json`);
+
+  const filesHash = async (installed: InstalledCodeExtension) => {
+    const key = `${installed.root}@${installed.manifest.version}`;
+    let hash = hashCache.get(key);
+    if (!hash) {
+      hash = await hashExtensionFiles(installed.root);
+      hashCache.set(key, hash);
+    }
+    return hash;
+  };
+
+  function compatibility(manifest: CodeExtensionManifest): string | null {
+    const checks: [string, string][] = [
+      [STUDIO_EXTENSION_API_VERSION, manifest.code.studioApi],
+      [options.studioVersion, manifest.studio],
+    ];
+    for (const [version, range] of checks) {
+      if (!semver.validRange(range)) return `has an invalid version range ${range}`;
+      if (semver.satisfies(version, range, { includePrerelease: true })) continue;
+      const min = semver.minVersion(range);
+      return min && semver.gt(min.version, version)
+        ? 'needs a newer Studio'
+        : 'needs a newer extension';
+    }
+    return null;
+  }
+
+  async function evaluate(installed: InstalledCodeExtension): Promise<Evaluated> {
+    const { manifest } = installed;
+    const origin = originOf(installed.root);
+    const base = {
+      installed,
+      origin,
+      newPermissions: [] as CodeExtensionPermission[],
+      granted: [] as CodeExtensionPermission[],
+    };
+    const blocked = compatibility(manifest);
+    if (blocked) return { ...base, state: 'blocked', reason: blocked };
+    const decision = options.trust.get(manifest.id);
+    if (!decision?.enabled) return { ...base, state: 'disabled', reason: null };
+    const newPermissions = manifest.code.permissions.filter(
+      (permission) => !decision.permissions.includes(permission),
+    );
+    if (newPermissions.length > 0)
+      return {
+        ...base,
+        newPermissions,
+        state: 'needs_approval',
+        reason: `asks for new permissions: ${newPermissions.join(', ')}`,
+      };
+    // A dev source skips file pinning, so a rebuild reloads without asking again.
+    if (origin === 'installed') {
+      if (decision.origin !== 'installed' || decision.filesHash !== (await filesHash(installed)))
+        return {
+          ...base,
+          state: 'needs_approval',
+          reason: 'its files changed since you enabled it',
+        };
+    }
+    return {
+      ...base,
+      state: 'enabled',
+      reason: null,
+      granted: manifest.code.permissions.filter((permission) =>
+        decision.permissions.includes(permission),
+      ),
+    };
+  }
+
+  async function findInstalled(id: string, refresh = false) {
+    return (await options.store.list({ refresh })).codeExtensions.find(
+      (item) => item.manifest.id === id,
+    );
+  }
+
+  async function resolveActive(id: string) {
+    const installed = await findInstalled(id);
+    if (!installed)
+      throw new ExtensionHostError('extension_not_found', `${id} is not installed.`, 404);
+    const evaluated = await evaluate(installed);
+    if (evaluated.state === 'blocked')
+      throw new ExtensionHostError(
+        'extension_blocked',
+        `${installed.manifest.title} ${evaluated.reason}.`,
+        409,
+      );
+    if (evaluated.state !== 'enabled')
+      throw new ExtensionHostError(
+        'extension_disabled',
+        `${installed.manifest.title} is turned off. The user enables it in Settings → Extensions.`,
+        404,
+      );
+    return evaluated;
+  }
+
+  async function readSettings(id: string): Promise<Record<string, unknown>> {
+    try {
+      const value: unknown = JSON.parse(await readFile(settingsFileOf(id), 'utf8'));
+      return value && typeof value === 'object' && !Array.isArray(value)
+        ? (value as Record<string, unknown>)
+        : {};
+    } catch {
+      return {};
+    }
+  }
+
+  const invalidArgs = (message: string) =>
+    new ExtensionHostError('invalid_arguments', message, 400);
+  const asString = (value: unknown, label: string) => {
+    if (typeof value !== 'string' || value === '') throw invalidArgs(`${label} must be a string`);
+    return value;
+  };
+  const asStringList = (value: unknown, label: string, max: number) => {
+    if (!Array.isArray(value) || !value.every((item) => typeof item === 'string'))
+      throw invalidArgs(`${label} must be a list of strings`);
+    if (value.length > max) throw invalidArgs(`${label} takes at most ${max} items`);
+    return value as string[];
+  };
+
+  /** Runs one `ctx` call for an enabled extension, after the permission check. */
+  async function handleCtx(evaluated: Evaluated, method: ExtensionCtxMethod, args: unknown[]) {
+    const id = evaluated.installed.manifest.id;
+    if (!Object.hasOwn(EXTENSION_CTX_METHODS, method))
+      throw invalidArgs(`Unknown ctx method ${String(method)}`);
+    const required = EXTENSION_CTX_METHODS[method];
+    if (required && !evaluated.granted.includes(required))
+      throw new ExtensionHostError(
+        'permission_denied',
+        `${method} needs the ${required} permission.`,
+        403,
+      );
+    const { catalog } = options;
+    switch (method) {
+      case 'settings.get':
+        return readSettings(id);
+      case 'settings.set': {
+        const [value] = args;
+        if (!value || typeof value !== 'object' || Array.isArray(value))
+          throw invalidArgs('settings must be an object');
+        const text = JSON.stringify(value);
+        if (text.length > MAX_SETTINGS_BYTES) throw invalidArgs('settings are larger than 256 KB');
+        await mkdir(options.settingsDir, { recursive: true });
+        await writeFile(settingsFileOf(id), text, 'utf8');
+        return null;
+      }
+      case 'catalog.workspaces':
+        return catalog.workspaces();
+      case 'catalog.page': {
+        const [query] = args as [Record<string, unknown> | undefined];
+        return catalog.page({
+          workspaceId: asString(query?.workspaceId, 'workspaceId'),
+          unorganized: query?.unorganized === true,
+          ...(typeof query?.cursor === 'string' ? { cursor: query.cursor } : {}),
+          ...(typeof query?.limit === 'number' ? { limit: query.limit } : {}),
+        });
+      }
+      case 'catalog.image':
+        return catalog.image(asString(args[0], 'imageId'));
+      case 'catalog.imageBytes':
+        return catalog.imageBytes(asString(args[0], 'imageId'));
+      case 'catalog.tags':
+        return catalog.tags(asString(args[0], 'workspaceId'));
+      case 'catalog.collections':
+        return catalog.collections(asString(args[0], 'workspaceId'));
+      case 'catalog.contactSheet': {
+        const layout = args[1] as { columns?: unknown; cell?: unknown } | undefined;
+        const columns = Number(layout?.columns);
+        const cell = Number(layout?.cell);
+        if (!Number.isInteger(columns) || columns < 1 || columns > 12)
+          throw invalidArgs('columns must be 1 to 12');
+        if (!Number.isInteger(cell) || cell < 32 || cell > 1024)
+          throw invalidArgs('cell must be 32 to 1024');
+        return catalog.contactSheet(asStringList(args[0], 'imageIds', 100), { columns, cell });
+      }
+      case 'catalog.organize': {
+        const input = args[0] as Record<string, unknown> | undefined;
+        const optionalList = (key: string) =>
+          input?.[key] === undefined ? undefined : asStringList(input[key], key, 50);
+        const optionalName = (key: string) =>
+          input?.[key] === undefined ? undefined : asString(input[key], key);
+        return catalog.organize({
+          source: input?.source === 'agent' ? 'agent' : 'ui',
+          workspaceId: asString(input?.workspaceId, 'workspaceId'),
+          imageIds: asStringList(input?.imageIds, 'imageIds', MAX_ORGANIZE_IMAGES),
+          addTags: optionalList('addTags'),
+          removeTags: optionalList('removeTags'),
+          addToCollection: optionalName('addToCollection'),
+          removeFromCollection: optionalName('removeFromCollection'),
+        });
+      }
+      case 'catalog.undo':
+        return catalog.undo(asString(args[0], 'operationId'));
+      case 'catalog.checkUndo':
+        return catalog.checkUndo(asStringList(args[0], 'operationIds', 500));
+      case 'events.emit': {
+        const name = asString(args[0], 'name');
+        if (!EVENT_NAME.test(name)) throw invalidArgs('event names are lowercase words');
+        options.publishEvent(`ext.${id}.${name}`, args[1] ?? null);
+        return null;
+      }
+    }
+  }
+
+  function supervisorFor(evaluated: Evaluated) {
+    const { manifest, root } = evaluated.installed;
+    const key = `${root}@${manifest.version}@${evaluated.granted.join(',')}`;
+    const existing = supervisors.get(manifest.id);
+    if (existing?.key === key) return existing.supervisor;
+    if (existing) void existing.supervisor.stop();
+    const serverEntry = insideRoot(root, manifest.code.server ?? '');
+    if (!manifest.code.server || !serverEntry)
+      throw new ExtensionHostError('extension_not_found', `${manifest.title} has no server.`, 404);
+    const supervisor = createExtensionSupervisor({
+      ...options.supervisor,
+      id: manifest.id,
+      version: manifest.version,
+      root,
+      serverEntry,
+      dataDir: evaluated.granted.includes('storage') ? dataDirOf(manifest.id) : null,
+      permissions: evaluated.granted,
+      handleCtx: (method, args) => handleCtx(evaluated, method, args),
+      subscribe(pattern, forward) {
+        const required = EXTENSION_EVENT_SUBSCRIPTIONS[pattern];
+        if (!required || !evaluated.granted.includes(required))
+          throw new Error(`${pattern} events need the ${required ?? 'matching'} permission`);
+        const prefix = pattern.slice(0, -1);
+        return options.subscribeEvents((event) => {
+          if (event.type.startsWith(prefix))
+            forward({ type: event.type, payload: event.payload, createdAt: event.createdAt });
+        });
+      },
+      log: (level, message) => options.log(level, `[${manifest.id}] ${message}`),
+    });
+    supervisors.set(manifest.id, { key, supervisor });
+    return supervisor;
+  }
+
+  async function stopSupervisor(id: string) {
+    const entry = supervisors.get(id);
+    supervisors.delete(id);
+    await entry?.supervisor.stop();
+  }
+
+  async function toListItem(evaluated: Evaluated): Promise<CodeExtensionListItem> {
+    const { manifest, source } = evaluated.installed;
+    const entry = supervisors.get(manifest.id)?.supervisor;
+    const rail = manifest.code.contributes?.rail;
+    return {
+      id: manifest.id,
+      title: manifest.title,
+      description: manifest.description ?? null,
+      publisher: extensionPublisher(manifest.id),
+      version: manifest.version,
+      origin: evaluated.origin,
+      sourceLabel: path.basename(source),
+      state: evaluated.state,
+      reason: evaluated.reason,
+      process: !manifest.code.server ? 'none' : (entry?.state() ?? 'stopped'),
+      lastError: entry?.lastError() ?? null,
+      permissions: manifest.code.permissions,
+      newPermissions: evaluated.newPermissions,
+      hasServer: Boolean(manifest.code.server),
+      hasRuntime: Boolean(manifest.code.runtime),
+      ui: manifest.code.ui ? { entry: manifest.code.ui.entry } : null,
+      rail: rail ? { icon: rail.icon, labels: rail.labels ?? {} } : null,
+      tools: (manifest.code.tools ?? []).map(({ name, access }) => ({ name, access })),
+      dataBytes: await folderBytes(dataDirOf(manifest.id)),
+    };
+  }
+
+  async function listEvaluated(refresh = false) {
+    const listing = await options.store.list({ refresh });
+    return {
+      listing,
+      evaluated: await Promise.all(listing.codeExtensions.map((item) => evaluate(item))),
+    };
+  }
+
+  async function findTool(name: string) {
+    const { evaluated } = await listEvaluated();
+    for (const item of evaluated) {
+      const tool = item.installed.manifest.code.tools?.find((entry) => entry.name === name);
+      if (tool)
+        return {
+          extensionId: item.installed.manifest.id,
+          title: item.installed.manifest.title,
+          access: tool.access,
+          enabled: item.state === 'enabled',
+        };
+    }
+    return null;
+  }
+
+  async function readSchema(installed: InstalledCodeExtension, input: string) {
+    const key = `${installed.root}@${installed.manifest.version}/${input}`;
+    const cached = schemaCache.get(key);
+    if (cached) return cached;
+    const file = insideRoot(installed.root, input);
+    let schema: Record<string, unknown> = { type: 'object' };
+    try {
+      const value: unknown = file ? JSON.parse(await readFile(file, 'utf8')) : null;
+      if (value && typeof value === 'object' && (value as { type?: unknown }).type === 'object')
+        schema = value as Record<string, unknown>;
+    } catch {
+      /* A missing or broken schema lists the tool with an open object schema. */
+    }
+    schemaCache.set(key, schema);
+    return schema;
+  }
+
+  return {
+    async list() {
+      const { listing, evaluated } = await listEvaluated(true);
+      const installedIds = new Set(listing.codeExtensions.map((item) => item.manifest.id));
+      const keptIds = existsSync(options.dataDir)
+        ? (await readdir(options.dataDir, { withFileTypes: true }))
+            .filter((entry) => entry.isDirectory() && entry.name !== BACKUPS_FOLDER)
+            .map((entry) => entry.name)
+            .filter((id) => !installedIds.has(id))
+        : [];
+      return {
+        apiVersion: STUDIO_EXTENSION_API_VERSION,
+        extensions: await Promise.all(evaluated.map(toListItem)),
+        keptData: await Promise.all(
+          keptIds.map(async (id) => ({ id, bytes: await folderBytes(dataDirOf(id)) })),
+        ),
+        invalid: listing.invalid.map(({ folder, issues }) => ({
+          folder: path.basename(folder),
+          issues,
+        })),
+      };
+    },
+    async enable(id, approval) {
+      const installed = await findInstalled(id, true);
+      if (!installed)
+        throw new ExtensionHostError('extension_not_found', `${id} is not installed.`, 404);
+      const { manifest } = installed;
+      const blocked = compatibility(manifest);
+      if (blocked)
+        throw new ExtensionHostError('extension_blocked', `${manifest.title} ${blocked}.`, 409);
+      // The dialog must show what is on disk now; a stale dialog approves nothing.
+      if (
+        approval.version !== manifest.version ||
+        approval.permissions.length !== manifest.code.permissions.length ||
+        !manifest.code.permissions.every((permission) => approval.permissions.includes(permission))
+      )
+        throw new ExtensionHostError(
+          'invalid_arguments',
+          `${manifest.title} changed while the dialog was open. Review it again.`,
+          409,
+        );
+      const origin = originOf(installed.root);
+      hashCache.clear();
+      options.trust.set(id, {
+        enabled: true,
+        version: manifest.version,
+        permissions: [...manifest.code.permissions],
+        filesHash: origin === 'installed' ? await filesHash(installed) : null,
+        origin,
+        approvedAt: new Date().toISOString(),
+      });
+      supervisors.get(id)?.supervisor.resetFailures();
+      options.log('info', `[${id}] enabled ${manifest.version} (${origin})`);
+      return toListItem(await evaluate(installed));
+    },
+    async disable(id) {
+      options.trust.disable(id);
+      await stopSupervisor(id);
+      options.log('info', `[${id}] disabled`);
+    },
+    async reload(id) {
+      hashCache.clear();
+      schemaCache.clear();
+      await stopSupervisor(id);
+      await options.store.list({ refresh: true });
+    },
+    async remove(id) {
+      const installed = await findInstalled(id, true);
+      if (!installed)
+        throw new ExtensionHostError('extension_not_found', `${id} is not installed.`, 404);
+      if (originOf(installed.root) !== 'installed')
+        throw new ExtensionHostError(
+          'invalid_arguments',
+          'A dev-source extension is read in place; remove it from its folder.',
+          409,
+        );
+      options.trust.disable(id);
+      await stopSupervisor(id);
+      await rm(installed.root, { recursive: true, force: true });
+      await options.store.list({ refresh: true });
+      options.log('info', `[${id}] removed; its data folder stays`);
+    },
+    async eraseData(id) {
+      const dir = dataDirOf(id);
+      if (!/^[a-z0-9][a-z0-9.-]*$/.test(id) || !existsSync(dir))
+        throw new ExtensionHostError('extension_not_found', `${id} has no kept data.`, 404);
+      await stopSupervisor(id);
+      const backup = path.join(
+        options.dataDir,
+        BACKUPS_FOLDER,
+        `${id}-${new Date().toISOString().replace(/[:.]/g, '-')}`,
+      );
+      await mkdir(path.dirname(backup), { recursive: true });
+      await cp(dir, backup, { recursive: true, errorOnExist: true, force: false });
+      // A checked backup: same files and bytes as the folder, before anything is removed.
+      const [sourceFiles, backupFiles] = await Promise.all([listFiles(dir), listFiles(backup)]);
+      const [sourceBytes, backupBytes] = await Promise.all([folderBytes(dir), folderBytes(backup)]);
+      if (sourceFiles.join('\n') !== backupFiles.join('\n') || sourceBytes !== backupBytes)
+        throw new ExtensionHostError(
+          'tool_failed',
+          'The backup did not match the data folder; nothing was erased.',
+          409,
+        );
+      await rm(dir, { recursive: true, force: true });
+      await rm(settingsFileOf(id), { force: true });
+      options.log('info', `[${id}] data erased after a checked backup`);
+      return {
+        backup: path.relative(options.dataDir, backup).split(path.sep).join('/'),
+        files: sourceFiles.length,
+      };
+    },
+    async proxy(id, request, rest) {
+      const evaluated = await resolveActive(id);
+      const supervisor = supervisorFor(evaluated);
+      const { port, token } = await supervisor.ensureReady();
+      const target = new URL(request.url);
+      const url = `http://127.0.0.1:${port}/${rest}${target.search}`;
+      const headers = new Headers(request.headers);
+      for (const name of ['host', 'cookie', 'authorization', 'origin', 'referer'])
+        headers.delete(name);
+      headers.set('authorization', `Bearer ${token}`);
+      headers.set(EXTENSION_BASE_HEADER, `/api/ext/${id}`);
+      const hasBody = !['GET', 'HEAD'].includes(request.method);
+      let response: Response;
+      try {
+        response = await fetch(url, {
+          method: request.method,
+          headers,
+          body: hasBody ? request.body : undefined,
+          redirect: 'manual',
+          signal: request.signal,
+          // Half duplex streams the request body instead of buffering it.
+          duplex: 'half',
+        } as RequestInit);
+      } catch (error) {
+        if (request.signal.aborted) throw error;
+        throw new ExtensionHostError(
+          'extension_unavailable',
+          `${evaluated.installed.manifest.title} did not answer. Studio restarts it on the next request.`,
+          503,
+        );
+      } finally {
+        supervisor.touch();
+      }
+      const responseHeaders = new Headers(response.headers);
+      // fetch already decoded the body.
+      responseHeaders.delete('content-encoding');
+      responseHeaders.delete('content-length');
+      return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: responseHeaders,
+      });
+    },
+    async staticFile(id, rest) {
+      const evaluated = await resolveActive(id);
+      const { manifest, root } = evaluated.installed;
+      let relative: string | null = null;
+      if (rest.startsWith('ui/') && manifest.code.ui) {
+        const uiDir = path.posix.dirname(manifest.code.ui.entry);
+        relative = `${uiDir === '.' ? '' : `${uiDir}/`}${rest.slice('ui/'.length)}`;
+      } else if (rest.startsWith('assets/')) relative = rest;
+      if (!relative) return null;
+      const contentType = CONTENT_TYPES[path.extname(relative).toLowerCase()];
+      const file = contentType ? insideRoot(root, relative) : null;
+      if (!file || !existsSync(file)) return null;
+      const bytes = await readFile(file);
+      if (contentType.startsWith('text/javascript'))
+        return {
+          body: new TextEncoder().encode(rewriteExtensionUiImports(bytes.toString('utf8'))),
+          contentType,
+        };
+      return { body: new Uint8Array(bytes), contentType };
+    },
+    async listTools() {
+      const { evaluated } = await listEvaluated();
+      const tools: ExtensionToolListing[] = [];
+      for (const item of evaluated) {
+        if (item.state !== 'enabled') continue;
+        for (const tool of item.installed.manifest.code.tools ?? []) {
+          tools.push({
+            extensionId: item.installed.manifest.id,
+            name: tool.name,
+            access: tool.access,
+            description: tool.description,
+            // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Schemas are cached after the first read.
+            inputSchema: await readSchema(item.installed, tool.input),
+          });
+        }
+      }
+      return tools;
+    },
+    findTool,
+    async callTool(name, args) {
+      const found = await findTool(name);
+      if (!found) throw new ExtensionHostError('extension_not_found', `Unknown tool ${name}.`, 404);
+      const evaluated = await resolveActive(found.extensionId);
+      return supervisorFor(evaluated).callTool(name, args);
+    },
+    compatibility,
+    async repinAfterInstall(id) {
+      const decision = options.trust.get(id);
+      const installed = await findInstalled(id, true);
+      hashCache.clear();
+      schemaCache.clear();
+      await stopSupervisor(id);
+      if (!decision?.enabled || !installed) return;
+      const added = installed.manifest.code.permissions.filter(
+        (permission) => !decision.permissions.includes(permission),
+      );
+      if (added.length > 0 || originOf(installed.root) !== 'installed') return;
+      options.trust.set(id, {
+        ...decision,
+        version: installed.manifest.version,
+        filesHash: await filesHash(installed),
+        origin: 'installed',
+      });
+    },
+    async isCodeExtension(id) {
+      return Boolean(await findInstalled(id));
+    },
+    processPid: (id) => supervisors.get(id)?.supervisor.pid() ?? null,
+    async shutdown() {
+      await Promise.allSettled([...supervisors.keys()].map((id) => stopSupervisor(id)));
+    },
+  };
+}

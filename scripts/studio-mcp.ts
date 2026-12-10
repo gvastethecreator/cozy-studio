@@ -107,6 +107,27 @@ const readDisabledModules = async (): Promise<ReadonlySet<string>> => {
   return new Set(DEFAULT_OFF_WORKFLOW_MODULES);
 };
 
+// Tools of enabled code extensions (ADR 0016), from their manifests. None while Studio is offline.
+interface ExtensionToolListing {
+  name: string;
+  access: 'read' | 'organize' | 'write';
+  description: string;
+  inputSchema: { type: 'object' };
+}
+const readExtensionTools = async (): Promise<ExtensionToolListing[]> => {
+  try {
+    const response = await fetch(new URL('/api/mcp/extension-tools', studioBase()), {
+      signal: AbortSignal.timeout(3000),
+      redirect: 'error',
+    });
+    const body = (await response.json()) as { tools?: unknown };
+    if (response.ok && Array.isArray(body.tools)) return body.tools as ExtensionToolListing[];
+  } catch {
+    /* Offline or an older Studio: no extension tools. */
+  }
+  return [];
+};
+
 const failure = (text: string) => ({ content: [{ type: 'text' as const, text }], isError: true });
 
 const server = new Server(
@@ -123,9 +144,20 @@ const server = new Server(
   },
 );
 server.setRequestHandler(ListToolsRequestSchema, async () => {
-  const disabledModules = await readDisabledModules();
+  const [disabledModules, extensionTools] = await Promise.all([
+    readDisabledModules(),
+    readExtensionTools(),
+  ]);
   return {
     tools: [
+      ...extensionTools
+        .filter((tool) => !Object.hasOwn(studioMcpTools, tool.name))
+        .map((tool) => ({
+          name: tool.name,
+          description: tool.description,
+          inputSchema: tool.inputSchema,
+          annotations: { readOnlyHint: tool.access === 'read', openWorldHint: false },
+        })),
       ...Object.entries(studioMcpTools)
         .filter(([name]) => {
           const workflowModule = findWorkflowModuleForMcpTool(name);

@@ -820,7 +820,12 @@ export const STUDIO_MCP_ACCESS_LABELS: Record<StudioMcpAccess, string> = {
 const ACCESS_RANK: Record<StudioMcpAccess, number> = { off: 0, read: 1, organize: 2, write: 3 };
 
 export function canCallStudioMcpTool(access: StudioMcpAccess, name: StudioMcpToolName) {
-  return ACCESS_RANK[access] >= ACCESS_RANK[studioMcpTools[name].access];
+  return hasStudioMcpAccess(access, studioMcpTools[name].access);
+}
+
+/** True when Agent access reaches `required`; code extension tools declare their own level. */
+export function hasStudioMcpAccess(access: StudioMcpAccess, required: StudioMcpToolAccess) {
+  return ACCESS_RANK[access] >= ACCESS_RANK[required];
 }
 
 export interface StudioMcpHealthStatus {

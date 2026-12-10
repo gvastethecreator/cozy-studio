@@ -1,0 +1,181 @@
+// Extension host (ADR 0016) against the synthetic fixture extension: trust gate, proxy (binary,
+// streaming, bodies), permission refusal, dev-source reload without re-approval, hash pinning of
+// installed files, the restart budget, and process cleanup when the parent Studio dies.
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { appendFileSync, cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { createExtensionStore } from '../../extensionStore';
+import type { ExtensionCatalogBackend } from './catalogBackend';
+import { createExtensionHost, type ExtensionHost } from './extensionHost';
+import { ExtensionHostError } from './supervisor';
+import { createExtensionTrustStore } from './trustStore';
+
+const FIXTURE = path.resolve(
+  import.meta.dir,
+  '../../../test-fixtures/extensions/example.fixture-ext',
+);
+const ID = 'example.fixture-ext';
+const APPROVAL = { version: '1.0.0', permissions: ['storage', 'catalog.read'] };
+
+const catalog = {
+  workspaces: () => [{ id: 'default', name: 'Default' }],
+} as unknown as ExtensionCatalogBackend;
+
+let root: string;
+const hosts: ExtensionHost[] = [];
+
+function makeHost(name: string, maxRestarts = 3) {
+  const host = createExtensionHost({
+    store: createExtensionStore([path.join(root, name, 'installed'), path.join(root, name, 'dev')]),
+    installDir: path.join(root, name, 'installed'),
+    dataDir: path.join(root, name, 'data'),
+    settingsDir: path.join(root, name, 'settings'),
+    trust: createExtensionTrustStore(path.join(root, name, 'trust.json')),
+    catalog,
+    studioVersion: '0.3.0',
+    publishEvent: () => undefined,
+    subscribeEvents: () => () => undefined,
+    log: () => undefined,
+    supervisor: { restartWindowMs: 60_000, maxRestarts },
+  });
+  hosts.push(host);
+  return host;
+}
+
+const call = (host: ExtensionHost, rest: string, init?: RequestInit) =>
+  host.proxy(ID, new Request(`http://studio.local/api/ext/${ID}/${rest}`, init), rest);
+
+const errorCode = (promise: Promise<unknown>) =>
+  promise.then(
+    () => null,
+    (error: unknown) => (error instanceof ExtensionHostError ? error.code : String(error)),
+  );
+
+const alive = (pid: number) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+beforeAll(() => {
+  root = mkdtempSync(path.join(tmpdir(), 'cozy-ext-host-'));
+  for (const name of ['dev', 'crash', 'parent'])
+    cpSync(FIXTURE, path.join(root, name, 'dev', ID), { recursive: true });
+  cpSync(FIXTURE, path.join(root, 'installed', 'installed', ID), { recursive: true });
+});
+
+afterAll(async () => {
+  await Promise.all(hosts.map((host) => host.shutdown()));
+  rmSync(root, { recursive: true, force: true });
+});
+
+describe('extension host', () => {
+  test('a dev-source extension stays off until enabled, then proxies and refuses ungranted ctx', async () => {
+    const host = makeHost('dev');
+    const listed = (await host.list()).extensions.find((item) => item.id === ID);
+    expect(listed).toMatchObject({ state: 'disabled', origin: 'dev', process: 'stopped' });
+    expect(await errorCode(call(host, 'hello'))).toBe('extension_disabled');
+    expect(await host.listTools()).toEqual([]);
+
+    await host.enable(ID, APPROVAL);
+    const hello = await (await call(host, 'hello')).json();
+    expect(hello).toMatchObject({ id: ID, base: `/api/ext/${ID}` });
+
+    const binary = new Uint8Array(await (await call(host, 'binary')).arrayBuffer());
+    expect(binary.length).toBe(256);
+    expect(binary[255]).toBe(255);
+    expect(await (await call(host, 'stream')).text()).toBe('chunk-0\nchunk-1\nchunk-2\n');
+    const body = Uint8Array.from([0, 1, 2, 250, 255]);
+    const echoed = await call(host, 'echo', {
+      method: 'POST',
+      body,
+      headers: { 'content-type': 'application/octet-stream' },
+    });
+    expect(new Uint8Array(await echoed.arrayBuffer())).toEqual(body);
+
+    expect(await (await call(host, 'workspaces')).json()).toEqual({
+      workspaces: [{ id: 'default', name: 'Default' }],
+    });
+    expect(await (await call(host, 'organize-denied')).json()).toMatchObject({
+      refused: true,
+      code: 'permission_denied',
+    });
+    expect(await host.callTool('fixture_echo', { message: 'hi' })).toEqual({
+      echo: { message: 'hi' },
+    });
+    expect((await host.listTools()).map((tool) => tool.name)).toEqual(['fixture_echo']);
+
+    // A dev rebuild reloads without disabling or asking again: no file pinning for dev sources.
+    appendFileSync(path.join(root, 'dev', 'dev', ID, 'server', 'index.js'), '\n// rebuilt\n');
+    await host.reload(ID);
+    expect((await host.list()).extensions[0]?.state).toBe('enabled');
+    expect((await call(host, 'hello')).status).toBe(200);
+
+    await host.disable(ID);
+    expect(await errorCode(call(host, 'hello'))).toBe('extension_disabled');
+    expect((await host.list()).extensions[0]?.process).toBe('stopped');
+  }, 30_000);
+
+  test('an installed extension is pinned to its files', async () => {
+    const host = makeHost('installed');
+    await host.enable(ID, APPROVAL);
+    expect((await host.list()).extensions[0]).toMatchObject({
+      state: 'enabled',
+      origin: 'installed',
+    });
+    appendFileSync(
+      path.join(root, 'installed', 'installed', ID, 'ui', 'index.js'),
+      '\n// changed\n',
+    );
+    await host.reload(ID);
+    expect((await host.list()).extensions[0]).toMatchObject({
+      state: 'needs_approval',
+      reason: 'its files changed since you enabled it',
+    });
+    expect(await errorCode(call(host, 'hello'))).toBe('extension_disabled');
+  }, 30_000);
+
+  test('a crashing extension restarts on the next request until its budget runs out', async () => {
+    const host = makeHost('crash', 1);
+    await host.enable(ID, APPROVAL);
+    await call(host, 'crash', { method: 'POST' });
+    await Bun.sleep(300);
+    expect((await call(host, 'hello')).status).toBe(200);
+    await call(host, 'crash', { method: 'POST' });
+    await Bun.sleep(300);
+    expect(await errorCode(call(host, 'hello'))).toBe('extension_failed');
+    expect((await host.list()).extensions[0]?.process).toBe('failed');
+    await host.enable(ID, APPROVAL);
+    expect((await call(host, 'hello')).status).toBe(200);
+  }, 30_000);
+
+  test('the child and its helper exit when the parent Studio is killed', async () => {
+    const parent = Bun.spawn(
+      [
+        process.execPath,
+        path.resolve(import.meta.dir, '../../../test-fixtures/extensions/host-parent.ts'),
+        path.join(root, 'parent'),
+      ],
+      { stdout: 'pipe', stderr: 'inherit' },
+    );
+    const reader = parent.stdout.getReader();
+    const { value } = await reader.read();
+    const { helperPid, childPid } = JSON.parse(new TextDecoder().decode(value)) as {
+      helperPid: number;
+      childPid: number;
+    };
+    expect(alive(helperPid)).toBe(true);
+    expect(alive(childPid)).toBe(true);
+    // A forced kill of the parent alone, as after a crash: no exit handler runs in it.
+    parent.kill('SIGKILL');
+    await parent.exited;
+    const deadline = Date.now() + 8000;
+    while ((alive(helperPid) || alive(childPid)) && Date.now() < deadline) await Bun.sleep(200);
+    expect(alive(childPid)).toBe(false);
+    expect(alive(helperPid)).toBe(false);
+  }, 30_000);
+});

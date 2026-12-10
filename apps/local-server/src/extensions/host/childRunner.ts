@@ -1,0 +1,222 @@
+// The first code that runs in a code extension's child process (ADR 0016 → Isolation). Studio
+// starts it with `bun childRunner.ts`, an IPC channel and a scrubbed environment. It loads the
+// extension's server bundle, builds `ctx` over IPC, serves the extension's routes on an ephemeral
+// loopback port behind a per-start bearer token, and exits when Studio goes away.
+import { mkdirSync } from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import type {
+  ExtensionServerContext,
+  ExtensionServerDefinition,
+  ExtensionServerParts,
+} from '../../../../../packages/shared/src/extensionApi/api';
+import type { CodeExtensionPermission } from '../../../../../packages/shared/src/extensionApi/manifest';
+import {
+  EXTENSION_CHILD_ENV,
+  type ChildToHostMessage,
+  type ExtensionCtxMethod,
+  type ExtensionError,
+  type HostToChildMessage,
+  type StudioEventForExtension,
+} from '../../../../../packages/shared/src/extensionApi/protocol';
+
+const env = (key: keyof typeof EXTENSION_CHILD_ENV) => process.env[EXTENSION_CHILD_ENV[key]] ?? '';
+const id = env('id');
+const token = env('token');
+const permissions = env('permissions').split(',').filter(Boolean) as CodeExtensionPermission[];
+const dataDir = env('dataDir');
+const parentPid = process.ppid;
+
+const send = (message: ChildToHostMessage) => {
+  try {
+    process.send?.(message);
+  } catch {
+    /* The parent is gone; the watchdog exits. */
+  }
+};
+
+class ExtensionCallError extends Error {
+  readonly code: string;
+  constructor({ code, message }: ExtensionError) {
+    super(message);
+    this.code = code;
+  }
+}
+
+let nextCallId = 0;
+const pendingCtx = new Map<
+  string,
+  { resolve: (value: unknown) => void; reject: (error: Error) => void }
+>();
+const callHost = (method: ExtensionCtxMethod, ...args: unknown[]) =>
+  new Promise<unknown>((resolve, reject) => {
+    const callId = `c${++nextCallId}`;
+    pendingCtx.set(callId, { resolve, reject });
+    send({ type: 'ctx', callId, method, args });
+  });
+
+const subscriptions = new Map<string, Set<(event: StudioEventForExtension) => void>>();
+const log = (level: 'info' | 'warn' | 'error') => (message: string) =>
+  send({ type: 'log', level, message: String(message).slice(0, 2000) });
+
+const ctx: ExtensionServerContext = {
+  id,
+  version: env('version'),
+  apiVersion: env('apiVersion'),
+  permissions,
+  storage: {
+    get dir() {
+      if (!dataDir) throw new Error('This extension does not have the storage permission.');
+      return dataDir;
+    },
+    file(name: string) {
+      if (!dataDir) throw new Error('This extension does not have the storage permission.');
+      const resolved = path.resolve(dataDir, name);
+      const relative = path.relative(dataDir, resolved);
+      if (!relative || relative.startsWith('..') || path.isAbsolute(relative))
+        throw new Error(`${name} is outside the extension's data folder.`);
+      return resolved;
+    },
+  },
+  settings: {
+    get: () => callHost('settings.get') as never,
+    set: async (value) => {
+      await callHost('settings.set', value);
+    },
+  },
+  catalog: {
+    workspaces: () => callHost('catalog.workspaces') as never,
+    page: (query) => callHost('catalog.page', query) as never,
+    image: (imageId) => callHost('catalog.image', imageId) as never,
+    imageBytes: (imageId) => callHost('catalog.imageBytes', imageId) as never,
+    tags: (workspaceId) => callHost('catalog.tags', workspaceId) as never,
+    collections: (workspaceId) => callHost('catalog.collections', workspaceId) as never,
+    contactSheet: (imageIds, layout) => callHost('catalog.contactSheet', imageIds, layout) as never,
+    organize: (input) => callHost('catalog.organize', input) as never,
+    undo: (operationId) => callHost('catalog.undo', operationId) as never,
+    checkUndo: (operationIds) => callHost('catalog.checkUndo', operationIds) as never,
+  },
+  events: {
+    emit: (name, payload) => void callHost('events.emit', name, payload).catch(() => undefined),
+    subscribe(pattern, listener) {
+      let listeners = subscriptions.get(pattern);
+      if (!listeners) {
+        listeners = new Set();
+        subscriptions.set(pattern, listeners);
+        send({ type: 'subscribe', pattern });
+      }
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  },
+  log: { info: log('info'), warn: log('warn'), error: log('error') },
+};
+
+let parts: ExtensionServerParts = {};
+let stopping = false;
+
+/** Stops the extension (and the helpers it started), then exits. Runs once. */
+async function shutdown(code: number) {
+  if (stopping) return;
+  stopping = true;
+  const deadline = setTimeout(() => process.exit(code), 3000);
+  try {
+    await parts.stop?.();
+  } catch (error) {
+    log('error')(`stop failed: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  clearTimeout(deadline);
+  process.exit(code);
+}
+
+const errorOf = (error: unknown): ExtensionError => ({
+  code: 'tool_failed',
+  message: error instanceof Error ? error.message.slice(0, 2000) : String(error).slice(0, 2000),
+});
+
+process.on('message', (raw: unknown) => {
+  const message = raw as HostToChildMessage;
+  switch (message.type) {
+    case 'ctx-result': {
+      const pending = pendingCtx.get(message.callId);
+      if (!pending) return;
+      pendingCtx.delete(message.callId);
+      if (message.ok) pending.resolve(message.value);
+      else pending.reject(new ExtensionCallError(message.error));
+      return;
+    }
+    case 'tool': {
+      const handler = parts.tools?.[message.name];
+      if (!handler) {
+        send({
+          type: 'tool-result',
+          callId: message.callId,
+          ok: false,
+          error: { code: 'tool_failed', message: `${message.name} has no handler.` },
+        });
+        return;
+      }
+      Promise.resolve()
+        .then(() => handler((message.args ?? {}) as Record<string, unknown>))
+        .then(
+          (value) => send({ type: 'tool-result', callId: message.callId, ok: true, value }),
+          (error: unknown) =>
+            send({ type: 'tool-result', callId: message.callId, ok: false, error: errorOf(error) }),
+        );
+      return;
+    }
+    case 'event':
+      for (const [pattern, listeners] of subscriptions) {
+        if (!message.event.type.startsWith(pattern.slice(0, -1))) continue;
+        for (const listener of listeners) listener(message.event);
+      }
+      return;
+    case 'stop':
+      void shutdown(0);
+      return;
+  }
+});
+
+// Watchdog, first layer on every OS: when Studio dies, the OS closes the IPC channel. Stop the
+// helpers and exit, so nothing keeps VRAM or a port after a crash or a forced kill.
+process.on('disconnect', () => void shutdown(0));
+const parentAlive = () => {
+  try {
+    process.kill(parentPid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+setInterval(() => {
+  if (process.connected === false || !parentAlive()) void shutdown(0);
+}, 1000).unref?.();
+
+try {
+  if (dataDir) mkdirSync(dataDir, { recursive: true });
+  const entry = env('entry');
+  const loaded = (await import(pathToFileURL(entry).href)) as { default?: unknown };
+  if (typeof loaded.default !== 'function')
+    throw new Error('The server entry must export default defineServer(...).');
+  parts = (await (loaded.default as ExtensionServerDefinition)(ctx)) ?? {};
+  await parts.start?.();
+  const routes = parts.routes;
+  const server = Bun.serve({
+    hostname: '127.0.0.1',
+    port: 0,
+    // Streaming and large binary bodies pass through; Studio's proxy enforces the body limit.
+    maxRequestBodySize: 1024 * 1024 * 1024,
+    idleTimeout: 0,
+    fetch(request) {
+      if (request.headers.get('authorization') !== `Bearer ${token}`)
+        return new Response('Forbidden', { status: 403 });
+      if (!routes)
+        return Response.json({ error: 'This extension has no routes.' }, { status: 404 });
+      return routes.fetch(request);
+    },
+  });
+  send({ type: 'ready', port: server.port ?? 0 });
+} catch (error) {
+  send({ type: 'fatal', message: errorOf(error).message });
+  await shutdown(1);
+}

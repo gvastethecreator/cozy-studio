@@ -24,6 +24,7 @@ import { materializeCatalogEntryImageWithConfig } from '../lib/studioCatalogImag
 import { ControlTooltips } from './StudioTooltip';
 import { getRecipeShellTitle } from '../lib/recipeShellMetadata';
 import { resolveRecipeAlias } from '../lib/recipeAliases';
+import { isExtensionView } from '../lib/codeExtensionState';
 import { StudioStatusBar } from './shell/StudioStatusBar';
 import {
   applyWorkbenchAmbientToDocument,
@@ -52,6 +53,8 @@ const CreateResults = React.lazy(() =>
   import('./create/CreateWorkspace').then((module) => ({ default: module.CreateResults })),
 );
 const PromptWizardPage = React.lazy(promptWizardModule.loadPage);
+// Code extension views (ADR 0016) load with their host runtime on first visit.
+const ExtensionView = React.lazy(() => import('./extensions/ExtensionView'));
 const StudioGenerationDock = React.lazy(() =>
   import('./shell/StudioGenerationDock').then((module) => ({
     default: module.StudioGenerationDock,
@@ -441,6 +444,7 @@ function AppWorkbench({ model }: { model: AppWorkbenchModel }) {
   } = model;
   const routeView = shell.viewport.routeView;
   const isPromptWizard = routeView === 'prompt-wizard';
+  const extensionViewId = isExtensionView(routeView) ? routeView.slice(4) : null;
   const [hasOpenedPromptWizard, setHasOpenedPromptWizard] = useState(isPromptWizard);
   if (isPromptWizard && !hasOpenedPromptWizard) {
     setHasOpenedPromptWizard(true);
@@ -490,6 +494,12 @@ function AppWorkbench({ model }: { model: AppWorkbenchModel }) {
             tools={<div ref={setCompactControls} className="create-recipe-controls" />}
           />
         </Suspense>
+      ) : extensionViewId ? (
+        <div className="workbench-canvas relative min-w-0 flex-1 overflow-hidden">
+          <Suspense fallback={<LazySurfaceFallback label="Loading extension" />}>
+            <ExtensionView key={extensionViewId} extensionId={extensionViewId} active />
+          </Suspense>
+        </div>
       ) : !isPromptWizard ? (
         <div className="workbench-canvas relative min-w-0 flex-1 overflow-hidden">
           <StudioViewport {...shell.viewport} />

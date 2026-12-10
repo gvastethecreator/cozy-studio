@@ -1,0 +1,257 @@
+import type { CodeExtensionPermission } from './manifest';
+import type { ExtensionEventSubscription, StudioEventForExtension } from './protocol';
+
+// Shared contracts load no DOM or Bun lib. Where the runtime declares the Fetch API (the browser,
+// Bun), these resolve to its real Request, Response and RequestInit; elsewhere to a minimal shape.
+export type ExtensionRequest = typeof globalThis extends { Request: { prototype: infer R } }
+  ? R
+  : { readonly method: string; readonly url: string };
+export type ExtensionResponse = typeof globalThis extends { Response: { prototype: infer R } }
+  ? R
+  : { readonly status: number; readonly ok: boolean };
+export type ExtensionRequestInit = typeof globalThis extends {
+  Request: new (input: never, init?: infer I) => unknown;
+}
+  ? NonNullable<I>
+  : { method?: string; headers?: Record<string, string>; body?: unknown };
+
+// Extension API v1 (ADR 0016). `ctx` is the only door from an extension's server to Studio, and
+// `host` the only door from its UI. Both are versioned with STUDIO_EXTENSION_API_VERSION.
+
+/* ---------- Server side ---------- */
+
+/** A Library image as an extension sees it: ids and metadata, never file paths. */
+export interface ExtensionCatalogImage {
+  id: string;
+  workspaceId: string;
+  prompt: string | null;
+  origin: string | null;
+  tags: string[];
+  mimeType: string;
+  width: number | null;
+  height: number | null;
+  createdAt: string;
+}
+
+export interface ExtensionCatalogPage {
+  images: ExtensionCatalogImage[];
+  nextCursor: string | null;
+}
+
+export interface ExtensionCatalogPageQuery {
+  workspaceId: string;
+  unorganized?: boolean;
+  cursor?: string;
+  /** At most 200. */
+  limit?: number;
+}
+
+export interface ExtensionOrganizeInput {
+  /** Who asked for the change: the user in the extension's view, or an agent through a tool. */
+  source?: 'ui' | 'agent';
+  workspaceId: string;
+  /** At most 100 images per call. */
+  imageIds: string[];
+  addTags?: string[];
+  removeTags?: string[];
+  addToCollection?: string;
+  removeFromCollection?: string;
+}
+
+export interface ExtensionOrganizeResult {
+  /** Null when the call changed nothing. */
+  operationId: string | null;
+  changedCount: number;
+}
+
+export interface ExtensionUndoCheck {
+  /** A newer organize change in the same workspace that must be undone first. */
+  blockingOperationId: string | null;
+  missingOperationIds: string[];
+}
+
+export interface ExtensionContactSheet {
+  mimeType: string;
+  bytes: Uint8Array;
+  width: number;
+  height: number;
+  /** Image ids in cell order; an unreadable image is left out. */
+  placed: string[];
+}
+
+export interface ExtensionServerContext {
+  readonly id: string;
+  readonly version: string;
+  readonly apiVersion: string;
+  readonly permissions: readonly CodeExtensionPermission[];
+  /** The extension's own data folder `ExtensionData/<id>/`. Needs `storage`. */
+  readonly storage: {
+    readonly dir: string;
+    /** A path inside the data folder; throws for a name that escapes it. */
+    file(name: string): string;
+  };
+  /** The extension's own settings, stored by Studio outside Studio Settings. */
+  readonly settings: {
+    get<T extends Record<string, unknown>>(): Promise<T>;
+    set(value: Record<string, unknown>): Promise<void>;
+  };
+  /** Needs `catalog.read`; `organize`, `undo` and `checkUndo` need `catalog.organize`. */
+  readonly catalog: {
+    workspaces(): Promise<{ id: string; name: string }[]>;
+    page(query: ExtensionCatalogPageQuery): Promise<ExtensionCatalogPage>;
+    image(id: string): Promise<ExtensionCatalogImage | null>;
+    imageBytes(id: string): Promise<{ mimeType: string; bytes: Uint8Array } | null>;
+    tags(workspaceId: string): Promise<string[]>;
+    collections(workspaceId: string): Promise<string[]>;
+    contactSheet(
+      imageIds: string[],
+      layout: { columns: number; cell: number },
+    ): Promise<ExtensionContactSheet>;
+    organize(input: ExtensionOrganizeInput): Promise<ExtensionOrganizeResult>;
+    undo(
+      operationId: string,
+    ): Promise<{ alreadyUndone: boolean; skippedImageIds: string[] } | null>;
+    checkUndo(operationIds: string[]): Promise<ExtensionUndoCheck>;
+  };
+  readonly events: {
+    /** Publishes `ext.<id>.<name>` on Studio's event channel. */
+    emit(name: string, payload: unknown): void;
+    subscribe(
+      pattern: ExtensionEventSubscription,
+      listener: (event: StudioEventForExtension) => void,
+    ): () => void;
+  };
+  readonly log: {
+    info(message: string): void;
+    warn(message: string): void;
+    error(message: string): void;
+  };
+}
+
+export interface ExtensionRoutes {
+  /** A fetch handler (for example a Hono app). Paths are relative to `/api/ext/<id>`. */
+  fetch(request: ExtensionRequest): ExtensionResponse | Promise<ExtensionResponse>;
+}
+
+export type ExtensionToolHandler = (args: Record<string, unknown>) => unknown;
+
+export interface ExtensionServerParts {
+  routes?: ExtensionRoutes;
+  /** Handlers for the tools the manifest declares, by tool name. */
+  tools?: Record<string, ExtensionToolHandler>;
+  start?(): void | Promise<void>;
+  /** Called before the process exits; stop helper processes here. */
+  stop?(): void | Promise<void>;
+  /** Called on the first start after an update; the host backs up the data folder first. */
+  migrate?(fromVersion: string | null): void | Promise<void>;
+}
+
+/** The default export of a server entry. */
+export type ExtensionServerDefinition = (
+  ctx: ExtensionServerContext,
+) => ExtensionServerParts | Promise<ExtensionServerParts>;
+
+/* ---------- UI side ---------- */
+
+/** A component in the page's React copy. Typed loosely so the contract carries no React types. */
+export type ExtensionComponent<Props = Record<string, never>> = (props: Props) => unknown;
+
+export interface ExtensionViewProps {
+  /** True while the view is on screen. */
+  active: boolean;
+  /** Images a Library action handed over. */
+  imageIds?: string[];
+}
+
+/** The small, explicit set of Studio primitives an extension may draw with (customUI tokens). */
+export interface ExtensionUiPrimitives {
+  Button: ExtensionComponent<Record<string, unknown>>;
+  Input: ExtensionComponent<Record<string, unknown>>;
+  Loader: ExtensionComponent<{ label?: string }>;
+}
+
+export const EXTENSION_HOST_ICONS = [
+  'alert',
+  'check',
+  'refresh',
+  'puzzle',
+  'tags',
+  'trash',
+  'sparkles',
+] as const;
+export type ExtensionHostIcon = (typeof EXTENSION_HOST_ICONS)[number];
+
+export interface ExtensionUiHost {
+  readonly apiVersion: string;
+  readonly extensionId: string;
+  language(): 'en' | 'es';
+  /** Looks up `ext.<id>.*` texts registered with `registerMessages`. */
+  t(key: string, params?: Record<string, string | number>): string;
+  registerMessages(language: 'en' | 'es', messages: Record<string, string>): void;
+  readonly api: {
+    /** Absolute URL of a path under `/api/ext/<id>/`. */
+    url(path: string): string;
+    fetch(path: string, init?: ExtensionRequestInit): Promise<ExtensionResponse>;
+    json<T>(path: string, init?: ExtensionRequestInit): Promise<T>;
+  };
+  readonly events: {
+    subscribe(type: string, listener: (event: StudioEventForExtension) => void): () => void;
+  };
+  readonly ui: ExtensionUiPrimitives;
+  readonly icons: Record<ExtensionHostIcon, ExtensionComponent<{ size?: number }>>;
+}
+
+export interface ExtensionUiParts {
+  /** `main` opens from the rail item. */
+  views?: Record<string, ExtensionComponent<ExtensionViewProps>>;
+  settingsPanel?: ExtensionComponent;
+}
+
+/** The default export of a UI entry. */
+export type ExtensionUiDefinition = (host: ExtensionUiHost) => ExtensionUiParts;
+
+/* ---------- Host listing (`/api/ext-host/extensions`) ---------- */
+
+export type CodeExtensionState =
+  /** Installed or found in a dev source, never enabled. */
+  | 'disabled'
+  /** Enabled before, but a new version asks for more permissions or an installed file changed. */
+  | 'needs_approval'
+  /** Outside the Studio or API range; it never loads. */
+  | 'blocked'
+  | 'enabled';
+
+export type CodeExtensionProcessState = 'none' | 'stopped' | 'starting' | 'running' | 'failed';
+
+export interface CodeExtensionListItem {
+  id: string;
+  title: string;
+  description: string | null;
+  publisher: string;
+  version: string;
+  origin: 'installed' | 'dev';
+  /** Folder name of the source, never a full path. */
+  sourceLabel: string;
+  state: CodeExtensionState;
+  /** Why the extension is blocked or needs approval. */
+  reason: string | null;
+  process: CodeExtensionProcessState;
+  lastError: string | null;
+  permissions: CodeExtensionPermission[];
+  /** Permissions added since the last approval. */
+  newPermissions: CodeExtensionPermission[];
+  hasServer: boolean;
+  hasRuntime: boolean;
+  ui: { entry: string } | null;
+  rail: { icon: string; labels: Partial<Record<'en' | 'es', string>> } | null;
+  tools: { name: string; access: string }[];
+  dataBytes: number;
+}
+
+export interface CodeExtensionsResponse {
+  apiVersion: string;
+  extensions: CodeExtensionListItem[];
+  /** Data folders of extensions that are no longer installed. */
+  keptData: { id: string; bytes: number }[];
+  invalid: { folder: string; issues: string[] }[];
+}

@@ -38,7 +38,9 @@ import { extractImageMetadata } from './metadataEmbedder';
 import {
   createLocalExtensionInstallHandler,
   LOCAL_EXTENSION_BODY_LIMIT,
+  type CodeExtensionInstallHooks,
 } from './localExtensionInstall';
+import { installCodeExtensionArchive } from './extensionInstaller';
 
 interface ExtensionRoutesDependencies {
   store: ExtensionStore;
@@ -57,6 +59,8 @@ interface ExtensionRoutesDependencies {
    * marked `default: true` in a configured Extension Source's `index.json`.
    */
   defaultPackId?: string;
+  /** Code extension installs (ADR 0016); without it, code releases are refused. */
+  code?: CodeExtensionInstallHooks;
 }
 
 /** Marks that the default pack was installed or declined, so removing it is not undone. */
@@ -78,13 +82,14 @@ export function createExtensionRoutes({
   store,
   remote,
   defaultPackId,
+  code,
 }: ExtensionRoutesDependencies) {
   const app = new Hono();
   if (remote)
     app.post(
       '/install-local',
       bodyLimit({ maxSize: LOCAL_EXTENSION_BODY_LIMIT }),
-      createLocalExtensionInstallHandler(store, remote.installDir),
+      createLocalExtensionInstallHandler(store, remote.installDir, code),
     );
   const isInstalledCopy = (root: string) =>
     remote !== undefined && path.dirname(path.resolve(root)) === path.resolve(remote.installDir);
@@ -127,9 +132,14 @@ export function createExtensionRoutes({
 
   app.get('/available', async (c) => {
     if (!remote) return c.json({ error: 'Remote extension sources are not configured' }, 404);
-    const installed = new Map(
-      (await store.list()).extensions.map((item) => [item.manifest.id, item] as const),
-    );
+    const listing = await store.list();
+    const installed = new Map<
+      string,
+      { manifest: { version: string }; root: string; layers?: string[] }
+    >([
+      ...listing.extensions.map((item) => [item.manifest.id, item] as const),
+      ...listing.codeExtensions.map((item) => [item.manifest.id, item] as const),
+    ]);
     const sources = await Promise.all(
       remoteSources().map(async ({ source, client, label }): Promise<AvailableExtensionSource> => {
         try {
@@ -180,6 +190,18 @@ export function createExtensionRoutes({
     const entry = (await client.fetchIndex(source)).extensions.find((item) => item.id === id);
     if (!entry) return null;
     const archive = await client.downloadAsset(source, entry.tag, entry.archive);
+    if (entry.kind === 'code') {
+      if (!code) throw new ExtensionInstallError('Code extensions are not available here');
+      const manifest = await installCodeExtensionArchive({
+        archive,
+        entry,
+        installDir,
+        isCompatible: code.isCompatible,
+      });
+      await store.list({ refresh: true });
+      await code.afterInstall(entry.id);
+      return { manifest, installedLayers: [] };
+    }
     const manifest = await installExtensionArchive({ archive, entry, installDir });
     const extensionRoot = path.join(installDir, entry.id);
     const installedLayers: string[] = [];

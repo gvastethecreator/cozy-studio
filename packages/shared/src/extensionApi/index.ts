@@ -1,0 +1,5 @@
+// Extension API v1 contract (ADR 0016). The SDK in cozy-extensions re-exports these types; it never
+// defines its own copy. Changes follow semver and need a changelog entry.
+export * from './api';
+export * from './manifest';
+export * from './protocol';

@@ -9,7 +9,14 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { createLibraryArchiveRoutes } from './libraryArchiveRoutes';
 import { LOCAL_EXTENSION_BODY_LIMIT } from './localExtensionInstall';
-import { getCodexWsUrl, getEnvLocalPath, getSettings, hasEnvLocalFile } from './config';
+import {
+  getCodexWsUrl,
+  getEnvLocalPath,
+  getSettings,
+  hasEnvLocalFile,
+  resolveStudioDataRoot,
+} from './config';
+import studioPackage from '../../../package.json';
 import { createCheckingCodexRuntimeReport, readCodexRuntimeDoctor } from './codexRuntimeDoctor';
 import { isCodexHttpCredentialReady } from './auth/tokens';
 import {
@@ -141,6 +148,11 @@ import { createReferenceRoutes } from './referenceRoutes';
 import { createUserStyleRoutes } from './userStyleRoutes';
 import { createExtensionHubStore, type ExtensionHubStore } from './extensionHubStore';
 import { createExtensionRoutes } from './extensionRoutes';
+import { createExtensionCatalogBackend } from './extensions/host/catalogBackend';
+import { createExtensionHost } from './extensions/host/extensionHost';
+import { createExtensionProxyRoutes } from './extensions/host/proxyRoutes';
+import { createExtensionHostRoutes } from './extensions/host/routes';
+import { createExtensionTrustStore, type ExtensionTrustStore } from './extensions/host/trustStore';
 import { createStyleAuthoringRoutes } from './styleAuthoringRoutes';
 import {
   createGitHubExtensionSourceClient,
@@ -249,6 +261,7 @@ export interface CreateStudioAppOptions {
     extensionStore?: ExtensionStore;
     extensionSourceClient?: ExtensionSourceClient;
     extensionHubStore?: ExtensionHubStore;
+    extensionTrustStore?: ExtensionTrustStore;
     settingsStorage?: StudioSettingsStorage;
     worker?: Pick<
       WorkerController,
@@ -303,6 +316,22 @@ export async function createStudioApp(
   const extensionStore =
     options.dependencies?.extensionStore ?? createExtensionStore(resolveExtensionSources());
   const appLogger = options.dependencies?.logger ?? log;
+  // Code extensions (ADR 0016): each enabled one runs in its own process, started on first use.
+  const extensionDataRoot = resolveStudioDataRoot();
+  const extensionHost = createExtensionHost({
+    store: extensionStore,
+    installDir: resolveExtensionInstallDir(),
+    dataDir: resolve(extensionDataRoot, 'ExtensionData'),
+    settingsDir: resolve(extensionDataRoot, 'ExtensionSettings'),
+    trust: options.dependencies?.extensionTrustStore ?? createExtensionTrustStore(),
+    catalog: createExtensionCatalogBackend({
+      getCatalogImage: (id) => catalogStore.getCatalogImage(id),
+    }),
+    studioVersion: studioPackage.version,
+    publishEvent,
+    subscribeEvents,
+    log: (level, message) => appLogger(level, 'extensions', message),
+  });
   const settingsStorage = options.dependencies?.settingsStorage ?? {
     getSetting: getSettingValue,
     setSetting: setSettingValue,
@@ -652,8 +681,14 @@ export async function createStudioApp(
         hub: options.dependencies?.extensionHubStore ?? createExtensionHubStore(),
       },
       defaultPackId: process.env.STUDIO_DEFAULT_STYLE_PACK?.trim() || undefined,
+      code: {
+        isCompatible: (manifest) => extensionHost.compatibility(manifest),
+        afterInstall: (id) => extensionHost.repinAfterInstall(id),
+      },
     }),
   );
+  app.route('/api/ext-host', createExtensionHostRoutes(extensionHost));
+  app.route('/api/ext', createExtensionProxyRoutes(extensionHost));
   app.route(
     '/api/styles',
     createUserStyleRoutes({
@@ -917,6 +952,7 @@ export async function createStudioApp(
       readSettings: () => readEditableStudioSettings(settingsStorage),
       publishEvent,
       loadPromptWizardServer,
+      extensionHost,
       importReference: (input) =>
         guardMutation(() => {
           const library = ensureDefaultLibrary();
@@ -1018,6 +1054,7 @@ export async function createStudioApp(
               .finally(() => workflowRuns.drain()),
             Promise.resolve().then(() => stopLocalAppServer()),
             closePromptWizardServer(),
+            extensionHost.shutdown(),
           ]);
           const failures = results.flatMap((result) =>
             result.status === 'rejected' ? [result.reason] : [],

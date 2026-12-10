@@ -209,6 +209,12 @@ export const SETTINGS_GROUPS = [
     icon: 'modules',
   },
   {
+    id: 'extensions.code',
+    section: 'extensions',
+    labelKey: 'settings.group.codeExtensions',
+    icon: 'modules',
+  },
+  {
     id: 'prompt-wizard.main',
     section: 'prompt-wizard',
     labelKey: 'promptWizard.settings.nav',
@@ -613,6 +619,13 @@ export const SETTINGS_ROWS = [
       'disable',
       'turn on',
     ],
+  },
+  {
+    id: 'codeExtensions',
+    group: 'extensions.code',
+    labelKey: 'settings.row.codeExtensions',
+    tooltipKey: 'settings.tip.codeExtensions',
+    keywords: ['code extensions', 'extensions', 'trust', 'permissions', 'enable', 'disable'],
   },
   {
     id: 'promptWizard',

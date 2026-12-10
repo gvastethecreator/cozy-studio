@@ -257,9 +257,11 @@ Provider settings (`defaultProviderId`, `providerDefaults`), the output folder (
 
 `studio_set_workspace_styles` takes `{workspaceId, styles}`. Each of up to 200 `styles` is `{packId}` (a whole pack), `{packId, category}` (one category, by the name `studio_find_styles` returns) or `{packId, presetId}` (one preset). It replaces the workspace's `styleScope` and returns the workspace. `[]` unlinks all. It never changes a draft or a generation.
 
-`studio_install_extension` takes `{sourceId, extensionId, layers?}` from `studio_available_extensions`. Installing a pack that has `updateAvailable` updates it. Without `layers`, the tool keeps the layers already installed for that pack. `layers: ["cards"]` adds full-quality cards; `layers: []` installs without them.
+`studio_install_extension` takes `{sourceId, extensionId, layers?}` from `studio_available_extensions`. Installing a pack that has `updateAvailable` updates it. Without `layers`, the tool keeps the layers already installed for that pack. `layers: ["cards"]` adds full-quality cards; `layers: []` installs without them. A code extension (`kind: "code"`, ADR 0016) returns 403 `user_action_required`: the user installs, approves and turns it on in Settings > Extensions.
 
-`studio_remove_extension` takes `{extensionId}` and returns `{removed}`. Built-in and local packs cannot be removed.
+`studio_remove_extension` takes `{extensionId}` and returns `{removed}`. Built-in and local packs cannot be removed. A code extension returns 403 `user_action_required`; the user removes it in Settings > Extensions.
+
+Code extension tools: an enabled code extension can add MCP tools with its own prefix (never `studio_`, `wizard_` or `page_`). The bridge lists them while the extension is on. Each tool declares its access level, and a call checks it like a built-in tool. A call to a tool of an extension that is off returns 404 `extension_disabled`; a crashed extension that used its restart budget returns 503 `extension_failed`.
 
 `studio_updates` reports `source` (`git` or `release`), `channel` (`commits` or `releases`), `currentVersion` and `latestVersion`. A Git checkout defaults to Commits and may choose Releases in Settings; the portable source always uses Releases.
 

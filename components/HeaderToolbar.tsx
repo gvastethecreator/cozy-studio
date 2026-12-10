@@ -20,7 +20,8 @@ import { getRecipeShellTitle } from '../lib/recipeShellMetadata';
 import type { GenerationProviderId, WorkspaceAccent } from '../packages/shared/src';
 import { WorkspaceMark } from './workspaces/WorkspaceMark';
 import { useTheme } from '../hooks/useTheme';
-import { useT } from '../lib/i18n';
+import { getLanguage, useT } from '../lib/i18n';
+import { extensionViewId, isExtensionView, useCodeExtensions } from '../lib/codeExtensionState';
 import { CreateWorkflowPicker } from './create/CreateWorkflowPicker';
 import type { AppPageView, StudioSectionView } from '../hooks/useHashRouter';
 
@@ -91,6 +92,12 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps & WorkspaceSheetState> = ({
 }) => {
   const { appearance, toggleAppearance } = useTheme();
   const { t } = useT();
+  const codeExtensions = useCodeExtensions();
+  const extensionTitle = (view: StudioSectionView) => {
+    if (!isExtensionView(view)) return null;
+    const extension = codeExtensions.find((item) => extensionViewId(item.id) === view);
+    return extension ? (extension.rail?.labels[getLanguage()] ?? extension.title) : null;
+  };
   const activeRecipeAlias = resolveRecipeAlias(activeRecipeAliasId);
   const activeRecipeData = activeRecipe
     ? { name: activeRecipeAlias?.title ?? getRecipeShellTitle(activeRecipe) }
@@ -111,7 +118,7 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps & WorkspaceSheetState> = ({
                 ? t('nav.styles')
                 : currentView === 'jobs'
                   ? 'Jobs'
-                  : t('nav.promptWizard')}
+                  : (extensionTitle(currentView) ?? t('nav.promptWizard'))}
         </h1>
         <div className="studio-toolbar-workflow flex min-w-0 justify-center">
           {currentView === 'studio' || currentView === 'recipes' ? (

@@ -29,6 +29,8 @@ export const AppOverlays: React.FC<AppOverlaysProps> = ({ controller }) => {
         {...imageOverlays}
         providerId={systemOverlays.activeProviderId}
         chatgptUsage={systemOverlays.chatgptUsage}
+        providerDomain={systemOverlays.settingsModule.providerDomain}
+        onOpenSettings={systemOverlays.settingsModule.open}
       />
       <StudioSystemOverlays {...systemOverlays} />
       <StudioConfirmationOverlay {...confirmationOverlay} />

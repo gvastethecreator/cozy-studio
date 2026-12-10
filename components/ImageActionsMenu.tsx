@@ -75,6 +75,7 @@ export function ImageActionsMenu({
   onRegenerate,
   onDelete,
   onSaved,
+  showOrganize = true,
 }: {
   image: GeneratedImageWithConfig;
   workspaceId: string;
@@ -82,21 +83,23 @@ export function ImageActionsMenu({
   onOpenChange: (open: boolean) => void;
   triggerRef: React.RefObject<HTMLElement | null>;
   anchorPoint?: { x: number; y: number } | null;
-  onReference: () => void;
+  onReference?: () => void;
   onEditImage?: () => void;
   onContinueGoogle?: () => void;
   onUpscaleGoogle?: () => void;
-  onFavorite: () => void;
-  onDownload: () => void;
+  onFavorite?: () => void;
+  onDownload?: () => void;
   onDownloadWithoutMetadata?: () => void;
-  onCopyPrompt: () => void;
+  onCopyPrompt?: () => void;
   onCopyImage?: () => void;
   onConvert?: () => void;
-  onLoadConfig: () => void;
+  onLoadConfig?: () => void;
   onLoadFromImage?: () => void;
-  onRegenerate: () => void;
-  onDelete: () => void;
+  onRegenerate?: () => void;
+  onDelete?: () => void;
   onSaved?: () => void;
+  /** The tag and collection submenus; off where the caller shows organization itself. */
+  showOrganize?: boolean;
 }) {
   const { addToast } = useToastUi();
   const { t } = useT();
@@ -146,10 +149,12 @@ export function ImageActionsMenu({
           if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') event.stopPropagation();
         }}
       >
-        <MenuItem disabled={!hasOriginal} onSelect={() => run(onReference)}>
-          <PlusCircle width={15} />
-          {t('imageMenu.useAsReference')}
-        </MenuItem>
+        {onReference ? (
+          <MenuItem disabled={!hasOriginal} onSelect={() => run(onReference)}>
+            <PlusCircle width={15} />
+            {t('imageMenu.useAsReference')}
+          </MenuItem>
+        ) : null}
         {onEditImage && !isSvg ? (
           <MenuItem disabled={!hasOriginal} onSelect={() => run(onEditImage)}>
             <Brush width={15} />
@@ -183,11 +188,13 @@ export function ImageActionsMenu({
             {t('imageMenu.analyze')}
           </MenuItem>
         ) : null}
-        <MenuItem onSelect={() => run(onFavorite)}>
-          <FavoriteIcon width={15} />
-          {image.isFavorite ? t('imageMenu.removeFavorite') : t('imageMenu.addFavorite')}
-        </MenuItem>
-        {(['tag', 'collection'] as const).map((kind) => (
+        {onFavorite ? (
+          <MenuItem onSelect={() => run(onFavorite)}>
+            <FavoriteIcon width={15} />
+            {image.isFavorite ? t('imageMenu.removeFavorite') : t('imageMenu.addFavorite')}
+          </MenuItem>
+        ) : null}
+        {(showOrganize ? (['tag', 'collection'] as const) : []).map((kind) => (
           <MenuSub key={kind}>
             <MenuSubTrigger
               label={kind === 'tag' ? t('imageMenu.tags') : t('imageMenu.collections')}
@@ -210,10 +217,12 @@ export function ImageActionsMenu({
           </MenuSub>
         ))}
         <MenuSeparator />
-        <MenuItem onSelect={() => run(onCopyPrompt)}>
-          <Copy width={15} />
-          {t('imageMenu.copyPrompt')}
-        </MenuItem>
+        {onCopyPrompt ? (
+          <MenuItem onSelect={() => run(onCopyPrompt)}>
+            <Copy width={15} />
+            {t('imageMenu.copyPrompt')}
+          </MenuItem>
+        ) : null}
         {onCopyImage && (
           <MenuItem disabled={!hasOriginal} onSelect={() => run(onCopyImage)}>
             <Copy width={15} />
@@ -258,10 +267,12 @@ export function ImageActionsMenu({
           <Folder width={15} />
           {t('imageMenu.openFolder')}
         </MenuItem>
-        <MenuItem disabled={!hasOriginal} onSelect={() => run(onDownload)}>
-          <Download width={15} />
-          {t('imageMenu.download')}
-        </MenuItem>
+        {onDownload ? (
+          <MenuItem disabled={!hasOriginal} onSelect={() => run(onDownload)}>
+            <Download width={15} />
+            {t('imageMenu.download')}
+          </MenuItem>
+        ) : null}
         {onDownloadWithoutMetadata && !isSvg ? (
           <MenuItem disabled={!hasOriginal} onSelect={() => run(onDownloadWithoutMetadata)}>
             <Download width={15} />
@@ -274,24 +285,30 @@ export function ImageActionsMenu({
             {t('imageMenu.convert')}
           </MenuItem>
         )}
-        <MenuItem onSelect={() => run(onLoadConfig)}>
-          <Clock width={15} />
-          {t('imageMenu.loadConfig')}
-        </MenuItem>
+        {onLoadConfig ? (
+          <MenuItem onSelect={() => run(onLoadConfig)}>
+            <Clock width={15} />
+            {t('imageMenu.loadConfig')}
+          </MenuItem>
+        ) : null}
         {onLoadFromImage && !isSvg ? (
           <MenuItem disabled={!hasOriginal} onSelect={() => run(onLoadFromImage)}>
             <MediaImage width={15} />
             {t('imageMenu.loadFromImage')}
           </MenuItem>
         ) : null}
-        <MenuItem onSelect={() => run(onRegenerate)}>
-          <Refresh width={15} />
-          {t('imageMenu.regenerate')}
-        </MenuItem>
-        <MenuItem variant="destructive" onSelect={() => run(onDelete)}>
-          <Trash width={15} />
-          {t('imageMenu.trash')}
-        </MenuItem>
+        {onRegenerate ? (
+          <MenuItem onSelect={() => run(onRegenerate)}>
+            <Refresh width={15} />
+            {t('imageMenu.regenerate')}
+          </MenuItem>
+        ) : null}
+        {onDelete ? (
+          <MenuItem variant="destructive" onSelect={() => run(onDelete)}>
+            <Trash width={15} />
+            {t('imageMenu.trash')}
+          </MenuItem>
+        ) : null}
       </MenuContent>
     </Menu>
   );

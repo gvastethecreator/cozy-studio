@@ -3393,21 +3393,6 @@ html[data-theme='paper'] .cozy-mark {
   mask-position: center;
   mask-size: contain;
 }
-.carousel-top-toolbar {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-  gap: var(--space-3);
-  min-height: 44px;
-  padding: 5px var(--space-3);
-  border-bottom: var(--wb-border-width) solid var(--wb-line);
-  background: var(--wb-panel);
-  z-index: 50;
-}
-.carousel-top-toolbar > div {
-  min-width: 0;
-}
-
 .result-view-controls {
   display: flex;
   align-items: center;
@@ -3503,102 +3488,6 @@ html[data-theme='paper'] .cozy-mark {
   outline: var(--wb-border-width) solid var(--wb-line);
   outline-offset: calc(-1 * var(--wb-border-width));
   border-radius: var(--wb-radius);
-}
-
-.carousel-viewer {
-  container-type: inline-size;
-  container-name: expanded-viewer;
-}
-.carousel-image-actions,
-.carousel-view-tools,
-.carousel-background-controls,
-.carousel-zoom-controls,
-.carousel-window-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-}
-.carousel-view-tools {
-  gap: var(--space-3);
-  margin-left: auto;
-}
-.carousel-window-actions {
-  padding-left: var(--space-2);
-  border-left: var(--wb-border-width) solid var(--wb-line);
-}
-.carousel-zoom-level {
-  min-width: 40px;
-  height: 32px;
-  border-radius: var(--wb-radius);
-  text-align: center;
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  color: var(--wb-muted);
-  background: color-mix(in srgb, var(--wb-ink) 6%, transparent);
-}
-.carousel-zoom-level:hover,
-.carousel-zoom-level:focus-visible {
-  color: var(--wb-ink);
-  background: color-mix(in srgb, var(--wb-ink) 10%, transparent);
-}
-.carousel-filmstrip [aria-label^='Open image'] {
-  cursor: grab;
-}
-.carousel-filmstrip[data-dragging='true'] {
-  cursor: grabbing;
-  scroll-snap-type: none;
-  user-select: none;
-  touch-action: pan-y;
-}
-.carousel-background-controls button {
-  width: 22px;
-  height: 22px;
-  border: var(--wb-border-width) solid var(--wb-border);
-  border-radius: var(--wb-radius);
-}
-.carousel-background-controls button[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 var(--border-size) var(--control-edge);
-  position: relative;
-}
-.carousel-background-controls button[aria-pressed='true']::before {
-  content: '✓';
-  display: grid;
-  place-items: center;
-  background: var(--accent-tint);
-  color: var(--foreground);
-  border-radius: var(--radius-control-sm);
-  width: var(--space-4);
-  height: var(--space-4);
-  font-weight: 600;
-}
-[data-viewer-background='dark'] {
-  background: #111;
-}
-[data-viewer-background='light'] {
-  background: #f4f4f4;
-}
-[data-viewer-background='checkered'] {
-  background: repeating-conic-gradient(#ccc 0% 25%, #fff 0% 50%) 0 / 16px 16px;
-}
-@container expanded-viewer (max-width: 720px) {
-  .carousel-top-toolbar {
-    flex-wrap: wrap;
-    gap: 4px var(--space-2);
-  }
-  .carousel-window-actions {
-    margin-left: auto;
-  }
-  .carousel-view-tools {
-    order: 1;
-    flex-basis: 100%;
-    justify-content: center;
-  }
-}
-@media (max-width: 720px) {
-  .carousel-count {
-    font-size: 10px;
-  }
 }
 
 /* Reserve the footer so hover and keyboard actions never cover the preview. */
@@ -4837,113 +4726,6 @@ html[data-theme='paper'] .cozy-mark {
   border-radius: var(--wb-radius);
 }
 
-.carousel-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 248px;
-  flex: 1;
-  min-height: 0;
-}
-.carousel-viewer[data-details-open='false'] .carousel-body {
-  grid-template-columns: minmax(0, 1fr);
-}
-.carousel-canvas-column {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-}
-.carousel-filmstrip {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  overflow-x: auto;
-  flex-shrink: 0;
-  padding: 6px var(--space-3);
-  border-top: var(--wb-border-width) solid var(--wb-line);
-  background: var(--wb-panel);
-}
-.carousel-thumbnail {
-  width: 44px;
-  height: 44px;
-}
-.carousel-filmstrip > button:first-child {
-  margin-left: auto;
-}
-.carousel-filmstrip > button:last-child {
-  margin-right: auto;
-}
-.carousel-details {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  overflow-y: auto;
-  border-left: var(--wb-border-width) solid var(--wb-line);
-  background: var(--wb-panel);
-}
-.carousel-details[hidden] {
-  display: none;
-}
-.carousel-metadata {
-  display: grid;
-  gap: 7px;
-}
-.carousel-detail-prompt {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 96px;
-  padding-top: var(--space-3);
-  border-top: var(--wb-border-width) solid var(--wb-line);
-}
-.carousel-detail-prompt p {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  margin-top: var(--space-2);
-  font-size: var(--wbp-label);
-  line-height: 1.6;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.carousel-metadata > div {
-  display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
-  gap: var(--space-2);
-  align-items: baseline;
-}
-.carousel-metadata dd {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.carousel-detail-actions {
-  display: flex;
-  gap: 6px;
-  padding-top: var(--space-3);
-  border-top: var(--wb-border-width) solid var(--wb-line);
-}
-.carousel-prompt-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: 3px var(--space-3);
-  border-top: var(--wb-border-width) solid var(--wb-line);
-  background: var(--wb-panel);
-  flex-shrink: 0;
-}
-.carousel-prompt-bar p {
-  display: grid;
-  align-content: safe center;
-  flex: 1;
-  min-width: 0;
-  height: 36px;
-  line-height: 18px;
-  overflow-y: auto;
-  white-space: pre-wrap;
-  font-size: 12px;
-  color: var(--wb-ink);
-}
 .image-presentation-layer {
   position: absolute;
   inset: 0;
@@ -4979,11 +4761,6 @@ html[data-theme='paper'] .cozy-mark {
   text-align: center;
   color: var(--wb-warning);
 }
-.carousel-count {
-  min-width: 7ch;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
 .result-context-label {
   min-width: 90px;
 }
@@ -4993,15 +4770,6 @@ html[data-theme='paper'] .cozy-mark {
     transition: none;
   }
 }
-@media (max-width: 720px) {
-  .carousel-body {
-    grid-template-columns: minmax(0, 1fr) 210px;
-  }
-  .carousel-details {
-    padding: var(--space-3);
-  }
-}
-
 /* Only newly revealed actions move. The card and its existing controls stay put. */
 .recipe-result-nav {
   clip-path: inset(0 round var(--wb-radius));

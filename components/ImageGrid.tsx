@@ -386,7 +386,7 @@ export const ImageGrid: React.FC<ImageGridProps> = React.memo((props) => {
   return <ImageGridView model={model} />;
 });
 
-function formatRelativeDeletedLabel(deletedAt?: string | null): string | null {
+export function formatRelativeDeletedLabel(deletedAt?: string | null): string | null {
   if (!deletedAt) return null;
   const ms = Date.parse(deletedAt);
   if (!Number.isFinite(ms)) return null;

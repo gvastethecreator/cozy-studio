@@ -12,6 +12,8 @@ interface StudioOverlayImageContext {
   activeGenerationConfig: StudioImageOverlaysProps['activeGenerationConfig'];
   closeModal: StudioImageOverlaysProps['closeModal'];
   handleDelete: StudioImageOverlaysProps['handleDelete'];
+  handleRestore?: StudioImageOverlaysProps['handleRestore'];
+  handlePurge?: StudioImageOverlaysProps['handlePurge'];
   handleGenerate: StudioImageOverlaysProps['handleGenerate'];
   handleAddToContext: StudioImageOverlaysProps['handleAddToContext'];
   handleEditImage?: StudioImageOverlaysProps['handleEditImage'];
@@ -123,6 +125,8 @@ export function buildStudioOverlayController({
       activeGenerationConfig: image.activeGenerationConfig,
       closeModal: image.closeModal,
       handleDelete: image.handleDelete,
+      handleRestore: image.handleRestore,
+      handlePurge: image.handlePurge,
       handleGenerate: image.handleGenerate,
       handleAddToContext: image.handleAddToContext,
       handleEditImage: image.handleEditImage,

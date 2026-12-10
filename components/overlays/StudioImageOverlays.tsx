@@ -2,6 +2,10 @@ import { useGenerationDraft } from '../../contexts/GenerationContext';
 import { useToastUi } from '../../contexts/GlobalContext';
 import { addToastToStore, removeToastFromStore } from '../../contexts/toastStore';
 import type { ChatgptUsageCopy } from '../../packages/shared/src/chatgptUsage';
+import type {
+  GenerationProviderCapabilitiesResponse,
+  GenerationProviderRuntimePreflightResponse,
+} from '../../packages/shared/src';
 import { GOOGLE_NANO_BANANA_3_MODEL } from '../../packages/shared/src/googleImageContract';
 import {
   describeImageEditNotice,
@@ -48,6 +52,39 @@ function EditorBackground({
 /** A variation waits this long before it is sent, so Cancel always stops it before it runs. */
 const VARIATION_HOLD_MS = 5000;
 
+interface ProviderDomain {
+  capabilities: GenerationProviderCapabilitiesResponse | null;
+  runtimePreflight: GenerationProviderRuntimePreflightResponse | null;
+}
+
+/** Why the provider cannot run a variation now, in the user's words; null when it can. */
+function variationBlock(
+  providerId: string,
+  providerDomain: ProviderDomain | null,
+  chatgptUsage: ChatgptUsageCopy | null,
+) {
+  const capability = providerDomain?.capabilities?.providers.find(
+    (provider) => provider.providerId === providerId,
+  );
+  const preflight = providerDomain?.runtimePreflight?.providers.find(
+    (provider) => provider.providerId === providerId,
+  );
+  // Until the status loads, the job itself reports a provider that cannot run.
+  if (capability && (!capability.canExecute || preflight?.canAttemptExecution === false)) {
+    if (providerId === 'chatgpt')
+      return t(
+        capability.subscriptionAuthState === 'refresh_failed'
+          ? 'onboarding.status.expired'
+          : 'onboarding.status.notSignedIn',
+      );
+    return capability.status === 'not_configured'
+      ? t('settings.providers.notConfigured')
+      : t('viewer.providerNotReady');
+  }
+  if (providerId === 'chatgpt' && chatgptUsage?.blocksGeneration) return chatgptUsage.short;
+  return null;
+}
+
 /** "1 variation · ChatGPT · uses credits": what the variation runs on and what it spends. */
 function describeVariation(
   config: Pick<ImageGenerationConfig, 'batchCount'>,
@@ -73,15 +110,24 @@ function describeVariation(
 }
 
 export const StudioImageOverlays: React.FC<
-  StudioImageOverlaysProps & { providerId: string; chatgptUsage?: ChatgptUsageCopy | null }
+  StudioImageOverlaysProps & {
+    providerId: string;
+    chatgptUsage?: ChatgptUsageCopy | null;
+    providerDomain?: ProviderDomain | null;
+    onOpenSettings?: () => void;
+  }
 > = ({
   providerId,
   chatgptUsage = null,
+  providerDomain = null,
+  onOpenSettings,
   modalImage,
   imagesWithConfig,
   activeGenerationConfig,
   closeModal,
   handleDelete,
+  handleRestore,
+  handlePurge,
   handleGenerate,
   handleAddToContext,
   handleEditImage,
@@ -129,11 +175,30 @@ export const StudioImageOverlays: React.FC<
           activeGenerationConfig={activeGenerationConfig}
           onClose={closeModal}
           onDelete={handleDelete}
-          describeVariation={(config) => describeVariation(config, providerId, chatgptUsage)}
+          onRestore={handleRestore}
+          onPurge={handlePurge}
+          planVariation={(config) => ({
+            summary: describeVariation(config, providerId, chatgptUsage),
+            provider: providerBrandChipLabel(providerId),
+            blocked: variationBlock(providerId, providerDomain, chatgptUsage),
+          })}
+          onOpenSettings={
+            onOpenSettings
+              ? () => {
+                  closeModal();
+                  onOpenSettings();
+                }
+              : undefined
+          }
           onRegenerate={(config) => {
             const issue = getCatalogRegenerateIssue(config);
             if (issue) {
               addToast(issue, 'info');
+              return;
+            }
+            const blocked = variationBlock(providerId, providerDomain, chatgptUsage);
+            if (blocked) {
+              addToast(t('viewer.variationBlocked', { reason: blocked }), 'info');
               return;
             }
             // Hold the job in the browser first: once queued, a free worker can start it at once.

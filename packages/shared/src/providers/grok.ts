@@ -20,4 +20,19 @@ export const grokProviderManifest = defineProviderManifest({
     missingDetail: 'Sign in with xAI in Studio Settings, set XAI_API_KEY, or install Grok Build.',
   },
   order: 2,
+  ui: {
+    settings: {
+      kind: 'fields',
+      fields: {
+        model: { source: 'runtime', defaultFrom: 'cli' },
+        reasoning: [
+          { value: 'low', label: 'Low' },
+          { value: 'medium', label: 'Medium' },
+          { value: 'high', label: 'High' },
+        ],
+        serviceTier: null,
+      },
+    },
+    composer: 'grok',
+  },
 });

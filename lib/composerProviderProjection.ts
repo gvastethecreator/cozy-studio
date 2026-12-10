@@ -59,16 +59,12 @@ import {
   type ComposerControlId,
 } from '../packages/shared/src/providerCapabilities';
 import type { ProviderReadiness } from './providerReadiness';
+import type { ProviderComposerKind } from '../packages/shared/src/providers/manifest';
+import { getProviderManifest } from '../packages/shared/src/providers/registry';
 
 const EMPTY_CODEX_MODELS: CodexModel[] = [];
 
-export type ComposerProviderKind =
-  | 'codex'
-  | 'chatgpt'
-  | 'grok'
-  | 'google'
-  | 'antigravity'
-  | 'other';
+export type ComposerProviderKind = ProviderComposerKind;
 
 const FALLBACK_FACTS = PROVIDER_FACTS.dry_run;
 
@@ -179,12 +175,7 @@ export interface ComposerProviderProjection {
 export function resolveComposerProviderKind(
   providerId: GenerationProviderId,
 ): ComposerProviderKind {
-  if (providerId === 'codex') return 'codex';
-  if (providerId === 'chatgpt') return 'chatgpt';
-  if (providerId === 'grok') return 'grok';
-  if (providerId === 'google') return 'google';
-  if (providerId === 'antigravity') return 'antigravity';
-  return 'other';
+  return getProviderManifest(providerId)?.ui.composer ?? 'other';
 }
 
 function buildCodexFallbackCatalogErrorMessage(catalog: CodexModelCatalogResponse | null) {

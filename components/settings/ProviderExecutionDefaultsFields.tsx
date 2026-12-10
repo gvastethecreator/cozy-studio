@@ -10,17 +10,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { ProviderDefaultSettings } from '../../packages/shared/src/studioSettings';
 import { useId } from 'react';
-import {
-  ANTIGRAVITY_REASONING_EFFORTS,
-  formatAntigravityModelLabel,
-} from '../../packages/shared/src/antigravityUsage';
+import { formatAntigravityModelLabel } from '../../packages/shared/src/antigravityUsage';
 import {
   DEFAULT_GOOGLE_IMAGE_MODEL,
   GOOGLE_IMAGE_MODEL_OPTIONS,
   GOOGLE_NANO_BANANA_3_MODEL,
   resolveGoogleImageModel,
 } from '../../packages/shared/src/googleImageContract';
-import { DIRECT_GIF_IMAGE_MODELS } from '../../packages/shared/src/openaiImageContract';
 import {
   CODEX_HTTP_CHAT_MODEL,
   CODEX_HTTP_IMAGE_DISPLAY_NAME,
@@ -29,6 +25,11 @@ import {
   CODEX_HTTP_REASONING,
   isCodexHttpImageModel,
 } from '../../packages/shared/src/codexExecutionContract';
+import {
+  GENERIC_DEFAULTS_FIELDS,
+  type ProviderDefaultsFields,
+} from '../../packages/shared/src/providers/manifest';
+import { getProviderManifest } from '../../packages/shared/src/providers/registry';
 
 function ChatGptExecutionDefaults({
   value,
@@ -229,28 +230,28 @@ function ProviderModelField({
   availableModels,
   availableModelOptions,
   providerDefaultModel,
-  isAgentCli,
+  field,
 }: {
   value: ProviderDefaultSettings;
   onChange: (patch: Partial<ProviderDefaultSettings>) => void;
   availableModels?: string[];
   availableModelOptions?: Array<{ id: string; label: string }>;
   providerDefaultModel?: string | null;
-  isAgentCli: boolean;
+  field: ProviderDefaultsFields['model'];
 }) {
   const suggestionsId = useId();
-  const isOpenAI = value.providerId === 'openai';
+  const isText = field.source === 'text';
+  const suggestions = field.suggestions ?? [];
   const modelOptions = availableModels ?? [];
   const labelById = new Map(
     (availableModelOptions ?? []).map((option) => [option.id, option.label]),
   );
   const labelFor = (modelId: string) =>
-    labelById.get(modelId) ??
-    (value.providerId === 'antigravity' ? formatAntigravityModelLabel(modelId) : modelId);
+    labelById.get(modelId) ?? (field.titleCaseIds ? formatAntigravityModelLabel(modelId) : modelId);
   const storedModel = value.model?.trim() || '';
   const unavailableModel = storedModel && !modelOptions.includes(storedModel);
-  const hasModels = !isOpenAI && modelOptions.length > 0;
-  const defaultSource = isAgentCli ? 'CLI' : 'Provider';
+  const hasModels = !isText && modelOptions.length > 0;
+  const defaultSource = field.defaultFrom === 'cli' ? 'CLI' : 'Provider';
   const defaultLabel = providerDefaultModel
     ? `${defaultSource} default (${labelFor(providerDefaultModel)})`
     : `${defaultSource} default`;
@@ -303,14 +304,14 @@ function ProviderModelField({
           <Input
             value={value.model ?? ''}
             onChange={(event) => onChange({ model: event.target.value.trim() || null })}
-            placeholder={isOpenAI ? defaultLabel : 'Provider default'}
-            list={isOpenAI ? suggestionsId : undefined}
+            placeholder={isText ? defaultLabel : 'Provider default'}
+            list={suggestions.length > 0 ? suggestionsId : undefined}
             aria-label="Provider default model"
             className=" min-w-0 w-full font-mono"
           />
-          {isOpenAI ? (
+          {suggestions.length > 0 ? (
             <datalist id={suggestionsId}>
-              {DIRECT_GIF_IMAGE_MODELS.map((model) => (
+              {suggestions.map((model) => (
                 <option key={model} value={model} />
               ))}
             </datalist>
@@ -343,9 +344,13 @@ export function ProviderExecutionDefaultsFields({
   availableModelOptions?: Array<{ id: string; label: string }>;
   providerDefaultModel?: string | null;
 }) {
-  if (value.providerId === 'chatgpt')
+  const panel = getProviderManifest(value.providerId)?.ui.settings ?? {
+    kind: 'fields',
+    fields: GENERIC_DEFAULTS_FIELDS,
+  };
+  if (panel.kind === 'chatgpt_http')
     return <ChatGptExecutionDefaults value={value} onChange={onChange} />;
-  if (value.providerId === 'google')
+  if (panel.kind === 'google_image')
     return (
       <GoogleExecutionDefaults
         value={value}
@@ -354,18 +359,9 @@ export function ProviderExecutionDefaultsFields({
       />
     );
 
-  const isAntigravity = value.providerId === 'antigravity';
-  const isAgentCli = value.providerId === 'grok' || isAntigravity;
-  const effortOptions = isAntigravity
-    ? ANTIGRAVITY_REASONING_EFFORTS.map((effort) => ({
-        value: effort,
-        label: effort === 'xhigh' ? 'XHigh' : effort.charAt(0).toUpperCase() + effort.slice(1),
-      }))
-    : [
-        { value: 'low', label: 'Low' },
-        { value: 'medium', label: 'Medium' },
-        { value: 'high', label: 'High' },
-      ];
+  const { fields } = panel;
+  const effortOptions = fields.reasoning;
+  const serviceTiers = fields.serviceTier;
 
   return (
     <div className="md:col-span-2 grid gap-(--space-3) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] p-(--space-4) md:grid-cols-3">
@@ -375,7 +371,7 @@ export function ProviderExecutionDefaultsFields({
         availableModels={availableModels}
         availableModelOptions={availableModelOptions}
         providerDefaultModel={providerDefaultModel}
-        isAgentCli={isAgentCli}
+        field={fields.model}
       />
       <Field className="flex min-w-0 flex-col gap-(--space-2)">
         <FieldLabel
@@ -384,7 +380,7 @@ export function ProviderExecutionDefaultsFields({
         >
           Reasoning
         </FieldLabel>
-        {isAgentCli ? (
+        {effortOptions ? (
           <Select<string>
             modal={false}
             value={String(value.reasoningEffort ?? '')}
@@ -418,7 +414,7 @@ export function ProviderExecutionDefaultsFields({
           />
         )}
       </Field>
-      {isAgentCli ? null : (
+      {serviceTiers ? (
         <Field className="flex min-w-0 flex-col gap-(--space-2)">
           <FieldLabel
             aria-label="Provider default service tier"
@@ -434,23 +430,22 @@ export function ProviderExecutionDefaultsFields({
                 serviceTier: nextValue === 'fast' || nextValue === 'flex' ? nextValue : null,
               })
             }
-            items={[
-              { value: String(''), label: 'Provider default' },
-              { value: String('fast'), label: 'Fast' },
-              { value: String('flex'), label: 'Flex' },
-            ]}
+            items={[{ value: String(''), label: 'Provider default' }, ...serviceTiers]}
           >
             <SelectTrigger aria-label="Provider default service tier" className=" min-w-0 w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={String('')}>Provider default</SelectItem>
-              <SelectItem value={String('fast')}>Fast</SelectItem>
-              <SelectItem value={String('flex')}>Flex</SelectItem>
+              {serviceTiers.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </Field>
-      )}
+      ) : null}
     </div>
   );
 }

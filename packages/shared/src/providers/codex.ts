@@ -1,5 +1,9 @@
 import { CODEX_HTTP_MAX_INPUT_IMAGES } from '../codexExecutionContract';
-import { defineProviderManifest, STUDIO_MAX_INPUT_IMAGES } from './manifest';
+import {
+  defineProviderManifest,
+  GENERIC_DEFAULTS_FIELDS,
+  STUDIO_MAX_INPUT_IMAGES,
+} from './manifest';
 
 export const codexProviderManifest = defineProviderManifest({
   id: 'codex',
@@ -18,4 +22,5 @@ export const codexProviderManifest = defineProviderManifest({
     missingDetail: 'Start Codex Product Runtime and sign in through Codex.',
   },
   order: 1,
+  ui: { settings: { kind: 'fields', fields: GENERIC_DEFAULTS_FIELDS }, composer: 'codex' },
 });

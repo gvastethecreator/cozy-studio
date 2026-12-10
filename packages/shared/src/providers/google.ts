@@ -31,4 +31,5 @@ export const googleProviderManifest = defineProviderManifest({
     missingDetail: 'Add a Gemini API key or connect Google Cloud OAuth in Studio Settings.',
   },
   order: 4,
+  ui: { settings: { kind: 'google_image' }, composer: 'google' },
 });

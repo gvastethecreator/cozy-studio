@@ -1,3 +1,4 @@
+import { ANTIGRAVITY_REASONING_EFFORTS } from '../antigravityUsage';
 import { defineProviderManifest } from './manifest';
 
 export const antigravityProviderManifest = defineProviderManifest({
@@ -18,4 +19,18 @@ export const antigravityProviderManifest = defineProviderManifest({
   },
   order: 3,
   reportsUsage: true,
+  ui: {
+    settings: {
+      kind: 'fields',
+      fields: {
+        model: { source: 'runtime', defaultFrom: 'cli', titleCaseIds: true },
+        reasoning: ANTIGRAVITY_REASONING_EFFORTS.map((effort) => ({
+          value: effort,
+          label: effort === 'xhigh' ? 'XHigh' : effort.charAt(0).toUpperCase() + effort.slice(1),
+        })),
+        serviceTier: null,
+      },
+    },
+    composer: 'antigravity',
+  },
 });

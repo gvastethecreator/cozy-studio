@@ -13,7 +13,7 @@ import {
 } from './outputSources';
 import { encodeResizedWebpFromBytes } from './imagePipeline';
 import { resolveThumbnailMaxEdge } from './libraryAssetVariants';
-import { readComfyConnection, updateComfyManualSettings } from './comfyConnection';
+import { readComfyConnection, updateComfyManualSettings } from './providers/comfy/comfyConnection';
 import type { StudioSettingsStorage } from './studioSettingsStore';
 import type { registerCatalogImage } from './catalog';
 import type { publishEvent } from './events';

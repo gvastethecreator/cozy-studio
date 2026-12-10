@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { basename, extname } from 'node:path';
 import { createFalClient } from '@fal-ai/client';
 import { Effect } from 'effect';
-import { providerOperation, providerPromise } from './providerEffect';
-import type { ProviderAssetInputRef } from './externalProviderInputs';
+import { providerOperation, providerPromise } from '../providerEffect';
+import type { ProviderAssetInputRef } from '../externalProviderInputs';
 import type { FalAssetUploadLocalFile } from './falAssetInputs';
 
 type ReadLocalFile = (path: string) => Uint8Array;

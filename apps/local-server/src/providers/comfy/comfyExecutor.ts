@@ -1,22 +1,21 @@
 import { Effect, Exit, Result } from 'effect';
-import { providerOperation } from './providerEffect';
+import { providerOperation } from '../providerEffect';
 import { readFileSync } from 'node:fs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { type ProviderSleep } from './providerEffect';
-import type { ComfyRemoteExecution } from '../../../../packages/shared/src';
-import { resolveLibraryPath } from '../library';
+import { type ProviderSleep } from '../providerEffect';
+import type { ComfyRemoteExecution } from '../../../../../packages/shared/src';
+import { resolveLibraryPath } from '../../library';
 
-import type { ExternalProviderExecutor } from './externalProvider';
-import type { ComfyWorkflowCompiledInput } from './externalProviderInputs';
+import type { ExternalProviderExecutor } from '../externalProvider';
+import type { ComfyWorkflowCompiledInput } from '../externalProviderInputs';
 import {
   isRecord,
   storeHostedImageResult,
   type ExternalProviderFetch,
   type ExternalProviderFileDependencies,
-} from './externalProviderResults';
-import { DEFAULT_COMFY_MODEL } from './providerExecutionDefaults';
-import { ProviderExecutionUncertainError, createAbortWorkerError } from '../workerErrors';
+} from '../externalProviderResults';
+import { ProviderExecutionUncertainError, createAbortWorkerError } from '../../workerErrors';
 import {
   comfyEndpoint,
   readComfyJson,
@@ -24,6 +23,9 @@ import {
   resolveComfyRuntime,
   validateComfyWorkflow,
 } from './comfyRuntime';
+
+/** Comfy jobs record the template as their model. */
+export const DEFAULT_COMFY_MODEL = 'workflow-template';
 
 type ReadTemplateFile = (filePath: string) => string;
 

@@ -1,11 +1,11 @@
 import { Effect } from 'effect';
-import { providerSync } from './providerEffect';
+import { providerSync } from '../providerEffect';
 import { describe, expect, it } from 'vitest';
 
-import { createGenerationTaskSpec } from '../../../../packages/shared/src';
-import { compileFalImageApiInput } from './externalProviderInputs';
+import { createGenerationTaskSpec } from '../../../../../packages/shared/src';
+import { compileFalImageApiInput } from '../externalProviderInputs';
 import { createFalImageExecutor } from './falExecutor';
-import { getExternalProviderRuntimePreflight } from './runtimeConfig';
+import { getExternalProviderRuntimePreflight } from '../runtimeConfig';
 
 function inputToUrl(input: string | URL | Request) {
   if (typeof input === 'string') return input;

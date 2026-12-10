@@ -1,5 +1,5 @@
 import { Effect } from 'effect';
-import { providerSync } from './providerEffect';
+import { providerSync } from '../providerEffect';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
@@ -8,12 +8,12 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   createGenerationTaskSpec,
   type ComfyRemoteExecution,
-} from '../../../../packages/shared/src';
-import { compileComfyWorkflowInput } from './externalProviderInputs';
-import type { ExternalProviderFetch } from './externalProviderResults';
+} from '../../../../../packages/shared/src';
+import { compileComfyWorkflowInput } from '../externalProviderInputs';
+import type { ExternalProviderFetch } from '../externalProviderResults';
 import { createComfyWorkflowExecutor } from './comfyExecutor';
-import type { GenerationProviderJob } from './types';
-import { ProviderExecutionUncertainError } from '../workerErrors';
+import type { GenerationProviderJob } from '../types';
+import { ProviderExecutionUncertainError } from '../../workerErrors';
 
 function jsonResponse(value: unknown, ok = true, status = ok ? 200 : 500) {
   return {

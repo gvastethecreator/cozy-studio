@@ -1,4 +1,5 @@
 import type {
+  BuiltInGenerationProvider,
   CodexRuntimeDoctorReport,
   GenerationProviderId,
   GenerationProviderRuntimePreflight,
@@ -16,7 +17,6 @@ import {
   GOOGLE_IMAGE_MODELS,
 } from '../../../../packages/shared/src/googleImageContract';
 import { readCodexRuntimeDoctor } from '../codexRuntimeDoctor';
-import { DEFAULT_OPENAI_IMAGE_MODEL } from '../../../../packages/shared/src/openaiImageContract';
 import {
   readAntigravityRuntimeDoctor,
   type AntigravityRuntimeDoctorReport,
@@ -30,66 +30,36 @@ import {
 import { getSubscriptionAuthStore } from '../auth/store';
 import { readGoogleOAuthConfig } from '../auth/googleOAuthConfig';
 import { readStoredGoogleCredentialsSafe } from '../auth/googleCredentials';
+import type { ProviderEnvRuntime } from './adapter';
+import { getProviderAdapter, listProviderAdapters } from './registry';
 
-export type ExternalExecutableProviderId =
-  | 'chatgpt'
-  | 'grok'
-  | 'google'
-  | 'antigravity'
-  | 'fal'
-  | 'openai'
-  | 'replicate'
-  | 'comfy';
+/** Providers that run on the external worker runtime (every built-in except Codex and dry run). */
+export type ExternalExecutableProviderId = Exclude<BuiltInGenerationProvider, 'codex' | 'dry_run'>;
 
-interface ExternalProviderRuntimeDefinition {
+interface ExternalProviderRuntimeDefinition extends ProviderEnvRuntime {
   providerId: ExternalExecutableProviderId;
   runtimeKind: ProviderRuntimeKind;
-  secretEnvNames: readonly string[];
-  localRuntimeEnvNames: readonly string[];
-  requiredConfigEnvNames?: readonly string[];
 }
 
-const EXTERNAL_PROVIDER_RUNTIMES: ExternalProviderRuntimeDefinition[] = [
-  {
-    providerId: 'fal',
-    runtimeKind: 'hosted_api',
-    secretEnvNames: ['FAL_KEY', 'FAL_API_KEY'],
-    localRuntimeEnvNames: [],
-  },
-  {
-    providerId: 'openai',
-    runtimeKind: 'hosted_api',
-    secretEnvNames: ['OPENAI_API_KEY'],
-    localRuntimeEnvNames: [],
-  },
-  {
-    providerId: 'replicate',
-    runtimeKind: 'hosted_api',
-    secretEnvNames: ['REPLICATE_API_TOKEN'],
-    localRuntimeEnvNames: [],
-  },
-  {
-    providerId: 'comfy',
-    runtimeKind: 'local_workflow',
-    secretEnvNames: [],
-    localRuntimeEnvNames: ['COMFY_API_URL', 'COMFYUI_API_URL'],
-    requiredConfigEnvNames: ['COMFY_WORKFLOW_TEMPLATE_PATH'],
-  },
-];
+/** Env-only readiness of the adapters that declare it, in registry order. */
+function listEnvProviderRuntimes(): ExternalProviderRuntimeDefinition[] {
+  return listProviderAdapters().flatMap((adapter) =>
+    adapter.envRuntime && isExternalExecutableProviderId(adapter.manifest.id)
+      ? [
+          {
+            providerId: adapter.manifest.id,
+            runtimeKind: adapter.manifest.runtimeKind,
+            ...adapter.envRuntime,
+          },
+        ]
+      : [],
+  );
+}
 
 export function isExternalExecutableProviderId(
   providerId: GenerationProviderId | null | undefined,
 ): providerId is ExternalExecutableProviderId {
-  return (
-    providerId === 'chatgpt' ||
-    providerId === 'grok' ||
-    providerId === 'google' ||
-    providerId === 'antigravity' ||
-    providerId === 'fal' ||
-    providerId === 'openai' ||
-    providerId === 'replicate' ||
-    providerId === 'comfy'
-  );
+  return getProviderAdapter(providerId)?.workerTarget === 'external';
 }
 
 export type ProviderRuntimePreflight = GenerationProviderRuntimePreflight & {
@@ -161,9 +131,7 @@ function createPreflight(
 
   return {
     providerId: definition.providerId,
-    ...(definition.providerId === 'openai'
-      ? { defaultModel: env.OPENAI_IMAGE_MODEL?.trim() || DEFAULT_OPENAI_IMAGE_MODEL }
-      : {}),
+    ...(definition.defaultModel ? { defaultModel: definition.defaultModel(env) } : {}),
     runtimeKind: definition.runtimeKind,
     secretState,
     secretSource,
@@ -183,7 +151,7 @@ export function readExternalProviderRuntimePreflights(
 ) {
   return [
     createGoogleRuntimePreflight(env),
-    ...EXTERNAL_PROVIDER_RUNTIMES.map((definition) => createPreflight(definition, env)),
+    ...listEnvProviderRuntimes().map((definition) => createPreflight(definition, env)),
   ];
 }
 

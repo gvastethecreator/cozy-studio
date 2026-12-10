@@ -5,9 +5,9 @@ import path from 'node:path';
 import type {
   ComfyInstallCandidate,
   ComfyManualFolderProblem,
-} from '../../../packages/shared/src/outputSources';
-import { isPathInside } from './pathContainment';
-import { isAbsolutePlatformPath } from './platformHome';
+} from '../../../../../packages/shared/src/outputSources';
+import { isPathInside } from '../../pathContainment';
+import { isAbsolutePlatformPath } from '../../platformHome';
 
 /** ComfyUI's own default `--port` (comfy/cli_args.py); Comfy Desktop starts builds on it too. */
 const COMFY_DEFAULT_PORT = 8188;

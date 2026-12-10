@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
-import { providerOperation, type ProviderEffect } from './providerEffect';
-import type { ProviderAssetInputRef } from './externalProviderInputs';
+import { providerOperation, type ProviderEffect } from '../providerEffect';
+import type { ProviderAssetInputRef } from '../externalProviderInputs';
 
 export interface FalAssetRequestFields {
   image_url?: string;

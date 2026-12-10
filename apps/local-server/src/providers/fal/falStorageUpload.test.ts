@@ -1,7 +1,7 @@
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 
-import type { ProviderAssetInputRef } from './externalProviderInputs';
+import type { ProviderAssetInputRef } from '../externalProviderInputs';
 import { createFalLocalAssetUploader } from './falStorageUpload';
 
 function asset(overrides: Partial<ProviderAssetInputRef>): ProviderAssetInputRef {

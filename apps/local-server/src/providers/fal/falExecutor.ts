@@ -4,17 +4,17 @@ import {
   providerBody,
   type ProviderEffect,
   type ProviderSleep,
-} from './providerEffect';
+} from '../providerEffect';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import type { GenerationTaskKind } from '../../../../packages/shared/src';
-import type { TurnResult } from '../codex/turn';
-import { resolveLibraryPath } from '../library';
+import type { GenerationTaskKind } from '../../../../../packages/shared/src';
+import type { TurnResult } from '../../codex/turn';
+import { resolveLibraryPath } from '../../library';
 import type {
   ExternalProviderExecutionContext,
   ExternalProviderExecutor,
-} from './externalProvider';
+} from '../externalProvider';
 import { createFalAssetRequestFields, type FalAssetUploadLocalFile } from './falAssetInputs';
-import type { HostedImageApiCompiledPayload } from './externalProviderInputs';
+import type { HostedImageApiCompiledPayload } from '../externalProviderInputs';
 import {
   fetchExternalProviderWithRetry,
   findFirstHostedImageUrl,
@@ -22,9 +22,10 @@ import {
   responseSnippet,
   storeHostedImageResult,
   type ExternalProviderFetch,
-} from './externalProviderResults';
+} from '../externalProviderResults';
 import { createFalLocalAssetUploader } from './falStorageUpload';
-import { DEFAULT_FAL_IMAGE_MODEL } from './providerExecutionDefaults';
+/** Model used when neither the job nor `FAL_MODEL` names one. */
+export const DEFAULT_FAL_IMAGE_MODEL = 'fal-ai/flux/schnell';
 
 export interface FalImageExecutorDependencies {
   env?: Record<string, string | undefined>;

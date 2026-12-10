@@ -1,9 +1,9 @@
 import { Effect } from 'effect';
-import { providerSync } from './providerEffect';
+import { providerSync } from '../providerEffect';
 import { describe, expect, it } from 'vitest';
 
 import { createFalAssetRequestFields } from './falAssetInputs';
-import type { ProviderAssetInputRef } from './externalProviderInputs';
+import type { ProviderAssetInputRef } from '../externalProviderInputs';
 
 function asset(overrides: Partial<ProviderAssetInputRef>): ProviderAssetInputRef {
   return {

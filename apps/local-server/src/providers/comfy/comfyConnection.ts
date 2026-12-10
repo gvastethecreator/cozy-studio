@@ -5,7 +5,7 @@ import type {
   ComfyManualSettings,
   ComfyManualSettingsProblem,
   UpdateComfyManualSettingsInput,
-} from '../../../packages/shared/src/outputSources';
+} from '../../../../../packages/shared/src/outputSources';
 import {
   comfyProbeUrls,
   detectComfyInstalls,
@@ -13,7 +13,7 @@ import {
   normalizeComfyServerUrl,
   probeComfyServer,
 } from './comfyInstallDetection';
-import type { StudioSettingsStorage } from './studioSettingsStore';
+import type { StudioSettingsStorage } from '../../studioSettingsStore';
 
 export const COMFY_MANUAL_SETTINGS_KEY = 'comfy_manual_settings';
 

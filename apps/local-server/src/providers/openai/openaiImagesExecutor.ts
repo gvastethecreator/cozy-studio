@@ -4,24 +4,26 @@ import {
   providerBody,
   type ProviderEffect,
   type ProviderSleep,
-} from './providerEffect';
+} from '../providerEffect';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import type { TurnResult } from '../codex/turn';
-import { resolveLibraryPath } from '../library';
+import type { TurnResult } from '../../codex/turn';
+import { resolveLibraryPath } from '../../library';
 import type {
   ExternalProviderExecutionContext,
   ExternalProviderExecutor,
-} from './externalProvider';
-import type { HostedImageApiCompiledPayload } from './externalProviderInputs';
+} from '../externalProvider';
+import type { HostedImageApiCompiledPayload } from '../externalProviderInputs';
 import {
   fetchExternalProviderWithRetry,
   isRecord,
   responseSnippet,
   storeInlineImageResult,
   type ExternalProviderFetch,
-} from './externalProviderResults';
-import { DEFAULT_OPENAI_IMAGE_MODEL } from './providerExecutionDefaults';
-import { collectDirectGifJobIssues } from '../../../../packages/shared/src/openaiImageContract';
+} from '../externalProviderResults';
+import {
+  collectDirectGifJobIssues,
+  DEFAULT_OPENAI_IMAGE_MODEL,
+} from '../../../../../packages/shared/src/openaiImageContract';
 
 export interface OpenaiImagesExecutorDependencies {
   env?: Record<string, string | undefined>;

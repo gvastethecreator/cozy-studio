@@ -3,6 +3,7 @@ import {
   type GenerationTaskKind,
 } from '../../../packages/shared/src/generationContracts';
 import type { Job } from '../../../packages/shared/src/types';
+import { getProviderAdapter } from './providers/registry';
 
 export type WorkerRuntimeTarget = 'dry_run' | 'codex' | 'external';
 
@@ -22,25 +23,14 @@ export function resolveWorkerRuntimeTarget(
 ): WorkerRuntimeTarget | null {
   const providerId = job.providerId ?? job.sourceSpec?.providerId ?? null;
 
-  if (job.kind === 'dry_run' || providerId === 'dry_run') {
+  if (job.kind === 'dry_run') {
     return 'dry_run';
   }
 
-  if (
-    providerId === 'chatgpt' ||
-    providerId === 'grok' ||
-    providerId === 'google' ||
-    providerId === 'antigravity' ||
-    providerId === 'fal' ||
-    providerId === 'openai' ||
-    providerId === 'replicate' ||
-    providerId === 'comfy'
-  ) {
-    return 'external';
-  }
-
-  if (providerId && providerId !== 'codex') {
-    return null;
+  if (providerId) {
+    const adapter = getProviderAdapter(providerId);
+    if (!adapter) return null;
+    if (adapter.workerTarget !== 'codex') return adapter.workerTarget;
   }
 
   if (job.kind === 'codex_imagegen') {

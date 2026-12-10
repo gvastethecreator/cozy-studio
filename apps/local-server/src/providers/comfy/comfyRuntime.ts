@@ -1,7 +1,7 @@
 import { Effect } from 'effect';
-import { providerOperation, providerFetch, providerBody, providerTimeout } from './providerEffect';
+import { providerOperation, providerFetch, providerBody, providerTimeout } from '../providerEffect';
 import { createHash } from 'node:crypto';
-import { isRecord, type ExternalProviderFetch } from './externalProviderResults';
+import { isRecord, type ExternalProviderFetch } from '../externalProviderResults';
 
 export function resolveComfyRuntime(env: Record<string, string | undefined>) {
   const configured = env.COMFY_API_URL?.trim() || env.COMFYUI_API_URL?.trim();

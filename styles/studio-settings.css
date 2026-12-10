@@ -5,7 +5,7 @@
   --wbp-pad: 16px;
   display: flex;
   flex-direction: column;
-  width: min(100%, 1240px);
+  width: min(100%, 1200px);
   height: min(900px, calc(100dvh - 32px));
   max-height: calc(100dvh - 32px);
   overflow: hidden;
@@ -671,8 +671,8 @@
   border-radius: var(--wb-radius);
 }
 .settings-output-preview output {
-  font-family: monospace;
-  font-size: 12px;
+  font-family: var(--wb-mono, monospace);
+  font-size: var(--type-xs);
   overflow-wrap: anywhere;
 }
 
@@ -692,8 +692,8 @@
 }
 .studio-help-guide li p {
   margin-top: 6px;
-  font-size: 13px;
-  line-height: 1.7;
+  font-size: var(--type-sm);
+  line-height: 1.65;
   color: var(--wb-muted);
 }
 
@@ -715,7 +715,7 @@
   cursor: pointer;
 }
 .settings-provider-option > span:last-child {
-  font-size: 13px;
+  font-size: var(--type-sm);
   overflow-wrap: anywhere;
 }
 .settings-provider-option[data-selected='true'] {
@@ -765,17 +765,17 @@
   display: grid;
   min-width: 0;
   gap: 2px;
-  font-size: 12px;
+  font-size: var(--type-xs);
   font-weight: 600;
   color: var(--wb-ink);
 }
 .settings-provider-account-title span {
-  font-size: 14px;
+  font-size: var(--wb-font-size);
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
 .settings-provider-account-title small {
-  font-size: 12px;
+  font-size: var(--type-xs);
   font-weight: 400;
   color: var(--wb-muted);
 }
@@ -784,7 +784,7 @@
 .settings-provider-details,
 .settings-account-note {
   margin-top: 10px;
-  font-size: 13px;
+  font-size: var(--type-sm);
   line-height: 1.5;
   color: var(--wb-muted);
 }
@@ -804,7 +804,7 @@
   margin-top: 8px;
 }
 .settings-provider-defaults summary {
-  font-size: 12px;
+  font-size: var(--type-sm);
   font-weight: 500;
 }
 .settings-provider-defaults summary span {
@@ -835,7 +835,7 @@
   display: grid;
   min-width: 0;
   gap: 4px;
-  font-size: 13px;
+  font-size: var(--type-sm);
 }
 .settings-account-label {
   color: var(--wb-muted);
@@ -850,7 +850,7 @@
 }
 .settings-account-auth-row > button {
   min-height: var(--wb-control-height);
-  font-size: 13px;
+  font-size: var(--type-sm);
   flex-shrink: 0;
 }
 .settings-account-auth[data-compact='true'] {
@@ -891,23 +891,23 @@
   gap: 8px;
 }
 .settings-google-meta {
-  font-size: 12px;
+  font-size: var(--type-xs);
   line-height: 1.45;
   color: var(--wb-muted);
   overflow-wrap: anywhere;
 }
 .settings-google-hint {
-  font-size: 12px;
+  font-size: var(--type-xs);
   line-height: 1.45;
   color: var(--wb-muted);
 }
 .settings-google-status {
-  font-size: 12px;
+  font-size: var(--type-xs);
   line-height: 1.45;
   color: var(--wb-success);
 }
 .settings-field-error {
-  font-size: 12px;
+  font-size: var(--type-xs);
   line-height: 1.45;
   color: var(--wb-danger);
 }
@@ -923,7 +923,7 @@
   gap: 8px;
 }
 .settings-google-field-label {
-  font-size: 12px;
+  font-size: var(--type-xs);
   font-weight: var(--app-font-weight);
   color: var(--wb-ink);
 }
@@ -931,7 +931,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
+  font-size: var(--type-xs);
   font-weight: 500;
   color: var(--wb-accent);
   text-decoration: underline;
@@ -947,7 +947,7 @@
   width: 100%;
   min-width: 0;
   font-family: var(--wb-font-mono, monospace);
-  font-size: 12px;
+  font-size: var(--type-xs);
 }
 .settings-google-input:is(:user-invalid, [aria-invalid='true']) {
   border-color: var(--wb-danger);
@@ -962,7 +962,7 @@
   margin-top: 4px;
   padding-top: 8px;
   border-top: var(--wb-border-width) solid var(--wb-line);
-  font-size: 12px;
+  font-size: var(--type-xs);
   color: var(--wb-muted);
 }
 .settings-provider-advanced summary {
@@ -986,4 +986,51 @@
 }
 .settings-provider-credit-policy strong {
   display: inline;
+}
+
+/* Didactic Maintenance guides and diagnostic prompts */
+.settings-maintenance-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border: var(--wb-border-width) solid color-mix(in oklab, var(--wb-success) 30%, var(--wb-line));
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--wb-success) 10%, transparent);
+  color: var(--wb-success);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.settings-maintenance-guide {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: var(--type-xs);
+  line-height: 1.5;
+}
+.settings-maintenance-guide > div {
+  display: grid;
+  gap: 2px;
+}
+.settings-maintenance-guide dt {
+  font-weight: 600;
+  color: var(--wb-ink);
+}
+.settings-maintenance-guide dd {
+  margin: 0;
+  color: var(--wb-muted);
+}
+.settings-diagnostic-prompt-code {
+  margin: 6px 0 0;
+  padding: 10px 12px;
+  border: var(--wb-border-width) solid var(--wb-line);
+  border-radius: var(--wb-radius);
+  background: var(--wb-panel);
+  color: var(--wb-ink);
+  font-family: var(--wb-mono, monospace);
+  font-size: var(--type-xs);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

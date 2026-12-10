@@ -15,6 +15,7 @@ import type {
 import { ConfirmationModal } from '../ConfirmationModal';
 import { formatDateTime, t, useT } from '../../lib/i18n';
 import { useRepositoryUpdateStatus } from '../../hooks/useRepositoryUpdateStatus';
+import { SettingsInfo } from './SettingsLayout';
 
 function useRepositoryUpdates() {
   const store = useRepositoryUpdateStatus();
@@ -163,9 +164,15 @@ export function SettingsUpdatesPanel({
   return (
     <section className="settings-form-stack" aria-label="Studio updates">
       <Field className="settings-form-stack">
-        <FieldLabel aria-label={t('updates.channel')} className="block min-w-0">
-          {t('updates.channel')}
-        </FieldLabel>
+        <div className="flex items-center gap-1.5">
+          <FieldLabel aria-label={t('updates.channel')} className="block min-w-0">
+            {t('updates.channel')}
+          </FieldLabel>
+          <SettingsInfo
+            text={t(status?.source === 'release' ? 'updates.portable' : 'updates.git')}
+            label={t('updates.channel')}
+          />
+        </div>
         <Select<string>
           modal={false}
           value={String(status?.source === 'release' ? 'releases' : channel)}
@@ -187,9 +194,6 @@ export function SettingsUpdatesPanel({
           </SelectContent>
         </Select>
       </Field>
-      <p className="studio-muted text-xs">
-        {t(status?.source === 'release' ? 'updates.portable' : 'updates.git')}
-      </p>
       <p className="studio-muted text-sm" role="status">
         {updateStatusText(status, busy)}
       </p>
@@ -201,7 +205,7 @@ export function SettingsUpdatesPanel({
           disabled={controlsDisabled || status?.phase === 'checking'}
           aria-label="Check for updates"
           onClick={() => void check()}
-          className=" px-4 "
+          className="px-4"
         >
           Check for updates
         </Button>
@@ -210,7 +214,6 @@ export function SettingsUpdatesPanel({
           type="button"
           disabled={controlsDisabled || !status?.canUpdate}
           onClick={() => status && setConfirmation({ action: 'update', status })}
-          className=" "
         >
           Update and restart
         </Button>
@@ -219,7 +222,7 @@ export function SettingsUpdatesPanel({
           type="button"
           disabled={controlsDisabled || !status?.canRestart}
           onClick={() => status && setConfirmation({ action: 'restart', status })}
-          className=" px-4 "
+          className="px-4"
         >
           Restart Studio
         </Button>

@@ -10,6 +10,7 @@ import {
   saveGoogleCredentials,
 } from '../../services/studio-api/auth';
 import { createStudioEventStream } from '../../services/studioEventSource';
+import { SettingsInfo } from './SettingsLayout';
 import { SubscriptionAuthControls } from './SubscriptionAuthControls';
 
 const AI_STUDIO_KEY_URL = 'https://aistudio.google.com/apikey';
@@ -218,7 +219,15 @@ export function GoogleProviderAuthControls({
     <div className="settings-account-auth settings-google-auth">
       <div className="settings-google-key-header">
         <div className="settings-account-identity">
-          <span className="settings-account-label">Gemini API key</span>
+          <span className="flex items-center gap-1 settings-account-label">
+            Gemini API key
+            {!isLoading && credentials?.apiKeySource === 'env' ? (
+              <SettingsInfo
+                text={`Loaded from your environment. Update or unset ${credentials.apiKeyEnvName ?? 'GEMINI_API_KEY'} to change it.`}
+                label="Gemini API key"
+              />
+            ) : null}
+          </span>
           <GoogleApiKeyMeta isLoading={isLoading} credentials={credentials} />
         </div>
         {!isLoading && credentials?.apiKeySource === 'store' && !editingApiKey ? (
@@ -250,13 +259,6 @@ export function GoogleProviderAuthControls({
           </div>
         ) : null}
       </div>
-
-      {!isLoading && credentials?.apiKeySource === 'env' ? (
-        <p className="settings-google-hint">
-          Loaded from your environment. Update or unset{' '}
-          {credentials.apiKeyEnvName ?? 'GEMINI_API_KEY'} to change it.
-        </p>
-      ) : null}
 
       {showApiKeyForm ? (
         <GoogleApiKeyForm
@@ -393,9 +395,15 @@ function GoogleApiKeyForm({
   return (
     <form className="settings-google-form" noValidate onSubmit={onSubmit}>
       <div className="settings-google-field-top">
-        <label htmlFor={apiKeyInputId} className="settings-google-field-label">
-          API key
-        </label>
+        <span className="flex items-center gap-1">
+          <label htmlFor={apiKeyInputId} className="settings-google-field-label">
+            API key
+          </label>
+          <SettingsInfo
+            text="Saved privately on this machine and verified before saving."
+            label="API key"
+          />
+        </span>
         <a
           href={AI_STUDIO_KEY_URL}
           target="_blank"
@@ -421,7 +429,7 @@ function GoogleApiKeyForm({
           placeholder="AIza…"
           aria-invalid={Boolean(apiKeyValidationError) || undefined}
           aria-describedby={apiKeyValidationError ? apiKeyErrorId : apiKeyHintId}
-          className=" settings-google-input"
+          className="settings-google-input"
         />
         <Button
           variant="ghost"
@@ -434,15 +442,14 @@ function GoogleApiKeyForm({
           {showApiKey ? 'Hide' : 'Show'}
         </Button>
       </div>
+      <span id={apiKeyHintId} className="sr-only">
+        Saved privately on this machine and verified before saving.
+      </span>
       {apiKeyValidationError ? (
         <p id={apiKeyErrorId} className="settings-field-error">
           {apiKeyValidationError}
         </p>
-      ) : (
-        <p id={apiKeyHintId} className="settings-google-hint">
-          Saved privately on this machine and verified before saving.
-        </p>
-      )}
+      ) : null}
       <div className="settings-google-actions">
         <Button variant="default" type="submit" disabled={isBusy} className={controlPrimary}>
           {isSaving ? 'Verifying…' : 'Save & verify'}
@@ -513,15 +520,14 @@ function GoogleOAuthAdvancedSection({
   return (
     <details className="settings-provider-advanced">
       <summary>
-        Google Cloud OAuth (Advanced)
+        <span>Google Cloud OAuth (Advanced)</span>
         {credentials?.oauthConfigured ? <span> · Configured</span> : null}
+        <SettingsInfo
+          text="Optional. Sign in with a Google Cloud OAuth Desktop client and Cloud project instead of an AI Studio API key."
+          label="Google Cloud OAuth"
+        />
       </summary>
       <div className="settings-provider-advanced-body">
-        <p className="settings-google-hint">
-          Optional. Sign in with a Google Cloud OAuth Desktop client and Cloud project instead of an
-          AI Studio API key.
-        </p>
-
         {credentials?.oauthConfigured ? (
           <>
             <SubscriptionAuthControls
@@ -577,7 +583,7 @@ function GoogleOAuthAdvancedSection({
               placeholder="1234567890-abc.apps.googleusercontent.com"
               aria-invalid={Boolean(oauthClientError) || undefined}
               aria-describedby={oauthClientError ? oauthClientErrorId : undefined}
-              className=" settings-google-input"
+              className="settings-google-input"
             />
             {oauthClientError ? (
               <p id={oauthClientErrorId} className="settings-field-error">
@@ -601,7 +607,7 @@ function GoogleOAuthAdvancedSection({
               placeholder="my-gemini-project"
               aria-invalid={Boolean(cloudProjectError) || undefined}
               aria-describedby={cloudProjectError ? cloudProjectErrorId : undefined}
-              className=" settings-google-input"
+              className="settings-google-input"
             />
             {cloudProjectError ? (
               <p id={cloudProjectErrorId} className="settings-field-error">
@@ -622,7 +628,7 @@ function GoogleOAuthAdvancedSection({
               autoCorrect="off"
               autoCapitalize="none"
               placeholder="Optional for Desktop clients"
-              className=" settings-google-input"
+              className="settings-google-input"
             />
 
             <div className="settings-google-actions">

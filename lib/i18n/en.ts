@@ -1180,6 +1180,132 @@ export const en = {
     other: 'Queued {count} batch retry jobs.',
   },
   'jobs.batch.retryError': 'Unable to retry failed batch.',
+  // Batch E: Workspaces & Styles Settings sections + Didactic Maintenance
+  'settings.nav.workspaces': 'Workspaces',
+  'settings.nav.styles': 'Styles',
+  'settings.group.workspacesList': 'Your workspaces',
+  'settings.group.workspacesDefault': 'Default workspace & folders',
+  'settings.group.userStyles': 'My styles',
+  'settings.group.workspaceStyles': 'Workspace styles',
+  'settings.group.diagnostics': 'Agent diagnostic prompts',
+  'settings.row.workspacesList': 'Workspaces',
+  'settings.tip.workspacesList':
+    'Create, rename, customize color and emoji, switch, or delete workspaces.',
+  'settings.row.defaultWorkspace': 'Default workspace',
+  'settings.tip.defaultWorkspace':
+    'The built-in default workspace cannot be deleted, but you can rename it or customize its look.',
+  'settings.row.workspaceFolderLayout': 'Workspace output folders',
+  'settings.tip.workspaceFolderLayout':
+    'Controls whether each workspace saves new images in its own top folder under the output directory.',
+  'settings.row.userStyles': 'My styles',
+  'settings.tip.userStyles':
+    'Personal style presets saved in Studio. Create, edit, duplicate, or archive them here.',
+  'settings.row.workspaceStyles': 'Workspace styles',
+  'settings.tip.workspaceStyles':
+    'Link style packs or categories to each workspace as a shortcut. Linking never changes a draft or a generation.',
+  'settings.row.agentDiagnostics': 'Diagnostic prompts for agents',
+  'settings.tip.agentDiagnostics':
+    'Ready-made prompts for any agent connected to cozy-studio-mcp. Every prompt starts read-only and asks before any write.',
+  'settings.library.exportLegacySnapshot': 'Export legacy snapshot',
+  'settings.library.exportWorkspaceMetadata': 'Export workspace metadata',
+  'settings.workspaces.newPlaceholder': 'New workspace name…',
+  'settings.workspaces.create': 'New workspace',
+  'settings.workspaces.defaultBadge': 'Default',
+  'settings.workspaces.activeBadge': 'Active',
+  'settings.workspaces.switch': 'Open',
+  'settings.workspaces.edit': 'Edit',
+  'settings.workspaces.save': 'Save',
+  'settings.workspaces.cancel': 'Cancel',
+  'settings.workspaces.renameLabel': 'Rename workspace {name}',
+  'settings.workspaces.appearanceLabel': 'Customize color and emoji for {name}',
+  'settings.workspaces.folderEnabled': 'Workspace top folder is on ({path})',
+  'settings.workspaces.folderDisabled': 'All workspaces share the output folder ({path})',
+  'settings.workspaces.openFolderSettings': 'Output folder settings',
+  'settings.workspaces.defaultName': 'Outputs',
+  'settings.styles.newStyle': 'New style',
+  'settings.styles.loading': 'Loading styles…',
+  'settings.styles.emptyUserStyles':
+    'No personal styles yet. Create one to reuse your own visual DNA across workspaces.',
+  'settings.styles.edit': 'Edit',
+  'settings.styles.duplicate': 'Duplicate',
+  'settings.styles.archive': 'Archive',
+  'settings.styles.archiveTitle': 'Archive style "{name}"?',
+  'settings.styles.archiveDescription':
+    'This hides the style from Create and Styles. Existing Library images keep their metadata.',
+  'settings.styles.linkStyles': 'Link styles',
+  'settings.styles.linkedCount': { one: '{count} link', other: '{count} links' },
+  'settings.styles.noLinkedStyles': 'No styles linked',
+  'settings.styles.missingPacks': {
+    one: '{count} linked pack is not installed',
+    other: '{count} linked packs are not installed',
+  },
+  'settings.styles.noInstalledPacks':
+    'Install a style pack above before linking packs to a workspace.',
+  'settings.maintenance.labelChecks': 'Checks',
+  'settings.maintenance.labelWhen': 'When to use',
+  'settings.maintenance.labelSafety': 'Safety',
+  'settings.maintenance.safetyReadOnly': 'Read-only · Safe',
+  'settings.maintenance.safetyPreviewFirst': 'Preview first · Safe',
+  'settings.maintenance.safetyKeepsImages': 'Safe · Keeps images',
+  'settings.maintenance.auditChecks':
+    'Measures SQLite size, redundant inline payloads, missing thumbnails, and diagnostic log disk usage.',
+  'settings.maintenance.auditWhen':
+    'Run this first whenever the Library feels slow, storage grows unexpectedly, or before any repair.',
+  'settings.maintenance.auditSafety':
+    'Strictly read-only. Never modifies your database or image files.',
+  'settings.maintenance.compactChecks':
+    'Finds old job records storing large duplicate inline data that can be compacted safely.',
+  'settings.maintenance.compactWhen':
+    'Use after many generations if the audit shows large inline data or a bloated SQLite file.',
+  'settings.maintenance.compactSafety':
+    'Preview runs dry-run only. Applying requires confirmation and keeps all original images and metadata.',
+  'settings.maintenance.thumbnailsChecks':
+    'Scans the Image Catalog for entries whose preview thumbnail is missing or unreadable on disk.',
+  'settings.maintenance.thumbnailsWhen':
+    'Use when Library cards show blank previews or after importing or migrating older folders.',
+  'settings.maintenance.thumbnailsSafety':
+    'Preview counts missing items without writing. Apply regenerates previews from originals without altering them.',
+  'settings.maintenance.logsChecks':
+    'Counts older local tooling and diagnostic log files kept in the Studio Data Folder.',
+  'settings.maintenance.logsWhen':
+    'Use when diagnostic logs take unnecessary disk space after troubleshooting.',
+  'settings.maintenance.logsSafety':
+    'Keeps the 20 most recent logs per task. Never touches images, workspaces, or the database.',
+  'settings.maintenance.promptsCopy': 'Copy prompt',
+  'settings.maintenance.promptsCopied': 'Copied',
+  'settings.maintenance.promptsCopyFailed': 'Could not copy to clipboard.',
+  'settings.maintenance.promptsPreview': 'View prompt',
+  'settings.maintenance.promptsReadOnlyBadge': 'Read-only first · Asks before writes',
+  'settings.maintenance.prompt.missingImages.title': 'Images missing from Library',
+  'settings.maintenance.prompt.missingImages.summary':
+    'Checks workspaces, origin filters, Trash notices, recent jobs, and storage paths.',
+  'settings.maintenance.prompt.missingImages.text':
+    'Use the cozy-studio-mcp tools in read-only mode first to investigate why images seem missing from my Library. Call studio_status, studio_workspaces, studio_catalog (checking each workspace and origin filters), and studio_jobs / studio_job (for recent failed, cancelled, or needs_review jobs). Report where the images are (another workspace, Trash, a failed/review job, or a missing file on disk). Do not move, archive, delete, or modify anything without asking me first.',
+  'settings.maintenance.prompt.duplicates.title': 'Duplicate images',
+  'settings.maintenance.prompt.duplicates.summary':
+    'Finds repeated batches or duplicate candidates and guides a safe review.',
+  'settings.maintenance.prompt.duplicates.text':
+    'Use the cozy-studio-mcp tools in read-only mode first to check for duplicate images in my active workspace. Call studio_status, studio_workspaces, and studio_catalog to list repeated prompts, batches, or duplicate candidates with their ids, dimensions, and favorite/tag status. Recommend which copies to keep and explain how to review them safely in Settings > Maintenance > Duplicate images. Never delete, archive, or modify any images without my explicit confirmation.',
+  'settings.maintenance.prompt.brokenThumbnails.title': 'Broken or blank thumbnails',
+  'settings.maintenance.prompt.brokenThumbnails.summary':
+    'Checks missing thumbnail paths and previews a safe backfill plan.',
+  'settings.maintenance.prompt.brokenThumbnails.text':
+    'Use the cozy-studio-mcp tools in read-only mode first to diagnose broken or blank Library thumbnails. Call studio_status, studio_workspaces, and studio_catalog to identify entries missing thumbnailPath or source files. If you also have shell access in the Cozy Studio checkout, run read-only `bun run storage:audit` and dry-run `bun run storage:thumbnails:backfill` (without --write). Report the counts and any missing original files, and ask my confirmation before running any write or backfill command.',
+  'settings.maintenance.prompt.dbSchema.title': 'Database & schema check',
+  'settings.maintenance.prompt.dbSchema.summary':
+    'Verifies Studio health, SQLite state, and a read-only repair plan.',
+  'settings.maintenance.prompt.dbSchema.text':
+    'Use the cozy-studio-mcp tools in read-only mode first to verify Cozy Studio health and database status. Call studio_status and studio_settings to inspect health, notices, and unavailable checks. If you have shell access in the Studio checkout, run only read-only `bun run storage:audit` and `bun run scripts/studio-storage-maintenance.ts plan`. Never edit, move, or delete the SQLite database. Summarize any warnings or recommended repairs and ask before running any write step.',
+  'settings.maintenance.prompt.providerAuth.title': 'Provider sign-in issues',
+  'settings.maintenance.prompt.providerAuth.summary':
+    'Checks provider readiness, auth state, and recent failed jobs without exposing secrets.',
+  'settings.maintenance.prompt.providerAuth.text':
+    'Use the cozy-studio-mcp tools in read-only mode first to diagnose provider sign-in or readiness issues. Call studio_status, studio_providers, studio_onboarding, and studio_jobs (status: "failed") followed by studio_job (detail: true) on the latest failure. Never ask for, print, or log any API key or token value. Report which provider is signed out, expired, rate-limited, or missing setup, and tell me the exact step in Settings > Providers to fix it. Ask before changing any setting or retrying jobs.',
+  'settings.maintenance.prompt.slowLibrary.title': 'Slow Library',
+  'settings.maintenance.prompt.slowLibrary.summary':
+    'Inspects workspace sizes, inline database payloads, missing thumbnails, and logs.',
+  'settings.maintenance.prompt.slowLibrary.text':
+    'Use the cozy-studio-mcp tools in read-only mode first to diagnose why the Library feels slow. Call studio_status, studio_workspaces, and studio_catalog to review image counts per workspace and unorganized totals. If you have shell access in the Studio checkout, run read-only `bun run storage:audit` and dry-run `bun run storage:compact` (without --write) to check SQLite size, inline payloads, missing thumbnails, and diagnostic logs. Report the main bottlenecks and estimated dry-run savings, and ask before applying any compaction, backfill, or log pruning.',
 } as const;
 
 export type MessageKey = keyof typeof en;

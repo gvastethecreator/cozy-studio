@@ -115,15 +115,20 @@ function InstalledPacksSection({
         </p>
       ) : (
         <>
-          <p className="text-xs">
-            {formatCount(extensions.length, 'pack', 'packs')} ·{' '}
-            {formatCount(styleCount, 'style', 'styles')} included before deduplication
-          </p>
+          <div className="flex flex-wrap items-center gap-2 text-xs text-[color:var(--wb-muted)]">
+            <span>
+              {formatCount(extensions.length, 'pack', 'packs')} ·{' '}
+              {formatCount(styleCount, 'style', 'styles')} included before deduplication
+            </span>
+          </div>
           {localFolders.map((folder) => (
-            <p key={folder} className="text-xs studio-muted">
-              Read in place from <span className="font-mono break-all">{folder}</span>. Change or
-              remove these packs in that folder.
-            </p>
+            <div key={folder} className="flex items-center gap-1.5 text-xs studio-muted">
+              <span className="font-mono break-all">{folder}</span>
+              <SettingsInfo
+                text={`Read in place from ${folder}. Change or remove these packs in that folder.`}
+                label={folder}
+              />
+            </div>
           ))}
           {packs.length ? (
             <PackCoverGrid packs={packs} onOpen={onOpen} compact />
@@ -241,13 +246,14 @@ function PromptWizardDataFooter({ isEnabled }: { isEnabled: boolean }) {
           aria-label={t('promptWizard.settings.erase.confirmTitle')}
           className="grid gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-2.5"
         >
-          <div>
-            <p className="font-semibold text-[color:var(--wb-ink)]">
+          <div className="flex items-center gap-1.5">
+            <span className="font-semibold text-[color:var(--wb-ink)]">
               {t('promptWizard.settings.erase.confirmTitle')}
-            </p>
-            <p className="mt-0.5 text-[11px] text-[color:var(--wb-muted)]">
-              A backup copy is saved next to the library first.
-            </p>
+            </span>
+            <SettingsInfo
+              text="A backup copy is saved next to the library first."
+              label={t('promptWizard.settings.erase.confirmTitle')}
+            />
           </div>
           <div className="flex flex-wrap gap-2">
             <Button
@@ -388,10 +394,6 @@ function FeatureCard({
         />
       </div>
 
-      <p className="text-xs leading-relaxed text-[color:var(--wb-muted)]">
-        {workflowModule.description}
-      </p>
-
       {workflowModule.id === 'prompt-wizard' ? (
         <PromptWizardDataFooter isEnabled={enabled} />
       ) : null}
@@ -449,11 +451,15 @@ export function WorkflowModulesPanel() {
   return (
     <section className="grid gap-3.5" aria-label="Studio features and workflow modules">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs leading-relaxed text-[color:var(--wb-muted)]">
-          Discover, enable, or hide optional Studio features.{' '}
-          <span className="font-medium text-[color:var(--wb-ink)]">Create</span> and{' '}
-          <span className="font-medium text-[color:var(--wb-ink)]">Styles</span> stay active.
-        </p>
+        <div className="flex items-center gap-1.5 text-xs text-[color:var(--wb-muted)]">
+          <span>
+            {enabledCount} / {orderedModules.length} enabled
+          </span>
+          <SettingsInfo
+            text="Discover, enable, or hide optional Studio features. Create and Styles stay active."
+            label="Studio features and workflow modules"
+          />
+        </div>
         <div
           className="flex flex-wrap items-center gap-1.5"
           role="group"
@@ -562,7 +568,13 @@ function PrivateHubSection({ onChanged }: { onChanged: () => Promise<void> }) {
 
   return (
     <details className="settings-disclosure" open={hub?.configured || undefined}>
-      <summary aria-label="Private packs">Private packs</summary>
+      <summary aria-label="Private packs">
+        <span>Private packs</span>
+        <SettingsInfo
+          text="Have a link and password for a private pack hub? Enter both to see its packs here."
+          label="Private packs"
+        />
+      </summary>
       {hub?.configured ? (
         <div className="studio-list-row flex items-center justify-between gap-3 p-3">
           <span className="min-w-0 text-xs">
@@ -573,7 +585,7 @@ function PrivateHubSection({ onChanged }: { onChanged: () => Promise<void> }) {
             type="button"
             disabled={busy}
             onClick={() => void act(forgetExtensionHub)}
-            className=" px-3"
+            className="px-3"
           >
             Forget
           </Button>
@@ -586,11 +598,7 @@ function PrivateHubSection({ onChanged }: { onChanged: () => Promise<void> }) {
             void act(() => unlockExtensionHub(url, password));
           }}
         >
-          <p className="text-xs studio-muted">
-            Have a link and password for a private pack hub? Enter both to see its packs here.
-          </p>
           <Input
-            className=""
             type="url"
             inputMode="url"
             autoComplete="off"
@@ -601,7 +609,6 @@ function PrivateHubSection({ onChanged }: { onChanged: () => Promise<void> }) {
             required
           />
           <Input
-            className=""
             type="password"
             autoComplete="off"
             placeholder="Password"
@@ -614,7 +621,7 @@ function PrivateHubSection({ onChanged }: { onChanged: () => Promise<void> }) {
             variant="secondary"
             type="submit"
             disabled={busy}
-            className=" justify-self-start px-3"
+            className="justify-self-start px-3"
           >
             {busy ? 'Checking…' : 'Unlock'}
           </Button>
@@ -689,7 +696,7 @@ function RemotePackActions({
           onClick={() =>
             void run(extension.id, () => installExtension(source.id, extension.id, layers))
           }
-          className=" px-3"
+          className="px-3"
         >
           {busy ? 'Installing…' : extension.installedVersion ? 'Update' : 'Install'}
         </Button>
@@ -702,7 +709,7 @@ function RemotePackActions({
           onClick={() =>
             void run(extension.id, () => installExtension(source.id, extension.id, ['cards']))
           }
-          className=" px-3"
+          className="px-3"
         >
           {busy ? 'Downloading…' : `Add full cards (${formatBytes(cardsLayer.bytes)})`}
         </Button>
@@ -772,7 +779,7 @@ function BulkInstallControl({
             type="button"
             disabled={busyId !== null}
             onClick={() => void installAll()}
-            className=" px-3"
+            className="px-3"
           >
             Install all {count} ({formatBytes(bulkBytes)})
           </Button>
@@ -998,7 +1005,7 @@ export function SettingsExtensionsPanel() {
         type="button"
         disabled={busyId !== null}
         onClick={() => void run(openInstalled.id, () => removeExtension(openInstalled.id))}
-        className=" px-3"
+        className="px-3"
       >
         {busyId === openInstalled.id ? 'Removing…' : 'Remove'}
       </Button>
@@ -1099,14 +1106,8 @@ function ExtensionsHeaderBar({
 }) {
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[color:var(--wb-line)] pb-3">
-        <div className="grid gap-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs leading-relaxed text-[color:var(--wb-muted)]">
-              Packs add the styles you pick in Styles and Create. Open a pack to inspect or manage
-              its styles.
-            </span>
-          </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[color:var(--wb-line)] pb-3">
+        <div className="flex flex-wrap items-center gap-2">
           {installed ? (
             <div className="flex flex-wrap items-center gap-2 text-[11px]">
               <span className="inline-flex h-5 items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 font-medium text-[color:var(--wb-ink)]">
@@ -1122,13 +1123,17 @@ function ExtensionsHeaderBar({
               ) : null}
             </div>
           ) : null}
+          <SettingsInfo
+            text="Packs add the styles you pick in Styles and Create. Open a pack to inspect or manage its styles."
+            label="Style packs"
+          />
         </div>
         <Button
           variant="secondary"
           type="button"
           onClick={onRefresh}
           disabled={loading}
-          className=" flex items-center gap-2 px-3"
+          className="flex items-center gap-2 px-3"
         >
           {loading ? (
             <LoaderCircle size={13} className="animate-spin" />
@@ -1146,7 +1151,7 @@ function ExtensionsHeaderBar({
             variant="secondary"
             type="button"
             onClick={() => window.location.reload()}
-            className=" px-3"
+            className="px-3"
           >
             Reload now
           </Button>
@@ -1257,15 +1262,14 @@ function ExtensionsPackListSection({
           className="grid gap-2 border-t border-[color:var(--wb-line)] pt-4"
           aria-label="Get more packs"
         >
-          <div>
+          <div className="flex items-center gap-1.5">
             <h3 className="text-sm font-semibold">
               {section === 'updates' ? 'Pack updates' : 'Discover packs'}
             </h3>
-            <p className="mt-1 text-xs studio-muted">
-              Install packs published on GitHub or in a private hub. Studio checks each download
-              before it replaces the installed version.
-              {tokenConfigured ? ' A GitHub token is set for private sources.' : null}
-            </p>
+            <SettingsInfo
+              text={`Install packs published on GitHub or in a private hub. Studio checks each download before it replaces the installed version.${tokenConfigured ? ' A GitHub token is set for private sources.' : ''}`}
+              label={section === 'updates' ? 'Pack updates' : 'Discover packs'}
+            />
           </div>
 
           <BulkInstallControl

@@ -59,11 +59,7 @@ export function SettingsGeneralPanel({
                 .filter((item) => item != null && typeof item === 'object'),
             ]}
           >
-            <SelectTrigger
-              className=""
-              aria-label={t('settings.language.label')}
-              lang={value.language}
-            >
+            <SelectTrigger aria-label={t('settings.language.label')} lang={value.language}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -115,7 +111,7 @@ export function SettingsGeneralPanel({
                 .filter((item) => item != null && typeof item === 'object'),
             ]}
           >
-            <SelectTrigger className="" aria-label={t('settings.general.startupWorkflow')}>
+            <SelectTrigger aria-label={t('settings.general.startupWorkflow')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -143,7 +139,6 @@ export function SettingsGeneralPanel({
       <SettingsGroup id="general.styles">
         <SettingsRow id="styleIntensity">
           <Slider
-            className=""
             aria-label={t('settings.general.styleIntensity')}
             aria-valuetext={`${Math.round(value.defaultStyleIntensity * 100)}%`}
             min={0.1}
@@ -180,7 +175,7 @@ export function SettingsGeneralPanel({
               },
             ]}
           >
-            <SelectTrigger className="" aria-label={t('settings.general.referenceMode')}>
+            <SelectTrigger aria-label={t('settings.general.referenceMode')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

@@ -149,7 +149,7 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
                 closeOnboarding();
               }}
               onOpenStylePacks={() => {
-                requestStudioSettingsDomain('extensions');
+                requestStudioSettingsDomain('styles');
                 settingsModule.open();
                 closeOnboarding();
               }}

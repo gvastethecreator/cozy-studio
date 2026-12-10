@@ -579,7 +579,7 @@ function StyleSourcePacksSection({
           variant="secondary"
           type="button"
           className="ml-auto"
-          onClick={() => openStudioSettings('extensions')}
+          onClick={() => openStudioSettings('styles')}
         >
           Manage packs
         </Button>

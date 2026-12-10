@@ -652,6 +652,10 @@
   }
 }
 @container (max-width: 1180px) {
+  /* Filters and actions no longer fit on one row: stack them instead of overlapping. */
+  .library-toolbar.library-toolbar-stable {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .library-toolbar-stable .library-filter-label {
     display: none;
   }

@@ -42,6 +42,12 @@ interface SettingsOutputSourcesPanelProps {
   onRegisterOutputSource: (input: RegisterExternalOutputSourceInput) => void | Promise<void>;
 }
 
+const COMFY_FLAVOR_LABELS: Partial<Record<ComfyInstallCandidate['flavor'], string>> = {
+  desktop: 'Comfy Desktop',
+  portable: 'Portable',
+  git: 'Git',
+};
+
 export function SettingsOutputSourcesPanel({
   outputSources,
   outputSourceFiles,
@@ -80,12 +86,18 @@ export function SettingsOutputSourcesPanel({
     });
   }
 
+  const comfyInstalls = outputSources?.comfyInstalls ?? [];
+  const comfyOutputDirs = new Set(
+    comfyInstalls.map((install) => install.outputDir).filter((dir): dir is string => Boolean(dir)),
+  );
   const registeredOutputPaths = new Set(
     outputSources?.registry.sources.map((source) => source.path) ?? [],
   );
   const outputSourceCandidates =
-    outputSources?.candidates.filter((candidate) => !registeredOutputPaths.has(candidate.path)) ??
-    [];
+    outputSources?.candidates.filter(
+      (candidate) =>
+        !registeredOutputPaths.has(candidate.path) && !comfyOutputDirs.has(candidate.path),
+    ) ?? [];
 
   const handleRegisterOutputSource = (candidate: ExternalOutputSourceCandidate) => {
     void onRegisterOutputSource({
@@ -114,7 +126,6 @@ export function SettingsOutputSourcesPanel({
     await onImportOutputSourceFiles(sourceId, selected, activeWorkspaceId);
   };
 
-  const comfyInstalls = outputSources?.comfyInstalls ?? [];
   const handleConnectComfy = (install: ComfyInstallCandidate) => {
     if (!install.outputDir) return;
     void onRegisterOutputSource({
@@ -202,7 +213,6 @@ export function SettingsOutputSourcesPanel({
                 candidate.status !== 'detected' ||
                 candidate.isInsideStudioLibrary
               }
-              className=" "
             >
               Register
             </Button>
@@ -300,7 +310,7 @@ function ComfyInstallsCard({
                   <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[color:var(--wb-ink)]">
                     <span>{install.label}</span>
                     <span className="rounded px-1.5 py-0.5 text-[10px] font-medium bg-[color:var(--wb-panel)] text-[color:var(--wb-muted)]">
-                      {install.flavor}
+                      {COMFY_FLAVOR_LABELS[install.flavor] ?? install.flavor}
                     </span>
                     {install.runningUrl ? (
                       <span className="rounded px-1.5 py-0.5 text-[10px] font-medium text-[color:var(--wb-success)]">
@@ -443,7 +453,6 @@ function RegisteredOutputSourceRow({
             type="button"
             onClick={onLoadFiles}
             disabled={isScanning || isImporting}
-            className=" "
           >
             {isScanning ? (
               <LoaderCircle size={13} className="animate-spin" />
@@ -459,7 +468,6 @@ function RegisteredOutputSourceRow({
                 type="button"
                 onClick={onImportAllNew}
                 disabled={isImporting || isScanning}
-                className=" "
               >
                 {isImporting ? (
                   <LoaderCircle size={13} className="animate-spin" />
@@ -475,7 +483,6 @@ function RegisteredOutputSourceRow({
             type="button"
             onClick={onImportSelected}
             disabled={isImporting || isScanning || selected.length === 0}
-            className=" "
           >
             {isImporting ? (
               <LoaderCircle size={13} className="animate-spin" />
@@ -540,7 +547,6 @@ function OutputSourceFilesList({
           disabled={disabled}
           aria-label={`Select all files from ${sourceLabel}`}
           onClick={onSelectAll}
-          className=" "
         >
           Select all
         </Button>
@@ -550,7 +556,6 @@ function OutputSourceFilesList({
           disabled={disabled || selectedCount === 0}
           aria-label={`Clear file selection from ${sourceLabel}`}
           onClick={onClearSelection}
-          className=" "
         >
           Clear selection
         </Button>

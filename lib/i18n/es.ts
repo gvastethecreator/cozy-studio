@@ -1208,4 +1208,131 @@ export const es: Dictionary = {
     other: 'Se encolaron {count} reintentos del lote.',
   },
   'jobs.batch.retryError': 'No se pudo reintentar el lote fallido.',
+  // Batch E: Workspaces & Styles Settings sections + Didactic Maintenance
+  'settings.nav.workspaces': 'Espacios',
+  'settings.nav.styles': 'Estilos',
+  'settings.group.workspacesList': 'Tus espacios',
+  'settings.group.workspacesDefault': 'Espacio predeterminado y carpetas',
+  'settings.group.userStyles': 'Mis estilos',
+  'settings.group.workspaceStyles': 'Estilos del espacio',
+  'settings.group.diagnostics': 'Prompts de diagnóstico para agentes',
+  'settings.row.workspacesList': 'Espacios',
+  'settings.tip.workspacesList':
+    'Crea, renombra, personaliza color y emoji, cambia o elimina espacios.',
+  'settings.row.defaultWorkspace': 'Espacio predeterminado',
+  'settings.tip.defaultWorkspace':
+    'El espacio predeterminado integrado no se puede eliminar, pero puedes renombrarlo o cambiar su aspecto.',
+  'settings.row.workspaceFolderLayout': 'Carpetas de salida por espacio',
+  'settings.tip.workspaceFolderLayout':
+    'Controla si cada espacio guarda las imágenes nuevas en su propia carpeta superior dentro del directorio de salida.',
+  'settings.row.userStyles': 'Mis estilos',
+  'settings.tip.userStyles':
+    'Estilos personales guardados en Studio. Créalos, edítalos, duplícalos o archívalos aquí.',
+  'settings.row.workspaceStyles': 'Estilos por espacio',
+  'settings.tip.workspaceStyles':
+    'Vincula paquetes de estilos o categorías a cada espacio como atajo. Vincular nunca cambia un borrador ni una generación.',
+  'settings.row.agentDiagnostics': 'Prompts de diagnóstico para agentes',
+  'settings.tip.agentDiagnostics':
+    'Prompts listos para copiar en cualquier agente conectado a cozy-studio-mcp. Cada prompt empieza en solo lectura y pide permiso antes de escribir.',
+  'settings.library.exportLegacySnapshot': 'Exportar instantánea heredada',
+  'settings.library.exportWorkspaceMetadata': 'Exportar metadatos del espacio',
+  'settings.workspaces.newPlaceholder': 'Nombre del nuevo espacio…',
+  'settings.workspaces.create': 'Nuevo espacio',
+  'settings.workspaces.defaultBadge': 'Predeterminado',
+  'settings.workspaces.activeBadge': 'Activo',
+  'settings.workspaces.switch': 'Abrir',
+  'settings.workspaces.edit': 'Editar',
+  'settings.workspaces.save': 'Guardar',
+  'settings.workspaces.cancel': 'Cancelar',
+  'settings.workspaces.renameLabel': 'Renombrar espacio {name}',
+  'settings.workspaces.appearanceLabel': 'Personalizar color y emoji de {name}',
+  'settings.workspaces.folderEnabled': 'Carpeta superior por espacio activada ({path})',
+  'settings.workspaces.folderDisabled':
+    'Todos los espacios comparten la carpeta de salida ({path})',
+  'settings.workspaces.openFolderSettings': 'Ajustes de carpeta de salida',
+  'settings.workspaces.defaultName': 'Salidas',
+  'settings.styles.newStyle': 'Nuevo estilo',
+  'settings.styles.loading': 'Cargando estilos…',
+  'settings.styles.emptyUserStyles':
+    'Aún no tienes estilos personales. Crea uno para reutilizar tu propio ADN visual en todos los espacios.',
+  'settings.styles.edit': 'Editar',
+  'settings.styles.duplicate': 'Duplicar',
+  'settings.styles.archive': 'Archivar',
+  'settings.styles.archiveTitle': '¿Archivar el estilo "{name}"?',
+  'settings.styles.archiveDescription':
+    'Esto ocultará el estilo de Crear y Estilos. Las imágenes existentes en la Biblioteca conservan sus metadatos.',
+  'settings.styles.linkStyles': 'Vincular estilos',
+  'settings.styles.linkedCount': { one: '{count} vínculo', other: '{count} vínculos' },
+  'settings.styles.noLinkedStyles': 'Sin estilos vinculados',
+  'settings.styles.missingPacks': {
+    one: '{count} paquete vinculado no está instalado',
+    other: '{count} paquetes vinculados no están instalados',
+  },
+  'settings.styles.noInstalledPacks':
+    'Instala un paquete de estilos arriba antes de vincular paquetes a un espacio.',
+  'settings.maintenance.labelChecks': 'Qué revisa',
+  'settings.maintenance.labelWhen': 'Cuándo usarlo',
+  'settings.maintenance.labelSafety': 'Seguridad',
+  'settings.maintenance.safetyReadOnly': 'Solo lectura · Seguro',
+  'settings.maintenance.safetyPreviewFirst': 'Vista previa · Seguro',
+  'settings.maintenance.safetyKeepsImages': 'Seguro · Conserva imágenes',
+  'settings.maintenance.auditChecks':
+    'Mide el tamaño de SQLite, datos redundantes en línea, miniaturas faltantes y el espacio de registros de diagnóstico.',
+  'settings.maintenance.auditWhen':
+    'Ejecútalo primero si la Biblioteca va lenta, el espacio crece inesperadamente o antes de cualquier reparación.',
+  'settings.maintenance.auditSafety':
+    'Estrictamente solo lectura. Nunca modifica tu base de datos ni tus imágenes.',
+  'settings.maintenance.compactChecks':
+    'Busca registros antiguos con datos en línea redundantes que pueden compactarse de forma segura.',
+  'settings.maintenance.compactWhen':
+    'Úsalo tras muchas generaciones si la auditoría muestra muchos datos en línea o un SQLite grande.',
+  'settings.maintenance.compactSafety':
+    'La vista previa no escribe nada. Aplicar requiere confirmación y conserva todas las imágenes y metadatos.',
+  'settings.maintenance.thumbnailsChecks':
+    'Revisa el catálogo en busca de entradas cuya miniatura falta o no se puede leer en disco.',
+  'settings.maintenance.thumbnailsWhen':
+    'Úsalo si las tarjetas de la Biblioteca muestran vistas previas vacías o tras importar o migrar carpetas.',
+  'settings.maintenance.thumbnailsSafety':
+    'La vista previa solo cuenta faltantes. Aplicar regenera miniaturas desde los originales sin alterarlos.',
+  'settings.maintenance.logsChecks':
+    'Cuenta archivos antiguos de registros de herramientas y diagnóstico en la carpeta de datos.',
+  'settings.maintenance.logsWhen':
+    'Úsalo cuando los registros de diagnóstico ocupen espacio innecesario tras depurar.',
+  'settings.maintenance.logsSafety':
+    'Conserva los 20 registros más recientes por tarea. Nunca toca imágenes, espacios ni la base de datos.',
+  'settings.maintenance.promptsCopy': 'Copiar prompt',
+  'settings.maintenance.promptsCopied': 'Copiado',
+  'settings.maintenance.promptsCopyFailed': 'No se pudo copiar al portapapeles.',
+  'settings.maintenance.promptsPreview': 'Ver prompt',
+  'settings.maintenance.promptsReadOnlyBadge': 'Solo lectura primero · Pide permiso',
+  'settings.maintenance.prompt.missingImages.title': 'Imágenes faltantes en la Biblioteca',
+  'settings.maintenance.prompt.missingImages.summary':
+    'Revisa espacios, filtros de origen, papelera, trabajos recientes y rutas de almacenamiento.',
+  'settings.maintenance.prompt.missingImages.text':
+    'Usa las herramientas de cozy-studio-mcp en modo solo lectura primero para investigar por qué faltan imágenes en mi Biblioteca. Llama a studio_status, studio_workspaces, studio_catalog (revisando cada espacio y los filtros de origen) y studio_jobs / studio_job (para trabajos recientes fallidos, cancelados o en revisión). Indica dónde están las imágenes (otro espacio, papelera, trabajo fallido/en revisión o archivo faltante en disco). No muevas, archives, elimines ni modifiques nada sin preguntarme antes.',
+  'settings.maintenance.prompt.duplicates.title': 'Imágenes duplicadas',
+  'settings.maintenance.prompt.duplicates.summary':
+    'Detecta lotes repetidos o posibles duplicados y guía una revisión segura.',
+  'settings.maintenance.prompt.duplicates.text':
+    'Usa las herramientas de cozy-studio-mcp en modo solo lectura primero para buscar imágenes duplicadas en mi espacio activo. Llama a studio_status, studio_workspaces y studio_catalog para listar prompts repetidos, lotes o posibles duplicados con sus IDs, dimensiones y estado de favoritos/etiquetas. Recomienda qué copias conservar y explica cómo revisarlas de forma segura en Ajustes > Mantenimiento > Imágenes duplicadas. Nunca elimines, archives ni modifiques imágenes sin mi confirmación explícita.',
+  'settings.maintenance.prompt.brokenThumbnails.title': 'Miniaturas rotas o vacías',
+  'settings.maintenance.prompt.brokenThumbnails.summary':
+    'Revisa rutas de miniaturas faltantes y previsualiza una reparación segura.',
+  'settings.maintenance.prompt.brokenThumbnails.text':
+    'Usa las herramientas de cozy-studio-mcp en modo solo lectura primero para diagnosticar miniaturas rotas o vacías en la Biblioteca. Llama a studio_status, studio_workspaces y studio_catalog para identificar entradas sin thumbnailPath o sin archivo original. Si además tienes acceso a shell en el repositorio de Cozy Studio, ejecuta en solo lectura `bun run storage:audit` y la vista previa `bun run storage:thumbnails:backfill` (sin --write). Informa los conteos y archivos originales faltantes, y pide mi confirmación antes de ejecutar cualquier escritura.',
+  'settings.maintenance.prompt.dbSchema.title': 'Revisión de base de datos y esquema',
+  'settings.maintenance.prompt.dbSchema.summary':
+    'Verifica la salud de Studio, el estado de SQLite y el plan de reparación en solo lectura.',
+  'settings.maintenance.prompt.dbSchema.text':
+    'Usa las herramientas de cozy-studio-mcp en modo solo lectura primero para verificar la salud de Cozy Studio y el estado de la base de datos. Llama a studio_status y studio_settings para revisar salud, avisos y comprobaciones no disponibles. Si tienes acceso a shell en el repositorio de Studio, ejecuta solo en solo lectura `bun run storage:audit` y `bun run scripts/studio-storage-maintenance.ts plan`. Nunca edites, muevas ni elimines la base de datos SQLite. Resume los avisos o reparaciones recomendadas y pregunta antes de cualquier escritura.',
+  'settings.maintenance.prompt.providerAuth.title': 'Problemas de inicio de sesión con proveedores',
+  'settings.maintenance.prompt.providerAuth.summary':
+    'Revisa disponibilidad del proveedor, estado de sesión y trabajos fallidos sin exponer secretos.',
+  'settings.maintenance.prompt.providerAuth.text':
+    'Usa las herramientas de cozy-studio-mcp en modo solo lectura primero para diagnosticar problemas de inicio de sesión o disponibilidad de proveedores. Llama a studio_status, studio_providers, studio_onboarding y studio_jobs (status: "failed") seguido de studio_job (detail: true) en el fallo más reciente. Nunca pidas, muestres ni registres claves API ni tokens. Indica qué proveedor tiene sesión cerrada, caducada, sin cuota o pendiente de configurar, y dime el paso exacto en Ajustes > Proveedores. Pregunta antes de cambiar ajustes o reintentar trabajos.',
+  'settings.maintenance.prompt.slowLibrary.title': 'Biblioteca lenta',
+  'settings.maintenance.prompt.slowLibrary.summary':
+    'Inspecciona el tamaño por espacio, datos en línea de la base de datos, miniaturas y registros.',
+  'settings.maintenance.prompt.slowLibrary.text':
+    'Usa las herramientas de cozy-studio-mcp en modo solo lectura primero para diagnosticar por qué la Biblioteca va lenta. Llama a studio_status, studio_workspaces y studio_catalog para revisar la cantidad de imágenes por espacio y las imágenes sin organizar. Si tienes acceso a shell en el repositorio de Studio, ejecuta en solo lectura `bun run storage:audit` y la vista previa `bun run storage:compact` (sin --write) para revisar el tamaño de SQLite, datos en línea, miniaturas faltantes y registros. Informa los cuellos de botella y el ahorro estimado, y pregunta antes de aplicar cualquier cambio.',
 };

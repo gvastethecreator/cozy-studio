@@ -22,10 +22,33 @@ const workspaceState = vi.hoisted(() => ({
   workspaces: [{ id: 'default', name: 'Test workspace' }],
   createWorkspace: vi.fn(),
   adoptWorkspace: vi.fn(),
+  setActiveWorkspace: vi.fn(),
+  renameWorkspace: vi.fn(),
+  deleteWorkspace: vi.fn(),
+  updateWorkspaceAppearance: vi.fn(),
+  setWorkspaceStyleScope: vi.fn(),
 }));
 vi.mock('../services/studio-api/workspaces', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   importLibraryArchive: vi.fn(),
+}));
+vi.mock('../services/studio-api/userStyles', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  listUserStylePresets: vi.fn().mockResolvedValue({ styles: [] }),
+}));
+vi.mock('../services/studio-api/extensions', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  listAvailableExtensions: vi.fn().mockResolvedValue({ sources: [], tokenConfigured: false }),
+  getExtensionHub: vi.fn().mockResolvedValue({ configured: false, url: null }),
+}));
+vi.mock('../lib/installedStylePacks', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  reloadInstalledStylePacks: vi.fn().mockResolvedValue({
+    extensions: [],
+    installedLayers: {},
+    origins: {},
+    invalid: [],
+  }),
 }));
 vi.mock('../contexts/WorkspaceContext', () => ({ useWorkspaceState: () => workspaceState }));
 vi.mock('../services/studio-api/maintenance', () => ({ findCatalogDuplicates: vi.fn() }));
@@ -57,6 +80,11 @@ afterEach(() => {
   workspaceState.workspaces = [{ id: 'default', name: 'Test workspace' }];
   workspaceState.createWorkspace.mockClear();
   workspaceState.adoptWorkspace.mockClear();
+  workspaceState.setActiveWorkspace.mockClear();
+  workspaceState.renameWorkspace.mockClear();
+  workspaceState.deleteWorkspace.mockClear();
+  workspaceState.updateWorkspaceAppearance.mockClear();
+  workspaceState.setWorkspaceStyleScope.mockClear();
   vi.mocked(importLibraryArchive).mockReset();
 });
 
@@ -310,7 +338,9 @@ describe('StudioSettingsModal provider defaults', () => {
         .map((button) => button.textContent),
     ).toEqual(visibleStudioSettingsDomainTabs().map((tab) => t(tab.labelKey)));
     // Tags and Styles panels need the workspace provider and live in their own files.
-    for (const tab of visibleStudioSettingsDomainTabs().filter(({ id }) => id !== 'extensions')) {
+    for (const tab of visibleStudioSettingsDomainTabs().filter(
+      ({ id }) => id !== 'extensions' && id !== 'styles',
+    )) {
       fireEvent.click(screen.getByRole('button', { name: t(tab.labelKey) }));
       expect(document.body.textContent).not.toContain('Preferred Output Path');
       expect(document.querySelector('[class*="bg-zinc-950"]')).toBeNull();
@@ -378,5 +408,78 @@ describe('StudioSettingsModal provider defaults', () => {
       'model',
       'recipe',
     ]);
+  });
+
+  it('provides dedicated Workspaces and Styles sections, didactic Maintenance prompts, and search fallback rows', async () => {
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      configurable: true,
+      value: vi.fn(),
+    });
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+
+    workspaceState.workspaces = [
+      { id: 'default', name: 'Outputs' },
+      { id: 'ws-art', name: 'Concept Art' },
+    ];
+    renderSettingsModal();
+
+    // 1. Workspaces section: list, rename, appearance trigger, default badge, folder link
+    fireEvent.click(screen.getByRole('button', { name: 'Workspaces' }));
+    expect(document.querySelector('[data-settings-workspace-id="default"]')).not.toBeNull();
+    expect(document.querySelector('[data-settings-workspace-id="ws-art"]')).not.toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Customize color and emoji for Concept Art' }),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Concept Art' }));
+    const renameInput = screen.getByLabelText('Rename workspace Concept Art');
+    fireEvent.change(renameInput, {
+      target: { value: 'World Art' },
+    });
+    fireEvent.click(within(renameInput.closest('form')!).getByRole('button', { name: 'Save' }));
+    expect(workspaceState.renameWorkspace).toHaveBeenCalledWith('ws-art', 'World Art');
+
+    // Jump to Output folder settings from Workspaces section
+    fireEvent.click(screen.getByRole('button', { name: 'Output folder settings' }));
+    expect(document.querySelector('[data-settings-row="workspaceFolders"]')).not.toBeNull();
+
+    // 2. Styles section owns Style packs, My styles & Workspace styles; Extensions owns only modules
+    fireEvent.click(screen.getByRole('button', { name: 'Styles' }));
+    expect(document.querySelector('[data-settings-row="stylePacks"]')).not.toBeNull();
+    expect(document.querySelector('[data-settings-row="userStyles"]')).not.toBeNull();
+    expect(document.querySelector('[data-settings-row="workspaceStyles"]')).not.toBeNull();
+    expect(document.querySelector('[data-settings-row="workflowModules"]')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Extensions & modules' }));
+    expect(document.querySelector('[data-settings-row="workflowModules"]')).not.toBeNull();
+    expect(document.querySelector('[data-settings-row="stylePacks"]')).toBeNull();
+
+    // 3. Didactic Maintenance explanations & all 6 copyable read-only MCP diagnostic prompts
+    fireEvent.click(screen.getByRole('button', { name: 'Maintenance' }));
+    expect(screen.getAllByText('Checks').length).toBeGreaterThanOrEqual(4);
+    expect(screen.getAllByText('When to use').length).toBeGreaterThanOrEqual(4);
+    expect(screen.getAllByText('Safety').length).toBeGreaterThanOrEqual(4);
+    expect(document.querySelectorAll('[data-diagnostic-prompt]').length).toBe(6);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Copy prompt: Images missing from Library' }),
+    );
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    const copiedText = String(writeText.mock.calls[0]?.[0] ?? '');
+    expect(copiedText).toContain('cozy-studio-mcp');
+    expect(copiedText).toContain('read-only');
+    expect(copiedText).toContain('studio_catalog');
+
+    // 4. Searching a conditionally hidden row jumps to its fallback row
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search settings' }), {
+      target: { value: 'Move existing images' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Move existing images/ }));
+    expect(document.activeElement).toBe(
+      screen.getByRole('switch', { name: 'Use workspace as the top folder' }),
+    );
   });
 });

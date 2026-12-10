@@ -40,7 +40,7 @@ export function NoStylePacksNotice({ compact = false }: { compact?: boolean }) {
         <Button
           variant="default"
           type="button"
-          onClick={() => (installed ? window.location.reload() : openStudioSettings('extensions'))}
+          onClick={() => (installed ? window.location.reload() : openStudioSettings('styles'))}
           className=" px-3"
         >
           {installed ? <Refresh width={14} height={14} aria-hidden="true" /> : null}

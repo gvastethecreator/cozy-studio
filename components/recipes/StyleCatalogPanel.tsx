@@ -840,7 +840,7 @@ function StyleCatalogHeader({
               variant="secondary"
               type="button"
               className="styles-catalog-text-action"
-              onClick={() => openStudioSettings('extensions')}
+              onClick={() => openStudioSettings('styles')}
             >
               Manage packs
             </Button>

@@ -1,6 +1,10 @@
 /** Shared navigation order. Default includes the optional style tools. */
 export const WORKFLOW_CATEGORIES = [
   {
+    id: 'create',
+    label: 'Create & Edit',
+  },
+  {
     workflows: [
       'character-poses',
       'character-sprites',

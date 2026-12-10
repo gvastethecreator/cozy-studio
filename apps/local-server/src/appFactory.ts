@@ -663,6 +663,7 @@ export async function createStudioApp(
   const unsubscribeWorkflowRuns = subscribeEvents(workflowRuns.onStudioEvent);
 
 
+  app.route(
     '/api/jobs',
     createJobRoutes({
       listJobs: (query) => jobStore.listJobSummaries(query),

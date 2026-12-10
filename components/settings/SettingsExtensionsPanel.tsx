@@ -7,6 +7,7 @@ import {
   IconCameraFilled as Camera,
   IconClockFilled as Clock,
   IconCube3dSphere as Sphere3d,
+  IconStack2Filled as Layers,
   IconDatabaseFilled as Database,
   IconLayoutGridFilled as ViewGrid,
   IconMicroscope as Microscope,

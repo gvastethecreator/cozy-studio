@@ -16,6 +16,7 @@ import {
   IconLayoutGridFilled as ViewGrid,
   IconDatabaseFilled as Database,
   IconCube3dSphere as Sphere3d,
+  IconStack2Filled as Layers,
 } from '@tabler/icons-react';
 const WORKFLOW_ICONS: Record<string, typeof Network> = {
   default: MediaImage,

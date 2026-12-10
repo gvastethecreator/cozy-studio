@@ -5,7 +5,12 @@ import type {
   ChatgptModelCreditCost,
   ChatgptUsageStatus,
 } from '../../../packages/shared/src/chatgptUsage';
-import { describeChatgptUsage } from '../../../packages/shared/src/chatgptUsage';
+import {
+  projectAntigravityUsage,
+  projectChatgptUsage,
+  type ProviderUsageStatus,
+} from '../../../packages/shared/src/providerUsage';
+import { getProviderManifest } from '../../../packages/shared/src/providers/registry';
 import {
   UNKNOWN_ANTIGRAVITY_USAGE,
   type AntigravityUsageStatus,
@@ -46,27 +51,33 @@ export function createProviderRoutes({
     return c.json({ providers: snapshot.preflights });
   });
 
-  // A fresh read of the ChatGPT window and credits, with the policy intake applies to it and
-  // the measured credits per image of each image model.
-  routes.get('/chatgpt/usage', async (c) => {
-    const usage = await readChatgptUsageStatus();
-    const creditPolicy = readChatgptCreditSpend();
-    const { line, blocksGeneration } = describeChatgptUsage(usage, creditPolicy);
-    return c.json({
-      ...usage,
-      creditPolicy,
-      summary: line,
-      blocksGeneration,
-      creditCost: readChatgptCreditCosts(),
-    });
-  });
+  const usageReaders: Record<string, (force: boolean) => Promise<ProviderUsageStatus>> = {
+    // A fresh read of the ChatGPT window and credits, with the policy intake applies to it and
+    // the measured credits per image of each image model.
+    chatgpt: async () =>
+      projectChatgptUsage(
+        await readChatgptUsageStatus(),
+        readChatgptCreditSpend(),
+        readChatgptCreditCosts(),
+      ),
+    // Zero-quota read of Antigravity CLI usage windows and G1 credits.
+    antigravity: async (force) =>
+      projectAntigravityUsage(await readAntigravityUsageStatus({ force })),
+  };
 
-  // Zero-quota read of Antigravity CLI usage windows and G1 credits.
-  routes.get('/antigravity/usage', async (c) => {
+  // One usage shape for every provider whose manifest reports usage.
+  routes.get('/:id/usage', async (c) => {
     c.header('Cache-Control', 'no-store');
-    const force = c.req.query('force') === '1';
-    const usage = await readAntigravityUsageStatus({ force });
-    return c.json(usage);
+    const providerId = c.req.param('id');
+    const read = getProviderManifest(providerId)?.reportsUsage
+      ? usageReaders[providerId]
+      : undefined;
+    if (!read)
+      return c.json(
+        { error: 'This provider reports no usage.', code: 'provider_usage_unavailable' },
+        404,
+      );
+    return c.json(await read(c.req.query('force') === '1'));
   });
 
   routes.post('/antigravity/refresh', async (c) => {

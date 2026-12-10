@@ -1,3 +1,4 @@
+import { projectAntigravityUsage } from '../../../packages/shared/src/providerUsage';
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { Hono } from 'hono';
@@ -34,6 +35,12 @@ const measuredCost = {
   exactJobs: 30,
   sharedJobs: 12,
   unknownJobs: 0,
+};
+const chatgptUsageStatus = {
+  providerId: 'chatgpt',
+  state: 'window',
+  percentLeft: 62,
+  detail: { ...chatgptUsage, creditCost: [measuredCost] },
 };
 const styleExtension = {
   id: 'cozy.fixture',
@@ -174,7 +181,8 @@ describe('Studio MCP boundary', () => {
             ],
           });
         }
-        if (path === '/api/providers/antigravity/usage') return Response.json(antigravityUsage);
+        if (path === '/api/providers/antigravity/usage')
+          return Response.json(projectAntigravityUsage(antigravityUsage));
         if (path === '/api/jobs/batches/plan') {
           const body = JSON.parse(typeof init?.body === 'string' ? init.body : '{}');
           const [item] = body.items;
@@ -213,6 +221,7 @@ describe('Studio MCP boundary', () => {
           defaultModel: 'gemini-4-hydrogen-low',
           cliVersion: '1.5.26',
           availableModels: ['gemini-4-hydrogen-low', 'gemini-4-carbon-low'],
+          usage: { providerId: 'antigravity', state: 'window', percentLeft: 98.7 },
         },
       ],
       googleModels: expect.arrayContaining([
@@ -223,7 +232,6 @@ describe('Studio MCP boundary', () => {
           supportsSvgLayering: true,
         }),
       ]),
-      antigravityUsage: { available: true, tightestPercentLeft: 98.7 },
     });
 
     const planRes = await call('studio_plan_generation', {
@@ -241,7 +249,7 @@ describe('Studio MCP boundary', () => {
       providerId: 'antigravity',
       model: 'gemini-4-carbon-low',
       antigravityOptions: { reasoningEffort: 'xhigh' },
-      antigravityUsage: { available: true, tightestPercentLeft: 98.7 },
+      usage: { providerId: 'antigravity', detail: { available: true, tightestPercentLeft: 98.7 } },
     });
 
     const badOpts = await call('studio_generate', {
@@ -251,7 +259,7 @@ describe('Studio MCP boundary', () => {
       tags: ['study'],
       collection: null,
       providerId: 'chatgpt',
-      antigravityOptions: { reasoningEffort: 'low' },
+      providerOptions: { antigravity: { reasoningEffort: 'low' } },
     });
     expect(badOpts.status).toBe(400);
 
@@ -263,7 +271,7 @@ describe('Studio MCP boundary', () => {
       collection: null,
       providerId: 'antigravity',
       model: 'gemini-4-hydrogen-low',
-      antigravityOptions: { reasoningEffort: 'medium' },
+      providerOptions: { antigravity: { reasoningEffort: 'medium' } },
     });
     expect(genRes.status).toBe(200);
     expect(submitted).toMatchObject({
@@ -449,8 +457,7 @@ describe('Studio MCP boundary', () => {
           if (path === '/api/extensions') return Response.json({ extensions: [styleExtension] });
           if (path === '/api/extensions/cozy.fixture/files/runtime%20pack.json')
             return new Response(runtimeBody);
-          if (path === '/api/providers/chatgpt/usage')
-            return Response.json({ ...chatgptUsage, creditCost: [measuredCost] });
+          if (path === '/api/providers/chatgpt/usage') return Response.json(chatgptUsageStatus);
           if (path === '/api/jobs/batches/plan') {
             const [item] = body.items;
             return body.items.length === 1 && item.providerId === 'chatgpt'
@@ -646,7 +653,7 @@ describe('Studio MCP boundary', () => {
         willCreate: true,
       },
       filing: { tags: ['poster'], collection: { name: 'Covers', exists: false } },
-      chatgptUsage: { ...chatgptUsage, creditCost: [measuredCost] },
+      usage: chatgptUsageStatus,
       // Two images at the measured 1.21 credits per image of the planned model.
       creditEstimate: {
         imageModel: 'gpt-image-2',

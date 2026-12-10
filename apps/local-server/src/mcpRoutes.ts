@@ -22,7 +22,11 @@ import {
   isGoogleImageModel,
   listGoogleImageModelCapabilities,
 } from '../../../packages/shared/src/googleImageContract';
-import type { AntigravityUsageStatus } from '../../../packages/shared/src/antigravityUsage';
+import type {
+  ChatgptUsageDetail,
+  ProviderUsageStatus,
+} from '../../../packages/shared/src/providerUsage';
+import { BUILT_IN_PROVIDER_MANIFESTS } from '../../../packages/shared/src/providers/registry';
 import type {
   GenerationProviderCapabilitiesResponse,
   GenerationProviderRuntimePreflightResponse,
@@ -61,10 +65,7 @@ import type {
   ExternalOutputSourcesResponse,
   ImportExternalOutputSourceResult,
 } from '../../../packages/shared/src/outputSources';
-import {
-  roundCredits,
-  type ChatgptModelCreditCost,
-} from '../../../packages/shared/src/chatgptUsage';
+import { roundCredits } from '../../../packages/shared/src/chatgptUsage';
 import type { EditableStudioSettings } from '../../../packages/shared/src/studioSettings';
 import { findWorkflowModuleForMcpTool } from '../../../packages/shared/src/workflowModules';
 import type { ExtensionHost } from './extensions/host/extensionHost';
@@ -100,6 +101,17 @@ type HttpCall = (path: string, payload?: unknown) => Promise<Response>;
 const UI_ONLY_RECIPES = new Set(['sprite-atlas', 'animation-sequence']);
 /** Each studio_status read gets this long; together they stay well inside the MCP 30 s limit. */
 const STATUS_READ_TIMEOUT_MS = 8_000;
+
+/** Resolves null when a read takes longer than `STATUS_READ_TIMEOUT_MS`. */
+async function withinReadLimit<T>(read: Promise<T | null>): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timedOut = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), STATUS_READ_TIMEOUT_MS);
+  });
+  const value = await Promise.race([read, timedOut]);
+  clearTimeout(timer);
+  return value;
+}
 // lib/recipeModules/styles.ts trusts these recipeParams as an already compiled style plan.
 const COMPILED_STYLE_FIELDS = [
   'compilerVersion',
@@ -148,6 +160,22 @@ async function buildGenerationRequest(
       error:
         'Set workspaceId (an existing workspace) or workspaceName (find or create by name), not both.',
     };
+  // providerOptions is the generic form of googleOptions and antigravityOptions.
+  for (const [key, options] of Object.entries(input.providerOptions ?? {}))
+    if (options !== undefined && key !== input.providerId)
+      return { error: `providerOptions.${key} requires providerId ${key}.` };
+  if (
+    (input.providerOptions?.google && input.googleOptions) ||
+    (input.providerOptions?.antigravity && input.antigravityOptions)
+  )
+    return {
+      error: 'Pass providerOptions or googleOptions/antigravityOptions for a provider, not both.',
+    };
+  input = {
+    ...input,
+    googleOptions: input.googleOptions ?? input.providerOptions?.google,
+    antigravityOptions: input.antigravityOptions ?? input.providerOptions?.antigravity,
+  };
   const recipe = input.recipeId
     ? RECIPE_DISCOVERY_CATALOG.find((entry) => entry.id === input.recipeId)
     : null;
@@ -672,6 +700,16 @@ export function createMcpRoutes({
       get(path)
         .then((response) => response.json())
         .catch(() => null);
+    /** One provider's usage from `GET /api/providers/:id/usage`, or null when unreadable. */
+    const readUsage = async (providerId: string) => {
+      const value = (await readJson(
+        `/api/providers/${providerId}/usage`,
+      )) as ProviderUsageStatus | null;
+      return value?.providerId === providerId ? value : null;
+    };
+    const usageProviderIds: readonly string[] = BUILT_IN_PROVIDER_MANIFESTS.filter(
+      ({ reportsUsage }) => reportsUsage,
+    ).map(({ id }) => id);
     // A failed read stops the call before any write: an empty list would hide existing names.
     const readFailed = (path: string) => {
       const error = `Could not read ${path}. Nothing changed. Call studio_status, then retry.`;
@@ -695,45 +733,35 @@ export function createMcpRoutes({
         // The reads run together, each with its own limit: one slow read (a ChatGPT usage
         // request, a git fetch) leaves its field null and listed in unavailable.
         const unavailable: string[] = [];
-        const bounded = async (field: string, path: string) => {
-          let timer: ReturnType<typeof setTimeout> | undefined;
-          const timedOut = new Promise<null>((resolve) => {
-            timer = setTimeout(() => resolve(null), STATUS_READ_TIMEOUT_MS);
-          });
-          const value: unknown = await Promise.race([readJson(path), timedOut]);
-          clearTimeout(timer);
+        const bounded = async <T>(field: string, read: () => Promise<T | null>) => {
+          const value = await withinReadLimit(read());
           if (value == null) unavailable.push(field);
           return value ?? null;
         };
-        const [health, usage, agyUsageRaw, updates, summary, listed, counted] = await Promise.all([
-          bounded('health', '/api/health'),
-          // A fresh read of the ChatGPT window and credits; null when Studio cannot read it.
-          bounded('chatgptUsage', '/api/providers/chatgpt/usage'),
-          // Zero-quota read of Antigravity CLI usage windows and G1 credits.
-          bounded('antigravityUsage', '/api/providers/antigravity/usage'),
+        const boundedJson = (field: string, path: string) =>
+          bounded<unknown>(field, () => readJson(path));
+        const [health, usageReads, updates, summary, listed, counted] = await Promise.all([
+          boundedJson('health', '/api/health'),
+          // A fresh read of each provider's usage (the ChatGPT window and credits, the
+          // zero-quota Antigravity read); null when Studio cannot read it.
+          Promise.all(usageProviderIds.map((id) => bounded(`usage.${id}`, () => readUsage(id)))),
           // Startup fetches origin/main once, so agents learn about updates on their first call.
-          bounded('update', '/api/updates'),
-          bounded('jobs', '/api/jobs/summary'),
+          boundedJson('update', '/api/updates'),
+          boundedJson('jobs', '/api/jobs/summary'),
           // A failed workspace read counts nothing, so studio_status never fails on it.
-          bounded('unorganized', '/api/workspaces'),
-          bounded('unorganized', '/api/catalog/unorganized-counts'),
+          boundedJson('unorganized', '/api/workspaces'),
+          boundedJson('unorganized', '/api/catalog/unorganized-counts'),
         ]);
         const pauses = Object.entries(
           (health as { worker?: { pausedProviders?: Record<string, { message: string }> } } | null)
             ?.worker?.pausedProviders ?? {},
         );
-        const chatgptUsage = usage as {
-          state?: string;
-          summary?: string | null;
-          creditPolicy?: string;
-        } | null;
-        const antigravityUsage =
-          agyUsageRaw &&
-          typeof agyUsageRaw === 'object' &&
-          'available' in agyUsageRaw &&
-          typeof (agyUsageRaw as { available?: unknown }).available === 'boolean'
-            ? (agyUsageRaw as AntigravityUsageStatus)
-            : null;
+        const usage = Object.fromEntries(
+          usageProviderIds.map((id, index) => [id, usageReads[index] ?? null]),
+        );
+        const usageNotices = usageReads.flatMap((status) =>
+          status?.notice ? [status.notice] : [],
+        );
         const update = updates as {
           source?: 'git' | 'release';
           channel?: 'commits' | 'releases';
@@ -769,21 +797,9 @@ export function createMcpRoutes({
           health,
           mcpAccess: settings.mcpAccess,
           mcpAccessLabel: STUDIO_MCP_ACCESS_LABELS[settings.mcpAccess],
-          chatgptUsage,
-          ...(antigravityUsage ? { antigravityUsage } : {}),
+          usage,
           jobs,
-          ...((chatgptUsage?.state === 'credits' || chatgptUsage?.state === 'exhausted') && {
-            usageNotice:
-              `${chatgptUsage.summary ?? ''} Tell the user before planning ChatGPT generation.${chatgptUsage.state === 'credits' && chatgptUsage.creditPolicy === 'ask' ? ' Studio asks before spending: ask the user, and only after they agree pass confirmCreditSpend: true.' : ''}`.trim(),
-          }),
-          ...(antigravityUsage?.available &&
-            antigravityUsage.tightestPercentLeft !== null &&
-            antigravityUsage.tightestPercentLeft <= 15 && {
-              antigravityUsageNotice:
-                antigravityUsage.tightestPercentLeft <= 0
-                  ? `Antigravity ${antigravityUsage.tightestWindowLabel ?? 'quota'} is exhausted (0% left).`
-                  : `Antigravity ${antigravityUsage.tightestWindowLabel ?? 'quota'} is low (${Math.round(antigravityUsage.tightestPercentLeft)}% left).`,
-            }),
+          ...(usageNotices.length > 0 && { usageNotice: usageNotices.join(' ') }),
           ...(pauses.length > 0 && {
             sessionNotice: `${pauses.map(([, pause]) => pause.message).join(' ')} Tell the user to sign in again in Studio Settings; the paused jobs start on their own after sign-in.`,
           }),
@@ -823,22 +839,27 @@ export function createMcpRoutes({
         const preflightById = new Map(
           (preflightPayload?.providers ?? []).map((entry) => [entry.providerId, entry]),
         );
-        const antigravityReady = capabilities.providers.some(
-          (provider) => provider.providerId === 'antigravity' && provider.canExecute,
+        // Live usage of each ready provider that reports it, each read bounded.
+        const usageById = new Map(
+          await Promise.all(
+            capabilities.providers
+              .filter(
+                ({ providerId, canExecute }) => canExecute && usageProviderIds.includes(providerId),
+              )
+              .map(
+                async ({ providerId }) =>
+                  [providerId, await withinReadLimit(readUsage(providerId))] as const,
+              ),
+          ),
         );
-        const antigravityUsageRaw = antigravityReady
-          ? ((await readJson('/api/providers/antigravity/usage')) as AntigravityUsageStatus | null)
-          : null;
-        const antigravityUsage =
-          antigravityUsageRaw && typeof antigravityUsageRaw.available === 'boolean'
-            ? antigravityUsageRaw
-            : null;
         return c.json({
           providers: capabilities.providers.map((provider) => {
             const preflight = preflightById.get(provider.providerId);
-            if (!preflight) return provider;
+            const usage = usageById.get(provider.providerId);
+            if (!preflight) return usage ? { ...provider, usage } : provider;
             return {
               ...provider,
+              ...(usage ? { usage } : {}),
               localRuntimeState: preflight.localRuntimeState,
               diagnostics: preflight.diagnostics,
               ...(preflight.availableModels ? { availableModels: preflight.availableModels } : {}),
@@ -852,7 +873,6 @@ export function createMcpRoutes({
             };
           }),
           googleModels: listGoogleImageModelCapabilities(),
-          ...(antigravityUsage ? { antigravityUsage } : {}),
         });
       }
       case 'studio_recipes': {
@@ -1304,24 +1324,16 @@ export function createMcpRoutes({
           collection && !workspace.willCreate
             ? await list<CatalogCollection>(`/api/catalog/collections?workspace_id=${workspace.id}`)
             : [];
-        const chatgptUsage =
+        const usage = usageProviderIds.includes(plan.providerId)
+          ? await readUsage(plan.providerId)
+          : null;
+        // The measured cost of this image model, for when ChatGPT jobs spend credits.
+        const cost =
           plan.providerId === 'chatgpt'
-            ? ((await readJson('/api/providers/chatgpt/usage')) as {
-                creditCost?: ChatgptModelCreditCost[];
-              } | null)
-            : null;
-        const antigravityUsageRaw =
-          plan.providerId === 'antigravity'
-            ? ((await readJson(
-                '/api/providers/antigravity/usage',
-              )) as AntigravityUsageStatus | null)
-            : null;
-        const antigravityUsage =
-          antigravityUsageRaw && typeof antigravityUsageRaw.available === 'boolean'
-            ? antigravityUsageRaw
-            : null;
-        // The measured cost of this image model, for when the jobs spend credits.
-        const cost = chatgptUsage?.creditCost?.find(({ imageModel }) => imageModel === plan.model);
+            ? (usage?.detail as ChatgptUsageDetail | undefined)?.creditCost?.find(
+                ({ imageModel }) => imageModel === plan.model,
+              )
+            : undefined;
         return c.json({
           ready: true,
           jobCount: input.count,
@@ -1331,6 +1343,7 @@ export function createMcpRoutes({
           ...(input.outputFormat && { outputFormat: input.outputFormat }),
           ...(input.googleOptions && { googleOptions: input.googleOptions }),
           ...(input.antigravityOptions && { antigravityOptions: input.antigravityOptions }),
+          ...(input.providerOptions && { providerOptions: input.providerOptions }),
           ...(input.outputBackground && { outputBackground: input.outputBackground }),
           ...(plan.providerId === 'google' && {
             googleCapabilities: describeGoogleImageModelCapabilities(plan.model),
@@ -1346,8 +1359,8 @@ export function createMcpRoutes({
               ),
             },
           },
+          ...(usage && { usage }),
           ...(plan.providerId === 'chatgpt' && {
-            chatgptUsage,
             creditEstimate:
               cost?.perImage != null
                 ? {
@@ -1359,7 +1372,6 @@ export function createMcpRoutes({
                   }
                 : null,
           }),
-          ...(plan.providerId === 'antigravity' && antigravityUsage && { antigravityUsage }),
           providerPrompt: plan.prompt.slice(0, 4000),
           promptChars: plan.prompt.length,
           ...(built.styles && { styles: built.styles }),

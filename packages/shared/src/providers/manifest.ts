@@ -55,6 +55,8 @@ export interface ProviderManifest {
   tested: boolean;
   /** Position in visible provider lists, from 0. Null keeps it out of the presentation order. */
   order: number | null;
+  /** Studio reads this provider's usage at `GET /api/providers/:id/usage`. */
+  reportsUsage: boolean;
 }
 
 const STUDIO_MAX_INPUT_IMAGES = 10;
@@ -74,6 +76,7 @@ export interface DefineProviderManifestInput {
   readiness: ProviderReadinessCopy;
   tested?: boolean;
   order: number | null;
+  reportsUsage?: boolean;
 }
 
 /** Fills the Studio-wide defaults: 10 inputs, 10 outputs, 512px and 1K, ratio and count. */
@@ -98,6 +101,7 @@ export function defineProviderManifest(input: DefineProviderManifestInput): Prov
     readiness: input.readiness,
     tested: input.tested ?? true,
     order: input.order,
+    reportsUsage: input.reportsUsage ?? false,
   };
 }
 

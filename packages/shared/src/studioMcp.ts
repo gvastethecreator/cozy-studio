@@ -95,7 +95,25 @@ export type StudioReferenceImportInput = z.infer<typeof referenceImportInput>;
 export type StudioReferenceFileImportInput = z.infer<typeof referenceFileImportInput>;
 export type StudioReferenceImportResult = z.infer<typeof referenceImportResult>;
 
-export const generationInput = z.strictObject({
+export /** Nano Banana 3 options, as `googleOptions` or `providerOptions.google`. */
+const googleImageOptions = z.strictObject({
+  thinkingLevel: z.enum(['minimal', 'medium', 'high']).optional(),
+  operation: z.enum(['upscale', 'svg_layering']).optional(),
+  previousInteractionId: z
+    .string()
+    .regex(/^[A-Za-z0-9._~=-]{1,512}$/)
+    .optional()
+    .describe(
+      'Prior Nano Banana 3 interaction ID from studio_job detail; provider-side context retention applies.',
+    ),
+});
+
+/** Antigravity options, as `antigravityOptions` or `providerOptions.antigravity`. */
+const antigravityImageOptions = z.strictObject({
+  reasoningEffort: z.enum(ANTIGRAVITY_REASONING_EFFORTS).optional(),
+});
+
+const generationInput = z.strictObject({
   task: z
     .enum(['image_generate', 'image_edit', 'style_preset_card', 'sprite_sheet', 'texture_generate'])
     .optional(),
@@ -160,29 +178,24 @@ export const generationInput = z.strictObject({
     .enum(['auto', 'opaque', 'transparent'])
     .optional()
     .describe('Native output background. Transparent requires a supporting model and PNG.'),
-  googleOptions: z
-    .strictObject({
-      thinkingLevel: z.enum(['minimal', 'medium', 'high']).optional(),
-      operation: z.enum(['upscale', 'svg_layering']).optional(),
-      previousInteractionId: z
-        .string()
-        .regex(/^[A-Za-z0-9._~=-]{1,512}$/)
-        .optional()
-        .describe(
-          'Prior Nano Banana 3 interaction ID from studio_job detail; provider-side context retention applies.',
-        ),
-    })
+  googleOptions: googleImageOptions
     .optional()
     .describe(
       'Nano Banana 3 only. Upscale uses one or more reference images and requires 2K, 4K or 8K. SVG layering returns an editable SVG and PNG preview.',
     ),
-  antigravityOptions: z
-    .strictObject({
-      reasoningEffort: z.enum(ANTIGRAVITY_REASONING_EFFORTS).optional(),
-    })
+  antigravityOptions: antigravityImageOptions
     .optional()
     .describe(
       'Antigravity CLI only. Reasoning effort for the orchestration model (low, medium, high, xhigh, max).',
+    ),
+  providerOptions: z
+    .strictObject({
+      google: googleImageOptions.optional(),
+      antigravity: antigravityImageOptions.optional(),
+    })
+    .optional()
+    .describe(
+      'Provider options keyed by providerId, the generic form of googleOptions and antigravityOptions. The key must match providerId. Pass one form, not both.',
     ),
   count: z.number().int().min(1).max(16).default(1),
   styles: z
@@ -265,13 +278,13 @@ export const studioMcpTools = {
   studio_status: {
     access: 'read',
     description:
-      'Read Studio health, Agent access (mcpAccess: read, organize, or write = Full control; at off it returns 403), the ChatGPT usage state, Antigravity quota/credits (antigravityUsage when ready), update status and how many images are unorganized. Call it first. chatgptUsage.state is window (jobs use the usage window), credits (the window is used up and ChatGPT jobs spend credits, which cost money), exhausted (ChatGPT jobs fail until the reset) or unknown; creditPolicy is the user setting (ask, use or stop) that Studio enforces; creditBalance is the account balance and creditCost lists the measured credits per image (perImage) of each image model over its latest 50 credit jobs. jobs counts queued, running and needs_review jobs and lists the batches in progress (active, with counts by state for progress), the batches with failures in the last 24 hours (recentFailures, with the newest error) and how many batches need review (reviewGroups) and the running jobs with no update for 30 minutes (longRunning: count, plus the jobId and since of the quietest); a job sent alone counts as its own batch with batchId null. unorganized.total counts all workspaces; unorganized.workspaces lists each workspace with unorganized images (id, name, count). When the result has a notice, tell the user an update is available and ask before applying it. When it has an organizeNotice (unorganized.total above zero), recommend organizing those images one workspace at a time.',
+      "Read Studio health, Agent access (mcpAccess: read, organize, or write = Full control; at off it returns 403), provider usage, update status and how many images are unorganized. Call it first. usage maps each provider that reports usage (chatgpt, antigravity) to one shape: state is window (jobs use the usage window), credits (the window is used up and jobs spend credits, which cost money), exhausted (jobs fail until the reset) or unknown; percentLeft, windowLabel, resetsAt, credits, summary, blocksGeneration, notice, and detail with the provider's own fields. For ChatGPT, detail.creditPolicy is the user setting (ask, use or stop) that Studio enforces, detail.creditBalance is the account balance and detail.creditCost lists the measured credits per image (perImage) of each image model over its latest 50 credit jobs. usageNotice joins the provider notices: tell the user before planning those jobs. jobs counts queued, running and needs_review jobs and lists the batches in progress (active, with counts by state for progress), the batches with failures in the last 24 hours (recentFailures, with the newest error) and how many batches need review (reviewGroups) and the running jobs with no update for 30 minutes (longRunning: count, plus the jobId and since of the quietest); a job sent alone counts as its own batch with batchId null. unorganized.total counts all workspaces; unorganized.workspaces lists each workspace with unorganized images (id, name, count). When the result has a notice, tell the user an update is available and ask before applying it. When it has an organizeNotice (unorganized.total above zero), recommend organizing those images one workspace at a time.",
     schema: empty,
   },
   studio_providers: {
     access: 'read',
     description:
-      'List configured provider capabilities, readiness, available models, default models, Google Nano Banana model capabilities (googleModels), and live Antigravity quota when available. No secret values are returned.',
+      'List configured provider capabilities, readiness, available models, default models, Google Nano Banana model capabilities (googleModels), and live usage (usage, the studio_status shape) on each ready provider that reports it. No secret values are returned.',
     schema: empty,
   },
   studio_recipes: {
@@ -528,7 +541,7 @@ export const studioMcpTools = {
   studio_plan_generation: {
     access: 'read',
     description:
-      'Preview a studio_generate call without spending anything: provider, model, job count, workspace, filing, styles, the ChatGPT usage state (chatgptUsage) and creditEstimate when using ChatGPT, Antigravity quota/credits (antigravityUsage) when using Antigravity, Google model capabilities (googleCapabilities) when using Google, and the prompt the provider would receive. Takes the studio_generate input without requestId. Creates no job, batch or workspace. ready: false names the blocker, such as a provider that is not signed in, or chatgpt_credits_confirmation_required when the jobs would spend ChatGPT credits: ask the user, then pass confirmCreditSpend: true.',
+      'Preview a studio_generate call without spending anything: provider, model, job count, workspace, filing, styles, the provider usage (usage, the studio_status shape) when the provider reports it, creditEstimate when using ChatGPT, Google model capabilities (googleCapabilities) when using Google, and the prompt the provider would receive. Takes the studio_generate input without requestId. Creates no job, batch or workspace. ready: false names the blocker, such as a provider that is not signed in, or chatgpt_credits_confirmation_required when the jobs would spend ChatGPT credits: ask the user, then pass confirmCreditSpend: true.',
     schema: generationInput,
   },
   studio_generate: {

@@ -1,11 +1,13 @@
 import type {
   AntigravityUsageStatus,
-  ChatgptModelCreditCost,
-  ChatgptUsageStatus,
   GenerationProviderCapabilitiesResponse,
   GenerationProviderRuntimePreflightResponse,
   OnboardingHostActionResult,
 } from '../../packages/shared/src';
+import type {
+  ChatgptUsageDetail,
+  ProviderUsageStatus,
+} from '../../packages/shared/src/providerUsage';
 import { request } from './http';
 
 let capabilitiesInFlight: Promise<GenerationProviderCapabilitiesResponse> | null = null;
@@ -36,19 +38,24 @@ export function getGenerationProviderRuntimePreflight() {
   return promise;
 }
 
-export function getAntigravityUsageStatus(options: { force?: boolean; signal?: AbortSignal } = {}) {
+export async function getAntigravityUsageStatus(
+  options: { force?: boolean; signal?: AbortSignal } = {},
+) {
   const suffix = options.force ? '?force=1' : '';
-  return request<AntigravityUsageStatus>(`/api/providers/antigravity/usage${suffix}`, {
-    signal: options.signal,
-  });
+  const usage = await request<ProviderUsageStatus<AntigravityUsageStatus>>(
+    `/api/providers/antigravity/usage${suffix}`,
+    { signal: options.signal },
+  );
+  return usage.detail;
 }
 
 /** A fresh ChatGPT usage read with the measured credits per image of each image model. */
-export function getChatgptUsage(options: { signal?: AbortSignal } = {}) {
-  return request<ChatgptUsageStatus & { creditCost?: ChatgptModelCreditCost[] }>(
+export async function getChatgptUsage(options: { signal?: AbortSignal } = {}) {
+  const usage = await request<ProviderUsageStatus<ChatgptUsageDetail>>(
     '/api/providers/chatgpt/usage',
     { signal: options.signal },
   );
+  return usage.detail;
 }
 
 export function refreshAntigravityProviderRuntime() {

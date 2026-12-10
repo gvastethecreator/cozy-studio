@@ -50,6 +50,8 @@ import { resolveJobCatalogContext } from './workerCatalogContext';
 import { SubscriptionHttpError, isAbortError } from './providers/subscriptionHttpError';
 import { subscriptionHttpFailureMetadata } from './providers/subscriptionHttpDiagnostic';
 import { resolveWorkerRuntimeTarget } from './workerRouting';
+import { getProviderAdapter } from './providers/registry';
+import { getProviderManifest } from '../../../packages/shared/src/providers/registry';
 import { createWorkerAssetPathing, inferGeneratedAssetMimeType } from './workerAssetPathing';
 import { createWorkerAssetFinalizer } from './workerAssetFinalizer';
 import {
@@ -115,13 +117,6 @@ function sessionProviderFor(providerId: string): SubscriptionProviderId | null {
     subscriptionProviderIdForGeneration(providerId) ?? (providerId === 'codex' ? 'codex' : null)
   );
 }
-
-const SESSION_PROVIDER_LABELS: Record<string, string> = {
-  chatgpt: 'ChatGPT',
-  codex: 'Codex',
-  grok: 'Grok',
-  google: 'Google',
-};
 
 /** The provider refused the signed-in session, so every queued job for it would fail the same way. */
 function isSessionRejection(error: unknown): error is SubscriptionHttpError {
@@ -242,36 +237,9 @@ export function createWorkerController({
   function buildCatalogGenerationConfigFromJob(job: Job) {
     const remote = job.remoteExecution;
     const reportedImageModel =
-      remote && (remote.providerId === 'chatgpt' || remote.providerId === 'codex')
-        ? remote.reportedImageModel
-        : undefined;
-    const googleInteractionId =
-      job.providerId === 'google' &&
-      remote?.providerId === 'google' &&
-      remote.phase === 'completed' &&
-      typeof remote.interactionId === 'string' &&
-      remote.interactionId.trim()
-        ? remote.interactionId.trim()
-        : undefined;
+      remote && 'reportedImageModel' in remote ? remote.reportedImageModel : undefined;
     const imageModelMetadata = {
-      ...(job.providerId === 'chatgpt'
-        ? {
-            codexImageModel: job.execution?.providerOptions?.chatgpt?.image?.model,
-          }
-        : {}),
-      ...(job.providerId === 'google'
-        ? {
-            googleImageModel: job.execution?.model,
-            googleImageOptions: job.execution?.providerOptions?.google,
-            ...(googleInteractionId ? { googleInteractionId } : {}),
-          }
-        : {}),
-      ...(job.providerId === 'antigravity'
-        ? {
-            antigravityModel: job.execution?.model,
-            antigravityReasoningEffort: job.execution?.reasoningEffort,
-          }
-        : {}),
+      ...(job.providerId ? getProviderAdapter(job.providerId)?.catalogMetadata?.(job) : {}),
       ...(reportedImageModel ? { reportedImageModel } : {}),
     };
     if (job.sourceSpec) {
@@ -502,8 +470,7 @@ export function createWorkerController({
           transcript: result.transcript,
           durationMs: result.durationMs,
           assetCount: result.assets.length,
-          ...(providerId === 'google' &&
-            result.googleInteractionId && { googleInteractionId: result.googleInteractionId }),
+          ...getProviderAdapter(providerId)?.completedEventFields?.(result),
         });
 
         const discoveredImagePath = result.assets[0]?.sourcePath ?? null;
@@ -600,7 +567,8 @@ export function createWorkerController({
     const remote = job.remoteExecution;
     if (
       (stopReason === 'user' || stopReason === 'reset') &&
-      (remote?.providerId === 'chatgpt' || remote?.providerId === 'codex') &&
+      remote &&
+      getProviderAdapter(remote.providerId)?.stopClosesSubmission === true &&
       remote.phase === 'submitting'
     ) {
       // An HTTP request has no remote job to cancel or read back, so Review could only repeat
@@ -683,7 +651,7 @@ export function createWorkerController({
   function pauseProviderAndRequeue(job: Job, error: SubscriptionHttpError) {
     const providerId = providerFor(job);
     if (!pausedProviders.has(providerId)) {
-      const label = SESSION_PROVIDER_LABELS[providerId] ?? providerId;
+      const label = getProviderManifest(providerId)?.shortLabel ?? providerId;
       const pause: ProviderPause = {
         reason: 'session_rejected',
         message: `${label} sign-in expired or was rejected. Studio paused the queued ${label} jobs; sign in again in Settings to resume them.`,

@@ -14,7 +14,7 @@ import {
   CreateJobRequestBoundarySchema,
   type CreateJobRequestBoundary,
 } from '../../../packages/shared/src/studioApiSchemas';
-import { collectGrokImagineJobIssues } from '../../../packages/shared/src/grokImagineContract';
+import { getProviderAdapter } from './providers/registry';
 import { JOB_LIST_STATUS_FILTERS, isRecord } from '../../../packages/shared/src/types';
 import { canResumeStudioJob } from '../../../packages/shared/src/jobRecovery';
 import { createJobBatchRoutes } from './jobBatchRoutes';
@@ -248,10 +248,12 @@ export function createJobRoutes({
     }
 
     const providerId = resolveJobProviderId(job);
+    const retryHooks = getProviderAdapter(providerId)?.retry;
+    const storedOptions = job.execution?.providerOptions as Record<string, unknown> | undefined;
     if (
       job.finalization?.outputIndex === undefined &&
-      ((providerId === 'codex' && !job.execution?.providerOptions?.codex) ||
-        (providerId === 'chatgpt' && !job.execution?.providerOptions?.chatgpt))
+      retryHooks?.requiresStoredProviderOptions &&
+      !storedOptions?.[providerId]
     ) {
       return c.json(
         {
@@ -262,42 +264,27 @@ export function createJobRoutes({
         409,
       );
     }
-    const blockerProviderId =
-      providerId === 'codex' &&
-      job.execution?.providerOptions?.codex?.transport === 'subscription_http'
-        ? 'chatgpt'
-        : providerId;
+    const blockerProviderId = retryHooks?.gateProviderId?.(job) ?? providerId;
     const providerBlocker = resumeRemoteExecution
       ? null
       : await resolveProviderExecutionBlocker(blockerProviderId);
     if (providerBlocker) {
       return c.json(providerBlocker as Record<string, unknown>, 400);
     }
-    if (blockerProviderId === 'chatgpt' && !resumeRemoteExecution) {
-      const creditBlock = await persistentJobIntake.checkCreditSpend(
+    if (!resumeRemoteExecution) {
+      const spendBlock = await persistentJobIntake.checkSpend(
+        blockerProviderId,
         isRecord(body) && body.confirmCreditSpend === true,
       );
-      if (creditBlock) return c.json(creditBlock.body, creditBlock.status);
+      if (spendBlock) return c.json(spendBlock.body, spendBlock.status);
     }
 
-    if (providerId === 'grok' && job.finalization?.outputIndex === undefined) {
-      const grokIssues = collectGrokImagineJobIssues({
-        sourceSpec: job.sourceSpec,
-        execution: job.execution,
-        availableModels: readGrokAvailableModels?.() ?? [],
+    if (job.finalization?.outputIndex === undefined) {
+      const retryIssue = retryHooks?.checkRetry?.({
+        job,
+        readLiveModels: (id) => (id === 'grok' ? readGrokAvailableModels?.() : undefined),
       });
-      if (grokIssues.length > 0) {
-        return c.json(
-          {
-            error: grokIssues[0]!.message,
-            code: grokIssues[0]!.code,
-            field: grokIssues[0]!.field,
-            reason: grokIssues[0]!.message,
-            issues: grokIssues,
-          },
-          400,
-        );
-      }
+      if (retryIssue) return c.json(retryIssue.body, retryIssue.status);
     }
 
     const updatedJob = requeueJob?.(jobId, {

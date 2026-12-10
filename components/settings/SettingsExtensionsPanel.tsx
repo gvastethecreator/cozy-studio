@@ -8,6 +8,7 @@ import {
   IconClockFilled as Clock,
   IconCube3dSphere as Sphere3d,
   IconStack2Filled as Layers,
+  IconBulbFilled as Bulb,
   IconDatabaseFilled as Database,
   IconLayoutGridFilled as ViewGrid,
   IconMicroscope as Microscope,
@@ -158,6 +159,7 @@ function InstalledPacksSection({
 const FEATURE_ICONS: Record<string, typeof Puzzle> = {
   remaster: MagicWand,
   'visual-perception': Sphere3d,
+  relight: Bulb,
   'character-lab': Community,
   'character-sheet': User,
   camera: Camera,

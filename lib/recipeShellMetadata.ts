@@ -13,6 +13,7 @@ const RECIPE_SHELL_TITLES: Record<RegisteredRecipeId, string> = {
 
 export const RECIPE_PROMPT_PLACEHOLDERS: Partial<Record<RegisteredRecipeId, string>> = {
   remaster: 'Describe what to restore or change in the source image…',
+  relight: 'Optional note for the new light (e.g. "keep the lamp glow on the left")…',
   character: 'Describe the character, identity, and details for the reference sheet…',
   spritesheet: 'Describe the character and action for the sprite sheet…',
   camera: 'Describe the scene and details to preserve in this camera view…',

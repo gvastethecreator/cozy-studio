@@ -44,6 +44,7 @@ export type RecipeId =
   | 'animation-sequence'
   | 'remaster'
   | 'visual-perception'
+  | 'relight'
   | 'sprite-atlas'
   | 'spritesheet'
   | 'cinematic'

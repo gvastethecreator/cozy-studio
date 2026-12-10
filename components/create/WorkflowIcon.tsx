@@ -17,11 +17,13 @@ import {
   IconDatabaseFilled as Database,
   IconCube3dSphere as Sphere3d,
   IconStack2Filled as Layers,
+  IconBulbFilled as Bulb,
 } from '@tabler/icons-react';
 const WORKFLOW_ICONS: Record<string, typeof Network> = {
   default: MediaImage,
   remaster: MagicWand,
   'visual-perception': Sphere3d,
+  relight: Bulb,
   character: User,
   'character-lab': Community,
   'character-poses': Running,

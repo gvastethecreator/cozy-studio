@@ -4,6 +4,7 @@ export type RegisteredRecipeId = Exclude<RecipeId, null>;
 
 const REGISTERED_RECIPE_ID_FLAGS = {
   remaster: true,
+  relight: true,
   spritesheet: true,
   cinematic: true,
   character: true,

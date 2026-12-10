@@ -59,6 +59,7 @@
     "GET /api/onboarding/probe": "tool:studio_onboarding, agent-http",
     "GET /api/output-sources": "tool:studio_output_sources",
     "GET /api/output-sources/:id/files": "tool:studio_output_sources",
+    "GET /api/output-sources/:id/files/thumbnail": "ui: small preview image for the Settings import list; agents read the file list with studio_output_sources",
     "GET /api/prompt-wizard/images/:imageId": "ui: Thumbnails of v3 legacy sessions.",
     "GET /api/prompt-wizard/library/analyzed-catalog-ids": "ui: Badges on Library cards.",
     "GET /api/prompt-wizard/library/revision": "tool:wizard_status",

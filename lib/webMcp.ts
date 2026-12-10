@@ -102,7 +102,7 @@ export const PAGE_TOOLS = [
   {
     name: 'page_show_library',
     description:
-      'Show a workspace in the Library with a search (text or #tag), a collection id, an origin (outputs, input or all), and the favorites and unorganized filters. Fields left out keep their value. Changes what the user sees, not data.',
+      'Show a workspace in the Library with a search (text or #tag), a collection id, an origin (outputs, input or all), and the favorites and unorganized filters. Fields left out keep their value, except that another workspaceId resets the origin to outputs and the collection to none. Changes what the user sees, not data.',
     schema: z.strictObject({
       workspaceId: z.string().trim().min(1).max(200).optional(),
       q: z.string().max(2000).optional(),

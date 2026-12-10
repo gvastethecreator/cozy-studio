@@ -37,6 +37,8 @@ To let an agent import local image references by path, set **Agent access (MCP)*
 
 The header labels **Workspace** and **Workflow** separately. Workspace chooses the Library: its images, tags and collections. Workflow chooses the creation tools.
 
+While a filter is on, a **Filtered by** bar above the images lists each one. Remove one with its button, or choose **Clear filters**. When filters leave nothing to show, the Library says how many images they hide. The **Inputs** view stays on when you reload the page; opening another workspace goes back to **Outputs**.
+
 Library search, Favorites and sorting apply to the whole workspace before the results are paged. Selections stay with each workspace while you search or load more images. The selection bar shows how many selected images are not shown now. Download, convert and **Move to Trash** act on that full selection. **Move workspace images to Trash** shows a fresh count and includes images hidden by filters.
 
 **Delete workspace**, in the workspace menu in the header, moves the images of that workspace to the Trash and deletes its tags and collections. You cannot delete Default. When you restore an image of a deleted workspace, it comes back in a workspace named `Imported (…)`, with its tags but without their old colors.

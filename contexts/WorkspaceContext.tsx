@@ -216,7 +216,10 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
     (workspace: Workspace, options?: { activate?: boolean }) => {
       dispatch({ type: 'CREATE', workspace, activate: options?.activate ?? true });
       if (options?.activate ?? true)
-        void setQuery({ workspace: workspace.id, collection: null }, { history: 'push' });
+        void setQuery(
+          { workspace: workspace.id, collection: null, origin: null },
+          { history: 'push' },
+        );
     },
     [setQuery],
   );
@@ -234,7 +237,10 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
         { history: 'replace' },
       );
     } else if (query.workspace !== activeWorkspaceId) {
-      void setQuery({ workspace: activeWorkspaceId, collection: null }, { history: 'replace' });
+      void setQuery(
+        { workspace: activeWorkspaceId, collection: null, origin: null },
+        { history: 'replace' },
+      );
     }
   }, [isHydrated, query, requestedWorkspace, activeWorkspaceId, setQuery]);
 
@@ -466,6 +472,8 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
           scope: null,
           trashWorkspace: null,
           collection: null,
+          // Inputs is a look at one workspace's references: another workspace opens on Outputs.
+          ...(id !== activeWorkspaceId ? { origin: null } : {}),
           ...(query.sort === 'deleted_desc' ? { sort: 'desc' as const } : {}),
         },
         { history: 'push' },

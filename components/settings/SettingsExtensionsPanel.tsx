@@ -791,6 +791,112 @@ function BulkInstallControl({
   );
 }
 
+function buildInstalledBrowsablePacks(installed: InstalledListing | null): BrowsablePack[] {
+  const installedPackIds = new Set(installed?.extensions.map((item) => item.stylePack.id) ?? []);
+  return (installed?.extensions ?? []).map((extension) => {
+    const origin = installed?.origins[extension.id];
+    const hasCards = installed?.installedLayers[extension.id]?.includes('cards') ?? false;
+    const hidden = Object.values(extension.stylePack.copiedFrom ?? {}).filter((source) =>
+      installedPackIds.has(source.packId),
+    ).length;
+    const count = extension.stylePack.presetCount;
+    return {
+      key: `installed:${extension.id}`,
+      packId: extension.stylePack.id,
+      icon: extension.stylePack.icon,
+      version: extension.version,
+      title: extension.title,
+      subtitle: `${formatCount(count, 'style', 'styles')} included${
+        hidden > 0
+          ? ` · ${Math.max(0, count - hidden)} unique here · ${hidden} already in other installed packs`
+          : ''
+      } · Installed${origin?.from === 'download' ? '' : ' locally'} · ${hasCards ? 'full cards' : 'previews only'}`,
+      loadPreview: () => getInstalledPackPreview(extension.id),
+    };
+  });
+}
+
+function buildRemoteBrowsablePacks(
+  sources: AvailableExtensionSource[] | null,
+): Map<string, BrowsablePack[]> {
+  return new Map<string, BrowsablePack[]>(
+    (sources ?? []).map((source) => [
+      source.id,
+      source.extensions
+        .filter((extension) => !extension.installedVersion || extension.updateAvailable)
+        .map((extension) => ({
+          key: `remote:${source.id}:${extension.id}`,
+          packId: extension.id,
+          icon: extension.icon,
+          version: extension.version,
+          title: extension.title,
+          subtitle: `${statusLabel(extension)} · ${formatBytes(extension.bytes)}`,
+          loadPreview: () => getRemotePackPreview(source.id, extension.id),
+        })),
+    ]),
+  );
+}
+
+function filterExtensionsBySection(
+  sources: AvailableExtensionSource[] | null,
+  remotePacks: Map<string, BrowsablePack[]>,
+  section: 'installed' | 'discover' | 'updates',
+  query: string,
+  bulkWithCards: boolean,
+) {
+  const needle = query.trim().toLowerCase();
+  const matches = (pack: BrowsablePack) =>
+    `${pack.title} ${pack.packId} ${pack.subtitle}`.toLowerCase().includes(needle);
+  const allRemote = (sources ?? []).flatMap((source) => source.extensions);
+  const discoveryCount = allRemote.filter((extension) => !extension.installedVersion).length;
+  const updateCount = allRemote.filter((extension) => extension.updateAvailable).length;
+  const sectionMatches = (extension: AvailableExtension) =>
+    section === 'updates' ? extension.updateAvailable : !extension.installedVersion;
+  const sectionRemotePacks = new Map(
+    (sources ?? []).map((source) => [
+      source.id,
+      (remotePacks.get(source.id) ?? []).filter(
+        (pack) =>
+          source.extensions.some(
+            (extension) =>
+              pack.key === `remote:${source.id}:${extension.id}` && sectionMatches(extension),
+          ) && matches(pack),
+      ),
+    ]),
+  );
+  const installable = (sources ?? []).flatMap((source) =>
+    source.extensions
+      .filter(
+        (extension) =>
+          sectionMatches(extension) &&
+          sectionRemotePacks
+            .get(source.id)
+            ?.some((pack) => pack.key === `remote:${source.id}:${extension.id}`),
+      )
+      .map((extension) => ({ source, extension })),
+  );
+  const bulkWantsCards = (extension: AvailableExtension) =>
+    bulkWithCards || extension.installedLayers.includes('cards');
+  const bulkBytes = installable.reduce(
+    (total, { extension }) =>
+      total +
+      extension.bytes +
+      (bulkWantsCards(extension)
+        ? (extension.layers?.find((layer) => layer.name === 'cards')?.bytes ?? 0)
+        : 0),
+    0,
+  );
+  return {
+    matches,
+    discoveryCount,
+    updateCount,
+    sectionRemotePacks,
+    installable,
+    bulkWantsCards,
+    bulkBytes,
+  };
+}
+
 export function SettingsExtensionsPanel() {
   const [installed, setInstalled] = useState<InstalledListing | null>(null);
   const [sources, setSources] = useState<AvailableExtensionSource[] | null>(null);
@@ -799,17 +905,12 @@ export function SettingsExtensionsPanel() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [needsReload, setNeedsReload] = useState(false);
-  // Extensions whose full-quality cards the user wants with the next install or update.
   const [withCards, setWithCards] = useState<Record<string, boolean>>({});
   const [bulkWithCards, setBulkWithCards] = useState(false);
   const [bulkProgress, setBulkProgress] = useState<string | null>(null);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [section, setSection] = useState<'installed' | 'discover' | 'updates'>('installed');
   const [query, setQuery] = useState('');
-  const matches = (pack: BrowsablePack) =>
-    `${pack.title} ${pack.packId} ${pack.subtitle}`
-      .toLowerCase()
-      .includes(query.trim().toLowerCase());
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -849,103 +950,18 @@ export function SettingsExtensionsPanel() {
     }
   };
 
-  // Browsable packs keep a stable identity so their previews load once.
-  const installedPacks = useMemo<BrowsablePack[]>(
-    () =>
-      (installed?.extensions ?? []).map((extension) => {
-        const origin = installed?.origins[extension.id];
-        const hasCards = installed?.installedLayers[extension.id]?.includes('cards') ?? false;
-        // Copies whose source pack is installed stay hidden in Styles (see installedStylePacks).
-        const installedPackIds = new Set(
-          installed?.extensions.map((item) => item.stylePack.id) ?? [],
-        );
-        const hidden = Object.values(extension.stylePack.copiedFrom ?? {}).filter((source) =>
-          installedPackIds.has(source.packId),
-        ).length;
-        const count = extension.stylePack.presetCount;
-        return {
-          key: `installed:${extension.id}`,
-          packId: extension.stylePack.id,
-          icon: extension.stylePack.icon,
-          version: extension.version,
-          title: extension.title,
-          subtitle: `${formatCount(count, 'style', 'styles')} included${
-            hidden > 0
-              ? ` · ${Math.max(0, count - hidden)} unique here · ${hidden} already in other installed packs`
-              : ''
-          } · Installed${origin?.from === 'download' ? '' : ' locally'} · ${hasCards ? 'full cards' : 'previews only'}`,
-          loadPreview: () => getInstalledPackPreview(extension.id),
-        };
-      }),
-    [installed],
-  );
-  // Installed, current packs already show above; this list offers new packs and updates.
-  const remotePacks = useMemo(
-    () =>
-      new Map<string, BrowsablePack[]>(
-        (sources ?? []).map((source) => [
-          source.id,
-          source.extensions
-            .filter((extension) => !extension.installedVersion || extension.updateAvailable)
-            .map((extension) => ({
-              key: `remote:${source.id}:${extension.id}`,
-              packId: extension.id,
-              icon: extension.icon,
-              version: extension.version,
-              title: extension.title,
-              subtitle: `${statusLabel(extension)} · ${formatBytes(extension.bytes)}`,
-              loadPreview: () => getRemotePackPreview(source.id, extension.id),
-            })),
-        ]),
-      ),
-    [sources],
-  );
+  const installedPacks = useMemo(() => buildInstalledBrowsablePacks(installed), [installed]);
+  const remotePacks = useMemo(() => buildRemoteBrowsablePacks(sources), [sources]);
+  const {
+    matches,
+    discoveryCount,
+    updateCount,
+    sectionRemotePacks,
+    installable,
+    bulkWantsCards,
+    bulkBytes,
+  } = filterExtensionsBySection(sources, remotePacks, section, query, bulkWithCards);
 
-  const discoveryCount = (sources ?? [])
-    .flatMap((source) => source.extensions)
-    .filter((extension) => !extension.installedVersion).length;
-  const updateCount = (sources ?? [])
-    .flatMap((source) => source.extensions)
-    .filter((extension) => extension.updateAvailable).length;
-  const sectionMatches = (extension: AvailableExtension) =>
-    section === 'updates' ? extension.updateAvailable : !extension.installedVersion;
-  const sectionRemotePacks = new Map(
-    (sources ?? []).map((source) => [
-      source.id,
-      (remotePacks.get(source.id) ?? []).filter(
-        (pack) =>
-          source.extensions.some(
-            (extension) =>
-              pack.key === `remote:${source.id}:${extension.id}` && sectionMatches(extension),
-          ) && matches(pack),
-      ),
-    ]),
-  );
-  const installable = (sources ?? []).flatMap((source) =>
-    source.extensions
-      .filter(
-        (extension) =>
-          sectionMatches(extension) &&
-          sectionRemotePacks
-            .get(source.id)
-            ?.some((pack) => pack.key === `remote:${source.id}:${extension.id}`),
-      )
-      .map((extension) => ({ source, extension })),
-  );
-  // An update keeps full cards that are already installed; installing replaces the pack folder.
-  const bulkWantsCards = (extension: AvailableExtension) =>
-    bulkWithCards || extension.installedLayers.includes('cards');
-  const bulkBytes = installable.reduce(
-    (total, { extension }) =>
-      total +
-      extension.bytes +
-      (bulkWantsCards(extension)
-        ? (extension.layers?.find((layer) => layer.name === 'cards')?.bytes ?? 0)
-        : 0),
-    0,
-  );
-
-  // Installs one pack at a time; a failure is reported and the rest continue.
   const installAll = async () => {
     const failures: string[] = [];
     setBusyId('bulk');
@@ -966,19 +982,6 @@ export function SettingsExtensionsPanel() {
     await refresh();
   };
 
-  const installedActions = (extension: ExtensionManifest) =>
-    installed?.origins[extension.id]?.from === 'download' ? (
-      <Button
-        variant="secondary"
-        type="button"
-        disabled={busyId !== null}
-        onClick={() => void run(extension.id, () => removeExtension(extension.id))}
-        className=" px-3"
-      >
-        {busyId === extension.id ? 'Removing…' : 'Remove'}
-      </Button>
-    ) : null;
-
   const openInstalled = installed?.extensions.find(
     (extension) => `installed:${extension.id}` === openKey,
   );
@@ -988,19 +991,28 @@ export function SettingsExtensionsPanel() {
   const openPack =
     installedPacks.find((pack) => pack.key === openKey) ??
     [...remotePacks.values()].flat().find((pack) => pack.key === openKey);
-  let packActions: React.ReactNode = null;
-  if (openInstalled) packActions = installedActions(openInstalled);
-  else if (openRemote)
-    packActions = (
-      <RemotePackActions
-        source={openRemote.source}
-        extension={openRemote.extension}
-        busyId={busyId}
-        withCards={withCards}
-        setWithCards={setWithCards}
-        run={run}
-      />
-    );
+  const packActions = openInstalled ? (
+    installed?.origins[openInstalled.id]?.from === 'download' ? (
+      <Button
+        variant="secondary"
+        type="button"
+        disabled={busyId !== null}
+        onClick={() => void run(openInstalled.id, () => removeExtension(openInstalled.id))}
+        className=" px-3"
+      >
+        {busyId === openInstalled.id ? 'Removing…' : 'Remove'}
+      </Button>
+    ) : null
+  ) : openRemote ? (
+    <RemotePackActions
+      source={openRemote.source}
+      extension={openRemote.extension}
+      busyId={busyId}
+      withCards={withCards}
+      setWithCards={setWithCards}
+      run={run}
+    />
+  ) : null;
 
   const installedStyleCount = (installed?.extensions ?? []).reduce(
     (total, item) => total + item.stylePack.presetCount,
@@ -1009,6 +1021,84 @@ export function SettingsExtensionsPanel() {
 
   return (
     <div className="grid gap-4">
+      <ExtensionsHeaderBar
+        installed={installed}
+        installedStyleCount={installedStyleCount}
+        updateCount={updateCount}
+        loading={loading}
+        needsReload={needsReload}
+        error={error}
+        onRefresh={() => void refresh()}
+      />
+      <AnimatePresence mode="wait">
+        {openPack ? (
+          <MotionDiv
+            key={openPack.key}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 6 }}
+            transition={{ duration: 0.15 }}
+          >
+            <PackDetail pack={openPack} onBack={() => setOpenKey(null)} actions={packActions} />
+          </MotionDiv>
+        ) : (
+          <MotionDiv
+            key="pack-list"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+            className="grid gap-4"
+          >
+            <ExtensionsPackListSection
+              section={section}
+              onSectionChange={setSection}
+              query={query}
+              onQueryChange={setQuery}
+              installed={installed}
+              installedPacks={installedPacks.filter(matches)}
+              sources={sources}
+              discoveryCount={discoveryCount}
+              updateCount={updateCount}
+              tokenConfigured={tokenConfigured}
+              sectionRemotePacks={sectionRemotePacks}
+              installableCount={installable.length}
+              bulkBytes={bulkBytes}
+              busyId={busyId}
+              bulkWithCards={bulkWithCards}
+              setBulkWithCards={setBulkWithCards}
+              bulkProgress={bulkProgress}
+              error={error}
+              onInstallAll={installAll}
+              onRefresh={refresh}
+              onOpenPack={(key) => setOpenKey(key)}
+            />
+          </MotionDiv>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function ExtensionsHeaderBar({
+  installed,
+  installedStyleCount,
+  updateCount,
+  loading,
+  needsReload,
+  error,
+  onRefresh,
+}: {
+  installed: InstalledListing | null;
+  installedStyleCount: number;
+  updateCount: number;
+  loading: boolean;
+  needsReload: boolean;
+  error: string | null;
+  onRefresh: () => void;
+}) {
+  return (
+    <>
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[color:var(--wb-line)] pb-3">
         <div className="grid gap-1.5">
           <div className="flex flex-wrap items-center gap-2">
@@ -1036,7 +1126,7 @@ export function SettingsExtensionsPanel() {
         <Button
           variant="secondary"
           type="button"
-          onClick={() => void refresh()}
+          onClick={onRefresh}
           disabled={loading}
           className=" flex items-center gap-2 px-3"
         >
@@ -1068,115 +1158,140 @@ export function SettingsExtensionsPanel() {
           {error}
         </p>
       ) : null}
+    </>
+  );
+}
 
-      <AnimatePresence mode="wait">
-        {openPack ? (
-          <MotionDiv
-            key={openPack.key}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 6 }}
-            transition={{ duration: 0.15 }}
-          >
-            <PackDetail pack={openPack} onBack={() => setOpenKey(null)} actions={packActions} />
-          </MotionDiv>
-        ) : (
-          <MotionDiv
-            key="pack-list"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
-            className="grid gap-4"
-          >
-            <div className="sticky top-0 z-10 grid gap-3 bg-[color:var(--card)] py-2">
-              <nav aria-label="Pack sections" className="flex flex-wrap gap-2">
-                {(
-                  [
-                    ['installed', `Installed (${installed?.extensions.length ?? '…'})`],
-                    ['discover', `Discover (${sources ? discoveryCount : '…'})`],
-                    ['updates', `Updates (${sources ? updateCount : '…'})`],
-                  ] as const
-                ).map(([id, label]) => (
-                  <Button
-                    key={id}
-                    type="button"
-                    variant="secondary"
-                    aria-pressed={section === id}
-                    data-pack-section={id}
-                    className="min-h-11 font-normal aria-pressed:bg-[color:var(--accent-tint)]"
-                    onClick={() => setSection(id)}
-                  >
-                    {label}
-                  </Button>
-                ))}
-              </nav>
-              {
-                <div className="styles-catalog-search">
-                  <Input
-                    type="search"
-                    aria-label="Search packs"
-                    placeholder="Search packs by name or status…"
-                    leading={<Search width={16} height={16} aria-hidden="true" />}
-                    containerClassName="styles-catalog-search-well"
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                    onClear={() => setQuery('')}
-                  />
-                </div>
-              }
-            </div>
-            {section === 'installed' && (
-              <InstalledPacksSection
-                listing={installed}
-                packs={installedPacks.filter(matches)}
-                onOpen={(pack) => setOpenKey(pack.key)}
-              />
-            )}
+function ExtensionsPackListSection({
+  section,
+  onSectionChange,
+  query,
+  onQueryChange,
+  installed,
+  installedPacks,
+  sources,
+  discoveryCount,
+  updateCount,
+  tokenConfigured,
+  sectionRemotePacks,
+  installableCount,
+  bulkBytes,
+  busyId,
+  bulkWithCards,
+  setBulkWithCards,
+  bulkProgress,
+  error,
+  onInstallAll,
+  onRefresh,
+  onOpenPack,
+}: {
+  section: 'installed' | 'discover' | 'updates';
+  onSectionChange: (section: 'installed' | 'discover' | 'updates') => void;
+  query: string;
+  onQueryChange: (value: string) => void;
+  installed: InstalledListing | null;
+  installedPacks: BrowsablePack[];
+  sources: AvailableExtensionSource[] | null;
+  discoveryCount: number;
+  updateCount: number;
+  tokenConfigured: boolean;
+  sectionRemotePacks: Map<string, BrowsablePack[]>;
+  installableCount: number;
+  bulkBytes: number;
+  busyId: string | null;
+  bulkWithCards: boolean;
+  setBulkWithCards: React.Dispatch<React.SetStateAction<boolean>>;
+  bulkProgress: string | null;
+  error: string | null;
+  onInstallAll: () => Promise<void>;
+  onRefresh: () => Promise<void>;
+  onOpenPack: (key: string) => void;
+}) {
+  return (
+    <>
+      <div className="sticky top-0 z-10 grid gap-3 bg-[color:var(--card)] py-2">
+        <nav aria-label="Pack sections" className="flex flex-wrap gap-2">
+          {(
+            [
+              ['installed', `Installed (${installed?.extensions.length ?? '…'})`],
+              ['discover', `Discover (${sources ? discoveryCount : '…'})`],
+              ['updates', `Updates (${sources ? updateCount : '…'})`],
+            ] as const
+          ).map(([id, label]) => (
+            <Button
+              key={id}
+              type="button"
+              variant="secondary"
+              aria-pressed={section === id}
+              data-pack-section={id}
+              className="min-h-11 font-normal aria-pressed:bg-[color:var(--accent-tint)]"
+              onClick={() => onSectionChange(id)}
+            >
+              {label}
+            </Button>
+          ))}
+        </nav>
+        <div className="styles-catalog-search">
+          <Input
+            type="search"
+            aria-label="Search packs"
+            placeholder="Search packs by name or status…"
+            leading={<Search width={16} height={16} aria-hidden="true" />}
+            containerClassName="styles-catalog-search-well"
+            value={query}
+            onChange={(event) => onQueryChange(event.target.value)}
+            onClear={() => onQueryChange('')}
+          />
+        </div>
+      </div>
+      {section === 'installed' && (
+        <InstalledPacksSection
+          listing={installed}
+          packs={installedPacks}
+          onOpen={(pack) => onOpenPack(pack.key)}
+        />
+      )}
 
-            {(section === 'discover' || section === 'updates') && (
-              <section
-                className="grid gap-2 border-t border-[color:var(--wb-line)] pt-4"
-                aria-label="Get more packs"
-              >
-                <div>
-                  <h3 className="text-sm font-semibold">
-                    {section === 'updates' ? 'Pack updates' : 'Discover packs'}
-                  </h3>
-                  <p className="mt-1 text-xs studio-muted">
-                    Install packs published on GitHub or in a private hub. Studio checks each
-                    download before it replaces the installed version.
-                    {tokenConfigured ? ' A GitHub token is set for private sources.' : null}
-                  </p>
-                </div>
+      {(section === 'discover' || section === 'updates') && (
+        <section
+          className="grid gap-2 border-t border-[color:var(--wb-line)] pt-4"
+          aria-label="Get more packs"
+        >
+          <div>
+            <h3 className="text-sm font-semibold">
+              {section === 'updates' ? 'Pack updates' : 'Discover packs'}
+            </h3>
+            <p className="mt-1 text-xs studio-muted">
+              Install packs published on GitHub or in a private hub. Studio checks each download
+              before it replaces the installed version.
+              {tokenConfigured ? ' A GitHub token is set for private sources.' : null}
+            </p>
+          </div>
 
-                <BulkInstallControl
-                  count={installable.length}
-                  bulkBytes={bulkBytes}
-                  busyId={busyId}
-                  installAll={installAll}
-                  bulkWithCards={bulkWithCards}
-                  setBulkWithCards={setBulkWithCards}
-                  bulkProgress={bulkProgress}
-                />
+          <BulkInstallControl
+            count={installableCount}
+            bulkBytes={bulkBytes}
+            busyId={busyId}
+            installAll={onInstallAll}
+            bulkWithCards={bulkWithCards}
+            setBulkWithCards={setBulkWithCards}
+            bulkProgress={bulkProgress}
+          />
 
-                {sources === null && !error ? (
-                  <p className="text-xs studio-muted">Checking sources…</p>
-                ) : null}
+          {sources === null && !error ? (
+            <p className="text-xs studio-muted">Checking sources…</p>
+          ) : null}
 
-                <AvailablePackSources
-                  sources={sources}
-                  remotePacks={sectionRemotePacks}
-                  searching={Boolean(query.trim())}
-                  onOpen={(pack) => setOpenKey(pack.key)}
-                />
+          <AvailablePackSources
+            sources={sources}
+            remotePacks={sectionRemotePacks}
+            searching={Boolean(query.trim())}
+            onOpen={(pack) => onOpenPack(pack.key)}
+          />
 
-                {section === 'discover' && <PrivateHubSection onChanged={refresh} />}
-              </section>
-            )}
-          </MotionDiv>
-        )}
-      </AnimatePresence>
-    </div>
+          {section === 'discover' && <PrivateHubSection onChanged={onRefresh} />}
+        </section>
+      )}
+    </>
   );
 }

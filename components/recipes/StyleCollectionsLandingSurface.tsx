@@ -669,7 +669,7 @@ function StyleNavigationPanel({
             data-style-landing-navigation-toggle
             aria-label="Hide style map"
             data-tooltip="Hide style map"
-            className="flex size-7 shrink-0 items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
+            className="flex size-[30px] min-h-0 min-w-0 shrink-0 items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
           >
             <ChevronLeft width={14} height={14} />
           </Button>
@@ -677,6 +677,7 @@ function StyleNavigationPanel({
         <StyleNavigationTree
           label="Style collections and packs"
           selectedId={null}
+          defaultExpandedDepth={1}
           highlightedId={activeTargetId}
           nodes={sections
             .filter((section) => section.items.length > 0)
@@ -707,6 +708,120 @@ function StyleNavigationPanel({
       </div>
     </aside>
   );
+}
+
+function buildStyleLandingNavigationSections({
+  personalStyleCollections,
+  styleCollectionFamilySections,
+  projectStyles,
+  projectPacks,
+  favoritesCount,
+  userStyleCount,
+  workspaceStyleCountLabel,
+  workspaceStyleTabId,
+  workspaceStyleTargetId,
+  getCollectionTabId,
+  t,
+}: {
+  personalStyleCollections: typeof STYLE_COLLECTIONS;
+  styleCollectionFamilySections: Array<{
+    family: (typeof STYLE_COLLECTION_FAMILIES)[number];
+    collections: typeof STYLE_COLLECTIONS;
+  }>;
+  projectStyles: StyleCollectionsLandingSurfaceProps['projectStyles'];
+  projectPacks: NonNullable<StyleCollectionsLandingSurfaceProps['projectStyles']>['projectPacks'];
+  favoritesCount: number;
+  userStyleCount: number;
+  workspaceStyleCountLabel: string;
+  workspaceStyleTabId: string;
+  workspaceStyleTargetId: string;
+  getCollectionTabId: (collectionId: string) => string;
+  t: ReturnType<typeof useT>['t'];
+}): StyleNavigationSection[] {
+  const personalItems = personalStyleCollections.map((collection) => {
+    const isUserStyles = collection.id === 'my_styles';
+    const tabId = isUserStyles ? USER_STYLE_PACK_ID : FAVORITES_PACK_ID;
+    return {
+      id: `collection:${collection.id}`,
+      targetId: `collection:${collection.id}`,
+      label: collection.title,
+      caption: 'Personal',
+      countLabel: `${isUserStyles ? userStyleCount : favoritesCount}`,
+      tabId,
+      icon: getStyleCollectionIcon(collection.icon, 14),
+      kind: 'collection',
+    } satisfies StyleNavigationItem;
+  });
+
+  const collectionSections = styleCollectionFamilySections.map(({ family, collections }) => ({
+    id: family.id,
+    title: family.title,
+    items: collections.map((collection) => ({
+      id: `collection:${collection.id}`,
+      targetId: `collection:${collection.id}`,
+      label: collection.title,
+      caption: family.title,
+      countLabel: `${getLandingFolderPresetCount(collection.id)}`,
+      tabId: getCollectionTabId(collection.id),
+      icon: getStyleCollectionIcon(collection.icon, 14),
+      kind: 'collection',
+    })) satisfies StyleNavigationItem[],
+  }));
+
+  const workspaceItems: StyleNavigationItem[] = projectStyles?.collection
+    ? [
+        {
+          id: workspaceStyleTargetId,
+          targetId: workspaceStyleTargetId,
+          label: projectStyles.collection.title,
+          caption: projectStyles.workspaceName,
+          countLabel: workspaceStyleCountLabel,
+          tabId: workspaceStyleTabId,
+          icon: getStyleCollectionIcon(projectStyles.collection.icon, 14),
+          kind: 'collection',
+        },
+      ]
+    : [];
+
+  const projectSection: StyleNavigationSection[] =
+    projectPacks.length > 0
+      ? [
+          {
+            id: 'projects',
+            title: t('projectStyles.family'),
+            items: projectPacks.map((pack) => ({
+              id: `project:${pack.id}`,
+              targetId: `project:${pack.id}`,
+              label: pack.cardTitle ?? pack.name,
+              caption: t('projectStyles.packEyebrow'),
+              countLabel: `${pack.presetCount}`,
+              tabId: pack.id,
+              icon: getPackIcon(pack.id),
+              kind: 'source',
+            })),
+          },
+        ]
+      : [];
+
+  return [
+    { id: 'personal', title: 'Personal', items: [...workspaceItems, ...personalItems] },
+    ...projectSection,
+    ...collectionSections,
+    {
+      id: 'source',
+      title: 'Source',
+      items: STYLE_RUNTIME_PACK_SUMMARIES.map((pack) => ({
+        id: `source:${pack.id}`,
+        targetId: `source:${pack.id}`,
+        label: pack.cardTitle ?? pack.name,
+        caption: 'Source pack',
+        countLabel: `${pack.presetCount}`,
+        tabId: pack.id,
+        icon: getPackIcon(pack.id),
+        kind: 'source',
+      })) satisfies StyleNavigationItem[],
+    },
+  ];
 }
 
 export function StyleCollectionsLandingSurface({
@@ -751,107 +866,35 @@ export function StyleCollectionsLandingSurface({
       ),
     })).filter((section) => section.collections.length > 0);
   }, []);
-  const navigationSections = useMemo<StyleNavigationSection[]>(() => {
-    const personalItems = personalStyleCollections.map((collection) => {
-      const isUserStyles = collection.id === 'my_styles';
-      const tabId = isUserStyles ? USER_STYLE_PACK_ID : FAVORITES_PACK_ID;
-      return {
-        id: `collection:${collection.id}`,
-        targetId: `collection:${collection.id}`,
-        label: collection.title,
-        caption: 'Personal',
-        countLabel: `${isUserStyles ? userStyleCount : favoritesCount}`,
-        tabId,
-        icon: getStyleCollectionIcon(collection.icon, 14),
-        kind: 'collection',
-      } satisfies StyleNavigationItem;
-    });
-
-    const collectionSections = styleCollectionFamilySections.map(({ family, collections }) => ({
-      id: family.id,
-      title: family.title,
-      items: collections.map((collection) => {
-        return {
-          id: `collection:${collection.id}`,
-          targetId: `collection:${collection.id}`,
-          label: collection.title,
-          caption: family.title,
-          countLabel: `${getLandingFolderPresetCount(collection.id)}`,
-          tabId: getCollectionTabId(collection.id),
-          icon: getStyleCollectionIcon(collection.icon, 14),
-          kind: 'collection',
-        } satisfies StyleNavigationItem;
+  const navigationSections = useMemo(
+    () =>
+      buildStyleLandingNavigationSections({
+        personalStyleCollections,
+        styleCollectionFamilySections,
+        projectStyles,
+        projectPacks,
+        favoritesCount,
+        userStyleCount,
+        workspaceStyleCountLabel,
+        workspaceStyleTabId,
+        workspaceStyleTargetId,
+        getCollectionTabId,
+        t,
       }),
-    }));
-
-    const workspaceItems: StyleNavigationItem[] = projectStyles?.collection
-      ? [
-          {
-            id: workspaceStyleTargetId,
-            targetId: workspaceStyleTargetId,
-            label: projectStyles.collection.title,
-            caption: projectStyles.workspaceName,
-            countLabel: workspaceStyleCountLabel,
-            tabId: workspaceStyleTabId,
-            icon: getStyleCollectionIcon(projectStyles.collection.icon, 14),
-            kind: 'collection',
-          },
-        ]
-      : [];
-    const projectSection: StyleNavigationSection[] =
-      projectPacks.length > 0
-        ? [
-            {
-              id: 'projects',
-              title: t('projectStyles.family'),
-              items: projectPacks.map((pack) => ({
-                id: `project:${pack.id}`,
-                targetId: `project:${pack.id}`,
-                label: pack.cardTitle ?? pack.name,
-                caption: t('projectStyles.packEyebrow'),
-                countLabel: `${pack.presetCount}`,
-                tabId: pack.id,
-                icon: getPackIcon(pack.id),
-                kind: 'source',
-              })),
-            },
-          ]
-        : [];
-
-    return [
-      { id: 'personal', title: 'Personal', items: [...workspaceItems, ...personalItems] },
-      ...projectSection,
-      ...collectionSections,
-      {
-        id: 'source',
-        title: 'Source',
-        items: STYLE_RUNTIME_PACK_SUMMARIES.map((pack) => {
-          return {
-            id: `source:${pack.id}`,
-            targetId: `source:${pack.id}`,
-            label: pack.cardTitle ?? pack.name,
-            caption: 'Source pack',
-            countLabel: `${pack.presetCount}`,
-            tabId: pack.id,
-            icon: getPackIcon(pack.id),
-            kind: 'source',
-          } satisfies StyleNavigationItem;
-        }),
-      },
-    ];
-  }, [
-    favoritesCount,
-    getCollectionTabId,
-    personalStyleCollections,
-    projectPacks,
-    projectStyles,
-    styleCollectionFamilySections,
-    t,
-    userStyleCount,
-    workspaceStyleCountLabel,
-    workspaceStyleTabId,
-    workspaceStyleTargetId,
-  ]);
+    [
+      favoritesCount,
+      getCollectionTabId,
+      personalStyleCollections,
+      projectPacks,
+      projectStyles,
+      styleCollectionFamilySections,
+      t,
+      userStyleCount,
+      workspaceStyleCountLabel,
+      workspaceStyleTabId,
+      workspaceStyleTargetId,
+    ],
+  );
 
   const previewNavigationItem = useCallback(
     (item: StyleNavigationItem) => {
@@ -913,7 +956,7 @@ export function StyleCollectionsLandingSurface({
               data-style-landing-navigation-toggle
               aria-label="Show style map"
               data-tooltip="Show style map"
-              className="flex size-7 items-center justify-center rounded-[var(--wb-radius)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
+              className="flex size-[30px] min-h-0 min-w-0 items-center justify-center rounded-[var(--wb-radius)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
             >
               <ChevronRight width={14} height={14} />
             </Button>
@@ -926,95 +969,29 @@ export function StyleCollectionsLandingSurface({
           className="min-h-0 min-w-0 overflow-y-auto overflow-x-hidden pr-1 custom-scrollbar"
         >
           <div className="flex min-w-0 flex-col gap-5 pb-16">
-            <section data-style-collection-family="personal" className="min-w-0">
-              <div className="mb-2 flex items-center gap-2">
-                <h3 className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)]">
-                  Personal
-                </h3>
-                <div className="h-px flex-1 bg-[color:var(--wb-line)]" />
-                {projectStyles?.collection ? (
-                  <Button
-                    variant="secondary"
-                    type="button"
-                    data-project-styles-edit
-                    onClick={projectStyles.openEditor}
-                    className=" shrink-0 rounded px-2 py-1 text-[length:var(--wbp-label)]"
-                  >
-                    {t('projectStyles.edit')}
-                  </Button>
-                ) : null}
-              </div>
-              {/* Top-aligned, so a short empty-state button keeps its height beside a card. */}
-              <div className="grid style-folder-grid items-start gap-3">
-                {projectStyles && !projectStyles.collection ? (
-                  <ProjectStylesEmptyCard projectStyles={projectStyles} />
-                ) : null}
-                {projectStyles?.collection ? (
-                  <StyleCollectionCard
-                    collection={projectStyles.collection}
-                    countLabel={workspaceStyleCountLabel}
-                    familyLabel={projectStyles.workspaceName}
-                    targetId={workspaceStyleTargetId}
-                    tabId={workspaceStyleTabId}
-                    isHighlighted={activeNavigationTargetId === workspaceStyleTargetId}
-                    getStyleTabHash={getStyleTabHash}
-                    onOpen={() => onNavigateToStyleTab(workspaceStyleTabId)}
-                    thumbnailRevision={thumbnailRevision}
-                  />
-                ) : null}
-                {personalStyleCollections.map((collection) => {
-                  const tabId =
-                    collection.id === 'my_styles' ? USER_STYLE_PACK_ID : FAVORITES_PACK_ID;
-                  const isUserStyles = collection.id === 'my_styles';
-                  const targetId = `collection:${collection.id}`;
-                  if ((isUserStyles ? userStyleCount : favoritesCount) === 0) return null;
-                  return (
-                    <StyleCollectionCard
-                      key={collection.id}
-                      collection={collection}
-                      countLabel={`${isUserStyles ? userStyleCount : favoritesCount}`}
-                      familyLabel="Personal"
-                      targetId={targetId}
-                      tabId={tabId}
-                      isHighlighted={activeNavigationTargetId === targetId}
-                      getStyleTabHash={getStyleTabHash}
-                      onOpen={() => onNavigateToStyleTab(tabId)}
-                      thumbnailRevision={thumbnailRevision}
-                    />
-                  );
-                })}
-              </div>
-            </section>
+            <PersonalStyleCollectionsSection
+              projectStyles={projectStyles}
+              personalStyleCollections={personalStyleCollections}
+              workspaceStyleCountLabel={workspaceStyleCountLabel}
+              workspaceStyleTargetId={workspaceStyleTargetId}
+              workspaceStyleTabId={workspaceStyleTabId}
+              userStyleCount={userStyleCount}
+              favoritesCount={favoritesCount}
+              activeNavigationTargetId={activeNavigationTargetId}
+              getStyleTabHash={getStyleTabHash}
+              onNavigateToStyleTab={onNavigateToStyleTab}
+              thumbnailRevision={thumbnailRevision}
+            />
 
             {projectPacks.length > 0 ? (
-              <section data-style-collection-family="projects" className="min-w-0">
-                <div className="mb-2 flex items-center gap-2">
-                  <div className="min-w-0">
-                    <h3 className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)]">
-                      {t('projectStyles.family')}
-                    </h3>
-                    <p className="mt-0.5 line-clamp-1 text-[length:var(--wbp-label)] font-medium text-[color:var(--wb-dim)]">
-                      {t('projectStyles.familyDescription')}
-                    </p>
-                  </div>
-                  <div className="h-px flex-1 bg-[color:var(--wb-line)]" />
-                </div>
-                <div className="grid style-folder-grid gap-3">
-                  {projectPacks.map((pack) => (
-                    <SourcePackCard
-                      key={pack.id}
-                      pack={pack}
-                      eyebrow={t('projectStyles.packEyebrow')}
-                      targetId={`project:${pack.id}`}
-                      isHighlighted={activeNavigationTargetId === `project:${pack.id}`}
-                      getStyleTabHash={getStyleTabHash}
-                      onOpen={() => onNavigateToStyleTab(pack.id)}
-                      onPrefetch={() => onPrefetchStyleTab?.(pack.id)}
-                      thumbnailRevision={thumbnailRevision}
-                    />
-                  ))}
-                </div>
-              </section>
+              <ProjectStylePacksSection
+                projectPacks={projectPacks}
+                activeNavigationTargetId={activeNavigationTargetId}
+                getStyleTabHash={getStyleTabHash}
+                onNavigateToStyleTab={onNavigateToStyleTab}
+                onPrefetchStyleTab={onPrefetchStyleTab}
+                thumbnailRevision={thumbnailRevision}
+              />
             ) : null}
 
             {styleCollectionFamilySections.map(({ family, collections }) => (
@@ -1044,5 +1021,141 @@ export function StyleCollectionsLandingSurface({
         </div>
       </div>
     </div>
+  );
+}
+
+function PersonalStyleCollectionsSection({
+  projectStyles,
+  personalStyleCollections,
+  workspaceStyleCountLabel,
+  workspaceStyleTargetId,
+  workspaceStyleTabId,
+  userStyleCount,
+  favoritesCount,
+  activeNavigationTargetId,
+  getStyleTabHash,
+  onNavigateToStyleTab,
+  thumbnailRevision,
+}: {
+  projectStyles: StyleCollectionsLandingSurfaceProps['projectStyles'];
+  personalStyleCollections: typeof STYLE_COLLECTIONS;
+  workspaceStyleCountLabel: string;
+  workspaceStyleTargetId: string;
+  workspaceStyleTabId: string;
+  userStyleCount: number;
+  favoritesCount: number;
+  activeNavigationTargetId: string | null;
+  getStyleTabHash: (tabId: string) => string;
+  onNavigateToStyleTab: (tabId: string) => void;
+  thumbnailRevision: number;
+}) {
+  const { t } = useT();
+  return (
+    <section data-style-collection-family="personal" className="min-w-0">
+      <div className="mb-2 flex items-center gap-2">
+        <h3 className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)]">
+          Personal
+        </h3>
+        <div className="h-px flex-1 bg-[color:var(--wb-line)]" />
+        {projectStyles?.collection ? (
+          <Button
+            variant="secondary"
+            type="button"
+            data-project-styles-edit
+            onClick={projectStyles.openEditor}
+            className=" shrink-0 rounded px-2 py-1 text-[length:var(--wbp-label)]"
+          >
+            {t('projectStyles.edit')}
+          </Button>
+        ) : null}
+      </div>
+      <div className="grid style-folder-grid items-start gap-3">
+        {projectStyles && !projectStyles.collection ? (
+          <ProjectStylesEmptyCard projectStyles={projectStyles} />
+        ) : null}
+        {projectStyles?.collection ? (
+          <StyleCollectionCard
+            collection={projectStyles.collection}
+            countLabel={workspaceStyleCountLabel}
+            familyLabel={projectStyles.workspaceName}
+            targetId={workspaceStyleTargetId}
+            tabId={workspaceStyleTabId}
+            isHighlighted={activeNavigationTargetId === workspaceStyleTargetId}
+            getStyleTabHash={getStyleTabHash}
+            onOpen={() => onNavigateToStyleTab(workspaceStyleTabId)}
+            thumbnailRevision={thumbnailRevision}
+          />
+        ) : null}
+        {personalStyleCollections.map((collection) => {
+          const isUserStyles = collection.id === 'my_styles';
+          const count = isUserStyles ? userStyleCount : favoritesCount;
+          if (count === 0) return null;
+          const tabId = isUserStyles ? USER_STYLE_PACK_ID : FAVORITES_PACK_ID;
+          const targetId = `collection:${collection.id}`;
+          return (
+            <StyleCollectionCard
+              key={collection.id}
+              collection={collection}
+              countLabel={`${count}`}
+              familyLabel="Personal"
+              targetId={targetId}
+              tabId={tabId}
+              isHighlighted={activeNavigationTargetId === targetId}
+              getStyleTabHash={getStyleTabHash}
+              onOpen={() => onNavigateToStyleTab(tabId)}
+              thumbnailRevision={thumbnailRevision}
+            />
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function ProjectStylePacksSection({
+  projectPacks,
+  activeNavigationTargetId,
+  getStyleTabHash,
+  onNavigateToStyleTab,
+  onPrefetchStyleTab,
+  thumbnailRevision,
+}: {
+  projectPacks: NonNullable<StyleCollectionsLandingSurfaceProps['projectStyles']>['projectPacks'];
+  activeNavigationTargetId: string | null;
+  getStyleTabHash: (tabId: string) => string;
+  onNavigateToStyleTab: (tabId: string) => void;
+  onPrefetchStyleTab?: (tabId: string) => void;
+  thumbnailRevision: number;
+}) {
+  const { t } = useT();
+  return (
+    <section data-style-collection-family="projects" className="min-w-0">
+      <div className="mb-2 flex items-center gap-2">
+        <div className="min-w-0">
+          <h3 className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)]">
+            {t('projectStyles.family')}
+          </h3>
+          <p className="mt-0.5 line-clamp-1 text-[length:var(--wbp-label)] font-medium text-[color:var(--wb-dim)]">
+            {t('projectStyles.familyDescription')}
+          </p>
+        </div>
+        <div className="h-px flex-1 bg-[color:var(--wb-line)]" />
+      </div>
+      <div className="grid style-folder-grid gap-3">
+        {projectPacks.map((pack) => (
+          <SourcePackCard
+            key={pack.id}
+            pack={pack}
+            eyebrow={t('projectStyles.packEyebrow')}
+            targetId={`project:${pack.id}`}
+            isHighlighted={activeNavigationTargetId === `project:${pack.id}`}
+            getStyleTabHash={getStyleTabHash}
+            onOpen={() => onNavigateToStyleTab(pack.id)}
+            onPrefetch={() => onPrefetchStyleTab?.(pack.id)}
+            thumbnailRevision={thumbnailRevision}
+          />
+        ))}
+      </div>
+    </section>
   );
 }

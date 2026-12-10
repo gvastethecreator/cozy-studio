@@ -757,67 +757,120 @@ export const UserStyleEditorSurface: React.FC<UserStyleEditorSurfaceProps> = (pr
   <UserStyleEditorSession key={props.sessionId} {...props} />
 );
 
-function UserStyleEditorForm({
-  model,
-}: {
-  model: Pick<
-    UserStyleEditorSessionViewModel,
-    | 'section'
-    | 'draft'
-    | 'updateDraft'
-    | 'tagsText'
-    | 'setTagsText'
-    | 'updateVisualDna'
-    | 'toggleTask'
-    | 'avoidRulesText'
-    | 'setAvoidRulesText'
-    | 'handleReferenceFiles'
-    | 'includedReferenceImages'
-    | 'referenceImages'
-    | 'updateReferenceImage'
-    | 'handleRemoveReferenceImage'
-    | 'assistAction'
-    | 'setAssistAction'
-    | 'assistPrompt'
-    | 'setAssistPrompt'
-    | 'disabledDraftFieldSet'
-    | 'toggleDraftField'
-    | 'handleAssist'
-    | 'isAssisting'
-    | 'isSaving'
-    | 'missingFields'
-    | 'pendingFields'
-    | 'suggestions'
-    | 'canRequestFields'
-    | 'isRequesting'
-    | 'requestError'
-    | 'handleRequestFields'
-  >;
-}) {
+type UserStyleEditorFormModel = Pick<
+  UserStyleEditorSessionViewModel,
+  | 'section'
+  | 'draft'
+  | 'updateDraft'
+  | 'tagsText'
+  | 'setTagsText'
+  | 'updateVisualDna'
+  | 'toggleTask'
+  | 'avoidRulesText'
+  | 'setAvoidRulesText'
+  | 'handleReferenceFiles'
+  | 'includedReferenceImages'
+  | 'referenceImages'
+  | 'updateReferenceImage'
+  | 'handleRemoveReferenceImage'
+  | 'assistAction'
+  | 'setAssistAction'
+  | 'assistPrompt'
+  | 'setAssistPrompt'
+  | 'disabledDraftFieldSet'
+  | 'toggleDraftField'
+  | 'handleAssist'
+  | 'isAssisting'
+  | 'isSaving'
+  | 'missingFields'
+  | 'pendingFields'
+  | 'suggestions'
+  | 'canRequestFields'
+  | 'isRequesting'
+  | 'requestError'
+  | 'handleRequestFields'
+>;
+
+function UserStyleEditorForm({ model }: { model: UserStyleEditorFormModel }) {
+  const { section } = model;
+  return (
+    <section
+      className="user-style-form"
+      role="tabpanel"
+      id={`style-editor-${section}`}
+      aria-labelledby={`style-editor-tab-${section}`}
+    >
+      {section === 'basics' && <UserStyleBasicsTab model={model} />}
+      {section === 'dna' && <UserStyleDnaTab model={model} />}
+      {section === 'references' && <UserStyleReferencesTab model={model} />}
+      {section === 'assistant' && <UserStyleAssistantTab model={model} />}
+    </section>
+  );
+}
+
+function UserStyleBasicsTab({ model }: { model: UserStyleEditorFormModel }) {
+  const { draft, updateDraft, tagsText, setTagsText, updateVisualDna, toggleTask } = model;
+  return (
+    <>
+      <h3>Give your style an identity</h3>
+      <label>
+        Name
+        <Input
+          value={draft.name}
+          onChange={(event) => updateDraft('name', event.target.value)}
+          maxLength={160}
+        />
+      </label>
+      <label>
+        Category
+        <Input
+          value={draft.category}
+          onChange={(event) => updateDraft('category', event.target.value)}
+        />
+      </label>
+      <label>
+        Tags
+        <Input
+          value={tagsText}
+          onChange={(event) => setTagsText(event.target.value)}
+          placeholder="Separate tags with commas"
+        />
+      </label>
+      <label>
+        Creative brief
+        <Textarea
+          value={draft.visualDna.creative_brief ?? ''}
+          onChange={(event) => updateVisualDna('creative_brief', event.target.value)}
+          rows={4}
+        />
+      </label>
+      <fieldset>
+        <legend>Use this style for</legend>
+        <div className="user-style-chip-list">
+          {USER_STYLE_SUPPORTED_TASKS.map((task) => (
+            <Button
+              variant="ghost"
+              key={task}
+              type="button"
+              aria-pressed={draft.supportedTasks.includes(task)}
+              onClick={() => toggleTask(task)}
+            >
+              {taskLabel(task)}
+            </Button>
+          ))}
+        </div>
+      </fieldset>
+    </>
+  );
+}
+
+function UserStyleDnaTab({ model }: { model: UserStyleEditorFormModel }) {
   const { t } = useT();
   const {
-    section,
     draft,
-    updateDraft,
-    tagsText,
-    setTagsText,
     updateVisualDna,
-    toggleTask,
     avoidRulesText,
     setAvoidRulesText,
-    handleReferenceFiles,
-    includedReferenceImages,
-    referenceImages,
-    updateReferenceImage,
-    handleRemoveReferenceImage,
-    assistAction,
-    setAssistAction,
-    assistPrompt,
-    setAssistPrompt,
-    disabledDraftFieldSet,
-    toggleDraftField,
-    handleAssist,
-    isAssisting,
     isSaving,
     missingFields,
     pendingFields,
@@ -827,280 +880,231 @@ function UserStyleEditorForm({
     requestError,
     handleRequestFields,
   } = model;
-
   return (
-    <section
-      className="user-style-form"
-      role="tabpanel"
-      id={`style-editor-${section}`}
-      aria-labelledby={`style-editor-tab-${section}`}
-    >
-      {section === 'basics' && (
-        <>
-          <h3>Give your style an identity</h3>
-          <label>
-            Name
-            <Input
-              value={draft.name}
-              onChange={(event) => updateDraft('name', event.target.value)}
-              maxLength={160}
-            />
-          </label>
-          <label>
-            Category
-            <Input
-              value={draft.category}
-              onChange={(event) => updateDraft('category', event.target.value)}
-            />
-          </label>
-          <label>
-            Tags
-            <Input
-              value={tagsText}
-              onChange={(event) => setTagsText(event.target.value)}
-              placeholder="Separate tags with commas"
-            />
-          </label>
-          <label>
-            Creative brief
-            <Textarea
-              value={draft.visualDna.creative_brief ?? ''}
-              onChange={(event) => updateVisualDna('creative_brief', event.target.value)}
-              rows={4}
-            />
-          </label>
-          <fieldset>
-            <legend>Use this style for</legend>
-            <div className="user-style-chip-list">
-              {USER_STYLE_SUPPORTED_TASKS.map((task) => (
-                <Button
-                  variant="ghost"
-                  key={task}
-                  type="button"
-                  aria-pressed={draft.supportedTasks.includes(task)}
-                  onClick={() => toggleTask(task)}
-                >
-                  {taskLabel(task)}
-                </Button>
-              ))}
-            </div>
-          </fieldset>
-        </>
+    <>
+      <h3>Define the visual language</h3>
+      {pendingFields.length > 0 && <p>{t('promptWizard.report.styleEditor.intro')}</p>}
+      {missingFields.length > 0 && canRequestFields && (
+        <div className="user-style-chip-list">
+          <Button
+            variant="ghost"
+            type="button"
+            disabled={isRequesting || isSaving}
+            onClick={() => void handleRequestFields()}
+          >
+            {isRequesting
+              ? t('promptWizard.report.styleEditor.asking')
+              : t('promptWizard.report.styleEditor.ask')}
+          </Button>
+        </div>
       )}
-      {section === 'dna' && (
-        <>
-          <h3>Define the visual language</h3>
-          {pendingFields.length > 0 && <p>{t('promptWizard.report.styleEditor.intro')}</p>}
-          {missingFields.length > 0 && canRequestFields && (
+      {requestError && (
+        <p role="alert" className="text-[color:var(--wb-danger)]">
+          {t('promptWizard.report.styleEditor.askFailed', { reason: requestError })}
+        </p>
+      )}
+      <div className="user-style-dna-fields">
+        {USER_STYLE_DNA_FIELDS.map((field) => {
+          const pending = pendingFields.includes(field.key);
+          const missing = missingFields.includes(field.key);
+          const suggested =
+            suggestions[field.key] !== undefined &&
+            draft.visualDna[field.key] === suggestions[field.key];
+          return (
+            <label key={field.key}>
+              <span>
+                {field.label}
+                {pending && (
+                  <span
+                    className={`ml-2 text-xs ${missing ? 'text-[color:var(--wb-warning)]' : 'text-[color:var(--wb-muted)]'}`}
+                  >
+                    {missing
+                      ? t('promptWizard.report.styleEditor.pending')
+                      : suggested
+                        ? t('promptWizard.report.styleEditor.suggested')
+                        : t('promptWizard.report.styleEditor.written')}
+                  </span>
+                )}
+              </span>
+              <Textarea
+                value={draft.visualDna[field.key] ?? ''}
+                onChange={(event) => updateVisualDna(field.key, event.target.value)}
+                rows={3}
+                required={pending}
+                aria-invalid={missing || undefined}
+                placeholder={pending ? t('promptWizard.report.styleEditor.placeholder') : undefined}
+              />
+            </label>
+          );
+        })}
+      </div>
+      <label>
+        Avoid
+        <Textarea
+          value={avoidRulesText}
+          onChange={(event) => setAvoidRulesText(event.target.value)}
+          rows={3}
+        />
+      </label>
+    </>
+  );
+}
+
+function UserStyleReferencesTab({ model }: { model: UserStyleEditorFormModel }) {
+  const {
+    handleReferenceFiles,
+    includedReferenceImages,
+    referenceImages,
+    updateReferenceImage,
+    handleRemoveReferenceImage,
+  } = model;
+  return (
+    <>
+      <h3>Collect visual references</h3>
+      <label className="user-style-upload">
+        <Upload width={24} height={24} />
+        Add reference images
+        <FileUploadInput
+          accept="image/*"
+          multiple
+          aria-label="Add style reference images"
+          onChange={(event) => {
+            handleReferenceFiles(event.target.files);
+            event.target.value = '';
+          }}
+        />
+      </label>
+      <p>
+        {includedReferenceImages.length} of {MAX_REFERENCE_IMAGES} references included
+      </p>
+      <div className="user-style-reference-grid">
+        {referenceImages.map((image) => (
+          <article key={image.id}>
+            <img src={image.previewUrl} alt={image.name} />
+            <p>
+              {image.name}
+              {image.sizeBytes ? ` · ${formatBytes(image.sizeBytes)}` : ''}
+            </p>
             <div className="user-style-chip-list">
               <Button
                 variant="ghost"
                 type="button"
-                disabled={isRequesting || isSaving}
-                onClick={() => void handleRequestFields()}
+                aria-pressed={image.included}
+                onClick={() => updateReferenceImage(image.id, { included: !image.included })}
               >
-                {isRequesting
-                  ? t('promptWizard.report.styleEditor.asking')
-                  : t('promptWizard.report.styleEditor.ask')}
+                {image.included ? 'Included' : 'Excluded'}
+              </Button>
+              <Button
+                variant="ghost"
+                type="button"
+                onClick={() =>
+                  updateReferenceImage(image.id, {
+                    role: image.role === 'avoid_reference' ? 'style_reference' : 'avoid_reference',
+                  })
+                }
+              >
+                {image.role === 'avoid_reference' ? 'Avoid' : 'Style reference'}
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                type="button"
+                aria-label={`Remove ${image.name}`}
+                onClick={() => handleRemoveReferenceImage(image.id)}
+              >
+                <X width={14} height={14} />
               </Button>
             </div>
-          )}
-          {requestError && (
-            <p role="alert" className="text-[color:var(--wb-danger)]">
-              {t('promptWizard.report.styleEditor.askFailed', { reason: requestError })}
-            </p>
-          )}
-          <div className="user-style-dna-fields">
-            {USER_STYLE_DNA_FIELDS.map((field) => {
-              const pending = pendingFields.includes(field.key);
-              const missing = missingFields.includes(field.key);
-              const suggested =
-                suggestions[field.key] !== undefined &&
-                draft.visualDna[field.key] === suggestions[field.key];
-              return (
-                <label key={field.key}>
-                  <span>
-                    {field.label}
-                    {pending && (
-                      <span
-                        className={`ml-2 text-xs ${missing ? 'text-[color:var(--wb-warning)]' : 'text-[color:var(--wb-muted)]'}`}
-                      >
-                        {missing
-                          ? t('promptWizard.report.styleEditor.pending')
-                          : suggested
-                            ? t('promptWizard.report.styleEditor.suggested')
-                            : t('promptWizard.report.styleEditor.written')}
-                      </span>
-                    )}
-                  </span>
-                  <Textarea
-                    value={draft.visualDna[field.key] ?? ''}
-                    onChange={(event) => updateVisualDna(field.key, event.target.value)}
-                    rows={3}
-                    required={pending}
-                    aria-invalid={missing || undefined}
-                    placeholder={
-                      pending ? t('promptWizard.report.styleEditor.placeholder') : undefined
-                    }
-                  />
-                </label>
-              );
-            })}
-          </div>
-          <label>
-            Avoid
-            <Textarea
-              value={avoidRulesText}
-              onChange={(event) => setAvoidRulesText(event.target.value)}
-              rows={3}
-            />
-          </label>
-        </>
-      )}
-      {section === 'references' && (
-        <>
-          <h3>Collect visual references</h3>
-          <label className="user-style-upload">
-            <Upload width={24} height={24} />
-            Add reference images
-            <FileUploadInput
-              accept="image/*"
-              multiple
-              aria-label="Add style reference images"
-              onChange={(event) => {
-                handleReferenceFiles(event.target.files);
-                event.target.value = '';
-              }}
-            />
-          </label>
-          <p>
-            {includedReferenceImages.length} of {MAX_REFERENCE_IMAGES} references included
-          </p>
-          <div className="user-style-reference-grid">
-            {referenceImages.map((image) => (
-              <article key={image.id}>
-                <img src={image.previewUrl} alt={image.name} />
-                <p>
-                  {image.name}
-                  {image.sizeBytes ? ` · ${formatBytes(image.sizeBytes)}` : ''}
-                </p>
-                <div className="user-style-chip-list">
-                  <Button
-                    variant="ghost"
-                    type="button"
-                    aria-pressed={image.included}
-                    onClick={() => updateReferenceImage(image.id, { included: !image.included })}
-                  >
-                    {image.included ? 'Included' : 'Excluded'}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    type="button"
-                    onClick={() =>
-                      updateReferenceImage(image.id, {
-                        role:
-                          image.role === 'avoid_reference' ? 'style_reference' : 'avoid_reference',
-                      })
-                    }
-                  >
-                    {image.role === 'avoid_reference' ? 'Avoid' : 'Style reference'}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    type="button"
-                    aria-label={`Remove ${image.name}`}
-                    onClick={() => handleRemoveReferenceImage(image.id)}
-                  >
-                    <X width={14} height={14} />
-                  </Button>
-                </div>
-                <label>
-                  Reference notes
-                  <Input
-                    value={image.notes ?? ''}
-                    onChange={(event) =>
-                      updateReferenceImage(image.id, { notes: event.target.value })
-                    }
-                  />
-                </label>
-              </article>
+            <label>
+              Reference notes
+              <Input
+                value={image.notes ?? ''}
+                onChange={(event) => updateReferenceImage(image.id, { notes: event.target.value })}
+              />
+            </label>
+          </article>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function UserStyleAssistantTab({ model }: { model: UserStyleEditorFormModel }) {
+  const {
+    assistAction,
+    setAssistAction,
+    assistPrompt,
+    setAssistPrompt,
+    disabledDraftFieldSet,
+    toggleDraftField,
+    handleAssist,
+    isAssisting,
+    isSaving,
+  } = model;
+  return (
+    <>
+      <h3>Develop your style</h3>
+      <Field>
+        <FieldLabel className="block">Action</FieldLabel>
+        <Select<string>
+          modal={false}
+          value={String(assistAction)}
+          onValueChange={(nextValue: string | null) =>
+            setAssistAction((nextValue ?? '') as UserStyleDraftAction)
+          }
+          items={DRAFT_ACTIONS.map((action) => ({
+            value: String(action.id),
+            label: String(action.label),
+          }))}
+        >
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {DRAFT_ACTIONS.map((action) => (
+              <SelectItem key={action.id} value={String(action.id)}>
+                {action.label}
+              </SelectItem>
             ))}
-          </div>
-        </>
-      )}
-      {section === 'assistant' && (
-        <>
-          <h3>Develop your style</h3>
-          <Field>
-            <FieldLabel className="block">Action</FieldLabel>
-            <Select<string>
-              modal={false}
-              value={String(assistAction)}
-              onValueChange={(nextValue: string | null) =>
-                setAssistAction((nextValue ?? '') as UserStyleDraftAction)
-              }
-              items={[
-                ...[
-                  DRAFT_ACTIONS.map((action) => ({
-                    value: String(action.id),
-                    label: String(action.label),
-                  })),
-                ]
-                  .flat()
-                  .filter((item) => item != null && typeof item === 'object'),
-              ]}
+          </SelectContent>
+        </Select>
+      </Field>
+      <label>
+        Instructions
+        <Textarea
+          aria-label="Style assistant instructions"
+          value={assistPrompt}
+          onChange={(event) => setAssistPrompt(event.target.value)}
+          rows={6}
+          placeholder="Describe the visual language you want to create or improve."
+        />
+      </label>
+      <details>
+        <summary>Fields the assistant can change</summary>
+        <div className="user-style-chip-list">
+          {DRAFT_FIELD_SWITCHES.map((field) => (
+            <Button
+              variant="ghost"
+              key={field.id}
+              type="button"
+              aria-pressed={!disabledDraftFieldSet.has(field.id)}
+              onClick={() => toggleDraftField(field.id)}
             >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {DRAFT_ACTIONS.map((action) => (
-                  <SelectItem key={action.id} value={String(action.id)}>
-                    {action.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <label>
-            Instructions
-            <Textarea
-              aria-label="Style assistant instructions"
-              value={assistPrompt}
-              onChange={(event) => setAssistPrompt(event.target.value)}
-              rows={6}
-              placeholder="Describe the visual language you want to create or improve."
-            />
-          </label>
-          <details>
-            <summary>Fields the assistant can change</summary>
-            <div className="user-style-chip-list">
-              {DRAFT_FIELD_SWITCHES.map((field) => (
-                <Button
-                  variant="ghost"
-                  key={field.id}
-                  type="button"
-                  aria-pressed={!disabledDraftFieldSet.has(field.id)}
-                  onClick={() => toggleDraftField(field.id)}
-                >
-                  {field.label}
-                </Button>
-              ))}
-            </div>
-          </details>
-          <Button
-            variant="default"
-            type="button"
-            onClick={handleAssist}
-            disabled={isAssisting || isSaving}
-            className=""
-          >
-            <Sparkles width={16} height={16} />
-            {isAssisting ? 'Working…' : 'Apply assistant draft'}
-          </Button>
-        </>
-      )}
-    </section>
+              {field.label}
+            </Button>
+          ))}
+        </div>
+      </details>
+      <Button
+        variant="default"
+        type="button"
+        onClick={handleAssist}
+        disabled={isAssisting || isSaving}
+        className=""
+      >
+        <Sparkles width={16} height={16} />
+        {isAssisting ? 'Working…' : 'Apply assistant draft'}
+      </Button>
+    </>
   );
 }

@@ -98,7 +98,8 @@ export function setStyleCategoryLinked(
     ? [...new Set([...current, category])]
     : current.filter((name) => name !== category);
   const others = scope.filter((ref) => ref.packId !== packId || ref.presetId);
-  const whole = categories.length > 0 && categories.every((name) => next.includes(name));
+  const nextSet = new Set(next);
+  const whole = categories.length > 0 && categories.every((name) => nextSet.has(name));
   return [...others, ...(whole ? [{ packId }] : next.map((name) => ({ packId, category: name })))];
 }
 

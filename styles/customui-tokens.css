@@ -156,7 +156,7 @@
   --shadow-md: 0 10px 24px rgb(0 0 0 / 0.12);
   /* Instrument controls the theme panel drives (Material, Depth, Light, Density). */
   --depth: 1;
-  --glow: 0.4;
+  --glow: 0;
   --surface-alpha: 100%;
   --surface-blur: 0px;
   --density: 1;
@@ -235,10 +235,8 @@
   --signal-glow: color-mix(in oklab, var(--signal) calc(var(--glow) * 100%), transparent);
   /* The destructive light's glow (a clip light, an error LED), at the same Glow strength. */
   --destructive-glow: color-mix(in oklab, var(--destructive) calc(var(--glow) * 100%), transparent);
-  /* Glow in light: a filled key's drop is the raised surfaces' neutral drop, not a halo of
-     its own colour, at every preset's Glow; above 80 % Glow its colour returns (full at 100 %). The
-     dark block keeps the coloured drop. */
-  --key-glow: clamp(0, (var(--glow) - 0.8) * 5, 1);
+  /* No colored glow halos on filled keys in light or dark appearances. */
+  --key-glow: 0;
   --primary-drop: color-mix(
     in oklab,
     oklch(from var(--primary) l c h / 0.55) calc(var(--key-glow) * 100%),
@@ -457,8 +455,8 @@
   --control-edge: oklch(0.56 0 0);
   --ring: oklch(0.92 0 0);
   --focus-ring-color: oklch(0.92 0 0 / 0.9);
-  /* In dark a filled key keeps its coloured drop (the halo stays in light only). */
-  --key-glow: 1;
+  /* Keep filled keys crisp and flat in dark mode with zero colored glow halo. */
+  --key-glow: 0;
   --chart-1: oklch(0.92 0 0);
   --chart-2: oklch(0.74 0.1 36);
   --chart-3: oklch(0.7 0.1 332);

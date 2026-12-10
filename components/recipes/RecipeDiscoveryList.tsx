@@ -4,11 +4,8 @@ import type { RecipeAliasId } from '../../lib/recipeAliases';
 import type { RecipeCatalogDisplayEntry } from '../../lib/recipeCatalog';
 import { RECIPE_CARD_IMAGES } from '../../lib/recipeCardCatalog';
 import { isPreferredWorkflow } from '../../packages/shared/src/workflowCatalog';
-import {
-  WorkflowCardArt,
-  WorkflowCardDescription,
-  workflowCardDescription,
-} from '../create/WorkflowCardArt';
+import { WorkflowCardArt, WorkflowCardDescription } from '../create/WorkflowCardArt';
+import { workflowCardDescription } from '../../lib/workflowCardMeta';
 import {
   createRecipesGridProjection,
   groupRecipeDiscoveryEntries,

@@ -35,13 +35,13 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
   const triggerRef = useRef<HTMLButtonElement>(null);
   const { activeCount, reviewCount } = props.commandCenter.queue;
   const toggle = useCallback(() => {
-    setExpanded((previous) => {
-      const next = !previous;
-      localStorage.setItem(RAIL_KEY, String(next));
-      return next;
-    });
+    setExpanded((previous) => !previous);
     setRailMoved(true);
   }, []);
+  useEffect(() => {
+    if (!railMoved) return;
+    localStorage.setItem(RAIL_KEY, String(expanded));
+  }, [expanded, railMoved]);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
@@ -148,7 +148,7 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
             variant="ghost"
             className="studio-rail-item"
             type="button"
-            aria-label="Open jobs"
+            aria-label="Jobs"
             data-tooltip="Jobs"
             aria-current={props.currentView === 'jobs' ? 'page' : undefined}
             onClick={() => run(() => props.onViewChange('jobs'))}

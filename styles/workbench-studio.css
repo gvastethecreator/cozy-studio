@@ -244,6 +244,20 @@
   box-shadow: var(--control-shadow);
 }
 
+.wb-ambient[data-ambient-enabled='true']
+  :is(
+    .wb-button,
+    .create-generate-button,
+    .studio-primary-control,
+    .studio-ghost-control,
+    .create-tool-chip,
+    .create-workflow-quiet-select,
+    button.studio-control,
+    [data-slot='button']
+  ) {
+  box-shadow: none;
+}
+
 /* Floating menus need a distinct surface even when Ambient lighting is enabled. */
 .wb-ambient:is(.studio-popover),
 .wb-ambient[data-ambient-enabled]
@@ -892,7 +906,7 @@
 @media (hover: hover) and (pointer: fine) {
   :where(button, summary, [role='option'], [role='tab']):not(:disabled):not(
       [aria-disabled='true']
-    ):hover {
+    ):not([data-slot='button']):hover {
     box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--wb-ink) 4%, transparent);
   }
 }

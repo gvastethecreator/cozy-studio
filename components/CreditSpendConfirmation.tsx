@@ -6,7 +6,8 @@ import {
 } from '../packages/shared/src/chatgptUsage';
 import { registerCreditSpendConfirmer } from '../services/creditSpendConfirmation';
 import { ConfirmationModal } from './ConfirmationModal';
-import { describeChatgptCreditCost, useChatgptCreditCost } from './header/ChatgptCreditCost';
+import { useChatgptCreditCost } from './header/ChatgptCreditCost';
+import { describeChatgptCreditCost } from '../lib/chatgptCreditCost';
 
 interface PendingCreditSpend {
   usage: ChatgptUsageStatus | null;

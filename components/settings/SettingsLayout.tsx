@@ -81,15 +81,17 @@ const SETTINGS_ICONS: Record<SettingsIconName, IconComponent> = {
   guide: HelpCircle,
 };
 
-/** A soft, color-filled icon tile. `hue` is an OKLCH hue; the tile adapts to light and dark. */
+/** An icon for a settings section or group. Shows a soft color-filled tile only when `active`. */
 export function SettingsIcon({
   name,
   hue,
   size = 'md',
+  active = false,
 }: {
   name: SettingsIconName;
   hue: number;
   size?: 'sm' | 'md';
+  active?: boolean;
 }) {
   const Icon = SETTINGS_ICONS[name];
   const glyph = size === 'sm' ? 14 : 16;
@@ -97,7 +99,8 @@ export function SettingsIcon({
     <span
       className="settings-icon"
       data-size={size}
-      style={{ '--settings-icon-hue': hue } as CSSProperties}
+      data-active={active ? 'true' : undefined}
+      style={active ? ({ '--settings-icon-hue': hue } as CSSProperties) : undefined}
       aria-hidden="true"
     >
       <Icon width={glyph} height={glyph} />

@@ -58,7 +58,7 @@ export type RecipePageRuntimeProps = Omit<
 
 export const RecipePage: React.FC<RecipePageProps> = (props) => {
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-0 min-w-0 flex-col">
       <RecipeRouter {...props} />
     </div>
   );

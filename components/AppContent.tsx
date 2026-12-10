@@ -14,6 +14,7 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { LazySurfaceFallback } from './ui/LazySurfaceFallback';
 import {
   RecipeWorkbenchContext,
+  RecipeWorkbenchResultsContext,
   type CanvasCompareChrome,
   createWorkflowPromptStore,
   type WorkflowAction,
@@ -290,6 +291,13 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
       stageImages,
     ],
   );
+  const workbenchResults = useMemo(
+    () => ({
+      latestResultId,
+      results,
+    }),
+    [latestResultId, results],
+  );
   const workbench = useMemo(
     () => ({
       controls: controlsTarget,
@@ -306,8 +314,6 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
       setCompare,
       history: isWorkspace ? history : undefined,
       imageActions,
-      latestResultId,
-      results,
     }),
     [
       actionTarget,
@@ -318,11 +324,9 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
       history,
       imageActions,
       isWorkspace,
-      latestResultId,
       overlayTarget,
       primaryAction,
       promptStore,
-      results,
       setCompare,
       setGenerateBlock,
       setPrimaryAction,
@@ -331,86 +335,88 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
   );
   return (
     <RecipeWorkbenchContext value={workbench}>
-      <div
-        {...ambient}
-        className={cn(
-          'studio-experience fixed inset-0 font-sans flex flex-col selection:bg-accent-500/35 overflow-hidden',
-          ambient.className,
-        )}
-        data-ui-chrome-suppressed={shell.root.isUiChromeSuppressed ? 'true' : 'false'}
-        onDragOver={shell.root.onDragOver}
-        onDragLeave={shell.root.onDragLeave}
-        onDrop={shell.root.onDrop}
-      >
-        <ToastContainer />
-        <ControlTooltips />
-
-        <div className="studio-shell-layout flex flex-1 min-h-0 min-w-0">
-          {shell.headerToolbar.isVisible && (
-            <StudioNavigationRail {...shell.headerToolbar.props} workspaceOpen={workspaceOpen} />
+      <RecipeWorkbenchResultsContext value={workbenchResults}>
+        <div
+          {...ambient}
+          className={cn(
+            'studio-experience fixed inset-0 font-sans flex flex-col selection:bg-accent-500/35 overflow-hidden',
+            ambient.className,
           )}
-          <div className="flex flex-col flex-1 min-w-0 min-h-0">
+          data-ui-chrome-suppressed={shell.root.isUiChromeSuppressed ? 'true' : 'false'}
+          onDragOver={shell.root.onDragOver}
+          onDragLeave={shell.root.onDragLeave}
+          onDrop={shell.root.onDrop}
+        >
+          <ToastContainer />
+          <ControlTooltips />
+
+          <div className="studio-shell-layout flex flex-1 min-h-0 min-w-0">
             {shell.headerToolbar.isVisible && (
-              <HeaderToolbar
-                {...shell.headerToolbar.props}
-                workspaceOpen={workspaceOpen}
-                setWorkspaceOpen={setWorkspaceOpen}
-              />
+              <StudioNavigationRail {...shell.headerToolbar.props} workspaceOpen={workspaceOpen} />
             )}
-            <SupportProjectPage isOpen={shell.support.isOpen} onClose={shell.support.close} />
+            <div className="flex flex-col flex-1 min-w-0 min-h-0">
+              {shell.headerToolbar.isVisible && (
+                <HeaderToolbar
+                  {...shell.headerToolbar.props}
+                  workspaceOpen={workspaceOpen}
+                  setWorkspaceOpen={setWorkspaceOpen}
+                />
+              )}
+              <SupportProjectPage isOpen={shell.support.isOpen} onClose={shell.support.close} />
 
-            {isWorkspace && (
-              <WorkspaceTabs
-                isRecipe={isRecipe}
-                isNarrowWorkbench={isNarrowWorkbench}
-                workspaceTab={workspaceTab}
-                setWorkspaceTab={setWorkspaceTab}
-              />
-            )}
-            <AppWorkbench model={model} />
+              {isWorkspace && (
+                <WorkspaceTabs
+                  isRecipe={isRecipe}
+                  isNarrowWorkbench={isNarrowWorkbench}
+                  workspaceTab={workspaceTab}
+                  setWorkspaceTab={setWorkspaceTab}
+                />
+              )}
+              <AppWorkbench model={model} />
 
-            {hasGenerationDock && !isRecipe && !isCreate ? (
-              <Suspense fallback={<StudioGenerationDockFallback />}>
-                <StudioGenerationDock {...shell.generationDock} />
-              </Suspense>
-            ) : null}
+              {hasGenerationDock && !isRecipe && !isCreate ? (
+                <Suspense fallback={<StudioGenerationDockFallback />}>
+                  <StudioGenerationDock {...shell.generationDock} />
+                </Suspense>
+              ) : null}
 
-            {shell.headerToolbar.isVisible ? (
-              <StudioStatusBar
-                providerUsage={shell.headerToolbar.providerUsage}
-                commandCenter={shell.headerToolbar.props.commandCenter}
-                currentView={shell.headerToolbar.props.currentView}
-                activeWorkspace={shell.headerToolbar.props.workspaces.find(
-                  (workspace) => workspace.id === shell.headerToolbar.props.activeWorkspaceId,
-                )}
-                isAllWorkspaces={shell.headerToolbar.props.isAllWorkspaces}
-                selectedCount={
-                  shell.headerToolbar.props.currentView === 'studio'
-                    ? shell.viewport.studioGridProps.selectedImageIds.length
-                    : 0
-                }
-                onClearSelection={shell.viewport.studioGridProps.handleDeselectAll}
-                imageHistory={
-                  isWorkspace
-                    ? shell.history
-                    : shell.viewport.routeView === 'studio'
-                      ? shell.viewport.studioGridProps.catalog
-                      : undefined
-                }
-                isQueueOpen={shell.headerToolbar.props.isQueueOpen}
-                onToggleQueue={shell.headerToolbar.props.onToggleQueue}
-                onOpenDashboard={shell.headerToolbar.props.onOpenDashboard}
-                onOpenOnboarding={shell.headerToolbar.props.onOpenOnboarding}
-                onOpenSettings={shell.headerToolbar.props.onOpenSettings}
-                runtimeDetails={shell.headerToolbar.runtimeDetails}
-              />
-            ) : null}
+              {shell.headerToolbar.isVisible ? (
+                <StudioStatusBar
+                  providerUsage={shell.headerToolbar.providerUsage}
+                  commandCenter={shell.headerToolbar.props.commandCenter}
+                  currentView={shell.headerToolbar.props.currentView}
+                  activeWorkspace={shell.headerToolbar.props.workspaces.find(
+                    (workspace) => workspace.id === shell.headerToolbar.props.activeWorkspaceId,
+                  )}
+                  isAllWorkspaces={shell.headerToolbar.props.isAllWorkspaces}
+                  selectedCount={
+                    shell.headerToolbar.props.currentView === 'studio'
+                      ? shell.viewport.studioGridProps.selectedImageIds.length
+                      : 0
+                  }
+                  onClearSelection={shell.viewport.studioGridProps.handleDeselectAll}
+                  imageHistory={
+                    isWorkspace
+                      ? shell.history
+                      : shell.viewport.routeView === 'studio'
+                        ? shell.viewport.studioGridProps.catalog
+                        : undefined
+                  }
+                  isQueueOpen={shell.headerToolbar.props.isQueueOpen}
+                  onToggleQueue={shell.headerToolbar.props.onToggleQueue}
+                  onOpenDashboard={shell.headerToolbar.props.onOpenDashboard}
+                  onOpenOnboarding={shell.headerToolbar.props.onOpenOnboarding}
+                  onOpenSettings={shell.headerToolbar.props.onOpenSettings}
+                  runtimeDetails={shell.headerToolbar.runtimeDetails}
+                />
+              ) : null}
+            </div>
           </div>
+          <AnimatePresence>
+            {hasActiveOverlay ? <AppOverlayBoundary key="studio-overlays" model={model} /> : null}
+          </AnimatePresence>
         </div>
-        <AnimatePresence>
-          {hasActiveOverlay ? <AppOverlayBoundary key="studio-overlays" model={model} /> : null}
-        </AnimatePresence>
-      </div>
+      </RecipeWorkbenchResultsContext>
     </RecipeWorkbenchContext>
   );
 }
@@ -435,10 +441,9 @@ function AppWorkbench({ model }: { model: AppWorkbenchModel }) {
   const routeView = shell.viewport.routeView;
   const isPromptWizard = routeView === 'prompt-wizard';
   const [hasOpenedPromptWizard, setHasOpenedPromptWizard] = useState(isPromptWizard);
-
-  useEffect(() => {
-    if (isPromptWizard) setHasOpenedPromptWizard(true);
-  }, [isPromptWizard]);
+  if (isPromptWizard && !hasOpenedPromptWizard) {
+    setHasOpenedPromptWizard(true);
+  }
 
   return (
     <div
@@ -453,7 +458,7 @@ function AppWorkbench({ model }: { model: AppWorkbenchModel }) {
       {isWorkspace ? (
         <Suspense fallback={<LazySurfaceFallback label="Loading workspace" className="flex-1" />}>
           <CreateWorkspace
-            key={`${shell.headerToolbar.props.activeWorkspaceId}:${activeRecipe ?? 'default'}:${shell.viewport.activeRecipeAliasId ?? ''}`}
+            key={shell.headerToolbar.props.activeWorkspaceId}
             workspaceTab={workspaceTab}
             onNarrowChange={setIsNarrowWorkbench}
             recipePageProps={shell.viewport.recipePageProps}
@@ -466,7 +471,11 @@ function AppWorkbench({ model }: { model: AppWorkbenchModel }) {
             history={shell.history}
             selectedId={shell.historySelection.id}
             onSelectId={shell.historySelection.setId}
-            routeKey={isRecipe ? `recipe-${activeRecipe ?? 'active'}` : 'recipes-list'}
+            routeKey={
+              isRecipe
+                ? `recipe-${shell.viewport.activeRecipeAliasId ?? activeRecipe ?? 'active'}`
+                : 'recipes-list'
+            }
             onSidePanelTarget={setSidePanelTarget}
             workflowName={
               isRecipe && activeRecipe && activeRecipe !== 'styles'

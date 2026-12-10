@@ -64,11 +64,15 @@ export default function WizardStyleCatalog({
       aria-label={t('promptWizard.report.catalog.label')}
       tabIndex={-1}
       className="studio-modal studio-scrim fixed inset-0 p-0 sm:p-6"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
     >
-      <div className="studio-dialog mx-auto flex h-full w-full max-w-5xl flex-col overflow-hidden">
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label={t('promptWizard.shell.confirm.cancel')}
+        onClick={onClose}
+        className="fixed inset-0 cursor-default"
+      />
+      <div className="studio-dialog relative z-10 mx-auto flex h-full w-full max-w-5xl flex-col overflow-hidden">
         <div className="min-h-0 flex-1 overflow-hidden">
           <StylePresetCatalogSearchSurface
             workflowPromptOnly

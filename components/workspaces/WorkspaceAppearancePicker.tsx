@@ -39,28 +39,29 @@ export function WorkspaceAppearancePicker({
   emoji = null,
   onChange,
 }: WorkspaceAppearancePickerProps) {
-  const [customEmoji, setCustomEmoji] = React.useState(emoji ?? '');
-  const [emojiError, setEmojiError] = React.useState<string | null>(null);
+  const [draft, setDraft] = React.useState<{
+    base: string | null;
+    value: string;
+    error: string | null;
+  } | null>(null);
 
-  React.useEffect(() => {
-    setCustomEmoji(emoji ?? '');
-    setEmojiError(null);
-  }, [emoji]);
+  const activeDraft = draft && draft.base === emoji ? draft : null;
+  const customEmoji = activeDraft ? activeDraft.value : (emoji ?? '');
+  const emojiError = activeDraft?.error ?? null;
 
   const applyCustomEmoji = (raw: string) => {
-    setCustomEmoji(raw);
     const trimmed = raw.trim();
     if (!trimmed) {
-      setEmojiError(null);
+      setDraft({ base: emoji, value: raw, error: null });
       if (emoji !== null) onChange({ emoji: null });
       return;
     }
     try {
       const valid = validateWorkspaceEmoji(trimmed);
-      setEmojiError(null);
+      setDraft({ base: emoji, value: raw, error: null });
       onChange({ emoji: valid });
     } catch {
-      setEmojiError('Choose one emoji.');
+      setDraft({ base: emoji, value: raw, error: 'Choose one emoji.' });
     }
   };
 
@@ -130,8 +131,7 @@ export function WorkspaceAppearancePicker({
               size="sm"
               type="button"
               onClick={() => {
-                setCustomEmoji('');
-                setEmojiError(null);
+                setDraft(null);
                 onChange({ emoji: null });
               }}
               aria-label="Clear workspace emoji"

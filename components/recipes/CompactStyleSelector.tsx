@@ -345,7 +345,7 @@ function CompactStyleSelectorView({ model }: { model: CompactStyleSelectorViewMo
   } = model;
 
   return (
-    <div ref={rootRef} className="cs-root" data-compact-style-selector>
+    <div ref={rootRef} className="cs-root min-w-0" data-compact-style-selector>
       <div className="cs-heading flex-wrap">
         <div className="flex shrink-0 items-center gap-2">
           <h2 className="whitespace-nowrap">Style mix</h2>
@@ -357,7 +357,7 @@ function CompactStyleSelectorView({ model }: { model: CompactStyleSelectorViewMo
           </span>
         </div>
       </div>
-      <div className="cs-rows">
+      <div className="cs-rows min-w-0">
         {selectedCount === 0 ? (
           <Button
             variant="ghost"

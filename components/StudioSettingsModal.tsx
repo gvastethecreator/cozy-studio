@@ -30,6 +30,7 @@ import type React from 'react';
 import {
   lazy,
   Suspense,
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -82,6 +83,7 @@ import {
   type SettingsMaintenancePanelProps,
 } from './settings/SettingsMaintenancePanel';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { PortalContainerContext } from '@/lib/portal-container';
 import * as promptWizardModule from './prompt-wizard/module';
 
 const MCP_ACCESS_LEVELS = ['off', 'read', 'organize', 'write'] as const;
@@ -184,7 +186,7 @@ function SettingsDomainContent({
   switch (activeDomain) {
     case 'general':
       return (
-        <fieldset disabled={formDisabled}>
+        <fieldset disabled={formDisabled} className="min-w-0">
           <legend className="sr-only">{domainLabel}</legend>
           <SettingsGeneralPanel value={formState} onChange={setFormState} />
         </fieldset>
@@ -586,6 +588,11 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
     else onClose();
   };
   const dialogRef = useRef<HTMLDivElement>(null);
+  const [dialogContainer, setDialogContainer] = useState<HTMLDivElement | null>(null);
+  const setDialogRef = useCallback((node: HTMLDivElement | null) => {
+    dialogRef.current = node;
+    setDialogContainer(node);
+  }, []);
 
   const showRow = (section: StudioSettingsDomainId, row: SettingsRowId) => {
     pendingRow.current = row;
@@ -664,119 +671,125 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
       onOpenChangeComplete={props.onOpenChangeComplete}
     >
       <DialogContent
-        ref={dialogRef}
+        ref={setDialogRef}
         showCloseButton={false}
         initialFocus={`[aria-label="${t('settings.chrome.closeSettings')}"]`}
         aria-labelledby="studio-settings-title"
         className="studio-settings-dialog max-w-[min(1200px,calc(100%-2rem))] sm:max-w-[min(1200px,calc(100%-2rem))] gap-0 p-0"
       >
-        <div className="studio-dialog-header studio-settings-header">
-          <div className="flex items-center gap-3">
-            <div className="flex size-9 items-center justify-center rounded studio-ghost-control text-[color:var(--wb-accent)]">
-              <Settings width={18} height={18} />
-            </div>
-            <h2 id="studio-settings-title" className="studio-dialog-title">
-              {t('settings.chrome.title')}
-            </h2>
-          </div>
-          <SettingsSearch
-            value={search}
-            onChange={setSearch}
-            onSelect={(result) => showRow(result.section, result.row.id)}
-          />
-          <div className="flex items-center gap-2">
-            <Button
-              variant="secondary"
-              size="icon"
-              type="button"
-              aria-label={t('settings.chrome.refresh')}
-              onClick={() => void onRefresh()}
-              disabled={isLoading}
-            >
-              {isLoading ? (
-                <LoaderCircle size={16} className="animate-spin" />
-              ) : (
-                <RefreshCw width={16} height={16} />
-              )}
-            </Button>
-            <Button
-              variant="secondary"
-              size="icon"
-              type="button"
-              aria-label={t('settings.chrome.closeSettings')}
-              onClick={requestClose}
-            >
-              <X width={18} height={18} />
-            </Button>
-          </div>
-        </div>
-
-        <div className="studio-settings-layout">
-          <nav className="studio-settings-nav" aria-label={t('settings.chrome.sections')}>
-            {visibleStudioSettingsDomainTabs().map((section) => {
-              const label = t(section.labelKey);
-              const hasError = section.id === 'output' && Boolean(fileNameError);
-              return (
-                <Button
-                  variant="ghost"
-                  key={section.id}
-                  type="button"
-                  onClick={() => setActiveDomain(section.id)}
-                  aria-current={activeDomain === section.id ? 'page' : undefined}
-                  aria-label={hasError ? `${label} ${t('settings.chrome.error')}` : label}
-                  data-tooltip={label}
-                  className="studio-settings-nav-item"
-                >
-                  <SettingsIcon name={section.icon} hue={section.hue} />
-                  <span className="studio-settings-nav-label">{label}</span>
-                  {hasError ? (
-                    <span className="studio-settings-nav-error" aria-hidden="true" />
-                  ) : null}
-                </Button>
-              );
-            })}
-          </nav>
-
-          <div
-            tabIndex={-1}
-            aria-busy={isLoading || isSaving}
-            data-motion-panel
-            key={activeDomain}
-            className="studio-dialog-body studio-settings-content custom-scrollbar"
-          >
-            {error && (
-              <div
-                role="alert"
-                className="studio-list-row mb-4 px-3 py-2 text-sm text-[color:var(--wb-danger)] [overflow-wrap:anywhere]"
-              >
-                {error}
+        <PortalContainerContext.Provider value={dialogContainer}>
+          <div className="studio-dialog-header studio-settings-header">
+            <div className="flex items-center gap-3">
+              <div className="flex size-9 items-center justify-center rounded studio-ghost-control text-[color:var(--wb-accent)]">
+                <Settings width={18} height={18} />
               </div>
-            )}
-
-            <SettingsDomainContent
-              activeDomain={activeDomain}
-              formState={formState}
-              setFormState={setFormState}
-              hasChanges={hasChanges}
-              providerOptions={providerOptions}
-              modal={props}
+              <h2 id="studio-settings-title" className="studio-dialog-title">
+                {t('settings.chrome.title')}
+              </h2>
+            </div>
+            <SettingsSearch
+              value={search}
+              onChange={setSearch}
+              onSelect={(result) => showRow(result.section, result.row.id)}
             />
+            <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                size="icon"
+                type="button"
+                aria-label={t('settings.chrome.refresh')}
+                onClick={() => void onRefresh()}
+                disabled={isLoading}
+              >
+                {isLoading ? (
+                  <LoaderCircle size={16} className="animate-spin" />
+                ) : (
+                  <RefreshCw width={16} height={16} />
+                )}
+              </Button>
+              <Button
+                variant="secondary"
+                size="icon"
+                type="button"
+                aria-label={t('settings.chrome.closeSettings')}
+                onClick={requestClose}
+              >
+                <X width={18} height={18} />
+              </Button>
+            </div>
           </div>
-        </div>
-        <SettingsDialogActions
-          showChanges={activeDomain !== 'prompt-wizard' || hasChanges}
-          hasChanges={hasChanges}
-          isSaving={isSaving}
-          fileNameError={fileNameError}
-          canSave={canSave}
-          onFixFileName={() => showRow('output', 'filenameTemplate')}
-          onDiscard={() => {
-            setFormState(savedForm);
-            previewPreferences(null);
-          }}
-          onClose={requestClose}
-          onSave={handleSave}
-        />
+
+          <div className="studio-settings-layout">
+            <nav className="studio-settings-nav" aria-label={t('settings.chrome.sections')}>
+              {visibleStudioSettingsDomainTabs().map((section) => {
+                const label = t(section.labelKey);
+                const hasError = section.id === 'output' && Boolean(fileNameError);
+                return (
+                  <Button
+                    variant="ghost"
+                    key={section.id}
+                    type="button"
+                    onClick={() => setActiveDomain(section.id)}
+                    aria-current={activeDomain === section.id ? 'page' : undefined}
+                    aria-label={hasError ? `${label} ${t('settings.chrome.error')}` : label}
+                    data-tooltip={label}
+                    className="studio-settings-nav-item"
+                  >
+                    <SettingsIcon
+                      name={section.icon}
+                      hue={section.hue}
+                      active={activeDomain === section.id}
+                    />
+                    <span className="studio-settings-nav-label">{label}</span>
+                    {hasError ? (
+                      <span className="studio-settings-nav-error" aria-hidden="true" />
+                    ) : null}
+                  </Button>
+                );
+              })}
+            </nav>
+
+            <div
+              tabIndex={-1}
+              aria-busy={isLoading || isSaving}
+              data-motion-panel
+              key={activeDomain}
+              className="studio-dialog-body studio-settings-content custom-scrollbar"
+            >
+              {error && (
+                <div
+                  role="alert"
+                  className="studio-list-row mb-4 px-3 py-2 text-sm text-[color:var(--wb-danger)] [overflow-wrap:anywhere]"
+                >
+                  {error}
+                </div>
+              )}
+
+              <SettingsDomainContent
+                activeDomain={activeDomain}
+                formState={formState}
+                setFormState={setFormState}
+                hasChanges={hasChanges}
+                providerOptions={providerOptions}
+                modal={props}
+              />
+            </div>
+          </div>
+          <SettingsDialogActions
+            showChanges={activeDomain !== 'prompt-wizard' || hasChanges}
+            hasChanges={hasChanges}
+            isSaving={isSaving}
+            fileNameError={fileNameError}
+            canSave={canSave}
+            onFixFileName={() => showRow('output', 'filenameTemplate')}
+            onDiscard={() => {
+              setFormState(savedForm);
+              previewPreferences(null);
+            }}
+            onClose={requestClose}
+            onSave={handleSave}
+          />
+        </PortalContainerContext.Provider>
         <ConfirmationModal
           isOpen={confirmDiscard}
           title={t('settings.chrome.discardTitle')}

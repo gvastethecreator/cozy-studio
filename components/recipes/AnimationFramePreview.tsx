@@ -61,8 +61,8 @@ export function AnimationFramePreview({ frames, fps }: { frames: PreviewFrame[];
           </p>
         )}
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
-        <label>
+      <div className="mt-3 flex min-w-0 flex-wrap items-center gap-3 text-xs">
+        <label className="flex shrink-0 items-center gap-1.5">
           Preview FPS{' '}
           <Input
             aria-label="Preview FPS"
@@ -73,7 +73,7 @@ export function AnimationFramePreview({ frames, fps }: { frames: PreviewFrame[];
             className="w-14 bg-[color:var(--wb-well)] p-1"
           />
         </label>
-        <label className="flex items-center gap-2">
+        <label className="flex shrink-0 items-center gap-2">
           <Checkbox checked={loop} onCheckedChange={(nextChecked) => setLoop(nextChecked)} />
           Loop preview
         </label>
@@ -82,21 +82,23 @@ export function AnimationFramePreview({ frames, fps }: { frames: PreviewFrame[];
           type="button"
           disabled={available === 0 || frames.length < 2}
           onClick={() => setPlaying((value) => !value)}
-          className=" px-3 py-2"
+          className="shrink-0 px-3 py-2"
         >
           {playing ? 'Pause preview' : 'Play preview'}
         </Button>
-        <Slider
-          aria-label="Preview frame"
-          min={1}
-          max={Math.max(1, frames.length)}
-          value={currentIndex + 1}
-          onValueChange={(nextValue) => {
-            setPlaying(false);
-            setIndex(nextValue - 1);
-          }}
-        />
-        <span>
+        <div className="min-w-[120px] flex-1">
+          <Slider
+            aria-label="Preview frame"
+            min={1}
+            max={Math.max(1, frames.length)}
+            value={currentIndex + 1}
+            onValueChange={(nextValue) => {
+              setPlaying(false);
+              setIndex(nextValue - 1);
+            }}
+          />
+        </div>
+        <span className="min-w-0">
           {currentIndex + 1} / {frames.length} · {available} available · {frames.length - available}{' '}
           gaps
         </span>

@@ -37,6 +37,7 @@ import {
 import type { Attachment, GeneratedImageWithConfig, ImageGenerationConfig } from '../../types';
 import type { EditableStudioSettings, GenerationProviderId } from '../../packages/shared/src';
 import { resolveGrokImagineGenerateBlock } from '../../lib/grokImagineUiPolicy';
+import { resolveRecipeProviderBlock } from '../../lib/composerProviderProjection';
 import { useStyleRuntimePacks } from '../../hooks/useStyleRuntimePacks';
 import { LazySurfaceFallback } from '../ui/LazySurfaceFallback';
 import {
@@ -638,13 +639,14 @@ function useStylesBrowserController({
     [config.attachments],
   );
   const referenceSlotsRemaining = Math.max(0, MAX_STYLE_REFERENCE_IMAGES - referenceImages.length);
-  const grokGenerateBlock = resolveGrokImagineGenerateBlock({
-    providerId: activeProviderId,
-    recipeId: 'styles',
-    aspectRatio: config.aspectRatio,
-    attachments: referenceImages,
-    ...activeProviderReadiness,
-  });
+  const grokGenerateBlock =
+    resolveGrokImagineGenerateBlock({
+      providerId: activeProviderId,
+      recipeId: 'styles',
+      aspectRatio: config.aspectRatio,
+      attachments: referenceImages,
+      ...activeProviderReadiness,
+    }) ?? resolveRecipeProviderBlock(activeProviderId, 'styles');
 
   const composition = useStyleComposition({
     config,
@@ -2367,7 +2369,7 @@ function StyleCompositionControls({
         hidden
         data-style-generate-button
         data-generate-active={isGenerating ? 'true' : 'false'}
-        className="mt-3 flex h-11 items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-accent-400/2 bg-accent-500/18 px-4 text-[length:var(--wbp-label)] font-semibold tracking-normal text-accent-100 transition-[background-color,border-color,opacity] hover:border-accent-300/2 hover:bg-accent-500/25 disabled:cursor-not-allowed disabled:border-[color:var(--wb-line)] disabled:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] disabled:text-[color:var(--wb-dim)]"
+        className="mt-3 flex h-11 items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-accent-400/30 bg-accent-500/18 px-4 text-[length:var(--wbp-label)] font-semibold tracking-normal text-accent-100 transition-[background-color,border-color,opacity] hover:border-accent-300/40 hover:bg-accent-500/25 disabled:cursor-not-allowed disabled:border-[color:var(--wb-line)] disabled:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] disabled:text-[color:var(--wb-dim)]"
       >
         <Play width={16} height={16} />
         {isGenerating ? 'Queue' : 'Generate'}

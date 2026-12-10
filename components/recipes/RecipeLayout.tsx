@@ -20,12 +20,12 @@ export const RecipeLayout: React.FC<RecipeLayoutProps> = ({
 }) => {
   return (
     <div
-      className={`w-full h-full flex flex-col relative ${isGenerating ? 'data-[generating=true]:opacity-100' : ''}`}
+      className={`w-full h-full min-h-0 min-w-0 flex flex-col relative ${isGenerating ? 'data-[generating=true]:opacity-100' : ''}`}
       data-generating={isGenerating ? 'true' : 'false'}
     >
       {/* Main Content Area */}
       <div
-        className={`recipe-layout-content studio-well flex-1 w-full overflow-hidden relative ${className}`}
+        className={`recipe-layout-content studio-well flex-1 min-h-0 min-w-0 w-full overflow-hidden relative ${className}`}
       >
         {editorLabel ? <RecipeEditor label={editorLabel}>{children}</RecipeEditor> : children}
       </div>

@@ -57,6 +57,11 @@ export function createWorkflowPromptStore(): WorkflowPromptStore {
   };
 }
 
+export const RecipeWorkbenchResultsContext = createContext<{
+  results?: ReactNode;
+  latestResultId?: string;
+} | null>(null);
+
 export const RecipeWorkbenchContext = createContext<{
   controls: HTMLElement | null;
   action: HTMLElement | null;

@@ -52,7 +52,8 @@ const LAYOUT_SHOTS: Partial<Record<string, readonly string[]>> = {
 function getShotOptions(layout: string) {
   const allowed = LAYOUT_SHOTS[layout];
   if (!allowed) return CONTROL_OPTIONS.shot;
-  return CONTROL_OPTIONS.shot.filter((shot) => allowed.includes(shot));
+  const allowedSet = new Set(allowed);
+  return CONTROL_OPTIONS.shot.filter((shot) => allowedSet.has(shot));
 }
 
 function withCompatibleShot<T extends Record<SheetParamKey, string>>(params: T): T {
@@ -104,11 +105,11 @@ export const CharacterSheetRecipe: React.FC<CharacterSheetRecipeProps> = ({
         />
         <div className="w-px h-8 bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] mx-1 hidden sm:block" />
         {shotOptions.length === 1 ? (
-          <div className="grid gap-1 px-1 text-[length:var(--wbp-label)]">
+          <div className="grid min-w-0 gap-1 px-1 text-[length:var(--wbp-label)]">
             <span className="text-[color:var(--wb-muted)]">Framing</span>
-            <span className="flex items-center gap-2 font-semibold text-[color:var(--wb-ink)]">
-              <Camera width={14} height={14} aria-hidden="true" />
-              {recipeParams.shot}
+            <span className="flex min-w-0 items-center gap-2 font-semibold text-[color:var(--wb-ink)]">
+              <Camera width={14} height={14} aria-hidden="true" className="shrink-0" />
+              <span className="truncate">{recipeParams.shot}</span>
             </span>
           </div>
         ) : (

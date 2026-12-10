@@ -115,13 +115,16 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
 
   const BottomDock = useMemo(
     () => (
-      <div className="w-full flex flex-wrap items-center gap-4">
-        <div className="flex-1 min-w-45 space-y-3">
-          <div className="flex justify-between text-[length:var(--wbp-label)] font-normal tracking-normal text-[color:var(--wb-muted)]">
-            <div className="flex items-center gap-2">
-              <RotateCw width={12} height={12} className="text-[color:var(--wb-info)]" /> Azimuth
+      <div className="flex w-full min-w-0 flex-col gap-4">
+        <div className="min-w-0 space-y-2">
+          <div className="flex justify-between gap-2 text-[length:var(--wbp-label)] font-normal tracking-normal text-[color:var(--wb-muted)]">
+            <div className="flex min-w-0 items-center gap-2">
+              <RotateCw width={12} height={12} className="shrink-0 text-[color:var(--wb-info)]" />{' '}
+              Azimuth
             </div>
-            <span className="text-[color:var(--wb-info)] font-mono">{Math.round(azimuth)}°</span>
+            <span className="shrink-0 text-[color:var(--wb-info)] font-mono">
+              {Math.round(azimuth)}°
+            </span>
           </div>
           <Slider
             min={CAMERA_RANGES.azimuth.min}
@@ -134,13 +137,17 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
           />
         </div>
 
-        <div className="flex-1 min-w-45 space-y-3">
-          <div className="flex justify-between text-[length:var(--wbp-label)] font-normal tracking-normal text-[color:var(--wb-muted)]">
-            <div className="flex items-center gap-2">
-              <ArrowUpFromLine width={12} height={12} className="text-[color:var(--wb-danger)]" />{' '}
+        <div className="min-w-0 space-y-2">
+          <div className="flex justify-between gap-2 text-[length:var(--wbp-label)] font-normal tracking-normal text-[color:var(--wb-muted)]">
+            <div className="flex min-w-0 items-center gap-2">
+              <ArrowUpFromLine
+                width={12}
+                height={12}
+                className="shrink-0 text-[color:var(--wb-danger)]"
+              />{' '}
               Elevation
             </div>
-            <span className="text-[color:var(--wb-danger)] font-mono">
+            <span className="shrink-0 text-[color:var(--wb-danger)] font-mono">
               {Math.round(elevation)}°
             </span>
           </div>
@@ -155,12 +162,13 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
           />
         </div>
 
-        <div className="flex-1 min-w-45 space-y-3">
-          <div className="flex justify-between text-[length:var(--wbp-label)] font-normal tracking-normal text-[color:var(--wb-muted)]">
-            <div className="flex items-center gap-2">
-              <ZoomIn width={12} height={12} className="text-[color:var(--wb-warning)]" /> Zoom
+        <div className="min-w-0 space-y-2">
+          <div className="flex justify-between gap-2 text-[length:var(--wbp-label)] font-normal tracking-normal text-[color:var(--wb-muted)]">
+            <div className="flex min-w-0 items-center gap-2">
+              <ZoomIn width={12} height={12} className="shrink-0 text-[color:var(--wb-warning)]" />{' '}
+              Zoom
             </div>
-            <span className="text-[color:var(--wb-warning)] font-mono">
+            <span className="shrink-0 text-[color:var(--wb-warning)] font-mono">
               {Math.round(distance)}%
             </span>
           </div>
@@ -186,9 +194,9 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
       bottomDock={BottomDock}
       className="flex min-h-0 flex-col"
     >
-      <div className="custom-scrollbar flex h-full min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain lg:flex-row lg:gap-6 lg:overflow-hidden">
+      <div className="custom-scrollbar flex h-full min-h-0 min-w-0 flex-col gap-4 overflow-y-auto overscroll-contain lg:flex-row lg:gap-6 lg:overflow-hidden">
         {/* LEFT: THREE.JS VIEWPORT */}
-        <div className="relative flex min-h-[320px] flex-1 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] sm:min-h-100 lg:min-h-0">
+        <div className="relative flex min-h-[320px] min-w-0 flex-1 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] sm:min-h-100 lg:min-h-0">
           {/* Viewport Overlay Controls */}
           <div className="absolute top-6 left-6 z-20 flex flex-col gap-2 pointer-events-none">
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] backdrop-blur-sm">
@@ -236,7 +244,7 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
         </div>
 
         <RecipeControls>
-          <div className="w-full flex min-h-0 shrink-0 flex-col gap-4">
+          <div className="flex w-full min-h-0 min-w-0 shrink-0 flex-col gap-4">
             <Button
               variant="secondary"
               type="button"

@@ -97,6 +97,17 @@ Full text: third-party/ambientcss/LICENSE
       background-image: none;
       box-shadow: var(--control-shadow);
     }
+    :is(
+      .wb-button,
+      .create-generate-button,
+      .studio-primary-control,
+      .studio-ghost-control,
+      .create-tool-chip,
+      .create-workflow-quiet-select,
+      button.studio-control
+    ) {
+      box-shadow: none;
+    }
     :is(.wbp-dial-face, .wbp-thumb) {
       --amb-albedo: var(--wba-knob-albedo);
     }

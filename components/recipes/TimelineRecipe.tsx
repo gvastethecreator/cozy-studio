@@ -219,11 +219,11 @@ function TimelineBottomDock({
   return (
     <>
       {/* GROUP 1: SEQUENCE */}
-      <div className="flex flex-col gap-1.5">
+      <div className="flex min-w-0 flex-col gap-1.5">
         <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-muted)] tracking-normal pl-1">
           Sequence
         </span>
-        <div className="flex items-center p-1 bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] relative">
+        <div className="flex min-w-0 items-center p-1 bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] relative">
           <div
             className={`absolute inset-y-1 w-1/2 bg-[color:var(--wb-segment-selected)] border border-[color:var(--border)] rounded-[var(--wb-radius)] motion-safe:transition-transform motion-safe:duration-300 ${direction === 'forward' ? 'translate-x-full' : 'translate-x-0'}`}
           />
@@ -233,14 +233,14 @@ function TimelineBottomDock({
             disabled={!hasFrames}
             onClick={() => onSetDirection('backward')}
             aria-pressed={direction === 'backward'}
-            className={`relative flex-1 justify-center px-4 py-2 flex items-center gap-2 rounded-[var(--wb-radius)] transition-colors ${direction === 'backward' ? 'text-[color:var(--wb-accent-ink)]' : 'text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]'}`}
+            className={`relative min-w-0 flex-1 justify-center px-2 py-2 flex items-center gap-1.5 rounded-[var(--wb-radius)] transition-colors ${direction === 'backward' ? 'text-[color:var(--wb-accent-ink)]' : 'text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]'}`}
           >
             {direction === 'backward' ? (
-              <StepBackFilled width={14} height={14} />
+              <StepBackFilled width={14} height={14} className="shrink-0" />
             ) : (
-              <StepBack width={14} height={14} />
+              <StepBack width={14} height={14} className="shrink-0" />
             )}
-            <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal">
+            <span className="truncate text-[length:var(--wbp-label)] font-semibold tracking-normal">
               Prev
             </span>
           </Button>
@@ -250,15 +250,15 @@ function TimelineBottomDock({
             disabled={!hasFrames}
             onClick={() => onSetDirection('forward')}
             aria-pressed={direction === 'forward'}
-            className={`relative flex-1 justify-center px-4 py-2 flex items-center gap-2 rounded-[var(--wb-radius)] transition-colors ${direction === 'forward' ? 'text-[color:var(--wb-accent-ink)]' : 'text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]'}`}
+            className={`relative min-w-0 flex-1 justify-center px-2 py-2 flex items-center gap-1.5 rounded-[var(--wb-radius)] transition-colors ${direction === 'forward' ? 'text-[color:var(--wb-accent-ink)]' : 'text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]'}`}
           >
-            <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal">
+            <span className="truncate text-[length:var(--wbp-label)] font-semibold tracking-normal">
               Next
             </span>
             {direction === 'forward' ? (
-              <StepForwardFilled width={14} height={14} />
+              <StepForwardFilled width={14} height={14} className="shrink-0" />
             ) : (
-              <StepForward width={14} height={14} />
+              <StepForward width={14} height={14} className="shrink-0" />
             )}
           </Button>
         </div>
@@ -304,8 +304,8 @@ function TimelineBottomDock({
       <div className="h-8 w-px bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] mx-2 hidden sm:block" />
 
       {/* GROUP 4: CAMERA & VIEW */}
-      <div className="flex gap-2">
-        <div className="flex flex-col gap-1.5">
+      <div className="grid min-w-0 grid-cols-2 gap-2">
+        <div className="flex min-w-0 flex-col gap-1.5">
           <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-muted)] tracking-normal pl-1">
             Cam
           </span>
@@ -313,20 +313,20 @@ function TimelineBottomDock({
             variant="ghost"
             type="button"
             onClick={() => onSetCameraMode(cameraMode === 'locked' ? 'dynamic' : 'locked')}
-            className={`flex min-w-25 items-center gap-2 rounded-[var(--wb-radius)] border px-4 transition-colors h-10 ${cameraMode === 'locked' ? 'bg-red-500/10 border-red-500/30 text-[color:var(--wb-danger)]' : 'bg-blue-500/10 border-blue-500/2 text-blue-400'}`}
+            className={`flex h-10 w-full min-w-0 items-center justify-center gap-2 rounded-[var(--wb-radius)] border px-3 transition-colors ${cameraMode === 'locked' ? 'bg-red-500/10 border-red-500/30 text-[color:var(--wb-danger)]' : 'bg-blue-500/10 border-blue-500/30 text-blue-400'}`}
           >
             {cameraMode === 'locked' ? (
-              <Lock width={14} height={14} />
+              <Lock width={14} height={14} className="shrink-0" />
             ) : (
-              <Video width={14} height={14} />
+              <Video width={14} height={14} className="shrink-0" />
             )}
-            <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal">
+            <span className="truncate text-[length:var(--wbp-label)] font-semibold tracking-normal">
               {cameraMode}
             </span>
           </Button>
         </div>
 
-        <div className="flex flex-col gap-1.5">
+        <div className="flex min-w-0 flex-col gap-1.5">
           <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-muted)] tracking-normal pl-1">
             View
           </span>
@@ -335,10 +335,10 @@ function TimelineBottomDock({
             type="button"
             onClick={onToggleOnionSkin}
             data-tooltip="Toggle Onion Skin"
-            className={`h-10 px-4 rounded-[var(--wb-radius)] border flex items-center gap-2 transition-colors ${isOnionSkinEnabled ? 'bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] border-[color:var(--wb-line)] text-[color:var(--wb-ink)]' : 'bg-transparent border-[color:var(--wb-line)] text-[color:var(--wb-muted)]'}`}
+            className={`flex h-10 w-full min-w-0 items-center justify-center gap-2 rounded-[var(--wb-radius)] border px-3 transition-colors ${isOnionSkinEnabled ? 'bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] border-[color:var(--wb-line)] text-[color:var(--wb-ink)]' : 'bg-transparent border-[color:var(--wb-line)] text-[color:var(--wb-muted)]'}`}
           >
-            <Layers width={14} height={14} />
-            <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal">
+            <Layers width={14} height={14} className="shrink-0" />
+            <span className="truncate text-[length:var(--wbp-label)] font-semibold tracking-normal">
               Ghost
             </span>
           </Button>
@@ -547,8 +547,8 @@ function TimelineCanvas({
         <div className={`w-full relative group ${timelineItems.length ? 'h-28' : 'h-12'}`}>
           {/* Playhead Indicator (Absolute Center) */}
           <div className="absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-0.5 bg-teal-500 z-30 pointer-events-none shadow-[0_0_15px_rgba(20,184,166,1)]">
-            <div className="absolute top-0 left-1/2 size-0 -translate-x-1/2 border-r-[6px] border-r-transparent border-l-[6px] border-l-transparent border-t-8 border-t-teal-500/2" />
-            <div className="absolute bottom-0 left-1/2 size-0 -translate-x-1/2 border-r-[6px] border-r-transparent border-b-8 border-b-teal-500/2 border-l-[6px] border-l-transparent" />
+            <div className="absolute top-0 left-1/2 size-0 -translate-x-1/2 border-r-[6px] border-r-transparent border-l-[6px] border-l-transparent border-t-8 border-t-teal-500" />
+            <div className="absolute bottom-0 left-1/2 size-0 -translate-x-1/2 border-r-[6px] border-r-transparent border-b-8 border-b-teal-500 border-l-[6px] border-l-transparent" />
           </div>
 
           {/* SCROLL CONTAINER */}

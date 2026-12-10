@@ -1372,9 +1372,8 @@
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: transparent;
+  background: rgb(0 0 0 / 0.48);
   color: #fff;
-  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.78));
   opacity: 0;
   pointer-events: none;
   transition:
@@ -1382,7 +1381,7 @@
     scale 150ms var(--wb-ease);
 }
 .studio-experience .style-preset-tile .style-card-favorite-corner[data-slot='button']:hover {
-  background: rgb(0 0 0 / 0.18);
+  background: rgb(0 0 0 / 0.68);
 }
 .studio-experience
   .style-preset-tile:is(:hover, :focus-within)

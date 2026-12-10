@@ -117,7 +117,7 @@ const StudioGenerationDockFn: React.FC<StudioGenerationDockProps> = ({
 
   if (layout === 'rail') {
     return (
-      <div className="create-tool-dock relative z-30 flex min-h-0 flex-1 flex-col">
+      <div className="create-tool-dock relative z-30 flex min-h-0 min-w-0 flex-1 flex-col">
         <DropZoneOverlay isVisible={isDragging} />
         {toolbar}
       </div>

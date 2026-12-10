@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react';
-import {
-  formatChatgptCredits,
-  type ChatgptModelCreditCost,
-} from '../../packages/shared/src/chatgptUsage';
+import type { ChatgptModelCreditCost } from '../../packages/shared/src/chatgptUsage';
+import { describeChatgptCreditCost } from '../../lib/chatgptCreditCost';
 import { getChatgptUsage } from '../../services/studio-api/providers';
 
 /** The measured credits per image, read when a surface that shows it opens. */
@@ -18,12 +16,6 @@ export function useChatgptCreditCost(enabled: boolean) {
     return () => controller.abort();
   }, [enabled]);
   return costs;
-}
-
-export function describeChatgptCreditCost(cost: ChatgptModelCreditCost) {
-  if (cost.perImage === null) return null;
-  const images = `${cost.images} image${cost.images === 1 ? '' : 's'}`;
-  return `${cost.imageModel}: about ${formatChatgptCredits(cost.perImage)} credits per image (last ${images})`;
 }
 
 /** Lines for the ChatGPT usage popover; nothing while the read is pending or failed. */

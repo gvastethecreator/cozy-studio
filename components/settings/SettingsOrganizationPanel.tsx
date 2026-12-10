@@ -87,7 +87,7 @@ function OrganizationRow({
     >
       <Popover>
         <PopoverTrigger
-          render={<Button variant="secondary" size="icon" />}
+          render={<Button variant="secondary" size="icon" type="button" />}
           aria-label={`Edit ${kind === 'tag' ? 'color' : 'emoji'} for ${name}`}
         >
           {kind === 'tag' ? (
@@ -103,7 +103,7 @@ function OrganizationRow({
           side="bottom"
           align="start"
           aria-label={`Appearance for ${name}`}
-          className="w-fit"
+          className="organization-appearance-popover-content w-auto max-w-[min(280px,calc(100vw-2rem))] p-3"
         >
           {kind === 'tag' ? (
             <TagColorPicker value={value} onChange={setValue} />
@@ -113,7 +113,7 @@ function OrganizationRow({
         </PopoverContent>
       </Popover>
       <Input
-        className="studio-well min-w-0 flex-1"
+        className="studio-well w-auto min-w-[10rem] flex-1"
         aria-label={`Rename ${kind} ${name}`}
         autoFocus
         value={draft}
@@ -198,11 +198,13 @@ export function SettingsOrganizationPanel() {
         key={kind}
         aria-label={kind === 'tag' ? 'Manage tags' : 'Manage collections'}
       >
-        <header className="flex items-center justify-between">
+        <header className="flex flex-wrap items-center justify-between gap-2">
           <h3>{kind === 'tag' ? 'Tags' : 'Collections'}</h3>
           <OrganizationCreatePopover
             kind={kind}
             workspaceId={activeWorkspaceId}
+            side="bottom"
+            align="end"
             onCreated={refresh}
           />
         </header>

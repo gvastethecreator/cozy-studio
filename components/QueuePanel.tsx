@@ -55,8 +55,6 @@ import {
   toEpochMs,
 } from './jobs/jobListModel';
 
-export { splitSharedPromptOpening };
-
 interface QueuePanelProps {
   results?: StudioQueueResultPreview[];
   serverJobs?: StudioJob[];

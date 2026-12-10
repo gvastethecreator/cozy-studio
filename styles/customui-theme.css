@@ -338,7 +338,7 @@
   --surface-button-shadow-hover: inset 0 0 0 0 transparent;
   --surface-button-shadow-press: inset 0 0 0 0 transparent;
   --depth: 1;
-  --glow: 0.15;
+  --glow: 0;
   --density: 1;
 }
 

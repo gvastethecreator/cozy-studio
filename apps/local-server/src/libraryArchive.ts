@@ -333,8 +333,9 @@ export async function importLibraryArchive(
   const styleScope = linkedStyles.filter(
     (ref) => !installedPacks || installedPacks.has(ref.packId),
   );
+  const styleScopeSet = new Set(styleScope);
   const skippedStylePacks = [
-    ...new Set(linkedStyles.filter((ref) => !styleScope.includes(ref)).map((ref) => ref.packId)),
+    ...new Set(linkedStyles.filter((ref) => !styleScopeSet.has(ref)).map((ref) => ref.packId)),
   ];
   const workspaceId = randomUUID();
   const written: string[] = [];

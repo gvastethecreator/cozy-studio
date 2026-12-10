@@ -108,55 +108,55 @@ const SELECTED_INPUT_PREVIEW_SLOT_IDS = [
 const ACCENT_CLASSES: Record<string, { text: string; border: string; bg: string; soft: string }> = {
   amber: {
     text: 'text-[color:var(--wb-warning)] ',
-    border: 'border-amber-500/2',
+    border: 'border-amber-500/35',
     bg: 'bg-amber-500',
     soft: 'bg-amber-500/10',
   },
   orange: {
     text: 'text-orange-300',
-    border: 'border-orange-500/2',
+    border: 'border-orange-500/35',
     bg: 'bg-orange-500',
     soft: 'bg-orange-500/10',
   },
   blue: {
     text: 'text-blue-300',
-    border: 'border-blue-500/2',
+    border: 'border-blue-500/35',
     bg: 'bg-blue-500',
     soft: 'bg-blue-500/10',
   },
   cyan: {
     text: 'text-cyan-300',
-    border: 'border-cyan-500/2',
+    border: 'border-cyan-500/35',
     bg: 'bg-cyan-500',
     soft: 'bg-cyan-500/10',
   },
   emerald: {
     text: 'text-[color:var(--wb-success)] ',
-    border: 'border-emerald-500/2',
+    border: 'border-emerald-500/35',
     bg: 'bg-emerald-500',
     soft: 'bg-emerald-500/10',
   },
   green: {
     text: 'text-green-300',
-    border: 'border-green-500/2',
+    border: 'border-green-500/35',
     bg: 'bg-green-500',
     soft: 'bg-green-500/10',
   },
   indigo: {
     text: 'text-indigo-300',
-    border: 'border-indigo-500/2',
+    border: 'border-indigo-500/35',
     bg: 'bg-indigo-500',
     soft: 'bg-indigo-500/10',
   },
   pink: {
     text: 'text-pink-300',
-    border: 'border-pink-500/2',
+    border: 'border-pink-500/35',
     bg: 'bg-pink-500',
     soft: 'bg-pink-500/10',
   },
   purple: {
     text: 'text-purple-300',
-    border: 'border-purple-500/2',
+    border: 'border-purple-500/35',
     bg: 'bg-purple-500',
     soft: 'bg-purple-500/10',
   },
@@ -168,13 +168,13 @@ const ACCENT_CLASSES: Record<string, { text: string; border: string; bg: string;
   },
   teal: {
     text: 'text-teal-300',
-    border: 'border-teal-500/2',
+    border: 'border-teal-500/35',
     bg: 'bg-teal-500',
     soft: 'bg-teal-500/10',
   },
   yellow: {
     text: 'text-yellow-300',
-    border: 'border-yellow-500/2',
+    border: 'border-yellow-500/35',
     bg: 'bg-yellow-500',
     soft: 'bg-yellow-500/10',
   },
@@ -1277,8 +1277,8 @@ function CharacterActionCatalog({
                 );
               })}
           </div>
-          <div className="mt-2 flex items-center gap-2">
-            <div className="relative min-w-0 flex-1">
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <div className="relative min-w-[140px] flex-1">
               <Search
                 width={14}
                 height={14}
@@ -1407,7 +1407,7 @@ function CharacterSubjectControls({
   return (
     <RecipeControls>
       <aside
-        className="character-lab-panel z-20 flex min-h-0 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] shadow-2xl"
+        className="character-lab-panel z-20 flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] shadow-2xl"
         data-panel="left"
       >
         <div className="shrink-0 border-b border-[color:var(--wb-line)] p-3">
@@ -1475,7 +1475,7 @@ function CharacterSubjectControls({
               {selectedPrompt}
             </p>
           </details>
-          <div className="mt-3 flex items-center justify-between gap-2 text-xs">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
             <Button
               variant="ghost"
               type="button"
@@ -1521,13 +1521,15 @@ function CharacterExecutionControls({
   return (
     <RecipePrimaryAction execute={() => runAction(selectedAction)} disabled={Boolean(blockMessage)}>
       {blockMessage && (
-        <p className="mb-2 text-xs leading-relaxed text-[color:var(--wb-muted)]">{blockMessage}</p>
+        <p className="mb-2 break-words text-xs leading-relaxed text-[color:var(--wb-muted)]">
+          {blockMessage}
+        </p>
       )}
       {!blockMessage &&
         config.outputBackground !== 'transparent' &&
         resolveCharacterLabOutputBackground(selectedAction.id, config.outputBackground) ===
           'transparent' && (
-          <p className="mb-2 text-xs leading-relaxed text-[color:var(--wb-muted)]">
+          <p className="mb-2 break-words text-xs leading-relaxed text-[color:var(--wb-muted)]">
             Exports a transparent PNG. Native transparency needs the ChatGPT provider.
           </p>
         )}
@@ -1538,7 +1540,7 @@ function CharacterExecutionControls({
         disabled={Boolean(blockMessage)}
         data-character-lab-generate-button
         data-generate-active={isGenerating ? 'true' : 'false'}
-        className=" group relative min-h-11 w-full gap-2 py-2 text-left"
+        className="group relative min-h-11 w-full min-w-0 gap-2 overflow-hidden py-2 text-left"
       >
         <span className="grid size-8 shrink-0 place-items-center rounded-[var(--wb-radius)] bg-[color:var(--wb-canvas)]">
           {isGenerating ? (
@@ -1591,7 +1593,7 @@ const CharacterLabControlField = memo(function CharacterLabControlField({
     return (
       <fieldset
         key={control}
-        className="col-span-2 disabled:opacity-50"
+        className="min-w-0 disabled:opacity-50"
         disabled={
           outputBackground === 'transparent' || (sourceAttached && selectedMode !== 'spritesheets')
         }
@@ -1652,13 +1654,14 @@ const CharacterLabControlField = memo(function CharacterLabControlField({
     },
   };
   const field = fields[control];
+  void wide;
   return (
     <SelectField
       key={control}
       {...field}
       value={value}
       onChange={(next) => onChange({ [control]: next })}
-      className={wide ? 'col-span-2' : undefined}
+      className="min-w-0"
     />
   );
 });

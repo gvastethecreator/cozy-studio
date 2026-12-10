@@ -20,11 +20,15 @@ export function OrganizationCreatePopover({
   imageIds = EMPTY_IMAGE_IDS,
   onCreated,
   inMenu = false,
+  side = 'right',
+  align = 'start',
 }: {
   kind: 'tag' | 'collection';
   workspaceId: string;
   imageIds?: string[];
   inMenu?: boolean;
+  side?: 'top' | 'right' | 'bottom' | 'left';
+  align?: 'start' | 'center' | 'end';
   onCreated?: (value: { name: string; id?: string }) => void | Promise<void>;
 }) {
   const { t } = useT();
@@ -49,9 +53,9 @@ export function OrganizationCreatePopover({
         <PopoverContent
           initialFocus="input"
           aria-label={title}
-          side="right"
-          align="start"
-          className="organization-create-popover w-[min(300px,90vw)]"
+          side={side}
+          align={align}
+          className="organization-create-popover w-[min(276px,calc(100vw-2rem))]"
           onKeyDown={(event) => event.stopPropagation()}
         >
           <form

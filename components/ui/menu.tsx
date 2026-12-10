@@ -639,66 +639,65 @@ function MenuContent({
     motion,
   });
   const focusContext = React.useContext(MenuFocusContext);
-  const focusOnOpen = React.useCallback(
-    (node: HTMLDivElement | null) => {
-      if (!node || initialFocus === undefined || initialFocus === true) return;
-      let frame = 0;
-      let open = false;
-      const sync = () => {
-        const nowOpen = node.hasAttribute('data-open');
-        if (!nowOpen) {
-          open = false;
-          cancelAnimationFrame(frame);
-          return;
-        }
-        if (open) return;
-        open = true;
-        const previous = focusContext?.current.previous ?? node.ownerDocument.activeElement;
-        frame = requestAnimationFrame(() => {
-          const target =
-            typeof initialFocus === 'function'
-              ? initialFocus(focusContext?.current.interaction ?? '')
-              : typeof initialFocus === 'object' && 'current' in initialFocus
-                ? initialFocus.current
-                : initialFocus;
-          if (target instanceof HTMLElement) target.focus({ preventScroll: true });
-          else if (
-            (target === false || target === undefined) &&
-            node.contains(node.ownerDocument.activeElement)
-          ) {
-            if (previous instanceof HTMLElement && previous !== node.ownerDocument.body)
-              previous.focus({ preventScroll: true });
-            else (node.ownerDocument.activeElement as HTMLElement | null)?.blur();
-          }
-        });
-      };
-      const observer = new MutationObserver(sync);
-      observer.observe(node, { attributes: true, attributeFilter: ['data-open', 'data-closed'] });
-      sync();
-      return () => {
-        observer.disconnect();
+  const [focusNode, setFocusNode] = React.useState<HTMLDivElement | null>(null);
+  React.useEffect(() => {
+    const node = focusNode;
+    if (!node || initialFocus === undefined || initialFocus === true) return;
+    let frame = 0;
+    let open = false;
+    const sync = () => {
+      const nowOpen = node.hasAttribute('data-open');
+      if (!nowOpen) {
+        open = false;
         cancelAnimationFrame(frame);
-      };
-    },
-    [focusContext, initialFocus],
-  );
+        return;
+      }
+      if (open) return;
+      open = true;
+      const previous = focusContext?.current.previous ?? node.ownerDocument.activeElement;
+      frame = requestAnimationFrame(() => {
+        const target =
+          typeof initialFocus === 'function'
+            ? initialFocus(focusContext?.current.interaction ?? '')
+            : typeof initialFocus === 'object' && 'current' in initialFocus
+              ? initialFocus.current
+              : initialFocus;
+        if (target instanceof HTMLElement) target.focus({ preventScroll: true });
+        else if (
+          (target === false || target === undefined) &&
+          node.contains(node.ownerDocument.activeElement)
+        ) {
+          if (previous instanceof HTMLElement && previous !== node.ownerDocument.body)
+            previous.focus({ preventScroll: true });
+          else (node.ownerDocument.activeElement as HTMLElement | null)?.blur();
+        }
+      });
+    };
+    const observer = new MutationObserver(sync);
+    observer.observe(node, { attributes: true, attributeFilter: ['data-open', 'data-closed'] });
+    sync();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [focusContext, focusNode, initialFocus]);
   const entryRef = entry.ref;
   const ownRef = React.useCallback(
     (node: HTMLDivElement | null) => {
+      setFocusNode(node);
       if (hoverContent) hoverContent.current = node;
       const stopBehavior = menuBehavior.ref(node);
       const stopPlacement = placementRef(node);
       const stopEntry = entryRef(node);
-      const stopFocus = focusOnOpen(node);
       return () => {
+        setFocusNode(null);
         stopEntry?.();
-        stopFocus?.();
         stopPlacement?.();
         stopBehavior?.();
         if (hoverContent?.current === node) hoverContent.current = null;
       };
     },
-    [entryRef, focusOnOpen, placementRef, menuBehavior.ref, hoverContent],
+    [entryRef, placementRef, menuBehavior.ref, hoverContent],
   );
   const setRef = useMergedRef(ownRef, ref);
 

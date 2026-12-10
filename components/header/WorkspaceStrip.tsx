@@ -17,8 +17,11 @@ import {
   IconPhotoFilled as Photo,
   IconPlus as Plus,
   IconPaletteFilled as Palette,
+  IconSparkles as Sparkles,
   IconTrashFilled as Trash2,
 } from '@tabler/icons-react';
+import { requestWizardOrganizerWorkspace } from '../../lib/catalogImageDrag';
+import { isWorkflowModuleEnabled } from '../../lib/workflowModuleState';
 import React from 'react';
 import type { WorkspaceAccent } from '../../packages/shared/src/workspaceContracts';
 import { isDefaultWorkspace } from '../../lib/workspaceLifecycle';
@@ -158,8 +161,9 @@ export function WorkspaceStrip({
   const [quickFilter, setQuickFilter] = React.useState<
     'all' | 'images' | 'empty' | 'styles' | 'recent'
   >('all');
-  const [previewId, setPreviewId] = React.useState(activeWorkspaceId);
-  const [dragId, setDragId] = React.useState<string | null>(null);
+  const [selectedPreviewId, setPreviewId] = React.useState<string | null>(null);
+  const previewId = selectedPreviewId ?? activeWorkspaceId;
+  const dragIdRef = React.useRef<string | null>(null);
   const [savingOrder, setSavingOrder] = React.useState(false);
   const { reduceMotion, animationEngine } = useAnimationEngine();
   const move = async (id: string, targetId: string) => {
@@ -390,15 +394,15 @@ export function WorkspaceStrip({
                     onPointerEnter={() => setPreviewId(workspace.id)}
                     onFocusCapture={() => setPreviewId(workspace.id)}
                     onDragOver={(event) => {
-                      if (dragId) {
+                      if (dragIdRef.current) {
                         event.preventDefault();
                         event.dataTransfer.dropEffect = 'move';
                       }
                     }}
                     onDrop={(event) => {
                       event.preventDefault();
-                      if (dragId) void move(dragId, workspace.id);
-                      setDragId(null);
+                      if (dragIdRef.current) void move(dragIdRef.current, workspace.id);
+                      dragIdRef.current = null;
                     }}
                     className={`workspace-organized-card relative group flex shrink-0 items-center gap-1 ${isCompact ? 'w-full min-w-0' : ''}`}
                   >
@@ -551,11 +555,13 @@ export function WorkspaceStrip({
                         aria-label={`Drag to reorder ${workspaceName}`}
                         draggable={!savingOrder}
                         onDragStart={(event) => {
-                          setDragId(workspace.id);
+                          dragIdRef.current = workspace.id;
                           event.dataTransfer.effectAllowed = 'move';
                           event.dataTransfer.setData('text/plain', workspace.id);
                         }}
-                        onDragEnd={() => setDragId(null)}
+                        onDragEnd={() => {
+                          dragIdRef.current = null;
+                        }}
                       >
                         <Drag />
                       </Button>
@@ -641,6 +647,19 @@ export function WorkspaceStrip({
                           >
                             <Palette width={13} height={13} />
                             <span>Customize color & emoji</span>
+                          </MenuItem>
+                        ) : null}
+                        {isWorkflowModuleEnabled('prompt-wizard') ? (
+                          <MenuItem
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setWorkspaceUi((prev) => ({ ...prev, contextMenuWorkspaceId: null }));
+                              requestWizardOrganizerWorkspace(workspace.id);
+                            }}
+                            className="flex w-full items-center gap-2 rounded-[var(--wb-radius)] px-2 py-1.5 text-left text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]"
+                          >
+                            <Sparkles width={13} height={13} />
+                            <span>{t('library.organize.withOrganizer')}</span>
                           </MenuItem>
                         ) : null}
                         <MenuItem

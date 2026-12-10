@@ -249,15 +249,15 @@ function useSpritesheetRecipeController({
   const BottomDock = useMemo(
     () => (
       <>
-        <div className="flex flex-col gap-2">
-          <div className="grid grid-cols-2 gap-2">
+        <div className="flex min-w-0 flex-col gap-2">
+          <div className="grid min-w-0 grid-cols-2 gap-2">
             <Button
               variant="secondary"
               type="button"
               onClick={() =>
                 setParams((p) => ({ ...p, view: 'Front View', style: 'Pixel Art (16-bit)' }))
               }
-              className="px-3 py-2"
+              className="min-w-0 px-2 py-2"
             >
               From prompt
             </Button>
@@ -267,17 +267,17 @@ function useSpritesheetRecipeController({
               onClick={() =>
                 setParams((p) => ({ ...p, view: 'Match Source', style: 'Preserve Style' }))
               }
-              className="px-3 py-2"
+              className="min-w-0 px-2 py-2"
             >
               Use source
             </Button>
           </div>
-          <label className="flex items-center gap-2 whitespace-nowrap text-xs text-[color:var(--wb-muted)]">
+          <label className="flex min-w-0 items-center gap-2 text-xs text-[color:var(--wb-muted)]">
             <Checkbox
               checked={showGuides}
               onCheckedChange={(nextChecked) => setShowGuides(nextChecked)}
             />
-            Show guides (editor only)
+            <span className="min-w-0 leading-snug">Show guides (editor only)</span>
           </label>
         </div>
         <ControlDropdown
@@ -420,7 +420,7 @@ function SpritesheetRecipeView({ model }: { model: SpritesheetRecipeViewModel })
       bottomDock={BottomDock}
       className="flex min-h-0 flex-col"
     >
-      <div className="flex size-full gap-3 sm:gap-6 items-center justify-center relative">
+      <div className="flex size-full min-h-0 min-w-0 gap-3 sm:gap-6 items-center justify-center relative">
         {/* CANVAS AREA */}
         <div className="flex-1 flex flex-col items-center justify-center relative min-w-0 h-full">
           {/* Auto-Scaling Container */}

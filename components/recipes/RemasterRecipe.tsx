@@ -127,14 +127,14 @@ export const RemasterRecipe: React.FC<RemasterRecipeProps> = ({
   const BottomDock = useMemo(
     () => (
       <>
-        <div className="create-tool-block">
-          <div className="flex gap-2">
+        <div className="create-tool-block min-w-0">
+          <div className="flex flex-wrap gap-2">
             <Button
               variant="secondary"
               type="button"
               aria-pressed={restoresSource}
               onClick={() => setParams(DEFAULT_PARAMS)}
-              className=" px-3 py-2 aria-pressed:bg-[color:var(--wb-segment-selected)]"
+              className="min-w-0 flex-1 px-3 py-2 aria-pressed:bg-[color:var(--wb-segment-selected)]"
             >
               Restore safely
             </Button>
@@ -143,18 +143,18 @@ export const RemasterRecipe: React.FC<RemasterRecipeProps> = ({
               type="button"
               aria-pressed={reinterpretsSource}
               onClick={() => setParams(REINTERPRET_PARAMS)}
-              className=" px-3 py-2 aria-pressed:bg-[color:var(--wb-segment-selected)]"
+              className="min-w-0 flex-1 px-3 py-2 aria-pressed:bg-[color:var(--wb-segment-selected)]"
             >
               Reinterpret
             </Button>
           </div>
-          <p className="mt-2 text-xs text-[color:var(--wb-muted)]">
+          <p className="mt-2 break-words text-xs text-[color:var(--wb-muted)]">
             {params.anatomy} · {params.text} · {params.lighting} · {params.color} · {params.camera}.
             The provider applies these as restoration instructions.
           </p>
         </div>
-        <div className="flex w-full min-w-0 flex-col gap-2 px-2 sm:w-60 sm:px-4">
-          <div className="flex justify-between text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]">
+        <div className="flex w-full min-w-0 flex-col gap-2">
+          <div className="flex flex-wrap justify-between gap-2 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]">
             <span>Creative Freedom</span>
             <span>Faithful to Original</span>
           </div>
@@ -189,7 +189,7 @@ export const RemasterRecipe: React.FC<RemasterRecipeProps> = ({
             onValueChange={(nextValue) => setParams({ fidelity: Math.trunc(nextValue) })}
           />
         </div>
-        <div className="flex items-center gap-3 flex-wrap justify-center flex-1">
+        <div className="w-full min-w-0">
           <ControlDropdown
             title="Aesthetic"
             icon={<MonitorPlay width={14} height={14} />}

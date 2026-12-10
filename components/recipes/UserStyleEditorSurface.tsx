@@ -588,9 +588,10 @@ function UserStyleEditorSessionView({ model }: { model: UserStyleEditorSessionVi
     previewImage,
   } = model;
   const { t } = useT();
-  const missingLabels = USER_STYLE_DNA_FIELDS.filter((field) =>
-    missingFields.includes(field.key),
-  ).map((field) => field.label);
+  const missingFieldSet = new Set(missingFields);
+  const missingLabels = USER_STYLE_DNA_FIELDS.filter((field) => missingFieldSet.has(field.key)).map(
+    (field) => field.label,
+  );
 
   return (
     <Dialog

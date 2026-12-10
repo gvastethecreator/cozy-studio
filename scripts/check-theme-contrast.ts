@@ -4,7 +4,6 @@
  * Fails (exit 1) when any pair is below its target. Workspace accent colors join this check once
  * their fixed palette exists.
  */
-import { ACCENT_PALETTES } from '../hooks/useTheme';
 import {
   DEFAULT_SURFACE_TUNING,
   SURFACE_THEMES,
@@ -13,6 +12,19 @@ import {
 } from '../lib/surfaceThemes';
 import { WORKSPACE_ACCENT_SPECS } from '../packages/shared/src/workspaceContracts';
 import { contrastRatio, mixOklab, oklch, relativeLuminance, type Oklab } from '../lib/themeColor';
+
+type AccentPaletteEntry = {
+  name: string;
+  hue: number;
+  colors: Record<'500', string>;
+};
+
+// Load ACCENT_PALETTES dynamically at runtime so tsconfig.scripts.json stays DOM-free
+// (hooks/useTheme.ts imports browser DOM helpers).
+const themeHookModulePath = '../hooks/useTheme';
+const { ACCENT_PALETTES } = (await import(themeHookModulePath)) as {
+  ACCENT_PALETTES: readonly AccentPaletteEntry[];
+};
 
 type Check = { name: string; value: number; target: number };
 

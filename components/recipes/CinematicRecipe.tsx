@@ -174,11 +174,11 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
   const BottomDock = useMemo(
     () => (
       <>
-        <div className="flex flex-col gap-1.5">
+        <div className="flex min-w-0 flex-col gap-1.5">
           <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-muted)] tracking-normal pl-1">
             Layout
           </span>
-          <div className="flex items-center gap-2 p-1 bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] rounded-[var(--wb-radius)] border border-[color:var(--wb-line)]">
+          <div className="grid min-w-0 grid-cols-3 gap-1 p-1 bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] rounded-[var(--wb-radius)] border border-[color:var(--wb-line)]">
             {FRAME_COUNTS.map((count) => (
               <Button
                 variant="ghost"
@@ -186,16 +186,18 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
                 key={count}
                 aria-pressed={params.frames === count}
                 onClick={() => handleFrameChange(count)}
-                className={`h-9 px-4 rounded-[var(--wb-radius)] flex items-center gap-2 transition-[background-color,color,box-shadow,transform] ${
+                className={`h-9 min-w-0 justify-center px-2 rounded-[var(--wb-radius)] flex items-center gap-1.5 transition-[background-color,color,box-shadow,transform] ${
                   params.frames === count
                     ? 'bg-[color:var(--wb-segment-selected)] text-[color:var(--wb-accent-ink)] ring-1 ring-[color:var(--control-edge)]'
                     : 'text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)]'
                 }`}
               >
-                {count === 3 && <LayoutTemplate width={14} height={14} />}
-                {count === 6 && <RectangleHorizontal width={14} height={14} />}
-                {count === 9 && <Grid3X3 width={14} height={14} />}
-                <span className="text-[length:var(--wbp-label)] font-semibold">{count} Scenes</span>
+                {count === 3 && <LayoutTemplate width={14} height={14} className="shrink-0" />}
+                {count === 6 && <RectangleHorizontal width={14} height={14} className="shrink-0" />}
+                {count === 9 && <Grid3X3 width={14} height={14} className="shrink-0" />}
+                <span className="truncate text-[length:var(--wbp-label)] font-semibold">
+                  {count} Scenes
+                </span>
               </Button>
             ))}
           </div>
@@ -203,7 +205,7 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
 
         <div className="h-10 w-px bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] mx-2 hidden xl:block" />
 
-        <div className="flex items-center gap-3 flex-wrap justify-center">
+        <div className="grid min-w-0 grid-cols-1 gap-3">
           <ControlDropdown
             title="Time"
             icon={<Clock width={14} height={14} />}

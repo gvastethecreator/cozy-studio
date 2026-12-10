@@ -24,7 +24,7 @@ export const ControlDropdown: React.FC<ControlDropdownProps> = ({
   const labelId = useId();
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex min-w-0 flex-col gap-1.5">
       {title && (
         <span
           id={labelId}
@@ -82,7 +82,7 @@ export const MinimalColorPicker: React.FC<{ color: string; onChange: (c: string)
           aria-haspopup="dialog"
           aria-expanded={isOpen}
           aria-controls={popoverId}
-          className="group relative flex h-10 w-12 items-center justify-center overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] transition-[border-color,scale] hover:border-emerald-500/2 studio-pressable"
+          className="group relative flex h-10 w-12 items-center justify-center overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] transition-[border-color,scale] hover:border-[color:var(--wb-border)] studio-pressable"
         >
           <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-10 mix-blend-overlay" />
           <Pipette

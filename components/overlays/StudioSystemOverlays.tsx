@@ -99,7 +99,8 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
 
   // The registry root must survive the closing transition. It mounts only on first open.
   const [presentSurfaces, setPresentSurfaces] = React.useState(mountedSurfaces);
-  if (mountedSurfaces.some((key) => !presentSurfaces.includes(key))) {
+  const presentSurfaceSet = new Set(presentSurfaces);
+  if (mountedSurfaces.some((key) => !presentSurfaceSet.has(key))) {
     setPresentSurfaces([...new Set([...presentSurfaces, ...mountedSurfaces])]);
   }
   const completed = (key: (typeof mountedSurfaces)[number], open: boolean) => {

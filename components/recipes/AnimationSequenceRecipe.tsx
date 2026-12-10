@@ -18,6 +18,7 @@ import {
   RecipePrimaryAction,
   RecipeOptionsPanel,
 } from './RecipeWorkbenchContext';
+import { RecipeWorkbenchContext } from './recipeWorkbenchContextState';
 import React from 'react';
 import { AnimationFramePreview } from './AnimationFramePreview';
 import {
@@ -280,8 +281,8 @@ function NumberField({
 }) {
   const input = useBoundedNumberInput(value, min, max, onChange);
   return (
-    <label className="grid gap-1.5">
-      <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
+    <label className="grid min-w-0 gap-1.5">
+      <span className="truncate text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
         {label}
       </span>
       <Input
@@ -289,7 +290,7 @@ function NumberField({
         min={min}
         max={max}
         {...input}
-        className="h-9 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 text-sm font-bold text-[color:var(--wb-ink)] outline-none transition-colors focus-visible:outline-2 focus-visible:outline-[color:var(--wb-accent-ink)]"
+        className="h-9 w-full min-w-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 text-sm font-bold text-[color:var(--wb-ink)] outline-none transition-colors focus-visible:outline-2 focus-visible:outline-[color:var(--wb-accent-ink)]"
       />
     </label>
   );
@@ -309,8 +310,8 @@ function SelectField({
   onChange: (value: string) => void;
 }) {
   return (
-    <Field className="grid gap-1.5">
-      <FieldLabel className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
+    <Field className="grid min-w-0 gap-1.5">
+      <FieldLabel className="truncate text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
         {label}
       </FieldLabel>
       <Select<string>
@@ -323,7 +324,7 @@ function SelectField({
             .filter((item) => item != null && typeof item === 'object'),
         ]}
       >
-        <SelectTrigger className="h-9 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 text-xs font-bold tracking-normal text-[color:var(--wb-ink)] outline-none transition-colors focus-visible:outline-2 focus-visible:outline-[color:var(--wb-accent-ink)]">
+        <SelectTrigger className="h-9 w-full min-w-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 text-xs font-bold tracking-normal text-[color:var(--wb-ink)] outline-none transition-colors focus-visible:outline-2 focus-visible:outline-[color:var(--wb-accent-ink)]">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -353,7 +354,7 @@ function ToggleField({
       type="button"
       onClick={() => onChange(!value)}
       aria-pressed={value}
-      className={`flex h-9 items-center justify-between rounded-[var(--wb-radius)] border px-2 text-[length:var(--wbp-label)] font-semibold tracking-normal transition-colors ${
+      className={`flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-[var(--wb-radius)] border px-2 text-[length:var(--wbp-label)] font-semibold tracking-normal transition-colors ${
         value
           ? 'border-[color:color-mix(in_srgb,var(--wb-warning)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-warning)_10%,transparent)] text-[color:var(--wb-warning)] '
           : 'border-[color:var(--wb-line)] bg-[color:var(--wb-well)] text-[color:var(--wb-muted)]'
@@ -545,6 +546,7 @@ function useAnimationSequenceRecipeController({
   const [isBusy, setIsBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [message, setMessage] = React.useState<string | null>(null);
+  const providerBlock = React.useContext(RecipeWorkbenchContext).generateBlock ?? null;
 
   const contract = React.useMemo(
     () =>
@@ -755,6 +757,10 @@ function useAnimationSequenceRecipeController({
     );
 
   const generateFrame = (correctionMode: boolean) => {
+    if (providerBlock) {
+      setError(providerBlock);
+      return;
+    }
     if (!activeRun || !selectedPlanFrame || !isSelectedPromptReady || isSelectedFrameJobActive) {
       return;
     }
@@ -898,6 +904,7 @@ function useAnimationSequenceRecipeController({
     runQa,
     message,
     error,
+    providerBlock,
   };
 }
 
@@ -947,9 +954,10 @@ function AnimationSequenceRecipeView({
   runQa,
   message,
   error,
+  providerBlock,
 }: AnimationSequenceRecipeViewModel) {
   return (
-    <div className="studio-surface flex h-full min-h-0 flex-col bg-[color:var(--wb-panel)] text-[color:var(--wb-ink)]">
+    <div className="studio-surface flex h-full min-h-0 min-w-0 flex-col bg-[color:var(--wb-panel)] text-[color:var(--wb-ink)]">
       <div data-animation-workbench="true" className="recipe-run-stage">
         <AnimationFrameDetails
           selectedFrame={selectedFrame}
@@ -964,6 +972,7 @@ function AnimationSequenceRecipeView({
           isSelectedPromptReady={isSelectedPromptReady}
           isSelectedFrameJobActive={isSelectedFrameJobActive}
           busy={busy}
+          providerBlock={providerBlock}
           attachSelectedGeneratedFrame={attachSelectedGeneratedFrame}
           selectedCatalogMatch={selectedCatalogMatch}
           frameJobs={frameJobs}
@@ -981,6 +990,7 @@ function AnimationSequenceRecipeView({
           selectedFrame={selectedFrame}
           handleCreateRun={handleCreateRun}
           busy={busy}
+          providerBlock={providerBlock}
           isRunsLoading={isRunsLoading}
           runsLoadError={runsLoadError}
           refreshRuns={refreshRuns}
@@ -1009,6 +1019,7 @@ function AnimationSequenceRecipeView({
           runQa={runQa}
           message={message}
           error={error}
+          providerBlock={providerBlock}
         />
       </div>
     </div>
@@ -1033,6 +1044,7 @@ function AnimationFrameDetails({
   isSelectedPromptReady,
   isSelectedFrameJobActive,
   busy,
+  providerBlock,
   attachSelectedGeneratedFrame,
   selectedCatalogMatch,
   frameJobs,
@@ -1052,6 +1064,7 @@ function AnimationFrameDetails({
   | 'isSelectedPromptReady'
   | 'isSelectedFrameJobActive'
   | 'busy'
+  | 'providerBlock'
   | 'attachSelectedGeneratedFrame'
   | 'selectedCatalogMatch'
   | 'frameJobs'
@@ -1060,7 +1073,7 @@ function AnimationFrameDetails({
 >) {
   return (
     <RecipeOptionsPanel title="Frame details">
-      <aside className="flex min-h-0 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] lg:col-span-2 xl:col-span-1 xl:min-h-0">
+      <aside className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] lg:col-span-2 xl:col-span-1 xl:min-h-0">
         <div className="border-b border-[color:var(--wb-line)] p-3">
           <div className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
             Frame Inspector
@@ -1123,6 +1136,7 @@ function AnimationFrameDetails({
             isSelectedPromptReady={isSelectedPromptReady}
             isSelectedFrameJobActive={isSelectedFrameJobActive}
             busy={busy}
+            providerBlock={providerBlock}
             selectedFrame={selectedFrame}
             attachSelectedGeneratedFrame={attachSelectedGeneratedFrame}
             selectedCatalogMatch={selectedCatalogMatch}
@@ -1153,6 +1167,7 @@ function AnimationSequenceControls({
   selectedFrame,
   handleCreateRun,
   busy,
+  providerBlock,
   isRunsLoading,
   runsLoadError,
   refreshRuns,
@@ -1170,6 +1185,7 @@ function AnimationSequenceControls({
   | 'selectedFrame'
   | 'handleCreateRun'
   | 'busy'
+  | 'providerBlock'
   | 'isRunsLoading'
   | 'runsLoadError'
   | 'refreshRuns'
@@ -1178,7 +1194,7 @@ function AnimationSequenceControls({
 >) {
   return (
     <RecipeControls>
-      <aside className="flex min-h-0 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] xl:min-h-0">
+      <aside className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] xl:min-h-0">
         <details open={!activeRun} className="recipe-draft-settings">
           <summary>New sequence configuration</summary>
           <div className="border-b border-[color:var(--wb-line)] p-3">
@@ -1246,7 +1262,7 @@ function AnimationSequenceControls({
               PNG keeps full alpha. GIF uses binary transparency (alpha below 128 is transparent);
               soft edges are simplified.
             </p>
-            <div className="mt-3 grid grid-cols-2 gap-2">
+            <div className="mt-3 grid min-w-0 grid-cols-2 gap-2">
               <NumberField
                 label="Frames"
                 value={contract.frameCount}
@@ -1261,15 +1277,15 @@ function AnimationSequenceControls({
                 max={30}
                 onChange={(value) => setParam('fps', value)}
               />
-              <Field className="grid gap-1.5">
-                <FieldLabel className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
+              <Field className="grid min-w-0 gap-1.5">
+                <FieldLabel className="truncate text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
                   Ratio
                 </FieldLabel>
                 <RatioPicker
                   value={contract.aspectRatio}
                   ratios={ANIMATION_RATIOS}
                   aria-label={`Ratio: ${contract.aspectRatio}`}
-                  className="h-9 w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 text-[15px] font-bold text-[color:var(--wb-ink)]"
+                  className="h-9 w-full min-w-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 text-[15px] font-bold text-[color:var(--wb-ink)]"
                   onValueChange={(value) => {
                     setParam('aspectRatio', value);
                     updateConfig('aspectRatio', value as ImageGenerationConfig['aspectRatio']);
@@ -1291,7 +1307,7 @@ function AnimationSequenceControls({
               <fieldset
                 aria-label="Export background"
                 disabled={contract.background === 'transparent'}
-                className="grid gap-1.5 disabled:opacity-50"
+                className="grid min-w-0 gap-1.5 disabled:opacity-50"
               >
                 <SelectField
                   label="Solid export fill"
@@ -1303,8 +1319,8 @@ function AnimationSequenceControls({
                   }}
                 />
               </fieldset>
-              <label className="grid gap-1.5">
-                <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
+              <label className="grid min-w-0 gap-1.5">
+                <span className="truncate text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
                   Matte
                 </span>
                 <Input
@@ -1313,12 +1329,12 @@ function AnimationSequenceControls({
                   aria-label="Solid background color"
                   value={contract.matteColor}
                   onChange={(event) => setParam('matteColor', event.target.value)}
-                  className="h-9 w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)]"
+                  className="h-9 w-full min-w-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)]"
                 />
               </label>
             </div>
 
-            <div className="mt-3 grid grid-cols-2 gap-2">
+            <div className="mt-3 grid min-w-0 grid-cols-2 gap-2">
               <ToggleField
                 label="Loop"
                 value={contract.cyclic}
@@ -1333,12 +1349,20 @@ function AnimationSequenceControls({
 
             {!activeRun && (
               <RecipePrimaryAction execute={handleCreateRun} disabled={busy || !prompt.trim()}>
+                {providerBlock ? (
+                  <p
+                    role="status"
+                    className="mb-2 break-words text-xs text-[color:var(--wb-warning)]"
+                  >
+                    {providerBlock}
+                  </p>
+                ) : null}
                 <Button
                   type="button"
                   variant="default"
                   onClick={handleCreateRun}
                   disabled={busy || !prompt.trim()}
-                  className="mt-3 w-full"
+                  className="w-full min-w-0"
                 >
                   {busy ? (
                     <Loader2 size={13} className="animate-spin" />
@@ -1394,6 +1418,7 @@ function AnimationSequenceStage({
   runQa,
   message,
   error,
+  providerBlock,
 }: Pick<
   AnimationSequenceRecipeViewModel,
   | 'activeRun'
@@ -1416,11 +1441,12 @@ function AnimationSequenceStage({
   | 'runQa'
   | 'message'
   | 'error'
+  | 'providerBlock'
 >) {
   return (
     <main
       data-recipe-stage
-      className="flex min-h-0 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] xl:min-h-0"
+      className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] xl:min-h-0"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[color:var(--wb-line)] p-3">
         <div className="min-w-0">
@@ -1491,6 +1517,7 @@ function AnimationSequenceStage({
           busy={busy}
           message={message}
           error={error}
+          providerBlock={providerBlock}
         />
       </div>
     </main>
@@ -1504,6 +1531,7 @@ function AnimationFrameActions({
   isSelectedPromptReady,
   isSelectedFrameJobActive,
   busy,
+  providerBlock,
   selectedFrame,
   attachSelectedGeneratedFrame,
   selectedCatalogMatch,
@@ -1515,12 +1543,18 @@ function AnimationFrameActions({
   | 'isSelectedPromptReady'
   | 'isSelectedFrameJobActive'
   | 'busy'
+  | 'providerBlock'
   | 'selectedFrame'
   | 'attachSelectedGeneratedFrame'
   | 'selectedCatalogMatch'
 >): React.ReactElement {
   return (
-    <div className="mt-3 grid gap-2">
+    <div className="mt-3 grid min-w-0 gap-2">
+      {providerBlock ? (
+        <p role="status" className="break-words text-xs text-[color:var(--wb-warning)]">
+          {providerBlock}
+        </p>
+      ) : null}
       <Button
         type="button"
         variant="default"
@@ -1530,7 +1564,8 @@ function AnimationFrameActions({
           !selectedPlanFrame ||
           !isSelectedPromptReady ||
           isSelectedFrameJobActive ||
-          busy
+          busy ||
+          Boolean(providerBlock)
         }
       >
         <Play width={13} height={13} />
@@ -1545,7 +1580,8 @@ function AnimationFrameActions({
           !selectedPlanFrame ||
           !isSelectedPromptReady ||
           isSelectedFrameJobActive ||
-          busy
+          busy ||
+          Boolean(providerBlock)
         }
       >
         <Sparkles width={13} height={13} />
@@ -1730,6 +1766,7 @@ function AnimationSequenceStatus({
   busy,
   message,
   error,
+  providerBlock,
 }: Pick<
   AnimationSequenceRecipeViewModel,
   | 'activeRun'
@@ -1743,6 +1780,7 @@ function AnimationSequenceStatus({
   | 'busy'
   | 'message'
   | 'error'
+  | 'providerBlock'
 >): React.ReactElement {
   return (
     <div className="border-t border-[color:var(--wb-line)] p-3">
@@ -1789,6 +1827,15 @@ function AnimationSequenceStatus({
           QA
         </Button>
       </div>
+      {providerBlock && !error ? (
+        <div
+          role="status"
+          className="mt-2 flex items-center gap-2 rounded-[var(--wb-radius)] border border-[color:color-mix(in_srgb,var(--wb-warning)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-warning)_10%,transparent)] px-2 py-1.5 text-xs text-[color:var(--wb-warning)]"
+        >
+          <AlertTriangle width={14} height={14} className="shrink-0" />
+          <span className="min-w-0 break-words [overflow-wrap:anywhere]">{providerBlock}</span>
+        </div>
+      ) : null}
       <AnimationActionFeedback message={message} error={error} />
     </div>
   );
@@ -1848,7 +1895,7 @@ function AnimationRecentRuns({
               type="button"
               onClick={() => setActiveRun(run)}
               aria-pressed={activeRun?.id === run.id}
-              className={`rounded-[var(--wb-radius)] border p-2 text-left transition-colors ${
+              className={`w-full min-w-0 rounded-[var(--wb-radius)] border p-2 text-left transition-colors ${
                 activeRun?.id === run.id
                   ? 'border-[color:color-mix(in_srgb,var(--wb-warning)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-warning)_10%,transparent)]'
                   : 'border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-ink)_4%,transparent)] hover:border-[color:var(--wb-border)]'

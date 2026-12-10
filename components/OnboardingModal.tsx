@@ -1,67 +1,28 @@
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
-import { useDefaultStylePack } from '../hooks/useDefaultStylePack';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
-import { CozyMascot, CozyLoader } from './CozyMascot';
-import React from 'react';
-import { MotionDiv } from '../lib/gsapMotion';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import {
-  IconArrowRight as ArrowRight,
-  IconCircleCheckFilled as CheckCircle2,
   IconAlertCircleFilled as CircleAlert,
+  IconArrowRight as ArrowRight,
+  IconChevronDown as ChevronDown,
   IconCircle as CircleDashed,
-  IconClipboardFilled as Clipboard,
+  IconCircleCheckFilled as CheckCircle2,
   IconClipboardCheckFilled as ClipboardCheck,
+  IconClipboardFilled as Clipboard,
   IconFolderFilled as Folder,
-  IconPaletteFilled as Palette,
   IconPhotoFilled as MediaImage,
-  IconExternalLink as OpenNewWindow,
   IconPlayerPlayFilled as Play,
   IconRefresh as RefreshCw,
+  IconSettingsFilled as Settings,
   IconSparklesFilled as Sparkles,
   IconTerminal2Filled as Terminal,
   IconX as X,
 } from '@tabler/icons-react';
-import {
-  buildCozyStudioSetupPrompt,
-  COZY_STUDIO_SETUP_SKILL_PATH,
-} from '../lib/onboardingSetupPrompt';
-import {
-  detectCloudSyncLibraryPath,
-  type HealthResponse,
-  type ChatgptUsageCopy,
-  type LocalCodexSessionResponse,
-  type OnboardingCheck,
-  type OnboardingProbe,
-  type StudioReadinessSnapshot,
-} from '../packages/shared/src';
-import { resolveOnboardingPrimaryAction } from '../lib/onboardingPrimaryAction';
-import { useSubscriptionAuth } from './settings/SubscriptionAuthControls';
-import { ProviderBrandMark } from './ProviderBrandMark';
+import React from 'react';
 import { useT } from '../lib/i18n';
-import { isInstalledStylePack } from '../lib/installedStylePacks';
-import { providerBrandChipLabel } from '../lib/providerBrand';
-import {
-  buildInAppSetupRequest,
-  inAppSetupCanSubmit,
-  resolveInAppSetupDraftPath,
-} from '../lib/onboardingInAppSetup';
-import {
-  grokRowNeedsInstall,
-  grokRowNeedsLogin,
-  ONBOARDING_GROK_INSTALL_URL,
-} from '../lib/onboardingGrokRow';
-import { STUDIO_OFFLINE_MESSAGE, StudioApiError } from '../services/studio-api/http';
-import {
-  getEditableStudioSettings,
-  updateEditableStudioSettings,
-} from '../services/studio-api/settings';
-import { listInstalledExtensions } from '../services/studio-api/extensions';
-import { cancelSubscriptionAuth, startSubscriptionAuth } from '../services/studio-api/auth';
-import { runOnboardingSetup } from '../services/studio-api/runtime';
-import { createStudioEventStream } from '../services/studioEventSource';
+import { MotionDiv } from '../lib/gsapMotion';
 import {
   appendOnboardingLogLine,
   ONBOARDING_LOG_PANEL_EMPTY,
@@ -69,6 +30,48 @@ import {
   onboardingLogLineFromSystemLog,
   type OnboardingLogLine,
 } from '../lib/onboardingEventLog';
+import {
+  grokRowNeedsInstall,
+  grokRowNeedsLogin,
+  ONBOARDING_GROK_INSTALL_URL,
+} from '../lib/onboardingGrokRow';
+import {
+  buildInAppSetupRequest,
+  inAppSetupCanSubmit,
+  resolveInAppSetupDraftPath,
+} from '../lib/onboardingInAppSetup';
+import { resolveOnboardingPrimaryAction } from '../lib/onboardingPrimaryAction';
+import {
+  buildCozyStudioSetupPrompt,
+  COZY_STUDIO_SETUP_SKILL_PATH,
+} from '../lib/onboardingSetupPrompt';
+import {
+  detectCloudSyncLibraryPath,
+  type ChatgptUsageCopy,
+  type HealthResponse,
+  type LocalCodexSessionResponse,
+  type OnboardingCheck,
+  type OnboardingProbe,
+  type StudioReadinessSnapshot,
+} from '../packages/shared/src';
+import type {
+  GenerationProviderCapabilitiesResponse,
+  GenerationProviderRuntimePreflightResponse,
+} from '../packages/shared/src/providerCapabilities';
+import { STUDIO_OFFLINE_MESSAGE, StudioApiError } from '../services/studio-api/http';
+import {
+  getGenerationProviderCapabilities,
+  getGenerationProviderRuntimePreflight,
+  invalidateGenerationProviderReads,
+} from '../services/studio-api/providers';
+import { runOnboardingSetup } from '../services/studio-api/runtime';
+import { createStudioEventStream } from '../services/studioEventSource';
+import { CozyLoader, CozyMascot } from './CozyMascot';
+import { LibraryRuntimeCard } from './onboarding/LibraryRuntimeCard';
+import { OnboardingStatusPill } from './onboarding/OnboardingPrimitives';
+import { ProvidersAuthSection } from './onboarding/ProvidersAuthSection';
+import { StylesReadyCard } from './onboarding/StylesReadyCard';
+import { ProviderBrandMark } from './ProviderBrandMark';
 
 type OnboardingStatus = 'idle' | 'checking' | 'starting' | 'ready';
 type CheckTone = 'ready' | 'warning' | 'error' | 'pending';
@@ -132,518 +135,31 @@ function CheckRow({
 }) {
   const StatusIcon = getToneIcon(tone);
   const toneClass = {
-    ready: 'text-[color:var(--wb-success)] ',
-    warning: 'text-[color:var(--wb-warning)] ',
-    error: 'text-[color:var(--wb-danger)] ',
+    ready: 'text-[color:var(--wb-success)]',
+    warning: 'text-[color:var(--wb-warning)]',
+    error: 'text-[color:var(--wb-danger)]',
     pending: 'text-[color:var(--wb-muted)]',
   }[tone];
 
   return (
-    <div className="grid grid-cols-[44px_minmax(0,1fr)_auto] items-start gap-4 border-b border-[color:var(--wb-line)] py-5 last:border-b-0 xl:grid-cols-[36px_minmax(0,1fr)_auto] xl:gap-3 xl:py-3">
-      <div className="grid size-11 place-items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] text-[color:var(--wb-ink)] xl:size-9 xl:rounded-[var(--wb-radius)]">
+    <div className="grid grid-cols-[36px_minmax(0,1fr)_auto] items-start gap-3 border-b border-[color:var(--wb-line)] py-3 last:border-b-0">
+      <div className="grid size-9 place-items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] text-[color:var(--wb-ink)]">
         {icon}
       </div>
       <div className="min-w-0">
-        <h3 className="text-base font-semibold text-[color:var(--wb-ink)] ">{title}</h3>
-        <p className="mt-1 text-sm leading-6 text-[color:var(--wb-muted)] xl:mt-0.5  ">{detail}</p>
+        <h4 className="text-sm font-semibold text-[color:var(--wb-ink)]">{title}</h4>
+        <p className="mt-0.5 text-xs leading-5 text-[color:var(--wb-muted)]">{detail}</p>
         {meta ? (
-          <p className="mt-2 inline-flex max-w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2.5 py-1 font-mono text-sm text-[color:var(--wb-muted)] xl:mt-1 xl:max-w-[18rem] ">
+          <p className="mt-1.5 inline-flex max-w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 py-0.5 font-mono text-xs text-[color:var(--wb-muted)]">
             <span className="truncate">{meta}</span>
           </p>
         ) : null}
       </div>
-      <div className={`flex items-center gap-2 pt-1 text-sm  ${toneClass}`}>
+      <div className={`flex items-center gap-1.5 pt-0.5 text-xs font-medium ${toneClass}`}>
         <span className="hidden sm:inline">{status}</span>
-        <StatusIcon width={16} height={16} />
+        <StatusIcon width={15} height={15} />
       </div>
     </div>
-  );
-}
-
-/** Shows the registered destination, including the Pictures folder detected during setup. */
-function ImagesFolderRow({ isOpen }: { isOpen: boolean }) {
-  const [folder, setFolder] = React.useState<string | null | undefined>(undefined);
-  const [draft, setDraft] = React.useState('');
-  const [editing, setEditing] = React.useState(false);
-  const [saving, setSaving] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
-
-  React.useEffect(() => {
-    if (!isOpen) return;
-    let cancelled = false;
-    setError(null);
-    setFolder(undefined);
-    getEditableStudioSettings()
-      .then((settings) => {
-        if (!cancelled) setFolder(settings.outputDirectory);
-      })
-      .catch((reason: unknown) => {
-        if (!cancelled) {
-          setError(reason instanceof Error ? reason.message : 'Could not read the images folder.');
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [isOpen]);
-
-  const save = async () => {
-    setSaving(true);
-    setError(null);
-    try {
-      const saved = await updateEditableStudioSettings({ outputDirectory: draft.trim() || null });
-      setFolder(saved.outputDirectory);
-      setEditing(false);
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : String(reason));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <div className="onboarding-connection">
-      <span className="onboarding-connection-icon" aria-hidden="true">
-        <Folder width={18} height={18} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <h3>Images folder</h3>
-        {editing ? (
-          <Input
-            className=" mt-2 w-full font-mono text-sm"
-            aria-label="Images folder"
-            value={draft}
-            placeholder="Absolute folder path"
-            onChange={(event) => setDraft(event.target.value)}
-          />
-        ) : (
-          <p className="break-all font-mono">
-            {folder === undefined
-              ? error
-                ? 'Images folder unavailable.'
-                : 'Checking…'
-              : (folder ?? 'Inside the Studio data folder, in its outputs folder.')}
-          </p>
-        )}
-        {error ? (
-          <p role="alert" className="text-[color:var(--wb-danger)]">
-            {error}
-          </p>
-        ) : null}
-      </div>
-      {editing ? (
-        <div className="flex gap-2">
-          <Button
-            variant="secondary"
-            type="button"
-            onClick={() => setEditing(false)}
-            disabled={saving}
-            className=" onboarding-connections-button px-3"
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="default"
-            type="button"
-            onClick={() => void save()}
-            disabled={saving || !draft.trim()}
-            className=" onboarding-connections-button px-3"
-          >
-            {saving ? 'Saving…' : 'Use this folder'}
-          </Button>
-        </div>
-      ) : (
-        <Button
-          variant="secondary"
-          type="button"
-          onClick={() => {
-            setDraft(folder ?? '');
-            setEditing(true);
-          }}
-          disabled={folder === undefined && !error}
-          className=" onboarding-connections-button px-3"
-        >
-          Change
-        </Button>
-      )}
-    </div>
-  );
-}
-
-type SetupTone = 'success' | 'info' | 'warning' | 'danger' | 'muted';
-
-/** One setup card: icon, title with its status, what happens and why, and one main action. */
-function SetupRow({
-  icon,
-  title,
-  status,
-  children,
-  actions,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  status?: { tone: SetupTone; label: string };
-  children: React.ReactNode;
-  actions?: React.ReactNode;
-}) {
-  return (
-    <div className="onboarding-connection">
-      <span className="onboarding-connection-icon" aria-hidden="true">
-        {icon}
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="onboarding-connection-title">
-          <h3>{title}</h3>
-          {status ? (
-            <span className="onboarding-status" data-tone={status.tone}>
-              {status.label}
-            </span>
-          ) : null}
-        </div>
-        {children}
-      </div>
-      {actions ? <div className="onboarding-connection-actions">{actions}</div> : null}
-    </div>
-  );
-}
-
-const ROW_PRIMARY = 'studio-primary-control onboarding-connections-button';
-const ROW_GHOST = 'studio-ghost-control onboarding-connections-button';
-
-/** The one setup row while Studio's local server does not answer. */
-function OfflineRow({ onRefresh, isChecking }: { onRefresh: () => void; isChecking: boolean }) {
-  const { t } = useT();
-  return (
-    <SetupRow
-      icon={<RefreshCw width={18} height={18} />}
-      title={t('onboarding.offline.title')}
-      status={{ tone: 'danger', label: t('onboarding.offline.status') }}
-      actions={
-        <Button
-          variant="ghost"
-          type="button"
-          disabled={isChecking}
-          onClick={onRefresh}
-          className={ROW_PRIMARY}
-        >
-          {t('onboarding.offline.refresh')}
-        </Button>
-      }
-    >
-      <p>{t('onboarding.offline.detail')}</p>
-    </SetupRow>
-  );
-}
-
-/** ChatGPT web sign-in, the default provider. Studio polls until the browser step finishes. */
-function ChatGptRow({
-  isReady,
-  usage,
-  onRefresh,
-  onOpenProviders,
-}: {
-  isReady: boolean;
-  usage: ChatgptUsageCopy | null;
-  onRefresh: () => void;
-  onOpenProviders: () => void;
-}) {
-  const { t } = useT();
-  const { status, error, copied, busy, isLoadingStatus, browserUrl, run, copyCode, loadStatus } =
-    useSubscriptionAuth('codex');
-  const state = status?.status ?? null;
-  const pending = state === 'pending' && browserUrl ? status : null;
-
-  // The footer and auto-close read onboarding readiness, which only changes on a health refresh.
-  const refreshReadiness = React.useEffectEvent(() => {
-    if (!isReady) onRefresh();
-  });
-  React.useEffect(() => {
-    if (state === 'logged_in') refreshReadiness();
-  }, [state]);
-
-  const view = pending
-    ? {
-        tone: 'info' as const,
-        label: t('onboarding.status.waiting'),
-        detail: pending.userCode
-          ? t('onboarding.chatgpt.pendingCode')
-          : t('onboarding.chatgpt.pendingApprove'),
-      }
-    : state === 'logged_in'
-      ? usage?.line
-        ? {
-            // Signed in, with the same usage sentence the status pill and composer show.
-            tone:
-              usage.tone === 'danger'
-                ? ('danger' as const)
-                : usage.tone === 'warning'
-                  ? ('warning' as const)
-                  : ('success' as const),
-            label: t('onboarding.status.signedIn'),
-            detail: `${
-              status?.accountLabel
-                ? t('onboarding.chatgpt.signedInAsShort', { account: status.accountLabel })
-                : t('onboarding.chatgpt.signedInShort')
-            } ${usage.line}`,
-          }
-        : {
-            tone: 'success' as const,
-            label: t('onboarding.status.signedIn'),
-            detail: status?.accountLabel
-              ? t('onboarding.chatgpt.signedInAs', { account: status.accountLabel })
-              : t('onboarding.chatgpt.signedIn'),
-          }
-      : state === 'refresh_failed'
-        ? {
-            tone: 'danger' as const,
-            label: t('onboarding.status.expired'),
-            detail: t('onboarding.chatgpt.expired'),
-          }
-        : state === null && !isLoadingStatus
-          ? {
-              tone: 'danger' as const,
-              label: t('onboarding.status.unavailable'),
-              detail: t('onboarding.chatgpt.statusError'),
-            }
-          : state === null
-            ? {
-                tone: 'muted' as const,
-                label: t('onboarding.status.checking'),
-                detail: t('onboarding.chatgpt.checking'),
-              }
-            : {
-                tone: 'muted' as const,
-                label: t('onboarding.status.notSignedIn'),
-                detail: t('onboarding.chatgpt.signedOut'),
-              };
-  const alert = error || status?.lastError;
-
-  const actions = pending ? (
-    <>
-      <Button
-        variant="ghost"
-        type="button"
-        disabled={busy}
-        onClick={() => void run(() => cancelSubscriptionAuth('codex'))}
-        className={ROW_GHOST}
-      >
-        {t('onboarding.chatgpt.cancel')}
-      </Button>
-      <a href={browserUrl ?? undefined} target="_blank" rel="noreferrer" className={ROW_PRIMARY}>
-        <OpenNewWindow width={15} height={15} aria-hidden="true" />
-        {t('onboarding.chatgpt.open')}
-      </a>
-    </>
-  ) : state === 'logged_in' ? (
-    <Button variant="ghost" type="button" onClick={onOpenProviders} className={ROW_GHOST}>
-      {t('onboarding.manage')}
-    </Button>
-  ) : state === null && !isLoadingStatus ? (
-    <Button variant="ghost" type="button" onClick={() => void loadStatus()} className={ROW_GHOST}>
-      {t('onboarding.retry')}
-    </Button>
-  ) : (
-    <Button
-      variant="ghost"
-      type="button"
-      disabled={busy || isLoadingStatus}
-      onClick={() => void run(() => startSubscriptionAuth('codex'))}
-      className={ROW_PRIMARY}
-    >
-      {state === 'refresh_failed'
-        ? t('onboarding.chatgpt.signInAgain')
-        : t('onboarding.chatgpt.signIn')}
-    </Button>
-  );
-
-  return (
-    <SetupRow
-      icon={<ProviderBrandMark providerId="chatgpt" size="sm" />}
-      title={providerBrandChipLabel('chatgpt')}
-      status={{ tone: view.tone, label: view.label }}
-      actions={actions}
-    >
-      <p>{view.detail}</p>
-      {pending?.userCode ? (
-        <div className="onboarding-code">
-          <code>{pending.userCode}</code>
-          <Button
-            variant="secondary"
-            size="icon"
-            type="button"
-            onClick={() => void copyCode()}
-            aria-label={t('onboarding.chatgpt.copyCode')}
-            className=" onboarding-code-copy"
-          >
-            {copied ? (
-              <ClipboardCheck width={16} height={16} />
-            ) : (
-              <Clipboard width={16} height={16} />
-            )}
-          </Button>
-          <span role="status" aria-live="polite" className="sr-only">
-            {copied ? t('onboarding.chatgpt.codeCopied') : ''}
-          </span>
-        </div>
-      ) : null}
-      {alert ? (
-        <p role="alert" className="onboarding-alert">
-          {alert}
-        </p>
-      ) : null}
-      {pending || state === 'logged_in' ? null : (
-        <Button variant="ghost" type="button" onClick={onOpenProviders} className="onboarding-link">
-          {t('onboarding.otherProvider')}
-        </Button>
-      )}
-    </SetupRow>
-  );
-}
-
-/** Any other default provider: its setup lives in Settings, Providers and the footer action. */
-function ProviderRow({
-  providerId,
-  isReady,
-  onOpenProviders,
-}: {
-  providerId: string;
-  isReady: boolean;
-  onOpenProviders: () => void;
-}) {
-  const { t } = useT();
-  const provider = providerBrandChipLabel(providerId);
-  return (
-    <SetupRow
-      icon={<ProviderBrandMark providerId={providerId} size="sm" />}
-      title={provider}
-      status={
-        isReady
-          ? { tone: 'success', label: t('onboarding.status.ready') }
-          : { tone: 'warning', label: t('onboarding.status.needsSetup') }
-      }
-      actions={
-        <Button variant="ghost" type="button" onClick={onOpenProviders} className={ROW_GHOST}>
-          {t('onboarding.manage')}
-        </Button>
-      }
-    >
-      <p>
-        {isReady
-          ? t('onboarding.provider.ready', { provider })
-          : t('onboarding.provider.setup', { provider })}
-      </p>
-    </SetupRow>
-  );
-}
-
-interface StylePackListing {
-  packs: number;
-  styles: number;
-  /** Installed packs this page has not loaded: Studio reads them once at startup (ADR 0011). */
-  unloaded: { name: string; styles: number }[];
-}
-
-function StylePacksRow({ isOpen, onOpen }: { isOpen: boolean; onOpen: () => void }) {
-  const { t } = useT();
-  const [listing, setListing] = React.useState<StylePackListing | 'loading' | 'error'>('loading');
-  const empty = typeof listing === 'object' && listing.packs === 0;
-  // With no pack yet, Studio installs Essentials in the background; follow its progress.
-  const defaultPack = useDefaultStylePack(isOpen && empty);
-  const essentialsInstalled = defaultPack?.state === 'installed';
-
-  React.useEffect(() => {
-    if (!isOpen) return;
-    const controller = new AbortController();
-    listInstalledExtensions({ signal: controller.signal })
-      .then(({ extensions }) => {
-        const packs = extensions.flatMap((item) =>
-          item.kind === 'style-pack' ? [item.stylePack] : [],
-        );
-        setListing({
-          packs: packs.length,
-          styles: packs.reduce((total, pack) => total + pack.presetCount, 0),
-          unloaded: packs
-            .filter((pack) => !isInstalledStylePack(pack.id))
-            .map((pack) => ({ name: pack.name, styles: pack.presetCount })),
-        });
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setListing('error');
-      });
-    return () => controller.abort();
-  }, [isOpen, essentialsInstalled]);
-
-  const openPacks = (label: string, primary = false) => (
-    <Button
-      variant="ghost"
-      type="button"
-      onClick={onOpen}
-      className={primary ? ROW_PRIMARY : ROW_GHOST}
-    >
-      {label}
-    </Button>
-  );
-  const row = (
-    detail: string,
-    status?: { tone: SetupTone; label: string },
-    actions?: React.ReactNode,
-  ) => (
-    <SetupRow
-      icon={<Palette width={18} height={18} />}
-      title={t('onboarding.stylePacks.title')}
-      status={status}
-      actions={actions}
-    >
-      <p>{detail}</p>
-    </SetupRow>
-  );
-
-  if (listing === 'loading') return row(t('onboarding.stylePacks.checking'));
-  if (listing === 'error')
-    return row(
-      t('onboarding.stylePacks.error'),
-      { tone: 'danger', label: t('onboarding.status.unavailable') },
-      openPacks(t('onboarding.stylePacks.open')),
-    );
-  if (listing.unloaded.length > 0) {
-    const [first] = listing.unloaded;
-    return row(
-      listing.unloaded.length === 1
-        ? t('onboarding.stylePacks.reloadOne', { name: first.name, count: first.styles })
-        : t('onboarding.stylePacks.reloadMany', {
-            count: listing.unloaded.reduce((total, pack) => total + pack.styles, 0),
-          }),
-      { tone: 'warning', label: t('onboarding.status.reloadNeeded') },
-      <Button
-        variant="ghost"
-        type="button"
-        onClick={() => window.location.reload()}
-        className={ROW_PRIMARY}
-      >
-        <RefreshCw width={15} height={15} aria-hidden="true" />
-        {t('onboarding.stylePacks.reload')}
-      </Button>,
-    );
-  }
-  if (listing.packs > 0)
-    return row(
-      t('onboarding.stylePacks.ready', { count: listing.packs, styles: listing.styles }),
-      { tone: 'success', label: t('onboarding.status.ready') },
-      openPacks(t('onboarding.manage')),
-    );
-  // Installed with no listing yet: the effect above is fetching the new listing.
-  if (defaultPack === null || essentialsInstalled) return row(t('onboarding.stylePacks.checking'));
-  if (defaultPack.state === 'installing')
-    return row(t('onboarding.stylePacks.installing'), {
-      tone: 'info',
-      label: t('onboarding.status.installing'),
-    });
-  return row(
-    defaultPack.state === 'failed' || defaultPack.state === 'unavailable'
-      ? t('onboarding.stylePacks.failed')
-      : t('onboarding.stylePacks.empty'),
-    { tone: 'muted', label: t('onboarding.status.notInstalled') },
-    openPacks(t('onboarding.stylePacks.get'), true),
   );
 }
 
@@ -663,45 +179,40 @@ function SetupPromptCard({ prompt }: { prompt: string }) {
   }, [prompt]);
 
   return (
-    <div className="mt-6 rounded-[var(--wb-radius)] border border-blue-500/2 bg-blue-500/[0.06] p-4 xl:mt-3 xl:p-3">
+    <div className="mt-4 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3.5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-semibold tracking-normal text-[color:var(--wb-ink)] ">
+          <p className="text-sm font-semibold text-[color:var(--wb-ink)]">
             Setup prompt for your agent
           </p>
-          <p className="mt-2 text-sm leading-6 text-[color:var(--wb-muted)] xl:mt-1  ">
+          <p className="mt-1 text-xs leading-5 text-[color:var(--wb-muted)]">
             Paste it into any coding agent opened in this folder. It runs the repo-local setup
             skill.
           </p>
         </div>
         <Button
-          variant="ghost"
+          variant="secondary"
+          size="sm"
           type="button"
           onClick={copyPrompt}
-          className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-blue-400/2 bg-blue-500/12 px-3 text-sm font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:bg-blue-500/20 xl:h-9 xl:px-2.5"
+          className="gap-1.5"
         >
-          <CopyIcon width={15} height={15} />
+          <CopyIcon width={14} height={14} />
           {copyState === 'copied' ? 'Copied' : copyState === 'failed' ? 'Failed' : 'Copy'}
         </Button>
       </div>
-      <p className="mt-3 truncate rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2.5 py-1 font-mono text-sm text-[color:var(--wb-muted)] xl:mt-2 ">
+      <p className="mt-2.5 truncate rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] px-2.5 py-1 font-mono text-xs text-[color:var(--wb-muted)]">
         {COZY_STUDIO_SETUP_SKILL_PATH}
       </p>
-      <Textarea
-        readOnly
-        value={prompt}
-        aria-label="Cozy Studio setup prompt"
-        className="custom-scrollbar mt-3 h-52 w-full resize-none rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3 font-mono text-sm leading-5 text-[color:var(--wb-ink)] outline-none xl:hidden"
-      />
-      <details className="hidden xl:block">
-        <summary className="mt-2 cursor-pointer rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2.5 py-1.5 text-sm font-semibold tracking-normal text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] hover:text-[color:var(--wb-ink)]">
+      <details className="mt-2.5">
+        <summary className="cursor-pointer rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] px-2.5 py-1.5 text-xs font-semibold text-[color:var(--wb-muted)] transition-colors hover:text-[color:var(--wb-ink)]">
           Prompt preview
         </summary>
         <Textarea
           readOnly
           value={prompt}
           aria-label="Cozy Studio setup prompt preview"
-          className="custom-scrollbar mt-2 h-20 w-full resize-none rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-2 font-mono text-sm leading-4 text-[color:var(--wb-ink)] outline-none"
+          className="custom-scrollbar mt-2 h-28 w-full resize-none rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-2.5 font-mono text-xs leading-4 text-[color:var(--wb-ink)] outline-none"
         />
       </details>
     </div>
@@ -725,20 +236,20 @@ function CopyCommandButton({ command, label }: { command: string; label: string 
 
   return (
     <Button
-      variant="ghost"
+      variant="secondary"
       type="button"
       onClick={copyCommand}
-      className="flex min-h-11 min-w-0 items-center justify-between gap-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-3 text-left transition-colors hover:border-blue-400/2 hover:bg-blue-500/10 xl:min-h-9 xl:px-2.5"
+      className="flex min-h-10 min-w-0 items-center justify-between gap-2 px-3 text-left"
     >
       <span className="min-w-0">
-        <span className="block text-sm font-semibold tracking-normal text-[color:var(--wb-ink)]">
+        <span className="block text-xs font-semibold text-[color:var(--wb-ink)]">
           {copyState === 'copied' ? 'Copied' : copyState === 'failed' ? 'Copy failed' : label}
         </span>
-        <span className="mt-1 block truncate font-mono text-sm text-[color:var(--wb-muted)] xl:mt-0.5 ">
+        <span className="mt-0.5 block truncate font-mono text-xs text-[color:var(--wb-muted)]">
           {command}
         </span>
       </span>
-      <CopyIcon width={15} height={15} className="shrink-0 text-[color:var(--wb-ink)]" />
+      <CopyIcon width={14} height={14} className="shrink-0 text-[color:var(--wb-ink)]" />
     </Button>
   );
 }
@@ -763,31 +274,37 @@ function InAppSetupForm({
   onLibraryPathChange: (value: string) => void;
 }) {
   return (
-    <div className="mt-5 rounded-[var(--wb-radius)] border border-blue-500/2 bg-blue-500/[0.06] p-4 xl:mt-3 xl:p-3">
-      <p className="text-sm font-semibold tracking-normal text-[color:var(--wb-ink)] ">
-        Studio data folder
+    <div
+      className="rounded-[var(--wb-radius)] border p-3.5"
+      style={{
+        borderColor: 'color-mix(in srgb, var(--wb-info) 30%, transparent)',
+        backgroundColor: 'color-mix(in srgb, var(--wb-info) 7%, var(--wb-well))',
+      }}
+    >
+      <p className="text-sm font-semibold text-[color:var(--wb-ink)]">
+        Configure Studio data folder
       </p>
-      <p className="mt-2 text-sm leading-6 text-[color:var(--wb-muted)] xl:mt-1  ">
-        Choose an absolute folder. By default the Studio data folder is in Cozy Studio's private
-        app-data folder. Images use the Pictures folder configured by your operating system. You can
-        change their destination under Images folder.
+      <p className="mt-1 text-xs leading-5 text-[color:var(--wb-muted)]">
+        Choose an absolute folder. By default the Studio data folder is in Cozy Studio&apos;s
+        private app-data folder. Images use the Pictures folder configured by your operating system,
+        or you can change their destination under Images folder.
       </p>
-      <label className="mt-3 block xl:mt-2">
+      <label className="mt-2.5 block">
         <span className="sr-only">Studio data folder path</span>
         <Input
           type="text"
           value={libraryPath}
           onChange={(event) => onLibraryPathChange(event.target.value)}
           aria-label="Studio data folder path"
-          className="w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-3 py-2.5 font-mono text-sm text-[color:var(--wb-ink)] outline-none focus:border-blue-400/2 xl:py-2 "
+          className="w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] px-3 py-2 font-mono text-sm text-[color:var(--wb-ink)] outline-none"
         />
       </label>
       {cloudProvider ? (
-        <label className="mt-3 flex items-start gap-2 text-sm leading-6 text-[color:var(--wb-warning)]  xl:mt-2  ">
+        <label className="mt-2.5 flex items-start gap-2 text-xs leading-5 text-[color:var(--wb-warning)]">
           <Checkbox
             checked={confirmCloudSync}
-            className="mt-1"
-            onCheckedChange={(nextChecked) => onConfirmCloudSyncChange(nextChecked)}
+            className="mt-0.5"
+            onCheckedChange={(nextChecked) => onConfirmCloudSyncChange(Boolean(nextChecked))}
           />
           <span>
             This folder looks like it syncs through {cloudProvider}. SQLite and images can break if
@@ -795,18 +312,26 @@ function InAppSetupForm({
           </span>
         </label>
       ) : null}
-      <label className="mt-3 flex items-start gap-2 text-sm leading-6 text-[color:var(--wb-ink)] xl:mt-2  ">
+      <label className="mt-2.5 flex items-start gap-2 text-xs leading-5 text-[color:var(--wb-ink)]">
         <Checkbox
           checked={consent}
-          className="mt-1"
-          onCheckedChange={(nextChecked) => onConsentChange(nextChecked)}
+          className="mt-0.5"
+          onCheckedChange={(nextChecked) => onConsentChange(Boolean(nextChecked))}
         />
         <span>
           Create this Studio data folder and write Bootstrap Configuration on this machine.
         </span>
       </label>
       {error ? (
-        <p className="mt-3 rounded-[var(--wb-radius)] border border-rose-500/2 bg-rose-500/8 px-3 py-2 text-sm leading-6 text-[color:var(--wb-danger)]  xl:mt-2  ">
+        <p
+          role="alert"
+          className="mt-2.5 rounded-[var(--wb-radius)] border px-3 py-2 text-xs leading-5"
+          style={{
+            color: 'var(--wb-danger)',
+            borderColor: 'color-mix(in srgb, var(--wb-danger) 30%, transparent)',
+            backgroundColor: 'color-mix(in srgb, var(--wb-danger) 10%, transparent)',
+          }}
+        >
           {error}
         </p>
       ) : null}
@@ -828,41 +353,33 @@ function OptionalGrokRow({
   const needsInstall = grokRowNeedsInstall(row);
   const needsLogin = grokRowNeedsLogin(row);
   return (
-    <div className="mt-5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_3%,transparent)] p-4 xl:mt-3 xl:p-3">
-      <div className="flex items-start gap-3">
-        <ProviderBrandMark providerId="grok" size="md" />
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold tracking-normal text-[color:var(--wb-muted)] ">
-            Optional provider
-          </p>
-          <p className="mt-2 text-sm font-semibold text-[color:var(--wb-ink)] xl:mt-1 ">
-            {row.label}
-          </p>
-          <p className="mt-1 text-sm leading-6 text-[color:var(--wb-muted)]  ">{row.detail}</p>
+    <div className="mt-4 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3.5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-start gap-3">
+          <ProviderBrandMark providerId="grok" size="sm" />
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-sm font-semibold text-[color:var(--wb-ink)]">{row.label}</p>
+              <OnboardingStatusPill
+                tone={row.loggedIn ? 'ready' : 'muted'}
+                label={row.loggedIn ? 'Ready' : 'Optional'}
+              />
+            </div>
+            <p className="mt-1 text-xs leading-5 text-[color:var(--wb-muted)]">{row.detail}</p>
+          </div>
         </div>
-      </div>
-      <div className="mt-3 flex flex-wrap gap-2 xl:mt-2">
-        {needsLogin ? (
-          <Button
-            variant="ghost"
-            type="button"
-            onClick={onLogin}
-            disabled={busy}
-            className="inline-flex h-10 items-center rounded-[var(--wb-radius)] border border-accent-400/2 bg-accent-500/18 px-3 text-sm font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:bg-accent-500/28 disabled:cursor-not-allowed  xl:h-9"
-          >
-            {busy ? 'Opening settings' : 'Sign in'}
-          </Button>
-        ) : null}
-        {needsInstall ? (
-          <Button
-            variant="ghost"
-            type="button"
-            onClick={onInstall}
-            className="inline-flex h-10 items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-3 text-sm font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] xl:h-9"
-          >
-            Install Grok Build
-          </Button>
-        ) : null}
+        <div className="flex shrink-0 flex-wrap gap-2">
+          {needsLogin ? (
+            <Button variant="secondary" size="sm" type="button" onClick={onLogin} disabled={busy}>
+              {busy ? 'Opening settings' : 'Sign in'}
+            </Button>
+          ) : null}
+          {needsInstall ? (
+            <Button variant="ghost" size="sm" type="button" onClick={onInstall}>
+              Install Grok Build
+            </Button>
+          ) : null}
+        </div>
       </div>
     </div>
   );
@@ -884,59 +401,66 @@ function CodexRuntimeRepairCard({
   const selectedCandidate = runtime.candidates.find((candidate) => candidate.selected);
 
   return (
-    <div className="mt-5 rounded-[var(--wb-radius)] border border-rose-500/2 bg-rose-500/[0.06] p-4 xl:mt-3 xl:p-3">
+    <div
+      className="mt-4 rounded-[var(--wb-radius)] border p-3.5"
+      style={{
+        borderColor: 'color-mix(in srgb, var(--wb-danger) 30%, transparent)',
+        backgroundColor: 'color-mix(in srgb, var(--wb-danger) 7%, var(--wb-well))',
+      }}
+    >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <p className="text-sm font-semibold tracking-normal text-[color:var(--wb-danger)]  ">
+          <p className="text-sm font-semibold text-[color:var(--wb-danger)]">
             Codex runtime repair
           </p>
-          <p className="mt-2 text-sm leading-6 text-[color:var(--wb-danger)]  xl:mt-1  ">
+          <p className="mt-1 text-xs leading-5 text-[color:var(--wb-danger)]">
             {primaryIssue?.message ?? runtime.recommendedAction}
           </p>
-          <p className="mt-2 text-sm leading-6 text-[color:var(--wb-muted)] xl:mt-1  ">
+          <p className="mt-1 text-xs leading-5 text-[color:var(--wb-muted)]">
             {runtime.recommendedAction}
           </p>
         </div>
         <Button
-          variant="ghost"
+          variant="secondary"
+          size="sm"
           type="button"
           onClick={onRefresh}
-          className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-3 text-sm font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)] xl:h-9"
+          className="shrink-0 gap-1.5"
         >
-          <RefreshCw width={14} height={14} />
+          <RefreshCw width={13} height={13} />
           Refresh
         </Button>
       </div>
 
-      <div className="mt-4 grid gap-2 xl:mt-3 xl:grid-cols-3">
-        <p className="truncate rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2.5 py-1 font-mono text-sm text-[color:var(--wb-muted)] ">
+      <div className="mt-3 grid gap-2 xl:grid-cols-3">
+        <p className="truncate rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] px-2.5 py-1 font-mono text-xs text-[color:var(--wb-muted)]">
           selected: {runtime.selectedExecutable}
         </p>
-        <p className="truncate rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2.5 py-1 font-mono text-sm text-[color:var(--wb-muted)] ">
+        <p className="truncate rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] px-2.5 py-1 font-mono text-xs text-[color:var(--wb-muted)]">
           command: {runtime.selectedCommand}
         </p>
         {selectedCandidate ? (
-          <p className="truncate rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2.5 py-1 font-mono text-sm text-[color:var(--wb-muted)] ">
+          <p className="truncate rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] px-2.5 py-1 font-mono text-xs text-[color:var(--wb-muted)]">
             source: {selectedCandidate.source}
           </p>
         ) : null}
       </div>
 
-      <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:mt-3 xl:grid-cols-3">
+      <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
         {CODEX_RUNTIME_REPAIR_COMMANDS.map((item) => (
           <CopyCommandButton key={item.command} label={item.label} command={item.command} />
         ))}
       </div>
 
-      <div className="mt-4 grid gap-1.5 xl:hidden">
+      <div className="mt-3 grid gap-1.5 xl:hidden">
         {runtime.candidates.slice(0, 5).map((candidate) => (
           <div
             key={`${candidate.source}-${candidate.executable}`}
-            className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2.5 py-1.5 font-mono text-sm text-[color:var(--wb-muted)]"
+            className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] px-2.5 py-1 font-mono text-xs text-[color:var(--wb-muted)]"
           >
             <span
               className={
-                candidate.selected ? 'text-[color:var(--wb-danger)] ' : 'text-[color:var(--wb-ink)]'
+                candidate.selected ? 'text-[color:var(--wb-danger)]' : 'text-[color:var(--wb-ink)]'
               }
             >
               {candidate.selected ? 'selected' : candidate.exists ? 'exists' : 'missing'}
@@ -959,12 +483,17 @@ function OnboardingLogPanel({ lines }: { lines: OnboardingLogLine[] }) {
     <section
       aria-live="polite"
       aria-label="Setup log"
-      className="mt-4 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-3 py-3 xl:mt-3"
+      className="mt-4 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-3.5 py-3"
     >
-      <p className="text-sm font-semibold tracking-normal text-[color:var(--wb-muted)] ">
-        Setup log
-      </p>
-      <div className="custom-scrollbar mt-2 max-h-36 overflow-y-auto font-mono text-sm leading-5 text-[color:var(--wb-muted)] xl:max-h-28  ">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-semibold uppercase tracking-wide text-[color:var(--wb-muted)]">
+          Agent & Setup Log
+        </p>
+        <span className="font-mono text-xs text-[color:var(--wb-muted)]">
+          {lines.length} entries
+        </span>
+      </div>
+      <div className="custom-scrollbar mt-2 max-h-36 overflow-y-auto font-mono text-xs leading-5 text-[color:var(--wb-muted)]">
         {lines.length === 0 ? (
           <p>{ONBOARDING_LOG_PANEL_EMPTY}</p>
         ) : (
@@ -985,14 +514,62 @@ function OnboardingLogPanel({ lines }: { lines: OnboardingLogLine[] }) {
 
 function checkIcon(id: OnboardingCheck['id']) {
   if (id === 'studio_library' || id === 'bootstrap_config')
-    return <Folder width={18} height={18} />;
-  if (id === 'chatgpt_login') return <ProviderBrandMark providerId="chatgpt" size="sm" />;
-  return <Terminal width={18} height={18} />;
+    return <Folder width={16} height={16} />;
+  if (id === 'chatgpt_login') return <ProviderBrandMark providerId="chatgpt" size="xs" />;
+  return <Terminal width={16} height={16} />;
 }
 
 function checkTone(ready: boolean, backendReachable: boolean): CheckTone {
   if (!backendReachable) return 'pending';
   return ready ? 'ready' : 'warning';
+}
+
+function useProviderReadiness(isOpen: boolean, offline: boolean) {
+  const [capabilities, setCapabilities] =
+    React.useState<GenerationProviderCapabilitiesResponse | null>(null);
+  const [preflight, setPreflight] =
+    React.useState<GenerationProviderRuntimePreflightResponse | null>(null);
+  const [isLoadingProviders, setIsLoadingProviders] = React.useState(false);
+
+  const loadProviders = React.useCallback(async (cancelledRef?: { current: boolean }) => {
+    setIsLoadingProviders(true);
+    try {
+      const [nextCaps, nextPreflight] = await Promise.all([
+        getGenerationProviderCapabilities(),
+        getGenerationProviderRuntimePreflight(),
+      ]);
+      if (cancelledRef?.current) return;
+      setCapabilities(nextCaps);
+      setPreflight(nextPreflight);
+    } catch {
+      // Fall back smoothly to probe/health data when provider endpoints are unreachable.
+    } finally {
+      // react-doctor-disable-next-line react-doctor/no-loading-flag-reset-outside-finally -- cleared only when mount is active
+      if (!cancelledRef?.current) setIsLoadingProviders(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (!isOpen || offline) return;
+    const cancelledRef = { current: false };
+    void loadProviders(cancelledRef);
+    return () => {
+      cancelledRef.current = true;
+    };
+  }, [isOpen, offline, loadProviders]);
+
+  const refreshProviders = React.useCallback(async () => {
+    if (offline) return;
+    invalidateGenerationProviderReads();
+    await loadProviders();
+  }, [loadProviders, offline]);
+
+  return {
+    capabilities,
+    preflight,
+    isLoadingProviders,
+    refreshProviders,
+  };
 }
 
 function useOnboardingSetup({
@@ -1163,7 +740,7 @@ function OnboardingChecks({
     appServerDetail,
   } = onboardingCheckState({ error, health, probe, localCodexSession });
   return (
-    <div className="mt-4 xl:mt-3">
+    <div className="mt-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-3.5">
       {probe ? (
         probe.checks.map((row) => (
           <CheckRow
@@ -1193,7 +770,7 @@ function OnboardingChecks({
       ) : (
         <>
           <CheckRow
-            icon={<Folder width={18} height={18} />}
+            icon={<Folder width={16} height={16} />}
             title="Studio data folder"
             detail={
               libraryReady
@@ -1205,7 +782,7 @@ function OnboardingChecks({
             tone={libraryTone}
           />
           <CheckRow
-            icon={<Sparkles width={18} height={18} />}
+            icon={<Sparkles width={16} height={16} />}
             title="ChatGPT Codex login"
             detail={sessionDetail}
             meta={localCodexSession?.authLabel}
@@ -1213,7 +790,7 @@ function OnboardingChecks({
             tone={sessionTone}
           />
           <CheckRow
-            icon={<Terminal width={18} height={18} />}
+            icon={<Terminal width={16} height={16} />}
             title="app-server connection"
             detail={appServerDetail}
             meta={appServerReady ? health?.appServer.wsUrl : apiBase}
@@ -1240,7 +817,10 @@ function onboardingPrimaryState(
       disabled: !canSubmitSetup || setupBusy,
       label: setupBusy ? 'Setting up' : primaryAction.label,
     };
-  return { disabled: false, label: primaryAction?.label ?? (isReady ? 'Open Studio' : 'Got it') };
+  if (isReady || primaryAction?.type === 'complete') {
+    return { disabled: false, label: 'Start Creating' };
+  }
+  return { disabled: false, label: primaryAction?.label ?? 'Start Creating' };
 }
 
 function OnboardingPrimaryAction({
@@ -1258,7 +838,7 @@ function OnboardingPrimaryAction({
   isReady: boolean;
   onAction: () => void;
 }) {
-  if (primaryAction?.type === 'connect_chatgpt') return null;
+  if (primaryAction?.type === 'connect_chatgpt' && !isReady) return null;
   const { disabled, label } = onboardingPrimaryState(
     primaryAction,
     isStartingAppServer,
@@ -1272,7 +852,7 @@ function OnboardingPrimaryAction({
       type="button"
       onClick={onAction}
       disabled={disabled}
-      className=" onboarding-start disabled:cursor-not-allowed "
+      className="onboarding-start disabled:cursor-not-allowed"
     >
       {label}
       <ArrowRight width={17} height={17} />
@@ -1288,6 +868,7 @@ function OnboardingActions({
   isReady,
   handlePrimaryCta,
   onClose,
+  onOpenSettings,
   setupPrompt,
   showLegacyStartAppServer,
   onStartAppServer,
@@ -1299,6 +880,7 @@ function OnboardingActions({
   isReady: boolean;
   handlePrimaryCta: () => void;
   onClose: () => void;
+  onOpenSettings: () => void;
   setupPrompt: string;
   showLegacyStartAppServer: boolean;
   onStartAppServer: () => void;
@@ -1315,9 +897,9 @@ function OnboardingActions({
     }
   };
   return (
-    <footer className="onboarding-footer shrink-0 border-t border-[color:var(--wb-line)] px-5 py-4 sm:px-6">
+    <footer className="onboarding-footer shrink-0 border-t border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] px-5 py-4 sm:px-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="flex flex-wrap items-center gap-2">
           <OnboardingPrimaryAction
             primaryAction={primaryAction}
             isStartingAppServer={isStartingAppServer}
@@ -1326,53 +908,57 @@ function OnboardingActions({
             isReady={isReady}
             onAction={handlePrimaryCta}
           />
+          <Button
+            variant="secondary"
+            type="button"
+            onClick={onOpenSettings}
+            className="onboarding-start gap-2"
+          >
+            <Settings width={15} height={15} aria-hidden="true" />
+            Open Studio Settings
+          </Button>
           {!isReady && (
-            <Button
-              variant="secondary"
-              type="button"
-              onClick={onClose}
-              className=" onboarding-start"
-            >
+            <Button variant="ghost" type="button" onClick={onClose} className="onboarding-start">
               Explore first
             </Button>
           )}
           {!isReady && (
             <Button
-              variant="secondary"
+              variant="ghost"
               type="button"
               onClick={() => void askAgent()}
-              className=" onboarding-start"
+              className="onboarding-start gap-2"
             >
               {promptCopy === 'copied' ? (
-                <ClipboardCheck width={16} height={16} aria-hidden="true" />
+                <ClipboardCheck width={15} height={15} aria-hidden="true" />
               ) : (
-                <Clipboard width={16} height={16} aria-hidden="true" />
+                <Clipboard width={15} height={15} aria-hidden="true" />
               )}
               {promptCopy === 'copied' ? t('onboarding.askAgent.done') : t('onboarding.askAgent')}
             </Button>
           )}
           {showLegacyStartAppServer ? (
             <Button
-              variant="ghost"
+              variant="secondary"
               type="button"
               onClick={onStartAppServer}
               disabled={isStartingAppServer}
-              className="inline-flex items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-blue-500/2 bg-blue-500/10 px-5 py-3 text-sm font-semibold text-[color:var(--wb-ink)] transition-colors hover:bg-blue-500/18 disabled:cursor-not-allowed  xl:px-4 xl:py-2.5"
+              className="onboarding-start gap-2"
             >
-              <Play width={16} height={16} />
+              <Play width={15} height={15} />
               {isStartingAppServer ? 'Starting' : 'Start app-server'}
             </Button>
           ) : null}
         </div>
         {promptCopy === 'idle' ? (
-          <div className="hidden items-center gap-2 text-sm text-[color:var(--wb-muted)] md:flex">
-            <Folder width={15} height={15} />
+          <div className="hidden items-center gap-2 text-xs text-[color:var(--wb-muted)] md:flex">
+            <Folder width={14} height={14} />
             Files stay on this device.
           </div>
         ) : (
           <p
             role="status"
-            className={`max-w-sm text-sm text-balance ${promptCopy === 'failed' ? 'text-[color:var(--wb-danger)]' : 'text-[color:var(--wb-muted)]'}`}
+            className={`max-w-sm text-xs text-balance ${promptCopy === 'failed' ? 'text-[color:var(--wb-danger)]' : 'text-[color:var(--wb-muted)]'}`}
           >
             {promptCopy === 'copied'
               ? t('onboarding.askAgent.copied')
@@ -1414,29 +1000,43 @@ function OnboardingDiagnostics({
   setup: ReturnType<typeof useOnboardingSetup>;
 }) {
   const { error, health, probe, onRefresh, onOpenSettings } = modal;
-  const {
-    libraryPathDraft,
-    setLibraryPathDraft,
-    consent,
-    setConsent,
-    confirmCloudSync,
-    setConfirmCloudSync,
-    setupError,
-    logLines,
-    setupPrompt,
-  } = setup;
+  const { logLines, setupPrompt } = setup;
   const isReady = modal.status === 'ready';
-  const showInAppSetup =
-    (probe ? resolveOnboardingPrimaryAction(probe.primaryCta).type : null) === 'in_app_setup';
   const subscriptionReady = Boolean(probe?.facts.codexSubscriptionReady);
-  const cloudProvider = detectCloudSyncLibraryPath(libraryPathDraft);
-  return (
-    <div className="onboarding-diagnostics min-w-0">
-      <details open={showInAppSetup || Boolean(error)}>
-        <summary className="cursor-pointer text-sm text-[color:var(--wb-muted)]">
-          {isReady ? 'Setup details' : 'Check setup'}
-        </summary>
+  const codexRuntimeBlocked = Boolean(health?.codexRuntime && !health.codexRuntime.canRunJobs);
+  const readyChecks = probe ? probe.checks.filter((check) => check.ready).length : 0;
+  const totalChecks = probe ? probe.checks.length : 0;
 
+  return (
+    <details
+      open={Boolean(error) || codexRuntimeBlocked}
+      className="group rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] px-4 py-3 sm:px-5"
+    >
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-[color:var(--wb-ink)]">
+        <span className="flex items-center gap-2">
+          <Terminal width={16} height={16} className="text-[color:var(--wb-muted)]" />
+          <span>Technical Setup &amp; Agent Log</span>
+        </span>
+        <span className="flex items-center gap-2">
+          {totalChecks > 0 ? (
+            <OnboardingStatusPill
+              tone={readyChecks === totalChecks ? 'ready' : 'muted'}
+              label={`${readyChecks}/${totalChecks} checks`}
+              showDot={false}
+            />
+          ) : null}
+          {logLines.length > 0 ? (
+            <OnboardingStatusPill tone="info" label={`${logLines.length} logs`} showDot={false} />
+          ) : null}
+          <ChevronDown
+            width={16}
+            height={16}
+            className="text-[color:var(--wb-muted)] transition-transform group-open:rotate-180"
+          />
+        </span>
+      </summary>
+
+      <div className="pt-2">
         <OnboardingChecks {...modal} />
         <OnboardingLogPanel lines={logLines} />
         <CodexRuntimeRepairCard
@@ -1454,29 +1054,19 @@ function OnboardingDiagnostics({
             onLogin={onOpenSettings}
           />
         ) : null}
-        {showInAppSetup ? (
-          <InAppSetupForm
-            libraryPath={libraryPathDraft}
-            consent={consent}
-            confirmCloudSync={confirmCloudSync}
-            cloudProvider={cloudProvider}
-            error={setupError}
-            onLibraryPathChange={setLibraryPathDraft}
-            onConsentChange={setConsent}
-            onConfirmCloudSyncChange={setConfirmCloudSync}
-          />
-        ) : null}
         {!isReady && <SetupPromptCard prompt={setupPrompt} />}
-      </details>
-    </div>
+      </div>
+    </details>
   );
 }
 
 export const OnboardingModal: React.FC<OnboardingModalProps> = (props) => {
   const {
+    apiBase,
     error,
     health,
     probe,
+    localCodexSession,
     status,
     isDesktopRuntime,
     isOpen,
@@ -1488,12 +1078,22 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = (props) => {
     onOpenStylePacks,
   } = props;
   const setup = useOnboardingSetup(props);
-  const { libraryPathDraft, consent, confirmCloudSync, setupBusy, runSetup } = setup;
+  const {
+    libraryPathDraft,
+    setLibraryPathDraft,
+    consent,
+    setConsent,
+    confirmCloudSync,
+    setConfirmCloudSync,
+    setupBusy,
+    setupError,
+    runSetup,
+  } = setup;
   const isChecking = status === 'checking';
   const isReady = status === 'ready';
   const isStartingAppServer = status === 'starting';
 
-  const { primaryAction, connectedProvider, showLegacyStartAppServer } = onboardingConnectionState({
+  const { primaryAction, showLegacyStartAppServer } = onboardingConnectionState({
     error,
     health,
     probe,
@@ -1507,12 +1107,25 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = (props) => {
   const runtimeLabel = isDesktopRuntime ? 'Desktop runtime' : 'Web runtime';
   // When the local server does not answer, every other row would only repeat it with stale data.
   const offline = error === STUDIO_OFFLINE_MESSAGE;
+  const { capabilities, preflight, isLoadingProviders, refreshProviders } = useProviderReadiness(
+    isOpen,
+    offline,
+  );
+
+  const handleReCheck = React.useCallback(() => {
+    onRefresh();
+    void refreshProviders();
+  }, [onRefresh, refreshProviders]);
+
+  const showInAppSetup = primaryAction?.type === 'in_app_setup';
+  const cloudProvider = detectCloudSyncLibraryPath(libraryPathDraft);
+
   const headline = offline
     ? "Studio can't reach its local server."
     : isReady
       ? 'Ready for your next idea.'
       : 'Make yourself at home.';
-  const intro = 'Describe it, add a reference, and make it yours.';
+  const intro = 'Set up your local Studio folder, sign in to a provider, and start creating.';
 
   const handlePrimaryCta = React.useCallback(() => {
     if (!primaryAction) {
@@ -1552,40 +1165,48 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = (props) => {
         aria-label="Cozy Studio"
         showCloseButton={false}
         finalFocus='[aria-label^="Open runtime status:"]'
-        className="studio-onboarding max-w-[min(960px,calc(100%-2rem))] sm:max-w-[min(960px,calc(100%-2rem))] gap-0 p-0 overflow-hidden"
+        className="studio-onboarding max-w-[min(960px,calc(100%-2rem))] sm:max-w-[min(960px,calc(100%-2rem))] gap-0 p-0 overflow-hidden bg-[color:var(--wb-bg)]"
       >
-        <header className="onboarding-header flex shrink-0 items-center justify-between border-b border-[color:var(--wb-line)] px-5 py-4 sm:px-6">
+        <header className="onboarding-header flex shrink-0 items-center justify-between border-b border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] px-5 py-3.5 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="grid size-10 place-items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] text-[color:var(--wb-ink)] xl:size-9 xl:rounded-[var(--wb-radius)]">
-              <CozyMascot compact size={34} />
+            <div className="grid size-10 place-items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] text-[color:var(--wb-ink)]">
+              <CozyMascot compact size={32} />
             </div>
             <div className="min-w-0">
-              <p className="truncate text-lg font-semibold tracking-normal text-[color:var(--wb-ink)] xl:text-base">
-                Cozy <span className="font-semibold text-[color:var(--wb-muted)]">Studio</span>
-              </p>
-              <p className="mt-0.5 text-sm font-semibold tracking-normal text-[color:var(--wb-ink)]">
-                {runtimeLabel}
-              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="truncate text-base font-semibold text-[color:var(--wb-ink)]">
+                  Cozy <span className="text-[color:var(--wb-muted)]">Studio Setup</span>
+                </p>
+                <OnboardingStatusPill
+                  tone={offline ? 'error' : isReady ? 'ready' : isChecking ? 'checking' : 'info'}
+                  label={
+                    offline ? 'Offline' : isReady ? 'Ready' : isChecking ? 'Checking' : runtimeLabel
+                  }
+                />
+              </div>
+              <p className="mt-0.5 text-xs text-[color:var(--wb-muted)]">{runtimeLabel}</p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
             <Button
-              variant="ghost"
+              variant="secondary"
+              size="sm"
               type="button"
-              onClick={onRefresh}
+              onClick={handleReCheck}
               disabled={isChecking}
-              className="hidden h-10 items-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-3 text-sm font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)] disabled:cursor-not-allowed  sm:inline-flex"
+              className="hidden gap-1.5 sm:inline-flex"
             >
-              {isChecking ? <CozyLoader size={18} /> : <RefreshCw width={14} height={14} />}
-              Refresh
+              {isChecking ? <CozyLoader size={16} /> : <RefreshCw width={14} height={14} />}
+              Re-check setup
             </Button>
             <Button
               variant="ghost"
+              size="icon-sm"
               type="button"
               onClick={onClose}
               aria-label="Close onboarding"
-              className="grid size-10 place-items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
+              className="text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
             >
               <X width={18} height={18} />
             </Button>
@@ -1593,79 +1214,106 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = (props) => {
         </header>
 
         <main className="onboarding-main custom-scrollbar min-h-0 overflow-y-auto overflow-x-hidden">
-          <div className="w-full">
-            <section className="onboarding-hero">
-              <div>
-                <h2>{headline}</h2>
-                <p>
+          <div className="grid gap-4">
+            <section className="flex flex-col gap-4 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+              <div className="min-w-0">
+                <h2 className="text-xl font-semibold tracking-tight text-[color:var(--wb-ink)] sm:text-2xl">
+                  {headline}
+                </h2>
+                <p className="mt-1.5 text-sm leading-6 text-[color:var(--wb-muted)]">
                   {offline
                     ? "Setup can't be checked until the local server answers."
                     : error
-                      ? 'Studio could not reach the local backend. Check the setup details below.'
+                      ? 'Studio could not reach the local backend. Check the details below.'
                       : intro}
                 </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {[
+                    { label: '1. Pick a workflow', Icon: MediaImage },
+                    { label: '2. Add your idea', Icon: Sparkles },
+                    { label: '3. Keep creating', Icon: Folder },
+                  ].map(({ label, Icon }, index) => (
+                    <MotionDiv
+                      key={label}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.16, delay: index * 0.05 }}
+                      className="inline-flex items-center gap-1.5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2.5 py-1 text-xs font-medium text-[color:var(--wb-ink)]"
+                    >
+                      <Icon width={13} height={13} className="text-[color:var(--wb-muted)]" />
+                      <span>{label}</span>
+                    </MotionDiv>
+                  ))}
+                </div>
               </div>
-              <CozyMascot size="clamp(96px, 14vw, 152px)" state="welcome" />
+              <div className="hidden shrink-0 sm:block">
+                <CozyMascot size="96px" state="welcome" />
+              </div>
             </section>
-            <div className="onboarding-steps" aria-label="Three steps to your first image">
-              {[
-                {
-                  title: 'Pick a workflow',
-                  detail: 'Create, restyle, or work on a character.',
-                  Icon: MediaImage,
-                },
-                {
-                  title: 'Add your idea',
-                  detail: 'Write a prompt or drop a reference.',
-                  Icon: Sparkles,
-                },
-                {
-                  title: 'Keep creating',
-                  detail: 'Generate, then reuse results from the Library.',
-                  Icon: Folder,
-                },
-              ].map(({ title, detail, Icon }, index) => (
-                <MotionDiv
-                  key={title}
-                  className="onboarding-step"
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.16, delay: index * 0.06 }}
-                >
-                  <span className="onboarding-step-marker">
-                    <Icon width={20} height={20} />
-                    <span>{index + 1}</span>
-                  </span>
-                  <h3>{title}</h3>
-                  <p>{detail}</p>
-                </MotionDiv>
-              ))}
-            </div>
-            <section className="onboarding-setup">
-              {offline ? (
-                <OfflineRow onRefresh={onRefresh} isChecking={isChecking} />
-              ) : connectedProvider === 'chatgpt' ? (
-                <ChatGptRow
-                  isReady={isReady}
-                  usage={props.chatgptUsage ?? null}
-                  onRefresh={onRefresh}
-                  onOpenProviders={onOpenSettings}
-                />
-              ) : (
-                <ProviderRow
-                  providerId={connectedProvider}
-                  isReady={isReady}
-                  onOpenProviders={onOpenSettings}
-                />
-              )}
-              {offline ? null : (
-                <>
-                  <StylePacksRow isOpen={isOpen} onOpen={onOpenStylePacks} />
-                  <ImagesFolderRow isOpen={isOpen} />
-                  <OnboardingDiagnostics modal={props} setup={setup} />
-                </>
-              )}
-            </section>
+
+            <LibraryRuntimeCard
+              apiBase={apiBase}
+              isOpen={isOpen}
+              offline={offline}
+              error={error}
+              isChecking={isChecking}
+              isStartingAppServer={isStartingAppServer}
+              isDesktopRuntime={isDesktopRuntime}
+              health={health}
+              probe={probe}
+              primaryAction={primaryAction}
+              libraryPathDraft={libraryPathDraft}
+              setupBusy={setupBusy}
+              canSubmitSetup={canSubmitSetup}
+              onRefresh={handleReCheck}
+              onRunSetup={() => void runSetup()}
+              onPrimaryAction={handlePrimaryCta}
+              inAppSetupForm={
+                showInAppSetup ? (
+                  <InAppSetupForm
+                    libraryPath={libraryPathDraft}
+                    consent={consent}
+                    confirmCloudSync={confirmCloudSync}
+                    cloudProvider={cloudProvider}
+                    error={setupError}
+                    onLibraryPathChange={setLibraryPathDraft}
+                    onConsentChange={setConsent}
+                    onConfirmCloudSyncChange={setConfirmCloudSync}
+                  />
+                ) : null
+              }
+            />
+
+            <ProvidersAuthSection
+              offline={offline}
+              isReady={isReady}
+              isChecking={isChecking}
+              isStartingAppServer={isStartingAppServer}
+              health={health}
+              probe={probe}
+              localCodexSession={localCodexSession}
+              chatgptUsage={props.chatgptUsage ?? null}
+              capabilities={capabilities}
+              preflight={preflight}
+              isLoadingProviders={isLoadingProviders}
+              onRefresh={handleReCheck}
+              onRefreshProviders={refreshProviders}
+              onStartAppServer={onStartAppServer}
+              onOpenSettings={onOpenSettings}
+            />
+
+            <StylesReadyCard
+              isOpen={isOpen}
+              offline={offline}
+              isReady={isReady}
+              isChecking={isChecking}
+              onReCheck={handleReCheck}
+              onOpenSettings={onOpenSettings}
+              onOpenStylePacks={onOpenStylePacks}
+              onComplete={onComplete}
+            />
+
+            {offline ? null : <OnboardingDiagnostics modal={props} setup={setup} />}
           </div>
         </main>
 
@@ -1677,6 +1325,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = (props) => {
           isReady={isReady}
           handlePrimaryCta={handlePrimaryCta}
           onClose={onClose}
+          onOpenSettings={onOpenSettings}
           setupPrompt={setup.setupPrompt}
           showLegacyStartAppServer={showLegacyStartAppServer}
           onStartAppServer={onStartAppServer}

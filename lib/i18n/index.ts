@@ -104,18 +104,40 @@ function formatParam(value: string | number) {
   return typeof value === 'number' ? formatNumber(value) : value;
 }
 
+const pluralRulesCache = new Map<string, Intl.PluralRules>();
+const numberFormatCache = new Map<string, Intl.NumberFormat>();
+
+function getPluralRules(language: string) {
+  let rules = pluralRulesCache.get(language);
+  if (!rules) {
+    rules = new Intl.PluralRules(language);
+    pluralRulesCache.set(language, rules);
+  }
+  return rules;
+}
+
+function getNumberFormat(language: string, options?: Intl.NumberFormatOptions) {
+  const key = options ? `${language}:${JSON.stringify(options)}` : language;
+  let formatter = numberFormatCache.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(language, options);
+    numberFormatCache.set(key, formatter);
+  }
+  return formatter;
+}
+
 /** Plural entries pick a form from `params.count` with the language's plural rules. */
 export function t(key: TranslationKey, params?: Params): string {
   const entry = lookup(key);
   if (entry === undefined) return key; // a module text before its module loaded
   if (typeof entry === 'string') return interpolate(entry, params);
   const count = Number(params?.count ?? 0);
-  const form = new Intl.PluralRules(activeLanguage).select(count) as keyof typeof entry;
+  const form = getPluralRules(activeLanguage).select(count) as keyof typeof entry;
   return interpolate(entry[form] ?? entry.other, params);
 }
 
 export function formatNumber(value: number, options?: Intl.NumberFormatOptions) {
-  return new Intl.NumberFormat(activeLanguage, options).format(value);
+  return getNumberFormat(activeLanguage, options).format(value);
 }
 
 /** Date and time, or only the parts named in `options`. */

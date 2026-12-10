@@ -390,17 +390,13 @@ function OverlayLiveContent({
         }}
         data-role={role}
         render={
-          role === 'alertdialog' && !nativeAlert ? (
-            typeof render === 'function' ? (
-              (attrs, state) => render({ ...attrs, role: 'alertdialog' }, state)
-            ) : React.isValidElement<{ role?: string }>(render) ? (
-              React.cloneElement(render, { role: 'alertdialog' })
-            ) : (
-              <div role="alertdialog" />
-            )
-          ) : (
-            render
-          )
+          role === 'alertdialog' && !nativeAlert
+            ? typeof render === 'function'
+              ? (attrs, state) => render({ ...attrs, role: 'alertdialog' }, state)
+              : React.isValidElement<{ role?: string }>(render)
+                ? React.cloneElement(render, { role: 'alertdialog' })
+                : (attrs) => React.createElement('div', { ...attrs, role: 'alertdialog' })
+            : render
         }
         data-animation-engine={entry.engine}
         data-entry={entry.mode}

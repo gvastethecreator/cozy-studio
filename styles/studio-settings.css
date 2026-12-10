@@ -134,6 +134,7 @@
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   scrollbar-gutter: stable;
   padding: 24px clamp(16px, 3vw, 40px) 40px;
   background: var(--wb-bg);
@@ -143,7 +144,7 @@
   margin-inline: auto;
 }
 
-/* Soft, color-filled category icons. The hue is per section; tiles adapt to light and dark. */
+/* Category icons: monochrome glyphs by default; active nav icon gets a soft OKLCH color tile. */
 .settings-icon {
   --settings-icon-hue: 250;
   display: inline-grid;
@@ -152,15 +153,26 @@
   width: 30px;
   height: 30px;
   border-radius: 9px;
+  background: transparent;
+  color: var(--wb-muted);
+  transition:
+    color 140ms ease-out,
+    background-color 140ms ease-out;
+}
+.settings-icon[data-size='sm'] {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+.studio-settings-nav-item:hover .settings-icon:not([data-active='true']),
+.studio-settings-nav-item:focus-visible .settings-icon:not([data-active='true']) {
+  color: var(--wb-ink);
+}
+.settings-icon[data-active='true'] {
   background: oklch(0.925 0.05 var(--settings-icon-hue));
   color: oklch(0.5 0.13 var(--settings-icon-hue));
 }
-.settings-icon[data-size='sm'] {
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-}
-:root.dark .settings-icon {
+:root.dark .settings-icon[data-active='true'] {
   background: oklch(0.3 0.055 var(--settings-icon-hue));
   color: oklch(0.85 0.1 var(--settings-icon-hue));
 }
@@ -324,6 +336,8 @@
 /* Segmented choices and accent swatches */
 .settings-segmented {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   gap: 2px;
   padding: 3px;
   border-radius: calc(var(--wb-radius) + 3px);
@@ -347,6 +361,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
+  max-width: 100%;
   gap: 0;
 }
 .settings-accent-swatch {
@@ -411,13 +426,15 @@
 /* Theme picker: live miniature cards */
 .theme-picker {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(156px, 100%), 1fr));
   gap: 10px;
+  min-width: 0;
   padding-top: 4px;
 }
 .theme-card {
   display: grid;
   gap: 8px;
+  min-width: 0;
   min-height: 44px;
   padding: 8px;
   border-radius: 12px;
@@ -451,9 +468,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px;
+  min-width: 0;
   padding-inline: 2px;
   font-size: var(--type-sm);
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 .theme-card[aria-checked='true'] .theme-card-name {
   font-weight: 600;
@@ -485,6 +504,7 @@
   display: grid;
   align-content: start;
   gap: 7px;
+  min-width: 0;
   padding: 10px;
 }
 .theme-mini-card {
@@ -528,10 +548,11 @@
 /* Tags and collections list */
 .studio-settings-dialog .organization-edit-list {
   gap: 2px;
+  min-width: 0;
 }
 .studio-settings-dialog .organization-edit-row {
   min-height: 44px;
-  padding: 2px 8px;
+  padding: 6px 8px;
   border-bottom: 1px solid var(--wb-line);
 }
 .studio-settings-dialog .organization-edit-row .organization-count {
@@ -545,6 +566,17 @@
   display: grid;
   gap: 8px;
   min-width: 0;
+}
+.settings-organization-list > header .organization-create > button {
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: var(--wb-radius);
+  font-size: var(--type-sm);
+  font-weight: 500;
+  color: var(--wb-ink);
+}
+.settings-organization-list > header .organization-create > button:hover {
+  background: color-mix(in oklab, var(--wb-ink) 7%, transparent);
 }
 
 /* Tablet landscape: the rail folds to icons; labels move to tooltips. */
@@ -588,6 +620,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .settings-row-control {
+    justify-content: flex-start;
+  }
+  .settings-accent-swatches {
     justify-content: flex-start;
   }
   .studio-settings-dialog .studio-dialog-actions {

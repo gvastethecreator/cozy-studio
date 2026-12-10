@@ -16,6 +16,7 @@ import {
   RecipePrimaryAction,
   RecipeOptionsPanel,
 } from './RecipeWorkbenchContext';
+import { RecipeWorkbenchContext } from './recipeWorkbenchContextState';
 import React from 'react';
 import {
   IconAlertTriangleFilled as AlertTriangle,
@@ -148,7 +149,7 @@ function getPresetTone(assetKind: SpriteAtlasAssetKind) {
     return 'border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-success)_10%,transparent)] text-[color:var(--wb-success)] ';
   if (assetKind === 'texture')
     return 'border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-warning)_10%,transparent)] text-[color:var(--wb-warning)] ';
-  if (assetKind === 'asset') return 'border-pink-500/2 bg-pink-500/10 text-pink-200';
+  if (assetKind === 'asset') return 'border-pink-500/30 bg-pink-500/10 text-pink-200';
   if (assetKind === 'custom')
     return 'border-[color:var(--border)] bg-[color:var(--wb-segment-selected)] text-[color:var(--wb-accent-ink)]';
   return 'border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-info)_10%,transparent)] text-[color:var(--wb-info)] ';
@@ -356,6 +357,7 @@ function useSpriteAtlasRecipeController({
   const [isBusy, setIsBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [message, setMessage] = React.useState<string | null>(null);
+  const providerBlock = React.useContext(RecipeWorkbenchContext).generateBlock ?? null;
 
   const params = getParams(config);
   const contract = React.useMemo(
@@ -383,7 +385,13 @@ function useSpriteAtlasRecipeController({
   const currentPreset = presets.find((preset) => preset.id === contract.presetId);
   const busy = isBusy || isGenerating;
   const canQueue = Boolean(
-    !busy && activeRun && selectedRow && activeProviderId && selectedPrompt && !promptError,
+    !busy &&
+    !providerBlock &&
+    activeRun &&
+    selectedRow &&
+    activeProviderId &&
+    selectedPrompt &&
+    !promptError,
   );
   const canCompose = Boolean(
     activeRun?.rows.length &&
@@ -559,6 +567,10 @@ function useSpriteAtlasRecipeController({
   });
   const handleQueueRow = React.useCallback(() => {
     if (!activeRun || !selectedRow) return;
+    if (providerBlock) {
+      setError(providerBlock);
+      return;
+    }
     if (!activeProviderId) {
       setError('Choose a provider before queueing this row.');
       return;
@@ -624,6 +636,7 @@ function useSpriteAtlasRecipeController({
     images,
     onGenerate,
     promptError,
+    providerBlock,
     refetchRun,
     selectedPrompt,
     selectedRow,
@@ -726,6 +739,7 @@ function useSpriteAtlasRecipeController({
     pipeline,
     error,
     message,
+    providerBlock,
     rowQuery,
     setRowQuery,
     rowStatusFilter,
@@ -781,6 +795,7 @@ function SpriteAtlasRecipeView({
   pipeline,
   error,
   message,
+  providerBlock,
   rowQuery,
   setRowQuery,
   rowStatusFilter,
@@ -797,7 +812,7 @@ function SpriteAtlasRecipeView({
   setActiveRun,
 }: SpriteAtlasRecipeViewModel) {
   return (
-    <div className="studio-surface flex h-full min-h-0 flex-col bg-[color:var(--wb-panel)] text-[color:var(--wb-ink)]">
+    <div className="studio-surface flex h-full min-h-0 min-w-0 flex-col bg-[color:var(--wb-panel)] text-[color:var(--wb-ink)]">
       <div className="recipe-run-stage">
         <AtlasRowDetails
           activeRun={activeRun}
@@ -807,6 +822,7 @@ function SpriteAtlasRecipeView({
           handleQueueRow={handleQueueRow}
           canQueue={canQueue}
           activeProviderId={activeProviderId}
+          providerBlock={providerBlock}
           handleBlockRow={handleBlockRow}
           busy={busy}
           rowCatalogImageId={rowCatalogImageId}
@@ -828,6 +844,7 @@ function SpriteAtlasRecipeView({
           currentPreset={currentPreset}
           handleCreateRun={handleCreateRun}
           busy={busy}
+          providerBlock={providerBlock}
           prepareRequirement={prepareRequirement}
         />
 
@@ -839,6 +856,7 @@ function SpriteAtlasRecipeView({
           busy={busy}
           handleSyncRun={handleSyncRun}
           activeProviderId={activeProviderId}
+          providerBlock={providerBlock}
           handleQueueRow={handleQueueRow}
           canQueue={canQueue}
           handleComposeFixture={handleComposeFixture}
@@ -865,7 +883,7 @@ function SpriteAtlasRecipeView({
         />
 
         <RecipeControls>
-          <aside className="min-h-0 overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] xl:col-start-1 xl:row-start-2">
+          <aside className="min-h-0 min-w-0 overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] xl:col-start-1 xl:row-start-2">
             <div className="flex items-center justify-between gap-2 border-b border-[color:var(--wb-line)] p-3">
               <div className="text-xs font-semibold tracking-normal text-[color:var(--wb-muted)]">
                 Recent Runs
@@ -887,7 +905,7 @@ function SpriteAtlasRecipeView({
                         setSelectedRowId(run.rows[0]?.id ?? null);
                       }}
                       aria-pressed={activeRun?.id === run.id}
-                      className={`rounded-[var(--wb-radius)] border p-2 text-left transition hover:border-[color:var(--wb-border)] ${
+                      className={`w-full min-w-0 rounded-[var(--wb-radius)] border p-2 text-left transition hover:border-[color:var(--wb-border)] ${
                         activeRun?.id === run.id
                           ? 'border-[color:var(--wb-line)] bg-accent-tint'
                           : 'border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-ink)_3%,transparent)]'
@@ -1092,6 +1110,7 @@ function AtlasRowDetails({
   handleQueueRow,
   canQueue,
   activeProviderId,
+  providerBlock,
   handleBlockRow,
   busy,
   rowCatalogImageId,
@@ -1110,6 +1129,7 @@ function AtlasRowDetails({
   | 'handleQueueRow'
   | 'canQueue'
   | 'activeProviderId'
+  | 'providerBlock'
   | 'handleBlockRow'
   | 'busy'
   | 'rowCatalogImageId'
@@ -1122,7 +1142,7 @@ function AtlasRowDetails({
 >) {
   return (
     <RecipeOptionsPanel title="Row details">
-      <aside className="flex min-h-0 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] shadow-2xl xl:row-span-2">
+      <aside className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] shadow-2xl xl:row-span-2">
         {activeRun && selectedRow ? (
           <>
             <div className="border-b border-[color:var(--wb-line)] p-3">
@@ -1166,103 +1186,20 @@ function AtlasRowDetails({
 
             <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto p-3">
               {inspectorTab === 'guide' && (
-                <div className="grid gap-3">
-                  <div className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_3%,transparent)] p-2">
-                    <div className="mb-2 flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold tracking-normal text-[color:var(--wb-muted)]">
-                        Layout Guide
-                      </span>
-                      <FileText width={14} height={14} className="text-[color:var(--wb-muted)]" />
-                    </div>
-                    <img
-                      src={getSpriteAtlasLayoutGuideUrl(activeRun.id, selectedRow.id)}
-                      alt=""
-                      className="h-auto w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-black object-contain"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button
-                      variant="ghost"
-                      type="button"
-                      onClick={handleQueueRow}
-                      disabled={!canQueue}
-                      className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-info)_10%,transparent)] px-3 text-xs font-semibold tracking-normal text-[color:var(--wb-info)]  hover:bg-[color:color-mix(in_srgb,var(--wb-info)_15%,transparent)] "
-                    >
-                      <ClipboardList width={15} height={15} />
-                      {activeProviderId
-                        ? `${selectedRow.status === 'blocked' ? 'Retry' : 'Queue'} with ${activeProviderId}`
-                        : 'Choose a provider'}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      type="button"
-                      onClick={handleBlockRow}
-                      disabled={busy}
-                      className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-danger)_10%,transparent)] px-3 text-xs font-bold tracking-normal text-[color:var(--wb-danger)]  hover:bg-[color:color-mix(in_srgb,var(--wb-danger)_15%,transparent)] "
-                    >
-                      <AlertTriangle width={15} height={15} />
-                      Block
-                    </Button>
-                  </div>
-
-                  <div className="flex items-end gap-2">
-                    <Field className="grid min-w-0 flex-1 gap-1">
-                      <FieldLabel
-                        aria-label="Row source image"
-                        className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]"
-                      >
-                        Source image
-                      </FieldLabel>
-                      <Select<string>
-                        modal={false}
-                        value={String(rowCatalogImageId)}
-                        onValueChange={(nextValue: string | null) =>
-                          setRowCatalogImageId(nextValue ?? '')
-                        }
-                        items={[
-                          { value: String(''), label: 'Choose a library image' },
-                          ...[
-                            images.map((image) => ({
-                              value: String(image.id),
-                              label: String(formatSourceImageLabel(image)),
-                            })),
-                          ]
-                            .flat()
-                            .filter((item) => item != null && typeof item === 'object'),
-                        ]}
-                      >
-                        <SelectTrigger
-                          aria-label="Row source image"
-                          className="min-h-10 w-full rounded-[var(--wb-radius)] bg-[color:var(--wb-panel)] px-2 text-sm text-[color:var(--wb-ink)]"
-                        >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value={String('')}>Choose a library image</SelectItem>
-                          {images.map((image) => (
-                            <SelectItem key={image.id} value={String(image.id)}>
-                              {formatSourceImageLabel(image)}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <span className="text-xs text-[color:var(--wb-muted)]">
-                        Import external images through Settings → Data folder &amp; imports.
-                      </span>
-                    </Field>
-                    <Button
-                      variant="ghost"
-                      type="button"
-                      onClick={handleImportRow}
-                      disabled={busy || !rowCatalogImageId}
-                      aria-label="Import selected row"
-                      className="inline-flex min-h-10 items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] px-3 text-[color:var(--wb-ink)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] "
-                    >
-                      <FileImport width={15} height={15} />
-                    </Button>
-                  </div>
-                </div>
+                <AtlasRowGuideTab
+                  activeRun={activeRun}
+                  selectedRow={selectedRow}
+                  providerBlock={providerBlock}
+                  handleQueueRow={handleQueueRow}
+                  canQueue={canQueue}
+                  activeProviderId={activeProviderId}
+                  handleBlockRow={handleBlockRow}
+                  busy={busy}
+                  rowCatalogImageId={rowCatalogImageId}
+                  setRowCatalogImageId={setRowCatalogImageId}
+                  images={images}
+                  handleImportRow={handleImportRow}
+                />
               )}
 
               {inspectorTab === 'prompt' && (
@@ -1303,6 +1240,142 @@ function AtlasRowDetails({
   );
 }
 
+function AtlasRowGuideTab({
+  activeRun,
+  selectedRow,
+  providerBlock,
+  handleQueueRow,
+  canQueue,
+  activeProviderId,
+  handleBlockRow,
+  busy,
+  rowCatalogImageId,
+  setRowCatalogImageId,
+  images,
+  handleImportRow,
+}: {
+  activeRun: NonNullable<SpriteAtlasRecipeViewModel['activeRun']>;
+  selectedRow: NonNullable<SpriteAtlasRecipeViewModel['selectedRow']>;
+} & Pick<
+  SpriteAtlasRecipeViewModel,
+  | 'providerBlock'
+  | 'handleQueueRow'
+  | 'canQueue'
+  | 'activeProviderId'
+  | 'handleBlockRow'
+  | 'busy'
+  | 'rowCatalogImageId'
+  | 'setRowCatalogImageId'
+  | 'images'
+  | 'handleImportRow'
+>) {
+  return (
+    <div className="grid gap-3">
+      <div className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_3%,transparent)] p-2">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold tracking-normal text-[color:var(--wb-muted)]">
+            Layout Guide
+          </span>
+          <FileText width={14} height={14} className="text-[color:var(--wb-muted)]" />
+        </div>
+        <img
+          src={getSpriteAtlasLayoutGuideUrl(activeRun.id, selectedRow.id)}
+          alt=""
+          className="h-auto w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-black object-contain"
+        />
+      </div>
+
+      {providerBlock ? (
+        <p role="status" className="break-words text-xs text-[color:var(--wb-warning)]">
+          {providerBlock}
+        </p>
+      ) : null}
+
+      <div className="flex min-w-0 flex-wrap gap-2">
+        <Button
+          variant="ghost"
+          type="button"
+          onClick={handleQueueRow}
+          disabled={!canQueue}
+          className="inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-info)_10%,transparent)] px-3 text-xs font-semibold tracking-normal text-[color:var(--wb-info)] hover:bg-[color:color-mix(in_srgb,var(--wb-info)_15%,transparent)]"
+        >
+          <ClipboardList width={15} height={15} className="shrink-0" />
+          <span className="truncate">
+            {activeProviderId
+              ? `${selectedRow.status === 'blocked' ? 'Retry' : 'Queue'} with ${activeProviderId}`
+              : 'Choose a provider'}
+          </span>
+        </Button>
+        <Button
+          variant="ghost"
+          type="button"
+          onClick={handleBlockRow}
+          disabled={busy}
+          className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-danger)_10%,transparent)] px-3 text-xs font-bold tracking-normal text-[color:var(--wb-danger)] hover:bg-[color:color-mix(in_srgb,var(--wb-danger)_15%,transparent)]"
+        >
+          <AlertTriangle width={15} height={15} className="shrink-0" />
+          Block
+        </Button>
+      </div>
+
+      <div className="flex items-end gap-2">
+        <Field className="grid min-w-0 flex-1 gap-1">
+          <FieldLabel
+            aria-label="Row source image"
+            className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]"
+          >
+            Source image
+          </FieldLabel>
+          <Select<string>
+            modal={false}
+            value={String(rowCatalogImageId)}
+            onValueChange={(nextValue: string | null) => setRowCatalogImageId(nextValue ?? '')}
+            items={[
+              { value: String(''), label: 'Choose a library image' },
+              ...[
+                images.map((image) => ({
+                  value: String(image.id),
+                  label: String(formatSourceImageLabel(image)),
+                })),
+              ]
+                .flat()
+                .filter((item) => item != null && typeof item === 'object'),
+            ]}
+          >
+            <SelectTrigger
+              aria-label="Row source image"
+              className="min-h-10 w-full rounded-[var(--wb-radius)] bg-[color:var(--wb-panel)] px-2 text-sm text-[color:var(--wb-ink)]"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={String('')}>Choose a library image</SelectItem>
+              {images.map((image) => (
+                <SelectItem key={image.id} value={String(image.id)}>
+                  {formatSourceImageLabel(image)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <span className="text-xs text-[color:var(--wb-muted)]">
+            Import external images through Settings → Data folder &amp; imports.
+          </span>
+        </Field>
+        <Button
+          variant="ghost"
+          type="button"
+          onClick={handleImportRow}
+          disabled={busy || !rowCatalogImageId}
+          aria-label="Import selected row"
+          className="inline-flex min-h-10 items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] px-3 text-[color:var(--wb-ink)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] "
+        >
+          <FileImport width={15} height={15} />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function AtlasConfiguration({
   activeRun,
   contract,
@@ -1314,6 +1387,7 @@ function AtlasConfiguration({
   currentPreset,
   handleCreateRun,
   busy,
+  providerBlock,
   prepareRequirement,
 }: Pick<
   SpriteAtlasRecipeViewModel,
@@ -1327,13 +1401,14 @@ function AtlasConfiguration({
   | 'currentPreset'
   | 'handleCreateRun'
   | 'busy'
+  | 'providerBlock'
   | 'prepareRequirement'
 >) {
   return (
     <RecipeControls>
       <details open={!activeRun} className="recipe-draft-settings">
         <summary>New atlas configuration</summary>
-        <aside className="flex min-h-0 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] shadow-2xl">
+        <aside className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] shadow-2xl">
           <div className="border-b border-[color:var(--wb-line)] p-3">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
@@ -1383,7 +1458,7 @@ function AtlasConfiguration({
                     type="button"
                     onClick={() => selectPreset(preset)}
                     aria-pressed={active}
-                    className={`group grid gap-2 rounded-[var(--wb-radius)] border p-3 text-left transition-[background-color,border-color,transform] duration-150 hover:-translate-y-0.5 hover:border-[color:var(--wb-border)] ${
+                    className={`group grid w-full min-w-0 gap-2 rounded-[var(--wb-radius)] border p-3 text-left transition-[background-color,border-color,transform] duration-150 hover:-translate-y-0.5 hover:border-[color:var(--wb-border)] ${
                       active
                         ? 'border-[color:var(--wb-line)] bg-accent-tint'
                         : 'border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-ink)_4%,transparent)]'
@@ -1414,7 +1489,7 @@ function AtlasConfiguration({
               })}
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-2">
+            <div className="mt-4 grid min-w-0 grid-cols-1 gap-2">
               <SelectField
                 label="Style"
                 value={contract.stylePreset}
@@ -1429,7 +1504,7 @@ function AtlasConfiguration({
                   'custom',
                 ]}
               />
-              <div className="col-span-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] px-2 py-2 text-xs text-[color:var(--wb-muted)]">
+              <div className="min-w-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] px-2 py-2 text-xs text-[color:var(--wb-muted)]">
                 {contract.workflowLane === 'static-items'
                   ? ' Irregular items stay in spritesheet-expert.'
                   : ` Lane: ${contract.workflowLane}.`}
@@ -1447,6 +1522,14 @@ function AtlasConfiguration({
               execute={handleCreateRun}
               disabled={busy || Boolean(prepareRequirement)}
             >
+              {providerBlock ? (
+                <p
+                  role="status"
+                  className="mb-2 break-words text-xs text-[color:var(--wb-warning)]"
+                >
+                  {providerBlock}
+                </p>
+              ) : null}
               <Button
                 variant="default"
                 type="button"
@@ -1455,7 +1538,7 @@ function AtlasConfiguration({
                 aria-describedby={
                   prepareRequirement ? 'sprite-atlas-prepare-requirement' : undefined
                 }
-                className=" min-h-11 w-full disabled:cursor-not-allowed "
+                className="min-h-11 w-full min-w-0 disabled:cursor-not-allowed"
               >
                 {busy ? (
                   <Loader2 size={15} className="animate-spin" />
@@ -1629,6 +1712,7 @@ function AtlasStage({
   busy,
   handleSyncRun,
   activeProviderId,
+  providerBlock,
   handleQueueRow,
   canQueue,
   handleComposeFixture,
@@ -1661,6 +1745,7 @@ function AtlasStage({
   | 'busy'
   | 'handleSyncRun'
   | 'activeProviderId'
+  | 'providerBlock'
   | 'handleQueueRow'
   | 'canQueue'
   | 'handleComposeFixture'
@@ -1729,6 +1814,15 @@ function AtlasStage({
         </div>
       </div>
 
+      {providerBlock && !error && (
+        <div
+          role="status"
+          className="m-3 flex items-start gap-2 rounded-[var(--wb-radius)] border border-[color:color-mix(in_srgb,var(--wb-warning)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-warning)_10%,transparent)] p-3 text-sm text-[color:var(--wb-warning)]"
+        >
+          <AlertTriangle width={16} height={16} className="mt-0.5 shrink-0" />
+          <span className="min-w-0 break-words [overflow-wrap:anywhere]">{providerBlock}</span>
+        </div>
+      )}
       {error && (
         <div className="m-3 flex items-start gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-danger)_10%,transparent)] p-3 text-sm text-[color:var(--wb-danger)] ">
           <AlertTriangle width={16} height={16} className="mt-0.5 shrink-0" />
@@ -1901,7 +1995,7 @@ const AtlasRunActions = React.memo(function AtlasRunActions({
         <summary className="cursor-pointer rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-3 py-2 text-xs">
           Diagnostics
         </summary>
-        <div className="absolute right-0 z-50 mt-2 w-60 rounded-[var(--wb-radius)] bg-[color:var(--wb-bar)] p-3">
+        <div className="absolute right-0 z-50 mt-2 w-60 max-w-[calc(100vw-2rem)] rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-bar)] p-3 shadow-lg">
           <p className="mb-2 text-xs text-[color:var(--wb-ink)]">
             Creates test art to check the pipeline. This does not compose your imported rows.
           </p>

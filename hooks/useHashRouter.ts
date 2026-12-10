@@ -1,6 +1,6 @@
 import { prefersReducedMotion } from '../lib/motionPreference';
 import { isWorkflowModuleEnabled } from '../lib/workflowModuleState';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
 import type { RecipeId } from '../types';
 import { isGlobalTransitioning, startViewTransition } from '../utils/transitionUtils';
 import {
@@ -29,6 +29,38 @@ const DEFAULT_ROUTE: HashRouterState = {
   activeRecipeAliasId: null,
   overlay: 'none',
 };
+
+type RegisteredRecipeId = Exclude<RecipeId, null>;
+
+const REGISTERED_RECIPE_IDS: Record<RegisteredRecipeId, true> = {
+  'animation-sequence': true,
+  remaster: true,
+  'visual-perception': true,
+  'sprite-atlas': true,
+  spritesheet: true,
+  cinematic: true,
+  'character-lab': true,
+  character: true,
+  styles: true,
+  camera: true,
+  timeline: true,
+};
+
+const RECIPE_ROUTE_SEGMENT_REDIRECTS: Record<string, RegisteredRecipeId> = {
+  'camera-angles': 'camera',
+};
+
+function resolveRegisteredRecipeId(segment: string): RegisteredRecipeId | null {
+  const baseSegment = segment.split('/')[0]?.trim().toLowerCase() ?? '';
+  if (!baseSegment) return null;
+  if (Object.prototype.hasOwnProperty.call(REGISTERED_RECIPE_IDS, baseSegment)) {
+    return baseSegment as RegisteredRecipeId;
+  }
+  if (Object.prototype.hasOwnProperty.call(RECIPE_ROUTE_SEGMENT_REDIRECTS, baseSegment)) {
+    return RECIPE_ROUTE_SEGMENT_REDIRECTS[baseSegment]!;
+  }
+  return null;
+}
 
 export function areHashRouterStatesEqual(left: HashRouterState, right: HashRouterState) {
   return (
@@ -107,7 +139,16 @@ export function resolveHashRouterState(
   if (hash.startsWith('recipe-')) {
     const routeSegment = hash.replace('recipe-', '');
     const alias = resolveRecipeAliasHashSegment(routeSegment);
-    const recipeId = alias?.targetRecipeId ?? (routeSegment.split('/')[0] as RecipeId);
+    const recipeId = alias?.targetRecipeId ?? resolveRegisteredRecipeId(routeSegment);
+
+    if (!recipeId) {
+      return {
+        view: 'recipes',
+        activeRecipeId: null,
+        activeRecipeAliasId: null,
+        overlay: 'none',
+      };
+    }
 
     return {
       view: 'recipe',
@@ -158,11 +199,16 @@ export function useHashRouter() {
       }
 
       routeRef.current = nextRoute;
-      setRoute(nextRoute);
+      startTransition(() => {
+        setRoute(nextRoute);
+      });
     };
 
+    const isSameCreateWorkbench =
+      (routeRef.current.view === 'recipes' || routeRef.current.view === 'recipe') &&
+      (nextRoute.view === 'recipes' || nextRoute.view === 'recipe');
     const direction = resolveHashRouterTransition(routeRef.current, nextRoute);
-    if (!direction || prefersReducedMotion() || isGlobalTransitioning) {
+    if (!direction || isSameCreateWorkbench || prefersReducedMotion() || isGlobalTransitioning) {
       pendingRouteRef.current = null;
       applyRoute();
       return;

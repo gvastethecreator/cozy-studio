@@ -26,6 +26,14 @@ export function canMarkStudioJobFailed(
 export const REVIEW_FALLBACK_REASON =
   'The provider did not return a confirmed, usable image result.';
 
+const ACCOUNT_FIX_ERROR =
+  /\bsign(?:ed)? in\b|usage (?:limit|window)|\bquota\b|no available usage|\bcredits?\b/i;
+
+/** A failure the user fixes in the provider's account: a missing sign-in, a usage limit or credits. */
+export function jobErrorNeedsAccount(error: string | null | undefined) {
+  return Boolean(error && ACCOUNT_FIX_ERROR.test(error));
+}
+
 /**
  * A job error as the user reads it. Older jobs stored a proxy's HTML error page in `error`;
  * the page is cut and named instead of shown.

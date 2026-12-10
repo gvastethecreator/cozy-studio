@@ -3,7 +3,7 @@ import { getProviderFacts } from '../../packages/shared/src/providerCapabilities
 import { isRegisteredRecipeId } from '../../lib/recipeIds';
 import type { ShellActivityJob as StudioJob } from '../../lib/shellActivityJob';
 import type { WorkerStatus } from '../../packages/shared/src/workerContracts';
-import { formatDate, t } from '../../lib/i18n';
+import { formatDate, formatTime, t, type TranslationKey } from '../../lib/i18n';
 
 export type JobsSegment = 'active' | 'review' | 'failed' | 'done';
 
@@ -11,15 +11,15 @@ export function formatWaitReason(wait: WorkerStatus['waiting'][number]) {
   const provider = getProviderFacts(wait.providerId)?.label ?? wait.providerId;
   switch (wait.reason) {
     case 'provider_capacity':
-      return `Waiting for ${provider} capacity`;
+      return t('jobs.wait.providerCapacity', { provider });
     case 'global_capacity':
-      return 'Waiting for a worker slot';
+      return t('jobs.wait.globalCapacity');
     case 'provider_turn':
-      return `Waiting for ${provider}'s turn`;
+      return t('jobs.wait.providerTurn', { provider });
     case 'provider_paused':
-      return `Paused until you sign in to ${provider} again in Settings`;
+      return t('jobs.wait.providerPaused', { provider });
     case 'stopping':
-      return 'Worker stopping; job remains queued';
+      return t('jobs.wait.stopping');
   }
 }
 
@@ -55,6 +55,12 @@ export function formatJobStatusLabel(status: StudioJob['status']): string {
   }
 }
 
+/** A prompt short enough to name a job in a control's accessible name. */
+export function jobNameForLabel(prompt: string, maxLength = 60) {
+  const text = prompt.replace(/\s+/g, ' ').trim();
+  return text.length <= maxLength ? text : `${text.slice(0, maxLength - 1).trimEnd()}…`;
+}
+
 export function toEpochMs(value: string | null | undefined) {
   if (!value) return null;
   const parsed = Date.parse(value);
@@ -69,9 +75,22 @@ export function formatDurationMs(value: number | null) {
   return minutes <= 0 ? `${seconds}s` : `${minutes}m ${seconds}s`;
 }
 
+const TASK_LABEL_KEYS: Record<string, TranslationKey> = {
+  image_generate: 'jobs.task.image_generate',
+  image_edit: 'jobs.task.image_edit',
+  style_preset_card: 'jobs.task.style_preset_card',
+  sprite_sheet: 'jobs.task.sprite_sheet',
+  texture_generate: 'jobs.task.texture_generate',
+  dry_run: 'jobs.task.dry_run',
+  codex_imagegen: 'jobs.task.codex_imagegen',
+};
+
+/** A job kind as the user reads it; unknown kinds keep a readable form of their id. */
 export function formatQueueTaskLabel(value: string | null | undefined) {
-  if (!value) return 'Task';
-  return value.replace(/_/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+  if (!value) return t('jobs.task.unknown');
+  const key = TASK_LABEL_KEYS[value];
+  if (key) return t(key);
+  return value.replace(/[_.]/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 export function resolveQueueRecipeLabel(
@@ -88,7 +107,11 @@ export function jobTimeLabel(job: StudioJob, nowMs: number, createdAtMs: number 
   if (job.status === 'queued' || job.status === 'running') {
     return formatDurationMs(createdAtMs === null ? null : Math.max(0, nowMs - createdAtMs));
   }
-  return formatDate(job.updatedAt, { month: 'short', day: 'numeric' });
+  // Today's jobs show the time, so recent failures can be told apart; older ones show the day.
+  const updated = new Date(job.updatedAt);
+  return updated.toDateString() === new Date(nowMs).toDateString()
+    ? formatTime(updated, { hour: '2-digit', minute: '2-digit' })
+    : formatDate(job.updatedAt, { month: 'short', day: 'numeric' });
 }
 
 /**

@@ -36,6 +36,7 @@ import {
   formatWaitReason,
   getServerStatusColor,
   groupJobsForList,
+  jobNameForLabel,
   jobTimeLabel,
   resolveQueueRecipeLabel,
   splitSharedPromptOpening,
@@ -97,8 +98,8 @@ export const JobsView: React.FC<JobsViewProps> = ({
     return combined.sort((a, b) => b.timestamp - a.timestamp).slice(0, 150);
   }, [logs, clientSessionLogs]);
 
-  const historyStatusParam =
-    manualSegment === 'failed' ? 'failed' : manualSegment === 'done' ? 'completed' : '';
+  // Done holds completed and cancelled jobs, so it reads every finished job and filters here.
+  const historyStatusParam = manualSegment === 'failed' ? 'failed' : '';
   const jobHistory = useJobHistory(studioJobs, workspaceFilter, historyStatusParam);
   const worker = useWorkerDiagnostics();
   const waitReasons = useMemo(
@@ -202,17 +203,48 @@ export const JobsView: React.FC<JobsViewProps> = ({
   const filterKey = `${segment}|${workspaceFilter}|${providerFilter}|${dateWindow}|${searchQuery}`;
   const autoSelectedFilterKeyRef = useRef<string | null>(null);
   const autoInspectFirstJob = useEffectEvent((jobId: string) => onInspectJob(jobId));
+  const autoClearSelection = useEffectEvent(() => onClearSelectedJob());
   const firstFilteredJobId = filteredJobs[0]?.id ?? null;
+  const selectedJobListed = Boolean(
+    selectedJobId && filteredJobs.some((job) => job.id === selectedJobId),
+  );
+  const listLoading = jobHistory.loading;
+  // The segment the user picked (not the automatic one) and the filters they set.
+  const userFilterKey = `${manualSegment ?? ''}|${workspaceFilter}|${providerFilter}|${dateWindow}|${searchQuery}`;
+  const userFilterKeyRef = useRef<string | null>(null);
   useEffect(() => {
-    if (selectedJobId) {
+    // A job opened from elsewhere stays selected on arrival. After the user changes the segment
+    // or a filter, the inspector follows the new list instead of showing a job it no longer lists.
+    const filtersChanged =
+      userFilterKeyRef.current !== null && userFilterKeyRef.current !== userFilterKey;
+    const remember = () => {
       autoSelectedFilterKeyRef.current = filterKey;
+      userFilterKeyRef.current = userFilterKey;
+    };
+    if (selectedJobId && (selectedJobListed || !filtersChanged)) {
+      remember();
       return;
     }
-    if (isLoadingSelectedJob || !firstFilteredJobId) return;
-    if (autoSelectedFilterKeyRef.current === filterKey) return;
-    autoSelectedFilterKeyRef.current = filterKey;
+    if (isLoadingSelectedJob) return;
+    if (!firstFilteredJobId) {
+      if (selectedJobId && !listLoading) {
+        remember();
+        autoClearSelection();
+      }
+      return;
+    }
+    if (autoSelectedFilterKeyRef.current === filterKey && !filtersChanged) return;
+    remember();
     autoInspectFirstJob(firstFilteredJobId);
-  }, [filterKey, firstFilteredJobId, isLoadingSelectedJob, selectedJobId]);
+  }, [
+    filterKey,
+    firstFilteredJobId,
+    isLoadingSelectedJob,
+    listLoading,
+    selectedJobId,
+    selectedJobListed,
+    userFilterKey,
+  ]);
 
   const handleRetryFailedBatch = useCallback(
     async (batchId: string) => {
@@ -736,6 +768,8 @@ function JobsListRow({
   const isActive = job.status === 'queued' || job.status === 'running';
   const errorText = readableJobError(job);
   const canRetryOrResume = canRetryStudioJob(job) || canResumeStudioJob(job);
+  const fullPrompt = job.originalPrompt || t('jobs.row.untitled');
+  const promptLabel = jobNameForLabel(fullPrompt);
 
   return (
     <article
@@ -761,6 +795,7 @@ function JobsListRow({
           type="button"
           onClick={onInspect}
           aria-current={isSelected ? 'true' : undefined}
+          data-tooltip={fullPrompt}
           className="min-w-0 flex-1 text-left focus-visible:outline-none"
         >
           <div className="mb-1 flex items-center justify-between gap-2 text-[11px]">
@@ -806,7 +841,8 @@ function JobsListRow({
             <Button
               variant="ghost"
               type="button"
-              aria-label={t('jobs.row.cancelJob', { id: job.id })}
+              aria-label={t('jobs.row.cancelJob', { prompt: promptLabel })}
+              data-tooltip={t('jobs.row.cancel')}
               onClick={onCancel}
               className="size-7 justify-center rounded p-0 text-[color:var(--wb-muted)] hover:text-[color:var(--wb-danger)]"
             >
@@ -818,9 +854,10 @@ function JobsListRow({
               type="button"
               aria-label={
                 canResumeStudioJob(job)
-                  ? t('jobs.row.resumeJob', { id: job.id })
-                  : t('jobs.row.retryJob', { id: job.id })
+                  ? t('jobs.row.resumeJob', { prompt: promptLabel })
+                  : t('jobs.row.retryJob', { prompt: promptLabel })
               }
+              data-tooltip={canResumeStudioJob(job) ? t('jobs.row.resume') : t('jobs.row.retry')}
               onClick={onRetry}
               className="size-7 justify-center rounded p-0 text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
             >

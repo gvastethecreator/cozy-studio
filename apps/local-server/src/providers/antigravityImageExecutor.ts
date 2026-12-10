@@ -31,6 +31,7 @@ import {
 import { resolveLibraryPath, resolveLibraryPathFromRoot } from '../library';
 import { isManagedGenerationAssetPath } from '../managedAssetPolicy';
 import { isPathInside } from '../pathContainment';
+import { authoringSharp } from '../sharpAuthoringAdapter';
 import {
   ANTIGRAVITY_REASONING_EFFORTS,
   isAntigravityReasoningEffort,
@@ -498,6 +499,12 @@ function selectAntigravityArtifactImage(
   })[0]!;
 }
 
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+function isPngBuffer(buffer: Buffer) {
+  return buffer.length >= PNG_SIGNATURE.length && buffer.subarray(0, 8).equals(PNG_SIGNATURE);
+}
+
 function configuredTimeoutMs(env: NodeJS.ProcessEnv) {
   const value = Number(env.STUDIO_ANTIGRAVITY_TIMEOUT_MS);
   return Number.isInteger(value) && value >= 30_000 && value <= 3_600_000
@@ -591,6 +598,15 @@ export function createAntigravityImageExecutor({
           job.libraryContext
             ? resolveLibraryPathFromRoot(job.libraryContext.rootPath, ...segments)
             : resolveDefaultLibraryPath(...segments);
+        const rawImageBytes = readFileSync(imagePath);
+        const requiresPng =
+          input.payload.output.mimeType === 'image/png' ||
+          input.payload.recipeId === 'visual-perception';
+        const outputBytes =
+          requiresPng && !isPngBuffer(rawImageBytes)
+            ? yield* providerPromise(async () => authoringSharp(rawImageBytes).png().toBuffer())
+            : rawImageBytes;
+        const outputMimeType = requiresPng ? 'image/png' : null;
         return Result.getOrThrowWith(
           yield* Effect.result(
             storeInlineImageResult({
@@ -601,7 +617,7 @@ export function createAntigravityImageExecutor({
               job,
               compiledInput,
               responseJson: { events: stream.eventTypes, status: stream.resultStatus },
-              image: { data: readFileSync(imagePath).toString('base64'), mimeType: null },
+              image: { data: outputBytes.toString('base64'), mimeType: outputMimeType },
               requestAttempts: 1,
               startedAt,
               diagnostics: {

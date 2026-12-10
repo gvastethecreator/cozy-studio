@@ -15,7 +15,10 @@ import {
 describe('recipeModules', () => {
   it('keeps one background choice consistent for image and text requests in every workflow', () => {
     for (const recipeId of [null, ...listRecipeModules().map((module) => module.id)]) {
-      const recipeParams = recipeId ? createRecipeDefaultParams(getRecipeModule(recipeId)!) : null;
+      const module = recipeId ? getRecipeModule(recipeId) : null;
+      const providerId =
+        module?.supportedProviders.find((id) => id !== 'dry_run') ?? ('chatgpt' as const);
+      const recipeParams = module ? createRecipeDefaultParams(module) : null;
       if (recipeId === 'styles' && recipeParams)
         Object.assign(recipeParams, { presetId: 'alpha-fixture', presetName: 'Alpha fixture' });
       const config = {
@@ -27,7 +30,7 @@ describe('recipeModules', () => {
       const saved = structuredClone(config);
       const spec = buildGenerationTaskSpecFromRecipe({
         id: 'alpha',
-        providerId: 'chatgpt',
+        providerId,
         config,
       });
       expect(spec.output).toMatchObject({ background: 'transparent', mimeType: 'image/png' });
@@ -39,7 +42,7 @@ describe('recipeModules', () => {
       expect(spec.recipeParams).toEqual(recipeParams);
       const maintained = buildGenerationTaskSpecFromRecipe({
         id: 'maintain',
-        providerId: 'chatgpt',
+        providerId,
         config: {
           ...config,
           outputBackground: 'workflow',
@@ -74,7 +77,7 @@ describe('recipeModules', () => {
       );
       const textOnly = buildGenerationTaskSpecFromRecipe({
         id: 'text-background',
-        providerId: 'chatgpt',
+        providerId,
         config: { ...config, outputBackground: 'workflow', prompt: 'A castle on a moonlit hill' },
       });
       expect(config).toEqual(saved);
@@ -144,6 +147,13 @@ describe('recipeModules', () => {
     expect(styles && isRecipeProviderSupported(styles, 'codex')).toBe(true);
     expect(styles && isRecipeProviderSupported(styles, 'grok')).toBe(true);
     expect(styles && isRecipeProviderSupported(styles, 'fal')).toBe(false);
+    expect(visualPerception).toBeTruthy();
+    expect(visualPerception && isRecipeProviderSupported(visualPerception, 'google')).toBe(true);
+    expect(visualPerception && isRecipeProviderSupported(visualPerception, 'antigravity')).toBe(
+      true,
+    );
+    expect(visualPerception && isRecipeProviderSupported(visualPerception, 'chatgpt')).toBe(false);
+    expect(visualPerception && isRecipeProviderSupported(visualPerception, 'codex')).toBe(false);
   });
 
   it('builds a complete Styles task for Grok without changing the provider-independent recipe contract', () => {

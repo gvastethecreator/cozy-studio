@@ -12,6 +12,11 @@ export const MULTI_IMAGE_PROVIDERS: GenerationProviderId[] = [
   'antigravity',
   'dry_run',
 ];
+export const VISUAL_PERCEPTION_PROVIDERS: GenerationProviderId[] = [
+  'google',
+  'antigravity',
+  'dry_run',
+];
 
 export function options(values: readonly string[]) {
   return [...values];

@@ -312,8 +312,9 @@ function TimelineBottomDock({
           <Button
             variant="ghost"
             type="button"
+            aria-pressed={cameraMode === 'dynamic'}
             onClick={() => onSetCameraMode(cameraMode === 'locked' ? 'dynamic' : 'locked')}
-            className={`flex h-10 w-full min-w-0 items-center justify-center gap-2 rounded-[var(--wb-radius)] border px-3 transition-colors ${cameraMode === 'locked' ? 'bg-red-500/10 border-red-500/30 text-[color:var(--wb-danger)]' : 'bg-blue-500/10 border-blue-500/30 text-blue-400'}`}
+            className={`flex h-(--control-height) w-full min-w-0 items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] px-3 transition-colors ${cameraMode === 'dynamic' ? 'bg-[var(--accent-tint)] text-[color:var(--wb-ink)]' : 'bg-transparent text-[color:var(--wb-muted)]'}`}
           >
             {cameraMode === 'locked' ? (
               <Lock width={14} height={14} className="shrink-0" />
@@ -334,8 +335,9 @@ function TimelineBottomDock({
             variant="ghost"
             type="button"
             onClick={onToggleOnionSkin}
+            aria-pressed={isOnionSkinEnabled}
             data-tooltip="Toggle Onion Skin"
-            className={`flex h-10 w-full min-w-0 items-center justify-center gap-2 rounded-[var(--wb-radius)] border px-3 transition-colors ${isOnionSkinEnabled ? 'bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] border-[color:var(--wb-line)] text-[color:var(--wb-ink)]' : 'bg-transparent border-[color:var(--wb-line)] text-[color:var(--wb-muted)]'}`}
+            className={`flex h-(--control-height) w-full min-w-0 items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] px-3 transition-colors ${isOnionSkinEnabled ? 'bg-[var(--accent-tint)] text-[color:var(--wb-ink)]' : 'bg-transparent text-[color:var(--wb-muted)]'}`}
           >
             <Layers width={14} height={14} className="shrink-0" />
             <span className="truncate text-[length:var(--wbp-label)] font-semibold tracking-normal">

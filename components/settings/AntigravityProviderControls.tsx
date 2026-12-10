@@ -17,7 +17,7 @@ import {
 export const ANTIGRAVITY_REFRESHED_EVENT = 'cozy:antigravity-refreshed';
 
 const controlBase =
-  'inline-flex h-9 items-center justify-center gap-2 rounded-[var(--wb-radius)] px-3 text-[11px] font-semibold transition-[color,background-color,border-color,scale] studio-pressable disabled:cursor-not-allowed disabled:opacity-60';
+  'inline-flex h-9 items-center justify-center gap-(--space-2) rounded-[var(--wb-radius)] px-(--space-3) text-[11px] font-semibold transition-[color,background-color,border-color,scale] studio-pressable disabled:cursor-not-allowed disabled:opacity-60';
 const controlPrimary = `${controlBase}`;
 const controlGhost = `${controlBase}`;
 

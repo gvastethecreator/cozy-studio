@@ -99,7 +99,8 @@ export function SettingsOutputPanel({
   )
     ? value.outputSubfolderPreset
     : 'custom';
-  const root = value.outputDirectory.trim() || `${libraryDir ?? 'Studio data folder'}/outputs`;
+  const root =
+    value.outputDirectory.trim() || `${libraryDir ?? t('settings.output.dataFolder')}/outputs`;
   const hasNamePreset = NAME_PRESETS.some((item) => item.value === value.outputFileNameTemplate);
   const showCustomName = customName || !hasNamePreset;
   return (
@@ -107,10 +108,10 @@ export function SettingsOutputPanel({
       <SettingsGroup id="output.folder">
         <SettingsRow id="outputDirectory">
           <Input
-            aria-label="Output directory"
-            data-tooltip={value.outputDirectory || undefined}
+            aria-label={t('settings.output.directoryAria')}
+            data-tooltip={root}
             value={value.outputDirectory}
-            placeholder={`${libraryDir ?? 'Studio data folder'}/outputs`}
+            placeholder={`${libraryDir ?? t('settings.output.dataFolder')}/outputs`}
             onChange={(event) =>
               onChange((current) => ({ ...current, outputDirectory: event.target.value }))
             }
@@ -174,10 +175,10 @@ export function SettingsOutputPanel({
               ]
                 .flat()
                 .filter((item) => item != null && typeof item === 'object'),
-              { value: String('custom'), label: 'Custom order' },
+              { value: String('custom'), label: t('settings.output.customOrder') },
             ]}
           >
-            <SelectTrigger aria-label="Output folder preset">
+            <SelectTrigger aria-label={t('settings.output.folderPresetAria')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -186,13 +187,13 @@ export function SettingsOutputPanel({
                   {item.label}
                 </SelectItem>
               ))}
-              <SelectItem value={String('custom')}>Custom order</SelectItem>
+              <SelectItem value={String('custom')}>{t('settings.output.customOrder')}</SelectItem>
             </SelectContent>
           </Select>
         </SettingsRow>
         <details className="settings-disclosure" open={customFolders || preset === 'custom'}>
-          <summary>Customize folders</summary>
-          <div className="settings-folder-levels" aria-label="Folder levels">
+          <summary>{t('settings.output.customizeFolders')}</summary>
+          <div className="settings-folder-levels" aria-label={t('settings.output.folderLevels')}>
             {levels.map((level, index) => (
               <div key={level}>
                 <Select<string>
@@ -215,7 +216,7 @@ export function SettingsOutputPanel({
                       .filter((item) => item != null && typeof item === 'object'),
                   ]}
                 >
-                  <SelectTrigger aria-label={`Folder level ${index + 1}`}>
+                  <SelectTrigger aria-label={t('settings.output.folderLevel', { n: index + 1 })}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -231,10 +232,10 @@ export function SettingsOutputPanel({
                 <Button
                   variant="secondary"
                   type="button"
-                  aria-label={`Remove folder level ${index + 1}`}
+                  aria-label={t('settings.output.removeLevel', { n: index + 1 })}
                   onClick={() => setLevels(levels.filter((_, position) => position !== index))}
                 >
-                  Remove
+                  {t('settings.output.remove')}
                 </Button>
               </div>
             ))}
@@ -249,7 +250,7 @@ export function SettingsOutputPanel({
                   ])
                 }
               >
-                Add folder level
+                {t('settings.output.addLevel')}
               </Button>
             )}
           </div>
@@ -272,10 +273,10 @@ export function SettingsOutputPanel({
               ]
                 .flat()
                 .filter((item) => item != null && typeof item === 'object'),
-              { value: String('custom'), label: 'Custom template' },
+              { value: String('custom'), label: t('settings.output.customTemplate') },
             ]}
           >
-            <SelectTrigger aria-label="Filename preset">
+            <SelectTrigger aria-label={t('settings.output.namePresetAria')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -284,15 +285,17 @@ export function SettingsOutputPanel({
                   {item.label}
                 </SelectItem>
               ))}
-              <SelectItem value={String('custom')}>Custom template</SelectItem>
+              <SelectItem value={String('custom')}>
+                {t('settings.output.customTemplate')}
+              </SelectItem>
             </SelectContent>
           </Select>
         </SettingsRow>
         <details className="settings-disclosure" open={showCustomName || Boolean(error)}>
-          <summary>Customize filenames</summary>
+          <summary>{t('settings.output.customizeNames')}</summary>
           <SettingsRow id="filenameTemplate">
             <Input
-              aria-label="File name template"
+              aria-label={t('settings.output.templateAria')}
               aria-invalid={Boolean(error)}
               aria-describedby={`output-filename-help${error ? ' output-filename-error' : ''}`}
               value={value.outputFileNameTemplate}
@@ -302,7 +305,9 @@ export function SettingsOutputPanel({
             />
           </SettingsRow>
           <p id="output-filename-help" className="settings-note">
-            Tokens: {OUTPUT_NAME_TOKENS.map((token) => `{${token}}`).join(', ')}
+            {t('settings.output.tokens', {
+              tokens: OUTPUT_NAME_TOKENS.map((token) => `{${token}}`).join(', '),
+            })}
           </p>
         </details>
         {error ? (
@@ -316,9 +321,9 @@ export function SettingsOutputPanel({
         ) : (
           <div
             className="settings-output-preview"
-            data-tooltip="Running jobs keep their current naming settings."
+            data-tooltip={t('settings.output.runningJobsKeep')}
           >
-            <strong>Example path</strong>
+            <strong>{t('settings.output.examplePath')}</strong>
             <output>
               {root.replaceAll('\\', '/')}/{relative}
             </output>

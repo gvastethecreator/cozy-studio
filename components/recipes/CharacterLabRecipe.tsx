@@ -447,7 +447,7 @@ function SelectField({
           ratios={options.map((ratio) => ({ ratio }))}
           onValueChange={onChange}
           aria-label={`${label}: ${value}`}
-          className="character-lab-control-card min-h-12 w-full justify-start px-2.5 py-2"
+          className="character-lab-control-card min-h-(--control-height-lg) w-full justify-start px-2.5 py-2"
         >
           <RatioGlyph ratio={value} maxWidth={30} maxHeight={26} />
           <span className="min-w-0 flex-1 text-left">
@@ -490,7 +490,7 @@ function SelectField({
           aria-labelledby={labelId}
           name={fieldName}
           data-tooltip={`${selectedText.primary}: ${selectedText.detail}`}
-          className="character-lab-control-card flex min-h-12 w-full min-w-0 items-center gap-3 px-2.5 py-2 text-left"
+          className="character-lab-control-card flex min-h-(--control-height-lg) w-full min-w-0 items-center gap-3 px-2.5 py-2 text-left"
         >
           <span className="grid size-9 shrink-0 place-items-center rounded-[var(--wb-radius)] bg-[color:var(--wb-canvas)]">
             <CharacterLabOptionIcon id={selectedIconId} fallbackId={fallbackIconId} size={27} />
@@ -519,7 +519,7 @@ function SelectField({
                 key={option}
                 value={option}
                 label={optionText.primary}
-                className={`min-h-12 gap-3 pl-8 py-2 ${selected ? 'bg-accent-tint text-foreground' : ''}`}
+                className={`min-h-(--control-height-lg) gap-3 pl-8 py-2 ${selected ? 'bg-accent-tint text-foreground' : ''}`}
               >
                 <span className="grid size-8 shrink-0 place-items-center rounded-[var(--wb-radius)] bg-[color:var(--wb-canvas)]">
                   <CharacterLabOptionIcon id={optionIconId} fallbackId={fallbackIconId} size={24} />
@@ -1540,7 +1540,7 @@ function CharacterExecutionControls({
         disabled={Boolean(blockMessage)}
         data-character-lab-generate-button
         data-generate-active={isGenerating ? 'true' : 'false'}
-        className="group relative min-h-11 w-full min-w-0 gap-2 overflow-hidden py-2 text-left"
+        className="group relative min-h-(--control-height-lg) w-full min-w-0 gap-2 overflow-hidden py-2 text-left"
       >
         <span className="grid size-8 shrink-0 place-items-center rounded-[var(--wb-radius)] bg-[color:var(--wb-canvas)]">
           {isGenerating ? (

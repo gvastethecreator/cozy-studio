@@ -212,7 +212,6 @@ export function SettingsProvidersPanel({
               />
             ) : null}
             <div className="settings-provider-model">
-              <h5>{t('settings.providers.modelSettings')}</h5>
               <ProviderExecutionDefaultsFields
                 value={selectedProviderDefaults}
                 onChange={updateSelectedProviderDefaults}

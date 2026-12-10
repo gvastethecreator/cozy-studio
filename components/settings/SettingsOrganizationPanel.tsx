@@ -103,7 +103,7 @@ function OrganizationRow({
           side="bottom"
           align="start"
           aria-label={`Appearance for ${name}`}
-          className="organization-appearance-popover-content w-auto max-w-[min(280px,calc(100vw-2rem))] p-3"
+          className="organization-appearance-popover-content w-auto max-w-[min(280px,calc(100vw-2rem))] p-(--space-3)"
         >
           {kind === 'tag' ? (
             <TagColorPicker value={value} onChange={setValue} />
@@ -161,7 +161,7 @@ export function SettingsOrganizationPanel() {
     <div className="settings-form-stack" key={activeWorkspaceId}>
       <p className="settings-note">{`Workspace: ${workspace}`}</p>
       <div
-        className="flex flex-wrap items-center gap-2"
+        className="flex flex-wrap items-center gap-(--space-2)"
         role="group"
         aria-label="Organization type"
       >
@@ -192,7 +192,7 @@ export function SettingsOrganizationPanel() {
         key={kind}
         aria-label={kind === 'tag' ? 'Manage tags' : 'Manage collections'}
       >
-        <header className="flex flex-wrap items-center justify-between gap-2">
+        <header className="flex flex-wrap items-center justify-between gap-(--space-2)">
           <h3>{kind === 'tag' ? 'Tags' : 'Collections'}</h3>
           <OrganizationCreatePopover
             kind={kind}
@@ -238,7 +238,7 @@ export function SettingsOrganizationPanel() {
                 ))}
           {!(kind === 'tag' ? tags : collections).some((item) => matches(item.name)) &&
             !loading && (
-              <p className="py-3 text-sm text-[color:var(--wb-muted)]">
+              <p className="py-(--space-3) text-sm text-[color:var(--wb-muted)]">
                 No matching {kind === 'tag' ? 'tags' : 'collections'}.
               </p>
             )}

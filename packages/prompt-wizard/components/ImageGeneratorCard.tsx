@@ -497,8 +497,7 @@ const ImageGeneratorCardComponent: React.FC<ImageGeneratorCardProps> = ({
                 ratios={ratios.map((ratio) => ({ ratio: ratio.value }))}
                 aria-label={t('promptWizard.card.ratioAria')}
                 onValueChange={(ratio) => setAspectRatio(ratio as AspectRatio)}
-                className="min-h-11 w-full"
-                side="top"
+                className="w-full"
               />
             </div>
             <Select
@@ -507,7 +506,6 @@ const ImageGeneratorCardComponent: React.FC<ImageGeneratorCardProps> = ({
               value={outputSize}
               onValueChange={(size) => setImageSize(size as ImageSize)}
               options={sizes.map((size) => ({ label: size, value: size }))}
-              className="min-h-11"
             />
           </div>
           <CozyStudioPanel

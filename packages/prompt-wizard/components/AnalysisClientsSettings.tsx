@@ -45,12 +45,12 @@ const clientStatus = (capability: VisualProviderCapability) =>
     ? t('promptWizard.analysis.manual.status')
     : providerStatusLabel(capability, t);
 
+type ClientActionInfo = { text: string; retry: boolean; unchecked?: boolean };
+
 /**
  * What to do about an unready state, and whether re-probing can verify a fix.
  */
-function clientAction(
-  capability: VisualProviderCapability,
-): { text: string; retry: boolean } | null {
+function clientAction(capability: VisualProviderCapability): ClientActionInfo | null {
   const agent = capability.label;
   if (capability.id === 'manual') return null;
   if (providerReadyForAnalysis(capability.id, [capability])) return null;
@@ -74,7 +74,7 @@ function clientAction(
       return { text: t('promptWizard.localModels.hw.unsupported'), retry: false };
     if (capability.localState === 'missing')
       return {
-        text: 'Download the llama.cpp engine and a vision model in Built-in Local Model Setup below.',
+        text: t('promptWizard.settings.action.localMissing'),
         retry: true,
       };
   }
@@ -84,7 +84,7 @@ function clientAction(
   )
     return { text: t('promptWizard.settings.action.acpRestart', { agent }), retry: true };
   if (capability.availability === 'not-checked')
-    return { text: t('promptWizard.settings.action.check'), retry: true };
+    return { text: t('promptWizard.settings.action.check'), retry: true, unchecked: true };
   if (capability.availability === 'not-detected')
     return capability.id === 'codex'
       ? { text: t('promptWizard.settings.action.codexMissing'), retry: true }
@@ -134,8 +134,8 @@ function ClaudeCodeOptions() {
   const effort = useSettingsStore((state) => state.globalSettings.claudeEffort);
   const updateGlobalSettings = useSettingsStore((state) => state.updateGlobalSettings);
   return (
-    <div className="min-w-0 space-y-2 text-xs text-[color:var(--wb-muted)]">
-      <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+    <div className="min-w-0 space-y-(--space-2) text-xs text-[color:var(--wb-muted)]">
+      <div className="grid min-w-0 gap-(--space-3) sm:grid-cols-2">
         <div className="block min-w-0 space-y-1.5">
           <span className="font-medium text-[color:var(--wb-ink)]">
             {t('promptWizard.settings.claude.model')}
@@ -203,7 +203,7 @@ function OllamaModelPicker({
   const ready = capability ? providerReadyForAnalysis('ollama', [capability]) : false;
   const model = ollamaModelFor(saved, capability);
   return (
-    <div className="min-w-0 space-y-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-well)] p-3 text-xs">
+    <div className="min-w-0 space-y-(--space-2) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-well)] p-(--space-3) text-xs">
       <p className="leading-relaxed text-[color:var(--wb-muted)]">
         {t('promptWizard.settings.ollama.private')}
       </p>
@@ -256,8 +256,8 @@ export function AnalysisClientSelector({
     void loadProviderCapabilities(() => inspectVisualClients());
   }, []);
   return (
-    <div className="min-w-0 space-y-3 text-xs text-app-muted">
-      <div className="block space-y-2">
+    <div className="min-w-0 space-y-(--space-3) text-xs text-app-muted">
+      <div className="block space-y-(--space-2)">
         <span className="font-semibold text-app-text">{heading}</span>
         <Select
           aria-label={heading}
@@ -371,17 +371,19 @@ function ClientAction({
   busy,
   onRetry,
 }: {
-  action: { text: string; retry: boolean };
+  action: ClientActionInfo;
   busy: boolean;
   onRetry: () => void;
 }) {
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs">
+    <div className="flex min-w-0 flex-wrap items-center gap-(--space-2) text-xs">
       <p className="min-w-0 flex-1 leading-relaxed text-[color:var(--wb-ink)]">{action.text}</p>
       {action.retry && (
         <Button type="button" variant="secondary" size="xs" disabled={busy} onClick={onRetry}>
           <IconRefresh className="size-3" aria-hidden="true" />
-          {t('promptWizard.settings.action.retry')}
+          {action.unchecked
+            ? t('promptWizard.settings.action.checkNow')
+            : t('promptWizard.settings.action.retry')}
         </Button>
       )}
     </div>
@@ -475,7 +477,7 @@ export function AnalysisClientsSettings({
   );
 
   return (
-    <div className="min-w-0 space-y-6">
+    <div className="min-w-0 space-y-(--space-6)">
       <section
         className="settings-group min-w-0 grid-cols-1"
         aria-labelledby="wizard-clients-heading"
@@ -485,7 +487,7 @@ export function AnalysisClientsSettings({
         </header>
 
         <div className="settings-group-body min-w-0 grid-cols-1">
-          <div className="min-w-0 space-y-3">
+          <div className="min-w-0 space-y-(--space-3)">
             <RadioGroup
               aria-label={t('promptWizard.settings.agent.defaultLabel')}
               value={selectedId}
@@ -568,14 +570,14 @@ function AgentRow({
     <div
       className={`min-w-0 rounded-[var(--wb-radius)] border transition-colors ${
         selected
-          ? 'border-[color:var(--wb-accent)]/60 bg-[var(--accent-tint)]/25'
+          ? 'border-[color:var(--wb-line)] bg-[var(--accent-tint)]'
           : 'border-[color:var(--wb-line)] bg-[var(--wb-panel)]'
       }`}
       data-provider={provider.id}
       data-selected={selected}
     >
       <label
-        className="flex min-h-(--control-height-lg) min-w-0 cursor-pointer items-center gap-2.5 px-3 py-1.5 text-xs"
+        className="flex min-h-(--control-height-lg) min-w-0 cursor-pointer items-center gap-(--space-3) px-(--space-3) py-1.5 text-xs"
         data-tooltip={capabilitySummary(provider)}
       >
         <RadioGroupItem
@@ -594,11 +596,15 @@ function AgentRow({
         </span>
         <span
           aria-hidden="true"
-          className={`size-2 shrink-0 rounded-full ${clientDotClass(tone)}`}
+          className={`size-2 shrink-0 rounded-full ${
+            provider.availability === 'not-checked'
+              ? 'bg-[color:var(--wb-muted)] opacity-50'
+              : clientDotClass(tone)
+          }`}
         />
       </label>
       {hasOptions && (
-        <div className="min-w-0 space-y-3 border-t border-[color:var(--wb-line)] px-3 py-2.5">
+        <div className="min-w-0 space-y-(--space-3) border-t border-[color:var(--wb-line)] px-(--space-3) py-(--space-3)">
           {action && <ClientAction action={action} busy={busy} onRetry={onRetry} />}
           {provider.id === 'claude-code' && <ClaudeCodeOptions />}
           {provider.id === 'ollama' && <OllamaModelPicker capability={provider} />}
@@ -628,7 +634,7 @@ function UnavailableAgentRow({
   const setupPrompt = clientSetupPrompt(provider);
   return (
     <li
-      className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-[var(--wb-radius)] border border-dashed border-[color:var(--wb-line)] px-3 py-1.5 text-xs"
+      className="flex min-w-0 flex-wrap items-center gap-x-(--space-3) gap-y-1 rounded-[var(--wb-radius)] border border-dashed border-[color:var(--wb-line)] px-(--space-3) py-1.5 text-xs"
       data-provider={provider.id}
     >
       <AnalysisAgentMark id={provider.id} size="sm" />
@@ -641,7 +647,9 @@ function UnavailableAgentRow({
         {(action?.retry ?? true) && (
           <Button type="button" variant="secondary" size="xs" disabled={busy} onClick={onRetry}>
             <IconRefresh className="size-3" aria-hidden="true" />
-            {t('promptWizard.settings.action.retry')}
+            {action?.unchecked
+              ? t('promptWizard.settings.action.checkNow')
+              : t('promptWizard.settings.action.retry')}
           </Button>
         )}
       </span>

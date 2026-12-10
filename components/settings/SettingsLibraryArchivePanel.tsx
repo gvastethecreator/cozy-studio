@@ -62,15 +62,15 @@ export function SettingsLibraryArchivePanel() {
     }
   };
   return (
-    <div className="grid gap-2">
-      <div className="flex flex-wrap gap-2">
+    <div className="grid gap-(--space-2)">
+      <div className="flex flex-wrap gap-(--space-2)">
         <Button
           variant="secondary"
           type="button"
           disabled={busy}
           onClick={() => void exportWorkspace()}
           aria-label="Export this workspace"
-          className="px-3"
+          className="px-(--space-3)"
         >
           Export this workspace
         </Button>
@@ -79,7 +79,7 @@ export function SettingsLibraryArchivePanel() {
           type="button"
           disabled={busy}
           onClick={() => picker.current?.click()}
-          className="px-3"
+          className="px-(--space-3)"
         >
           Import workspace ZIP
         </Button>
@@ -97,7 +97,11 @@ export function SettingsLibraryArchivePanel() {
           }}
         />
       </div>
-      <p role="status" aria-live="polite" className="mt-2 break-words text-xs studio-muted">
+      <p
+        role="status"
+        aria-live="polite"
+        className="mt-(--space-2) break-words text-xs studio-muted"
+      >
         {status}
       </p>
     </div>

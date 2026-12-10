@@ -285,8 +285,8 @@ function WizardSetupHeader({
       : 'border-amber-500/20 bg-amber-500/12 text-[color:var(--wb-warning)]';
 
   return (
-    <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-panel)] px-4 py-3">
-      <div className="flex min-w-0 items-center gap-3">
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-(--space-3) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-panel)] px-(--space-4) py-(--space-3)">
+      <div className="flex min-w-0 items-center gap-(--space-3)">
         <span className="grid size-8 shrink-0 place-items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-well)] text-[color:var(--wb-ink)]">
           <IconSparkles className="size-4" aria-hidden="true" />
         </span>
@@ -295,7 +295,7 @@ function WizardSetupHeader({
             {t('promptWizard.settings.header.title')}
           </h2>
           <span
-            className={`inline-flex h-6 max-w-full items-center gap-1.5 rounded-[var(--wb-radius)] border px-2 text-[11px] font-semibold ${bannerPillClass}`}
+            className={`inline-flex h-6 max-w-full items-center gap-1.5 rounded-[var(--wb-radius)] border px-(--space-2) text-[11px] font-semibold ${bannerPillClass}`}
           >
             <span
               aria-hidden="true"
@@ -335,7 +335,7 @@ function WizardSettingsStatusNotice({
       {settingsStatus === 'loading' && (
         <p
           role="status"
-          className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-panel)] px-3 py-2 text-sm text-[color:var(--wb-muted)]"
+          className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-panel)] px-(--space-3) py-(--space-2) text-sm text-[color:var(--wb-muted)]"
         >
           {t('promptWizard.settings.loading')}
         </p>
@@ -344,7 +344,7 @@ function WizardSettingsStatusNotice({
       {settingsStatus === 'error' && (
         <div
           role="alert"
-          className="flex flex-wrap items-center gap-3 rounded-[var(--wb-radius)] border border-rose-500/20 bg-rose-500/10 px-3 py-2.5 text-sm text-[color:var(--wb-ink)]"
+          className="flex flex-wrap items-center gap-(--space-3) rounded-[var(--wb-radius)] border border-rose-500/20 bg-rose-500/10 px-(--space-3) py-(--space-3) text-sm text-[color:var(--wb-ink)]"
         >
           <p className="flex-1">
             {t('promptWizard.settings.loadFailed', { reason: settingsError ?? '' })}
@@ -363,7 +363,7 @@ function WizardSettingsStatusNotice({
       {ready && settingsError && (
         <p
           role="alert"
-          className="rounded-[var(--wb-radius)] border border-rose-500/20 bg-rose-500/10 px-3 py-2 text-sm text-[color:var(--wb-danger)]"
+          className="rounded-[var(--wb-radius)] border border-rose-500/20 bg-rose-500/10 px-(--space-3) py-(--space-2) text-sm text-[color:var(--wb-danger)]"
         >
           {settingsError}
         </p>
@@ -445,8 +445,8 @@ function WizardBackupRow({
         <span>Library backup &amp; restore</span>
         <span className="settings-row-status">{t('promptWizard.settings.data.body')}</span>
       </div>
-      <div className="settings-row-control space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="settings-row-control space-y-(--space-3)">
+        <div className="flex flex-wrap items-center gap-(--space-2)">
           <Button
             type="button"
             variant="secondary"
@@ -493,8 +493,8 @@ function WizardBackupRow({
         </div>
 
         {backupFile && (
-          <div className="space-y-2.5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-well)] p-3 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="space-y-(--space-3) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-well)] p-(--space-3) text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-(--space-2)">
               <span className="font-mono font-semibold text-[color:var(--wb-ink)]">
                 {backupFile.name}
               </span>
@@ -561,17 +561,17 @@ function WizardEraseRow({
         <span>{t('promptWizard.settings.erase.button')}</span>
         <span className="settings-row-status">{t('promptWizard.settings.erase.body')}</span>
       </div>
-      <div className="settings-row-control space-y-2">
+      <div className="settings-row-control space-y-(--space-2)">
         {confirmErase ? (
           <div
             role="group"
             aria-label={t('promptWizard.settings.erase.confirmTitle')}
-            className="space-y-2 rounded-[var(--wb-radius)] border border-rose-500/25 bg-[var(--wb-well)] p-3"
+            className="space-y-(--space-2) rounded-[var(--wb-radius)] border border-rose-500/25 bg-[var(--wb-well)] p-(--space-3)"
           >
             <p className="text-xs font-semibold text-[color:var(--wb-ink)]">
               {t('promptWizard.settings.erase.confirmTitle')}
             </p>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-(--space-2)">
               <Button
                 type="button"
                 variant="destructive"
@@ -622,16 +622,16 @@ function WizardLibraryDetails({
 }) {
   const { t } = useT();
   return (
-    <details className="settings-disclosure rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-panel)] px-4 py-1">
+    <details className="settings-disclosure rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-panel)] px-(--space-4) py-1">
       <summary>{t('promptWizard.settings.details.summary')}</summary>
-      <div className="space-y-3 pb-3 text-xs">
+      <div className="space-y-(--space-3) pb-(--space-3) text-xs">
         {libraryError && (
           <p role="alert" className="text-[color:var(--wb-danger)]">
             {libraryError}
           </p>
         )}
         {library && (
-          <dl className="grid gap-1.5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-well)] p-3">
+          <dl className="grid gap-1.5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-well)] p-(--space-3)">
             <dt className="text-[color:var(--wb-muted)]">
               {t('promptWizard.settings.details.location')}
             </dt>

@@ -36,8 +36,8 @@ function ChartCard({
   children: ReactNode;
 }) {
   return (
-    <figure className="flex min-w-0 flex-col gap-2.5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3">
-      <figcaption className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+    <figure className="flex min-w-0 flex-col gap-(--space-3) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-(--space-3)">
+      <figcaption className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-(--space-2) gap-y-0.5">
         <span className="text-xs font-semibold text-[color:var(--wb-ink)]">{title}</span>
         {summary ? (
           <span className="font-mono text-[11px] text-[color:var(--wb-muted)] tabular-nums">
@@ -62,7 +62,7 @@ function BarList({
 }) {
   const max = Math.max(1, ...rows.map((row) => row.value));
   return (
-    <ul className="grid min-w-0 gap-2">
+    <ul className="grid min-w-0 gap-(--space-2)">
       {rows.map((row) => {
         const width = row.value > 0 ? Math.max((row.value / max) * 100, 2) : 0;
         return (
@@ -73,7 +73,7 @@ function BarList({
             tabIndex={0}
             aria-label={row.tip}
           >
-            <span className="flex min-w-0 items-baseline justify-between gap-2 text-[11px]">
+            <span className="flex min-w-0 items-baseline justify-between gap-(--space-2) text-[11px]">
               <span className="truncate text-[color:var(--wb-ink)]">{row.label}</span>
               <span className="shrink-0 font-mono text-[color:var(--wb-muted)] tabular-nums">
                 {row.valueText}
@@ -252,7 +252,7 @@ export function ThumbnailCoverageChart({ audit }: { audit: StorageMaintenanceAud
   return (
     <ChartCard title={t('settings.health.chart.coverage')}>
       {audit ? (
-        <div className="grid min-w-0 gap-2">
+        <div className="grid min-w-0 gap-(--space-2)">
           <span className="font-mono text-2xl font-semibold text-[color:var(--wb-ink)] tabular-nums">
             {percent}%
           </span>

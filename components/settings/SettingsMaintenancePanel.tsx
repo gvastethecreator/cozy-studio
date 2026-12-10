@@ -246,7 +246,7 @@ function DiagnosticPrompt({
   const isCopied = copiedId === id;
   return (
     <div data-diagnostic-prompt={id} className="grid min-w-0 gap-1">
-      <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
+      <div className="flex min-w-0 flex-wrap items-start justify-between gap-(--space-2)">
         <div className="min-w-[10rem] flex-1">
           <div className="text-xs font-medium text-[color:var(--wb-ink)]">{title}</div>
           <div className="text-[11px] leading-snug text-[color:var(--wb-muted)]">
@@ -311,8 +311,8 @@ function HealthTile({
       data-status={status}
       aria-label={title}
     >
-      <header className="flex min-w-0 items-start justify-between gap-2">
-        <span className="flex min-w-0 items-center gap-2 text-xs font-semibold text-[color:var(--wb-ink)]">
+      <header className="flex min-w-0 items-start justify-between gap-(--space-2)">
+        <span className="flex min-w-0 items-center gap-(--space-2) text-xs font-semibold text-[color:var(--wb-ink)]">
           <span className="shrink-0 text-[color:var(--wb-muted)]">{icon}</span>
           <span className="truncate">{title}</span>
         </span>
@@ -339,7 +339,7 @@ function HealthTile({
           className="settings-health-tile-section"
         >
           <summary>{t('settings.health.troubleshoot')}</summary>
-          <div className="grid min-w-0 gap-3 pt-2">{children}</div>
+          <div className="grid min-w-0 gap-(--space-3) pt-(--space-2)">{children}</div>
         </details>
       ) : null}
       {about ? (
@@ -520,24 +520,19 @@ export function SettingsMaintenancePanel({
       : 'ok';
 
   return (
-    <div className="grid min-w-0 gap-4">
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-[color:var(--wb-ink)]">
-            {t('settings.health.title')}
-          </h3>
-          <p className="text-[11px] text-[color:var(--wb-muted)]">
-            {lastFullCheck
-              ? t('settings.health.lastFullCheck', { time: formatTime(lastFullCheck) })
-              : t('settings.health.notChecked')}
-          </p>
-        </div>
+    <div className="grid min-w-0 gap-(--space-4)">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-(--space-3)">
+        <p className="min-w-0 text-xs text-[color:var(--wb-muted)]">
+          {lastFullCheck
+            ? t('settings.health.lastFullCheck', { time: formatTime(lastFullCheck) })
+            : t('settings.health.notChecked')}
+        </p>
         <Button
           variant="secondary"
           type="button"
           onClick={checkAll}
           disabled={checking}
-          className="w-auto shrink-0 gap-2 px-4"
+          className="w-auto shrink-0 gap-(--space-2) px-(--space-4)"
         >
           {checking ? (
             <LoaderCircle size={13} className="animate-spin" />
@@ -548,8 +543,8 @@ export function SettingsMaintenancePanel({
         </Button>
       </div>
 
-      <section className="grid min-w-0 gap-2" aria-label={t('settings.health.glance')}>
-        <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] gap-2">
+      <section className="grid min-w-0 gap-(--space-2)" aria-label={t('settings.health.glance')}>
+        <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] gap-(--space-2)">
           <WorkspaceImagesChart summaries={health.summaries} workspaceNames={workspaceNames} />
           <StorageByKindChart audit={audit} />
           <LibraryGrowthChart growth={health.growth} />
@@ -558,13 +553,13 @@ export function SettingsMaintenancePanel({
         <RecentThumbnailStrip summaries={health.summaries} workspaceNames={workspaceNames} />
       </section>
 
-      <section className="grid min-w-0 gap-2" aria-label={t('settings.health.checks')}>
+      <section className="grid min-w-0 gap-(--space-2)" aria-label={t('settings.health.checks')}>
         {copyError ? (
           <p role="alert" className="text-xs text-[color:var(--wb-danger)]">
             {copyError}
           </p>
         ) : null}
-        <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))] items-start gap-2">
+        <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))] items-start gap-(--space-2)">
           <HealthTile
             id="library"
             icon={<Database width={14} height={14} />}
@@ -588,7 +583,7 @@ export function SettingsMaintenancePanel({
               safetyKey: 'settings.maintenance.compactSafety',
             }}
           >
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-(--space-2)">
               <Button
                 variant="secondary"
                 size="sm"
@@ -650,7 +645,7 @@ export function SettingsMaintenancePanel({
               safetyKey: 'settings.maintenance.thumbnailsSafety',
             }}
           >
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-(--space-2)">
               <Button
                 variant="secondary"
                 size="sm"
@@ -788,7 +783,7 @@ export function SettingsMaintenancePanel({
               safetyKey: 'settings.maintenance.logsSafety',
             }}
           >
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-(--space-2)">
               <Button
                 variant="secondary"
                 size="sm"

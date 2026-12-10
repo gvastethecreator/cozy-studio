@@ -269,10 +269,10 @@ export function buildThemeTokens(config: ThemeConfig): ThemeTokens {
   );
   // Density scales the chosen control height: compact 40 px becomes 34 px, comfortable 48 px.
   const densityScale = DENSITY_SCALE[config.density] ?? 1;
-  const baseControlHeight = clamp(config.controlHeight ?? defaultTheme.controlHeight, 36, 56);
+  const baseControlHeight = clamp(config.controlHeight ?? defaultTheme.controlHeight, 28, 56);
   const controlHeight = Math.round(baseControlHeight * densityScale);
-  const controlHeightSm = Math.round(clamp(baseControlHeight - 4, 32, 52) * densityScale);
-  const controlHeightLg = Math.round(clamp(baseControlHeight + 4, 40, 64) * densityScale);
+  const controlHeightSm = Math.round(clamp(baseControlHeight - 4, 24, 52) * densityScale);
+  const controlHeightLg = Math.round(clamp(baseControlHeight + 4, 32, 64) * densityScale);
   const shadowColor = config.shadowColor ?? '#000000';
   const shadowOpacity = config.shadowOpacity ?? 0.12;
   const shadowOffset = config.shadowOffset ?? 10;

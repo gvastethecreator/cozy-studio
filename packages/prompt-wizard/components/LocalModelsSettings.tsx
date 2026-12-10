@@ -213,12 +213,12 @@ function JobProgressView({ job, onCancel }: { job: Job; onCancel: () => void }) 
 
   return (
     <div
-      className="space-y-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-panel)] p-3 text-xs"
+      className="space-y-(--space-2) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-panel)] p-(--space-3) text-xs"
       aria-live="polite"
     >
       {working ? (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-(--space-2)">
             <span className="min-w-0 break-all font-medium text-[color:var(--wb-ink)]">
               {title}
             </span>
@@ -251,7 +251,7 @@ function JobProgressView({ job, onCancel }: { job: Job; onCancel: () => void }) 
               style={{ width: `${percent}%` }}
             />
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-(--space-2)">
             <span className="text-[color:var(--wb-muted)]">
               {t('promptWizard.localModels.checkHint')}
             </span>
@@ -364,8 +364,8 @@ export default function LocalModelsSettings() {
 
   if (!status) {
     return (
-      <div className="space-y-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-panel)] p-4">
-        <div className="flex items-center gap-2">
+      <div className="space-y-(--space-3) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-panel)] p-(--space-4)">
+        <div className="flex items-center gap-(--space-2)">
           <span className="grid size-8 place-items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-well)] text-[color:var(--wb-ink)]">
             <IconCpu className="size-4" aria-hidden="true" />
           </span>
@@ -381,7 +381,7 @@ export default function LocalModelsSettings() {
         {problem ? (
           <div
             role="alert"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-well)] px-3 py-2.5 text-xs text-[color:var(--wb-ink)]"
+            className="flex flex-wrap items-center justify-between gap-(--space-3) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-well)] px-(--space-3) py-(--space-3) text-xs text-[color:var(--wb-ink)]"
           >
             <p className="min-w-0 flex-1">
               {t(
@@ -426,7 +426,7 @@ export default function LocalModelsSettings() {
     <div
       role="region"
       aria-label={`${actionLabel} ${entry.label}`}
-      className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-panel)] px-3 py-2 text-xs"
+      className="flex flex-wrap items-center justify-between gap-(--space-2) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-panel)] px-(--space-3) py-(--space-2) text-xs"
     >
       <p className="min-w-0 flex-1 text-[color:var(--wb-ink)]">
         {t(
@@ -436,7 +436,7 @@ export default function LocalModelsSettings() {
           { name: entry.label, size: formatBytes(entry.folderBytes) },
         )}
       </p>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-(--space-2)">
         <Button
           type="button"
           variant="destructive"
@@ -485,15 +485,15 @@ export default function LocalModelsSettings() {
     return (
       <div
         key={entry.id}
-        className={`space-y-2.5 rounded-[var(--wb-radius)] border p-3.5 text-xs transition-colors ${
+        className={`space-y-(--space-3) rounded-[var(--wb-radius)] border p-(--space-4) text-xs transition-colors ${
           chosen
-            ? 'border-[color:var(--wb-accent)]/50 bg-[var(--accent-tint)]/35'
+            ? 'border-[color:var(--wb-line)] bg-[var(--accent-tint)]'
             : 'border-[color:var(--wb-line)] bg-[var(--wb-well)]'
         }`}
       >
-        <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex flex-wrap items-start justify-between gap-(--space-2)">
           <div className="min-w-0 space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-(--space-2)">
               <span
                 aria-hidden="true"
                 className={`size-2 shrink-0 rounded-full ${
@@ -520,7 +520,7 @@ export default function LocalModelsSettings() {
             </p>
           </div>
           <span
-            className={`inline-flex h-6 shrink-0 items-center rounded-[var(--wb-radius)] border px-2 text-[11px] font-semibold ${
+            className={`inline-flex h-6 shrink-0 items-center rounded-[var(--wb-radius)] border px-(--space-2) text-[11px] font-semibold ${
               entry.installed
                 ? 'border-emerald-500/20 bg-emerald-500/12 text-[color:var(--wb-success)]'
                 : downloading
@@ -551,8 +551,8 @@ export default function LocalModelsSettings() {
         {downloading && thisJob ? (
           <JobProgressView job={thisJob} onCancel={() => void act(() => call('/job', 'DELETE'))} />
         ) : (
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-(--space-2) pt-0.5">
+            <div className="flex flex-wrap items-center gap-(--space-2)">
               {entry.installed ? (
                 <>
                   {!chosen && (
@@ -630,9 +630,9 @@ export default function LocalModelsSettings() {
   };
 
   return (
-    <div className="space-y-4 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-panel)] p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-3">
+    <div className="space-y-(--space-4) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-panel)] p-(--space-4)">
+      <div className="flex flex-wrap items-start justify-between gap-(--space-3)">
+        <div className="flex min-w-0 items-start gap-(--space-3)">
           <span className="relative grid size-9 shrink-0 place-items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-well)] text-[color:var(--wb-ink)]">
             <IconCpu className="size-4" aria-hidden="true" />
             <span
@@ -649,10 +649,10 @@ export default function LocalModelsSettings() {
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-(--space-2)">
           <span
             role="status"
-            className={`inline-flex h-6 shrink-0 items-center gap-1.5 rounded-[var(--wb-radius)] border px-2 text-[11px] font-semibold ${enginePillClass(engine.state)}`}
+            className={`inline-flex h-6 shrink-0 items-center gap-1.5 rounded-[var(--wb-radius)] border px-(--space-2) text-[11px] font-semibold ${enginePillClass(engine.state)}`}
           >
             <span
               aria-hidden="true"
@@ -660,19 +660,21 @@ export default function LocalModelsSettings() {
             />
             {engineLine(status)}
           </span>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            disabled={busy || !canReleaseGpu}
-            onClick={() => void act(() => call('/engine/release', 'POST'))}
-          >
-            {t('promptWizard.localModels.engine.release')}
-          </Button>
+          {canReleaseGpu && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={busy}
+              onClick={() => void act(() => call('/engine/release', 'POST'))}
+            >
+              {t('promptWizard.localModels.engine.release')}
+            </Button>
+          )}
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-well)] px-3 py-2 text-xs text-[color:var(--wb-muted)]">
+      <div className="flex flex-wrap items-center justify-between gap-(--space-2) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-well)] px-(--space-3) py-(--space-2) text-xs text-[color:var(--wb-muted)]">
         <span className="min-w-0">
           {hardware.gpu
             ? t('promptWizard.localModels.hw.gpu', {
@@ -700,7 +702,7 @@ export default function LocalModelsSettings() {
         </p>
       )}
 
-      <div className="space-y-2.5">{shown.map(renderModelCard)}</div>
+      <div className="space-y-(--space-3)">{shown.map(renderModelCard)}</div>
 
       {job &&
         !(job.kind === 'download' && job.phase === 'ready') &&
@@ -710,10 +712,10 @@ export default function LocalModelsSettings() {
         )}
 
       {engineEntry && (
-        <div className="space-y-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-well)] p-3 text-xs">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="space-y-(--space-2) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-well)] p-(--space-3) text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-(--space-2)">
             <div className="min-w-0 space-y-0.5">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-(--space-2)">
                 <span
                   aria-hidden="true"
                   className={`size-2 shrink-0 rounded-full ${engineEntry.installed ? 'bg-emerald-400' : 'bg-amber-400'}`}
@@ -732,7 +734,7 @@ export default function LocalModelsSettings() {
               </div>
             </div>
             {engineEntry.installed ? (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-(--space-2)">
                 <span className="text-[color:var(--wb-success)]">
                   {t('promptWizard.localModels.installed')}
                 </span>
@@ -792,8 +794,8 @@ export default function LocalModelsSettings() {
         </div>
       )}
 
-      <div className="space-y-2.5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-well)] p-3 text-xs">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="space-y-(--space-3) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-well)] p-(--space-3) text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-(--space-2)">
           <span className="font-semibold text-[color:var(--wb-ink)]">
             {t('promptWizard.localModels.folder.heading')}
           </span>
@@ -804,7 +806,7 @@ export default function LocalModelsSettings() {
           )}
         </div>
         {editingFolder ? (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-(--space-2)">
             <Input
               aria-label={t('promptWizard.localModels.folder.heading')}
               containerClassName="min-w-0 flex-1"
@@ -832,14 +834,14 @@ export default function LocalModelsSettings() {
             </Button>
           </div>
         ) : (
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-(--space-2)">
             <code
-              className="min-w-0 flex-1 truncate rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-panel)] px-2.5 py-1.5 font-mono text-[11px] text-[color:var(--wb-ink)]"
+              className="min-w-0 flex-1 truncate rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-panel)] px-(--space-3) py-1.5 font-mono text-[11px] text-[color:var(--wb-ink)]"
               title={settings.folder}
             >
               {settings.folder}
             </code>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-(--space-2)">
               <Button
                 type="button"
                 variant="secondary"
@@ -876,12 +878,12 @@ export default function LocalModelsSettings() {
         )}
 
         {registerDraft !== null && (
-          <div className="space-y-2 border-t border-[color:var(--wb-line)] pt-2.5">
+          <div className="space-y-(--space-2) border-t border-[color:var(--wb-line)] pt-(--space-3)">
             <label className="block space-y-1.5">
               <span className="font-semibold text-[color:var(--wb-ink)]">
                 {t('promptWizard.localModels.register.heading')}
               </span>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-(--space-2)">
                 <Input
                   containerClassName="min-w-0 flex-1"
                   size="sm"

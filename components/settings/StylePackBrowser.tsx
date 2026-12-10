@@ -110,7 +110,7 @@ function PackCover({
       onClick={onOpen}
       aria-label={`Open ${pack.title}`}
       data-pack-cover={compact ? 'compact' : 'grid'}
-      className={`studio-list-row group grid min-w-0 h-auto overflow-hidden text-left ${compact ? 'grid-cols-[56px_minmax(0,1fr)] items-center gap-2 p-2' : 'p-0'}`}
+      className={`studio-list-row group grid min-w-0 h-auto overflow-hidden text-left ${compact ? 'grid-cols-[56px_minmax(0,1fr)] items-center gap-(--space-2) p-(--space-2)' : 'p-0'}`}
     >
       <span
         className={`relative block overflow-hidden bg-[color:var(--wb-well)] ${compact ? 'size-14 rounded-[var(--wb-radius)]' : 'aspect-[4/3]'}`}
@@ -128,7 +128,7 @@ function PackCover({
           </span>
         )}
       </span>
-      <span className="flex min-w-0 items-start gap-2 px-2.5 py-2">
+      <span className="flex min-w-0 items-start gap-(--space-2) px-(--space-3) py-(--space-2)">
         <span className="mt-0.5 shrink-0 text-[color:var(--wb-muted)]">
           {getPackIcon(
             pack.packId,
@@ -157,7 +157,11 @@ export function PackCoverGrid({
   onOpen: (pack: BrowsablePack) => void;
 }) {
   return (
-    <div className={compact ? 'grid gap-2' : 'grid grid-cols-2 gap-2 sm:grid-cols-3'}>
+    <div
+      className={
+        compact ? 'grid gap-(--space-2)' : 'grid grid-cols-2 gap-(--space-2) sm:grid-cols-3'
+      }
+    >
       {packs.map((pack) => (
         <PackCover key={pack.key} pack={pack} compact={compact} onOpen={() => onOpen(pack)} />
       ))}
@@ -178,30 +182,32 @@ export function PackDetail({
   const { state, retry } = usePackPreview(pack, true);
   const preview = state.status === 'ready' ? state.value.preview : null;
   return (
-    <section className="grid gap-3" aria-label={`${pack.title} preview`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section className="grid gap-(--space-3)" aria-label={`${pack.title} preview`}>
+      <div className="flex flex-wrap items-center justify-between gap-(--space-3)">
         <Button
           variant="secondary"
           type="button"
           onClick={onBack}
-          className=" flex items-center gap-2 px-3"
+          className=" flex items-center gap-(--space-2) px-(--space-3)"
         >
           <ArrowLeft width={14} height={14} />
           Back to packs
         </Button>
-        {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
+        {actions ? <div className="flex flex-wrap gap-(--space-2)">{actions}</div> : null}
       </div>
       <div>
-        <h3 className="flex items-center gap-2 text-base font-semibold">
+        <h3 className="flex items-center gap-(--space-2) text-base font-semibold">
           <span className="shrink-0 text-[color:var(--wb-muted)]">
             {getPackIcon(pack.packId, 18, pack.icon ?? preview?.icon)}
           </span>
           <span>{pack.title}</span>
         </h3>
         <p className="text-xs studio-muted">{pack.subtitle}</p>
-        {preview?.description ? <p className="mt-2 text-sm">{preview.description}</p> : null}
+        {preview?.description ? (
+          <p className="mt-(--space-2) text-sm">{preview.description}</p>
+        ) : null}
         {preview?.tags?.length ? (
-          <ul className="mt-2 flex flex-wrap gap-1" aria-label="Tags">
+          <ul className="mt-(--space-2) flex flex-wrap gap-1" aria-label="Tags">
             {preview.tags.map((tag) => (
               <li key={tag} className="studio-list-row px-1.5 py-0.5 text-[11px] studio-muted">
                 {tag}
@@ -214,7 +220,7 @@ export function PackDetail({
         <p className="text-xs studio-muted">Loading preview…</p>
       ) : null}
       {state.status === 'error' ? (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-(--space-2)">
           <p role="alert" className="text-xs text-[color:var(--wb-danger)]">
             {state.message}
           </p>
@@ -223,7 +229,7 @@ export function PackDetail({
             type="button"
             onClick={retry}
             aria-label={`Retry loading ${pack.title} preview`}
-            className=" px-3"
+            className=" px-(--space-3)"
           >
             Retry
           </Button>
@@ -233,13 +239,16 @@ export function PackDetail({
         <>
           <ul className="flex flex-wrap gap-1.5" aria-label="Categories">
             {preview.categories.map((category) => (
-              <li key={category.name} className="studio-list-row px-2 py-1 text-xs">
+              <li key={category.name} className="studio-list-row px-(--space-2) py-1 text-xs">
                 {category.name.replace(/^\d+\.\s*/, '')}{' '}
                 <span className="studio-muted">{category.presetCount}</span>
               </li>
             ))}
           </ul>
-          <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4" aria-label="Sample styles">
+          <ul
+            className="grid grid-cols-3 gap-(--space-2) sm:grid-cols-4"
+            aria-label="Sample styles"
+          >
             {preview.samples.map((sample) => (
               <li key={sample.presetId} className="grid gap-1">
                 <img

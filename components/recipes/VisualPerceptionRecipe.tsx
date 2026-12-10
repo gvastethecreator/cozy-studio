@@ -388,7 +388,7 @@ function PerceptionOptions({
             onClick={() => onPatch({ shaderPreset: preset })}
             className={`grid min-w-0 gap-0.5 rounded-[var(--wb-radius)] border px-2.5 py-1.5 text-left transition-colors ${
               selected
-                ? 'border-[color:var(--wb-accent)] bg-[color:var(--wb-segment-selected)]'
+                ? 'border-[color:var(--wb-line)] bg-[var(--accent-tint)]'
                 : 'border-[color:var(--wb-line)] bg-[color:var(--wb-surface)] hover:bg-[color:var(--wb-well)]'
             }`}
           >
@@ -568,7 +568,7 @@ export const VisualPerceptionRecipe: React.FC<VisualPerceptionRecipeProps> = ({
                 onClick={() => setParams({ mode })}
                 className={`flex min-w-0 items-center gap-2 rounded-[var(--wb-radius)] border p-1.5 text-left transition-colors ${
                   selected
-                    ? 'border-[color:var(--wb-accent)] bg-[color:var(--wb-segment-selected)]'
+                    ? 'border-[color:var(--wb-line)] bg-[var(--accent-tint)]'
                     : 'border-[color:var(--wb-line)] bg-[color:var(--wb-surface)] hover:bg-[color:var(--wb-well)]'
                 }`}
               >

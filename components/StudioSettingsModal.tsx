@@ -241,7 +241,7 @@ function SettingsDomainContent({
                 aria-label={t('settings.library.exportWorkspaceMetadata')}
                 onClick={onExportLegacyWorkspaceSnapshot}
               >
-                {t('settings.library.exportLegacySnapshot')}
+                {t('settings.library.exportMetadataAction')}
               </Button>
             </SettingsRow>
           </SettingsGroup>
@@ -329,6 +329,7 @@ function SettingsDomainContent({
               <SettingsRow id="importFolders" layout="stack">
                 <Textarea
                   aria-label={t('settings.agents.importFolders')}
+                  placeholder={t('settings.agents.importFoldersPlaceholder')}
                   rows={3}
                   value={formState.mcpAllowedImportRoots}
                   onChange={(event) =>
@@ -365,7 +366,7 @@ function SettingsDomainContent({
               >
                 {isResettingStudio
                   ? t('settings.maintenance.rebuilding')
-                  : t('settings.maintenance.rebuild')}
+                  : t('settings.maintenance.rebuildAction')}
               </Button>
             </SettingsRow>
           </SettingsGroup>
@@ -534,14 +535,14 @@ function SettingsDialogActions({
               type="button"
               disabled={isSaving}
               onClick={onDiscard}
-              className="px-4"
+              className="px-(--space-4)"
             >
               {t('settings.chrome.discard')}
             </Button>
           )}
         </>
       )}
-      <Button variant="secondary" type="button" onClick={onClose} className="px-4">
+      <Button variant="secondary" type="button" onClick={onClose} className="px-(--space-4)">
         {t('settings.chrome.close')}
       </Button>
       {showChanges && (
@@ -736,7 +737,7 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
       >
         <PortalContainerContext.Provider value={dialogContainer}>
           <div className="studio-dialog-header studio-settings-header">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-(--space-3)">
               <div className="flex size-9 items-center justify-center rounded studio-ghost-control text-[color:var(--wb-accent)]">
                 <Settings width={18} height={18} />
               </div>
@@ -749,7 +750,7 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
               onChange={setSearch}
               onSelect={(result) => showRow(result.section, result.row.id)}
             />
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-(--space-2)">
               <Button
                 variant="secondary"
                 size="icon"
@@ -816,7 +817,7 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
               {error && (
                 <div
                   role="alert"
-                  className="studio-list-row mb-4 px-3 py-2 text-sm text-[color:var(--wb-danger)] [overflow-wrap:anywhere]"
+                  className="studio-list-row mb-(--space-4) px-(--space-3) py-(--space-2) text-sm text-[color:var(--wb-danger)] [overflow-wrap:anywhere]"
                 >
                   {error}
                 </div>

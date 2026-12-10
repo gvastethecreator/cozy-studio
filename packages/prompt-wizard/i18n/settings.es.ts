@@ -133,21 +133,14 @@ export const settingsEs: ModuleDictionary<typeof settingsEn> = {
   'promptWizard.settings.agent.defaultHint':
     'Las sesiones nuevas empiezan con este agente. Elegir otro dentro de una sesión solo cambia esa sesión.',
   'promptWizard.settings.agent.ready': '{agent} · listo',
-  'promptWizard.settings.agent.pill.alwaysReady': 'Siempre listo',
-  'promptWizard.settings.agent.pill.ready': 'Listo',
-  'promptWizard.settings.agent.pill.unavailable': 'No disponible',
-  'promptWizard.settings.agent.pill.action': 'Requiere acción',
   'promptWizard.settings.agent.useAsDefault': 'Usar {agent} como agente predeterminado',
   'promptWizard.settings.agent.isDefault': 'Agente predeterminado',
   'promptWizard.settings.agent.makeDefault': 'Hacer predeterminado',
   'promptWizard.settings.agent.connectionDetails': 'Detalles de conexión',
-  'promptWizard.settings.setup.title': 'Configuración de Prompt Wizard',
-  'promptWizard.settings.setup.activeAgent': 'Agente de análisis',
-  'promptWizard.settings.setup.library': 'Biblioteca del Wizard',
-  'promptWizard.settings.setup.reading': 'Leyendo…',
-  'promptWizard.settings.setup.next':
-    'Siguiente: elige abajo un agente listo o arregla el que usas.',
-  'promptWizard.settings.action.check': 'Pulsa «Comprobar agentes» para ver si está listo.',
+  'promptWizard.settings.action.check': 'Aún sin comprobar.',
+  'promptWizard.settings.action.checkNow': 'Comprobar',
+  'promptWizard.settings.action.localMissing':
+    'Descarga el motor y un modelo de visión en Modelo local, más abajo.',
   'promptWizard.settings.action.install': 'Instala {agent} en este equipo y vuelve a comprobar.',
   'promptWizard.settings.action.codexMissing':
     'Cozy no encontró su Codex. Configura Codex en Cozy y vuelve a comprobar.',

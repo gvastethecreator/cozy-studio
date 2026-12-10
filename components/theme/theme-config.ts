@@ -190,7 +190,7 @@ export const defaultTheme: ThemeConfig = {
   surfacePadding: 24,
   sectionGap: 24,
   itemGap: 10,
-  controlHeight: 40,
+  controlHeight: 32,
   // Borders
   borderWidth: 1,
   borderStyle: 'solid',

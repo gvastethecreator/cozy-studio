@@ -25,7 +25,7 @@ import {
 } from '../../lib/subscriptionAuthUi';
 
 const controlBase =
-  'inline-flex h-9 items-center justify-center gap-2 rounded-[var(--wb-radius)] px-3 text-[11px] font-semibold transition-[color,background-color,border-color,scale] studio-pressable disabled:cursor-not-allowed disabled:opacity-60';
+  'inline-flex h-9 items-center justify-center gap-(--space-2) rounded-[var(--wb-radius)] px-(--space-3) text-[11px] font-semibold transition-[color,background-color,border-color,scale] studio-pressable disabled:cursor-not-allowed disabled:opacity-60';
 const controlPrimary = `${controlBase}`;
 const controlGhost = `${controlBase}`;
 const controlQuiet = `${controlBase} border border-[color:var(--wb-line)] bg-transparent text-[color:var(--wb-muted)] hover:border-rose-500/2 hover:bg-rose-500/10 hover:text-[color:var(--wb-danger)] `;
@@ -163,22 +163,22 @@ function PendingSubscriptionAuth({
 }) {
   const statusLabel = subscriptionAuthStatusLabel(status.status);
   return (
-    <div className="grid gap-3 rounded-[var(--wb-radius)] border border-accent-400/2 bg-accent-500/10 p-3">
-      <div className="flex items-start justify-between gap-2">
+    <div className="grid gap-(--space-3) rounded-[var(--wb-radius)] border border-accent-400/2 bg-accent-500/10 p-(--space-3)">
+      <div className="flex items-start justify-between gap-(--space-2)">
         <p className="text-[12px] leading-relaxed text-[color:var(--wb-ink)]">
           {status.userCode
             ? 'Confirm this code in the browser. Studio finishes Sign in automatically.'
             : 'Approve access in the browser. Studio finishes Sign in automatically.'}
         </p>
         <span
-          className={`inline-flex h-6 shrink-0 items-center rounded-[var(--wb-radius)] border px-2 text-[length:var(--wbp-label)] font-semibold ${subscriptionAuthPillClass(status.status)}`}
+          className={`inline-flex h-6 shrink-0 items-center rounded-[var(--wb-radius)] border px-(--space-2) text-[length:var(--wbp-label)] font-semibold ${subscriptionAuthPillClass(status.status)}`}
         >
           {statusLabel}
         </span>
       </div>
       {status.userCode ? (
-        <div className="flex items-center gap-2">
-          <code className="min-w-0 flex-1 truncate rounded-[var(--wb-radius)] bg-[color:var(--wb-well)] px-3 py-2 font-mono text-sm tracking-normal text-[color:var(--wb-ink)]">
+        <div className="flex items-center gap-(--space-2)">
+          <code className="min-w-0 flex-1 truncate rounded-[var(--wb-radius)] bg-[color:var(--wb-well)] px-(--space-3) py-(--space-2) font-mono text-sm tracking-normal text-[color:var(--wb-ink)]">
             {status.userCode}
           </code>
           <Button
@@ -192,7 +192,7 @@ function PendingSubscriptionAuth({
           </Button>
         </div>
       ) : null}
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-(--space-2)">
         <a href={browserUrl} target="_blank" rel="noreferrer" className={controlPrimary}>
           <OpenNewWindow width={14} height={14} />
           {subscriptionAuthOpenLabel(providerId)}

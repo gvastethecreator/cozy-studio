@@ -223,7 +223,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(220px, 46%);
   align-items: center;
   gap: var(--space-2) var(--space-6);
-  min-height: calc(var(--control-height, 44px) + 16px);
+  min-height: calc(var(--control-height, 32px) + 16px);
   padding: var(--space-2) 0;
   scroll-margin: 24px;
 }
@@ -231,6 +231,16 @@
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
   padding-block: var(--space-3) var(--space-4);
+}
+/* The group heading already names this row: its label is for screen readers only. */
+.settings-row[data-label='group'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.settings-row[data-label='group'] > .settings-row-label {
+  display: contents;
+}
+.settings-row[data-label='group'] > .settings-row-control {
+  justify-content: flex-start;
 }
 .settings-row[data-flash] {
   animation: settings-row-flash 1.4s ease-out;
@@ -345,7 +355,7 @@
   box-shadow: var(--well-shadow, none);
 }
 .settings-segmented .studio-segment.studio-segment {
-  min-height: calc(var(--control-height, 44px) - 6px);
+  min-height: calc(var(--control-height, 32px) - 6px);
   height: auto;
   padding-inline: var(--space-4);
   border-radius: var(--wb-radius);
@@ -368,7 +378,7 @@
   display: grid;
   place-items: center;
   width: 34px;
-  height: 44px;
+  height: var(--control-height, 32px);
   border-radius: 10px;
 }
 .settings-accent-swatch > span {
@@ -679,16 +689,37 @@
   align-items: center;
   gap: 18px;
 }
+.studio-help-guide ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: var(--space-3);
+  counter-reset: help-step;
+}
 .studio-help-guide li {
   padding: var(--space-4) var(--space-4);
   border: var(--wb-border-width) solid var(--wb-line);
   border-radius: var(--wb-radius);
+  counter-increment: help-step;
+}
+.studio-help-guide li strong::before {
+  content: counter(help-step) '. ';
 }
 .studio-help-guide li p {
   margin-top: 6px;
   font-size: var(--type-sm);
   line-height: 1.65;
   color: var(--wb-muted);
+}
+.studio-help-link {
+  justify-self: start;
+  font-size: var(--type-sm);
+  color: var(--wb-accent-ink, var(--wb-accent));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.studio-help-link:focus-visible {
+  outline: 2px solid var(--wb-accent);
+  outline-offset: 2px;
 }
 
 /* Providers: one line per provider, options only for the default. */
@@ -716,7 +747,6 @@
   cursor: pointer;
 }
 .settings-provider-option[data-selected='true'] {
-  border-color: color-mix(in oklab, var(--wb-accent) 60%, transparent);
   background: var(--accent-tint);
 }
 .settings-provider-option:focus-within {
@@ -749,7 +779,7 @@
   white-space: nowrap;
 }
 .settings-provider-reason {
-  color: var(--wb-warning);
+  color: var(--wb-muted);
 }
 .settings-provider-selected {
   display: grid;
@@ -766,11 +796,9 @@
   font-weight: 600;
   color: var(--wb-muted);
 }
-.settings-provider-model h5 {
-  margin-bottom: var(--space-2);
-  font-size: var(--type-sm);
-  font-weight: 500;
-  color: var(--wb-ink);
+.settings-provider-model {
+  padding-top: var(--space-3);
+  border-top: var(--wb-border-width) solid var(--wb-line);
 }
 .settings-provider-selected > .settings-provider-attention,
 .settings-provider-selected > .settings-provider-details,

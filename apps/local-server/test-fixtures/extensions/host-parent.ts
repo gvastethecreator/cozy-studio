@@ -15,6 +15,7 @@ const host = createExtensionHost({
   dataDir: path.join(root, 'data'),
   settingsDir: path.join(root, 'settings'),
   trust: createExtensionTrustStore(path.join(root, 'trust-parent.json')),
+  official: { sources: [], publisher: 'example' },
   catalog: {} as ExtensionCatalogBackend,
   studioVersion: '0.3.0',
   publishEvent: () => undefined,

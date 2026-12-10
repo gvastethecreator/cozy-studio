@@ -5,6 +5,7 @@ import {
   IconShieldCheckFilled as Shield,
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { ConfirmationModal } from '../ConfirmationModal';
 import { useT, type TranslationKey } from '../../lib/i18n';
@@ -84,7 +85,9 @@ function TrustDialog({
       'extensions.trust.source',
       extension.origin === 'dev'
         ? t('extensions.origin.devFolder', { folder: extension.sourceLabel })
-        : t('extensions.origin.installed'),
+        : extension.official
+          ? t('extensions.origin.official')
+          : t('extensions.origin.installed'),
     ],
     [
       'extensions.trust.runtime',
@@ -198,6 +201,13 @@ function ExtensionRow({
     }
   };
   const enabled = extension.state === 'enabled';
+  // Official extensions turn on with a switch and a short note; new permissions still need the
+  // dialog. Any other source always goes through the trust dialog (ADR 0016 → Trust and signing).
+  const inlineSwitch =
+    extension.official && (extension.state === 'enabled' || extension.state === 'disabled');
+  const canDo = extension.permissions.length
+    ? extension.permissions.map((permission) => t(PERMISSION_KEYS[permission])).join(' · ')
+    : t('extensions.trust.noPermissions');
   return (
     <article
       data-code-extension={extension.id}
@@ -216,22 +226,50 @@ function ExtensionRow({
             <p className="text-sm font-semibold text-[color:var(--wb-ink)]">
               {extension.title}{' '}
               <span className="font-normal text-[color:var(--wb-muted)]">{extension.version}</span>
+              {extension.official ? (
+                <span
+                  data-extension-official
+                  className="ml-(--space-2) inline-flex items-center gap-1 rounded-full bg-[color:var(--accent-tint)] px-2 py-0.5 align-middle text-[10px] font-medium text-[color:var(--wb-ink)]"
+                >
+                  <Shield width={11} height={11} aria-hidden="true" />
+                  {t('extensions.official.badge')}
+                </span>
+              ) : null}
             </p>
             <p className="text-[11px] text-[color:var(--wb-muted)]">
               {extension.id} ·{' '}
               {extension.origin === 'dev'
                 ? t('extensions.origin.devFolder', { folder: extension.sourceLabel })
-                : t('extensions.origin.installed')}
+                : extension.official
+                  ? t('extensions.origin.official')
+                  : t('extensions.origin.installed')}
             </p>
           </div>
         </div>
-        <span
-          className="rounded-full border border-[color:var(--wb-line)] px-2 py-0.5 text-[11px] text-[color:var(--wb-ink)]"
-          data-extension-state={extension.state}
-        >
-          {t(STATE_KEYS[extension.state])}
-        </span>
+        {inlineSwitch ? (
+          <Switch
+            aria-label={t('extensions.official.toggle', { name: extension.title })}
+            checked={enabled}
+            onCheckedChange={(next) =>
+              void run(() =>
+                next ? enableCodeExtension(extension) : disableCodeExtension(extension.id),
+              )
+            }
+          />
+        ) : (
+          <span
+            className="rounded-full border border-[color:var(--wb-line)] px-2 py-0.5 text-[11px] text-[color:var(--wb-ink)]"
+            data-extension-state={extension.state}
+          >
+            {t(STATE_KEYS[extension.state])}
+          </span>
+        )}
       </div>
+      {inlineSwitch && !enabled ? (
+        <p data-extension-can className="text-xs text-[color:var(--wb-ink)]">
+          {t('extensions.official.can', { list: canDo })}
+        </p>
+      ) : null}
       {extension.description ? (
         <p className="text-xs leading-relaxed text-[color:var(--wb-muted)]">
           {extension.description}
@@ -259,7 +297,7 @@ function ExtensionRow({
         ) : null}
       </dl>
       <div className="flex flex-wrap gap-(--space-2)">
-        {enabled ? (
+        {inlineSwitch ? null : enabled ? (
           <Button
             type="button"
             variant="secondary"

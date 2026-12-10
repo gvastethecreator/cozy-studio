@@ -53,6 +53,11 @@ export interface ExtensionHostOptions {
   /** Studio-owned settings of each extension, outside Studio Settings. */
   settingsDir: string;
   trust: ExtensionTrustStore;
+  /**
+   * Remote sources (`owner/repo`) whose releases count as official, and the publisher id their
+   * extensions use. An official copy enables with an inline switch instead of the trust dialog.
+   */
+  official: { sources: readonly string[]; publisher: string };
   catalog: ExtensionCatalogBackend;
   studioVersion: string;
   publishEvent(type: string, payload: unknown): void;
@@ -77,6 +82,7 @@ export interface ExtensionToolListing {
 interface Evaluated {
   installed: InstalledCodeExtension;
   origin: 'installed' | 'dev';
+  official: boolean;
   state: CodeExtensionState;
   reason: string | null;
   newPermissions: CodeExtensionPermission[];
@@ -109,8 +115,14 @@ export interface ExtensionHost {
   callTool(name: string, args: Record<string, unknown>): Promise<unknown>;
   /** Null when the manifest fits this Studio's app and API versions, else the reason. */
   compatibility(manifest: CodeExtensionManifest): string | null;
-  /** After a verified install: keeps the approval when no permission was added. */
-  repinAfterInstall(id: string): Promise<void>;
+  /**
+   * After a verified install: records where the copy came from and keeps the approval when no
+   * permission was added.
+   */
+  repinAfterInstall(
+    id: string,
+    provenance: { source: string; archiveSha256: string },
+  ): Promise<void>;
   isCodeExtension(id: string): Promise<boolean>;
   processPid(id: string): number | null;
   shutdown(): Promise<void>;
@@ -181,12 +193,31 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     return null;
   }
 
+  /**
+   * Official: installed from an official source after Studio checked the archive's sha256 against
+   * that source's release index, under the official publisher, with the files unchanged since.
+   * Until release signing lands, the source and the pinned files are the whole proof.
+   */
+  async function isOfficial(installed: InstalledCodeExtension, origin: 'installed' | 'dev') {
+    const { manifest } = installed;
+    const record = options.trust.install(manifest.id);
+    return (
+      origin === 'installed' &&
+      record !== null &&
+      options.official.sources.includes(record.source) &&
+      extensionPublisher(manifest.id) === options.official.publisher &&
+      record.version === manifest.version &&
+      record.filesHash === (await filesHash(installed))
+    );
+  }
+
   async function evaluate(installed: InstalledCodeExtension): Promise<Evaluated> {
     const { manifest } = installed;
     const origin = originOf(installed.root);
     const base = {
       installed,
       origin,
+      official: await isOfficial(installed, origin),
       newPermissions: [] as CodeExtensionPermission[],
       granted: [] as CodeExtensionPermission[],
     };
@@ -408,6 +439,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       publisher: extensionPublisher(manifest.id),
       version: manifest.version,
       origin: evaluated.origin,
+      official: evaluated.official,
       sourceLabel: path.basename(source),
       state: evaluated.state,
       reason: evaluated.reason,
@@ -664,13 +696,20 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       return supervisorFor(evaluated).callTool(name, args);
     },
     compatibility,
-    async repinAfterInstall(id) {
+    async repinAfterInstall(id, provenance) {
       const decision = options.trust.get(id);
       const installed = await findInstalled(id, true);
       hashCache.clear();
       schemaCache.clear();
       await stopSupervisor(id);
-      if (!decision?.enabled || !installed) return;
+      if (!installed || originOf(installed.root) !== 'installed') return;
+      options.trust.recordInstall(id, {
+        ...provenance,
+        version: installed.manifest.version,
+        filesHash: await filesHash(installed),
+        installedAt: new Date().toISOString(),
+      });
+      if (!decision?.enabled) return;
       const added = installed.manifest.code.permissions.filter(
         (permission) => !decision.permissions.includes(permission),
       );

@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import type { Subprocess } from 'bun';
 import type { CodeExtensionProcessState } from '../../../../../packages/shared/src/extensionApi/api';
@@ -191,7 +192,9 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
         reject(unavailable(message));
       };
       const proc = Bun.spawn([process.execPath, options.runnerPath ?? DEFAULT_RUNNER], {
-        cwd: options.root,
+        // Not the extension folder: on Windows a process's working folder cannot be deleted, so a
+        // dev rebuild or an update could not replace it while the child runs.
+        cwd: tmpdir(),
         env,
         stdin: 'ignore',
         stdout: 'ignore',

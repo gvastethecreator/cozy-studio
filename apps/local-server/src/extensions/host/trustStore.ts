@@ -17,9 +17,25 @@ export interface ExtensionTrustDecision {
   approvedAt: string;
 }
 
+/**
+ * Where an installed copy came from, written by Studio after it verified the archive. The source
+ * decides whether the copy counts as official (ADR 0016 → Trust and signing).
+ */
+export interface ExtensionInstallRecord {
+  /** The remote source id (`owner/repo`), or `local` for a file the user picked. */
+  source: string;
+  version: string;
+  /** sha256 of the release archive, as the source's release index named it. */
+  archiveSha256: string;
+  /** Hash of the installed file list right after the install. */
+  filesHash: string;
+  installedAt: string;
+}
+
 export interface ExtensionTrustFile {
   schemaVersion: 1;
   extensions: Record<string, ExtensionTrustDecision>;
+  installs: Record<string, ExtensionInstallRecord>;
   /** Reserved for remote release signing: Ed25519 publisher keys the user accepted. */
   trustedPublisherKeys: { keyId: string; publicKey: string; acceptedAt: string }[];
 }
@@ -30,9 +46,16 @@ export interface ExtensionTrustStore {
   set(id: string, decision: ExtensionTrustDecision): void;
   /** Turns an extension off and keeps its approval history. */
   disable(id: string): void;
+  install(id: string): ExtensionInstallRecord | null;
+  recordInstall(id: string, record: ExtensionInstallRecord): void;
 }
 
-const EMPTY: ExtensionTrustFile = { schemaVersion: 1, extensions: {}, trustedPublisherKeys: [] };
+const EMPTY: ExtensionTrustFile = {
+  schemaVersion: 1,
+  extensions: {},
+  installs: {},
+  trustedPublisherKeys: [],
+};
 
 export function resolveExtensionTrustFilePath() {
   return path.join(path.dirname(resolveSubscriptionAuthFilePath()), 'extension-trust.json');
@@ -50,6 +73,10 @@ export function createExtensionTrustStore(
       return {
         schemaVersion: 1,
         extensions: value.extensions,
+        installs:
+          typeof value.installs === 'object' && value.installs && !Array.isArray(value.installs)
+            ? value.installs
+            : {},
         trustedPublisherKeys: Array.isArray(value.trustedPublisherKeys)
           ? value.trustedPublisherKeys
           : [],
@@ -74,6 +101,12 @@ export function createExtensionTrustStore(
       const current = file.extensions[id];
       if (!current?.enabled) return;
       file.extensions[id] = { ...current, enabled: false };
+      write(file);
+    },
+    install: (id) => read().installs[id] ?? null,
+    recordInstall(id, record) {
+      const file = read();
+      file.installs[id] = record;
       write(file);
     },
   };

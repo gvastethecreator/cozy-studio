@@ -199,7 +199,7 @@ export function createExtensionRoutes({
         isCompatible: code.isCompatible,
       });
       await store.list({ refresh: true });
-      await code.afterInstall(entry.id);
+      await code.afterInstall(entry.id, { source: source.id, archiveSha256: entry.sha256 });
       return { manifest, installedLayers: [] };
     }
     const manifest = await installExtensionArchive({ archive, entry, installDir });

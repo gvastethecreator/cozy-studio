@@ -839,6 +839,7 @@ export function createMcpRoutes({
         const saved = (await response.json()) as {
           accent?: string | null;
           emoji?: string | null;
+          tagColors: { name: string; color: string | null }[];
         };
         // Open Library windows reload their tags and colors.
         publishEvent?.('catalog.batch_changed', {
@@ -850,10 +851,7 @@ export function createMcpRoutes({
           workspaceId,
           accent: saved.accent ?? null,
           emoji: saved.emoji ?? null,
-          tags: (tagColors ?? []).map(({ name, color }) => ({
-            name: normalizeImageHashtag(name),
-            color,
-          })),
+          tags: saved.tagColors,
         });
       }
       case 'studio_create_workspace': {

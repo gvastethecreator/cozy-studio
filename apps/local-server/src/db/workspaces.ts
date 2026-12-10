@@ -218,13 +218,19 @@ export function updateWorkspaceInDb(
 }
 
 export type SetWorkspaceAppearanceResult =
-  | { ok: true; workspace: NonNullable<ReturnType<typeof getWorkspaceFromDb>> }
+  | {
+      ok: true;
+      workspace: NonNullable<ReturnType<typeof getWorkspaceFromDb>>;
+      /** The recolored tags, by their stored names. */
+      tagColors: { name: string; color: string | null }[];
+    }
   | { ok: false; error: 'unknown_workspace' }
   | { ok: false; error: 'unknown_tags'; unknownTags: string[] };
 
 /**
  * Sets a workspace's accent and emoji and the colors of its tags in one transaction: every change
- * is saved, or none is. Tag names must already exist in the workspace.
+ * is saved, or none is. Tag names must already exist in the workspace: an exact name wins, else a
+ * leading `#` and case are ignored.
  */
 export function setWorkspaceAppearanceInDb(
   database: Database,
@@ -239,12 +245,21 @@ export function setWorkspaceAppearanceInDb(
     .transaction((): SetWorkspaceAppearanceResult => {
       const current = getWorkspaceFromDb(database, id);
       if (!current) return { ok: false, error: 'unknown_workspace' };
-      const tagExists = database.query(
-        'SELECT 1 FROM catalog_tags WHERE workspace_id = ? AND name = ?',
-      );
-      const unknownTags = (appearance.tagColors ?? [])
-        .map(({ name }) => name)
-        .filter((name) => !tagExists.get(id, name));
+      const storedTags = (
+        database.query('SELECT name FROM catalog_tags WHERE workspace_id = ?').all(id) as {
+          name: string;
+        }[]
+      ).map((row) => row.name);
+      const fold = (name: string) => name.trim().replace(/^#/, '').toLowerCase().normalize('NFC');
+      const tagColors: { name: string; color: string | null }[] = [];
+      const unknownTags: string[] = [];
+      for (const { name, color } of appearance.tagColors ?? []) {
+        const stored = storedTags.includes(name)
+          ? name
+          : storedTags.find((tag) => fold(tag) === fold(name));
+        if (stored === undefined) unknownTags.push(name);
+        else tagColors.push({ name: stored, color });
+      }
       if (unknownTags.length) return { ok: false, error: 'unknown_tags', unknownTags };
       const workspace =
         appearance.accent !== undefined || appearance.emoji !== undefined
@@ -256,8 +271,8 @@ export function setWorkspaceAppearanceInDb(
       const setColor = database.query(
         'UPDATE catalog_tags SET color = ? WHERE workspace_id = ? AND name = ?',
       );
-      for (const { name, color } of appearance.tagColors ?? []) setColor.run(color, id, name);
-      return { ok: true, workspace: workspace ?? current };
+      for (const { name, color } of tagColors) setColor.run(color, id, name);
+      return { ok: true, workspace: workspace ?? current, tagColors };
     })
     .immediate();
 }

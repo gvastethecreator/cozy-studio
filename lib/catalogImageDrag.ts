@@ -9,6 +9,4 @@ export function writeCatalogImageDrag(event: React.DragEvent, imageId: string) {
 }
 
 
-
-
-
+/** Opens Cozy Organizer with one workspace as its scope. Nothing runs until the person asks. */

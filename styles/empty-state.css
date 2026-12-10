@@ -1,0 +1,196 @@
+/*
+ * Empty states (`components/EmptyState.tsx`). The state fills its area; the backdrop layer sits
+ * under the content. `lib/emptyBackdrop/mistRenderer.ts` draws the mist into `.es-canvas`; until it
+ * does, and wherever WebGL is missing, the CSS glow below drifts in its place.
+ */
+/* The box sits in the components layer, so a caller's utility classes (min-h-*, h-full) win. */
+@layer components {
+  .es {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    min-height: 100%;
+    padding: var(--gutter, 24px);
+    text-align: center;
+    color: var(--wb-ink);
+  }
+  .es[data-size='compact'] {
+    min-height: 0;
+    padding: 32px 16px;
+  }
+}
+.es {
+  --esb-accent: var(--primary, #8b6cff);
+  --esb-glow: 13%;
+}
+.es[data-size='compact'] {
+  --esb-glow: 9%;
+}
+:root.dark .es {
+  --esb-glow: 16%;
+}
+:root.dark .es[data-size='compact'] {
+  --esb-glow: 11%;
+}
+
+.es-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.es-backdrop > .es-canvas,
+.es-backdrop::before,
+.es-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.es-backdrop > .es-canvas {
+  width: 100%;
+  height: 100%;
+}
+.es-backdrop::before {
+  inset: -15%;
+  background:
+    radial-gradient(
+      38% 34% at 40% 42%,
+      color-mix(in oklab, var(--esb-accent) var(--esb-glow), transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      32% 30% at 62% 60%,
+      color-mix(in oklab, var(--esb-accent) calc(var(--esb-glow) * 0.7), transparent),
+      transparent 72%
+    );
+  animation: es-drift 40s ease-in-out infinite alternate;
+}
+.es-backdrop[data-paused='true']::before {
+  animation-play-state: paused;
+}
+.es-backdrop[data-esb-gl='true']::before {
+  display: none;
+}
+/* Paper grain: one static noise tile. */
+.es-backdrop::after {
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.4 -.2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.es[data-size='compact'] .es-backdrop::after {
+  opacity: 0.035;
+}
+@keyframes es-drift {
+  from {
+    transform: translate3d(-3%, -2%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(3%, 2.5%, 0) scale(1.07);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .es-backdrop::before {
+    animation: none;
+  }
+}
+
+.es-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 30rem;
+  min-width: 0;
+}
+.es-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 4px;
+  border-radius: var(--wb-radius);
+  color: var(--wb-accent);
+  background: color-mix(in srgb, var(--wb-accent) 11%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wb-accent) 18%, transparent);
+}
+.es-icon svg {
+  width: 22px;
+  height: 22px;
+}
+.es[data-tone='error'] .es-icon {
+  color: var(--wb-danger);
+  background: color-mix(in srgb, var(--wb-danger) 11%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wb-danger) 18%, transparent);
+}
+.es .es-title {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.es-info {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  color: var(--wb-muted);
+  cursor: help;
+}
+.es-info svg {
+  width: 16px;
+  height: 16px;
+}
+.es-info:hover,
+.es-info:focus-visible {
+  color: var(--wb-ink);
+}
+.es-info:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring, var(--wb-accent));
+  outline-offset: 2px;
+}
+.es-detail {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--wb-muted);
+  overflow-wrap: anywhere;
+}
+.es-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.es[data-size='compact'] .es-body {
+  gap: 6px;
+}
+.es[data-size='compact'] .es-icon {
+  width: 36px;
+  height: 36px;
+}
+.es[data-size='compact'] .es-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.es[data-size='compact'] .es-title {
+  font-size: 0.9375rem;
+}
+.es[data-size='compact'] .es-detail {
+  font-size: 0.8125rem;
+}
+.es[data-size='compact'] .es-actions {
+  margin-top: 4px;
+}

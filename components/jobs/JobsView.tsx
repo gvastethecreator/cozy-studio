@@ -31,6 +31,7 @@ import { withCreditSpendConfirmation } from '../../services/creditSpendConfirmat
 import type { LogEntry } from '../../types';
 import { JobInspectorDetail } from '../JobInspectorDetail';
 import { CozyLoader } from '../CozyMascot';
+import { EmptyState, openStudioView } from '../EmptyState';
 import { QueueReviewBulkBar } from '../QueueReviewBulkBar';
 import { formatDateTime, formatTime, useT } from '../../lib/i18n';
 import {
@@ -308,6 +309,17 @@ export const JobsView: React.FC<JobsViewProps> = ({
     { id: 'failed', label: t('jobs.segment.failed'), count: failedTotal },
     { id: 'done', label: t('jobs.segment.done'), count: doneTotal },
   ];
+  const filtersActive =
+    Boolean(workspaceFilter || providerFilter || searchQuery) || dateWindow !== 'all';
+  const hasNoJobs =
+    !jobHistory.loading && !filtersActive && segmentTabs.every((tab) => tab.count === 0);
+  const otherSegment = segmentTabs.find((tab) => tab.id !== segment && tab.count > 0);
+  const clearFilters = () => {
+    setWorkspaceFilter('');
+    setProviderFilter('');
+    setDateWindow('all');
+    setSearchQuery('');
+  };
 
   const activeSegmentTotal =
     segment === 'failed'
@@ -410,7 +422,13 @@ export const JobsView: React.FC<JobsViewProps> = ({
           ) : null}
 
           {filteredJobs.length === 0 && !jobHistory.loading ? (
-            <JobsEmptyListState segment={segment} createLabel={t('nav.create')} />
+            <JobsEmptyListState
+              segment={segment}
+              hasNoJobs={hasNoJobs}
+              otherSegment={otherSegment}
+              onShowSegment={setSegment}
+              onClearFilters={filtersActive ? clearFilters : undefined}
+            />
           ) : (
             <div className="space-y-3">
               {jobGroups.map(([groupId, group]) => (
@@ -452,6 +470,7 @@ export const JobsView: React.FC<JobsViewProps> = ({
 
       <JobsInspectorPane
         mobileHidden={!showMobileDetail}
+        hasNoJobs={hasNoJobs}
         onBackToList={() => setMobilePane('list')}
         selectedJobId={selectedJobId}
         isLoadingSelectedJob={isLoadingSelectedJob}
@@ -634,14 +653,21 @@ function JobsFilterHeader({
 
 function JobsEmptyListState({
   segment,
-  createLabel,
+  hasNoJobs,
+  otherSegment,
+  onShowSegment,
+  onClearFilters,
 }: {
   segment: JobsSegment;
-  createLabel: string;
+  hasNoJobs: boolean;
+  otherSegment?: { id: JobsSegment; label: string };
+  onShowSegment: (segment: JobsSegment) => void;
+  onClearFilters?: () => void;
 }) {
   const { t } = useT();
-  const heading =
-    segment === 'active'
+  const heading = hasNoJobs
+    ? t('emptyState.jobs.none')
+    : segment === 'active'
       ? t('jobs.empty.active')
       : segment === 'review'
         ? t('jobs.empty.review')
@@ -649,13 +675,34 @@ function JobsEmptyListState({
           ? t('jobs.empty.failed')
           : t('jobs.empty.done');
   return (
-    <div className="py-10 text-center">
-      <Layers width={24} height={24} className="mx-auto mb-2 text-[color:var(--wb-muted)]" />
-      <p className="text-sm font-medium text-[color:var(--wb-ink)]">{heading}</p>
-      <p className="mt-1 text-xs text-[color:var(--wb-muted)]">
-        {t('jobs.empty.hint', { create: createLabel })}
-      </p>
-    </div>
+    <EmptyState
+      size="compact"
+      icon={<Layers />}
+      title={heading}
+      actions={
+        onClearFilters
+          ? [{ label: t('library.clearFilters'), variant: 'ghost', onClick: onClearFilters }]
+          : otherSegment
+            ? [
+                {
+                  label: t('emptyState.jobs.show', { segment: otherSegment.label }),
+                  variant: 'ghost',
+                  onClick: () => onShowSegment(otherSegment.id),
+                },
+              ]
+            : hasNoJobs
+              ? [
+                  {
+                    label: t('library.createImage'),
+                    variant: 'default',
+                    tooltip: t('emptyState.library.createTip'),
+                    className: 'lg:hidden',
+                    onClick: () => openStudioView('recipes'),
+                  },
+                ]
+              : undefined
+      }
+    />
   );
 }
 
@@ -902,6 +949,7 @@ function JobsListRow({
 
 function JobsInspectorPane({
   mobileHidden,
+  hasNoJobs,
   onBackToList,
   selectedJobId,
   isLoadingSelectedJob,
@@ -914,6 +962,7 @@ function JobsInspectorPane({
   onOpenInLibrary,
 }: {
   mobileHidden: boolean;
+  hasNoJobs: boolean;
   onBackToList: () => void;
   selectedJobId: string | null;
   isLoadingSelectedJob: boolean;
@@ -1034,22 +1083,22 @@ function JobsInspectorPane({
         {activeTab === 'log' ? (
           <section aria-label={t('jobs.log.title')} className="space-y-2">
             {visibleLogs.length === 0 ? (
-              <div className="flex min-h-48 flex-col items-center justify-center rounded-[var(--wb-radius)] border border-dashed border-[color:var(--wb-line)] p-8 text-center">
-                <p className="text-sm font-medium text-[color:var(--wb-ink)]">
-                  {isFilteredToSelectedJob ? t('jobs.log.emptyForJob') : t('jobs.log.empty')}
-                </p>
-                {isFilteredToSelectedJob && mergedLogs.length > 0 ? (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    type="button"
-                    onClick={() => setShowAllLogs(true)}
-                    className="mt-2 h-8 px-3 text-xs"
-                  >
-                    {t('jobs.log.showAll', { count: mergedLogs.length })}
-                  </Button>
-                ) : null}
-              </div>
+              <EmptyState
+                size="compact"
+                className="min-h-48 rounded-[var(--wb-radius)]"
+                title={isFilteredToSelectedJob ? t('jobs.log.emptyForJob') : t('jobs.log.empty')}
+                actions={
+                  isFilteredToSelectedJob && mergedLogs.length > 0
+                    ? [
+                        {
+                          label: t('jobs.log.showAll', { count: mergedLogs.length }),
+                          variant: 'ghost',
+                          onClick: () => setShowAllLogs(true),
+                        },
+                      ]
+                    : undefined
+                }
+              />
             ) : (
               <ul className="m-0 list-none divide-y divide-[color:var(--wb-line)] rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] p-0">
                 {visibleLogs.map((entry) => (
@@ -1087,15 +1136,24 @@ function JobsInspectorPane({
             onOpenInLibrary={onOpenInLibrary}
           />
         ) : (
-          <div className="flex min-h-64 flex-col items-center justify-center rounded-[var(--wb-radius)] border border-dashed border-[color:var(--wb-line)] p-8 text-center">
-            <Layers width={26} height={26} className="mb-2 text-[color:var(--wb-muted)]" />
-            <p className="text-sm font-medium text-[color:var(--wb-ink)]">
-              {t('jobs.selectPromptTitle')}
-            </p>
-            <p className="mt-1 max-w-sm text-xs text-[color:var(--wb-muted)]">
-              {t('jobs.selectPromptBody')}
-            </p>
-          </div>
+          <EmptyState
+            className="min-h-[max(16rem,100%)] rounded-[var(--wb-radius)]"
+            icon={<Layers />}
+            title={hasNoJobs ? t('emptyState.jobs.none') : t('jobs.selectPromptTitle')}
+            info={hasNoJobs ? t('emptyState.jobs.noneInfo') : t('jobs.selectPromptBody')}
+            actions={
+              hasNoJobs
+                ? [
+                    {
+                      label: t('library.createImage'),
+                      variant: 'default',
+                      tooltip: t('emptyState.library.createTip'),
+                      onClick: () => openStudioView('recipes'),
+                    },
+                  ]
+                : undefined
+            }
+          />
         )}
       </div>
     </div>

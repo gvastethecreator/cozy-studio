@@ -29,6 +29,7 @@ import {
 } from '../../services/studio-api/outputSources';
 import { StudioApiError } from '../../services/studio-api/http';
 import { FolderPicker } from '../FolderPicker';
+import { EmptyState } from '../EmptyState';
 
 interface SettingsOutputSourcesPanelProps {
   outputSources: ExternalOutputSourcesResponse | null;
@@ -248,9 +249,22 @@ export function SettingsOutputSourcesPanel({
         {outputSources &&
         outputSources.registry.sources.length === 0 &&
         outputSourceCandidates.length === 0 ? (
-          <div className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-(--space-3) text-[length:var(--wbp-label)] font-bold tracking-normal text-[color:var(--wb-dim)]">
-            {t('settings.importSources.none')}
-          </div>
+          <EmptyState
+            size="compact"
+            className="rounded-[var(--wb-radius)]"
+            title={t('settings.importSources.none')}
+            actions={
+              onRefreshOutputSources
+                ? [
+                    {
+                      label: t('emptyState.settings.scanAgain'),
+                      variant: 'secondary',
+                      onClick: () => void onRefreshOutputSources({ probe: true }),
+                    },
+                  ]
+                : undefined
+            }
+          />
         ) : null}
       </div>
       <p className="settings-note mt-(--space-3)">

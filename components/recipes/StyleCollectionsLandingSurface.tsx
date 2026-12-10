@@ -35,6 +35,7 @@ import { USER_STYLE_PACK_ID } from './userStyleRuntimeAdapter';
 import { getStyleCollectionIcon } from './styleNavigationPresentation';
 import { getPackIcon } from './stylePackIcons';
 import { NoStylePacksNotice } from './NoStylePacksNotice';
+import { EmptyState } from '../EmptyState';
 import { StyleNavigationTree } from './StyleNavigationTree';
 import { StyleFilterCombobox } from './StyleFilterCombobox';
 
@@ -59,34 +60,31 @@ function ProjectStylesEmptyCard({ projectStyles }: { projectStyles: WorkspacePro
   const { t } = useT();
   const suggestion = projectStyles.suggestion;
   return (
-    <div
-      data-project-styles-empty
-      className="col-span-full flex max-w-full flex-wrap items-center gap-2 justify-self-start rounded-[var(--wb-radius)] border border-dashed border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3 text-xs text-[color:var(--wb-muted)]"
-    >
-      <span className="min-w-0">
-        {t('projectStyles.emptyTitle', { workspace: projectStyles.workspaceName })}
-        {suggestion ? ` ${t('projectStyles.suggestionHint', { pack: suggestion.packName })}` : ''}
-      </span>
-      {suggestion ? (
-        <Button
-          variant="default"
-          type="button"
-          data-project-styles-suggestion
-          onClick={projectStyles.openEditor}
-          className=" shrink-0 rounded px-3 py-1.5"
-        >
-          {t('projectStyles.suggest', { pack: suggestion.packName })}
-        </Button>
-      ) : null}
-      <Button
-        variant="secondary"
-        type="button"
-        data-project-styles-choose
-        onClick={projectStyles.openEditor}
-        className=" shrink-0 rounded border border-[color:var(--wb-line)] px-3 py-1.5"
-      >
-        {t('projectStyles.choose')}
-      </Button>
+    <div data-project-styles-empty className="col-span-full min-w-0">
+      <EmptyState
+        size="compact"
+        className="rounded-[var(--wb-radius)]"
+        title={t('projectStyles.emptyTitle', { workspace: projectStyles.workspaceName })}
+        info={
+          suggestion ? t('projectStyles.suggestionHint', { pack: suggestion.packName }) : undefined
+        }
+        actions={[
+          ...(suggestion
+            ? [
+                {
+                  label: t('projectStyles.suggest', { pack: suggestion.packName }),
+                  variant: 'default' as const,
+                  onClick: projectStyles.openEditor,
+                },
+              ]
+            : []),
+          {
+            label: t('projectStyles.choose'),
+            variant: suggestion ? 'secondary' : 'default',
+            onClick: projectStyles.openEditor,
+          },
+        ]}
+      />
     </div>
   );
 }
@@ -926,7 +924,7 @@ export function StyleCollectionsLandingSurface({
           )}
           onChange={onNavigateToStyleTab}
         />
-        {STYLE_RUNTIME_PACK_SUMMARIES.length === 0 ? <NoStylePacksNotice /> : null}
+        {STYLE_RUNTIME_PACK_SUMMARIES.length === 0 ? <NoStylePacksNotice compact /> : null}
       </div>
 
       <div

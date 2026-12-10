@@ -4,7 +4,7 @@
 import * as ort from 'onnxruntime-web/webgpu';
 // A relative path, because the package does not export its WASM files.
 import wasmUrl from '../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm?url';
-import { PARALLAX_DEPTH_MODEL } from '../../../packages/shared/src/parallax';
+import { DEPTH_MODEL } from '../../../packages/shared/src/depthModel';
 
 export type DepthWorkerRequest = {
   id: number;
@@ -54,7 +54,7 @@ async function createSession(modelUrl: string) {
 }
 
 function toInputTensor(rgba: Uint8ClampedArray, size: number) {
-  const { mean, std } = PARALLAX_DEPTH_MODEL;
+  const { mean, std } = DEPTH_MODEL;
   const plane = size * size;
   const data = new Float32Array(3 * plane);
   for (let pixel = 0; pixel < plane; pixel += 1) {
@@ -69,7 +69,7 @@ function toInputTensor(rgba: Uint8ClampedArray, size: number) {
 self.onmessage = async (event: MessageEvent<DepthWorkerRequest>) => {
   const { id, modelUrl, rgba, width, height } = event.data;
   try {
-    const size = PARALLAX_DEPTH_MODEL.inputSize;
+    const size = DEPTH_MODEL.inputSize;
     if (width !== size || height !== size) throw new Error('Depth input has the wrong size.');
     session ??= createSession(modelUrl);
     let ready: Awaited<typeof session>;
@@ -81,9 +81,9 @@ self.onmessage = async (event: MessageEvent<DepthWorkerRequest>) => {
     }
     const started = performance.now();
     const outputs = await ready.session.run({
-      [PARALLAX_DEPTH_MODEL.inputName]: toInputTensor(rgba, size),
+      [DEPTH_MODEL.inputName]: toInputTensor(rgba, size),
     });
-    const output = outputs[PARALLAX_DEPTH_MODEL.outputName];
+    const output = outputs[DEPTH_MODEL.outputName];
     const values = new Float32Array((await output.getData()) as Float32Array);
     const response: DepthWorkerResponse = {
       id,

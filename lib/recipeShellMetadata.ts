@@ -8,6 +8,7 @@ const RECIPE_SHELL_TITLES: Record<RegisteredRecipeId, string> = {
   remaster: 'Remaster',
   'visual-perception': 'Visual Perception',
   parallax: 'Parallax 2.5D',
+  relight: 'Relight',
   spritesheet: 'Sprite Sheet',
   'sprite-atlas': 'Sprite Atlas',
   cinematic: 'Cinematic Storyboard',
@@ -21,6 +22,7 @@ export const RECIPE_PROMPT_PLACEHOLDERS: Partial<Record<RegisteredRecipeId, stri
   remaster: 'Describe what to restore or change in the source image…',
   'visual-perception':
     'Optional focus note (e.g. "only the glass bottles", "remove foreground fence")…',
+  relight: 'Optional note for the new light (e.g. "keep the lamp glow on the left")…',
   character: 'Describe the character, identity, and details for the reference sheet…',
   spritesheet: 'Describe the character and action for the sprite sheet…',
   camera: 'Describe the scene and details to preserve in this camera view…',

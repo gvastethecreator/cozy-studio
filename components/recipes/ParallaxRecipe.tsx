@@ -1,56 +1,46 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   IconDownload as DownloadIcon,
-  IconFolderFilled as FolderIcon,
   IconMovie as MovieIcon,
   IconRulerMeasure as DepthIcon,
   IconSparkles as SparklesIcon,
-  IconTrash as TrashIcon,
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/Slider';
 import { Toggle, ToggleGroup } from '@/components/ui/toggle';
 import type { GenerationProviderId } from '../../packages/shared/src';
 import { GOOGLE_NANO_BANANA_3_MODEL } from '../../packages/shared/src/googleImageContract';
+import { DEPTH_MODEL } from '../../packages/shared/src/depthModel';
 import {
-  PARALLAX_DEPTH_MODEL,
   PARALLAX_MAX_LAYERS,
   PARALLAX_MIN_LAYERS,
   buildParallaxDepthPrompt,
   buildParallaxFillPrompt,
   countParallaxCalls,
-  type ParallaxDepthModelStatus,
 } from '../../packages/shared/src/parallax';
 import type { ImageGenerationConfig } from '../../types';
 import { useRecipeContextRegistration } from '../../hooks/useRecipeContextRegistration';
 import { useT } from '../../lib/i18n';
 import { providerBrandChipLabel } from '../../lib/providerBrand';
-import {
-  cancelParallaxDepthModelDownload,
-  downloadParallaxDepthModel,
-  getParallaxDepthModel,
-  removeParallaxDepthModel,
-  setParallaxDepthModelFolder,
-} from '../../services/studio-api/parallax';
-import { pickFolder } from '../../services/studio-api/system';
 import { CozyLoader as Loader } from '../CozyMascot';
 import { RecipeLayout } from './RecipeLayout';
 import { RecipePrimaryAction } from './RecipeWorkbenchContext';
 import { RecipeWorkbenchContext } from './recipeWorkbenchContextState';
-import { registerParallaxMessages } from './parallax/i18n/register';
+import { DepthModelPanel, useDepthModelStatus } from './depth/DepthModelPanel';
+import { closestAspectRatio, depthFromRgba, type DepthField } from './depth/depthField';
 import {
   depthToRgba,
   estimateLocalDepth,
   loadRgba,
   rgbaToPngDataUrl,
   type RgbaImage,
-} from './parallax/parallaxImage';
+} from './depth/depthImage';
+import { registerDepthMessages } from './depth/i18n/register';
+import { registerParallaxMessages } from './parallax/i18n/register';
 import {
   applyAlpha,
   assignLayers,
-  closestAspectRatio,
   compositeFill,
-  depthFromRgba,
   featherMask,
   layerAndFrontMask,
   maskToRgba,
@@ -58,7 +48,6 @@ import {
   paintHole,
   plateHoleMask,
   suggestDepthThresholds,
-  type DepthField,
   type ParallaxIntensity,
 } from './parallax/parallaxLayers';
 import {
@@ -69,6 +58,7 @@ import {
   type ParallaxMotion,
 } from './parallax/parallaxRender';
 import { ParallaxStage, type ParallaxView } from './parallax/ParallaxStage';
+import { Note, Segments, StepHeading, errorText } from './workflowControls';
 
 interface ParallaxRecipeProps {
   workspaceId?: string;
@@ -90,81 +80,10 @@ const INTENSITIES: readonly ParallaxIntensity[] = ['subtle', 'medium', 'strong']
 const VIEWS: readonly ParallaxView[] = ['preview', 'layers', 'depth'];
 const FILL_PROVIDERS: readonly GenerationProviderId[] = ['google', 'chatgpt', 'dry_run'];
 
-function StepHeading({ index, children }: { index: number; children: React.ReactNode }) {
-  return (
-    <h4 className="flex items-center gap-1.5">
-      <span
-        aria-hidden="true"
-        className="inline-flex size-4 items-center justify-center rounded-full bg-[color:var(--wb-well)] font-mono text-[10px] text-[color:var(--wb-muted)]"
-      >
-        {index}
-      </span>
-      {children}
-    </h4>
-  );
-}
-
-function Segments<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: readonly { value: T; label: string }[];
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div className="create-option-row">
-      <span className="create-option-label">{label}</span>
-      <ToggleGroup
-        aria-label={label}
-        size="sm"
-        required
-        value={[value]}
-        onValueChange={(next: string[]) => {
-          if (next[0]) onChange(next[0] as T);
-        }}
-        className="create-option-segments"
-      >
-        {options.map((item) => (
-          <Toggle key={item.value} value={item.value} className="h-7 min-w-0 px-2 text-xs">
-            {item.label}
-          </Toggle>
-        ))}
-      </ToggleGroup>
-    </div>
-  );
-}
-
-function Note({
-  tone = 'muted',
-  children,
-}: {
-  tone?: 'muted' | 'warn';
-  children: React.ReactNode;
-}) {
-  return (
-    <p
-      role={tone === 'warn' ? 'status' : undefined}
-      className={`text-[11px] leading-snug ${
-        tone === 'warn' ? 'text-[color:var(--wb-warning)]' : 'text-[color:var(--wb-muted)]'
-      }`}
-    >
-      {children}
-    </p>
-  );
-}
-
 function layerName(t: Translate, index: number, count: number) {
   if (index === 0) return t('parallax.layers.name.back');
   if (index === count - 1) return t('parallax.layers.name.front');
   return t('parallax.layers.name.middle', { index });
-}
-
-function errorText(error: unknown) {
-  return error instanceof Error ? error.message : String(error);
 }
 
 /** One masked edit or depth call through the normal job pipeline; returns the first image. */
@@ -211,129 +130,6 @@ async function runParallaxCall(input: {
   return loadRgba(image.src, { width: input.image.width, height: input.image.height });
 }
 
-function DepthModelPanel({
-  status,
-  statusError,
-  busy,
-  onRefresh,
-  t,
-  formatBytes,
-}: {
-  status: ParallaxDepthModelStatus | null;
-  statusError: string | null;
-  busy: boolean;
-  onRefresh: (next?: ParallaxDepthModelStatus) => void;
-  t: Translate;
-  formatBytes: (bytes: number) => string;
-}) {
-  const [error, setError] = useState<string | null>(null);
-  const run = (action: () => Promise<ParallaxDepthModelStatus | void>) => {
-    setError(null);
-    void action()
-      .then((next) => onRefresh(next ?? undefined))
-      .catch((reason: unknown) => setError(errorText(reason)));
-  };
-  if (!status) {
-    return statusError ? (
-      <Note tone="warn">{t('parallax.depth.statusError', { message: statusError })}</Note>
-    ) : null;
-  }
-  const size = formatBytes(status.model.size);
-  const percent = Math.floor((status.bytesDone / Math.max(1, status.model.size)) * 100);
-  return (
-    <div className="grid gap-1.5">
-      <Note>
-        {status.state === 'ready'
-          ? t('parallax.depth.modelReady', { model: status.model.label })
-          : status.state === 'downloading'
-            ? t('parallax.depth.modelDownloading', { model: status.model.label, percent })
-            : t('parallax.depth.modelMissing', { model: status.model.label, size })}
-      </Note>
-      {status.state === 'failed' && status.error ? (
-        <Note tone="warn">
-          {t('parallax.depth.modelFailed', { message: status.error.message })}
-        </Note>
-      ) : null}
-      <Note>{t('parallax.depth.license', { license: status.model.license })}</Note>
-      <p
-        className="truncate font-mono text-[10px] text-[color:var(--wb-muted)]"
-        title={status.folder}
-      >
-        {t('parallax.depth.folder', { folder: status.folder })}
-      </p>
-      <div className="flex flex-wrap gap-1.5">
-        {status.state === 'downloading' ? (
-          <Button
-            type="button"
-            size="xs"
-            variant="secondary"
-            onClick={() => run(cancelParallaxDepthModelDownload)}
-          >
-            {t('parallax.depth.cancel')}
-          </Button>
-        ) : status.state !== 'ready' ? (
-          <Button
-            type="button"
-            size="xs"
-            variant="secondary"
-            disabled={busy}
-            onClick={() => run(downloadParallaxDepthModel)}
-          >
-            <DownloadIcon width={13} height={13} aria-hidden="true" />
-            {t('parallax.depth.download', { size })}
-          </Button>
-        ) : null}
-        {status.state !== 'downloading' ? (
-          <Button
-            type="button"
-            size="xs"
-            variant="ghost"
-            disabled={busy}
-            onClick={() =>
-              run(async () => {
-                const picked = await pickFolder({
-                  purpose: 'studio-data',
-                  title: t('parallax.depth.changeFolder'),
-                  initialPath: status.folder,
-                });
-                if ('unavailable' in picked) throw new Error(picked.reason);
-                return 'path' in picked ? setParallaxDepthModelFolder(picked.path) : undefined;
-              })
-            }
-          >
-            <FolderIcon width={13} height={13} aria-hidden="true" />
-            {t('parallax.depth.changeFolder')}
-          </Button>
-        ) : null}
-        {status.state !== 'downloading' && status.folder !== status.defaultFolder ? (
-          <Button
-            type="button"
-            size="xs"
-            variant="ghost"
-            disabled={busy}
-            onClick={() => run(() => setParallaxDepthModelFolder(null))}
-          >
-            {t('parallax.depth.defaultFolder')}
-          </Button>
-        ) : null}
-        {status.state === 'ready' ? (
-          <Button
-            type="button"
-            size="xs"
-            variant="ghost"
-            disabled={busy}
-            onClick={() => run(removeParallaxDepthModel)}
-          >
-            <TrashIcon width={13} height={13} aria-hidden="true" />
-            {t('parallax.depth.remove')}
-          </Button>
-        ) : null}
-      </div>
-      {error ? <Note tone="warn">{error}</Note> : null}
-    </div>
-  );
-}
-
 export const ParallaxRecipe: React.FC<ParallaxRecipeProps> = ({
   workspaceId,
   config,
@@ -341,13 +137,12 @@ export const ParallaxRecipe: React.FC<ParallaxRecipeProps> = ({
   isGenerating,
   activeProviderId = 'google',
 }) => {
-  const { t, formatBytes } = useT();
+  const { t } = useT();
   const providerBlock = useContext(RecipeWorkbenchContext).generateBlock ?? null;
   const [messagesReady, setMessagesReady] = useState(false);
   const [source, setSource] = useState<RgbaImage | null>(null);
   const [depth, setDepth] = useState<DepthResult | null>(null);
-  const [modelStatus, setModelStatus] = useState<ParallaxDepthModelStatus | null>(null);
-  const [statusError, setStatusError] = useState<string | null>(null);
+  const depthModel = useDepthModelStatus();
   const [layerCount, setLayerCount] = useState(3);
   const [thresholds, setThresholds] = useState<number[]>([1 / 3, 2 / 3]);
   const [focusLayer, setFocusLayer] = useState(1);
@@ -365,7 +160,7 @@ export const ParallaxRecipe: React.FC<ParallaxRecipeProps> = ({
 
   useEffect(() => {
     let cancelled = false;
-    void registerParallaxMessages().finally(() => {
+    void Promise.all([registerParallaxMessages(), registerDepthMessages()]).finally(() => {
       if (!cancelled) setMessagesReady(true);
     });
     return () => {
@@ -396,26 +191,6 @@ export const ParallaxRecipe: React.FC<ParallaxRecipeProps> = ({
       cancelled = true;
     };
   }, [sourceSrc]);
-
-  const refreshStatus = useCallback((next?: ParallaxDepthModelStatus) => {
-    if (next) {
-      setModelStatus(next);
-      return;
-    }
-    getParallaxDepthModel()
-      .then((status) => {
-        setModelStatus(status);
-        setStatusError(null);
-      })
-      .catch((reason: unknown) => setStatusError(errorText(reason)));
-  }, []);
-
-  useEffect(() => refreshStatus(), [refreshStatus]);
-  useEffect(() => {
-    if (modelStatus?.state !== 'downloading') return;
-    const timer = window.setInterval(() => refreshStatus(), 1000);
-    return () => window.clearInterval(timer);
-  }, [modelStatus?.state, refreshStatus]);
 
   // Nano Banana 3 is the Google model that honours a hard mask; set it once, like Perception does.
   const isNb3 = config.googleImageModel === GOOGLE_NANO_BANANA_3_MODEL;
@@ -477,13 +252,13 @@ export const ParallaxRecipe: React.FC<ParallaxRecipeProps> = ({
     if (!source) return;
     setBusy('depth');
     setError(null);
-    setProgress(t('parallax.depth.running'));
+    setProgress(t('depth.running'));
     try {
       const result = await estimateLocalDepth(source);
       applyDepth(
         result.field,
         'local',
-        t('parallax.depth.done', {
+        t('depth.done', {
           backend: result.backend === 'webgpu' ? 'WebGPU' : 'WASM',
           ms: result.ms,
         }),
@@ -509,7 +284,7 @@ export const ParallaxRecipe: React.FC<ParallaxRecipeProps> = ({
     abortRef.current = controller;
     setBusy('depth');
     setError(null);
-    setProgress(t('parallax.depth.running'));
+    setProgress(t('depth.running'));
     try {
       const image = await runParallaxCall({
         config,
@@ -619,7 +394,7 @@ export const ParallaxRecipe: React.FC<ParallaxRecipeProps> = ({
   }, [focusLayer, intensity, layerCount, layers, motion, sourceName, t]);
 
   const anyBusy = Boolean(busy) || isGenerating;
-  const modelReady = modelStatus?.state === 'ready';
+  const modelReady = depthModel.ready;
   const providerLabel = providerBrandChipLabel(activeProviderId);
   const callCount = countParallaxCalls({ layers: layerCount, depthSource: 'local' });
   const fillDisabled = anyBusy || !labels || !canCallProvider;
@@ -667,12 +442,10 @@ export const ParallaxRecipe: React.FC<ParallaxRecipeProps> = ({
       <section className="create-option-group" aria-label={t('parallax.step.depth')}>
         <StepHeading index={2}>{t('parallax.step.depth')}</StepHeading>
         <DepthModelPanel
-          status={modelStatus}
-          statusError={statusError}
+          status={depthModel.status}
+          statusError={depthModel.statusError}
           busy={anyBusy}
-          onRefresh={refreshStatus}
-          t={t}
-          formatBytes={formatBytes}
+          onRefresh={depthModel.refresh}
         />
         <div className="grid gap-1.5">
           <Button
@@ -681,10 +454,11 @@ export const ParallaxRecipe: React.FC<ParallaxRecipeProps> = ({
             variant={modelReady ? 'default' : 'secondary'}
             disabled={anyBusy || !source || !modelReady}
             onClick={() => void estimateLocal()}
+            data-tooltip={t('depth.run.localHint')}
             className="w-full"
           >
             <DepthIcon width={13} height={13} aria-hidden="true" />
-            {t('parallax.depth.runLocal')}
+            {t('depth.run.local')}
           </Button>
           {!modelReady ? (
             <>
@@ -868,7 +642,7 @@ export const ParallaxRecipe: React.FC<ParallaxRecipeProps> = ({
           </ToggleGroup>
           {busy === 'depth' ? <Loader size={14} className="animate-spin" /> : null}
           <span className="ml-auto truncate text-[11px] text-[color:var(--wb-muted)]">
-            {PARALLAX_DEPTH_MODEL.label}
+            {DEPTH_MODEL.label}
           </span>
         </div>
         <div className="min-h-0 flex-1">

@@ -85,7 +85,7 @@ function ConnectedGenerationToolbar({
           : activeRecipe
       }
       mode={
-        ['animation-sequence', 'sprite-atlas', 'character-lab', 'parallax'].includes(
+        ['animation-sequence', 'sprite-atlas', 'character-lab', 'parallax', 'relight'].includes(
           activeRecipe ?? '',
         )
           ? 'context-only'

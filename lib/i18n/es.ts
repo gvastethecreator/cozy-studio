@@ -1302,6 +1302,7 @@ export const es: Dictionary = {
     'Extrae máscaras, profundidad y mapas de superficie de una imagen.',
   'onboarding.workflows.desc.parallax':
     'Separa una imagen en capas de profundidad y previsualiza el movimiento 2.5D.',
+  'onboarding.workflows.desc.relight': 'Coloca una luz principal y reilumina una imagen.',
   'onboarding.workflows.desc.character-lab': 'Poses, sprites, escenas y variantes de un personaje.',
   'onboarding.workflows.desc.character-sheet':
     'Crea una hoja de referencia coherente de un personaje.',

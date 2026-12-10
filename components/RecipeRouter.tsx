@@ -21,6 +21,7 @@ import {
   RemasterRecipe,
   VisualPerceptionRecipe,
   ParallaxRecipe,
+  RelightRecipe,
   SpriteAtlasRecipe,
   SpritesheetRecipe,
   StylesRecipe,
@@ -132,6 +133,16 @@ function ActiveRecipePanel({
           workspaceId={workspaceId}
           config={generationConfig}
           updateConfig={updateGenerationConfig}
+          isGenerating={isGenerating}
+          activeProviderId={activeProviderId}
+        />
+      );
+    case 'relight':
+      return (
+        <RelightRecipe
+          config={generationConfig}
+          updateConfig={updateGenerationConfig}
+          onGenerate={handleGenerate}
           isGenerating={isGenerating}
           activeProviderId={activeProviderId}
         />

@@ -1,6 +1,6 @@
 // Draws and exports the Parallax result. Browser only; spends no provider usage.
 import { downloadBlob } from '../../../utils/fileUtils';
-import { rgbaToCanvas, rgbaToPngBlob, type RgbaImage } from './parallaxImage';
+import { rgbaToCanvas, rgbaToPngBlob, type RgbaImage } from '../depth/depthImage';
 import { coverScale, layerOffsets, type ParallaxIntensity } from './parallaxLayers';
 
 export type ParallaxMotion = 'orbit' | 'sway' | 'pointer';

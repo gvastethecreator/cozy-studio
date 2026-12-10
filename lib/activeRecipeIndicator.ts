@@ -46,6 +46,13 @@ const ACTIVE_RECIPE_INDICATORS: Record<RegisteredRecipeId, ActiveRecipeIndicator
     toneClassName: 'border-sky-400/2 bg-sky-500/10 text-sky-100',
     dotClassName: 'bg-sky-300',
   },
+  relight: {
+    id: 'relight',
+    title: 'Relight',
+    summary: 'Key light',
+    toneClassName: 'border-amber-400/2 bg-amber-500/10 text-amber-100',
+    dotClassName: 'bg-amber-300',
+  },
   spritesheet: {
     id: 'spritesheet',
     title: 'Sprite Sheet',

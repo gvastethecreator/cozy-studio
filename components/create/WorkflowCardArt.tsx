@@ -5,6 +5,7 @@ import defaultArt from '../../assets/workflow-cards/default.webp';
 import remasterArt from '../../assets/workflow-cards/remaster.webp';
 import visualPerceptionArt from '../../assets/workflow-cards/visual-perception.webp';
 import parallaxArt from '../../assets/workflow-cards/parallax.webp';
+import relightArt from '../../assets/workflow-cards/relight.webp';
 import characterPosesArt from '../../assets/workflow-cards/character-poses.webp';
 import characterSpritesArt from '../../assets/workflow-cards/character-sprites.webp';
 import characterScenesArt from '../../assets/workflow-cards/character-scenes.webp';
@@ -29,6 +30,10 @@ const WORKFLOW_CARDS: Record<PreferredWorkflow, { description: string; image: st
   parallax: {
     description: 'Split an image into depth layers and preview the 2.5D motion.',
     image: parallaxArt,
+  },
+  relight: {
+    description: 'Place one key light and relight an image, with a live local preview.',
+    image: relightArt,
   },
   'character-poses': {
     description: 'Explore poses and expressions with the same identity.',

@@ -46,7 +46,16 @@ export const WORKFLOW_MODULES = [
       'Split an image into depth layers cut from its own pixels, fill the hidden background and preview the motion.',
     recipeIds: ['parallax'],
     workflows: ['parallax'],
-    apiPrefixes: ['/api/parallax'],
+    apiPrefixes: [],
+  },
+  {
+    id: 'relight',
+    title: 'Relight',
+    description:
+      'Place one key light, preview it locally and relight the image without changing its subject or framing.',
+    recipeIds: ['relight'],
+    workflows: ['relight'],
+    apiPrefixes: [],
   },
   {
     id: 'character-lab',

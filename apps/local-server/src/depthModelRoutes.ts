@@ -1,9 +1,9 @@
 import { Hono } from 'hono';
-import type { ParallaxDepthModelFolderRequest } from '../../../packages/shared/src/parallax';
-import { ParallaxDepthModelError, type ParallaxDepthModelService } from './parallaxDepthModel';
+import type { DepthModelFolderRequest } from '../../../packages/shared/src/depthModel';
+import { DepthModelError, type DepthModelService } from './depthModel';
 
 function errorBody(error: unknown) {
-  if (error instanceof ParallaxDepthModelError)
+  if (error instanceof DepthModelError)
     return { body: { error: error.message, code: error.code }, status: 400 as const };
   return {
     body: { error: 'The depth model request failed.', code: 'failed' },
@@ -11,16 +11,16 @@ function errorBody(error: unknown) {
   };
 }
 
-/** `/api/parallax`: the Parallax workflow's local depth model. Downloads only on a user click. */
-export function createParallaxRoutes({ depthModel }: { depthModel: ParallaxDepthModelService }) {
+/** `/api/depth-model`: the shared local depth model. Downloads only on a user click. */
+export function createDepthModelRoutes({ depthModel }: { depthModel: DepthModelService }) {
   const routes = new Hono();
 
-  routes.get('/depth-model', async (c) => c.json(await depthModel.status()));
+  routes.get('/', async (c) => c.json(await depthModel.status()));
 
-  routes.put('/depth-model/folder', async (c) => {
-    let body: ParallaxDepthModelFolderRequest;
+  routes.put('/folder', async (c) => {
+    let body: DepthModelFolderRequest;
     try {
-      body = await c.req.json<ParallaxDepthModelFolderRequest>();
+      body = await c.req.json<DepthModelFolderRequest>();
     } catch {
       return c.json({ error: 'Invalid request body', code: 'invalid_json' }, 400);
     }
@@ -34,7 +34,7 @@ export function createParallaxRoutes({ depthModel }: { depthModel: ParallaxDepth
     }
   });
 
-  routes.post('/depth-model/download', async (c) => {
+  routes.post('/download', async (c) => {
     try {
       return c.json(await depthModel.startDownload(), 202);
     } catch (error) {
@@ -43,9 +43,9 @@ export function createParallaxRoutes({ depthModel }: { depthModel: ParallaxDepth
     }
   });
 
-  routes.post('/depth-model/cancel', async (c) => c.json(await depthModel.cancelDownload()));
+  routes.post('/cancel', async (c) => c.json(await depthModel.cancelDownload()));
 
-  routes.delete('/depth-model', async (c) => {
+  routes.delete('/', async (c) => {
     try {
       return c.json(await depthModel.removeModel());
     } catch (error) {
@@ -54,7 +54,7 @@ export function createParallaxRoutes({ depthModel }: { depthModel: ParallaxDepth
     }
   });
 
-  routes.get('/depth-model/file', async (c) => {
+  routes.get('/file', async (c) => {
     const file = await depthModel.readVerifiedModelPath();
     if (!file)
       return c.json(

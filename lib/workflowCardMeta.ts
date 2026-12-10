@@ -5,6 +5,7 @@ export const WORKFLOW_CARD_DESCRIPTIONS: Record<PreferredWorkflow, string> = {
   remaster: 'Restore detail and refine an existing image.',
   'visual-perception': 'Extract pixel-aligned 3D normals, metric depth, masks, and G-buffer maps.',
   parallax: 'Split an image into depth layers and preview the 2.5D motion.',
+  relight: 'Place one key light and relight an image, with a live local preview.',
   'character-poses': 'Explore poses and expressions with the same identity.',
   'character-sprites': 'Build a sprite action with a chosen frame count.',
   'character-scenes': 'Place your character in a new environment.',

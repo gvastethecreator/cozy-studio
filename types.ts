@@ -45,6 +45,7 @@ export type RecipeId =
   | 'remaster'
   | 'visual-perception'
   | 'parallax'
+  | 'relight'
   | 'sprite-atlas'
   | 'spritesheet'
   | 'cinematic'

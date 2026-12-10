@@ -177,8 +177,8 @@ import { createSpriteAtlasRunParticipant } from './spriteAtlasRunReconciler';
 import { createAnimationSequenceRoutes } from './animationSequenceRoutes';
 import { createAnimationSequenceService } from './animationSequenceService';
 import { createAnimationSequenceRunParticipant } from './animationSequenceRunReconciler';
-import { createParallaxDepthModelService } from './parallaxDepthModel';
-import { createParallaxRoutes } from './parallaxRoutes';
+import { createDepthModelService } from './depthModel';
+import { createDepthModelRoutes } from './depthModelRoutes';
 import { createWorkflowRunReconciler } from './workflowRunReconciler';
 import { createStudioReadinessLifecycle } from './studioReadinessLifecycle';
 import { createSqliteUserStyleStore } from './sqliteUserStyles';
@@ -836,9 +836,9 @@ export async function createStudioApp(
   );
 
   app.route(
-    '/api/parallax',
-    createParallaxRoutes({
-      depthModel: createParallaxDepthModelService({
+    '/api/depth-model',
+    createDepthModelRoutes({
+      depthModel: createDepthModelService({
         readLibraryDir: workflowServiceOptions.readLibraryDir,
         logger: appLogger,
       }),

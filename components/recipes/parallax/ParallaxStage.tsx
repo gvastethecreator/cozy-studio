@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import type { RgbaImage } from './parallaxImage';
-import { rgbaToPngDataUrl } from './parallaxImage';
+import type { RgbaImage } from '../depth/depthImage';
+import { rgbaToPngDataUrl } from '../depth/depthImage';
 import type { ParallaxIntensity } from './parallaxLayers';
 import {
   cameraAt,

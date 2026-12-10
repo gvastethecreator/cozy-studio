@@ -32,19 +32,20 @@ The product calls these Workflows. The MCP tool and field names remain `studio_r
 
 `studio_recipes` is the source of truth. This map helps you choose search words.
 
-| Intent                                                 | Workflow `id`                                                                                                                          |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Restore or reinterpret a reference image               | `remaster`                                                                                                                             |
-| Character reference sheet                              | `character`                                                                                                                            |
-| Character poses, sprites, scenes, variants, transforms | `character-lab`, or an alias: `character-poses`, `character-sprites`, `character-scenes`, `character-variants`, `character-transforms` |
-| Another camera view of an image                        | `camera`                                                                                                                               |
-| Storyboard grid                                        | `cinematic`                                                                                                                            |
-| Neighboring storyboard frames                          | `timeline`                                                                                                                             |
-| One sprite-sheet image                                 | `spritesheet`                                                                                                                          |
-| Apply style presets, or make style cards               | `styles`; to apply presets, pass the `styles` input                                                                                    |
-| Frame animation with GIF export                        | `animation-sequence` (UI only)                                                                                                         |
-| Runtime sprite atlas                                   | `sprite-atlas` (UI only)                                                                                                               |
-| 2.5D parallax layers and motion                        | `parallax` (UI only)                                                                                                                   |
+| Intent                                                 | Workflow `id`                                                                                                                              |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Restore or reinterpret a reference image               | `remaster`                                                                                                                                 |
+| Character reference sheet                              | `character`                                                                                                                                |
+| Character poses, sprites, scenes, variants, transforms | `character-lab`, or an alias: `character-poses`, `character-sprites`, `character-scenes`, `character-variants`, `character-transforms`     |
+| Another camera view of an image                        | `camera`                                                                                                                                   |
+| Storyboard grid                                        | `cinematic`                                                                                                                                |
+| Neighboring storyboard frames                          | `timeline`                                                                                                                                 |
+| One sprite-sheet image                                 | `spritesheet`                                                                                                                              |
+| Apply style presets, or make style cards               | `styles`; to apply presets, pass the `styles` input                                                                                        |
+| Frame animation with GIF export                        | `animation-sequence` (UI only)                                                                                                             |
+| Runtime sprite atlas                                   | `sprite-atlas` (UI only)                                                                                                                   |
+| 2.5D parallax layers and motion                        | `parallax` (UI only)                                                                                                                       |
+| Relight one image with a new key light                 | `relight` with one base `referenceIds` image; set `recipeParams.preset`, or `lightX`, `lightY`, `behind`, `color`, `softness`, `intensity` |
 
 ## UI-only work
 

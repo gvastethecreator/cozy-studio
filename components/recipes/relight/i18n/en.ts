@@ -1,0 +1,63 @@
+// English texts for the Relight workflow. es.ts must have every key.
+export const relightEn = {
+  'relight.editor': 'Relight',
+  'relight.step.light': 'Light',
+  'relight.step.shape': 'Shape',
+  'relight.step.shapeHint':
+    'Optional. With depth, the preview and the light guide follow the shapes in the image. Without it, the image is treated as flat.',
+  'relight.step.output': 'Output',
+  'relight.source.none': 'Attach one image in the composer.',
+  'relight.preset.label': 'Preset',
+  'relight.preset.golden-hour': 'Golden hour',
+  'relight.preset.studio-soft': 'Softbox',
+  'relight.preset.overcast': 'Overcast',
+  'relight.preset.neon': 'Neon',
+  'relight.preset.candle': 'Candle',
+  'relight.preset.moonlight': 'Moonlight',
+  'relight.preset.rim': 'Rim',
+  'relight.preset.custom': 'Custom',
+  'relight.pad.label': 'Light position',
+  'relight.pad.hint':
+    'Drag the light, here or on the image. The center is straight in front. Arrow keys move it.',
+  'relight.pad.value': 'Left to right {x}, below to above {y}',
+  'relight.behind': 'Backlight',
+  'relight.behind.hint': 'Puts the light behind the subject, for a bright rim.',
+  'relight.color': 'Color',
+  'relight.softness.label': 'Shadows',
+  'relight.softness.hard': 'Hard',
+  'relight.softness.soft': 'Soft',
+  'relight.intensity.label': 'Strength',
+  'relight.intensity.low': 'Low',
+  'relight.intensity.medium': 'Medium',
+  'relight.intensity.high': 'High',
+  'relight.variants': 'Variants',
+  'relight.variants.hint': 'Each variant is one image call.',
+  'relight.guide': 'Light guide',
+  'relight.guide.hint':
+    'Sends the local preview as a second image, so the model follows its light direction. It adds no calls.',
+  'relight.provider.google': 'Nano Banana 3',
+  'relight.provider.googleHint': 'Recommended: it keeps the subject and framing best.',
+  'relight.provider.googleSet': 'Use Nano Banana 3',
+  'relight.provider.chatgpt': 'ChatGPT',
+  'relight.provider.experimental': 'Experimental',
+  'relight.provider.chatgptHint':
+    'ChatGPT can redraw details or shift the framing. Compare with the original before you keep it.',
+  'relight.provider.dryRun': 'Dry run · no provider call',
+  'relight.provider.unsupported': 'Choose Google, ChatGPT or Dry run to relight.',
+  'relight.action': {
+    one: 'Relight · {count} call',
+    other: 'Relight · {count} calls',
+  },
+  'relight.action.hint': {
+    one: 'Spends {count} image call on {provider}. The preview is local and free.',
+    other: 'Spends {count} image calls on {provider}. The preview is local and free.',
+  },
+  'relight.view.preview': 'Preview',
+  'relight.view.original': 'Original',
+  'relight.view.depth': 'Depth',
+  'relight.view.empty': 'Attach an image to preview the light.',
+  'relight.queued': 'Sent. The results open in Results and stay in your Library.',
+  'relight.error': 'Relight: {message}',
+} as const;
+
+export type RelightMessages = typeof relightEn;

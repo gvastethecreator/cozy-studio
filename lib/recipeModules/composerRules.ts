@@ -21,6 +21,8 @@ export const RECIPE_REFERENCE_RULES: Partial<Record<RegisteredRecipeId, RecipeRe
   'character-lab': sequenceReferenceRules,
   'visual-perception': sequenceReferenceRules,
   parallax: { maxReferences: 1 },
+  // The source plus the optional local light guide.
+  relight: { maxReferences: 2 },
   timeline: sequenceReferenceRules,
   styles: stylesReferenceRules,
 };

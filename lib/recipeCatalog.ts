@@ -119,6 +119,14 @@ const RECIPE_CARD_METADATA: Record<RegisteredRecipeId, RecipeCatalogCardMetadata
     accentColor: 'cyan',
     cardImageKey: 'parallax',
   },
+  relight: {
+    id: 'relight',
+    subtitle: 'Key light · Preview',
+    tag: 'Light',
+    buttonText: 'Open Relight',
+    accentColor: 'amber',
+    cardImageKey: 'relight',
+  },
   camera: {
     id: 'camera',
     subtitle: 'Camera Guidance',

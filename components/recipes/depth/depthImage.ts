@@ -1,11 +1,11 @@
-// Canvas helpers for the Parallax workflow. Browser only.
-import { PARALLAX_DEPTH_MODEL } from '../../../packages/shared/src/parallax';
-import { parallaxDepthModelFileUrl } from '../../../services/studio-api/parallax';
+// Canvas helpers for the depth workflows (Parallax, Relight). Browser only.
+import { DEPTH_MODEL } from '../../../packages/shared/src/depthModel';
+import { depthModelFileUrl } from '../../../services/studio-api/depthModel';
 import type { DepthWorkerRequest, DepthWorkerResponse } from './depthWorker';
-import { normalizeDepth, resampleDepth, type DepthField } from './parallaxLayers';
+import { normalizeDepth, resampleDepth, type DepthField } from './depthField';
 
 /** Longest side the workflow cuts and fills at. Larger sources are scaled down once. */
-export const PARALLAX_WORKING_MAX_SIDE = 2048;
+export const DEPTH_WORKING_MAX_SIDE = 2048;
 
 export interface RgbaImage {
   width: number;
@@ -44,7 +44,7 @@ export async function loadRgba(
   let width = size?.width ?? naturalWidth;
   let height = size?.height ?? naturalHeight;
   if (!size) {
-    const scale = Math.min(1, PARALLAX_WORKING_MAX_SIDE / Math.max(width, height));
+    const scale = Math.min(1, DEPTH_WORKING_MAX_SIDE / Math.max(width, height));
     width = Math.max(1, Math.round(width * scale));
     height = Math.max(1, Math.round(height * scale));
   }
@@ -108,7 +108,7 @@ function depthWorker() {
 
 /** Local depth for `image` at the image's size. Spends no provider usage. */
 export async function estimateLocalDepth(image: RgbaImage) {
-  const size = PARALLAX_DEPTH_MODEL.inputSize;
+  const size = DEPTH_MODEL.inputSize;
   const rgba = resizeRgba(image, size, size);
   const id = nextRequestId++;
   const target = depthWorker();
@@ -121,7 +121,7 @@ export async function estimateLocalDepth(image: RgbaImage) {
     target.addEventListener('message', onMessage);
     const message: DepthWorkerRequest = {
       id,
-      modelUrl: parallaxDepthModelFileUrl(),
+      modelUrl: depthModelFileUrl(),
       width: size,
       height: size,
       rgba,

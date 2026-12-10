@@ -233,148 +233,42 @@ export function SmartCollectionDialog({
               {t('smartCollection.unorganizedOnly')}
             </label>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <Field>
-                <FieldLabel className="block">{t('smartCollection.provider')}</FieldLabel>
-                <Select<string>
-                  modal={false}
-                  disabled={facetsLoading}
-                  value={String(rule.providerId ?? '')}
-                  onValueChange={(nextValue: string | null) =>
-                    setFilter('providerId', nextValue ?? '')
-                  }
-                  items={[
-                    { value: String(''), label: String(t('smartCollection.any')) },
-                    ...[
-                      rule.providerId &&
-                        !facets.providers.some((item) => item.id === rule.providerId) && {
-                          value: String(rule.providerId),
-                          label: String(rule.providerId),
-                        },
-                    ]
-                      .flat()
-                      .filter((item) => item != null && typeof item === 'object'),
-                    ...[
-                      facets.providers.map((item) => ({
-                        value: String(item.id),
-                        label: String(item.id) + ' ' + '(' + ' ' + String(item.count) + ' ' + ')',
-                      })),
-                    ]
-                      .flat()
-                      .filter((item) => item != null && typeof item === 'object'),
-                  ]}
-                >
-                  <SelectTrigger className={selectClass}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={String('')}>{t('smartCollection.any')}</SelectItem>
-                    {rule.providerId &&
-                      !facets.providers.some((item) => item.id === rule.providerId) && (
-                        <SelectItem value={String(rule.providerId)}>{rule.providerId}</SelectItem>
-                      )}
-                    {facets.providers.map((item) => (
-                      <SelectItem key={item.id} value={String(item.id)}>
-                        {item.id} ({item.count})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field>
-                <FieldLabel className="block">{t('smartCollection.recipe')}</FieldLabel>
-                <Select<string>
-                  modal={false}
-                  disabled={facetsLoading}
-                  value={String(rule.recipeId ?? '')}
-                  onValueChange={(nextValue: string | null) =>
-                    setFilter('recipeId', nextValue ?? '')
-                  }
-                  items={[
-                    { value: String(''), label: String(t('smartCollection.any')) },
-                    ...[
-                      rule.recipeId &&
-                        !facets.recipes.some((item) => item.id === rule.recipeId) && {
-                          value: String(rule.recipeId),
-                          label: String(rule.recipeId),
-                        },
-                    ]
-                      .flat()
-                      .filter((item) => item != null && typeof item === 'object'),
-                    ...[
-                      facets.recipes.map((item) => ({
-                        value: String(item.id),
-                        label: String(item.id) + ' ' + '(' + ' ' + String(item.count) + ' ' + ')',
-                      })),
-                    ]
-                      .flat()
-                      .filter((item) => item != null && typeof item === 'object'),
-                  ]}
-                >
-                  <SelectTrigger className={selectClass}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={String('')}>{t('smartCollection.any')}</SelectItem>
-                    {rule.recipeId && !facets.recipes.some((item) => item.id === rule.recipeId) && (
-                      <SelectItem value={String(rule.recipeId)}>{rule.recipeId}</SelectItem>
-                    )}
-                    {facets.recipes.map((item) => (
-                      <SelectItem key={item.id} value={String(item.id)}>
-                        {item.id} ({item.count})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field>
-                <FieldLabel className="block">{t('smartCollection.style')}</FieldLabel>
-                <Select<string>
-                  modal={false}
-                  disabled={facetsLoading}
-                  value={String(rule.stylePresetId ?? '')}
-                  onValueChange={(nextValue: string | null) =>
-                    setFilter('stylePresetId', nextValue ?? '')
-                  }
-                  items={[
-                    { value: String(''), label: String(t('smartCollection.any')) },
-                    ...[
-                      rule.stylePresetId &&
-                        !facets.styles.some((item) => item.presetId === rule.stylePresetId) && {
-                          value: String(rule.stylePresetId),
-                          label: String(rule.stylePresetId),
-                        },
-                    ]
-                      .flat()
-                      .filter((item) => item != null && typeof item === 'object'),
-                    ...[
-                      facets.styles.map((item) => ({
-                        value: String(item.presetId),
-                        label: String(item.name) + ' ' + '(' + ' ' + String(item.count) + ' ' + ')',
-                      })),
-                    ]
-                      .flat()
-                      .filter((item) => item != null && typeof item === 'object'),
-                  ]}
-                >
-                  <SelectTrigger className={selectClass}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={String('')}>{t('smartCollection.any')}</SelectItem>
-                    {rule.stylePresetId &&
-                      !facets.styles.some((item) => item.presetId === rule.stylePresetId) && (
-                        <SelectItem value={String(rule.stylePresetId)}>
-                          {rule.stylePresetId}
-                        </SelectItem>
-                      )}
-                    {facets.styles.map((item) => (
-                      <SelectItem key={item.presetId} value={String(item.presetId)}>
-                        {item.name} ({item.count})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
+              <SmartCollectionFacetSelect
+                label={t('smartCollection.provider')}
+                anyLabel={t('smartCollection.any')}
+                value={rule.providerId ?? ''}
+                disabled={facetsLoading}
+                selectClass={selectClass}
+                options={facets.providers.map((item) => ({
+                  value: item.id,
+                  label: `${item.id} (${item.count})`,
+                }))}
+                onChange={(nextValue) => setFilter('providerId', nextValue)}
+              />
+              <SmartCollectionFacetSelect
+                label={t('smartCollection.recipe')}
+                anyLabel={t('smartCollection.any')}
+                value={rule.recipeId ?? ''}
+                disabled={facetsLoading}
+                selectClass={selectClass}
+                options={facets.recipes.map((item) => ({
+                  value: item.id,
+                  label: `${item.id} (${item.count})`,
+                }))}
+                onChange={(nextValue) => setFilter('recipeId', nextValue)}
+              />
+              <SmartCollectionFacetSelect
+                label={t('smartCollection.style')}
+                anyLabel={t('smartCollection.any')}
+                value={rule.stylePresetId ?? ''}
+                disabled={facetsLoading}
+                selectClass={selectClass}
+                options={facets.styles.map((item) => ({
+                  value: item.presetId,
+                  label: `${item.name} (${item.count})`,
+                }))}
+                onChange={(nextValue) => setFilter('stylePresetId', nextValue)}
+              />
             </div>
             {facetsError && (
               <p role="alert">
@@ -388,91 +282,24 @@ export function SmartCollectionDialog({
                 </Button>
               </p>
             )}
-            <Field className="block">
-              <FieldLabel className="block">{t('smartCollection.date')}</FieldLabel>
-              <Select<string>
-                modal={false}
-                value={String(dateMode)}
-                onValueChange={(nextValue: string | null) => {
-                  const mode = nextValue ?? '';
-                  setDateMode(mode);
-                  setRule((current) => {
-                    const next = { ...current };
-                    delete next.withinDays;
-                    delete next.createdFrom;
-                    delete next.createdTo;
-                    if (mode && mode !== 'range') next.withinDays = Number(mode);
-                    return next;
-                  });
-                }}
-                items={[
-                  { value: String(''), label: String(t('smartCollection.anyTime')) },
-                  {
-                    value: String('7'),
-                    label: String(t('smartCollection.lastDays', { count: 7 })),
-                  },
-                  {
-                    value: String('30'),
-                    label: String(t('smartCollection.lastDays', { count: 30 })),
-                  },
-                  ...[
-                    rule.withinDays &&
-                      ![7, 30].includes(rule.withinDays) && {
-                        value: String(String(rule.withinDays)),
-                        label: String(t('smartCollection.lastDays', { count: rule.withinDays })),
-                      },
-                  ]
-                    .flat()
-                    .filter((item) => item != null && typeof item === 'object'),
-                  { value: String('range'), label: String(t('smartCollection.customRange')) },
-                ]}
-              >
-                <SelectTrigger className={selectClass}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={String('')}>{t('smartCollection.anyTime')}</SelectItem>
-                  <SelectItem value={String('7')}>
-                    {t('smartCollection.lastDays', { count: 7 })}
-                  </SelectItem>
-                  <SelectItem value={String('30')}>
-                    {t('smartCollection.lastDays', { count: 30 })}
-                  </SelectItem>
-                  {rule.withinDays && ![7, 30].includes(rule.withinDays) && (
-                    <SelectItem value={String(String(rule.withinDays))}>
-                      {t('smartCollection.lastDays', { count: rule.withinDays })}
-                    </SelectItem>
-                  )}
-                  <SelectItem value={String('range')}>
-                    {t('smartCollection.customRange')}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </Field>
-            {dateMode === 'range' && (
-              <div className="grid grid-cols-2 gap-3">
-                <label>
-                  {t('smartCollection.from')}
-                  <Input
-                    type="date"
-                    className={selectClass}
-                    value={localDate(rule.createdFrom)}
-                    onChange={(event) => setFilter('createdFrom', dateBoundary(event.target.value))}
-                  />
-                </label>
-                <label>
-                  {t('smartCollection.through')}
-                  <Input
-                    type="date"
-                    className={selectClass}
-                    value={localDate(rule.createdTo, true)}
-                    onChange={(event) =>
-                      setFilter('createdTo', dateBoundary(event.target.value, true))
-                    }
-                  />
-                </label>
-              </div>
-            )}
+            <SmartCollectionDateSection
+              dateMode={dateMode}
+              rule={rule}
+              selectClass={selectClass}
+              onDateModeChange={(mode) => {
+                setDateMode(mode);
+                setRule((current) => {
+                  const next = { ...current };
+                  delete next.withinDays;
+                  delete next.createdFrom;
+                  delete next.createdTo;
+                  if (mode && mode !== 'range') next.withinDays = Number(mode);
+                  return next;
+                });
+              }}
+              onChangeCreatedFrom={(value) => setFilter('createdFrom', value)}
+              onChangeCreatedTo={(value) => setFilter('createdTo', value)}
+            />
           </fieldset>
           {error && (
             <p role="alert" className="mt-4 text-xs">
@@ -502,5 +329,133 @@ export function SmartCollectionDialog({
       </DialogContent>
     </Dialog>,
     document.body,
+  );
+}
+
+function SmartCollectionFacetSelect({
+  label,
+  anyLabel,
+  value,
+  disabled,
+  selectClass,
+  options,
+  onChange,
+}: {
+  label: string;
+  anyLabel: string;
+  value: string;
+  disabled: boolean;
+  selectClass: string;
+  options: Array<{ value: string; label: string }>;
+  onChange: (value: string) => void;
+}) {
+  const hasMissingSelected = Boolean(value && !options.some((item) => item.value === value));
+  const items = [
+    { value: '', label: anyLabel },
+    ...(hasMissingSelected ? [{ value, label: value }] : []),
+    ...options,
+  ];
+  return (
+    <Field>
+      <FieldLabel className="block">{label}</FieldLabel>
+      <Select<string>
+        modal={false}
+        disabled={disabled}
+        value={value}
+        onValueChange={(nextValue: string | null) => onChange(nextValue ?? '')}
+        items={items}
+      >
+        <SelectTrigger className={selectClass}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {items.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </Field>
+  );
+}
+
+function SmartCollectionDateSection({
+  dateMode,
+  rule,
+  selectClass,
+  onDateModeChange,
+  onChangeCreatedFrom,
+  onChangeCreatedTo,
+}: {
+  dateMode: string;
+  rule: CatalogSmartRule;
+  selectClass: string;
+  onDateModeChange: (mode: string) => void;
+  onChangeCreatedFrom: (value: string | undefined) => void;
+  onChangeCreatedTo: (value: string | undefined) => void;
+}) {
+  const { t } = useT();
+  const customDays = rule.withinDays && ![7, 30].includes(rule.withinDays) ? rule.withinDays : null;
+  const items = [
+    { value: '', label: String(t('smartCollection.anyTime')) },
+    { value: '7', label: String(t('smartCollection.lastDays', { count: 7 })) },
+    { value: '30', label: String(t('smartCollection.lastDays', { count: 30 })) },
+    ...(customDays
+      ? [
+          {
+            value: String(customDays),
+            label: String(t('smartCollection.lastDays', { count: customDays })),
+          },
+        ]
+      : []),
+    { value: 'range', label: String(t('smartCollection.customRange')) },
+  ];
+
+  return (
+    <>
+      <Field className="block">
+        <FieldLabel className="block">{t('smartCollection.date')}</FieldLabel>
+        <Select<string>
+          modal={false}
+          value={dateMode}
+          onValueChange={(nextValue: string | null) => onDateModeChange(nextValue ?? '')}
+          items={items}
+        >
+          <SelectTrigger className={selectClass}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {items.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
+      {dateMode === 'range' && (
+        <div className="grid grid-cols-2 gap-3">
+          <label>
+            {t('smartCollection.from')}
+            <Input
+              type="date"
+              className={selectClass}
+              value={localDate(rule.createdFrom)}
+              onChange={(event) => onChangeCreatedFrom(dateBoundary(event.target.value))}
+            />
+          </label>
+          <label>
+            {t('smartCollection.through')}
+            <Input
+              type="date"
+              className={selectClass}
+              value={localDate(rule.createdTo, true)}
+              onChange={(event) => onChangeCreatedTo(dateBoundary(event.target.value, true))}
+            />
+          </label>
+        </div>
+      )}
+    </>
   );
 }

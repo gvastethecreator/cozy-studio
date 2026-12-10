@@ -354,69 +354,28 @@ function OrganizationMenu({
               setLimit(15);
             }}
           />
-          <div
-            className="organization-scroll"
-            onScroll={(event) => {
-              const node = event.currentTarget;
-              if (node.scrollHeight - node.scrollTop - node.clientHeight < 64)
-                setLimit((value) => value + 15);
+          <OrganizationMenuList
+            items={filtered}
+            limit={limit}
+            isTag={isTag}
+            loading={loading}
+            error={error}
+            onLoadMore={() => setLimit((value) => value + 15)}
+            onRetry={refresh}
+            onSelectItem={(item) => {
+              if (isTag) {
+                const next = item.selected
+                  ? search.tags.filter((tag) => tag !== item.id)
+                  : [...search.tags, item.id];
+                onQueryChange?.(
+                  [search.text, ...next.map(formatCatalogSearchTag)].filter(Boolean).join(' '),
+                );
+              } else {
+                onOpenCollection?.(item.id);
+                setOpen(false);
+              }
             }}
-          >
-            {filtered.slice(0, limit).map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                role={isTag ? 'menuitemcheckbox' : 'menuitemradio'}
-                aria-checked={item.selected}
-                onClick={() => {
-                  if (isTag) {
-                    const next = item.selected
-                      ? search.tags.filter((tag) => tag !== item.id)
-                      : [...search.tags, item.id];
-                    onQueryChange?.(
-                      [search.text, ...next.map(formatCatalogSearchTag)].filter(Boolean).join(' '),
-                    );
-                  } else {
-                    onOpenCollection?.(item.id);
-                    setOpen(false);
-                  }
-                }}
-              >
-                <span
-                  aria-hidden="true"
-                  className="organization-mark"
-                  style={item.color ? { backgroundColor: item.color } : undefined}
-                >
-                  {item.emoji ?? (isTag ? '' : '📁')}
-                </span>
-                <span className="min-w-0 flex-1 truncate">{item.name}</span>
-                {item.smart && (
-                  <span className="text-[var(--wb-muted)]">{t('smartCollection.marker')}</span>
-                )}
-                <span className="text-[var(--wb-dim)]">{item.count}</span>
-                {item.selected && <span aria-hidden="true">✓</span>}
-              </button>
-            ))}
-            {!loading && !error && filtered.length === 0 && (
-              <p role="status" className="px-2 py-3 text-xs text-[var(--wb-muted)]">
-                {t('library.organize.noMatch')}
-              </p>
-            )}
-            {limit < filtered.length && (
-              <button type="button" role="menuitem" onClick={() => setLimit((value) => value + 15)}>
-                {t('library.organize.showMore')}
-              </button>
-            )}
-          </div>
-          {loading && <p role="status">{t('library.organize.loading')}</p>}
-          {error && (
-            <p role="alert">
-              {error}{' '}
-              <Button variant="ghost" type="button" onClick={refresh}>
-                {t('library.organize.retry')}
-              </Button>
-            </p>
-          )}
+          />
           <div className="organization-menu-separator" />
           <OrganizationMenuFooter
             history={history}
@@ -479,6 +438,92 @@ function OrganizationMenu({
       />
       {!open && actionError && <p role="alert">{actionError}</p>}
     </div>
+  );
+}
+
+interface OrganizationMenuItemRow {
+  id: string;
+  name: string;
+  color: string | null;
+  emoji?: string | null;
+  count: number;
+  selected: boolean;
+  smart: boolean;
+}
+
+function OrganizationMenuList({
+  items,
+  limit,
+  isTag,
+  loading,
+  error,
+  onLoadMore,
+  onRetry,
+  onSelectItem,
+}: {
+  items: OrganizationMenuItemRow[];
+  limit: number;
+  isTag: boolean;
+  loading: boolean;
+  error: string | null | undefined;
+  onLoadMore: () => void;
+  onRetry: () => void;
+  onSelectItem: (item: OrganizationMenuItemRow) => void;
+}) {
+  const { t } = useT();
+  return (
+    <>
+      <div
+        className="organization-scroll"
+        onScroll={(event) => {
+          const node = event.currentTarget;
+          if (node.scrollHeight - node.scrollTop - node.clientHeight < 64) onLoadMore();
+        }}
+      >
+        {items.slice(0, limit).map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role={isTag ? 'menuitemcheckbox' : 'menuitemradio'}
+            aria-checked={item.selected}
+            onClick={() => onSelectItem(item)}
+          >
+            <span
+              aria-hidden="true"
+              className="organization-mark"
+              style={item.color ? { backgroundColor: item.color } : undefined}
+            >
+              {item.emoji ?? (isTag ? '' : '📁')}
+            </span>
+            <span className="min-w-0 flex-1 truncate">{item.name}</span>
+            {item.smart && (
+              <span className="text-[var(--wb-muted)]">{t('smartCollection.marker')}</span>
+            )}
+            <span className="text-[var(--wb-dim)]">{item.count}</span>
+            {item.selected && <span aria-hidden="true">✓</span>}
+          </button>
+        ))}
+        {!loading && !error && items.length === 0 && (
+          <p role="status" className="px-2 py-3 text-xs text-[var(--wb-muted)]">
+            {t('library.organize.noMatch')}
+          </p>
+        )}
+        {limit < items.length && (
+          <button type="button" role="menuitem" onClick={onLoadMore}>
+            {t('library.organize.showMore')}
+          </button>
+        )}
+      </div>
+      {loading && <p role="status">{t('library.organize.loading')}</p>}
+      {error && (
+        <p role="alert">
+          {error}{' '}
+          <Button variant="ghost" type="button" onClick={onRetry}>
+            {t('library.organize.retry')}
+          </Button>
+        </p>
+      )}
+    </>
   );
 }
 

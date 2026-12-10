@@ -195,184 +195,247 @@ export const CreateWorkflowPicker: React.FC<CreateWorkflowPickerProps> = ({
             aria-label="Choose a workflow"
             className="custom-scrollbar w-[min(880px,calc(100vw-32px))] max-w-none max-h-[min(640px,calc(100dvh-5rem))] gap-0 overflow-hidden p-0"
           >
-            <div className="flex flex-col border-b border-[color:var(--create-line)] px-3.5 py-2.5 gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <label className="relative flex min-w-[200px] flex-1 items-center">
-                  <SearchIcon
-                    width={14}
-                    height={14}
-                    className="pointer-events-none absolute left-2.5 text-[color:var(--wb-muted)]"
-                    aria-hidden="true"
-                  />
-                  <input
-                    ref={searchInputRef}
-                    type="search"
-                    value={searchQuery}
-                    onChange={(event) => {
-                      setSearchQuery(event.target.value);
-                      setActiveCategoryId(null);
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key === 'ArrowDown') {
-                        event.preventDefault();
-                        listScrollRef.current
-                          ?.querySelector<HTMLButtonElement>('[role="option"]')
-                          ?.focus();
-                      } else if (event.key === 'Escape' && searchQuery) {
-                        event.preventDefault();
-                        event.stopPropagation();
-                        setSearchQuery('');
-                      }
-                    }}
-                    placeholder="Search workflows…"
-                    aria-label="Search workflows"
-                    className="h-8 w-full rounded-lg border border-[color:var(--create-line)] bg-[color:var(--wb-inset)] pl-8 pr-2.5 text-[13px] text-[color:var(--create-text)] placeholder:text-[color:var(--wb-muted)] focus:border-[color:var(--wb-accent)] focus:outline-none"
-                  />
-                </label>
-
-                {recentEntries.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1" aria-label="Recent workflows">
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[color:var(--wb-muted)]">
-                      <ClockIcon width={12} height={12} aria-hidden="true" />
-                      Recent
-                    </span>
-                    {recentEntries.map((entry) => (
-                      <button
-                        key={entry.id}
-                        type="button"
-                        onClick={() => {
-                          setRecentIds(recordRecentWorkflowId(entry.id));
-                          closeAndFocus();
-                          onSelectRecipe(entry.targetRecipeId, entry.routeAliasId);
-                        }}
-                        className="rounded-md border border-[color:var(--create-line)] bg-[color:var(--wb-inset)] px-2 py-0.5 text-[12px] text-[color:var(--create-text)] transition hover:border-[color:var(--wb-accent)]"
-                      >
-                        {entry.title}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="flex min-h-0 flex-1">
-              <nav
-                aria-label="Workflow categories"
-                className="hidden w-40 shrink-0 flex-col gap-0.5 border-r border-[color:var(--create-line)] p-2.5 sm:flex"
-              >
-                <button
-                  type="button"
-                  onClick={() => handleJumpCategory(null)}
-                  className={`rounded-lg px-2.5 py-1.5 text-left text-[13px] transition ${
-                    activeCategoryId === null
-                      ? 'bg-[color:var(--accent-tint)] font-semibold text-[color:var(--create-text)]'
-                      : 'text-[color:var(--wb-muted)] hover:bg-[color:var(--wb-inset)] hover:text-[color:var(--create-text)]'
-                  }`}
-                >
-                  All workflows
-                </button>
-                {categories.map((group) => (
-                  <button
-                    key={group.id}
-                    type="button"
-                    onClick={() => handleJumpCategory(group.id)}
-                    className={`rounded-lg px-2.5 py-1.5 text-left text-[13px] transition ${
-                      activeCategoryId === group.id
-                        ? 'bg-[color:var(--accent-tint)] font-semibold text-[color:var(--create-text)]'
-                        : 'text-[color:var(--wb-muted)] hover:bg-[color:var(--wb-inset)] hover:text-[color:var(--create-text)]'
-                    }`}
-                  >
-                    {group.label ?? group.id}
-                  </button>
-                ))}
-              </nav>
-
-              <div
-                ref={listScrollRef}
-                className="min-h-0 flex-1 overflow-y-auto p-3 custom-scrollbar"
-              >
-                <div
-                  id="create-workflow-list"
-                  role="listbox"
-                  aria-label="Workflows"
-                  className="create-workflow-options-shell"
-                  onKeyDown={(event) => {
-                    const options = Array.from(
-                      event.currentTarget.querySelectorAll<HTMLButtonElement>('[role=option]'),
-                    );
-                    if (options.length === 0) return;
-                    const index = options.indexOf(document.activeElement as HTMLButtonElement);
-                    const last = options.length - 1;
-                    let next =
-                      event.key === 'Home'
-                        ? 0
-                        : event.key === 'End'
-                          ? last
-                          : event.key === 'ArrowDown' || event.key === 'ArrowRight'
-                            ? (index + 1) % options.length
-                            : event.key === 'ArrowUp' || event.key === 'ArrowLeft'
-                              ? (index - 1 + options.length) % options.length
-                              : null;
-                    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-                      const current = options[index]?.getBoundingClientRect();
-                      if (current?.height) {
-                        const direction = event.key === 'ArrowDown' ? 1 : -1;
-                        const rows = options
-                          .map((option, optionIndex) => ({
-                            index: optionIndex,
-                            rect: option.getBoundingClientRect(),
-                          }))
-                          .filter(({ rect }) => direction * (rect.top - current.top) > 1);
-                        rows.sort(
-                          (a, b) =>
-                            direction * (a.rect.top - b.rect.top) ||
-                            Math.abs(a.rect.left - current.left) -
-                              Math.abs(b.rect.left - current.left),
-                        );
-                        next = rows[0]?.index ?? index;
-                      }
-                    }
-                    if (event.key === '/' && !searchQuery) {
-                      event.preventDefault();
-                      searchInputRef.current?.focus();
-                      return;
-                    }
-                    if (next !== null) {
-                      event.preventDefault();
-                      options[next]?.focus();
-                    }
-                    if (event.key === 'Tab') closeAndFocus();
-                  }}
-                >
-                  <Suspense fallback={<p className="create-popover-note">Loading workflows…</p>}>
-                    <RecipeDiscoveryList
-                      entries={recipeDiscovery.entries}
-                      selectedId={selectedLabel === 'Default' ? 'default' : activeId}
-                      searchQuery={searchQuery}
-                      onSelectDefault={() => {
-                        setRecentIds(recordRecentWorkflowId('default'));
-                        closeAndFocus();
-                        onSelectDefault?.();
-                      }}
-                      density="compact"
-                      onSelectRecipe={(id, aliasId) => {
-                        const targetId = aliasId ?? id;
-                        if (targetId) setRecentIds(recordRecentWorkflowId(targetId));
-                        closeAndFocus();
-                        onSelectRecipe(id, aliasId);
-                      }}
-                      onPreviewRecipe={handlePreviewRecipe}
-                    />
-                  </Suspense>
-                </div>
-              </div>
-            </div>
-            <div className="create-popover-note mt-0 px-3.5 py-2">
-              Arrow keys to explore · Enter to select · / to search · Esc to close
-            </div>
+            <WorkflowPickerPopoverBody
+              searchInputRef={searchInputRef}
+              listScrollRef={listScrollRef}
+              searchQuery={searchQuery}
+              onSearchQueryChange={(next) => {
+                setSearchQuery(next);
+                setActiveCategoryId(null);
+              }}
+              recentEntries={recentEntries}
+              categories={categories}
+              activeCategoryId={activeCategoryId}
+              onJumpCategory={handleJumpCategory}
+              entries={recipeDiscovery.entries}
+              selectedId={selectedLabel === 'Default' ? 'default' : activeId}
+              onSelectDefault={() => {
+                setRecentIds(recordRecentWorkflowId('default'));
+                closeAndFocus();
+                onSelectDefault?.();
+              }}
+              onSelectRecipe={(id, aliasId) => {
+                const targetId = aliasId ?? id;
+                if (targetId) setRecentIds(recordRecentWorkflowId(targetId));
+                closeAndFocus();
+                onSelectRecipe(id, aliasId);
+              }}
+              onSelectRecent={(entry) => {
+                setRecentIds(recordRecentWorkflowId(entry.id));
+                closeAndFocus();
+                onSelectRecipe(entry.targetRecipeId, entry.routeAliasId);
+              }}
+              onPreviewRecipe={handlePreviewRecipe}
+              onCloseAndFocus={closeAndFocus}
+            />
           </PopoverContent>
         </Popover>
       </div>
     </section>
   );
 };
+
+function handleWorkflowListboxKeyDown(
+  event: React.KeyboardEvent<HTMLDivElement>,
+  searchQuery: string,
+  searchInputRef: React.RefObject<HTMLInputElement | null>,
+  closeAndFocus: () => void,
+) {
+  const options = Array.from(
+    event.currentTarget.querySelectorAll<HTMLButtonElement>('[role=option]'),
+  );
+  if (options.length === 0) return;
+  const index = options.indexOf(document.activeElement as HTMLButtonElement);
+  const last = options.length - 1;
+  let next =
+    event.key === 'Home'
+      ? 0
+      : event.key === 'End'
+        ? last
+        : event.key === 'ArrowDown' || event.key === 'ArrowRight'
+          ? (index + 1) % options.length
+          : event.key === 'ArrowUp' || event.key === 'ArrowLeft'
+            ? (index - 1 + options.length) % options.length
+            : null;
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    const current = options[index]?.getBoundingClientRect();
+    if (current?.height) {
+      const direction = event.key === 'ArrowDown' ? 1 : -1;
+      const rows = options
+        .map((option, optionIndex) => ({
+          index: optionIndex,
+          rect: option.getBoundingClientRect(),
+        }))
+        .filter(({ rect }) => direction * (rect.top - current.top) > 1);
+      rows.sort(
+        (a, b) =>
+          direction * (a.rect.top - b.rect.top) ||
+          Math.abs(a.rect.left - current.left) - Math.abs(b.rect.left - current.left),
+      );
+      next = rows[0]?.index ?? index;
+    }
+  }
+  if (event.key === '/' && !searchQuery) {
+    event.preventDefault();
+    searchInputRef.current?.focus();
+    return;
+  }
+  if (next !== null) {
+    event.preventDefault();
+    options[next]?.focus();
+  }
+  if (event.key === 'Tab') closeAndFocus();
+}
+
+function WorkflowPickerPopoverBody({
+  searchInputRef,
+  listScrollRef,
+  searchQuery,
+  onSearchQueryChange,
+  recentEntries,
+  categories,
+  activeCategoryId,
+  onJumpCategory,
+  entries,
+  selectedId,
+  onSelectDefault,
+  onSelectRecipe,
+  onSelectRecent,
+  onPreviewRecipe,
+  onCloseAndFocus,
+}: {
+  searchInputRef: React.RefObject<HTMLInputElement | null>;
+  listScrollRef: React.RefObject<HTMLDivElement | null>;
+  searchQuery: string;
+  onSearchQueryChange: (value: string) => void;
+  recentEntries: ReturnType<typeof createRecipeDiscoveryProjection>['entries'];
+  categories: ReturnType<typeof groupRecipeDiscoveryEntries>;
+  activeCategoryId: string | null;
+  onJumpCategory: (categoryId: string | null) => void;
+  entries: ReturnType<typeof createRecipeDiscoveryProjection>['entries'];
+  selectedId: string | undefined;
+  onSelectDefault: () => void;
+  onSelectRecipe: CreateWorkflowPickerProps['onSelectRecipe'];
+  onSelectRecent: (
+    entry: ReturnType<typeof createRecipeDiscoveryProjection>['entries'][number],
+  ) => void;
+  onPreviewRecipe: (recipeId: RecipeId) => void;
+  onCloseAndFocus: () => void;
+}) {
+  return (
+    <>
+      <div className="flex flex-col border-b border-[color:var(--create-line)] px-3.5 py-2.5 gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="relative flex min-w-[200px] flex-1 items-center">
+            <SearchIcon
+              width={14}
+              height={14}
+              className="pointer-events-none absolute left-2.5 text-[color:var(--wb-muted)]"
+              aria-hidden="true"
+            />
+            <input
+              ref={searchInputRef}
+              type="search"
+              value={searchQuery}
+              onChange={(event) => onSearchQueryChange(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'ArrowDown') {
+                  event.preventDefault();
+                  listScrollRef.current
+                    ?.querySelector<HTMLButtonElement>('[role="option"]')
+                    ?.focus();
+                } else if (event.key === 'Escape' && searchQuery) {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  onSearchQueryChange('');
+                }
+              }}
+              placeholder="Search workflows…"
+              aria-label="Search workflows"
+              className="h-8 w-full rounded-lg border border-[color:var(--create-line)] bg-[color:var(--wb-inset)] pl-8 pr-2.5 text-[13px] text-[color:var(--create-text)] placeholder:text-[color:var(--wb-muted)] focus:border-[color:var(--wb-accent)] focus:outline-none"
+            />
+          </label>
+
+          {recentEntries.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1" aria-label="Recent workflows">
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[color:var(--wb-muted)]">
+                <ClockIcon width={12} height={12} aria-hidden="true" />
+                Recent
+              </span>
+              {recentEntries.map((entry) => (
+                <button
+                  key={entry.id}
+                  type="button"
+                  onClick={() => onSelectRecent(entry)}
+                  className="rounded-md border border-[color:var(--create-line)] bg-[color:var(--wb-inset)] px-2 py-0.5 text-[12px] text-[color:var(--create-text)] transition hover:border-[color:var(--wb-accent)]"
+                >
+                  {entry.title}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="flex min-h-0 flex-1">
+        <nav
+          aria-label="Workflow categories"
+          className="hidden w-40 shrink-0 flex-col gap-0.5 border-r border-[color:var(--create-line)] p-2.5 sm:flex"
+        >
+          <button
+            type="button"
+            onClick={() => onJumpCategory(null)}
+            className={`rounded-lg px-2.5 py-1.5 text-left text-[13px] transition ${
+              activeCategoryId === null
+                ? 'bg-[color:var(--accent-tint)] font-semibold text-[color:var(--create-text)]'
+                : 'text-[color:var(--wb-muted)] hover:bg-[color:var(--wb-inset)] hover:text-[color:var(--create-text)]'
+            }`}
+          >
+            All workflows
+          </button>
+          {categories.map((group) => (
+            <button
+              key={group.id}
+              type="button"
+              onClick={() => onJumpCategory(group.id)}
+              className={`rounded-lg px-2.5 py-1.5 text-left text-[13px] transition ${
+                activeCategoryId === group.id
+                  ? 'bg-[color:var(--accent-tint)] font-semibold text-[color:var(--create-text)]'
+                  : 'text-[color:var(--wb-muted)] hover:bg-[color:var(--wb-inset)] hover:text-[color:var(--create-text)]'
+              }`}
+            >
+              {group.label ?? group.id}
+            </button>
+          ))}
+        </nav>
+
+        <div ref={listScrollRef} className="min-h-0 flex-1 overflow-y-auto p-3 custom-scrollbar">
+          <div
+            id="create-workflow-list"
+            role="listbox"
+            aria-label="Workflows"
+            className="create-workflow-options-shell"
+            onKeyDown={(event) =>
+              handleWorkflowListboxKeyDown(event, searchQuery, searchInputRef, onCloseAndFocus)
+            }
+          >
+            <Suspense fallback={<p className="create-popover-note">Loading workflows…</p>}>
+              <RecipeDiscoveryList
+                entries={entries}
+                selectedId={selectedId}
+                searchQuery={searchQuery}
+                onSelectDefault={onSelectDefault}
+                density="compact"
+                onSelectRecipe={onSelectRecipe}
+                onPreviewRecipe={onPreviewRecipe}
+              />
+            </Suspense>
+          </div>
+        </div>
+      </div>
+      <div className="create-popover-note mt-0 px-3.5 py-2">
+        Arrow keys to explore · Enter to select · / to search · Esc to close
+      </div>
+    </>
+  );
+}

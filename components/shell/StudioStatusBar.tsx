@@ -216,74 +216,120 @@ function UpdateStatusNotice({
           </p>
         ) : null}
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[color:var(--wb-line)] pt-2">
-          <div className="flex items-center gap-1.5">
-            {failed ? (
-              <Button
-                variant="outline"
-                size="sm"
-                type="button"
-                disabled={busy}
-                className="h-7 px-2.5 text-xs"
-                onClick={() => void onCheck().catch(() => undefined)}
-              >
-                Retry check
-              </Button>
-            ) : targetCommit ? (
-              <Tooltip content={blockedReason ?? undefined} position="top" hidden={!blockedReason}>
-                <Button
-                  variant={confirmInstall ? 'default' : 'outline'}
-                  size="sm"
-                  type="button"
-                  disabled={busy || inProgress || !updateStatus.canUpdate}
-                  className="h-7 px-2.5 text-xs"
-                  onClick={() => {
-                    if (!confirmInstall) {
-                      setConfirmInstall(true);
-                      return;
-                    }
-                    setConfirmInstall(false);
-                    setOpen(false);
-                    void onApply(targetCommit).catch(() => undefined);
-                  }}
-                >
-                  {confirmInstall ? 'Confirm install' : 'Install update'}
-                </Button>
-              </Tooltip>
-            ) : null}
+        <UpdateStatusActions
+          failed={failed}
+          busy={busy}
+          inProgress={inProgress}
+          canUpdate={updateStatus.canUpdate}
+          targetCommit={targetCommit}
+          targetVersion={targetVersion}
+          blockedReason={blockedReason}
+          confirmInstall={confirmInstall}
+          onRetryCheck={() => void onCheck().catch(() => undefined)}
+          onInstallClick={() => {
+            if (!confirmInstall) {
+              setConfirmInstall(true);
+              return;
+            }
+            setConfirmInstall(false);
+            setOpen(false);
+            if (targetCommit) void onApply(targetCommit).catch(() => undefined);
+          }}
+          onSkipVersion={() => {
+            if (!targetVersion) return;
+            onSkipVersion(targetVersion);
+            setOpen(false);
+          }}
+          onOpenUpdates={() => {
+            setOpen(false);
+            openStudioSettings('help', 'studioUpdates');
+          }}
+        />
+      </PopoverContent>
+    </Popover>
+  );
+}
 
-            {!inProgress && targetVersion ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                type="button"
-                disabled={busy}
-                className="h-7 px-2 text-xs text-[color:var(--wb-muted)]"
-                onClick={() => {
-                  onSkipVersion(targetVersion);
-                  setOpen(false);
-                }}
-              >
-                Skip version
-              </Button>
-            ) : null}
-          </div>
+function UpdateStatusActions({
+  failed,
+  busy,
+  inProgress,
+  canUpdate,
+  targetCommit,
+  targetVersion,
+  blockedReason,
+  confirmInstall,
+  onRetryCheck,
+  onInstallClick,
+  onSkipVersion,
+  onOpenUpdates,
+}: {
+  failed: boolean;
+  busy: boolean;
+  inProgress: boolean;
+  canUpdate: boolean;
+  targetCommit: string | null;
+  targetVersion: string | null;
+  blockedReason: string | null;
+  confirmInstall: boolean;
+  onRetryCheck: () => void;
+  onInstallClick: () => void;
+  onSkipVersion: () => void;
+  onOpenUpdates: () => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[color:var(--wb-line)] pt-2">
+      <div className="flex items-center gap-1.5">
+        {failed ? (
+          <Button
+            variant="outline"
+            size="sm"
+            type="button"
+            disabled={busy}
+            className="h-7 px-2.5 text-xs"
+            onClick={onRetryCheck}
+          >
+            Retry check
+          </Button>
+        ) : targetCommit ? (
+          <Tooltip content={blockedReason ?? undefined} position="top" hidden={!blockedReason}>
+            <Button
+              variant={confirmInstall ? 'default' : 'outline'}
+              size="sm"
+              type="button"
+              disabled={busy || inProgress || !canUpdate}
+              className="h-7 px-2.5 text-xs"
+              onClick={onInstallClick}
+            >
+              {confirmInstall ? 'Confirm install' : 'Install update'}
+            </Button>
+          </Tooltip>
+        ) : null}
 
+        {!inProgress && targetVersion ? (
           <Button
             variant="ghost"
             size="sm"
             type="button"
-            className="h-7 px-2 text-[11px] text-[color:var(--wb-muted)]"
-            onClick={() => {
-              setOpen(false);
-              openStudioSettings('help', 'studioUpdates');
-            }}
+            disabled={busy}
+            className="h-7 px-2 text-xs text-[color:var(--wb-muted)]"
+            onClick={onSkipVersion}
           >
-            Updates…
+            Skip version
           </Button>
-        </div>
-      </PopoverContent>
-    </Popover>
+        ) : null}
+      </div>
+
+      <Button
+        variant="ghost"
+        size="sm"
+        type="button"
+        className="h-7 px-2 text-[11px] text-[color:var(--wb-muted)]"
+        onClick={onOpenUpdates}
+      >
+        Updates…
+      </Button>
+    </div>
   );
 }
 
@@ -362,94 +408,15 @@ export function StudioStatusBar({
               provider.id === selected.id ||
               seenActive.has(provider.id),
           )
-          .map((provider) => {
-            const usage =
-              provider.id === 'codex'
-                ? providerUsage.codex
-                : provider.id === 'chatgpt'
-                  ? providerUsage.chatgpt
-                  : provider.id === 'antigravity'
-                    ? providerUsage.antigravity
-                    : undefined;
-            const weeklyLimit = usage?.limits.find((limit) => /weekly/i.test(limit.label));
-            const antigravityLowestPercent =
-              provider.id === 'antigravity' && usage?.limits.length
-                ? Math.min(...usage.limits.map((limit) => limit.availablePercent))
-                : null;
-            // ChatGPT shows its usage state: window left, using credits, or limit reached.
-            const usageCopy = provider.id === 'chatgpt' ? usage?.usageCopy : null;
-            // ChatGPT shows its credit balance whenever the account reports one.
-            const creditBalance =
-              provider.id === 'chatgpt' && usage?.usageStatus
-                ? formatChatgptCreditBalance(usage.usageStatus)
-                : null;
-            // No stale percent: ChatGPT shows only its state, and nothing shows while offline.
-            const usageText =
-              provider.id === 'chatgpt'
-                ? usageCopy?.state === 'credits' && !usageCopy.blocksGeneration && creditBalance
-                  ? `Using credits · ${creditBalance} left`
-                  : [usageCopy?.short, creditBalance && `${creditBalance} credits`]
-                      .filter(Boolean)
-                      .join(' · ') || null
-                : provider.id === 'antigravity'
-                  ? usage?.tone === 'available'
-                    ? usage.value
-                    : null
-                  : weeklyLimit && usage?.tone !== 'offline'
-                    ? `${Math.round(weeklyLimit.availablePercent)}% left`
-                    : null;
-            const usageDot =
-              provider.canExecute && usageCopy?.tone === 'warning'
-                ? 'bg-amber-400'
-                : provider.canExecute && usageCopy?.tone === 'danger'
-                  ? 'bg-rose-400'
-                  : provider.canExecute &&
-                      antigravityLowestPercent !== null &&
-                      antigravityLowestPercent <= 0
-                    ? 'bg-rose-400'
-                    : provider.canExecute &&
-                        antigravityLowestPercent !== null &&
-                        antigravityLowestPercent <= 15
-                      ? 'bg-amber-400'
-                      : providerRuntimeStatusDotClass(provider);
-            const pillClassName = cn(
-              'studio-status-provider',
-              provider.id === selected.id && 'is-active',
-            );
-            const content = (
-              <>
-                <ProviderBrandMark providerId={provider.id} size="xs" />
-                <span className="studio-status-provider-label">{provider.shortLabel}</span>
-                {provider.id === selected.id && !provider.canExecute ? (
-                  <span className="studio-status-provider-usage">{provider.statusDetail}</span>
-                ) : (
-                  usageText && <span className="studio-status-provider-usage">{usageText}</span>
-                )}
-                <span aria-hidden="true" className={cn('studio-status-provider-dot', usageDot)} />
-              </>
-            );
-            return (
-              <li
-                key={provider.id}
-                data-tooltip={provider.tooltip}
-                aria-label={`${provider.shortLabel}: ${provider.statusDetail}${usageCopy?.line ? `. ${usageCopy.line}` : ''}${creditBalance ? `. Credit balance ${creditBalance}.` : ''}`}
-              >
-                {usage ? (
-                  <UsageStatusCard
-                    usage={usage}
-                    providerLabel={provider.shortLabel}
-                    onOpenDashboard={onOpenDashboard}
-                    className={pillClassName}
-                    popoverPlacement="top"
-                  >
-                    {content}
-                  </UsageStatusCard>
-                ) : (
-                  <span className={pillClassName}>{content}</span>
-                )}
-              </li>
-            );
-          })}
+          .map((provider) => (
+            <StatusBarProviderPill
+              key={provider.id}
+              provider={provider}
+              isSelected={provider.id === selected.id}
+              providerUsage={providerUsage}
+              onOpenDashboard={onOpenDashboard}
+            />
+          ))}
       </ul>
 
       {isAllWorkspaces || activeWorkspace ? (
@@ -603,5 +570,102 @@ export function StudioStatusBar({
         </Button>
       </Tooltip>
     </footer>
+  );
+}
+
+function resolveStatusBarProviderUsage(
+  provider: StudioStatusBarProps['commandCenter']['provider'],
+  providerUsage: StudioStatusBarProps['providerUsage'],
+) {
+  const usage =
+    provider.id === 'codex'
+      ? providerUsage.codex
+      : provider.id === 'chatgpt'
+        ? providerUsage.chatgpt
+        : provider.id === 'antigravity'
+          ? providerUsage.antigravity
+          : undefined;
+  const weeklyLimit = usage?.limits.find((limit) => /weekly/i.test(limit.label));
+  const antigravityLowestPercent =
+    provider.id === 'antigravity' && usage?.limits.length
+      ? Math.min(...usage.limits.map((limit) => limit.availablePercent))
+      : null;
+  const usageCopy = provider.id === 'chatgpt' ? usage?.usageCopy : null;
+  const creditBalance =
+    provider.id === 'chatgpt' && usage?.usageStatus
+      ? formatChatgptCreditBalance(usage.usageStatus)
+      : null;
+  const usageText =
+    provider.id === 'chatgpt'
+      ? usageCopy?.state === 'credits' && !usageCopy.blocksGeneration && creditBalance
+        ? `Using credits · ${creditBalance} left`
+        : [usageCopy?.short, creditBalance && `${creditBalance} credits`]
+            .filter(Boolean)
+            .join(' · ') || null
+      : provider.id === 'antigravity'
+        ? usage?.tone === 'available'
+          ? usage.value
+          : null
+        : weeklyLimit && usage?.tone !== 'offline'
+          ? `${Math.round(weeklyLimit.availablePercent)}% left`
+          : null;
+  const usageDot =
+    provider.canExecute && usageCopy?.tone === 'warning'
+      ? 'bg-amber-400'
+      : provider.canExecute && usageCopy?.tone === 'danger'
+        ? 'bg-rose-400'
+        : provider.canExecute && antigravityLowestPercent !== null && antigravityLowestPercent <= 0
+          ? 'bg-rose-400'
+          : provider.canExecute &&
+              antigravityLowestPercent !== null &&
+              antigravityLowestPercent <= 15
+            ? 'bg-amber-400'
+            : providerRuntimeStatusDotClass(provider);
+  const ariaLabel = `${provider.shortLabel}: ${provider.statusDetail}${usageCopy?.line ? `. ${usageCopy.line}` : ''}${creditBalance ? `. Credit balance ${creditBalance}.` : ''}`;
+  return { usage, usageText, usageDot, ariaLabel };
+}
+
+function StatusBarProviderPill({
+  provider,
+  isSelected,
+  providerUsage,
+  onOpenDashboard,
+}: {
+  provider: StudioStatusBarProps['commandCenter']['provider'];
+  isSelected: boolean;
+  providerUsage: StudioStatusBarProps['providerUsage'];
+  onOpenDashboard?: () => void;
+}) {
+  const { usage, usageText, usageDot, ariaLabel } = resolveStatusBarProviderUsage(
+    provider,
+    providerUsage,
+  );
+  const pillClassName = cn('studio-status-provider', isSelected && 'is-active');
+  const detailText = isSelected && !provider.canExecute ? provider.statusDetail : usageText;
+  const content = (
+    <>
+      <ProviderBrandMark providerId={provider.id} size="xs" />
+      <span className="studio-status-provider-label">{provider.shortLabel}</span>
+      {detailText ? <span className="studio-status-provider-usage">{detailText}</span> : null}
+      <span aria-hidden="true" className={cn('studio-status-provider-dot', usageDot)} />
+    </>
+  );
+
+  return (
+    <li data-tooltip={provider.tooltip} aria-label={ariaLabel}>
+      {usage ? (
+        <UsageStatusCard
+          usage={usage}
+          providerLabel={provider.shortLabel}
+          onOpenDashboard={onOpenDashboard}
+          className={pillClassName}
+          popoverPlacement="top"
+        >
+          {content}
+        </UsageStatusCard>
+      ) : (
+        <span className={pillClassName}>{content}</span>
+      )}
+    </li>
   );
 }

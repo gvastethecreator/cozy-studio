@@ -1204,7 +1204,7 @@ function useImageGrid(props: ImageGridProps) {
     if (!promptWizardEnabled) return;
     let active = true;
     const load = () =>
-      void requestPromptWizard<{ catalogImageIds?: string[] }>('/library/analyzed-catalog-ids')
+      void requestPromptWizard<{ catalogImageIds?: string[] }>('/v1/library/analyzed-catalog-ids')
         .then((res) => {
           if (active && Array.isArray(res.catalogImageIds)) {
             setAnalyzedCatalogIds(new Set(res.catalogImageIds));

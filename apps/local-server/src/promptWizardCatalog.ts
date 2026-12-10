@@ -41,6 +41,23 @@ const isInside = (root: string, filePath: string) => {
 };
 
 /**
+ * A JPEG copy fitted inside `maxEdge` pixels, upright, with transparency on white: what
+ * `ctx.catalog.imageBytes(id, { maxEdge })` returns. Null when sharp cannot read the image.
+ */
+export async function fitImage(bytes: Uint8Array, maxEdge: number): Promise<Buffer | null> {
+  try {
+    return await authoringSharp(bytes, { limitInputPixels: STUDIO_REFERENCE_IMPORT_MAX_PIXELS })
+      .autoOrient()
+      .resize(maxEdge, maxEdge, { fit: 'inside', withoutEnlargement: true })
+      .flatten({ background: '#ffffff' })
+      .jpeg({ quality: 90 })
+      .toBuffer();
+  } catch {
+    return null;
+  }
+}
+
+/**
  * The contact sheet behind `ctx.catalog.contactSheet`: each image fitted into a numbered cell (1 at
  * the top-left, reading order) on a dark canvas, as WebP. An image sharp cannot read is left out of
  * `placed`.

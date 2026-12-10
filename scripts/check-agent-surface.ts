@@ -19,6 +19,7 @@ const NOT_TOOLS = new Set(['studio_mcp']);
 // manifest lives in cozy-extensions, so the docs name them without a studioMcpTools entry.
 const EXTENSION_TOOLS = [
   'organizer_propose_plan',
+  'organizer_suggest_plan',
   'organizer_get_plan',
   'organizer_apply_plan',
   'organizer_undo_run',

@@ -16,14 +16,21 @@ import {
 } from '../../catalogCollections';
 import { listCatalogTags } from '../../catalogTags';
 import { listWorkspaces } from '../../db/workspaces';
-import { composeContactSheet, createPromptWizardCatalog } from '../../promptWizardCatalog';
+import {
+  composeContactSheet,
+  createPromptWizardCatalog,
+  fitImage,
+} from '../../promptWizardCatalog';
 
 /** What `ctx.catalog` may do in Studio. Every Library change goes through organize and undo. */
 export interface ExtensionCatalogBackend {
   workspaces(): { id: string; name: string }[];
   page(query: ExtensionCatalogPageQuery): ExtensionCatalogPage;
   image(id: string): ExtensionCatalogImage | null;
-  imageBytes(id: string): Promise<{ mimeType: string; bytes: Uint8Array } | null>;
+  imageBytes(
+    id: string,
+    options?: { maxEdge?: number },
+  ): Promise<{ mimeType: string; bytes: Uint8Array } | null>;
   tags(workspaceId: string): string[];
   collections(workspaceId: string): string[];
   contactSheet(
@@ -47,7 +54,8 @@ export function toExtensionCatalogImage(image: CatalogImage): ExtensionCatalogIm
     width: image.width,
     height: image.height,
     createdAt: image.createdAt,
-    thumbnailUrl: image.thumbnailUrl ?? null,
+    // Imported images have no thumbnail file; `host.library.thumbnail` resizes the image itself.
+    thumbnailUrl: image.thumbnailUrl ?? image.publicUrl ?? null,
   };
 }
 
@@ -84,9 +92,12 @@ export function createExtensionCatalogBackend({
       const image = live(id);
       return image ? toExtensionCatalogImage(image) : null;
     },
-    async imageBytes(id) {
+    async imageBytes(id, options) {
       const read = await access.readImage(id);
-      return read ? { mimeType: read.mimeType, bytes: new Uint8Array(read.bytes) } : null;
+      if (!read) return null;
+      if (!options?.maxEdge) return { mimeType: read.mimeType, bytes: new Uint8Array(read.bytes) };
+      const small = await fitImage(read.bytes, options.maxEdge);
+      return small ? { mimeType: 'image/jpeg', bytes: new Uint8Array(small) } : null;
     },
     tags: (workspaceId) => listCatalogTags(workspaceId).map((tag) => tag.name),
     collections: (workspaceId) =>

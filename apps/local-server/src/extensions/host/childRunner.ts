@@ -91,7 +91,8 @@ const ctx: ExtensionServerContext = {
     workspaces: () => callHost('catalog.workspaces') as never,
     page: (query) => callHost('catalog.page', query) as never,
     image: (imageId) => callHost('catalog.image', imageId) as never,
-    imageBytes: (imageId) => callHost('catalog.imageBytes', imageId) as never,
+    imageBytes: (imageId, options) =>
+      callHost('catalog.imageBytes', imageId, ...(options ? [options] : [])) as never,
     tags: (workspaceId) => callHost('catalog.tags', workspaceId) as never,
     collections: (workspaceId) => callHost('catalog.collections', workspaceId) as never,
     contactSheet: (imageIds, layout) => callHost('catalog.contactSheet', imageIds, layout) as never,

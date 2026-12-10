@@ -21,7 +21,8 @@ import {
   reorderWorkspaces as reorderWorkspacesApi,
 } from '../services/studio-api/workspaces';
 import { CATALOG_WORKSPACE_SEEN } from '../services/studio-api/catalog';
-import { isStudioOfflineError, STUDIO_OFFLINE_MESSAGE } from '../services/studio-api/http';
+import { isStudioOfflineError } from '../services/studio-api/http';
+import { t } from '../lib/i18n';
 import { migrateIndexedDbWorkspacesToServer } from '../lib/workspaceIdbMigration';
 import {
   DEFAULT_WORKSPACE_ID,
@@ -532,17 +533,26 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
         children
       ) : (
         <div className="studio-startup-state" role={hydrationError ? 'alert' : 'status'}>
-          <span>
-            {hydrationError === 'offline'
-              ? `${STUDIO_OFFLINE_MESSAGE} Start Cozy Studio again; this page reconnects by itself.`
-              : hydrationError
-                ? 'Could not load the current workspace.'
-                : 'Loading workspace…'}
-          </span>
-          {hydrationError && (
-            <button type="button" onClick={() => setRetryVersion((version) => version + 1)}>
-              Retry
-            </button>
+          {hydrationError ? (
+            <>
+              <strong>
+                {hydrationError === 'offline'
+                  ? t('library.offlineTitle')
+                  : t('startup.failedTitle')}
+              </strong>
+              <span>
+                {hydrationError === 'offline' ? t('startup.offlineHint') : t('startup.failedHint')}
+              </span>
+              <button
+                type="button"
+                className="studio-ghost-control"
+                onClick={() => setRetryVersion((version) => version + 1)}
+              >
+                {t('startup.retry')}
+              </button>
+            </>
+          ) : (
+            <span>{t('startup.loading')}</span>
           )}
         </div>
       )}

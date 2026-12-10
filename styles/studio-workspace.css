@@ -3,20 +3,52 @@
   background: var(--wba-bg, #121212);
   font-size: var(--wb-font-size, 12px);
 }
+/* Skip to content: off screen until it takes keyboard focus. */
+.studio-skip-link {
+  position: fixed;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 60;
+  min-height: var(--control-height);
+  padding: 6px var(--space-3);
+  border: var(--wb-border-width) solid var(--wb-control-border);
+  border-radius: var(--wb-radius);
+  background: var(--wb-panel);
+  color: var(--wb-ink);
+  font: 500 var(--type-ui) / var(--type-ui-leading) var(--wb-font);
+  box-shadow: var(--shadow-md);
+  transform: translateY(calc(-100% - var(--space-4)));
+  /* The global reduced-motion rule drops this travel. */
+  transition: transform 150ms ease-out;
+}
+.studio-skip-link:focus-visible {
+  transform: none;
+}
+/* Before the first workspace loads: a centered title, one hint and Retry. */
 .studio-startup-state {
   display: flex;
+  flex-direction: column;
   min-height: 100dvh;
   align-items: center;
   justify-content: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
+  padding-inline: var(--space-4);
   background: var(--wb-bg);
   color: var(--wb-ink);
-  font: 12px var(--wb-font);
+  font: var(--type-ui) / var(--type-ui-leading) var(--wb-font);
+  text-align: center;
+}
+.studio-startup-state strong {
+  font-size: var(--type-lg);
+  font-weight: 600;
+}
+.studio-startup-state span {
+  max-width: 44ch;
+  color: var(--wb-muted);
 }
 .studio-startup-state button {
-  padding: 6px var(--space-3);
-  border: var(--wb-border-width) solid var(--wb-border);
-  border-radius: var(--wb-radius);
+  min-height: var(--control-height);
+  margin-top: var(--space-2);
 }
 /* The status bar is one quiet 26 px line: workspace and Library count on the left, providers and
    system items on the right, groups parted by hairlines. Details live in tooltips and popovers. */

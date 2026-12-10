@@ -416,6 +416,10 @@ export function buildThemeTokens(config: ThemeConfig): ThemeTokens {
   const overlayColor = dark
     ? withAlpha('black', overlayOpacity)
     : withAlpha(palette.foreground, overlayOpacity * 0.82);
+  // A dialog over another modal adds this lighter tint on top of the first scrim.
+  const overlayNestedColor = dark
+    ? withAlpha('black', overlayOpacity * 0.4)
+    : withAlpha(palette.foreground, overlayOpacity * 0.82 * 0.4);
   const floatingShadow = `0 28px 72px -38px ${withAlpha(
     dark ? 'black' : palette.foreground,
     dark ? 0.68 : 0.18,
@@ -555,6 +559,7 @@ export function buildThemeTokens(config: ThemeConfig): ThemeTokens {
     '--slider-elasticity': config.sliderElasticity ? '1' : '0',
     '--slider-handler-style': config.sliderHandlerStyle ?? 'default',
     '--overlay-color': overlayColor,
+    '--overlay-nested-color': overlayNestedColor,
     '--overlay-blur': `${config.overlayBlur ?? defaultTheme.overlayBlur}px`,
     '--floating-opacity': String(floatingOpacity),
     '--floating-blur': `${config.floatingBlur ?? defaultTheme.floatingBlur}px`,

@@ -319,6 +319,7 @@
   --slider-elasticity: 1;
   --slider-handler-style: default;
   --overlay-color: color-mix(in oklab, oklch(0.145 0 0) 46%, transparent);
+  --overlay-nested-color: color-mix(in oklab, oklch(0.145 0 0) 18%, transparent);
   --overlay-blur: 2px;
   --floating-opacity: 0.96;
   --floating-blur: 16px;
@@ -391,6 +392,7 @@
   --focus-ring-color: oklch(0.92 0.029 85 / 0.9);
   --focus-ring-shadow: 0 0 0 2px oklch(0.92 0.029 85 / 0.9);
   --overlay-color: color-mix(in oklab, black 56%, transparent);
+  --overlay-nested-color: color-mix(in oklab, black 22%, transparent);
   --floating-background: color-mix(in oklab, oklch(0.255 0 0) 96%, transparent);
   --floating-border: oklch(0.371 0 0 / 0.208);
   --surface-overlay: color-mix(in oklab, oklch(0.189 0 0) 96%, transparent);

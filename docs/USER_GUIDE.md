@@ -37,9 +37,11 @@ To let an agent import local image references by path, set **Agent access (MCP)*
 
 The header labels **Workspace** and **Workflow** separately. Workspace chooses the Library: its images, tags and collections. Workflow chooses the creation tools.
 
-Library search, Favorites and sorting apply to the whole workspace before the results are paged. Selections stay with each workspace while you search or load more images. The selection bar shows how many selected images are not shown now. Download, convert and archive selected act on that full selection. **Archive workspace** shows a fresh count and includes images hidden by filters.
+Library search, Favorites and sorting apply to the whole workspace before the results are paged. Selections stay with each workspace while you search or load more images. The selection bar shows how many selected images are not shown now. Download, convert and **Move to Trash** act on that full selection. **Move workspace images to Trash** shows a fresh count and includes images hidden by filters.
 
-**Delete workspace**, in the workspace menu in the header, moves the images of that workspace to Archived Images (**Tools → Archive** in the header) and deletes its tags and collections. You cannot delete Default. When you restore an image of a deleted workspace, it comes back in a workspace named `Imported (…)`, with its tags but without their old colors.
+**Delete workspace**, in the workspace menu in the header, moves the images of that workspace to the Trash and deletes its tags and collections. You cannot delete Default. When you restore an image of a deleted workspace, it comes back in a workspace named `Imported (…)`, with its tags but without their old colors.
+
+**Trash** in the navigation rail lists the images you moved there. **Restore** brings them back. **Delete permanently** and **Empty Trash** remove their files from disk and cannot be undone.
 
 To move images to another workspace, select them and choose **Move to workspace…** in the selection bar, then pick an existing workspace. Each image keeps its tags (a tag missing in the target is created with the same color) and leaves the collections of its old workspace. While workspace folders are on (**Settings → Files & naming**), its file moves into the folder of the new workspace; otherwise the file stays where it is. Studio moves one image at a time: an image that fails stays whole in the old workspace, and the notice says how many moved, were skipped or failed. Select the ones that stayed and move them again. There is no undo; move images back the same way.
 
@@ -106,7 +108,7 @@ Open Settings → **Data folder & imports** → **Library archive**. **Export th
 
 In Settings → **Advanced & maintenance**, use **Duplicate images** to scan the current workspace. Studio compares visual similarity, so review each group before moving images. Later scans reuse successful results and retry files that were previously missing or unreadable.
 
-Studio prefers keeping a favorite, then an organized image, then the oldest. Other favorites are not selected for archiving automatically. Keep at least one image in every group. **Move to Archived Images** asks for confirmation, and those images can be restored from Archived Images.
+Studio prefers keeping a favorite, then an organized image, then the oldest. Other favorites are not selected automatically. Keep at least one image in every group. **Move to Trash** asks for confirmation, and those images can be restored from the Trash.
 
 ## Where your files go
 

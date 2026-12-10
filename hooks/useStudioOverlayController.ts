@@ -4,7 +4,6 @@ import type {
   StudioOverlayController,
   StudioSystemOverlayFlags,
   StudioSystemOverlaysProps,
-  StudioWorkspaceOverlaysProps,
 } from '../components/overlays/types';
 
 interface StudioOverlayImageContext {
@@ -59,18 +58,6 @@ type StudioOverlaySettingsContext = StudioSystemOverlaysProps['settingsModule'];
 interface StudioOverlayWorkspaceContext {
   catalogVisualGroupCount: number;
   workspaces: StudioSystemOverlaysProps['workspaces'];
-  trash: StudioWorkspaceOverlaysProps['trash'];
-  restoreFromTrash: StudioWorkspaceOverlaysProps['restoreFromTrash'];
-  isTrashModalOpen: StudioWorkspaceOverlaysProps['isTrashModalOpen'];
-  closeTrash: StudioWorkspaceOverlaysProps['closeTrash'];
-}
-
-interface StudioOverlayWorkspaceActions {
-  requestRestoreAllTrash: (groupCount: number) => void;
-  requestEmptyTrash: (
-    groupCount: number,
-    workspace?: { id: string; name?: string | null } | null,
-  ) => void;
 }
 
 interface StudioShellOverlayRuntimeContext {
@@ -96,7 +83,6 @@ export interface BuildStudioOverlayControllerArgs {
   isSettingsModalOpen: boolean;
   settingsModule: StudioOverlaySettingsContext;
   workspace: StudioOverlayWorkspaceContext;
-  workspaceActions: StudioOverlayWorkspaceActions;
   confirmation: StudioConfirmationOverlayProps;
   startTransition?: StartTransition;
 }
@@ -110,7 +96,6 @@ export interface BuildStudioShellOverlayControllerArgs {
   isSettingsModalOpen: boolean;
   settingsModule: StudioOverlaySettingsContext;
   workspace: StudioOverlayWorkspaceContext;
-  workspaceActions: StudioOverlayWorkspaceActions;
   confirmation: StudioConfirmationOverlayProps;
   startTransition?: StartTransition;
 }
@@ -128,7 +113,6 @@ export function buildStudioOverlayController({
   isSettingsModalOpen,
   settingsModule,
   workspace,
-  workspaceActions,
   confirmation,
   startTransition = (callback) => callback(),
 }: BuildStudioOverlayControllerArgs): StudioOverlayController {
@@ -183,14 +167,6 @@ export function buildStudioOverlayController({
       openStudioView: (view) => startTransition(() => onboarding.openStudioView(view)),
       settingsModule,
     },
-    workspaceOverlays: {
-      isTrashModalOpen: workspace.isTrashModalOpen,
-      closeTrash: workspace.closeTrash,
-      trash: workspace.trash,
-      restoreFromTrash: workspace.restoreFromTrash,
-      restoreAllFromTrash: () => workspaceActions.requestRestoreAllTrash(workspace.trash.length),
-      emptyTrash: () => workspaceActions.requestEmptyTrash(workspace.trash.length),
-    },
     confirmationOverlay: confirmation,
   };
 }
@@ -204,7 +180,6 @@ export function buildStudioShellOverlayController({
   isSettingsModalOpen,
   settingsModule,
   workspace,
-  workspaceActions,
   confirmation,
   startTransition,
 }: BuildStudioShellOverlayControllerArgs): StudioOverlayController {
@@ -223,7 +198,6 @@ export function buildStudioShellOverlayController({
     isSettingsModalOpen,
     settingsModule,
     workspace,
-    workspaceActions,
     confirmation,
     startTransition,
   });

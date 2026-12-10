@@ -222,22 +222,28 @@ describe('StudioSettingsModal provider defaults', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Find duplicates in Test workspace' }));
     await screen.findByText('Checked 4 of 4 images');
     expect(
-      screen.getByRole('checkbox', { name: 'Archive image keeper' }).getAttribute('aria-checked'),
+      screen
+        .getByRole('checkbox', { name: 'Move image keeper to Trash' })
+        .getAttribute('aria-checked'),
     ).toBe('false');
     expect(
-      screen.getByRole('checkbox', { name: 'Archive image favorite' }).getAttribute('aria-checked'),
+      screen
+        .getByRole('checkbox', { name: 'Move image favorite to Trash' })
+        .getAttribute('aria-checked'),
     ).toBe('false');
     expect(
-      screen.getByRole('checkbox', { name: 'Archive image copy' }).getAttribute('aria-checked'),
+      screen
+        .getByRole('checkbox', { name: 'Move image copy to Trash' })
+        .getAttribute('aria-checked'),
     ).toBe('true');
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Archive image keeper' }));
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Archive image favorite' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Move image keeper to Trash' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Move image favorite to Trash' }));
     expect(screen.getByText('Keep at least one image in each group.')).toBeTruthy();
     expect(
       (screen.getByRole('button', { name: 'Move 4 to Trash' }) as HTMLButtonElement).disabled,
     ).toBe(true);
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Archive image keeper' }));
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Archive image favorite' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Move image keeper to Trash' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Move image favorite to Trash' }));
     fireEvent.click(screen.getByRole('button', { name: 'Move 2 to Trash' }));
     expect(archiveCatalogByFilter).not.toHaveBeenCalled();
     const confirmation = screen.getByRole('dialog', { name: 'Move 2 to Trash' });
@@ -252,7 +258,7 @@ describe('StudioSettingsModal provider defaults', () => {
     await screen.findByText('Checked 3 of 3 images');
     expect(screen.getByText('Moved 1 to Trash.')).toBeTruthy();
     expect(screen.getByText('locked: File is locked')).toBeTruthy();
-    expect(screen.queryByRole('checkbox', { name: 'Archive image copy' })).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: 'Move image copy to Trash' })).toBeNull();
     expect(findCatalogDuplicates).toHaveBeenCalledTimes(2);
   });
 

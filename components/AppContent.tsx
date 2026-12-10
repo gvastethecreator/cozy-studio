@@ -588,13 +588,11 @@ function AppOverlayBoundary({ model }: { model: AppWorkbenchModel }) {
     <ErrorBoundary
       fallbackMessage="Could not load studio overlays. Your workspace is still available."
       onDismiss={() => {
-        const { imageOverlays, systemOverlays, workspaceOverlays, confirmationOverlay } =
-          shell.overlays;
+        const { imageOverlays, systemOverlays, confirmationOverlay } = shell.overlays;
         imageOverlays.closeModal();
         imageOverlays.closeEditor();
         systemOverlays.onboarding.close();
         systemOverlays.settingsModule.close();
-        workspaceOverlays.closeTrash();
         confirmationOverlay.closeConfirmation();
       }}
     >

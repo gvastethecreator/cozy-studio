@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { runWorkspaceDeleteLifecycle } from '../lib/workspaceLifecycle';
 import { queryCatalog } from '../services/studio-api/catalog';
+import { t } from '../lib/i18n';
 
 export type ConfirmationTone = 'danger' | 'warning' | 'accent';
 
@@ -27,7 +28,6 @@ interface UseStudioActionConfirmationsProps {
   workspaces?: readonly { id: string; name?: string }[];
   deleteWorkspace: (workspaceId: string) => void | Promise<void>;
   resetStudio: () => void | Promise<void>;
-  restoreAllFromTrash: () => void;
   /** Purges the whole Trash, or only one workspace's trashed images when given its id. */
   emptyTrash: (workspaceId?: string | null) => void;
 }
@@ -38,7 +38,6 @@ export function useStudioActionConfirmations({
   workspaces = [],
   deleteWorkspace,
   resetStudio,
-  restoreAllFromTrash,
   emptyTrash,
 }: UseStudioActionConfirmationsProps) {
   const [pendingConfirmation, setPendingConfirmation] = useState<PendingConfirmation | null>(null);
@@ -84,25 +83,24 @@ export function useStudioActionConfirmations({
         const page = await queryCatalog({ workspaceId, deleted: false, limit: 1 });
         imageCount = page.total;
       } catch (error) {
-        addToast(
-          error instanceof Error ? error.message : 'Unable to count workspace images',
-          'error',
-        );
+        addToast(error instanceof Error ? error.message : t('library.trash.countFailed'), 'error');
         return;
       }
       requestConfirmation(
         {
-          title: 'Move workspace images to Trash',
-          description:
-            'This moves every active image in this workspace to Trash, including images hidden by search or favorites filters.',
-          confirmLabel: 'Move to Trash',
+          title: t('library.trash.confirm.clearTitle'),
+          description: t('library.trash.confirm.clearBody'),
+          confirmLabel: t('library.trash.confirm.moveToTrash'),
           tone: 'warning',
           details: [
-            `Workspace: ${workspaces.find((workspace) => workspace.id === workspaceId)?.name || workspaceId}`,
-            `${imageCount} image${imageCount === 1 ? '' : 's'} will move to Trash.`,
-            'You can restore them anytime from Trash.',
+            t('library.trash.confirm.workspace', {
+              workspace:
+                workspaces.find((workspace) => workspace.id === workspaceId)?.name || workspaceId,
+            }),
+            t('library.trash.confirm.moveCount', { count: String(imageCount) }),
+            t('library.trash.confirm.restoreHint'),
           ],
-          note: 'No image files are deleted permanently by this action.',
+          note: t('library.trash.confirm.clearNote'),
         },
         () => clearWorkspace(workspaceId),
       );
@@ -141,42 +139,22 @@ export function useStudioActionConfirmations({
     [clearWorkspace, deleteWorkspace, requestConfirmation],
   );
 
-  const requestRestoreAllTrash = useCallback(
-    (groupCount: number) => {
-      requestConfirmation(
-        {
-          title: 'Restore archived images',
-          description:
-            'This brings every archived catalog image group back into the active Studio workspaces.',
-          confirmLabel: 'Restore all',
-          tone: 'accent',
-          details: [
-            `${groupCount} archived image group${groupCount === 1 ? '' : 's'} will return to active workspaces.`,
-            'Existing workspaces will be recreated automatically if needed.',
-          ],
-        },
-        restoreAllFromTrash,
-      );
-    },
-    [requestConfirmation, restoreAllFromTrash],
-  );
-
   const requestEmptyTrash = useCallback(
     (groupCount: number, workspace?: { id: string; name?: string | null } | null) => {
-      const workspaceLabel = workspace ? `“${workspace.name || workspace.id}”` : null;
+      const workspaceLabel = workspace ? workspace.name || workspace.id : null;
       requestConfirmation(
         {
           title: workspaceLabel
-            ? `Permanently empty Trash for ${workspaceLabel}`
-            : 'Permanently empty Trash',
+            ? t('library.trash.confirm.emptyWorkspaceTitle', { workspace: workspaceLabel })
+            : t('library.trash.confirm.emptyTitle'),
           description: workspaceLabel
-            ? `This permanently deletes the trashed images of ${workspaceLabel} from disk and cannot be undone. Trash of other workspaces is kept.`
-            : 'This permanently deletes trashed images from disk and cannot be undone.',
-          confirmLabel: 'Empty Trash',
+            ? t('library.trash.confirm.emptyWorkspaceBody', { workspace: workspaceLabel })
+            : t('library.trash.confirm.emptyBody'),
+          confirmLabel: t('library.trash.empty'),
           tone: 'danger',
           details: [
-            `${groupCount} image${groupCount === 1 ? '' : 's'} will be permanently deleted from disk.`,
-            'This action cannot be undone.',
+            t('library.trash.confirm.emptyCount', { count: String(groupCount) }),
+            t('library.trash.confirm.cannotUndo'),
           ],
         },
         () => emptyTrash(workspace?.id ?? null),
@@ -210,7 +188,6 @@ export function useStudioActionConfirmations({
     requestConfirmation,
     requestClearWorkspace,
     requestDeleteWorkspace,
-    requestRestoreAllTrash,
     requestEmptyTrash,
     requestResetStudio,
   };

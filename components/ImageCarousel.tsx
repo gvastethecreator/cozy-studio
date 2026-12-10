@@ -129,7 +129,7 @@ const CarouselImageItem: React.FC<{
         data-viewer-background={background}
         role="group"
         tabIndex={0}
-        aria-label="Image pan and zoom area. Use plus and minus to zoom, arrows to pan, zero to fit."
+        aria-label={t('viewer.panZoom')}
         {...panZoom.viewportProps}
         onDoubleClick={panZoom.fit}
       >
@@ -138,18 +138,18 @@ const CarouselImageItem: React.FC<{
             <>
               <div
                 role="group"
-                aria-label="Canvas background"
+                aria-label={t('viewer.background')}
                 className="carousel-background-controls"
                 onPointerDown={(event) => event.stopPropagation()}
                 onDoubleClick={(event) => event.stopPropagation()}
               >
-                {['dark', 'light', 'checkered'].map((value) => (
+                {(['dark', 'light', 'checkered'] as const).map((value) => (
                   <Button
                     variant="ghost"
                     size="icon"
                     key={value}
                     type="button"
-                    aria-label={`${value[0].toUpperCase() + value.slice(1)} background`}
+                    aria-label={t(`viewer.background.${value}`)}
                     aria-pressed={background === value}
                     data-viewer-background={value}
                     onClick={() => setBackground(value)}
@@ -158,17 +158,17 @@ const CarouselImageItem: React.FC<{
               </div>
               <div
                 role="group"
-                aria-label="Zoom controls"
+                aria-label={t('viewer.zoomControls')}
                 className="carousel-zoom-controls"
                 onPointerDown={(event) => event.stopPropagation()}
                 onDoubleClick={(event) => event.stopPropagation()}
               >
-                <Tooltip content="Zoom out" position="top">
+                <Tooltip content={t('viewer.zoomOut')} position="top">
                   <Button
                     type="button"
                     variant="secondary"
                     size="icon"
-                    aria-label="Zoom out"
+                    aria-label={t('viewer.zoomOut')}
                     aria-pressed={false}
                     onClick={(event) => {
                       event.stopPropagation();
@@ -181,8 +181,8 @@ const CarouselImageItem: React.FC<{
                 <Button
                   variant="ghost"
                   type="button"
-                  aria-label="Reset zoom to 100%"
-                  data-tooltip="Reset zoom to 100%"
+                  aria-label={t('viewer.zoomReset')}
+                  data-tooltip={t('viewer.zoomReset')}
                   onClick={panZoom.actualSize}
                   className="carousel-zoom-level"
                 >
@@ -191,19 +191,19 @@ const CarouselImageItem: React.FC<{
                 <Button
                   variant="ghost"
                   type="button"
-                  aria-label="Fit image"
-                  data-tooltip="Fit image"
+                  aria-label={t('viewer.fitImage')}
+                  data-tooltip={t('viewer.fitImage')}
                   onClick={panZoom.fit}
                   className="carousel-zoom-level"
                 >
-                  Fit
+                  {t('viewer.fit')}
                 </Button>
-                <Tooltip content="Zoom in" position="top">
+                <Tooltip content={t('viewer.zoomIn')} position="top">
                   <Button
                     type="button"
                     variant="secondary"
                     size="icon"
-                    aria-label="Zoom in"
+                    aria-label={t('viewer.zoomIn')}
                     aria-pressed={false}
                     onClick={(event) => {
                       event.stopPropagation();
@@ -271,7 +271,7 @@ const CarouselImageItem: React.FC<{
             role="alert"
             className="pointer-events-none absolute bottom-24 left-1/2 z-20 -translate-x-1/2 rounded-full border border-amber-300/2 bg-amber-500/10 px-3 py-1 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-warning)]"
           >
-            {isComparing ? 'Reference image unavailable.' : 'Original image unavailable.'}
+            {isComparing ? t('viewer.referenceUnavailable') : t('viewer.originalUnavailable')}
           </div>
         )}
       </div>
@@ -308,19 +308,20 @@ function CarouselTopBar({
   onToggleFullscreen,
 }: CarouselTopBarProps) {
   return (
-    <TopToolbar
-      className="carousel-top-toolbar"
-      role="toolbar"
-      aria-label="Selected image actions and view"
-    >
+    <TopToolbar className="carousel-top-toolbar" role="toolbar" aria-label={t('viewer.toolbar')}>
       <div className="carousel-image-actions">{actions}</div>
       <span className="carousel-count" role="status">
         {activeIndex + 1} / {total}
-        {loading ? ' · Loading…' : ''}
+        {loading ? ` · ${t('viewer.loading')}` : ''}
       </span>
       {error && (
-        <Button variant="ghost" type="button" onClick={onRetry} aria-label="Retry loading history">
-          Retry
+        <Button
+          variant="ghost"
+          type="button"
+          onClick={onRetry}
+          aria-label={t('viewer.retryHistory')}
+        >
+          {t('viewer.retry')}
         </Button>
       )}
       <div className="carousel-view-tools" ref={setControlsTarget} />
@@ -330,8 +331,8 @@ function CarouselTopBar({
           size="icon"
           type="button"
           onClick={onToggleDetails}
-          aria-label={detailsOpen ? 'Hide image details' : 'Show image details'}
-          data-tooltip={detailsOpen ? 'Hide image details' : 'Show image details'}
+          aria-label={detailsOpen ? t('viewer.hideDetails') : t('viewer.showDetails')}
+          data-tooltip={detailsOpen ? t('viewer.hideDetails') : t('viewer.showDetails')}
           aria-expanded={detailsOpen}
           aria-controls="carousel-image-details"
           className="studio-icon-action "
@@ -342,8 +343,8 @@ function CarouselTopBar({
           variant="ghost"
           type="button"
           onClick={onToggleFullscreen}
-          aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-          data-tooltip={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+          aria-label={isFullscreen ? t('viewer.exitFullscreen') : t('viewer.enterFullscreen')}
+          data-tooltip={isFullscreen ? t('viewer.exitFullscreen') : t('viewer.enterFullscreen')}
           className="min-h-8 min-w-8 rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] p-1.5 text-[color:var(--wb-muted)] transition-[background-color,color,transform] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)] cursor-pointer"
         >
           {isFullscreen ? (
@@ -356,8 +357,8 @@ function CarouselTopBar({
           variant="ghost"
           type="button"
           onClick={onClose}
-          aria-label="Close image carousel"
-          data-tooltip="Close"
+          aria-label={t('viewer.close')}
+          data-tooltip={t('viewer.closeShort')}
           className="min-h-8 min-w-8 rounded-[var(--wb-radius)] bg-[color:var(--wb-panel)] p-1.5 text-[color:var(--wb-ink)] shadow-xl transition-[background-color,color,transform] hover:bg-red-500/20 hover:text-red-500 cursor-pointer"
         >
           <X width={15} height={15} />
@@ -386,7 +387,7 @@ function CarouselFilmstrip({
   return (
     <div
       ref={navScrollRef}
-      aria-label="Image thumbnails"
+      aria-label={t('viewer.thumbnails')}
       role="toolbar"
       className="carousel-filmstrip custom-scrollbar"
       {...thumbnailDrag}
@@ -403,7 +404,7 @@ function CarouselFilmstrip({
             data-carousel-index={idx}
             draggable
             onDragStart={(event) => writeCatalogImageDrag(event, img.id)}
-            aria-label={`Open image ${idx + 1} of ${total}`}
+            aria-label={t('viewer.openImage', { index: String(idx + 1), total: String(total) })}
             aria-pressed={idx === activeIndex}
             onClick={() => onJumpTo(idx)}
             className={`carousel-thumbnail relative shrink-0 rounded-[var(--wb-radius)] overflow-hidden border snap-center cursor-pointer transition-[border-color,box-shadow,opacity] duration-150
@@ -512,7 +513,9 @@ function useImageCarousel(props: ImageCarouselProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const requestDialogClose = () => {
     if (document.fullscreenElement)
-      void document.exitFullscreen().catch(() => addToast('Could not exit fullscreen.', 'error'));
+      void document
+        .exitFullscreen()
+        .catch(() => addToast(t('viewer.exitFullscreenFailed'), 'error'));
     else onClose();
   };
   const navScrollRef = useRef<HTMLDivElement>(null);
@@ -703,7 +706,7 @@ function useImageCarousel(props: ImageCarouselProps) {
         : (image.sourceUrl ?? image.src);
       await downloadImage(source, smartName);
     } catch {
-      addToast('Could not download image.', 'error');
+      addToast(t('viewer.downloadFailed'), 'error');
     } finally {
       isProcessingDownloadRef.current = false;
     }
@@ -716,8 +719,7 @@ function useImageCarousel(props: ImageCarouselProps) {
   const handleCopyPrompt = async () => {
     if (!currentImage || copiedPrompt) return;
     try {
-      if (!navigator.clipboard?.writeText)
-        throw new Error('Clipboard is not available in this browser.');
+      if (!navigator.clipboard?.writeText) throw new Error(t('viewer.clipboardUnavailable'));
       await navigator.clipboard.writeText(currentImage.config.prompt || '');
       setCarouselState((prev) => ({ ...prev, copiedPrompt: true }));
       if (timeoutRef.current) clearTimeout(timeoutRef.current);
@@ -726,7 +728,7 @@ function useImageCarousel(props: ImageCarouselProps) {
         2000,
       );
     } catch (error) {
-      addToast(error instanceof Error ? error.message : 'Could not copy prompt.', 'error');
+      addToast(error instanceof Error ? error.message : t('viewer.copyPromptFailed'), 'error');
     }
   };
 
@@ -848,7 +850,7 @@ function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
       if (!document.fullscreenElement) await fullscreenRef.current?.requestFullscreen();
       else await document.exitFullscreen();
     } catch {
-      addToast('Could not change fullscreen mode.', 'error');
+      addToast(t('viewer.fullscreenFailed'), 'error');
     }
   };
 
@@ -871,7 +873,7 @@ function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
       <DialogContent
         showCloseButton={false}
         ref={containerRef}
-        aria-label="Image viewer"
+        aria-label={t('viewer.label')}
         aria-busy={presentation.pending}
         style={{ viewTransitionName: 'modal-backdrop' }}
         className="inset-0 m-0 h-dvh w-screen max-h-none max-w-none sm:max-w-none rounded-none border-none gap-0 p-0 bg-transparent overflow-hidden"
@@ -1007,7 +1009,7 @@ function CarouselTopBarActionGroup({
         buildGenerationConfigFromCatalogImage(await getCatalogImageDetail(menuImage.id)),
       );
     } catch {
-      addToast('Could not complete image action. Please try again.', 'error');
+      addToast(t('viewer.actionFailed'), 'error');
     }
   };
 
@@ -1015,13 +1017,13 @@ function CarouselTopBarActionGroup({
     <>
       <CarouselImageActions model={model} />
       {canRelightNormals ? (
-        <Tooltip content="Interactive 2D relighting (camera-space normal map)" position="bottom">
+        <Tooltip content={t('viewer.relightHint')} position="bottom">
           {/* Icon-only like its neighbours: a text label does not fit the square action. */}
           <Button
             variant={isRelighting ? 'default' : 'secondary'}
             size="icon"
             type="button"
-            aria-label="Relight normal map"
+            aria-label={t('viewer.relight')}
             aria-pressed={isRelighting}
             onClick={onToggleRelight}
           >
@@ -1033,7 +1035,7 @@ function CarouselTopBarActionGroup({
         variant="secondary"
         ref={menuRef}
         type="button"
-        aria-label="More image actions"
+        aria-label={t('viewer.moreActions')}
         aria-haspopup="menu"
         aria-expanded={menuOpen}
         onClick={onToggleMenuButton}
@@ -1070,14 +1072,17 @@ function CarouselTopBarActionGroup({
         onCopyPrompt={() =>
           void withMenuConfig(async (config) => {
             await navigator.clipboard.writeText(config.prompt ?? '');
-            addToast('Prompt copied', 'success');
+            addToast(t('viewer.promptCopied'), 'success');
           })
         }
         onCopyImage={() => {
           void copyImageToClipboard(menuImage.sourceUrl ?? menuImage.src).then(
             () => addToast(t('image.copiedToClipboard'), 'success'),
             (error: unknown) =>
-              addToast(error instanceof Error ? error.message : 'Could not copy image', 'error'),
+              addToast(
+                error instanceof Error ? error.message : t('viewer.copyImageFailed'),
+                'error',
+              ),
           );
         }}
         onConvert={model.openConversion ? () => model.openConversion!([menuImage]) : undefined}
@@ -1131,7 +1136,7 @@ function CarouselStage({
 }) {
   return (
     <section
-      aria-label="Full image preview"
+      aria-label={t('viewer.preview')}
       onContextMenu={onContextMenu}
       className="flex-1 min-h-0 relative overflow-hidden flex items-center justify-center"
     >
@@ -1145,7 +1150,7 @@ function CarouselStage({
               e.stopPropagation();
               onPrev();
             }}
-            aria-label="Previous image"
+            aria-label={t('viewer.previous')}
             className=" absolute left-4 z-50 size-10 bg-[color:var(--wb-panel)] group cursor-pointer"
           >
             <ChevronLeft
@@ -1162,7 +1167,7 @@ function CarouselStage({
               e.stopPropagation();
               onNext();
             }}
-            aria-label="Next image"
+            aria-label={t('viewer.next')}
             className=" absolute right-4 z-50 size-10 bg-[color:var(--wb-panel)] group cursor-pointer"
           >
             <ChevronRight
@@ -1206,12 +1211,12 @@ function CarouselImageActions({
   } = model;
   return (
     <>
-      <Tooltip content="Copy image" position="bottom">
+      <Tooltip content={t('viewer.copyImage')} position="bottom">
         <Button
           type="button"
           variant="secondary"
           size="icon"
-          aria-label="Copy image"
+          aria-label={t('viewer.copyImage')}
           aria-pressed={false}
           onClick={(event) => {
             event.stopPropagation();
@@ -1220,7 +1225,7 @@ function CarouselImageActions({
                 () => addToast(t('image.copiedToClipboard'), 'success'),
                 (error: unknown) =>
                   addToast(
-                    error instanceof Error ? error.message : 'Could not copy image',
+                    error instanceof Error ? error.message : t('viewer.copyImageFailed'),
                     'error',
                   ),
               );
@@ -1230,12 +1235,12 @@ function CarouselImageActions({
           {<Copy width={16} height={16} />}
         </Button>
       </Tooltip>
-      <Tooltip content="Download image" position="bottom">
+      <Tooltip content={t('viewer.downloadImage')} position="bottom">
         <Button
           type="button"
           variant="secondary"
           size="icon"
-          aria-label="Download image"
+          aria-label={t('viewer.downloadImage')}
           aria-pressed={false}
           onClick={(event) => {
             event.stopPropagation();
@@ -1246,12 +1251,12 @@ function CarouselImageActions({
         </Button>
       </Tooltip>
       {openConversion && (
-        <Tooltip content="Convert or compress image" position="bottom">
+        <Tooltip content={t('viewer.convertImage')} position="bottom">
           <Button
             type="button"
             variant="secondary"
             size="icon"
-            aria-label="Convert or compress image"
+            aria-label={t('viewer.convertImage')}
             aria-pressed={false}
             onClick={(event) => {
               event.stopPropagation();
@@ -1263,14 +1268,16 @@ function CarouselImageActions({
         </Tooltip>
       )}
       <Tooltip
-        content={currentImage.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+        content={currentImage.isFavorite ? t('viewer.removeFavorite') : t('viewer.addFavorite')}
         position="bottom"
       >
         <Button
           type="button"
           variant={currentImage.isFavorite ? 'default' : 'secondary'}
           size="icon"
-          aria-label={currentImage.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+          aria-label={
+            currentImage.isFavorite ? t('viewer.removeFavorite') : t('viewer.addFavorite')
+          }
           aria-pressed={currentImage.isFavorite}
           onClick={(event) => {
             event.stopPropagation();
@@ -1287,12 +1294,12 @@ function CarouselImageActions({
           )}
         </Button>
       </Tooltip>
-      <Tooltip content="Use as reference" position="bottom">
+      <Tooltip content={t('viewer.useAsReference')} position="bottom">
         <Button
           type="button"
           variant="secondary"
           size="icon"
-          aria-label="Use as reference"
+          aria-label={t('viewer.useAsReference')}
           aria-pressed={false}
           onClick={(event) => {
             event.stopPropagation();
@@ -1324,32 +1331,24 @@ function CarouselDetailActions({
     onDelete,
   } = model;
   const isSvg = currentImage.mimeType === 'image/svg+xml';
+  const variationLabel = describeVariation
+    ? t('viewer.generateDescribed', { what: describeVariation(currentImage.config) })
+    : t('viewer.generateVariation');
   return (
     <div className="carousel-detail-actions">
-      <Tooltip
-        content={
-          describeVariation
-            ? `Generate ${describeVariation(currentImage.config)}`
-            : 'Generate variation'
-        }
-        position="top"
-      >
+      <Tooltip content={variationLabel} position="top">
         <Button
           type="button"
           variant="default"
           className="w-full justify-center"
-          aria-label={
-            describeVariation
-              ? `Generate ${describeVariation(currentImage.config)}`
-              : 'Generate variation'
-          }
+          aria-label={variationLabel}
           onClick={(event) => {
             event.stopPropagation();
             (() => onRegenerate(currentImage.config))();
           }}
         >
           <RefreshCw width={15} height={15} />
-          <span>Generate variation</span>
+          <span>{t('viewer.generateVariation')}</span>
         </Button>
       </Tooltip>
 
@@ -1369,19 +1368,19 @@ function CarouselDetailActions({
       )}
 
       <div className="carousel-detail-secondary-actions">
-        <Tooltip content="Reuse settings · keep current references" position="top">
+        <Tooltip content={t('viewer.reuseSettingsHint')} position="top">
           <Button
             type="button"
             variant="secondary"
             className="flex-1 justify-center text-xs"
-            aria-label="Reuse settings · keep current references"
+            aria-label={t('viewer.reuseSettingsHint')}
             onClick={(event) => {
               event.stopPropagation();
               (() => onLoadConfig(currentImage.config))();
             }}
           >
             <ClockRotateRight width={14} height={14} />
-            <span>Reuse settings</span>
+            <span>{t('viewer.reuseSettings')}</span>
           </Button>
         </Tooltip>
         {onEditImage && !isSvg && (
@@ -1401,12 +1400,12 @@ function CarouselDetailActions({
           </Tooltip>
         )}
         {currentImage.config.attachments.length > 0 && (
-          <Tooltip content="Reuse settings and original references" position="top">
+          <Tooltip content={t('viewer.reuseWithReferences')} position="top">
             <Button
               type="button"
               variant="secondary"
               size="icon"
-              aria-label="Reuse settings and original references"
+              aria-label={t('viewer.reuseWithReferences')}
               onClick={(event) => {
                 event.stopPropagation();
                 (() => onLoadConfig(currentImage.config, { restoreOriginalReferences: true }))();
@@ -1421,7 +1420,7 @@ function CarouselDetailActions({
             variant="secondary"
             size="icon"
             type="button"
-            aria-label="Compare with original"
+            aria-label={t('viewer.compare')}
             aria-pressed={isComparing}
             onKeyDown={(event) => {
               if (event.key === ' ' || event.key === 'Enter') {
@@ -1437,19 +1436,19 @@ function CarouselDetailActions({
             onPointerDown={() => setCarouselState((prev) => ({ ...prev, isComparing: true }))}
             onPointerUp={() => setCarouselState((prev) => ({ ...prev, isComparing: false }))}
             onPointerLeave={() => setCarouselState((prev) => ({ ...prev, isComparing: false }))}
-            data-tooltip="Hold to Compare with Original"
+            data-tooltip={t('viewer.compareHint')}
             className={`studio-icon-action ${isComparing ? 'is-active' : ''}`}
           >
             <SplitSquareHorizontal width={15} height={15} />
           </Button>
         )}
-        <Tooltip content="Move to trash" position="top">
+        <Tooltip content={t('viewer.moveToTrash')} position="top">
           <Button
             type="button"
             variant="secondary"
             size="icon"
             className="text-destructive hover:text-destructive"
-            aria-label="Move to trash"
+            aria-label={t('viewer.moveToTrash')}
             onClick={(event) => {
               event.stopPropagation();
               (() => onDelete(currentImage.id))();

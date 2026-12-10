@@ -9,6 +9,7 @@ import {
 } from '@tabler/icons-react';
 
 import type { ConfirmationTone } from '../hooks/useStudioActionConfirmations';
+import { t } from '../lib/i18n';
 
 interface ConfirmationModalProps {
   isOpen: boolean;
@@ -52,7 +53,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
   title,
   description,
   confirmLabel,
-  cancelLabel = 'Cancel',
+  cancelLabel = t('confirm.cancel'),
   tone = 'danger',
   details,
   note,
@@ -92,7 +93,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
           <Button
             variant="ghost"
             type="button"
-            aria-label="Close confirmation"
+            aria-label={t('confirm.close')}
             onClick={onClose}
             className="rounded-[var(--wb-radius)] p-2 text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] hover:text-[color:var(--wb-ink)] cursor-pointer"
           >

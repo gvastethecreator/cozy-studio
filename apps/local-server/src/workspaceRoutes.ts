@@ -67,7 +67,7 @@ export interface WorkspaceRoutesDependencies {
   createCatalogWorkspace: typeof createCatalogWorkspace;
   updateCatalogWorkspace: typeof updateCatalogWorkspace;
   deleteCatalogWorkspace: (id: string) => DeleteWorkspaceResult | boolean;
-  /** Moves the workspace's live images to Archived Images through the soft-delete path. */
+  /** Moves the workspace's live images to the Trash through the soft-delete path. */
   trashWorkspaceImages: (workspaceId: string) => CatalogBatchCommandResult;
   reorderCatalogWorkspaces: (ids: readonly string[]) => ReturnType<typeof reorderWorkspacesInDb>;
   setWorkspaceAppearance: (

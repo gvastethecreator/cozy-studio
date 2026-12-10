@@ -52,13 +52,13 @@ export function CarouselImageDetails({
           setCollections(value.filter((collection) => collection.selectedImageCount > 0));
       },
       () => {
-        if (!cancelled) setCollectionError('Could not load collections.');
+        if (!cancelled) setCollectionError(t('viewer.details.collectionsFailed'));
       },
     );
     return () => {
       cancelled = true;
     };
-  }, [workspaceId, image.id, hidden, revision, availableCollections]);
+  }, [workspaceId, image.id, hidden, revision, availableCollections, t]);
   const styles = readAppliedStyles(image.config);
   const rawModel =
     image.providerModel ??
@@ -81,39 +81,51 @@ export function CarouselImageDetails({
   const googleModeLine = googleOptions
     ? [
         googleOptions.operation === 'upscale'
-          ? 'Upscale'
+          ? t('viewer.details.upscale')
           : googleOptions.operation === 'svg_layering'
-            ? 'Layered SVG'
+            ? t('viewer.details.layeredSvg')
             : null,
-        googleOptions.thinkingLevel ? `Thinking: ${googleOptions.thinkingLevel}` : null,
+        googleOptions.thinkingLevel
+          ? t('viewer.details.thinking', { level: googleOptions.thinkingLevel })
+          : null,
       ]
         .filter(Boolean)
         .join(' · ') || null
     : null;
   const metadata = [
-    ['Dimensions', image.width && image.height ? `${image.width} × ${image.height}` : null],
-    ['File size', image.fileSizeBytes == null ? null : formatBytes(image.fileSizeBytes)],
     [
-      'Format',
+      t('viewer.details.dimensions'),
+      image.width && image.height ? `${image.width} × ${image.height}` : null,
+    ],
+    [
+      t('viewer.details.fileSize'),
+      image.fileSizeBytes == null ? null : formatBytes(image.fileSizeBytes),
+    ],
+    [
+      t('viewer.details.format'),
       image.mimeType === 'image/svg+xml'
-        ? 'Layered SVG'
+        ? t('viewer.details.layeredSvg')
         : image.mimeType?.split('/')[1]?.toUpperCase() || null,
     ],
-    ['Provider', image.providerId ? providerBrandChipLabel(image.providerId) : null],
-    ['Model', formattedModel],
-    ['Mode', googleModeLine],
-    ['Created', image.createdAt ? formatDateTime(image.createdAt) : null],
+    [
+      t('viewer.details.provider'),
+      image.providerId ? providerBrandChipLabel(image.providerId) : null,
+    ],
+    [t('viewer.details.model'), formattedModel],
+    [t('viewer.details.mode'), googleModeLine],
+    [t('viewer.details.created'), image.createdAt ? formatDateTime(image.createdAt) : null],
   ];
+  const createdLabel = t('viewer.details.created');
 
   const handleCopyInteractionId = async () => {
     if (!image.googleInteractionId) return;
     try {
       await navigator.clipboard.writeText(image.googleInteractionId);
       setCopiedId(true);
-      setCopyStatus('Google interaction ID copied');
+      setCopyStatus(t('viewer.details.interactionIdCopied'));
       window.setTimeout(() => setCopiedId(false), 1800);
     } catch {
-      setCopyStatus('Could not copy interaction ID');
+      setCopyStatus(t('viewer.details.interactionIdFailed'));
     }
   };
 
@@ -122,19 +134,21 @@ export function CarouselImageDetails({
       id="carousel-image-details"
       hidden={hidden}
       className="carousel-details"
-      aria-label="Image details"
+      aria-label={t('viewer.details')}
     >
-      <h2 className="text-sm font-semibold text-[color:var(--wb-ink)]">Image details</h2>
+      <h2 className="text-sm font-semibold text-[color:var(--wb-ink)]">{t('viewer.details')}</h2>
       {image.config.prompt && (
-        <section className="carousel-detail-prompt" aria-label="Full image prompt">
+        <section className="carousel-detail-prompt" aria-label={t('viewer.details.fullPrompt')}>
           <header className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-semibold text-[color:var(--wb-muted)]">Prompt</h3>
+            <h3 className="text-xs font-semibold text-[color:var(--wb-muted)]">
+              {t('viewer.details.prompt')}
+            </h3>
             {onCopyPrompt && (
               <Button
                 variant="ghost"
                 size="icon"
                 type="button"
-                aria-label="Copy prompt"
+                aria-label={t('viewer.details.copyPrompt')}
                 onClick={onCopyPrompt}
                 className="size-7 min-h-0"
               >
@@ -152,7 +166,7 @@ export function CarouselImageDetails({
         <p role="alert" className="text-xs">
           {collectionError}{' '}
           <Button variant="ghost" type="button" onClick={() => setRevision((value) => value + 1)}>
-            Retry
+            {t('viewer.retry')}
           </Button>
         </p>
       )}
@@ -162,17 +176,28 @@ export function CarouselImageDetails({
           <section
             key={kind}
             className="carousel-organization-section"
-            aria-label={kind === 'tag' ? 'Image tags' : 'Image collections'}
+            aria-label={
+              kind === 'tag' ? t('viewer.details.imageTags') : t('viewer.details.imageCollections')
+            }
           >
             <details>
               <summary>
-                <span>{kind === 'tag' ? 'Tags' : 'Collections'}</span>
+                <span>
+                  {kind === 'tag' ? t('viewer.details.tags') : t('viewer.details.collections')}
+                </span>
                 <span className="carousel-organization-add" aria-hidden="true">
-                  + Edit
+                  {t('viewer.details.edit')}
                 </span>
               </summary>
               {!hidden && (
-                <div role="menu" aria-label={kind === 'tag' ? 'Edit tags' : 'Edit collections'}>
+                <div
+                  role="menu"
+                  aria-label={
+                    kind === 'tag'
+                      ? t('viewer.details.editTags')
+                      : t('viewer.details.editCollections')
+                  }
+                >
                   <ImageOrganizationPicker
                     key={`${image.id}-${kind}`}
                     kind={kind}
@@ -215,15 +240,17 @@ export function CarouselImageDetails({
               </div>
             ) : (
               <p className="text-xs text-[color:var(--wb-dim)]">
-                {kind === 'tag' ? 'No tags' : 'No collections'}
+                {kind === 'tag' ? t('viewer.details.noTags') : t('viewer.details.noCollections')}
               </p>
             )}
           </section>
         );
       })}
       {styles.length > 0 && (
-        <section className="carousel-style-badges" aria-label="Applied styles">
-          <h3 className="mb-2 text-xs font-semibold text-[color:var(--wb-muted)]">Styles</h3>
+        <section className="carousel-style-badges" aria-label={t('viewer.details.appliedStyles')}>
+          <h3 className="mb-2 text-xs font-semibold text-[color:var(--wb-muted)]">
+            {t('viewer.details.styles')}
+          </h3>
           <div className="flex flex-wrap gap-1.5">
             {styles.map((style, index) => (
               <span
@@ -241,7 +268,7 @@ export function CarouselImageDetails({
         {metadata
           .filter(([, value]) => value)
           .map(([label, value]) => (
-            <div key={label} data-meta-wide={label === 'Created' ? 'true' : undefined}>
+            <div key={label} data-meta-wide={label === createdLabel ? 'true' : undefined}>
               <dt className="text-[color:var(--wb-muted)]">{label}</dt>
               <dd
                 key={value}
@@ -256,7 +283,7 @@ export function CarouselImageDetails({
         <div className="mt-2 flex items-center justify-between gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2.5 py-2 text-xs">
           <div className="min-w-0">
             <div className="text-[10px] font-semibold text-[color:var(--wb-muted)]">
-              Interaction ID
+              {t('viewer.details.interactionId')}
             </div>
             <div className="truncate font-mono text-[11px] text-[color:var(--wb-ink)]">
               {image.googleInteractionId}

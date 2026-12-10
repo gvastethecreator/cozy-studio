@@ -40,6 +40,7 @@ import type { Toast } from '../types';
 import {
   removeImportedOutputSourceFiles,
   summarizeImportOperationResult,
+  describeImportSkipReason,
 } from '../lib/importOperation';
 import { setLanguage, t } from '../lib/i18n';
 
@@ -327,13 +328,13 @@ export function useStudioSettings({
         const nextOutputSources = await getExternalOutputSources();
         if (isMountedRef.current) {
           setOutputSources(nextOutputSources);
-          addToast?.('Output Source registered', 'success');
+          addToast?.(t('settings.importSources.registered'), 'success');
         }
       } catch (registerError) {
         const message =
           registerError instanceof Error
             ? registerError.message
-            : 'Unable to register output source';
+            : t('settings.importSources.registerFailed');
         if (isMountedRef.current) {
           setError(message);
           addToast?.(message, 'error');
@@ -359,7 +360,7 @@ export function useStudioSettings({
         }
       } catch (loadError) {
         const message =
-          loadError instanceof Error ? loadError.message : 'Unable to load output source files';
+          loadError instanceof Error ? loadError.message : t('settings.importSources.loadFailed');
         if (isMountedRef.current) {
           setError(message);
           addToast?.(message, 'error');
@@ -388,19 +389,23 @@ export function useStudioSettings({
             [sourceId]: removeImportedOutputSourceFiles(current[sourceId] ?? [], summary),
           }));
           if (summary.skippedCount > 0) {
-            const message = `${summary.toast.message}; ${summary.skippedCount} skipped.`;
+            const message = `${summary.toast.message}; ${t('settings.importSources.skippedCount', {
+              count: String(summary.skippedCount),
+            })}`;
             const details = result.skipped
-              .map(({ sourceFile, reason }) => `${sourceFile}: ${reason}`)
+              .map(({ sourceFile, reason }) => `${sourceFile}: ${describeImportSkipReason(reason)}`)
               .join('; ');
             setError(`${message} ${details}`);
-            addToast?.(`${message} See details in Settings.`, summary.toast.type);
+            addToast?.(`${message} ${t('settings.importSources.seeDetails')}`, summary.toast.type);
           } else {
             addToast?.(summary.toast.message, summary.toast.type);
           }
         }
       } catch (importError) {
         const message =
-          importError instanceof Error ? importError.message : 'Unable to import output files';
+          importError instanceof Error
+            ? importError.message
+            : t('settings.importSources.importFailed');
         if (isMountedRef.current) {
           setError(message);
           addToast?.(message, 'error');
@@ -447,14 +452,19 @@ export function useStudioSettings({
           const already = result.alreadyImportedCount ?? 0;
           const base =
             importedCount > 0
-              ? `Imported ${importedCount} new image${importedCount === 1 ? '' : 's'}`
-              : 'No new images to import';
-          const suffix = already > 0 ? ` (${already} already imported)` : '';
+              ? t('settings.importSources.importedNew', { count: String(importedCount) })
+              : t('settings.importSources.nothingNew');
+          const suffix =
+            already > 0
+              ? ` ${t('settings.importSources.alreadyImportedSuffix', { count: String(already) })}`
+              : '';
           addToast?.(`${base}${suffix}`, importedCount > 0 ? 'success' : 'info');
         }
       } catch (importError) {
         const message =
-          importError instanceof Error ? importError.message : 'Unable to import new images';
+          importError instanceof Error
+            ? importError.message
+            : t('settings.importSources.importNewFailed');
         if (isMountedRef.current) {
           setError(message);
           addToast?.(message, 'error');

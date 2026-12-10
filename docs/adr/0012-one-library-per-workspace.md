@@ -15,7 +15,7 @@ This extends [ADR 0006](0006-workspace-as-canonical-scope.md).
 - One Workspace has exactly one Library (1:1). "Library" is the user-facing name for the images, Tags and Image Collections of one workspace.
 - A Library has no disk folder of its own. Files stay in the current folders. Output paths can already include `{workspace}`.
 - Tags stay per workspace. The same tag name in two workspaces is two tags, each with its own color.
-- Deleting a workspace moves its images to the trash (Archived Images), where the user can restore them, and deletes its tags and collections. Default cannot be deleted.
+- Deleting a workspace moves its images to the Trash, where the user can restore them, and deletes its tags and collections. Default cannot be deleted.
 - Moving an image to another workspace changes its `workspace_id`. The image keeps its tags; a tag missing in the destination is created there with the same color. The image leaves the collections of its old workspace. An unknown workspace is rejected. When workspace is the first output folder level, moving a live image also moves its file into the destination workspace subfolder.
 - One install has no other Libraries.
 - The storage axis keeps its code names: the `libraries` table, `catalog_images.library_id`, `jobs.library_id`, `/library/<id>/` URLs, `settings.libraryDir` and `STUDIO_LIBRARY_DIR`. The docs call these folders the Studio data folder and the Output folders, never Library.

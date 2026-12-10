@@ -391,9 +391,9 @@ function formatRelativeDeletedLabel(deletedAt?: string | null): string | null {
   const ms = Date.parse(deletedAt);
   if (!Number.isFinite(ms)) return null;
   const days = Math.max(0, Math.floor((Date.now() - ms) / 86_400_000));
-  if (days === 0) return 'Deleted today';
-  if (days === 1) return 'Deleted yesterday';
-  return `Deleted ${days}d ago`;
+  if (days === 0) return t('library.trash.deletedToday');
+  if (days === 1) return t('library.trash.deletedYesterday');
+  return t('library.trash.deletedDaysAgo', { days: String(days) });
 }
 
 function formatTrashByteSize(bytes: number): string {
@@ -1033,21 +1033,21 @@ function ImageItemActions({ model, compact }: { model: ImageItemModel; compact: 
           <CompactActionButton
             onClick={() => onRestoreImage(image.id)}
             icon={<RefreshCw width={14} height={14} />}
-            label="Restore"
+            label={t('library.trash.restore')}
             variant="primary"
           />
         ) : null}
         <CompactActionButton
           onClick={handleSelectClick}
           icon={<Check width={14} height={14} />}
-          label={isSelected ? 'Deselect' : 'Select'}
+          label={isSelected ? t('library.trash.deselect') : t('library.trash.select')}
           isActive={isSelected}
         />
         {onPurgeImage ? (
           <CompactActionButton
             onClick={() => onPurgeImage(image.id)}
             icon={<Trash2 width={14} height={14} />}
-            label="Delete permanently"
+            label={t('library.trash.deletePermanently')}
             variant="danger"
           />
         ) : null}
@@ -2427,17 +2427,18 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
         }}
       >
         <DialogContent
-          aria-label="Delete permanently"
+          aria-label={t('library.trash.deletePermanently')}
           showCloseButton={false}
           className="max-w-md space-y-4 p-5"
         >
           <div className="space-y-1.5">
             <h2 className="text-base font-semibold text-[color:var(--wb-ink)]">
-              Delete {model.purgeConfirmIds?.length ?? 0}{' '}
-              {(model.purgeConfirmIds?.length ?? 0) === 1 ? 'image' : 'images'} permanently?
+              {t('library.trash.purgeTitle', {
+                count: String(model.purgeConfirmIds?.length ?? 0),
+              })}
             </h2>
             <p className="text-xs leading-relaxed text-[color:var(--wb-muted)]">
-              This removes the files from disk and cannot be undone.
+              {t('library.trash.purgeBody')}
             </p>
           </div>
           <div className="flex items-center justify-end gap-2">
@@ -2448,7 +2449,7 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
               disabled={model.isPurgingConfirm}
               onClick={() => model.setPurgeConfirmIds(null)}
             >
-              Cancel
+              {t('library.trash.cancel')}
             </Button>
             <Button
               variant="destructive"
@@ -2470,7 +2471,9 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
                   });
               }}
             >
-              {model.isPurgingConfirm ? 'Deleting…' : 'Delete permanently'}
+              {model.isPurgingConfirm
+                ? t('library.trash.deleting')
+                : t('library.trash.deletePermanently')}
             </Button>
           </div>
         </DialogContent>
@@ -2591,7 +2594,7 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
             <MenuTrigger
               render={<Button variant="secondary" size="sm" />}
               type="button"
-              aria-label="Filter trash by workspace"
+              aria-label={t('library.trash.filterWorkspace')}
               className="h-(--control-height) gap-1.5 px-2.5 text-xs font-normal"
             >
               {(() => {
@@ -2599,7 +2602,9 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
                 if (!selectedId) {
                   return (
                     <span>
-                      All workspaces ({model.trashSummary?.totalCount ?? model.totalCount})
+                      {t('library.trash.allWorkspacesCount', {
+                        count: String(model.trashSummary?.totalCount ?? model.totalCount),
+                      })}
                     </span>
                   );
                 }
@@ -2621,9 +2626,9 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
                   onLibraryFiltersChange({ trashWorkspace: value === '__all__' ? null : value })
                 }
               >
-                <MenuRadioItem value="__all__" label="All workspaces">
+                <MenuRadioItem value="__all__" label={t('library.trash.allWorkspaces')}>
                   <span className="flex w-full items-center justify-between text-xs">
-                    <span>All workspaces</span>
+                    <span>{t('library.trash.allWorkspaces')}</span>
                     <span className="text-[color:var(--wb-dim)]">
                       {model.trashSummary?.totalCount ?? model.totalCount}
                     </span>
@@ -2644,7 +2649,7 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
                           <span className="truncate">{displayName}</span>
                           {!liveWs && (
                             <span className="shrink-0 text-[10px] text-[color:var(--wb-dim)]">
-                              deleted
+                              {t('library.trash.deletedWorkspace')}
                             </span>
                           )}
                         </span>
@@ -2843,12 +2848,14 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
           <div className="flex shrink-0 items-center gap-2">
             {model.trashSummary ? (
               <span className="hidden whitespace-nowrap text-xs text-[color:var(--wb-muted)] xl:inline">
-                {formatNumber(trashScopeCount)} items ·{' '}
-                {formatTrashByteSize(
-                  model.trashWorkspace
-                    ? (trashScopeFacet?.totalFileSizeBytes ?? 0)
-                    : model.trashSummary.totalFileSizeBytes,
-                )}
+                {t('library.trash.summary', {
+                  count: formatNumber(trashScopeCount),
+                  size: formatTrashByteSize(
+                    model.trashWorkspace
+                      ? (trashScopeFacet?.totalFileSizeBytes ?? 0)
+                      : model.trashSummary.totalFileSizeBytes,
+                  ),
+                })}
               </span>
             ) : null}
             {trashScopeCount > 0 && model.onEmptyTrash ? (
@@ -2860,7 +2867,11 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
                 className="h-(--control-height) gap-1.5 whitespace-nowrap px-3 text-xs font-medium"
               >
                 <Trash2 width={14} height={14} />
-                <span>{model.trashWorkspace ? 'Empty workspace trash' : 'Empty trash'}</span>
+                <span>
+                  {model.trashWorkspace
+                    ? t('library.trash.emptyWorkspace')
+                    : t('library.trash.empty')}
+                </span>
               </Button>
             ) : null}
           </div>
@@ -3205,12 +3216,10 @@ function ImageGridNoMatches({ model }: { model: ImageGridModel }) {
     return (
       <div className="max-w-md space-y-3">
         <h2 className="text-lg font-semibold">
-          {trashFiltered ? t('library.noMatches') : 'Trash is empty'}
+          {trashFiltered ? t('library.noMatches') : t('library.trash.isEmpty')}
         </h2>
         <p className="text-sm text-[color:var(--wb-muted)]">
-          {trashFiltered
-            ? 'No trashed images match these filters.'
-            : 'Images you delete stay here until you restore them or empty Trash.'}
+          {trashFiltered ? t('library.trash.noMatchesHint') : t('library.trash.isEmptyHint')}
         </p>
         {trashFiltered ? (
           <Button

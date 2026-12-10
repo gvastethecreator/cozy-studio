@@ -10,7 +10,6 @@ import type {
   CatalogTrashSummaryFacet,
   CatalogWorkspaceSummary,
 } from '../packages/shared/src';
-import { buildArchivedImageGroupsFromCatalog } from '../lib/studioCatalogTrashView';
 import {
   describeCatalogOperationResult,
   type CatalogRefreshScope,
@@ -102,12 +101,10 @@ export interface UseStudioCatalogControllerResult {
   historyCatalog: UseCatalogResult;
   workspaceSummaries: CatalogWorkspaceSummary[];
   areWorkspaceSummariesLoaded: boolean;
-  trashCatalog: UseCatalogResult;
   trashSummary: CatalogTrashSummaryFacet | null;
   catalogVisualGroupCount: number;
   queueResults: ReturnType<typeof buildStudioQueueResultPreviews>;
   queueResultPreviews: Array<{ id: string; src: string }>;
-  catalogTrashGroups: ReturnType<typeof buildArchivedImageGroupsFromCatalog>;
   refreshCatalogs: (scope?: CatalogRefreshScope) => Promise<void>;
   deleteCatalogImage: (imageId: string) => void;
   /** Resolves true when the archive call succeeded. */
@@ -117,8 +114,6 @@ export interface UseStudioCatalogControllerResult {
   purgeCatalogImages: (imageIds: string[]) => Promise<boolean>;
   toggleCatalogFavorite: (imageId: string) => void;
   clearCatalogWorkspace: (workspaceId: string) => Promise<void>;
-  restoreCatalogBatch: (batchId: string) => void;
-  restoreAllCatalogTrash: () => void;
   emptyCatalogTrash: (workspaceId?: string | null) => void;
   hydrateCatalogDetail: (imageId: string) => Promise<void>;
 }
@@ -202,11 +197,6 @@ export function useStudioCatalogController({
   useEffect(() => {
     void refreshTrashSummary();
   }, [refreshTrashSummary]);
-  const trashCatalog = useCatalogPage({
-    deleted: true,
-    enabled: false,
-    pageSize: CATALOG_RENDER_BUDGET.trashPageSize,
-  });
 
   const catalogVisualGroupCount = activeCatalog.view.byBatchId.size;
   const queueEntries = hasLibraryFilters ? historyCatalog.entries : activeCatalog.entries;
@@ -221,10 +211,6 @@ export function useStudioCatalogController({
   const queueResultPreviews = useMemo(
     () => queueResults.slice(0, 3).map(({ id, src }) => ({ id, src })),
     [queueResults],
-  );
-  const catalogTrashGroups = useMemo(
-    () => buildArchivedImageGroupsFromCatalog(trashCatalog.view),
-    [trashCatalog.view],
   );
 
   const refreshActiveCatalog = activeCatalog.refresh;
@@ -295,11 +281,17 @@ export function useStudioCatalogController({
   }, [refreshCatalogs]);
 
   const runCatalogMutation = useCallback(
-    async (operation: Promise<unknown>, fallbackMessage: string) => {
+    async (
+      operation: Promise<unknown>,
+      fallbackMessage: string,
+      // The Library selection bar already says what moved and offers Undo.
+      { quietSuccess = false }: { quietSuccess?: boolean } = {},
+    ) => {
       try {
         const result = await operation;
         const toast = describeCatalogOperationResult(result);
-        if (toast) addToast(toast.message, toast.type);
+        if (toast && !(quietSuccess && toast.type === 'success'))
+          addToast(toast.message, toast.type);
         mutationReconciliationRef.current?.request({ kind: 'all' });
         return toast?.type !== 'error';
       } catch (error) {
@@ -314,7 +306,7 @@ export function useStudioCatalogController({
     (imageId: string) => {
       void runCatalogMutation(
         deleteCatalogImageRequest(imageId),
-        `Unable to archive image ${imageId}`,
+        t('library.trash.error.moveImage'),
       ).then((moved) => {
         // A single image leaves the view at once, so say where it went and offer the way back.
         if (!moved) return;
@@ -342,7 +334,8 @@ export function useStudioCatalogController({
 
       return runCatalogMutation(
         archiveCatalogByFilter({ ids: imageIds, isDeleted: false }),
-        'Unable to archive selected images',
+        t('library.trash.error.moveSelected'),
+        { quietSuccess: true },
       );
     },
     [runCatalogMutation],
@@ -359,7 +352,8 @@ export function useStudioCatalogController({
           changedCount = result.changedCount;
           return result;
         }),
-        'Unable to restore selected images',
+        t('library.trash.error.restore'),
+        { quietSuccess: true },
       );
       return succeeded ? changedCount : null;
     },
@@ -373,7 +367,7 @@ export function useStudioCatalogController({
         runCatalogCommandInChunks('purge', imageIds, (ids) =>
           purgeCatalogByFilter({ ids, isDeleted: true }),
         ),
-        'Unable to permanently delete selected images',
+        t('library.trash.error.purge'),
       );
     },
     [runCatalogMutation],
@@ -397,45 +391,18 @@ export function useStudioCatalogController({
     async (workspaceId: string) => {
       const succeeded = await runCatalogMutation(
         archiveCatalogByFilter({ workspaceId, isDeleted: false }),
-        'Unable to archive workspace images',
+        t('library.trash.error.moveWorkspace'),
       );
-      if (!succeeded) throw new Error('Unable to archive workspace images');
+      if (!succeeded) throw new Error(t('library.trash.error.moveWorkspace'));
     },
     [runCatalogMutation],
   );
-
-  const restoreCatalogBatch = useCallback(
-    (batchId: string) => {
-      const entries = trashCatalog.view.byBatchId.get(batchId) ?? [];
-
-      if (entries.length === 0) {
-        return;
-      }
-
-      void runCatalogMutation(
-        restoreCatalogByFilter({ batchId, isDeleted: true }),
-        'Unable to restore catalog batch',
-      );
-    },
-    [runCatalogMutation, trashCatalog.view.byBatchId],
-  );
-
-  const restoreAllCatalogTrash = useCallback(() => {
-    if (trashCatalog.entries.length === 0) {
-      return;
-    }
-
-    void runCatalogMutation(
-      restoreCatalogByFilter({ isDeleted: true }),
-      'Unable to restore catalog trash',
-    );
-  }, [runCatalogMutation, trashCatalog.entries]);
 
   const emptyCatalogTrash = useCallback(
     (workspaceId?: string | null) => {
       void runCatalogMutation(
         purgeCatalogByFilter({ isDeleted: true, ...(workspaceId ? { workspaceId } : {}) }),
-        'Unable to empty catalog trash',
+        t('library.trash.error.empty'),
       );
     },
     [runCatalogMutation],
@@ -446,12 +413,10 @@ export function useStudioCatalogController({
     historyCatalog,
     workspaceSummaries: workspaceSummaryCatalog.summaries,
     areWorkspaceSummariesLoaded: workspaceSummaryCatalog.isLoaded,
-    trashCatalog,
     trashSummary,
     catalogVisualGroupCount,
     queueResults,
     queueResultPreviews,
-    catalogTrashGroups,
     refreshCatalogs,
     deleteCatalogImage,
     deleteCatalogImages,
@@ -459,8 +424,6 @@ export function useStudioCatalogController({
     purgeCatalogImages,
     toggleCatalogFavorite,
     clearCatalogWorkspace,
-    restoreCatalogBatch,
-    restoreAllCatalogTrash,
     emptyCatalogTrash,
     hydrateCatalogDetail: activeCatalog.hydrateDetail,
   };

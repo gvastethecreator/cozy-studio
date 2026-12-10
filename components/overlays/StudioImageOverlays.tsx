@@ -8,6 +8,7 @@ import {
   resolveImageEditorRequiresMask,
 } from '../../lib/grokImagineUiPolicy';
 import { providerBrandChipLabel } from '../../lib/providerBrand';
+import { t } from '../../lib/i18n';
 import type { ImageGenerationConfig } from '../../types';
 import { OutputBackgroundControl } from '../create/OutputBackgroundControl';
 import type { Attachment } from '../../types';
@@ -60,9 +61,13 @@ function describeVariation(
       : chatgptUsage.blocksGeneration
         ? chatgptUsage.short
         : chatgptUsage.state === 'credits'
-          ? 'uses credits'
+          ? t('viewer.usesCredits')
           : null;
-  return [`${count} variation${count === 1 ? '' : 's'}`, providerBrandChipLabel(providerId), usage]
+  return [
+    t('viewer.variationCount', { count: String(count) }),
+    providerBrandChipLabel(providerId),
+    usage,
+  ]
     .filter(Boolean)
     .join(' · ');
 }
@@ -137,15 +142,17 @@ export const StudioImageOverlays: React.FC<
               handleGenerate(config.prompt, config, { preventModal: true });
             }, VARIATION_HOLD_MS);
             const toastId = addToastToStore(
-              `Generating ${describeVariation(config, providerId, chatgptUsage)} in 5 seconds.`,
+              t('viewer.variationPending', {
+                what: describeVariation(config, providerId, chatgptUsage),
+              }),
               'info',
               VARIATION_HOLD_MS,
               {
-                label: 'Cancel',
+                label: t('viewer.variationCancel'),
                 run: () => {
                   window.clearTimeout(timer);
                   removeToastFromStore(toastId);
-                  addToast('Variation cancelled. Nothing was sent.', 'info');
+                  addToast(t('viewer.variationCancelled'), 'info');
                 },
               },
             );
@@ -174,11 +181,11 @@ export const StudioImageOverlays: React.FC<
       )}
       <AnimatePresence>
         {isEditorOpen && (
-          <ErrorBoundary fallbackMessage="Could not load the image editor.">
+          <ErrorBoundary fallbackMessage={t('viewer.editorLoadFailed')}>
             <Suspense
               fallback={
                 <LazySurfaceFallback
-                  label="Loading editor"
+                  label={t('viewer.editorLoading')}
                   className="fixed inset-0 z-50 grid place-items-center studio-scrim"
                 />
               }

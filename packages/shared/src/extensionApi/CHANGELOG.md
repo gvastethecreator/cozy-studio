@@ -6,6 +6,7 @@ The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version 
 
 - `ctx.runtime` with the `runtime` permission: `status()`, `start(modelId?)` and `stop()`. Studio starts the pinned `llama-server` of the extension's `runtime/catalog.json` on loopback and returns its URL and a per-start key. The extension never downloads, never sees the model folder and never starts the engine itself.
 - `runtime/catalog.json` format (`parseRuntimeCatalog` in `runtime.ts`): one engine list per platform and the GGUF models, each file pinned by URL, size and SHA-256.
+- `ctx.catalog.imageBytes(id, { maxEdge })`: a JPEG copy fitted inside `maxEdge` pixels (64 to 2048), upright, with transparency on white. A local vision model reads it; without `maxEdge` the call returns the file as before.
 - UI `host.openSettings()`: opens Settings → Extensions, where the user downloads or deletes the model.
 - Catalog models may carry a `summary` (`en`, optional `es`) that Settings shows next to the size and memory.
 - An extension that needs `ctx.runtime` declares `"studioApi": "^1.1.0"`; Studio 1.0.0 blocks it with "needs a newer Studio".

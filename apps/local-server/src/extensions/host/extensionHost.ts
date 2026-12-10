@@ -357,8 +357,14 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       }
       case 'catalog.image':
         return catalog.image(asString(args[0], 'imageId'));
-      case 'catalog.imageBytes':
-        return catalog.imageBytes(asString(args[0], 'imageId'));
+      case 'catalog.imageBytes': {
+        const options = args[1] as { maxEdge?: unknown } | undefined;
+        if (options?.maxEdge === undefined) return catalog.imageBytes(asString(args[0], 'imageId'));
+        const maxEdge = Number(options.maxEdge);
+        if (!Number.isInteger(maxEdge) || maxEdge < 64 || maxEdge > 2048)
+          throw invalidArgs('maxEdge must be 64 to 2048');
+        return catalog.imageBytes(asString(args[0], 'imageId'), { maxEdge });
+      }
       case 'catalog.tags':
         return catalog.tags(asString(args[0], 'workspaceId'));
       case 'catalog.collections':

@@ -32,7 +32,7 @@ export interface ExtensionCatalogImage {
   width: number | null;
   height: number | null;
   createdAt: string;
-  /** Studio's own URL of the thumbnail, for an `<img>` in the extension's view. */
+  /** Studio's own URL of the thumbnail (or of the image when it has none), for `host.library.thumbnail`. */
   thumbnailUrl: string | null;
 }
 
@@ -103,7 +103,14 @@ export interface ExtensionServerContext {
     workspaces(): Promise<{ id: string; name: string }[]>;
     page(query: ExtensionCatalogPageQuery): Promise<ExtensionCatalogPage>;
     image(id: string): Promise<ExtensionCatalogImage | null>;
-    imageBytes(id: string): Promise<{ mimeType: string; bytes: Uint8Array } | null>;
+    /**
+     * The image file. With `maxEdge` (64 to 2048, API 1.1.0): a JPEG fitted inside that many
+     * pixels, upright, with transparency on white, for tools such as a local vision model.
+     */
+    imageBytes(
+      id: string,
+      options?: { maxEdge?: number },
+    ): Promise<{ mimeType: string; bytes: Uint8Array } | null>;
     tags(workspaceId: string): Promise<string[]>;
     collections(workspaceId: string): Promise<string[]>;
     contactSheet(

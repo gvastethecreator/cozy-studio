@@ -78,6 +78,7 @@ import {
 import { SettingsFormPanel } from './settings/SettingsFormPanel';
 import { SettingsGroup, SettingsIcon, SettingsRow } from './settings/SettingsLayout';
 import { useT } from '../lib/i18n';
+import { EmptyState } from './EmptyState';
 import { SettingsOutputSourcesPanel } from './settings/SettingsOutputSourcesPanel';
 import { SettingsExtensionsPanel, WorkflowModulesPanel } from './settings/SettingsExtensionsPanel';
 import { CodeExtensionsPanel } from './extensions/CodeExtensionsPanel';
@@ -488,7 +489,24 @@ function SettingsSearch({
               </Button>
             );
           })}
-          {results.length === 0 && <p role="status">{t('settings.search.empty')}</p>}
+          {results.length === 0 && (
+            <EmptyState
+              role="status"
+              size="compact"
+              icon={<Search />}
+              title={t('settings.search.empty')}
+              actions={[
+                {
+                  label: t('emptyState.clearSearch'),
+                  variant: 'ghost',
+                  onClick: () => {
+                    onChange('');
+                    inputRef.current?.focus();
+                  },
+                },
+              ]}
+            />
+          )}
         </div>
       )}
     </form>

@@ -47,6 +47,7 @@ import { ConfirmationModal } from './ConfirmationModal';
 import { readLatestSubscriptionHttpDiagnostic } from '../lib/subscriptionHttpDiagnosticView';
 import { SubscriptionHttpDiagnosticNotice } from './SubscriptionHttpDiagnosticNotice';
 import { formatDateTime, formatNumber, useT } from '../lib/i18n';
+import { EmptyState } from './EmptyState';
 import { formatJobStatusLabel, formatQueueTaskLabel } from './jobs/jobListModel';
 
 type Translate = ReturnType<typeof useT>['t'];
@@ -1306,9 +1307,11 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
             {model.timeline.length > 0 ? (
               model.timeline.map((item) => <TimelineItemCard key={item.id} item={item} />)
             ) : (
-              <div className="rounded-[var(--wb-radius)] border border-dashed border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-4 py-6 text-sm text-[color:var(--wb-muted)]">
-                {t('inspector.timeline.empty')}
-              </div>
+              <EmptyState
+                size="compact"
+                className="rounded-[var(--wb-radius)]"
+                title={t('inspector.timeline.empty')}
+              />
             )}
           </div>
         ) : null}

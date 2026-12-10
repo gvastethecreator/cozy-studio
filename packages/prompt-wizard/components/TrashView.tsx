@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useT } from '../../../lib/i18n';
+import { EmptyState } from '../../../components/EmptyState';
 import { useAppStore } from '../contexts/AppContext';
 import { TrashItem } from '../types';
 import { IconTrash, IconRotateCcw, IconBox, IconCode, IconHistory } from './Icons';
@@ -55,17 +56,13 @@ export const TrashView: React.FC = () => {
       {/* Same left edge as the header above it; cards fill the row instead of floating centered. */}
       <div className="relative z-10 w-full flex-1 overflow-y-auto px-[clamp(12px,2.5cqi,var(--wbp-pad))] pb-6 custom-scrollbar">
         {trashItems.length === 0 ? (
-          <div className="relative flex h-full min-h-80 flex-col items-center justify-center py-16 text-center">
-            <div className="studio-well wizard-empty flex max-w-md flex-col items-center">
-              <IconHistory className="h-12 w-12 text-app-muted" />
-              <h3 className="mt-5 text-lg font-bold text-app-text">
-                {t('promptWizard.shell.trash.emptyTitle')}
-              </h3>
-              <p className="mt-2 text-sm leading-6 text-app-muted">
-                {t('promptWizard.shell.trash.emptyBody')}
-              </p>
-            </div>
-          </div>
+          <EmptyState
+            className="h-full min-h-80"
+            icon={<IconHistory />}
+            title={t('promptWizard.shell.trash.emptyTitle')}
+            titleAs="h3"
+            info={t('promptWizard.shell.trash.emptyBody')}
+          />
         ) : (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-4">
             {trashItems.map((item) => {

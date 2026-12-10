@@ -1,6 +1,7 @@
 import { FileUploadInput } from '@/components/ui/file-upload';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { EmptyState } from '../EmptyState';
 import { RecipeWorkbenchContext } from './recipeWorkbenchContextState';
 import { getStyleCategoryDisplayName } from './styles/collections/categoryDisplayNames';
 import { runtimeLogger } from '../../utils/runtimeLogger';
@@ -1896,10 +1897,12 @@ function useStylesBrowserController({
       }}
     />
   ) : (
-    <div className="style-explorer-empty">
-      <h2>{t('styleExplorer.emptyTitle')}</h2>
-      <p>{t('styleExplorer.emptyHint')}</p>
-    </div>
+    <EmptyState
+      size="compact"
+      className="h-full"
+      title={t('styleExplorer.emptyTitle')}
+      info={t('styleExplorer.emptyHint')}
+    />
   );
 
   return {

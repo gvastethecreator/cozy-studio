@@ -5,6 +5,8 @@ import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/Slider';
 import { formatDate, formatNumber, formatTime, t, useT } from '../lib/i18n';
 import { OPEN_WORKSPACE_SWITCHER } from '../lib/workspaceLifecycle';
+import { openStudioSettings } from '../lib/studioSettingsDomains';
+import { EmptyState, openStudioView, type EmptyStateAction } from './EmptyState';
 import type { MessageKey } from '../lib/i18n/en';
 import type { LibraryFilters, LibraryOriginFilter } from '../hooks/useLibraryUrlState';
 import { CozyLoader as Loader2 } from './CozyMascot';
@@ -52,6 +54,9 @@ import {
   IconSparklesFilled as Sparkles,
   IconTextCaption as TitleCaption,
   IconFolder as FolderOutline,
+  IconAlertTriangle as EmptyAlertIcon,
+  IconFilter as EmptyFilterIcon,
+  IconSearch as EmptySearchIcon,
 } from '@tabler/icons-react';
 import { requestWizardBatchAnalysis } from '../lib/catalogImageDrag';
 import {
@@ -3073,34 +3078,28 @@ function ImageGridEmptyState({ model }: { model: ImageGridModel }) {
   const { t } = useT();
   const { catalogError, onRetryCatalog, isCatalogLoading } = model;
   const offline = catalogError === STUDIO_OFFLINE_MESSAGE;
-  return (
-    <div className="flex min-h-0 flex-1 w-full items-center justify-center p-(--gutter) text-center">
-      {catalogError ? (
-        <div className="max-w-md rounded-[var(--wb-radius)] border border-rose-500/20 bg-rose-950/20 p-4 text-sm text-[color:var(--wb-danger)] ">
-          <div className="font-semibold">
-            {offline ? t('library.offlineTitle') : t('library.catalogError')}
-          </div>
-          <div className="mt-1 text-[color:var(--wb-danger)] ">
-            {offline ? t('library.offlineHint') : catalogError}
-          </div>
-          {onRetryCatalog && (
-            <Button
-              variant="ghost"
-              type="button"
-              onClick={onRetryCatalog}
-              className="mt-3 rounded-[var(--wb-radius)] border border-rose-300/20 px-3 py-1.5 text-xs font-bold tracking-normal text-[color:var(--wb-danger)]  hover:bg-rose-300/10"
-            >
-              {t('library.retry')}
-            </Button>
-          )}
-        </div>
-      ) : isCatalogLoading ? (
+  if (catalogError)
+    return (
+      <EmptyState
+        className="min-h-0 flex-1"
+        tone="error"
+        icon={<EmptyAlertIcon />}
+        title={offline ? t('library.offlineTitle') : t('library.catalogError')}
+        detail={offline ? t('library.offlineHint') : catalogError}
+        actions={
+          onRetryCatalog
+            ? [{ label: t('library.retry'), variant: 'secondary', onClick: onRetryCatalog }]
+            : undefined
+        }
+      />
+    );
+  if (isCatalogLoading)
+    return (
+      <div className="flex min-h-0 w-full flex-1 items-center justify-center p-(--gutter) text-center">
         <p role="status">{t('library.loadingImages')}</p>
-      ) : (
-        <ImageGridNoMatches model={model} />
-      )}
-    </div>
-  );
+      </div>
+    );
+  return <ImageGridNoMatches model={model} />;
 }
 
 function ImageGridVirtualCells({ model }: { model: ImageGridModel }) {
@@ -3258,109 +3257,146 @@ function ImageGridNoMatches({ model }: { model: ImageGridModel }) {
   } = model;
   const filtered = filterChips.length > 0;
   const hidden = viewCounts?.all ?? 0;
+  const pageClass = 'min-h-0 flex-1';
+  const create = (variant: EmptyStateAction['variant']): EmptyStateAction[] =>
+    onCreate
+      ? [
+          {
+            label: t('library.createImage'),
+            tooltip: t('emptyState.library.createTip'),
+            variant,
+            onClick: onCreate,
+          },
+        ]
+      : [];
   // Filters hide everything: say how many images are behind them and clear them in one click.
   if (filtered && hidden > 0)
     return (
-      <div className="max-w-md space-y-3">
-        <h2 className="text-lg font-semibold">
-          {t(
-            isTrash
-              ? 'library.filters.hidingTrash'
-              : isAllWorkspaces
-                ? 'library.filters.hidingAll'
-                : 'library.filters.hidingWorkspace',
-            { count: String(hidden) },
-          )}
-        </h2>
-        <p className="text-sm text-[color:var(--wb-muted)]">
-          {t('library.filters.hidingHint', {
-            filters: filterChips.map((chip) => chip.label).join(' · '),
-          })}
-        </p>
-        <Button
-          variant="default"
-          type="button"
-          onClick={() => onLibraryFiltersChange(clearedLibraryFilters(isTrash, viewCounts))}
-          className="px-4 py-2"
-        >
-          {t('library.clearFilters')}
-        </Button>
-      </div>
+      <EmptyState
+        className={pageClass}
+        icon={<EmptyFilterIcon />}
+        title={t(
+          isTrash
+            ? 'library.filters.hidingTrash'
+            : isAllWorkspaces
+              ? 'library.filters.hidingAll'
+              : 'library.filters.hidingWorkspace',
+          { count: String(hidden) },
+        )}
+        detail={t('library.filters.hidingHint', {
+          filters: filterChips.map((chip) => chip.label).join(' · '),
+        })}
+        actions={[
+          {
+            label: t('library.clearFilters'),
+            variant: 'default',
+            onClick: () => onLibraryFiltersChange(clearedLibraryFilters(isTrash, viewCounts)),
+          },
+        ]}
+      />
     );
-  if (isTrash) {
-    return (
-      <div className="max-w-md space-y-3">
-        <h2 className="text-lg font-semibold">
-          {filtered ? t('library.noMatches') : t('library.trash.isEmpty')}
-        </h2>
-        <p className="text-sm text-[color:var(--wb-muted)]">
-          {filtered ? t('library.trash.noMatchesHint') : t('library.trash.isEmptyHint')}
-        </p>
-        {filtered ? (
-          <Button
-            variant="secondary"
-            type="button"
-            onClick={() => onLibraryFiltersChange(clearedLibraryFilters(true, viewCounts))}
-            className="px-4 py-2"
-          >
-            {t('library.clearFilters')}
-          </Button>
-        ) : null}
-      </div>
+  if (isTrash)
+    return filtered ? (
+      <EmptyState
+        className={pageClass}
+        icon={<EmptySearchIcon />}
+        title={t('library.noMatches')}
+        info={t('library.trash.noMatchesHint')}
+        actions={[
+          {
+            label: t('library.clearFilters'),
+            variant: 'default',
+            onClick: () => onLibraryFiltersChange(clearedLibraryFilters(true, viewCounts)),
+          },
+        ]}
+      />
+    ) : (
+      <EmptyState
+        className={pageClass}
+        icon={<Trash2 />}
+        title={t('library.trash.isEmpty')}
+        info={t('library.trash.isEmptyHint')}
+        actions={[
+          {
+            label: t('emptyState.trash.back'),
+            variant: 'secondary',
+            onClick: () =>
+              onLibraryFiltersChange({
+                scope: null,
+                trashWorkspace: null,
+                ...(model.sortOrder === 'deleted_desc' && { sort: 'desc' as const }),
+              }),
+          },
+        ]}
+      />
     );
-  }
   // The default view leaves inputs out, so a workspace of references alone is not empty.
   if (!filtered && originFilter === 'outputs' && hidden > 0)
     return (
-      <div className="max-w-md space-y-3">
-        <h2 className="text-lg font-semibold">{t('library.filters.noOutputs')}</h2>
-        <p className="text-sm text-[color:var(--wb-muted)]">
-          {t('library.filters.noOutputsHint', { count: String(hidden) })}
-        </p>
-        <div className="flex flex-wrap justify-center gap-2">
-          <Button
-            variant="default"
-            type="button"
-            onClick={() => onLibraryFiltersChange({ origin: 'all' })}
-            className="px-4 py-2"
-          >
-            {t('library.filters.showInputs')}
-          </Button>
-          <Button variant="secondary" type="button" onClick={onCreate} className="px-4 py-2">
-            {t('library.createImage')}
-          </Button>
-        </div>
-      </div>
+      <EmptyState
+        className={pageClass}
+        icon={<Photo />}
+        title={t('library.filters.noOutputs')}
+        detail={t('library.filters.noOutputsHint', { count: String(hidden) })}
+        actions={[
+          {
+            label: t('library.filters.showInputs'),
+            variant: 'default',
+            onClick: () => onLibraryFiltersChange({ origin: 'all' }),
+          },
+          ...create('secondary'),
+        ]}
+      />
     );
   if (!filtered && otherWorkspaceImageCount > 0)
     return (
-      <div className="max-w-md space-y-3">
-        <h2 className="text-lg font-semibold">{t('library.emptyWorkspace')}</h2>
-        <p className="text-sm text-[color:var(--wb-muted)]">
-          {t('library.emptyWorkspaceHint', { images: formatNumber(otherWorkspaceImageCount) })}
-        </p>
-        <div className="flex flex-wrap justify-center gap-2">
-          <Button
-            variant="default"
-            type="button"
-            onClick={() => window.dispatchEvent(new Event(OPEN_WORKSPACE_SWITCHER))}
-            className=" px-4 py-2"
-          >
-            {t('library.openWorkspaces')}
-          </Button>
-          <Button variant="secondary" type="button" onClick={onCreate} className=" px-4 py-2">
-            {t('library.createImage')}
-          </Button>
-        </div>
-      </div>
+      <EmptyState
+        className={pageClass}
+        icon={<Photo />}
+        title={t('library.emptyWorkspace')}
+        detail={t('library.emptyWorkspaceHint', {
+          images: formatNumber(otherWorkspaceImageCount),
+        })}
+        actions={[
+          {
+            label: t('library.openWorkspaces'),
+            variant: 'default',
+            onClick: () => window.dispatchEvent(new Event(OPEN_WORKSPACE_SWITCHER)),
+          },
+          ...create('secondary'),
+        ]}
+      />
+    );
+  if (!filtered)
+    return (
+      <EmptyState
+        className={pageClass}
+        icon={<Photo />}
+        title={t('library.startHere')}
+        actions={[
+          ...create('default'),
+          {
+            label: t('emptyState.library.import'),
+            variant: 'secondary',
+            tooltip: t('emptyState.library.importTip'),
+            onClick: () => openStudioSettings('library', 'importSources'),
+          },
+          {
+            label: t('emptyState.library.browseStyles'),
+            variant: 'ghost',
+            tooltip: t('emptyState.library.browseStylesTip'),
+            onClick: () => openStudioView('styles'),
+          },
+        ]}
+      />
     );
   return (
-    <div className="max-w-md space-y-3">
-      <h2 className="text-lg font-semibold">
-        {filtered ? t('library.noMatches') : t('library.startHere')}
-      </h2>
-      <p className="text-sm text-[color:var(--wb-muted)]">
-        {showUnorganizedOnly && (collectionId || parseCatalogSearch(searchQuery).tags.length)
+    <EmptyState
+      className={pageClass}
+      icon={<EmptySearchIcon />}
+      title={t('library.noMatches')}
+      detail={
+        showUnorganizedOnly && (collectionId || parseCatalogSearch(searchQuery).tags.length)
           ? t('library.unorganizedFilterHint')
           : searchQuery
             ? t('library.noResultsQuery', { query: searchQuery })
@@ -3370,24 +3406,18 @@ function ImageGridNoMatches({ model }: { model: ImageGridModel }) {
                 ? t('library.noFavoritesView')
                 : showUnorganizedOnly
                   ? t('library.allOrganized')
-                  : t('library.createFirst')}
-      </p>
-      {filtered ? (
-        <Button
-          variant="secondary"
-          type="button"
-          onClick={() => onLibraryFiltersChange(clearedLibraryFilters(false, viewCounts))}
-          className=" px-4 py-2"
-        >
-          {collectionId && !searchQuery && !showFavoritesOnly && !showUnorganizedOnly
-            ? t('library.showAll')
-            : t('library.clearFilters')}
-        </Button>
-      ) : (
-        <Button variant="secondary" type="button" onClick={onCreate} className=" px-4 py-2">
-          {t('library.createImage')}
-        </Button>
-      )}
-    </div>
+                  : undefined
+      }
+      actions={[
+        {
+          label:
+            collectionId && !searchQuery && !showFavoritesOnly && !showUnorganizedOnly
+              ? t('library.showAll')
+              : t('library.clearFilters'),
+          variant: 'default',
+          onClick: () => onLibraryFiltersChange(clearedLibraryFilters(false, viewCounts)),
+        },
+      ]}
+    />
   );
 }

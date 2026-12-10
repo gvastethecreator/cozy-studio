@@ -10,6 +10,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { projectGenerationBackgroundParams } from '../../lib/generationBackground';
 import { CozyLoader as Loader2 } from '../CozyMascot';
+import { EmptyState as SharedEmptyState } from '../EmptyState';
 import {
   RecipeControls,
   useWorkflowPrompt,
@@ -1253,15 +1254,13 @@ const EmptyState: React.FC<{
   title: string;
   copy: string;
 }> = ({ icon, title, copy }) => (
-  <div className="grid min-h-44 place-items-center rounded-[var(--wb-radius)] border border-dashed border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-ink)_2%,transparent)] p-5 text-center">
-    <div>
-      <div className="mx-auto grid size-12 place-items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] text-[color:var(--wb-dim)]">
-        {icon}
-      </div>
-      <p className="mt-3 text-sm font-bold text-[color:var(--wb-ink)]">{title}</p>
-      <p className="mt-1 text-xs text-[color:var(--wb-muted)]">{copy}</p>
-    </div>
-  </div>
+  <SharedEmptyState
+    size="compact"
+    className="min-h-44 rounded-[var(--wb-radius)]"
+    icon={icon}
+    title={title}
+    info={copy}
+  />
 );
 
 function AtlasRowDetails({

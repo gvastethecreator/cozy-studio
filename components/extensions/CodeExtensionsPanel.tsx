@@ -9,6 +9,7 @@ import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { ConfirmationModal } from '../ConfirmationModal';
 import { useT, type TranslationKey } from '../../lib/i18n';
+import { EmptyState } from '../EmptyState';
 import {
   refreshCodeExtensions,
   useCodeExtensionKeptData,
@@ -480,12 +481,12 @@ export function CodeExtensionsPanel() {
         </p>
       ) : null}
       {extensions.length === 0 ? (
-        <p
+        <EmptyState
           role="status"
-          className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-(--space-4) text-xs text-[color:var(--wb-muted)]"
-        >
-          {t('extensions.panel.empty')}
-        </p>
+          size="compact"
+          className="rounded-[var(--wb-radius)]"
+          title={t('extensions.panel.empty')}
+        />
       ) : (
         <div className="grid gap-(--space-3)">
           {extensions.map((extension) => (

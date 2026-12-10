@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { CATALOG_IMAGE_DRAG_TYPE } from '../../../lib/catalogImageDrag';
 import { useT } from '../../../lib/i18n';
+import { EmptyState } from '../../../components/EmptyState';
 import type { CatalogImage, UserStylePreset } from '../../shared/src';
 import { toStudioAssetUrl } from '../../../services/studio-api/assetUrls';
 import { queryCatalog } from '../../../services/studio-api/catalog';
@@ -420,12 +421,12 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
                   </div>
                 </div>
               ) : filteredSessions.length === 0 ? (
-                <div className="studio-well wizard-empty py-10">
-                  <IconBox className="mx-auto size-7 text-app-muted" />
-                  <p className="mt-2 text-sm text-app-muted">
-                    No analyses match your current filter.
-                  </p>
-                </div>
+                <EmptyState
+                  size="compact"
+                  className="rounded-[var(--wb-radius)]"
+                  icon={<IconBox />}
+                  title="No analyses match your current filter."
+                />
               ) : (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 min-[2400px]:grid-cols-6">
                   {filteredSessions.map(({ session, workspace }) => {

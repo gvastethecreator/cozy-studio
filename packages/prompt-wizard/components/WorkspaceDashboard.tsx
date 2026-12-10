@@ -8,6 +8,7 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { SmartImage } from './ui/SmartImage';
 import { runViewTransition } from '../utils/viewTransition';
 import { openNewSession } from '../store/intake';
+import { EmptyState } from '../../../components/EmptyState';
 
 const DATE_FORMAT: Intl.DateTimeFormatOptions = { day: '2-digit', month: 'short', year: 'numeric' };
 
@@ -180,9 +181,18 @@ export const WorkspaceDashboard: React.FC = () => {
           </div>
 
           {sessions.length === 0 ? (
-            <div className="studio-well wizard-empty">
-              <p className="text-sm text-app-muted">{t('promptWizard.shell.sessions.empty')}</p>
-            </div>
+            <EmptyState
+              size="compact"
+              className="rounded-[var(--wb-radius)]"
+              title={t('promptWizard.shell.sessions.empty')}
+              actions={[
+                {
+                  label: t('promptWizard.shell.sessions.new'),
+                  variant: 'default',
+                  onClick: () => void openNewSession(),
+                },
+              ]}
+            />
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {sessions.map((session) => {

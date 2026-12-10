@@ -27,6 +27,7 @@ import { useImageConversion } from '../../contexts/ImageConversionContext';
 import type { Attachment, GeneratedImageWithConfig } from '../../types';
 import { copyImageToClipboard, downloadImage, generateSmartFilename } from '../../utils/fileUtils';
 import { t } from '../../lib/i18n';
+import { EmptyState } from '../EmptyState';
 import Tooltip from '../StudioTooltip';
 import { RecipeWorkbenchContext } from './recipeWorkbenchContextState';
 import { getCatalogImageDetail } from '../../services/studio-api/catalog';
@@ -662,10 +663,11 @@ function RecipeResultCanvasContents({ model }: { model: RecipeResultCanvasModel 
           <RecipeResultImagePresentation model={model} />
         </>
       ) : (
-        <div>
-          <h2>{emptyTitle}</h2>
-          <p>Add a prompt or reference, choose your settings, then generate.</p>
-        </div>
+        <EmptyState
+          className="self-stretch justify-self-stretch"
+          title={emptyTitle}
+          info={t('emptyState.create.info')}
+        />
       )}
     </>
   );

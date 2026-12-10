@@ -44,6 +44,7 @@ import { QueueReviewBulkBar } from './QueueReviewBulkBar';
 import type { QueueLink } from '../hooks/useJobsDeepLink';
 import type { TerminalJobStatus } from '../packages/shared/src';
 import { formatDateTime, useT } from '../lib/i18n';
+import { EmptyState } from './EmptyState';
 import {
   formatDurationMs,
   formatJobStatusLabel,
@@ -522,21 +523,20 @@ function LinkedBatch({
 function QueueEmptyState({ view }: { view: QueueView }) {
   const { t } = useT();
   return (
-    <div className="py-8 text-center">
-      <Layers width={24} height={24} className="mx-auto mb-3 text-[color:var(--wb-muted)]" />
-      <p className="text-sm text-[color:var(--wb-ink)]">
-        {view === 'active'
+    <EmptyState
+      size="compact"
+      icon={<Layers />}
+      title={
+        view === 'active'
           ? t('jobs.empty.active')
           : view === 'review'
             ? t('jobs.empty.review')
             : view === 'failed'
               ? t('jobs.empty.failed')
-              : t('queue.empty.history')}
-      </p>
-      <p className="mt-1 text-xs leading-relaxed text-[color:var(--wb-muted)]">
-        {t(`queue.empty.${view}Hint`)}
-      </p>
-    </div>
+              : t('queue.empty.history')
+      }
+      info={t(`queue.empty.${view}Hint`)}
+    />
   );
 }
 

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useT } from '../../../lib/i18n';
+import { EmptyState } from '../../../components/EmptyState';
 import { promptFormatLabel } from '../i18n/labels';
 import { isVideoGenerationPrompt } from '../domain/analysis/promptPresentation';
 import type { BatchTarget } from '../domain/generation/batch';
@@ -296,10 +297,14 @@ export function PromptArchiveView() {
           </button>
         ))}
       </div>
-      {rows.length === 0 ? (
-        <p className="text-sm text-app-muted">{t('promptWizard.archive.empty')}</p>
-      ) : shown.length === 0 ? (
-        <p className="text-sm text-app-muted">{t('promptWizard.archive.noMatch')}</p>
+      {rows.length === 0 || shown.length === 0 ? (
+        <EmptyState
+          size="compact"
+          className="rounded-[var(--wb-radius)]"
+          title={
+            rows.length === 0 ? t('promptWizard.archive.empty') : t('promptWizard.archive.noMatch')
+          }
+        />
       ) : (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           {shown.map((row) => (

@@ -1,4 +1,7 @@
-import { Button } from '@/components/ui/button';
+import { IconAlertTriangle, IconPalette, IconSearch, IconStarFilled } from '@tabler/icons-react';
+import { EmptyState } from '../EmptyState';
+import { useT } from '../../lib/i18n';
+import { openStudioSettings } from '../../lib/studioSettingsDomains';
 import { getStyleCategoryDisplayName } from './styles/collections/categoryDisplayNames';
 import { getPackIcon } from './stylePackIcons';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -33,6 +36,9 @@ export function PagedStyleCatalog({
   columns,
   grouped,
   onWidthChange,
+  onClearSearch,
+  onShowAll,
+  onCreateStyle,
 }: {
   query: string;
   sortOrder: StyleBrowserSortOrder;
@@ -46,7 +52,11 @@ export function PagedStyleCatalog({
   columns: number;
   grouped: boolean;
   onWidthChange: (width: number) => void;
+  onClearSearch?: () => void;
+  onShowAll?: () => void;
+  onCreateStyle?: () => void;
 }) {
+  const { t } = useT();
   const [index, setIndex] = useState<StylePresetCatalogSearchIndex | null>(null);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -228,13 +238,29 @@ export function PagedStyleCatalog({
         aria-busy={!index || Boolean(unloadedPackKey)}
       >
         {error ? (
-          <Button variant="ghost" type="button" onClick={() => setAttempt((value) => value + 1)}>
-            Could not load styles · Retry
-          </Button>
+          <EmptyState
+            tone="error"
+            icon={<IconAlertTriangle />}
+            title={t('emptyState.styles.loadError')}
+            actions={[
+              {
+                label: t('library.retry'),
+                variant: 'secondary',
+                onClick: () => setAttempt((value) => value + 1),
+              },
+            ]}
+          />
         ) : !index ? (
           <p role="status">Loading styles…</p>
         ) : !results.length ? (
-          <p>No styles found matching criteria.</p>
+          <PagedStyleCatalogEmpty
+            query={query.trim()}
+            favoritesOnly={favoritesOnly}
+            hasStyles={Boolean(index.presets.length || extraIndex?.presets.length)}
+            onClearSearch={onClearSearch}
+            onShowAll={onShowAll}
+            onCreateStyle={onCreateStyle}
+          />
         ) : null}
         <div style={{ position: 'relative', height: layout.height }}>
           {visibleSections.map(({ groupKey, entries, top, headerHeight, window }) => (
@@ -286,5 +312,73 @@ export function PagedStyleCatalog({
         </div>
       </div>
     </div>
+  );
+}
+
+function PagedStyleCatalogEmpty({
+  query,
+  favoritesOnly,
+  hasStyles,
+  onClearSearch,
+  onShowAll,
+  onCreateStyle,
+}: {
+  query: string;
+  favoritesOnly: boolean;
+  hasStyles: boolean;
+  onClearSearch?: () => void;
+  onShowAll?: () => void;
+  onCreateStyle?: () => void;
+}) {
+  const { t } = useT();
+  if (!hasStyles)
+    return (
+      <EmptyState
+        icon={<IconPalette />}
+        title={t('stylePacks.notice.title')}
+        info={t('stylePacks.notice.empty')}
+        actions={[
+          {
+            label: t('onboarding.stylePacks.get'),
+            variant: 'default',
+            tooltip: t('emptyState.styles.getPacksTip'),
+            onClick: () => openStudioSettings('styles'),
+          },
+          ...(onCreateStyle
+            ? [
+                {
+                  label: t('emptyState.styles.create'),
+                  variant: 'secondary' as const,
+                  tooltip: t('emptyState.styles.createTip'),
+                  onClick: onCreateStyle,
+                },
+              ]
+            : []),
+        ]}
+      />
+    );
+  if (query)
+    return (
+      <EmptyState
+        icon={<IconSearch />}
+        title={t('emptyState.styles.noMatches')}
+        detail={t('emptyState.styles.noMatchesQuery', { query })}
+        actions={
+          onClearSearch
+            ? [{ label: t('emptyState.clearSearch'), variant: 'default', onClick: onClearSearch }]
+            : undefined
+        }
+      />
+    );
+  return (
+    <EmptyState
+      icon={favoritesOnly ? <IconStarFilled /> : <IconSearch />}
+      title={favoritesOnly ? t('emptyState.styles.noFavorites') : t('emptyState.styles.noMatches')}
+      actions={
+        onShowAll
+          ? [{ label: t('emptyState.styles.showAll'), variant: 'ghost', onClick: onShowAll }]
+          : undefined
+      }
+    />
   );
 }

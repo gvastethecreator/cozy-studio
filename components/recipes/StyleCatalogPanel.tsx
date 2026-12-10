@@ -21,7 +21,6 @@ import {
   IconArrowsMinimize as Collapse,
   IconCopyFilled as Copy,
   IconArrowsMaximize as Expand,
-  IconFilterFilled as Filter,
   IconHeart as Heart,
   IconHeartFilled as HeartSolid,
   IconLayoutGridFilled as LayoutGrid,
@@ -32,7 +31,7 @@ import {
   IconSearchFilled as Search,
   IconAdjustmentsHorizontalFilled as SlidersHorizontal,
   IconSparklesFilled as Sparkles,
-  IconWandFilled as Wand2,
+  IconAlertTriangle,
   IconX as X,
 } from '@tabler/icons-react';
 import React, {
@@ -64,6 +63,7 @@ import { USER_STYLE_PACK_ID, USER_STYLE_PACK_NAME } from './userStyleRuntimeAdap
 import { FAVORITES_PACK_ID, ALL_STYLE_CARDS_TAB_ID } from './styleTabRouting';
 import type { StylesBrowserViewModel } from './StylesBrowser';
 import { useT } from '../../lib/i18n';
+import { EmptyState } from '../EmptyState';
 interface StylePresetGroupSectionProps {
   groupKey: string;
   title: string;
@@ -895,8 +895,12 @@ function StyleCatalogEmptyState({
     | 'normalizedStyleSearchQuery'
     | 'handleCreateUserStyle'
     | 'isLoadingStylePacks'
+    | 'updateFilters'
+    | 'navigateToStyleTab'
+    | 'searchQuery'
   >;
 }) {
+  const { t } = useT();
   const {
     currentPackId,
     styleRuntimeError,
@@ -907,67 +911,78 @@ function StyleCatalogEmptyState({
     normalizedStyleSearchQuery,
     handleCreateUserStyle,
     isLoadingStylePacks,
+    updateFilters,
+    navigateToStyleTab,
+    searchQuery,
   } = model;
+  const isMine = currentPackId === USER_STYLE_PACK_ID;
+  const pageClass = 'min-h-[50vh]';
 
+  if ((!isMine && styleRuntimeError) || (isMine && userStyleError))
+    return (
+      <EmptyState
+        className={pageClass}
+        tone="error"
+        icon={<IconAlertTriangle />}
+        title={isMine ? t('emptyState.styles.loadError') : t('emptyState.styles.packError')}
+        actions={[
+          {
+            label: t('library.retry'),
+            variant: 'secondary',
+            onClick: isMine ? () => void refreshUserStyles() : retryStylePacks,
+          },
+        ]}
+      />
+    );
+  if (isLoadingUserStyles || isLoadingStylePacks)
+    return (
+      <div className="flex h-64 items-center justify-center text-[color:var(--wb-muted)]">
+        <p role="status">{t('settings.styles.loading')}</p>
+      </div>
+    );
+  if (isMine && normalizedStyleSearchQuery.length === 0)
+    return (
+      <EmptyState
+        className={pageClass}
+        icon={<Sparkles />}
+        title={t('emptyState.styles.noCustom')}
+        actions={[
+          {
+            label: t('emptyState.styles.create'),
+            variant: 'default',
+            tooltip: t('emptyState.styles.createTip'),
+            onClick: handleCreateUserStyle,
+          },
+          {
+            label: t('emptyState.styles.browsePacks'),
+            variant: 'ghost',
+            onClick: () => navigateToStyleTab(STYLE_PACKS_TAB_ID),
+          },
+        ]}
+      />
+    );
   return (
-    <div className="h-64 flex flex-col items-center justify-center text-[color:var(--wb-dim)] gap-4">
-      {currentPackId !== USER_STYLE_PACK_ID && styleRuntimeError ? (
-        <>
-          <Filter width={32} height={32} className="opacity-20" />
-          <span className="text-xs font-bold tracking-normal">Could not load this style pack</span>
-          <Button
-            variant="ghost"
-            type="button"
-            onClick={retryStylePacks}
-            className="flex h-9 items-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-3 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
-          >
-            <Wand2 width={13} height={13} />
-            Retry
-          </Button>
-        </>
-      ) : currentPackId === USER_STYLE_PACK_ID && userStyleError ? (
-        <>
-          <Filter width={32} height={32} className="opacity-20" />
-          <span className="text-xs font-bold tracking-normal">Could not load styles</span>
-          <Button
-            variant="ghost"
-            type="button"
-            onClick={() => void refreshUserStyles()}
-            className="flex h-9 items-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-3 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
-          >
-            <Wand2 width={13} height={13} />
-            Retry
-          </Button>
-        </>
-      ) : currentPackId === USER_STYLE_PACK_ID &&
-        !isLoadingUserStyles &&
-        normalizedStyleSearchQuery.length === 0 ? (
-        <>
-          <Sparkles width={32} height={32} className="opacity-30 text-[color:var(--wb-info)] " />
-          <span className="text-xs font-bold tracking-normal text-[color:var(--wb-muted)]">
-            No custom styles yet
-          </span>
-          <Button
-            variant="ghost"
-            type="button"
-            onClick={handleCreateUserStyle}
-            className="flex h-9 items-center gap-2 rounded-[var(--wb-radius)] border border-sky-400/2 bg-sky-500/10 px-3 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-info)]  transition-colors hover:bg-sky-500/16"
-          >
-            <Plus width={13} height={13} />
-            Create Style
-          </Button>
-        </>
-      ) : (
-        <>
-          <Filter width={32} height={32} className="opacity-20" />
-          <span className="text-xs font-bold tracking-normal">
-            {isLoadingUserStyles || isLoadingStylePacks
-              ? 'Loading styles'
-              : 'No styles found matching criteria'}
-          </span>
-        </>
-      )}
-    </div>
+    <EmptyState
+      className={pageClass}
+      icon={<Search />}
+      title={t('emptyState.styles.noMatches')}
+      detail={
+        normalizedStyleSearchQuery
+          ? t('emptyState.styles.noMatchesQuery', { query: searchQuery.trim() })
+          : undefined
+      }
+      actions={
+        normalizedStyleSearchQuery
+          ? [
+              {
+                label: t('emptyState.clearSearch'),
+                variant: 'default',
+                onClick: () => updateFilters({ searchQuery: '' }),
+              },
+            ]
+          : undefined
+      }
+    />
   );
 }
 
@@ -1003,6 +1018,8 @@ function StyleCatalogGroups({
     | 'normalizedStyleSearchQuery'
     | 'handleCreateUserStyle'
     | 'isLoadingStylePacks'
+    | 'updateFilters'
+    | 'navigateToStyleTab'
   >;
 }) {
   const {
@@ -1546,6 +1563,13 @@ function StyleCatalogFolder({
                 columns={gridColumns}
                 onWidthChange={setStyleScrollWidth}
                 grouped={activeStyleViewMode === 'grouped'}
+                onClearSearch={() => model.updateFilters({ searchQuery: '' })}
+                onShowAll={
+                  currentPackId === FAVORITES_PACK_ID
+                    ? () => navigateToStyleTab(ALL_STYLE_CARDS_TAB_ID)
+                    : undefined
+                }
+                onCreateStyle={model.handleCreateUserStyle}
               />
             </React.Suspense>
           </div>

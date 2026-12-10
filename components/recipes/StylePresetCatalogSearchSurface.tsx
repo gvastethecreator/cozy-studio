@@ -1,5 +1,6 @@
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '../EmptyState';
 import { Input } from '@/components/ui/input';
 import { CozyLoader as LoaderCircle } from '../CozyMascot';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -616,10 +617,11 @@ function StyleCatalogSearchResults({
             })}
           </div>
         ) : (
-          <div className="flex h-full min-h-80 flex-col items-center justify-center gap-4 text-[color:var(--wb-dim)]">
-            <Search width={32} height={32} className="opacity-25" />
-            <span className="text-xs font-semibold tracking-normal">{t('styleCatalog.empty')}</span>
-          </div>
+          <EmptyState
+            className="h-full min-h-80"
+            icon={<Search />}
+            title={t('styleCatalog.empty')}
+          />
         )}
       </div>
       {pageCount > 1 && (

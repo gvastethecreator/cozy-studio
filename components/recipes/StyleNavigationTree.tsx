@@ -1,5 +1,5 @@
 import { IconChevronRight as NavArrowRight } from '@tabler/icons-react';
-import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 export interface StyleNavigationNode {
   id: string;
@@ -29,21 +29,12 @@ function containsSelection(node: StyleNavigationNode, selectedId: string | null)
   );
 }
 
-export function StyleNavigationTree({
-  label,
-  nodes,
-  selectedId,
-  highlightedId,
-}: {
-  label: string;
-  nodes: readonly StyleNavigationNode[];
-  selectedId: string | null;
-  highlightedId?: string | null;
-}) {
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const [focused, setFocused] = useState<string | null>(null);
-  const tree = useRef<HTMLDivElement>(null);
-  const typeAhead = useRef({ text: '', at: 0 });
+function flattenStyleNavigationRows(
+  nodes: readonly StyleNavigationNode[],
+  expanded: Record<string, boolean>,
+  selectedId: string | null,
+  defaultExpandedDepth = 0,
+): TreeRow[] {
   const visible: TreeRow[] = [];
   const addRows = (
     items: readonly StyleNavigationNode[],
@@ -51,7 +42,8 @@ export function StyleNavigationTree({
     level: number,
   ) => {
     items.forEach((node, index) => {
-      const isOpen = expanded[node.id] ?? containsSelection(node, selectedId);
+      const isOpen =
+        expanded[node.id] ?? (level <= defaultExpandedDepth || containsSelection(node, selectedId));
       visible.push({
         node,
         parentId,
@@ -64,10 +56,43 @@ export function StyleNavigationTree({
     });
   };
   addRows(nodes, null, 1);
+  return visible;
+}
+
+export function StyleNavigationTree({
+  label,
+  nodes,
+  selectedId,
+  highlightedId,
+  defaultExpandedDepth = 0,
+}: {
+  label: string;
+  nodes: readonly StyleNavigationNode[];
+  selectedId: string | null;
+  highlightedId?: string | null;
+  /** Branches at this level or above start open; the person's own toggles always win. */
+  defaultExpandedDepth?: number;
+}) {
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [focused, setFocused] = useState<string | null>(null);
+  const tree = useRef<HTMLDivElement>(null);
+  const typeAhead = useRef({ text: '', at: 0 });
+  const visible = useMemo(
+    () => flattenStyleNavigationRows(nodes, expanded, selectedId, defaultExpandedDepth),
+    [nodes, expanded, selectedId, defaultExpandedDepth],
+  );
   const tabStop =
     visible.find(({ node }) => node.id === focused) ??
     visible.find(({ node }) => node.id === selectedId) ??
     visible[0];
+
+  // Keep the selected row in view when the selection changes from outside the tree.
+  useEffect(() => {
+    if (!selectedId) return;
+    tree.current
+      ?.querySelector<HTMLElement>('[role="treeitem"][aria-selected="true"]')
+      ?.scrollIntoView?.({ block: 'nearest' });
+  }, [selectedId]);
 
   const focusRow = (index: number) => {
     tree.current?.querySelector<HTMLElement>(`[data-tree-row="${index}"]`)?.focus();
@@ -157,12 +182,13 @@ export function StyleNavigationTree({
             aria-selected={selectedId === node.id}
             aria-expanded={branch ? row.expanded : undefined}
             className="style-navigation-tree-row"
+            data-level={row.level}
+            data-branch={branch || undefined}
             data-highlighted={highlightedId === node.id || undefined}
             data-contains-selection={
               (branch && !row.expanded && containsSelection(node, selectedId)) || undefined
             }
             data-tree-row={index}
-            style={{ paddingInlineStart: 6 + (row.level - 1) * 10 }}
             onFocus={() => {
               setFocused(node.id);
               node.onFocus?.();
@@ -181,6 +207,9 @@ export function StyleNavigationTree({
               else activate(row);
             }}
           >
+            {Array.from({ length: row.level - 1 }, (_, depth) => (
+              <span key={depth} className="style-tree-guide" aria-hidden="true" />
+            ))}
             <span className="style-tree-chevron" data-style-tree-toggle aria-hidden="true">
               {branch && <NavArrowRight width={14} height={14} />}
             </span>

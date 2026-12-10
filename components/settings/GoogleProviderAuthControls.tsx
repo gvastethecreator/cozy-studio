@@ -219,19 +219,7 @@ export function GoogleProviderAuthControls({
       <div className="settings-google-key-header">
         <div className="settings-account-identity">
           <span className="settings-account-label">Gemini API key</span>
-          {isLoading ? (
-            <span className="settings-google-meta">Checking credentials…</span>
-          ) : credentials?.apiKeySource === 'env' ? (
-            <span className="settings-google-meta">
-              {credentials.apiKeyEnvName ?? 'GEMINI_API_KEY'} · {credentials.apiKeyHint ?? 'set'}
-            </span>
-          ) : credentials?.apiKeySource === 'store' ? (
-            <span className="settings-google-meta">
-              Saved in Studio · {credentials.apiKeyHint ?? 'configured'}
-            </span>
-          ) : (
-            <span className="settings-google-meta">Not configured</span>
-          )}
+          <GoogleApiKeyMeta isLoading={isLoading} credentials={credentials} />
         </div>
         {!isLoading && credentials?.apiKeySource === 'store' && !editingApiKey ? (
           <div className="settings-google-actions">
@@ -271,85 +259,28 @@ export function GoogleProviderAuthControls({
       ) : null}
 
       {showApiKeyForm ? (
-        <form
-          className="settings-google-form"
-          noValidate
-          onSubmit={(e) => void handleSaveApiKey(e)}
-        >
-          <div className="settings-google-field-top">
-            <label htmlFor={apiKeyInputId} className="settings-google-field-label">
-              API key
-            </label>
-            <a
-              href={AI_STUDIO_KEY_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="settings-google-link"
-            >
-              Get key in Google AI Studio
-              <OpenNewWindow width={12} height={12} aria-hidden="true" />
-            </a>
-          </div>
-          <div className="settings-google-input-row">
-            <Input
-              id={apiKeyInputId}
-              type={showApiKey ? 'text' : 'password'}
-              value={apiKeyInput}
-              onChange={(event) => setApiKeyInput(event.target.value)}
-              onBlur={() => setApiKeyTouched(true)}
-              autoComplete="off"
-              spellCheck={false}
-              autoCorrect="off"
-              autoCapitalize="none"
-              required
-              placeholder="AIza…"
-              aria-invalid={Boolean(apiKeyValidationError) || undefined}
-              aria-describedby={apiKeyValidationError ? apiKeyErrorId : apiKeyHintId}
-              className=" settings-google-input"
-            />
-            <Button
-              variant="ghost"
-              type="button"
-              aria-pressed={showApiKey}
-              aria-label={showApiKey ? 'Hide Gemini API key' : 'Show Gemini API key'}
-              onClick={() => setShowApiKey((visible) => !visible)}
-              className={controlGhost}
-            >
-              {showApiKey ? 'Hide' : 'Show'}
-            </Button>
-          </div>
-          {apiKeyValidationError ? (
-            <p id={apiKeyErrorId} className="settings-field-error">
-              {apiKeyValidationError}
-            </p>
-          ) : (
-            <p id={apiKeyHintId} className="settings-google-hint">
-              Saved privately on this machine and verified before saving.
-            </p>
-          )}
-          <div className="settings-google-actions">
-            <Button variant="default" type="submit" disabled={isBusy} className={controlPrimary}>
-              {busyAction === 'save-key' ? 'Verifying…' : 'Save & verify'}
-            </Button>
-            {editingApiKey ? (
-              <Button
-                variant="ghost"
-                type="button"
-                disabled={isBusy}
-                onClick={() => {
-                  setEditingApiKey(false);
-                  setApiKeyInput('');
-                  setShowApiKey(false);
-                  setApiKeyTouched(false);
-                  setApiKeySubmitted(false);
-                }}
-                className={controlGhost}
-              >
-                Cancel
-              </Button>
-            ) : null}
-          </div>
-        </form>
+        <GoogleApiKeyForm
+          apiKeyInputId={apiKeyInputId}
+          apiKeyHintId={apiKeyHintId}
+          apiKeyErrorId={apiKeyErrorId}
+          apiKeyInput={apiKeyInput}
+          showApiKey={showApiKey}
+          apiKeyValidationError={apiKeyValidationError}
+          isBusy={isBusy}
+          isSaving={busyAction === 'save-key'}
+          editingApiKey={editingApiKey}
+          onSubmit={(event) => void handleSaveApiKey(event)}
+          onChangeInput={setApiKeyInput}
+          onBlurInput={() => setApiKeyTouched(true)}
+          onToggleShow={() => setShowApiKey((visible) => !visible)}
+          onCancelEdit={() => {
+            setEditingApiKey(false);
+            setApiKeyInput('');
+            setShowApiKey(false);
+            setApiKeyTouched(false);
+            setApiKeySubmitted(false);
+          }}
+        />
       ) : null}
 
       <p
@@ -366,153 +297,353 @@ export function GoogleProviderAuthControls({
         </p>
       ) : null}
 
-      <details className="settings-provider-advanced">
-        <summary>
-          Google Cloud OAuth (Advanced)
-          {credentials?.oauthConfigured ? <span> · Configured</span> : null}
-        </summary>
-        <div className="settings-provider-advanced-body">
-          <p className="settings-google-hint">
-            Optional. Sign in with a Google Cloud OAuth Desktop client and Cloud project instead of
-            an AI Studio API key.
-          </p>
-
-          {credentials?.oauthConfigured ? (
-            <>
-              <SubscriptionAuthControls
-                providerId="google"
-                compact
-                optional={credentials.apiKeyConfigured}
-              />
-              <p className="settings-google-meta">
-                Client {credentials.oauthClientIdHint ?? 'set'} · Project{' '}
-                {credentials.cloudProjectId ?? 'set'}
-                {credentials.oauthSource === 'env' ? ' (environment)' : ''}
-              </p>
-              {credentials.oauthSource === 'store' && !editingOAuth ? (
-                <div className="settings-google-actions">
-                  <Button
-                    variant="ghost"
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() => {
-                      setEditingOAuth(true);
-                      setCloudProjectInput(credentials.cloudProjectId ?? '');
-                      setOAuthClientIdInput('');
-                      setOAuthSecretInput('');
-                      setOAuthSubmitted(false);
-                    }}
-                    className={controlGhost}
-                  >
-                    Edit OAuth config
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() => void handleClearOAuth()}
-                    className={controlQuiet}
-                  >
-                    {busyAction === 'clear-oauth' ? 'Removing…' : 'Clear OAuth config'}
-                  </Button>
-                </div>
-              ) : null}
-            </>
-          ) : null}
-
-          {showOAuthForm ? (
-            <form
-              className="settings-google-form"
-              noValidate
-              onSubmit={(e) => void handleSaveOAuth(e)}
-            >
-              <label htmlFor={oauthClientInputId} className="settings-google-field-label">
-                OAuth Client ID
-              </label>
-              <Input
-                id={oauthClientInputId}
-                type="text"
-                value={oauthClientIdInput}
-                onChange={(event) => setOAuthClientIdInput(event.target.value)}
-                autoComplete="off"
-                spellCheck={false}
-                autoCorrect="off"
-                autoCapitalize="none"
-                required
-                placeholder="1234567890-abc.apps.googleusercontent.com"
-                aria-invalid={Boolean(oauthClientError) || undefined}
-                aria-describedby={oauthClientError ? oauthClientErrorId : undefined}
-                className=" settings-google-input"
-              />
-              {oauthClientError ? (
-                <p id={oauthClientErrorId} className="settings-field-error">
-                  {oauthClientError}
-                </p>
-              ) : null}
-
-              <label htmlFor={cloudProjectInputId} className="settings-google-field-label">
-                Google Cloud Project ID
-              </label>
-              <Input
-                id={cloudProjectInputId}
-                type="text"
-                value={cloudProjectInput}
-                onChange={(event) => setCloudProjectInput(event.target.value)}
-                autoComplete="off"
-                spellCheck={false}
-                autoCorrect="off"
-                autoCapitalize="none"
-                required
-                placeholder="my-gemini-project"
-                aria-invalid={Boolean(cloudProjectError) || undefined}
-                aria-describedby={cloudProjectError ? cloudProjectErrorId : undefined}
-                className=" settings-google-input"
-              />
-              {cloudProjectError ? (
-                <p id={cloudProjectErrorId} className="settings-field-error">
-                  {cloudProjectError}
-                </p>
-              ) : null}
-
-              <label htmlFor={oauthSecretInputId} className="settings-google-field-label">
-                Client Secret (optional)
-              </label>
-              <Input
-                id={oauthSecretInputId}
-                type="password"
-                value={oauthSecretInput}
-                onChange={(event) => setOAuthSecretInput(event.target.value)}
-                autoComplete="off"
-                spellCheck={false}
-                autoCorrect="off"
-                autoCapitalize="none"
-                placeholder="Optional for Desktop clients"
-                className=" settings-google-input"
-              />
-
-              <div className="settings-google-actions">
-                <Button variant="ghost" type="submit" disabled={isBusy} className={controlGhost}>
-                  {busyAction === 'save-oauth' ? 'Saving…' : 'Save OAuth config'}
-                </Button>
-                {editingOAuth ? (
-                  <Button
-                    variant="ghost"
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() => {
-                      setEditingOAuth(false);
-                      setOAuthSubmitted(false);
-                    }}
-                    className={controlQuiet}
-                  >
-                    Cancel
-                  </Button>
-                ) : null}
-              </div>
-            </form>
-          ) : null}
-        </div>
-      </details>
+      <GoogleOAuthAdvancedSection
+        credentials={credentials}
+        editingOAuth={editingOAuth}
+        showOAuthForm={showOAuthForm}
+        isBusy={isBusy}
+        busyAction={busyAction}
+        oauthClientInputId={oauthClientInputId}
+        oauthClientErrorId={oauthClientErrorId}
+        cloudProjectInputId={cloudProjectInputId}
+        cloudProjectErrorId={cloudProjectErrorId}
+        oauthSecretInputId={oauthSecretInputId}
+        oauthClientIdInput={oauthClientIdInput}
+        cloudProjectInput={cloudProjectInput}
+        oauthSecretInput={oauthSecretInput}
+        oauthClientError={oauthClientError}
+        cloudProjectError={cloudProjectError}
+        onStartEditOAuth={() => {
+          setEditingOAuth(true);
+          setCloudProjectInput(credentials?.cloudProjectId ?? '');
+          setOAuthClientIdInput('');
+          setOAuthSecretInput('');
+          setOAuthSubmitted(false);
+        }}
+        onClearOAuth={() => void handleClearOAuth()}
+        onSubmitOAuth={(event) => void handleSaveOAuth(event)}
+        onChangeOAuthClientId={setOAuthClientIdInput}
+        onChangeCloudProject={setCloudProjectInput}
+        onChangeOAuthSecret={setOAuthSecretInput}
+        onCancelEditOAuth={() => {
+          setEditingOAuth(false);
+          setOAuthSubmitted(false);
+        }}
+      />
     </div>
+  );
+}
+
+function GoogleApiKeyMeta({
+  isLoading,
+  credentials,
+}: {
+  isLoading: boolean;
+  credentials: GoogleCredentialsPublicStatus | null;
+}) {
+  if (isLoading) return <span className="settings-google-meta">Checking credentials…</span>;
+  if (credentials?.apiKeySource === 'env') {
+    return (
+      <span className="settings-google-meta">
+        {credentials.apiKeyEnvName ?? 'GEMINI_API_KEY'} · {credentials.apiKeyHint ?? 'set'}
+      </span>
+    );
+  }
+  if (credentials?.apiKeySource === 'store') {
+    return (
+      <span className="settings-google-meta">
+        Saved in Studio · {credentials.apiKeyHint ?? 'configured'}
+      </span>
+    );
+  }
+  return <span className="settings-google-meta">Not configured</span>;
+}
+
+function GoogleApiKeyForm({
+  apiKeyInputId,
+  apiKeyHintId,
+  apiKeyErrorId,
+  apiKeyInput,
+  showApiKey,
+  apiKeyValidationError,
+  isBusy,
+  isSaving,
+  editingApiKey,
+  onSubmit,
+  onChangeInput,
+  onBlurInput,
+  onToggleShow,
+  onCancelEdit,
+}: {
+  apiKeyInputId: string;
+  apiKeyHintId: string;
+  apiKeyErrorId: string;
+  apiKeyInput: string;
+  showApiKey: boolean;
+  apiKeyValidationError: string | null;
+  isBusy: boolean;
+  isSaving: boolean;
+  editingApiKey: boolean;
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  onChangeInput: (value: string) => void;
+  onBlurInput: () => void;
+  onToggleShow: () => void;
+  onCancelEdit: () => void;
+}) {
+  return (
+    <form className="settings-google-form" noValidate onSubmit={onSubmit}>
+      <div className="settings-google-field-top">
+        <label htmlFor={apiKeyInputId} className="settings-google-field-label">
+          API key
+        </label>
+        <a
+          href={AI_STUDIO_KEY_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="settings-google-link"
+        >
+          Get key in Google AI Studio
+          <OpenNewWindow width={12} height={12} aria-hidden="true" />
+        </a>
+      </div>
+      <div className="settings-google-input-row">
+        <Input
+          id={apiKeyInputId}
+          type={showApiKey ? 'text' : 'password'}
+          value={apiKeyInput}
+          onChange={(event) => onChangeInput(event.target.value)}
+          onBlur={onBlurInput}
+          autoComplete="off"
+          spellCheck={false}
+          autoCorrect="off"
+          autoCapitalize="none"
+          required
+          placeholder="AIza…"
+          aria-invalid={Boolean(apiKeyValidationError) || undefined}
+          aria-describedby={apiKeyValidationError ? apiKeyErrorId : apiKeyHintId}
+          className=" settings-google-input"
+        />
+        <Button
+          variant="ghost"
+          type="button"
+          aria-pressed={showApiKey}
+          aria-label={showApiKey ? 'Hide Gemini API key' : 'Show Gemini API key'}
+          onClick={onToggleShow}
+          className={controlGhost}
+        >
+          {showApiKey ? 'Hide' : 'Show'}
+        </Button>
+      </div>
+      {apiKeyValidationError ? (
+        <p id={apiKeyErrorId} className="settings-field-error">
+          {apiKeyValidationError}
+        </p>
+      ) : (
+        <p id={apiKeyHintId} className="settings-google-hint">
+          Saved privately on this machine and verified before saving.
+        </p>
+      )}
+      <div className="settings-google-actions">
+        <Button variant="default" type="submit" disabled={isBusy} className={controlPrimary}>
+          {isSaving ? 'Verifying…' : 'Save & verify'}
+        </Button>
+        {editingApiKey ? (
+          <Button
+            variant="ghost"
+            type="button"
+            disabled={isBusy}
+            onClick={onCancelEdit}
+            className={controlGhost}
+          >
+            Cancel
+          </Button>
+        ) : null}
+      </div>
+    </form>
+  );
+}
+
+function GoogleOAuthAdvancedSection({
+  credentials,
+  editingOAuth,
+  showOAuthForm,
+  isBusy,
+  busyAction,
+  oauthClientInputId,
+  oauthClientErrorId,
+  cloudProjectInputId,
+  cloudProjectErrorId,
+  oauthSecretInputId,
+  oauthClientIdInput,
+  cloudProjectInput,
+  oauthSecretInput,
+  oauthClientError,
+  cloudProjectError,
+  onStartEditOAuth,
+  onClearOAuth,
+  onSubmitOAuth,
+  onChangeOAuthClientId,
+  onChangeCloudProject,
+  onChangeOAuthSecret,
+  onCancelEditOAuth,
+}: {
+  credentials: GoogleCredentialsPublicStatus | null;
+  editingOAuth: boolean;
+  showOAuthForm: boolean;
+  isBusy: boolean;
+  busyAction: 'save-key' | 'clear-key' | 'save-oauth' | 'clear-oauth' | null;
+  oauthClientInputId: string;
+  oauthClientErrorId: string;
+  cloudProjectInputId: string;
+  cloudProjectErrorId: string;
+  oauthSecretInputId: string;
+  oauthClientIdInput: string;
+  cloudProjectInput: string;
+  oauthSecretInput: string;
+  oauthClientError: string | null;
+  cloudProjectError: string | null;
+  onStartEditOAuth: () => void;
+  onClearOAuth: () => void;
+  onSubmitOAuth: (event: FormEvent<HTMLFormElement>) => void;
+  onChangeOAuthClientId: (value: string) => void;
+  onChangeCloudProject: (value: string) => void;
+  onChangeOAuthSecret: (value: string) => void;
+  onCancelEditOAuth: () => void;
+}) {
+  return (
+    <details className="settings-provider-advanced">
+      <summary>
+        Google Cloud OAuth (Advanced)
+        {credentials?.oauthConfigured ? <span> · Configured</span> : null}
+      </summary>
+      <div className="settings-provider-advanced-body">
+        <p className="settings-google-hint">
+          Optional. Sign in with a Google Cloud OAuth Desktop client and Cloud project instead of an
+          AI Studio API key.
+        </p>
+
+        {credentials?.oauthConfigured ? (
+          <>
+            <SubscriptionAuthControls
+              providerId="google"
+              compact
+              optional={credentials.apiKeyConfigured}
+            />
+            <p className="settings-google-meta">
+              Client {credentials.oauthClientIdHint ?? 'set'} · Project{' '}
+              {credentials.cloudProjectId ?? 'set'}
+              {credentials.oauthSource === 'env' ? ' (environment)' : ''}
+            </p>
+            {credentials.oauthSource === 'store' && !editingOAuth ? (
+              <div className="settings-google-actions">
+                <Button
+                  variant="ghost"
+                  type="button"
+                  disabled={isBusy}
+                  onClick={onStartEditOAuth}
+                  className={controlGhost}
+                >
+                  Edit OAuth config
+                </Button>
+                <Button
+                  variant="ghost"
+                  type="button"
+                  disabled={isBusy}
+                  onClick={onClearOAuth}
+                  className={controlQuiet}
+                >
+                  {busyAction === 'clear-oauth' ? 'Removing…' : 'Clear OAuth config'}
+                </Button>
+              </div>
+            ) : null}
+          </>
+        ) : null}
+
+        {showOAuthForm ? (
+          <form className="settings-google-form" noValidate onSubmit={onSubmitOAuth}>
+            <label htmlFor={oauthClientInputId} className="settings-google-field-label">
+              OAuth Client ID
+            </label>
+            <Input
+              id={oauthClientInputId}
+              type="text"
+              value={oauthClientIdInput}
+              onChange={(event) => onChangeOAuthClientId(event.target.value)}
+              autoComplete="off"
+              spellCheck={false}
+              autoCorrect="off"
+              autoCapitalize="none"
+              required
+              placeholder="1234567890-abc.apps.googleusercontent.com"
+              aria-invalid={Boolean(oauthClientError) || undefined}
+              aria-describedby={oauthClientError ? oauthClientErrorId : undefined}
+              className=" settings-google-input"
+            />
+            {oauthClientError ? (
+              <p id={oauthClientErrorId} className="settings-field-error">
+                {oauthClientError}
+              </p>
+            ) : null}
+
+            <label htmlFor={cloudProjectInputId} className="settings-google-field-label">
+              Google Cloud Project ID
+            </label>
+            <Input
+              id={cloudProjectInputId}
+              type="text"
+              value={cloudProjectInput}
+              onChange={(event) => onChangeCloudProject(event.target.value)}
+              autoComplete="off"
+              spellCheck={false}
+              autoCorrect="off"
+              autoCapitalize="none"
+              required
+              placeholder="my-gemini-project"
+              aria-invalid={Boolean(cloudProjectError) || undefined}
+              aria-describedby={cloudProjectError ? cloudProjectErrorId : undefined}
+              className=" settings-google-input"
+            />
+            {cloudProjectError ? (
+              <p id={cloudProjectErrorId} className="settings-field-error">
+                {cloudProjectError}
+              </p>
+            ) : null}
+
+            <label htmlFor={oauthSecretInputId} className="settings-google-field-label">
+              Client Secret (optional)
+            </label>
+            <Input
+              id={oauthSecretInputId}
+              type="password"
+              value={oauthSecretInput}
+              onChange={(event) => onChangeOAuthSecret(event.target.value)}
+              autoComplete="off"
+              spellCheck={false}
+              autoCorrect="off"
+              autoCapitalize="none"
+              placeholder="Optional for Desktop clients"
+              className=" settings-google-input"
+            />
+
+            <div className="settings-google-actions">
+              <Button variant="ghost" type="submit" disabled={isBusy} className={controlGhost}>
+                {busyAction === 'save-oauth' ? 'Saving…' : 'Save OAuth config'}
+              </Button>
+              {editingOAuth ? (
+                <Button
+                  variant="ghost"
+                  type="button"
+                  disabled={isBusy}
+                  onClick={onCancelEditOAuth}
+                  className={controlQuiet}
+                >
+                  Cancel
+                </Button>
+              ) : null}
+            </div>
+          </form>
+        ) : null}
+      </div>
+    </details>
   );
 }

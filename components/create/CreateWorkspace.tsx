@@ -243,28 +243,14 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
       >
         <div className="create-tray-stack" inert={singlePane === 'preview'}>
           {workflowName ? (
-            <div
-              className="create-pane-switch min-w-0"
-              role="tablist"
-              aria-label="Configure panel"
-              inert={panelExpanded}
-              hidden={layout === 'wide'}
-            >
-              {tabs.map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  role="tab"
-                  data-pane={tab}
-                  aria-selected={pane === tab}
-                  tabIndex={pane === tab ? 0 : -1}
-                  onKeyDown={(event) => selectTab(event, tab)}
-                  onClick={() => selectPane(tab)}
-                >
-                  {tab === 'prompt' ? 'Prompt' : tab === 'workflow' ? 'Workflow' : 'Styles'}
-                </button>
-              ))}
-            </div>
+            <CreatePaneSwitch
+              tabs={tabs}
+              pane={pane}
+              panelExpanded={panelExpanded}
+              layout={layout}
+              onSelectTab={selectTab}
+              onSelectPane={selectPane}
+            />
           ) : null}
           <aside
             className={`create-tools studio-surface${tools ? ' workbench-config' : ''}`}
@@ -297,91 +283,20 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
               tools
             )}
           </aside>
-          <div
-            className="create-side-panel studio-surface"
-            hidden={pane === 'prompt'}
-            inert={pane === 'prompt'}
-          >
-            <div
-              className="create-secondary-head"
-              hidden={!workflowName || (layout !== 'wide' && !panelExpanded)}
-            >
-              {workflowName ? (
-                <div
-                  className="create-secondary-tabs min-w-0"
-                  role="tablist"
-                  aria-label="Workflow panels"
-                >
-                  {tabs
-                    .filter((tab) => tab !== 'prompt')
-                    .map((tab) => (
-                      <button
-                        key={tab}
-                        type="button"
-                        role="tab"
-                        aria-selected={pane === tab}
-                        tabIndex={pane === tab ? 0 : -1}
-                        onKeyDown={(event) => {
-                          if (
-                            !workflowName ||
-                            !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)
-                          )
-                            return;
-                          event.preventDefault();
-                          const next =
-                            event.key === 'Home'
-                              ? 'workflow'
-                              : event.key === 'End'
-                                ? 'styles'
-                                : tab === 'styles'
-                                  ? 'workflow'
-                                  : 'styles';
-                          selectPane(next);
-                          event.currentTarget.parentElement
-                            ?.querySelector<HTMLButtonElement>(`[data-pane="${next}"]`)
-                            ?.focus();
-                        }}
-                        data-pane={tab}
-                        onClick={() => selectPane(tab)}
-                      >
-                        {tab === 'workflow' ? 'Workflow' : 'Styles'}
-                      </button>
-                    ))}
-                </div>
-              ) : null}
-              <Button
-                variant="ghost"
-                type="button"
-                aria-label="Close controls panel"
-                className="shrink-0"
-                onClick={() => {
-                  selectPane('prompt');
-                  restoreControlsFocus();
-                }}
-              >
-                ×
-              </Button>
-            </div>
-            {workflowName && (
-              <div
-                className="create-workflow-panel workbench-config custom-scrollbar min-w-0"
-                role="tabpanel"
-                aria-label={`${workflowName} controls`}
-                hidden={pane !== 'workflow'}
-                inert={pane !== 'workflow'}
-              >
-                {workflowControls}
-              </div>
-            )}
-            <div
-              ref={onSidePanelTarget}
-              className="create-styles-panel"
-              role="tabpanel"
-              aria-label="Styles controls"
-              hidden={pane !== 'styles'}
-              inert={pane !== 'styles'}
-            />
-          </div>
+          <CreateSidePanel
+            pane={pane}
+            tabs={tabs}
+            workflowName={workflowName}
+            workflowControls={workflowControls}
+            layout={layout}
+            panelExpanded={panelExpanded}
+            onSelectPane={selectPane}
+            onClosePanel={() => {
+              selectPane('prompt');
+              restoreControlsFocus();
+            }}
+            onSidePanelTarget={onSidePanelTarget}
+          />
         </div>
         <section
           className="create-stage studio-well"
@@ -404,6 +319,154 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
     </RecipeWorkbenchContext>
   );
 };
+
+function CreatePaneSwitch({
+  tabs,
+  pane,
+  panelExpanded,
+  layout,
+  onSelectTab,
+  onSelectPane,
+}: {
+  tabs: readonly ('prompt' | 'workflow' | 'styles')[];
+  pane: 'prompt' | 'workflow' | 'styles';
+  panelExpanded: boolean;
+  layout: 'wide' | 'split' | 'single';
+  onSelectTab: (event: React.KeyboardEvent, tab: 'prompt' | 'workflow' | 'styles') => void;
+  onSelectPane: (pane: 'prompt' | 'workflow' | 'styles') => void;
+}) {
+  return (
+    <div
+      className="create-pane-switch min-w-0"
+      role="tablist"
+      aria-label="Configure panel"
+      inert={panelExpanded}
+      hidden={layout === 'wide'}
+    >
+      {tabs.map((tab) => (
+        <button
+          key={tab}
+          type="button"
+          role="tab"
+          data-pane={tab}
+          aria-selected={pane === tab}
+          tabIndex={pane === tab ? 0 : -1}
+          onKeyDown={(event) => onSelectTab(event, tab)}
+          onClick={() => onSelectPane(tab)}
+        >
+          {tab === 'prompt' ? 'Prompt' : tab === 'workflow' ? 'Workflow' : 'Styles'}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function CreateSidePanel({
+  pane,
+  tabs,
+  workflowName,
+  workflowControls,
+  layout,
+  panelExpanded,
+  onSelectPane,
+  onClosePanel,
+  onSidePanelTarget,
+}: {
+  pane: 'prompt' | 'workflow' | 'styles';
+  tabs: readonly ('prompt' | 'workflow' | 'styles')[];
+  workflowName?: string | null;
+  workflowControls?: React.ReactNode;
+  layout: 'wide' | 'split' | 'single';
+  panelExpanded: boolean;
+  onSelectPane: (pane: 'prompt' | 'workflow' | 'styles') => void;
+  onClosePanel: () => void;
+  onSidePanelTarget?: (node: HTMLElement | null) => void;
+}) {
+  return (
+    <div
+      className="create-side-panel studio-surface"
+      hidden={pane === 'prompt'}
+      inert={pane === 'prompt'}
+    >
+      <div
+        className="create-secondary-head"
+        hidden={!workflowName || (layout !== 'wide' && !panelExpanded)}
+      >
+        {workflowName ? (
+          <div
+            className="create-secondary-tabs min-w-0"
+            role="tablist"
+            aria-label="Workflow panels"
+          >
+            {tabs
+              .filter((tab) => tab !== 'prompt')
+              .map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={pane === tab}
+                  tabIndex={pane === tab ? 0 : -1}
+                  onKeyDown={(event) => {
+                    if (
+                      !workflowName ||
+                      !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)
+                    )
+                      return;
+                    event.preventDefault();
+                    const next =
+                      event.key === 'Home'
+                        ? 'workflow'
+                        : event.key === 'End'
+                          ? 'styles'
+                          : tab === 'styles'
+                            ? 'workflow'
+                            : 'styles';
+                    onSelectPane(next);
+                    event.currentTarget.parentElement
+                      ?.querySelector<HTMLButtonElement>(`[data-pane="${next}"]`)
+                      ?.focus();
+                  }}
+                  data-pane={tab}
+                  onClick={() => onSelectPane(tab)}
+                >
+                  {tab === 'workflow' ? 'Workflow' : 'Styles'}
+                </button>
+              ))}
+          </div>
+        ) : null}
+        <Button
+          variant="ghost"
+          type="button"
+          aria-label="Close controls panel"
+          className="shrink-0"
+          onClick={onClosePanel}
+        >
+          ×
+        </Button>
+      </div>
+      {workflowName && (
+        <div
+          className="create-workflow-panel workbench-config custom-scrollbar min-w-0"
+          role="tabpanel"
+          aria-label={`${workflowName} controls`}
+          hidden={pane !== 'workflow'}
+          inert={pane !== 'workflow'}
+        >
+          {workflowControls}
+        </div>
+      )}
+      <div
+        ref={onSidePanelTarget}
+        className="create-styles-panel"
+        role="tabpanel"
+        aria-label="Styles controls"
+        hidden={pane !== 'styles'}
+        inert={pane !== 'styles'}
+      />
+    </div>
+  );
+}
 
 export function CreateResults({
   recipePageProps,

@@ -255,168 +255,33 @@ export function OrganizeSuggestionsDialog({
             {t('library.suggestions.finding')}
           </p>
         )}
-        {error && (
-          <div
-            role="alert"
-            className="mb-4 rounded border border-red-400/30 bg-red-400/10 p-3 text-xs"
-          >
-            <p>{error.message}</p>
-            {error.action === 'load' && (
-              <Button
-                variant="secondary"
-                type="button"
-                onClick={() => setRevision((value) => value + 1)}
-                className=" mt-2 rounded px-3 py-2"
-              >
-                {t('library.suggestions.retry')}
-              </Button>
-            )}
-            {error.conflict && <p className="mt-2">{t('library.suggestions.conflictHint')}</p>}
-          </div>
-        )}
-        {suggestion && !groups.length && (
-          <p className="py-6 text-sm">{t('library.suggestions.none')}</p>
-        )}
-        {uncertainGroup && (
-          <div
-            role="status"
-            className="mb-4 rounded border border-amber-400/30 bg-amber-400/10 p-3 text-xs"
-          >
-            <p>{t('library.suggestions.unknownGroup', { name: uncertainGroup.name })}</p>
-            <p className="mt-1">{t('library.suggestions.unknownHint')}</p>
-          </div>
-        )}
-        {applied.length > 0 && (
-          <div
-            role="status"
-            className="mb-4 rounded border border-[color:var(--wb-line)] p-3 text-sm"
-          >
-            {undoStarted && !undoable.length
-              ? uncertainGroup
-                ? t('library.suggestions.confirmedUndone')
-                : t('library.suggestions.allUndone')
-              : t(
-                  collectionCount
-                    ? uncertainGroup
-                      ? 'library.suggestions.confirmedCollections'
-                      : 'library.suggestions.organizedCollections'
-                    : uncertainGroup
-                      ? 'library.suggestions.confirmedTags'
-                      : 'library.suggestions.organizedTags',
-                  {
-                    count: String(organizedIds.size),
-                    collections: t('library.suggestions.collectionCount', {
-                      count: String(collectionCount),
-                    }),
-                  },
-                )}
-            {skippedCount > 0 && (
-              <p className="mt-1 text-xs">
-                {t('library.suggestions.skipped', { count: String(skippedCount) })}
-              </p>
-            )}
-          </div>
-        )}
+        <OrganizeSuggestionsStatusBanners
+          error={error}
+          onRetryLoad={() => setRevision((value) => value + 1)}
+          emptySuggestions={Boolean(suggestion && !groups.length)}
+          uncertainGroup={uncertainGroup}
+          appliedCount={applied.length}
+          undoStarted={undoStarted}
+          hasUndoable={undoable.length > 0}
+          collectionCount={collectionCount}
+          organizedCount={organizedIds.size}
+          skippedCount={skippedCount}
+        />
         {(phase === 'review' || phase === 'applying') && (
           <div className="space-y-3">
-            {groups.map((group, index) => {
-              const saved = completed.has(index);
-              const existing = collections.some(
-                (item) =>
-                  item.kind === 'manual' &&
-                  item.name.toLocaleLowerCase() === group.collection.trim().toLocaleLowerCase(),
-              );
-              const groupKey = `${group.collection}-${group.imageIds.join(',')}`;
-              return (
-                <fieldset
-                  key={groupKey}
-                  disabled={busy || saved || !!uncertainGroup}
-                  className="studio-well p-3"
-                >
-                  <legend className="sr-only">
-                    {t('library.suggestions.group', { number: String(index + 1) })}
-                  </legend>
-                  <div className="flex items-center gap-3">
-                    <Checkbox
-                      aria-label={t('library.suggestions.include', { number: String(index + 1) })}
-                      checked={group.included}
-                      onCheckedChange={(nextChecked) =>
-                        updateGroup(index, { included: nextChecked })
-                      }
-                    />
-                    <label className="flex-1 text-xs">
-                      {t('library.suggestions.collectionLabel')}{' '}
-                      {existing && (
-                        <span className="text-[color:var(--wb-muted)]">
-                          {t('library.suggestions.existing')}
-                        </span>
-                      )}
-                      <Input
-                        aria-label={t('library.suggestions.collectionName', {
-                          number: String(index + 1),
-                        })}
-                        value={group.collection}
-                        maxLength={80}
-                        placeholder={t('library.suggestions.collectionPlaceholder')}
-                        onChange={(event) => updateGroup(index, { collection: event.target.value })}
-                        className="studio-well mt-1 w-full px-2 py-2"
-                      />
-                    </label>
-                    <span className="text-xs text-[color:var(--wb-muted)]">
-                      {uncertainGroup?.index === index
-                        ? t('library.suggestions.unknown')
-                        : saved
-                          ? t('library.suggestions.applied')
-                          : t('library.suggestions.imageCount', {
-                              count: String(group.imageIds.length),
-                            })}
-                    </span>
-                  </div>
-                  <p className="mt-2 text-xs text-[color:var(--wb-muted)]">{group.reason}</p>
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    {group.tags.map((tag) => (
-                      <Button
-                        variant="secondary"
-                        key={tag}
-                        type="button"
-                        aria-label={t('library.suggestions.removeTag', {
-                          tag,
-                          number: String(index + 1),
-                        })}
-                        onClick={() =>
-                          updateGroup(index, { tags: group.tags.filter((value) => value !== tag) })
-                        }
-                        className=" rounded border border-[color:var(--wb-line)] px-2 py-1 text-xs"
-                      >
-                        #{tag} ×
-                      </Button>
-                    ))}
-                    <Input
-                      aria-label={t('library.suggestions.addTags', { number: String(index + 1) })}
-                      value={group.tagDraft}
-                      onChange={(event) => updateGroup(index, { tagDraft: event.target.value })}
-                      placeholder={t('library.suggestions.tagPlaceholder')}
-                      className="studio-well min-w-0 flex-1 px-2 py-1 text-xs"
-                    />
-                  </div>
-                  {!!group.previewUrls.length && (
-                    <div className="mt-3 flex gap-2">
-                      {group.previewUrls.map((url, preview) => (
-                        <img
-                          key={`${url}-${preview}`}
-                          src={toStudioAssetUrl(url)}
-                          alt={t('library.suggestions.preview', {
-                            number: String(index + 1),
-                            preview: String(preview + 1),
-                          })}
-                          className="h-16 w-16 rounded object-cover"
-                        />
-                      ))}
-                    </div>
-                  )}
-                </fieldset>
-              );
-            })}
+            {groups.map((group, index) => (
+              <OrganizeSuggestionGroupCard
+                key={`${group.collection}-${group.imageIds.join(',')}`}
+                group={group}
+                index={index}
+                busy={busy}
+                saved={completed.has(index)}
+                uncertain={Boolean(uncertainGroup)}
+                isUncertainGroup={uncertainGroup?.index === index}
+                collections={collections}
+                onUpdate={updateGroup}
+              />
+            ))}
           </div>
         )}
         {suggestion && !undoStarted && !uncertainGroup && phase !== 'done' && (
@@ -435,54 +300,289 @@ export function OrganizeSuggestionsDialog({
             })}
           </p>
         )}
-        <footer className="mt-5 flex justify-end gap-2">
-          {!!undoable.length && (
-            <Button
-              variant="secondary"
-              type="button"
-              disabled={busy}
-              onClick={() => void undo()}
-              className=" rounded border border-[color:var(--wb-line)] px-3 py-2 text-xs"
-            >
-              {phase === 'undoing'
-                ? t('library.suggestions.undoing')
-                : error?.action === 'undo'
-                  ? t('library.suggestions.retryUndo')
-                  : t('library.suggestions.undo')}
-            </Button>
-          )}
-          {!undoStarted &&
+        <OrganizeSuggestionsFooter
+          phase={phase}
+          busy={busy}
+          error={error}
+          hasUndoable={undoable.length > 0}
+          canApply={
+            !undoStarted &&
             !uncertainGroup &&
             (phase === 'review' || phase === 'applying') &&
-            groups.length > 0 && (
-              <Button
-                variant="secondary"
-                type="button"
-                disabled={busy || !pending.length}
-                onClick={() => void apply()}
-                className=" rounded border border-[color:var(--wb-line)] px-3 py-2 text-xs"
-              >
-                {phase === 'applying'
-                  ? t('library.suggestions.applying')
-                  : error?.action === 'apply'
-                    ? t('library.suggestions.retryApply')
-                    : t('library.suggestions.apply')}
-              </Button>
-            )}
-          <Button
-            variant="secondary"
-            type="button"
-            disabled={busy}
-            onClick={close}
-            className=" rounded border border-[color:var(--wb-line)] px-3 py-2 text-xs"
-          >
-            {uncertainGroup
-              ? t('library.suggestions.closeToReview')
-              : t('library.suggestions.done')}
-          </Button>
-        </footer>
+            groups.length > 0
+          }
+          hasPending={pending.length > 0}
+          hasUncertainGroup={Boolean(uncertainGroup)}
+          onUndo={() => void undo()}
+          onApply={() => void apply()}
+          onClose={close}
+        />
       </DialogContent>
     </Dialog>,
     document.body,
+  );
+}
+
+function OrganizeSuggestionsStatusBanners({
+  error,
+  onRetryLoad,
+  emptySuggestions,
+  uncertainGroup,
+  appliedCount,
+  undoStarted,
+  hasUndoable,
+  collectionCount,
+  organizedCount,
+  skippedCount,
+}: {
+  error: DialogError | null;
+  onRetryLoad: () => void;
+  emptySuggestions: boolean;
+  uncertainGroup: { index: number; name: string } | null;
+  appliedCount: number;
+  undoStarted: boolean;
+  hasUndoable: boolean;
+  collectionCount: number;
+  organizedCount: number;
+  skippedCount: number;
+}) {
+  const { t } = useT();
+  const appliedMessageKey = collectionCount
+    ? uncertainGroup
+      ? 'library.suggestions.confirmedCollections'
+      : 'library.suggestions.organizedCollections'
+    : uncertainGroup
+      ? 'library.suggestions.confirmedTags'
+      : 'library.suggestions.organizedTags';
+
+  return (
+    <>
+      {error && (
+        <div
+          role="alert"
+          className="mb-4 rounded border border-red-400/30 bg-red-400/10 p-3 text-xs"
+        >
+          <p>{error.message}</p>
+          {error.action === 'load' && (
+            <Button
+              variant="secondary"
+              type="button"
+              onClick={onRetryLoad}
+              className=" mt-2 rounded px-3 py-2"
+            >
+              {t('library.suggestions.retry')}
+            </Button>
+          )}
+          {error.conflict && <p className="mt-2">{t('library.suggestions.conflictHint')}</p>}
+        </div>
+      )}
+      {emptySuggestions && <p className="py-6 text-sm">{t('library.suggestions.none')}</p>}
+      {uncertainGroup && (
+        <div
+          role="status"
+          className="mb-4 rounded border border-amber-400/30 bg-amber-400/10 p-3 text-xs"
+        >
+          <p>{t('library.suggestions.unknownGroup', { name: uncertainGroup.name })}</p>
+          <p className="mt-1">{t('library.suggestions.unknownHint')}</p>
+        </div>
+      )}
+      {appliedCount > 0 && (
+        <div
+          role="status"
+          className="mb-4 rounded border border-[color:var(--wb-line)] p-3 text-sm"
+        >
+          {undoStarted && !hasUndoable
+            ? uncertainGroup
+              ? t('library.suggestions.confirmedUndone')
+              : t('library.suggestions.allUndone')
+            : t(appliedMessageKey, {
+                count: String(organizedCount),
+                collections: t('library.suggestions.collectionCount', {
+                  count: String(collectionCount),
+                }),
+              })}
+          {skippedCount > 0 && (
+            <p className="mt-1 text-xs">
+              {t('library.suggestions.skipped', { count: String(skippedCount) })}
+            </p>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+function OrganizeSuggestionGroupCard({
+  group,
+  index,
+  busy,
+  saved,
+  uncertain,
+  isUncertainGroup,
+  collections,
+  onUpdate,
+}: {
+  group: ReviewGroup;
+  index: number;
+  busy: boolean;
+  saved: boolean;
+  uncertain: boolean;
+  isUncertainGroup: boolean;
+  collections: CatalogCollection[];
+  onUpdate: (index: number, patch: Partial<ReviewGroup>) => void;
+}) {
+  const { t } = useT();
+  const existing = collections.some(
+    (item) =>
+      item.kind === 'manual' &&
+      item.name.toLocaleLowerCase() === group.collection.trim().toLocaleLowerCase(),
+  );
+  const statusText = isUncertainGroup
+    ? t('library.suggestions.unknown')
+    : saved
+      ? t('library.suggestions.applied')
+      : t('library.suggestions.imageCount', { count: String(group.imageIds.length) });
+
+  return (
+    <fieldset disabled={busy || saved || uncertain} className="studio-well p-3">
+      <legend className="sr-only">
+        {t('library.suggestions.group', { number: String(index + 1) })}
+      </legend>
+      <div className="flex items-center gap-3">
+        <Checkbox
+          aria-label={t('library.suggestions.include', { number: String(index + 1) })}
+          checked={group.included}
+          onCheckedChange={(nextChecked) => onUpdate(index, { included: nextChecked })}
+        />
+        <label className="flex-1 text-xs">
+          {t('library.suggestions.collectionLabel')}{' '}
+          {existing && (
+            <span className="text-[color:var(--wb-muted)]">
+              {t('library.suggestions.existing')}
+            </span>
+          )}
+          <Input
+            aria-label={t('library.suggestions.collectionName', {
+              number: String(index + 1),
+            })}
+            value={group.collection}
+            maxLength={80}
+            placeholder={t('library.suggestions.collectionPlaceholder')}
+            onChange={(event) => onUpdate(index, { collection: event.target.value })}
+            className="studio-well mt-1 w-full px-2 py-2"
+          />
+        </label>
+        <span className="text-xs text-[color:var(--wb-muted)]">{statusText}</span>
+      </div>
+      <p className="mt-2 text-xs text-[color:var(--wb-muted)]">{group.reason}</p>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        {group.tags.map((tag) => (
+          <Button
+            variant="secondary"
+            key={tag}
+            type="button"
+            aria-label={t('library.suggestions.removeTag', {
+              tag,
+              number: String(index + 1),
+            })}
+            onClick={() => onUpdate(index, { tags: group.tags.filter((value) => value !== tag) })}
+            className=" rounded border border-[color:var(--wb-line)] px-2 py-1 text-xs"
+          >
+            #{tag} ×
+          </Button>
+        ))}
+        <Input
+          aria-label={t('library.suggestions.addTags', { number: String(index + 1) })}
+          value={group.tagDraft}
+          onChange={(event) => onUpdate(index, { tagDraft: event.target.value })}
+          placeholder={t('library.suggestions.tagPlaceholder')}
+          className="studio-well min-w-0 flex-1 px-2 py-1 text-xs"
+        />
+      </div>
+      {!!group.previewUrls.length && (
+        <div className="mt-3 flex gap-2">
+          {group.previewUrls.map((url, preview) => (
+            <img
+              key={`${url}-${preview}`}
+              src={toStudioAssetUrl(url)}
+              alt={t('library.suggestions.preview', {
+                number: String(index + 1),
+                preview: String(preview + 1),
+              })}
+              className="h-16 w-16 rounded object-cover"
+            />
+          ))}
+        </div>
+      )}
+    </fieldset>
+  );
+}
+
+function OrganizeSuggestionsFooter({
+  phase,
+  busy,
+  error,
+  hasUndoable,
+  canApply,
+  hasPending,
+  hasUncertainGroup,
+  onUndo,
+  onApply,
+  onClose,
+}: {
+  phase: Phase;
+  busy: boolean;
+  error: DialogError | null;
+  hasUndoable: boolean;
+  canApply: boolean;
+  hasPending: boolean;
+  hasUncertainGroup: boolean;
+  onUndo: () => void;
+  onApply: () => void;
+  onClose: () => void;
+}) {
+  const { t } = useT();
+  return (
+    <footer className="mt-5 flex justify-end gap-2">
+      {hasUndoable && (
+        <Button
+          variant="secondary"
+          type="button"
+          disabled={busy}
+          onClick={onUndo}
+          className=" rounded border border-[color:var(--wb-line)] px-3 py-2 text-xs"
+        >
+          {phase === 'undoing'
+            ? t('library.suggestions.undoing')
+            : error?.action === 'undo'
+              ? t('library.suggestions.retryUndo')
+              : t('library.suggestions.undo')}
+        </Button>
+      )}
+      {canApply && (
+        <Button
+          variant="secondary"
+          type="button"
+          disabled={busy || !hasPending}
+          onClick={onApply}
+          className=" rounded border border-[color:var(--wb-line)] px-3 py-2 text-xs"
+        >
+          {phase === 'applying'
+            ? t('library.suggestions.applying')
+            : error?.action === 'apply'
+              ? t('library.suggestions.retryApply')
+              : t('library.suggestions.apply')}
+        </Button>
+      )}
+      <Button
+        variant="secondary"
+        type="button"
+        disabled={busy}
+        onClick={onClose}
+        className=" rounded border border-[color:var(--wb-line)] px-3 py-2 text-xs"
+      >
+        {hasUncertainGroup ? t('library.suggestions.closeToReview') : t('library.suggestions.done')}
+      </Button>
+    </footer>
   );
 }

@@ -145,11 +145,12 @@ describe('HeaderToolbar chrome', () => {
     expect(document.documentElement.getAttribute('data-theme')).toBe('paper');
   });
 
-  it('opens Help and Trash directly from navigation', () => {
+  it('opens setup from the Help menu and Trash directly from navigation', async () => {
     const onOpenOnboarding = vi.fn();
     const onOpenTrash = vi.fn();
     renderHeader({ onOpenOnboarding, onOpenTrash });
     fireEvent.click(screen.getByRole('button', { name: 'Open help and setup' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Set up Cozy Studio' }));
     fireEvent.click(screen.getByRole('button', { name: 'Open trash' }));
     expect(onOpenOnboarding).toHaveBeenCalledOnce();
     expect(onOpenTrash).toHaveBeenCalledOnce();

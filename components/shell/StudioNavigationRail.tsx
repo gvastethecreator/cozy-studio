@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   IconBook2Filled as BookStack,
-  IconHelpCircleFilled as HelpCircle,
   IconWandFilled as MagicWand,
   IconMenu2 as Menu,
   IconPaletteFilled as Palette,
@@ -29,6 +28,7 @@ import Logo from '../Logo';
 import { useAnimationEngine } from '../../lib/animation';
 import { extensionViewId, useCodeExtensions } from '../../lib/codeExtensionState';
 import { openStudioSettings } from '../../lib/studioSettingsDomains';
+import { StudioHelpMenu } from './StudioHelpMenu';
 
 const RAIL_KEY = 'cozy-studio-navigation-expanded';
 // Generic rail icons an extension manifest may name; anything else shows the puzzle piece.
@@ -229,17 +229,7 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
             <Settings width={21} height={21} aria-hidden="true" />
             <span className="studio-rail-label">{t('nav.settings')}</span>
           </Button>
-          <Button
-            variant="ghost"
-            className="studio-rail-item"
-            type="button"
-            aria-label={t('nav.helpOpen')}
-            data-tooltip={showLabels ? undefined : t('nav.helpTooltip')}
-            onClick={() => run(props.onOpenOnboarding)}
-          >
-            <HelpCircle width={21} height={21} aria-hidden="true" />
-            <span className="studio-rail-label">{t('nav.help')}</span>
-          </Button>
+          <StudioHelpMenu showLabels={showLabels} onOpenSetup={props.onOpenOnboarding} run={run} />
           <Button
             variant="ghost"
             className="studio-rail-item"

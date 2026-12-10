@@ -1512,6 +1512,26 @@ export function createMcpRoutes({
         });
         return response.ok ? c.json({ removed: args.extensionId }) : response;
       }
+      case 'studio_extension_runtime': {
+        const base = `/api/ext-host/extensions/${encodeURIComponent(String(args.extensionId))}/runtime`;
+        if (!args.folders) return get(base);
+        const status = await get(base);
+        if (!status.ok) return status;
+        const folders = await get(
+          `${base}/folders${typeof args.modelId === 'string' ? `?modelId=${encodeURIComponent(args.modelId)}` : ''}`,
+        );
+        if (!folders.ok) return folders;
+        const summary = (await status.json()) as Record<string, unknown>;
+        return c.json({ ...summary, folderOptions: await folders.json() });
+      }
+      case 'studio_request_extension_runtime': {
+        // Only a request: Settings shows it and the user confirms the download or removal there.
+        const { extensionId, ...request } = args;
+        return post(
+          `/api/ext-host/extensions/${encodeURIComponent(String(extensionId))}/runtime/requests`,
+          request,
+        );
+      }
       case 'wizard_status':
       case 'wizard_projects':
       case 'wizard_create_project':

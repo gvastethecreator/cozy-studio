@@ -156,6 +156,7 @@ import { createExtensionHost } from './extensions/host/extensionHost';
 import { migrateWizardOrganizerPlans } from './extensions/host/organizerPlanMigration';
 import { createExtensionProxyRoutes } from './extensions/host/proxyRoutes';
 import { createExtensionHostRoutes } from './extensions/host/routes';
+import { createExtensionRuntimeManager } from './extensions/host/runtime/manager';
 import { createExtensionTrustStore, type ExtensionTrustStore } from './extensions/host/trustStore';
 import { createStyleAuthoringRoutes } from './styleAuthoringRoutes';
 import {
@@ -325,11 +326,37 @@ export async function createStudioApp(
   const appLogger = options.dependencies?.logger ?? log;
   // Code extensions (ADR 0016): each enabled one runs in its own process, started on first use.
   const extensionDataRoot = resolveStudioDataRoot();
+  /** Running ComfyUI jobs; a local model engine never loads next to one. */
+  const runningGpuJobs = () =>
+    Number(
+      (
+        getDb()
+          .query(
+            "SELECT COUNT(*) AS n FROM jobs WHERE status = 'running' AND provider_id = 'comfy'",
+          )
+          .get() as { n: number } | null
+      )?.n ?? 0,
+    );
+  const libraryRoots = () => [
+    getSettings().libraryDir,
+    ...listLibraries().map((entry) => entry.path),
+  ];
+  // Model runtimes of code extensions (ADR 0016 → ctx.runtime): files outside ExtensionData, so an
+  // extension cannot replace the engine Studio runs.
+  const extensionRuntime = createExtensionRuntimeManager({
+    defaultFolder: resolve(extensionDataRoot, 'ExtensionRuntime'),
+    stateDir: resolve(extensionDataRoot, 'ExtensionSettings'),
+    protectedRoots: libraryRoots,
+    gpuJobs: runningGpuJobs,
+    publishEvent,
+    log: (level, message) => appLogger(level, 'extensions', message),
+  });
   const extensionHost = createExtensionHost({
     store: extensionStore,
     installDir: resolveExtensionInstallDir(),
     dataDir: resolve(extensionDataRoot, 'ExtensionData'),
     settingsDir: resolve(extensionDataRoot, 'ExtensionSettings'),
+    runtime: extensionRuntime,
     trust: options.dependencies?.extensionTrustStore ?? createExtensionTrustStore(),
     official: OFFICIAL_CODE_EXTENSIONS,
     catalog: createExtensionCatalogBackend({
@@ -505,21 +532,9 @@ export async function createStudioApp(
           catalog: createPromptWizardCatalog({
             getCatalogImage: (id) => catalogStore.getCatalogImage(id),
           }),
-          protectedRoots: () => [
-            getSettings().libraryDir,
-            ...listLibraries().map((entry) => entry.path),
-          ],
+          protectedRoots: libraryRoots,
           // The Wizard's local engine never loads next to a running ComfyUI job (plan 6.4).
-          cozyGpuJobs: () =>
-            Number(
-              (
-                getDb()
-                  .query(
-                    "SELECT COUNT(*) AS n FROM jobs WHERE status = 'running' AND provider_id = 'comfy'",
-                  )
-                  .get() as { n: number } | null
-              )?.n ?? 0,
-            ),
+          cozyGpuJobs: runningGpuJobs,
         }),
       )
       .catch((error: unknown) => {
@@ -710,7 +725,7 @@ export async function createStudioApp(
       },
     }),
   );
-  app.route('/api/ext-host', createExtensionHostRoutes(extensionHost));
+  app.route('/api/ext-host', createExtensionHostRoutes(extensionHost, extensionRuntime));
   app.route('/api/ext', createExtensionProxyRoutes(extensionHost));
   app.route(
     '/api/styles',

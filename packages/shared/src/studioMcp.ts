@@ -666,6 +666,28 @@ export const studioMcpTools = {
       'Destructive: delete a downloaded style pack and its layers from disk. Built-in and local packs cannot be removed. Needs Full control access. Ask the user first.',
     schema: z.strictObject({ extensionId: id }),
   },
+  studio_extension_runtime: {
+    access: 'read',
+    description:
+      'Read the local model runtime of an enabled code extension (for example cozy.organizer): its catalog models with size, license and installed flag, the engine for this computer, the model folder with free space, a running download, the engine process and a pending request. folders: true adds the folders Studio offers, one per drive, with free space and whether the model fits.',
+    schema: z.strictObject({
+      extensionId: id,
+      folders: z.boolean().default(false),
+      modelId: z.string().min(1).max(64).optional(),
+    }),
+  },
+  studio_request_extension_runtime: {
+    access: 'organize',
+    description:
+      'Ask the user to download or remove a model of a code extension runtime. Nothing is downloaded, removed or moved by this call: Studio shows the request in Settings > Extensions and the user confirms it there. For a download, folder may suggest one of the folders from studio_extension_runtime with folders: true. A new request replaces the pending one. Tell the user the model, its size and the folder, and that they confirm in Settings. Needs Organize or Full control access.',
+    schema: z.strictObject({
+      extensionId: id,
+      action: z.enum(['download', 'remove']),
+      modelId: z.string().min(1).max(64),
+      folder: z.string().min(1).max(400).optional(),
+      note: z.string().max(300).optional(),
+    }),
+  },
   studio_updates: {
     access: 'read',
     description:

@@ -193,3 +193,14 @@ These tools come from the Cozy Organizer code extension. They exist only while t
 2. Ask the user to review, edit, and apply the plan in the **Cozy Organizer** view in Studio. The user can leave single images or whole groups out. Studio's **Apply** button confirms and applies in one step.
 3. After the user applies in Studio, read `organizer_get_plan` (`planId`) and report its status. Without `planId`, it lists the 20 newest plans, including plans the user made in Studio. Report: `applied`, or `failed` with its error. Do not call `organizer_apply_plan` for a plan the user applied in Studio; it only returns the applied plan. `organizer_apply_plan` is for a plan the user confirmed without applying, and it returns `409 plan_not_confirmed` before that. It writes in validated batches of at most 100 images. Before writing, Studio re-checks every image: an image that was trashed, moved or would pass the tag limit leaves the plan, and the call returns `409 plan_stale`; ask the user to review the plan again.
 4. To roll back an entire multi-batch run, call `organizer_undo_run` (`planId`). Studio first checks that no newer change in those workspaces is still active; if one is, it reverses nothing and returns `409 newer_change` with that operation. Otherwise it reverses the recorded `operationIds` newest-first. An operation whose history Studio no longer keeps is reported, and the plan becomes `partially_undone` instead of `undone`. Nothing is deleted, moved to the Trash or moved to another workspace.
+
+## Cozy Organizer local tagger setup
+
+The Cozy Organizer can suggest tags from the pixels with a local vision model. Studio downloads the model only after the user confirms; you prepare the request.
+
+1. Call `studio_extension_runtime` with `{ extensionId: "cozy.organizer", folders: true }`. Read `models` (size, license, `installed`, `recommended`), `folder` and `folderOptions`. If `available` is false, this computer has no engine build: say so and stop.
+2. Pick the recommended model unless the user asked for another. Pick a folder: keep the current one when `fits` is true; otherwise suggest the option with `fits: true` and the most free space. Never suggest a folder inside a Library.
+3. Call `studio_request_extension_runtime` with `{ extensionId: "cozy.organizer", action: "download", modelId, folder?, note? }`. Nothing downloads yet.
+4. Tell the user the model, its size, the folder and its free space, and that they confirm in Settings > Extensions > Cozy Organizer. Then poll `studio_extension_runtime` until `job.state` is `done`, `failed` or `cancelled`, and report it.
+5. To free the space later, request `action: "remove"` the same way.
+6. Read `organizer_get_settings` for `newTagLimit` (how many new tags per image the tagger may suggest, default 2). Change it with `organizer_update_settings` (Organize access) only when the user asks.

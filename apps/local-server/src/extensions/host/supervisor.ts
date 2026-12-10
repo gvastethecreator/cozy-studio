@@ -14,6 +14,7 @@ import {
   type HostToChildMessage,
   type StudioEventForExtension,
 } from '../../../../../packages/shared/src/extensionApi/protocol';
+import { RuntimeError } from './runtime/errors';
 
 // One code extension's child process (ADR 0016 → Isolation): lazy start, idle stop, a restart
 // budget, deadlines on every call and a process-tree stop on every OS.
@@ -55,6 +56,8 @@ export interface SupervisorOptions {
   log(level: 'info' | 'warn' | 'error', message: string): void;
   /** Runs before each start of the child, such as a host data migration. */
   beforeStart?(): Promise<void>;
+  /** Runs after each stop of the child, such as stopping its model engine. */
+  afterStop?(): Promise<void>;
   idleMs?: number;
   readyTimeoutMs?: number;
   stopTimeoutMs?: number;
@@ -245,6 +248,8 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
               return;
             }
             case 'ctx':
+              // A long run (tagging hundreds of images) works through ctx calls, not routes.
+              touch();
               options.handleCtx(message.method, message.args ?? []).then(
                 (value) =>
                   sendToChild({ type: 'ctx-result', callId: message.callId, ok: true, value }),
@@ -259,6 +264,10 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
                       // A newer organize change blocks an undo: the extension can say so.
                       ...(error instanceof CatalogOrganizeConflict
                         ? { reason: 'newer_change', status: 409 as const }
+                        : {}),
+                      // `not_installed`, `gpu_busy`: the extension can tell the user what to do.
+                      ...(error instanceof RuntimeError
+                        ? { reason: error.code, status: 409 as const }
                         : {}),
                     },
                   }),
@@ -346,6 +355,14 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
       if (!exited) await killTree(target);
       if (child === target) settleAfterExit('stopped');
       if (processState !== 'failed') processState = 'stopped';
+      await options
+        .afterStop?.()
+        .catch((error: unknown) =>
+          options.log(
+            'warn',
+            `after stop: ${error instanceof Error ? error.message : String(error)}`,
+          ),
+        );
     })().finally(() => {
       stopping = null;
       if (idleTimer) clearTimeout(idleTimer);

@@ -22,6 +22,8 @@ const EXTENSION_TOOLS = [
   'organizer_get_plan',
   'organizer_apply_plan',
   'organizer_undo_run',
+  'organizer_get_settings',
+  'organizer_update_settings',
 ];
 
 // Checkouts with autocrlf have CRLF files; every scan below expects LF.

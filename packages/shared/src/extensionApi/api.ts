@@ -1,5 +1,6 @@
 import type { CodeExtensionPermission } from './manifest';
 import type { ExtensionEventSubscription, StudioEventForExtension } from './protocol';
+import type { ExtensionRuntimeConnection, ExtensionRuntimeSummary } from './runtime';
 
 // Shared contracts load no DOM or Bun lib. Where the runtime declares the Fetch API (the browser,
 // Bun), these resolve to its real Request, Response and RequestInit; elsewhere to a minimal shape.
@@ -123,6 +124,17 @@ export interface ExtensionServerContext {
       listener: (event: StudioEventForExtension) => void,
     ): () => void;
   };
+  /**
+   * The model engine of `runtime/catalog.json` (API 1.1.0). Needs `runtime`. Studio owns the
+   * download (only after the user confirms), the folder and the process; `start` waits while a
+   * ComfyUI job holds the GPU and returns how to reach the engine on loopback.
+   */
+  readonly runtime: {
+    status(): Promise<ExtensionRuntimeSummary>;
+    /** Without `modelId`: the recommended installed model, else the first installed one. */
+    start(modelId?: string): Promise<ExtensionRuntimeConnection>;
+    stop(): Promise<void>;
+  };
   readonly log: {
     info(message: string): void;
     warn(message: string): void;
@@ -218,6 +230,8 @@ export interface ExtensionUiHost {
   };
   readonly ui: ExtensionUiPrimitives;
   readonly icons: Record<ExtensionHostIcon, ExtensionComponent<{ size?: number }>>;
+  /** Opens Settings → Extensions, where the user manages this extension and its local model (1.1.0). */
+  openSettings(): void;
 }
 
 export interface ExtensionUiParts {

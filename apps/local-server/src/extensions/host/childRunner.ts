@@ -112,6 +112,13 @@ const ctx: ExtensionServerContext = {
       return () => listeners.delete(listener);
     },
   },
+  runtime: {
+    status: () => callHost('runtime.status') as never,
+    start: (modelId) => callHost('runtime.start', modelId ?? null) as never,
+    stop: async () => {
+      await callHost('runtime.stop');
+    },
+  },
   log: { info: log('info'), warn: log('warn'), error: log('error') },
 };
 

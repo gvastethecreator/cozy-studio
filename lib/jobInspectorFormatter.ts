@@ -5,6 +5,7 @@ import type {
   JobTranscriptEntry,
 } from '../packages/shared/src';
 import { isRecord } from '../packages/shared/src/types';
+import { t } from './i18n';
 
 export interface JobInspectorArtifact {
   id: string;
@@ -22,7 +23,8 @@ export interface JobInspectorFact {
 }
 
 export function formatJobDuration(durationMs: number | null | undefined) {
-  if (durationMs == null || !Number.isFinite(durationMs) || durationMs < 0) return 'Unavailable';
+  if (durationMs == null || !Number.isFinite(durationMs) || durationMs < 0)
+    return t('inspector.duration.unavailable');
   if (durationMs < 1000) return `${Math.round(durationMs)} ms`;
   if (durationMs < 60_000) return `${(durationMs / 1000).toFixed(1)} s`;
   const seconds = Math.round(durationMs / 1000);
@@ -119,7 +121,7 @@ function humanizeLabel(value: string) {
     .replace(/([a-z])([A-Z])/g, '$1 $2')
     .trim();
 
-  if (!segment) return 'Value';
+  if (!segment) return t('inspector.fact.value');
   return `${segment.charAt(0).toUpperCase()}${segment.slice(1)}`;
 }
 
@@ -167,11 +169,11 @@ function estimatePayloadKilobytes(value: string) {
 
 function summarizeLargePayload(value: string) {
   if (isInlineImageDataUrl(value)) {
-    return `Embedded image payload (~${estimatePayloadKilobytes(value)} KB)`;
+    return t('inspector.payload.embeddedImage', { kb: String(estimatePayloadKilobytes(value)) });
   }
 
   if (isLikelyBase64Payload(value)) {
-    return `Binary payload (~${estimatePayloadKilobytes(value)} KB)`;
+    return t('inspector.payload.binary', { kb: String(estimatePayloadKilobytes(value)) });
   }
 
   return value;
@@ -219,7 +221,7 @@ function safePrettyJson(value: unknown) {
     if (serialized.length <= MAX_RAW_JSON_LENGTH) {
       return serialized;
     }
-    return `${serialized.slice(0, MAX_RAW_JSON_LENGTH)}\n… truncated for readability …`;
+    return `${serialized.slice(0, MAX_RAW_JSON_LENGTH)}\n${t('inspector.rawJson.truncated')}`;
   } catch {
     return null;
   }
@@ -255,7 +257,7 @@ function splitIntoBlocks(text: string): JobInspectorTextBlock[] {
 
 function stringifyPrimitive(value: string | number | boolean) {
   if (typeof value === 'boolean') {
-    return value ? 'Yes' : 'No';
+    return value ? t('inspector.yes') : t('inspector.no');
   }
 
   return String(value);
@@ -465,22 +467,24 @@ function getArtifactKind(reference: string) {
 }
 
 function deriveArtifactLabel(reference: string) {
-  if (reference.startsWith('data:image/')) return 'Embedded image';
+  if (reference.startsWith('data:image/')) return t('inspector.artifact.embeddedImage');
 
   if (reference.startsWith('http://') || reference.startsWith('https://')) {
     try {
       const url = new URL(reference);
       const pathnameLabel = decodeURIComponent(
-        url.pathname.split('/').filter(Boolean).at(-1) || 'Remote asset',
+        url.pathname.split('/').filter(Boolean).at(-1) || t('inspector.artifact.remoteAsset'),
       );
       return pathnameLabel || url.hostname;
     } catch {
-      return 'Remote asset';
+      return t('inspector.artifact.remoteAsset');
     }
   }
 
   const normalized = reference.replace(/\\/g, '/');
-  return decodeURIComponent(normalized.split('/').filter(Boolean).at(-1) || 'Local file');
+  return decodeURIComponent(
+    normalized.split('/').filter(Boolean).at(-1) || t('inspector.artifact.localFile'),
+  );
 }
 
 function resolveArtifactHref(reference: string, assetBaseUrl: string) {
@@ -610,8 +614,13 @@ function buildTaskAssetArtifact(
 ) {
   const href = resolveTaskAssetPublicUrl(asset, assetBaseUrl);
   const previewSrc = href && isPreviewableImageHref(href) ? href : null;
-  const label = asset.name?.trim() || `Reference ${index + 1}`;
-  const valueParts = [asset.role, asset.strength != null ? `strength ${asset.strength}` : null]
+  const label = asset.name?.trim() || t('inspector.artifact.reference', { number: index + 1 });
+  const valueParts = [
+    asset.role,
+    asset.strength != null
+      ? t('inspector.artifact.strength', { value: String(asset.strength) })
+      : null,
+  ]
     .filter(Boolean)
     .join(' · ');
 
@@ -619,10 +628,10 @@ function buildTaskAssetArtifact(
     id: `task-asset:${asset.role}:${index}:${asset.name}`,
     kind: href && isPreviewableImageHref(href) ? ('image' as const) : ('file' as const),
     label,
-    value: valueParts || asset.localPath || asset.sourceUrl || 'Task asset',
+    value: valueParts || asset.localPath || asset.sourceUrl || t('inspector.artifact.taskAsset'),
     href,
     previewSrc,
-    sourceLabel: asset.role === 'reference' ? 'reference image' : asset.role,
+    sourceLabel: asset.role === 'reference' ? t('inspector.source.referenceImage') : asset.role,
   } satisfies JobInspectorArtifact;
 }
 
@@ -657,12 +666,12 @@ function buildCatalogOutputArtifacts(images: CatalogImage[], assetBaseUrl: strin
     id: `catalog:${image.id}`,
     kind: 'image' as const,
     label: image.prompt?.trim()
-      ? `Returned image ${index + 1}`
+      ? t('inspector.artifact.returnedImage', { number: index + 1 })
       : deriveArtifactLabel(image.publicUrl),
     value: summarizeCatalogImage(image),
     href: resolveCatalogUrl(image.publicUrl, assetBaseUrl),
     previewSrc: resolveCatalogUrl(image.thumbnailUrl ?? image.publicUrl, assetBaseUrl),
-    sourceLabel: 'returned image',
+    sourceLabel: t('inspector.source.returnedImage'),
   }));
 }
 
@@ -698,7 +707,7 @@ function summarizeAssetNames(
   if (names.length === 0) return '—';
   const preview = names.slice(0, 3).join(', ');
   if (names.length <= 3) return preview;
-  return `${preview} (+${names.length - 3} more)`;
+  return t('inspector.request.namesMore', { names: preview, count: names.length - 3 });
 }
 
 function createRequestModel(
@@ -710,9 +719,7 @@ function createRequestModel(
     return {
       blocks: [],
       referenceArtifacts: [],
-      facts: [
-        { label: 'Request source', value: 'No Generation Task Spec was stored for this job.' },
-      ],
+      facts: [{ label: t('inspector.request.source'), value: t('inspector.request.noSpec') }],
     };
   }
 
@@ -736,7 +743,7 @@ function createRequestModel(
     ? []
     : extractArtifacts(
         [detail.job.finalPromptUsed, sourcePrompt],
-        'reference image',
+        t('inspector.source.referenceImage'),
         assetBaseUrl,
       ).filter((artifact) => artifact.kind === 'image' && Boolean(artifact.href));
 
@@ -761,23 +768,34 @@ function createRequestModel(
     blocks,
     referenceArtifacts,
     facts: [
-      { label: 'Task', value: sourceSpec.task },
-      { label: 'Provider', value: sourceSpec.providerId ?? detail.job.providerId ?? '—' },
+      { label: t('inspector.fact.task'), value: sourceSpec.task },
       {
-        label: 'Prompt matches source spec',
-        value: promptMatchesSource == null ? '—' : promptMatchesSource ? 'Yes' : 'No',
+        label: t('inspector.fact.provider'),
+        value: sourceSpec.providerId ?? detail.job.providerId ?? '—',
       },
-      { label: 'Source prompt chars', value: String(sourcePrompt.length) },
-      { label: 'Final prompt chars', value: String(finalPrompt.length) },
-      { label: 'Assets sent', value: String(assets.length) },
-      { label: 'Input assets', value: String(inputCount) },
-      { label: 'Mask assets', value: String(maskCount) },
-      { label: 'Reference assets', value: String(referenceCount) },
-      { label: 'Control assets', value: String(controlCount) },
-      { label: 'External output assets', value: String(externalOutputCount) },
-      { label: 'Input names', value: summarizeAssetNames(assets, 'input') },
-      { label: 'Mask names', value: summarizeAssetNames(assets, 'mask') },
-      { label: 'Reference names', value: summarizeAssetNames(assets, 'reference') },
+      {
+        label: t('inspector.fact.promptMatches'),
+        value:
+          promptMatchesSource == null
+            ? '—'
+            : promptMatchesSource
+              ? t('inspector.yes')
+              : t('inspector.no'),
+      },
+      { label: t('inspector.fact.sourcePromptChars'), value: String(sourcePrompt.length) },
+      { label: t('inspector.fact.finalPromptChars'), value: String(finalPrompt.length) },
+      { label: t('inspector.fact.assetsSent'), value: String(assets.length) },
+      { label: t('inspector.fact.inputAssets'), value: String(inputCount) },
+      { label: t('inspector.fact.maskAssets'), value: String(maskCount) },
+      { label: t('inspector.fact.referenceAssets'), value: String(referenceCount) },
+      { label: t('inspector.fact.controlAssets'), value: String(controlCount) },
+      { label: t('inspector.fact.externalOutputAssets'), value: String(externalOutputCount) },
+      { label: t('inspector.fact.inputNames'), value: summarizeAssetNames(assets, 'input') },
+      { label: t('inspector.fact.maskNames'), value: summarizeAssetNames(assets, 'mask') },
+      {
+        label: t('inspector.fact.referenceNames'),
+        value: summarizeAssetNames(assets, 'reference'),
+      },
     ],
   };
 }
@@ -857,6 +875,22 @@ function inferTranscriptDeltaPresentation(method: string) {
     label: 'Streaming update',
     source: method.replace(/\/delta$/i, '/stream'),
   };
+}
+
+/** The server and the delta grouping both name entries with these fixed words. */
+function localizeTranscriptLabel(label: string) {
+  switch (label) {
+    case 'Assistant':
+      return t('inspector.transcript.assistant');
+    case 'Thinking':
+      return t('inspector.transcript.thinking');
+    case 'Tool':
+      return t('inspector.transcript.tool');
+    case 'Streaming update':
+      return t('inspector.transcript.streamingUpdate');
+    default:
+      return label;
+  }
 }
 
 function compactTranscriptEntries(entries: JobTranscriptEntry[]) {
@@ -958,7 +992,7 @@ function createTranscriptTimelineItem(
     id: `transcript:${entry.id}`,
     sourceType: 'transcript',
     tone: entry.kind,
-    title: entry.label,
+    title: localizeTranscriptLabel(entry.label),
     badge: entry.kind,
     sourceLabel: entry.source,
     timestamp: entry.timestamp,
@@ -966,7 +1000,11 @@ function createTranscriptTimelineItem(
     blocks: parsedText ? [] : splitIntoBlocks(entry.text),
     facts: sanitizedPayload ? extractFacts(sanitizedPayload) : [],
     artifacts: dedupeArtifacts(
-      extractArtifacts([entry.text, entry.raw], `Transcript ${index + 1}`, assetBaseUrl),
+      extractArtifacts(
+        [entry.text, entry.raw],
+        t('inspector.source.transcript', { number: index + 1 }),
+        assetBaseUrl,
+      ),
     ),
     rawJson: sanitizedPayload ? safePrettyJson(sanitizedPayload) : null,
   };
@@ -987,13 +1025,17 @@ function createEventTimelineItem(
     tone: 'event',
     title: event.message || humanizeLabel(event.type),
     badge: event.type,
-    sourceLabel: 'system event',
+    sourceLabel: t('inspector.source.systemEvent'),
     timestamp: event.createdAt,
     timestampMs: parseDateMs(event.createdAt),
     blocks: parsedMessage ? [] : splitIntoBlocks(event.message),
     facts: sanitizedPayload ? extractFacts(sanitizedPayload) : [],
     artifacts: dedupeArtifacts(
-      extractArtifacts([event.message, event.metadata], `Event ${index + 1}`, assetBaseUrl),
+      extractArtifacts(
+        [event.message, event.metadata],
+        t('inspector.source.event', { number: index + 1 }),
+        assetBaseUrl,
+      ),
     ),
     rawJson: sanitizedPayload ? safePrettyJson(sanitizedPayload) : null,
   };

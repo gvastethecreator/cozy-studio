@@ -71,6 +71,9 @@ interface QueuePanelProps {
   onDismissLink?: () => void;
 }
 
+type QueueView = 'active' | 'review' | 'failed' | 'history';
+const QUEUE_VIEWS: readonly QueueView[] = ['active', 'review', 'failed', 'history'];
+
 const EMPTY_RESULTS: StudioQueueResultPreview[] = [];
 const EMPTY_SERVER_JOBS: StudioJob[] = [];
 
@@ -83,22 +86,27 @@ function QueueNavigation({
   setView,
   activeJobs,
   reviewJobs,
+  failedCount,
   railOnly = false,
 }: {
   workspaceFilter: string;
   setWorkspaceFilter: React.Dispatch<React.SetStateAction<string>>;
   setVisibleCount: React.Dispatch<React.SetStateAction<number>>;
   jobHistory: ReturnType<typeof useJobHistory>;
-  view: 'active' | 'review' | 'history';
-  setView: React.Dispatch<React.SetStateAction<'active' | 'review' | 'history'>>;
+  view: QueueView;
+  setView: React.Dispatch<React.SetStateAction<QueueView>>;
   activeJobs: StudioJob[];
   reviewJobs: StudioJob[];
+  failedCount: number;
   railOnly?: boolean;
 }) {
   const { t } = useT();
-  const tabs = railOnly
-    ? (['active', 'review'] as const)
-    : (['active', 'review', 'history'] as const);
+  const tabs = railOnly ? QUEUE_VIEWS.filter((item) => item !== 'history') : QUEUE_VIEWS;
+  const counts: Partial<Record<QueueView, number>> = {
+    active: activeJobs.length,
+    review: reviewJobs.length,
+    failed: failedCount,
+  };
   return (
     <div className="space-y-3 border-b border-[color:var(--wb-border)] px-3 pb-3">
       <Field className="block text-xs text-[color:var(--wb-muted)]">
@@ -143,9 +151,11 @@ function QueueNavigation({
       <div
         role="group"
         aria-label={t('queue.viewsLabel')}
+        // The tabs show their names; the global tooltip would repeat the label and its count.
+        data-tooltip-off=""
         className={cn(
           'grid gap-1 rounded-[var(--wb-radius)] bg-[color:var(--wb-well)] p-1',
-          railOnly ? 'grid-cols-2' : 'grid-cols-3',
+          railOnly ? 'grid-cols-3' : 'grid-cols-4',
         )}
       >
         {tabs.map((item) => (
@@ -165,19 +175,16 @@ function QueueNavigation({
                 : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] hover:text-[color:var(--wb-ink)]',
             )}
           >
-            {item === 'active'
-              ? t('queue.view.active')
-              : item === 'review'
-                ? t('queue.view.review')
-                : t('queue.view.history')}
-            {item !== 'history' ? (
+            {t(`queue.view.${item}`)}
+            {counts[item] !== undefined ? (
               <span
                 className={cn(
                   'ml-1 tabular-nums',
-                  item === 'review' && reviewJobs.length > 0 && 'text-[color:var(--wb-warning)] ',
+                  item === 'review' && reviewJobs.length > 0 && 'text-[color:var(--wb-warning)]',
+                  item === 'failed' && failedCount > 0 && 'text-[color:var(--wb-danger)]',
                 )}
               >
-                {item === 'active' ? activeJobs.length : reviewJobs.length}
+                {counts[item]}
               </span>
             ) : null}
           </Button>
@@ -322,14 +329,18 @@ function useQueuePanelData(
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [workspaceFilter, setWorkspaceFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState<TerminalJobStatus | ''>('');
-  const jobHistory = useJobHistory(serverJobs, workspaceFilter, statusFilter);
+  const [savedView] = useState<QueueView | null>(() => {
+    const saved = sessionStorage.getItem('cozy-studio-jobs-view');
+    return QUEUE_VIEWS.find((item) => item === saved) ?? null;
+  });
+  const [view, setView] = useState<QueueView>(savedView ?? 'active');
+  const jobHistory = useJobHistory(
+    serverJobs,
+    workspaceFilter,
+    view === 'failed' ? 'failed' : statusFilter,
+  );
   const worker = useWorkerDiagnostics();
   const waitReasons = new Map(worker.status?.waiting.map((entry) => [entry.jobId, entry]) ?? []);
-  const [savedView] = useState<'active' | 'review' | 'history' | null>(() => {
-    const saved = sessionStorage.getItem('cozy-studio-jobs-view');
-    return saved === 'active' || saved === 'review' || saved === 'history' ? saved : null;
-  });
-  const [view, setView] = useState<'active' | 'review' | 'history'>(savedView ?? 'active');
   const [autoSelectedView, setAutoSelectedView] = useState(savedView !== null);
   const selectView: typeof setView = (next) => {
     const value = typeof next === 'function' ? next(view) : next;
@@ -359,15 +370,22 @@ function useQueuePanelData(
       isStudioJobVisibleAfterListClear(job.updatedAt, clearedAt) &&
       isStudioJobVisibleAfterAttentionClear(job.status, job.updatedAt, attentionClearedAt),
   );
-  const jobs = view === 'history' ? visibleHistory : view === 'review' ? reviewJobs : activeJobs;
-  const visibleJobs = view === 'history' ? jobs : jobs.slice(0, visibleCount);
-  // A batch is one group. Outside History, jobs sent alone also group by task and workflow, so
-  // nine style previews read as one group instead of nine cards that start the same way.
+  // Failed jobs count until Clear, like Review, from the jobs the shell already knows.
+  const failedCount = serverJobs.filter(
+    (job) =>
+      job.status === 'failed' &&
+      (!workspaceFilter || job.workspaceId === workspaceFilter) &&
+      isStudioJobVisibleAfterAttentionClear(job.status, job.updatedAt, attentionClearedAt),
+  ).length;
+  const pagedView = view === 'history' || view === 'failed';
+  const jobs = pagedView ? visibleHistory : view === 'review' ? reviewJobs : activeJobs;
+  const visibleJobs = pagedView ? jobs : jobs.slice(0, visibleCount);
+  // A batch is one group. Outside History and Failed, jobs sent alone also group by task and
+  // workflow, so nine style previews read as one group instead of nine cards that start the same way.
   const jobGroups = Array.from(
     visibleJobs
       .reduce((groups, job) => {
-        const key =
-          job.batchId ?? (view === 'history' ? job.id : `task:${job.kind}:${job.recipeId ?? ''}`);
+        const key = job.batchId ?? (pagedView ? job.id : `task:${job.kind}:${job.recipeId ?? ''}`);
         const group = groups.get(key) ?? [];
         group.push(job);
         groups.set(key, group);
@@ -392,6 +410,7 @@ function useQueuePanelData(
   if (!autoSelectedView && !jobHistory.loading) {
     setAutoSelectedView(true);
     if (activeJobs.length === 0 && reviewJobs.length > 0) setView('review');
+    else if (activeJobs.length === 0 && failedCount > 0) setView('failed');
   }
 
   useEffect(() => {
@@ -453,6 +472,8 @@ function useQueuePanelData(
     attentionClearedAt,
     activeJobs,
     reviewJobs,
+    failedCount,
+    pagedView,
     jobs,
     visibleJobs,
     jobGroups,
@@ -498,7 +519,7 @@ function LinkedBatch({
   );
 }
 
-function QueueEmptyState({ view }: { view: 'active' | 'review' | 'history' }) {
+function QueueEmptyState({ view }: { view: QueueView }) {
   const { t } = useT();
   return (
     <div className="py-8 text-center">
@@ -508,14 +529,12 @@ function QueueEmptyState({ view }: { view: 'active' | 'review' | 'history' }) {
           ? t('jobs.empty.active')
           : view === 'review'
             ? t('jobs.empty.review')
-            : t('queue.empty.history')}
+            : view === 'failed'
+              ? t('jobs.empty.failed')
+              : t('queue.empty.history')}
       </p>
       <p className="mt-1 text-xs leading-relaxed text-[color:var(--wb-muted)]">
-        {view === 'active'
-          ? t('queue.empty.activeHint')
-          : view === 'review'
-            ? t('queue.empty.reviewHint')
-            : t('queue.empty.historyHint')}
+        {t(`queue.empty.${view}Hint`)}
       </p>
     </div>
   );
@@ -533,6 +552,7 @@ function QueueJobList({
 > & { data: ReturnType<typeof useQueuePanelData> }) {
   const {
     view,
+    pagedView,
     jobGroups,
     waitReasons,
     resultsByJobId,
@@ -565,16 +585,7 @@ function QueueJobList({
           onResume={onRetryServerJob}
         />
       ) : null}
-      <section
-        aria-label={
-          view === 'active'
-            ? t('queue.section.active')
-            : view === 'review'
-              ? t('queue.section.review')
-              : t('queue.section.history')
-        }
-        className="space-y-2"
-      >
+      <section aria-label={t(`queue.section.${view}`)} className="space-y-2">
         {jobGroups.map(([groupId, group]) => {
           const { opening, tails } = splitSharedPromptOpening(
             group.map((job) => job.originalPrompt || t('jobs.row.untitled')),
@@ -655,7 +666,7 @@ function QueueJobList({
           {t('queue.loading')}
         </p>
       ) : null}
-      {view !== 'history' && jobs.length > visibleCount ? (
+      {!pagedView && jobs.length > visibleCount ? (
         <Button
           variant="ghost"
           type="button"
@@ -664,7 +675,7 @@ function QueueJobList({
         >
           {t('queue.showMore', { visible: visibleJobs.length, total: jobs.length })}
         </Button>
-      ) : view === 'history' && jobHistory.nextCursor && !jobHistory.loading ? (
+      ) : pagedView && jobHistory.nextCursor && !jobHistory.loading ? (
         <Button
           variant="ghost"
           type="button"
@@ -716,6 +727,7 @@ export const QueuePanel: React.FC<QueuePanelProps> = React.memo(
       attentionClearedAt,
       activeJobs,
       reviewJobs,
+      failedCount,
       jobs,
       activeResultIndex,
       activeResult,
@@ -787,6 +799,7 @@ export const QueuePanel: React.FC<QueuePanelProps> = React.memo(
           setView={setView}
           activeJobs={activeJobs}
           reviewJobs={reviewJobs}
+          failedCount={failedCount}
           railOnly={railOnly}
         />
         <div

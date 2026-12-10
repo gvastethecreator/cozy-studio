@@ -71,7 +71,6 @@ function usage() {
     '  bun run styles:browser -- [--url=http://localhost:17222/#recipes] [--pack=<packId>] [--collection=<collectionId>] [--query=<query>] [--timeout=30000] [--headed] [--fixture] [--verify] [--json]',
     '  bun run scripts/verify-styles-browser-gate.ts --measure --url=http://127.0.0.1:17228/#recipes/<packId> [--comparison-url=http://127.0.0.1:17229/#recipes/<packId>] [--output=.scratch/workflow-performance/styles/comparison.json]',
     '  bun run scripts/verify-styles-browser-gate.ts --workflow --url=http://127.0.0.1:17229/#recipes/user_styles [--output=.scratch/workflow-performance/styles/editing.json]',
-    '  bun run scripts/verify-styles-browser-gate.ts --jobs-workflow --url=http://127.0.0.1:17229/ [--output=.scratch/workflow-performance/jobs.json]',
     '',
     'Notes:',
     '  - --fixture uses Chrome at 1440x1000 with fail-closed local API fixtures for the parity gate. Workflow modes use that same browser and viewport.',
@@ -373,13 +372,7 @@ export async function verifyStylesBrowserGate({
 }
 
 if (import.meta.main) {
-  if (process.argv.includes('--jobs-workflow')) {
-    const { verifyJobWorkflow } = await import('./verify-job-workflow');
-    await verifyJobWorkflow(
-      argValue('url') ?? DEFAULT_URL,
-      argValue('output') ?? '.scratch/workflow-performance/jobs.json',
-    );
-  } else if (process.argv.includes('--workflow')) {
+  if (process.argv.includes('--workflow')) {
     const { verifyStyleEditing } = await import('./verify-style-editing');
     await verifyStyleEditing(
       argValue('url') ?? DEFAULT_URL,

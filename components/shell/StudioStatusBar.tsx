@@ -2,6 +2,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Button } from '@/components/ui/button';
 import React, { useState } from 'react';
 import {
+  IconAlertTriangleFilled as AlertTriangle,
   IconFolderFilled as FolderIcon,
   IconLayoutSidebarRightFilled as SidebarRight,
   IconX as Xmark,
@@ -487,10 +488,11 @@ export function StudioStatusBar({
   const runtimeStatus = commandCenter.runtimeStatus;
   const queueCount = commandCenter.queue.activeCount;
   const reviewCount = commandCenter.queue.reviewCount;
-  const queueLabel = translate('statusBar.activity.summary', {
-    active: queueCount,
-    review: reviewCount,
-  });
+  const failedCount = commandCenter.queue.failedCount ?? 0;
+  const queueLabel = [
+    translate('statusBar.activity.summary', { active: queueCount, review: reviewCount }),
+    ...(failedCount > 0 ? [translate('statusBar.activity.failed', { count: failedCount })] : []),
+  ].join(', ');
   const selected = commandCenter.provider;
   const options = commandCenter.providerOptions.some((provider) => provider.id === selected.id)
     ? commandCenter.providerOptions
@@ -722,6 +724,13 @@ export function StudioStatusBar({
                   {' '}
                   {translate('statusBar.activity.reviewCaption')}
                 </span>
+              </span>
+            ) : null}
+            {failedCount > 0 ? (
+              // Icon and count only: the bar is already full; the tooltip and the label name it.
+              <span className="flex items-center gap-1 border-l border-[color:var(--wb-line)] pl-1.5 tabular-nums text-[color:var(--wb-danger)]">
+                <AlertTriangle width={11} height={11} aria-hidden="true" />
+                {failedCount}
               </span>
             ) : null}
           </Button>

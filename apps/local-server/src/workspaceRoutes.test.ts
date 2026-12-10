@@ -100,7 +100,7 @@ describe('Workspace API shared boundary', () => {
 
     // Appearance saves the workspace and its tag colors together, or nothing.
     db.query(
-      "INSERT INTO catalog_tags (workspace_id, name, color) VALUES ('ws-color', 'ink', NULL)",
+      "INSERT INTO catalog_tags (workspace_id, name, color) VALUES ('ws-color', 'ink', NULL), ('ws-color', 'imported reference', NULL)",
     ).run();
     const appearanceRoutes = createWorkspaceRoutes({
       setWorkspaceAppearance: (id, appearance) => setWorkspaceAppearanceInDb(db, id, appearance),
@@ -136,6 +136,14 @@ describe('Workspace API shared boundary', () => {
     expect(saved.status).toBe(200);
     await expect(saved.json()).resolves.toMatchObject({ accent: 'rose', emoji: '🖋️' });
     expect(tagColor()).toEqual({ color: '#e56161' });
+
+    const spaced = await putAppearance({
+      tagColors: [{ name: '#Imported Reference', color: '#3e8fe0' }],
+    });
+    await expect(spaced.json()).resolves.toMatchObject({
+      tagColors: [{ name: 'imported reference', color: '#3e8fe0' }],
+    });
+    expect((await putAppearance({ tagColors: [{ name: '  ', color: null }] })).status).toBe(400);
   });
 });
 

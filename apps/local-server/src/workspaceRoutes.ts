@@ -7,7 +7,7 @@ import {
   ReorderStudioWorkspacesRequestSchema,
 } from '../../../packages/shared/src/studioApiSchemas';
 import type { CatalogBatchCommandResult } from '../../../packages/shared/src/types';
-import { normalizeImageHashtag, validateTagColor } from '../../../packages/shared/src/catalogTags';
+import { validateCatalogTags, validateTagColor } from '../../../packages/shared/src/catalogTags';
 import {
   normalizeWorkspaceAccent,
   validateWorkspaceEmoji,
@@ -82,14 +82,14 @@ function requireAccent(value: unknown) {
   return accent;
 }
 
-/** Up to 100 `{name, color}` items; names are stored hashtags, colors `#rrggbb` or null. */
+/** Up to 100 `{name, color}` items; any tag name the Library stores, colors `#rrggbb` or null. */
 function parseTagColors(value: unknown) {
   if (!Array.isArray(value) || value.length < 1 || value.length > 100)
     throw new Error('tagColors needs 1 to 100 items.');
   return value.map((item) => {
     const { name, color } = (item ?? {}) as { name?: unknown; color?: unknown };
     if (typeof name !== 'string') throw new Error('Each tag color needs a name.');
-    return { name: normalizeImageHashtag(name), color: validateTagColor(color) };
+    return { name: validateCatalogTags([name])[0], color: validateTagColor(color) };
   });
 }
 
@@ -227,7 +227,7 @@ export function createWorkspaceRoutes(
       return c.json({ error: error instanceof Error ? error.message : 'Invalid appearance.' }, 400);
     }
     const result = setAppearance(c.req.param('id'), appearance);
-    if (result.ok) return c.json(result.workspace);
+    if (result.ok) return c.json({ ...result.workspace, tagColors: result.tagColors });
     if (result.error === 'unknown_workspace') return c.json({ error: 'Workspace not found' }, 404);
     return c.json(
       {

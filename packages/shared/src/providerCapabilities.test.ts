@@ -6,8 +6,16 @@ import {
   resolveProviderComposerControls,
   resolveProviderTuningControls,
 } from './providerCapabilities';
+import { BUILT_IN_GENERATION_PROVIDERS } from './generationContracts';
+import { BUILT_IN_PROVIDER_MANIFESTS } from './providers/registry';
 
 describe('providerCapabilities', () => {
+  it('registers one manifest per built-in provider id, in id order', () => {
+    expect(BUILT_IN_PROVIDER_MANIFESTS.map((manifest) => manifest.id)).toEqual([
+      ...BUILT_IN_GENERATION_PROVIDERS,
+    ]);
+  });
+
   it('keeps ChatGPT executable without Codex and does not make Codex executable from HTTP auth', () => {
     const report = createGenerationProviderCapabilities({
       settings: { defaultProviderId: 'codex' },

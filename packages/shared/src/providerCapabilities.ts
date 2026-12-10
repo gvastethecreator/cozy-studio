@@ -4,9 +4,9 @@ import type {
   ProviderRuntimeKind,
 } from './generationContracts';
 import type { EditableStudioSettings } from './studioSettings';
-import { CODEX_HTTP_MAX_INPUT_IMAGES } from './codexExecutionContract';
-import { MAX_GROK_IMAGINE_SOURCE_IMAGES } from './grokImagineContract';
-import { GOOGLE_MAX_REFERENCE_IMAGES, GOOGLE_NANO_BANANA_3_MODEL } from './googleImageContract';
+import { GOOGLE_NANO_BANANA_3_MODEL } from './googleImageContract';
+import type { ProviderManifest } from './providers/manifest';
+import { BUILT_IN_PROVIDER_MANIFESTS, getProviderManifest } from './providers/registry';
 
 export type ProviderCapabilityStatus = 'active' | 'planned' | 'not_configured';
 export type ProviderSecretState = 'not_required' | 'configured' | 'missing';
@@ -107,89 +107,24 @@ export interface ProviderFacts {
   controls: readonly ComposerControlId[];
 }
 
-const STUDIO_MAX_INPUT_IMAGES = 10;
-const PROVIDER_BATCH_MAX = 10;
-
-const STANDARD_SIZES = ['512px', '1K'] as const satisfies readonly StudioImageSize[];
-
-function providerFacts(
-  label: string,
-  shortLabel: string,
-  overrides: Partial<Omit<ProviderFacts, 'label' | 'shortLabel'>> = {},
-): ProviderFacts {
+function projectProviderFacts(manifest: ProviderManifest): ProviderFacts {
   return {
-    label,
-    shortLabel,
-    compactLabel: shortLabel,
-    maxInputImages: STUDIO_MAX_INPUT_IMAGES,
-    maxOutputCount: PROVIDER_BATCH_MAX,
-    supportsTransparentBackground: false,
-    imageSizes: STANDARD_SIZES,
-    controls: ['ratio', 'count'],
-    ...overrides,
+    label: manifest.label,
+    shortLabel: manifest.shortLabel,
+    compactLabel: manifest.compactLabel,
+    ...manifest.facts,
   };
 }
 
-export const PROVIDER_FACTS: Readonly<Record<BuiltInGenerationProvider, ProviderFacts>> = {
-  codex: providerFacts('Codex app-server', 'Codex', {
-    maxInputImages: Math.min(STUDIO_MAX_INPUT_IMAGES, CODEX_HTTP_MAX_INPUT_IMAGES),
-    controls: ['ratio', 'count', 'model', 'negative', 'reasoning', 'speed'],
-  }),
-  chatgpt: providerFacts('ChatGPT', 'ChatGPT', {
-    supportsTransparentBackground: true,
-    imageSizes: ['512px', '1K', '2K', '4K'],
-    controls: ['ratio', 'count', 'model', 'background', 'negative'],
-  }),
-  grok: providerFacts('Grok Imagine', 'Grok', {
-    maxInputImages: MAX_GROK_IMAGINE_SOURCE_IMAGES,
-    maxOutputCount: 1,
-    controls: ['ratio'],
-  }),
-  google: providerFacts('Nano Banana', 'Google', {
-    maxInputImages: GOOGLE_MAX_REFERENCE_IMAGES,
-    maxOutputCount: 1,
-    imageSizes: ['512px', '1K', '2K', '4K', '8K'],
-    controls: [
-      'ratio',
-      'model',
-      'negative',
-      'background',
-      'size',
-      'operation',
-      'thinking',
-      'outputFormat',
-      'interaction',
-    ],
-  }),
-  antigravity: providerFacts('Antigravity', 'Antigravity', {
-    maxOutputCount: 1,
-    controls: ['ratio', 'model', 'negative', 'reasoning'],
-  }),
-  fal: providerFacts('fal.ai', 'fal.ai', {
-    maxOutputCount: 4,
-    controls: ['ratio', 'count', 'negative'],
-  }),
-  openai: providerFacts('OpenAI Images API', 'OpenAI', {
-    maxOutputCount: 1,
-    controls: ['ratio', 'outputFormat'],
-  }),
-  replicate: providerFacts('Replicate', 'Replicate', {
-    maxOutputCount: 1,
-    controls: ['ratio'],
-  }),
-  comfy: providerFacts('ComfyUI local', 'Comfy', {
-    controls: ['ratio', 'count', 'negative'],
-  }),
-  dry_run: providerFacts('Dry run', 'Dry run', {
-    controls: ['ratio', 'count'],
-  }),
-};
+/** Projection of the provider manifests (ADR 0017). */
+export const PROVIDER_FACTS = Object.fromEntries(
+  BUILT_IN_PROVIDER_MANIFESTS.map((manifest) => [manifest.id, projectProviderFacts(manifest)]),
+) as Readonly<Record<BuiltInGenerationProvider, ProviderFacts>>;
 
 /** Facts for a built-in provider, or null for an unknown id such as one from an old record. */
 export function getProviderFacts(providerId: string | null | undefined): ProviderFacts | null {
-  return providerId && Object.hasOwn(PROVIDER_FACTS, providerId)
-    ? PROVIDER_FACTS[providerId as BuiltInGenerationProvider]
-    : null;
+  const manifest = getProviderManifest(providerId);
+  return manifest ? PROVIDER_FACTS[manifest.id] : null;
 }
 
 export interface ResolveComposerControlsContext {
@@ -255,116 +190,26 @@ export interface ProviderCapabilityDefinition {
   missingDetail: string;
 }
 
-export const BUILT_IN_PROVIDER_CAPABILITIES = [
-  {
-    providerId: 'codex',
-    label: PROVIDER_FACTS.codex.label,
-    runtimeKind: 'codex_app_server',
+function projectProviderCapability(manifest: ProviderManifest): ProviderCapabilityDefinition {
+  const { activeDetail, plannedDetail, missingDetail, subscriptionReadyDetail } =
+    manifest.readiness;
+  return {
+    providerId: manifest.id,
+    label: manifest.label,
+    runtimeKind: manifest.runtimeKind,
     hasAdapter: true,
-    requiresSecret: false,
-    requiresLocalRuntime: true,
-    activeDetail: 'Codex Product Runtime adapter is available.',
-    plannedDetail: 'Codex adapter is available.',
-    missingDetail: 'Start Codex Product Runtime and sign in through Codex.',
-  },
-  {
-    providerId: 'chatgpt',
-    label: PROVIDER_FACTS.chatgpt.label,
-    runtimeKind: 'subscription_http',
-    hasAdapter: true,
-    requiresSecret: true,
-    activeDetail: 'ChatGPT session connected. Availability is checked when generating.',
-    plannedDetail: 'ChatGPT direct HTTP adapter is available.',
-    missingDetail: 'Sign in with ChatGPT in Studio Settings.',
-  },
-  {
-    providerId: 'grok',
-    label: PROVIDER_FACTS.grok.label,
-    runtimeKind: 'agent_cli',
-    hasAdapter: true,
-    requiresSecret: false,
-    requiresLocalRuntime: true,
-    activeDetail: 'Grok Imagine is available through the authenticated local Grok Build CLI.',
-    subscriptionReadyDetail: 'xAI HTTP credentials are ready. Grok Build CLI stays as fallback.',
-    plannedDetail: 'Grok Imagine adapter is available.',
-    missingDetail: 'Sign in with xAI in Studio Settings, set XAI_API_KEY, or install Grok Build.',
-  },
-  {
-    providerId: 'google',
-    label: PROVIDER_FACTS.google.label,
-    runtimeKind: 'hosted_api',
-    hasAdapter: true,
-    requiresSecret: true,
-    activeDetail: 'Nano Banana is ready through the Gemini API.',
-    subscriptionReadyDetail: 'Google OAuth is connected for direct Nano Banana requests.',
-    plannedDetail: 'Google Nano Banana adapter is available.',
-    missingDetail: 'Add a Gemini API key or connect Google Cloud OAuth in Studio Settings.',
-  },
-  {
-    providerId: 'antigravity',
-    label: PROVIDER_FACTS.antigravity.label,
-    runtimeKind: 'agent_cli',
-    hasAdapter: true,
-    requiresSecret: false,
-    requiresLocalRuntime: true,
-    activeDetail: 'Antigravity image generation is ready through the authenticated local CLI.',
-    plannedDetail: 'Antigravity adapter is available.',
-    missingDetail: 'Install Antigravity CLI and complete its local login.',
-  },
-  {
-    providerId: 'fal',
-    label: PROVIDER_FACTS.fal.label,
-    runtimeKind: 'hosted_api',
-    hasAdapter: true,
-    requiresSecret: true,
-    activeDetail: 'fal.ai adapter is available.',
-    plannedDetail: 'fal.ai adapter is available once the backend Provider Secret is configured.',
-    missingDetail: 'Add a backend FAL_KEY or FAL_API_KEY before enabling this adapter.',
-  },
-  {
-    providerId: 'openai',
-    label: PROVIDER_FACTS.openai.label,
-    runtimeKind: 'hosted_api',
-    hasAdapter: true,
-    requiresSecret: true,
-    activeDetail: 'OpenAI Images API adapter is available.',
-    plannedDetail: 'OpenAI Images API adapter is available once OPENAI_API_KEY is configured.',
-    missingDetail: 'Add a backend OPENAI_API_KEY before enabling this adapter.',
-  },
-  {
-    providerId: 'replicate',
-    label: PROVIDER_FACTS.replicate.label,
-    runtimeKind: 'hosted_api',
-    hasAdapter: true,
-    requiresSecret: true,
-    activeDetail: 'Replicate adapter is available.',
-    plannedDetail: 'Replicate adapter is available once REPLICATE_API_TOKEN is configured.',
-    missingDetail: 'Add a backend REPLICATE_API_TOKEN before enabling this adapter.',
-  },
-  {
-    providerId: 'comfy',
-    label: PROVIDER_FACTS.comfy.label,
-    runtimeKind: 'local_workflow',
-    hasAdapter: true,
-    requiresSecret: false,
-    requiresLocalRuntime: true,
-    activeDetail: 'ComfyUI adapter is available.',
-    plannedDetail:
-      'Local runtime endpoint detected. Configure the workflow template before enabling this adapter.',
-    missingDetail:
-      'Configure a backend ComfyUI endpoint and workflow template before enabling this adapter.',
-  },
-  {
-    providerId: 'dry_run',
-    label: PROVIDER_FACTS.dry_run.label,
-    runtimeKind: 'dry_run',
-    hasAdapter: true,
-    requiresSecret: false,
-    activeDetail: 'Diagnostic local adapter is available.',
-    plannedDetail: 'Diagnostic local adapter is available.',
-    missingDetail: 'Diagnostic local adapter is available.',
-  },
-] satisfies readonly ProviderCapabilityDefinition[];
+    requiresSecret: manifest.requiresSecret,
+    ...(manifest.requiresLocalRuntime ? { requiresLocalRuntime: true } : {}),
+    activeDetail,
+    ...(subscriptionReadyDetail ? { subscriptionReadyDetail } : {}),
+    plannedDetail,
+    missingDetail,
+  };
+}
+
+/** Projection of the provider manifests (ADR 0017). */
+export const BUILT_IN_PROVIDER_CAPABILITIES: readonly ProviderCapabilityDefinition[] =
+  BUILT_IN_PROVIDER_MANIFESTS.map(projectProviderCapability);
 
 function resolveSecretState(requiresSecret: boolean, configured: boolean): ProviderSecretState {
   if (!requiresSecret) return 'not_required';
@@ -375,7 +220,7 @@ function resolveSubscriptionAuthState(
   providerId: GenerationProviderId,
   subscriptionAuthState: Partial<Record<GenerationProviderId, ProviderSubscriptionAuthState>>,
 ): ProviderSubscriptionAuthState {
-  if (providerId === 'chatgpt' || providerId === 'grok' || providerId === 'google') {
+  if (getProviderManifest(providerId)?.auth.signIn) {
     return subscriptionAuthState[providerId] ?? 'logged_out';
   }
   return 'not_applicable';

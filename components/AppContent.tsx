@@ -33,6 +33,7 @@ import {
 import { useTheme } from '../hooks/useTheme';
 import { cn } from '../lib/utils';
 import * as promptWizardModule from './prompt-wizard/module';
+import { useT } from '../lib/i18n';
 
 let loadedAppOverlays: typeof import('./AppOverlays') | null = null;
 const loadAppOverlays = () =>
@@ -60,6 +61,26 @@ const StudioGenerationDock = React.lazy(() =>
     default: module.StudioGenerationDock,
   })),
 );
+
+const STUDIO_CONTENT_ID = 'studio-content';
+
+/**
+ * The first Tab stop: jumps past the navigation rail and header to the current view. A button,
+ * not a `#` link, because the hash holds the Studio route.
+ */
+function SkipToContent() {
+  const { t } = useT();
+  return (
+    <button
+      type="button"
+      className="studio-skip-link"
+      data-tooltip-off=""
+      onClick={() => document.getElementById(STUDIO_CONTENT_ID)?.focus()}
+    >
+      {t('nav.skipToContent')}
+    </button>
+  );
+}
 
 const StudioGenerationDockFallback: React.FC = () => (
   <div
@@ -350,6 +371,7 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
           onDragLeave={shell.root.onDragLeave}
           onDrop={shell.root.onDrop}
         >
+          {shell.headerToolbar.isVisible ? <SkipToContent /> : null}
           <ToastContainer />
           <ControlTooltips />
 
@@ -452,12 +474,14 @@ function AppWorkbench({ model }: { model: AppWorkbenchModel }) {
 
   return (
     <div
+      id={STUDIO_CONTENT_ID}
+      tabIndex={-1}
       data-workbench={isCreate ? 'create' : routeView === 'studio' ? 'library' : routeView}
       data-workbench-tab={isWorkspace ? workspaceTab : undefined}
       data-jobs-open={shell.headerToolbar.props.isQueueOpen ? 'true' : undefined}
       data-tools-side={shell.root.toolsPanelSide}
       data-jobs-side={shell.root.jobsPanelSide}
-      className="studio-workbench relative z-10 flex w-full flex-1 min-h-0 overflow-hidden appearance-none border-none p-0 m-0 bg-transparent"
+      className="studio-workbench relative z-10 flex w-full flex-1 min-h-0 overflow-hidden appearance-none border-none p-0 m-0 bg-transparent outline-none"
       onPointerDownCapture={shell.root.onMainClick}
     >
       {isWorkspace ? (

@@ -28,6 +28,7 @@ import { getLanguage, useT } from '../../lib/i18n';
 import Logo from '../Logo';
 import { useAnimationEngine } from '../../lib/animation';
 import { extensionViewId, useCodeExtensions } from '../../lib/codeExtensionState';
+import { openStudioSettings } from '../../lib/studioSettingsDomains';
 
 const RAIL_KEY = 'cozy-studio-navigation-expanded';
 // Generic rail icons an extension manifest may name; anything else shows the puzzle piece.
@@ -61,8 +62,6 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
   }, [expanded, railMoved]);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
-      if (event.key.toLowerCase() !== 'b') return;
       const target = event.target as HTMLElement | null;
       if (
         target &&
@@ -73,6 +72,16 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
       ) {
         return;
       }
+      // "?" opens the getting started guide and its shortcut list, unless a dialog is open.
+      if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        if (event.defaultPrevented || document.querySelector('[aria-modal="true"], dialog[open]'))
+          return;
+        event.preventDefault();
+        openStudioSettings('help', 'gettingStarted');
+        return;
+      }
+      if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
+      if (event.key.toLowerCase() !== 'b') return;
       event.preventDefault();
       toggle();
     };
@@ -86,6 +95,20 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
   const run = (action: () => void) => {
     if (mobileOpen) closeMobile();
     action();
+  };
+  // Compose opens Create when another view is showing, then focuses its prompt once it mounts.
+  const compose = () => {
+    if (props.currentView !== 'recipes') props.onViewChange('recipes');
+    let attempts = 0;
+    const focusPrompt = () => {
+      const prompt = document.querySelector<HTMLTextAreaElement>('[aria-label="Prompt input"]');
+      if (prompt) {
+        props.onOpenChat();
+        return;
+      }
+      if (++attempts < 40) window.setTimeout(focusPrompt, 50);
+    };
+    focusPrompt();
   };
   const destinations = [
     { id: 'recipes', label: t('nav.create'), name: t('nav.createOpen'), Icon: Sparks },
@@ -250,14 +273,14 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
         <Button
           variant="ghost"
           ref={triggerRef}
-          aria-label="Open mobile commands"
+          aria-label={t('nav.mobileOpen')}
           aria-expanded={mobileOpen}
           type="button"
           onClick={() => {
             setMobileOpen(true);
           }}
         >
-          <Menu width={21} height={21} /> Navigation
+          <Menu width={21} height={21} aria-hidden="true" /> {t('nav.mobileTrigger')}
         </Button>
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen} side="left">
           <SheetContent
@@ -265,10 +288,8 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
             finalFocus={() => triggerRef.current}
             motion={{ duration: 220, fastDuration: 200, ease: [0.16, 1, 0.3, 1] }}
           >
-            <SheetTitle className="sr-only">Studio navigation</SheetTitle>
-            <SheetDescription className="sr-only">
-              Open a Studio section or action.
-            </SheetDescription>
+            <SheetTitle className="sr-only">{t('nav.label')}</SheetTitle>
+            <SheetDescription className="sr-only">{t('nav.mobileDescription')}</SheetDescription>
             <nav
               className="studio-navigation-rail"
               data-expanded="true"
@@ -278,20 +299,11 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
                 <Logo isGenerating={props.isGenerating} />
               </div>
               <Button variant="ghost" onClick={closeMobile}>
-                Close navigation
+                {t('nav.mobileClose')}
               </Button>
               {items(true)}
-              <Button
-                variant="ghost"
-                onClick={() =>
-                  run(() =>
-                    document
-                      .querySelector<HTMLTextAreaElement>('[aria-label="Prompt input"]')
-                      ?.focus(),
-                  )
-                }
-              >
-                <ChatBubble width={21} height={21} /> Compose
+              <Button variant="ghost" onClick={() => run(compose)}>
+                <ChatBubble width={21} height={21} aria-hidden="true" /> {t('nav.compose')}
               </Button>
             </nav>
           </SheetContent>

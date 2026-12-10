@@ -104,7 +104,9 @@ The landing site owns its styles under `landing/`. The Studio entry point does n
 ## Interaction
 
 - Global drag and drop for references.
-- Useful shortcuts: `Escape`, carousel navigation and comparison.
+- Useful shortcuts: `Escape`, carousel navigation and comparison. `?` opens the getting started guide in Settings, which lists every shortcut (`components/StudioHelpGuide.tsx`); add a new shortcut to that list.
+- Skip to content is the first Tab stop. It moves focus past the rail and header to the current view.
+- When the live connection to the local server drops, the status bar says that the Studio server is offline and announces its return. The provider pills alone do not explain a server loss.
 - Destructive confirmations explain the impact and the recovery.
 - Demand-mounted surfaces show visible loading and error states. Do not leave silent gaps.
 - Show a command only when it has real behavior or a blocked reason that the user can act on.

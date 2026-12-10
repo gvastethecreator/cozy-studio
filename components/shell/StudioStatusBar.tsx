@@ -503,6 +503,17 @@ export function StudioStatusBar({
   if (newlyActive.length > 0)
     setSeenActive(new Set([...seenActive, ...newlyActive.map((provider) => provider.id)]));
 
+  // The provider projection marks every provider offline when the live connection to the local
+  // server drops. Say that the server is down, not the provider, and announce the return.
+  const serverOffline = selected.status === 'offline';
+  const [serverWasOffline, setServerWasOffline] = useState(false);
+  if (serverOffline && !serverWasOffline) setServerWasOffline(true);
+  const serverAnnouncement = serverOffline
+    ? translate('statusBar.serverOfflineTooltip')
+    : serverWasOffline
+      ? translate('statusBar.serverReconnected')
+      : '';
+
   const workspaceDisplayName = activeWorkspace?.name || translate('statusBar.defaultWorkspace');
 
   const showWorkspace = projection.showWorkspace && (isAllWorkspaces || Boolean(activeWorkspace));
@@ -572,6 +583,23 @@ export function StudioStatusBar({
       ) : null}
 
       <div className="studio-status-spacer" />
+
+      <span aria-live="polite" aria-atomic="true" className="sr-only">
+        {serverAnnouncement}
+      </span>
+      {serverOffline ? (
+        <Button
+          variant="ghost"
+          type="button"
+          onClick={() => setIsStatusOpen(true)}
+          aria-haspopup="dialog"
+          data-tooltip={translate('statusBar.serverOfflineTooltip')}
+          className="studio-status-item font-medium text-[color:var(--wb-danger)]"
+        >
+          <span aria-hidden="true" className="size-2 rounded-full bg-[color:var(--wb-danger)]" />
+          <span className="whitespace-nowrap">{translate('statusBar.serverOffline')}</span>
+        </Button>
+      ) : null}
 
       {projection.showProviderUsage ? (
         <ul

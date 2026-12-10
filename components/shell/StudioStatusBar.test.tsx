@@ -186,6 +186,19 @@ describe('StudioStatusBar', () => {
     );
     expect(screen.getByLabelText('Codex: Ready')).toBeTruthy();
     expect(screen.getByLabelText('ChatGPT: Not signed in')).toBeTruthy();
+
+    // A lost local server is named as the server, not as a provider, and its return is announced.
+    const offline = { ...chatgpt, status: 'offline' as const, statusDetail: 'Offline' };
+    rerender(
+      <StudioStatusBar
+        {...props}
+        commandCenter={{ ...commandCenter, provider: offline, providerOptions: [offline] }}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Studio server offline' })).toBeTruthy();
+    rerender(<StudioStatusBar {...props} commandCenter={commandCenter} />);
+    expect(screen.queryByRole('button', { name: 'Studio server offline' })).toBeNull();
+    expect(screen.getByText('Studio server is back online.')).toBeTruthy();
   });
 
   it('shows the image total and recovery action in the status bar', () => {

@@ -706,7 +706,7 @@ export const SETTINGS_ROWS = [
     group: 'help.guide',
     labelKey: 'settings.row.gettingStarted',
     tooltipKey: 'settings.tip.gettingStarted',
-    keywords: ['help', 'guide'],
+    keywords: ['help', 'guide', 'keyboard', 'shortcuts', 'atajos', 'teclado'],
   },
 ] as const satisfies readonly RowDefinition[];
 

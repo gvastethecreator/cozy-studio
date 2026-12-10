@@ -715,6 +715,47 @@
   outline: 2px solid var(--wb-accent);
   outline-offset: 2px;
 }
+.studio-help-shortcuts {
+  display: grid;
+  gap: var(--space-3);
+}
+.studio-help-shortcuts h3 {
+  font-size: var(--type-ui);
+  font-weight: 600;
+}
+.studio-help-shortcuts dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: var(--space-1) var(--space-6);
+}
+.studio-help-shortcuts dl > div {
+  display: grid;
+  grid-template-columns: minmax(128px, auto) 1fr;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-height);
+  border-bottom: var(--wb-border-width) solid var(--wb-line);
+}
+.studio-help-shortcuts dt {
+  color: var(--wb-muted);
+  font-size: var(--type-xs);
+}
+.studio-help-shortcuts dd {
+  font-size: var(--type-sm);
+}
+.studio-help-shortcuts kbd {
+  display: inline-block;
+  min-width: 1.75em;
+  padding: 1px 6px;
+  border: var(--wb-border-width) solid var(--wb-border);
+  border-bottom-width: 2px;
+  border-radius: calc(var(--wb-radius) * 0.75);
+  background: color-mix(in srgb, var(--wb-ink) 10%, transparent);
+  color: var(--wb-ink);
+  font-family: var(--wb-mono, monospace);
+  font-size: var(--type-xs);
+  text-align: center;
+}
 
 /* Providers: one line per provider, options only for the default. */
 .settings-provider-list,

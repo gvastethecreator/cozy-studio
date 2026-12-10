@@ -41,8 +41,12 @@ Minimal startup-only configuration needed before Studio Settings can be loaded, 
 _Avoid_: app settings, user preferences, runtime defaults
 
 **Provider Secret**:
-Credential or token needed by a Generation Provider and stored outside SQLite-backed Studio Settings.
+Credential or token needed by a Generation Provider and stored outside SQLite-backed Studio Settings: in a backend environment variable, a sign-in store, or the **Provider Secret Store**.
 _Avoid_: provider setting, catalog metadata, visible config value
+
+**Provider Secret Store**:
+The one store for Provider Secrets that the user saves in Studio: the OS credential store, or a private `0600` file where the OS has none. Only the Settings UI writes it; routes, MCP tools, logs and exports never return a value (ADR 0017).
+_Avoid_: secret settings, SQLite secret column, agent-writable credentials
 
 **Image Catalog**:
 SQLite-backed index of all Catalog Entries of the install and their searchable metadata. Each entry belongs to one Workspace's Library.
@@ -135,8 +139,20 @@ Stable provider-level instructions and output rules reused across jobs so each C
 _Avoid_: repeated prompt boilerplate, per-job system prompt, hidden workflow text
 
 **Provider Capability Catalog**:
-Fixed non-secret description of the Generation Providers supported by this build, used to project capability and readiness without pretending providers are runtime plugins.
-_Avoid_: runtime plugin registry, Provider Secret store, route-local provider facts
+Non-secret registry of Provider Manifests, used to project capability and readiness. Built-in providers come from the build; Custom Providers and provider extensions join it at run time (ADR 0017).
+_Avoid_: Provider Secret Store, route-local provider facts, hardcoded provider id lists
+
+**Provider Manifest**:
+Declarative, non-secret description of one Generation Provider: id, labels, runtime kind, sign-in routes, limits and composer controls, readiness copy, and whether it is tested. Each built-in provider has one manifest and one backend adapter folder.
+_Avoid_: provider facts table, provider switch
+
+**Custom Provider**:
+Generation Provider that the user adds in Settings as data: a descriptor of a known kind (`openai-images`, `fal`, `replicate`, `comfy-workflow`) that Studio runs with that kind's executor. It holds no code and no secret; its key lives in the Provider Secret Store.
+_Avoid_: user plugin, provider script
+
+**Credential Broker**:
+Studio service that sends an authenticated request for a provider code extension to a host the user approved, adding the Provider Secret on the host side. The extension never receives the secret (ADR 0017).
+_Avoid_: secret access API, token passthrough
 
 **Persistent Job Intake**:
 Backend seam that turns a job creation request into one durable Persistent Job, including provider selection, source-spec validation, reference persistence, event publication, and enqueue.
@@ -407,7 +423,7 @@ _Avoid_: direct repair command, secret-printing audit, destructive storage scan
 - **Local Codex Session** is the app-server capability snapshot for the Codex CLI login (`codex login`). Studio shows the ChatGPT HTTP sign-in state separately. The phrase "account status" applies only to the compatibility endpoint `/api/codex/account`.
 - **Provider Boundary** does not mean the product becomes a generic provider router. ChatGPT HTTP and Codex app-server keep separate captured execution paths behind backend adapters.
 - **Generation Task** and **Generation Provider** are separate concepts. Task names do not encode provider names.
-- **Provider Capability Catalog** is a fixed build-time capability description, not runtime plugin machinery or a Provider Secret store.
+- **Provider Capability Catalog** is a registry of non-secret Provider Manifests, never a Provider Secret Store. Every level of provider (built-in, Custom Provider, provider extension) runs Generation Tasks through the same intake, queue and finalization.
 - **Persistent Job Intake** can accept compatibility aliases. New durable policy must preserve the **Generation Task** / **Generation Provider** split.
 - **Workflow Definition** means a declarative workflow module, not a React-only page or a prebuilt prompt string.
 - **Workflow Discovery Projection** aliases help discovery. Aliases are not new **Workflow Definitions**.

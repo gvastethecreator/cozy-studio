@@ -207,6 +207,13 @@ Generation Tasks and Generation Providers stay separate:
 - Provider assets must already resolve to managed outputs, references or masks in the registered folders. Raw caller-controlled filesystem paths never cross the Provider Boundary.
 - Per-provider execution defaults contain no secrets. An explicit null clears a stored override.
 
+[ADR 0017](adr/0017-modular-providers.md) makes providers modular in three levels. Each level reaches the rest of Studio through the same provider id, manifest and executor:
+
+- **Built-in providers.** Each one is a Provider Manifest in `packages/shared/src/providers/` and an adapter in `apps/local-server/src/providers/`. A registry on each side lists them.
+- **Custom Providers.** The user saves a descriptor of a known kind in Settings, and Studio runs it with that kind's executor. Agents can list and use Custom Providers but cannot create or edit them.
+- **Provider extensions.** A first-party code extension can contribute a provider. It reaches its vendor only through the Credential Broker, which adds the key for approved hosts and never hands it over.
+- Provider Secrets that the user saves go to the Provider Secret Store (OS credential store, or a `0600` file fallback). Sign-in providers, the spend rules, job intake and finalization stay in Studio core for every level. ComfyUI support stays in core.
+
 ### Codex and ChatGPT
 
 `packages/shared/src/codexExecutionContract.ts` is the shared execution contract for both routes, including the supported models.

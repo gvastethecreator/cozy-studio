@@ -66,6 +66,8 @@ import {
   runAnimationSequenceQa,
 } from '../../services/studio-api/animationSequences';
 import { useBoundedNumberInput } from './animationSequenceNumberInput';
+import { t, useT, type TranslationKey } from '../../lib/i18n';
+import { recipeOptionLabel } from '../../lib/recipeOptionLabels';
 
 interface AnimationSequenceRecipeProps {
   workspaceId?: string;
@@ -90,32 +92,48 @@ interface AnimationSequenceRecipeProps {
 const { defaults: ANIMATION_DEFAULTS } = getRecipeModuleUiModel('animation-sequence');
 const EMPTY_IMAGES: GeneratedImageWithConfig[] = [];
 
-const STATUS_LABELS: Record<AnimationSequenceRun['status'], string> = {
-  draft: 'Draft',
-  planned: 'Planned',
-  generating: 'Awaiting frame result',
-  waiting_for_frame: 'Waiting',
-  ready_for_review: 'Ready',
-  correcting: 'Correcting',
-  exported: 'Exported',
-  qa_passed: 'QA Passed',
-  blocked: 'Blocked',
+const STATUS_LABELS: Record<AnimationSequenceRun['status'], TranslationKey> = {
+  draft: 'recipe.animation.status.draft',
+  planned: 'recipe.animation.status.planned',
+  generating: 'recipe.animation.status.generating',
+  waiting_for_frame: 'recipe.animation.status.waiting',
+  ready_for_review: 'recipe.animation.status.ready',
+  correcting: 'recipe.animation.status.correcting',
+  exported: 'recipe.animation.status.exported',
+  qa_passed: 'recipe.animation.status.checkPassed',
+  blocked: 'recipe.animation.status.blocked',
 };
 
-const FRAME_STATUS_LABELS: Record<AnimationSequenceFrameState['status'], string> = {
-  planned: 'Planned',
-  prompt_ready: 'Prompt ready',
-  generating: 'Awaiting frame result',
-  generated: 'Generated',
-  correcting: 'Correcting',
-  blocked: 'Blocked',
+const FRAME_STATUS_LABELS: Record<AnimationSequenceFrameState['status'], TranslationKey> = {
+  planned: 'recipe.animation.status.planned',
+  prompt_ready: 'recipe.animation.status.promptReady',
+  generating: 'recipe.animation.status.generating',
+  generated: 'recipe.animation.status.generated',
+  correcting: 'recipe.animation.status.correcting',
+  blocked: 'recipe.animation.status.blocked',
 };
 
-const FRAME_STRATEGY_LABELS: Record<AnimationSequenceFramePlanItem['strategy'], string> = {
-  anchor: 'Keyframe',
-  recursive_inbetween: 'In-between',
-  sequential_followup: 'Follow-up',
+const FRAME_STRATEGY_LABELS: Record<AnimationSequenceFramePlanItem['strategy'], TranslationKey> = {
+  anchor: 'recipe.animation.strategy.keyframe',
+  recursive_inbetween: 'recipe.animation.strategy.inBetween',
+  sequential_followup: 'recipe.animation.strategy.followUp',
 };
+
+const JOB_STATUS_LABELS: Record<string, TranslationKey> = {
+  queued: 'recipe.animation.job.queued',
+  running: 'recipe.animation.job.running',
+  needs_review: 'recipe.animation.job.needsReview',
+  completed: 'recipe.animation.job.completed',
+  failed: 'recipe.animation.job.failed',
+  cancelled: 'recipe.animation.job.cancelled',
+  unavailable: 'recipe.animation.job.unavailable',
+};
+
+function getJobStatusLabel(status: string | undefined) {
+  if (status === undefined) return t('recipe.animation.job.checking');
+  const key = JOB_STATUS_LABELS[status];
+  return key ? t(key) : status;
+}
 
 function getParams(recipeParams: ImageGenerationConfig['recipeParams']) {
   return {
@@ -256,14 +274,14 @@ function useFrameCatalogImages(catalogImageIds: string[], images: GeneratedImage
 }
 
 function getFrameDisplayLabel(ordinal: number) {
-  return `Frame ${String(ordinal).padStart(2, '0')}`;
+  return t('recipe.animation.frameLabel', { number: String(ordinal).padStart(2, '0') });
 }
 
 function getFrameDisplayStatus(
   frame: AnimationSequenceFramePlanItem,
   state: Pick<AnimationSequenceFrameState, 'status'> | null,
 ) {
-  return state ? FRAME_STATUS_LABELS[state.status] : FRAME_STRATEGY_LABELS[frame.strategy];
+  return t(state ? FRAME_STATUS_LABELS[state.status] : FRAME_STRATEGY_LABELS[frame.strategy]);
 }
 
 function NumberField({
@@ -319,7 +337,12 @@ function SelectField({
         value={String(value)}
         onValueChange={(nextValue: string | null) => onChange(nextValue ?? '')}
         items={[
-          ...[options.map((option) => ({ value: String(option), label: String(option) }))]
+          ...[
+            options.map((option) => ({
+              value: String(option),
+              label: recipeOptionLabel(String(option)),
+            })),
+          ]
             .flat()
             .filter((item) => item != null && typeof item === 'object'),
         ]}
@@ -330,7 +353,7 @@ function SelectField({
         <SelectContent>
           {options.map((option) => (
             <SelectItem key={option} value={String(option)}>
-              {option}
+              {recipeOptionLabel(option)}
             </SelectItem>
           ))}
         </SelectContent>
@@ -424,14 +447,25 @@ function describeSharedReferences(
     sharedReferenceCount,
     Math.max(0, ANIMATION_SEQUENCE_MAX_REQUEST_IMAGES - selectedFrameReferenceCount),
   );
-  const pluralize = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;
-  const sharedReferenceNote =
-    sharedReferenceCount === 0
-      ? 'Add a shared reference to anchor identity, camera, palette, and scale across frames.'
-      : sentSharedReferenceCount === sharedReferenceCount
-        ? `${selectedPlanFrame?.id ?? 'Each frame'} sends ${pluralize(sharedReferenceCount, 'shared reference')} with ${pluralize(selectedFrameReferenceCount, 'frame reference')}.`
-        : `${selectedPlanFrame?.id ?? 'Each frame'}: only ${sentSharedReferenceCount} of ${sharedReferenceCount} shared references fit. A request sends up to ${ANIMATION_SEQUENCE_MAX_REQUEST_IMAGES} images and ${pluralize(selectedFrameReferenceCount, 'frame reference')} go first, so ${sharedReferenceCount - sentSharedReferenceCount} will be dropped.`;
-  return sharedReferenceNote;
+  if (sharedReferenceCount === 0) return t('recipe.animation.noSharedReferences');
+  const frame = selectedPlanFrame?.id ?? t('recipe.animation.eachFrame');
+  const frameReferences = t('recipe.animation.frameReferenceCount', {
+    count: selectedFrameReferenceCount,
+  });
+  return sentSharedReferenceCount === sharedReferenceCount
+    ? t('recipe.animation.sharedReferencesSent', {
+        frame,
+        shared: t('recipe.animation.sharedReferenceCount', { count: sharedReferenceCount }),
+        frameReferences,
+      })
+    : t('recipe.animation.sharedReferencesDropped', {
+        frame,
+        sent: sentSharedReferenceCount,
+        total: sharedReferenceCount,
+        max: ANIMATION_SEQUENCE_MAX_REQUEST_IMAGES,
+        frameReferences,
+        dropped: sharedReferenceCount - sentSharedReferenceCount,
+      });
 }
 
 function describeSequenceExecution(
@@ -443,12 +477,10 @@ function describeSequenceExecution(
       ['queued', 'running'].includes(frameJobs[jobId]),
     ),
   )
-    ? 'Generating frames'
+    ? t('recipe.animation.generatingFrames')
     : activeRun?.frames.some(isAnimationSequenceFrameAwaitingJob)
-      ? 'Review frame results'
-      : activeRun
-        ? STATUS_LABELS[activeRun.status]
-        : 'Draft';
+      ? t('recipe.animation.reviewFrameResults')
+      : t(activeRun ? STATUS_LABELS[activeRun.status] : STATUS_LABELS.draft);
   return executionLabel;
 }
 
@@ -530,13 +562,14 @@ function useAnimationSequenceRecipeController({
   images = EMPTY_IMAGES,
   onSelectImage,
 }: AnimationSequenceRecipeProps) {
+  useT();
   const params = React.useMemo(() => getParams(config.recipeParams), [config.recipeParams]);
   const prompt = config.prompt ?? '';
   useWorkflowPrompt({
     value: prompt,
     onChange: (value) => updateConfig('prompt', value),
-    label: 'Motion prompt',
-    placeholder: 'Describe motion, timing, camera, and the visual anchor to preserve.',
+    label: t('recipe.animation.motionPrompt'),
+    placeholder: t('recipe.animation.motionPromptPlaceholder'),
   });
   const [runs, setRuns] = React.useState<AnimationSequenceRun[]>([]);
   const [isRunsLoading, setIsRunsLoading] = React.useState(true);
@@ -753,7 +786,7 @@ function useAnimationSequenceRecipeController({
           variantsPerFrame: contract.variantsPerFrame,
           outputFormats: ['gif'],
         }),
-      'Run prepared.',
+      t('recipe.animation.runPrepared'),
     );
 
   const generateFrame = (correctionMode: boolean) => {
@@ -768,7 +801,7 @@ function useAnimationSequenceRecipeController({
       selectedPlanFrame.index > 0 &&
       !activeRun.frames.some((frame) => frame.index === 0 && hasAcceptedFrameImage(frame))
     ) {
-      setError('Attach the first frame from the library before queueing the next frame.');
+      setError(t('recipe.animation.attachFirstFrame'));
       return;
     }
     const handoff = createAnimationFrameHandoff({
@@ -783,9 +816,7 @@ function useAnimationSequenceRecipeController({
         (frame) => frame.catalogImageId && resolveFrameImage(frame.catalogImageId) === undefined,
       );
       setError(
-        isLoadingFrameImage
-          ? 'Frame images are still loading. Try again in a moment.'
-          : handoff.blockingReason,
+        isLoadingFrameImage ? t('recipe.animation.frameImagesLoading') : handoff.blockingReason,
       );
       return;
     }
@@ -819,19 +850,22 @@ function useAnimationSequenceRecipeController({
       // The backend records the frame dispatch when it accepts the jobs.
       { preventModal: true },
     );
-    setMessage(`${selectedPlanFrame.id} queued.`);
+    setMessage(t('recipe.animation.frameQueued', { frame: selectedPlanFrame.id }));
   };
 
   const syncRun = () => {
     if (!activeRun) return;
-    void runAction(() => reconcileAnimationSequenceRun(activeRun.id), 'Frame jobs synced.');
+    void runAction(
+      () => reconcileAnimationSequenceRun(activeRun.id),
+      t('recipe.animation.frameJobsSynced'),
+    );
   };
 
   const attachSelectedGeneratedFrame = () => {
     if (!activeRun || !selectedFrame) return;
     const image = selectedCatalogMatch;
     if (!image) {
-      setError('No matching generated catalog image found for the selected frame.');
+      setError(t('recipe.animation.noMatchingImage'));
       return;
     }
     void runAction(
@@ -840,7 +874,7 @@ function useAnimationSequenceRecipeController({
           frameId: selectedFrame.id,
           catalogImageId: image.id,
         }),
-      'Frame attached.',
+      t('recipe.animation.frameAttached'),
     );
   };
 
@@ -852,12 +886,12 @@ function useAnimationSequenceRecipeController({
         loop: activeRun.contract.cyclic,
       });
       return result.run;
-    }, 'GIF exported.');
+    }, t('recipe.animation.gifExported'));
   };
 
   const runQa = () => {
     if (!activeRun) return;
-    void runAction(() => runAnimationSequenceQa(activeRun.id), 'QA written.');
+    void runAction(() => runAnimationSequenceQa(activeRun.id), t('recipe.animation.checkFinished'));
   };
 
   return {
@@ -1019,7 +1053,6 @@ function AnimationSequenceRecipeView({
           runQa={runQa}
           message={message}
           error={error}
-          providerBlock={providerBlock}
         />
       </div>
     </div>
@@ -1072,27 +1105,27 @@ function AnimationFrameDetails({
   | 'onSelectImage'
 >) {
   return (
-    <RecipeOptionsPanel title="Frame details">
+    <RecipeOptionsPanel title={t('recipe.animation.frameDetails')}>
       <aside className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] lg:col-span-2 xl:col-span-1 xl:min-h-0">
         <div className="border-b border-[color:var(--wb-line)] p-3">
           <div className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-            Frame Inspector
+            {t('recipe.animation.selectedFrame')}
           </div>
           <h3 className="mt-1 truncate text-sm font-semibold text-[color:var(--wb-ink)]">
-            {selectedFrame?.id ?? selectedPlanFrame?.id ?? 'No frame'}
+            {selectedFrame?.id ?? selectedPlanFrame?.id ?? t('recipe.animation.noFrame')}
           </h3>
         </div>
 
         <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto p-3">
           <Textarea
-            aria-label="Animation frame prompt"
+            aria-label={t('recipe.animation.framePrompt')}
             value={
               isPromptLoading
-                ? 'Loading prompt...'
+                ? t('recipe.animation.loadingPrompt')
                 : promptLoadError
                   ? ''
                   : !activeRun && !prompt.trim()
-                    ? 'Enter a motion prompt to preview frame instructions.'
+                    ? t('recipe.animation.enterPromptHint')
                     : selectedPrompt
             }
             readOnly
@@ -1114,7 +1147,7 @@ function AnimationFrameDetails({
                 onClick={() => setPromptReloadVersion((version) => version + 1)}
                 className="mt-2 h-8 rounded-[var(--wb-radius)] border border-[color:color-mix(in_srgb,var(--wb-danger)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-danger)_10%,transparent)] px-3 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-danger)] "
               >
-                Retry prompt
+                {t('recipe.animation.retryPrompt')}
               </Button>
             </div>
           ) : null}
@@ -1196,19 +1229,23 @@ function AnimationSequenceControls({
     <RecipeControls>
       <aside className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] xl:min-h-0">
         <details open={!activeRun} className="recipe-draft-settings">
-          <summary>New sequence configuration</summary>
+          <summary>{t('recipe.animation.newSequenceSettings')}</summary>
           <div className="border-b border-[color:var(--wb-line)] p-3">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-warning)] ">
-                  New sequence draft
+                  {t('recipe.animation.newSequenceDraft')}
                 </div>
                 <h2 className="mt-1 truncate text-base font-semibold text-[color:var(--wb-ink)]">
-                  Frame Sequence
+                  {t('recipe.animation.frameSequence')}
                 </h2>
                 <p className="mt-1 truncate text-xs text-[color:var(--wb-muted)]">
-                  {contract.frameCount} frames / {contract.fps} fps / {contract.dimensions.width}×
-                  {contract.dimensions.height} GIF
+                  {t('recipe.animation.sequenceSummary', {
+                    frames: contract.frameCount,
+                    fps: contract.fps,
+                    width: contract.dimensions.width,
+                    height: contract.dimensions.height,
+                  })}
                 </p>
               </div>
               <span className="grid size-10 shrink-0 place-items-center rounded-[var(--wb-radius)] border border-[color:color-mix(in_srgb,var(--wb-warning)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-warning)_10%,transparent)] text-[color:var(--wb-warning)] ">
@@ -1220,7 +1257,7 @@ function AnimationSequenceControls({
           <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto p-3">
             <label className="mt-3 grid gap-1.5">
               <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-                Identity anchor
+                {t('recipe.animation.identityAnchor')}
               </span>
               <Input
                 value={
@@ -1229,13 +1266,13 @@ function AnimationSequenceControls({
                     : contract.identityAnchor
                 }
                 onChange={(event) => setParam('identityAnchor', event.target.value)}
-                placeholder="What must remain identical across every frame?"
+                placeholder={t('recipe.animation.identityAnchorPlaceholder')}
                 className="h-9 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 text-xs text-[color:var(--wb-ink)] outline-none transition-colors focus-visible:outline-2 focus-visible:outline-[color:var(--wb-accent-ink)]"
               />
             </label>
             <label className="mt-2 grid gap-1.5">
               <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-                Motion driver
+                {t('recipe.animation.motionDriver')}
               </span>
               <Input
                 value={
@@ -1244,7 +1281,7 @@ function AnimationSequenceControls({
                     : contract.motionDriver
                 }
                 onChange={(event) => setParam('motionDriver', event.target.value)}
-                placeholder="The force or action that drives the motion"
+                placeholder={t('recipe.animation.motionDriverPlaceholder')}
                 className="h-9 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 text-xs text-[color:var(--wb-ink)] outline-none transition-colors focus-visible:outline-2 focus-visible:outline-[color:var(--wb-accent-ink)]"
               />
             </label>
@@ -1258,20 +1295,17 @@ function AnimationSequenceControls({
                 {selectedFrame.warning}
               </p>
             )}
-            <p className="studio-field-description">
-              PNG keeps full alpha. GIF uses binary transparency (alpha below 128 is transparent);
-              soft edges are simplified.
-            </p>
+            <p className="studio-field-description">{t('recipe.animation.transparencyHelp')}</p>
             <div className="mt-3 grid min-w-0 grid-cols-2 gap-2">
               <NumberField
-                label="Frames"
+                label={t('recipe.animation.frames')}
                 value={contract.frameCount}
                 min={2}
                 max={48}
                 onChange={(value) => setParam('frameCount', value)}
               />
               <NumberField
-                label="FPS"
+                label={t('recipe.animation.fps')}
                 value={contract.fps}
                 min={1}
                 max={30}
@@ -1279,12 +1313,14 @@ function AnimationSequenceControls({
               />
               <Field className="grid min-w-0 gap-1.5">
                 <FieldLabel className="truncate text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-                  Ratio
+                  {t('recipe.animation.aspectRatio')}
                 </FieldLabel>
                 <RatioPicker
                   value={contract.aspectRatio}
                   ratios={ANIMATION_RATIOS}
-                  aria-label={`Ratio: ${contract.aspectRatio}`}
+                  aria-label={t('recipe.animation.aspectRatioValue', {
+                    ratio: contract.aspectRatio,
+                  })}
                   className="h-9 w-full min-w-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 text-[15px] font-bold text-[color:var(--wb-ink)]"
                   onValueChange={(value) => {
                     setParam('aspectRatio', value);
@@ -1293,24 +1329,24 @@ function AnimationSequenceControls({
                 />
               </Field>
               <SelectField
-                label="Method"
+                label={t('recipe.animation.method')}
                 value={contract.method}
                 options={['recursive', 'sequential']}
                 onChange={(value) => setParam('method', value)}
               />
               <SelectField
-                label="Continuity"
+                label={t('recipe.animation.continuity')}
                 value={contract.continuity}
                 options={['loose', 'balanced', 'strict']}
                 onChange={(value) => setParam('continuity', value)}
               />
               <fieldset
-                aria-label="Export background"
+                aria-label={t('recipe.animation.exportBackground')}
                 disabled={contract.background === 'transparent'}
                 className="grid min-w-0 gap-1.5 disabled:opacity-50"
               >
                 <SelectField
-                  label="Solid export fill"
+                  label={t('recipe.animation.backgroundFill')}
                   value={contract.background === 'solid' ? 'solid' : 'preserve'}
                   options={['preserve', 'solid']}
                   onChange={(value) => {
@@ -1321,12 +1357,12 @@ function AnimationSequenceControls({
               </fieldset>
               <label className="grid min-w-0 gap-1.5">
                 <span className="truncate text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-                  Matte
+                  {t('recipe.animation.fillColor')}
                 </span>
                 <Input
                   type="color"
                   disabled={contract.background !== 'solid'}
-                  aria-label="Solid background color"
+                  aria-label={t('recipe.animation.solidBackgroundColor')}
                   value={contract.matteColor}
                   onChange={(event) => setParam('matteColor', event.target.value)}
                   className="h-9 w-full min-w-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)]"
@@ -1336,12 +1372,12 @@ function AnimationSequenceControls({
 
             <div className="mt-3 grid min-w-0 grid-cols-2 gap-2">
               <ToggleField
-                label="Loop"
+                label={t('recipe.animation.loop')}
                 value={contract.cyclic}
                 onChange={(v) => setParam('cyclic', v)}
               />
               <ToggleField
-                label="Style"
+                label={t('recipe.animation.lockStyle')}
                 value={contract.styleLock}
                 onChange={(v) => setParam('styleLock', v)}
               />
@@ -1369,7 +1405,7 @@ function AnimationSequenceControls({
                   ) : (
                     <Sparkles width={13} height={13} />
                   )}
-                  Prepare
+                  {t('recipe.animation.prepare')}
                 </Button>
               </RecipePrimaryAction>
             )}
@@ -1379,7 +1415,7 @@ function AnimationSequenceControls({
                 id="animation-prompt-requirement"
                 className="mt-2 text-[11px] text-[color:var(--wb-muted)]"
               >
-                A motion prompt is required to prepare a run.
+                {t('recipe.animation.promptRequired')}
               </p>
             ) : null}
           </div>
@@ -1418,7 +1454,6 @@ function AnimationSequenceStage({
   runQa,
   message,
   error,
-  providerBlock,
 }: Pick<
   AnimationSequenceRecipeViewModel,
   | 'activeRun'
@@ -1441,7 +1476,6 @@ function AnimationSequenceStage({
   | 'runQa'
   | 'message'
   | 'error'
-  | 'providerBlock'
 >) {
   return (
     <main
@@ -1451,10 +1485,12 @@ function AnimationSequenceStage({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[color:var(--wb-line)] p-3">
         <div className="min-w-0">
           <div className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-            {activeRun ? 'Selected sequence' : 'New sequence draft'}
+            {activeRun
+              ? t('recipe.animation.selectedSequence')
+              : t('recipe.animation.newSequenceDraft')}
           </div>
           <h3 className="truncate text-sm font-semibold text-[color:var(--wb-ink)]">
-            {activeRun?.title ?? 'Draft plan'}
+            {activeRun?.title ?? t('recipe.animation.draftPlan')}
           </h3>
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -1466,11 +1502,11 @@ function AnimationSequenceStage({
               setSelectedFrameId(null);
             }}
           >
-            New sequence
+            {t('recipe.animation.newSequence')}
           </Button>
           <Button type="button" variant="secondary" onClick={syncRun} disabled={!activeRun || busy}>
             <RefreshCw width={13} height={13} />
-            Sync
+            {t('recipe.animation.sync')}
           </Button>
           <Button
             type="button"
@@ -1479,7 +1515,7 @@ function AnimationSequenceStage({
             disabled={!activeRun || !nextFrameId || busy}
           >
             <Play width={13} height={13} />
-            Next frame
+            {t('recipe.animation.nextFrame')}
           </Button>
           <Button
             type="button"
@@ -1488,7 +1524,7 @@ function AnimationSequenceStage({
             disabled={!activeRun || generatedCount < (activeRun?.frames.length ?? 1) || busy}
           >
             <Download width={13} height={13} />
-            Export GIF
+            {t('recipe.animation.exportGif')}
           </Button>
         </div>
       </div>
@@ -1517,7 +1553,6 @@ function AnimationSequenceStage({
           busy={busy}
           message={message}
           error={error}
-          providerBlock={providerBlock}
         />
       </div>
     </main>
@@ -1569,7 +1604,9 @@ function AnimationFrameActions({
         }
       >
         <Play width={13} height={13} />
-        {selectedFrame?.status === 'blocked' ? 'Retry' : 'Generate'}
+        {selectedFrame?.status === 'blocked'
+          ? t('recipe.animation.retry')
+          : t('recipe.animation.generate')}
       </Button>
       <Button
         type="button"
@@ -1585,7 +1622,7 @@ function AnimationFrameActions({
         }
       >
         <Sparkles width={13} height={13} />
-        Correct
+        {t('recipe.animation.correct')}
       </Button>
       <Button
         type="button"
@@ -1594,7 +1631,7 @@ function AnimationFrameActions({
         disabled={!selectedCatalogMatch || busy}
       >
         <RefreshCw width={13} height={13} />
-        Attach
+        {t('recipe.animation.attach')}
       </Button>
     </div>
   );
@@ -1613,17 +1650,17 @@ function AnimationFrameJobStatus({
   return (
     <div className="mt-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_3%,transparent)] p-2 text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]">
       <div className="flex justify-between gap-2">
-        <span>Job status</span>
+        <span>{t('recipe.animation.jobStatus')}</span>
         <span className="font-semibold text-[color:var(--wb-ink)]">
           {selectedFrame.jobId && isAnimationSequenceFrameAwaitingJob(selectedFrame)
-            ? (frameJobs[selectedFrame.jobId] ?? 'Checking job')
-            : FRAME_STATUS_LABELS[selectedFrame.status]}
+            ? getJobStatusLabel(frameJobs[selectedFrame.jobId])
+            : t(FRAME_STATUS_LABELS[selectedFrame.status])}
         </span>
       </div>
       <div className="mt-1 flex justify-between gap-2">
-        <span>Catalog</span>
+        <span>{t('recipe.animation.libraryImage')}</span>
         <span className="truncate font-mono text-[color:var(--wb-ink)]">
-          {selectedFrame.catalogImageId ?? 'none'}
+          {selectedFrame.catalogImageId ?? t('recipe.animation.none')}
         </span>
       </div>
       {selectedFrameImage && onSelectImage ? (
@@ -1633,7 +1670,7 @@ function AnimationFrameJobStatus({
           onClick={() => onSelectImage(selectedFrameImage)}
           className="mt-2 h-8 w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)]"
         >
-          Preview
+          {t('recipe.animation.preview')}
         </Button>
       ) : null}
     </div>
@@ -1692,7 +1729,7 @@ function AnimationFrameGrid({
           href={getAnimationSequenceGifUrl(activeRun.id)}
           download
         >
-          Download exported GIF
+          {t('recipe.animation.downloadGif')}
         </a>
       ) : null}
 
@@ -1704,7 +1741,9 @@ function AnimationFrameGrid({
           const frameLabel = getFrameDisplayLabel(planFrame.ordinal);
           const frameStatus =
             state && isAnimationSequenceFrameAwaitingJob(state)
-              ? `Job ${frameJobs[state.jobId!] ?? 'checking'} · image pending`
+              ? t('recipe.animation.frameJobPending', {
+                  status: getJobStatusLabel(frameJobs[state.jobId!]),
+                })
               : getFrameDisplayStatus(planFrame, state);
           const blockedNote = state?.blocked ? `: ${state.blocked.userMessage}` : '';
           return (
@@ -1713,7 +1752,11 @@ function AnimationFrameGrid({
               key={planFrame.id}
               type="button"
               onClick={() => setSelectedFrameId(planFrame.id)}
-              aria-label={`Select ${frameLabel}, ${frameStatus}${blockedNote}`}
+              aria-label={t('recipe.animation.selectFrame', {
+                frame: frameLabel,
+                status: frameStatus,
+                blocked: blockedNote,
+              })}
               aria-pressed={selected}
               className={`group flex h-auto min-h-28 min-w-0 flex-col items-stretch justify-start whitespace-normal overflow-hidden p-0 rounded-[var(--wb-radius)] border text-left transition-colors ${
                 selected ? 'border-[color:var(--wb-line)] bg-accent-tint' : getFrameTone(state)
@@ -1723,7 +1766,7 @@ function AnimationFrameGrid({
                 {generatedImage ? (
                   <img
                     src={generatedImage.thumbnail ?? generatedImage.src}
-                    alt={`${frameLabel} generated preview`}
+                    alt={t('recipe.animation.generatedPreview', { frame: frameLabel })}
                     className="h-full w-full object-cover"
                     loading="lazy"
                   />
@@ -1766,7 +1809,6 @@ function AnimationSequenceStatus({
   busy,
   message,
   error,
-  providerBlock,
 }: Pick<
   AnimationSequenceRecipeViewModel,
   | 'activeRun'
@@ -1780,13 +1822,14 @@ function AnimationSequenceStatus({
   | 'busy'
   | 'message'
   | 'error'
-  | 'providerBlock'
 >): React.ReactElement {
   return (
     <div className="border-t border-[color:var(--wb-line)] p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[length:var(--wbp-label)] font-normal tracking-normal text-[color:var(--wb-muted)]">
-          <span className={activeRun ? 'text-[color:var(--wb-success)]' : ''}>1 Plan</span>
+          <span className={activeRun ? 'text-[color:var(--wb-success)]' : ''}>
+            {t('recipe.animation.stepPlan')}
+          </span>
           <span
             className={
               generatedKeyframeCount === keyframeIds.size && activeRun
@@ -1794,7 +1837,10 @@ function AnimationSequenceStatus({
                 : ''
             }
           >
-            2 Keyframes {generatedKeyframeCount}/{keyframeIds.size}
+            {t('recipe.animation.stepKeyframes', {
+              done: generatedKeyframeCount,
+              total: keyframeIds.size,
+            })}
           </span>
           <span
             className={
@@ -1803,11 +1849,16 @@ function AnimationSequenceStatus({
                 : ''
             }
           >
-            3 In-betweens
+            {t('recipe.animation.stepInBetweens')}
           </span>
-          <span className={gifExport ? 'text-[color:var(--wb-success)]' : ''}>4 Export</span>
+          <span className={gifExport ? 'text-[color:var(--wb-success)]' : ''}>
+            {t('recipe.animation.stepExport')}
+          </span>
           <span>
-            {generatedCount}/{activeRun?.frames.length ?? contract.frameCount} frames
+            {t('recipe.animation.framesDone', {
+              done: generatedCount,
+              total: activeRun?.frames.length ?? contract.frameCount,
+            })}
           </span>
           <span>{executionLabel}</span>
           {activeRun?.qa ? (
@@ -1818,24 +1869,17 @@ function AnimationSequenceStatus({
                   : 'text-[color:var(--wb-danger)] '
               }
             >
-              QA {activeRun.qa.ok ? 'OK' : 'Issues'}
+              {activeRun.qa.ok
+                ? t('recipe.animation.checkPassed')
+                : t('recipe.animation.checkIssues')}
             </span>
           ) : null}
         </div>
         <Button type="button" variant="secondary" onClick={runQa} disabled={!activeRun || busy}>
           <Check width={13} height={13} />
-          QA
+          {t('recipe.animation.check')}
         </Button>
       </div>
-      {providerBlock && !error ? (
-        <div
-          role="status"
-          className="mt-2 flex items-center gap-2 rounded-[var(--wb-radius)] border border-[color:color-mix(in_srgb,var(--wb-warning)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-warning)_10%,transparent)] px-2 py-1.5 text-xs text-[color:var(--wb-warning)]"
-        >
-          <AlertTriangle width={14} height={14} className="shrink-0" />
-          <span className="min-w-0 break-words [overflow-wrap:anywhere]">{providerBlock}</span>
-        </div>
-      ) : null}
       <AnimationActionFeedback message={message} error={error} />
     </div>
   );
@@ -1856,7 +1900,7 @@ function AnimationRecentRuns({
     <div className="p-3">
       <div className="mt-4">
         <div className="mb-2 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-          Recent runs
+          {t('recipe.animation.recentRuns')}
         </div>
         <div className="grid gap-2">
           {isRunsLoading ? (
@@ -1864,7 +1908,7 @@ function AnimationRecentRuns({
               role="status"
               className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] px-3 py-4 text-xs text-[color:var(--wb-muted)]"
             >
-              Loading runs...
+              {t('recipe.animation.loadingRuns')}
             </div>
           ) : null}
           {!isRunsLoading && runsLoadError ? (
@@ -1879,13 +1923,13 @@ function AnimationRecentRuns({
                 onClick={() => void refreshRuns().catch(() => {})}
                 className="mt-2 h-8 rounded-[var(--wb-radius)] border border-[color:color-mix(in_srgb,var(--wb-danger)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-danger)_10%,transparent)] px-3 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-danger)] "
               >
-                Retry runs
+                {t('recipe.animation.retry')}
               </Button>
             </div>
           ) : null}
           {!isRunsLoading && !runsLoadError && runs.length === 0 ? (
             <div className="rounded-[var(--wb-radius)] border border-dashed border-[color:var(--wb-line)] px-3 py-4 text-xs leading-relaxed text-[color:var(--wb-dim)]">
-              Prepared runs will appear here and remain available after refresh.
+              {t('recipe.animation.noRuns')}
             </div>
           ) : null}
           {runs.map((run) => (
@@ -1908,7 +1952,7 @@ function AnimationRecentRuns({
                 <span
                   className={`rounded px-1.5 py-0.5 text-[length:var(--wbp-label)] font-semibold ${getRunTone(run.status)}`}
                 >
-                  {STATUS_LABELS[run.status]}
+                  {t(STATUS_LABELS[run.status])}
                 </span>
               </div>
               <div className="mt-1 truncate font-mono text-[length:var(--wbp-label)] text-[color:var(--wb-dim)]">

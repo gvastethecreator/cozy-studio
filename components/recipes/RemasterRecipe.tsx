@@ -16,6 +16,8 @@ import { RecipeLayout } from './RecipeLayout';
 import { RecipeResults } from './RecipeWorkbenchContext';
 import { ControlDropdown } from './RecipeUI';
 import { getRecipeParameterOptions } from '../../lib/recipeModules';
+import { useT } from '../../lib/i18n';
+import { recipeOptionLabel } from '../../lib/recipeOptionLabels';
 import {
   getRecipeModuleUiModel,
   getRecipeNumberDefault,
@@ -89,6 +91,7 @@ export const RemasterRecipe: React.FC<RemasterRecipeProps> = ({
   updateConfig,
   isGenerating,
 }) => {
+  const { t, language } = useT();
   const stored = readRemasterParams(config);
   const params = useMemo(
     () => ({
@@ -136,7 +139,7 @@ export const RemasterRecipe: React.FC<RemasterRecipeProps> = ({
               onClick={() => setParams(DEFAULT_PARAMS)}
               className="min-w-0 flex-1 px-3 py-2 aria-pressed:bg-[color:var(--wb-segment-selected)]"
             >
-              Restore safely
+              {t('recipe.remaster.restoreSafely')}
             </Button>
             <Button
               variant="secondary"
@@ -145,27 +148,28 @@ export const RemasterRecipe: React.FC<RemasterRecipeProps> = ({
               onClick={() => setParams(REINTERPRET_PARAMS)}
               className="min-w-0 flex-1 px-3 py-2 aria-pressed:bg-[color:var(--wb-segment-selected)]"
             >
-              Reinterpret
+              {t('recipe.remaster.reinterpret')}
             </Button>
           </div>
           <p className="mt-2 break-words text-xs text-[color:var(--wb-muted)]">
-            {params.anatomy} · {params.text} · {params.lighting} · {params.color} · {params.camera}.
-            The provider applies these as restoration instructions.
+            {recipeOptionLabel(params.anatomy)} · {recipeOptionLabel(params.text)} ·{' '}
+            {recipeOptionLabel(params.lighting)} · {recipeOptionLabel(params.color)} ·{' '}
+            {recipeOptionLabel(params.camera)}. {t('recipe.remaster.summaryHint')}
           </p>
         </div>
         <div className="flex w-full min-w-0 flex-col gap-2">
           <div className="flex flex-wrap justify-between gap-2 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]">
-            <span>Creative Freedom</span>
-            <span>Faithful to Original</span>
+            <span>{t('recipe.remaster.creativeFreedom')}</span>
+            <span>{t('recipe.remaster.faithful')}</span>
           </div>
           <label className="flex items-center justify-between gap-2 text-xs">
-            Fidelity
+            {t('recipe.remaster.fidelity')}
             <Input
               type="number"
               min={FIDELITY_RANGE.min}
               max={FIDELITY_RANGE.max}
               step={FIDELITY_RANGE.step}
-              aria-label="Fidelity value"
+              aria-label={t('recipe.remaster.fidelityValue')}
               value={params.fidelity}
               onChange={(event) => {
                 if (!Number.isFinite(event.currentTarget.valueAsNumber)) return;
@@ -184,14 +188,14 @@ export const RemasterRecipe: React.FC<RemasterRecipeProps> = ({
             max={FIDELITY_RANGE.max}
             step={FIDELITY_RANGE.step}
             value={params.fidelity}
-            aria-label="Fidelity"
+            aria-label={t('recipe.remaster.fidelity')}
             className=""
             onValueChange={(nextValue) => setParams({ fidelity: Math.trunc(nextValue) })}
           />
         </div>
         <div className="w-full min-w-0">
           <ControlDropdown
-            title="Aesthetic"
+            title={t('recipe.remaster.style')}
             icon={<MonitorPlay width={14} height={14} />}
             label={params.style}
             options={CONTROL_OPTIONS.style}
@@ -199,38 +203,38 @@ export const RemasterRecipe: React.FC<RemasterRecipeProps> = ({
           />
         </div>
         <details className="recipe-advanced">
-          <summary>Advanced corrections</summary>
+          <summary>{t('recipe.remaster.advanced')}</summary>
           <div className="recipe-advanced-grid">
             <ControlDropdown
-              title="Lighting"
+              title={t('recipe.remaster.lighting')}
               icon={<Sun width={14} height={14} />}
               label={params.lighting}
               options={CONTROL_OPTIONS.lighting}
               onSelect={(v) => setParams({ lighting: v })}
             />
             <ControlDropdown
-              title="Correction"
+              title={t('recipe.remaster.correction')}
               icon={<Fingerprint width={14} height={14} />}
               label={params.anatomy}
               options={CONTROL_OPTIONS.anatomy}
               onSelect={(v) => setParams({ anatomy: v })}
             />
             <ControlDropdown
-              title="Text Handling"
+              title={t('recipe.remaster.text')}
               icon={<TextIcon width={14} height={14} />}
               label={params.text}
               options={CONTROL_OPTIONS.text}
               onSelect={(v) => setParams({ text: v })}
             />
             <ControlDropdown
-              title="Color Grading"
+              title={t('recipe.remaster.color')}
               icon={<Palette width={14} height={14} />}
               label={params.color}
               options={CONTROL_OPTIONS.color}
               onSelect={(v) => setParams({ color: v })}
             />
             <ControlDropdown
-              title="Lens Details"
+              title={t('recipe.remaster.detail')}
               icon={<Camera width={14} height={14} />}
               label={params.camera}
               options={CONTROL_OPTIONS.camera}
@@ -240,7 +244,7 @@ export const RemasterRecipe: React.FC<RemasterRecipeProps> = ({
         </details>
       </>
     ),
-    [params, setParams, restoresSource, reinterpretsSource],
+    [params, setParams, restoresSource, reinterpretsSource, t, language],
   );
 
   return (

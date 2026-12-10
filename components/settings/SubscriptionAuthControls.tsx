@@ -1,3 +1,5 @@
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import {
   IconCheck as Check,
@@ -170,11 +172,7 @@ function PendingSubscriptionAuth({
             ? 'Confirm this code in the browser. Studio finishes Sign in automatically.'
             : 'Approve access in the browser. Studio finishes Sign in automatically.'}
         </p>
-        <span
-          className={`inline-flex h-6 shrink-0 items-center rounded-[var(--wb-radius)] border px-(--space-2) text-[length:var(--wbp-label)] font-semibold ${subscriptionAuthPillClass(status.status)}`}
-        >
-          {statusLabel}
-        </span>
+        <Badge className={subscriptionAuthPillClass(status.status)}>{statusLabel}</Badge>
       </div>
       {status.userCode ? (
         <div className="flex items-center gap-(--space-2)">
@@ -304,13 +302,13 @@ export function SubscriptionAuthControls({
         <div className="settings-account-auth-row">
           <div className="settings-account-identity">
             <span className="settings-account-label">Web account</span>
-            <span
-              className={`settings-account-status ${subscriptionAuthPillClass(status?.status)}`}
+            <Badge
+              className={cn('settings-account-status', subscriptionAuthPillClass(status?.status))}
             >
               {optional && status?.status === 'logged_out'
                 ? t('settings.providers.signInOptional')
                 : statusLabel}
-            </span>
+            </Badge>
             {status?.accountLabel && (
               <span className="settings-account-name">{status.accountLabel}</span>
             )}

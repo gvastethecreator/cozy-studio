@@ -11,6 +11,8 @@ import { RecipeLayout } from './RecipeLayout';
 import { RecipeResults } from './RecipeWorkbenchContext';
 import { ControlDropdown } from './RecipeUI';
 import { getRecipeParameterOptions } from '../../lib/recipeModules';
+import { useT } from '../../lib/i18n';
+import { recipeOptionLabel } from '../../lib/recipeOptionLabels';
 import { getRecipeModuleUiModel, getRecipeStringDefault } from './recipeModuleUi';
 
 interface CharacterSheetRecipeProps {
@@ -81,6 +83,7 @@ export const CharacterSheetRecipe: React.FC<CharacterSheetRecipeProps> = ({
   updateConfig,
   isGenerating,
 }) => {
+  const { t, language } = useT();
   const { layout, style, shot, focus } = readSheetParams(config);
   const hasReference = config.attachments.length > 0;
   const recipeParams = useMemo(
@@ -97,7 +100,7 @@ export const CharacterSheetRecipe: React.FC<CharacterSheetRecipeProps> = ({
     return (
       <>
         <ControlDropdown
-          title="Sheet Type"
+          title={t('recipe.character.sheetType')}
           icon={<Layout width={14} height={14} />}
           label={recipeParams.layout}
           options={CONTROL_OPTIONS.layout}
@@ -106,15 +109,15 @@ export const CharacterSheetRecipe: React.FC<CharacterSheetRecipeProps> = ({
         <div className="w-px h-8 bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] mx-1 hidden sm:block" />
         {shotOptions.length === 1 ? (
           <div className="grid min-w-0 gap-1 px-1 text-[length:var(--wbp-label)]">
-            <span className="text-[color:var(--wb-muted)]">Framing</span>
+            <span className="text-[color:var(--wb-muted)]">{t('recipe.character.framing')}</span>
             <span className="flex min-w-0 items-center gap-2 font-semibold text-[color:var(--wb-ink)]">
               <Camera width={14} height={14} aria-hidden="true" className="shrink-0" />
-              <span className="truncate">{recipeParams.shot}</span>
+              <span className="truncate">{recipeOptionLabel(recipeParams.shot)}</span>
             </span>
           </div>
         ) : (
           <ControlDropdown
-            title="Framing"
+            title={t('recipe.character.framing')}
             icon={<Camera width={14} height={14} />}
             label={recipeParams.shot}
             options={shotOptions}
@@ -122,17 +125,17 @@ export const CharacterSheetRecipe: React.FC<CharacterSheetRecipeProps> = ({
           />
         )}
         <details className="recipe-advanced">
-          <summary>Advanced appearance</summary>
+          <summary>{t('recipe.character.advanced')}</summary>
           <div className="recipe-advanced-grid">
             <ControlDropdown
-              title="Detail Focus"
+              title={t('recipe.character.detailFocus')}
               icon={<ScanFace width={14} height={14} />}
               label={recipeParams.focus}
               options={CONTROL_OPTIONS.focus}
               onSelect={select('focus')}
             />
             <ControlDropdown
-              title="Art Style"
+              title={t('recipe.character.artStyle')}
               icon={<Palette width={14} height={14} />}
               label={recipeParams.style}
               options={CONTROL_OPTIONS.style}
@@ -142,7 +145,7 @@ export const CharacterSheetRecipe: React.FC<CharacterSheetRecipeProps> = ({
         </details>
       </>
     );
-  }, [recipeParams, updateConfig]);
+  }, [recipeParams, updateConfig, t, language]);
 
   return (
     <RecipeLayout isGenerating={isGenerating} bottomDock={BottomDock}>

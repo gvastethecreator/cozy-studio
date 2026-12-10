@@ -1,4 +1,5 @@
 import { IconRefresh } from '@tabler/icons-react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -13,20 +14,25 @@ import {
   compareGenerationProviderPresentation,
   type GenerationProviderId,
 } from '../../packages/shared/src/generationContracts';
-import type {
-  GenerationProviderCapabilitiesResponse,
-  GenerationProviderRuntimePreflightResponse,
+import {
+  getProviderFacts,
+  type GenerationProviderCapabilitiesResponse,
+  type GenerationProviderRuntimePreflightResponse,
 } from '../../packages/shared/src/providerCapabilities';
 import { subscriptionProviderIdForGeneration } from '../../packages/shared/src/subscriptionAuth';
 import type { ProviderDefaultSettings } from '../../packages/shared/src/studioSettings';
 import type { StudioSettingsFormState } from '../../lib/studioSettingsForm';
-import type { Dispatch, ReactNode, SetStateAction } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
 import {
   providerReadyLabel,
   providerRuntimeLabel,
   providerSecretLabel,
 } from '../../lib/subscriptionAuthUi';
-import { providerBrandChipLabel, providerReadyPillClass } from '../../lib/providerBrand';
+import {
+  providerBrandChipLabel,
+  providerReadyPillClass,
+  providerRuntimeStatusDotClass,
+} from '../../lib/providerBrand';
 import { useT } from '../../lib/i18n';
 import { SettingsGroup, SettingsInfo, SettingsRow } from './SettingsLayout';
 import { ProviderBrandMark, ProviderUntestedBadge } from '../ProviderBrandMark';
@@ -51,16 +57,6 @@ interface SettingsProvidersPanelProps {
 
 type ProviderCapability = GenerationProviderCapabilitiesResponse['providers'][number];
 type ProviderPreflight = GenerationProviderRuntimePreflightResponse['providers'][number];
-
-function StatusPill({ children, className }: { children: ReactNode; className: string }) {
-  return (
-    <span
-      className={`inline-flex h-6 shrink-0 items-center rounded-[var(--wb-radius)] border px-1.5 text-[length:var(--wbp-label)] font-semibold ${className}`}
-    >
-      {children}
-    </span>
-  );
-}
 
 export function SettingsProvidersPanel({
   formState,
@@ -172,23 +168,26 @@ export function SettingsProvidersPanel({
                     value={providerId}
                     aria-label={providerBrandChipLabel(providerId)}
                   />
-                  <ProviderBrandMark
-                    providerId={providerId}
-                    size="sm"
-                    canExecute={capability?.canExecute}
-                    status={capability?.status}
-                  />
+                  <ProviderBrandMark providerId={providerId} size="sm" />
                   <span className="settings-provider-option-name">
                     {providerBrandChipLabel(providerId)}
                     <ProviderUntestedBadge providerId={providerId} status={capability?.status} />
                   </span>
                   {isSelected ? (
-                    <span className="settings-provider-default-pill">
+                    <Badge className="border-[color:color-mix(in_oklab,var(--wb-accent)_40%,transparent)] text-[color:var(--wb-accent)]">
                       {t('settings.providers.defaultPill')}
-                    </span>
+                    </Badge>
                   ) : null}
                   <span className="settings-provider-option-meta">
-                    {meta ? (meta.runtimeSummary ?? meta.readyLabel) : null}
+                    {meta && capability ? (
+                      <>
+                        <span
+                          aria-hidden="true"
+                          className={`settings-provider-status-dot ${providerRuntimeStatusDotClass(capability)}`}
+                        />
+                        {meta.runtimeSummary ?? meta.readyLabel}
+                      </>
+                    ) : null}
                   </span>
                 </label>
               );
@@ -384,14 +383,9 @@ function ProviderConnectionDetails({
 function ProviderRowHeading({ provider }: { provider: ProviderCapability }) {
   return (
     <>
-      <ProviderBrandMark
-        providerId={provider.providerId}
-        size="sm"
-        canExecute={provider.canExecute}
-        status={provider.status}
-      />
+      <ProviderBrandMark providerId={provider.providerId} size="sm" />
       <span className="settings-provider-option-name">
-        {provider.label}
+        {getProviderFacts(provider.providerId)?.shortLabel ?? provider.label}
         <ProviderUntestedBadge providerId={provider.providerId} status={provider.status} />
       </span>
     </>
@@ -408,14 +402,14 @@ function ReadyProviderRow(props: ProviderAccountProps) {
       <div className="settings-provider-row-line">
         <ProviderRowHeading provider={provider} />
         <span className="settings-provider-option-meta">{runtimeSummary}</span>
-        <StatusPill
+        <Badge
           className={providerReadyPillClass({
             canExecute: provider.canExecute,
             status: provider.status,
           })}
         >
           {readyLabel}
-        </StatusPill>
+        </Badge>
       </div>
       <details className="settings-provider-row-details">
         <summary>{t('settings.providers.account')}</summary>

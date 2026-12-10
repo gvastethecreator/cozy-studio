@@ -5,6 +5,8 @@ import { IconColorPicker as Pipette } from '@tabler/icons-react';
 
 import { Select, SelectContent, SelectItem, SelectTrigger } from '../ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { useT } from '../../lib/i18n';
+import { recipeOptionLabel } from '../../lib/recipeOptionLabels';
 
 interface ControlDropdownProps {
   title?: string;
@@ -22,6 +24,8 @@ export const ControlDropdown: React.FC<ControlDropdownProps> = ({
   onSelect,
 }) => {
   const labelId = useId();
+  useT();
+  const shownLabel = recipeOptionLabel(label);
 
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
@@ -38,22 +42,22 @@ export const ControlDropdown: React.FC<ControlDropdownProps> = ({
         onValueChange={(value: string | null) => {
           if (value !== null) onSelect(value);
         }}
-        items={options.map((value) => ({ value, label: value }))}
+        items={options.map((value) => ({ value, label: recipeOptionLabel(value) }))}
         modal={false}
       >
         <SelectTrigger
           aria-labelledby={title ? labelId : undefined}
-          aria-label={title ? undefined : label}
-          data-tooltip={label}
+          aria-label={title ? undefined : shownLabel}
+          data-tooltip={shownLabel}
           className="w-full min-w-0 gap-2"
         >
           <span className="shrink-0 text-muted-foreground">{icon}</span>
-          <span className="min-w-0 flex-1 truncate text-left">{label}</span>
+          <span className="min-w-0 flex-1 truncate text-left">{shownLabel}</span>
         </SelectTrigger>
         <SelectContent align="start" className="min-w-[190px] max-h-60">
           {options.map((opt) => (
             <SelectItem key={opt} value={opt}>
-              {opt}
+              {recipeOptionLabel(opt)}
             </SelectItem>
           ))}
         </SelectContent>

@@ -47,23 +47,21 @@ export type SettingsIconName =
   | 'guide';
 
 export const SETTINGS_SECTIONS = [
-  { id: 'general', labelKey: 'settings.nav.general', icon: 'general', hue: 250 },
-  { id: 'appearance', labelKey: 'settings.nav.appearance', icon: 'appearance', hue: 340 },
-  { id: 'providers', labelKey: 'settings.nav.providers', icon: 'providers', hue: 290 },
-  { id: 'output', labelKey: 'settings.nav.output', icon: 'output', hue: 155 },
-  { id: 'library', labelKey: 'settings.nav.library', icon: 'library', hue: 70 },
-  { id: 'workspaces', labelKey: 'settings.nav.workspaces', icon: 'workspaces', hue: 180 },
-  { id: 'styles', labelKey: 'settings.nav.styles', icon: 'styles', hue: 315 },
-  { id: 'extensions', labelKey: 'settings.nav.extensions', icon: 'extensions', hue: 200 },
-  { id: 'prompt-wizard', labelKey: 'promptWizard.settings.nav', icon: 'promptWizard', hue: 30 },
-  { id: 'maintenance', labelKey: 'settings.nav.maintenance', icon: 'maintenance', hue: 225 },
-  { id: 'help', labelKey: 'settings.nav.help', icon: 'about', hue: 110 },
+  { id: 'general', labelKey: 'settings.nav.general', icon: 'general' },
+  { id: 'appearance', labelKey: 'settings.nav.appearance', icon: 'appearance' },
+  { id: 'providers', labelKey: 'settings.nav.providers', icon: 'providers' },
+  { id: 'output', labelKey: 'settings.nav.output', icon: 'output' },
+  { id: 'library', labelKey: 'settings.nav.library', icon: 'library' },
+  { id: 'workspaces', labelKey: 'settings.nav.workspaces', icon: 'workspaces' },
+  { id: 'styles', labelKey: 'settings.nav.styles', icon: 'styles' },
+  { id: 'extensions', labelKey: 'settings.nav.extensions', icon: 'extensions' },
+  { id: 'prompt-wizard', labelKey: 'promptWizard.settings.nav', icon: 'promptWizard' },
+  { id: 'maintenance', labelKey: 'settings.nav.maintenance', icon: 'maintenance' },
+  { id: 'help', labelKey: 'settings.nav.help', icon: 'about' },
 ] as const satisfies readonly {
   id: string;
   labelKey: MessageKey;
   icon: SettingsIconName;
-  /** OKLCH hue of the section's soft icon tile. */
-  hue: number;
 }[];
 
 export type SettingsSectionId = (typeof SETTINGS_SECTIONS)[number]['id'];
@@ -211,12 +209,6 @@ export const SETTINGS_GROUPS = [
     icon: 'promptWizard',
   },
   {
-    id: 'maintenance.agents',
-    section: 'maintenance',
-    labelKey: 'settings.agents.heading',
-    icon: 'agents',
-  },
-  {
     id: 'maintenance.storage',
     section: 'maintenance',
     labelKey: 'settings.maintenance.heading',
@@ -233,6 +225,12 @@ export const SETTINGS_GROUPS = [
     section: 'maintenance',
     labelKey: 'settings.maintenance.repairData',
     icon: 'repair',
+  },
+  {
+    id: 'maintenance.agents',
+    section: 'maintenance',
+    labelKey: 'settings.agents.heading',
+    icon: 'agents',
   },
   { id: 'help.updates', section: 'help', labelKey: 'settings.group.updates', icon: 'updates' },
   { id: 'help.guide', section: 'help', labelKey: 'settings.group.guide', icon: 'guide' },
@@ -610,20 +608,6 @@ export const SETTINGS_ROWS = [
     keywords: ['analysis', 'agent'],
   },
   {
-    id: 'agentAccess',
-    group: 'maintenance.agents',
-    labelKey: 'settings.agents.access',
-    tooltipKey: 'settings.agents.accessHint',
-    keywords: ['mcp', 'claude', 'codex'],
-  },
-  {
-    id: 'importFolders',
-    group: 'maintenance.agents',
-    labelKey: 'settings.agents.importFolders',
-    tooltipKey: 'settings.agents.importFoldersHint',
-    keywords: ['mcp', 'allowed'],
-  },
-  {
     id: 'storage',
     group: 'maintenance.storage',
     labelKey: 'settings.row.storage',
@@ -663,6 +647,20 @@ export const SETTINGS_ROWS = [
     labelKey: 'settings.maintenance.rebuild',
     tooltipKey: 'settings.maintenance.rebuildHint',
     keywords: ['reset', 'repair'],
+  },
+  {
+    id: 'agentAccess',
+    group: 'maintenance.agents',
+    labelKey: 'settings.agents.access',
+    tooltipKey: 'settings.agents.accessHint',
+    keywords: ['mcp', 'claude', 'codex'],
+  },
+  {
+    id: 'importFolders',
+    group: 'maintenance.agents',
+    labelKey: 'settings.agents.importFolders',
+    tooltipKey: 'settings.agents.importFoldersHint',
+    keywords: ['mcp', 'allowed'],
   },
   {
     id: 'notifyUpdates',

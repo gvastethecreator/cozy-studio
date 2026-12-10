@@ -1,4 +1,6 @@
 import type React from 'react';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 export type OnboardingPillTone = 'ready' | 'warning' | 'error' | 'info' | 'checking' | 'muted';
 
@@ -34,8 +36,8 @@ export function OnboardingStatusPill({
 }) {
   const toneVar = PILL_TONE_VAR[tone];
   return (
-    <span
-      className={`inline-flex h-6 shrink-0 items-center gap-1.5 rounded-[var(--wb-radius)] border px-2 text-xs font-semibold whitespace-nowrap ${className}`}
+    <Badge
+      className={cn('gap-1.5', className)}
       style={{
         color: toneVar,
         borderColor: `color-mix(in srgb, ${toneVar} 28%, transparent)`,
@@ -46,7 +48,7 @@ export function OnboardingStatusPill({
         <span aria-hidden="true" className={`size-1.5 rounded-full ${PILL_DOT_CLASS[tone]}`} />
       ) : null}
       {label}
-    </span>
+    </Badge>
   );
 }
 

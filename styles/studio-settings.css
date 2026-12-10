@@ -1,4 +1,4 @@
-/* Studio Settings: dialog chrome, section rail, soft category icons, groups, 44 px rows and the
+/* Studio Settings: dialog chrome, section rail, category icons, groups, 44 px rows and the
    theme picker. Provider and account rules below are shared with onboarding. */
 
 .studio-settings-dialog {
@@ -144,9 +144,8 @@
   margin-inline: auto;
 }
 
-/* Category icons: monochrome glyphs by default; active nav icon gets a soft OKLCH color tile. */
+/* Category icons: monochrome glyphs; the active nav item shows its state with the row tint. */
 .settings-icon {
-  --settings-icon-hue: 250;
   display: inline-grid;
   flex: none;
   place-items: center;
@@ -169,12 +168,7 @@
   color: var(--wb-ink);
 }
 .settings-icon[data-active='true'] {
-  background: oklch(0.925 0.05 var(--settings-icon-hue));
-  color: oklch(0.5 0.13 var(--settings-icon-hue));
-}
-:root.dark .settings-icon[data-active='true'] {
-  background: oklch(0.3 0.055 var(--settings-icon-hue));
-  color: oklch(0.85 0.1 var(--settings-icon-hue));
+  color: var(--wb-ink);
 }
 
 /* Groups and rows */
@@ -760,16 +754,6 @@
   gap: 6px;
   font-weight: 600;
 }
-.settings-provider-default-pill {
-  flex-shrink: 0;
-  padding: 0 6px;
-  border: var(--wb-border-width) solid color-mix(in oklab, var(--wb-accent) 40%, transparent);
-  border-radius: var(--wb-radius);
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 16px;
-  color: var(--wb-accent);
-}
 .settings-provider-option-meta {
   min-width: 0;
   flex: 1;
@@ -777,6 +761,15 @@
   color: var(--wb-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* Runtime state sits with its text, not on the logo, so it never reads as a second radio. */
+.settings-provider-status-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  vertical-align: 1px;
 }
 .settings-provider-reason {
   color: var(--wb-muted);
@@ -891,8 +884,6 @@
 }
 .settings-account-status {
   justify-self: start;
-  padding: 1px 5px;
-  border-radius: var(--wb-radius);
 }
 .settings-account-name {
   overflow-wrap: anywhere;

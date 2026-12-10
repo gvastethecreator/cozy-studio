@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useId } from 'react';
 import {
   IconArchiveFilled as Archive,
@@ -39,7 +39,6 @@ import {
   SETTINGS_ROWS,
   settingsGroup,
   settingsRow,
-  settingsSection,
   type SettingsGroupId,
   type SettingsIconName,
   type SettingsRowId,
@@ -89,15 +88,13 @@ const SETTINGS_ICONS: Record<SettingsIconName, IconComponent> = {
   guide: HelpCircle,
 };
 
-/** An icon for a settings section or group. Shows a soft color-filled tile only when `active`. */
+/** A monochrome icon for a settings section. */
 export function SettingsIcon({
   name,
-  hue,
   size = 'md',
   active = false,
 }: {
   name: SettingsIconName;
-  hue: number;
   size?: 'sm' | 'md';
   active?: boolean;
 }) {
@@ -108,7 +105,6 @@ export function SettingsIcon({
       className="settings-icon"
       data-size={size}
       data-active={active ? 'true' : undefined}
-      style={active ? ({ '--settings-icon-hue': hue } as CSSProperties) : undefined}
       aria-hidden="true"
     >
       <Icon width={glyph} height={glyph} />
@@ -130,7 +126,7 @@ function rowRepeatsGroup(
   );
 }
 
-/** A titled card of rows. The heading, icon and anchor come from the settings schema. */
+/** A titled card of rows. The heading and anchor come from the settings schema. */
 export function SettingsGroup({
   id,
   action,
@@ -151,7 +147,6 @@ export function SettingsGroup({
   return (
     <section className="settings-group" data-settings-group={id} aria-labelledby={headingId}>
       <header className="settings-group-header">
-        <SettingsIcon name={group.icon} hue={settingsSection(group.section).hue} size="sm" />
         <h3 id={headingId}>{label}</h3>
         {tip ? <SettingsInfo text={tip} label={label} /> : null}
         {action ? <div className="settings-group-action">{action}</div> : null}

@@ -21,6 +21,8 @@ import { RecipeLayout } from './RecipeLayout';
 import { ControlDropdown } from './RecipeUI';
 import { QuickStartText } from './QuickStartText';
 import { getRecipeParameterOptions } from '../../lib/recipeModules';
+import { useT } from '../../lib/i18n';
+import { recipeOptionLabel } from '../../lib/recipeOptionLabels';
 import {
   getRecipeModuleUiModel,
   getRecipeNumberDefault,
@@ -95,6 +97,7 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
   onGenerate,
   isGenerating,
 }) => {
+  const { t, language } = useT();
   const [params, setParams] = useState(
     () =>
       ({
@@ -176,7 +179,7 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
       <>
         <div className="flex min-w-0 flex-col gap-1.5">
           <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-muted)] tracking-normal pl-1">
-            Layout
+            {t('recipe.cinematic.layout')}
           </span>
           <div className="grid min-w-0 grid-cols-3 gap-1 p-1 bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] rounded-[var(--wb-radius)] border border-[color:var(--wb-line)]">
             {FRAME_COUNTS.map((count) => (
@@ -196,7 +199,7 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
                 {count === 6 && <RectangleHorizontal width={14} height={14} className="shrink-0" />}
                 {count === 9 && <Grid3X3 width={14} height={14} className="shrink-0" />}
                 <span className="truncate text-[length:var(--wbp-label)] font-semibold">
-                  {count} Scenes
+                  {t('recipe.cinematic.sceneCount', { count })}
                 </span>
               </Button>
             ))}
@@ -207,21 +210,21 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
 
         <div className="grid min-w-0 grid-cols-1 gap-3">
           <ControlDropdown
-            title="Time"
+            title={t('recipe.cinematic.time')}
             icon={<Clock width={14} height={14} />}
             label={params.time}
             options={CONTROL_OPTIONS.time}
             onSelect={(v) => setParams((p) => ({ ...p, time: v }))}
           />
           <ControlDropdown
-            title="Weather"
+            title={t('recipe.cinematic.weather')}
             icon={<CloudRain width={14} height={14} />}
             label={params.weather}
             options={CONTROL_OPTIONS.weather}
             onSelect={(v) => setParams((p) => ({ ...p, weather: v }))}
           />
           <ControlDropdown
-            title="Lighting"
+            title={t('recipe.cinematic.lighting')}
             icon={<Sun width={14} height={14} />}
             label={params.lighting}
             options={CONTROL_OPTIONS.lighting}
@@ -232,38 +235,38 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
         <div className="h-10 w-px bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] mx-2 hidden xl:block" />
 
         <ControlDropdown
-          title={`Scene ${activeFrame + 1} shot`}
+          title={t('recipe.cinematic.sceneShot', { index: activeFrame + 1 })}
           icon={<Clapperboard width={14} height={14} />}
           label={frameShots[activeFrame] || 'Auto'}
           options={SHOT_TYPES}
           onSelect={(value) => setFrameShots((previous) => ({ ...previous, [activeFrame]: value }))}
         />
         <details className="recipe-advanced">
-          <summary>Advanced camera and mood</summary>
+          <summary>{t('recipe.cinematic.advanced')}</summary>
           <div className="recipe-advanced-grid">
             <ControlDropdown
-              title="Genre"
+              title={t('recipe.cinematic.genre')}
               icon={<Film width={14} height={14} />}
               label={params.genre}
               options={CONTROL_OPTIONS.genre}
               onSelect={(v) => setParams((p) => ({ ...p, genre: v }))}
             />
             <ControlDropdown
-              title="Tone"
+              title={t('recipe.cinematic.tone')}
               icon={<Aperture width={14} height={14} />}
               label={params.tone}
               options={CONTROL_OPTIONS.tone}
               onSelect={(v) => setParams((p) => ({ ...p, tone: v }))}
             />
             <ControlDropdown
-              title="Camera"
+              title={t('recipe.cinematic.camera')}
               icon={<Video width={14} height={14} />}
               label={params.movement}
               options={CONTROL_OPTIONS.movement}
               onSelect={(v) => setParams((p) => ({ ...p, movement: v }))}
             />
             <ControlDropdown
-              title="Lens"
+              title={t('recipe.cinematic.lens')}
               icon={<Clapperboard width={14} height={14} />}
               label={params.lens}
               options={CONTROL_OPTIONS.lens}
@@ -273,12 +276,12 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
         </details>
       </>
     ),
-    [params, handleFrameChange, activeFrame, frameShots],
+    [params, handleFrameChange, activeFrame, frameShots, t, language],
   );
 
   return (
     <RecipeLayout
-      editorLabel="Storyboard"
+      editorLabel={t('recipe.cinematic.editor')}
       isGenerating={isGenerating}
       bottomDock={BottomDock}
       className="flex min-h-0 flex-col"
@@ -311,17 +314,21 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
             <Button
               variant="ghost"
               type="button"
-              aria-label={`Select scene ${i + 1}`}
+              aria-label={t('recipe.cinematic.selectScene', { index: i + 1 })}
               aria-pressed={activeFrame === i}
               onClick={() => setSelectedFrame(i)}
               key={i}
               className="relative min-w-0 bg-[color:color-mix(in_srgb,var(--wb-ink)_3%,transparent)] backdrop-blur-[1px] flex flex-col items-center justify-center border border-[color:var(--wb-line)] group/cell pointer-events-auto aria-pressed:bg-[color:var(--wb-segment-selected)] aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-[color:var(--control-edge)] focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--wb-accent-ink)]"
             >
               <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-muted)] group-hover/cell:text-[color:var(--wb-ink)] tracking-normal transition-colors group-aria-pressed/cell:text-[color:var(--wb-accent-ink)] mb-1">
-                {i === 0 ? 'START' : i === params.frames - 1 ? 'END' : `SCENE ${i + 1}`}
+                {i === 0
+                  ? t('recipe.cinematic.start')
+                  : i === params.frames - 1
+                    ? t('recipe.cinematic.end')
+                    : t('recipe.cinematic.scene', { index: i + 1 })}
               </span>
               <span className="text-xs text-[color:var(--wb-muted)]">
-                {frameShots[i] || 'Auto'}
+                {recipeOptionLabel(frameShots[i] || 'Auto')}
               </span>
             </Button>
           ))}
@@ -331,7 +338,7 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
           <Button
             variant="ghost"
             type="button"
-            aria-label="Remove cinematic reference"
+            aria-label={t('recipe.cinematic.removeReference')}
             onClick={() =>
               updateConfig(
                 'attachments',

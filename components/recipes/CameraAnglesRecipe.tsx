@@ -14,6 +14,7 @@ import type { ImageGenerationConfig } from '../../types';
 import { useCameraViewport } from '../../hooks/useCameraViewport';
 import { useRecipeContextRegistration } from '../../hooks/useRecipeContextRegistration';
 import { createCameraRecipeParams } from '../../lib/recipeModules/camera';
+import { useT } from '../../lib/i18n';
 import { RecipeLayout } from './RecipeLayout';
 import { getRecipeModuleUiModel, getRecipeNumberDefault, getRecipeRange } from './recipeModuleUi';
 
@@ -45,6 +46,7 @@ interface CameraAnglesInfoPanelProps {
 }
 
 function CameraAnglesInfoPanel({ hPos, vPos, framing }: CameraAnglesInfoPanelProps) {
+  const { t } = useT();
   return (
     <>
       {/* Output Stats */}
@@ -55,22 +57,22 @@ function CameraAnglesInfoPanel({ hPos, vPos, framing }: CameraAnglesInfoPanelPro
           </div>
           <div>
             <h3 className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-ink)] tracking-normal">
-              Virtual framing
+              {t('recipe.camera.virtualFraming')}
             </h3>
             <p className="text-[length:var(--wbp-label)] text-[color:var(--wb-muted)] font-bold">
-              Camera settings for the next image
+              {t('recipe.camera.virtualFramingHint')}
             </p>
           </div>
         </div>
         <div className="p-3 bg-[color:var(--wb-well)] rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] space-y-2">
           <p className="text-[length:var(--wbp-label)] font-bold text-[color:var(--wb-ink)] leading-relaxed">
-            <span className="text-cyan-500">POS:</span> {hPos}
+            <span className="text-cyan-500">{t('recipe.camera.position')}:</span> {hPos}
           </p>
           <p className="text-[length:var(--wbp-label)] font-bold text-[color:var(--wb-ink)] leading-relaxed">
-            <span className="text-pink-500">ANG:</span> {vPos}
+            <span className="text-pink-500">{t('recipe.camera.angle')}:</span> {vPos}
           </p>
           <p className="text-[length:var(--wbp-label)] font-bold text-[color:var(--wb-ink)] leading-relaxed">
-            <span className="text-yellow-500">LENS:</span> {framing}
+            <span className="text-yellow-500">{t('recipe.camera.framing')}:</span> {framing}
           </p>
         </div>
       </div>
@@ -83,6 +85,7 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
   updateConfig,
   isGenerating,
 }) => {
+  const { t, language } = useT();
   const activeImage = config.attachments[0];
   const hasReference = !!activeImage;
   const {
@@ -120,7 +123,7 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
           <div className="flex justify-between gap-2 text-[length:var(--wbp-label)] font-normal tracking-normal text-[color:var(--wb-muted)]">
             <div className="flex min-w-0 items-center gap-2">
               <RotateCw width={12} height={12} className="shrink-0 text-[color:var(--wb-info)]" />{' '}
-              Azimuth
+              {t('recipe.camera.orbit')}
             </div>
             <span className="shrink-0 text-[color:var(--wb-info)] font-mono">
               {Math.round(azimuth)}°
@@ -131,7 +134,7 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
             max={CAMERA_RANGES.azimuth.max}
             step={CAMERA_RANGES.azimuth.step}
             value={azimuth}
-            aria-label="Azimuth"
+            aria-label={t('recipe.camera.orbit')}
             className=""
             onValueChange={(nextValue) => setAzimuth(Math.trunc(nextValue))}
           />
@@ -145,7 +148,7 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
                 height={12}
                 className="shrink-0 text-[color:var(--wb-danger)]"
               />{' '}
-              Elevation
+              {t('recipe.camera.height')}
             </div>
             <span className="shrink-0 text-[color:var(--wb-danger)] font-mono">
               {Math.round(elevation)}°
@@ -156,7 +159,7 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
             max={CAMERA_RANGES.elevation.max}
             step={CAMERA_RANGES.elevation.step}
             value={elevation}
-            aria-label="Elevation"
+            aria-label={t('recipe.camera.height')}
             className=""
             onValueChange={(nextValue) => setElevation(Math.trunc(nextValue))}
           />
@@ -166,7 +169,7 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
           <div className="flex justify-between gap-2 text-[length:var(--wbp-label)] font-normal tracking-normal text-[color:var(--wb-muted)]">
             <div className="flex min-w-0 items-center gap-2">
               <ZoomIn width={12} height={12} className="shrink-0 text-[color:var(--wb-warning)]" />{' '}
-              Zoom
+              {t('recipe.camera.zoom')}
             </div>
             <span className="shrink-0 text-[color:var(--wb-warning)] font-mono">
               {Math.round(distance)}%
@@ -177,19 +180,19 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
             max={CAMERA_RANGES.distance.max}
             step={CAMERA_RANGES.distance.step}
             value={distance}
-            aria-label="Zoom"
+            aria-label={t('recipe.camera.zoom')}
             className=""
             onValueChange={(nextValue) => setDistance(Math.trunc(nextValue))}
           />
         </div>
       </div>
     ),
-    [azimuth, elevation, distance, setAzimuth, setElevation, setDistance],
+    [azimuth, elevation, distance, setAzimuth, setElevation, setDistance, t, language],
   );
 
   return (
     <RecipeLayout
-      editorLabel="Camera"
+      editorLabel={t('recipe.camera.editor')}
       isGenerating={isGenerating}
       bottomDock={BottomDock}
       className="flex min-h-0 flex-col"
@@ -202,13 +205,19 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] backdrop-blur-sm">
               <Move3d width={12} height={12} className="text-[color:var(--wb-info)]" />
               <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-ink)] tracking-normal">
-                Orbit & Zoom
+                {t('recipe.camera.orbitAndZoom')}
               </span>
             </div>
             <div className="flex flex-col gap-1 text-[length:var(--wbp-label)] font-mono text-[color:var(--wb-muted)] bg-[color:var(--wb-well)] p-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)]">
-              <span className="text-[color:var(--wb-info)]">AZ: {Math.round(azimuth)}°</span>
-              <span className="text-[color:var(--wb-danger)]">EL: {Math.round(elevation)}°</span>
-              <span className="text-[color:var(--wb-warning)]">ZOOM: {Math.round(distance)}%</span>
+              <span className="text-[color:var(--wb-info)]">
+                {t('recipe.camera.orbit')}: {Math.round(azimuth)}°
+              </span>
+              <span className="text-[color:var(--wb-danger)]">
+                {t('recipe.camera.height')}: {Math.round(elevation)}°
+              </span>
+              <span className="text-[color:var(--wb-warning)]">
+                {t('recipe.camera.zoom')}: {Math.round(distance)}%
+              </span>
             </div>
           </div>
 
@@ -216,7 +225,7 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
           <div ref={mountRef} className="flex-1 size-full relative cursor-move touch-none group">
             <div className="pip-viewport absolute right-3 top-3 z-30 hidden h-28 w-36 overflow-hidden rounded-[var(--wb-radius)] border-2 border-[color:var(--wb-line)] bg-[color:var(--wb-well)] shadow-2xl backdrop-blur-sm pointer-events-none sm:block lg:right-6 lg:top-6 lg:h-45 lg:w-60">
               <div className="absolute top-0 left-0 px-2 py-0.5 bg-[color:var(--wb-well)] text-[color:var(--wb-info)] text-[length:var(--wbp-label)] font-semibold tracking-normal">
-                CAM VIEW
+                {t('recipe.camera.camView')}
               </div>
             </div>
 
@@ -231,13 +240,13 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
             {/* Instruction Overlay */}
             <div className="absolute bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 rounded-[var(--wb-radius)] bg-[color:var(--wb-well)] border border-[color:var(--wb-line)] backdrop-blur-sm text-[color:var(--wb-muted)] text-[length:var(--wbp-label)] font-semibold pointer-events-none hidden items-center gap-3 sm:flex">
               <span className="flex items-center gap-1.5">
-                <MousePointer2 width={12} height={12} className="text-[color:var(--wb-ink)]" /> Drag
-                to Orbit
+                <MousePointer2 width={12} height={12} className="text-[color:var(--wb-ink)]" />{' '}
+                {t('recipe.camera.dragToOrbit')}
               </span>
               <span className="w-px h-3 bg-[color:var(--wb-line)]" />
               <span className="flex items-center gap-1.5">
-                <ZoomIn width={12} height={12} className="text-[color:var(--wb-ink)]" /> Scroll to
-                Zoom
+                <ZoomIn width={12} height={12} className="text-[color:var(--wb-ink)]" />{' '}
+                {t('recipe.camera.scrollToZoom')}
               </span>
             </div>
           </div>
@@ -251,10 +260,10 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
               onClick={handleResetCamera}
               className=" self-start px-3 py-2"
             >
-              Reset camera
+              {t('recipe.camera.reset')}
             </Button>
             <details className="recipe-advanced">
-              <summary>Virtual framing details</summary>
+              <summary>{t('recipe.camera.details')}</summary>
               <CameraAnglesInfoPanel hPos={hPos} vPos={vPos} framing={framing} />
             </details>
           </div>

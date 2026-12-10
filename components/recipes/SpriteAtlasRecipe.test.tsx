@@ -47,7 +47,7 @@ describe('SpriteAtlasRecipe', () => {
       />
     );
     const { rerender } = render(renderRecipe('custom-atlas'));
-    const prepare = screen.getByRole('button', { name: 'Prepare Run' });
+    const prepare = screen.getByRole('button', { name: 'Prepare run' });
     const requirement = () =>
       document.getElementById(prepare.getAttribute('aria-describedby')!)?.textContent;
     expect(prepare.hasAttribute('disabled')).toBe(true);

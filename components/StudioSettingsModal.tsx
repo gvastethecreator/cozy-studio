@@ -296,6 +296,34 @@ function SettingsDomainContent({
     case 'maintenance':
       return (
         <div className="settings-form-stack">
+          <SettingsGroup id="maintenance.storage">
+            <SettingsRow id="storage" layout="stack">
+              <SettingsMaintenancePanel
+                maintenance={maintenance}
+                providerCapabilities={providerCapabilities}
+              />
+            </SettingsRow>
+          </SettingsGroup>
+          <SettingsGroup id="maintenance.duplicates">
+            <SettingsRow id="duplicates" layout="stack">
+              <SettingsDuplicatesPanel />
+            </SettingsRow>
+          </SettingsGroup>
+          <SettingsGroup id="maintenance.repair">
+            <SettingsRow id="rebuild">
+              <Button
+                variant="secondary"
+                type="button"
+                aria-label={t('settings.maintenance.rebuild')}
+                disabled={isResettingStudio || isSaving}
+                onClick={() => void onResetStudio()}
+              >
+                {isResettingStudio
+                  ? t('settings.maintenance.rebuilding')
+                  : t('settings.maintenance.rebuildAction')}
+              </Button>
+            </SettingsRow>
+          </SettingsGroup>
           <fieldset disabled={formDisabled} className="min-w-0">
             <legend className="sr-only">{t('settings.agents.heading')}</legend>
             <SettingsGroup id="maintenance.agents">
@@ -342,34 +370,6 @@ function SettingsDomainContent({
               </SettingsRow>
             </SettingsGroup>
           </fieldset>
-          <SettingsGroup id="maintenance.storage">
-            <SettingsRow id="storage" layout="stack">
-              <SettingsMaintenancePanel
-                maintenance={maintenance}
-                providerCapabilities={providerCapabilities}
-              />
-            </SettingsRow>
-          </SettingsGroup>
-          <SettingsGroup id="maintenance.duplicates">
-            <SettingsRow id="duplicates" layout="stack">
-              <SettingsDuplicatesPanel />
-            </SettingsRow>
-          </SettingsGroup>
-          <SettingsGroup id="maintenance.repair">
-            <SettingsRow id="rebuild">
-              <Button
-                variant="secondary"
-                type="button"
-                aria-label={t('settings.maintenance.rebuild')}
-                disabled={isResettingStudio || isSaving}
-                onClick={() => void onResetStudio()}
-              >
-                {isResettingStudio
-                  ? t('settings.maintenance.rebuilding')
-                  : t('settings.maintenance.rebuildAction')}
-              </Button>
-            </SettingsRow>
-          </SettingsGroup>
         </div>
       );
     case 'help':
@@ -469,7 +469,7 @@ function SettingsSearch({
                 onClick={() => onSelect(result)}
                 className="studio-menu-item settings-search-result"
               >
-                <SettingsIcon name={section.icon} hue={section.hue} size="sm" />
+                <SettingsIcon name={section.icon} size="sm" />
                 <span>
                   <strong>{result.label}</strong>
                   <small>{result.context}</small>
@@ -795,7 +795,7 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
                   >
                     <SettingsIcon
                       name={section.icon}
-                      hue={section.hue}
+
                       active={activeDomain === section.id}
                     />
                     <span className="studio-settings-nav-label">{label}</span>

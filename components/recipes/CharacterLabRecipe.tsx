@@ -67,7 +67,8 @@ import {
 } from './RecipeWorkbenchContext';
 import { RecipeWorkbenchContext } from './recipeWorkbenchContextState';
 import { RecipeLayout } from './RecipeLayout';
-import { t } from '../../lib/i18n';
+import { t, useT, type TranslationKey } from '../../lib/i18n';
+import { recipeOptionLabel } from '../../lib/recipeOptionLabels';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '../ui/select';
 
 interface CharacterLabRecipeProps {
@@ -189,8 +190,7 @@ const ACCENT_CLASSES: Record<string, { text: string; border: string; bg: string;
 const ATLAS_WIDTH = characterLabIconAtlasSize.width;
 const ATLAS_HEIGHT = characterLabIconAtlasSize.height;
 const FIRST_READY_ACTION = getFirstReadyCharacterLabAction();
-const SOURCE_REQUIRED_MESSAGE =
-  'Transforms edit an existing image. Add a source image to continue.';
+const sourceRequiredMessage = () => t('recipe.characterLab.sourceRequiredMessage');
 
 function getAccent(accent: string) {
   return ACCENT_CLASSES[accent] ?? ACCENT_CLASSES.zinc;
@@ -285,11 +285,20 @@ const FIELD_ICON_IDS: Record<SelectFieldKind, string> = {
   style: 'special:sticker_sheet',
 };
 
+const ASPECT_RATIO_GROUP_LABELS: Record<string, TranslationKey> = {
+  Square: 'recipe.characterLab.ratioGroup.square',
+  Landscape: 'recipe.characterLab.ratioGroup.landscape',
+  Portrait: 'recipe.characterLab.ratioGroup.portrait',
+  Flexible: 'recipe.characterLab.ratioGroup.flexible',
+};
+
 function getAspectRatioGroup(option: string) {
   const group = characterLabGlobalOptions.aspectRatios.find((item) =>
     (item.ratios as readonly string[]).includes(option),
   );
-  return group?.label ?? 'Flexible';
+  const label = group?.label ?? 'Flexible';
+  const key = ASPECT_RATIO_GROUP_LABELS[label];
+  return key ? t(key) : label;
 }
 
 const OPTION_FIELD_BY_KIND: Record<
@@ -393,7 +402,10 @@ function getDropdownOptionIcon(kind: SelectFieldKind, option: string) {
 
 function getDropdownOptionText(kind: SelectFieldKind, option: string) {
   if (!option)
-    return { primary: 'Follow action', detail: 'Use the expression requested by the action.' };
+    return {
+      primary: t('recipe.characterLab.followAction'),
+      detail: t('recipe.characterLab.followActionDetail'),
+    };
   if (kind === 'ratio') {
     return {
       primary: option,
@@ -405,7 +417,10 @@ function getDropdownOptionText(kind: SelectFieldKind, option: string) {
   if (separator === -1) {
     return {
       primary: option,
-      detail: kind === 'body' || kind === 'expression' ? 'Character control' : 'Preset option',
+      detail:
+        kind === 'body' || kind === 'expression'
+          ? t('recipe.characterLab.characterControl')
+          : t('recipe.characterLab.presetOption'),
     };
   }
 
@@ -417,6 +432,7 @@ function getDropdownOptionText(kind: SelectFieldKind, option: string) {
 
 function SelectField({
   label,
+  fieldName,
   value,
   options,
   onChange,
@@ -424,13 +440,13 @@ function SelectField({
   className = '',
 }: {
   label: string;
+  fieldName: string;
   value: string;
   options: readonly string[];
   onChange: (value: string) => void;
   kind: SelectFieldKind;
   className?: string;
 }) {
-  const fieldName = label.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   const labelId = useId();
   if (kind === 'ratio') {
     return (
@@ -699,6 +715,7 @@ const CharacterLabActionCard = memo(function CharacterLabActionCard({
   selected: boolean;
   onSelect: (action: CharacterLabAction) => void;
 }) {
+  useT();
   const accent = getAccent(action.accent);
   const locked = action.capability !== 'ready';
 
@@ -721,7 +738,7 @@ const CharacterLabActionCard = memo(function CharacterLabActionCard({
           <span
             className={`absolute left-2 top-2 rounded-[var(--wb-radius)] border bg-[color:color-mix(in_srgb,var(--wba-bg)_72%,#000)] px-1.5 py-0.5 text-[length:var(--wbp-label)] font-semibold tracking-normal ${accent.border} ${accent.text}`}
           >
-            Selected
+            {t('recipe.characterLab.selected')}
           </span>
         )}
       </span>
@@ -737,16 +754,18 @@ const CharacterLabActionCard = memo(function CharacterLabActionCard({
           }`}
         >
           {action.category} ·{' '}
-          {action.mediaType === 'image' ? 'Create or transform a character' : action.mediaType}
+          {action.mediaType === 'image'
+            ? t('recipe.characterLab.imageActionDetail')
+            : action.mediaType}
         </span>
         <span
           className={`mt-0.5 block truncate text-[length:var(--wbp-label)] font-semibold tracking-normal ${selected ? accent.text : 'text-[color:var(--wb-dim)]'}`}
         >
           {action.capability !== 'ready'
-            ? 'Not yet available'
+            ? t('recipe.characterLab.notYetAvailable')
             : CHARACTER_LAB_WORKFLOWS[action.mode].requiresSource
-              ? 'Source image required'
-              : 'Prompt or reference'}
+              ? t('recipe.characterLab.sourceImageRequired')
+              : t('recipe.characterLab.promptOrReference')}
         </span>
       </span>
       {locked && (
@@ -764,10 +783,10 @@ function describeCharacterSource(
   hasCharacterBrief: boolean,
 ) {
   const sourceLabel = source
-    ? 'Source locked'
+    ? t('recipe.characterLab.sourceLocked')
     : sourceRequired
-      ? 'Source required'
-      : 'Prompt guided';
+      ? t('recipe.characterLab.sourceRequired')
+      : t('recipe.characterLab.promptGuided');
   const workflowStateTitle = source
     ? 'Reference attached'
     : sourceRequired
@@ -778,7 +797,7 @@ function describeCharacterSource(
   const workflowStateCopy = source
     ? 'Identity source is loaded for the selected action.'
     : sourceRequired
-      ? SOURCE_REQUIRED_MESSAGE
+      ? sourceRequiredMessage()
       : hasCharacterBrief
         ? 'Prompt-guided generation will use your character brief.'
         : 'Prompt-guided works now; a source image improves identity consistency.';
@@ -822,27 +841,28 @@ function describeCharacterCapability(
   sourceRequired: boolean,
   providerBlock: string | null,
 ) {
+  const isReady = capability === 'ready' && !sourceRequired && !providerBlock;
   const capabilityLabel =
     capability === 'ready'
       ? sourceRequired
-        ? 'Needs source'
+        ? t('recipe.characterLab.needsSource')
         : providerBlock
           ? t('characterLab.notReady')
-          : 'Ready'
+          : t('recipe.characterLab.ready')
       : capability === 'planned-video'
-        ? 'Video planned'
+        ? t('recipe.characterLab.videoPlanned')
         : capability === 'planned-live'
-          ? 'Live planned'
-          : 'Analysis planned';
+          ? t('recipe.characterLab.livePlanned')
+          : t('recipe.characterLab.analysisPlanned');
   const unavailableMessage =
     capability === 'ready'
       ? ''
       : capability === 'planned-video'
-        ? 'Video generation is not yet available. Choose an image action to generate.'
+        ? t('recipe.characterLab.videoUnavailable')
         : capability === 'planned-live'
-          ? 'Live interviews are not yet available. Choose an image action to generate.'
-          : 'Character analysis is not yet available. Choose an image action to generate.';
-  return { capabilityLabel, unavailableMessage };
+          ? t('recipe.characterLab.liveUnavailable')
+          : t('recipe.characterLab.analysisUnavailable');
+  return { capabilityLabel, isReady, unavailableMessage };
 }
 
 function useCharacterLabRecipeSessionController({
@@ -855,6 +875,7 @@ function useCharacterLabRecipeSessionController({
 }: CharacterLabRecipeProps & {
   setConfig: React.Dispatch<React.SetStateAction<ImageGenerationConfig>>;
 }) {
+  useT();
   const [actionBrowserOpen, setActionBrowserOpen] = useState(false);
   const actionToggleRef = useRef<HTMLButtonElement>(null);
   const aliasMode = resolveRecipeAlias(recipeAliasId)?.characterLabMode;
@@ -886,8 +907,8 @@ function useCharacterLabRecipeSessionController({
   useWorkflowPrompt({
     value: view.prompt,
     onChange: (prompt) => patchView({ prompt }),
-    label: 'Additional instructions',
-    placeholder: 'Details for this workflow only…',
+    label: t('recipe.characterLab.additionalInstructions'),
+    placeholder: t('recipe.characterLab.additionalInstructionsPlaceholder'),
   });
   const sourceInputRef = useRef<HTMLInputElement>(null);
   const referenceInputRef = useRef<HTMLInputElement>(null);
@@ -961,7 +982,7 @@ function useCharacterLabRecipeSessionController({
     [selectedAction],
   );
 
-  const { capabilityLabel, unavailableMessage } = describeCharacterCapability(
+  const { capabilityLabel, isReady, unavailableMessage } = describeCharacterCapability(
     selectedAction.capability,
     sourceRequired,
     providerBlock,
@@ -1008,7 +1029,7 @@ function useCharacterLabRecipeSessionController({
 
   const handleReferenceFiles = async (files: File[]) => {
     if (!source) {
-      setCapabilityNotice('Add a source image before adding detail references.');
+      setCapabilityNotice(t('recipe.characterLab.addSourceFirst'));
       return;
     }
 
@@ -1028,13 +1049,13 @@ function useCharacterLabRecipeSessionController({
 
   const getBlockedNotice = (action: CharacterLabAction) => {
     if (action.capability === 'planned-video') {
-      return 'Motion generation is queued for a future video-capable provider.';
+      return t('recipe.characterLab.motionUnavailable');
     }
     if (action.capability !== 'ready') {
-      return 'Profile and Live Interview actions require structured analysis/live provider support.';
+      return t('recipe.characterLab.profileUnavailable');
     }
     if (CHARACTER_LAB_WORKFLOWS[action.mode].requiresSource && !source)
-      return SOURCE_REQUIRED_MESSAGE;
+      return sourceRequiredMessage();
     return providerBlock ?? '';
   };
 
@@ -1134,6 +1155,7 @@ function useCharacterLabRecipeSessionController({
     sourceLabel,
     selectedAccent,
     capabilityLabel,
+    isReady,
     subject,
     setSubject,
     primaryControls,
@@ -1182,9 +1204,10 @@ const CharacterLabRecipeSession: React.FC<
 };
 
 export const CharacterLabRecipe: React.FC<CharacterLabRecipeProps> = (props) => {
+  useT();
   const { isDraftReady, setGenerationConfig } = useGenerationDraft();
   const { activeWorkspaceId } = useWorkspaceState();
-  if (!isDraftReady) return <div role="status">Loading character draft…</div>;
+  if (!isDraftReady) return <div role="status">{t('recipe.characterLab.loadingDraft')}</div>;
   return (
     <CharacterLabRecipeSession
       key={`${activeWorkspaceId}:${props.recipeAliasId ?? 'character-lab'}`}
@@ -1242,7 +1265,7 @@ function CharacterActionCatalog({
 
   return (
     <RecipeOptionsPanel
-      title="Choose action"
+      title={t('recipe.characterLab.chooseAction')}
       open={actionBrowserOpen}
       onOpenChange={setActionBrowserOpen}
       triggerRef={actionToggleRef}
@@ -1287,16 +1310,20 @@ function CharacterActionCatalog({
               />
               <Input
                 name="character-lab-action-search"
-                aria-label="Search character actions"
+                aria-label={t('recipe.characterLab.searchActions')}
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder={`Search ${selectedModeActions.length} actions`}
+                placeholder={t('recipe.characterLab.searchPlaceholder', {
+                  count: selectedModeActions.length,
+                })}
                 className="h-9 w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] pl-9 pr-3 text-[12px] text-[color:var(--wb-ink)] outline-none placeholder:text-[color:var(--wb-dim)] transition-[border-color,background-color] duration-150 focus:border-[color:var(--wb-accent)] focus-visible:ring-2 focus-visible:ring-[color:var(--wb-accent-ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--wb-panel)]"
               />
             </div>
             <div className="shrink-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 py-1.5 text-right">
               <div className="text-[length:var(--wbp-label)] font-semibold tabular-nums text-[color:var(--wb-ink)]">
-                {selectedModeReadyActions.length} actions available
+                {t('recipe.characterLab.actionsAvailable', {
+                  count: selectedModeReadyActions.length,
+                })}
               </div>
             </div>
           </div>
@@ -1333,7 +1360,7 @@ function CharacterActionCatalog({
                       className="flex h-7 items-center gap-1 rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-segment-selected)] px-2 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-accent-ink)] transition-[background-color,border-color] duration-150 hover:bg-[color:var(--wb-segment-selected)] hover:text-[color:var(--wb-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--wb-accent-ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--wb-panel)]"
                     >
                       <CharacterLabIcon id="control:batch" size={16} />
-                      Batch
+                      {t('recipe.characterLab.batch')}
                     </Button>
                   )}
                 </div>
@@ -1353,7 +1380,7 @@ function CharacterActionCatalog({
 
           {filteredCategoryGroups.length === 0 && (
             <div className="rounded-[var(--wb-radius)] border border-dashed border-[color:var(--wb-line)] p-6 text-center text-[length:var(--wbp-label)] font-bold tracking-normal text-[color:var(--wb-dim)]">
-              No matching actions
+              {t('recipe.characterLab.noMatchingActions')}
             </div>
           )}
         </div>
@@ -1371,6 +1398,7 @@ function CharacterSubjectControls({
     | 'selectedAction'
     | 'sourceLabel'
     | 'capabilityLabel'
+    | 'isReady'
     | 'subject'
     | 'setSubject'
     | 'primaryControls'
@@ -1390,6 +1418,7 @@ function CharacterSubjectControls({
     selectedAction,
     sourceLabel,
     capabilityLabel,
+    isReady,
     subject,
     setSubject,
     primaryControls,
@@ -1422,7 +1451,7 @@ function CharacterSubjectControls({
             </div>
             <span
               role="status"
-              className={`shrink-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] px-2 py-0.5 text-[length:var(--wbp-label)] font-normal ${capabilityLabel === 'Ready' ? 'text-[color:var(--wb-success)]' : 'text-[color:var(--wb-warning)]'}`}
+              className={`shrink-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] px-2 py-0.5 text-[length:var(--wbp-label)] font-normal ${isReady ? 'text-[color:var(--wb-success)]' : 'text-[color:var(--wb-warning)]'}`}
             >
               {capabilityLabel}
             </span>
@@ -1435,18 +1464,21 @@ function CharacterSubjectControls({
           </p>
           {selectedAction.frames && (
             <p className="mb-3 text-xs font-semibold">
-              {selectedAction.frames} frames · {selectedAction.label}
+              {t('recipe.characterLab.framesForAction', {
+                count: selectedAction.frames,
+                action: selectedAction.label,
+              })}
             </p>
           )}
           <label className="flex flex-col gap-1.5">
             <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-              Character Brief
+              {t('recipe.characterLab.characterBrief')}
             </span>
             <Textarea
               name="character-lab-brief"
               value={subject}
               onChange={(event) => setSubject(event.target.value)}
-              placeholder="e.g. Brave elven ranger, scar over left eye..."
+              placeholder={t('recipe.characterLab.characterBriefPlaceholder')}
               className="h-20 resize-none rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-2.5 text-[12px] leading-relaxed text-[color:var(--wb-ink)] outline-none placeholder:text-[color:var(--wb-dim)] transition-[border-color,background-color] duration-150 focus:border-[color:var(--wb-accent)] focus-visible:ring-2 focus-visible:ring-[color:var(--wb-accent-ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--wb-panel)]"
             />
           </label>
@@ -1455,7 +1487,7 @@ function CharacterSubjectControls({
           {secondaryControls.length > 0 && (
             <details className="mt-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] p-2.5">
               <summary className="cursor-pointer text-xs font-semibold text-[color:var(--wb-muted)]">
-                More options
+                {t('recipe.characterLab.moreOptions')}
               </summary>
               <div className="mt-3 grid grid-cols-1 gap-2.5">
                 {secondaryControls.map(renderControl)}
@@ -1469,7 +1501,7 @@ function CharacterSubjectControls({
           )}
           <details className="mt-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-2.5">
             <summary className="cursor-pointer text-xs font-semibold text-[color:var(--wb-muted)]">
-              Compiled prompt
+              {t('recipe.characterLab.finalPrompt')}
             </summary>
             <p className="mt-2 max-h-48 overflow-y-auto whitespace-pre-wrap text-[length:var(--wbp-label)] leading-relaxed text-[color:var(--wb-muted)] custom-scrollbar">
               {selectedPrompt}
@@ -1486,12 +1518,12 @@ function CharacterSubjectControls({
               }}
               className="h-7 min-h-0 px-2 text-xs text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
             >
-              Reset view
+              {t('recipe.characterLab.resetView')}
             </Button>
             {aliasMode && (
               // react-doctor-disable-next-line react-doctor/anchor-target-exists -- useHashRouter resolves recipe-* hashes as app routes, not element IDs.
               <a className="self-center underline" href="#recipe-character-lab">
-                Open full Character Lab
+                {t('recipe.characterLab.openFull')}
               </a>
             )}
           </div>
@@ -1517,7 +1549,7 @@ function CharacterExecutionControls({
     config,
   } = model;
   const blockMessage =
-    unavailableMessage || (sourceRequired ? SOURCE_REQUIRED_MESSAGE : providerBlock);
+    unavailableMessage || (sourceRequired ? sourceRequiredMessage() : providerBlock);
   return (
     <RecipePrimaryAction execute={() => runAction(selectedAction)} disabled={Boolean(blockMessage)}>
       {blockMessage && (
@@ -1530,7 +1562,7 @@ function CharacterExecutionControls({
         resolveCharacterLabOutputBackground(selectedAction.id, config.outputBackground) ===
           'transparent' && (
           <p className="mb-2 break-words text-xs leading-relaxed text-[color:var(--wb-muted)]">
-            Exports a transparent PNG. Native transparency needs the ChatGPT provider.
+            {t('recipe.characterLab.transparentExport')}
           </p>
         )}
       <Button
@@ -1552,15 +1584,14 @@ function CharacterExecutionControls({
         <span className="min-w-0">
           <span className="block truncate text-[length:var(--wbp-label)] font-semibold tracking-normal">
             {unavailableMessage
-              ? 'Unavailable:'
+              ? t('recipe.characterLab.unavailableAction', { action: selectedAction.label })
               : sourceRequired
-                ? 'Needs source:'
+                ? t('recipe.characterLab.needsSourceAction', { action: selectedAction.label })
                 : providerBlock
-                  ? `${t('characterLab.notReady')}:`
+                  ? t('recipe.characterLab.notReadyAction', { action: selectedAction.label })
                   : isGenerating
-                    ? 'Queue'
-                    : 'Generate'}{' '}
-            {selectedAction.label}
+                    ? t('recipe.characterLab.queueAction', { action: selectedAction.label })
+                    : t('recipe.characterLab.generateAction', { action: selectedAction.label })}
           </span>
           <span className="mt-0.5 block truncate text-[length:var(--wbp-label)] font-bold tracking-normal text-current">
             {workflow.title}
@@ -1589,6 +1620,7 @@ const CharacterLabControlField = memo(function CharacterLabControlField({
   value: string;
   onChange: (patch: Partial<CharacterLabViewDraft>) => void;
 }) {
+  useT();
   if (control === 'backgroundColor')
     return (
       <fieldset
@@ -1599,7 +1631,7 @@ const CharacterLabControlField = memo(function CharacterLabControlField({
         }
       >
         <legend className="mb-1.5 text-xs font-semibold text-[color:var(--wb-muted)]">
-          Background Color
+          {t('recipe.characterLab.backgroundColor')}
         </legend>
         <div className="grid grid-cols-4 gap-1.5">
           {characterLabGlobalOptions.palettes.map((palette) => (
@@ -1607,7 +1639,9 @@ const CharacterLabControlField = memo(function CharacterLabControlField({
               variant="ghost"
               key={palette.name}
               type="button"
-              aria-label={`Background ${palette.name}`}
+              aria-label={t('recipe.characterLab.backgroundSwatch', {
+                name: recipeOptionLabel(palette.name),
+              })}
               aria-pressed={value === palette.backgroundColor}
               onClick={() => onChange({ backgroundColor: palette.backgroundColor })}
               className={`flex h-8 items-center justify-center rounded-[var(--wb-radius)] border bg-[color:var(--wb-well)] ${value === palette.backgroundColor ? 'border-[color:var(--wb-ink)]' : 'border-[color:var(--wb-line)]'}`}
@@ -1628,27 +1662,32 @@ const CharacterLabControlField = memo(function CharacterLabControlField({
     );
   const fields = {
     expression: {
-      label: 'Expression',
+      label: t('recipe.characterLab.expression'),
+      fieldName: 'expression',
       kind: 'expression' as const,
       options: ['', ...characterLabGlobalOptions.expressions],
     },
     labAspectRatio: {
-      label: 'Aspect Ratio',
+      label: t('recipe.characterLab.aspectRatio'),
+      fieldName: 'aspect-ratio',
       kind: 'ratio' as const,
       options: characterLabGlobalOptions.aspectRatios.flatMap((group) => group.ratios),
     },
     style: {
-      label: 'Artistic Style',
+      label: t('recipe.characterLab.artStyle'),
+      fieldName: 'artistic-style',
       kind: 'style' as const,
       options: characterLabGlobalOptions.styles,
     },
     clothing: {
-      label: 'Clothing',
+      label: t('recipe.characterLab.clothing'),
+      fieldName: 'clothing',
       kind: 'clothing' as const,
       options: characterLabGlobalOptions.clothing,
     },
     bodyType: {
-      label: 'Body Type',
+      label: t('recipe.characterLab.bodyType'),
+      fieldName: 'body-type',
       kind: 'body' as const,
       options: characterLabGlobalOptions.bodyTypes,
     },

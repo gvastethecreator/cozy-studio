@@ -144,16 +144,16 @@ it('hydrates timeline indices, retries failures, and keeps later history pages n
   expect((await screen.findByRole('alert')).textContent).toContain(
     'Could not load timeline frames.',
   );
-  expect(screen.queryByRole('button', { name: 'SEQ.0' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Frame 0' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
   // A refresh discards the in-flight detail; hydration must start again instead of stalling.
   fireEvent.click(screen.getByRole('button', { name: 'Refresh catalog' }));
   releaseStaleDetail();
-  await screen.findByRole('button', { name: 'SEQ.1' });
+  await screen.findByRole('button', { name: 'Frame 1' });
   // Frames from another sequence stay out of this strip.
   await waitFor(() => expect(screen.queryByText('Loading frames...')).toBeNull());
-  expect(screen.getAllByRole('button', { name: 'SEQ.1' })).toHaveLength(1);
-  fireEvent.click(screen.getByRole('button', { name: 'SEQ.1' }));
+  expect(screen.getAllByRole('button', { name: 'Frame 1' })).toHaveLength(1);
+  fireEvent.click(screen.getByRole('button', { name: 'Frame 1' }));
   expect(screen.getByText('Frame: 1')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Replace keyframe' })).toBeDefined();
   // Summaries from a refresh must not drop the known index of the selected frame.
@@ -162,7 +162,7 @@ it('hydrates timeline indices, retries failures, and keeps later history pages n
   await waitFor(() => expect(screen.queryByText('Loading frames...')).toBeNull());
   expect(screen.getByText('Frame: 1')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Load more frames' }));
-  await screen.findByRole('button', { name: 'SEQ.2' });
+  await screen.findByRole('button', { name: 'Frame 2' });
   // Frame 2 already exists, so the next frame after frame 1 goes to the end of the sequence.
   // The params effect runs after the strip renders, so wait for it to settle.
   await waitFor(() =>
@@ -170,7 +170,7 @@ it('hydrates timeline indices, retries failures, and keeps later history pages n
       expect.objectContaining({ nextIndex: 3, sequenceId: 'origin', sourceFrameId: 'frame-1' }),
     ),
   );
-  fireEvent.click(await screen.findByRole('button', { name: 'SEQ.2' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Frame 2' }));
   expect(screen.getByText('Frame: 2')).toBeTruthy();
   expect(onAttachments).toHaveBeenLastCalledWith([
     expect.objectContaining({
@@ -184,7 +184,7 @@ it('hydrates timeline indices, retries failures, and keeps later history pages n
   expect(screen.getByText('Frame: 2')).toBeTruthy();
   fireEvent.keyDown(window, { key: 'ArrowLeft' });
   expect(screen.getByText('Frame: 1')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'ORIGIN' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Start' }));
   expect(screen.getByText('Frame: 0')).toBeTruthy();
   expect(onAttachments).toHaveBeenLastCalledWith([
     expect.objectContaining({ id: 'origin', dataUrl: 'blob:origin', isProcessing: true }),

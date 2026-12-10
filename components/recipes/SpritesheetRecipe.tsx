@@ -21,6 +21,8 @@ import { useRecipeContextRegistration } from '../../hooks/useRecipeContextRegist
 import { RecipeLayout } from './RecipeLayout';
 import { ControlDropdown, MinimalColorPicker } from './RecipeUI';
 import { getRecipeParameterOptions } from '../../lib/recipeModules';
+import { useT } from '../../lib/i18n';
+import { recipeOptionLabel } from '../../lib/recipeOptionLabels';
 import { getRecipeModuleUiModel, getRecipeStringDefault } from './recipeModuleUi';
 
 interface SpritesheetRecipeProps {
@@ -109,11 +111,12 @@ function SpritesheetSidebar({
   onSetEditingCell,
   onSetHoveredCell,
 }: SpritesheetSidebarProps) {
+  const { t } = useT();
   return (
     <>
       <div
         inert={!isOpen}
-        aria-label="Cell editor"
+        aria-label={t('recipe.spritesheet.cellEditor')}
         className={`
               fixed inset-x-3 z-50 flex max-h-[42vh] flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)]/95 shadow-2xl backdrop-blur-xl transition-[color,background-color,border-color,opacity,box-shadow,transform,filter] duration-500 ease-out-expo sm:relative sm:inset-auto sm:z-auto sm:max-h-none sm:flex-shrink-0 sm:bg-[color:var(--wb-well)] sm:rounded-[var(--wb-radius)]
               ${isOpen ? 'translate-y-0 opacity-100 sm:w-72' : 'pointer-events-none translate-y-4 opacity-0 sm:w-0 sm:border-0'}
@@ -123,12 +126,12 @@ function SpritesheetSidebar({
         <div className="h-14 border-b border-[color:var(--wb-line)] flex items-center px-5 gap-2 bg-[color:color-mix(in_srgb,var(--wb-ink)_2%,transparent)]">
           <Hash width={14} height={14} className="text-[color:var(--wb-accent-ink)]" />
           <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-ink)] tracking-normal">
-            Edit Cells
+            {t('recipe.spritesheet.editCells')}
           </span>
           <Button
             variant="ghost"
             type="button"
-            aria-label="Close cell editor"
+            aria-label={t('recipe.spritesheet.closeCellEditor')}
             onClick={onClose}
             className="ml-auto text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
           >
@@ -151,11 +154,11 @@ function SpritesheetSidebar({
                 <span
                   className={`text-[length:var(--wbp-label)] font-semibold tracking-normal ${hoveredCell === i || editingCell === i ? 'text-[color:var(--wb-success)]' : 'text-[color:var(--wb-dim)]'}`}
                 >
-                  Cell {i + 1}
+                  {t('recipe.spritesheet.cell', { number: i + 1 })}
                 </span>
               </div>
               <div className="text-[length:var(--wbp-label)] text-[color:var(--wb-muted)] truncate h-4">
-                {cellPrompts[i] || 'No prompt'}
+                {cellPrompts[i] || t('recipe.spritesheet.noPrompt')}
               </div>
             </Button>
           ))}
@@ -168,7 +171,7 @@ function SpritesheetSidebar({
           type="button"
           onClick={onOpen}
           style={{ bottom: 'calc(var(--studio-mobile-dock-height) + 0.75rem)' }}
-          aria-label="Open cell editor"
+          aria-label={t('recipe.spritesheet.openCellEditor')}
           className="fixed right-3 z-50 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-3 text-[color:var(--wb-muted)] shadow-lg transition-[color,background-color,border-color,opacity,box-shadow,transform] hover:bg-[color:var(--wb-bar)] hover:text-[color:var(--wb-ink)] sm:absolute sm:right-0 sm:top-1/2 sm:-translate-y-1/2 sm:rounded-l-xl sm:p-2"
         >
           <ChevronLeft width={16} height={16} />
@@ -184,6 +187,7 @@ function useSpritesheetRecipeController({
   onGenerate,
   isGenerating = false,
 }: SpritesheetRecipeProps) {
+  const { t, language } = useT();
   const [params, setParams] = useState(
     () =>
       ({
@@ -259,7 +263,7 @@ function useSpritesheetRecipeController({
               }
               className="min-w-0 px-2 py-2"
             >
-              From prompt
+              {t('recipe.spritesheet.fromPrompt')}
             </Button>
             <Button
               variant="secondary"
@@ -269,7 +273,7 @@ function useSpritesheetRecipeController({
               }
               className="min-w-0 px-2 py-2"
             >
-              Use source
+              {t('recipe.spritesheet.useSource')}
             </Button>
           </div>
           <label className="flex min-w-0 items-center gap-2 text-xs text-[color:var(--wb-muted)]">
@@ -277,25 +281,25 @@ function useSpritesheetRecipeController({
               checked={showGuides}
               onCheckedChange={(nextChecked) => setShowGuides(nextChecked)}
             />
-            <span className="min-w-0 leading-snug">Show guides (editor only)</span>
+            <span className="min-w-0 leading-snug">{t('recipe.spritesheet.showGuides')}</span>
           </label>
         </div>
         <ControlDropdown
-          title="Perspective"
+          title={t('recipe.spritesheet.view')}
           icon={<Eye width={14} height={14} />}
           label={params.view}
           options={CONTROL_OPTIONS.view}
           onSelect={(v) => setParams((p) => ({ ...p, view: v }))}
         />
         <ControlDropdown
-          title="Render Style"
+          title={t('recipe.spritesheet.style')}
           icon={<Palette width={14} height={14} />}
           label={params.style}
           options={CONTROL_OPTIONS.style}
           onSelect={(v) => setParams((p) => ({ ...p, style: v }))}
         />
         <ControlDropdown
-          title="Layout"
+          title={t('recipe.spritesheet.layout')}
           icon={<Grid3X3 width={14} height={14} />}
           label={params.grid}
           options={CONTROL_OPTIONS.grid}
@@ -310,15 +314,15 @@ function useSpritesheetRecipeController({
           }}
         />
         <details className="recipe-advanced">
-          <summary>Advanced appearance</summary>
+          <summary>{t('recipe.spritesheet.advanced')}</summary>
           <div className="recipe-advanced-grid">
             <fieldset
-              aria-label="Background"
+              aria-label={t('recipe.spritesheet.background')}
               disabled={config.outputBackground === 'transparent'}
               className="contents disabled:opacity-50"
             >
               <ControlDropdown
-                title="Background"
+                title={t('recipe.spritesheet.background')}
                 icon={<PaintBucket width={14} height={14} />}
                 label={params.background}
                 options={CONTROL_OPTIONS.background}
@@ -326,20 +330,20 @@ function useSpritesheetRecipeController({
               />
               {params.background.includes('Green') ? (
                 <p className="px-1 text-xs text-[color:var(--wb-muted)]">
-                  Chroma green is a key color for a later import, not transparent pixels.
+                  {t('recipe.spritesheet.chromaHint')}
                 </p>
               ) : null}
               {params.background === 'Custom' && (
                 <div className="flex flex-col gap-1.5">
                   <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-muted)] tracking-normal pl-1">
-                    Hex
+                    {t('recipe.spritesheet.hex')}
                   </span>
                   <MinimalColorPicker color={customColor} onChange={setCustomColor} />
                 </div>
               )}
             </fieldset>
             <ControlDropdown
-              title="Separation"
+              title={t('recipe.spritesheet.dividers')}
               icon={<SeparatorHorizontal width={14} height={14} />}
               label={params.dividers}
               options={CONTROL_OPTIONS.dividers}
@@ -349,7 +353,7 @@ function useSpritesheetRecipeController({
         </details>
       </>
     ),
-    [params, customColor, showGuides, config.outputBackground],
+    [params, customColor, showGuides, config.outputBackground, t, language],
   );
 
   const hasDividers = params.dividers !== 'No Dividers';
@@ -412,10 +416,11 @@ function SpritesheetRecipeView({ model }: { model: SpritesheetRecipeViewModel })
     setEditingCell,
     config,
   } = model;
+  const { t } = useT();
 
   return (
     <RecipeLayout
-      editorLabel="Sheet design"
+      editorLabel={t('recipe.spritesheet.sheetDesign')}
       isGenerating={!!isGenerating}
       bottomDock={BottomDock}
       className="flex min-h-0 flex-col"
@@ -452,7 +457,7 @@ function SpritesheetRecipeView({ model }: { model: SpritesheetRecipeViewModel })
                       value={cellPrompts[i] || ''}
                       onChange={(e) => setCellPrompts((prev) => ({ ...prev, [i]: e.target.value }))}
                       onBlur={() => setEditingCell(null)}
-                      aria-label={`Cell ${i + 1} prompt`}
+                      aria-label={t('recipe.spritesheet.cellPrompt', { number: i + 1 })}
                       onKeyDown={(e) => {
                         if (
                           e.key === 'Escape' ||
@@ -463,7 +468,7 @@ function SpritesheetRecipeView({ model }: { model: SpritesheetRecipeViewModel })
                           setEditingCell(null);
                         }
                       }}
-                      placeholder={`Cell ${i + 1}`}
+                      placeholder={t('recipe.spritesheet.cell', { number: i + 1 })}
                       className="size-full bg-transparent text-[length:var(--wbp-label)] font-bold text-[color:var(--wb-ink)] resize-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--wb-accent-ink)] placeholder:text-[color:var(--wb-dim)] leading-tight"
                     />
                   </div>
@@ -481,7 +486,7 @@ function SpritesheetRecipeView({ model }: { model: SpritesheetRecipeViewModel })
                       e.stopPropagation();
                       setEditingCell(i);
                     }}
-                    aria-label={`Edit cell ${i + 1} prompt`}
+                    aria-label={t('recipe.spritesheet.editCellPrompt', { number: i + 1 })}
                     className="absolute inset-0 flex cursor-text appearance-none flex-col items-center justify-center border-none bg-transparent p-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--wb-accent)]"
                   >
                     <span
@@ -511,10 +516,14 @@ function SpritesheetRecipeView({ model }: { model: SpritesheetRecipeViewModel })
             <ScanLine width={16} height={16} className="text-[color:var(--wb-success)]" />
             <div className="flex flex-col">
               <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-ink)] tracking-normal">
-                {config.aspectRatio} Canvas
+                {t('recipe.spritesheet.canvas', { ratio: config.aspectRatio })}
               </span>
               <span className="text-[length:var(--wbp-label)] font-bold text-[color:var(--wb-muted)]">
-                {gridCols}x{gridRows} Grid • {params.dividers}
+                {t('recipe.spritesheet.gridSummary', {
+                  cols: gridCols,
+                  rows: gridRows,
+                  dividers: recipeOptionLabel(params.dividers),
+                })}
               </span>
             </div>
           </div>

@@ -39,7 +39,11 @@ import {
   isSpriteAtlasIdleRow,
   SPRITE_ATLAS_ASSET_KINDS,
   type SpriteAtlasAssetKind,
+  type SpriteAtlasExtractionMode,
+  type SpriteAtlasFrameSemantics,
+  type SpriteAtlasPresetId,
   type SpriteAtlasPresetSummary,
+  type SpriteAtlasWorkflowLane,
   type SpriteAtlasRowState,
   type SpriteAtlasRowStatus,
   type SpriteAtlasRun,
@@ -64,7 +68,7 @@ import {
   runSpriteAtlasQa,
 } from '../../services/studio-api/spriteAtlas';
 import { createStudioEventStream } from '../../services/studioEventSource';
-import { formatDateTime } from '../../lib/i18n';
+import { formatDateTime, t, useT, type TranslationKey } from '../../lib/i18n';
 
 interface SpriteAtlasRecipeProps {
   images?: GeneratedImageWithConfig[];
@@ -87,23 +91,164 @@ interface SpriteAtlasRecipeProps {
   isGenerating: boolean;
 }
 
-const STAGE_LABELS: Record<SpriteAtlasRun['status'], string> = {
-  draft: 'Draft',
-  prepared: 'Prepared',
-  waiting_for_rows: 'Waiting',
-  ready_to_extract: 'Ready',
-  composed: 'Composed',
-  qa_passed: 'Technical pass',
-  blocked: 'Blocked',
+const STAGE_LABEL_KEYS: Record<SpriteAtlasRun['status'], TranslationKey> = {
+  draft: 'recipe.atlas.stage.draft',
+  prepared: 'recipe.atlas.stage.prepared',
+  waiting_for_rows: 'recipe.atlas.stage.waiting',
+  ready_to_extract: 'recipe.atlas.stage.ready',
+  composed: 'recipe.atlas.stage.composed',
+  qa_passed: 'recipe.atlas.stage.qaPassed',
+  blocked: 'recipe.atlas.stage.blocked',
 };
 
-const ROW_STATUS_LABELS: Record<SpriteAtlasRowStatus, string> = {
-  planned: 'Planned',
-  generating: 'Queued',
-  raw_imported: 'Imported',
-  blocked: 'Blocked',
-  extracted: 'Extracted',
+const ROW_STATUS_LABEL_KEYS: Record<SpriteAtlasRowStatus, TranslationKey> = {
+  planned: 'recipe.atlas.row.planned',
+  generating: 'recipe.atlas.row.queued',
+  raw_imported: 'recipe.atlas.row.imported',
+  blocked: 'recipe.atlas.row.blocked',
+  extracted: 'recipe.atlas.row.extracted',
 };
+
+const ASSET_KIND_LABEL_KEYS: Record<SpriteAtlasAssetKind, TranslationKey> = {
+  sprite: 'recipe.atlas.kind.sprite',
+  tileset: 'recipe.atlas.kind.tileset',
+  texture: 'recipe.atlas.kind.texture',
+  asset: 'recipe.atlas.kind.asset',
+  custom: 'recipe.atlas.kind.custom',
+};
+
+const EXTRACTION_MODE_LABEL_KEYS: Record<SpriteAtlasExtractionMode, TranslationKey> = {
+  components: 'recipe.atlas.extraction.components',
+  slots: 'recipe.atlas.extraction.slots',
+};
+
+const WORKFLOW_LANE_LABEL_KEYS: Record<SpriteAtlasWorkflowLane, TranslationKey> = {
+  'static-items': 'recipe.atlas.lane.staticItems',
+  'true-grid': 'recipe.atlas.lane.trueGrid',
+  animation: 'recipe.atlas.lane.animation',
+  tileset: 'recipe.atlas.lane.tileset',
+};
+
+const FRAME_SEMANTICS_LABEL_KEYS: Record<SpriteAtlasFrameSemantics, TranslationKey> = {
+  items: 'recipe.atlas.frames.items',
+  variants: 'recipe.atlas.frames.variants',
+  temporal: 'recipe.atlas.frames.temporal',
+  tiles: 'recipe.atlas.frames.tiles',
+};
+
+const STYLE_PRESET_LABEL_KEYS: Record<string, TranslationKey> = {
+  'pixel-art': 'recipe.atlas.style.pixelArt',
+  illustration: 'recipe.atlas.style.illustration',
+  painterly: 'recipe.atlas.style.painterly',
+  realistic: 'recipe.atlas.style.realistic',
+  anime: 'recipe.atlas.style.anime',
+  vector: 'recipe.atlas.style.vector',
+  custom: 'recipe.atlas.style.custom',
+};
+
+const STYLE_PRESETS = Object.keys(STYLE_PRESET_LABEL_KEYS);
+
+const PRESET_TEXT_KEYS: Record<
+  SpriteAtlasPresetId,
+  { name: TranslationKey; description: TranslationKey }
+> = {
+  'codex-pet': {
+    name: 'recipe.atlas.preset.codexPet',
+    description: 'recipe.atlas.preset.codexPetDescription',
+  },
+  'platformer-character': {
+    name: 'recipe.atlas.preset.platformerCharacter',
+    description: 'recipe.atlas.preset.platformerCharacterDescription',
+  },
+  'topdown-character': {
+    name: 'recipe.atlas.preset.topdownCharacter',
+    description: 'recipe.atlas.preset.topdownCharacterDescription',
+  },
+  'isometric-character': {
+    name: 'recipe.atlas.preset.isometricCharacter',
+    description: 'recipe.atlas.preset.isometricCharacterDescription',
+  },
+  'combat-character': {
+    name: 'recipe.atlas.preset.combatCharacter',
+    description: 'recipe.atlas.preset.combatCharacterDescription',
+  },
+  'fighting-game-character': {
+    name: 'recipe.atlas.preset.fightingGameCharacter',
+    description: 'recipe.atlas.preset.fightingGameCharacterDescription',
+  },
+  'rpg-monster': {
+    name: 'recipe.atlas.preset.rpgMonster',
+    description: 'recipe.atlas.preset.rpgMonsterDescription',
+  },
+  'ui-avatar': {
+    name: 'recipe.atlas.preset.uiAvatar',
+    description: 'recipe.atlas.preset.uiAvatarDescription',
+  },
+  'tileset-topdown': {
+    name: 'recipe.atlas.preset.tilesetTopdown',
+    description: 'recipe.atlas.preset.tilesetTopdownDescription',
+  },
+  'tileset-platformer': {
+    name: 'recipe.atlas.preset.tilesetPlatformer',
+    description: 'recipe.atlas.preset.tilesetPlatformerDescription',
+  },
+  'texture-pack': {
+    name: 'recipe.atlas.preset.texturePack',
+    description: 'recipe.atlas.preset.texturePackDescription',
+  },
+  'asset-pack': {
+    name: 'recipe.atlas.preset.assetPack',
+    description: 'recipe.atlas.preset.assetPackDescription',
+  },
+  'custom-asset-atlas': {
+    name: 'recipe.atlas.preset.customAssetAtlas',
+    description: 'recipe.atlas.preset.customAssetAtlasDescription',
+  },
+  'custom-atlas': {
+    name: 'recipe.atlas.preset.customAtlas',
+    description: 'recipe.atlas.preset.customAtlasDescription',
+  },
+};
+
+const STAGE_MATTES = ['checker', 'black', 'gray', 'white'] as const;
+type StageMatte = (typeof STAGE_MATTES)[number];
+
+const STAGE_MATTE_LABEL_KEYS: Record<StageMatte, TranslationKey> = {
+  checker: 'recipe.atlas.matte.checker',
+  black: 'recipe.atlas.matte.black',
+  gray: 'recipe.atlas.matte.gray',
+  white: 'recipe.atlas.matte.white',
+};
+
+const INSPECTOR_TAB_LABEL_KEYS: Record<'guide' | 'prompt' | 'artifacts', TranslationKey> = {
+  guide: 'recipe.atlas.tab.guide',
+  prompt: 'recipe.atlas.tab.prompt',
+  artifacts: 'recipe.atlas.tab.artifacts',
+};
+
+const QA_MODE_LABEL_KEYS: Record<'fixture_smoke' | 'generated_art', TranslationKey> = {
+  fixture_smoke: 'recipe.atlas.qaMode.fixture',
+  generated_art: 'recipe.atlas.qaMode.generated',
+};
+
+/** Display labels for contract values; an unknown value shows as it is. */
+function labelFrom(keys: Record<string, TranslationKey>, value: string) {
+  return Object.hasOwn(keys, value) ? t(keys[value]) : value;
+}
+
+/** Presets come from the server; a preset this build does not know keeps its own text. */
+function presetText(preset: SpriteAtlasPresetSummary) {
+  const keys = Object.hasOwn(PRESET_TEXT_KEYS, preset.id) ? PRESET_TEXT_KEYS[preset.id] : null;
+  return keys
+    ? { name: t(keys.name), description: t(keys.description) }
+    : { name: preset.label, description: preset.description };
+}
+
+function presetNameById(presetId: string) {
+  return Object.hasOwn(PRESET_TEXT_KEYS, presetId)
+    ? t(PRESET_TEXT_KEYS[presetId as SpriteAtlasPresetId].name)
+    : presetId;
+}
 
 const ROW_STATUS_FILTERS = [
   'all',
@@ -197,7 +342,7 @@ function formatSourceImageLabel(image: GeneratedImageWithConfig) {
   const rowId = image.config.recipeParams?.rowId;
   const date = new Date(image.createdAt);
   const when = Number.isNaN(date.getTime()) ? '' : ` · ${formatDateTime(date, UPDATED_AT_FORMAT)}`;
-  return `${typeof rowId === 'string' && rowId ? rowId : 'Library image'}${when}`;
+  return `${typeof rowId === 'string' && rowId ? rowId : t('recipe.atlas.libraryImage')}${when}`;
 }
 
 function buildPipeline(run: SpriteAtlasRun | null) {
@@ -211,14 +356,14 @@ function buildPipeline(run: SpriteAtlasRun | null) {
   return [
     {
       id: 'prepare',
-      label: 'Prepare',
-      detail: run ? `${total} rows` : 'No run',
+      label: t('recipe.atlas.step.prepare'),
+      detail: run ? t('recipe.atlas.rowCount', { count: total }) : t('recipe.atlas.noRun'),
       state: run ? 'complete' : 'idle',
     },
     {
       id: 'handoff',
-      label: 'Queue',
-      detail: `${jobs}/${total || 0} queued`,
+      label: t('recipe.atlas.step.queue'),
+      detail: t('recipe.atlas.step.queuedDetail', { done: jobs, total: total || 0 }),
       state: !run
         ? 'idle'
         : jobs === total && total > 0
@@ -229,8 +374,8 @@ function buildPipeline(run: SpriteAtlasRun | null) {
     },
     {
       id: 'import',
-      label: 'Import',
-      detail: `${imported}/${total || 0} rows`,
+      label: t('recipe.atlas.step.import'),
+      detail: t('recipe.atlas.step.importedDetail', { done: imported, total: total || 0 }),
       state:
         !run || total === 0
           ? 'idle'
@@ -242,13 +387,13 @@ function buildPipeline(run: SpriteAtlasRun | null) {
     },
     {
       id: 'compose',
-      label: 'Compose',
+      label: t('recipe.atlas.step.compose'),
       detail:
         run?.qa?.mode === 'fixture_smoke'
-          ? 'Fixture artifact'
+          ? t('recipe.atlas.step.testArt')
           : run?.status === 'composed' || run?.status === 'qa_passed'
             ? 'atlas.png'
-            : 'pending',
+            : t('recipe.atlas.step.pending'),
       state:
         (run?.status === 'composed' || run?.status === 'qa_passed') &&
         run?.qa?.mode !== 'fixture_smoke' &&
@@ -261,9 +406,13 @@ function buildPipeline(run: SpriteAtlasRun | null) {
     },
     {
       id: 'qa',
-      label: 'Technical check',
+      label: t('recipe.atlas.technicalCheck'),
       detail:
-        run?.qa?.mode === 'fixture_smoke' ? 'Fixture only' : run?.qa?.ok ? 'Pass' : 'not passed',
+        run?.qa?.mode === 'fixture_smoke'
+          ? t('recipe.atlas.step.testOnly')
+          : run?.qa?.ok
+            ? t('recipe.atlas.step.passed')
+            : t('recipe.atlas.step.notPassed'),
       state:
         run?.status === 'blocked'
           ? 'blocked'
@@ -273,8 +422,11 @@ function buildPipeline(run: SpriteAtlasRun | null) {
     },
     {
       id: 'visual',
-      label: 'Visual check',
-      detail: run?.visualReview?.status === 'accepted' ? 'Accepted' : 'Pending',
+      label: t('recipe.atlas.step.visualCheck'),
+      detail:
+        run?.visualReview?.status === 'accepted'
+          ? t('recipe.atlas.step.accepted')
+          : t('recipe.atlas.step.pending'),
       state: run?.visualReview?.status === 'accepted' ? 'complete' : 'idle',
     },
   ] as const;
@@ -324,9 +476,9 @@ function getPrepareRequirement(
   const hasPrepareInput = Boolean(config.prompt?.trim()) || config.attachments.length > 0;
   const prepareRequirement =
     contract.rows.length === 0
-      ? 'This preset has no rows. Choose a preset with rows to prepare a run.'
+      ? t('recipe.atlas.requirement.noRows')
       : !hasPrepareInput
-        ? 'Add a prompt or a reference image to prepare a run.'
+        ? t('recipe.atlas.requirement.noInput')
         : null;
   return prepareRequirement;
 }
@@ -340,6 +492,7 @@ function useSpriteAtlasRecipeController({
   activeProviderId = null,
   isGenerating,
 }: SpriteAtlasRecipeProps) {
+  const { t, language } = useT();
   const [presets, setPresets] = React.useState<SpriteAtlasPresetSummary[]>([]);
   const [runs, setRuns] = React.useState<SpriteAtlasRun[]>([]);
   const [activeRun, setActiveRun] = React.useState<SpriteAtlasRun | null>(null);
@@ -381,7 +534,8 @@ function useSpriteAtlasRecipeController({
     selectedRowKey,
   );
   const rowCounts = React.useMemo(() => getRowCounts(activeRun?.rows ?? []), [activeRun]);
-  const pipeline = React.useMemo(() => buildPipeline(activeRun), [activeRun]);
+  // The step labels are translated, so a language change rebuilds them.
+  const pipeline = React.useMemo(() => buildPipeline(activeRun), [activeRun, language]);
   const currentPreset = presets.find((preset) => preset.id === contract.presetId);
   const busy = isBusy || isGenerating;
   const canQueue = Boolean(
@@ -538,8 +692,8 @@ function useSpriteAtlasRecipeController({
   useWorkflowPrompt({
     value: config.prompt ?? '',
     onChange: (value) => updateConfig('prompt', value),
-    label: 'Atlas prompt',
-    placeholder: 'Describe the character, appearance, and actions for this atlas…',
+    label: t('recipe.atlas.promptLabel'),
+    placeholder: t('recipe.atlas.promptPlaceholder'),
   });
   const prepareRequirement = getPrepareRequirement(contract, config);
 
@@ -555,7 +709,7 @@ function useSpriteAtlasRecipeController({
           backgroundRemoval: contract.backgroundRemoval,
           transparent: contract.transparent,
         }),
-      'Run prepared.',
+      t('recipe.atlas.message.runPrepared'),
     );
   };
 
@@ -572,11 +726,11 @@ function useSpriteAtlasRecipeController({
       return;
     }
     if (!activeProviderId) {
-      setError('Choose a provider before queueing this row.');
+      setError(t('recipe.atlas.error.chooseProvider'));
       return;
     }
     if (!selectedPrompt || promptError) {
-      setError(`The ${selectedRow.id} prompt is not loaded.`);
+      setError(t('recipe.atlas.error.promptNotLoaded', { row: selectedRow.id }));
       return;
     }
     const rowId = selectedRow.id;
@@ -588,9 +742,7 @@ function useSpriteAtlasRecipeController({
       const anchorImageId = activeRun.rows.find((row) => row.id === anchor.rowId)?.catalogImageId;
       const anchorImage = images.find((image) => image.id === anchorImageId);
       if (!anchorImage) {
-        setError(
-          `The ${anchor.rowId} anchor image is not in this workspace. Import ${anchor.rowId} again before queueing ${rowId}.`,
-        );
+        setError(t('recipe.atlas.error.anchorMissing', { anchor: anchor.rowId, row: rowId }));
         return;
       }
       anchorAttachment = {
@@ -618,12 +770,16 @@ function useSpriteAtlasRecipeController({
         useCurrentAttachments: !anchorAttachment,
         onJobCreated: (job) => {
           if (job.providerId && activeProviderId && job.providerId !== activeProviderId) {
-            setError(`Queued with ${job.providerId}.`);
+            setError(t('recipe.atlas.error.queuedWithOther', { provider: job.providerId }));
           }
           setMessage(
-            job.providerId === 'codex'
-              ? `${rowId} queued with Codex.`
-              : `${rowId} queued with ${job.providerId ?? 'the selected provider'}.`,
+            t('recipe.atlas.message.rowQueued', {
+              row: rowId,
+              provider:
+                job.providerId === 'codex'
+                  ? 'Codex'
+                  : (job.providerId ?? t('recipe.atlas.selectedProvider')),
+            }),
           );
           // The backend recorded the job on the row before it answered.
           void refetchRun(runId);
@@ -640,6 +796,7 @@ function useSpriteAtlasRecipeController({
     refetchRun,
     selectedPrompt,
     selectedRow,
+    t,
   ]);
 
   const handleImportRow = () => {
@@ -650,14 +807,17 @@ function useSpriteAtlasRecipeController({
           rowId: selectedRow.id,
           catalogImageId: rowCatalogImageId,
         }),
-      'Row imported.',
+      t('recipe.atlas.message.rowImported'),
     );
   };
 
   const handleSyncRun = React.useCallback(() => {
     if (!activeRun) return;
-    void runAction(() => reconcileSpriteAtlasRun(activeRun.id), 'Rows synced with their jobs.');
-  }, [activeRun, runAction]);
+    void runAction(
+      () => reconcileSpriteAtlasRun(activeRun.id),
+      t('recipe.atlas.message.rowsSynced'),
+    );
+  }, [activeRun, runAction, t]);
 
   const handleBlockRow = () => {
     if (!activeRun || !selectedRow) return;
@@ -672,7 +832,7 @@ function useSpriteAtlasRecipeController({
             suggestion: 'Reconnect Codex/imagegen or import a real generated row strip.',
           },
         }),
-      'Blocked sidecar written.',
+      t('recipe.atlas.message.rowBlocked'),
     );
   };
 
@@ -680,19 +840,19 @@ function useSpriteAtlasRecipeController({
     if (!activeRun) return;
     void runAction(
       () => composeSpriteAtlasFixture(activeRun.id),
-      'Fixture atlas written to the run fixture folder. The run status did not change.',
+      t('recipe.atlas.message.testAtlasWritten'),
     );
-  }, [activeRun, runAction]);
+  }, [activeRun, runAction, t]);
 
   const handleCompose = React.useCallback(() => {
     if (!activeRun) return;
-    void runAction(() => composeSpriteAtlas(activeRun.id), 'Production atlas composed.');
-  }, [activeRun, runAction]);
+    void runAction(() => composeSpriteAtlas(activeRun.id), t('recipe.atlas.message.atlasComposed'));
+  }, [activeRun, runAction, t]);
 
   const handleRunQa = React.useCallback(() => {
     if (!activeRun) return;
-    void runAction(() => runSpriteAtlasQa(activeRun.id), 'QA report written.');
-  }, [activeRun, runAction]);
+    void runAction(() => runSpriteAtlasQa(activeRun.id), t('recipe.atlas.message.checkWritten'));
+  }, [activeRun, runAction, t]);
 
   const selectPreset = (preset: SpriteAtlasPresetSummary) => {
     updateConfig('recipeId', 'sprite-atlas');
@@ -811,6 +971,7 @@ function SpriteAtlasRecipeView({
   runs,
   setActiveRun,
 }: SpriteAtlasRecipeViewModel) {
+  const { t } = useT();
   return (
     <div className="studio-surface flex h-full min-h-0 min-w-0 flex-col bg-[color:var(--wb-panel)] text-[color:var(--wb-ink)]">
       <div className="recipe-run-stage">
@@ -886,7 +1047,7 @@ function SpriteAtlasRecipeView({
           <aside className="min-h-0 min-w-0 overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] xl:col-start-1 xl:row-start-2">
             <div className="flex items-center justify-between gap-2 border-b border-[color:var(--wb-line)] p-3">
               <div className="text-xs font-semibold tracking-normal text-[color:var(--wb-muted)]">
-                Recent Runs
+                {t('recipe.atlas.recentRuns')}
               </div>
               <span className="font-mono text-[length:var(--wbp-label)] text-[color:var(--wb-dim)]">
                 {runs.length}
@@ -920,11 +1081,11 @@ function SpriteAtlasRecipeView({
                             run.status,
                           )}`}
                         >
-                          {STAGE_LABELS[run.status]}
+                          {t(STAGE_LABEL_KEYS[run.status])}
                         </span>
                       </div>
                       <div className="mt-1 flex items-center justify-between gap-2 text-[length:var(--wbp-label)] text-[color:var(--wb-dim)]">
-                        <span>{run.contract.presetId}</span>
+                        <span>{presetNameById(run.contract.presetId)}</span>
                         <span>{formatUpdatedAt(run.updatedAt)}</span>
                       </div>
                     </Button>
@@ -932,7 +1093,7 @@ function SpriteAtlasRecipeView({
                 </div>
               ) : (
                 <div className="py-5 text-center text-xs text-[color:var(--wb-dim)]">
-                  No runs yet
+                  {t('recipe.atlas.noRunsYet')}
                 </div>
               )}
             </div>
@@ -968,9 +1129,10 @@ const SelectField: React.FC<{
   label: string;
   value: string;
   options: string[];
+  getLabel: (value: string) => string;
   onChange: (value: string) => void;
   className?: string;
-}> = ({ label, value, options, onChange, className = '' }) => {
+}> = ({ label, value, options, getLabel, onChange, className = '' }) => {
   const labelId = React.useId();
 
   return (
@@ -984,7 +1146,7 @@ const SelectField: React.FC<{
         onValueChange={(next: string | null) => {
           if (next !== null) onChange(next);
         }}
-        items={options.map((option) => ({ value: option, label: option }))}
+        items={options.map((option) => ({ value: option, label: getLabel(option) }))}
       >
         <SelectTrigger aria-labelledby={labelId} className="w-full min-h-10">
           <SelectValue />
@@ -992,7 +1154,7 @@ const SelectField: React.FC<{
         <SelectContent align="start" className="max-h-64 min-w-40">
           {options.map((option) => (
             <SelectItem key={option} value={option}>
-              {option}
+              {getLabel(option)}
             </SelectItem>
           ))}
         </SelectContent>
@@ -1140,8 +1302,9 @@ function AtlasRowDetails({
   | 'promptError'
   | 'selectedPrompt'
 >) {
+  const { t } = useT();
   return (
-    <RecipeOptionsPanel title="Row details">
+    <RecipeOptionsPanel title={t('recipe.atlas.rowDetails')}>
       <aside className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] shadow-2xl xl:row-span-2">
         {activeRun && selectedRow ? (
           <>
@@ -1149,7 +1312,7 @@ function AtlasRowDetails({
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-                    Row Inspector
+                    {t('recipe.atlas.rowInspector')}
                   </div>
                   <h3 className="mt-1 truncate text-base font-semibold text-[color:var(--wb-ink)]">
                     {selectedRow.id}
@@ -1160,7 +1323,7 @@ function AtlasRowDetails({
                     selectedRow,
                   )}`}
                 >
-                  {ROW_STATUS_LABELS[selectedRow.status]}
+                  {t(ROW_STATUS_LABEL_KEYS[selectedRow.status])}
                 </span>
               </div>
 
@@ -1178,7 +1341,7 @@ function AtlasRowDetails({
                         : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] hover:text-[color:var(--wb-ink)]'
                     }`}
                   >
-                    {tab}
+                    {t(INSPECTOR_TAB_LABEL_KEYS[tab])}
                   </Button>
                 ))}
               </div>
@@ -1214,13 +1377,17 @@ function AtlasRowDetails({
 
               {inspectorTab === 'artifacts' && (
                 <div className="grid gap-2 text-xs text-[color:var(--wb-ink)]">
-                  <p>Source hash: {selectedRow.sourceSha256 ?? 'not imported'}</p>
+                  <p>
+                    {t('recipe.atlas.sourceHash', {
+                      hash: selectedRow.sourceSha256 ?? t('recipe.atlas.notImported'),
+                    })}
+                  </p>
                   {selectedRow.blocked ? (
                     <p>
                       {selectedRow.blocked.userMessage} {selectedRow.blocked.suggestion}
                     </p>
                   ) : (
-                    <p>No blocked reason on this row.</p>
+                    <p>{t('recipe.atlas.noBlockedReason')}</p>
                   )}
                 </div>
               )}
@@ -1230,8 +1397,8 @@ function AtlasRowDetails({
           <div className="grid h-full place-items-center p-3">
             <EmptyState
               icon={<FileText width={32} height={32} />}
-              title="Select a row"
-              copy="No row loaded."
+              title={t('recipe.atlas.selectRow')}
+              copy={t('recipe.atlas.noRowLoaded')}
             />
           </div>
         )}
@@ -1269,12 +1436,13 @@ function AtlasRowGuideTab({
   | 'images'
   | 'handleImportRow'
 >) {
+  const { t } = useT();
   return (
     <div className="grid gap-3">
       <div className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_3%,transparent)] p-2">
         <div className="mb-2 flex items-center justify-between gap-2">
           <span className="text-xs font-semibold tracking-normal text-[color:var(--wb-muted)]">
-            Layout Guide
+            {t('recipe.atlas.layoutGuide')}
           </span>
           <FileText width={14} height={14} className="text-[color:var(--wb-muted)]" />
         </div>
@@ -1302,8 +1470,13 @@ function AtlasRowGuideTab({
           <ClipboardList width={15} height={15} className="shrink-0" />
           <span className="truncate">
             {activeProviderId
-              ? `${selectedRow.status === 'blocked' ? 'Retry' : 'Queue'} with ${activeProviderId}`
-              : 'Choose a provider'}
+              ? t(
+                  selectedRow.status === 'blocked'
+                    ? 'recipe.atlas.retryWith'
+                    : 'recipe.atlas.queueWith',
+                  { provider: activeProviderId },
+                )
+              : t('recipe.atlas.chooseProvider')}
           </span>
         </Button>
         <Button
@@ -1314,24 +1487,24 @@ function AtlasRowGuideTab({
           className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-danger)_10%,transparent)] px-3 text-xs font-bold tracking-normal text-[color:var(--wb-danger)] hover:bg-[color:color-mix(in_srgb,var(--wb-danger)_15%,transparent)]"
         >
           <AlertTriangle width={15} height={15} className="shrink-0" />
-          Block
+          {t('recipe.atlas.block')}
         </Button>
       </div>
 
       <div className="flex items-end gap-2">
         <Field className="grid min-w-0 flex-1 gap-1">
           <FieldLabel
-            aria-label="Row source image"
+            aria-label={t('recipe.atlas.rowSourceImage')}
             className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]"
           >
-            Source image
+            {t('recipe.atlas.sourceImage')}
           </FieldLabel>
           <Select<string>
             modal={false}
             value={String(rowCatalogImageId)}
             onValueChange={(nextValue: string | null) => setRowCatalogImageId(nextValue ?? '')}
             items={[
-              { value: String(''), label: 'Choose a library image' },
+              { value: String(''), label: t('recipe.atlas.chooseLibraryImage') },
               ...[
                 images.map((image) => ({
                   value: String(image.id),
@@ -1343,13 +1516,13 @@ function AtlasRowGuideTab({
             ]}
           >
             <SelectTrigger
-              aria-label="Row source image"
+              aria-label={t('recipe.atlas.rowSourceImage')}
               className="min-h-10 w-full rounded-[var(--wb-radius)] bg-[color:var(--wb-panel)] px-2 text-sm text-[color:var(--wb-ink)]"
             >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={String('')}>Choose a library image</SelectItem>
+              <SelectItem value={String('')}>{t('recipe.atlas.chooseLibraryImage')}</SelectItem>
               {images.map((image) => (
                 <SelectItem key={image.id} value={String(image.id)}>
                   {formatSourceImageLabel(image)}
@@ -1358,7 +1531,7 @@ function AtlasRowGuideTab({
             </SelectContent>
           </Select>
           <span className="text-xs text-[color:var(--wb-muted)]">
-            Import external images through Settings → Data folder &amp; imports.
+            {t('recipe.atlas.importHint', { section: t('settings.group.sources') })}
           </span>
         </Field>
         <Button
@@ -1366,7 +1539,7 @@ function AtlasRowGuideTab({
           type="button"
           onClick={handleImportRow}
           disabled={busy || !rowCatalogImageId}
-          aria-label="Import selected row"
+          aria-label={t('recipe.atlas.importRow')}
           className="inline-flex min-h-10 items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] px-3 text-[color:var(--wb-ink)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] "
         >
           <FileImport width={15} height={15} />
@@ -1404,22 +1577,24 @@ function AtlasConfiguration({
   | 'providerBlock'
   | 'prepareRequirement'
 >) {
+  const { t } = useT();
   return (
     <RecipeControls>
       <details open={!activeRun} className="recipe-draft-settings">
-        <summary>New atlas configuration</summary>
+        <summary>{t('recipe.atlas.newAtlasSettings')}</summary>
         <aside className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] shadow-2xl">
           <div className="border-b border-[color:var(--wb-line)] p-3">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-info)] ">
-                  Atlas Recipe
+                  {t('recipe.atlas.workflowLabel')}
                 </div>
                 <h2 className="mt-1 truncate text-base font-semibold text-[color:var(--wb-ink)]">
-                  Sprite Atlas
+                  {t('recipe.atlas.title')}
                 </h2>
                 <p className="mt-1 truncate text-xs text-[color:var(--wb-muted)]">
-                  {contract.assetKind} / {contract.extractionMode}
+                  {labelFrom(ASSET_KIND_LABEL_KEYS, contract.assetKind)} /{' '}
+                  {labelFrom(EXTRACTION_MODE_LABEL_KEYS, contract.extractionMode)}
                 </p>
               </div>
               <span className="grid size-10 shrink-0 place-items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-info)_10%,transparent)] text-[color:var(--wb-info)] ">
@@ -1428,9 +1603,12 @@ function AtlasConfiguration({
             </div>
 
             <div className="mt-3 grid grid-cols-3 gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_3%,transparent)] p-2">
-              <Metric label="Rows" value={String(contract.rows.length)} />
-              <Metric label="Frames" value={String(getFrameTotal(contract.rows))} />
-              <Metric label="Cell" value={`${contract.cell.width}px`} />
+              <Metric label={t('recipe.atlas.metric.rows')} value={String(contract.rows.length)} />
+              <Metric
+                label={t('recipe.atlas.metric.frames')}
+                value={String(getFrameTotal(contract.rows))}
+              />
+              <Metric label={t('recipe.atlas.metric.cell')} value={`${contract.cell.width}px`} />
             </div>
           </div>
 
@@ -1443,7 +1621,7 @@ function AtlasConfiguration({
                   active={assetKindFilter === kind}
                   onSelect={setAssetKindFilter}
                 >
-                  {kind}
+                  {kind === 'all' ? t('recipe.atlas.filter.all') : t(ASSET_KIND_LABEL_KEYS[kind])}
                 </FilterChip>
               ))}
             </div>
@@ -1451,6 +1629,7 @@ function AtlasConfiguration({
             <div className="grid gap-2">
               {filteredPresets.map((preset) => {
                 const active = preset.id === contract.presetId;
+                const text = presetText(preset);
                 return (
                   <Button
                     variant="ghost"
@@ -1467,10 +1646,14 @@ function AtlasConfiguration({
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="truncate text-sm font-semibold text-[color:var(--wb-ink)]">
-                          {preset.label}
+                          {text.name}
                         </div>
                         <div className="mt-0.5 text-[length:var(--wbp-label)] font-bold tracking-normal text-[color:var(--wb-dim)]">
-                          {preset.rows} rows / {preset.frames} frames / {preset.cell.width}px
+                          {t('recipe.atlas.presetMeta', {
+                            rows: preset.rows,
+                            frames: preset.frames,
+                            width: preset.cell.width,
+                          })}
                         </div>
                       </div>
                       <span
@@ -1478,11 +1661,11 @@ function AtlasConfiguration({
                           preset.assetKind,
                         )}`}
                       >
-                        {preset.assetKind}
+                        {labelFrom(ASSET_KIND_LABEL_KEYS, preset.assetKind)}
                       </span>
                     </div>
                     <p className="line-clamp-2 text-xs leading-relaxed text-[color:var(--wb-muted)]">
-                      {preset.description}
+                      {text.description}
                     </p>
                   </Button>
                 );
@@ -1491,23 +1674,18 @@ function AtlasConfiguration({
 
             <div className="mt-4 grid min-w-0 grid-cols-1 gap-2">
               <SelectField
-                label="Style"
+                label={t('recipe.atlas.styleField')}
                 value={contract.stylePreset}
                 onChange={(value) => setRecipeParam('stylePreset', value)}
-                options={[
-                  'pixel-art',
-                  'illustration',
-                  'painterly',
-                  'realistic',
-                  'anime',
-                  'vector',
-                  'custom',
-                ]}
+                options={STYLE_PRESETS}
+                getLabel={(value) => labelFrom(STYLE_PRESET_LABEL_KEYS, value)}
               />
               <div className="min-w-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] px-2 py-2 text-xs text-[color:var(--wb-muted)]">
                 {contract.workflowLane === 'static-items'
-                  ? ' Irregular items stay in spritesheet-expert.'
-                  : ` Lane: ${contract.workflowLane}.`}
+                  ? t('recipe.atlas.staticItemsHint')
+                  : t('recipe.atlas.laneHint', {
+                      lane: labelFrom(WORKFLOW_LANE_LABEL_KEYS, contract.workflowLane),
+                    })}
               </div>
             </div>
           </div>
@@ -1515,7 +1693,7 @@ function AtlasConfiguration({
           <div className="border-t border-[color:var(--wb-line)] p-3">
             {currentPreset && (
               <div className="mb-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_3%,transparent)] p-2 text-xs leading-relaxed text-[color:var(--wb-muted)]">
-                {currentPreset.description}
+                {presetText(currentPreset).description}
               </div>
             )}
             <RecipePrimaryAction
@@ -1545,7 +1723,7 @@ function AtlasConfiguration({
                 ) : (
                   <Plus width={15} height={15} />
                 )}
-                Prepare Run
+                {t('recipe.atlas.prepareRun')}
               </Button>
               {prepareRequirement && (
                 <p
@@ -1597,13 +1775,14 @@ function AtlasRunOutput({
   | 'setSelectedRowId'
   | 'setInspectorTab'
 >) {
+  const { t } = useT();
   if (!activeRun) return null;
   return (
     <section className="flex h-full min-h-0 flex-col">
       <div className="flex flex-wrap items-end gap-2 border-b border-[color:var(--wb-line)] p-3">
         <label className="grid min-w-[min(100%,14rem)] flex-1 basis-56 gap-1">
           <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-            Search rows
+            {t('recipe.atlas.searchRows')}
           </span>
           <span className="relative min-w-0">
             <Search
@@ -1615,7 +1794,7 @@ function AtlasRunOutput({
             <Input
               value={rowQuery}
               onChange={(event) => setRowQuery(event.target.value)}
-              placeholder="Names, jobs, paths"
+              placeholder={t('recipe.atlas.searchPlaceholder')}
               className="h-9 w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] pl-9 pr-3 text-xs text-[color:var(--wb-ink)] outline-none placeholder:text-[color:var(--wb-dim)] transition focus-visible:outline-2 focus-visible:outline-[color:var(--wb-accent-ink)]"
             />
           </span>
@@ -1628,16 +1807,16 @@ function AtlasRunOutput({
               active={rowStatusFilter === status}
               onSelect={setRowStatusFilter}
             >
-              {status === 'all' ? 'all' : ROW_STATUS_LABELS[status]}
+              {status === 'all' ? t('recipe.atlas.filter.all') : t(ROW_STATUS_LABEL_KEYS[status])}
             </FilterChip>
           ))}
         </div>
       </div>
 
       <div className="grid grid-cols-3 gap-2 border-b border-[color:var(--wb-line)] p-3">
-        <Metric label="Imported" value={String(rowCounts.raw_imported)} />
-        <Metric label="Blocked" value={String(rowCounts.blocked)} />
-        <Metric label="Open" value={String(missingJobRows.length)} />
+        <Metric label={t('recipe.atlas.row.imported')} value={String(rowCounts.raw_imported)} />
+        <Metric label={t('recipe.atlas.row.blocked')} value={String(rowCounts.blocked)} />
+        <Metric label={t('recipe.atlas.metric.open')} value={String(missingJobRows.length)} />
       </div>
 
       <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto p-3">
@@ -1673,7 +1852,10 @@ function AtlasRunOutput({
                       {row.id}
                     </div>
                     <div className="mt-1 font-mono text-[length:var(--wbp-label)] text-[color:var(--wb-dim)]">
-                      {row.frames} frames / {ROW_STATUS_LABELS[row.status]}
+                      {t('recipe.atlas.rowMeta', {
+                        frames: row.frames,
+                        status: t(ROW_STATUS_LABEL_KEYS[row.status]),
+                      })}
                     </div>
                   </div>
                   <span
@@ -1681,7 +1863,7 @@ function AtlasRunOutput({
                       row,
                     )}`}
                   >
-                    {ROW_STATUS_LABELS[row.status]}
+                    {t(ROW_STATUS_LABEL_KEYS[row.status])}
                   </span>
                 </div>
                 {row.blocked && (
@@ -1695,8 +1877,8 @@ function AtlasRunOutput({
         ) : (
           <EmptyState
             icon={<Search width={30} height={30} />}
-            title="No matching rows"
-            copy="Clear search or status filter."
+            title={t('recipe.atlas.noMatchingRows')}
+            copy={t('recipe.atlas.clearFilters')}
           />
         )}
       </div>
@@ -1770,6 +1952,7 @@ function AtlasStage({
   | 'setSelectedRowId'
   | 'setInspectorTab'
 >) {
+  const { t } = useT();
   return (
     <main
       data-recipe-stage
@@ -1796,15 +1979,19 @@ function AtlasStage({
         </div>
 
         <p className="mt-3 text-sm font-semibold">
-          Current step: {pipeline.find((stage) => stage.state !== 'complete')?.label ?? 'Review'}
+          {t('recipe.atlas.currentStep', {
+            step:
+              pipeline.find((stage) => stage.state !== 'complete')?.label ??
+              t('recipe.atlas.step.review'),
+          })}
         </p>
         {activeRun && (
           <p className="mt-3 text-sm text-[color:var(--wb-ink)]">
             {activeRun.rows.some((row) => !row.rawPath)
-              ? 'Next: generate and import the missing row images. Select a row to see its prompt and import controls.'
+              ? t('recipe.atlas.next.importRows')
               : activeRun.status === 'composed' || activeRun.status === 'qa_passed'
-                ? 'Atlas composed. Review the extracted cells, then validate the artifact.'
-                : 'Rows imported. Compose them into atlas.png and manifest.json.'}
+                ? t('recipe.atlas.next.review')
+                : t('recipe.atlas.next.compose')}
           </p>
         )}
         <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(90px,1fr))] gap-1.5">
@@ -1858,8 +2045,8 @@ function AtlasStage({
           <div className="grid h-full place-items-center p-3">
             <EmptyState
               icon={<Folder width={34} height={34} />}
-              title="No Sprite Atlas run"
-              copy="Prepare Run writes the row contract. Queue sends one row to the selected provider."
+              title={t('recipe.atlas.noAtlasRun')}
+              copy={t('recipe.atlas.noAtlasRunHint')}
             />
           </div>
         )}
@@ -1878,30 +2065,29 @@ function AtlasRowPrompt({
   SpriteAtlasRecipeViewModel,
   'activeRun' | 'selectedRow' | 'isPromptLoading' | 'promptError' | 'selectedPrompt'
 >) {
+  const { t } = useT();
   if (!activeRun || !selectedRow) return null;
   return (
     <div className="grid gap-3">
       <div className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_3%,transparent)] p-3">
         <div className="mb-2 flex items-center justify-between gap-2">
           <span className="text-xs font-semibold tracking-normal text-[color:var(--wb-muted)]">
-            Prompt
+            {t('recipe.atlas.tab.prompt')}
           </span>
           {isPromptLoading && <Loader2 size={14} className="animate-spin" />}
         </div>
         {promptError ? (
           <p role="alert" className="text-xs text-[color:var(--wb-danger)]">
-            Prompt unavailable: {promptError}
+            {t('recipe.atlas.promptUnavailable', { error: promptError })}
           </p>
         ) : (
           <pre className="custom-scrollbar max-h-[420px] overflow-y-auto whitespace-pre-wrap rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3 text-[11px] leading-relaxed text-[color:var(--wb-ink)]">
-            {isPromptLoading ? 'Loading prompt…' : selectedPrompt}
+            {isPromptLoading ? t('recipe.atlas.loadingPrompt') : selectedPrompt}
           </pre>
         )}
       </div>
       {activeRun.contract.rows.find((row) => row.id === selectedRow.id)?.mirrorPair ? (
-        <p className="text-xs text-[color:var(--wb-muted)]">
-          This app does not mirror the paired row.
-        </p>
+        <p className="text-xs text-[color:var(--wb-muted)]">{t('recipe.atlas.noMirror')}</p>
       ) : null}
     </div>
   );
@@ -1911,6 +2097,7 @@ function AtlasRunHeading({
   activeRun,
   contract,
 }: Pick<SpriteAtlasRecipeViewModel, 'activeRun' | 'contract'>) {
+  const { t } = useT();
   return (
     <div className="min-w-0">
       <div className="flex items-center gap-2">
@@ -1919,22 +2106,25 @@ function AtlasRunHeading({
             activeRun?.status,
           )}`}
         >
-          {activeRun ? STAGE_LABELS[activeRun.status] : 'No Run'}
+          {activeRun ? t(STAGE_LABEL_KEYS[activeRun.status]) : t('recipe.atlas.noRun')}
         </span>
         <h3 className="truncate text-sm font-semibold tracking-normal text-[color:var(--wb-ink)]">
-          {activeRun?.title ?? 'Sprite Atlas Workbench'}
+          {activeRun?.title ?? t('recipe.atlas.workbench')}
         </h3>
       </div>
       {activeRun ? (
         <p className="mt-1 truncate font-mono text-[11px] text-[color:var(--wb-muted)]">
           {activeRun.qa?.mode === 'fixture_smoke'
-            ? 'Fixture check only. Generated rows still require import and validation.'
-            : `${activeRun.contract.workflowLane} · ${activeRun.contract.frameSemantics} · ${activeRun.contract.camera}`}
+            ? t('recipe.atlas.testCheckOnly')
+            : `${labelFrom(WORKFLOW_LANE_LABEL_KEYS, activeRun.contract.workflowLane)} · ${labelFrom(FRAME_SEMANTICS_LABEL_KEYS, activeRun.contract.frameSemantics)} · ${activeRun.contract.camera}`}
         </p>
       ) : (
         <p className="mt-1 text-xs text-[color:var(--wb-muted)]">
-          Prepare {contract.rows.length} rows · {getFrameTotal(contract.rows)} frames ·{' '}
-          {contract.cell.width}px cells.
+          {t('recipe.atlas.prepareSummary', {
+            rows: contract.rows.length,
+            frames: getFrameTotal(contract.rows),
+            width: contract.cell.width,
+          })}
         </p>
       )}
     </div>
@@ -1969,21 +2159,28 @@ const AtlasRunActions = React.memo(function AtlasRunActions({
   | 'canCompose'
   | 'handleRunQa'
 >) {
+  const { t } = useT();
   return (
     <div className="flex flex-wrap gap-2">
       <IconButton
-        label="Refresh"
-        onClick={() => void runAction(refreshRuns, 'Runs refreshed.')}
+        label={t('recipe.atlas.refresh')}
+        onClick={() => void runAction(refreshRuns, t('recipe.atlas.message.runsRefreshed'))}
         disabled={busy}
       >
         <RefreshCw width={14} height={14} />
       </IconButton>
-      <IconButton label="Sync" onClick={handleSyncRun} disabled={busy || !activeRun}>
+      <IconButton
+        label={t('recipe.atlas.sync')}
+        onClick={handleSyncRun}
+        disabled={busy || !activeRun}
+      >
         <DataTransferBoth width={14} height={14} />
       </IconButton>
       <IconButton
         label={
-          activeProviderId ? `Queue selected row with ${activeProviderId}` : 'Choose a provider'
+          activeProviderId
+            ? t('recipe.atlas.queueSelectedWith', { provider: activeProviderId })
+            : t('recipe.atlas.chooseProvider')
         }
         onClick={handleQueueRow}
         disabled={!canQueue}
@@ -1993,14 +2190,14 @@ const AtlasRunActions = React.memo(function AtlasRunActions({
       </IconButton>
       <details className="relative">
         <summary className="cursor-pointer rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-3 py-2 text-xs">
-          Diagnostics
+          {t('recipe.atlas.diagnostics')}
         </summary>
         <div className="absolute right-0 z-50 mt-2 w-60 max-w-[calc(100vw-2rem)] rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-bar)] p-3 shadow-lg">
           <p className="mb-2 text-xs text-[color:var(--wb-ink)]">
-            Creates test art to check the pipeline. This does not compose your imported rows.
+            {t('recipe.atlas.diagnosticsHint')}
           </p>
           <IconButton
-            label="Compose fixture"
+            label={t('recipe.atlas.composeTest')}
             onClick={handleComposeFixture}
             disabled={busy || !activeRun}
             tone="amber"
@@ -2010,7 +2207,7 @@ const AtlasRunActions = React.memo(function AtlasRunActions({
         </div>
       </details>
       <IconButton
-        label="Compose imported rows"
+        label={t('recipe.atlas.composeRows')}
         onClick={handleCompose}
         disabled={busy || !activeRun || !canCompose}
         tone="sky"
@@ -2018,12 +2215,12 @@ const AtlasRunActions = React.memo(function AtlasRunActions({
         <Package width={14} height={14} />
       </IconButton>
       <IconButton
-        label="Accept visual check"
+        label={t('recipe.atlas.acceptVisualCheck')}
         onClick={() => {
           if (!activeRun) return;
           void runAction(
             () => acceptSpriteAtlasVisualReview(activeRun.id),
-            'Visual check accepted.',
+            t('recipe.atlas.message.visualAccepted'),
           );
         }}
         disabled={busy || !activeRun || !['composed', 'qa_passed'].includes(activeRun.status)}
@@ -2032,7 +2229,7 @@ const AtlasRunActions = React.memo(function AtlasRunActions({
         <Check width={14} height={14} />
       </IconButton>
       <IconButton
-        label="Technical check"
+        label={t('recipe.atlas.technicalCheck')}
         onClick={handleRunQa}
         disabled={busy || !activeRun || !['composed', 'qa_passed'].includes(activeRun.status)}
         tone="emerald"
@@ -2059,11 +2256,12 @@ function AtlasOutputPreview({
   | 'playbackFrame'
   | 'setPlaybackFrame'
 >) {
+  const { t } = useT();
   if (!activeRun) return null;
   return (
-    <section className="mb-3 grid gap-3" aria-label="Atlas output">
+    <section className="mb-3 grid gap-3" aria-label={t('recipe.atlas.output')}>
       <div className="flex flex-wrap gap-1.5">
-        {(['checker', 'black', 'gray', 'white'] as const).map((matte) => (
+        {STAGE_MATTES.map((matte) => (
           <Button
             variant="ghost"
             key={matte}
@@ -2076,7 +2274,7 @@ function AtlasOutputPreview({
                 : 'border-[color:var(--wb-line)] text-[color:var(--wb-muted)]'
             }`}
           >
-            {matte}
+            {t(STAGE_MATTE_LABEL_KEYS[matte])}
           </Button>
         ))}
       </div>
@@ -2086,8 +2284,8 @@ function AtlasOutputPreview({
         >
           <div className="mb-2 flex items-center justify-between gap-2 text-xs text-[color:var(--wb-muted)]">
             <span>
-              {selectedRow.id} frame {playbackFrame}
-              {activeRun.qa?.mode === 'fixture_smoke' ? ' · Fixture' : ''}
+              {t('recipe.atlas.frameLabel', { row: selectedRow.id, frame: playbackFrame })}
+              {activeRun.qa?.mode === 'fixture_smoke' ? ` · ${t('recipe.atlas.testTag')}` : ''}
             </span>
             <Button
               variant="ghost"
@@ -2095,12 +2293,12 @@ function AtlasOutputPreview({
               onClick={() => setPlaybackFrame((frame) => (frame % selectedRow.frames) + 1)}
               className="min-h-8 px-2"
             >
-              Step
+              {t('recipe.atlas.nextFrame')}
             </Button>
           </div>
           <img
             src={getSpriteAtlasFrameUrl(activeRun.id, selectedRow.id, playbackFrame)}
-            alt={`${selectedRow.id} frame ${playbackFrame}`}
+            alt={t('recipe.atlas.frameLabel', { row: selectedRow.id, frame: playbackFrame })}
             className={`mx-auto h-auto max-h-80 w-auto object-contain ${
               activeRun.contract.stylePreset === 'pixel-art' ? '[image-rendering:pixelated]' : ''
             }`}
@@ -2112,7 +2310,7 @@ function AtlasOutputPreview({
         >
           <img
             src={getSpriteAtlasAtlasUrl(activeRun.id)}
-            alt="Composed atlas"
+            alt={t('recipe.atlas.composedAtlas')}
             className={`h-auto w-full object-contain ${
               activeRun.contract.stylePreset === 'pixel-art' ? '[image-rendering:pixelated]' : ''
             }`}
@@ -2121,8 +2319,8 @@ function AtlasOutputPreview({
       ) : (
         <EmptyState
           icon={<Package width={28} height={28} />}
-          title="Atlas not composed"
-          copy="Queue a row, import the result, then compose the row strips."
+          title={t('recipe.atlas.notComposed')}
+          copy={t('recipe.atlas.notComposedHint')}
         />
       )}
 
@@ -2132,14 +2330,17 @@ function AtlasOutputPreview({
 }
 
 function AtlasQaReport({ activeRun }: Pick<SpriteAtlasRecipeViewModel, 'activeRun'>) {
+  const { t } = useT();
   if (!activeRun?.qa) return null;
   return (
     <div className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_3%,transparent)] p-3 text-xs text-[color:var(--wb-ink)]">
       <div className="flex items-center justify-between gap-2">
         <span className="font-semibold tracking-normal text-[color:var(--wb-muted)]">
-          QA Report
+          {t('recipe.atlas.checkReport')}
         </span>
-        <span className="font-mono text-[color:var(--wb-muted)]">{activeRun.qa.mode}</span>
+        <span className="font-mono text-[color:var(--wb-muted)]">
+          {labelFrom(QA_MODE_LABEL_KEYS, activeRun.qa.mode)}
+        </span>
       </div>
       <p className="mt-2 text-[color:var(--wb-ink)]">{activeRun.qa.summary}</p>
       {activeRun.qa.issues.length > 0 && (

@@ -9,6 +9,8 @@ import {
   IconUpload,
   IconX,
 } from '@tabler/icons-react';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { FileUploadInput } from '@/components/ui/file-upload';
 import { Switch } from '@/components/ui/switch';
@@ -294,9 +296,7 @@ function WizardSetupHeader({
           <h2 className="text-sm font-semibold text-[color:var(--wb-ink)]">
             {t('promptWizard.settings.header.title')}
           </h2>
-          <span
-            className={`inline-flex h-6 max-w-full items-center gap-1.5 rounded-[var(--wb-radius)] border px-(--space-2) text-[11px] font-semibold ${bannerPillClass}`}
-          >
+          <Badge className={cn('gap-1.5', bannerPillClass)}>
             <span
               aria-hidden="true"
               className={`size-1.5 shrink-0 rounded-full ${clientDotClass(bannerTone)}`}
@@ -307,7 +307,7 @@ function WizardSetupHeader({
                 ? t('promptWizard.settings.header.ready', { agent: activeClientName })
                 : t('promptWizard.settings.header.action', { agent: activeClientName })}
             </span>
-          </span>
+          </Badge>
         </div>
       </div>
       <Button type="button" variant="secondary" size="sm" disabled={checking} onClick={onCheck}>

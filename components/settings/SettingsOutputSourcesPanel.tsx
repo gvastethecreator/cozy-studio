@@ -19,7 +19,7 @@ import type {
 import { formatBytes, useT } from '../../lib/i18n';
 import { useWorkspaceState } from '../../contexts/GlobalContext';
 import Tooltip from '../StudioTooltip';
-import { LibraryStorageStats } from './LibraryStorageStats';
+import { openStudioSettings } from '../../lib/studioSettingsDomains';
 
 interface SettingsOutputSourcesPanelProps {
   outputSources: ExternalOutputSourcesResponse | null;
@@ -137,7 +137,6 @@ export function SettingsOutputSourcesPanel({
 
   return (
     <div className="settings-sources">
-      <LibraryStorageStats />
       <ComfyInstallsCard
         comfyInstalls={comfyInstalls}
         activeWorkspaceId={activeWorkspaceId}
@@ -223,10 +222,19 @@ export function SettingsOutputSourcesPanel({
         outputSources.registry.sources.length === 0 &&
         outputSourceCandidates.length === 0 ? (
           <div className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-(--space-3) text-[length:var(--wbp-label)] font-bold tracking-normal text-[color:var(--wb-dim)]">
-            No external output sources detected.
+            {t('settings.importSources.none')}
           </div>
         ) : null}
       </div>
+      <p className="settings-note mt-(--space-3)">
+        <button
+          type="button"
+          className="studio-help-link"
+          onClick={() => openStudioSettings('maintenance', 'storage')}
+        >
+          {t('settings.importSources.storageLink')}
+        </button>
+      </p>
     </div>
   );
 }

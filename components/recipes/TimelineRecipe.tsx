@@ -37,6 +37,8 @@ import { getRecipeNumberParam, hasRecipeIdentity } from '../../lib/recipeIdentit
 import { materializeCatalogEntryImageWithConfig } from '../../lib/studioCatalogImageAdapter';
 import { getRecipeParameterOptions } from '../../lib/recipeModules';
 import { getRecipeModuleUiModel, getRecipeStringDefault } from './recipeModuleUi';
+import { useT } from '../../lib/i18n';
+import { recipeOptionLabel } from '../../lib/recipeOptionLabels';
 
 interface TimelineRecipeProps {
   config: ImageGenerationConfig;
@@ -216,12 +218,13 @@ function TimelineBottomDock({
   onSetCameraMode,
   onToggleOnionSkin,
 }: TimelineBottomDockProps) {
+  const { t } = useT();
   return (
     <>
       {/* GROUP 1: SEQUENCE */}
       <div className="flex min-w-0 flex-col gap-1.5">
         <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-muted)] tracking-normal pl-1">
-          Sequence
+          {t('recipe.timeline.sequence')}
         </span>
         <div className="flex min-w-0 items-center p-1 bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] relative">
           <div
@@ -241,7 +244,7 @@ function TimelineBottomDock({
               <StepBack width={14} height={14} className="shrink-0" />
             )}
             <span className="truncate text-[length:var(--wbp-label)] font-semibold tracking-normal">
-              Prev
+              {t('recipe.timeline.previous')}
             </span>
           </Button>
           <Button
@@ -253,7 +256,7 @@ function TimelineBottomDock({
             className={`relative min-w-0 flex-1 justify-center px-2 py-2 flex items-center gap-1.5 rounded-[var(--wb-radius)] transition-colors ${direction === 'forward' ? 'text-[color:var(--wb-accent-ink)]' : 'text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]'}`}
           >
             <span className="truncate text-[length:var(--wbp-label)] font-semibold tracking-normal">
-              Next
+              {t('recipe.timeline.next')}
             </span>
             {direction === 'forward' ? (
               <StepForwardFilled width={14} height={14} className="shrink-0" />
@@ -268,7 +271,7 @@ function TimelineBottomDock({
 
       {/* GROUP 2: TIME */}
       <ControlDropdown
-        title="Interval"
+        title={t('recipe.timeline.interval')}
         icon={<Hourglass width={14} height={14} />}
         label={timeDelta.label}
         options={TIME_OPTIONS.map((o) => o.label)}
@@ -282,17 +285,17 @@ function TimelineBottomDock({
 
       {/* GROUP 3: PHYSICS (Motion & Light) */}
       <details className="recipe-advanced">
-        <summary>Continuity details</summary>
+        <summary>{t('recipe.timeline.continuityDetails')}</summary>
         <div className="recipe-advanced-grid">
           <ControlDropdown
-            title="Motion"
+            title={t('recipe.timeline.motion')}
             icon={<Activity width={14} height={14} />}
             label={motionAmount}
             options={MOTION_OPTIONS}
             onSelect={onSetMotionAmount}
           />
           <ControlDropdown
-            title="Lighting"
+            title={t('recipe.timeline.lighting')}
             icon={<Sun width={14} height={14} />}
             label={lightingMode}
             options={LIGHTING_OPTIONS}
@@ -307,7 +310,7 @@ function TimelineBottomDock({
       <div className="grid min-w-0 grid-cols-2 gap-2">
         <div className="flex min-w-0 flex-col gap-1.5">
           <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-muted)] tracking-normal pl-1">
-            Cam
+            {t('recipe.timeline.camera')}
           </span>
           <Button
             variant="ghost"
@@ -322,26 +325,26 @@ function TimelineBottomDock({
               <Video width={14} height={14} className="shrink-0" />
             )}
             <span className="truncate text-[length:var(--wbp-label)] font-semibold tracking-normal">
-              {cameraMode}
+              {recipeOptionLabel(cameraMode)}
             </span>
           </Button>
         </div>
 
         <div className="flex min-w-0 flex-col gap-1.5">
           <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-muted)] tracking-normal pl-1">
-            View
+            {t('recipe.timeline.view')}
           </span>
           <Button
             variant="ghost"
             type="button"
             onClick={onToggleOnionSkin}
             aria-pressed={isOnionSkinEnabled}
-            data-tooltip="Toggle Onion Skin"
+            data-tooltip={t('recipe.timeline.onionSkinTooltip')}
             className={`flex h-(--control-height) w-full min-w-0 items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] px-3 transition-colors ${isOnionSkinEnabled ? 'bg-[var(--accent-tint)] text-[color:var(--wb-ink)]' : 'bg-transparent text-[color:var(--wb-muted)]'}`}
           >
             <Layers width={14} height={14} className="shrink-0" />
             <span className="truncate text-[length:var(--wbp-label)] font-semibold tracking-normal">
-              Ghost
+              {t('recipe.timeline.onionSkin')}
             </span>
           </Button>
         </div>
@@ -379,6 +382,7 @@ function TimelineCanvas({
   onItemClick,
   frameStatus,
 }: TimelineCanvasProps) {
+  const { t } = useT();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
@@ -406,7 +410,7 @@ function TimelineCanvas({
             <>
               <img
                 src={activeImage.dataUrl}
-                alt="Reference"
+                alt={t('recipe.timeline.currentFrame')}
                 className="size-full object-contain opacity-100 relative z-10"
               />
               {onionSkinSrc && (
@@ -414,7 +418,7 @@ function TimelineCanvas({
                   src={onionSkinSrc}
                   className="absolute inset-0 size-full object-contain z-20 pointer-events-none mix-blend-screen opacity-40"
                   style={{ filter: 'grayscale(100%) brightness(1.2)' }}
-                  alt="Onion Skin"
+                  alt={t('recipe.timeline.onionSkin')}
                 />
               )}
               <div className="absolute inset-0 z-30 flex items-center justify-between px-8 pointer-events-none">
@@ -435,22 +439,24 @@ function TimelineCanvas({
               </div>
               <div className="absolute top-4 left-1/2 -translate-x-1/2 max-w-[calc(100%-2rem)] px-3 py-1.5 bg-[color:var(--wb-panel)]/60 rounded-2xl border border-[color:var(--wb-line)] flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 whitespace-nowrap backdrop-blur-md z-30">
                 <span className="text-[length:var(--wbp-label)] font-bold text-[color:var(--wb-muted)]">
-                  Frame: {currentRefIndex ?? '?'}
+                  {t('recipe.timeline.frameNumber', { index: currentRefIndex ?? '?' })}
                 </span>
                 <div className="size-1 bg-[color:var(--wb-line)] rounded-full" />
                 <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-accent-ink)] tracking-normal">
-                  {direction === 'forward' ? 'Next frame' : 'Previous frame'}
+                  {direction === 'forward'
+                    ? t('recipe.timeline.nextFrame')
+                    : t('recipe.timeline.previousFrame')}
                 </span>
               </div>
               <Button
                 variant="ghost"
                 type="button"
-                aria-label="Replace keyframe"
+                aria-label={t('recipe.timeline.replaceKeyframe')}
                 onClick={() => fileInputRef.current?.click()}
                 className="absolute bottom-4 right-4 z-30 p-2 rounded-[var(--wb-radius)] bg-[color:var(--wb-panel)]/60 text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] transition-colors pointer-events-auto border border-[color:var(--wb-line)] flex items-center gap-2"
               >
                 <span className="text-[length:var(--wbp-label)] font-bold hidden sm:block">
-                  Replace
+                  {t('recipe.timeline.replace')}
                 </span>
                 <Upload width={14} height={14} />
               </Button>
@@ -459,7 +465,7 @@ function TimelineCanvas({
                 onChange={(e) =>
                   e.target.files && onLocalUpload(Array.from(e.target.files) as File[])
                 }
-                aria-label="Upload file"
+                aria-label={t('recipe.timeline.uploadFile')}
                 className="hidden"
                 accept="image/*"
               />
@@ -482,8 +488,8 @@ function TimelineCanvas({
                   />
                 </div>
                 <QuickStartText
-                  title="Add first keyframe"
-                  subtitle="Choose an image to start the sequence"
+                  title={t('recipe.timeline.addFirstKeyframe')}
+                  subtitle={t('recipe.timeline.addFirstKeyframeHint')}
                   maxTitleFontSize={20}
                 />
               </Button>
@@ -492,7 +498,7 @@ function TimelineCanvas({
                 onChange={(e) =>
                   e.target.files && onLocalUpload(Array.from(e.target.files) as File[])
                 }
-                aria-label="Upload file"
+                aria-label={t('recipe.timeline.uploadFile')}
                 className="hidden"
                 accept="image/*"
               />
@@ -511,7 +517,7 @@ function TimelineCanvas({
                 }}
                 className="shrink-0 px-4 py-2"
               >
-                Create from prompt
+                {t('recipe.timeline.createFromPrompt')}
               </Button>
             </div>
           )}
@@ -527,7 +533,7 @@ function TimelineCanvas({
           <div className="flex items-center gap-2 text-[color:var(--wb-muted)]">
             <Film width={12} height={12} />
             <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal">
-              Film Strip
+              {t('recipe.timeline.filmStrip')}
             </span>
           </div>
           {frameStatus}
@@ -541,7 +547,7 @@ function TimelineCanvas({
               ))}
             </div>
             <span className="text-[length:var(--wbp-label)] font-bold text-[color:var(--wb-dim)]">
-              {timelineItems.length} Frames
+              {t('recipe.timeline.frameCount', { count: timelineItems.length })}
             </span>
           </div>
         </div>
@@ -566,7 +572,7 @@ function TimelineCanvas({
             <div className="flex items-center gap-4 px-4">
               {timelineItems.length === 0 && (
                 <div className="h-9 w-48 flex items-center justify-center text-[length:var(--wbp-label)] text-[color:var(--wb-dim)] font-bold tracking-normal border border-[color:var(--wb-line)] rounded-[var(--wb-radius)] snap-center mx-auto border-dashed">
-                  Sequence Empty
+                  {t('recipe.timeline.sequenceEmpty')}
                 </div>
               )}
 
@@ -605,7 +611,9 @@ function TimelineCanvas({
                       <div
                         className={`absolute top-1 left-1 px-1.5 py-0.5 rounded text-[7px] font-semibold font-mono border backdrop-blur-md tracking-normal ${isActive ? 'bg-[color:var(--wb-accent-fill)] text-[color:var(--wb-on-fill)] border-[color:var(--border)]' : 'bg-[color:var(--wb-panel)] text-[color:var(--wb-ink)] border-[color:var(--wb-line)]'}`}
                       >
-                        {item.isOrigin ? 'ORIGIN' : `SEQ.${item.index}`}
+                        {item.isOrigin
+                          ? t('recipe.timeline.startTag')
+                          : t('recipe.timeline.frameTag', { index: item.index })}
                       </div>
 
                       {isAnchor && !isActive && (
@@ -761,6 +769,7 @@ function useTimelineRecipeController({
   }, [sequenceFrames, sessionOrigin]);
 
   // 3. Local File Upload Handler: the shared attachment pipeline converts and persists the file.
+  // The name of the file the shared pipeline could not read.
   const [uploadError, setUploadError] = useState<string | null>(null);
   const pendingUploadRef = useRef<{ name: string; id: string | null } | null>(null);
   const handleLocalUpload = useCallback(
@@ -793,7 +802,7 @@ function useTimelineRecipeController({
     if (attachment?.isProcessing) return;
     pendingUploadRef.current = null;
     // The shared pipeline drops an attachment it could not read.
-    if (!attachment) setUploadError(`Could not load ${pending.name}. Try another image.`);
+    if (!attachment) setUploadError(pending.name);
   }, [activeImage, config.attachments]);
 
   // 4. Robust Center Scroll Logic
@@ -968,6 +977,7 @@ export const TimelineRecipe: React.FC<TimelineRecipeProps> = ({
   onFileSelect,
   isGenerating,
 }) => {
+  const { t } = useT();
   const frames = useTimelineCatalogFrames();
   const timelineController = useTimelineRecipeController({
     config,
@@ -998,26 +1008,26 @@ export const TimelineRecipe: React.FC<TimelineRecipeProps> = ({
         frameStatus={
           <div className="flex items-center gap-3 text-xs text-[color:var(--wb-muted)]">
             {timelineController.uploadError ? (
-              <span role="alert">{timelineController.uploadError}</span>
+              <span role="alert">
+                {t('recipe.timeline.uploadError', { name: timelineController.uploadError })}
+              </span>
             ) : null}
             {frames.hasError ? (
               <div role="alert" className="flex items-center gap-2">
-                <span>Could not load timeline frames.</span>
+                <span>{t('recipe.timeline.loadError')}</span>
                 <Button
                   variant="secondary"
                   type="button"
                   onClick={frames.retry}
                   className=" px-2 py-1"
                 >
-                  Retry
+                  {t('recipe.timeline.retry')}
                 </Button>
               </div>
             ) : frames.isLoading ? (
-              <span role="status">Loading frames...</span>
+              <span role="status">{t('recipe.timeline.loadingFrames')}</span>
             ) : timelineController.currentRefIndex === null ? (
-              <span role="status">
-                Can't place the selected frame. Load more frames or pick one from the strip.
-              </span>
+              <span role="status">{t('recipe.timeline.cannotPlaceFrame')}</span>
             ) : null}
             {frames.hasMore && (
               <Button
@@ -1027,7 +1037,7 @@ export const TimelineRecipe: React.FC<TimelineRecipeProps> = ({
                 onClick={frames.loadMore}
                 className=" px-2 py-1"
               >
-                Load more frames
+                {t('recipe.timeline.loadMoreFrames')}
               </Button>
             )}
           </div>

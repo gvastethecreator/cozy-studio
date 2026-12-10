@@ -453,7 +453,7 @@ describe('StudioSettingsModal provider defaults', () => {
     expect(document.querySelector('[data-settings-row="workspaceStyles"]')).not.toBeNull();
     expect(document.querySelector('[data-settings-row="workflowModules"]')).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Extensions & modules' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Extensions' }));
     expect(document.querySelector('[data-settings-row="workflowModules"]')).not.toBeNull();
     expect(document.querySelector('[data-settings-row="stylePacks"]')).toBeNull();
 

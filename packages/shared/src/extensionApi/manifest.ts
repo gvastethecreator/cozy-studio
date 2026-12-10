@@ -6,7 +6,7 @@ import { isRecord } from '../types';
 // item are all declared here.
 
 /** Studio's Extension API version. A minor version only adds; a major version may remove. */
-export const STUDIO_EXTENSION_API_VERSION = '1.0.0' as const;
+export const STUDIO_EXTENSION_API_VERSION = '1.1.0' as const;
 
 /** The closed permission list of Extension API v1. The host refuses every call it does not grant. */
 export const CODE_EXTENSION_PERMISSIONS = [

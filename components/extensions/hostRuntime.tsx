@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CozyLoader } from '../CozyMascot';
 import { getLanguage } from '../../lib/i18n';
+import { openStudioSettings } from '../../lib/studioSettingsDomains';
 import type {
   CodeExtensionListItem,
   ExtensionHostIcon,
@@ -131,6 +132,7 @@ function createUiHost(extension: CodeExtensionListItem): ExtensionUiHost {
       Loader: Loader as never,
     },
     icons: ICONS as never,
+    openSettings: () => openStudioSettings('extensions'),
   };
 }
 

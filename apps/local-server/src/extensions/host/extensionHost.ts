@@ -24,6 +24,8 @@ import {
 import type { ExtensionStore, InstalledCodeExtension } from '../../extensionStore';
 import type { ExtensionCatalogBackend } from './catalogBackend';
 import { folderBytes, hashExtensionFiles, insideRoot, listFiles } from './files';
+import { RuntimeError } from './runtime/errors';
+import type { ExtensionRuntimeManager, RuntimeExtension } from './runtime/manager';
 import {
   createExtensionSupervisor,
   ExtensionHostError,
@@ -68,6 +70,8 @@ export interface ExtensionHostOptions {
    * child. A migration must be idempotent; a failure is logged and the extension still starts.
    */
   dataMigrations?: Record<string, (dataDir: string) => Promise<void>>;
+  /** Model runtimes (`ctx.runtime`); an extension without one gets `runtime_unavailable`. */
+  runtime?: ExtensionRuntimeManager;
   supervisor?: Partial<
     Pick<
       SupervisorOptions,
@@ -129,6 +133,11 @@ export interface ExtensionHost {
     provenance: { source: string; archiveSha256: string },
   ): Promise<void>;
   isCodeExtension(id: string): Promise<boolean>;
+  /**
+   * An enabled extension with a `runtime` block, for Settings and agent tools. Throws
+   * `extension_disabled`, or `runtime_unavailable` when it declares no runtime or no permission.
+   */
+  runtimeTarget(id: string): Promise<RuntimeExtension>;
   processPid(id: string): number | null;
   shutdown(): Promise<void>;
 }
@@ -390,7 +399,34 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
         options.publishEvent(`ext.${id}.${name}`, args[1] ?? null);
         return null;
       }
+      case 'runtime.status':
+        return runtimeManager().summary(runtimeOf(evaluated));
+      case 'runtime.start':
+        return runtimeManager().start(
+          runtimeOf(evaluated),
+          args[0] === undefined || args[0] === null ? undefined : asString(args[0], 'modelId'),
+        );
+      case 'runtime.stop':
+        await runtimeManager().stop(id);
+        return null;
     }
+  }
+
+  function runtimeManager() {
+    if (!options.runtime) throw new RuntimeError('runtime_unavailable');
+    return options.runtime;
+  }
+
+  function runtimeOf(evaluated: Evaluated): RuntimeExtension {
+    const { manifest, root } = evaluated.installed;
+    if (!manifest.code.runtime || !evaluated.granted.includes('runtime'))
+      throw new RuntimeError('runtime_unavailable');
+    return {
+      id: manifest.id,
+      version: manifest.version,
+      root,
+      catalog: manifest.code.runtime.catalog,
+    };
   }
 
   function supervisorFor(evaluated: Evaluated) {
@@ -420,6 +456,10 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
               }
             },
           }
+        : {}),
+      // The engine never outlives the extension's process: idle, disable, remove and exit.
+      ...(options.runtime && manifest.code.runtime
+        ? { afterStop: () => options.runtime!.stop(manifest.id) }
         : {}),
       id: manifest.id,
       version: manifest.version,
@@ -764,9 +804,14 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     async isCodeExtension(id) {
       return Boolean(await findInstalled(id));
     },
+    async runtimeTarget(id) {
+      runtimeManager();
+      return runtimeOf(await resolveActive(id));
+    },
     processPid: (id) => supervisors.get(id)?.supervisor.pid() ?? null,
     async shutdown() {
       await Promise.allSettled([...supervisors.keys()].map((id) => stopSupervisor(id)));
+      await options.runtime?.shutdown();
     },
   };
 }

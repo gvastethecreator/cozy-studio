@@ -25,6 +25,7 @@ import {
   reloadCodeExtension,
   removeCodeExtension,
 } from '../../services/studio-api/codeExtensions';
+import { ExtensionRuntimeSection } from './ExtensionRuntimeSection';
 import { forgetExtensionUi } from './hostRuntime';
 
 // Settings → Extensions → Code extensions (ADR 0016): status, permissions, data size, the trust
@@ -298,6 +299,9 @@ function ExtensionRow({
           </>
         ) : null}
       </dl>
+      {enabled && extension.hasRuntime ? (
+        <ExtensionRuntimeSection extensionId={extension.id} extensionTitle={extension.title} />
+      ) : null}
       <div className="flex flex-wrap gap-(--space-2)">
         {inlineSwitch ? null : enabled ? (
           <Button

@@ -2,6 +2,10 @@ import type {
   CodeExtensionListItem,
   CodeExtensionsResponse,
 } from '../../packages/shared/src/extensionApi/api';
+import type {
+  ExtensionRuntimeFolderOptions,
+  ExtensionRuntimeStatus,
+} from '../../packages/shared/src/extensionApi/runtime';
 import { getStudioApiBase, request } from './http';
 
 // Code extensions (ADR 0016): Settings → Extensions management and the `/api/ext/<id>/` door.
@@ -38,6 +42,51 @@ export function removeCodeExtension(id: string) {
 export function eraseCodeExtensionData(id: string) {
   return request<{ backup: string; files: number }>(hostPath(id, 'erase-data'), {
     method: 'POST',
+  });
+}
+
+/* Model runtime (`ctx.runtime`): status and folder options are agent paths too; the folder,
+   the download, the removal and confirming an agent request are the user's clicks. */
+
+export function getExtensionRuntime(id: string) {
+  return request<ExtensionRuntimeStatus>(hostPath(id, 'runtime'));
+}
+
+export function getExtensionRuntimeFolders(id: string, modelId?: string) {
+  return request<ExtensionRuntimeFolderOptions>(
+    hostPath(id, `runtime/folders${modelId ? `?modelId=${encodeURIComponent(modelId)}` : ''}`),
+  );
+}
+
+export function setExtensionRuntimeFolder(id: string, folder: string | null) {
+  return request<ExtensionRuntimeStatus>(hostPath(id, 'runtime/folder'), {
+    method: 'PUT',
+    body: JSON.stringify({ folder }),
+  });
+}
+
+export function downloadExtensionRuntimeModel(id: string, modelId: string) {
+  return request<ExtensionRuntimeStatus>(hostPath(id, 'runtime/download'), {
+    method: 'POST',
+    body: JSON.stringify({ modelId }),
+  });
+}
+
+export function cancelExtensionRuntimeDownload(id: string) {
+  return request<ExtensionRuntimeStatus>(hostPath(id, 'runtime/cancel'), { method: 'POST' });
+}
+
+export function removeExtensionRuntimeModel(id: string, modelId: string) {
+  return request<ExtensionRuntimeStatus>(
+    hostPath(id, `runtime/models/${encodeURIComponent(modelId)}`),
+    { method: 'DELETE' },
+  );
+}
+
+export function answerExtensionRuntimeRequest(id: string, requestId: string, confirm: boolean) {
+  const path = `runtime/requests/${encodeURIComponent(requestId)}`;
+  return request<ExtensionRuntimeStatus>(hostPath(id, confirm ? `${path}/confirm` : path), {
+    method: confirm ? 'POST' : 'DELETE',
   });
 }
 

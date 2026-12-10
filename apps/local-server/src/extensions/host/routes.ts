@@ -1,6 +1,8 @@
 import { Hono, type Context } from 'hono';
 import type { CodeExtensionsResponse } from '../../../../../packages/shared/src/extensionApi/api';
 import type { ExtensionHost } from './extensionHost';
+import { RuntimeError } from './runtime/errors';
+import type { ExtensionRuntimeManager } from './runtime/manager';
 import { ExtensionHostError } from './supervisor';
 
 // Settings → Extensions management of code extensions and the React shim modules for extension UI
@@ -8,11 +10,104 @@ import { ExtensionHostError } from './supervisor';
 
 export const EXTENSION_ID = /^[a-z0-9][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)+$/;
 const ID = EXTENSION_ID;
+const MODEL_ID = /^[a-z0-9][a-z0-9.-]{0,63}$/;
+const REQUEST_ID = /^rtq_[a-f0-9-]{1,36}$/;
 
 export function answerError(c: Context, error: unknown) {
   if (error instanceof ExtensionHostError)
     return c.json({ error: error.message, code: error.code }, error.status);
+  if (error instanceof RuntimeError)
+    return c.json({ error: error.message, code: error.code }, error.status);
   throw error;
+}
+
+/**
+ * The model runtime of an enabled extension (`ctx.runtime`). Status, folder options and agent
+ * requests are agent paths; the folder, download, cancel, removal and request confirmation are the
+ * user's clicks in Settings → Extensions.
+ */
+function runtimeRoutes(app: Hono, host: ExtensionHost, runtime: ExtensionRuntimeManager) {
+  const target = (c: Context) => {
+    const id = c.req.param('id') ?? '';
+    if (!ID.test(id)) throw new ExtensionHostError('extension_not_found', 'Unknown extension', 404);
+    return host.runtimeTarget(id);
+  };
+  const handle =
+    (run: (c: Context, ext: Awaited<ReturnType<typeof target>>) => Promise<unknown>) =>
+    async (c: Context) => {
+      try {
+        return c.json(await run(c, await target(c)));
+      } catch (error) {
+        return answerError(c, error);
+      }
+    };
+  const body = async (c: Context) =>
+    ((await c.req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+  const modelId = (value: unknown) => {
+    if (typeof value !== 'string' || !MODEL_ID.test(value)) throw new RuntimeError('unknown_model');
+    return value;
+  };
+  const requestId = (value: unknown) => {
+    if (typeof value !== 'string' || !REQUEST_ID.test(value))
+      throw new RuntimeError('request_not_found');
+    return value;
+  };
+
+  app.get(
+    '/extensions/:id/runtime',
+    handle((_c, ext) => runtime.status(ext)),
+  );
+  app.get(
+    '/extensions/:id/runtime/folders',
+    handle((c, ext) => {
+      const model = c.req.query('modelId');
+      return runtime.folderOptions(ext, model ? modelId(model) : undefined);
+    }),
+  );
+  app.put(
+    '/extensions/:id/runtime/folder',
+    handle(async (c, ext) => {
+      const { folder } = await body(c);
+      if (folder !== null && typeof folder !== 'string') throw new RuntimeError('folder_invalid');
+      return runtime.setFolder(ext, folder);
+    }),
+  );
+  app.post(
+    '/extensions/:id/runtime/download',
+    handle(async (c, ext) => runtime.download(ext, modelId((await body(c)).modelId))),
+  );
+  app.post(
+    '/extensions/:id/runtime/cancel',
+    handle((_c, ext) => runtime.cancel(ext)),
+  );
+  app.delete(
+    '/extensions/:id/runtime/models/:modelId',
+    handle((c, ext) => runtime.remove(ext, modelId(c.req.param('modelId')))),
+  );
+  app.post(
+    '/extensions/:id/runtime/requests',
+    handle(async (c, ext) => {
+      const input = await body(c);
+      if (input.action !== 'download' && input.action !== 'remove')
+        throw new ExtensionHostError('invalid_arguments', 'action is download or remove', 400);
+      if (input.folder !== undefined && input.folder !== null && typeof input.folder !== 'string')
+        throw new RuntimeError('folder_invalid');
+      return runtime.request(ext, {
+        action: input.action,
+        modelId: modelId(input.modelId),
+        folder: (input.folder as string | null | undefined) ?? null,
+        ...(typeof input.note === 'string' ? { note: input.note } : {}),
+      });
+    }),
+  );
+  app.post(
+    '/extensions/:id/runtime/requests/:requestId/confirm',
+    handle((c, ext) => runtime.confirmRequest(ext, requestId(c.req.param('requestId')))),
+  );
+  app.delete(
+    '/extensions/:id/runtime/requests/:requestId',
+    handle((c, ext) => runtime.dismissRequest(ext, requestId(c.req.param('requestId')))),
+  );
 }
 
 const SHIM_MODULES: Record<string, { specifier: string; load: () => Promise<object> }> = {
@@ -52,8 +147,9 @@ async function shimSource(name: string) {
   return source;
 }
 
-export function createExtensionHostRoutes(host: ExtensionHost) {
+export function createExtensionHostRoutes(host: ExtensionHost, runtime?: ExtensionRuntimeManager) {
   const app = new Hono();
+  if (runtime) runtimeRoutes(app, host, runtime);
   app.get('/extensions', async (c) => c.json<CodeExtensionsResponse>(await host.list()));
   app.post('/extensions/:id/enable', async (c) => {
     const id = c.req.param('id');

@@ -1,0 +1,631 @@
+// The model runtime of code extensions (ADR 0016 → `ctx.runtime`, Extension API 1.1.0). Studio
+// owns every step: the pinned catalog, the folder, the download, the files and the engine
+// process. A download or a removal runs only from the user's click in Settings, or from an agent
+// request the user confirms there. The extension only asks to start or stop the engine.
+import { existsSync } from 'node:fs';
+import { chmod, mkdir, readFile, rm, rmdir, stat, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import {
+  modelBytes,
+  parseRuntimeCatalog,
+  type ExtensionRuntimeConnection,
+  type ExtensionRuntimeFolderOptions,
+  type ExtensionRuntimeJob,
+  type ExtensionRuntimeRequest,
+  type ExtensionRuntimeStatus,
+  type ExtensionRuntimeSummary,
+  type RuntimeCatalog,
+  type RuntimeCatalogFile,
+  type RuntimeEngine,
+  type RuntimeModel,
+} from '../../../../../../packages/shared/src/extensionApi/runtime';
+import { checkEngineVersion, downloadVerifiedFile, extractArchive, runCommand } from './download';
+import { EngineProcess, stopStaleEngine } from './engine';
+import { RuntimeError } from './errors';
+import {
+  checkFolder,
+  DISK_MARGIN_BYTES,
+  diskSpace,
+  ensureWritable,
+  folderOptions,
+} from './folders';
+
+/** What the manager needs to know about an enabled extension with a `runtime` block. */
+export interface RuntimeExtension {
+  id: string;
+  version: string;
+  root: string;
+  /** `code.runtime.catalog`, relative to `root`. */
+  catalog: string;
+}
+
+export interface RuntimeManagerOptions {
+  /** `ExtensionRuntime/`: the default folder; files go in `<folder>/<extension id>/`. */
+  defaultFolder: string;
+  /** Where the per-extension runtime state (`<id>.runtime.json`) lives. */
+  stateDir: string;
+  /** Library roots; no model folder may overlap one. */
+  protectedRoots: () => string[];
+  gpuJobs: () => number;
+  publishEvent: (type: string, payload: unknown) => void;
+  log: (level: 'info' | 'warn' | 'error', message: string) => void;
+  /** Test seams. */
+  platform?: string;
+  fetchImpl?: typeof fetch;
+  isAllowedUrl?: (url: URL, redirect: boolean) => boolean;
+  engineOptions?: { gpuWaitMs?: number; loadTimeoutMs?: number; idleSeconds?: number };
+}
+
+interface Receipt {
+  size: number;
+  mtimeMs: number;
+  sha256: string;
+}
+
+interface RuntimeState {
+  /** Null keeps the default folder. */
+  folder: string | null;
+  /** Verified files by name, so a start checks size and time instead of hashing gigabytes. */
+  receipts: Record<string, Receipt>;
+  /** The engine build that was extracted and checked. */
+  engine: { id: string; executable: string } | null;
+  request: ExtensionRuntimeRequest | null;
+}
+
+export const RUNTIME_EVENT = 'extensions.runtime';
+
+const emptyState = (): RuntimeState => ({
+  folder: null,
+  receipts: {},
+  engine: null,
+  request: null,
+});
+
+export function currentPlatform() {
+  return `${process.platform}-${process.arch}`;
+}
+
+export interface ExtensionRuntimeManager {
+  status(ext: RuntimeExtension): Promise<ExtensionRuntimeStatus>;
+  folderOptions(ext: RuntimeExtension, modelId?: string): Promise<ExtensionRuntimeFolderOptions>;
+  setFolder(ext: RuntimeExtension, folder: string | null): Promise<ExtensionRuntimeStatus>;
+  download(ext: RuntimeExtension, modelId: string): Promise<ExtensionRuntimeStatus>;
+  cancel(ext: RuntimeExtension): Promise<ExtensionRuntimeStatus>;
+  remove(ext: RuntimeExtension, modelId: string): Promise<ExtensionRuntimeStatus>;
+  /** An agent asks; nothing is downloaded, removed or moved until the user confirms. */
+  request(
+    ext: RuntimeExtension,
+    input: {
+      action: 'download' | 'remove';
+      modelId: string;
+      folder?: string | null;
+      note?: string;
+    },
+  ): Promise<ExtensionRuntimeStatus>;
+  confirmRequest(ext: RuntimeExtension, requestId: string): Promise<ExtensionRuntimeStatus>;
+  dismissRequest(ext: RuntimeExtension, requestId: string): Promise<ExtensionRuntimeStatus>;
+  summary(ext: RuntimeExtension): Promise<ExtensionRuntimeSummary>;
+  start(ext: RuntimeExtension, modelId?: string): Promise<ExtensionRuntimeConnection>;
+  stop(extensionId: string): Promise<void>;
+  shutdown(): Promise<void>;
+}
+
+export function createExtensionRuntimeManager(
+  options: RuntimeManagerOptions,
+): ExtensionRuntimeManager {
+  const platform = options.platform ?? currentPlatform();
+  const catalogs = new Map<string, RuntimeCatalog>();
+  const engines = new Map<string, EngineProcess>();
+  const jobs = new Map<string, { job: ExtensionRuntimeJob; abort: AbortController }>();
+  const stateLocks = new Map<string, Promise<unknown>>();
+
+  const stateFile = (id: string) => path.join(options.stateDir, `${id}.runtime.json`);
+  const folderOf = (state: RuntimeState) => state.folder ?? options.defaultFolder;
+  const filesDirOf = (id: string, state: RuntimeState) => path.join(folderOf(state), id);
+  const modelPath = (id: string, state: RuntimeState, file: RuntimeCatalogFile) =>
+    path.join(filesDirOf(id, state), 'models', file.fileName);
+
+  const publish = (id: string) => options.publishEvent(RUNTIME_EVENT, { extensionId: id });
+
+  async function readState(id: string): Promise<RuntimeState> {
+    try {
+      return {
+        ...emptyState(),
+        ...(JSON.parse(await readFile(stateFile(id), 'utf8')) as RuntimeState),
+      };
+    } catch {
+      return emptyState();
+    }
+  }
+
+  /** Serializes read-modify-write of one extension's state file. */
+  function updateState<T>(id: string, change: (state: RuntimeState) => Promise<T> | T): Promise<T> {
+    const previous = stateLocks.get(id) ?? Promise.resolve();
+    const next = previous
+      .catch(() => undefined)
+      .then(async () => {
+        const state = await readState(id);
+        const result = await change(state);
+        await mkdir(options.stateDir, { recursive: true });
+        await writeFile(stateFile(id), JSON.stringify(state, null, 2), 'utf8');
+        return result;
+      });
+    stateLocks.set(id, next);
+    return next;
+  }
+
+  async function catalogOf(ext: RuntimeExtension): Promise<RuntimeCatalog> {
+    const key = `${ext.root}@${ext.version}`;
+    const cached = catalogs.get(key);
+    if (cached) return cached;
+    const file = path.resolve(ext.root, ext.catalog);
+    if (path.relative(ext.root, file).startsWith('..'))
+      throw new RuntimeError('runtime_unavailable');
+    let parsed: ReturnType<typeof parseRuntimeCatalog>;
+    try {
+      parsed = parseRuntimeCatalog(JSON.parse(await readFile(file, 'utf8')));
+    } catch {
+      throw new RuntimeError('runtime_unavailable', 'the catalog cannot be read');
+    }
+    if (!parsed.ok)
+      throw new RuntimeError('runtime_unavailable', parsed.issues.slice(0, 3).join('; '));
+    catalogs.set(key, parsed.catalog);
+    return parsed.catalog;
+  }
+
+  const engineFor = (catalog: RuntimeCatalog): RuntimeEngine | null =>
+    catalog.engines[platform as keyof RuntimeCatalog['engines']]?.[0] ?? null;
+
+  const findModel = (catalog: RuntimeCatalog, modelId: string) => {
+    const model = catalog.models.find((entry) => entry.id === modelId);
+    if (!model) throw new RuntimeError('unknown_model', modelId);
+    return model;
+  };
+
+  /** A file counts as installed while its size and time match the receipt of its verified download. */
+  async function hasFile(id: string, state: RuntimeState, file: RuntimeCatalogFile) {
+    const receipt = state.receipts[file.fileName];
+    if (!receipt || receipt.sha256 !== file.sha256) return false;
+    try {
+      const info = await stat(modelPath(id, state, file));
+      return info.size === receipt.size && Math.trunc(info.mtimeMs) === receipt.mtimeMs;
+    } catch {
+      return false;
+    }
+  }
+  const modelInstalled = async (id: string, state: RuntimeState, model: RuntimeModel) =>
+    (await hasFile(id, state, model.model)) && (await hasFile(id, state, model.mmproj));
+  const engineInstalled = (state: RuntimeState, engine: RuntimeEngine | null) =>
+    Boolean(engine && state.engine?.id === engine.id && existsSync(state.engine.executable));
+
+  function engineProcess(id: string) {
+    let engine = engines.get(id);
+    if (!engine) {
+      const pidFile = path.join(options.stateDir, `${id}.engine.pid`);
+      // A hard stop of Studio can leave the model loaded: stop that process first.
+      stopStaleEngine(pidFile);
+      engine = new EngineProcess({
+        pidFile,
+        gpuJobs: options.gpuJobs,
+        log: (level, message) => options.log(level, `[${id}] ${message}`),
+        onChange: () => publish(id),
+        ...options.engineOptions,
+      });
+      engines.set(id, engine);
+    }
+    return engine;
+  }
+
+  async function status(ext: RuntimeExtension): Promise<ExtensionRuntimeStatus> {
+    const catalog = await catalogOf(ext);
+    const state = await readState(ext.id);
+    const engine = engineFor(catalog);
+    const running = engines.get(ext.id);
+    const folder = folderOf(state);
+    return {
+      extensionId: ext.id,
+      platform,
+      available: engine !== null,
+      engine: engine
+        ? {
+            id: engine.id,
+            build: engine.build,
+            accelerator: engine.accelerator,
+            license: engine.license,
+            bytes: engine.size,
+            installed: engineInstalled(state, engine),
+          }
+        : null,
+      models: await Promise.all(
+        catalog.models.map(async (model) => ({
+          id: model.id,
+          label: model.label,
+          license: model.license,
+          bytes: modelBytes(model),
+          vramMiB: model.vramMiB ?? null,
+          ramMiB: model.ramMiB ?? null,
+          recommended: model.recommended === true,
+          installed: await modelInstalled(ext.id, state, model),
+          summary: model.summary ?? null,
+        })),
+      ),
+      folder: {
+        path: folder,
+        isDefault: state.folder === null,
+        freeBytes: diskSpace(folder)?.freeBytes ?? null,
+      },
+      job: jobs.get(ext.id)?.job ?? null,
+      process: {
+        state: running?.state ?? 'stopped',
+        modelId: running?.modelId ?? null,
+        error: running?.error ?? null,
+      },
+      request: state.request,
+    };
+  }
+
+  /** Bytes still missing for `model`: its files and the engine when it is not there yet. */
+  async function missingBytes(
+    ext: RuntimeExtension,
+    state: RuntimeState,
+    catalog: RuntimeCatalog,
+    model: RuntimeModel,
+  ) {
+    const engine = engineFor(catalog);
+    let bytes = engine && !engineInstalled(state, engine) ? engine.size : 0;
+    for (const file of [model.model, model.mmproj])
+      if (!(await hasFile(ext.id, state, file))) bytes += file.size;
+    return bytes;
+  }
+
+  const recommendedModel = (catalog: RuntimeCatalog) =>
+    catalog.models.find((model) => model.recommended) ?? catalog.models[0]!;
+
+  async function hasInstalledFiles(id: string, state: RuntimeState) {
+    return (
+      Boolean(state.engine) ||
+      Object.keys(state.receipts).length > 0 ||
+      existsSync(filesDirOf(id, state))
+    );
+  }
+
+  async function setFolder(ext: RuntimeExtension, folder: string | null) {
+    if (jobs.get(ext.id)?.job.state === 'running') throw new RuntimeError('busy');
+    await updateState(ext.id, async (state) => {
+      const next = folder === null ? null : path.resolve(folder);
+      if ((next ?? null) === (state.folder ?? null)) return;
+      if (await hasInstalledFiles(ext.id, state)) throw new RuntimeError('folder_has_files');
+      const target = next ?? options.defaultFolder;
+      checkFolder(target, path.join(target, ext.id), options.protectedRoots());
+      await ensureWritable(path.join(target, ext.id));
+      // The empty folder Studio just proved is removed again; downloads create it.
+      await rmdir(path.join(target, ext.id)).catch(() => undefined);
+      state.folder = next;
+    });
+    publish(ext.id);
+    return status(ext);
+  }
+
+  async function installEngine(
+    ext: RuntimeExtension,
+    state: RuntimeState,
+    engine: RuntimeEngine,
+    signal: AbortSignal,
+    progress: (fileName: string, done: number, phase?: 'checking' | 'downloading') => void,
+    unpacking: () => void,
+  ) {
+    const dir = path.join(filesDirOf(ext.id, state), 'engines');
+    const archive = path.join(dir, engine.fileName);
+    await downloadVerifiedFile({
+      url: engine.url,
+      target: archive,
+      size: engine.size,
+      sha256: engine.sha256,
+      signal,
+      onProgress: (value) => progress(engine.fileName, value.bytesDone, value.phase),
+      ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
+      ...(options.isAllowedUrl ? { isAllowedUrl: options.isAllowedUrl } : {}),
+    });
+    unpacking();
+    const target = path.join(dir, engine.id);
+    await rm(target, { recursive: true, force: true });
+    await extractArchive(archive, target);
+    await rm(archive, { force: true });
+    const executable = path.join(target, ...engine.executable.split('/'));
+    if (!existsSync(executable)) throw new RuntimeError('archive_failed', 'no llama-server');
+    if (process.platform !== 'win32') {
+      await chmod(executable, 0o755);
+      // Gatekeeper blocks a downloaded helper; this one matched the pinned SHA-256.
+      if (process.platform === 'darwin')
+        await runCommand('xattr', ['-dr', 'com.apple.quarantine', target], 30_000);
+    }
+    await checkEngineVersion(executable, engine.build);
+    state.engine = { id: engine.id, executable };
+  }
+
+  async function runDownload(ext: RuntimeExtension, model: RuntimeModel, abort: AbortController) {
+    const entry = jobs.get(ext.id)!;
+    const { job } = entry;
+    const catalog = await catalogOf(ext);
+    try {
+      // The folder cannot change while the job runs (`busy`), so this snapshot names it. Each
+      // verified file is recorded right away; the state file is never held during a transfer.
+      const state = await readState(ext.id);
+      const record = (change: (next: RuntimeState) => void) =>
+        updateState(ext.id, (next) => {
+          if (folderOf(next) === folderOf(state)) change(next);
+        });
+      const engine = engineFor(catalog);
+      if (!engine) throw new RuntimeError('runtime_unavailable');
+      let base = 0;
+      // Speed over a moving window, so the time left does not jump with each chunk.
+      let sample = { at: Date.now(), bytes: 0 };
+      const progress = (fileName: string, done: number, phase?: 'checking' | 'downloading') => {
+        job.fileName = fileName;
+        job.phase = phase ?? 'downloading';
+        if (job.phase === 'checking') {
+          job.bytesPerSecond = 0;
+          sample = { at: Date.now(), bytes: base };
+        } else {
+          job.bytesDone = base + done;
+          const now = Date.now();
+          if (now - sample.at >= 1000) {
+            const speed = ((job.bytesDone - sample.bytes) * 1000) / (now - sample.at);
+            job.bytesPerSecond = job.bytesPerSecond
+              ? Math.round(job.bytesPerSecond * 0.6 + speed * 0.4)
+              : Math.round(speed);
+            sample = { at: now, bytes: job.bytesDone };
+          }
+        }
+        publish(ext.id);
+      };
+      const unpacking = () => {
+        job.phase = 'unpacking';
+        job.bytesPerSecond = 0;
+        publish(ext.id);
+      };
+      if (!engineInstalled(state, engine)) {
+        await installEngine(ext, state, engine, abort.signal, progress, unpacking);
+        await record((next) => (next.engine = state.engine));
+        base += engine.size;
+      }
+      for (const file of [model.model, model.mmproj]) {
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- One file at a time keeps the disk and the network steady.
+        if (!(await hasFile(ext.id, state, file))) {
+          const target = modelPath(ext.id, state, file);
+          await downloadVerifiedFile({
+            url: file.url,
+            target,
+            size: file.size,
+            sha256: file.sha256,
+            signal: abort.signal,
+            onProgress: (value) => progress(file.fileName, value.bytesDone, value.phase),
+            ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
+            ...(options.isAllowedUrl ? { isAllowedUrl: options.isAllowedUrl } : {}),
+          });
+          const info = await stat(target);
+          const receipt = {
+            size: info.size,
+            mtimeMs: Math.trunc(info.mtimeMs),
+            sha256: file.sha256,
+          };
+          await record((next) => (next.receipts[file.fileName] = receipt));
+        }
+        base += file.size;
+      }
+      job.state = 'done';
+      job.bytesDone = job.totalBytes;
+      options.log('info', `[${ext.id}] downloaded the model ${model.id}`);
+    } catch (error) {
+      const code = error instanceof RuntimeError ? error.code : 'network';
+      job.state = code === 'cancelled' ? 'cancelled' : 'failed';
+      job.error = code;
+      options.log(
+        'warn',
+        `[${ext.id}] model download stopped: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    } finally {
+      job.finishedAt = new Date().toISOString();
+      publish(ext.id);
+    }
+  }
+
+  async function download(ext: RuntimeExtension, modelId: string) {
+    const catalog = await catalogOf(ext);
+    const model = findModel(catalog, modelId);
+    if (!engineFor(catalog)) throw new RuntimeError('runtime_unavailable');
+    if (jobs.get(ext.id)?.job.state === 'running') throw new RuntimeError('busy');
+    const state = await readState(ext.id);
+    const needed = await missingBytes(ext, state, catalog, model);
+    const dir = filesDirOf(ext.id, state);
+    checkFolder(folderOf(state), dir, options.protectedRoots());
+    await ensureWritable(dir);
+    const space = diskSpace(dir);
+    if (space && space.freeBytes < needed + DISK_MARGIN_BYTES) throw new RuntimeError('disk_full');
+    const abort = new AbortController();
+    jobs.set(ext.id, {
+      abort,
+      job: {
+        action: 'download',
+        modelId,
+        state: 'running',
+        phase: 'downloading',
+        fileName: null,
+        bytesDone: 0,
+        totalBytes: needed,
+        bytesPerSecond: 0,
+        error: null,
+        startedAt: new Date().toISOString(),
+        finishedAt: null,
+      },
+    });
+    void runDownload(ext, model, abort);
+    return status(ext);
+  }
+
+  async function remove(ext: RuntimeExtension, modelId: string) {
+    const catalog = await catalogOf(ext);
+    const model = findModel(catalog, modelId);
+    if (jobs.get(ext.id)?.job.state === 'running') throw new RuntimeError('busy');
+    if (engines.get(ext.id)?.modelId === modelId) await engines.get(ext.id)!.stop();
+    await updateState(ext.id, async (state) => {
+      const dir = filesDirOf(ext.id, state);
+      // Only the catalog's own file names: nothing else in the folder is touched.
+      for (const file of [model.model, model.mmproj]) {
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Two files.
+        await rm(modelPath(ext.id, state, file), { force: true });
+        await rm(`${modelPath(ext.id, state, file)}.part`, { force: true });
+        delete state.receipts[file.fileName];
+      }
+      const others = await Promise.all(
+        catalog.models
+          .filter((entry) => entry.id !== modelId)
+          .map((entry) => modelInstalled(ext.id, state, entry)),
+      );
+      if (!others.some(Boolean)) {
+        await engines.get(ext.id)?.stop();
+        const engine = engineFor(catalog);
+        if (engine) {
+          await rm(path.join(dir, 'engines', engine.id), { recursive: true, force: true });
+          await rm(path.join(dir, 'engines', `${engine.fileName}.part`), { force: true });
+        }
+        state.engine = null;
+        state.receipts = {};
+        for (const sub of ['models', 'engines', ''])
+          // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Empty folders only, innermost first.
+          await rmdir(path.join(dir, sub)).catch(() => undefined);
+      }
+    });
+    options.log('info', `[${ext.id}] removed the model ${modelId}`);
+    publish(ext.id);
+    return status(ext);
+  }
+
+  async function confirmRequest(ext: RuntimeExtension, requestId: string) {
+    const state = await readState(ext.id);
+    const request = state.request;
+    if (!request || request.id !== requestId) throw new RuntimeError('request_not_found');
+    if (request.action === 'download') {
+      if (request.folder !== null && path.resolve(request.folder) !== path.resolve(folderOf(state)))
+        await setFolder(ext, request.folder);
+      await download(ext, request.modelId);
+    } else await remove(ext, request.modelId);
+    await updateState(ext.id, (next) => {
+      if (next.request?.id === requestId) next.request = null;
+    });
+    publish(ext.id);
+    return status(ext);
+  }
+
+  return {
+    status,
+    async folderOptions(ext, modelId) {
+      const catalog = await catalogOf(ext);
+      const state = await readState(ext.id);
+      const model = modelId ? findModel(catalog, modelId) : recommendedModel(catalog);
+      const neededBytes = await missingBytes(ext, state, catalog, model);
+      return {
+        neededBytes,
+        options: folderOptions({
+          defaultFolder: options.defaultFolder,
+          currentFolder: folderOf(state),
+          neededBytes,
+          extensionId: ext.id,
+          protectedRoots: options.protectedRoots(),
+        }),
+      };
+    },
+    setFolder,
+    download,
+    async cancel(ext) {
+      jobs.get(ext.id)?.abort.abort();
+      return status(ext);
+    },
+    remove,
+    async request(ext, input) {
+      const catalog = await catalogOf(ext);
+      const model = findModel(catalog, input.modelId);
+      if (input.action === 'download' && !engineFor(catalog))
+        throw new RuntimeError('runtime_unavailable');
+      const folder = input.folder ? path.resolve(input.folder) : null;
+      if (folder) checkFolder(folder, path.join(folder, ext.id), options.protectedRoots());
+      await updateState(ext.id, async (state) => {
+        state.request = {
+          id: `rtq_${crypto.randomUUID().slice(0, 12)}`,
+          action: input.action,
+          modelId: model.id,
+          folder: input.action === 'download' ? folder : null,
+          bytes:
+            input.action === 'download'
+              ? await missingBytes(ext, state, catalog, model)
+              : modelBytes(model),
+          note: input.note?.trim().slice(0, 300) || null,
+          requestedAt: new Date().toISOString(),
+        };
+      });
+      options.log(
+        'info',
+        `[${ext.id}] an agent asked to ${input.action} the model ${model.id}; waiting for the user`,
+      );
+      publish(ext.id);
+      return status(ext);
+    },
+    confirmRequest,
+    async dismissRequest(ext, requestId) {
+      await updateState(ext.id, (state) => {
+        if (state.request?.id !== requestId) throw new RuntimeError('request_not_found');
+        state.request = null;
+      });
+      publish(ext.id);
+      return status(ext);
+    },
+    async summary(ext) {
+      const full = await status(ext);
+      return {
+        available: full.available,
+        models: full.models.map(({ id, label, installed, recommended }) => ({
+          id,
+          label,
+          installed,
+          recommended,
+        })),
+        engineInstalled: full.engine?.installed ?? false,
+        process: full.process,
+      };
+    },
+    async start(ext, modelId) {
+      const catalog = await catalogOf(ext);
+      const engine = engineFor(catalog);
+      if (!engine) throw new RuntimeError('runtime_unavailable');
+      const state = await readState(ext.id);
+      let model: RuntimeModel | undefined;
+      if (modelId) model = findModel(catalog, modelId);
+      else {
+        const installed = await Promise.all(
+          catalog.models.map((entry) => modelInstalled(ext.id, state, entry)),
+        );
+        const choices = catalog.models.filter((_, index) => installed[index]);
+        model = choices.find((entry) => entry.recommended) ?? choices[0];
+      }
+      if (
+        !model ||
+        !engineInstalled(state, engine) ||
+        !(await modelInstalled(ext.id, state, model))
+      )
+        throw new RuntimeError('not_installed');
+      return engineProcess(ext.id).start({
+        executable: state.engine!.executable,
+        modelPath: modelPath(ext.id, state, model.model),
+        mmprojPath: modelPath(ext.id, state, model.mmproj),
+        modelId: model.id,
+      });
+    },
+    async stop(extensionId) {
+      await engines.get(extensionId)?.stop();
+    },
+    async shutdown() {
+      for (const { abort } of jobs.values()) abort.abort();
+      await Promise.allSettled([...engines.values()].map((engine) => engine.stop()));
+    },
+  };
+}

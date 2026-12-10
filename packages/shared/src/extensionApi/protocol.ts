@@ -19,6 +19,9 @@ export const EXTENSION_CTX_METHODS = {
   'catalog.undo': 'catalog.organize',
   'catalog.checkUndo': 'catalog.organize',
   'events.emit': null,
+  'runtime.status': 'runtime',
+  'runtime.start': 'runtime',
+  'runtime.stop': 'runtime',
 } as const satisfies Record<string, CodeExtensionPermission | null>;
 export type ExtensionCtxMethod = keyof typeof EXTENSION_CTX_METHODS;
 

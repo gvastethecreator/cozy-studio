@@ -32,6 +32,7 @@ import { createCodexGenerationProvider } from './providers/codexProvider';
 import { createExternalGenerationProvider } from './providers/externalProvider';
 import type { GenerationProvider } from './providers/types';
 import { embedMetadata } from './metadataEmbedder';
+import type { ResolveRecipeContext } from './cozyRecipeBuilder';
 import { parsePromptTransport } from '../../../packages/shared/src/promptTransport';
 import type { Job } from '../../../packages/shared/src/types';
 import {
@@ -105,6 +106,7 @@ export interface CreateWorkerControllerDependencies {
   resolveJobCatalogContext?: typeof resolveJobCatalogContext;
   resolveWorkerRuntimeTarget?: typeof resolveWorkerRuntimeTarget;
   ensureThumbnailVariant?: typeof ensureThumbnailVariantDefault;
+  resolveRecipeContext?: ResolveRecipeContext;
 }
 
 /** The sign-in a provider's HTTP jobs use, or null when Studio has no sign-in to wait for. */
@@ -184,6 +186,7 @@ export function createWorkerController({
   resolveJobCatalogContext: resolveJobCatalogContextFn = resolveJobCatalogContext,
   resolveWorkerRuntimeTarget: resolveWorkerRuntimeTargetFn = resolveWorkerRuntimeTarget,
   ensureThumbnailVariant: ensureThumbnailVariantFn = ensureThumbnailVariantDefault,
+  resolveRecipeContext,
 }: CreateWorkerControllerDependencies = {}): WorkerController {
   const limits = validateWorkerLimits(structuredClone(getSettingsFn().workerLimits));
   const activeByProvider = new Map<string, number>();
@@ -338,6 +341,7 @@ export function createWorkerController({
     moveGeneratedAssetToPath: assetPathing.moveGeneratedAssetToPath,
     inferGeneratedAssetMimeType,
     ensureThumbnailVariant: ensureThumbnailVariantFn,
+    resolveRecipeContext,
   });
 
   function runDryJob(job: Job, signal?: AbortSignal) {

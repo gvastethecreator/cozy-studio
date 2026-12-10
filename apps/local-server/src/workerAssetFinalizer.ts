@@ -18,7 +18,7 @@ import type { log } from './logger';
 import type { embedMetadata } from './metadataEmbedder';
 import type { parsePromptTransport } from '../../../packages/shared/src/promptTransport';
 import type { Job, JobFinalization } from '../../../packages/shared/src/types';
-import { jobImageMetadata } from './providers/jobImageMetadata';
+import { buildJobRecipe, emptyRecipeContext, type ResolveRecipeContext } from './cozyRecipeBuilder';
 import type { resolveJobCatalogContext } from './workerCatalogContext';
 
 interface WorkerAssetFinalizerDependencies {
@@ -46,6 +46,8 @@ interface WorkerAssetFinalizerDependencies {
   moveGeneratedAssetToPath: (filePath: string, targetPath: string) => string;
   inferGeneratedAssetMimeType: (filePath: string) => string;
   ensureThumbnailVariant?: typeof ensureThumbnailVariantDefault;
+  /** Workspace name and pack versions for the embedded recipe (ADR 0015). */
+  resolveRecipeContext?: ResolveRecipeContext;
 }
 
 interface FinalizeWorkerAssetOptions {
@@ -74,6 +76,7 @@ export function createWorkerAssetFinalizer({
   moveGeneratedAssetToPath,
   inferGeneratedAssetMimeType,
   ensureThumbnailVariant = ensureThumbnailVariantDefault,
+  resolveRecipeContext = emptyRecipeContext,
 }: WorkerAssetFinalizerDependencies) {
   function finalizeJobAsset({
     job,
@@ -233,17 +236,21 @@ export function createWorkerAssetFinalizer({
             ) {
               yield* providerPromise(async () => {
                 try {
-                  await embedMetadata(asset.filePath, {
-                    ...jobImageMetadata(job),
-                    negativePrompt: parsedPrompt.negativePrompt || null,
-                    aspectRatio: parsedPrompt.aspectRatio,
-                    imageSize: parsedPrompt.imageSize,
-                    recipe: parsedPrompt.recipeId,
-                    batchId: catalogContext.batchId ?? job.id,
-                    generatedAt: asset.createdAt,
-                    studioVersion: '0.0.0',
-                    libraryId: assetLibrary?.libraryId ?? null,
-                  });
+                  await embedMetadata(
+                    asset.filePath,
+                    buildJobRecipe(job, {
+                      prompt: parsedPrompt.prompt,
+                      negativePrompt: parsedPrompt.negativePrompt || null,
+                      aspectRatio: parsedPrompt.aspectRatio,
+                      imageSize: parsedPrompt.imageSize,
+                      recipeId: parsedPrompt.recipeId,
+                      batchId: catalogContext.batchId ?? job.id,
+                      generatedAt: asset.createdAt,
+                      libraryId: assetLibrary?.libraryId ?? null,
+                      organization: catalogContext.organization,
+                      context: await resolveRecipeContext(job, catalogContext),
+                    }),
+                  );
                   metadataEmbedded = true;
                 } catch (error) {
                   logger(

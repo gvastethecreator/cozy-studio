@@ -1,0 +1,190 @@
+import { createHash } from 'node:crypto';
+import { readFileSync, statSync } from 'node:fs';
+import type {
+  CozyRecipeInput,
+  CozyRecipeReference,
+  CozyRecipeStyle,
+} from '../../../packages/shared/src/cozyRecipe';
+import type { LibraryOrganization } from '../../../packages/shared/src/catalogCollections';
+import { isRecord, type Job } from '../../../packages/shared/src/types';
+import { jobImageMetadata } from './providers/jobImageMetadata';
+import type { JobCatalogContext } from './workerCatalogContext';
+
+/** A reference larger than this is left out of the recipe instead of being hashed. */
+const MAX_REFERENCE_HASH_BYTES = 64 * 1024 * 1024;
+const MAX_REFERENCES = 32;
+
+export interface RecipeContext {
+  workspaceName: string | null;
+  /** Installed style pack versions, by pack id. */
+  packVersions: Readonly<Record<string, string>>;
+}
+
+export type ResolveRecipeContext = (
+  job: Job,
+  catalogContext: JobCatalogContext,
+) => Promise<RecipeContext>;
+
+export const emptyRecipeContext: ResolveRecipeContext = async () => ({
+  workspaceName: null,
+  packVersions: {},
+});
+
+/** Production context: the workspace name from SQLite and pack versions from installed extensions. */
+export function createRecipeContextResolver(deps: {
+  getWorkspaceName: (workspaceId: string) => string | null;
+  listStylePackVersions: () => Promise<Record<string, string>>;
+}): ResolveRecipeContext {
+  return async (_job, catalogContext) => ({
+    workspaceName: deps.getWorkspaceName(catalogContext.workspaceId),
+    packVersions: await deps.listStylePackVersions(),
+  });
+}
+
+function readString(value: unknown) {
+  return typeof value === 'string' && value.trim() ? value.trim() : null;
+}
+
+function readNumber(value: unknown) {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+/** Style layers from the Create draft, its compiled layers, or a single preset id. */
+export function recipeStyles(
+  params: Record<string, unknown> | null | undefined,
+  stylePresetId: string | null | undefined,
+  packVersions: Readonly<Record<string, string>>,
+): CozyRecipeStyle[] {
+  const style = (
+    presetId: string | null,
+    packId: string | null,
+    fields: Partial<CozyRecipeStyle> = {},
+  ): CozyRecipeStyle | null =>
+    presetId
+      ? {
+          presetId,
+          packId,
+          packVersion: packId ? (packVersions[packId] ?? null) : null,
+          presetName: fields.presetName ?? null,
+          strength: fields.strength ?? null,
+          enabled: fields.enabled ?? true,
+          avoidRulesMode: fields.avoidRulesMode ?? null,
+          fieldControls: fields.fieldControls ?? null,
+        }
+      : null;
+  const fromList = (
+    value: unknown,
+    read: (item: Record<string, unknown>) => CozyRecipeStyle | null,
+  ) =>
+    Array.isArray(value)
+      ? value
+          .filter(isRecord)
+          .map(read)
+          .filter((item): item is CozyRecipeStyle => item !== null)
+      : [];
+  const common = (item: Record<string, unknown>) => ({
+    strength: readNumber(item.strength),
+    enabled: item.enabled !== false,
+    avoidRulesMode: readString(item.avoidRulesMode),
+    fieldControls: isRecord(item.fieldControls)
+      ? (item.fieldControls as CozyRecipeStyle['fieldControls'])
+      : null,
+  });
+  const drafted = fromList(params?.selectedStyleDraft, (slot) => {
+    const preset = isRecord(slot.preset) ? slot.preset : {};
+    return style(readString(preset.id), readString(slot.packId), {
+      ...common(slot),
+      presetName: readString(preset.displayName) ?? readString(preset.name),
+    });
+  });
+  if (drafted.length) return drafted;
+  const layered = fromList(params?.selectedStyles, (layer) =>
+    style(readString(layer.presetId), readString(layer.packId), {
+      ...common(layer),
+      presetName: readString(layer.presetName),
+    }),
+  );
+  if (layered.length) return layered;
+  const single = style(readString(params?.presetId) ?? readString(stylePresetId), null, {
+    presetName: readString(params?.presetName),
+  });
+  return single ? [single] : [];
+}
+
+function decodeDataUrl(value: string) {
+  const match = /^data:[^;,]*;base64,(.*)$/s.exec(value);
+  return match ? Buffer.from(match[1], 'base64') : null;
+}
+
+/** Content hashes of the job's references; their paths, names and bytes stay out. */
+export function hashJobReferences(job: Pick<Job, 'sourceSpec'>): CozyRecipeReference[] {
+  const references: CozyRecipeReference[] = [];
+  for (const asset of job.sourceSpec?.assets ?? []) {
+    if (references.length >= MAX_REFERENCES) break;
+    let bytes: Buffer | null = null;
+    try {
+      if (asset.localPath && statSync(asset.localPath).size <= MAX_REFERENCE_HASH_BYTES)
+        bytes = readFileSync(asset.localPath);
+      else if (asset.dataUrl) bytes = decodeDataUrl(asset.dataUrl);
+    } catch {
+      bytes = null; // A moved reference is left out; the image still gets its recipe.
+    }
+    if (!bytes?.length || bytes.length > MAX_REFERENCE_HASH_BYTES) continue;
+    references.push({
+      role: asset.role,
+      sha256: createHash('sha256').update(bytes).digest('hex'),
+      bytes: bytes.length,
+    });
+  }
+  return references;
+}
+
+/** The `cozy` v1 recipe of one finished job output (ADR 0015). */
+export function buildJobRecipe(
+  job: Job,
+  input: {
+    prompt: string;
+    negativePrompt: string | null;
+    aspectRatio: string | null;
+    imageSize: string | null;
+    recipeId: string | null;
+    batchId: string | null;
+    generatedAt: string;
+    libraryId: string | null;
+    organization?: LibraryOrganization;
+    context: RecipeContext;
+  },
+): CozyRecipeInput {
+  const provider = jobImageMetadata(job);
+  const spec = job.sourceSpec;
+  const params = spec?.recipeParams ?? null;
+  return {
+    provider: job.providerId ?? spec?.providerId ?? null,
+    model: provider.model,
+    reportedImageModel: provider.reportedImageModel ?? null,
+    prompt: input.prompt,
+    providerPrompt: provider.prompt,
+    negativePrompt: input.negativePrompt,
+    recipeId: input.recipeId,
+    controls: params ?? {},
+    styles: recipeStyles(params, spec?.stylePresetId, input.context.packVersions),
+    aspectRatio: input.aspectRatio,
+    imageSize: input.imageSize,
+    background: spec?.output.background ?? null,
+    references: hashJobReferences(job),
+    seed: readNumber(params?.seed),
+    settings: job.execution
+      ? {
+          executionModel: job.execution.model,
+          reasoningEffort: job.execution.reasoningEffort,
+          ...(job.execution.serviceTier ? { serviceTier: job.execution.serviceTier } : {}),
+        }
+      : {},
+    workspace: input.context.workspaceName,
+    tags: input.organization?.tags ?? [],
+    collections: input.organization?.collection ? [input.organization.collection] : [],
+    batchId: input.batchId,
+    generatedAt: input.generatedAt,
+    libraryId: input.libraryId,
+  };
+}

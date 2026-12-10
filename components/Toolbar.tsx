@@ -1230,7 +1230,6 @@ function ToolbarDockOutputOptions({ model }: { model: ToolbarModel }) {
           value={generationConfig.aspectRatio}
           disabled={model.isGoogleUpscale}
           open={isAspectRatioOpen}
-          side="top"
           align="start"
           aria-label={
             model.isGoogleUpscale
@@ -1288,7 +1287,7 @@ function ToolbarDockOutputOptions({ model }: { model: ToolbarModel }) {
             <Layers width={14} height={14} />
             <span>{generationConfig.batchCount || 1}x</span>
           </SelectTrigger>
-          <SelectContent side="top" align="start">
+          <SelectContent align="start">
             {batchCounts.map((count) => (
               <SelectItem key={count} value={String(count)}>
                 {count}

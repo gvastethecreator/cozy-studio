@@ -1,8 +1,11 @@
-import { Checkbox } from '@/components/ui/checkbox';
+import { useId } from 'react';
+import { Switch } from '@/components/ui/switch';
+import { useT } from '../../lib/i18n';
 import { resolveProviderSupportsTransparentBackground } from '../../lib/composerProviderProjection';
 import { resolveGenerationBackground } from '../../lib/generationBackground';
 import type { ImageGenerationConfig } from '../../types';
 
+/** "Remove background" as one row: the label on the left, the switch on the right. */
 export function OutputBackgroundControl({
   config,
   providerId,
@@ -15,6 +18,8 @@ export function OutputBackgroundControl({
   transport?: string;
   onChange: (value: 'workflow' | 'transparent') => void;
 }) {
+  const { t } = useT();
+  const id = useId();
   const supported =
     resolveProviderSupportsTransparentBackground(
       providerId,
@@ -23,14 +28,17 @@ export function OutputBackgroundControl({
   if (!supported) return null;
   const removing = resolveGenerationBackground(config) === 'transparent';
   return (
-    <label className="create-tuning-checkbox flex min-h-11 min-w-0 cursor-pointer items-center gap-3 rounded-[var(--wb-radius)] px-1 text-[15px] text-[color:var(--wb-ink)]">
-      <Checkbox
+    <div className="create-option-row create-option-row-inline">
+      <label htmlFor={id} className="create-option-label cursor-pointer">
+        {t('composer.options.removeBackground')}
+      </label>
+      <Switch
+        id={id}
+        size="sm"
         checked={removing}
-        aria-label="Remove background"
-        className="h-[18px]! w-[18px]! min-h-[18px]! min-w-[18px]! shrink-0 p-0!"
+        className="justify-self-end"
         onCheckedChange={(checked) => onChange(checked ? 'transparent' : 'workflow')}
       />
-      <span className="min-w-0 leading-snug">Remove background</span>
-    </label>
+    </div>
   );
 }

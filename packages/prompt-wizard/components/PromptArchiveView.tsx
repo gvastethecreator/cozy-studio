@@ -198,7 +198,7 @@ export function PromptArchiveView() {
   };
 
   const fieldClass =
-    'min-h-11 rounded-lg border border-app-line bg-app-inset px-2 text-sm text-app-text';
+    'min-h-(--control-height) rounded-lg border border-app-line bg-app-inset px-2 text-sm text-app-text';
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5 p-6">
@@ -265,7 +265,7 @@ export function PromptArchiveView() {
             />
           </div>
         )}
-        <label className="flex min-h-11 items-center gap-2 text-xs text-app-text">
+        <label className="flex min-h-(--control-height) items-center gap-2 text-xs text-app-text">
           <input
             type="checkbox"
             checked={onlyFavorites}

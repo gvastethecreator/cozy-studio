@@ -250,7 +250,7 @@ export function CompareWithReference({
             value={resultId ?? ''}
             disabled={running || disabled}
             onValueChange={setPicked}
-            className="min-h-11 text-xs"
+            className="min-h-(--control-height) text-xs"
             options={resultIds.map((id, index) => ({
               value: id,
               label: t('promptWizard.compare.resultOption', { index: index + 1 }),
@@ -261,7 +261,7 @@ export function CompareWithReference({
           type="button"
           size="sm"
           variant="secondary"
-          className="min-h-11"
+          className="min-h-(--control-height)"
           onClick={() => void compare()}
           isLoading={running}
           disabled={Boolean(blocked) || running || disabled}

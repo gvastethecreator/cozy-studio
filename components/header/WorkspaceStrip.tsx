@@ -365,7 +365,7 @@ function WorkspaceCompactToolbar({
           }}
           aria-label={t('workspaces.filterLabel')}
           placeholder={t('workspaces.filterPlaceholder')}
-          className="h-11 w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2.5 text-[15px] text-[color:var(--wb-ink)] placeholder:text-[color:var(--wb-muted)]"
+          className="h-(--control-height) w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2.5 text-[15px] text-[color:var(--wb-ink)] placeholder:text-[color:var(--wb-muted)]"
         />
         <div className="workspace-view-toolbar">
           <Button

@@ -62,6 +62,7 @@ import {
   type StudioSettingsFormState,
 } from '../lib/studioSettingsForm';
 import {
+  STUDIO_OPEN_SETTINGS_EVENT,
   visibleStudioSettingsDomainTabs,
   takeRequestedStudioSettingsDomain,
   takeRequestedStudioSettingsRow,
@@ -616,6 +617,21 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
       pendingRow.current = row;
       setFocusRequest((count) => count + 1);
     }
+  }, [isOpen]);
+  // A link inside open Settings (such as a module's gear) moves to the section it asks for.
+  useEffect(() => {
+    if (!isOpen) return;
+    const showRequested = () => {
+      const requested = takeRequestedStudioSettingsDomain();
+      const row = takeRequestedStudioSettingsRow();
+      if (requested) setActiveDomain(requested);
+      if (row) {
+        pendingRow.current = row;
+        setFocusRequest((count) => count + 1);
+      }
+    };
+    window.addEventListener(STUDIO_OPEN_SETTINGS_EVENT, showRequested);
+    return () => window.removeEventListener(STUDIO_OPEN_SETTINGS_EVENT, showRequested);
   }, [isOpen]);
   const { preferences, savedPreferences, previewPreferences, commitPreferences } = useTheme();
   const [search, setSearch] = useState('');

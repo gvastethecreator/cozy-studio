@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { CozyLoader as LoaderCircle } from '../CozyMascot';
 import {
   IconCameraFilled as Camera,
@@ -14,6 +15,7 @@ import {
   IconPuzzleFilled as Puzzle,
   IconRefresh as RefreshCw,
   IconSearchFilled as Search,
+  IconSettingsFilled as Gear,
   IconTrashFilled as Trash,
   IconUserFilled as User,
   IconUsersGroup as Community,
@@ -36,6 +38,7 @@ import {
 import { erasePromptWizardData, getPromptWizardData } from '../../services/studio-api/promptWizard';
 import { promptWizardEraseError } from './promptWizardErase';
 import { reloadInstalledStylePacks } from '../../lib/installedStylePacks';
+import { openStudioSettings } from '../../lib/studioSettingsDomains';
 import { PackCoverGrid, PackDetail, type BrowsablePack } from './StylePackBrowser';
 import {
   forgetExtensionHub,
@@ -312,21 +315,43 @@ function featureTooltipText(workflowModule: WorkflowModule): string {
   return `${workflowModule.description} Turning this off hides its workflows without removing existing jobs or Library images.`;
 }
 
-function FeatureStatusPill({ enabled }: { enabled: boolean }) {
-  return (
-    <span
-      className={`inline-flex h-5 shrink-0 items-center gap-1.5 rounded-[var(--wb-radius)] border px-1.5 text-[11px] font-semibold ${
-        enabled
-          ? 'border-emerald-500/25 bg-emerald-500/12 text-[color:var(--wb-success)]'
-          : 'border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] text-[color:var(--wb-muted)]'
-      }`}
+/** Modules with their own settings. The gear opens them; a module that is off shows its kept data. */
+const MODULES_WITH_SETTINGS = new Set<string>(['prompt-wizard']);
+
+function ModuleSettingsButton({
+  workflowModule,
+  enabled,
+}: {
+  workflowModule: WorkflowModule;
+  enabled: boolean;
+}) {
+  const { t } = useT();
+  const [open, setOpen] = useState(false);
+  const label = t('settings.modules.openSettings', { name: workflowModule.title });
+  const trigger = (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      type="button"
+      aria-label={label}
+      data-tooltip={label}
+      onClick={enabled ? () => openStudioSettings('prompt-wizard') : undefined}
+      className="shrink-0 text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
     >
-      <span
-        className={`size-1.5 rounded-full ${enabled ? 'bg-emerald-400' : 'bg-zinc-400'}`}
-        aria-hidden="true"
-      />
-      {enabled ? 'Enabled' : 'Disabled'}
-    </span>
+      <Gear className="size-4" aria-hidden="true" />
+    </Button>
+  );
+  // While the module is off its settings section is hidden; its kept library still shows here.
+  if (enabled) return trigger;
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger render={trigger} aria-haspopup="dialog" aria-expanded={open} />
+      <PopoverContent align="end" aria-label={label} className="grid w-80 gap-2 p-3 text-xs">
+        <strong className="text-sm text-[color:var(--wb-ink)]">{label}</strong>
+        <p className="text-[color:var(--wb-muted)]">{t('settings.modules.offSettings')}</p>
+        <PromptWizardDataFooter isEnabled={false} />
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -341,6 +366,7 @@ function FeatureCard({
   switchDisabled: boolean;
   onToggle: (nextChecked: boolean) => void;
 }) {
+  const { t } = useT();
   const switchId = useId();
   const Icon = FEATURE_ICONS[workflowModule.id] ?? Puzzle;
   const tooltip = featureTooltipText(workflowModule);
@@ -348,16 +374,19 @@ function FeatureCard({
   return (
     <article
       data-workflow-module={workflowModule.id}
-      className={`flex flex-col gap-3 rounded-[var(--wb-radius)] border p-3.5 transition-colors ${
+      data-enabled={enabled ? 'true' : 'false'}
+      className={`flex flex-col gap-3 rounded-[var(--wb-radius)] border px-(--space-3) py-(--space-2) transition-colors ${
         enabled
           ? 'border-[color:var(--wb-line)] bg-[color:var(--wb-panel)]'
           : 'border-[color:var(--wb-line)] bg-[color:var(--wb-well)]'
       }`}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-2.5">
+      <div className="flex items-center justify-between gap-3">
+        <div
+          className={`flex min-w-0 items-center gap-2.5 transition-opacity ${enabled ? '' : 'opacity-55'}`}
+        >
           <span
-            className={`inline-grid size-9 shrink-0 place-items-center rounded-[calc(var(--wb-radius)+2px)] border ${
+            className={`inline-grid size-8 shrink-0 place-items-center rounded-[calc(var(--wb-radius)+2px)] border ${
               enabled
                 ? 'border-transparent bg-[color:var(--accent-tint)] text-[color:var(--wb-ink)]'
                 : 'border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] text-[color:var(--wb-muted)]'
@@ -376,27 +405,27 @@ function FeatureCard({
               </label>
               <SettingsInfo text={tooltip} label={workflowModule.title} />
             </div>
-            <div className="mt-1 flex flex-wrap items-center gap-1.5">
-              <FeatureStatusPill enabled={enabled} />
-              {isDefaultOffModule(workflowModule) ? (
-                <span className="text-[11px] text-[color:var(--wb-muted)]">Optional add-on</span>
-              ) : null}
-            </div>
+            {isDefaultOffModule(workflowModule) ? (
+              <span className="text-[11px] text-[color:var(--wb-muted)]">
+                {t('settings.modules.optionalAddOn')}
+              </span>
+            ) : null}
           </div>
         </div>
-        <Switch
-          id={switchId}
-          className="mt-0.5 shrink-0"
-          aria-label={`${workflowModule.title} on`}
-          checked={enabled}
-          disabled={switchDisabled}
-          onCheckedChange={onToggle}
-        />
+        <div className="flex shrink-0 items-center gap-1">
+          {MODULES_WITH_SETTINGS.has(workflowModule.id) ? (
+            <ModuleSettingsButton workflowModule={workflowModule} enabled={enabled} />
+          ) : null}
+          <Switch
+            id={switchId}
+            className="shrink-0"
+            aria-label={`${workflowModule.title} on`}
+            checked={enabled}
+            disabled={switchDisabled}
+            onCheckedChange={onToggle}
+          />
+        </div>
       </div>
-
-      {workflowModule.id === 'prompt-wizard' ? (
-        <PromptWizardDataFooter isEnabled={enabled} />
-      ) : null}
     </article>
   );
 }
@@ -1229,7 +1258,7 @@ function ExtensionsPackListSection({
               variant="secondary"
               aria-pressed={section === id}
               data-pack-section={id}
-              className="min-h-11 font-normal aria-pressed:bg-[color:var(--accent-tint)]"
+              className="min-h-(--control-height) font-normal aria-pressed:bg-[color:var(--accent-tint)]"
               onClick={() => onSectionChange(id)}
             >
               {label}

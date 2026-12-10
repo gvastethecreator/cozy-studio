@@ -108,6 +108,7 @@ import {
   selectImageGridIdsInRect,
 } from '../lib/imageGridLayout';
 import {
+  IMAGE_GRID_GAP_BY_SPACING,
   IMAGE_GRID_VIRTUAL_OVERSCAN_PX,
   LIBRARY_VIEW_PREFERENCES_KEY,
   readLibraryViewPreferences,
@@ -354,6 +355,25 @@ function getViewportWidthSnapshot() {
 function getViewportHeightSnapshot() {
   if (typeof window === 'undefined') return 900;
   return window.innerHeight;
+}
+
+/** The theme writes the Spacing preference on the root (`data-spacing`), previews included. */
+function subscribeSpacing(onStoreChange: () => void) {
+  if (typeof document === 'undefined') return () => undefined;
+  const observer = new MutationObserver(onStoreChange);
+  observer.observe(document.documentElement, { attributeFilter: ['data-spacing'] });
+  return () => observer.disconnect();
+}
+
+function getSpacingGapSnapshot() {
+  const spacing = typeof document === 'undefined' ? '' : document.documentElement.dataset.spacing;
+  return spacing === 'comfortable' || spacing === 'spacious'
+    ? IMAGE_GRID_GAP_BY_SPACING[spacing]
+    : IMAGE_GRID_GAP_BY_SPACING.tight;
+}
+
+function useSpacingGridGap() {
+  return useSyncExternalStore(subscribeSpacing, getSpacingGapSnapshot, getSpacingGapSnapshot);
 }
 
 export const ImageGrid: React.FC<ImageGridProps> = React.memo((props) => {
@@ -1361,6 +1381,7 @@ function useImageGrid(props: ImageGridProps) {
     return () => resizeObserver.disconnect();
   }, [images.length, viewportWidth]);
 
+  const gridGap = useSpacingGridGap();
   const layout = useMemo(
     () =>
       computeImageGridLayout({
@@ -1370,8 +1391,9 @@ function useImageGrid(props: ImageGridProps) {
         thumbnailSize,
         viewportWidth,
         titleMode,
+        gap: gridGap,
       }),
-    [sortedImages, gridMeasuredWidth, viewportWidth, viewMode, thumbnailSize, titleMode],
+    [sortedImages, gridMeasuredWidth, viewportWidth, viewMode, thumbnailSize, titleMode, gridGap],
   );
 
   const [visibleIndices, setVisibleIndices] = useState<number[]>(() =>
@@ -2557,7 +2579,7 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
               render={<Button variant="secondary" size="sm" />}
               type="button"
               aria-label="Filter trash by workspace"
-              className="h-10 gap-1.5 px-2.5 text-xs font-normal"
+              className="h-(--control-height) gap-1.5 px-2.5 text-xs font-normal"
             >
               {(() => {
                 const selectedId = model.trashWorkspace;
@@ -2627,7 +2649,7 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
           <div
             role="group"
             aria-label="Image origin filter"
-            className="flex h-10 shrink-0 items-center gap-0.5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-1"
+            className="flex h-(--control-height) shrink-0 items-center gap-0.5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-0.5"
           >
             {(
               [
@@ -2649,7 +2671,7 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
                     type="button"
                     aria-pressed={selected}
                     onClick={() => onLibraryFiltersChange({ origin: option.value })}
-                    className={`studio-segment h-8 min-h-8 rounded-[var(--wb-radius)] px-2.5 text-xs ${
+                    className={`studio-segment h-full min-h-0 rounded-[var(--wb-radius)] px-2.5 text-xs ${
                       selected
                         ? ''
                         : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]'
@@ -2668,7 +2690,7 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
         <div
           role="group"
           aria-label={t('library.viewActive', { view: t(activeViewOption.labelKey) })}
-          className="flex h-10 items-center gap-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-1"
+          className="flex h-(--control-height) items-center gap-0.5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-0.5"
         >
           {IMAGE_GRID_VIEW_OPTIONS.map(({ value, labelKey, descriptionKey, Icon }) => {
             const label = t(labelKey);
@@ -2683,7 +2705,7 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
                   onClick={() => handleViewModeChange(value)}
                   aria-label={t('library.viewLabel', { view: label })}
                   aria-pressed={selected}
-                  className={`studio-segment flex min-h-8 min-w-8 touch-manipulation items-center justify-center rounded-[var(--wb-radius)] transition-[background-color,color,box-shadow] ${
+                  className={`studio-segment flex h-full min-h-0 w-7 min-w-7 touch-manipulation items-center justify-center rounded-[var(--wb-radius)] transition-[background-color,color,box-shadow] ${
                     selected
                       ? ''
                       : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]'
@@ -2710,7 +2732,7 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
               aria-label={t('library.titleMode.label')}
               aria-pressed={model.titleMode === 'always'}
               onClick={() => model.setTitleMode(model.titleMode === 'always' ? 'hover' : 'always')}
-              className={`studio-segment flex min-h-8 min-w-8 touch-manipulation items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] ${
+              className={`studio-segment flex size-(--control-height) min-h-0 touch-manipulation items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] ${
                 model.titleMode === 'always'
                   ? ''
                   : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]'
@@ -2783,7 +2805,7 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
                       key={option.value}
                       value={option.value}
                       label={t(option.labelKey)}
-                      className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-[var(--wb-radius)] pl-8 pr-2.5 text-left transition-[background-color,color,transform] ${
+                      className={`flex min-h-10 w-full items-center justify-between gap-3 rounded-[var(--wb-radius)] py-1.5 pl-8 pr-2.5 text-left transition-[background-color,color,transform] ${
                         selected
                           ? 'bg-accent-tint text-[color:var(--wb-ink)]'
                           : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]'
@@ -2822,7 +2844,7 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
                 size="sm"
                 type="button"
                 onClick={model.onEmptyTrash}
-                className="h-10 gap-1.5 whitespace-nowrap px-3 text-xs font-medium"
+                className="h-(--control-height) gap-1.5 whitespace-nowrap px-3 text-xs font-medium"
               >
                 <Trash2 width={14} height={14} />
                 <span>{model.trashWorkspace ? 'Empty workspace trash' : 'Empty trash'}</span>

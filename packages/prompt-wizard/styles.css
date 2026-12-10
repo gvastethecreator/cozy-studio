@@ -7,13 +7,6 @@
   --app-border: var(--wb-line);
   --brand-400: var(--accent-400);
   --brand-500: var(--accent-500);
-  /* One compact control scale for the Wizard (30–36 px), whatever Cozy's spacing setting is.
-     `--wb-control-height` is set here too: the ancestor resolves it from its own row size. */
-  --control-height: 32px;
-  --control-height-sm: 30px;
-  --control-height-lg: 36px;
-  --wbp-row: 32px;
-  --wb-control-height: 32px;
 
   position: relative;
   container-type: inline-size;
@@ -51,7 +44,7 @@
     display: block;
     max-width: 14rem;
     overflow: hidden;
-    padding: 0 8px;
+    padding: 0 var(--space-2);
     line-height: var(--wb-control-height);
     text-align: left;
     text-overflow: ellipsis;
@@ -128,8 +121,8 @@
     display: flex;
     min-height: 72px;
     align-items: center;
-    gap: 12px;
-    padding: 12px;
+    gap: var(--space-3);
+    padding: var(--space-3);
     text-align: left;
   }
 
@@ -164,7 +157,7 @@
   }
 
   .wizard-empty {
-    margin-top: 12px;
+    margin-top: var(--space-3);
     padding: var(--wbp-pad);
     border: var(--wb-border-width) dashed var(--wb-line);
     border-radius: var(--wb-radius);
@@ -208,8 +201,8 @@
     display: flex;
     height: 100%;
     flex-direction: column;
-    gap: 8px;
-    padding-block: 8px;
+    gap: var(--space-2);
+    padding-block: var(--space-2);
     border-right: var(--wb-border-width) solid var(--wb-line);
     background: var(--wb-panel);
   }
@@ -245,7 +238,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: var(--space-2);
     cursor: pointer;
   }
 
@@ -382,8 +375,8 @@
     min-height: var(--wb-control-height);
     justify-content: space-between;
     align-items: center;
-    gap: 8px;
-    padding: 5px 8px;
+    gap: var(--space-2);
+    padding: 5px var(--space-2);
     text-align: left;
   }
 
@@ -400,7 +393,7 @@
 
   @media (max-width: 639px) {
     .wizard-content {
-      padding: 16px;
+      padding: var(--space-4);
     }
 
     :is(.wizard-library-action, .wizard-tablet-action) {

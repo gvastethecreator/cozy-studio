@@ -1,7 +1,11 @@
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import React, { useState } from 'react';
-import { IconX as Xmark, IconLayoutSidebarRightFilled as SidebarRight } from '@tabler/icons-react';
+import {
+  IconFolderFilled as FolderIcon,
+  IconLayoutSidebarRightFilled as SidebarRight,
+  IconX as Xmark,
+} from '@tabler/icons-react';
 
 import type { RepositoryUpdateStatus } from '../../packages/shared/src/repositoryUpdates';
 import type { StudioMcpHealthStatus } from '../../packages/shared/src/studioMcp';
@@ -93,7 +97,7 @@ function McpStatusPill({
         type="button"
         aria-expanded={open}
         aria-label={t('statusBar.mcp.ariaLabel', { label: summary.label })}
-        className="flex h-7 min-h-0 shrink-0 items-center gap-1.5 rounded-[var(--wb-radius)] px-2 text-xs text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
+        className="studio-status-item"
       >
         <span
           aria-hidden="true"
@@ -196,7 +200,7 @@ function UpdateStatusNotice({
           aria-expanded={open}
           aria-label={summary.label}
           className={cn(
-            'h-7 min-h-0 shrink-0 whitespace-nowrap rounded-[var(--wb-radius)] px-2 text-xs font-medium',
+            'studio-status-item font-medium',
             summary.shimmer && 'studio-update-shimmer',
             failed && 'text-[color:var(--wb-danger)]',
           )}
@@ -420,8 +424,74 @@ export function StudioStatusBar({
 
   const workspaceDisplayName = activeWorkspace?.name || translate('statusBar.defaultWorkspace');
 
+  const showWorkspace = projection.showWorkspace && (isAllWorkspaces || Boolean(activeWorkspace));
+  const workspaceLabel = isAllWorkspaces
+    ? translate('statusBar.allWorkspaces')
+    : translate('statusBar.workspace', { name: workspaceDisplayName });
+
   return (
     <footer className="studio-status-bar studio-bar" aria-label={translate('statusBar.landmark')}>
+      {showWorkspace ? (
+        <Button
+          variant="ghost"
+          type="button"
+          onClick={() => window.dispatchEvent(new Event(OPEN_WORKSPACE_SWITCHER))}
+          aria-label={workspaceLabel}
+          data-tooltip={workspaceLabel}
+          className="studio-status-item studio-status-workspace"
+        >
+          {!isAllWorkspaces && (activeWorkspace?.accent || activeWorkspace?.emoji) ? (
+            <WorkspaceMark
+              accent={activeWorkspace?.accent}
+              emoji={activeWorkspace?.emoji}
+              size="xs"
+            />
+          ) : (
+            <FolderIcon width={13} height={13} aria-hidden="true" />
+          )}
+          <span className="truncate">
+            {isAllWorkspaces ? translate('statusBar.allWorkspaces') : workspaceDisplayName}
+          </span>
+        </Button>
+      ) : null}
+
+      {projection.selectionText ? (
+        <div className="studio-status-item studio-status-group-start font-medium text-[color:var(--wb-ink)]">
+          <span role="status">{projection.selectionText}</span>
+          {onClearSelection ? (
+            <Button
+              variant="ghost"
+              type="button"
+              aria-label={translate('statusBar.clearSelection')}
+              onClick={onClearSelection}
+              className="size-5 min-h-0 p-0 text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
+            >
+              <Xmark width={12} height={12} />
+            </Button>
+          ) : null}
+        </div>
+      ) : imageHistory && projection.catalogText ? (
+        <div className="studio-status-image-history studio-status-group-start">
+          <span role="status">{projection.catalogText}</span>
+          {imageHistory.error && (
+            <Button
+              variant="ghost"
+              type="button"
+              aria-label={translate('statusBar.retryLoadingImages')}
+              onClick={() =>
+                void Promise.resolve(
+                  imageHistory.hasMore ? imageHistory.loadMore() : imageHistory.refresh(),
+                ).catch(() => undefined)
+              }
+            >
+              {translate('statusBar.retry')}
+            </Button>
+          )}
+        </div>
+      ) : null}
+
+      <div className="studio-status-spacer" />
+
       {projection.showProviderUsage ? (
         <ul
           className="studio-status-providers m-0 list-none p-0"
@@ -446,67 +516,9 @@ export function StudioStatusBar({
         </ul>
       ) : null}
 
-      {projection.showWorkspace && (isAllWorkspaces || activeWorkspace) ? (
-        <Button
-          variant="ghost"
-          type="button"
-          onClick={() => window.dispatchEvent(new Event(OPEN_WORKSPACE_SWITCHER))}
-          aria-label={
-            isAllWorkspaces
-              ? translate('statusBar.allWorkspaces')
-              : translate('statusBar.workspace', { name: workspaceDisplayName })
-          }
-          className="flex h-7 min-h-0 max-w-44 shrink-0 items-center gap-1.5 rounded-[var(--wb-radius)] px-2 text-xs text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
-        >
-          {!isAllWorkspaces ? (
-            <WorkspaceMark
-              accent={activeWorkspace?.accent}
-              emoji={activeWorkspace?.emoji}
-              size="xs"
-            />
-          ) : null}
-          <span className="truncate font-medium">
-            {isAllWorkspaces ? translate('statusBar.allWorkspaces') : workspaceDisplayName}
-          </span>
-        </Button>
+      {projection.showProviderUsage ? (
+        <span className="studio-status-sep" aria-hidden="true" />
       ) : null}
-
-      {projection.selectionText ? (
-        <div className="flex shrink-0 items-center gap-1 text-xs font-medium text-[color:var(--wb-ink)]">
-          <span role="status">{projection.selectionText}</span>
-          {onClearSelection ? (
-            <Button
-              variant="ghost"
-              type="button"
-              aria-label={translate('statusBar.clearSelection')}
-              onClick={onClearSelection}
-              className="size-5 min-h-0 p-0 text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
-            >
-              <Xmark width={12} height={12} />
-            </Button>
-          ) : null}
-        </div>
-      ) : imageHistory && projection.catalogText ? (
-        <div className="studio-status-image-history">
-          <span role="status">{projection.catalogText}</span>
-          {imageHistory.error && (
-            <Button
-              variant="ghost"
-              type="button"
-              aria-label={translate('statusBar.retryLoadingImages')}
-              onClick={() =>
-                void Promise.resolve(
-                  imageHistory.hasMore ? imageHistory.loadMore() : imageHistory.refresh(),
-                ).catch(() => undefined)
-              }
-            >
-              {translate('statusBar.retry')}
-            </Button>
-          )}
-        </div>
-      ) : null}
-
-      <div className="studio-status-spacer" />
 
       <UpdateStatusNotice
         updateStatus={updateStatus}
@@ -528,7 +540,7 @@ export function StudioStatusBar({
               type="button"
               aria-expanded={isStatusOpen}
               aria-label={translate('statusBar.runtime.open', { label: runtimeStatus.label })}
-              className={`studio-command-surface studio-hit-target flex min-h-0 h-7 shrink-0 items-center justify-center rounded-[var(--wb-radius)] border border-transparent px-2 ${runtimeStatus.tone === 'success' ? 'text-[color:var(--wb-success)]' : 'text-[color:var(--wb-danger)]'}`}
+              className={`studio-command-surface studio-hit-target studio-status-item justify-center ${runtimeStatus.tone === 'success' ? 'text-[color:var(--wb-success)]' : 'text-[color:var(--wb-danger)]'}`}
             >
               <CozyStatusCup healthy={runtimeStatus.tone === 'success'} />
             </PopoverTrigger>
@@ -567,10 +579,8 @@ export function StudioStatusBar({
             }
             aria-pressed={isQueueOpen}
             className={cn(
-              'studio-command-surface studio-hit-target flex min-h-0 h-7 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[var(--wb-radius)] border px-2 text-xs transition-colors',
-              isQueueOpen
-                ? 'border-[color:var(--border)] bg-[color-mix(in_srgb,var(--wb-accent)_18%,transparent)] text-[color:var(--wb-ink)]'
-                : 'border-[color:var(--wb-border)] text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]',
+              'studio-command-surface studio-hit-target studio-status-item justify-center transition-colors',
+              isQueueOpen && 'bg-accent-tint text-[color:var(--wb-ink)]',
             )}
           >
             <SidebarRight width={13} height={13} />
@@ -655,8 +665,16 @@ function resolveStatusBarProviderUsage(
               antigravityLowestPercent <= 15
             ? 'bg-amber-400'
             : providerRuntimeStatusDotClass(provider);
+  const meterPercent =
+    weeklyLimit && usage?.tone !== 'offline'
+      ? weeklyLimit.availablePercent
+      : antigravityLowestPercent !== null
+        ? antigravityLowestPercent
+        : provider.id === 'chatgpt' && usage?.limits.length
+          ? Math.min(...usage.limits.map((limit) => limit.availablePercent))
+          : null;
   const ariaLabel = `${provider.shortLabel}: ${provider.statusDetail}${usageCopy?.line ? `. ${usageCopy.line}` : ''}${creditBalance ? `. ${t('statusBar.provider.creditBalanceAria', { balance: creditBalance })}` : ''}`;
-  return { usage, usageText, usageDot, ariaLabel };
+  return { usage, usageText, usageDot, ariaLabel, meterPercent };
 }
 
 function StatusBarProviderPill({
@@ -670,7 +688,7 @@ function StatusBarProviderPill({
   providerUsage: StudioStatusBarProps['providerUsage'];
   onOpenDashboard?: () => void;
 }) {
-  const { usage, usageText, usageDot, ariaLabel } = resolveStatusBarProviderUsage(
+  const { usage, usageText, usageDot, ariaLabel, meterPercent } = resolveStatusBarProviderUsage(
     provider,
     providerUsage,
   );
@@ -680,8 +698,15 @@ function StatusBarProviderPill({
     <>
       <ProviderBrandMark providerId={provider.id} size="xs" />
       <span className="studio-status-provider-label">{provider.shortLabel}</span>
-      {detailText ? <span className="studio-status-provider-usage">{detailText}</span> : null}
       <span aria-hidden="true" className={cn('studio-status-provider-dot', usageDot)} />
+      {meterPercent !== null && provider.canExecute ? (
+        <span aria-hidden="true" className="studio-status-meter">
+          <span
+            style={{ inlineSize: `${Math.max(0, Math.min(100, Math.round(meterPercent)))}%` }}
+          />
+        </span>
+      ) : null}
+      {detailText ? <span className="studio-status-provider-usage">{detailText}</span> : null}
     </>
   );
 

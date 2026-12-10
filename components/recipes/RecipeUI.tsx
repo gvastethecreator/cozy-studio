@@ -50,7 +50,7 @@ export const ControlDropdown: React.FC<ControlDropdownProps> = ({
           <span className="shrink-0 text-muted-foreground">{icon}</span>
           <span className="min-w-0 flex-1 truncate text-left">{label}</span>
         </SelectTrigger>
-        <SelectContent side="top" align="start" className="min-w-[190px] max-h-60">
+        <SelectContent align="start" className="min-w-[190px] max-h-60">
           {options.map((opt) => (
             <SelectItem key={opt} value={opt}>
               {opt}
@@ -93,7 +93,6 @@ export const MinimalColorPicker: React.FC<{ color: string; onChange: (c: string)
         </PopoverTrigger>
         <PopoverContent
           id={popoverId}
-          side="top"
           align="start"
           aria-label="Color picker"
           className="recipe-control-popover min-w-[200px] p-3"

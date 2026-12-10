@@ -1538,7 +1538,7 @@ function AtlasConfiguration({
                 aria-describedby={
                   prepareRequirement ? 'sprite-atlas-prepare-requirement' : undefined
                 }
-                className="min-h-11 w-full min-w-0 disabled:cursor-not-allowed"
+                className="min-h-(--control-height) w-full min-w-0 disabled:cursor-not-allowed"
               >
                 {busy ? (
                   <Loader2 size={15} className="animate-spin" />

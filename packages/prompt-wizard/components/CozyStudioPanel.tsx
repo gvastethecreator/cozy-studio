@@ -331,7 +331,7 @@ export function CozyStudioPanel({
         )}
       </div>
       {referenceImage?.mimeType.startsWith('image/') && (
-        <label className="flex min-h-11 min-w-0 items-center gap-2 text-xs text-app-text">
+        <label className="flex min-h-(--control-height) min-w-0 items-center gap-2 text-xs text-app-text">
           <input
             type="checkbox"
             checked={useSource}
@@ -389,7 +389,7 @@ export function CozyStudioPanel({
           type="button"
           variant="secondary"
           size="sm"
-          className="min-h-11 flex-1"
+          className="min-h-(--control-height) flex-1"
           onClick={() => void generate()}
           isLoading={busy === 'generate'}
           icon={<WandSparkles className="h-3.5 w-3.5" />}
@@ -405,7 +405,7 @@ export function CozyStudioPanel({
             type="button"
             variant="secondary"
             size="sm"
-            className="min-h-11"
+            className="min-h-(--control-height)"
             onClick={() => void retry()}
             disabled={blocked}
             isLoading={busy === 'retry'}
@@ -418,7 +418,7 @@ export function CozyStudioPanel({
             type="button"
             variant="ghost"
             size="sm"
-            className="min-h-11"
+            className="min-h-(--control-height)"
             onClick={() => void cancel()}
             disabled={blocked}
             isLoading={busy === 'cancel'}
@@ -461,7 +461,7 @@ export function CozyStudioPanel({
             type="button"
             variant="ghost"
             size="sm"
-            className="min-h-11"
+            className="min-h-(--control-height)"
             onClick={() => setCreateMenuOpen(true)}
             disabled={blocked || !prompt.trim()}
             isLoading={busy === 'create'}
@@ -475,7 +475,7 @@ export function CozyStudioPanel({
             type="button"
             variant="ghost"
             size="sm"
-            className="min-h-11"
+            className="min-h-(--control-height)"
             onClick={() => void compare()}
             disabled={blocked}
             isLoading={busy === 'compare'}
@@ -489,7 +489,7 @@ export function CozyStudioPanel({
             type="button"
             variant="ghost"
             size="sm"
-            className="min-h-11"
+            className="min-h-(--control-height)"
             onClick={() => openInJobs(activeLink.batchId!)}
             icon={<List className="h-3.5 w-3.5" />}
           >
@@ -499,7 +499,7 @@ export function CozyStudioPanel({
       </div>
       {activeLink && (
         <details className="rounded-lg border border-app-line">
-          <summary className="min-h-11 cursor-pointer px-2 py-3 text-xs text-app-muted">
+          <summary className="min-h-(--control-height) cursor-pointer px-2 py-3 text-xs text-app-muted">
             {t('promptWizard.generate.details')}
           </summary>
           <div className="space-y-1 px-2 pb-2 text-xs text-app-muted">

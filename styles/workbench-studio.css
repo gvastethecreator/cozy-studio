@@ -5,7 +5,7 @@
 .vt-top-toolbar.studio-toolbar-shell {
   min-height: 44px;
   padding: 6px var(--panel-inset);
-  gap: 8px;
+  gap: var(--space-2);
   background: var(--wb-panel);
   border-bottom: var(--wb-border-width) solid var(--wb-line) !important;
   box-shadow: var(--control-shadow) !important;
@@ -104,17 +104,11 @@
   background: var(--wb-bg);
   font-size: var(--type-xs);
   color: var(--wb-muted);
-  min-height: var(--space-8);
-  height: auto;
+  min-height: 26px;
+  height: 26px;
   max-height: none;
-  padding: var(--space-1) var(--space-4);
+  padding: 0 var(--space-3);
   overflow: visible;
-}
-
-.studio-status-provider {
-  height: var(--space-8);
-  border-radius: 999px;
-  font-size: var(--type-xs);
 }
 
 .studio-experience .create-tools {
@@ -375,7 +369,7 @@
   display: inline-flex;
   height: 31px;
   align-items: center;
-  padding: 0 12px;
+  padding: 0 var(--space-3);
   border: 0;
   background: transparent;
   color: var(--wb-muted);
@@ -408,7 +402,7 @@
 .studio-field {
   min-width: 0;
   min-height: var(--wb-control-height);
-  padding: 6px 12px;
+  padding: 6px var(--space-3);
   border-color: var(--wb-control-border);
   font: inherit;
   line-height: 1.5;
@@ -430,8 +424,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 0 12px;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
   border: var(--wb-border-width) solid var(--wb-control-border);
   border-radius: var(--wb-radius);
   background: var(--wb-panel);
@@ -457,9 +451,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-2);
   min-height: var(--wb-control-height);
-  padding: 0 12px;
+  padding: 0 var(--space-3);
   border: 1px solid transparent;
   border-radius: var(--wb-radius);
   background: var(--primary);
@@ -503,7 +497,7 @@
 .wb :is(.studio-settings-dialog, .styles-catalog-map-select) select:not([multiple]):not([size]) {
   appearance: none;
   height: var(--wb-control-height);
-  padding-inline: 10px 32px;
+  padding-inline: var(--space-3) var(--space-8);
   border-width: var(--wb-border-width);
   border-color: color-mix(in srgb, var(--wb-ink) 12%, transparent);
   border-radius: var(--wb-radius);
@@ -544,7 +538,7 @@
   border: var(--wb-border-width) solid var(--wb-line);
   border-radius: var(--wb-radius);
   background: var(--wb-well);
-  padding: 6px 8px;
+  padding: 6px var(--space-2);
   font-size: 12px;
 }
 :root[data-motion='reduced'] *,
@@ -958,7 +952,7 @@
 .studio-warning-notice {
   border: 1px solid var(--wb-warning);
   border-radius: var(--wb-radius);
-  padding: 16px;
+  padding: var(--space-4);
   color: var(--wb-warning);
 }
 .studio-warning-notice p {
@@ -977,14 +971,14 @@
   --wbp-row: 44px;
 }
 .onboarding-main {
-  padding: 24px;
+  padding: var(--space-6);
 }
 .onboarding-hero {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 24px;
+  gap: var(--space-6);
+  margin-bottom: var(--space-6);
 }
 .onboarding-hero h2 {
   font-size: clamp(24px, 3vw, 32px);
@@ -993,7 +987,7 @@
   letter-spacing: -0.025em;
 }
 .onboarding-hero p {
-  margin-top: 12px;
+  margin-top: var(--space-3);
   color: var(--wb-muted);
   font-size: 16px;
   line-height: 1.6;
@@ -1001,7 +995,7 @@
 .onboarding-steps {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--space-3);
 }
 .onboarding-step {
   padding: 18px;
@@ -1014,7 +1008,7 @@
   align-items: center;
   justify-content: space-between;
   color: var(--wb-ink);
-  margin-bottom: 14px;
+  margin-bottom: var(--space-4);
 }
 .onboarding-step-marker > span {
   font-size: 13px;
@@ -1042,14 +1036,14 @@
 }
 .onboarding-setup {
   display: grid;
-  gap: 16px;
-  margin-top: 20px;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
 }
 .onboarding-connection {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 16px;
+  gap: var(--space-4);
+  padding: var(--space-4);
   border: var(--wb-border-width) solid var(--wb-line);
   border-radius: var(--wb-radius);
 }
@@ -1068,14 +1062,14 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
+  gap: 4px var(--space-3);
 }
 .onboarding-status {
   --tone: var(--wb-muted);
   display: inline-flex;
   align-items: center;
   height: 22px;
-  padding: 0 8px;
+  padding: 0 var(--space-2);
   border: var(--wb-border-width) solid color-mix(in srgb, var(--tone) 28%, transparent);
   border-radius: var(--wb-radius);
   background: color-mix(in srgb, var(--tone) 12%, transparent);
@@ -1101,7 +1095,7 @@
   overflow-wrap: anywhere;
 }
 .onboarding-link {
-  margin-top: 8px;
+  margin-top: var(--space-2);
   color: var(--wb-ink);
   font-size: 13px;
   font-weight: 500;
@@ -1115,11 +1109,11 @@
 .onboarding-code {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 10px;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 .onboarding-code code {
-  padding: 8px 14px;
+  padding: var(--space-2) var(--space-4);
   border: var(--wb-border-width) solid var(--wb-line);
   border-radius: var(--wb-radius);
   background: var(--wb-well);
@@ -1136,14 +1130,14 @@
 .onboarding-connection-actions {
   display: flex;
   flex-shrink: 0;
-  gap: 8px;
+  gap: var(--space-2);
 }
 .onboarding-connections-button {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   min-height: 42px;
-  padding: 0 16px;
+  padding: 0 var(--space-4);
 }
 .onboarding-diagnostics summary {
   color: var(--wb-ink);
@@ -1151,7 +1145,7 @@
 }
 .onboarding-start {
   min-height: 44px;
-  padding: 0 20px;
+  padding: 0 var(--space-6);
   font-size: 15px;
 }
 @media (max-width: 640px) {
@@ -1163,18 +1157,18 @@
     padding: 18px;
   }
   .onboarding-hero {
-    gap: 8px;
+    gap: var(--space-2);
     margin-bottom: 18px;
   }
   .onboarding-steps {
     grid-template-columns: 1fr;
-    gap: 8px;
+    gap: var(--space-2);
   }
   .onboarding-step {
     display: grid;
     grid-template-columns: 28px 1fr;
-    column-gap: 12px;
-    padding: 14px;
+    column-gap: var(--space-3);
+    padding: var(--space-4);
   }
   .onboarding-step-marker {
     grid-row: span 2;
@@ -1188,7 +1182,7 @@
   }
   .onboarding-connection {
     flex-wrap: wrap;
-    padding: 14px;
+    padding: var(--space-4);
   }
   .onboarding-connection-actions,
   .onboarding-connections-button {

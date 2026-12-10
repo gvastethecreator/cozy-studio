@@ -157,7 +157,7 @@ function QueueNavigation({
               setVisibleCount(20);
             }}
             className={cn(
-              'min-h-11 rounded-[var(--wb-radius)] px-1 text-xs transition-colors',
+              'min-h-(--control-height) rounded-[var(--wb-radius)] px-1 text-xs transition-colors',
               view === item
                 ? 'bg-accent-tint text-[color:var(--wb-ink)]'
                 : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] hover:text-[color:var(--wb-ink)]',
@@ -967,7 +967,7 @@ function JobItemActions({
           type="button"
           aria-label={`Cancel backend job ${job.id}`}
           onClick={onCancel}
-          className="min-h-11 rounded-[var(--wb-radius)] px-2 text-xs text-[color:var(--wb-ink)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]"
+          className="min-h-(--control-height) rounded-[var(--wb-radius)] px-2 text-xs text-[color:var(--wb-ink)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]"
         >
           Cancel
         </Button>
@@ -979,7 +979,7 @@ function JobItemActions({
           aria-label={`${canResume ? 'Resume' : 'Retry'} backend job ${job.id}`}
           onClick={onRetry}
           data-tooltip={canResume ? 'Resume existing remote job' : 'Retry this job'}
-          className="flex min-h-11 items-center gap-1.5 rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-2 text-xs text-[color:var(--wb-ink)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]"
+          className="flex min-h-(--control-height) items-center gap-1.5 rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-2 text-xs text-[color:var(--wb-ink)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]"
         >
           <RotateCcw width={13} height={13} />
           {canResume ? 'Resume' : 'Retry'}
@@ -1067,7 +1067,7 @@ const ServerJobItem: React.FC<{
           type="button"
           onClick={onInspect}
           aria-label={`Inspect job: ${job.originalPrompt || 'Untitled job'}`}
-          className="block h-auto min-h-11 min-w-0 flex-1 whitespace-normal rounded px-2 py-1.5 text-left"
+          className="block h-auto min-h-(--control-height) min-w-0 flex-1 whitespace-normal rounded px-2 py-1.5 text-left"
         >
           <div className="mb-1 flex items-center justify-between gap-2 text-xs">
             <span className={cn('flex items-center gap-1.5', getServerStatusColor(job.status))}>

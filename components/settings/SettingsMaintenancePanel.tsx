@@ -388,7 +388,7 @@ export function SettingsMaintenancePanel({ maintenance }: SettingsMaintenancePan
         </div>
       )}
 
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-3">
         <div className="flex flex-col rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 font-semibold text-[color:var(--wb-ink)]">

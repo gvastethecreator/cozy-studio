@@ -10,6 +10,8 @@ export const MIN_THUMBNAIL_SIZE = 144;
 export const MAX_THUMBNAIL_SIZE = 320;
 export const THUMBNAIL_SIZE_STEP = 8;
 export const IMAGE_GRID_COLUMN_GAP = 16;
+/** The Library gap per Spacing preference: the value of `--space-4` in each preset. */
+export const IMAGE_GRID_GAP_BY_SPACING = { tight: 14, comfortable: 16, spacious: 20 } as const;
 /** Caption block under a Grid or Mosaic card image, in px: one muted prompt line. */
 export const IMAGE_GRID_CAPTION_HEIGHT = 36;
 /** Cards view: a title line, a file line (size, weight, format) and a badge line. */
@@ -63,12 +65,14 @@ export function resolveImageGridColumnCount({
   itemCount,
   horizontalPadding,
   viewMode = DEFAULT_IMAGE_GRID_VIEW_MODE,
+  gap = IMAGE_GRID_COLUMN_GAP,
 }: {
   viewportWidth: number;
   thumbnailSize: number;
   itemCount: number;
   horizontalPadding?: number;
   viewMode?: ImageGridViewMode;
+  gap?: number;
 }) {
   if (viewMode === 'list') return 1;
   if (viewportWidth < 480) return 1;
@@ -77,9 +81,7 @@ export function resolveImageGridColumnCount({
   const availableWidth = Math.max(MIN_THUMBNAIL_SIZE, viewportWidth - resolvedHorizontalPadding);
   const targetItemWidth =
     viewMode === 'cards' ? Math.max(thumbnailSize, IMAGE_GRID_CARD_MIN_WIDTH) : thumbnailSize;
-  const columnCount = Math.floor(
-    (availableWidth + IMAGE_GRID_COLUMN_GAP) / (targetItemWidth + IMAGE_GRID_COLUMN_GAP),
-  );
+  const columnCount = Math.floor((availableWidth + gap) / (targetItemWidth + gap));
   const cappedColumnCount = Math.max(1, Math.min(IMAGE_GRID_MAX_COLUMNS, columnCount));
   return Math.max(1, Math.min(cappedColumnCount, Math.max(1, itemCount)));
 }
@@ -191,16 +193,18 @@ export function resolveImageGridItemWidth({
   containerWidth,
   columnCount,
   thumbnailSize,
+  gap = IMAGE_GRID_COLUMN_GAP,
 }: {
   containerWidth: number;
   columnCount: number;
   thumbnailSize: number;
+  gap?: number;
 }) {
   const safeColumnCount = Math.max(1, columnCount);
   if (!Number.isFinite(containerWidth) || containerWidth <= 0) return thumbnailSize;
   return Math.max(
     MIN_THUMBNAIL_SIZE,
-    (containerWidth - IMAGE_GRID_COLUMN_GAP * (safeColumnCount - 1)) / safeColumnCount,
+    (containerWidth - gap * (safeColumnCount - 1)) / safeColumnCount,
   );
 }
 

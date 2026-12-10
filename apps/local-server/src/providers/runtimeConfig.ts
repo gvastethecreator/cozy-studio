@@ -26,11 +26,14 @@ import {
   isCodexHttpCredentialReady,
   isGoogleOAuthCredentialReady,
   isGrokHttpCredentialReady,
+  readXaiApiKey,
 } from '../auth/tokens';
 import { getSubscriptionAuthStore } from '../auth/store';
 import { readGoogleOAuthConfig } from '../auth/googleOAuthConfig';
 import { readStoredGoogleCredentialsSafe } from '../auth/googleCredentials';
 import type { ProviderEnvRuntime } from './adapter';
+import { PROVIDER_API_KEY_SLOT } from '../../../../packages/shared/src/providerSecrets';
+import { missingProviderSecretMessage, resolveProviderSecret } from './secretStore';
 import { getProviderAdapter, listProviderAdapters } from './registry';
 
 /** Providers that run on the external worker runtime (every built-in except Codex and dry run). */
@@ -88,38 +91,53 @@ function resolveSecretState(secretEnvNames: readonly string[], secretSource: str
 }
 
 function resolveLocalRuntimeState(
-  env: Record<string, string | undefined>,
   localRuntimeEnvNames: readonly string[],
-  localRuntimeSource: string | null,
+  localRuntimeUrl: string | null,
 ) {
   if (localRuntimeEnvNames.length === 0) return 'not_required';
-  if (!localRuntimeSource) return 'missing';
-  return isValidLocalRuntimeUrl(env[localRuntimeSource]) ? 'configured' : 'invalid';
+  if (!localRuntimeUrl) return 'missing';
+  return isValidLocalRuntimeUrl(localRuntimeUrl) ? 'configured' : 'invalid';
 }
 
 function createPreflight(
   definition: ExternalProviderRuntimeDefinition,
   env: Record<string, string | undefined>,
 ): ProviderRuntimePreflight {
-  const secretSource = firstConfiguredEnvName(env, definition.secretEnvNames);
-  const localRuntimeSource = firstConfiguredEnvName(env, definition.localRuntimeEnvNames);
+  const secret = resolveProviderSecret(
+    definition.providerId,
+    PROVIDER_API_KEY_SLOT,
+    definition.secretEnvNames,
+    env,
+  );
+  const secretSource = secret
+    ? (secret.envName ?? (secret.source === 'file' ? 'Studio private file' : 'Studio'))
+    : null;
+  // An endpoint variable wins over the endpoint saved in Studio Settings.
+  const localRuntimeEnvName = firstConfiguredEnvName(env, definition.localRuntimeEnvNames);
+  const savedLocalRuntimeUrl = localRuntimeEnvName
+    ? null
+    : (definition.savedLocalRuntimeUrl?.() ?? null);
+  const localRuntimeSource =
+    localRuntimeEnvName ?? (savedLocalRuntimeUrl ? 'Studio Settings' : null);
   const missingRequiredConfig = (definition.requiredConfigEnvNames ?? []).filter(
     (name) => !env[name]?.trim(),
   );
   const secretState = resolveSecretState(definition.secretEnvNames, secretSource);
   const localRuntimeState = resolveLocalRuntimeState(
-    env,
     definition.localRuntimeEnvNames,
-    localRuntimeSource,
+    localRuntimeEnvName ? (env[localRuntimeEnvName] ?? null) : savedLocalRuntimeUrl,
   );
   const diagnostics: string[] = [];
 
   if (secretState === 'missing') {
-    diagnostics.push(`Missing Provider Secret source: ${definition.secretEnvNames.join(' or ')}.`);
+    diagnostics.push(missingProviderSecretMessage(definition.secretEnvNames));
   }
   if (localRuntimeState === 'missing') {
+    const sources = definition.localRuntimeEnvNames.join(' or ');
     diagnostics.push(
-      `Missing local runtime endpoint source: ${definition.localRuntimeEnvNames.join(' or ')}.`,
+      definition.savedLocalRuntimeUrl
+        ? `Missing local runtime endpoint: set a server URL in Studio Settings or set ${sources}.`
+        : `Missing local runtime endpoint source: ${sources}.`,
     );
   }
   if (localRuntimeState === 'invalid' && localRuntimeSource) {
@@ -349,7 +367,7 @@ function safeGrokHttpReady(env: Record<string, string | undefined>) {
   try {
     return isGrokHttpCredentialReady(undefined, env);
   } catch {
-    return Boolean(env.XAI_API_KEY?.trim());
+    return Boolean(readXaiApiKey(env));
   }
 }
 

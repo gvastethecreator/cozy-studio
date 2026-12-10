@@ -1,5 +1,7 @@
 import type { SubscriptionProviderId } from '../../../../packages/shared/src';
 import { SubscriptionHttpError } from '../providers/subscriptionHttpError';
+import { PROVIDER_API_KEY_SLOT } from '../../../../packages/shared/src/providerSecrets';
+import { resolveProviderSecret } from '../providers/secretStore';
 import {
   CODEX_ACCESS_TOKEN_REFRESH_SKEW_MS,
   CODEX_OAUTH_CLIENT_ID,
@@ -351,7 +353,7 @@ export async function getUsableAccessToken(
   }: TokenRefreshDependencies = {},
 ): Promise<string> {
   if (providerId === 'xai') {
-    const apiKey = env.XAI_API_KEY?.trim();
+    const apiKey = readXaiApiKey(env);
     if (apiKey) return apiKey;
   }
 
@@ -475,8 +477,13 @@ export async function getUsableAccessToken(
   return gate;
 }
 
+export const XAI_KEY_ENV_NAMES = ['XAI_API_KEY'] as const;
+
+/** The xAI API key: `XAI_API_KEY`, or the key saved for Grok in Studio Settings. */
 export function readXaiApiKey(env: Record<string, string | undefined> = process.env) {
-  return env.XAI_API_KEY?.trim() || null;
+  return (
+    resolveProviderSecret('grok', PROVIDER_API_KEY_SLOT, XAI_KEY_ENV_NAMES, env)?.value ?? null
+  );
 }
 
 export function readGoogleApiKey(

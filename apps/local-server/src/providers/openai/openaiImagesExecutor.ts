@@ -8,6 +8,8 @@ import {
 import { mkdirSync, writeFileSync } from 'node:fs';
 import type { TurnResult } from '../../codex/turn';
 import { resolveLibraryPath } from '../../library';
+import { PROVIDER_API_KEY_SLOT } from '../../../../../packages/shared/src/providerSecrets';
+import { missingProviderSecretMessage, resolveProviderSecret } from '../secretStore';
 import type {
   ExternalProviderExecutionContext,
   ExternalProviderExecutor,
@@ -25,6 +27,7 @@ import {
   DEFAULT_OPENAI_IMAGE_MODEL,
 } from '../../../../../packages/shared/src/openaiImageContract';
 
+export const OPENAI_KEY_ENV_NAMES = ['OPENAI_API_KEY'] as const;
 export interface OpenaiImagesExecutorDependencies {
   env?: Record<string, string | undefined>;
   fetch?: ExternalProviderFetch;
@@ -82,8 +85,13 @@ export function createOpenaiImagesExecutor({
         if (payload.assets.length > 0) {
           throw new Error('The OpenAI Images adapter supports text-to-image only.');
         }
-        const apiKey = env.OPENAI_API_KEY?.trim();
-        if (!apiKey) throw new Error('Missing Provider Secret source: OPENAI_API_KEY.');
+        const apiKey = resolveProviderSecret(
+          'openai',
+          PROVIDER_API_KEY_SLOT,
+          OPENAI_KEY_ENV_NAMES,
+          env,
+        )?.value;
+        if (!apiKey) throw new Error(missingProviderSecretMessage(OPENAI_KEY_ENV_NAMES));
 
         const startedAt = now();
         const model =

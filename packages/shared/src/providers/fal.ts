@@ -13,8 +13,8 @@ export const falProviderManifest = defineProviderManifest({
   },
   readiness: {
     activeDetail: 'fal.ai adapter is available.',
-    plannedDetail: 'fal.ai adapter is available once the backend Provider Secret is configured.',
-    missingDetail: 'Add a backend FAL_KEY or FAL_API_KEY before enabling this adapter.',
+    plannedDetail: 'fal.ai adapter is available once a fal API key is saved or set.',
+    missingDetail: 'Add a fal API key in Studio Settings, or set FAL_KEY or FAL_API_KEY.',
   },
   tested: false,
   order: 5,

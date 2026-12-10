@@ -1,0 +1,229 @@
+import { existsSync, readFileSync, unlinkSync } from 'node:fs';
+import path from 'node:path';
+import type { ProviderSecretSource } from '../../../../packages/shared/src/providerSecrets';
+import { atomicWrite, resolveSubscriptionAuthFilePath } from '../auth/store';
+
+/**
+ * Provider Secret store (ADR 0017): the OS credential store through `Bun.secrets` (Windows
+ * Credential Manager, macOS Keychain, Linux libsecret), or a private 0600 file when the OS store
+ * is not available. Values never leave the server: routes return `ProviderSecretStatus`.
+ */
+
+export const PROVIDER_SECRET_SERVICE = 'Cozy Studio';
+export const PROVIDER_SECRETS_FILE_NAME = 'provider-secrets.json';
+const PROVIDER_SECRETS_FILE_VERSION = 1;
+
+export type StoredSecretSource = Exclude<ProviderSecretSource, 'env'>;
+
+export interface ProviderSecretBackend {
+  readonly source: StoredSecretSource;
+  get(name: string): Promise<string | null>;
+  set(name: string, value: string): Promise<void>;
+  delete(name: string): Promise<void>;
+}
+
+export function providerSecretName(providerId: string, slot: string) {
+  return `provider/${providerId}/${slot}`;
+}
+
+interface BunSecrets {
+  get(options: { service: string; name: string }): Promise<string | null>;
+  set(options: { service: string; name: string; value: string }): Promise<void>;
+  delete(options: { service: string; name: string }): Promise<boolean>;
+}
+
+/** The OS credential store, or null when this runtime has no `Bun.secrets` (Node tests). */
+export function createOsSecretBackend(
+  service = PROVIDER_SECRET_SERVICE,
+  secrets = (globalThis as { Bun?: { secrets?: BunSecrets } }).Bun?.secrets,
+): ProviderSecretBackend | null {
+  if (!secrets) return null;
+  return {
+    source: 'os_store',
+    get: (name) => secrets.get({ service, name }),
+    set: (name, value) => secrets.set({ service, name, value }),
+    delete: async (name) => {
+      await secrets.delete({ service, name });
+    },
+  };
+}
+
+/** A private JSON file written with `atomicWrite` (0600 file in a 0700 folder). */
+export function createFileSecretBackend(filePath: string): ProviderSecretBackend {
+  const read = (): Record<string, string> => {
+    if (!existsSync(filePath)) return {};
+    const parsed = JSON.parse(readFileSync(filePath, 'utf8')) as { secrets?: unknown };
+    const secrets = parsed?.secrets;
+    if (!secrets || typeof secrets !== 'object' || Array.isArray(secrets)) return {};
+    return Object.fromEntries(
+      Object.entries(secrets).filter((entry): entry is [string, string] => {
+        return typeof entry[1] === 'string' && entry[1].length > 0;
+      }),
+    );
+  };
+  const write = (secrets: Record<string, string>) => {
+    if (Object.keys(secrets).length === 0) {
+      if (existsSync(filePath)) unlinkSync(filePath);
+      return;
+    }
+    atomicWrite(
+      filePath,
+      `${JSON.stringify({ version: PROVIDER_SECRETS_FILE_VERSION, secrets }, null, 2)}\n`,
+    );
+  };
+  return {
+    source: 'file',
+    get: async (name) => read()[name] ?? null,
+    set: async (name, value) => write({ ...read(), [name]: value }),
+    delete: async (name) => {
+      const secrets = read();
+      if (!(name in secrets)) return;
+      delete secrets[name];
+      write(secrets);
+    },
+  };
+}
+
+export interface StoredProviderSecret {
+  value: string;
+  source: StoredSecretSource;
+}
+
+export interface ProviderSecretStore {
+  /** Reads the named secrets into memory. Studio calls it once at startup. */
+  load(names: readonly string[]): Promise<void>;
+  /** The saved secret from memory, so readiness checks stay synchronous. */
+  read(providerId: string, slot: string): StoredProviderSecret | null;
+  /** Saves in the OS store, or in the private file when the OS store fails. */
+  save(providerId: string, slot: string, value: string): Promise<StoredSecretSource>;
+  remove(providerId: string, slot: string): Promise<void>;
+}
+
+export function createProviderSecretStore({
+  os,
+  file,
+}: {
+  os: ProviderSecretBackend | null;
+  file: ProviderSecretBackend;
+}): ProviderSecretStore {
+  const cache = new Map<string, StoredProviderSecret>();
+  const readFromBackends = async (name: string): Promise<StoredProviderSecret | null> => {
+    if (os) {
+      try {
+        const value = await os.get(name);
+        if (value) return { value, source: 'os_store' };
+      } catch {
+        // The OS store is locked or missing; the file may still hold the secret.
+      }
+    }
+    try {
+      const value = await file.get(name);
+      return value ? { value, source: 'file' } : null;
+    } catch {
+      return null;
+    }
+  };
+  return {
+    async load(names) {
+      for (const name of names) {
+        const stored = await readFromBackends(name);
+        if (stored) cache.set(name, stored);
+        else cache.delete(name);
+      }
+    },
+    read(providerId, slot) {
+      return cache.get(providerSecretName(providerId, slot)) ?? null;
+    },
+    async save(providerId, slot, value) {
+      const name = providerSecretName(providerId, slot);
+      let source: StoredSecretSource = 'file';
+      if (os) {
+        try {
+          await os.set(name, value);
+          source = 'os_store';
+        } catch {
+          // Fall back to the private file below.
+        }
+      }
+      if (source === 'os_store') {
+        // A copy saved while the OS store was unavailable must not outlive the new key.
+        await file.delete(name).catch(() => undefined);
+      } else {
+        await file.set(name, value);
+      }
+      cache.set(name, { value, source });
+      return source;
+    },
+    async remove(providerId, slot) {
+      const name = providerSecretName(providerId, slot);
+      if (os) {
+        try {
+          await os.delete(name);
+        } catch {
+          // Nothing to remove from an unavailable OS store.
+        }
+      }
+      await file.delete(name);
+      cache.delete(name);
+    },
+  };
+}
+
+function isTestRun() {
+  return process.env.VITEST === 'true' || process.env.NODE_ENV === 'test';
+}
+
+/** Tests use a per-process file and never the OS store, like the subscription auth store. */
+function defaultSecretsFilePath() {
+  if (isTestRun()) {
+    return path.join(
+      process.cwd(),
+      'tmp',
+      'vitest-secrets',
+      String(process.pid),
+      PROVIDER_SECRETS_FILE_NAME,
+    );
+  }
+  return path.join(path.dirname(resolveSubscriptionAuthFilePath()), PROVIDER_SECRETS_FILE_NAME);
+}
+
+let defaultStore: ProviderSecretStore | null = null;
+
+/** `STUDIO_SECRET_STORE=file` keeps secrets in the private file, for example on a headless host. */
+export function getProviderSecretStore() {
+  defaultStore ??= createProviderSecretStore({
+    os:
+      isTestRun() || process.env.STUDIO_SECRET_STORE?.trim() === 'file'
+        ? null
+        : createOsSecretBackend(),
+    file: createFileSecretBackend(defaultSecretsFilePath()),
+  });
+  return defaultStore;
+}
+
+export interface ResolvedProviderSecret {
+  value: string;
+  source: ProviderSecretSource;
+  envName: string | null;
+}
+
+/** The error when a provider has neither a saved key nor an environment variable. */
+export function missingProviderSecretMessage(envNames: readonly string[]) {
+  return `Missing Provider Secret: add an API key in Studio Settings or set ${envNames.join(' or ')}.`;
+}
+
+/** A provider's secret: the first set environment variable wins over a saved key. */
+export function resolveProviderSecret(
+  providerId: string,
+  slot: string,
+  envNames: readonly string[],
+  env: Record<string, string | undefined> = process.env,
+  store: ProviderSecretStore = getProviderSecretStore(),
+): ResolvedProviderSecret | null {
+  for (const envName of envNames) {
+    const value = env[envName]?.trim();
+    if (value) return { value, source: 'env', envName };
+  }
+  const stored = store.read(providerId, slot);
+  return stored ? { value: stored.value, source: stored.source, envName: null } : null;
+}

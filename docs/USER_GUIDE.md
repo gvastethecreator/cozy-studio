@@ -229,7 +229,7 @@ Codex uses local `codex app-server` and your `codex login`. Choose it only when 
 
 ### Grok Imagine
 
-1. Sign in with xAI from Studio Settings or set `XAI_API_KEY` in `.env.local`. For local CLI generation, use Grok Build 0.2.114 or later, below 2.0, and sign in with `grok login`.
+1. Sign in with xAI from Studio Settings, add an xAI API key there, or set `XAI_API_KEY` in `.env.local`. For local CLI generation, use Grok Build 0.2.114 or later, below 2.0, and sign in with `grok login`.
 2. Make sure that `bun run providers:preflight -- --provider=grok` reports `canAttempt=true`.
 
 Grok Build keeps its CLI login under `GROK_HOME`. Grok Build 2.x and Agents Window can connect to Studio through [MCP](agents/mcp.md#grok-build). Default supports Grok, including its optional styles. Other workflows offer Grok only when they declare Grok support, so use Default when you want Grok. With references, Grok edits the image; without them, it generates a new one. Each Grok job makes one image, so a batch makes one job per image.
@@ -258,14 +258,16 @@ Studio never reads or copies Antigravity credentials. It runs one sandboxed head
 
 ### Other untested providers
 
-Settings marks these adapters **Untested**. They follow each API's documented request shape but have not run against the live service. Each one shows Setup until its backend setting exists.
+Settings marks these adapters **Untested**. They follow each API's documented request shape but have not run against the live service. Each one shows Setup until its key or endpoint exists.
 
-- fal.ai: `FAL_KEY` or `FAL_API_KEY`. `FAL_MODEL` overrides the model.
-- OpenAI Images API: `OPENAI_API_KEY`. `OPENAI_IMAGE_MODEL` overrides `gpt-image-2.6-flare`. In **Settings → Accounts & models**, select OpenAI and use **Model and execution settings** below the list to choose Flare or `gpt-image-2.6-sunburst`. For a direct animation, choose OpenAI in **Create**, describe the motion without references, and select **Animated GIF**. Studio saves the returned GIF in the Library. GIF generation requires the API provider; Studio's ChatGPT subscription route currently rejects it.
-- Replicate: `REPLICATE_API_TOKEN`. `REPLICATE_MODEL` overrides `black-forest-labs/flux-schnell`. Text-to-image only.
-- ComfyUI local: `COMFY_API_URL` or `COMFYUI_API_URL`, plus `COMFY_WORKFLOW_TEMPLATE_PATH`.
+To add a key, open **Settings → Providers**, open **Set up** on the provider and save its API key. Studio keeps the key in the OS credential store (Windows Credential Manager, macOS Keychain or the Linux Secret Service), or in a private file when the OS store is not available. Settings shows where the key comes from and only its first and last four characters. An environment variable such as `FAL_KEY` wins over a saved key.
 
-Other provider API keys stay in backend environment variables (Google's Gemini API key and optional OAuth client settings can also be saved from Studio Settings into Studio's private `0600` local credential store). Never put Provider Secrets in SQLite, logs, screenshots, docs or committed files.
+- fal.ai: a saved key, or `FAL_KEY` or `FAL_API_KEY`. `FAL_MODEL` overrides the model.
+- OpenAI Images API: a saved key, or `OPENAI_API_KEY`. `OPENAI_IMAGE_MODEL` overrides `gpt-image-2.6-flare`. In **Settings → Accounts & models**, select OpenAI and use **Model and execution settings** below the list to choose Flare or `gpt-image-2.6-sunburst`. For a direct animation, choose OpenAI in **Create**, describe the motion without references, and select **Animated GIF**. Studio saves the returned GIF in the Library. GIF generation requires the API provider; Studio's ChatGPT subscription route currently rejects it.
+- Replicate: a saved token, or `REPLICATE_API_TOKEN`. `REPLICATE_MODEL` overrides `black-forest-labs/flux-schnell`. Text-to-image only.
+- ComfyUI local: the server URL saved on the ComfyUI card in Settings, or `COMFY_API_URL` or `COMFYUI_API_URL`, which win over it. Runs also need `COMFY_WORKFLOW_TEMPLATE_PATH`.
+
+Google's Gemini API key and optional OAuth client settings are saved from their own Settings card into Studio's private `0600` credential file. On a host without an OS credential store, set `STUDIO_SECRET_STORE=file` to keep saved keys in the private file. Never put Provider Secrets in SQLite, logs, screenshots, docs or committed files.
 
 ## Workflows
 

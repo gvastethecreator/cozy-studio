@@ -14,6 +14,8 @@ import {
   probeComfyServer,
 } from './comfyInstallDetection';
 import type { StudioSettingsStorage } from '../../studioSettingsStore';
+import { peekDefaultDb } from '../../db/connection';
+import { getSettingValue } from '../../db/settings';
 
 export const COMFY_MANUAL_SETTINGS_KEY = 'comfy_manual_settings';
 
@@ -30,6 +32,23 @@ export function readComfyManualSettings(storage: StudioSettingsStorage): ComfyMa
     return { folder: text(record?.folder), serverUrl: text(record?.serverUrl) };
   } catch {
     return { folder: null, serverUrl: null };
+  }
+}
+
+/**
+ * The ComfyUI server URL saved in Settings, which runs use when no `COMFY_API_URL` is set. It
+ * reads only a database the server already opened, so it never opens one on its own.
+ */
+export function readSavedComfyServerUrl(): string | null {
+  const db = peekDefaultDb();
+  if (!db) return null;
+  try {
+    return readComfyManualSettings({
+      getSetting: (key) => getSettingValue(key, db),
+      setSetting: () => undefined,
+    }).serverUrl;
+  } catch {
+    return null;
   }
 }
 

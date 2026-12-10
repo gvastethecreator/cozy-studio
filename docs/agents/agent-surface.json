@@ -3,6 +3,7 @@
   "routes": {
     "* /api/animation-sequence/*": "ui: Animation Sequence runs coordinate frames in the Studio UI (D6); studio_recipes marks it uiOnly",
     "* /api/auth/google/credentials": "user: Provider Secret values never pass through an agent",
+    "* /api/providers/:id/secrets/:slot": "user: Provider Secret values never pass through an agent",
     "* /api/ext-host/extensions*": "user: enabling, approving, reloading, removing and erasing code extensions are trust decisions (ADR 0016)",
     "* /api/ext-host/extensions/:id/runtime/*": "user: the model folder, downloads, cancel, removal and confirming an agent request are the user's clicks in Settings (ADR 0016); agents ask with studio_request_extension_runtime",
     "* /api/extensions/default-pack": "ui: first-run default pack offer in onboarding",
@@ -71,6 +72,7 @@
     "GET /api/providers": "tool:studio_providers",
     "GET /api/providers/:id/usage": "tool:studio_status,studio_providers,studio_plan_generation",
     "GET /api/providers/preflight": "tool:studio_providers, agent-http",
+    "GET /api/providers/secrets": "user: Settings key fields; agents see readiness through `studio_providers`",
     "GET /api/readiness": "tool:studio_onboarding,studio_providers, agent-http",
     "GET /api/runtime/doctor": "ui: runtime doctor for the Help panel; studio_status health covers agent checks",
     "GET /api/runtime/snapshot": "ui: Diagnostic snapshot for the Help panel; contains paths; `studio_status` covers agent needs.",

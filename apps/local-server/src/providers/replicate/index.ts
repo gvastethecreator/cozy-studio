@@ -1,7 +1,11 @@
 import { getBuiltInProviderManifest } from '../../../../../packages/shared/src/providers/registry';
 import type { ProviderAdapter } from '../adapter';
 import { compileReplicateImageApiInput } from '../externalProviderInputs';
-import { createReplicateImageExecutor, DEFAULT_REPLICATE_IMAGE_MODEL } from './replicateExecutor';
+import {
+  createReplicateImageExecutor,
+  DEFAULT_REPLICATE_IMAGE_MODEL,
+  REPLICATE_KEY_ENV_NAMES,
+} from './replicateExecutor';
 
 export const replicateProviderAdapter: ProviderAdapter = {
   manifest: getBuiltInProviderManifest('replicate'),
@@ -13,5 +17,6 @@ export const replicateProviderAdapter: ProviderAdapter = {
     serviceTier: null,
   }),
   createExecutor: () => createReplicateImageExecutor(),
-  envRuntime: { secretEnvNames: ['REPLICATE_API_TOKEN'], localRuntimeEnvNames: [] },
+  envRuntime: { secretEnvNames: REPLICATE_KEY_ENV_NAMES, localRuntimeEnvNames: [] },
+  apiKey: { label: 'Replicate API token', envNames: REPLICATE_KEY_ENV_NAMES },
 };

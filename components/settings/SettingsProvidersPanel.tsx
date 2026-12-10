@@ -22,7 +22,12 @@ import {
 import { subscriptionProviderIdForGeneration } from '../../packages/shared/src/subscriptionAuth';
 import type { ProviderDefaultSettings } from '../../packages/shared/src/studioSettings';
 import type { StudioSettingsFormState } from '../../lib/studioSettingsForm';
-import type { Dispatch, SetStateAction } from 'react';
+import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import type {
+  ProviderSecretStatus,
+  ProviderSecretStatusResponse,
+} from '../../packages/shared/src/providerSecrets';
+import { getProviderSecretStatus } from '../../services/studio-api/providers';
 import {
   providerReadyLabel,
   providerRuntimeLabel,
@@ -40,6 +45,7 @@ import { AntigravityProviderControls } from './AntigravityProviderControls';
 import { GoogleProviderAuthControls } from './GoogleProviderAuthControls';
 import { SubscriptionAuthControls } from './SubscriptionAuthControls';
 import { ProviderExecutionDefaultsFields } from './ProviderExecutionDefaultsFields';
+import { ProviderApiKeyControls } from './ProviderApiKeyControls';
 import {
   CHATGPT_CREDIT_SPEND_POLICIES,
   CHATGPT_CREDIT_SPEND_POLICY_LABELS,
@@ -120,6 +126,26 @@ export function SettingsProvidersPanel({
   );
   const changeCreditSpend = (policy: ChatgptCreditSpendPolicy) =>
     setFormState((current) => ({ ...current, chatgptCreditSpend: policy }));
+  // Saved-key status for the providers with a Settings key field (ADR 0017).
+  const [secretStatus, setSecretStatus] = useState<ProviderSecretStatus[]>([]);
+  useEffect(() => {
+    let live = true;
+    getProviderSecretStatus()
+      .then((response) => {
+        if (live) setSecretStatus(response.secrets);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+  const apiKeyProps = (providerId: GenerationProviderId) => ({
+    apiKey: secretStatus.find((secret) => secret.providerId === providerId),
+    onApiKeyChanged: (next: ProviderSecretStatusResponse) => {
+      setSecretStatus(next.secrets);
+      void onRefreshProviders?.();
+    },
+  });
 
   return (
     <>
@@ -208,6 +234,7 @@ export function SettingsProvidersPanel({
                 chatgptCreditSpend={formState.chatgptCreditSpend}
                 onChangeChatgptCreditSpend={changeCreditSpend}
                 onRefreshProviders={onRefreshProviders}
+                {...apiKeyProps(defaultProviderId)}
               />
             ) : null}
             <div className="settings-provider-model">
@@ -247,6 +274,7 @@ export function SettingsProvidersPanel({
                         chatgptCreditSpend={formState.chatgptCreditSpend}
                         onChangeChatgptCreditSpend={changeCreditSpend}
                         onRefreshProviders={onRefreshProviders}
+                        {...apiKeyProps(provider.providerId)}
                       />
                     ))}
                   </ul>
@@ -264,6 +292,7 @@ export function SettingsProvidersPanel({
                         chatgptCreditSpend={formState.chatgptCreditSpend}
                         onChangeChatgptCreditSpend={changeCreditSpend}
                         onRefreshProviders={onRefreshProviders}
+                        {...apiKeyProps(provider.providerId)}
                       />
                     ))}
                   </ul>
@@ -325,6 +354,8 @@ interface ProviderAccountProps {
   chatgptCreditSpend: ChatgptCreditSpendPolicy;
   onChangeChatgptCreditSpend: (policy: ChatgptCreditSpendPolicy) => void;
   onRefreshProviders?: () => Promise<void> | void;
+  apiKey?: ProviderSecretStatus;
+  onApiKeyChanged?: (next: ProviderSecretStatusResponse) => void;
 }
 
 /** What a provider needs: what is wrong, and its sign-in or key controls. */
@@ -334,6 +365,8 @@ function ProviderAccountBody({
   chatgptCreditSpend,
   onChangeChatgptCreditSpend,
   onRefreshProviders,
+  apiKey,
+  onApiKeyChanged,
 }: ProviderAccountProps) {
   const { t } = useT();
   const { subscriptionId, attention } = resolveProviderAccountPresentation(provider, preflight, t);
@@ -351,6 +384,8 @@ function ProviderAccountBody({
         chatgptCreditSpend={chatgptCreditSpend}
         onChangeChatgptCreditSpend={onChangeChatgptCreditSpend}
         onRefreshProviders={onRefreshProviders}
+        apiKey={apiKey}
+        onApiKeyChanged={onApiKeyChanged}
       />
     </>
   );
@@ -429,7 +464,8 @@ function UnavailableProviderRow(props: ProviderAccountProps) {
     provider.providerId === 'google' ||
     provider.providerId === 'antigravity' ||
     provider.providerId === 'chatgpt' ||
-    !!subscriptionId;
+    !!subscriptionId ||
+    !!props.apiKey;
   return (
     <li className="settings-provider-row" data-provider={provider.providerId} data-unavailable="">
       <div className="settings-provider-row-line">
@@ -459,6 +495,8 @@ function UnavailableProviderRow(props: ProviderAccountProps) {
             chatgptCreditSpend={props.chatgptCreditSpend}
             onChangeChatgptCreditSpend={props.onChangeChatgptCreditSpend}
             onRefreshProviders={onRefreshProviders}
+            apiKey={props.apiKey}
+            onApiKeyChanged={props.onApiKeyChanged}
           />
         </details>
       ) : null}
@@ -473,6 +511,8 @@ function ProviderAccountAuthControls({
   chatgptCreditSpend,
   onChangeChatgptCreditSpend,
   onRefreshProviders,
+  apiKey,
+  onApiKeyChanged,
 }: {
   provider: ProviderCapability;
   preflight: ProviderPreflight | undefined;
@@ -480,9 +520,14 @@ function ProviderAccountAuthControls({
   chatgptCreditSpend: ChatgptCreditSpendPolicy;
   onChangeChatgptCreditSpend: (policy: ChatgptCreditSpendPolicy) => void;
   onRefreshProviders?: () => Promise<void> | void;
+  apiKey?: ProviderSecretStatus;
+  onApiKeyChanged?: (next: ProviderSecretStatusResponse) => void;
 }) {
   return (
     <>
+      {apiKey && onApiKeyChanged ? (
+        <ProviderApiKeyControls status={apiKey} onChanged={onApiKeyChanged} />
+      ) : null}
       {provider.providerId === 'google' ? (
         <GoogleProviderAuthControls onCredentialsChanged={onRefreshProviders} />
       ) : subscriptionId ? (

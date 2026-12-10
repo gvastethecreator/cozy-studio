@@ -1,6 +1,8 @@
 import { getSettings, resolveStudioDataRoot } from './config';
 import { listRecoverableJobs } from './db/jobs';
 import { createStudioApp } from './appFactory';
+import { getProviderSecretStore } from './providers/secretStore';
+import { listProviderSecretNames } from './providers/providerSecretStatus';
 import { providerDispatchHeld, scheduleRecoverableJobs } from './providerDispatchHold';
 import { log } from './logger';
 import { startEventLoopMonitor, trackRequest } from './eventLoopMonitor';
@@ -29,6 +31,10 @@ if (import.meta.main) {
     );
     process.exit(1);
   }
+  // Saved Provider Secrets load once, so readiness checks can read them synchronously.
+  await getProviderSecretStore()
+    .load(listProviderSecretNames())
+    .catch(() => log('warn', 'server', 'Saved provider keys could not be read.'));
   const studio = await createStudioApp({
     checkUpdatesOnStart: true,
     restart:

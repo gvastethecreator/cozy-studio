@@ -8,6 +8,8 @@ import {
 import { mkdirSync, writeFileSync } from 'node:fs';
 import type { TurnResult } from '../../codex/turn';
 import { resolveLibraryPath } from '../../library';
+import { PROVIDER_API_KEY_SLOT } from '../../../../../packages/shared/src/providerSecrets';
+import { missingProviderSecretMessage, resolveProviderSecret } from '../secretStore';
 import type {
   ExternalProviderExecutionContext,
   ExternalProviderExecutor,
@@ -21,6 +23,8 @@ import {
   type ExternalProviderFetch,
 } from '../externalProviderResults';
 /** Model used when neither the job nor `REPLICATE_MODEL` names one. */
+export const REPLICATE_KEY_ENV_NAMES = ['REPLICATE_API_TOKEN'] as const;
+
 export const DEFAULT_REPLICATE_IMAGE_MODEL = 'black-forest-labs/flux-schnell';
 
 export interface ReplicateImageExecutorDependencies {
@@ -75,8 +79,13 @@ export function createReplicateImageExecutor({
         if (payload.assets.length > 0) {
           throw new Error('The Replicate adapter supports text-to-image only.');
         }
-        const token = env.REPLICATE_API_TOKEN?.trim();
-        if (!token) throw new Error('Missing Provider Secret source: REPLICATE_API_TOKEN.');
+        const token = resolveProviderSecret(
+          'replicate',
+          PROVIDER_API_KEY_SLOT,
+          REPLICATE_KEY_ENV_NAMES,
+          env,
+        )?.value;
+        if (!token) throw new Error(missingProviderSecretMessage(REPLICATE_KEY_ENV_NAMES));
 
         const startedAt = now();
         const model =

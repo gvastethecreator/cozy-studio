@@ -44,7 +44,9 @@ describe('externalProvider', () => {
           }),
         ),
       ),
-    ).rejects.toThrow('Missing Provider Secret source: FAL_KEY or FAL_API_KEY.');
+    ).rejects.toThrow(
+      'Missing Provider Secret: add an API key in Studio Settings or set FAL_KEY or FAL_API_KEY.',
+    );
   });
 
   it('keeps configured Provider Secret values backend-only when executor is not wired', async () => {

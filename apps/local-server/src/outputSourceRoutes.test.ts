@@ -24,7 +24,7 @@ function createMemoryStorage(initial?: Record<string, string>): StudioSettingsSt
 }
 
 describe('outputSourceRoutes', () => {
-  it('registers and lists output source files through the route seam', async () => {
+  it('registers, lists and previews output source files through the route seam', async () => {
     const root = mkdtempSync(path.join(os.tmpdir(), 'output-source-routes-'));
     const sourceDir = path.join(root, 'source');
     const libraryDir = path.join(root, 'library');
@@ -33,9 +33,11 @@ describe('outputSourceRoutes', () => {
       mkdirSync(sourceDir, { recursive: true });
       mkdirSync(libraryDir, { recursive: true });
       writeFileSync(path.join(sourceDir, 'one.png'), 'png');
+      writeFileSync(path.join(root, 'outside.png'), 'png');
 
       const storage = createMemoryStorage();
       const publishEvent = vi.fn();
+      const encodeSourceThumbnail = vi.fn(async () => new Uint8Array([1, 2, 3]));
 
       const routes = createOutputSourceRoutes({
         settingsStorage: storage,
@@ -45,6 +47,7 @@ describe('outputSourceRoutes', () => {
           throw new Error('registerCatalogImage should not be called in this test');
         },
         ensureThumbnailVariant: async (filePath) => `${filePath}.thumb.webp`,
+        encodeSourceThumbnail,
         publishEvent,
       });
 
@@ -66,6 +69,18 @@ describe('outputSourceRoutes', () => {
       expect(filesResponse.status).toBe(200);
       const filesPayload = (await filesResponse.json()) as { files: Array<{ fileName: string }> };
       expect(filesPayload.files).toEqual([expect.objectContaining({ fileName: 'one.png' })]);
+
+      const thumbnail = await routes.request(`/${created.id}/files/thumbnail?path=one.png`);
+      expect(thumbnail.status).toBe(200);
+      expect(thumbnail.headers.get('Content-Type')).toBe('image/webp');
+      expect(new Uint8Array(await thumbnail.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
+      expect(encodeSourceThumbnail).toHaveBeenCalledWith(path.join(sourceDir, 'one.png'), 160);
+      const outside = await routes.request(
+        `/${created.id}/files/thumbnail?path=${encodeURIComponent('../outside.png')}`,
+      );
+      expect(outside.status).toBe(400);
+      expect((await routes.request('/missing/files/thumbnail?path=one.png')).status).toBe(404);
+      expect(encodeSourceThumbnail).toHaveBeenCalledOnce();
       expect(publishEvent).toHaveBeenCalledWith(
         'output-source.registered',
         expect.objectContaining({ id: created.id }),

@@ -1,5 +1,6 @@
 import type {
   ComfyManualSettings,
+  ExternalOutputSourceFile,
   ExternalOutputSourcesResponse,
   ImportExternalOutputSourceInput,
   ImportExternalOutputSourceResult,
@@ -8,6 +9,7 @@ import type {
   RegisterExternalOutputSourceInput,
   UpdateComfyManualSettingsInput,
 } from '../../packages/shared/src';
+import { resolveStudioApiBase } from '../studioRuntime';
 import { request } from './http';
 
 export async function getExternalOutputSources(options?: { probe?: boolean }) {
@@ -35,6 +37,18 @@ export async function listExternalOutputSourceFiles(sourceId: string, limit = 50
   return request<ListExternalOutputSourceFilesResponse>(
     `/api/output-sources/${sourceId}/files?${search.toString()}`,
   );
+}
+
+/** Preview URL for one file in a registered source; size and date make a changed file a new URL. */
+export function getExternalOutputSourceThumbnailUrl(
+  sourceId: string,
+  file: ExternalOutputSourceFile,
+) {
+  const search = new URLSearchParams({
+    path: file.relativePath,
+    v: `${file.sizeBytes}-${file.modifiedAt ?? ''}`,
+  });
+  return `${resolveStudioApiBase()}/api/output-sources/${encodeURIComponent(sourceId)}/files/thumbnail?${search.toString()}`;
 }
 
 export async function importExternalOutputSourceFiles(

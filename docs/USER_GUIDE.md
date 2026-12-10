@@ -178,7 +178,7 @@ STUDIO_LIBRARY_DIR=/home/<your-user>/Cozy Studio Library
 
 ### Import external images
 
-**External folder to scan**, in Settings → Data folder & imports, finds images to import. It does not change the output folder for new images. Scan a registered source before you choose files. Selected images are copied into the active workspace shown in the panel. **Select all** applies to the files that the scan returned. Files that import leave the list. Files that fail stay selected, so you can retry them.
+**External folder to scan**, in Settings → Data folder & imports, finds images to import. It does not change the output folder for new images. Scan a registered source before you choose files. Each file in the list shows a small preview; Studio reads it from the folder and copies nothing until you import. Selected images are copied into the active workspace shown in the panel. **Select all** applies to the files that the scan returned. Files that import leave the list. Files that fail stay selected, so you can retry them.
 
 ## Style packs
 

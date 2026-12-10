@@ -55,6 +55,7 @@
     "GET /api/onboarding/probe": "tool:studio_onboarding, agent-http",
     "GET /api/output-sources": "tool:studio_output_sources",
     "GET /api/output-sources/:id/files": "tool:studio_output_sources",
+    "GET /api/output-sources/:id/files/thumbnail": "ui: small preview image for the Settings import list; agents read the file list with studio_output_sources",
     "GET /api/providers": "tool:studio_providers",
     "GET /api/providers/antigravity/usage": "tool:studio_status",
     "GET /api/providers/chatgpt/usage": "tool:studio_status",

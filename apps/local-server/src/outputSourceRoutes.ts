@@ -1,4 +1,5 @@
 import type { Database } from 'bun:sqlite';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Hono } from 'hono';
 import { Exit, Schema } from 'effect';
@@ -8,7 +9,10 @@ import {
   listExternalOutputSourceFiles,
   readExternalOutputSourceRegistry,
   registerExternalOutputSource,
+  resolveExternalOutputSourceFile,
 } from './outputSources';
+import { encodeResizedWebpFromBytes } from './imagePipeline';
+import { resolveThumbnailMaxEdge } from './libraryAssetVariants';
 import { readComfyConnection, updateComfyManualSettings } from './comfyConnection';
 import type { StudioSettingsStorage } from './studioSettingsStore';
 import type { registerCatalogImage } from './catalog';
@@ -28,6 +32,18 @@ interface OutputSourceRoutesDependencies {
   registerCatalogImage: typeof registerCatalogImage;
   publishEvent: typeof publishEvent;
   ensureThumbnailVariant?: typeof ensureThumbnailVariantDefault;
+  /** Encodes a small WebP preview in memory; nothing is written to disk. */
+  encodeSourceThumbnail?: (filePath: string, maxEdge: number) => Promise<Uint8Array>;
+}
+
+const SOURCE_THUMBNAIL_MAX_EDGE = 160;
+
+async function encodeSourceThumbnailDefault(filePath: string, maxEdge: number) {
+  const encoded = await encodeResizedWebpFromBytes(new Uint8Array(await readFile(filePath)), {
+    maxEdge,
+    quality: 80,
+  });
+  return encoded.bytes;
 }
 
 const RegisterOutputSourceBoundarySchema = Schema.Struct({
@@ -112,6 +128,7 @@ export function createOutputSourceRoutes({
   registerCatalogImage,
   publishEvent,
   ensureThumbnailVariant = ensureThumbnailVariantDefault,
+  encodeSourceThumbnail = encodeSourceThumbnailDefault,
 }: OutputSourceRoutesDependencies) {
   const routes = new Hono();
 
@@ -219,6 +236,37 @@ export function createOutputSourceRoutes({
       files: result.files,
       skippedNonImageCount: result.skippedNonImageCount,
       alreadyImportedCount: result.alreadyImportedCount,
+    });
+  });
+
+  // Read-only preview for the Settings import list. The browser caches it; the UI adds the
+  // file's size and date to the URL, so a changed file gets a new preview.
+  routes.get('/:id/files/thumbnail', async (c) => {
+    const url = new URL(c.req.url);
+    const resolved = resolveExternalOutputSourceFile({
+      storage: settingsStorage,
+      sourceId: c.req.param('id'),
+      relativePath: url.searchParams.get('path') ?? '',
+    });
+    if (!resolved.ok) {
+      const missing = resolved.reason === 'source_not_found' || resolved.reason === 'not_a_file';
+      return c.json({ error: resolved.reason }, missing ? 404 : 400);
+    }
+    const maxEdge = resolveThumbnailMaxEdge(
+      url.searchParams.get('max') ?? SOURCE_THUMBNAIL_MAX_EDGE,
+    );
+    let bytes: Uint8Array;
+    try {
+      bytes = await encodeSourceThumbnail(resolved.filePath, maxEdge);
+    } catch {
+      return c.json({ error: 'thumbnail_failed' }, 422);
+    }
+    return new Response(bytes, {
+      headers: {
+        'Content-Type': 'image/webp',
+        'X-Content-Type-Options': 'nosniff',
+        'Cache-Control': 'private, max-age=86400',
+      },
     });
   });
 

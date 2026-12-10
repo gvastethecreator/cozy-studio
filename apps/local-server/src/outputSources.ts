@@ -414,6 +414,33 @@ export function listExternalOutputSourceFiles({
   };
 }
 
+/** Resolves one image file inside a registered source; nothing outside the source resolves. */
+export function resolveExternalOutputSourceFile({
+  storage,
+  sourceId,
+  relativePath,
+  statPath = statSync,
+}: {
+  storage: StudioSettingsStorage;
+  sourceId: string;
+  relativePath: string;
+  statPath?: typeof statSync;
+}) {
+  const source = findRegisteredSource(storage, sourceId);
+  if (!source) return { ok: false as const, reason: 'source_not_found' as const };
+  const filePath = resolveSourceFile(source.path, relativePath.replaceAll('\\', '/'));
+  if (!filePath) return { ok: false as const, reason: 'path_outside_source' as const };
+  if (!isImageFile(filePath))
+    return { ok: false as const, reason: 'unsupported_file_type' as const };
+  try {
+    const stat = statPath(filePath);
+    if (stat.isFile()) return { ok: true as const, filePath };
+  } catch {
+    /* A missing file reads as not_a_file below. */
+  }
+  return { ok: false as const, reason: 'not_a_file' as const };
+}
+
 export async function importExternalOutputSourceFiles({
   storage,
   sourceId,

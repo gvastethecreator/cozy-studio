@@ -23,7 +23,10 @@ import { formatBytes, useT } from '../../lib/i18n';
 import { useWorkspaceState } from '../../contexts/GlobalContext';
 import Tooltip from '../StudioTooltip';
 import { openStudioSettings } from '../../lib/studioSettingsDomains';
-import { updateComfyManualSettings } from '../../services/studio-api/outputSources';
+import {
+  getExternalOutputSourceThumbnailUrl,
+  updateComfyManualSettings,
+} from '../../services/studio-api/outputSources';
 import { StudioApiError } from '../../services/studio-api/http';
 import { FolderPicker } from '../FolderPicker';
 
@@ -783,6 +786,7 @@ function RegisteredOutputSourceRow({
       </p>
       {files.length > 0 ? (
         <OutputSourceFilesList
+          sourceId={source.id}
           sourceLabel={source.label}
           files={files}
           newCount={newFiles.length}
@@ -799,6 +803,7 @@ function RegisteredOutputSourceRow({
 }
 
 function OutputSourceFilesList({
+  sourceId,
   sourceLabel,
   files,
   newCount,
@@ -809,6 +814,7 @@ function OutputSourceFilesList({
   onClearSelection,
   onToggleFile,
 }: {
+  sourceId: string;
   sourceLabel: string;
   files: ExternalOutputSourceFile[];
   newCount: number;
@@ -848,7 +854,7 @@ function OutputSourceFilesList({
           })}
         </span>
       </div>
-      <div className="mt-(--space-3) max-h-48 space-y-1 overflow-y-auto overscroll-contain p-1">
+      <div className="mt-(--space-3) max-h-72 space-y-1 overflow-y-auto overscroll-contain p-1">
         {files.map((file) => (
           <label
             key={file.relativePath}
@@ -861,6 +867,18 @@ function OutputSourceFilesList({
                 aria-label={t('settings.importSources.selectFile', { path: file.relativePath })}
                 className="size-3.5 shrink-0 accent-[var(--wb-accent)]"
                 onCheckedChange={() => onToggleFile(file.relativePath)}
+              />
+              <img
+                src={getExternalOutputSourceThumbnailUrl(sourceId, file)}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                width={36}
+                height={36}
+                className="size-9 shrink-0 rounded-[var(--wb-radius)] bg-[color:var(--wb-panel)] object-cover"
+                onError={(event) => {
+                  event.currentTarget.style.visibility = 'hidden';
+                }}
               />
               <span className="break-all font-mono text-[length:var(--wbp-label)] text-[color:var(--wb-ink)]">
                 {file.relativePath}

@@ -19,60 +19,167 @@ export interface CatalogTagPatch {
 }
 
 /**
- * Tag colors: 24 hues around the wheel plus 4 muted earth tones. Every color has the same relative
- * luminance (about 0.26), so each one has at least 3:1 contrast on white and 5:1 on the dark theme.
+ * Tag colors: 96 swatches in rows of 12, one hue per column: pastel, soft, two vivid rows, deep,
+ * dark, muted, then grays and earth tones. A chip uses the color as its surface, with black or white
+ * text picked by contrast (lib/tagColor.ts), so any color stays readable.
  */
 export const TAG_COLOR_PALETTE = [
+  // Pastel
+  '#ffcdc9',
+  '#ffd0ac',
+  '#eadba2',
+  '#c7e6b4',
+  '#bfe8bb',
+  '#b4eac5',
+  '#9febea',
+  '#c1deff',
+  '#d4d7fe',
+  '#e5d0ff',
+  '#f7caf4',
+  '#fecadf',
+  // Soft
+  '#ffa09c',
+  '#fba862',
+  '#d8bd51',
+  '#9bd077',
+  '#8ad385',
+  '#73d698',
+  '#2ad7d7',
+  '#8bc2ff',
+  '#b2b6fe',
+  '#d1a8ff',
+  '#eb9fe8',
+  '#fe9ac6',
+  // Vivid
   '#e56161',
-  '#e06840',
   '#cc7721',
-  '#ab871c',
   '#919118',
-  '#789719',
   '#5b9c19',
-  '#3ca01a',
   '#1aa21a',
-  '#1aa03c',
   '#1aa05d',
-  '#1a9e7d',
   '#199a9a',
-  '#1f97bf',
   '#3e8fe0',
-  '#6887e6',
   '#8080ea',
-  '#9579e9',
   '#ac70e8',
-  '#c461e5',
   '#e147e1',
-  '#e352bf',
   '#e4589e',
+  '#e06840',
+  '#ab871c',
+  '#789719',
+  '#3ca01a',
+  '#1aa03c',
+  '#1a9e7d',
+  '#1f97bf',
+  '#6887e6',
+  '#9579e9',
+  '#c461e5',
+  '#e352bf',
   '#e55d7f',
+  // Deep
+  '#ba343b',
+  '#9e5701',
+  '#717104',
+  '#457d02',
+  '#148214',
+  '#008148',
+  '#027c7c',
+  '#026dc1',
+  '#5f59ca',
+  '#834bb9',
+  '#9d3f9c',
+  '#b03575',
+  // Dark
+  '#7e2f30',
+  '#733e01',
+  '#515100',
+  '#33590e',
+  '#225b1f',
+  '#015d32',
+  '#005959',
+  '#124f86',
+  '#444387',
+  '#5b3b7c',
+  '#6c346b',
+  '#782f53',
+  // Muted
+  '#c29996',
+  '#bd9e86',
+  '#a6a884',
+  '#98ac8c',
+  '#93ad90',
+  '#8dae97',
+  '#80afae',
+  '#8ea7c4',
+  '#9fa2c4',
+  '#ac9dbe',
+  '#b69ab5',
+  '#be98a8',
+  // Grays and earth tones
+  '#dcdee2',
+  '#b9babe',
+  '#97989c',
+  '#737478',
+  '#545559',
+  '#393a3e',
+  '#dfcbaa',
   '#b2825f',
+  '#744e34',
   '#8f8f4d',
   '#7c8da4',
   '#988a7c',
 ] as const;
 
-/** How many of the most recently used tags a new tag's color must differ from. */
-const RECENT_TAG_COLOR_WINDOW = 12;
+export const TAG_PALETTE_COLUMNS = 12;
+
+/** New tags draw from the soft, vivid and deep rows. The other rows are for the user to choose. */
+const AUTO_TAG_COLORS: readonly string[] = TAG_COLOR_PALETTE.slice(12, 60);
+
+/** How many of the newest tags a new tag's color should look unlike. */
+const RECENT_TAG_COLOR_WINDOW = 8;
+
+/** OKLab coordinates of a `#rrggbb` color, with lightness at half weight so hue counts more. */
+function tagColorPoint(color: string) {
+  const [r, g, b] = [1, 3, 5].map((start) => {
+    const channel = Number.parseInt(color.slice(start, start + 2), 16) / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [
+    (0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s) / 2,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+}
 
 /**
- * A random palette color for a new tag. `usedColors` lists the colors of existing tags, most
- * recently used first. The pick avoids the recent colors and, among the rest, the most used ones.
+ * A random color for a new tag. `usedColors` lists the colors of existing tags, newest first. Among
+ * the least used colors, the pick is one that looks clearly different from the newest tags.
  */
 export function pickTagColor(
   usedColors: readonly (string | null)[],
   random: () => number = Math.random,
 ): string {
-  const used = usedColors.flatMap((color) => (color ? [color.toLowerCase()] : []));
-  const recent = new Set(used.slice(0, RECENT_TAG_COLOR_WINDOW));
+  const used = usedColors.flatMap((color) =>
+    color && /^#[\da-f]{6}$/i.test(color) ? [color.toLowerCase()] : [],
+  );
+  const recent = used.slice(0, RECENT_TAG_COLOR_WINDOW).map(tagColorPoint);
   const counts = new Map<string, number>();
   for (const color of used) counts.set(color, (counts.get(color) ?? 0) + 1);
-  const fresh = TAG_COLOR_PALETTE.filter((color) => !recent.has(color));
-  const pool = fresh.length ? fresh : [...TAG_COLOR_PALETTE];
-  const fewest = Math.min(...pool.map((color) => counts.get(color) ?? 0));
-  const candidates = pool.filter((color) => (counts.get(color) ?? 0) === fewest);
-  return candidates[Math.floor(random() * candidates.length)] ?? TAG_COLOR_PALETTE[0];
+  const fewest = Math.min(...AUTO_TAG_COLORS.map((color) => counts.get(color) ?? 0));
+  const scored = AUTO_TAG_COLORS.filter((color) => (counts.get(color) ?? 0) === fewest).map(
+    (color) => {
+      const point = tagColorPoint(color);
+      const distances = recent.map((other) =>
+        Math.hypot(point[0] - other[0], point[1] - other[1], point[2] - other[2]),
+      );
+      return { color, distance: Math.min(1, ...distances) };
+    },
+  );
+  const farthest = Math.max(...scored.map((entry) => entry.distance));
+  const candidates = scored.filter((entry) => entry.distance >= farthest * 0.7);
+  return candidates[Math.floor(random() * candidates.length)]?.color ?? AUTO_TAG_COLORS[0];
 }
 
 export function validateTagColor(value: unknown): string | null {

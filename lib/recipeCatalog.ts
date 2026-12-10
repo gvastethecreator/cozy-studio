@@ -111,6 +111,14 @@ const RECIPE_CARD_METADATA: Record<RegisteredRecipeId, RecipeCatalogCardMetadata
     accentColor: 'cyan',
     cardImageKey: 'visual-perception',
   },
+  parallax: {
+    id: 'parallax',
+    subtitle: 'Depth layers · Motion',
+    tag: '2.5D',
+    buttonText: 'Open Parallax',
+    accentColor: 'cyan',
+    cardImageKey: 'parallax',
+  },
   camera: {
     id: 'camera',
     subtitle: 'Camera Guidance',

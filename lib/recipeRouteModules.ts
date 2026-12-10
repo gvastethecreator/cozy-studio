@@ -8,6 +8,7 @@ import type { CinematicRecipe as CinematicRecipeComponent } from '../components/
 import type { AnimationSequenceRecipe as AnimationSequenceRecipeComponent } from '../components/recipes/AnimationSequenceRecipe';
 import type { RemasterRecipe as RemasterRecipeComponent } from '../components/recipes/RemasterRecipe';
 import type { VisualPerceptionRecipe as VisualPerceptionRecipeComponent } from '../components/recipes/VisualPerceptionRecipe';
+import type { ParallaxRecipe as ParallaxRecipeComponent } from '../components/recipes/ParallaxRecipe';
 import type { SpriteAtlasRecipe as SpriteAtlasRecipeComponent } from '../components/recipes/SpriteAtlasRecipe';
 import type { SpritesheetRecipe as SpritesheetRecipeComponent } from '../components/recipes/SpritesheetRecipe';
 import type { StylesRecipe as StylesRecipeComponent } from '../components/recipes/StylesRecipe';
@@ -40,6 +41,11 @@ const modules = {
   >(() =>
     import('../components/recipes/VisualPerceptionRecipe').then((module) => ({
       default: module.VisualPerceptionRecipe,
+    })),
+  ),
+  parallax: createPreloadableRecipe<React.ComponentProps<typeof ParallaxRecipeComponent>>(() =>
+    import('../components/recipes/ParallaxRecipe').then((module) => ({
+      default: module.ParallaxRecipe,
     })),
   ),
   spritesheet: createPreloadableRecipe<React.ComponentProps<typeof SpritesheetRecipeComponent>>(
@@ -98,6 +104,7 @@ const modules = {
 
 export const RemasterRecipe = modules.remaster.Component;
 export const VisualPerceptionRecipe = modules['visual-perception'].Component;
+export const ParallaxRecipe = modules.parallax.Component;
 export const SpritesheetRecipe = modules.spritesheet.Component;
 export const SpriteAtlasRecipe = modules['sprite-atlas'].Component;
 export const CinematicRecipe = modules.cinematic.Component;

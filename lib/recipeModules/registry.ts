@@ -4,6 +4,7 @@ import { cameraRecipe } from './camera';
 import { characterRecipe } from './character';
 import { characterLabRecipe } from './characterLab';
 import { cinematicRecipe } from './cinematic';
+import { parallaxRecipe } from './parallax';
 import { remasterRecipe } from './remaster';
 import { visualPerceptionRecipe } from './visualPerception';
 import { spriteAtlasRecipe } from './spriteAtlas';
@@ -16,6 +17,7 @@ const RECIPE_DEFINITIONS: Record<RegisteredRecipeId, RecipeDefinition> = {
   'animation-sequence': animationSequenceRecipe,
   remaster: remasterRecipe,
   'visual-perception': visualPerceptionRecipe,
+  parallax: parallaxRecipe,
   spritesheet: spritesheetRecipe,
   'sprite-atlas': spriteAtlasRecipe,
   cinematic: cinematicRecipe,
@@ -31,6 +33,7 @@ const RECIPE_LIST_ORDER: RegisteredRecipeId[] = [
   'styles',
   'remaster',
   'visual-perception',
+  'parallax',
   'spritesheet',
   'sprite-atlas',
   'cinematic',

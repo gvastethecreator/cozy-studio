@@ -39,6 +39,13 @@ const ACTIVE_RECIPE_INDICATORS: Record<RegisteredRecipeId, ActiveRecipeIndicator
     toneClassName: 'border-cyan-400/2 bg-cyan-500/10 text-cyan-100',
     dotClassName: 'bg-cyan-300',
   },
+  parallax: {
+    id: 'parallax',
+    title: 'Parallax',
+    summary: 'Depth layers',
+    toneClassName: 'border-sky-400/2 bg-sky-500/10 text-sky-100',
+    dotClassName: 'bg-sky-300',
+  },
   spritesheet: {
     id: 'spritesheet',
     title: 'Sprite Sheet',

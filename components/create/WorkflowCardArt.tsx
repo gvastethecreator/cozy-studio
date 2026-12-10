@@ -4,6 +4,7 @@ import { workflowCardDescription } from '../../lib/workflowCardMeta';
 import defaultArt from '../../assets/workflow-cards/default.webp';
 import remasterArt from '../../assets/workflow-cards/remaster.webp';
 import visualPerceptionArt from '../../assets/workflow-cards/visual-perception.webp';
+import parallaxArt from '../../assets/workflow-cards/parallax.webp';
 import characterPosesArt from '../../assets/workflow-cards/character-poses.webp';
 import characterSpritesArt from '../../assets/workflow-cards/character-sprites.webp';
 import characterScenesArt from '../../assets/workflow-cards/character-scenes.webp';
@@ -24,6 +25,10 @@ const WORKFLOW_CARDS: Record<PreferredWorkflow, { description: string; image: st
   'visual-perception': {
     description: 'Extract pixel-aligned 3D normals, metric depth, masks, and G-buffer maps.',
     image: visualPerceptionArt,
+  },
+  parallax: {
+    description: 'Split an image into depth layers and preview the 2.5D motion.',
+    image: parallaxArt,
   },
   'character-poses': {
     description: 'Explore poses and expressions with the same identity.',

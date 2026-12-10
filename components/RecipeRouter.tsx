@@ -20,6 +20,7 @@ import {
   CinematicRecipe,
   RemasterRecipe,
   VisualPerceptionRecipe,
+  ParallaxRecipe,
   SpriteAtlasRecipe,
   SpritesheetRecipe,
   StylesRecipe,
@@ -119,6 +120,16 @@ function ActiveRecipePanel({
     case 'visual-perception':
       return (
         <VisualPerceptionRecipe
+          config={generationConfig}
+          updateConfig={updateGenerationConfig}
+          isGenerating={isGenerating}
+          activeProviderId={activeProviderId}
+        />
+      );
+    case 'parallax':
+      return (
+        <ParallaxRecipe
+          workspaceId={workspaceId}
           config={generationConfig}
           updateConfig={updateGenerationConfig}
           isGenerating={isGenerating}

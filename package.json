@@ -116,6 +116,7 @@
     "lucide-react": "^1.88.0",
     "next-themes": "^0.4.6",
     "nuqs": "2.10.3",
+    "onnxruntime-web": "1.23.2",
     "piexifjs": "^1.0.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

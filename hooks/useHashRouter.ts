@@ -38,6 +38,7 @@ const REGISTERED_RECIPE_IDS: Record<RegisteredRecipeId, true> = {
   'animation-sequence': true,
   remaster: true,
   'visual-perception': true,
+  parallax: true,
   'sprite-atlas': true,
   spritesheet: true,
   cinematic: true,

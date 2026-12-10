@@ -44,6 +44,7 @@ The product calls these Workflows. The MCP tool and field names remain `studio_r
 | Apply style presets, or make style cards               | `styles`; to apply presets, pass the `styles` input                                                                                    |
 | Frame animation with GIF export                        | `animation-sequence` (UI only)                                                                                                         |
 | Runtime sprite atlas                                   | `sprite-atlas` (UI only)                                                                                                               |
+| 2.5D parallax layers and motion                        | `parallax` (UI only)                                                                                                                   |
 
 ## UI-only work
 
@@ -53,10 +54,12 @@ The product calls these Workflows. The MCP tool and field names remain `studio_r
 | ----------------------------------------- | ----------------------------------------------------------------------------------- |
 | Sprite Atlas runs                         | A run coordinates row prompts, layout guides, extraction and QA across many frames. |
 | Animation Sequence runs                   | A run builds frames one by one, with a correction flow and GIF export.              |
-| Masked edits                              | `studio_generate` has no mask input. Use the image editor in Studio.                |
+| Parallax 2.5D runs                        | Depth, layer cuts, fills, preview and export run in the browser on local pixels.    |
 | Component Studio (pack component layouts) | It composes and exports a PNG in the UI. No MCP tool drives it.                     |
 
 A UI-only workflow returns 400 "This workflow needs its run in the Studio UI (Workflows). studio_generate makes single images."
+
+A single masked edit is not UI-only: send `studio_generate` with `task: "image_edit"`, one base `referenceIds` entry and `maskReferenceId` on Nano Banana 3 (see `docs/agents/mcp.md`). That is also how an agent fills one hidden background plate for a parallax layer set.
 
 ## Workflow errors
 

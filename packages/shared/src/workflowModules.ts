@@ -40,6 +40,15 @@ export const WORKFLOW_MODULES = [
     apiPrefixes: [],
   },
   {
+    id: 'parallax',
+    title: 'Parallax 2.5D',
+    description:
+      'Split an image into depth layers cut from its own pixels, fill the hidden background and preview the motion.',
+    recipeIds: ['parallax'],
+    workflows: ['parallax'],
+    apiPrefixes: ['/api/parallax'],
+  },
+  {
     id: 'character-lab',
     title: 'Character Lab',
     description: 'Character poses, sprites, scenes, variants and transforms.',

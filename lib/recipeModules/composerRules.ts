@@ -20,6 +20,7 @@ export const RECIPE_REFERENCE_RULES: Partial<Record<RegisteredRecipeId, RecipeRe
   'animation-sequence': sequenceReferenceRules,
   'character-lab': sequenceReferenceRules,
   'visual-perception': sequenceReferenceRules,
+  parallax: { maxReferences: 1 },
   timeline: sequenceReferenceRules,
   styles: stylesReferenceRules,
 };

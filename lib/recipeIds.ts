@@ -6,6 +6,7 @@ const REGISTERED_RECIPE_ID_FLAGS = {
   'animation-sequence': true,
   remaster: true,
   'visual-perception': true,
+  parallax: true,
   'sprite-atlas': true,
   spritesheet: true,
   cinematic: true,

@@ -7,6 +7,7 @@ const RECIPE_SHELL_TITLES: Record<RegisteredRecipeId, string> = {
   styles: 'Styles',
   remaster: 'Remaster',
   'visual-perception': 'Visual Perception',
+  parallax: 'Parallax 2.5D',
   spritesheet: 'Sprite Sheet',
   'sprite-atlas': 'Sprite Atlas',
   cinematic: 'Cinematic Storyboard',

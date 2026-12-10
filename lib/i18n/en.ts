@@ -1173,6 +1173,8 @@ export const en = {
   'onboarding.workflows.desc.remaster': 'Restore detail and refine an existing image.',
   'onboarding.workflows.desc.visual-perception':
     'Extract masks, depth and surface maps from an image.',
+  'onboarding.workflows.desc.parallax':
+    'Split an image into depth layers and preview the 2.5D motion.',
   'onboarding.workflows.desc.character-lab':
     'Poses, sprites, scenes and variants of one character.',
   'onboarding.workflows.desc.character-sheet': 'Create a consistent character reference sheet.',

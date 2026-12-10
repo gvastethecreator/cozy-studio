@@ -97,8 +97,8 @@ import { ReferenceImportConflictError, readAllowedReference } from './referenceI
 
 type HttpCall = (path: string, payload?: unknown) => Promise<Response>;
 
-// Their runs coordinate many frames in the Studio UI (D6).
-const UI_ONLY_RECIPES = new Set(['sprite-atlas', 'animation-sequence']);
+// Their runs coordinate many frames or local layers in the Studio UI (D6).
+const UI_ONLY_RECIPES = new Set(['sprite-atlas', 'animation-sequence', 'parallax']);
 /** Each studio_status read gets this long; together they stay well inside the MCP 30 s limit. */
 const STATUS_READ_TIMEOUT_MS = 8_000;
 

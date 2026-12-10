@@ -218,7 +218,9 @@ export function SettingsOutputSourcesPanel({
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-(--space-2) text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)]">
                 <span>{candidate.label}</span>
-                <span className="text-[color:var(--wb-dim)]">{candidate.status}</span>
+                <span className="text-[color:var(--wb-dim)]">
+                  {t(`settings.importSources.status.${candidate.status}`)}
+                </span>
               </div>
               <div className="break-all font-mono text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]">
                 {candidate.path}
@@ -227,7 +229,7 @@ export function SettingsOutputSourcesPanel({
             <Button
               variant="secondary"
               type="button"
-              aria-label={`Register output source ${candidate.label}`}
+              aria-label={t('settings.importSources.registerLabel', { label: candidate.label })}
               onClick={() => handleRegisterOutputSource(candidate)}
               disabled={
                 isRegisteringOutputSource ||
@@ -235,7 +237,7 @@ export function SettingsOutputSourcesPanel({
                 candidate.isInsideStudioLibrary
               }
             >
-              Register
+              {t('settings.importSources.register')}
             </Button>
           </div>
         ))}
@@ -739,10 +741,10 @@ function RegisteredOutputSourceRow({
             ) : (
               <FileImage width={13} height={13} />
             )}
-            Scan
+            {t('settings.importSources.scan')}
           </Button>
           {onImportAllNew ? (
-            <Tooltip content="Import all new images without duplicates" position="top">
+            <Tooltip content={t('settings.importSources.importNewHint')} position="top">
               <Button
                 variant="secondary"
                 type="button"
@@ -754,7 +756,7 @@ function RegisteredOutputSourceRow({
                 ) : (
                   <Upload width={13} height={13} />
                 )}
-                Import new
+                {t('settings.importSources.importNew')}
               </Button>
             </Tooltip>
           ) : null}
@@ -769,7 +771,9 @@ function RegisteredOutputSourceRow({
             ) : (
               <Upload width={13} height={13} />
             )}
-            Import {selected.length || ''}
+            {selected.length
+              ? t('settings.importSources.importCount', { count: String(selected.length) })
+              : t('settings.importSources.import')}
           </Button>
         </div>
       </div>
@@ -832,13 +836,16 @@ function OutputSourceFilesList({
           variant="secondary"
           type="button"
           disabled={disabled || selectedCount === 0}
-          aria-label={`Clear file selection from ${sourceLabel}`}
+          aria-label={t('settings.importSources.clearSelectionLabel', { source: sourceLabel })}
           onClick={onClearSelection}
         >
-          Clear selection
+          {t('settings.importSources.clearSelection')}
         </Button>
         <span>
-          {selectedCount} of {files.length} selected
+          {t('settings.importSources.selectedCount', {
+            count: String(selectedCount),
+            total: String(files.length),
+          })}
         </span>
       </div>
       <div className="mt-(--space-3) max-h-48 space-y-1 overflow-y-auto overscroll-contain p-1">
@@ -851,7 +858,7 @@ function OutputSourceFilesList({
               <Checkbox
                 checked={selectedSet.has(file.relativePath)}
                 disabled={disabled}
-                aria-label={`Select ${file.relativePath}`}
+                aria-label={t('settings.importSources.selectFile', { path: file.relativePath })}
                 className="size-3.5 shrink-0 accent-[var(--wb-accent)]"
                 onCheckedChange={() => onToggleFile(file.relativePath)}
               />
@@ -860,7 +867,7 @@ function OutputSourceFilesList({
               </span>
               {file.alreadyImported ? (
                 <span className="shrink-0 rounded bg-[color:var(--wb-panel)] px-1.5 py-0.5 text-[10px] font-semibold text-[color:var(--wb-muted)]">
-                  Imported
+                  {t('settings.importSources.importedBadge')}
                 </span>
               ) : null}
             </span>

@@ -3,6 +3,7 @@ import type {
   ImportExternalOutputSourceResult,
 } from '../packages/shared/src/outputSources';
 import type { Toast } from '../types';
+import { t } from './i18n';
 
 export interface ImportOperationSummary {
   importedCount: number;
@@ -25,10 +26,24 @@ export function summarizeImportOperationResult(
     skippedCount,
     importedSourceFiles: new Set(result.imported.map((item) => item.sourceFile)),
     toast: {
-      message: `Imported ${importedCount} file${importedCount === 1 ? '' : 's'}`,
+      message: t('settings.importSources.importedFiles', { count: String(importedCount) }),
       type: skippedCount > 0 ? 'info' : 'success',
     },
   };
+}
+
+const SKIP_REASON_KEYS = {
+  already_imported: 'settings.importSources.reason.already_imported',
+  path_outside_source: 'settings.importSources.reason.path_outside_source',
+  unsupported_file_type: 'settings.importSources.reason.unsupported_file_type',
+  not_a_file: 'settings.importSources.reason.not_a_file',
+} as const;
+
+/** Names a skipped file's reason; a reason the server wrote as text stays as it is. */
+export function describeImportSkipReason(reason: string) {
+  return reason in SKIP_REASON_KEYS
+    ? t(SKIP_REASON_KEYS[reason as keyof typeof SKIP_REASON_KEYS])
+    : reason;
 }
 
 export function removeImportedOutputSourceFiles(

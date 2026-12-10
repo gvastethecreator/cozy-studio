@@ -21,7 +21,6 @@ import type {
   Workspace,
 } from '../../types';
 import type { ConfirmationRequest } from '../../hooks/useStudioActionConfirmations';
-import type { ArchivedImageGroup } from '../../lib/studioCatalogTrashView';
 import type { ImageEditorDraft } from '../ImageEditorModal';
 
 export interface StudioImageOverlaysProps {
@@ -143,15 +142,6 @@ export interface StudioSystemOverlaysProps {
   };
 }
 
-export interface StudioWorkspaceOverlaysProps {
-  isTrashModalOpen: boolean;
-  closeTrash: () => void;
-  trash: ArchivedImageGroup[];
-  restoreFromTrash: (batchId: string) => void;
-  restoreAllFromTrash: () => void;
-  emptyTrash: () => void;
-}
-
 export interface StudioConfirmationOverlayProps {
   pendingConfirmation: ConfirmationRequest | null;
   closeConfirmation: () => void;
@@ -161,6 +151,5 @@ export interface StudioConfirmationOverlayProps {
 export interface StudioOverlayController {
   imageOverlays: StudioImageOverlaysProps;
   systemOverlays: StudioSystemOverlaysProps;
-  workspaceOverlays: StudioWorkspaceOverlaysProps;
   confirmationOverlay: StudioConfirmationOverlayProps;
 }

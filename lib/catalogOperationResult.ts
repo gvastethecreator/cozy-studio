@@ -1,4 +1,5 @@
 import type { CatalogBatchCommandResult, CatalogImage } from '../packages/shared/src';
+import { t } from './i18n';
 
 export type CatalogRefreshScope =
   | { kind: 'all' }
@@ -23,35 +24,31 @@ function isCatalogBatchCommandResult(value: unknown): value is CatalogBatchComma
   );
 }
 
-function plural(count: number, singular: string, many = `${singular}s`) {
-  return `${count} ${count === 1 ? singular : many}`;
-}
+const CHANGED_MESSAGE_KEYS = {
+  archive: 'library.batch.archived',
+  restore: 'library.batch.restored',
+  purge: 'library.batch.purged',
+} as const satisfies Record<CatalogBatchCommandResult['action'], string>;
 
 export function describeCatalogOperationResult(value: unknown): CatalogOperationToast | null {
   if (!isCatalogBatchCommandResult(value)) return null;
 
-  const action = value.action[0].toUpperCase() + value.action.slice(1);
+  const changed = t(CHANGED_MESSAGE_KEYS[value.action], { count: String(value.changedCount) });
   if (value.failed.length > 0) {
     return {
       type: 'error',
-      message: `${action}: ${plural(value.changedCount, 'item')} changed, ${plural(value.failed.length, 'item')} failed.`,
+      message: `${changed} ${t('library.batch.failedCount', { count: String(value.failed.length) })}`,
     };
   }
 
   if (value.changedCount > 0) {
     const rehomed = value.rehomedCount
-      ? ` ${plural(value.rehomedCount, 'item')} went to Outputs because ${value.rehomedCount === 1 ? 'its' : 'their'} workspace was deleted.`
+      ? ` ${t('library.batch.rehomed', { count: String(value.rehomedCount) })}`
       : '';
-    return {
-      type: 'success',
-      message: `${action}: ${plural(value.changedCount, 'item')} changed.${rehomed}`,
-    };
+    return { type: 'success', message: `${changed}${rehomed}` };
   }
 
-  return {
-    type: 'info',
-    message: `${action}: no matching items changed.`,
-  };
+  return { type: 'info', message: t('library.batch.noChange') };
 }
 
 export function mergeCatalogRefreshScopes(scopes: CatalogRefreshScope[]): CatalogRefreshScope {

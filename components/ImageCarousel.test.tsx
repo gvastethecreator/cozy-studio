@@ -191,7 +191,7 @@ it('opens full actions for an inactive thumbnail without changing selection or n
     'Download',
     'Load configuration',
     'Regenerate',
-    'Move to trash',
+    'Move to Trash',
   ]) {
     expect(screen.getByRole('menuitem', { name })).toBeDefined();
   }
@@ -212,7 +212,7 @@ it('opens full actions for an inactive thumbnail without changing selection or n
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Add favorite' }));
   expect(favorite).toHaveBeenCalledWith('second');
   fireEvent.contextMenu(screen.getByRole('button', { name: 'Open image 2 of 2' }));
-  fireEvent.click(await screen.findByRole('menuitem', { name: 'Move to trash' }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Move to Trash' }));
   expect(remove).toHaveBeenCalledWith('second');
   expect(select).not.toHaveBeenCalled();
 });

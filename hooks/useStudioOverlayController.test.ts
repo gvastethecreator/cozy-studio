@@ -146,31 +146,6 @@ describe('buildStudioOverlayController', () => {
       workspace: {
         catalogVisualGroupCount: 3,
         workspaces: [{ id: 'default', name: 'Default', createdAt: 1 }],
-        trash: [
-          {
-            id: 'trash-1',
-            workspaceId: 'default',
-            createdAt: 1,
-            prompt: 'archived one',
-            model: 'codex-imagegen',
-            imageCount: 1,
-          },
-          {
-            id: 'trash-2',
-            workspaceId: 'default',
-            createdAt: 2,
-            prompt: 'archived two',
-            model: 'codex-imagegen',
-            imageCount: 2,
-          },
-        ],
-        restoreFromTrash: (batchId) => calls.push(`restore:${batchId}`),
-        isTrashModalOpen: true,
-        closeTrash: () => calls.push('closeTrash'),
-      },
-      workspaceActions: {
-        requestRestoreAllTrash: (count) => calls.push(`restoreAll:${count}`),
-        requestEmptyTrash: (count) => calls.push(`emptyTrash:${count}`),
       },
       confirmation: {
         pendingConfirmation: {
@@ -196,8 +171,6 @@ describe('buildStudioOverlayController', () => {
     controller.systemOverlays.settingsModule.close();
     controller.systemOverlays.handleExportLegacyWorkspaceSnapshot();
     void controller.systemOverlays.settingsModule.settingsDomain.refresh();
-    controller.workspaceOverlays.restoreAllFromTrash();
-    controller.workspaceOverlays.emptyTrash();
 
     expect(calls).toEqual([
       'transition',
@@ -205,8 +178,6 @@ describe('buildStudioOverlayController', () => {
       'closeSettings',
       'exportLegacyWorkspaceSnapshot',
       'refreshSettings',
-      'restoreAll:2',
-      'emptyTrash:2',
     ]);
     expect(controller.confirmationOverlay.pendingConfirmation?.title).toBe('Confirm reset');
     expect(controller.imageOverlays.isEditorOpen).toBe(true);
@@ -345,22 +316,6 @@ describe('buildStudioOverlayController', () => {
       workspace: {
         catalogVisualGroupCount: 0,
         workspaces: [],
-        trash: [],
-        restoreFromTrash: () => {
-          calls.push('restoreFromTrash');
-        },
-        isTrashModalOpen: false,
-        closeTrash: () => {
-          calls.push('closeTrash');
-        },
-      },
-      workspaceActions: {
-        requestRestoreAllTrash: () => {
-          calls.push('restoreAllTrash');
-        },
-        requestEmptyTrash: () => {
-          calls.push('emptyTrash');
-        },
       },
       confirmation: {
         pendingConfirmation: null,

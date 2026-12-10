@@ -281,7 +281,6 @@ export function useStudioShell(): StudioShellController {
     catalogVisualGroupCount,
     queueResults,
     queueResultPreviews,
-    catalogTrashGroups,
     refreshCatalogs,
     deleteCatalogImage,
     deleteCatalogImages,
@@ -289,8 +288,6 @@ export function useStudioShell(): StudioShellController {
     purgeCatalogImages,
     toggleCatalogFavorite,
     clearCatalogWorkspace,
-    restoreCatalogBatch,
-    restoreAllCatalogTrash,
     emptyCatalogTrash,
     hydrateCatalogDetail,
   } = useStudioCatalogController({
@@ -550,7 +547,6 @@ export function useStudioShell(): StudioShellController {
     requestConfirmation,
     requestClearWorkspace,
     requestDeleteWorkspace,
-    requestRestoreAllTrash,
     requestEmptyTrash,
     requestResetStudio,
   } = useStudioActionConfirmations({
@@ -562,7 +558,6 @@ export function useStudioShell(): StudioShellController {
     },
     deleteWorkspace,
     resetStudio,
-    restoreAllFromTrash: restoreAllCatalogTrash,
     emptyTrash: emptyCatalogTrash,
   });
 
@@ -850,14 +845,6 @@ export function useStudioShell(): StudioShellController {
         workspace: {
           catalogVisualGroupCount,
           workspaces,
-          trash: catalogTrashGroups,
-          restoreFromTrash: restoreCatalogBatch,
-          isTrashModalOpen: viewState.overlays.trash.isOpen,
-          closeTrash: viewState.overlays.trash.close,
-        },
-        workspaceActions: {
-          requestRestoreAllTrash,
-          requestEmptyTrash,
         },
         confirmation: {
           pendingConfirmation,
@@ -904,12 +891,6 @@ export function useStudioShell(): StudioShellController {
       settingsSurfaceModule,
       catalogVisualGroupCount,
       workspaces,
-      catalogTrashGroups,
-      restoreCatalogBatch,
-      viewState.overlays.trash.isOpen,
-      viewState.overlays.trash.close,
-      requestRestoreAllTrash,
-      requestEmptyTrash,
       pendingConfirmation,
       closeConfirmation,
       confirmPendingAction,
@@ -1442,8 +1423,7 @@ export function useStudioShell(): StudioShellController {
     ui.setIsKeyPopoverOpen(false);
   }, [ui.setIsInteractingWithToolbar, ui.setIsKeyPopoverOpen]);
 
-  const isUiChromeSuppressed =
-    modal.isModalOpen || viewState.editor.isOpen || viewState.overlays.trash.isOpen;
+  const isUiChromeSuppressed = modal.isModalOpen || viewState.editor.isOpen;
 
   return useMemo(
     (): StudioShellController => ({

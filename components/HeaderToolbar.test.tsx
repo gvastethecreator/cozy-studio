@@ -151,7 +151,7 @@ describe('HeaderToolbar chrome', () => {
     renderHeader({ onOpenOnboarding, onOpenTrash });
     fireEvent.click(screen.getByRole('button', { name: 'Open help and setup' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Set up Cozy Studio' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Open trash' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open Trash' }));
     expect(onOpenOnboarding).toHaveBeenCalledOnce();
     expect(onOpenTrash).toHaveBeenCalledOnce();
   });

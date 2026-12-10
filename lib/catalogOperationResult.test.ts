@@ -18,7 +18,7 @@ describe('catalogOperationResult', () => {
       }),
     ).toEqual({
       type: 'error',
-      message: 'Archive: 3 items changed, 1 item failed.',
+      message: 'Moved 3 images to Trash. 1 image failed.',
     });
 
     expect(
@@ -31,7 +31,7 @@ describe('catalogOperationResult', () => {
       }),
     ).toEqual({
       type: 'success',
-      message: 'Restore: 2 items changed.',
+      message: 'Restored 2 images from Trash.',
     });
   });
 

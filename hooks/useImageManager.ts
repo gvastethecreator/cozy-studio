@@ -119,7 +119,7 @@ export const useImageManager = ({
       if (modalImage?.id === imageId) {
         handleCloseModal();
       }
-      log(`Moved image ${imageId} to archives`);
+      log(`Moved image ${imageId} to Trash`);
     },
     [allImages, modalImage, deleteImage, handleCloseModal, log, updateSelection],
   );
@@ -131,7 +131,7 @@ export const useImageManager = ({
       if (imageIds.length === 0) return undefined;
       const imageIdSet = new Set(imageIds);
       const archived = deleteImages(imageIds);
-      log(`Moved ${imageIds.length} selected images to archives.`);
+      log(`Moved ${imageIds.length} selected images to Trash.`);
       if (modalImage && imageIdSet.has(modalImage.id)) {
         handleCloseModal();
       }
@@ -185,7 +185,7 @@ export const useImageManager = ({
 
       clearWorkspace(activeWorkspaceId);
       updateSelection(() => []);
-      log(`Moved workspace ${activeWorkspaceId} images to archives.`);
+      log(`Moved workspace ${activeWorkspaceId} images to Trash.`);
     },
     [clearWorkspace, log, onRequestClearWorkspace, updateSelection],
   );

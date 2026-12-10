@@ -1,7 +1,7 @@
 import type { StudioOverlayController } from '../components/overlays/types';
 
 export function hasMountedStudioOverlay(controller: StudioOverlayController) {
-  const { imageOverlays, systemOverlays, workspaceOverlays, confirmationOverlay } = controller;
+  const { imageOverlays, systemOverlays, confirmationOverlay } = controller;
   const flags = systemOverlays.flags;
 
   return Boolean(
@@ -9,7 +9,6 @@ export function hasMountedStudioOverlay(controller: StudioOverlayController) {
     imageOverlays.isEditorOpen ||
     flags.isOnboardingOpen ||
     flags.isSettingsModalOpen ||
-    workspaceOverlays.isTrashModalOpen ||
     confirmationOverlay.pendingConfirmation,
   );
 }

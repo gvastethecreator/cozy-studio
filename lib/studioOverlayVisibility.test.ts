@@ -47,14 +47,6 @@ function createController(): StudioOverlayController {
       chatgptUsage: null,
       settingsModule: null as never,
     },
-    workspaceOverlays: {
-      isTrashModalOpen: false,
-      closeTrash: () => {},
-      trash: [],
-      restoreFromTrash: () => {},
-      restoreAllFromTrash: () => {},
-      emptyTrash: () => {},
-    },
     confirmationOverlay: {
       pendingConfirmation: null,
       closeConfirmation: () => {},
@@ -78,7 +70,7 @@ describe('hasMountedStudioOverlay', () => {
     },
   );
 
-  it('mounts for image, editor, trash, and confirmation surfaces', () => {
+  it('mounts for image, editor, and confirmation surfaces', () => {
     const imageController = createController();
     imageController.imageOverlays.modalImage = {} as never;
     expect(hasMountedStudioOverlay(imageController)).toBe(true);
@@ -86,10 +78,6 @@ describe('hasMountedStudioOverlay', () => {
     const editorController = createController();
     editorController.imageOverlays.isEditorOpen = true;
     expect(hasMountedStudioOverlay(editorController)).toBe(true);
-
-    const trashController = createController();
-    trashController.workspaceOverlays.isTrashModalOpen = true;
-    expect(hasMountedStudioOverlay(trashController)).toBe(true);
 
     const confirmationController = createController();
     confirmationController.confirmationOverlay.pendingConfirmation = {} as never;

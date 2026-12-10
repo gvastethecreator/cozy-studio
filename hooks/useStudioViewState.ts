@@ -40,11 +40,6 @@ export interface StudioViewStateController {
       open: () => void;
       close: () => void;
     };
-    trash: {
-      isOpen: boolean;
-      open: () => void;
-      close: () => void;
-    };
     /** Focuses the Create prompt; the shell's Compose action. */
     compose: {
       open: () => void;
@@ -65,7 +60,6 @@ export function useStudioViewState({
   const [previewRatio, setPreviewRatio] = useState<AspectRatio | null>(null);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const settingsOpenRef = useRef(false);
-  const [isTrashModalOpen, setIsTrashModalOpen] = useState(false);
 
   const openSettings = useCallback(() => {
     settingsOpenRef.current = true;
@@ -99,14 +93,6 @@ export function useStudioViewState({
     return () => document.removeEventListener('keydown', closeBeforeSettingsMounts);
   }, [closeSettings]);
 
-  const openTrash = useCallback(() => {
-    setIsTrashModalOpen(true);
-  }, []);
-
-  const closeTrash = useCallback(() => {
-    setIsTrashModalOpen(false);
-  }, []);
-
   const openCompose = useCallback(() => {
     document.querySelector<HTMLButtonElement>('[role="tab"][data-configure-tab]')?.click();
     requestAnimationFrame(() =>
@@ -134,7 +120,6 @@ export function useStudioViewState({
     setEditorState(INITIAL_EDITOR_STATE);
     setPreviewRatio(null);
     setIsSettingsModalOpen(false);
-    setIsTrashModalOpen(false);
   }, []);
 
   const setEditorIsOpen = useCallback((value: React.SetStateAction<boolean>) => {
@@ -179,11 +164,6 @@ export function useStudioViewState({
         isOpen: isSettingsModalOpen,
         open: openSettings,
         close: closeSettings,
-      },
-      trash: {
-        isOpen: isTrashModalOpen,
-        open: openTrash,
-        close: closeTrash,
       },
       compose: {
         open: openCompose,

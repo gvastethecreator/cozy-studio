@@ -70,7 +70,7 @@ export function SettingsLibraryArchivePanel() {
           disabled={busy}
           onClick={() => void exportWorkspace()}
           aria-label="Export this workspace"
-          className=" px-3"
+          className="px-3"
         >
           Export this workspace
         </Button>
@@ -79,7 +79,7 @@ export function SettingsLibraryArchivePanel() {
           type="button"
           disabled={busy}
           onClick={() => picker.current?.click()}
-          className=" px-3"
+          className="px-3"
         >
           Import workspace ZIP
         </Button>

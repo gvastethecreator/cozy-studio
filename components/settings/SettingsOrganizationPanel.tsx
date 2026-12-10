@@ -126,12 +126,7 @@ function OrganizationRow({
       {smart && (
         <span className="text-xs text-[color:var(--wb-muted)]">{t('smartCollection.marker')}</span>
       )}
-      <Button
-        variant="secondary"
-        type="submit"
-        disabled={!changed || busy || !draft.trim()}
-        className=""
-      >
+      <Button variant="secondary" type="submit" disabled={!changed || busy || !draft.trim()}>
         {busy ? 'Saving…' : 'Save'}
       </Button>
       <Button
@@ -144,7 +139,6 @@ function OrganizationRow({
           setError('');
           setEditing(false);
         }}
-        className=""
       >
         Cancel
       </Button>

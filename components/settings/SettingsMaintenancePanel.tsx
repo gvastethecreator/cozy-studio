@@ -1,11 +1,14 @@
 import { Button } from '@/components/ui/button';
 import { CozyLoader as LoaderCircle } from '../CozyMascot';
 import {
+  IconCheck as Check,
+  IconCopy as Copy,
   IconDatabaseFilled as Database,
   IconPhotoFilled as FileImage,
   IconRefresh as RefreshCw,
+  IconShieldCheckFilled as ShieldCheck,
 } from '@tabler/icons-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ConfirmationModal } from '../ConfirmationModal';
 import type {
   StorageMaintenanceAuditReport,
@@ -21,6 +24,50 @@ const MAINTENANCE_MODE_LABELS = {
   'dry-run': 'settings.maintenance.modePreview',
   write: 'settings.maintenance.modeWrite',
 } as const satisfies Record<StorageMaintenanceCompactResult['mode'], MessageKey>;
+
+const DIAGNOSTIC_PROMPTS = [
+  {
+    id: 'missingImages',
+    titleKey: 'settings.maintenance.prompt.missingImages.title',
+    summaryKey: 'settings.maintenance.prompt.missingImages.summary',
+    textKey: 'settings.maintenance.prompt.missingImages.text',
+  },
+  {
+    id: 'duplicates',
+    titleKey: 'settings.maintenance.prompt.duplicates.title',
+    summaryKey: 'settings.maintenance.prompt.duplicates.summary',
+    textKey: 'settings.maintenance.prompt.duplicates.text',
+  },
+  {
+    id: 'brokenThumbnails',
+    titleKey: 'settings.maintenance.prompt.brokenThumbnails.title',
+    summaryKey: 'settings.maintenance.prompt.brokenThumbnails.summary',
+    textKey: 'settings.maintenance.prompt.brokenThumbnails.text',
+  },
+  {
+    id: 'dbSchema',
+    titleKey: 'settings.maintenance.prompt.dbSchema.title',
+    summaryKey: 'settings.maintenance.prompt.dbSchema.summary',
+    textKey: 'settings.maintenance.prompt.dbSchema.text',
+  },
+  {
+    id: 'providerAuth',
+    titleKey: 'settings.maintenance.prompt.providerAuth.title',
+    summaryKey: 'settings.maintenance.prompt.providerAuth.summary',
+    textKey: 'settings.maintenance.prompt.providerAuth.text',
+  },
+  {
+    id: 'slowLibrary',
+    titleKey: 'settings.maintenance.prompt.slowLibrary.title',
+    summaryKey: 'settings.maintenance.prompt.slowLibrary.summary',
+    textKey: 'settings.maintenance.prompt.slowLibrary.text',
+  },
+] as const satisfies readonly {
+  id: string;
+  titleKey: MessageKey;
+  summaryKey: MessageKey;
+  textKey: MessageKey;
+}[];
 
 export interface SettingsMaintenancePanelProps {
   maintenance: {
@@ -51,6 +98,44 @@ function getCompactOmittedBytes(result: StorageMaintenanceCompactResult | null) 
 
 function getCompactChangedRows(result: StorageMaintenanceCompactResult | null) {
   return result?.results.reduce((total, item) => total + item.changedRows, 0) ?? 0;
+}
+
+function MaintenanceToolGuide({
+  checksKey,
+  whenKey,
+  safetyKey,
+}: {
+  checksKey: MessageKey;
+  whenKey: MessageKey;
+  safetyKey: MessageKey;
+}) {
+  const { t } = useT();
+  return (
+    <dl className="settings-maintenance-guide">
+      <div>
+        <dt>{t('settings.maintenance.labelChecks')}</dt>
+        <dd>{t(checksKey)}</dd>
+      </div>
+      <div>
+        <dt>{t('settings.maintenance.labelWhen')}</dt>
+        <dd>{t(whenKey)}</dd>
+      </div>
+      <div>
+        <dt>{t('settings.maintenance.labelSafety')}</dt>
+        <dd>{t(safetyKey)}</dd>
+      </div>
+    </dl>
+  );
+}
+
+function SafetyBadge({ labelKey }: { labelKey: MessageKey }) {
+  const { t } = useT();
+  return (
+    <span className="settings-maintenance-badge">
+      <ShieldCheck width={13} height={13} aria-hidden="true" />
+      {t(labelKey)}
+    </span>
+  );
 }
 
 function RepairPlanDetails({
@@ -87,16 +172,16 @@ function RepairPlanDetails({
                 <span
                   className={`text-[length:var(--wbp-label)] font-semibold tracking-normal ${
                     item.severity === 'warning'
-                      ? 'text-[color:var(--wb-warning)] '
+                      ? 'text-[color:var(--wb-warning)]'
                       : 'text-[color:var(--wb-muted)]'
                   }`}
                 >
                   {item.severity}
                 </span>
               </div>
-              <p className="mt-1 text-[length:var(--wbp-label)] leading-relaxed text-[color:var(--wb-muted)]">
+              <div className="mt-1 text-[length:var(--wbp-label)] leading-relaxed text-[color:var(--wb-muted)]">
                 {item.detail}
-              </p>
+              </div>
               <div className="mt-2 truncate font-mono text-[length:var(--wbp-label)] text-[color:var(--wb-dim)]">
                 {item.command}
               </div>
@@ -227,24 +312,36 @@ export function SettingsMaintenancePanel({ maintenance }: SettingsMaintenancePan
     });
 
   return (
-    <div>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <p className="settings-note">{t('settings.maintenance.hint')}</p>
-        <Button
-          variant="secondary"
-          type="button"
-          aria-label={t('settings.maintenance.audit')}
-          onClick={() => void refreshAudit()}
-          disabled={isLoadingAudit}
-          className="w-auto shrink-0 gap-2 px-4"
-        >
-          {isLoadingAudit ? (
-            <LoaderCircle size={13} className="animate-spin" />
-          ) : (
-            <RefreshCw width={13} height={13} />
-          )}
-          {t('settings.maintenance.audit')}
-        </Button>
+    <div className="grid gap-3">
+      <div className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold text-[color:var(--wb-ink)]">
+              {t('settings.maintenance.audit')}
+            </span>
+            <SafetyBadge labelKey="settings.maintenance.safetyReadOnly" />
+          </div>
+          <Button
+            variant="secondary"
+            type="button"
+            aria-label={t('settings.maintenance.audit')}
+            onClick={() => void refreshAudit()}
+            disabled={isLoadingAudit}
+            className="w-auto shrink-0 gap-2 px-4"
+          >
+            {isLoadingAudit ? (
+              <LoaderCircle size={13} className="animate-spin" />
+            ) : (
+              <RefreshCw width={13} height={13} />
+            )}
+            {t('settings.maintenance.audit')}
+          </Button>
+        </div>
+        <MaintenanceToolGuide
+          checksKey="settings.maintenance.auditChecks"
+          whenKey="settings.maintenance.auditWhen"
+          safetyKey="settings.maintenance.auditSafety"
+        />
       </div>
 
       {audit ? (
@@ -253,7 +350,7 @@ export function SettingsMaintenancePanel({ maintenance }: SettingsMaintenancePan
             <div className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]">
               {t('settings.maintenance.sqlite')}
             </div>
-            <div className="mt-1 font-mono text-xs font-bold text-[color:var(--wb-ink)]">
+            <div className="mt-1 font-mono text-sm font-bold text-[color:var(--wb-ink)]">
               {audit.database.formattedBytes}
             </div>
           </div>
@@ -261,7 +358,7 @@ export function SettingsMaintenancePanel({ maintenance }: SettingsMaintenancePan
             <div className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]">
               {t('settings.maintenance.inlineData')}
             </div>
-            <div className="mt-1 font-mono text-xs font-bold text-[color:var(--wb-ink)]">
+            <div className="mt-1 font-mono text-sm font-bold text-[color:var(--wb-ink)]">
               {formatBytes(inlineBytes)}
             </div>
           </div>
@@ -269,7 +366,7 @@ export function SettingsMaintenancePanel({ maintenance }: SettingsMaintenancePan
             <div className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]">
               {t('settings.maintenance.missingThumbnails')}
             </div>
-            <div className="mt-1 font-mono text-xs font-bold text-[color:var(--wb-ink)]">
+            <div className="mt-1 font-mono text-sm font-bold text-[color:var(--wb-ink)]">
               {audit.catalog.missingThumbnails}
             </div>
           </div>
@@ -277,34 +374,41 @@ export function SettingsMaintenancePanel({ maintenance }: SettingsMaintenancePan
             <div className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]">
               {t('settings.maintenance.diagnosticLogs')}
             </div>
-            <div className="mt-1 font-mono text-xs font-bold text-[color:var(--wb-ink)]">
+            <div className="mt-1 font-mono text-sm font-bold text-[color:var(--wb-ink)]">
               {audit.directories.toolingLogs?.formattedBytes ?? '0 B'}
             </div>
           </div>
         </div>
       ) : (
-        <div className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3 text-[length:var(--wbp-label)] font-bold tracking-normal text-[color:var(--wb-dim)]">
+        <div
+          role="status"
+          className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3 text-[length:var(--wbp-label)] font-medium text-[color:var(--wb-dim)]"
+        >
           {t('settings.maintenance.empty')}
         </div>
       )}
 
-      <div className="mt-3 grid gap-2 md:grid-cols-3">
-        <div className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3">
-          <div className="mb-3 flex items-center gap-2 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)]">
-            <Database width={14} height={14} className="text-[color:var(--wb-muted)]" />
-            {t('settings.maintenance.databaseCleanup')}
+      <div className="grid gap-3 md:grid-cols-3">
+        <div className="flex flex-col rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-semibold text-[color:var(--wb-ink)]">
+              <Database width={15} height={15} className="text-[color:var(--wb-muted)]" />
+              {t('settings.maintenance.databaseCleanup')}
+            </div>
+            <SafetyBadge labelKey="settings.maintenance.safetyPreviewFirst" />
           </div>
-          <p className="mb-3 text-xs text-[color:var(--wb-muted)]">
-            {t('settings.maintenance.databaseHint')}
-          </p>
-          <div className="flex flex-wrap gap-2">
+          <MaintenanceToolGuide
+            checksKey="settings.maintenance.compactChecks"
+            whenKey="settings.maintenance.compactWhen"
+            safetyKey="settings.maintenance.compactSafety"
+          />
+          <div className="mt-auto flex flex-wrap gap-2 pt-3">
             <Button
               variant="secondary"
               type="button"
               aria-label={t('settings.maintenance.planCleanup')}
               onClick={() => void compactStorage()}
               disabled={isCompactRunning}
-              className=" "
             >
               {isCompactRunning ? <LoaderCircle size={13} className="animate-spin" /> : null}
               {t('settings.maintenance.previewCleanup')}
@@ -314,29 +418,33 @@ export function SettingsMaintenancePanel({ maintenance }: SettingsMaintenancePan
               type="button"
               onClick={handleWriteCompact}
               disabled={isCompactRunning || compactResult?.mode !== 'dry-run' || compactRows === 0}
-              className=" [color:var(--wb-warning)] "
+              className="text-[color:var(--wb-warning)]"
             >
               {t('settings.maintenance.applyPlan')}
             </Button>
           </div>
         </div>
 
-        <div className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3">
-          <div className="mb-3 flex items-center gap-2 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)]">
-            <FileImage width={14} height={14} className="text-[color:var(--wb-muted)]" />
-            {t('settings.maintenance.thumbnails')}
+        <div className="flex flex-col rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-semibold text-[color:var(--wb-ink)]">
+              <FileImage width={15} height={15} className="text-[color:var(--wb-muted)]" />
+              {t('settings.maintenance.thumbnails')}
+            </div>
+            <SafetyBadge labelKey="settings.maintenance.safetyPreviewFirst" />
           </div>
-          <p className="mb-3 text-xs text-[color:var(--wb-muted)]">
-            {t('settings.maintenance.thumbnailsHint')}
-          </p>
-          <div className="flex flex-wrap gap-2">
+          <MaintenanceToolGuide
+            checksKey="settings.maintenance.thumbnailsChecks"
+            whenKey="settings.maintenance.thumbnailsWhen"
+            safetyKey="settings.maintenance.thumbnailsSafety"
+          />
+          <div className="mt-auto flex flex-wrap gap-2 pt-3">
             <Button
               variant="secondary"
               type="button"
               aria-label={t('settings.maintenance.planThumbnails')}
               onClick={() => void backfillThumbnails({ limit: 1000 })}
               disabled={isThumbnailRunning}
-              className=" "
             >
               {isThumbnailRunning ? <LoaderCircle size={13} className="animate-spin" /> : null}
               {t('settings.maintenance.previewRepair')}
@@ -350,36 +458,44 @@ export function SettingsMaintenancePanel({ maintenance }: SettingsMaintenancePan
                 thumbnailBackfillResult?.mode !== 'dry-run' ||
                 thumbnailBackfillResult.plannedRows === 0
               }
-              className=" "
             >
               {t('settings.maintenance.applyPlan')}
             </Button>
           </div>
         </div>
 
-        <div className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3">
-          <div className="mb-3 flex items-center gap-2 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)]">
-            <RefreshCw width={14} height={14} className="text-[color:var(--wb-muted)]" />
-            {t('settings.maintenance.diagnosticLogs')}
+        <div className="flex flex-col rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-semibold text-[color:var(--wb-ink)]">
+              <RefreshCw width={15} height={15} className="text-[color:var(--wb-muted)]" />
+              {t('settings.maintenance.diagnosticLogs')}
+            </div>
+            <SafetyBadge labelKey="settings.maintenance.safetyKeepsImages" />
           </div>
-          <Button
-            variant="secondary"
-            type="button"
-            onClick={() =>
-              setConfirmation({
-                message: t('settings.maintenance.confirmLogs'),
-                action: () => {
-                  void pruneToolingLogs({ retainPerTask: 20 });
-                },
-              })
-            }
-            aria-label={t('settings.maintenance.pruneLogs')}
-            disabled={isPruneRunning}
-            className=" "
-          >
-            {isPruneRunning ? <LoaderCircle size={13} className="animate-spin" /> : null}
-            {t('settings.maintenance.removeOldLogs')}
-          </Button>
+          <MaintenanceToolGuide
+            checksKey="settings.maintenance.logsChecks"
+            whenKey="settings.maintenance.logsWhen"
+            safetyKey="settings.maintenance.logsSafety"
+          />
+          <div className="mt-auto flex flex-wrap gap-2 pt-3">
+            <Button
+              variant="secondary"
+              type="button"
+              onClick={() =>
+                setConfirmation({
+                  message: t('settings.maintenance.confirmLogs'),
+                  action: () => {
+                    void pruneToolingLogs({ retainPerTask: 20 });
+                  },
+                })
+              }
+              aria-label={t('settings.maintenance.pruneLogs')}
+              disabled={isPruneRunning}
+            >
+              {isPruneRunning ? <LoaderCircle size={13} className="animate-spin" /> : null}
+              {t('settings.maintenance.removeOldLogs')}
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -403,6 +519,82 @@ export function SettingsMaintenancePanel({ maintenance }: SettingsMaintenancePan
           setConfirmation(null);
         }}
       />
+    </div>
+  );
+}
+
+export function SettingsAgentDiagnosticPromptsPanel() {
+  const { t } = useT();
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [copyError, setCopyError] = useState<string | null>(null);
+  const timerRef = useRef<number | null>(null);
+
+  const copyPrompt = async (id: string, promptText: string) => {
+    setCopyError(null);
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error(t('settings.maintenance.promptsCopyFailed'));
+      }
+      await navigator.clipboard.writeText(promptText);
+      setCopiedId(id);
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+      timerRef.current = window.setTimeout(() => setCopiedId(null), 2500);
+    } catch {
+      setCopyError(t('settings.maintenance.promptsCopyFailed'));
+    }
+  };
+
+  return (
+    <div className="grid gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <SafetyBadge labelKey="settings.maintenance.promptsReadOnlyBadge" />
+        <span role="status" aria-live="polite" className="text-xs text-[color:var(--wb-muted)]">
+          {copyError ?? (copiedId ? t('settings.maintenance.promptsCopied') : '')}
+        </span>
+      </div>
+      <div className="grid gap-2.5 md:grid-cols-2">
+        {DIAGNOSTIC_PROMPTS.map((item) => {
+          const title = t(item.titleKey);
+          const promptText = t(item.textKey);
+          const isCopied = copiedId === item.id;
+          return (
+            <article
+              key={item.id}
+              data-diagnostic-prompt={item.id}
+              className="flex flex-col gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3.5"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <h4 className="font-semibold text-[color:var(--wb-ink)]">{title}</h4>
+                  <div className="mt-0.5 text-[length:var(--wbp-label)] leading-snug text-[color:var(--wb-muted)]">
+                    {t(item.summaryKey)}
+                  </div>
+                </div>
+                <Button
+                  variant="secondary"
+                  type="button"
+                  aria-label={`${t('settings.maintenance.promptsCopy')}: ${title}`}
+                  onClick={() => void copyPrompt(item.id, promptText)}
+                  className="shrink-0"
+                >
+                  {isCopied ? (
+                    <Check width={14} height={14} aria-hidden="true" />
+                  ) : (
+                    <Copy width={14} height={14} aria-hidden="true" />
+                  )}
+                  {isCopied
+                    ? t('settings.maintenance.promptsCopied')
+                    : t('settings.maintenance.promptsCopy')}
+                </Button>
+              </div>
+              <details className="settings-disclosure">
+                <summary>{t('settings.maintenance.promptsPreview')}</summary>
+                <pre className="settings-diagnostic-prompt-code">{promptText}</pre>
+              </details>
+            </article>
+          );
+        })}
+      </div>
     </div>
   );
 }

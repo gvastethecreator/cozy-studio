@@ -375,7 +375,7 @@ function ProviderAccountAuthControls({
               label: String(CHATGPT_CREDIT_SPEND_POLICY_LABELS[policy]),
             }))}
           >
-            <SelectTrigger className="" aria-label="When the ChatGPT window is used up">
+            <SelectTrigger aria-label="When the ChatGPT window is used up">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

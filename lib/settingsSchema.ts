@@ -12,12 +12,15 @@ export type SettingsIconName =
   | 'providers'
   | 'output'
   | 'library'
+  | 'workspaces'
   | 'extensions'
   | 'maintenance'
   | 'about'
   | 'language'
   | 'startup'
   | 'styles'
+  | 'userStyles'
+  | 'workspaceStyles'
   | 'theme'
   | 'display'
   | 'fineTune'
@@ -36,6 +39,7 @@ export type SettingsIconName =
   | 'modules'
   | 'agents'
   | 'storage'
+  | 'diagnostics'
   | 'duplicates'
   | 'repair'
   | 'updates'
@@ -47,6 +51,8 @@ export const SETTINGS_SECTIONS = [
   { id: 'providers', labelKey: 'settings.nav.providers', icon: 'providers', hue: 290 },
   { id: 'output', labelKey: 'settings.nav.output', icon: 'output', hue: 155 },
   { id: 'library', labelKey: 'settings.nav.library', icon: 'library', hue: 70 },
+  { id: 'workspaces', labelKey: 'settings.nav.workspaces', icon: 'workspaces', hue: 180 },
+  { id: 'styles', labelKey: 'settings.nav.styles', icon: 'styles', hue: 315 },
   { id: 'extensions', labelKey: 'settings.nav.extensions', icon: 'extensions', hue: 200 },
   { id: 'maintenance', labelKey: 'settings.nav.maintenance', icon: 'maintenance', hue: 225 },
   { id: 'help', labelKey: 'settings.nav.help', icon: 'about', hue: 110 },
@@ -161,16 +167,40 @@ export const SETTINGS_GROUPS = [
     icon: 'archive',
   },
   {
+    id: 'workspaces.list',
+    section: 'workspaces',
+    labelKey: 'settings.group.workspacesList',
+    icon: 'workspaces',
+  },
+  {
+    id: 'workspaces.default',
+    section: 'workspaces',
+    labelKey: 'settings.group.workspacesDefault',
+    icon: 'folder',
+  },
+  {
+    id: 'styles.packs',
+    section: 'styles',
+    labelKey: 'settings.group.packs',
+    icon: 'packs',
+  },
+  {
+    id: 'styles.user',
+    section: 'styles',
+    labelKey: 'settings.group.userStyles',
+    icon: 'userStyles',
+  },
+  {
+    id: 'styles.workspace',
+    section: 'styles',
+    labelKey: 'settings.group.workspaceStyles',
+    icon: 'workspaceStyles',
+  },
+  {
     id: 'extensions.modules',
     section: 'extensions',
     labelKey: 'settings.group.modules',
     icon: 'modules',
-  },
-  {
-    id: 'extensions.packs',
-    section: 'extensions',
-    labelKey: 'settings.group.packs',
-    icon: 'packs',
   },
   {
     id: 'maintenance.agents',
@@ -183,6 +213,12 @@ export const SETTINGS_GROUPS = [
     section: 'maintenance',
     labelKey: 'settings.maintenance.heading',
     icon: 'storage',
+  },
+  {
+    id: 'maintenance.diagnostics',
+    section: 'maintenance',
+    labelKey: 'settings.group.diagnostics',
+    icon: 'diagnostics',
   },
   {
     id: 'maintenance.duplicates',
@@ -207,6 +243,8 @@ type RowDefinition = {
   group: SettingsGroupId;
   labelKey: MessageKey;
   tooltipKey?: MessageKey;
+  /** Row to focus when this row is conditionally hidden (for example while its toggle is off). */
+  fallbackRow?: string;
   /** Extra English search words (synonyms); labels and tooltips are searched already. */
   keywords?: readonly string[];
 };
@@ -341,6 +379,7 @@ export const SETTINGS_ROWS = [
     group: 'appearance.sounds',
     labelKey: 'settings.row.soundVolume',
     tooltipKey: 'settings.tip.soundVolume',
+    fallbackRow: 'uiSounds',
   },
   {
     id: 'toolsPanel',
@@ -413,6 +452,7 @@ export const SETTINGS_ROWS = [
     group: 'output.folder',
     labelKey: 'settings.output.applyWorkspaceFolders',
     tooltipKey: 'settings.output.applyWorkspaceFoldersHint',
+    fallbackRow: 'workspaceFolders',
     keywords: ['move'],
   },
   {
@@ -493,6 +533,48 @@ export const SETTINGS_ROWS = [
     keywords: ['snapshot', 'legacy'],
   },
   {
+    id: 'workspacesList',
+    group: 'workspaces.list',
+    labelKey: 'settings.row.workspacesList',
+    tooltipKey: 'settings.tip.workspacesList',
+    keywords: ['workspace', 'rename', 'emoji', 'color', 'appearance', 'create', 'delete'],
+  },
+  {
+    id: 'defaultWorkspace',
+    group: 'workspaces.default',
+    labelKey: 'settings.row.defaultWorkspace',
+    tooltipKey: 'settings.tip.defaultWorkspace',
+    keywords: ['outputs', 'default', 'workspace'],
+  },
+  {
+    id: 'workspaceFolderLayout',
+    group: 'workspaces.default',
+    labelKey: 'settings.row.workspaceFolderLayout',
+    tooltipKey: 'settings.tip.workspaceFolderLayout',
+    keywords: ['folder', 'output', 'directory', 'workspace'],
+  },
+  {
+    id: 'stylePacks',
+    group: 'styles.packs',
+    labelKey: 'settings.row.stylePacks',
+    tooltipKey: 'settings.tip.stylePacks',
+    keywords: ['install', 'discover', 'updates', 'hub', 'extensions', 'styles', 'packs'],
+  },
+  {
+    id: 'userStyles',
+    group: 'styles.user',
+    labelKey: 'settings.row.userStyles',
+    tooltipKey: 'settings.tip.userStyles',
+    keywords: ['my styles', 'custom', 'user', 'presets', 'styles'],
+  },
+  {
+    id: 'workspaceStyles',
+    group: 'styles.workspace',
+    labelKey: 'settings.row.workspaceStyles',
+    tooltipKey: 'settings.tip.workspaceStyles',
+    keywords: ['project styles', 'scope', 'link', 'workspace', 'styles'],
+  },
+  {
     id: 'workflowModules',
     group: 'extensions.modules',
     labelKey: 'settings.row.workflowModules',
@@ -519,13 +601,6 @@ export const SETTINGS_ROWS = [
     ],
   },
   {
-    id: 'stylePacks',
-    group: 'extensions.packs',
-    labelKey: 'settings.row.stylePacks',
-    tooltipKey: 'settings.tip.stylePacks',
-    keywords: ['install', 'discover', 'updates', 'hub', 'extensions', 'styles', 'packs'],
-  },
-  {
     keywords: ['analysis', 'agent'],
   },
   {
@@ -548,6 +623,24 @@ export const SETTINGS_ROWS = [
     labelKey: 'settings.row.storage',
     tooltipKey: 'settings.tip.storage',
     keywords: ['audit', 'cleanup', 'thumbnails', 'logs', 'database'],
+  },
+  {
+    id: 'agentDiagnostics',
+    group: 'maintenance.diagnostics',
+    labelKey: 'settings.row.agentDiagnostics',
+    tooltipKey: 'settings.tip.agentDiagnostics',
+    keywords: [
+      'mcp',
+      'prompts',
+      'missing images',
+      'duplicates',
+      'broken thumbnails',
+      'schema',
+      'sign in',
+      'slow library',
+      'troubleshoot',
+      'diagnostics',
+    ],
   },
   {
     id: 'duplicates',

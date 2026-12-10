@@ -107,7 +107,6 @@ export function SettingsOutputPanel({
       <SettingsGroup id="output.folder">
         <SettingsRow id="outputDirectory">
           <Input
-            className=""
             aria-label="Output directory"
             data-tooltip={value.outputDirectory || undefined}
             value={value.outputDirectory}
@@ -148,7 +147,6 @@ export function SettingsOutputPanel({
               type="button"
               disabled={applyState.busy}
               onClick={() => void runApplyWorkspaceFolders()}
-              className=""
             >
               {applyState.busy
                 ? t('settings.output.applyWorkspaceFoldersBusy')
@@ -179,7 +177,7 @@ export function SettingsOutputPanel({
               { value: String('custom'), label: 'Custom order' },
             ]}
           >
-            <SelectTrigger className="" aria-label="Output folder preset">
+            <SelectTrigger aria-label="Output folder preset">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -217,7 +215,7 @@ export function SettingsOutputPanel({
                       .filter((item) => item != null && typeof item === 'object'),
                   ]}
                 >
-                  <SelectTrigger className="" aria-label={`Folder level ${index + 1}`}>
+                  <SelectTrigger aria-label={`Folder level ${index + 1}`}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -235,7 +233,6 @@ export function SettingsOutputPanel({
                   type="button"
                   aria-label={`Remove folder level ${index + 1}`}
                   onClick={() => setLevels(levels.filter((_, position) => position !== index))}
-                  className=""
                 >
                   Remove
                 </Button>
@@ -251,7 +248,6 @@ export function SettingsOutputPanel({
                     OUTPUT_FOLDER_TOKENS.find((token) => !selectedLevels.has(token))!,
                   ])
                 }
-                className=""
               >
                 Add folder level
               </Button>
@@ -279,7 +275,7 @@ export function SettingsOutputPanel({
               { value: String('custom'), label: 'Custom template' },
             ]}
           >
-            <SelectTrigger className="" aria-label="Filename preset">
+            <SelectTrigger aria-label="Filename preset">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -296,7 +292,6 @@ export function SettingsOutputPanel({
           <summary>Customize filenames</summary>
           <SettingsRow id="filenameTemplate">
             <Input
-              className=""
               aria-label="File name template"
               aria-invalid={Boolean(error)}
               aria-describedby={`output-filename-help${error ? ' output-filename-error' : ''}`}

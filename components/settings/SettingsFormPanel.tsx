@@ -50,7 +50,6 @@ export function SettingsFormPanel({
           </SettingsRow>
           <SettingsRow id="externalFolder">
             <Input
-              className=""
               value={formState.preferredOutputPath}
               aria-label={EXTERNAL_SCAN_PATH_LABEL}
               placeholder="D:/images"

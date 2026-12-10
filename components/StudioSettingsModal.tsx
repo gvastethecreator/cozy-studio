@@ -69,6 +69,7 @@ import {
 } from '../lib/studioSettingsDomains';
 import {
   searchSettings,
+  settingsRow,
   settingsSection,
   type SettingsRowId,
   type SettingsSearchResult,
@@ -79,9 +80,15 @@ import { useT } from '../lib/i18n';
 import { SettingsOutputSourcesPanel } from './settings/SettingsOutputSourcesPanel';
 import { SettingsExtensionsPanel, WorkflowModulesPanel } from './settings/SettingsExtensionsPanel';
 import {
+  SettingsAgentDiagnosticPromptsPanel,
   SettingsMaintenancePanel,
   type SettingsMaintenancePanelProps,
 } from './settings/SettingsMaintenancePanel';
+import {
+  SettingsUserStylesPanel,
+  SettingsWorkspaceStylesPanel,
+} from './settings/SettingsStylesPanel';
+import { SettingsWorkspacesPanel } from './settings/SettingsWorkspacesPanel';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { PortalContainerContext } from '@/lib/portal-container';
 
@@ -131,6 +138,7 @@ function SettingsDomainContent({
   setFormState,
   hasChanges,
   providerOptions,
+  onShowRow,
   modal,
 }: {
   activeDomain: StudioSettingsDomainId;
@@ -138,6 +146,7 @@ function SettingsDomainContent({
   setFormState: React.Dispatch<React.SetStateAction<StudioSettingsFormState>>;
   hasChanges: boolean;
   providerOptions: string[];
+  onShowRow: (section: StudioSettingsDomainId, row: SettingsRowId) => void;
   modal: StudioSettingsModalProps;
 }) {
   const { t } = useT();
@@ -227,11 +236,39 @@ function SettingsDomainContent({
               <Button
                 variant="secondary"
                 type="button"
-                aria-label="Export workspace metadata"
+                aria-label={t('settings.library.exportWorkspaceMetadata')}
                 onClick={onExportLegacyWorkspaceSnapshot}
               >
-                Export legacy snapshot
+                {t('settings.library.exportLegacySnapshot')}
               </Button>
+            </SettingsRow>
+          </SettingsGroup>
+        </div>
+      );
+    case 'workspaces':
+      return (
+        <SettingsWorkspacesPanel
+          formState={formState}
+          libraryDir={libraryDir}
+          onShowRow={onShowRow}
+        />
+      );
+    case 'styles':
+      return (
+        <div className="settings-form-stack">
+          <SettingsGroup id="styles.packs">
+            <SettingsRow id="stylePacks" layout="stack">
+              <SettingsExtensionsPanel />
+            </SettingsRow>
+          </SettingsGroup>
+          <SettingsGroup id="styles.user">
+            <SettingsRow id="userStyles" layout="stack">
+              <SettingsUserStylesPanel />
+            </SettingsRow>
+          </SettingsGroup>
+          <SettingsGroup id="styles.workspace">
+            <SettingsRow id="workspaceStyles" layout="stack">
+              <SettingsWorkspaceStylesPanel />
             </SettingsRow>
           </SettingsGroup>
         </div>
@@ -239,11 +276,6 @@ function SettingsDomainContent({
     case 'extensions':
       return (
         <div className="settings-form-stack">
-          <SettingsGroup id="extensions.packs">
-            <SettingsRow id="stylePacks" layout="stack">
-              <SettingsExtensionsPanel />
-            </SettingsRow>
-          </SettingsGroup>
           <SettingsGroup id="extensions.modules">
             <SettingsRow id="workflowModules" layout="stack">
               <WorkflowModulesPanel />
@@ -304,6 +336,11 @@ function SettingsDomainContent({
               <SettingsMaintenancePanel maintenance={maintenance} />
             </SettingsRow>
           </SettingsGroup>
+          <SettingsGroup id="maintenance.diagnostics">
+            <SettingsRow id="agentDiagnostics" layout="stack">
+              <SettingsAgentDiagnosticPromptsPanel />
+            </SettingsRow>
+          </SettingsGroup>
           <SettingsGroup id="maintenance.duplicates">
             <SettingsRow id="duplicates" layout="stack">
               <SettingsDuplicatesPanel />
@@ -334,7 +371,7 @@ function SettingsDomainContent({
               <legend className="sr-only">{domainLabel}</legend>
               <SettingsRow id="notifyUpdates">
                 <Switch
-                  aria-label="Notify me about updates"
+                  aria-label={t('settings.row.notifyUpdates')}
                   checked={formState.notifyOnUpdates}
                   onCheckedChange={(nextChecked) =>
                     setFormState((current) => ({ ...current, notifyOnUpdates: nextChecked }))
@@ -489,14 +526,14 @@ function SettingsDialogActions({
               type="button"
               disabled={isSaving}
               onClick={onDiscard}
-              className=" px-4"
+              className="px-4"
             >
               {t('settings.chrome.discard')}
             </Button>
           )}
         </>
       )}
-      <Button variant="secondary" type="button" onClick={onClose} className=" px-4">
+      <Button variant="secondary" type="button" onClick={onClose} className="px-4">
         {t('settings.chrome.close')}
       </Button>
       {showChanges && (
@@ -505,7 +542,6 @@ function SettingsDialogActions({
           type="button"
           onClick={onSave}
           disabled={!canSave}
-          className=" "
         >
           {isSaving ? (
             <LoaderCircle size={15} className="animate-spin" />
@@ -519,13 +555,21 @@ function SettingsDialogActions({
   );
 }
 
+function findSettingsRowElement(root: HTMLElement | null, rowId: SettingsRowId | null) {
+  if (!root || !rowId) return null;
+  const direct = root.querySelector<HTMLElement>(`[data-settings-row="${CSS.escape(rowId)}"]`);
+  if (direct) return direct;
+  const fallbackId = settingsRow(rowId)?.fallbackRow;
+  return fallbackId
+    ? root.querySelector<HTMLElement>(`[data-settings-row="${CSS.escape(fallbackId)}"]`)
+    : null;
+}
+
 /** Shows a row: opens its disclosures, scrolls to it, focuses its control and flashes it. */
 function focusSettingsRow(dialog: HTMLDivElement | null, rowId: SettingsRowId | null) {
   const panel = dialog?.querySelector<HTMLElement>('.studio-settings-content');
   if (!panel) return;
-  const row = rowId
-    ? panel.querySelector<HTMLElement>(`[data-settings-row="${CSS.escape(rowId)}"]`)
-    : null;
+  const row = findSettingsRowElement(panel, rowId);
   for (
     let ancestor = row?.parentElement;
     ancestor && ancestor !== panel;
@@ -595,7 +639,7 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
     const row = pendingRow.current;
     if (!row) return;
     const dialog = dialogRef.current;
-    if (dialog?.querySelector(`[data-settings-row="${CSS.escape(row)}"]`)) {
+    if (findSettingsRowElement(dialog, row)) {
       focusSettingsRow(dialog, row);
       pendingRow.current = null;
       return;
@@ -761,6 +805,7 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
                 setFormState={setFormState}
                 hasChanges={hasChanges}
                 providerOptions={providerOptions}
+                onShowRow={showRow}
                 modal={props}
               />
             </div>

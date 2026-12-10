@@ -23,6 +23,7 @@ import {
   formatCodexSpeedLabel,
   getCodexSpeedOptions,
 } from '../lib/codexExecution';
+import { resolveComposerProviderKind } from '../lib/composerProviderProjection';
 import { useT } from '../lib/i18n';
 import type { CodexModel, CodexServiceTier } from '../packages/shared/src';
 import {
@@ -30,6 +31,7 @@ import {
   formatAntigravityModelLabel,
 } from '../packages/shared/src/antigravityUsage';
 import type { GoogleImageSize } from '../packages/shared/src/googleImageContract';
+import { getProviderManifest } from '../packages/shared/src/providers/registry';
 import {
   VISUAL_PERCEPTION_QUICK_PRESETS,
   VISUAL_PERCEPTION_RECOMMENDED_EXECUTION,
@@ -161,10 +163,11 @@ export default function ToolbarExecutionOptions({ model }: { model: ToolbarModel
     executionSourceMessage,
     setIsExecutionOpen,
   } = model;
+  const kind = resolveComposerProviderKind(activeProviderId);
   const body =
-    activeProviderId === 'google' ? (
+    kind === 'google' ? (
       <ToolbarGoogleModelOptions model={model} />
-    ) : activeProviderId === 'antigravity' ? (
+    ) : kind === 'antigravity' ? (
       <ToolbarAntigravityModelOptions model={model} />
     ) : selectedCodexTransport === 'subscription_http' ? (
       <div className="create-execution-body min-w-0">
@@ -179,7 +182,7 @@ export default function ToolbarExecutionOptions({ model }: { model: ToolbarModel
     <>
       <header className="create-options-header">
         <h3>{t('composer.options.model')}</h3>
-        {activeProviderId === 'codex' && isLoadingCodexModelCatalog && (
+        {kind === 'codex' && isLoadingCodexModelCatalog && (
           <Loader2 size={14} className="animate-spin" />
         )}
         <Button
@@ -830,7 +833,9 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
   const googleOperation = googleOptions.operation ?? 'prompt';
   const currentGoogleSize = selectedGoogleImageSize ?? googleImageSizes[0] ?? '1K';
   const show = (control: (typeof tuningControls)[number]) => tuningControls.includes(control);
-  const isGoogle = activeProviderId === 'google';
+  const kind = resolveComposerProviderKind(activeProviderId);
+  const outputFormats = getProviderManifest(activeProviderId)?.ui.outputFormats;
+  const isGoogle = kind === 'google';
   const pngOnly =
     activeRecipe === 'visual-perception' || generationConfig.outputBackground === 'transparent';
   const background = show('background') ? (
@@ -965,7 +970,7 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
         ) : (
           <TuningGroup title={t('composer.options.generation')}>
             {background}
-            {activeProviderId === 'codex' && show('reasoning') ? (
+            {kind === 'codex' && show('reasoning') ? (
               <TuningSelectField
                 label={t('composer.options.reasoning')}
                 ariaLabel="Reasoning"
@@ -987,7 +992,7 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
                 }}
               />
             ) : null}
-            {activeProviderId === 'codex' && show('speed') ? (
+            {kind === 'codex' && show('speed') ? (
               <TuningSelectField
                 label={t('composer.options.speed')}
                 ariaLabel="Speed"
@@ -999,7 +1004,7 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
                 onValueChange={(value) => handleSelectExecutionSpeed(value as CodexServiceTier)}
               />
             ) : null}
-            {activeProviderId === 'antigravity' && show('reasoning') ? (
+            {kind === 'antigravity' && show('reasoning') ? (
               <>
                 <TuningSelectField
                   label={t('composer.options.reasoning')}
@@ -1044,15 +1049,12 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
                 />
               </>
             ) : null}
-            {activeProviderId === 'openai' && show('outputFormat') ? (
+            {outputFormats && show('outputFormat') ? (
               <TuningSelectField
                 label={t('composer.options.format')}
                 ariaLabel="Output format"
                 value={String(outputMimeType)}
-                options={[
-                  { value: 'image/png', label: 'Static image' },
-                  { value: 'image/gif', label: 'Animated GIF' },
-                ]}
+                options={outputFormats}
                 onValueChange={(value) =>
                   selectOutputMimeType(
                     value as NonNullable<ImageGenerationConfig['outputMimeType']>,

@@ -36,6 +36,73 @@ export interface ProviderReadinessCopy {
   subscriptionReadyDetail?: string;
 }
 
+/** One choice of a provider field, in Settings or the Create composer. */
+export interface ProviderFieldChoice {
+  value: string;
+  label: string;
+}
+
+/** The execution default fields Settings renders for a provider. */
+export interface ProviderDefaultsFields {
+  model: {
+    /**
+     * `runtime`: a select of the models the provider runtime reports, or free text when it
+     * reports none. `text`: free text, with optional suggestions.
+     */
+    source: 'runtime' | 'text';
+    /** Who picks the model when the user leaves it empty: a local CLI or the provider. */
+    defaultFrom: 'cli' | 'provider';
+    suggestions?: readonly string[];
+    /** Title-case model ids that the runtime lists without a label. */
+    titleCaseIds?: boolean;
+  };
+  /** Choices for the reasoning select; null shows free text. */
+  reasoning: readonly ProviderFieldChoice[] | null;
+  /** Choices for the service tier select; null hides the field. */
+  serviceTier: readonly ProviderFieldChoice[] | null;
+}
+
+/**
+ * The Settings panel for a provider's execution defaults: generic fields, or a built-in panel
+ * for a provider whose defaults need their own controls.
+ */
+export type ProviderSettingsPanel =
+  | { kind: 'fields'; fields: ProviderDefaultsFields }
+  | { kind: 'chatgpt_http' }
+  | { kind: 'google_image' };
+
+/**
+ * The execution chrome of the Create composer. `other` shows the provider name and the generic
+ * options; the others are built-in model and option panels.
+ */
+export type ProviderComposerKind =
+  | 'codex'
+  | 'chatgpt'
+  | 'grok'
+  | 'google'
+  | 'antigravity'
+  | 'other';
+
+/** How Studio renders a provider's settings and per-job options. */
+export interface ProviderUi {
+  settings: ProviderSettingsPanel;
+  composer: ProviderComposerKind;
+  /** Output formats the composer offers when its `outputFormat` control shows. */
+  outputFormats?: readonly ProviderFieldChoice[];
+}
+
+export const SERVICE_TIER_CHOICES: readonly ProviderFieldChoice[] = [
+  { value: 'fast', label: 'Fast' },
+  { value: 'flex', label: 'Flex' },
+];
+
+/** Defaults fields for a provider with a model list, free-text reasoning and service tiers. */
+export const GENERIC_DEFAULTS_FIELDS: ProviderDefaultsFields = {
+  model: { source: 'runtime', defaultFrom: 'provider' },
+  reasoning: null,
+  serviceTier: SERVICE_TIER_CHOICES,
+};
+
 /** Declarative, non-secret description of one Generation Provider (ADR 0017). */
 export interface ProviderManifest {
   id: BuiltInGenerationProvider;
@@ -57,6 +124,7 @@ export interface ProviderManifest {
   order: number | null;
   /** Studio reads this provider's usage at `GET /api/providers/:id/usage`. */
   reportsUsage: boolean;
+  ui: ProviderUi;
 }
 
 const STUDIO_MAX_INPUT_IMAGES = 10;
@@ -77,6 +145,7 @@ export interface DefineProviderManifestInput {
   tested?: boolean;
   order: number | null;
   reportsUsage?: boolean;
+  ui?: ProviderUi;
 }
 
 /** Fills the Studio-wide defaults: 10 inputs, 10 outputs, 512px and 1K, ratio and count. */
@@ -102,6 +171,10 @@ export function defineProviderManifest(input: DefineProviderManifestInput): Prov
     tested: input.tested ?? true,
     order: input.order,
     reportsUsage: input.reportsUsage ?? false,
+    ui: input.ui ?? {
+      settings: { kind: 'fields', fields: GENERIC_DEFAULTS_FIELDS },
+      composer: 'other',
+    },
   };
 }
 

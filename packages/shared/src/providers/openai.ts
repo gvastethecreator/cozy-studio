@@ -1,4 +1,5 @@
-import { defineProviderManifest } from './manifest';
+import { DIRECT_GIF_IMAGE_MODELS } from '../openaiImageContract';
+import { defineProviderManifest, GENERIC_DEFAULTS_FIELDS } from './manifest';
 
 export const openaiProviderManifest = defineProviderManifest({
   id: 'openai',
@@ -18,4 +19,18 @@ export const openaiProviderManifest = defineProviderManifest({
   },
   tested: false,
   order: 6,
+  ui: {
+    settings: {
+      kind: 'fields',
+      fields: {
+        ...GENERIC_DEFAULTS_FIELDS,
+        model: { source: 'text', defaultFrom: 'provider', suggestions: DIRECT_GIF_IMAGE_MODELS },
+      },
+    },
+    composer: 'other',
+    outputFormats: [
+      { value: 'image/png', label: 'Static image' },
+      { value: 'image/gif', label: 'Animated GIF' },
+    ],
+  },
 });

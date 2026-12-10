@@ -19,4 +19,5 @@ export const chatgptProviderManifest = defineProviderManifest({
   },
   order: 0,
   reportsUsage: true,
+  ui: { settings: { kind: 'chatgpt_http' }, composer: 'chatgpt' },
 });

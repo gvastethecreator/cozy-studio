@@ -49,11 +49,13 @@ import {
 import { formatAntigravityModelShortLabel } from '../packages/shared/src/antigravityUsage';
 import {
   buildComposerProviderProjection,
+  resolveComposerProviderKind,
   resolveProviderAspectRatio,
   resolveProviderImageSize,
   resolveProviderSupportsTransparentBackground,
 } from '../lib/composerProviderProjection';
 import { resolveGenerationBackground } from '../lib/generationBackground';
+import { getProviderManifest } from '../packages/shared/src/providers/registry';
 import { supportsDirectGifGeneration } from '../packages/shared/src/openaiImageContract';
 import { getActiveRecipeIndicator } from '../lib/activeRecipeIndicator';
 import type {
@@ -647,11 +649,13 @@ function useToolbarController(props: ToolbarProps) {
     ],
   );
 
+  const composerKind = resolveComposerProviderKind(activeProviderId);
+  const outputFormats = getProviderManifest(activeProviderId)?.ui.outputFormats;
   const tuningNotes: string[] = [];
   if (tuningControls.includes('background') && removesBackground) {
     tuningNotes.push('Transparent background');
   }
-  if (activeProviderId === 'codex' && selectedCodexTransport !== 'subscription_http') {
+  if (composerKind === 'codex' && selectedCodexTransport !== 'subscription_http') {
     const defaultReasoning = selectedExecutionModel?.defaultReasoningEffort ?? 'medium';
     if (
       generationConfig.executionReasoningEffort &&
@@ -664,7 +668,7 @@ function useToolbarController(props: ToolbarProps) {
       tuningNotes.push('Fast');
     }
   }
-  if (activeProviderId === 'google') {
+  if (composerKind === 'google') {
     const defaultSize = isGoogleUpscale ? '2K' : '1K';
     if (
       tuningControls.includes('size') &&
@@ -695,11 +699,13 @@ function useToolbarController(props: ToolbarProps) {
       tuningNotes.push('JPEG');
     }
   }
-  if (activeProviderId === 'antigravity' && antigravityReasoningEffort) {
+  if (composerKind === 'antigravity' && antigravityReasoningEffort) {
     tuningNotes.push(`Reasoning ${antigravityReasoningEffort.toUpperCase()}`);
   }
-  if (activeProviderId === 'openai' && outputMimeType !== 'image/png') {
-    tuningNotes.push('Animated GIF');
+  // The first output format is the provider default; another choice shows its label.
+  const outputFormat = outputFormats?.find((format) => format.value === outputMimeType);
+  if (outputFormats && outputFormat && outputFormat !== outputFormats[0]) {
+    tuningNotes.push(outputFormat.label);
   }
   const hasActiveTuning = tuningNotes.length > 0;
   const tuningTooltip = hasActiveTuning
@@ -2065,13 +2071,7 @@ function ToolbarExecutionPicker({ model }: { model: ToolbarModel }) {
           ref={executionButtonRef}
           type="button"
           aria-label={`${
-            activeProviderId === 'chatgpt'
-              ? 'ChatGPT'
-              : activeProviderId === 'google'
-                ? 'Google'
-                : activeProviderId === 'antigravity'
-                  ? 'Antigravity'
-                  : 'Codex'
+            getProviderManifest(activeProviderId)?.shortLabel ?? 'Codex'
           } task execution: ${executionSummary}`}
           aria-haspopup="dialog"
           aria-expanded={isExecutionOpen}

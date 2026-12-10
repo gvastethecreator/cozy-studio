@@ -30,6 +30,8 @@ export interface CommandCenterProviderProjection {
 export interface CommandCenterQueueProjection {
   activeCount: number;
   reviewCount: number;
+  /** Failed jobs since the last Clear in Activity. */
+  failedCount?: number;
   isOpen: boolean;
 }
 
@@ -48,6 +50,7 @@ export interface BuildStudioCommandCenterProjectionArgs {
   statusItems: StudioRuntimeStatusItem[];
   activeJobCount: number;
   reviewJobCount: number;
+  failedJobCount?: number;
   isQueueOpen: boolean;
 }
 
@@ -189,6 +192,7 @@ export function buildStudioCommandCenterProjection({
   statusItems,
   activeJobCount,
   reviewJobCount,
+  failedJobCount,
   isQueueOpen,
 }: BuildStudioCommandCenterProjectionArgs): StudioCommandCenterProjection {
   const activeProviderId = settings?.defaultProviderId ?? 'chatgpt';
@@ -218,6 +222,7 @@ export function buildStudioCommandCenterProjection({
     queue: {
       activeCount: activeJobCount,
       reviewCount: reviewJobCount,
+      failedCount: failedJobCount,
       isOpen: isQueueOpen,
     },
   };

@@ -47,6 +47,9 @@ import { ConfirmationModal } from './ConfirmationModal';
 import { readLatestSubscriptionHttpDiagnostic } from '../lib/subscriptionHttpDiagnosticView';
 import { SubscriptionHttpDiagnosticNotice } from './SubscriptionHttpDiagnosticNotice';
 import { formatDateTime, formatNumber, useT } from '../lib/i18n';
+import { formatJobStatusLabel, formatQueueTaskLabel } from './jobs/jobListModel';
+
+type Translate = ReturnType<typeof useT>['t'];
 
 interface JobInspectorDetailProps {
   detail: JobDetailResponse;
@@ -106,8 +109,8 @@ function truncateHeadline(value: string, maxLength = 140) {
   return `${normalized.slice(0, maxLength - 1)}…`;
 }
 
-function formatTimestamp(value: string | null) {
-  if (!value) return 'No timestamp';
+function formatTimestamp(value: string | null, t: Translate) {
+  if (!value) return t('inspector.noTimestamp');
   return formatDateTime(value, {
     hour: '2-digit',
     minute: '2-digit',
@@ -123,12 +126,12 @@ function JobFailureBanner({ detail }: { detail: JobDetailResponse }) {
   const error = readableJobError(detail.job);
   const diagnostic = readLatestSubscriptionHttpDiagnostic(detail.events);
   const isFailure = status === 'failed';
-  const title = isFailure ? 'Job failed' : 'Job was cancelled';
+  const title = isFailure ? t('inspector.failure.title') : t('inspector.failure.cancelledTitle');
   const body = error
     ? error
     : isFailure
-      ? 'No error details were recorded. Check the activity timeline for more context.'
-      : 'This job was cancelled before it could complete.';
+      ? t('inspector.failure.noDetails')
+      : t('inspector.failure.cancelledBody');
 
   return (
     <section className="rounded-[var(--wb-radius)] border border-[color-mix(in_srgb,var(--wb-danger)_20%,transparent)] bg-[color-mix(in_srgb,var(--wb-danger)_10%,transparent)] p-5">
@@ -146,8 +149,7 @@ function JobFailureBanner({ detail }: { detail: JobDetailResponse }) {
             </p>
             {isFailure && canRetryStudioJob(detail.job) ? (
               <p className="mt-2 text-sm leading-snug text-[color:var(--wb-ink)]">
-                Retry sends the same request again. If the input needs changing, correct it in
-                Create before sending a new job.
+                {t('inspector.failure.retryHint')}
               </p>
             ) : null}
             {isFailure && jobErrorNeedsAccount(error) ? (
@@ -177,6 +179,7 @@ function JobStatusBanner({
   detail: JobDetailResponse;
   hasReadableAssistantReply: boolean;
 }) {
+  const { t } = useT();
   const { status } = detail.job;
   const diagnostic = readLatestSubscriptionHttpDiagnostic(detail.events);
 
@@ -197,29 +200,27 @@ function JobStatusBanner({
             <div className="min-w-0 space-y-3">
               <div>
                 <h3 className="text-sm font-semibold text-[color:var(--wb-warning)]">
-                  Review the provider result
+                  {t('inspector.review.title')}
                 </h3>
                 <p className="mt-2 text-[13px] leading-6 text-[color:var(--wb-warning)]">
-                  {readableJobError(detail.job)} Check the activity timeline and the provider
-                  runtime for this job.{' '}
+                  {readableJobError(detail.job)} {t('inspector.review.hint')}{' '}
                   {canResumeStudioJob(detail.job)
-                    ? 'Resume job checks the existing remote execution and imports its output.'
-                    : 'Studio cannot read this result again. If no image arrived, mark the job as failed to get Retry.'}
+                    ? t('inspector.review.canResume')
+                    : t('inspector.review.cannotResume')}
                 </p>
                 {diagnostic ? <SubscriptionHttpDiagnosticNotice value={diagnostic} /> : null}
               </div>
 
               {hasReadableAssistantReply ? (
                 <div className="rounded-[var(--wb-radius)] border border-[color-mix(in_srgb,var(--wb-warning)_20%,transparent)] bg-[color:var(--wb-well)] px-3 py-2.5 text-[12px] leading-5 text-[color:var(--wb-warning)]">
-                  The final assistant response is already captured in the timeline below, so we do
-                  not repeat it here.
+                  {t('inspector.review.replyCaptured')}
                 </div>
               ) : null}
 
               {transcriptPath ? (
                 <div className="rounded-[var(--wb-radius)] border border-[color-mix(in_srgb,var(--wb-warning)_20%,transparent)] bg-[color:var(--wb-well)] px-3 py-2.5">
                   <p className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-warning)]">
-                    Transcript path
+                    {t('inspector.transcriptPath')}
                   </p>
                   <p className="mt-1 font-mono text-[11px] text-[color:var(--wb-warning)]  [overflow-wrap:anywhere]">
                     {transcriptPath}
@@ -241,16 +242,13 @@ function JobStatusBanner({
     <div className="space-y-4">
       {alphaWarning ? (
         <section role="status" className="studio-warning-notice">
-          <strong>Transparency was not returned</strong>
-          <p>
-            The provider returned an opaque image. Your original result is preserved; no background
-            removal was applied.
-          </p>
+          <strong>{t('inspector.notice.opaqueTitle')}</strong>
+          <p>{t('inspector.notice.opaqueBody')}</p>
         </section>
       ) : null}
       {sizeNote ? (
         <section role="status" className="studio-warning-notice">
-          <strong>Size differs from the request</strong>
+          <strong>{t('inspector.notice.sizeTitle')}</strong>
           <p>{sizeNote.message}</p>
         </section>
       ) : null}
@@ -472,21 +470,27 @@ function FactGrid({ facts }: { facts: JobInspectorTimelineItem['facts'] }) {
 }
 
 function TaskMetricSummary({ metrics }: { metrics: JobDetailResponse['metrics'] }) {
+  const { t } = useT();
   const queuedMs = findTiming(metrics.timings, 'queued');
   const providerMs = findTiming(metrics.timings, 'provider');
   const assetImportMs = findTiming(metrics.timings, 'asset_import');
 
   return (
-    <SectionCard title="Runtime summary" eyebrow="Metrics" icon={<Clock3 width={16} height={16} />}>
+    <SectionCard
+      title={t('inspector.runtime.title')}
+      eyebrow={t('inspector.runtime.eyebrow')}
+      icon={<Clock3 width={16} height={16} />}
+    >
       <p className="mb-2 text-xs text-[color:var(--wb-muted)]">
-        Attempt {metrics.attempt ?? 'unknown'} ·{' '}
-        {metrics.transport ?? 'Execution transport unavailable'}. Stages describe the latest worker
-        execution. Elapsed time includes this attempt's queue and interruptions.
+        {t('inspector.runtime.summary', {
+          attempt: metrics.attempt ?? t('inspector.runtime.attemptUnknown'),
+          transport: metrics.transport ?? t('inspector.runtime.transportUnavailable'),
+        })}
       </p>
       <div className="grid gap-2 sm:grid-cols-2">
         <div className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3.5">
           <div className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-            Attempt elapsed
+            {t('inspector.runtime.attemptElapsed')}
           </div>
           <div className="mt-1.5 font-mono text-xl font-semibold text-[color:var(--wb-ink)]">
             {formatDuration(findTiming(metrics.timings, 'total'))}
@@ -494,23 +498,25 @@ function TaskMetricSummary({ metrics }: { metrics: JobDetailResponse['metrics'] 
         </div>
         <div className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3.5">
           <div className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-            Tokens spent
+            {t('inspector.runtime.tokensSpent')}
           </div>
           <div className="mt-1.5 font-mono text-xl font-semibold text-accent-ink">
             {formatTokenCount(metrics.tokenUsage?.totalTokens)}
           </div>
           <div className="mt-1 text-[11px] text-[color:var(--wb-muted)]">
-            in {formatTokenCount(metrics.tokenUsage?.inputTokens)} · out{' '}
-            {formatTokenCount(metrics.tokenUsage?.outputTokens)}
+            {t('inspector.runtime.tokensInOut', {
+              input: formatTokenCount(metrics.tokenUsage?.inputTokens),
+              output: formatTokenCount(metrics.tokenUsage?.outputTokens),
+            })}
           </div>
         </div>
       </div>
 
       <div className="mt-2 grid gap-2 sm:grid-cols-3">
         {[
-          ['Initial queue wait', formatDuration(queuedMs)],
-          ['Latest provider execution', formatDuration(providerMs)],
-          ['Latest asset import', formatDuration(assetImportMs)],
+          [t('inspector.runtime.queueWait'), formatDuration(queuedMs)],
+          [t('inspector.runtime.providerExecution'), formatDuration(providerMs)],
+          [t('inspector.runtime.assetImport'), formatDuration(assetImportMs)],
         ].map(([label, value]) => (
           <div
             key={label}
@@ -530,11 +536,14 @@ function TaskMetricSummary({ metrics }: { metrics: JobDetailResponse['metrics'] 
 }
 
 function TimelineItemCard({ item }: { item: JobInspectorTimelineItem }) {
+  const { t } = useT();
   const [isExpanded, setIsExpanded] = React.useState(false);
   const previewText =
     item.blocks[0]?.text ??
     item.facts[0]?.value ??
-    (item.rawJson ? 'Structured payload available.' : 'No payload text detected.');
+    (item.rawJson
+      ? t('inspector.timeline.structuredAvailable')
+      : t('inspector.timeline.noPayload'));
 
   return (
     <article
@@ -560,10 +569,12 @@ function TimelineItemCard({ item }: { item: JobInspectorTimelineItem }) {
               {item.title}
             </h4>
             <span className="rounded-full border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 py-0.5 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-              {item.sourceType === 'transcript' ? 'Transcript' : 'Event'}
+              {item.sourceType === 'transcript'
+                ? t('inspector.timeline.transcript')
+                : t('inspector.timeline.event')}
             </span>
             <span className="rounded-full border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 py-0.5 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-              {formatTimestamp(item.timestamp)}
+              {formatTimestamp(item.timestamp, t)}
             </span>
           </div>
 
@@ -572,20 +583,20 @@ function TimelineItemCard({ item }: { item: JobInspectorTimelineItem }) {
           </p>
 
           <div className="flex flex-wrap items-center gap-2 text-[length:var(--wbp-label)] font-semibold tracking-[0.16em] text-[color:var(--wb-muted)]">
-            <span>{item.facts.length} facts</span>
+            <span>{t('inspector.timeline.facts', { count: item.facts.length })}</span>
             <span>•</span>
-            <span>{item.artifacts.length} refs</span>
+            <span>{t('inspector.timeline.refs', { count: item.artifacts.length })}</span>
             {item.rawJson ? (
               <>
                 <span>•</span>
-                <span>structured payload</span>
+                <span>{t('inspector.timeline.structured')}</span>
               </>
             ) : null}
           </div>
         </div>
 
         <div className="mt-1 shrink-0 rounded-full border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2.5 py-1 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)] transition-colors hover:border-[color:var(--wb-border)] hover:text-[color:var(--wb-ink)]">
-          {isExpanded ? 'Hide' : 'Open'}
+          {isExpanded ? t('inspector.timeline.hide') : t('inspector.timeline.open')}
         </div>
       </Button>
 
@@ -597,11 +608,11 @@ function TimelineItemCard({ item }: { item: JobInspectorTimelineItem }) {
           {item.artifacts.length > 0 ? (
             <div>
               <div className="mb-2 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-                Attachments and outputs
+                {t('inspector.timeline.attachments')}
               </div>
               <ArtifactGallery
                 artifacts={item.artifacts}
-                emptyMessage="No attachments or output references were detected for this step."
+                emptyMessage={t('inspector.timeline.noAttachments')}
               />
             </div>
           ) : null}
@@ -609,7 +620,9 @@ function TimelineItemCard({ item }: { item: JobInspectorTimelineItem }) {
           {item.rawJson && item.tone !== 'reasoning' && item.tone !== 'message' ? (
             <details className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3">
               <summary className="cursor-pointer text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-                {item.tone === 'tool' ? 'Tool call payload' : 'Event payload'}
+                {item.tone === 'tool'
+                  ? t('inspector.timeline.toolPayload')
+                  : t('inspector.timeline.eventPayload')}
               </summary>
               <pre className="custom-scrollbar mt-3 max-h-72 overflow-auto rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3 text-[11px] leading-6 text-[color:var(--wb-ink)]">
                 {item.rawJson}
@@ -641,7 +654,8 @@ function JobOutputPreview({
   detail: JobDetailResponse;
   primaryOutput: ReturnType<typeof buildJobInspectorDetailModel>['outputs'][number] | null;
 }) {
-  const outputName = primaryOutput?.label || 'Returned image';
+  const { t } = useT();
+  const outputName = primaryOutput?.label || t('inspector.output.returnedImage');
   const outputMeta = outputMetadata(detail.catalogImages[0]);
 
   const pending = detail.job.status === 'queued' || detail.job.status === 'running';
@@ -651,7 +665,9 @@ function JobOutputPreview({
       <div className="flex items-center justify-between border-b border-[color:var(--wb-line)] px-4 py-3">
         <div className="flex items-center gap-2 text-[11px] font-semibold tracking-normal text-[color:var(--wb-ink)]">
           <MediaImage width={14} height={14} className="text-[color:var(--wb-success)]" />
-          <span>{pending ? 'Output pending' : 'Returned image'}</span>
+          <span>
+            {pending ? t('inspector.output.pending') : t('inspector.output.returnedImage')}
+          </span>
         </div>
         <span
           className={cn(
@@ -659,7 +675,7 @@ function JobOutputPreview({
             toneForStatus(detail.job.status),
           )}
         >
-          {detail.job.status}
+          {formatJobStatusLabel(detail.job.status)}
         </span>
       </div>
 
@@ -676,37 +692,38 @@ function JobOutputPreview({
           />
         ) : (
           <div className="flex min-h-20 items-center justify-center p-4 text-sm text-[color:var(--wb-muted)]">
-            {pending
-              ? 'The image will appear here when the provider returns it.'
-              : 'This job returned no image.'}
+            {pending ? t('inspector.output.pendingBody') : t('inspector.output.none')}
           </div>
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[color:var(--wb-line)] px-4 py-3">
-        <div className="min-w-0">
-          <p className="truncate text-xs font-semibold tracking-normal text-[color:var(--wb-ink)]">
-            {outputName}
-          </p>
-          <p className="mt-1 text-[11px] text-[color:var(--wb-muted)]">
-            {outputMeta.length > 0
-              ? outputMeta.join(' · ')
-              : pending
-                ? 'Details appear when the output arrives'
-                : 'No output metadata available'}
-          </p>
+      {/* The footer shows only what the header and the preview do not already say. */}
+      {primaryOutput?.label || outputMeta.length > 0 || primaryOutput?.href ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[color:var(--wb-line)] px-4 py-3">
+          <div className="min-w-0">
+            {primaryOutput?.label ? (
+              <p className="truncate text-xs font-semibold tracking-normal text-[color:var(--wb-ink)]">
+                {primaryOutput.label}
+              </p>
+            ) : null}
+            {outputMeta.length > 0 ? (
+              <p className="mt-1 text-[11px] text-[color:var(--wb-muted)]">
+                {outputMeta.join(' · ')}
+              </p>
+            ) : null}
+          </div>
+          {primaryOutput?.href ? (
+            <a
+              href={primaryOutput.href}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-3 py-1.5 text-[length:var(--wbp-label)] font-semibold tracking-[0.16em] text-[color:var(--wb-ink)] transition-colors hover:border-[color:var(--wb-border)] hover:text-[color:var(--wb-ink)]"
+            >
+              {t('inspector.output.open')}
+            </a>
+          ) : null}
         </div>
-        {primaryOutput?.href ? (
-          <a
-            href={primaryOutput.href}
-            target="_blank"
-            rel="noreferrer"
-            className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-3 py-1.5 text-[length:var(--wbp-label)] font-semibold tracking-[0.16em] text-[color:var(--wb-ink)] transition-colors hover:border-[color:var(--wb-border)] hover:text-[color:var(--wb-ink)]"
-          >
-            Open image
-          </a>
-        ) : null}
-      </div>
+      ) : null}
     </section>
   );
 }
@@ -720,6 +737,7 @@ function JobReferencePreview({
     typeof buildJobInspectorDetailModel
   >['request']['referenceArtifacts'];
 }) {
+  const { t } = useT();
   const primaryReference = referenceArtifacts[0] ?? null;
   const additionalReferences = referenceArtifacts.slice(1);
   const referenceSourceSpec =
@@ -729,7 +747,7 @@ function JobReferencePreview({
     <section className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] overflow-hidden">
       <div className="flex items-center gap-2 border-b border-[color:var(--wb-line)] px-4 py-3 text-[11px] font-semibold tracking-normal text-[color:var(--wb-ink)]">
         <Layers3 width={14} height={14} className="text-accent-ink" />
-        <span>Reference context</span>
+        <span>{t('inspector.reference.title')}</span>
       </div>
 
       <div className="p-3">
@@ -745,18 +763,18 @@ function JobReferencePreview({
           />
         ) : (
           <div className="flex h-[214px] items-center justify-center rounded-[var(--wb-radius)] border border-dashed border-[color:var(--wb-line)] text-sm text-[color:var(--wb-muted)]">
-            No reference image.
+            {t('inspector.reference.none')}
           </div>
         )}
       </div>
 
       <div className="border-t border-[color:var(--wb-line)] px-4 py-3 space-y-2">
         <p className="truncate text-[11px] font-semibold tracking-normal text-[color:var(--wb-ink)]">
-          {primaryReference?.label ?? 'Reference unavailable'}
+          {primaryReference?.label ?? t('inspector.reference.unavailable')}
         </p>
         <div className="flex items-center justify-between text-[11px] text-[color:var(--wb-muted)]">
           <span className="tracking-[0.16em] text-[color:var(--wb-muted)] text-[length:var(--wbp-label)] font-semibold">
-            Reference strength
+            {t('inspector.reference.strength')}
           </span>
           <span className="font-mono text-[color:var(--wb-ink)]">
             {referenceSourceSpec?.strength != null ? referenceSourceSpec.strength.toFixed(2) : '—'}
@@ -774,7 +792,7 @@ function JobReferencePreview({
         {additionalReferences.length > 0 ? (
           <div className="space-y-2 pt-1">
             <p className="text-[length:var(--wbp-label)] font-semibold tracking-[0.16em] text-[color:var(--wb-muted)]">
-              More references ({additionalReferences.length})
+              {t('inspector.reference.more', { count: additionalReferences.length })}
             </p>
             <div className="custom-scrollbar flex gap-2 overflow-x-auto pb-1">
               {additionalReferences.map((artifact) => {
@@ -800,7 +818,7 @@ function JobReferencePreview({
                         />
                       ) : (
                         <div className="flex h-full w-full items-center justify-center text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]">
-                          N/A
+                          {t('inspector.reference.na')}
                         </div>
                       )}
                     </div>
@@ -816,16 +834,24 @@ function JobReferencePreview({
 }
 
 function JobAttemptHistory({ detail }: { detail: JobDetailResponse }) {
+  const { t } = useT();
   return (
     <>
       {detail.attempts?.length ? (
         <details className="mt-2 text-xs text-[color:var(--wb-muted)]">
-          <summary className="cursor-pointer">Previous attempts ({detail.attempts.length})</summary>
+          <summary className="cursor-pointer">
+            {t('inspector.attempts.summary', { count: detail.attempts.length })}
+          </summary>
           {detail.attempts.map((attempt) => (
             <p key={attempt.attempt} className="mt-1">
-              Attempt {attempt.attempt}: {attempt.job.status}
+              {t('inspector.attempts.line', {
+                attempt: attempt.attempt,
+                status: formatJobStatusLabel(attempt.job.status),
+              })}
               {attempt.metrics
-                ? ` · elapsed ${formatDuration(findTiming(attempt.metrics.timings, 'total'))}`
+                ? ` · ${t('inspector.attempts.elapsed', {
+                    duration: formatDuration(findTiming(attempt.metrics.timings, 'total')),
+                  })}`
                 : ''}
               {attempt.job.error ? ` — ${readableJobError(attempt.job)}` : ''}
             </p>
@@ -841,6 +867,7 @@ function JobAttemptHistory({ detail }: { detail: JobDetailResponse }) {
  * provider may have made the image, so the Retry that follows can use usage twice.
  */
 function MarkJobFailedAction({ jobId, prompt }: { jobId: string; prompt: string }) {
+  const { t } = useT();
   const [isConfirming, setIsConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const confirm = async () => {
@@ -850,7 +877,7 @@ function MarkJobFailedAction({ jobId, prompt }: { jobId: string; prompt: string 
       // The job.failed event refreshes this inspector, which then offers Retry.
       await markStudioJobFailed(jobId);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Studio could not mark this job.');
+      setError(caught instanceof Error ? caught.message : t('inspector.markFailed.error'));
     }
   };
   return (
@@ -861,7 +888,7 @@ function MarkJobFailedAction({ jobId, prompt }: { jobId: string; prompt: string 
         onClick={() => setIsConfirming(true)}
         className="inline-flex items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-4 py-2.5 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] cursor-pointer"
       >
-        Mark as failed
+        {t('inspector.markFailed.action')}
       </Button>
       {error ? (
         <p role="alert" className="basis-full text-[12px] text-[color:var(--wb-danger)]">
@@ -870,14 +897,13 @@ function MarkJobFailedAction({ jobId, prompt }: { jobId: string; prompt: string 
       ) : null}
       <ConfirmationModal
         isOpen={isConfirming}
-        title="Mark this job as failed?"
-        description={`“${truncateHeadline(prompt, 90)}” is in Review because Studio could not confirm its result. The provider may already have made the image.`}
-        details={[
-          'Only do this if no image from this job arrived in the Library.',
-          'After this, Retry sends the job again. If the provider did make the image, the retry uses your provider usage a second time.',
-        ]}
-        confirmLabel="Mark as failed"
-        cancelLabel="Keep in Review"
+        title={t('inspector.markFailed.title')}
+        description={t('inspector.markFailed.description', {
+          prompt: truncateHeadline(prompt, 90),
+        })}
+        details={[t('inspector.markFailed.detailNoImage'), t('inspector.markFailed.detailRetry')]}
+        confirmLabel={t('inspector.markFailed.action')}
+        cancelLabel={t('inspector.markFailed.keep')}
         tone="warning"
         onClose={() => setIsConfirming(false)}
         onConfirm={confirm}
@@ -895,6 +921,7 @@ function JobInspectorHeader({
   onRetryFailedBatch,
   onOpenInLibrary,
 }: JobInspectorDetailProps & { model: ReturnType<typeof buildJobInspectorDetailModel> }) {
+  const { t } = useT();
   const titlePrompt = detail.job.finalPromptUsed || detail.job.originalPrompt;
   const isActive = detail.job.status === 'queued' || detail.job.status === 'running';
   return (
@@ -908,13 +935,13 @@ function JobInspectorHeader({
                 toneForStatus(detail.job.status),
               )}
             >
-              {detail.job.status.replace(/_/g, ' ')}
+              {formatJobStatusLabel(detail.job.status)}
             </span>
             <span className="rounded-full border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2.5 py-1 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)]">
-              {detail.job.kind.replace(/_/g, ' ')}
+              {formatQueueTaskLabel(detail.job.kind)}
             </span>
             <span className="rounded-full border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2.5 py-1 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-              {detail.job.providerId ?? 'provider unknown'}
+              {detail.job.providerId ?? t('inspector.header.providerUnknown')}
             </span>
           </div>
 
@@ -923,10 +950,11 @@ function JobInspectorHeader({
           </h2>
           <JobAttemptHistory detail={detail} />
           <p className="mt-2 text-xs text-[color:var(--wb-muted)]">
-            Accepted execution:{' '}
-            {detail.job.execution?.providerOptions?.codex
-              ? describeCodexExecution(detail.job.execution.providerOptions.codex)
-              : `${detail.job.providerId ?? 'Provider'} · ${isActive ? 'execution details pending' : 'transport not recorded'}`}
+            {t('inspector.header.acceptedExecution', {
+              details: detail.job.execution?.providerOptions?.codex
+                ? describeCodexExecution(detail.job.execution.providerOptions.codex)
+                : `${detail.job.providerId ?? t('inspector.fact.provider')} · ${isActive ? t('inspector.header.detailsPending') : t('inspector.header.transportNotRecorded')}`,
+            })}
           </p>
         </div>
 
@@ -939,7 +967,7 @@ function JobInspectorHeader({
               className="studio-ghost-control inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium"
             >
               <MediaImage width={14} height={14} />
-              <span>Open in Library</span>
+              <span>{t('inspector.header.openInLibrary')}</span>
             </Button>
           ) : null}
           {onCancelJob && isActive ? (
@@ -949,7 +977,7 @@ function JobInspectorHeader({
               onClick={() => onCancelJob(detail.job.id)}
               className="inline-flex items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-[color-mix(in_srgb,var(--wb-danger)_25%,transparent)] bg-[color-mix(in_srgb,var(--wb-danger)_10%,transparent)] px-3.5 py-2 text-xs font-semibold text-[color:var(--wb-danger)] hover:bg-[color-mix(in_srgb,var(--wb-danger)_20%,transparent)]"
             >
-              Cancel job
+              {t('jobs.row.cancel')}
             </Button>
           ) : null}
           {onRetryJob && (canRetryStudioJob(detail.job) || canResumeStudioJob(detail.job)) ? (
@@ -960,7 +988,9 @@ function JobInspectorHeader({
               className="inline-flex items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-accent-500/25 bg-accent-tint px-3.5 py-2 text-xs font-semibold text-[color:var(--wb-ink)] transition-colors hover:border-accent-400/40"
             >
               <RotateCcw width={14} height={14} />
-              <span>{canResumeStudioJob(detail.job) ? 'Resume job' : 'Retry job'}</span>
+              <span>
+                {canResumeStudioJob(detail.job) ? t('jobs.row.resume') : t('jobs.row.retry')}
+              </span>
             </Button>
           ) : null}
           {onRetryFailedBatch && detail.job.batchId && detail.job.status === 'failed' ? (
@@ -970,7 +1000,7 @@ function JobInspectorHeader({
               onClick={() => onRetryFailedBatch(detail.job.batchId!)}
               className="studio-ghost-control px-3 py-2 text-xs font-medium"
             >
-              Retry failed in batch
+              {t('inspector.header.retryBatch')}
             </Button>
           ) : null}
           {canMarkStudioJobFailed(detail.job) ? (
@@ -983,7 +1013,7 @@ function JobInspectorHeader({
               onClick={onClearSelectedJob}
               className="studio-ghost-control px-3 py-2 text-xs"
             >
-              Clear selection
+              {t('inspector.header.clearSelection')}
             </Button>
           ) : null}
         </div>
@@ -992,7 +1022,7 @@ function JobInspectorHeader({
   );
 }
 
-function executionFacts(detail: JobDetailResponse) {
+function executionFacts(detail: JobDetailResponse, t: Translate) {
   const remoteExecution = detail.job.remoteExecution;
   const reportedImageModel =
     remoteExecution?.providerId === 'chatgpt' ? remoteExecution.reportedImageModel : null;
@@ -1005,65 +1035,90 @@ function executionFacts(detail: JobDetailResponse) {
       ? `${getGoogleImageModelOption(rawModel).displayName} (${rawModel})`
       : detail.job.providerId === 'antigravity' && rawModel !== 'default'
         ? `${formatAntigravityModelLabel(rawModel)} (${rawModel})`
-        : rawModel;
+        : rawModel === 'default'
+          ? t('inspector.exec.default')
+          : rawModel;
   return [
-    ['Created', formatDateTime(detail.job.createdAt)],
-    ['Completed', detail.job.completedAt ? formatDateTime(detail.job.completedAt) : '—'],
-    [detail.job.providerId === 'chatgpt' ? 'Text model' : 'Model', displayModel],
+    [t('inspector.exec.created'), formatDateTime(detail.job.createdAt)],
+    [
+      t('inspector.exec.completed'),
+      detail.job.completedAt ? formatDateTime(detail.job.completedAt) : '—',
+    ],
+    [
+      detail.job.providerId === 'chatgpt'
+        ? t('inspector.exec.textModel')
+        : t('inspector.exec.model'),
+      displayModel,
+    ],
     ...(detail.job.providerId === 'google'
       ? [
           ...(googleOptions?.operation
             ? [
                 [
-                  'Operation',
-                  googleOptions.operation === 'upscale' ? 'Upscale' : 'Layered SVG',
+                  t('inspector.exec.operation'),
+                  googleOptions.operation === 'upscale'
+                    ? t('inspector.exec.upscale')
+                    : t('inspector.exec.layeredSvg'),
                 ] as const,
               ]
             : []),
           ...(googleOptions?.thinkingLevel
-            ? [['Thinking level', googleOptions.thinkingLevel] as const]
+            ? [[t('inspector.exec.thinkingLevel'), googleOptions.thinkingLevel] as const]
             : []),
           ...(googleOptions?.previousInteractionId
-            ? [['Previous interaction', googleOptions.previousInteractionId] as const]
+            ? [
+                [
+                  t('inspector.exec.previousInteraction'),
+                  googleOptions.previousInteractionId,
+                ] as const,
+              ]
             : []),
-          ...(googleInteractionId ? [['Interaction ID', googleInteractionId] as const] : []),
+          ...(googleInteractionId
+            ? [[t('inspector.exec.interactionId'), googleInteractionId] as const]
+            : []),
         ]
       : []),
     ...(detail.job.providerId === 'antigravity' && detail.job.execution?.reasoningEffort
-      ? [['Reasoning effort', detail.job.execution.reasoningEffort] as const]
+      ? [[t('inspector.exec.reasoningEffort'), detail.job.execution.reasoningEffort] as const]
       : []),
     ...(detail.job.providerId === 'chatgpt'
       ? [
           [
-            'Requested image model',
+            t('inspector.exec.requestedImageModel'),
             detail.job.execution?.providerOptions?.chatgpt?.image?.model ??
               detail.job.execution?.providerOptions?.chatgpt?.imageModel ??
-              'Not recorded',
+              t('inspector.exec.notRecorded'),
           ],
-          ['Image model reported by ChatGPT', reportedImageModel ?? 'Not reported'],
+          [
+            t('inspector.exec.reportedImageModel'),
+            reportedImageModel ?? t('inspector.exec.notReported'),
+          ],
         ]
       : []),
     ...(detail.job.providerId === 'codex'
       ? [
           [
-            'Accepted execution',
+            t('inspector.exec.acceptedExecution'),
             describeCodexExecution(detail.job.execution?.providerOptions?.codex),
           ],
           [
-            'Reasoning',
+            t('inspector.exec.reasoning'),
             detail.job.execution?.reasoningEffort === CODEX_HTTP_REASONING
-              ? 'Managed by provider'
-              : detail.job.execution?.reasoningEffort || 'default',
+              ? t('inspector.exec.managedByProvider')
+              : detail.job.execution?.reasoningEffort || t('inspector.exec.default'),
           ],
         ]
       : []),
     [
-      'Speed',
+      t('inspector.exec.speed'),
       detail.job.execution?.providerOptions?.codex?.transport === 'subscription_http'
-        ? 'Managed by provider'
-        : detail.job.execution?.serviceTier || 'standard',
+        ? t('inspector.exec.managedByProvider')
+        : detail.job.execution?.serviceTier || t('inspector.exec.standard'),
     ],
-    ['Token source', detail.metrics.tokenUsage?.source || 'not reported'],
+    [
+      t('inspector.exec.tokenSource'),
+      detail.metrics.tokenUsage?.source || t('inspector.exec.tokenSourceNone'),
+    ],
   ] as const;
 }
 
@@ -1075,15 +1130,17 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
   onRetryFailedBatch,
   onOpenInLibrary,
 }) => {
+  const { t, language } = useT();
   const [activeTab, setActiveTab] = useState<'outputs' | 'prompt' | 'execution' | 'timeline'>(
     'outputs',
   );
+  // The model holds translated labels, so a language change rebuilds it.
   const model = useMemo(
     () =>
       buildJobInspectorDetailModel(detail, {
         assetBaseUrl: getStudioApiBase(),
       }),
-    [detail],
+    [detail, language],
   );
 
   const titlePrompt = detail.job.finalPromptUsed || detail.job.originalPrompt;
@@ -1094,26 +1151,33 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
   const primaryOutput = model.outputs[0] ?? null;
 
   const requestFactMap = new Map(model.request.facts.map((fact) => [fact.label, fact.value]));
+  const taskLabel = t('inspector.fact.task');
+  const providerLabel = t('inspector.fact.provider');
+  const inputAssetsLabel = t('inspector.fact.inputAssets');
+  const referenceAssetsLabel = t('inspector.fact.referenceAssets');
   const snapshotItems = [
-    ['Job ID', detail.job.id],
-    ['Task', requestFactMap.get('Task') ?? detail.job.kind],
-    ['Provider', requestFactMap.get('Provider') ?? detail.job.providerId ?? '—'],
-    ['Input assets', requestFactMap.get('Input assets') ?? '0'],
+    [t('inspector.fact.jobId'), detail.job.id],
+    [taskLabel, requestFactMap.get(taskLabel) ?? detail.job.kind],
+    [providerLabel, requestFactMap.get(providerLabel) ?? detail.job.providerId ?? '—'],
+    [inputAssetsLabel, requestFactMap.get(inputAssetsLabel) ?? '0'],
     [
-      'Reference assets',
-      requestFactMap.get('Reference assets') ?? String(referenceArtifacts.length),
+      referenceAssetsLabel,
+      requestFactMap.get(referenceAssetsLabel) ?? String(referenceArtifacts.length),
     ],
-    ['Prompt chars', requestFactMap.get('Final prompt chars') ?? String(titlePrompt.length)],
-    ['Transcript path', detail.turn?.transcriptPath ?? '—'],
+    [
+      t('inspector.fact.promptChars'),
+      requestFactMap.get(t('inspector.fact.finalPromptChars')) ?? String(titlePrompt.length),
+    ],
+    [t('inspector.transcriptPath'), detail.turn?.transcriptPath ?? '—'],
   ] as const;
 
-  const executionItems = executionFacts(detail);
+  const executionItems = executionFacts(detail, t);
 
   const tabs: Array<{ id: typeof activeTab; label: string }> = [
-    { id: 'outputs', label: `Outputs (${model.outputs.length})` },
-    { id: 'prompt', label: `Prompt & Refs (${referenceArtifacts.length})` },
-    { id: 'execution', label: 'Execution' },
-    { id: 'timeline', label: `Timeline (${model.timeline.length})` },
+    { id: 'outputs', label: t('inspector.tab.outputs', { count: model.outputs.length }) },
+    { id: 'prompt', label: t('inspector.tab.prompt', { count: referenceArtifacts.length }) },
+    { id: 'execution', label: t('inspector.tab.execution') },
+    { id: 'timeline', label: t('inspector.tab.timeline', { count: model.timeline.length }) },
   ];
 
   return (
@@ -1130,7 +1194,7 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
 
       <div
         role="tablist"
-        aria-label="Job details"
+        aria-label={t('inspector.tabsLabel')}
         className="flex flex-wrap gap-1 border-b border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-5 py-2 sm:px-6"
       >
         {tabs.map((tab) => (
@@ -1160,8 +1224,8 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
             <JobOutputPreview detail={detail} primaryOutput={primaryOutput} />
             {model.outputs.length > 1 ? (
               <OutputPreviewStrip
-                title={`All outputs (${model.outputs.length})`}
-                emptyMessage="No additional outputs."
+                title={t('inspector.output.all', { count: model.outputs.length })}
+                emptyMessage={t('inspector.output.noMore')}
                 artifacts={model.outputs}
               />
             ) : null}
@@ -1173,7 +1237,7 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
             <section className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] overflow-hidden">
               <div className="flex items-center gap-2 border-b border-[color:var(--wb-line)] px-4 py-3 text-[11px] font-semibold tracking-normal text-[color:var(--wb-ink)]">
                 <FileText width={14} height={14} className="text-accent-ink" />
-                <span>Prompt used</span>
+                <span>{t('inspector.prompt.used')}</span>
               </div>
               <div className="p-4">
                 {model.prompt.blocks.length > 0 ? (
@@ -1182,7 +1246,7 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
                   </p>
                 ) : (
                   <p className="text-sm text-[color:var(--wb-muted)]">
-                    No prompt text captured for this job.
+                    {t('inspector.prompt.none')}
                   </p>
                 )}
               </div>
@@ -1200,7 +1264,7 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
             <section className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-4 space-y-3">
               <div className="flex items-center gap-2 text-[11px] font-semibold tracking-normal text-[color:var(--wb-ink)]">
                 <BrainCircuit width={14} height={14} className="text-[color:var(--wb-success)]" />
-                <span>Execution facts</span>
+                <span>{t('inspector.exec.title')}</span>
               </div>
               <dl className="space-y-2.5">
                 {executionItems.map(([label, value]) => (
@@ -1219,7 +1283,7 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
             <section className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-4 space-y-3">
               <div className="flex items-center gap-2 text-[11px] font-semibold tracking-normal text-[color:var(--wb-ink)]">
                 <Layers3 width={14} height={14} className="text-[color:var(--wb-warning)]" />
-                <span>Job snapshot</span>
+                <span>{t('inspector.snapshot.title')}</span>
               </div>
               <dl className="space-y-2.5">
                 {snapshotItems.map(([label, value]) => (
@@ -1243,7 +1307,7 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
               model.timeline.map((item) => <TimelineItemCard key={item.id} item={item} />)
             ) : (
               <div className="rounded-[var(--wb-radius)] border border-dashed border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-4 py-6 text-sm text-[color:var(--wb-muted)]">
-                No transcript or event history was recorded for this job.
+                {t('inspector.timeline.empty')}
               </div>
             )}
           </div>

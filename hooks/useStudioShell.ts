@@ -367,6 +367,12 @@ export function useStudioShell(): StudioShellController {
           job.status === 'needs_review' &&
           isStudioJobVisibleAfterAttentionClear(job.status, job.updatedAt, jobsAttentionClearedAt),
       ).length,
+      // Background and agent jobs fail without a toast, so the status bar counts them until Clear.
+      failedJobCount: jobs.filter(
+        (job) =>
+          job.status === 'failed' &&
+          isStudioJobVisibleAfterAttentionClear(job.status, job.updatedAt, jobsAttentionClearedAt),
+      ).length,
     };
   }, [jobsAttentionClearedAt, studioRuntime.activity.studioJobs]);
 
@@ -1162,6 +1168,7 @@ export function useStudioShell(): StudioShellController {
           statusItems: studioRuntime.status.diagnostics.statusItems,
           activeJobCount: queueCounts.activeJobCount,
           reviewJobCount: queueCounts.reviewJobCount,
+          failedJobCount: queueCounts.failedJobCount,
           isQueueOpen: viewState.queue.isOpen,
         }),
         onSelectProvider: async (providerId) => {
@@ -1282,6 +1289,7 @@ export function useStudioShell(): StudioShellController {
         statusItems: studioRuntime.status.diagnostics.statusItems,
         activeJobCount: queueCounts.activeJobCount,
         reviewJobCount: queueCounts.reviewJobCount,
+        failedJobCount: queueCounts.failedJobCount,
         isQueueOpen: viewState.queue.isOpen,
       }),
       isQueueOpen: viewState.queue.isOpen,

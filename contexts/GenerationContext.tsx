@@ -14,6 +14,7 @@ import { useModalManager } from '../hooks/useModalManager';
 import { useLatestRef } from '../hooks/useLatestRef';
 import { useHashRouter } from '../hooks/useHashRouter';
 import { CreditSpendConfirmation } from '../components/CreditSpendConfirmation';
+import { JobCancelConfirmation } from '../components/JobCancelConfirmation';
 
 interface GenerationContextType {
   config: {
@@ -304,6 +305,7 @@ export const GenerationProvider: React.FC<GenerationProviderProps> = ({ children
             <GenerationModalContext.Provider value={modalValue}>
               {children}
               <CreditSpendConfirmation />
+              <JobCancelConfirmation />
             </GenerationModalContext.Provider>
           </GenerationChromeContext.Provider>
         </GenerationRunContext.Provider>

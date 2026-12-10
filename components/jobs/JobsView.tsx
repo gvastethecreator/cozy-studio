@@ -9,8 +9,10 @@ import {
 } from '@/components/ui/select';
 import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import {
+  IconArrowLeft as ArrowLeft,
   IconRefresh as RotateCcw,
   IconSearchFilled as SearchIcon,
+  IconX as Xmark,
   IconStack2Filled as Layers,
   IconCircleXFilled as XCircle,
 } from '@tabler/icons-react';
@@ -86,6 +88,18 @@ export const JobsView: React.FC<JobsViewProps> = ({
   const [retryingBatchId, setRetryingBatchId] = useState<string | null>(null);
   const [batchMessage, setBatchMessage] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  // Below the lg breakpoint the list and the inspector take turns filling the view.
+  const [mobilePane, setMobilePane] = useState<'list' | 'detail'>(() =>
+    selectedJobId ? 'detail' : 'list',
+  );
+  const showMobileDetail = mobilePane === 'detail' && Boolean(selectedJobId);
+  const inspectFromList = useCallback(
+    (jobId: string) => {
+      onInspectJob(jobId);
+      setMobilePane('detail');
+    },
+    [onInspectJob],
+  );
 
   const mergedLogs = useMemo(() => {
     const seen = new Set<string>();
@@ -328,7 +342,10 @@ export const JobsView: React.FC<JobsViewProps> = ({
     >
       <aside
         aria-label={t('jobs.listLabel')}
-        className="flex min-h-0 flex-col border-b border-[color:var(--wb-line)] bg-[color:var(--wb-well)] lg:border-b-0 lg:border-r"
+        className={cn(
+          'flex min-h-0 flex-col bg-[color:var(--wb-well)] lg:border-r lg:border-[color:var(--wb-line)]',
+          showMobileDetail && 'max-lg:hidden',
+        )}
       >
         <JobsFilterHeader
           segment={segment}
@@ -349,12 +366,21 @@ export const JobsView: React.FC<JobsViewProps> = ({
 
         <div className="custom-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
           {batchMessage && (
-            <p
-              role="status"
-              className="rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] px-3 py-2 text-xs text-[color:var(--wb-ink)]"
-            >
-              {batchMessage}
-            </p>
+            <div className="flex items-start gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] py-1 pl-3 pr-1 text-xs text-[color:var(--wb-ink)]">
+              <p role="status" className="min-w-0 flex-1 py-1">
+                {batchMessage}
+              </p>
+              <Button
+                variant="ghost"
+                type="button"
+                aria-label={t('jobs.batch.dismiss')}
+                data-tooltip={t('jobs.batch.dismiss')}
+                onClick={() => setBatchMessage(null)}
+                className="size-7 shrink-0 justify-center rounded p-0 text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
+              >
+                <Xmark width={14} height={14} />
+              </Button>
+            </div>
           )}
 
           {segment === 'review' && filteredJobs.length > 1 ? (
@@ -401,7 +427,7 @@ export const JobsView: React.FC<JobsViewProps> = ({
                   nowMs={nowMs}
                   onToggleReview={toggleReview}
                   onRetryFailedBatch={(batchId) => void handleRetryFailedBatch(batchId)}
-                  onInspectJob={onInspectJob}
+                  onInspectJob={inspectFromList}
                   onRetryJob={onRetryJob}
                   onCancelJob={onCancelJob}
                 />
@@ -425,6 +451,8 @@ export const JobsView: React.FC<JobsViewProps> = ({
       </aside>
 
       <JobsInspectorPane
+        mobileHidden={!showMobileDetail}
+        onBackToList={() => setMobilePane('list')}
         selectedJobId={selectedJobId}
         isLoadingSelectedJob={isLoadingSelectedJob}
         selectedJobDetail={selectedJobDetail}
@@ -476,7 +504,9 @@ function JobsFilterHeader({
       <div
         role="tablist"
         aria-label={t('jobs.segmentsLabel')}
-        className="flex flex-wrap gap-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-1"
+        // The tabs show their names; the global tooltip would repeat the label and its count.
+        data-tooltip-off=""
+        className="flex flex-wrap gap-0.5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-1"
       >
         {segmentTabs.map((tab) => (
           <button
@@ -486,7 +516,7 @@ function JobsFilterHeader({
             aria-selected={segment === tab.id}
             onClick={() => onSelectSegment(tab.id)}
             className={cn(
-              'min-h-(--control-height-sm) flex-[1_0_auto] whitespace-nowrap rounded-[var(--wb-radius)] px-2 text-xs font-medium transition-colors',
+              'min-h-(--control-height-sm) flex-[1_0_auto] whitespace-nowrap rounded-[var(--wb-radius)] px-1.5 text-xs font-medium transition-colors',
               segment === tab.id
                 ? 'bg-accent-tint font-semibold text-[color:var(--wb-ink)]'
                 : 'text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]',
@@ -871,6 +901,8 @@ function JobsListRow({
 }
 
 function JobsInspectorPane({
+  mobileHidden,
+  onBackToList,
   selectedJobId,
   isLoadingSelectedJob,
   selectedJobDetail,
@@ -881,6 +913,8 @@ function JobsInspectorPane({
   onRetryFailedBatch,
   onOpenInLibrary,
 }: {
+  mobileHidden: boolean;
+  onBackToList: () => void;
   selectedJobId: string | null;
   isLoadingSelectedJob: boolean;
   selectedJobDetail: JobDetailResponse | null;
@@ -911,11 +945,26 @@ function JobsInspectorPane({
   }, [isFilteredToSelectedJob, mergedLogs, selectedJobId]);
 
   return (
-    <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
+    <main
+      className={cn(
+        'flex min-h-0 flex-1 flex-col overflow-hidden',
+        mobileHidden && 'max-lg:hidden',
+      )}
+    >
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[color:var(--wb-line)] px-4 py-2.5 sm:px-6">
+        <Button
+          variant="ghost"
+          type="button"
+          onClick={onBackToList}
+          className="studio-hit-target shrink-0 gap-1.5 px-2 text-xs lg:hidden"
+        >
+          <ArrowLeft width={15} height={15} aria-hidden="true" />
+          {t('jobs.backToList')}
+        </Button>
         <div
           role="tablist"
           aria-label={t('jobs.paneTabsLabel')}
+          data-tooltip-off=""
           className="inline-flex items-center gap-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-1"
         >
           <button

@@ -4,6 +4,8 @@ import type { ToastMessage } from './useToasts';
 import { cancelStudioJob, retryStudioJobById } from '../services/studio-api/jobs';
 import { withCreditSpendConfirmation } from '../services/creditSpendConfirmation';
 import { useLazyRef } from './useLazyRef';
+import { useLatestRef } from './useLatestRef';
+import { confirmJobCancel } from '../lib/jobCancelConfirmation';
 import type { ShellActivityJob } from '../lib/shellActivityJob';
 import { t } from '../lib/i18n';
 
@@ -98,10 +100,18 @@ export function useStudioActivitySession({
     [addToast, inspectStudioJob, isJobsRoute, retryingJobIdsRef],
   );
 
+  const studioJobsRef = useLatestRef(studioJobs);
   const handleCancelStudioJob = useCallback(
     (jobId: string) => {
-      void cancelStudioJob(jobId)
+      const known = studioJobsRef.current.find((job) => job.id === jobId);
+      const confirmed =
+        known?.status === 'running'
+          ? confirmJobCancel({ prompt: known.originalPrompt })
+          : Promise.resolve(true);
+      void confirmed
+        .then((go) => (go ? cancelStudioJob(jobId) : null))
         .then((job) => {
+          if (!job) return;
           addToast(
             job.status === 'needs_review'
               ? job.error || t('jobs.toast.reviewRemote')
@@ -115,7 +125,7 @@ export function useStudioActivitySession({
           addToast(error instanceof Error ? error.message : t('jobs.toast.cancelFailed'), 'error');
         });
     },
-    [addToast],
+    [addToast, studioJobsRef],
   );
 
   return {

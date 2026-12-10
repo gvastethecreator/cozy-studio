@@ -10,7 +10,6 @@
   "include": [
     "scripts/core-assets-browser-smoke.ts",
     "scripts/measure-style-workflow.ts",
-    "scripts/verify-job-workflow.ts",
     "scripts/verify-responsive-mobile.ts",
     "scripts/verify-style-editing.ts",
     "scripts/verify-styles-browser-gate.ts",

@@ -1161,6 +1161,23 @@ export const es: Dictionary = {
   'settings.importSources.none': 'No se encontraron fuentes de salida externas.',
   'settings.importSources.storageLink':
     'El tamaño y el estado de la Biblioteca están en Mantenimiento',
+  'settings.importSources.scanning': 'Buscando archivos…',
+  'settings.importSources.scanFirst': 'Revisa esta fuente para elegir qué archivos importar.',
+  'settings.importSources.noFiles': 'No hay imágenes en esta carpeta.',
+  'settings.importSources.newFiles': {
+    one: '{count} archivo nuevo para importar.',
+    other: '{count} archivos nuevos para importar.',
+  },
+  'settings.importSources.alreadyImported': {
+    one: '{count} ya está en la Biblioteca.',
+    other: '{count} ya están en la Biblioteca.',
+  },
+  'settings.importSources.allImported': {
+    one: 'Este archivo ya está en la Biblioteca.',
+    other: 'Los {count} archivos ya están en la Biblioteca.',
+  },
+  'settings.importSources.selectNew': 'Seleccionar nuevos',
+  'settings.importSources.selectNewLabel': 'Seleccionar nuevos archivos de {source}',
   'settings.comfy.status.running': 'ComfyUI está en marcha en {url}.',
   'settings.comfy.status.runningVersion': 'ComfyUI {version} está en marcha en {url}.',
   'settings.comfy.status.found': 'Se encontró {name}.',
@@ -2366,6 +2383,8 @@ export const es: Dictionary = {
   'editor.fillMask': 'Rellenar todo',
   'editor.maskOpacity': 'Opacidad de máscara',
   'editor.switchToNb3': 'Usar máscara exacta de Nano Banana 3',
+  'editor.nextStepMask': 'Pinta sobre la zona que quieres cambiar.',
+  'editor.nextStepPrompt': 'Describe el cambio que quieres hacer.',
   'statusBar.landmark': 'Estado de Studio',
   'statusBar.providerStatus': 'Estado de proveedores',
   'statusBar.allWorkspaces': 'Todos los espacios',

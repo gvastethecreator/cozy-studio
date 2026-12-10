@@ -188,6 +188,12 @@ describe('outputSourceRoutes', () => {
           skipped: [{ sourceFile: 'failed.webp', reason: 'Catalog registration failed' }],
         }),
       );
+      // Open Library windows refresh from catalog events.
+      expect(publishEvent).toHaveBeenCalledWith('catalog.batch_changed', {
+        action: 'import',
+        changedCount: 1,
+        scope: { kind: 'workspace', workspaceId: 'workspace-1' },
+      });
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

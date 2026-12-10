@@ -30,9 +30,13 @@ import {
   updateCatalogImage as updateCatalogImageRequest,
 } from '../services/studio-api/catalog';
 import { toStudioAssetUrl } from '../services/studio-api/assetUrls';
+import { t } from '../lib/i18n';
+import type { ToastMessage } from './useToasts';
 
 /** Restore and purge move files one by one on the server, so a large selection goes in chunks. */
 const CATALOG_COMMAND_CHUNK_SIZE = 200;
+/** Long enough to notice the image left and press Undo. */
+const TRASH_UNDO_TOAST_MS = 8000;
 
 /**
  * Runs one batch command over the ids in chunks and adds up the results. A failed chunk stops the
@@ -85,7 +89,12 @@ export interface UseStudioCatalogControllerOptions {
   historySelectedId?: string | null;
   activeWorkspaceId: string;
   isTrashOpen: boolean;
-  addToast: (message: string, type: 'success' | 'error' | 'info') => void;
+  addToast: (
+    message: string,
+    type: 'success' | 'error' | 'info',
+    duration?: number,
+    action?: ToastMessage['action'],
+  ) => void;
 }
 
 export interface UseStudioCatalogControllerResult {
@@ -306,9 +315,23 @@ export function useStudioCatalogController({
       void runCatalogMutation(
         deleteCatalogImageRequest(imageId),
         `Unable to archive image ${imageId}`,
-      );
+      ).then((moved) => {
+        // A single image leaves the view at once, so say where it went and offer the way back.
+        if (!moved) return;
+        addToast(t('library.batch.archived', { count: '1' }), 'success', TRASH_UNDO_TOAST_MS, {
+          label: t('library.batch.undo'),
+          run: () =>
+            restoreCatalogByFilter({ ids: [imageId], isDeleted: true }).then(
+              () => {
+                mutationReconciliationRef.current?.request({ kind: 'all' });
+                addToast(t('library.batch.undone'), 'info');
+              },
+              () => addToast(t('library.batch.undoFailed'), 'error'),
+            ),
+        });
+      });
     },
-    [runCatalogMutation],
+    [addToast, runCatalogMutation],
   );
 
   const deleteCatalogImages = useCallback(

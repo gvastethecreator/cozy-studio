@@ -691,10 +691,30 @@ function RegisteredOutputSourceRow({
   onClearSelection: () => void;
   onToggleFile: (relativePath: string) => void;
 }) {
+  const { t } = useT();
   const files = rawFiles ?? [];
   const available = new Set(files.map((file) => file.relativePath));
   const selected = selectedFiles.filter((file) => available.has(file));
   const selectedSet = new Set(selected);
+  // Already imported files stay listed with a badge, but importing them again does nothing.
+  const newFiles = files.filter((file) => !file.alreadyImported);
+  const importedCount = files.length - newFiles.length;
+  const fileStatus = isScanning
+    ? t('settings.importSources.scanning')
+    : rawFiles === undefined
+      ? t('settings.importSources.scanFirst')
+      : files.length === 0
+        ? t('settings.importSources.noFiles')
+        : newFiles.length === 0
+          ? t('settings.importSources.allImported', { count: String(files.length) })
+          : [
+              t('settings.importSources.newFiles', { count: String(newFiles.length) }),
+              importedCount > 0
+                ? t('settings.importSources.alreadyImported', { count: String(importedCount) })
+                : null,
+            ]
+              .filter(Boolean)
+              .join(' ');
 
   return (
     <div className="studio-list-row min-w-0 p-(--space-3)">
@@ -755,22 +775,17 @@ function RegisteredOutputSourceRow({
       </div>
 
       <p role="status" className="mt-(--space-2) text-xs text-[color:var(--wb-muted)]">
-        {isScanning
-          ? 'Scanning files…'
-          : rawFiles === undefined
-            ? 'Scan this source to choose files to import.'
-            : files.length === 0
-              ? 'No files available to import.'
-              : `${files.length} files available to import.`}
+        {fileStatus}
       </p>
       {files.length > 0 ? (
         <OutputSourceFilesList
           sourceLabel={source.label}
           files={files}
+          newCount={newFiles.length}
           selectedCount={selected.length}
           selectedSet={selectedSet}
           disabled={isImporting || isScanning}
-          onSelectAll={() => onSelectAll(files.map((file) => file.relativePath))}
+          onSelectAll={() => onSelectAll(newFiles.map((file) => file.relativePath))}
           onClearSelection={onClearSelection}
           onToggleFile={onToggleFile}
         />
@@ -782,6 +797,7 @@ function RegisteredOutputSourceRow({
 function OutputSourceFilesList({
   sourceLabel,
   files,
+  newCount,
   selectedCount,
   selectedSet,
   disabled,
@@ -791,6 +807,7 @@ function OutputSourceFilesList({
 }: {
   sourceLabel: string;
   files: ExternalOutputSourceFile[];
+  newCount: number;
   selectedCount: number;
   selectedSet: Set<string>;
   disabled: boolean;
@@ -798,17 +815,18 @@ function OutputSourceFilesList({
   onClearSelection: () => void;
   onToggleFile: (relativePath: string) => void;
 }) {
+  const { t } = useT();
   return (
     <>
       <div className="mt-(--space-3) flex flex-wrap items-center gap-(--space-2) text-xs text-[color:var(--wb-muted)]">
         <Button
           variant="secondary"
           type="button"
-          disabled={disabled}
-          aria-label={`Select all files from ${sourceLabel}`}
+          disabled={disabled || newCount === 0}
+          aria-label={t('settings.importSources.selectNewLabel', { source: sourceLabel })}
           onClick={onSelectAll}
         >
-          Select all
+          {t('settings.importSources.selectNew')}
         </Button>
         <Button
           variant="secondary"

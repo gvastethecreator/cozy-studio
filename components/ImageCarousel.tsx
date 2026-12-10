@@ -1015,17 +1015,17 @@ function CarouselTopBarActionGroup({
     <>
       <CarouselImageActions model={model} />
       {canRelightNormals ? (
-        <Tooltip content="Interactive 2D relighting (camera-space normal map)">
+        <Tooltip content="Interactive 2D relighting (camera-space normal map)" position="bottom">
+          {/* Icon-only like its neighbours: a text label does not fit the square action. */}
           <Button
             variant={isRelighting ? 'default' : 'secondary'}
+            size="icon"
             type="button"
             aria-label="Relight normal map"
             aria-pressed={isRelighting}
             onClick={onToggleRelight}
-            className="studio-icon-action gap-1 px-2 text-xs"
           >
-            <Sun width={14} height={14} aria-hidden="true" />
-            <span className="hidden sm:inline">Relight</span>
+            <Sun width={16} height={16} aria-hidden="true" />
           </Button>
         </Tooltip>
       ) : null}

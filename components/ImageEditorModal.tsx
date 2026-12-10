@@ -82,6 +82,13 @@ function ImageEditorControlsPanel({
   backgroundControl,
 }: ImageEditorControlsPanelProps) {
   const { t } = useT();
+  const missingStep = isGenerating
+    ? null
+    : requireMask && historyIndex < 0
+      ? t('editor.nextStepMask')
+      : !editPrompt.trim()
+        ? t('editor.nextStepPrompt')
+        : null;
   return (
     <div className="studio-inspector custom-scrollbar flex max-h-[44vh] w-full flex-col gap-5 overflow-y-auto bg-[color:var(--wb-panel)] p-4 sm:p-5 md:max-h-none md:w-80 md:gap-6 md:p-5">
       {notice ? (
@@ -218,11 +225,21 @@ function ImageEditorControlsPanel({
 
       {backgroundControl}
       <div className="mt-auto">
+        {/* A disabled button says nothing on its own, so name the next step. */}
+        {missingStep ? (
+          <p
+            id="image-editor-next-step"
+            className="mb-2 text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]"
+          >
+            {missingStep}
+          </p>
+        ) : null}
         <Button
           variant="default"
           size="icon"
           type="button"
           aria-label="Generate image edit"
+          aria-describedby={missingStep ? 'image-editor-next-step' : undefined}
           onClick={onGenerate}
           disabled={isImageEditorApplyDisabled({
             isGenerating,

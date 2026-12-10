@@ -162,6 +162,17 @@ describe('StudioStatusBar', () => {
     );
     expect(screen.getByLabelText('ChatGPT: Not signed in').textContent).toContain('Not signed in');
 
+    const onOpen = vi.fn();
+    rerender(
+      <StudioStatusBar
+        {...props}
+        commandCenter={commandCenter}
+        setupReminder={{ reminder: { kind: 'finish', left: 2 }, onOpen, onHide: vi.fn() }}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Finish setup · 2 left' }));
+    expect(onOpen).toHaveBeenCalledOnce();
+
     const refreshing = { ...commandCenter.providerOptions[0]!, status: 'unknown' as const };
     rerender(
       <StudioStatusBar

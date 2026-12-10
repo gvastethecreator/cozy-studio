@@ -31,28 +31,32 @@ A stored Codex setting alone does not request the Codex app-server route.
 
 ## Onboarding loop
 
-Ask your agent and Copy prompt on the welcome surface copy this skill as the Setup Prompt
+The first screen of the setup guide copies this skill as the Setup Prompt
 (`COZY_STUDIO_SETUP_SKILL_PATH` in `lib/onboardingSetupPrompt.ts`). Keep that
 ownership. Do not move the prompt body into the renderer.
 
-The product loop is detect, consent, mutate, stream, re-validate. One primary CTA:
+The setup guide has five steps: Library, Make images, Styles, Workflows and Agents. Only the
+Library is required. `studio_onboarding` and `settings.onboardingProgress` show which steps the
+user did or skipped. The steps are the user's own actions; do not write the progress for them.
+
+The loop is detect, consent, mutate, re-validate:
 
 1. Missing Bun: open <https://bun.sh/docs/installation>. Never silent-install Bun.
-2. ChatGPT login missing: Sign in from the welcome flow or Studio Settings and keep the
-   ChatGPT provider. Login is not bundled. Codex CLI is not required for this path.
-3. Codex route explicitly requested and Codex CLI missing: open <https://github.com/openai/codex>.
+2. Studio data folder or Bootstrap Configuration missing: **Create my Library** in the setup
+   guide, or `bun run studio:onboard --setup`. A setup request authorizes these ordinary setup
+   steps; reuse that consent.
+3. ChatGPT login missing: the user signs in from the Make images step or Studio Settings, and
+   keeps the ChatGPT provider. Login is not bundled. Codex CLI is not required for this path.
+4. Codex route explicitly requested and Codex CLI missing: open <https://github.com/openai/codex>.
    Never silent-install Codex. Run `codex login` only when the user explicitly wants the
    Codex app-server route.
-4. Studio data folder or Bootstrap Configuration missing: in-app Setup, or
-   `bun run studio:onboard --setup`. A setup request authorizes these ordinary setup steps; reuse that consent.
 5. Codex route explicitly requested, and Codex Product Runtime is not ready: start app-server
    through the local backend. ChatGPT HTTP setup does not start app-server; preserve
    any existing session unless its shutdown is authorized.
 6. Ready: Open Studio.
 
-Ask your agent copies the Setup Prompt for any coding agent; it does not need Codex CLI.
-`bun run studio:onboard --ask-codex` still opens Codex with it. Grok Imagine is an optional provider
-row, never a Studio installer.
+The Setup Prompt works with any coding agent; it does not need Codex CLI.
+`bun run studio:onboard --ask-codex` still opens Codex with it.
 
 The default Studio data folder is `Library` inside the private Cozy Studio app-data
 folder (`%LOCALAPPDATA%\Cozy Studio` on Windows). `docs/PLATFORMS.md` lists the macOS
@@ -111,9 +115,9 @@ only its needed components and hooks.
    - Use `bun run dev:server` and `bun run dev:ui` separately only when that
      makes diagnosis clearer.
    - Check `GET /api/health` and `/api/onboarding/probe`, and open the UI. Default ports are UI `17222` and API `17223`; read configured overrides without printing secrets.
-   - MCP access defaults to Read only. The checkout registers the server as `cozy-studio-mcp` in `.mcp.json`, `.cursor/mcp.json`, and `.grok/config.toml`. When connected, read the mode from `studio_status` and leave it unchanged for setup. `studio_onboarding` reports readiness and sign-in state, and `studio_available_extensions` shows whether a default starter pack installed. Report the mode and Settings → Maintenance → Local agents → Agent access (MCP). For generation or cancellation, follow `skills/cozy-studio-mcp/SKILL.md`; missing write access is a user action in Settings.
+   - MCP access defaults to Read only. The checkout registers the server as `cozy-studio-mcp` in `.mcp.json`, `.cursor/mcp.json`, and `.grok/config.toml`. When connected, read the mode from `studio_status` and leave it unchanged for setup. `studio_onboarding` reports readiness, sign-in state and the setup guide steps, and `studio_available_extensions` shows whether a default starter pack installed. Report the mode and Settings → Maintenance → Local agents → Agent access (MCP). For generation or cancellation, follow `skills/cozy-studio-mcp/SKILL.md`; missing write access is a user action in Settings.
    - Check `/api/codex/session` only for an explicitly requested Codex provider.
-   - Use `/api/app-server/start` or the UI button to start `codex app-server`
+   - Use `/api/app-server/start` to start `codex app-server`
      only for an explicitly requested Codex provider when backend health says app-server is down. ChatGPT HTTP setup does not start app-server or shut down an existing session without authority.
    - If ChatGPT auth is missing, ask the user to Sign in from Studio Settings and
      keep provider readiness pending. Continue independent initialization and

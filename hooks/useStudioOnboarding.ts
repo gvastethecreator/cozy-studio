@@ -1,118 +1,372 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { HealthResponse } from '../packages/shared/src';
-import type { Toast } from '../types';
-import { getStudioApiBase } from '../services/studio-api/http';
-import { startStudioAppServer } from '../services/studio-api/runtime';
-import { resolveStudioRuntime } from '../services/studioRuntime';
-import { useLocalStorage } from './useLocalStorage';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+
 import {
-  shouldAutoOpenOnboarding,
-  shouldCloseOnboardingBecauseReady,
-} from '../lib/onboardingEventLog';
+  createDefaultOnboardingProgress,
+  ONBOARDING_SETUP_STEP_IDS,
+  ONBOARDING_STEP_IDS,
+  type ChatgptUsageStatus,
+  type EditableStudioSettings,
+  type EditableStudioSettingsPatch,
+  type ExternalOutputSourcesResponse,
+  type GenerationProviderCapability,
+  type HealthResponse,
+  type OnboardingProbe,
+  type OnboardingProgress,
+  type OnboardingStepId,
+} from '../packages/shared/src';
+import { WORKFLOW_MODULES, type WorkflowModuleId } from '../packages/shared/src/workflowModules';
+import { t } from '../lib/i18n';
+import {
+  getInstalledStylePacksVersion,
+  hasRegisteredInstalledStylePacks,
+} from '../lib/installedStylePackRegistry';
+import {
+  INSTALLED_STYLE_PACK_SUMMARIES,
+  reloadInstalledStylePacks,
+  subscribeInstalledStylePacks,
+} from '../lib/installedStylePacks';
+import { deriveOnboardingSteps, type OnboardingStepsModel } from '../lib/onboardingSteps';
+import { isWorkflowModuleEnabled } from '../lib/workflowModuleState';
+import { useSubscriptionAuth } from '../components/settings/SubscriptionAuthControls';
+import { requestDefaultStylePack } from '../services/studio-api/extensions';
+import { getStudioApiBase, STUDIO_OFFLINE_MESSAGE } from '../services/studio-api/http';
+import { getExternalOutputSources } from '../services/studio-api/outputSources';
+import { resolveStudioRuntime } from '../services/studioRuntime';
+import type { Toast } from '../types';
+import { useDefaultStylePack } from './useDefaultStylePack';
+import { useLibrarySetup } from './useLibrarySetup';
+
+/** Set by the guided setup this one replaced; such users finished setup already. */
+const LEGACY_DONE_KEY = 'studio-onboarding-complete';
+/** "Finish later" holds for the browser tab, so a reload does not bring the dialog back. */
+const DISMISSED_KEY = 'cozy-studio-setup-dismissed';
+
+function readStorage(storage: 'localStorage' | 'sessionStorage', key: string) {
+  try {
+    return window[storage].getItem(key) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function setDismissed(dismissed: boolean) {
+  try {
+    window.sessionStorage.setItem(DISMISSED_KEY, String(dismissed));
+  } catch {
+    // Without storage the dialog may open again after a reload.
+  }
+}
+
+const withStep = (list: OnboardingStepId[], step: OnboardingStepId) =>
+  list.includes(step) ? list : [...list, step];
+
+export type OnboardingReminder =
+  | { kind: 'finish'; left: number }
+  | { kind: 'attention'; step: 'library' | 'providers' };
 
 interface UseStudioOnboardingProps {
-  log: (message: string) => void;
   addToast: (message: string, type?: Toast['type']) => void;
+  /** True only once Studio knows it has no images and shows the Library view. */
   shouldAutoOpen: boolean;
   health: HealthResponse | null;
+  probe: OnboardingProbe | null;
+  healthError: string | null;
+  isCheckingHealth: boolean;
   refreshHealth: () => Promise<void>;
-  healthError?: string | null;
-  isCheckingHealth?: boolean;
+  chatgptUsage: ChatgptUsageStatus | null;
+  settings: EditableStudioSettings | null;
+  saveSettings: (patch: EditableStudioSettingsPatch) => Promise<boolean>;
+  providers: readonly GenerationProviderCapability[];
 }
 
 export function useStudioOnboarding({
-  log,
   addToast,
   shouldAutoOpen,
   health,
+  probe,
+  healthError,
+  isCheckingHealth,
   refreshHealth,
-  healthError = null,
-  isCheckingHealth = false,
+  chatgptUsage,
+  settings,
+  saveSettings,
+  providers,
 }: UseStudioOnboardingProps) {
-  const [hasSeenOnboarding, setHasSeenOnboarding] = useLocalStorage(
-    'studio-onboarding-complete',
-    false,
-  );
-  const [opening, setOpening] = useState<'none' | 'auto' | 'manual' | 'complete'>('none');
-  const [autoOpened, setAutoOpened] = useState(false);
-  const isOpen = opening === 'auto' || opening === 'manual';
-  const [isStartingAppServer, setIsStartingAppServer] = useState(false);
-
   const runtime = useMemo(() => resolveStudioRuntime(), []);
   const apiBase = useMemo(() => getStudioApiBase(), []);
-  const isDesktopRuntime = runtime.isDesktop;
-  const isReady = Boolean(health?.ok && health.checks.onboardingReady);
+  const [isOpen, setOpen] = useState(false);
+  const [step, setStep] = useState<OnboardingStepId>('welcome');
+  const [direction, setDirection] = useState<1 | -1>(1);
 
-  const openOnboarding = useCallback(() => {
-    setOpening('manual');
-    void refreshHealth();
-  }, [refreshHealth]);
+  const lastSave = useRef<Promise<unknown>>(Promise.resolve());
+  const save = useCallback(
+    (patch: EditableStudioSettingsPatch) => {
+      const saved = saveSettings(patch);
+      lastSave.current = saved;
+      return saved;
+    },
+    [saveSettings],
+  );
 
-  const closeOnboarding = useCallback(() => {
-    setHasSeenOnboarding(true);
-    setOpening('none');
-  }, [setHasSeenOnboarding]);
+  // This tab is the only writer while it is open, so its copy wins over a slower settings read.
+  const [localProgress, setLocalProgress] = useState<OnboardingProgress | null>(null);
+  const progress = useMemo(
+    () => localProgress ?? settings?.onboardingProgress ?? createDefaultOnboardingProgress(),
+    [localProgress, settings?.onboardingProgress],
+  );
+  const progressRef = useRef(progress);
+  progressRef.current = progress;
+  const hasSettings = settings !== null;
+  const updateProgress = useCallback(
+    (change: (current: OnboardingProgress) => OnboardingProgress) => {
+      // Before settings arrive there is nothing to build on; saving would erase real progress.
+      if (!hasSettings) return;
+      const next = change(progressRef.current);
+      progressRef.current = next;
+      setLocalProgress(next);
+      void save({ onboardingProgress: next });
+    },
+    [hasSettings, save],
+  );
 
-  const completeOnboarding = useCallback(() => {
-    setHasSeenOnboarding(true);
-    setOpening('none');
-  }, [setHasSeenOnboarding]);
-
-  if (
-    opening === 'none' &&
-    !autoOpened &&
-    shouldAutoOpenOnboarding({
-      hasSeenOnboarding,
-      shouldAutoOpen,
-      isReady,
-      hasHealthSnapshot: health !== null,
-    })
-  ) {
-    setAutoOpened(true);
-    setOpening('auto');
-  }
-  if (opening === 'auto' && shouldCloseOnboardingBecauseReady(isReady, isOpen)) {
-    setOpening('complete');
-  }
+  const chatgptAuth = useSubscriptionAuth('codex');
+  const chatgptStatus = chatgptAuth.status?.status ?? null;
+  const lastChatgptStatus = useRef(chatgptStatus);
   useEffect(() => {
-    if (opening === 'complete') setHasSeenOnboarding(true);
-  }, [opening, setHasSeenOnboarding]);
+    const previous = lastChatgptStatus.current;
+    lastChatgptStatus.current = chatgptStatus;
+    if (previous !== null && previous !== chatgptStatus) void refreshHealth();
+  }, [chatgptStatus, refreshHealth]);
 
-  const ensureAppServer = useCallback(async () => {
-    setIsStartingAppServer(true);
+  const [comfy, setComfy] = useState<{
+    data: ExternalOutputSourcesResponse | null;
+    isChecking: boolean;
+    isLoaded: boolean;
+  }>({ data: null, isChecking: false, isLoaded: false });
+  const refreshComfy = useCallback(async (probeServers: boolean) => {
+    setComfy((current) => ({ ...current, isChecking: true }));
     try {
-      const result = await startStudioAppServer();
-      await refreshHealth();
-      addToast(
-        result.running
-          ? 'Codex app-server started'
-          : (result.codexRuntime?.recommendedAction ?? 'Could not start Codex app-server'),
-        result.running ? 'success' : 'info',
-      );
-    } catch (startError) {
-      const message =
-        startError instanceof Error ? startError.message : 'Could not start codex app-server';
-      addToast(message, 'error');
-      log(`Studio onboarding failed to start app-server: ${message}`);
-    } finally {
-      setIsStartingAppServer(false);
+      const data = await getExternalOutputSources({ probe: probeServers });
+      setComfy({ data, isChecking: false, isLoaded: true });
+    } catch {
+      setComfy((current) => ({ ...current, isChecking: false, isLoaded: true }));
     }
-  }, [addToast, log, refreshHealth]);
+  }, []);
+  useEffect(() => {
+    void refreshComfy(false);
+  }, [refreshComfy]);
+  const isProvidersStepOpen = isOpen && step === 'providers';
+  useEffect(() => {
+    if (isProvidersStepOpen) void refreshComfy(true);
+  }, [isProvidersStepOpen, refreshComfy]);
+
+  const packsVersion = useSyncExternalStore(
+    subscribeInstalledStylePacks,
+    getInstalledStylePacksVersion,
+  );
+  const listing = useMemo(
+    () => {
+      if (!hasRegisteredInstalledStylePacks()) return null;
+      return {
+        packs: INSTALLED_STYLE_PACK_SUMMARIES.length,
+        styles: INSTALLED_STYLE_PACK_SUMMARIES.reduce((total, pack) => total + pack.presetCount, 0),
+        ids: INSTALLED_STYLE_PACK_SUMMARIES.map((pack) => pack.id),
+      };
+    },
+    // The summaries array is filled in place; its version says when it changed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [packsVersion],
+  );
+  const [installAttempt, setInstallAttempt] = useState(0);
+  const hasNoPacks = listing?.packs === 0;
+  const defaultPack = useDefaultStylePack(isOpen && hasNoPacks, installAttempt);
+  useEffect(() => {
+    if (defaultPack?.state === 'installed') void reloadInstalledStylePacks().catch(() => undefined);
+  }, [defaultPack?.state]);
+  const retryStyles = useCallback(async () => {
+    await requestDefaultStylePack().catch(() => undefined);
+    setInstallAttempt((attempt) => attempt + 1);
+  }, []);
+  const stylesInstalling =
+    hasNoPacks && (defaultPack?.state === 'installing' || defaultPack?.state === 'idle');
+
+  const librarySetup = useLibrarySetup({ apiBase, saveSettings: save, refresh: refreshHealth });
+
+  const [workflowDraft, setWorkflowDraft] = useState<WorkflowModuleId[] | null>(null);
+  const disabledWorkflows = workflowDraft ?? settings?.disabledWorkflowModules ?? [];
+  const setWorkflowEnabled = (id: WorkflowModuleId, enabled: boolean) => {
+    const next = enabled
+      ? disabledWorkflows.filter((entry) => entry !== id)
+      : [...disabledWorkflows, id];
+    setWorkflowDraft(next);
+    void save({ disabledWorkflowModules: next });
+  };
+  // Workflow modules are read once before React mounts, so a change needs a reload.
+  const needsReload =
+    workflowDraft !== null &&
+    WORKFLOW_MODULES.some(
+      (module) => workflowDraft.includes(module.id) === isWorkflowModuleEnabled(module.id),
+    );
+  const reloadIfNeeded = () => {
+    if (!needsReload) return;
+    addToast(t('onboarding.workflows.reloadToast'), 'info');
+    void lastSave.current.then(() => window.setTimeout(() => window.location.reload(), 600));
+  };
+
+  const model: OnboardingStepsModel = deriveOnboardingSteps({
+    probe,
+    libraryRunning: librarySetup.status === 'running',
+    libraryFailed: librarySetup.status === 'failed',
+    settings: settings && { ...settings, disabledWorkflowModules: disabledWorkflows },
+    chatgptStatus,
+    chatgptUsage: chatgptUsage?.state ?? null,
+    providers,
+    outputSources: comfy.data,
+    styles: listing,
+    stylesInstalling,
+    progress,
+  });
+  const modelRef = useRef(model);
+  modelRef.current = model;
+
+  const goTo = useCallback(
+    (next: OnboardingStepId) => {
+      setStep((current) => {
+        setDirection(
+          ONBOARDING_STEP_IDS.indexOf(next) >= ONBOARDING_STEP_IDS.indexOf(current) ? 1 : -1,
+        );
+        return next;
+      });
+      updateProgress((current) => ({
+        ...current,
+        lastStep: next,
+        startedAt: current.startedAt ?? (next === 'welcome' ? null : new Date().toISOString()),
+      }));
+    },
+    [updateProgress],
+  );
+
+  /** Leaves the current step for the next one, remembering whether the user did it or skipped it. */
+  const advance = (how: 'done' | 'skip') => {
+    const next = ONBOARDING_STEP_IDS[ONBOARDING_STEP_IDS.indexOf(step) + 1] ?? 'done';
+    setDirection(1);
+    setStep(next);
+    updateProgress((current) => ({
+      ...current,
+      startedAt: current.startedAt ?? new Date().toISOString(),
+      lastStep: next,
+      visited: how === 'done' ? withStep(current.visited, step) : current.visited,
+      skipped:
+        how === 'skip'
+          ? withStep(current.skipped, step)
+          : current.skipped.filter((entry) => entry !== step),
+    }));
+  };
+
+  const open = useCallback(
+    (options?: { step?: OnboardingStepId }) => {
+      setDirection(1);
+      setStep(options?.step ?? modelRef.current.resumeStep);
+      setOpen(true);
+      void refreshHealth();
+    },
+    [refreshHealth],
+  );
+
+  /** Finish later, Escape and the close button: progress stays, the status bar keeps a reminder. */
+  const close = () => {
+    setDismissed(true);
+    setOpen(false);
+    reloadIfNeeded();
+  };
+
+  const finish = () => {
+    updateProgress((current) => ({
+      ...current,
+      lastStep: 'done',
+      startedAt: current.startedAt ?? new Date().toISOString(),
+      finishedAt: current.finishedAt ?? new Date().toISOString(),
+    }));
+    setOpen(false);
+    reloadIfNeeded();
+  };
+
+  const hideReminder = () => updateProgress((current) => ({ ...current, reminderHidden: true }));
+
+  const isReady = Boolean(
+    settings && probe && !chatgptAuth.isLoadingStatus && comfy.isLoaded && listing,
+  );
+
+  const migrated = useRef(false);
+  useEffect(() => {
+    if (!settings || migrated.current) return;
+    migrated.current = true;
+    if (settings.onboardingProgress.finishedAt !== null) return;
+    if (!readStorage('localStorage', LEGACY_DONE_KEY)) return;
+    const now = new Date().toISOString();
+    updateProgress(() => ({
+      version: 2,
+      startedAt: now,
+      finishedAt: now,
+      lastStep: 'done',
+      skipped: [],
+      visited: [...ONBOARDING_STEP_IDS],
+      reminderHidden: true,
+    }));
+  }, [settings, updateProgress]);
+
+  const autoOpened = useRef(false);
+  useEffect(() => {
+    if (autoOpened.current || !isReady || !shouldAutoOpen) return;
+    autoOpened.current = true;
+    if (progressRef.current.finishedAt !== null) return;
+    if (readStorage('localStorage', LEGACY_DONE_KEY)) return;
+    if (readStorage('sessionStorage', DISMISSED_KEY)) return;
+    open();
+  }, [isReady, shouldAutoOpen, open]);
+
+  const reminder: OnboardingReminder | null = !isReady
+    ? null
+    : model.attention
+      ? { kind: 'attention', step: model.attention }
+      : !progress.reminderHidden && model.leftCount > 0
+        ? { kind: 'finish', left: model.leftCount }
+        : null;
 
   return {
-    apiBase,
-    closeOnboarding,
-    completeOnboarding,
-    ensureAppServer,
-    error: healthError,
-    health,
-    isChecking: isCheckingHealth,
-    isDesktopRuntime,
     isOpen,
-    isReady,
-    isStartingAppServer,
-    openOnboarding,
-    refreshHealth,
+    step,
+    direction,
+    open,
+    close,
+    finish,
+    goTo,
+    advance,
+    progress,
+    model,
+    stepCount: ONBOARDING_SETUP_STEP_IDS.length,
+    reminder,
+    hideReminder,
     runtime,
+    apiBase,
+    health,
+    probe,
+    isOffline: healthError === STUDIO_OFFLINE_MESSAGE,
+    isChecking: isCheckingHealth,
+    refresh: refreshHealth,
+    settings,
+    saveSettings: save,
+    providers,
+    chatgptAuth,
+    chatgptUsage,
+    comfy: { ...comfy, refresh: refreshComfy },
+    styles: { listing, install: defaultPack, installing: stylesInstalling, retry: retryStyles },
+    librarySetup,
+    workflows: { disabled: disabledWorkflows, setEnabled: setWorkflowEnabled, needsReload },
   };
 }
+
+export type StudioOnboardingController = ReturnType<typeof useStudioOnboarding> & {
+  /** The prompt a coding agent needs to run setup for the user. */
+  setupPrompt: string;
+};

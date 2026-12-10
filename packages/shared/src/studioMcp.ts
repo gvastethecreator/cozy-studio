@@ -617,7 +617,7 @@ export const studioMcpTools = {
   studio_onboarding: {
     access: 'read',
     description:
-      'Read first-run readiness: onboarding probe and provider readiness. probe.facts.chatgptLoggedIn is the ChatGPT sign-in state. Sign in is a user action in Studio Settings; this tool never starts it.',
+      'Read first-run readiness: onboarding probe, provider readiness and the guided setup. steps lists library, providers, styles, workflows and agents as done, todo, skipped, attention or running; progress is what the user skipped or confirmed. Read only: the user runs the setup in Studio. probe.facts.chatgptLoggedIn is the ChatGPT sign-in state. Sign in is a user action in Studio Settings; this tool never starts it.',
     schema: empty,
   },
   studio_settings: {

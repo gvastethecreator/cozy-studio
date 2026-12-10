@@ -6,8 +6,6 @@ export interface OnboardingLogLine {
   text: string;
 }
 
-export const ONBOARDING_LOG_PANEL_EMPTY = 'Setup logs appear here.';
-
 export function formatOnboardingStageLine(payload: OnboardingStagePayload) {
   return `${payload.stage}: ${payload.message}`;
 }
@@ -45,18 +43,4 @@ export function onboardingLogLineFromSystemLog(
     kind: 'log',
     text: formatOnboardingSystemLog(entry),
   };
-}
-
-export function shouldAutoOpenOnboarding(input: {
-  hasSeenOnboarding: boolean;
-  shouldAutoOpen: boolean;
-  isReady: boolean;
-  hasHealthSnapshot: boolean;
-}) {
-  if (!input.hasHealthSnapshot) return false;
-  return !input.hasSeenOnboarding && input.shouldAutoOpen && !input.isReady;
-}
-
-export function shouldCloseOnboardingBecauseReady(isReady: boolean, isOpen: boolean) {
-  return isReady && isOpen;
 }

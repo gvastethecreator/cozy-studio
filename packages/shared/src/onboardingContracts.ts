@@ -366,3 +366,166 @@ export function parseOnboardingSetupRequest(value: unknown): OnboardingSetupRequ
     installDeps: input.installDeps === true,
   };
 }
+
+/** The guided setup's screens, in order. Welcome and Done are not setup steps. */
+export const ONBOARDING_STEP_IDS = [
+  'welcome',
+  'library',
+  'providers',
+  'styles',
+  'workflows',
+  'agents',
+  'done',
+] as const;
+
+export type OnboardingStepId = (typeof ONBOARDING_STEP_IDS)[number];
+
+export const ONBOARDING_SETUP_STEP_IDS = [
+  'library',
+  'providers',
+  'styles',
+  'workflows',
+  'agents',
+] as const;
+
+export type OnboardingSetupStepId = (typeof ONBOARDING_SETUP_STEP_IDS)[number];
+
+export type OnboardingStepState = 'done' | 'todo' | 'skipped' | 'attention' | 'running';
+
+/**
+ * What the guided setup remembers on the server. Whether a step is done comes from the live state;
+ * only the user's own choices (skipped, visited, where they were) are stored.
+ */
+export interface OnboardingProgress {
+  version: 2;
+  startedAt: string | null;
+  /** Set when the user leaves from the last screen. */
+  finishedAt: string | null;
+  lastStep: OnboardingStepId;
+  skipped: OnboardingStepId[];
+  /** Steps the user confirmed with Continue or Finish. */
+  visited: OnboardingStepId[];
+  reminderHidden: boolean;
+}
+
+export function createDefaultOnboardingProgress(): OnboardingProgress {
+  return {
+    version: 2,
+    startedAt: null,
+    finishedAt: null,
+    lastStep: 'welcome',
+    skipped: [],
+    visited: [],
+    reminderHidden: false,
+  };
+}
+
+function isOnboardingStepId(value: unknown): value is OnboardingStepId {
+  return (ONBOARDING_STEP_IDS as readonly unknown[]).includes(value);
+}
+
+/** Missing fields take their default. Returns null for a wrong shape or an unknown step id. */
+export function parseOnboardingProgress(value: unknown): OnboardingProgress | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const input = value as Record<string, unknown>;
+  const defaults = createDefaultOnboardingProgress();
+  const steps = (list: unknown) => {
+    if (list === undefined) return [];
+    if (!Array.isArray(list) || !list.every(isOnboardingStepId)) return null;
+    return ONBOARDING_STEP_IDS.filter((id) => list.includes(id));
+  };
+  const timestamp = (entry: unknown) => (typeof entry === 'string' && entry ? entry : null);
+  const skipped = steps(input.skipped);
+  const visited = steps(input.visited);
+  const lastStep = input.lastStep === undefined ? defaults.lastStep : input.lastStep;
+  if (!skipped || !visited || !isOnboardingStepId(lastStep)) return null;
+  return {
+    version: 2,
+    startedAt: timestamp(input.startedAt),
+    finishedAt: timestamp(input.finishedAt),
+    lastStep,
+    skipped,
+    visited,
+    reminderHidden: input.reminderHidden === true,
+  };
+}
+
+/** The live state each step is judged on. */
+export interface OnboardingStepFacts {
+  libraryReady: boolean;
+  libraryRunning?: boolean;
+  libraryFailed?: boolean;
+  /** At least one provider can run a job, or ComfyUI is connected. */
+  providerReady: boolean;
+  /** The ChatGPT sign-in stopped working. */
+  providerExpired?: boolean;
+  stylePacks: number;
+  stylesInstalling?: boolean;
+}
+
+export function deriveOnboardingStepStates(
+  facts: OnboardingStepFacts,
+  progress: OnboardingProgress,
+): Record<OnboardingSetupStepId, OnboardingStepState> {
+  const rest = (id: OnboardingSetupStepId): OnboardingStepState =>
+    progress.skipped.includes(id) ? 'skipped' : 'todo';
+  const confirmed = (id: OnboardingSetupStepId): OnboardingStepState =>
+    progress.visited.includes(id) ? 'done' : rest(id);
+  return {
+    library: facts.libraryReady
+      ? 'done'
+      : facts.libraryRunning
+        ? 'running'
+        : facts.libraryFailed
+          ? 'attention'
+          : 'todo',
+    providers: facts.providerExpired
+      ? 'attention'
+      : facts.providerReady
+        ? 'done'
+        : rest('providers'),
+    styles: facts.stylePacks > 0 ? 'done' : facts.stylesInstalling ? 'running' : rest('styles'),
+    workflows: confirmed('workflows'),
+    agents: confirmed('agents'),
+  };
+}
+
+/**
+ * Whether the user can make images with something. The diagnostic provider never counts, and
+ * Codex counts only when the user chose it: the guided setup does not offer it.
+ */
+export function isOnboardingProviderReady({
+  chatgptSignedIn,
+  providers,
+  comfyConnected,
+}: {
+  chatgptSignedIn: boolean;
+  providers: ReadonlyArray<{ providerId: string; canExecute: boolean; isDefault?: boolean }>;
+  comfyConnected: boolean;
+}) {
+  if (chatgptSignedIn || comfyConnected) return true;
+  return providers.some(
+    (provider) =>
+      provider.canExecute &&
+      provider.providerId !== 'dry_run' &&
+      provider.providerId !== 'chatgpt' &&
+      (provider.providerId !== 'codex' || provider.isDefault === true),
+  );
+}
+
+/** Connected means the user saved a ComfyUI folder or address, or imports from its output. */
+export function isComfyConnected(
+  sources:
+    | {
+        comfy?: { manual?: { folder?: string | null; serverUrl?: string | null } };
+        registry?: { sources?: ReadonlyArray<{ providerId?: string | null }> };
+      }
+    | null
+    | undefined,
+) {
+  return Boolean(
+    sources?.comfy?.manual?.folder ||
+    sources?.comfy?.manual?.serverUrl ||
+    sources?.registry?.sources?.some((source) => source.providerId === 'comfy'),
+  );
+}

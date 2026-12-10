@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import {
   Select,
   SelectTrigger,
@@ -30,9 +31,12 @@ const LANGUAGE_OPTIONS: { value: StudioLanguage; label: string }[] = [
 export function SettingsGeneralPanel({
   value,
   onChange,
+  onOpenSetup,
 }: {
   value: StudioSettingsFormState;
   onChange: Dispatch<SetStateAction<StudioSettingsFormState>>;
+  /** Missing while there are unsaved changes, which opening the setup would drop. */
+  onOpenSetup?: () => void;
 }) {
   const { t } = useT();
   return (
@@ -196,6 +200,13 @@ export function SettingsGeneralPanel({
               onChange((current) => ({ ...current, intentionalStylesV1: nextChecked }))
             }
           />
+        </SettingsRow>
+      </SettingsGroup>
+      <SettingsGroup id="general.setup">
+        <SettingsRow id="setupGuide">
+          <Button type="button" variant="outline" disabled={!onOpenSetup} onClick={onOpenSetup}>
+            {t('onboarding.settingsRow.open')}
+          </Button>
         </SettingsRow>
       </SettingsGroup>
     </div>

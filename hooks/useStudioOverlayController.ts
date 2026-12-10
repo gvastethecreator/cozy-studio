@@ -56,22 +56,9 @@ interface StudioOverlayVaultContext {
 }
 
 interface StudioOverlayOnboardingContext {
-  apiBase: StudioSystemOverlaysProps['apiBase'];
-  error: StudioSystemOverlaysProps['onboardingError'];
-  health: StudioSystemOverlaysProps['onboardingHealth'];
-  probe: StudioSystemOverlaysProps['onboardingProbe'];
-  localCodexSession: StudioSystemOverlaysProps['localCodexSession'];
+  controller: StudioSystemOverlaysProps['onboarding'];
+  openStudioView: StudioSystemOverlaysProps['openStudioView'];
   chatgptUsage: StudioSystemOverlaysProps['chatgptUsage'];
-  readiness: StudioSystemOverlaysProps['readiness'];
-  isChecking: StudioSystemOverlayFlags['isCheckingOnboarding'];
-  isDesktopRuntime: StudioSystemOverlayFlags['isDesktopRuntime'];
-  isOpen: StudioSystemOverlayFlags['isOnboardingOpen'];
-  isReady: StudioSystemOverlayFlags['isOnboardingReady'];
-  isStartingAppServer: StudioSystemOverlayFlags['isStartingAppServer'];
-  close: () => void;
-  complete: () => void;
-  refreshHealth: () => void | Promise<void>;
-  ensureAppServer: () => void | Promise<void>;
 }
 
 type StudioOverlaySettingsContext = StudioSystemOverlaysProps['settingsModule'];
@@ -191,11 +178,7 @@ export function buildStudioOverlayController({
       flags: {
         isChatPanelOpen: chatPanel.isOpen,
         isLoadingSelectedJob: activity.isLoadingSelectedJob,
-        isCheckingOnboarding: onboarding.isChecking,
-        isDesktopRuntime: onboarding.isDesktopRuntime,
-        isOnboardingOpen: onboarding.isOpen,
-        isOnboardingReady: onboarding.isReady,
-        isStartingAppServer: onboarding.isStartingAppServer,
+        isOnboardingOpen: onboarding.controller.isOpen,
         isSettingsModalOpen,
         isLoadingSettings: settingsModule.settingsDomain.isLoading,
         isSavingSettings: settingsModule.settingsDomain.isSaving,
@@ -217,21 +200,9 @@ export function buildStudioOverlayController({
       isGenerating: image.activeGenerationConfig !== null,
       activeProviderId: settingsModule.settingsDomain.settings?.defaultProviderId ?? 'chatgpt',
       handleExportLegacyWorkspaceSnapshot: vault.handleExportLegacyWorkspaceSnapshot,
-      apiBase: onboarding.apiBase,
-      onboardingError: onboarding.error,
-      onboardingHealth: onboarding.health,
-      onboardingProbe: onboarding.probe,
-      localCodexSession: onboarding.localCodexSession,
+      onboarding: onboarding.controller,
       chatgptUsage: onboarding.chatgptUsage,
-      readiness: onboarding.readiness,
-      closeOnboarding: () => startTransition(() => onboarding.close()),
-      completeOnboarding: () => startTransition(() => onboarding.complete()),
-      refreshOnboardingHealth: () => {
-        void onboarding.refreshHealth();
-      },
-      ensureAppServer: () => {
-        void onboarding.ensureAppServer();
-      },
+      openStudioView: (view) => startTransition(() => onboarding.openStudioView(view)),
       settingsModule,
     },
     workspaceOverlays: {

@@ -29,6 +29,14 @@ import type {
 } from '../../../packages/shared/src/providerCapabilities';
 import { buildGenerationBackgroundInstruction } from '../../../packages/shared/src/generationContracts';
 import {
+  createDefaultOnboardingProgress,
+  deriveOnboardingStepStates,
+  isComfyConnected,
+  isOnboardingProviderReady,
+  ONBOARDING_SETUP_STEP_IDS,
+  type OnboardingProbe,
+} from '../../../packages/shared/src/onboardingContracts';
+import {
   studioMcpTools,
   STUDIO_MCP_ACCESS_LABELS,
   STUDIO_REFERENCE_IMPORT_MAX_BASE64_CHARS,
@@ -1336,17 +1344,45 @@ export function createMcpRoutes({
         }
       }
       case 'studio_onboarding': {
-        const [probe, readiness, chatgptAuth] = await Promise.all(
-          [
-            '/api/onboarding/probe',
-            '/api/readiness',
-            `/api/auth/${subscriptionProviderIdForGeneration('chatgpt')}`,
-          ].map(readJson),
+        const [probe, readiness, chatgptAuth, providers, outputSources, extensions] =
+          await Promise.all(
+            [
+              '/api/onboarding/probe',
+              '/api/readiness',
+              `/api/auth/${subscriptionProviderIdForGeneration('chatgpt')}`,
+              '/api/providers',
+              '/api/output-sources',
+              '/api/extensions',
+            ].map(readJson),
+          );
+        const facts = (probe as Partial<OnboardingProbe> | null)?.facts;
+        const authStatus = (chatgptAuth as { status?: string } | null)?.status;
+        const capabilities = (providers as Partial<GenerationProviderCapabilitiesResponse> | null)
+          ?.providers;
+        const installed = (extensions as { extensions?: Array<{ kind?: string }> } | null)
+          ?.extensions;
+        const progress = settings.onboardingProgress ?? createDefaultOnboardingProgress();
+        const states = deriveOnboardingStepStates(
+          {
+            libraryReady: Boolean(facts?.studioLibraryReady && facts.bootstrapConfigReady),
+            providerReady: isOnboardingProviderReady({
+              chatgptSignedIn: authStatus === 'logged_in',
+              providers: capabilities ?? [],
+              comfyConnected: isComfyConnected(
+                outputSources as Parameters<typeof isComfyConnected>[0],
+              ),
+            }),
+            providerExpired: authStatus === 'refresh_failed',
+            stylePacks: installed?.filter((item) => item.kind === 'style-pack').length ?? 0,
+          },
+          progress,
         );
         return c.json({
           probe,
           readiness,
           chatgptAuth,
+          progress,
+          steps: ONBOARDING_SETUP_STEP_IDS.map((id) => ({ id, state: states[id] })),
           signIn: 'ChatGPT Sign in is a user action in Studio Settings.',
         });
       }

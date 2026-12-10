@@ -70,7 +70,7 @@ In Prompt Wizard, use **Settings → Clients** to check the analysis provider. C
 
 The portable root launcher starts `app/`; its default Studio data folder stays beside that folder. Portable updates use published releases, verify the ZIP and replace only `app/`. The ZIPs are unsigned. Read the [first-run and recovery steps](docs/PLATFORMS.md#releases-and-updates).
 
-**Ask an agent.** Open this folder in Claude Code, Codex or Cursor and ask for first setup, or use Copy prompt on the onboarding screen. The prompt points at `skills/cozy-studio-setup/SKILL.md`.
+**Ask an agent.** Open this folder in Claude Code, Codex or Cursor and ask for first setup, or copy the setup prompt on the first screen of the setup guide. The prompt points at `skills/cozy-studio-setup/SKILL.md`.
 
 ```text
 Set up Cozy Studio for first run.
@@ -86,7 +86,7 @@ After setup, an agent can drive Studio through the `cozy-studio-mcp` server: che
 4. Check the provider and model in the Create footer, then select **Generate**.
 5. Find the result in **Library** and in your images folder. Open the viewer to inspect the image, reuse its prompt or download it.
 
-Onboarding shows the images destination and any setup actions that are still necessary. If setup is blocked, see [Troubleshooting](docs/TROUBLESHOOTING.md) or ask an agent to use the [setup skill](skills/cozy-studio-setup/SKILL.md).
+The setup guide shows the images destination and what is still left to set up. If setup is blocked, see [Troubleshooting](docs/TROUBLESHOOTING.md) or ask an agent to use the [setup skill](skills/cozy-studio-setup/SKILL.md).
 
 Original PNG, JPEG and WebP files can contain the generation prompt and model as metadata. Sharing an original file also shares that text. To remove it, convert the image with metadata turned off.
 

@@ -4,9 +4,9 @@ import type { DefaultStylePackState } from '../packages/shared/src/extensions';
 
 /**
  * Follows the background install of the default style pack (Essentials) while Studio has no
- * style pack. Polls until the install finishes.
+ * style pack. Polls until the install finishes; a new `attempt` starts watching again after a retry.
  */
-export function useDefaultStylePack(enabled: boolean) {
+export function useDefaultStylePack(enabled: boolean, attempt = 0) {
   const [state, setState] = useState<DefaultStylePackState | null>(null);
   // The returned cleanup cancels pending polls and clears their timeout; disabled installs none.
   // react-doctor-disable-next-line react-doctor/effect-needs-cleanup
@@ -27,6 +27,6 @@ export function useDefaultStylePack(enabled: boolean) {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [enabled]);
+  }, [enabled, attempt]);
   return state;
 }

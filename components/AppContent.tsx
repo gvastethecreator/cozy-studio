@@ -406,6 +406,7 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
                   onToggleQueue={shell.headerToolbar.props.onToggleQueue}
                   onOpenDashboard={shell.headerToolbar.props.onOpenDashboard}
                   onOpenOnboarding={shell.headerToolbar.props.onOpenOnboarding}
+                  setupReminder={shell.headerToolbar.setupReminder}
                   onOpenSettings={shell.headerToolbar.props.onOpenSettings}
                   runtimeDetails={shell.headerToolbar.runtimeDetails}
                 />
@@ -527,7 +528,7 @@ function AppOverlayBoundary({ model }: { model: AppWorkbenchModel }) {
         imageOverlays.closeModal();
         imageOverlays.closeEditor();
         systemOverlays.closeChatPanel();
-        systemOverlays.closeOnboarding();
+        systemOverlays.onboarding.close();
         systemOverlays.settingsModule.close();
         workspaceOverlays.closeTrash();
         confirmationOverlay.closeConfirmation();

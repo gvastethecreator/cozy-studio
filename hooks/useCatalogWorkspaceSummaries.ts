@@ -5,6 +5,7 @@ import { queryCatalogWorkspaceSummaries } from '../services/studio-api/catalog';
 export function useCatalogWorkspaceSummaries() {
   const [summaries, setSummaries] = useState<CatalogWorkspaceSummary[]>([]);
   const [error, setError] = useState<Error | null>(null);
+  const [isLoaded, setLoaded] = useState(false);
   const generation = useRef(0);
   const refresh = useCallback(async () => {
     const requestGeneration = ++generation.current;
@@ -12,6 +13,7 @@ export function useCatalogWorkspaceSummaries() {
       const next = await queryCatalogWorkspaceSummaries({ deleted: false });
       if (requestGeneration !== generation.current) return;
       setSummaries(next);
+      setLoaded(true);
       setError(null);
     } catch (cause) {
       if (requestGeneration !== generation.current) return;
@@ -26,5 +28,5 @@ export function useCatalogWorkspaceSummaries() {
       generation.current += 1;
     };
   }, [refresh]);
-  return { summaries, error, refresh };
+  return { summaries, isLoaded, error, refresh };
 }

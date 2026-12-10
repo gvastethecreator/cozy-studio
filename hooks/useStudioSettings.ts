@@ -56,6 +56,8 @@ export interface StudioSettingsController {
       error: string | null;
       refresh: () => Promise<void>;
       update: (patch: EditableStudioSettingsPatch) => Promise<boolean>;
+      /** Saves without the "Saved" toast, one request after another. */
+      patch: (patch: EditableStudioSettingsPatch) => Promise<boolean>;
     };
     providerDomain: {
       capabilities: GenerationProviderCapabilitiesResponse | null;
@@ -283,6 +285,36 @@ export function useStudioSettings({
       }
     },
     [addToast, refreshDomains],
+  );
+
+  const patchQueue = useRef<Promise<unknown>>(Promise.resolve());
+  const patchSettings = useCallback(
+    (patch: EditableStudioSettingsPatch) => {
+      const save = patchQueue.current.then(async () => {
+        revisions.current.settings += 1;
+        try {
+          const nextSettings = await updateEditableStudioSettings(patch);
+          revisions.current.settings += 1;
+          if (!isMountedRef.current) return true;
+          setSettings(nextSettings);
+          setLanguage(nextSettings.language);
+          if (patch.defaultProviderId) {
+            invalidateGenerationProviderReads();
+            await refreshProviders();
+          }
+          return true;
+        } catch (cause) {
+          if (!isMountedRef.current) return false;
+          const message = cause instanceof Error ? cause.message : 'Unable to save Studio Settings';
+          setError(message);
+          addToast?.(message, 'error');
+          return false;
+        }
+      });
+      patchQueue.current = save;
+      return save;
+    },
+    [addToast, refreshProviders],
   );
 
   const registerOutputSource = useCallback(
@@ -582,6 +614,7 @@ export function useStudioSettings({
           error,
           refresh: refreshSettings,
           update: updateSettings,
+          patch: patchSettings,
         },
         providerDomain: {
           capabilities: providerCapabilities,
@@ -644,6 +677,7 @@ export function useStudioSettings({
       thumbnailBackfillResult,
       toolingLogsPruneResult,
       updateSettings,
+      patchSettings,
     ],
   );
 }

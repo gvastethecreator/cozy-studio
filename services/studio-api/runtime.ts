@@ -1,6 +1,5 @@
 import {
   STUDIO_RESET_CONFIRMATION,
-  type CodexRuntimeDoctorReport,
   type HealthResponse,
   type OnboardingSetupRequest,
   type OnboardingSetupSuccessResponse,
@@ -99,16 +98,6 @@ export async function refreshStudioReadiness({
   if (force) forcedReadinessRefreshInFlight = refreshRequest;
   else passiveReadinessRefreshInFlight = refreshRequest;
   return refreshRequest;
-}
-
-export async function startStudioAppServer() {
-  return request<{
-    running: boolean;
-    wsUrl: string;
-    pid?: number | null;
-    lastStartError?: string | null;
-    codexRuntime?: CodexRuntimeDoctorReport;
-  }>('/api/app-server/start', { method: 'POST' });
 }
 
 export async function resetStudioData() {

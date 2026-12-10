@@ -24,6 +24,7 @@ import { CozyStatusCup } from '../CozyMascot';
 import { ProviderBrandMark } from '../ProviderBrandMark';
 import Tooltip from '../StudioTooltip';
 import { RuntimeStatusPanel, type RuntimeStatusDetails } from './RuntimeStatusPanel';
+import { SetupReminderChip, type SetupReminderChipProps } from './SetupReminderChip';
 import type { WorkspaceAccent } from '../../packages/shared/src/workspaceContracts';
 import { WorkspaceMark } from '../workspaces/WorkspaceMark';
 import { OPEN_WORKSPACE_SWITCHER } from '../../lib/workspaceLifecycle';
@@ -54,6 +55,7 @@ export interface StudioStatusBarProps {
   onToggleQueue: () => void;
   onOpenDashboard?: () => void;
   onOpenOnboarding: () => void;
+  setupReminder?: SetupReminderChipProps | null;
   onOpenSettings?: () => void;
   runtimeDetails?: RuntimeStatusDetails;
   mcpStatus?: StudioMcpHealthStatus | null;
@@ -437,6 +439,7 @@ export function StudioStatusBar({
   onToggleQueue,
   onOpenDashboard,
   onOpenOnboarding,
+  setupReminder,
   onOpenSettings,
   runtimeDetails = NO_RUNTIME_DETAILS,
   mcpStatus: mcpStatusProp,
@@ -597,6 +600,8 @@ export function StudioStatusBar({
       {projection.showProviderUsage ? (
         <span className="studio-status-sep" aria-hidden="true" />
       ) : null}
+
+      {setupReminder ? <SetupReminderChip {...setupReminder} /> : null}
 
       <UpdateStatusNotice
         updateStatus={updateStatus}

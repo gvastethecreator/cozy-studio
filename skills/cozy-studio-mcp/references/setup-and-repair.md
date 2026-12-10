@@ -33,7 +33,7 @@ The `overview` topic names the Studio application folder on its first line (`Stu
    - Done when the client lists the Studio tools and `studio_status` returns JSON.
 
 4. Check readiness.
-   - Call `studio_onboarding`. When `probe.facts.chatgptLoggedIn` is false, ask the user to sign in at Settings > Accounts & models.
+   - Call `studio_onboarding`. When `probe.facts.chatgptLoggedIn` is false, ask the user to sign in at Settings > Accounts & models. `steps` shows what the user did, skipped or still has to do in the setup guide; send them to Settings > General > Setup guide to finish it.
    - Call `studio_providers` for the other providers. A key-based provider that is not ready needs the user's key in `.env.local`: see [configure.md](configure.md).
    - Compare `mcpAccessLabel` from `studio_status` with the level the task needs. [configure.md](configure.md) lists the tools of each level.
    - Done when you know which providers are ready, and you told the user each gap that only they can close.

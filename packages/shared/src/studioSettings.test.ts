@@ -32,6 +32,7 @@ describe('studioSettings', () => {
       commandCenterCompactMode: false,
       intentionalStylesV1: false,
       disabledWorkflowModules: [],
+      onboardingProgress: expect.objectContaining({ finishedAt: null, lastStep: 'welcome' }),
       showWorkspaceHistoryInCarousel: true,
       preferredLibraryId: null,
       preferredOutputPath: null,

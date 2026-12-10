@@ -93,6 +93,12 @@ export const SETTINGS_GROUPS = [
     icon: 'styles',
   },
   {
+    id: 'general.setup',
+    section: 'general',
+    labelKey: 'onboarding.settingsRow.title',
+    icon: 'startup',
+  },
+  {
     id: 'appearance.theme',
     section: 'appearance',
     labelKey: 'settings.group.theme',
@@ -283,6 +289,13 @@ export const SETTINGS_ROWS = [
     group: 'general.styles',
     labelKey: 'settings.general.detailedInstructions',
     tooltipKey: 'settings.general.detailedInstructionsHint',
+  },
+  {
+    id: 'setupGuide',
+    group: 'general.setup',
+    labelKey: 'onboarding.settingsRow.title',
+    tooltipKey: 'onboarding.settingsRow.description',
+    keywords: ['onboarding', 'wizard', 'welcome'],
   },
   {
     id: 'theme',

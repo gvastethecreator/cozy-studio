@@ -115,6 +115,8 @@ import { createOutputSourceRoutes } from './outputSourceRoutes';
 import { createProviderRoutes } from './providerRoutes';
 import { findWorkflowModuleForApiPath } from '../../../packages/shared/src/workflowModules';
 import { createSettingsRoutes } from './settingsRoutes';
+import { createAgentConnectRoutes } from './agentConnectRoutes';
+import { createSystemRoutes } from './systemRoutes';
 import { createSubscriptionAuthRoutes } from './auth/authRoutes';
 import { createCodexRoutes } from './codexRoutes';
 import { createLibrariesRoutes, type LibrariesRoutesDependencies } from './librariesRoutes';
@@ -509,6 +511,8 @@ export async function createStudioApp(
   );
 
   app.route('/api/auth', createSubscriptionAuthRoutes());
+  app.route('/api/system', createSystemRoutes());
+  app.route('/api/agents', createAgentConnectRoutes());
   app.route(
     '/api/style-authoring',
     createStyleAuthoringRoutes({

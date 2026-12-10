@@ -19,6 +19,7 @@ interface StudioOverlayImageContext {
   handleContinueGoogleInteraction?: StudioImageOverlaysProps['handleContinueGoogleInteraction'];
   handleUpscaleWithGoogle?: StudioImageOverlaysProps['handleUpscaleWithGoogle'];
   handleLoadRecipe: StudioImageOverlaysProps['handleLoadRecipe'];
+  handleLoadRecipeFromImage?: StudioImageOverlaysProps['handleLoadRecipeFromImage'];
   handleToggleFavorite: StudioImageOverlaysProps['handleToggleFavorite'];
   setActiveCarouselId: StudioImageOverlaysProps['setActiveCarouselId'];
 }
@@ -173,6 +174,7 @@ export function buildStudioOverlayController({
       handleContinueGoogleInteraction: image.handleContinueGoogleInteraction,
       handleUpscaleWithGoogle: image.handleUpscaleWithGoogle,
       handleLoadRecipe: image.handleLoadRecipe,
+      handleLoadRecipeFromImage: image.handleLoadRecipeFromImage,
       handleToggleFavorite: image.handleToggleFavorite,
       setActiveCarouselId: image.setActiveCarouselId,
       isEditorOpen: editor.isEditorOpen,

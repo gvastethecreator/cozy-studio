@@ -23,6 +23,7 @@ export interface StudioGenerationDockProps {
   activeRecipe: RecipeId | null;
   isDragging: boolean;
   toolbarArgs: GenerationToolbarRuntimeArgs;
+  onFilesDrop?: (files: File[], replaceId?: string) => void;
   layout?: GenerationToolbarLayout;
   railTools?: React.ReactNode;
   railAction?: React.ReactNode;
@@ -32,12 +33,19 @@ function ConnectedGenerationToolbar({
   activeRecipe,
   currentView,
   toolbarArgs,
+  onFilesDrop,
   layout = 'dock',
   railTools,
   railAction,
 }: Pick<
   StudioGenerationDockProps,
-  'activeRecipe' | 'currentView' | 'toolbarArgs' | 'layout' | 'railTools' | 'railAction'
+  | 'activeRecipe'
+  | 'currentView'
+  | 'toolbarArgs'
+  | 'onFilesDrop'
+  | 'layout'
+  | 'railTools'
+  | 'railAction'
 >) {
   const draft = useGenerationDraft();
   const maxOutputCount = resolveProviderMaxOutputCount(toolbarArgs.provider.activeProviderId);
@@ -54,7 +62,7 @@ function ConnectedGenerationToolbar({
       updateConfig: draft.updateGenerationConfig,
       updateAttachment: draft.updateAttachment,
       onFileSelect: draft.handleFileSelect,
-      onFilesDrop: draft.handlePastedFiles,
+      onFilesDrop: onFilesDrop ?? draft.handlePastedFiles,
       onRemoveAttachment: draft.handleRemoveAttachment,
       maxAttachments: draft.maxAttachments,
       codexModelCatalog: draft.codexModelCatalog,
@@ -93,6 +101,7 @@ const StudioGenerationDockFn: React.FC<StudioGenerationDockProps> = ({
   activeRecipe,
   isDragging,
   toolbarArgs,
+  onFilesDrop,
   layout = 'dock',
   railTools,
   railAction,
@@ -109,6 +118,7 @@ const StudioGenerationDockFn: React.FC<StudioGenerationDockProps> = ({
       activeRecipe={activeRecipe}
       currentView={currentView}
       toolbarArgs={toolbarArgs}
+      onFilesDrop={onFilesDrop}
       layout={layout}
       railTools={railTools}
       railAction={railAction}

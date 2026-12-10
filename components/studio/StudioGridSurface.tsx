@@ -36,6 +36,7 @@ export interface StudioGridSurfaceProps {
   handleAddToContext: (image: GeneratedImageWithConfig) => void;
   handleUseAsSource: (image: GeneratedImageWithConfig) => void;
   handleLoadRecipe: (config: GeneratedImageWithConfig['config']) => void;
+  handleLoadRecipeFromImage?: (imageId: string) => Promise<boolean> | void;
   handleDelete: (imageId: string) => void;
   handleToggleFavorite: (imageId: string) => void;
   transitioningImageId: string | null;
@@ -89,6 +90,7 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
   handleGenerate,
   handleAddToContext,
   handleLoadRecipe,
+  handleLoadRecipeFromImage,
   handleDelete,
   handleToggleFavorite,
   transitioningImageId,
@@ -286,6 +288,7 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
             onRegenerate={handleGridRegenerate}
             onAddToContext={handleAddToContext}
             onLoadConfig={handleLoadRecipe}
+            onLoadFromImage={handleLoadRecipeFromImage}
             onDelete={handleDelete}
             onToggleFavorite={handleToggleFavorite}
             isGenerating={generation.isGenerating}

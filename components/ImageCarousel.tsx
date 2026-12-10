@@ -55,6 +55,7 @@ import { useImagePanZoom } from '../lib/imagePanZoom';
 import { useImagePresentation } from '../hooks/useImagePresentation';
 import { prefersReducedMotion } from '../lib/motionPreference';
 import { getCatalogImageDetail } from '../services/studio-api/catalog';
+import { catalogImageOriginalUrl } from '../services/studio-api/imageRecipe';
 import {
   buildGenerationConfigFromCatalogImage,
   getCatalogRegenerateIssue,
@@ -77,6 +78,7 @@ interface ImageCarouselProps {
     config: ImageGenerationConfig,
     options?: { restoreOriginalReferences?: boolean },
   ) => void;
+  onLoadFromImage?: (id: string) => void | Promise<unknown>;
   onToggleFavorite: (id: string) => void;
   onActiveImageChange: (id: string) => void;
   transitionName?: string;
@@ -455,6 +457,7 @@ function useImageCarousel(props: ImageCarouselProps) {
     onContinueGoogleInteraction,
     onUpscaleWithGoogle,
     onLoadConfig,
+    onLoadFromImage,
     onToggleFavorite,
     onActiveImageChange,
     transitionName,
@@ -680,7 +683,7 @@ function useImageCarousel(props: ImageCarouselProps) {
     [activeIndex, allImages],
   );
 
-  const executeDownload = async (image = currentImage) => {
+  const executeDownload = async (image = currentImage, stripMetadata = false) => {
     if (!image || isProcessingDownloadRef.current) return;
     isProcessingDownloadRef.current = true;
 
@@ -695,7 +698,10 @@ function useImageCarousel(props: ImageCarouselProps) {
         image.mimeType,
         image.localPath,
       );
-      await downloadImage(image.sourceUrl ?? image.src, smartName);
+      const source = stripMetadata
+        ? catalogImageOriginalUrl(image.id, { stripMetadata: true })
+        : (image.sourceUrl ?? image.src);
+      await downloadImage(source, smartName);
     } catch {
       addToast('Could not download image.', 'error');
     } finally {
@@ -767,6 +773,7 @@ function useImageCarousel(props: ImageCarouselProps) {
     handleJumpTo,
     hasReference,
     onLoadConfig,
+    onLoadFromImage,
     onRegenerate,
     describeVariation,
     onDelete,
@@ -1059,6 +1066,7 @@ function CarouselTopBarActionGroup({
         }
         onFavorite={() => model.onToggleFavorite(menuImage.id)}
         onDownload={() => void model.executeDownload(menuImage)}
+        onDownloadWithoutMetadata={() => void model.executeDownload(menuImage, true)}
         onCopyPrompt={() =>
           void withMenuConfig(async (config) => {
             await navigator.clipboard.writeText(config.prompt ?? '');
@@ -1074,6 +1082,9 @@ function CarouselTopBarActionGroup({
         }}
         onConvert={model.openConversion ? () => model.openConversion!([menuImage]) : undefined}
         onLoadConfig={() => void withMenuConfig(model.onLoadConfig)}
+        onLoadFromImage={
+          model.onLoadFromImage ? () => void model.onLoadFromImage!(menuImage.id) : undefined
+        }
         onRegenerate={() =>
           void withMenuConfig((config) => {
             const issue = getCatalogRegenerateIssue(config);

@@ -48,6 +48,7 @@ export interface StudioImageOverlaysProps {
     config: ImageGenerationConfig,
     options?: { restoreOriginalReferences?: boolean },
   ) => Promise<boolean>;
+  handleLoadRecipeFromImage?: (imageId: string) => Promise<boolean>;
   handleToggleFavorite: (imageId: string) => void;
   setActiveCarouselId: (imageId: string) => void;
   isEditorOpen: boolean;

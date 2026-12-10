@@ -64,10 +64,12 @@ export function ImageActionsMenu({
   onUpscaleGoogle,
   onFavorite,
   onDownload,
+  onDownloadWithoutMetadata,
   onCopyPrompt,
   onCopyImage,
   onConvert,
   onLoadConfig,
+  onLoadFromImage,
   onRegenerate,
   onDelete,
   onSaved,
@@ -84,10 +86,12 @@ export function ImageActionsMenu({
   onUpscaleGoogle?: () => void;
   onFavorite: () => void;
   onDownload: () => void;
+  onDownloadWithoutMetadata?: () => void;
   onCopyPrompt: () => void;
   onCopyImage?: () => void;
   onConvert?: () => void;
   onLoadConfig: () => void;
+  onLoadFromImage?: () => void;
   onRegenerate: () => void;
   onDelete: () => void;
   onSaved?: () => void;
@@ -247,6 +251,12 @@ export function ImageActionsMenu({
           <Download width={15} />
           {t('imageMenu.download')}
         </MenuItem>
+        {onDownloadWithoutMetadata && !isSvg ? (
+          <MenuItem disabled={!hasOriginal} onSelect={() => run(onDownloadWithoutMetadata)}>
+            <Download width={15} />
+            {t('imageMenu.downloadWithoutMetadata')}
+          </MenuItem>
+        ) : null}
         {onConvert && (
           <MenuItem disabled={!hasOriginal} onSelect={() => run(onConvert)}>
             <MediaImage width={15} />
@@ -257,6 +267,12 @@ export function ImageActionsMenu({
           <Clock width={15} />
           {t('imageMenu.loadConfig')}
         </MenuItem>
+        {onLoadFromImage && !isSvg ? (
+          <MenuItem disabled={!hasOriginal} onSelect={() => run(onLoadFromImage)}>
+            <MediaImage width={15} />
+            {t('imageMenu.loadFromImage')}
+          </MenuItem>
+        ) : null}
         <MenuItem onSelect={() => run(onRegenerate)}>
           <Refresh width={15} />
           {t('imageMenu.regenerate')}

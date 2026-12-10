@@ -2,7 +2,7 @@ import { DEFAULT_GOOGLE_IMAGE_MODEL } from '../../../../../packages/shared/src/g
 import { getBuiltInProviderManifest } from '../../../../../packages/shared/src/providers/registry';
 import type { ProviderAdapter } from '../adapter';
 import { compileGoogleImageApiInput } from '../externalProviderInputs';
-import { createGoogleImageExecutor } from '../googleExecutor';
+import { createGoogleImageExecutor } from './googleExecutor';
 
 export const googleProviderAdapter: ProviderAdapter = {
   manifest: getBuiltInProviderManifest('google'),

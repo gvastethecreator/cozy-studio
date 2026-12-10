@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { listPlatformPathCandidates, resolvePlatformPath } from './platformPaths';
+import { listPlatformPathCandidates, resolvePlatformPath } from '../../platformPaths';
 
 function resolveEnvCodexExecutable() {
   return process.env.STUDIO_CODEX_CLI_PATH || process.env.CODEX_CLI_PATH || null;

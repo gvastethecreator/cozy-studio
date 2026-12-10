@@ -1,7 +1,7 @@
 import type { JobExecutionOptions } from '../../../../packages/shared/src';
 import type { ProviderManifest } from '../../../../packages/shared/src/providers/manifest';
-import type { AntigravityRuntimeDoctorReport } from '../antigravityRuntimeDoctor';
-import type { GrokRuntimeDoctorReport } from '../grokRuntimeDoctor';
+import type { AntigravityRuntimeDoctorReport } from './antigravity/antigravityRuntimeDoctor';
+import type { GrokRuntimeDoctorReport } from './grok/grokRuntimeDoctor';
 import type { ExternalProviderExecutor } from './externalProvider';
 import type { ProviderInputCompiler } from './providerInputCompiler';
 

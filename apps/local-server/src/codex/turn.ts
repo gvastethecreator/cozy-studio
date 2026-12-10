@@ -28,7 +28,7 @@ import {
 } from './sessionPool';
 import type { JsonRpcMessage } from './rpcClient';
 import type { JobExecutionOptions } from '../../../../packages/shared/src';
-import type { CodexImagegenCompiledInput } from '../providers/codexProvider';
+import type { CodexImagegenCompiledInput } from '../providers/codex/codexProvider';
 import { isAbortError } from '../providers/subscriptionHttpError';
 
 export interface TurnParams {

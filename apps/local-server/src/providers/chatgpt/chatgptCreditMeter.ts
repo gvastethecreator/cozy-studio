@@ -1,9 +1,9 @@
 import type {
   ChatgptCreditAttribution,
   ChatgptUsageStatus,
-} from '../../../packages/shared/src/chatgptUsage';
-import { roundCredits } from '../../../packages/shared/src/chatgptUsage';
-import type { ChatgptCreditChargeInput } from './db/chatgptCredits';
+} from '../../../../../packages/shared/src/chatgptUsage';
+import { roundCredits } from '../../../../../packages/shared/src/chatgptUsage';
+import type { ChatgptCreditChargeInput } from '../../db/chatgptCredits';
 
 /**
  * Measures the ChatGPT credits each job spends. ChatGPT reports no price per request, only the

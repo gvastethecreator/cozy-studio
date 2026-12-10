@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createGenerationTaskSpec } from '../../../../packages/shared/src';
+import { createGenerationTaskSpec } from '../../../../../packages/shared/src/index';
 import { compileAntigravityImageInput } from './antigravityImageInput';
 
 describe('compileAntigravityImageInput', () => {

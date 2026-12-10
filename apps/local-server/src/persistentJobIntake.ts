@@ -23,8 +23,8 @@ import { createDefaultEditableStudioSettings } from '../../../packages/shared/sr
 import { findWorkflowModuleForRecipe } from '../../../packages/shared/src/workflowModules';
 import { validateWorkflowSpec } from '../../../lib/recipeModules/taskSpec';
 import { validateGenerationTaskSpec } from '../../../packages/shared/src/generationContracts';
-import { readAntigravityRuntimeDoctor } from './antigravityRuntimeDoctor';
-import { readGrokRuntimeDoctor } from './grokRuntimeDoctor';
+import { readAntigravityRuntimeDoctor } from './providers/antigravity/antigravityRuntimeDoctor';
+import { readGrokRuntimeDoctor } from './providers/grok/grokRuntimeDoctor';
 import {
   ANTIGRAVITY_REASONING_EFFORTS,
   isAntigravityReasoningEffort,
@@ -40,7 +40,7 @@ import { validateManagedGenerationAssets } from './managedAssetPolicy';
 import { resolveEffectiveJobExecutionOptions } from './providerExecutionPolicy';
 import { resolveBootstrapProviderExecutionOptions } from './providers/providerExecutionDefaults';
 import { isRecord } from '../../../packages/shared/src/types';
-import { checkChatgptCreditSpend } from './chatgptCreditPolicy';
+import { checkChatgptCreditSpend } from './providers/chatgpt/chatgptCreditPolicy';
 import {
   GOOGLE_NANO_BANANA_3_MODEL,
   GOOGLE_EXTENDED_IMAGE_RATIOS,

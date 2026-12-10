@@ -1,7 +1,7 @@
-import { runProviderCliProcess } from './providerCliProcess';
-import { providerPromise, providerSync, type ProviderEffect } from './providerEffect';
+import { runProviderCliProcess } from '../providerCliProcess';
+import { providerPromise, providerSync, type ProviderEffect } from '../providerEffect';
 import { Effect, Result } from 'effect';
-import { providerOperation } from './providerEffect';
+import { providerOperation } from '../providerEffect';
 import {
   constants as fsConstants,
   copyFileSync,
@@ -18,17 +18,17 @@ import { randomUUID } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 
-import { loadGrokRuntimeSelection } from '../grokRuntimeDoctor';
-import { resolveLibraryPath, resolveLibraryPathFromRoot } from '../library';
-import { isPathInside } from '../pathContainment';
+import { loadGrokRuntimeSelection } from './grokRuntimeDoctor';
+import { resolveLibraryPath, resolveLibraryPathFromRoot } from '../../library';
+import { isPathInside } from '../../pathContainment';
 import type {
   ExternalProviderExecutionContext,
   ExternalProviderExecutor,
-} from './externalProvider';
+} from '../externalProvider';
 import {
   GROK_IMAGINE_ASPECT_RATIOS,
   MAX_GROK_IMAGINE_SOURCE_IMAGES,
-} from '../../../../packages/shared/src/grokImagineContract';
+} from '../../../../../packages/shared/src/grokImagineContract';
 import type { GrokImagineCompiledInput, GrokImagineCompiledPayload } from './grokImagineInput';
 
 const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp']);

@@ -4,8 +4,8 @@ import {
   resolveGrokHome,
   type GrokExecutableCandidate,
 } from './grokExecutable';
-import { runCliProbe, type CliProbeResult, type CliProbeRunner } from './cliProbe';
-import { createRuntimeDoctorCache } from './runtimeDoctorCache';
+import { runCliProbe, type CliProbeResult, type CliProbeRunner } from '../../cliProbe';
+import { createRuntimeDoctorCache } from '../../runtimeDoctorCache';
 
 export type GrokRuntimeDoctorIssueCode =
   | 'grok_cli_unavailable'

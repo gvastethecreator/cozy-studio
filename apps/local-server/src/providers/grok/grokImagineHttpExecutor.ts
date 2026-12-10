@@ -1,5 +1,5 @@
 import { Effect, Result } from 'effect';
-import { providerOperation, providerPromise, providerFetch } from './providerEffect';
+import { providerOperation, providerPromise, providerFetch } from '../providerEffect';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname } from 'node:path';
 import {
@@ -7,15 +7,19 @@ import {
   GROK_IMAGINE_ASPECT_RATIOS,
   GROK_IMAGINE_HTTP_MODELS,
   MAX_GROK_IMAGINE_HTTP_SOURCE_IMAGES,
-} from '../../../../packages/shared/src/grokImagineContract';
-import { resolveLibraryPath } from '../library';
-import { ProviderExecutionUncertainError } from '../workerErrors';
-import { XAI_API_BASE_URL, studioUserAgent } from '../auth/constants';
-import { getUsableAccessToken, invalidateStoredAccessToken, readXaiApiKey } from '../auth/tokens';
+} from '../../../../../packages/shared/src/grokImagineContract';
+import { resolveLibraryPath } from '../../library';
+import { ProviderExecutionUncertainError } from '../../workerErrors';
+import { XAI_API_BASE_URL, studioUserAgent } from '../../auth/constants';
+import {
+  getUsableAccessToken,
+  invalidateStoredAccessToken,
+  readXaiApiKey,
+} from '../../auth/tokens';
 import type {
   ExternalProviderExecutionContext,
   ExternalProviderExecutor,
-} from './externalProvider';
+} from '../externalProvider';
 import type { GrokImagineCompiledPayload } from './grokImagineInput';
 import {
   isRecord,
@@ -25,8 +29,8 @@ import {
   storeHostedImageResult,
   storeInlineImageResult,
   type ExternalProviderFetch,
-} from './externalProviderResults';
-import { SubscriptionHttpError, isAbortError } from './subscriptionHttpError';
+} from '../externalProviderResults';
+import { SubscriptionHttpError, isAbortError } from '../subscriptionHttpError';
 type ReadLocalFile = (path: string) => Uint8Array;
 export interface GrokImagineHttpExecutorDependencies {
   env?: Record<string, string | undefined>;

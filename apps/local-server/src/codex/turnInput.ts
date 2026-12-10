@@ -1,5 +1,5 @@
 import { buildCodexImagegenFallbackPrompt } from './imagegenContract';
-import type { CodexImagegenCompiledInput } from '../providers/codexProvider';
+import type { CodexImagegenCompiledInput } from '../providers/codex/codexProvider';
 
 export interface CodexTurnInputArgs {
   imagegenSkillPath: string;

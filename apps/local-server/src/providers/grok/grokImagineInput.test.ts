@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createGenerationTaskSpec } from '../../../../packages/shared/src';
-import { DEFAULT_GENERATION_CONFIG } from '../../../../constants';
-import { buildGenerationTaskSpecFromRecipe } from '../../../../lib/recipeModules';
+import { createGenerationTaskSpec } from '../../../../../packages/shared/src/index';
+import { DEFAULT_GENERATION_CONFIG } from '../../../../../constants';
+import { buildGenerationTaskSpecFromRecipe } from '../../../../../lib/recipeModules/index';
 import { compileGrokImagineInput } from './grokImagineInput';
 
 describe('compileGrokImagineInput', () => {

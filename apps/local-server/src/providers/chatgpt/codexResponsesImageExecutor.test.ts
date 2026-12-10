@@ -1,7 +1,7 @@
 import { Effect } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 
-import { createGenerationTaskSpec } from '../../../../packages/shared/src';
+import { createGenerationTaskSpec } from '../../../../../packages/shared/src/index';
 import { createChatgptResponsesImageExecutor } from './chatgptResponsesImageExecutor';
 import {
   CODEX_HTTP_EXECUTION_DEFAULTS,
@@ -10,8 +10,8 @@ import {
   type JobExecutionOptions,
   type JobRemoteExecution,
   resolveCodexExecutionPolicy,
-} from '../../../../packages/shared/src';
-import { SubscriptionHttpError } from './subscriptionHttpError';
+} from '../../../../../packages/shared/src/index';
+import { SubscriptionHttpError } from '../subscriptionHttpError';
 
 const PNG_B64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';

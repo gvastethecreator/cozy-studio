@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { resolveUserHome } from './platformHome';
+import { resolveUserHome } from '../../platformHome';
 
 export interface GrokExecutableCandidate {
   path: string;

@@ -13,8 +13,8 @@ import {
 } from '../../../packages/shared/src';
 import type { StudioCatalogStore } from './catalogStore';
 import { publishEvent } from './events';
-import { readAntigravityRuntimeDoctor } from './antigravityRuntimeDoctor';
-import { readGrokRuntimeDoctor } from './grokRuntimeDoctor';
+import { readAntigravityRuntimeDoctor } from './providers/antigravity/antigravityRuntimeDoctor';
+import { readGrokRuntimeDoctor } from './providers/grok/grokRuntimeDoctor';
 import {
   createStudioApp,
   type StudioAssetStore,
@@ -66,7 +66,7 @@ vi.mock('./logger', () => ({
 
 
 
-vi.mock('./grokRuntimeDoctor', () => {
+vi.mock('./providers/grok/grokRuntimeDoctor', () => {
   const report = {
     status: 'ready',
     canRunJobs: true,
@@ -88,7 +88,7 @@ vi.mock('./grokRuntimeDoctor', () => {
   };
 });
 
-vi.mock('./antigravityRuntimeDoctor', () => {
+vi.mock('./providers/antigravity/antigravityRuntimeDoctor', () => {
   const report = {
     status: 'blocked',
     canRunJobs: false,

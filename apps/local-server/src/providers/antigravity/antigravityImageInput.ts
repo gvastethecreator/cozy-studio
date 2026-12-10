@@ -7,13 +7,13 @@ import {
   type GenerationOutputContract,
   type GenerationTaskAssetRef,
   type GenerationTaskSpec,
-} from '../../../../packages/shared/src/generationContracts';
+} from '../../../../../packages/shared/src/generationContracts';
 import {
   isRecipeProviderDirectives,
   serializeRecipeProviderDirectives,
-} from '../../../../packages/shared/src/recipeProviderDirectives';
-import type { ProviderAssetInputRef } from './externalProviderInputs';
-import type { GenerationProviderJob } from './types';
+} from '../../../../../packages/shared/src/recipeProviderDirectives';
+import type { ProviderAssetInputRef } from '../externalProviderInputs';
+import type { GenerationProviderJob } from '../types';
 
 export type AntigravityImageOperation = 'image_generate' | 'image_edit';
 

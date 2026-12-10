@@ -3,24 +3,24 @@ import type {
   StyleAuthoringCapabilities,
   StyleAuthoringRequest,
   StyleAuthoringResult,
-} from '../../../../packages/shared/src/styleAuthoring';
-import { STYLE_AUTHORING_MAX_OUTPUT_CHARS } from '../../../../packages/shared/src/styleAuthoring';
+} from '../../../../../packages/shared/src/styleAuthoring';
+import { STYLE_AUTHORING_MAX_OUTPUT_CHARS } from '../../../../../packages/shared/src/styleAuthoring';
 import {
   CODEX_RESPONSES_BASE_URL,
   studioCodexOriginator,
   studioUserAgent,
-} from '../auth/constants';
-import { readChatgptAccountId } from '../auth/jwt';
-import { getUsableAccessToken, invalidateStoredAccessToken } from '../auth/tokens';
-import { consumeSseJson } from './subscriptionSse';
-import { providerFetch, providerOperation, providerTimeout } from './providerEffect';
+} from '../../auth/constants';
+import { readChatgptAccountId } from '../../auth/jwt';
+import { getUsableAccessToken, invalidateStoredAccessToken } from '../../auth/tokens';
+import { consumeSseJson } from '../subscriptionSse';
+import { providerFetch, providerOperation, providerTimeout } from '../providerEffect';
 import {
   isRecord,
   readResponseTextLimited,
   responseSnippet,
   type ExternalProviderFetch,
-} from './externalProviderResults';
-import { SubscriptionHttpError } from './subscriptionHttpError';
+} from '../externalProviderResults';
+import { SubscriptionHttpError } from '../subscriptionHttpError';
 
 interface ChatgptTextAuthoringDependencies {
   fetch?: ExternalProviderFetch;

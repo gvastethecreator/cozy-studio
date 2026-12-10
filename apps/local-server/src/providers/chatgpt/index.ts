@@ -1,13 +1,13 @@
 import { CODEX_HTTP_EXECUTION_DEFAULTS } from '../../../../../packages/shared/src/codexExecutionContract';
 import { getBuiltInProviderManifest } from '../../../../../packages/shared/src/providers/registry';
-import { createChatgptCreditMeter } from '../../chatgptCreditMeter';
+import { createChatgptCreditMeter } from './chatgptCreditMeter';
 import {
   readFreshChatgptUsageStatus,
   readStudioChatgptSession,
 } from '../../codex/chatgptAccountHttp';
 import { recordChatgptCreditCharge, updateChatgptCreditCharge } from '../../db/chatgptCredits';
 import type { ProviderAdapter } from '../adapter';
-import { createChatgptResponsesImageExecutor } from '../chatgptResponsesImageExecutor';
+import { createChatgptResponsesImageExecutor } from './chatgptResponsesImageExecutor';
 import { compileChatgptImageInput } from '../openaiImageInput';
 
 /** One meter for the process: it splits balance drops across every ChatGPT job that runs. */

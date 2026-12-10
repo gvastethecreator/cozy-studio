@@ -28,7 +28,7 @@ import { log } from './logger';
 import { createCodexTurn } from './codex/turn';
 import type { CodexTurn } from './codex/turn';
 import { resolveJobExecutionOptions } from './codex/executionOptions';
-import { createCodexGenerationProvider } from './providers/codexProvider';
+import { createCodexGenerationProvider } from './providers/codex/codexProvider';
 import { createExternalGenerationProvider } from './providers/externalProvider';
 import type { GenerationProvider } from './providers/types';
 import { embedMetadata } from './metadataEmbedder';

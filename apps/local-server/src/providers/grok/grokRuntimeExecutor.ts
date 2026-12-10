@@ -1,10 +1,10 @@
 import { Effect } from 'effect';
-import { readGrokRuntimeDoctor } from '../grokRuntimeDoctor';
-import { isGrokHttpCredentialReady } from '../auth/tokens';
-import type { ExternalProviderExecutor } from './externalProvider';
+import { readGrokRuntimeDoctor } from './grokRuntimeDoctor';
+import { isGrokHttpCredentialReady } from '../../auth/tokens';
+import type { ExternalProviderExecutor } from '../externalProvider';
 import { createGrokImagineExecutor } from './grokImagineExecutor';
 import { createGrokImagineHttpExecutor } from './grokImagineHttpExecutor';
-import { isSubscriptionHttpFallbackAllowed } from './subscriptionHttpError';
+import { isSubscriptionHttpFallbackAllowed } from '../subscriptionHttpError';
 
 export interface GrokRuntimeExecutorDependencies {
   http?: ExternalProviderExecutor;

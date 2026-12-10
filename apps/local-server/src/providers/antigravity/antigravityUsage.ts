@@ -4,12 +4,12 @@ import {
   type AntigravityUsageBucket,
   type AntigravityUsageGroup,
   type AntigravityUsageStatus,
-} from '../../../packages/shared/src/antigravityUsage';
+} from '../../../../../packages/shared/src/antigravityUsage';
 import {
   createAntigravityChildEnvironment,
   resolveAntigravityExecutable,
 } from './antigravityExecutable';
-import { runCliProbe, type CliProbeRunner } from './cliProbe';
+import { runCliProbe, type CliProbeRunner } from '../../cliProbe';
 
 const USAGE_TIMEOUT_MS = 10_000;
 const USAGE_CACHE_MS = 60_000;

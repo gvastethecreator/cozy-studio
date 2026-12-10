@@ -5,8 +5,8 @@ import {
   type GenerationProviderCapabilitiesResponse,
 } from '../../../packages/shared/src/providerCapabilities';
 import type { CodexRuntimeDoctorReport } from '../../../packages/shared/src';
-import type { GrokRuntimeDoctorReport } from './grokRuntimeDoctor';
-import type { AntigravityRuntimeDoctorReport } from './antigravityRuntimeDoctor';
+import type { GrokRuntimeDoctorReport } from './providers/grok/grokRuntimeDoctor';
+import type { AntigravityRuntimeDoctorReport } from './providers/antigravity/antigravityRuntimeDoctor';
 import type { EditableStudioSettings } from '../../../packages/shared/src/studioSettings';
 import type { GenerationProviderId } from '../../../packages/shared/src/generationContracts';
 import {

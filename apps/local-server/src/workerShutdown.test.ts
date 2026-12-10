@@ -11,7 +11,7 @@ import { validateWorkerLimits } from '../../../packages/shared/src/workerContrac
 import type { GenerationProvider } from './providers/types';
 import { ProviderExecutionUncertainError } from './workerErrors';
 import { createJobRoutes } from './jobRoutes';
-import { createChatgptResponsesImageExecutor } from './providers/chatgptResponsesImageExecutor';
+import { createChatgptResponsesImageExecutor } from './providers/chatgpt/chatgptResponsesImageExecutor';
 import {
   CODEX_HTTP_EXECUTION_DEFAULTS,
   resolveCodexExecutionPolicy,

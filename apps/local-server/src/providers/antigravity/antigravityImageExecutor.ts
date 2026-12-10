@@ -1,7 +1,7 @@
-import { runProviderCliProcess } from './providerCliProcess';
-import { providerPromise, providerSync, type ProviderEffect } from './providerEffect';
+import { runProviderCliProcess } from '../providerCliProcess';
+import { providerPromise, providerSync, type ProviderEffect } from '../providerEffect';
 import { Effect, Result } from 'effect';
-import { providerOperation } from './providerEffect';
+import { providerOperation } from '../providerEffect';
 import {
   constants as fsConstants,
   copyFileSync,
@@ -23,25 +23,25 @@ import {
   createAntigravityChildEnvironment,
   resolveAntigravityExecutable,
   resolveAntigravityHome,
-} from '../antigravityExecutable';
+} from './antigravityExecutable';
 import {
   loadAntigravityRuntimeDoctor,
   type AntigravityRuntimeDoctorReport,
-} from '../antigravityRuntimeDoctor';
-import { resolveLibraryPath, resolveLibraryPathFromRoot } from '../library';
-import { isManagedGenerationAssetPath } from '../managedAssetPolicy';
-import { isPathInside } from '../pathContainment';
-import { authoringSharp } from '../sharpAuthoringAdapter';
+} from './antigravityRuntimeDoctor';
+import { resolveLibraryPath, resolveLibraryPathFromRoot } from '../../library';
+import { isManagedGenerationAssetPath } from '../../managedAssetPolicy';
+import { isPathInside } from '../../pathContainment';
+import { authoringSharp } from '../../sharpAuthoringAdapter';
 import {
   ANTIGRAVITY_REASONING_EFFORTS,
   isAntigravityReasoningEffort,
-} from '../../../../packages/shared/src/antigravityUsage';
-import type { JobLibraryContext } from '../../../../packages/shared/src';
+} from '../../../../../packages/shared/src/antigravityUsage';
+import type { JobLibraryContext } from '../../../../../packages/shared/src/index';
 import type {
   ExternalProviderExecutionContext,
   ExternalProviderExecutor,
-} from './externalProvider';
-import { isRecord, storeInlineImageResult } from './externalProviderResults';
+} from '../externalProvider';
+import { isRecord, storeInlineImageResult } from '../externalProviderResults';
 import type {
   AntigravityImageCompiledInput,
   AntigravityImageCompiledPayload,

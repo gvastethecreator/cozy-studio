@@ -2,7 +2,7 @@ import { Effect, Fiber } from 'effect';
 import { TestClock } from 'effect/testing';
 import { describe, expect, it } from 'vitest';
 
-import { createGenerationTaskSpec } from '../../../../packages/shared/src';
+import { createGenerationTaskSpec } from '../../../../../packages/shared/src/index';
 import { compileGrokImagineInput } from './grokImagineInput';
 import {
   createGrokImagineHttpExecutor,
@@ -10,7 +10,7 @@ import {
   resolveGrokImagineHttpModel,
   resolveXaiApiEndpointBase,
 } from './grokImagineHttpExecutor';
-import type { ProviderRuntimePreflight } from './runtimeConfig';
+import type { ProviderRuntimePreflight } from '../runtimeConfig';
 
 const PNG_B64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';

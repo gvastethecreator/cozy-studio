@@ -14,7 +14,7 @@ import type {
   JobStatus,
   LocalCodexSessionResponse,
 } from '../packages/shared/src';
-import { compileCodexImagegenInput } from '../apps/local-server/src/providers/codexProvider';
+import { compileCodexImagegenInput } from '../apps/local-server/src/providers/codex/codexProvider';
 import { listRecipeModules } from '../lib/recipeModules';
 import {
   buildRecipeSpec,

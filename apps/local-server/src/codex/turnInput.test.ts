@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { createGenerationTaskSpec } from '../../../../packages/shared/src';
-import { CODEX_IMAGEGEN_DENOISE_INSTRUCTION } from '../providers/codexProvider';
-import { compileCodexImagegenInput } from '../providers/codexProvider';
+import { CODEX_IMAGEGEN_DENOISE_INSTRUCTION } from '../providers/codex/codexProvider';
+import { compileCodexImagegenInput } from '../providers/codex/codexProvider';
 import { buildCodexImagegenTurnInput } from './turnInput';
 
 describe('codex turn input', () => {

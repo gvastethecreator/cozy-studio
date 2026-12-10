@@ -45,10 +45,9 @@ export interface StudioViewStateController {
       open: () => void;
       close: () => void;
     };
-    chat: {
-      isOpen: boolean;
+    /** Focuses the Create prompt; the shell's Compose action. */
+    compose: {
       open: () => void;
-      close: () => void;
     };
   };
   actions: {
@@ -67,7 +66,6 @@ export function useStudioViewState({
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const settingsOpenRef = useRef(false);
   const [isTrashModalOpen, setIsTrashModalOpen] = useState(false);
-  const [isChatPanelOpen, setIsChatPanelOpen] = useState(false);
 
   const openSettings = useCallback(() => {
     settingsOpenRef.current = true;
@@ -109,15 +107,11 @@ export function useStudioViewState({
     setIsTrashModalOpen(false);
   }, []);
 
-  const openChat = useCallback(() => {
+  const openCompose = useCallback(() => {
     document.querySelector<HTMLButtonElement>('[role="tab"][data-configure-tab]')?.click();
     requestAnimationFrame(() =>
       document.querySelector<HTMLTextAreaElement>('[aria-label="Prompt input"]')?.focus(),
     );
-  }, []);
-
-  const closeChat = useCallback(() => {
-    setIsChatPanelOpen(false);
   }, []);
 
   const openEditor = useCallback((attachment: Attachment, openEditorRoute: () => void) => {
@@ -141,7 +135,6 @@ export function useStudioViewState({
     setPreviewRatio(null);
     setIsSettingsModalOpen(false);
     setIsTrashModalOpen(false);
-    setIsChatPanelOpen(false);
   }, []);
 
   const setEditorIsOpen = useCallback((value: React.SetStateAction<boolean>) => {
@@ -192,10 +185,8 @@ export function useStudioViewState({
         open: openTrash,
         close: closeTrash,
       },
-      chat: {
-        isOpen: isChatPanelOpen,
-        open: openChat,
-        close: closeChat,
+      compose: {
+        open: openCompose,
       },
     },
     actions: {

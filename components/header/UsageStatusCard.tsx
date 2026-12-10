@@ -12,6 +12,8 @@ interface UsageStatusCardProps {
   className?: string;
   popoverPlacement?: 'bottom' | 'top';
   providerLabel?: string;
+  /** The trigger's accessible name; the status bar passes the provider's full status. */
+  label?: string;
   children: ReactNode;
 }
 
@@ -25,6 +27,7 @@ export function UsageStatusCard({
   className,
   popoverPlacement = 'bottom',
   providerLabel = 'Codex',
+  label,
   children,
 }: UsageStatusCardProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -48,7 +51,10 @@ export function UsageStatusCard({
             render={<Button variant="ghost" />}
             type="button"
             aria-expanded={isOpen}
-            aria-label={`${providerLabel} usage status${usage.usageCopy?.short ? `: ${usage.usageCopy.short}` : ''}`}
+            aria-label={
+              label ??
+              `${providerLabel} usage status${usage.usageCopy?.short ? `: ${usage.usageCopy.short}` : ''}`
+            }
             className={className}
           >
             {children}

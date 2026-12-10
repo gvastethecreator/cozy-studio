@@ -44,13 +44,4 @@ describe('RuntimeLogContext subscription placement', () => {
     expect(shell).not.toMatch(/\buseRuntimeLogs\s*\(/);
     expect(shell).toContain('EMPTY_RUNTIME_LOGS');
   });
-
-  it('StudioSystemOverlays is a leaf consumer of the log list', () => {
-    const overlays = readFileSync(
-      path.resolve(process.cwd(), 'components/overlays/StudioSystemOverlays.tsx'),
-      'utf8',
-    );
-    expect(overlays).toMatch(/\buseRuntimeLogs\s*\(/);
-    expect(overlays).toContain('clientSessionLogs');
-  });
 });

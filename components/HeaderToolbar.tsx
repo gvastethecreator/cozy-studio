@@ -49,6 +49,7 @@ export interface HeaderToolbarProps {
   onOpenDashboard: () => void;
   onOpenOnboarding: () => void;
   onOpenSupport: () => void;
+  /** Opens Create's prompt and focuses it (the Compose action). */
   onOpenChat: () => void;
   onOpenTrash: () => void;
   isTrashOpen?: boolean;

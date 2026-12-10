@@ -166,7 +166,7 @@ const MainLayout = ({ active, standalone }: { active: boolean; standalone: boole
     Math.min(inspectorMaxWidth, preferredInspectorWidth),
   );
 
-  const mainScrollRef = useRef<HTMLElement>(null);
+  const mainScrollRef = useRef<HTMLDivElement>(null);
   const layoutRef = useRef<HTMLDivElement>(null);
   const openingToolRef = useRef(false);
 
@@ -329,7 +329,9 @@ const MainLayout = ({ active, standalone }: { active: boolean; standalone: boole
                     </Suspense>
                   )}
 
-                  <main
+                  {/* Inside Cozy, the Studio workbench is the page's one main landmark. */}
+                  <div
+                    role={standalone ? 'main' : undefined}
                     ref={mainScrollRef}
                     className="relative z-[50] min-w-0 flex-1 overflow-y-auto bg-app-base custom-scrollbar"
                   >
@@ -352,7 +354,7 @@ const MainLayout = ({ active, standalone }: { active: boolean; standalone: boole
                         )}
                       </Suspense>
                     </ErrorBoundary>
-                  </main>
+                  </div>
                 </div>
               )}
             </div>

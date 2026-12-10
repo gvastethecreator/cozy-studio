@@ -18,12 +18,10 @@ import type {
   Attachment,
   GeneratedImageWithConfig,
   ImageGenerationConfig,
-  LogEntry,
   Workspace,
 } from '../../types';
 import type { ConfirmationRequest } from '../../hooks/useStudioActionConfirmations';
 import type { ArchivedImageGroup } from '../../lib/studioCatalogTrashView';
-import type { ShellActivityJob as StudioJob } from '../../lib/shellActivityJob';
 import type { ImageEditorDraft } from '../ImageEditorModal';
 
 export interface StudioImageOverlaysProps {
@@ -60,7 +58,6 @@ export interface StudioImageOverlaysProps {
 }
 
 export interface StudioSystemOverlayFlags {
-  isChatPanelOpen: boolean;
   isLoadingSelectedJob: boolean;
   isOnboardingOpen: boolean;
   isSettingsModalOpen: boolean;
@@ -73,22 +70,13 @@ export interface StudioSystemOverlayFlags {
 
 export interface StudioSystemOverlaysProps {
   flags: StudioSystemOverlayFlags;
-  closeChatPanel: () => void;
-  mergedLogs: LogEntry[];
   visualGroupsCount: number;
   workspaces: Workspace[];
-  studioJobs: StudioJob[];
   imagesCount: number;
   selectedJobDetail: JobDetailResponse | null;
   onInspectJob: (jobId: string) => void;
   onClearSelectedJob: () => void;
   onRetryJob?: (jobId: string) => void;
-  handleGenerate: (
-    promptOverride?: string,
-    configOverrides?: Partial<ImageGenerationConfig>,
-    options?: { preventModal?: boolean; useCurrentAttachments?: boolean },
-  ) => void;
-  isGenerating: boolean;
   activeProviderId: string;
   handleExportLegacyWorkspaceSnapshot: () => void;
   onboarding: StudioOnboardingController;

@@ -1,11 +1,10 @@
 import { AnimatePresence } from '../../lib/gsapMotion';
-import React, { Suspense, useMemo } from 'react';
+import React, { Suspense } from 'react';
 
 import { ErrorBoundary } from '../ErrorBoundary';
 import { LazySurfaceFallback } from '../ui/LazySurfaceFallback';
 import type { StudioSystemOverlaysProps } from './types';
 import { getMountedSystemSurfaceKeys } from './studioSystemOverlaysUtils';
-import { useRuntimeLogs } from '../../contexts/RuntimeLogContext';
 import { requestStudioSettingsDomain } from '../../lib/studioSettingsDomains';
 
 const OnboardingWizard = React.lazy(() =>
@@ -14,19 +13,9 @@ const OnboardingWizard = React.lazy(() =>
 const StudioSettingsModal = React.lazy(() =>
   import('../StudioSettingsModal').then((m) => ({ default: m.StudioSettingsModal })),
 );
-const StudioChatPanel = React.lazy(() =>
-  import('../StudioChatPanel').then((m) => ({ default: m.StudioChatPanel })),
-);
 
 export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
-  flags: { isChatPanelOpen, isOnboardingOpen, isSettingsModalOpen },
-  closeChatPanel,
-  mergedLogs: backendMergedLogs,
-  workspaces,
-  studioJobs,
-  handleGenerate,
-  isGenerating,
-  activeProviderId,
+  flags: { isOnboardingOpen, isSettingsModalOpen },
   handleExportLegacyWorkspaceSnapshot,
   onboarding,
   openStudioView,
@@ -65,19 +54,9 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
     isResettingStudio,
   } = settingsModule;
 
-  // Client session logs subscribe here only — not in useStudioShell — so log
-  // updates do not invalidate workspace/header chrome.
-  const { logs: clientSessionLogs } = useRuntimeLogs();
-  const mergedLogs = useMemo(() => {
-    return [...backendMergedLogs, ...clientSessionLogs]
-      .sort((a, b) => b.timestamp - a.timestamp)
-      .slice(0, 100);
-  }, [backendMergedLogs, clientSessionLogs]);
-
   const mountedSurfaces = getMountedSystemSurfaceKeys({
     isOnboardingOpen,
     isSettingsModalOpen,
-    isChatPanelOpen,
   });
 
   // The registry root must survive the closing transition. It mounts only on first open.
@@ -157,29 +136,6 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
               maintenance={maintenanceDomain}
               onResetStudio={onResetStudio}
               isResettingStudio={isResettingStudio}
-            />
-          </Suspense>
-        </ErrorBoundary>
-      ) : null}
-      {presentSurfaces.includes('chat') ? (
-        <ErrorBoundary fallbackMessage="Could not load Codex chat.">
-          <Suspense
-            fallback={
-              <LazySurfaceFallback
-                label="Loading chat"
-                className="fixed inset-0 z-50 grid place-items-center studio-scrim"
-              />
-            }
-          >
-            <StudioChatPanel
-              isOpen={isChatPanelOpen}
-              onOpenChangeComplete={(open) => completed('chat', open)}
-              onClose={closeChatPanel}
-              onGenerate={handleGenerate}
-              isGenerating={isGenerating}
-              providerId={activeProviderId}
-              studioJobs={studioJobs}
-              logs={mergedLogs}
             />
           </Suspense>
         </ErrorBoundary>

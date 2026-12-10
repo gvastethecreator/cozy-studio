@@ -838,15 +838,7 @@ export function useStudioShell(): StudioShellController {
           isEditingImage,
           defaultGoogleImageModel,
         },
-        chrome: {
-          chatPanel: {
-            isOpen: viewState.overlays.chat.isOpen,
-            close: viewState.overlays.chat.close,
-          },
-        },
         runtime: {
-          mergedLogs: studioRuntime.activity.mergedLogs,
-          studioJobs: studioRuntime.activity.studioJobs,
           onboarding: {
             controller: studioRuntime.onboarding,
             openStudioView: (view) => handleViewChange(view),
@@ -911,10 +903,6 @@ export function useStudioShell(): StudioShellController {
       handleExecuteEdit,
       isEditingImage,
       defaultGoogleImageModel,
-      viewState.overlays.chat.isOpen,
-      viewState.overlays.chat.close,
-      studioRuntime.activity.mergedLogs,
-      studioRuntime.activity.studioJobs,
       studioRuntime.onboarding,
       handleViewChange,
       chatgptUsageCopy,
@@ -1288,7 +1276,7 @@ export function useStudioShell(): StudioShellController {
       onOpenDashboard: () => handleNavViewChange('jobs'),
       onOpenOnboarding: () => studioRuntime.onboarding.open({ step: 'welcome' }),
       onOpenSupport: () => setSupportOpen(true),
-      onOpenChat: viewState.overlays.chat.open,
+      onOpenChat: viewState.overlays.compose.open,
       onOpenTrash: handleOpenTrashView,
       isTrashOpen: isTrashScopeActive,
       trashCount: trashSummary?.totalCount ?? 0,
@@ -1336,7 +1324,7 @@ export function useStudioShell(): StudioShellController {
       handleUpdateWorkspaceAppearance,
       reorderWorkspaces,
       studioRuntime.onboarding.open,
-      viewState.overlays.chat.open,
+      viewState.overlays.compose.open,
       trashSummary?.totalCount,
       activitySession.debugPanel.toggle,
       studioSettings.data.settingsDomain.settings,
@@ -1467,10 +1455,7 @@ export function useStudioShell(): StudioShellController {
   }, [ui.setIsInteractingWithToolbar, ui.setIsKeyPopoverOpen]);
 
   const isUiChromeSuppressed =
-    modal.isModalOpen ||
-    viewState.editor.isOpen ||
-    viewState.overlays.trash.isOpen ||
-    viewState.overlays.chat.isOpen;
+    modal.isModalOpen || viewState.editor.isOpen || viewState.overlays.trash.isOpen;
 
   return useMemo(
     (): StudioShellController => ({

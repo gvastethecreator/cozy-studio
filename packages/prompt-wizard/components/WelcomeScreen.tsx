@@ -210,7 +210,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
   return (
     <div className="flex h-full flex-1 flex-col overflow-hidden">
       <div className="h-full overflow-y-auto custom-scrollbar">
-        <main className="wizard-content-wide space-y-6">
+        <div className="wizard-content-wide space-y-6">
           {/* TOP BAND: Drop zone + Library 20 strip + Agent status chip */}
           <section aria-labelledby="start-title" className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -585,7 +585,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
               )}
             </aside>
           </div>
-        </main>
+        </div>
       </div>
 
       {pendingDelete && (

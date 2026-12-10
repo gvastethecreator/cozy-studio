@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { StudioCommandCenterProjection } from '../../lib/commandCenterProjection';
@@ -111,20 +111,20 @@ describe('StudioStatusBar', () => {
 
     expect(screen.getByRole('contentinfo', { name: 'Studio status' })).toBeTruthy();
     expect(screen.getByRole('list', { name: 'Provider status' })).toBeTruthy();
-    expect(screen.getByLabelText('Codex: Ready')).toBeTruthy();
-    expect(screen.getByLabelText('Codex: Ready').textContent).toContain('55%');
+    expect(screen.getByRole('button', { name: 'Codex: Ready' }).textContent).toContain('55%');
     expect(
-      screen.getByLabelText('ChatGPT: Ready. 91% of the weekly window left.').textContent,
+      screen.getByRole('button', { name: 'ChatGPT: Ready. 91% of the weekly window left.' })
+        .textContent,
     ).toContain('91%');
-    expect(screen.queryByLabelText('Google: Ready')).toBeNull();
+    expect(screen.queryByText('Google: Ready')).toBeNull();
     expect(screen.getByRole('button', { name: 'Open runtime status: Ready' }).textContent).toBe('');
-    fireEvent.click(screen.getByRole('button', { name: 'Codex usage status' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Codex: Ready' }));
     expect(screen.getByRole('dialog', { name: 'Codex account usage' }).textContent).toContain(
       'Weekly: 55% available',
     );
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Codex account usage' })).toBeNull();
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Codex usage status' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Codex: Ready' }));
     expect(screen.getByRole('button', { name: 'Open runtime status: Ready' })).toBeTruthy();
     const activityToggle = screen.getByRole('button', { name: /open activity/i });
     expect(activityToggle.hasAttribute('data-jobs-trigger')).toBe(true);
@@ -160,7 +160,7 @@ describe('StudioStatusBar', () => {
         }}
       />,
     );
-    expect(screen.getByLabelText('ChatGPT: Not signed in').textContent).toContain('Not signed in');
+    expect(screen.getByText('ChatGPT: Not signed in')).toBeTruthy();
 
     const onOpen = vi.fn();
     rerender(
@@ -184,8 +184,8 @@ describe('StudioStatusBar', () => {
         }}
       />,
     );
-    expect(screen.getByLabelText('Codex: Ready')).toBeTruthy();
-    expect(screen.getByLabelText('ChatGPT: Not signed in')).toBeTruthy();
+    expect(screen.getByText('Codex: Ready')).toBeTruthy();
+    expect(screen.getByText('ChatGPT: Not signed in')).toBeTruthy();
 
     // A lost local server is named as the server, not as a provider, and its return is announced.
     const offline = { ...chatgpt, status: 'offline' as const, statusDetail: 'Offline' };
@@ -199,6 +199,16 @@ describe('StudioStatusBar', () => {
     rerender(<StudioStatusBar {...props} commandCenter={commandCenter} />);
     expect(screen.queryByRole('button', { name: 'Studio server offline' })).toBeNull();
     expect(screen.getByText('Studio server is back online.')).toBeTruthy();
+
+    // The first connect at startup is not a return.
+    const startup = render(
+      <StudioStatusBar
+        {...props}
+        commandCenter={{ ...commandCenter, provider: offline, providerOptions: [offline] }}
+      />,
+    );
+    startup.rerender(<StudioStatusBar {...props} commandCenter={commandCenter} />);
+    expect(within(startup.container).queryByText('Studio server is back online.')).toBeNull();
   });
 
   it('shows the image total and recovery action in the status bar', () => {

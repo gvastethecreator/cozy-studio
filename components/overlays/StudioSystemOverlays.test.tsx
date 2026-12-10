@@ -8,16 +8,14 @@ describe('StudioSystemOverlays', () => {
       getMountedSystemSurfaceKeys({
         isOnboardingOpen: false,
         isSettingsModalOpen: false,
-        isChatPanelOpen: false,
       }),
     ).toEqual([]);
 
     expect(
       getMountedSystemSurfaceKeys({
         isOnboardingOpen: true,
-        isSettingsModalOpen: false,
-        isChatPanelOpen: true,
+        isSettingsModalOpen: true,
       }),
-    ).toEqual(['onboarding', 'chat']);
+    ).toEqual(['onboarding', 'settings']);
   });
 });

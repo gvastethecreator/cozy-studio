@@ -507,14 +507,17 @@ export function StudioStatusBar({
 
   // The provider projection marks every provider offline when the live connection to the local
   // server drops. Say that the server is down, not the provider, and announce the return.
+  // The first connect at startup is silent: only a drop after the connection opened is announced.
   const serverOffline = selected.status === 'offline';
+  const [serverConnected, setServerConnected] = useState(!serverOffline);
   const [serverWasOffline, setServerWasOffline] = useState(false);
-  if (serverOffline && !serverWasOffline) setServerWasOffline(true);
-  const serverAnnouncement = serverOffline
-    ? translate('statusBar.serverOfflineTooltip')
-    : serverWasOffline
-      ? translate('statusBar.serverReconnected')
-      : '';
+  if (!serverOffline && !serverConnected) setServerConnected(true);
+  if (serverOffline && serverConnected && !serverWasOffline) setServerWasOffline(true);
+  const serverAnnouncement = serverWasOffline
+    ? serverOffline
+      ? translate('statusBar.serverOfflineTooltip')
+      : translate('statusBar.serverReconnected')
+    : '';
 
   const workspaceDisplayName = activeWorkspace?.name || translate('statusBar.defaultWorkspace');
 
@@ -838,12 +841,14 @@ function StatusBarProviderPill({
     </>
   );
 
+  // Screen readers hear the provider's status, never only its name or usage.
   return (
-    <li data-tooltip={provider.tooltip} aria-label={ariaLabel}>
+    <li data-tooltip={provider.tooltip}>
       {usage ? (
         <UsageStatusCard
           usage={usage}
           providerLabel={provider.shortLabel}
+          label={ariaLabel}
           onOpenDashboard={onOpenDashboard}
           className={pillClassName}
           popoverPlacement="top"
@@ -851,7 +856,12 @@ function StatusBarProviderPill({
           {content}
         </UsageStatusCard>
       ) : (
-        <span className={pillClassName}>{content}</span>
+        <>
+          <span className={pillClassName} aria-hidden="true">
+            {content}
+          </span>
+          <span className="sr-only">{ariaLabel}</span>
+        </>
       )}
     </li>
   );

@@ -1478,7 +1478,7 @@ function AnimationSequenceStage({
   | 'error'
 >) {
   return (
-    <main
+    <div
       data-recipe-stage
       className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] xl:min-h-0"
     >
@@ -1555,7 +1555,7 @@ function AnimationSequenceStage({
           error={error}
         />
       </div>
-    </main>
+    </div>
   );
 }
 

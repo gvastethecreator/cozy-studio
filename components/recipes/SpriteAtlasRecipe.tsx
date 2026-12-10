@@ -1954,7 +1954,7 @@ function AtlasStage({
 >) {
   const { t } = useT();
   return (
-    <main
+    <div
       data-recipe-stage
       className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-canvas)] xl:row-span-2"
     >
@@ -2051,7 +2051,7 @@ function AtlasStage({
           </div>
         )}
       </div>
-    </main>
+    </div>
   );
 }
 

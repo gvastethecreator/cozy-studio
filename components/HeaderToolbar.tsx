@@ -214,6 +214,7 @@ function WorkspaceMenu({
   | 'onReorderWorkspaces'
 > &
   WorkspaceSheetState) {
+  const { t } = useT();
   const openerRef = React.useRef<HTMLElement | null>(null);
   const openWorkspace = React.useCallback(() => {
     openerRef.current =
@@ -221,7 +222,9 @@ function WorkspaceMenu({
     setIsWorkspaceOpen(true);
   }, [setIsWorkspaceOpen]);
   const activeWorkspace = workspaces.find((workspace) => workspace.id === activeWorkspaceId);
-  const workspaceLabel = isAllWorkspaces ? 'All workspaces' : activeWorkspace?.name || 'Outputs';
+  const workspaceLabel = isAllWorkspaces
+    ? t('workspaces.all')
+    : activeWorkspace?.name || t('settings.workspaces.defaultName');
   React.useEffect(() => {
     const open = () => openWorkspace();
     window.addEventListener(OPEN_WORKSPACE_SWITCHER, open);
@@ -229,12 +232,12 @@ function WorkspaceMenu({
   }, [openWorkspace]);
   return (
     <div className="relative">
-      <Tooltip content="Workspaces" position="bottom">
+      <Tooltip content={t('workspaces.title')} position="bottom">
         <Button
           variant="secondary"
           type="button"
           onClick={openWorkspace}
-          aria-label={`Open workspace switcher: ${workspaceLabel}`}
+          aria-label={t('workspaces.openSwitcher', { name: workspaceLabel })}
           aria-haspopup="dialog"
           aria-expanded={isWorkspaceOpen}
           aria-controls="studio-workspace-sheet"
@@ -245,7 +248,9 @@ function WorkspaceMenu({
           ) : (
             <Briefcase width={15} height={15} />
           )}
-          <span className="hidden text-xs text-[color:var(--wb-muted)] lg:inline">Workspace</span>
+          <span className="hidden text-xs text-[color:var(--wb-muted)] lg:inline">
+            {t('workspaces.trigger')}
+          </span>
           {!isAllWorkspaces ? (
             <WorkspaceMark
               accent={activeWorkspace?.accent}
@@ -268,13 +273,13 @@ function WorkspaceMenu({
           finalFocus={() => openerRef.current}
         >
           <SheetHeader>
-            <SheetTitle>Workspaces</SheetTitle>
-            <SheetDescription className="sr-only">
-              Switch, create or manage a workspace without leaving the current view.
-            </SheetDescription>
+            <SheetTitle>
+              {t('workspaces.title')}
+              <span className="workspace-sheet-count">{workspaces.length}</span>
+            </SheetTitle>
+            <SheetDescription className="sr-only">{t('workspaces.description')}</SheetDescription>
           </SheetHeader>
           <WorkspaceStrip
-            layout="compact"
             workspaces={workspaces}
             activeWorkspaceId={activeWorkspaceId}
             isAllWorkspaces={isAllWorkspaces}

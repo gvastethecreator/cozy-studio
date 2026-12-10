@@ -8,6 +8,7 @@ import {
   type WorkspaceAccent,
 } from '../../packages/shared/src/workspaceContracts';
 import { cn } from '../../lib/utils';
+import { useT } from '../../lib/i18n';
 import Tooltip from '../StudioTooltip';
 
 const WORKSPACE_EMOJIS = [
@@ -39,6 +40,7 @@ export function WorkspaceAppearancePicker({
   emoji = null,
   onChange,
 }: WorkspaceAppearancePickerProps) {
+  const { t } = useT();
   const [draft, setDraft] = React.useState<{
     base: string | null;
     value: string;
@@ -61,7 +63,7 @@ export function WorkspaceAppearancePicker({
       setDraft({ base: emoji, value: raw, error: null });
       onChange({ emoji: valid });
     } catch {
-      setDraft({ base: emoji, value: raw, error: 'Choose one emoji.' });
+      setDraft({ base: emoji, value: raw, error: t('workspaces.appearance.oneEmoji') });
     }
   };
 
@@ -70,7 +72,7 @@ export function WorkspaceAppearancePicker({
       <div>
         <div className="mb-1.5 flex items-center justify-between gap-2">
           <span className="text-[11px] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-            Color
+            {t('workspaces.appearance.color')}
           </span>
           {accent ? (
             <Button
@@ -78,15 +80,19 @@ export function WorkspaceAppearancePicker({
               size="sm"
               type="button"
               onClick={() => onChange({ accent: null })}
-              aria-label="Clear workspace color"
+              aria-label={t('workspaces.appearance.clearColor')}
               className="h-6 px-1.5 text-[11px] text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
             >
               <Xmark width={12} height={12} />
-              Clear
+              {t('workspaces.clear')}
             </Button>
           ) : null}
         </div>
-        <div role="group" aria-label="Workspace color" className="grid grid-cols-6 gap-1.5">
+        <div
+          role="group"
+          aria-label={t('workspaces.appearance.colorGroup')}
+          className="grid grid-cols-6 gap-1.5"
+        >
           {WORKSPACE_ACCENT_SPECS.map((spec) => {
             const selected = accent === spec.id;
             return (
@@ -95,7 +101,7 @@ export function WorkspaceAppearancePicker({
                   variant="ghost"
                   size="icon"
                   type="button"
-                  aria-label={`${spec.label} workspace color`}
+                  aria-label={t('workspaces.appearance.colorOption', { color: spec.label })}
                   aria-pressed={selected}
                   onClick={() => onChange({ accent: selected ? null : spec.id })}
                   className={cn(
@@ -123,7 +129,7 @@ export function WorkspaceAppearancePicker({
       <div>
         <div className="mb-1.5 flex items-center justify-between gap-2">
           <span className="text-[11px] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-            Emoji
+            {t('workspaces.appearance.emoji')}
           </span>
           {emoji ? (
             <Button
@@ -134,15 +140,19 @@ export function WorkspaceAppearancePicker({
                 setDraft(null);
                 onChange({ emoji: null });
               }}
-              aria-label="Clear workspace emoji"
+              aria-label={t('workspaces.appearance.clearEmoji')}
               className="h-6 px-1.5 text-[11px] text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
             >
               <Xmark width={12} height={12} />
-              Clear
+              {t('workspaces.clear')}
             </Button>
           ) : null}
         </div>
-        <div role="group" aria-label="Workspace emoji" className="grid grid-cols-6 gap-1">
+        <div
+          role="group"
+          aria-label={t('workspaces.appearance.emojiGroup')}
+          className="grid grid-cols-6 gap-1"
+        >
           {WORKSPACE_EMOJIS.map((item) => {
             const selected = emoji === item;
             return (
@@ -151,7 +161,7 @@ export function WorkspaceAppearancePicker({
                 variant="ghost"
                 size="icon"
                 type="button"
-                aria-label={`Emoji ${item}`}
+                aria-label={t('workspaces.appearance.emojiOption', { emoji: item })}
                 aria-pressed={selected}
                 onClick={() => onChange({ emoji: selected ? null : item })}
                 className={cn(
@@ -170,8 +180,8 @@ export function WorkspaceAppearancePicker({
           <Input
             value={customEmoji}
             onChange={(event) => applyCustomEmoji(event.target.value)}
-            aria-label="Custom workspace emoji"
-            placeholder="Any emoji…"
+            aria-label={t('workspaces.appearance.custom')}
+            placeholder={t('workspaces.appearance.customPlaceholder')}
             maxLength={16}
             className="h-9 min-w-0 flex-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 text-sm text-[color:var(--wb-ink)]"
           />

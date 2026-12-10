@@ -2,9 +2,20 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { ComfyInstallCandidate } from '../../../packages/shared/src/outputSources';
+import type {
+  ComfyInstallCandidate,
+  ComfyManualFolderProblem,
+} from '../../../packages/shared/src/outputSources';
 import { isPathInside } from './pathContainment';
 import { isAbsolutePlatformPath } from './platformHome';
+
+/** ComfyUI's own default `--port` (comfy/cli_args.py); Comfy Desktop starts builds on it too. */
+const COMFY_DEFAULT_PORT = 8188;
+/** The older Electron ComfyUI Desktop starts its server on 8000 (DEFAULT_SERVER_ARGS). */
+const COMFY_DESKTOP_LEGACY_PORT = 8000;
+const FALLBACK_PORTS = [COMFY_DESKTOP_LEGACY_PORT, COMFY_DEFAULT_PORT, 8189, 8190, 8191];
+
+type ReadDir = (dirPath: string) => { name: string; isDirectory: () => boolean }[];
 
 export interface DetectComfyInstallsDependencies {
   libraryDir: string;
@@ -13,11 +24,14 @@ export interface DetectComfyInstallsDependencies {
   homeDir?: string;
   appDataDir?: string;
   localAppDataDir?: string;
+  platform?: NodeJS.Platform;
   pathExists?: (candidatePath: string) => boolean;
   isFile?: (candidatePath: string) => boolean;
   readTextFile?: (candidatePath: string) => string;
-  readDir?: (dirPath: string) => { name: string; isDirectory: () => boolean }[];
+  readDir?: ReadDir;
 }
+
+type CandidateDraft = Omit<ComfyInstallCandidate, 'outputSourceId' | 'status'>;
 
 function stableSourceId(targetPath: string) {
   const normalized = path.resolve(targetPath);
@@ -52,6 +66,18 @@ function defaultReadDir(dirPath: string) {
   }
 }
 
+// A locked or unreadable Comfy file or folder counts as absent, so one bad path never fails
+// the whole Import sources panel.
+function safely<T>(read: (candidatePath: string) => T, fallback: T) {
+  return (candidatePath: string) => {
+    try {
+      return read(candidatePath);
+    } catch {
+      return fallback;
+    }
+  };
+}
+
 function safeJsonParse(raw: string): unknown {
   try {
     return JSON.parse(raw);
@@ -60,10 +86,24 @@ function safeJsonParse(raw: string): unknown {
   }
 }
 
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function cleanText(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() ? value.trim() : null;
+}
+
 function cleanDir(value: unknown): string | null {
-  if (typeof value !== 'string') return null;
-  const trimmed = value.trim();
+  const trimmed = cleanText(value);
   return trimmed && isAbsolutePlatformPath(trimmed) ? path.resolve(trimmed) : null;
+}
+
+function canonicalPath(targetPath: string) {
+  const resolved = path.resolve(targetPath);
+  return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
 }
 
 function buildStatus(
@@ -79,10 +119,113 @@ function buildStatus(
   ) {
     return 'blocked';
   }
-  const canonical =
-    process.platform === 'win32' ? normalizedOutput.toLowerCase() : normalizedOutput;
-  if (registeredPaths.has(canonical)) return 'registered';
+  if (registeredPaths.has(canonicalPath(normalizedOutput))) return 'registered';
   return pathExists(normalizedOutput) ? 'detected' : 'missing';
+}
+
+function toCandidate(
+  draft: CandidateDraft,
+  libraryDir: string,
+  registeredPaths: ReadonlySet<string>,
+  pathExists: (candidatePath: string) => boolean,
+): ComfyInstallCandidate {
+  const outputDir = draft.outputDir ? path.resolve(draft.outputDir) : null;
+  return {
+    ...draft,
+    root: path.resolve(draft.root),
+    outputDir,
+    inputDir: draft.inputDir ? path.resolve(draft.inputDir) : null,
+    outputSourceId: outputDir ? stableSourceId(outputDir) : '',
+    status: buildStatus(outputDir, libraryDir, registeredPaths, pathExists),
+  };
+}
+
+function uniquePorts(ports: readonly number[]) {
+  return [...new Set(ports.filter((port) => Number.isInteger(port) && port > 0 && port < 65536))];
+}
+
+/** `--port 8190` or `--port=8190` in Comfy Desktop's per-build launch arguments. */
+function portFromLaunchArgs(value: unknown): number | null {
+  const match = cleanText(value)?.match(/(?:^|\s)--port(?:=|\s+)(\d{2,5})(?=\s|$)/);
+  return match ? Number(match[1]) : null;
+}
+
+/**
+ * Comfy Desktop writes `port-locks/port-<port>.json` ({ pid, installationName }) in its state
+ * folder while a build runs. A stale lock only adds a port to try first.
+ */
+function readDesktopPortLocks(
+  stateDir: string,
+  readDir: ReadDir,
+  readTextFile: (filePath: string) => string,
+) {
+  const portsByName = new Map<string, number[]>();
+  const lockDir = path.join(stateDir, 'port-locks');
+  for (const entry of readDir(lockDir)) {
+    const match = /^port-(\d{2,5})\.json$/.exec(entry.name);
+    if (!match || entry.isDirectory()) continue;
+    const lock = asRecord(safeJsonParse(readTextFile(path.join(lockDir, entry.name))));
+    const name = cleanText(lock?.installationName);
+    if (!name) continue;
+    portsByName.set(name, [...(portsByName.get(name) ?? []), Number(match[1])]);
+  }
+  return portsByName;
+}
+
+/** Electron userData of Comfy Desktop; on Linux it uses XDG folders named `comfyui-desktop-2`. */
+function desktopFolders(
+  platform: NodeJS.Platform,
+  env: Record<string, string | undefined>,
+  homeDir: string,
+  appDataDir: string,
+) {
+  if (platform === 'win32') {
+    const dir = path.join(appDataDir, 'Comfy Desktop');
+    return { configDirs: [dir], stateDir: dir };
+  }
+  if (platform === 'darwin') {
+    const dir = path.join(homeDir, 'Library', 'Application Support', 'Comfy Desktop');
+    return { configDirs: [dir], stateDir: dir };
+  }
+  const xdg = (name: string, fallback: string[]) =>
+    path.join(cleanDir(env[name]) ?? path.join(homeDir, ...fallback), 'comfyui-desktop-2');
+  return {
+    configDirs: [xdg('XDG_CONFIG_HOME', ['.config']), xdg('XDG_DATA_HOME', ['.local', 'share'])],
+    stateDir: xdg('XDG_STATE_HOME', ['.local', 'state']),
+  };
+}
+
+/** Electron userData of the older ComfyUI Desktop, where its `config.json` keeps `basePath`. */
+function legacyDesktopFolder(
+  platform: NodeJS.Platform,
+  env: Record<string, string | undefined>,
+  homeDir: string,
+  appDataDir: string,
+) {
+  if (platform === 'win32') return path.join(appDataDir, 'ComfyUI');
+  if (platform === 'darwin') {
+    return path.join(homeDir, 'Library', 'Application Support', 'ComfyUI');
+  }
+  return path.join(cleanDir(env.XDG_CONFIG_HOME) ?? path.join(homeDir, '.config'), 'ComfyUI');
+}
+
+/** `comfyui_desktop: base_path:` in the legacy app's extra_models_config.yaml. */
+function readLegacyYamlBasePath(raw: string): string | null {
+  const lines = raw.split(/\r?\n/);
+  const start = lines.findIndex((line) => /^comfyui_desktop:\s*$/.test(line));
+  if (start < 0) return null;
+  for (const line of lines.slice(start + 1)) {
+    if (line.trim() && !/^\s/.test(line)) break;
+    const match = /^\s+base_path:\s*(.+?)\s*$/.exec(line);
+    if (match) return cleanDir(match[1].replace(/^(['"])(.*)\1$/, '$2'));
+  }
+  return null;
+}
+
+function desktopVersion(entry: Record<string, unknown>) {
+  // `comfyVersion.baseTag` is the ComfyUI core release; `version` is the bundled environment.
+  const raw = cleanText(asRecord(entry.comfyVersion)?.baseTag) ?? cleanText(entry.version);
+  return raw ? raw.replace(/^v/i, '') : null;
 }
 
 export function detectComfyInstalls({
@@ -92,22 +235,12 @@ export function detectComfyInstalls({
   homeDir = os.homedir(),
   appDataDir = env.APPDATA || path.join(homeDir, 'AppData', 'Roaming'),
   localAppDataDir = env.LOCALAPPDATA || path.join(homeDir, 'AppData', 'Local'),
+  platform = process.platform,
   pathExists: rawPathExists = defaultPathExists,
   isFile: rawIsFile = defaultIsFile,
   readTextFile: rawReadTextFile = (filePath) => readFileSync(filePath, 'utf8'),
   readDir: rawReadDir = defaultReadDir,
 }: DetectComfyInstallsDependencies): ComfyInstallCandidate[] {
-  // A locked or unreadable Comfy file or folder counts as absent, so one bad path never fails
-  // the whole Import sources panel.
-  const safely =
-    <T>(read: (candidatePath: string) => T, fallback: T) =>
-    (candidatePath: string) => {
-      try {
-        return read(candidatePath);
-      } catch {
-        return fallback;
-      }
-    };
   const pathExists = safely(rawPathExists, false);
   const isFile = safely(rawIsFile, false);
   const readTextFile = safely(rawReadTextFile, '');
@@ -115,34 +248,26 @@ export function detectComfyInstalls({
   const installs: ComfyInstallCandidate[] = [];
   const seenKeys = new Set<string>();
 
-  const pushCandidate = (candidate: Omit<ComfyInstallCandidate, 'outputSourceId' | 'status'>) => {
-    const normalizedRoot = path.resolve(candidate.root);
-    const normalizedOutput = candidate.outputDir ? path.resolve(candidate.outputDir) : null;
-    const key = `${candidate.flavor}:${normalizedRoot.toLowerCase()}:${(normalizedOutput ?? '').toLowerCase()}`;
+  const pushCandidate = (draft: CandidateDraft) => {
+    const key = `${draft.flavor}:${canonicalPath(draft.root)}:${draft.outputDir ? canonicalPath(draft.outputDir) : ''}`;
     if (seenKeys.has(key)) return;
     seenKeys.add(key);
-    installs.push({
-      ...candidate,
-      root: normalizedRoot,
-      outputDir: normalizedOutput,
-      inputDir: candidate.inputDir ? path.resolve(candidate.inputDir) : null,
-      outputSourceId: normalizedOutput ? stableSourceId(normalizedOutput) : '',
-      status: buildStatus(normalizedOutput, libraryDir, registeredPaths, pathExists),
-    });
+    installs.push(toCandidate(draft, libraryDir, registeredPaths, pathExists));
   };
 
-  // 1. Comfy Desktop (%APPDATA%\Comfy Desktop\{settings,installations}.json)
-  const desktopConfigRoot = path.join(appDataDir, 'Comfy Desktop');
-  const desktopSettingsPath = path.join(desktopConfigRoot, 'settings.json');
-  const desktopInstallsPath = path.join(desktopConfigRoot, 'installations.json');
+  // 1. Comfy Desktop: settings.json (shared folders) + installations.json (builds).
+  const desktop = desktopFolders(platform, env, homeDir, appDataDir);
+  const findDesktopFile = (name: string) =>
+    desktop.configDirs.map((dir) => path.join(dir, name)).find((file) => isFile(file)) ?? null;
+  const desktopSettingsPath = findDesktopFile('settings.json');
+  const desktopInstallsPath = findDesktopFile('installations.json');
   let sharedOutputDir: string | null = null;
   let sharedInputDir: string | null = null;
   let desktopInstallRoot: string | null = null;
 
-  if (isFile(desktopSettingsPath)) {
-    const parsed = safeJsonParse(readTextFile(desktopSettingsPath));
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      const record = parsed as Record<string, unknown>;
+  if (desktopSettingsPath) {
+    const record = asRecord(safeJsonParse(readTextFile(desktopSettingsPath)));
+    if (record) {
       desktopInstallRoot = cleanDir(record.installDir);
       sharedOutputDir = cleanDir(record.outputDir);
       sharedInputDir = cleanDir(record.inputDir);
@@ -157,46 +282,48 @@ export function detectComfyInstalls({
     if (pathExists(fallbackInput)) sharedInputDir = fallbackInput;
   }
 
+  const portLocks = readDesktopPortLocks(desktop.stateDir, readDir, readTextFile);
   let foundDesktopInstall = false;
-  if (isFile(desktopInstallsPath)) {
-    const parsed = safeJsonParse(readTextFile(desktopInstallsPath));
-    if (Array.isArray(parsed)) {
-      for (const rawEntry of parsed) {
-        if (!rawEntry || typeof rawEntry !== 'object' || Array.isArray(rawEntry)) continue;
-        const entry = rawEntry as Record<string, unknown>;
-        if (entry.sourceId === 'cloud') continue;
-        const installPath = cleanDir(entry.installPath);
-        if (!installPath) continue;
-        foundDesktopInstall = true;
-        const comfyRoot = path.join(installPath, 'ComfyUI');
-        const buildOutput = path.join(comfyRoot, 'output');
-        const buildInput = path.join(comfyRoot, 'input');
-        const effectiveOutput =
-          sharedOutputDir && pathExists(sharedOutputDir) ? sharedOutputDir : buildOutput;
-        const effectiveInput =
-          sharedInputDir && pathExists(sharedInputDir) ? sharedInputDir : buildInput;
-        const variant =
-          typeof entry.variant === 'string' && entry.variant.trim() ? entry.variant.trim() : null;
-        const version =
-          typeof entry.version === 'string' && entry.version.trim() ? entry.version.trim() : null;
-        const name =
-          typeof entry.name === 'string' && entry.name.trim() ? entry.name.trim() : 'Comfy Desktop';
-        const suffix = [variant, version ? `v${version}` : null].filter(Boolean).join(' · ');
-        pushCandidate({
-          id: `desktop:${typeof entry.id === 'string' ? entry.id : installPath}`,
-          flavor: 'desktop',
-          label: suffix ? `${name} (${suffix})` : name,
-          version,
-          root: installPath,
-          outputDir: effectiveOutput,
-          inputDir: pathExists(effectiveInput) ? effectiveInput : null,
-          outputIsShared: effectiveOutput === sharedOutputDir && sharedOutputDir !== null,
-        });
-      }
-    }
+  const installEntries = desktopInstallsPath
+    ? safeJsonParse(readTextFile(desktopInstallsPath))
+    : null;
+  for (const rawEntry of Array.isArray(installEntries) ? installEntries : []) {
+    const entry = asRecord(rawEntry);
+    if (!entry || entry.sourceId === 'cloud') continue;
+    const installPath = cleanDir(entry.installPath);
+    if (!installPath) continue;
+    foundDesktopInstall = true;
+    const comfyRoot = path.join(installPath, 'ComfyUI');
+    const buildOutput = path.join(comfyRoot, 'output');
+    const buildInput = path.join(comfyRoot, 'input');
+    const effectiveOutput =
+      sharedOutputDir && pathExists(sharedOutputDir) ? sharedOutputDir : buildOutput;
+    const effectiveInput =
+      sharedInputDir && pathExists(sharedInputDir) ? sharedInputDir : buildInput;
+    const variant = cleanText(entry.variant);
+    const version = desktopVersion(entry);
+    const name = cleanText(entry.name) ?? 'Comfy Desktop';
+    const suffix = [variant, version ? `v${version}` : null].filter(Boolean).join(' · ');
+    const launchPort = portFromLaunchArgs(entry.launchArgs);
+    pushCandidate({
+      id: `desktop:${typeof entry.id === 'string' ? entry.id : installPath}`,
+      flavor: 'desktop',
+      label: suffix ? `${name} (${suffix})` : name,
+      version,
+      root: installPath,
+      outputDir: effectiveOutput,
+      inputDir: pathExists(effectiveInput) ? effectiveInput : null,
+      outputIsShared: effectiveOutput === sharedOutputDir && sharedOutputDir !== null,
+      foundIn: desktopInstallsPath,
+      portHints: uniquePorts([
+        ...(portLocks.get(name) ?? []),
+        ...(launchPort ? [launchPort] : []),
+        COMFY_DEFAULT_PORT,
+      ]),
+    });
   }
   if (!foundDesktopInstall && (sharedOutputDir || desktopInstallRoot)) {
-    const root = desktopInstallRoot ?? path.dirname(sharedOutputDir ?? desktopConfigRoot);
+    const root = desktopInstallRoot ?? path.dirname(sharedOutputDir ?? desktop.stateDir);
     pushCandidate({
       id: 'desktop:shared',
       flavor: 'desktop',
@@ -206,10 +333,42 @@ export function detectComfyInstalls({
       outputDir: sharedOutputDir,
       inputDir: sharedInputDir,
       outputIsShared: Boolean(sharedOutputDir),
+      foundIn: desktopSettingsPath,
+      portHints: uniquePorts([...[...portLocks.values()].flat(), COMFY_DEFAULT_PORT]),
     });
   }
 
-  // 2. Bounded scan of common roots (portable / git / COMFY_DIR / ~/ComfyUI)
+  // 2. Older Electron ComfyUI Desktop: config.json `basePath`, else extra_models_config.yaml.
+  const legacyDir = legacyDesktopFolder(platform, env, homeDir, appDataDir);
+  const legacyConfigPath = path.join(legacyDir, 'config.json');
+  const legacyYamlPath = path.join(legacyDir, 'extra_models_config.yaml');
+  let legacyBase: string | null = null;
+  let legacyFoundIn: string | null = null;
+  if (isFile(legacyConfigPath)) {
+    legacyBase = cleanDir(asRecord(safeJsonParse(readTextFile(legacyConfigPath)))?.basePath);
+    legacyFoundIn = legacyBase ? legacyConfigPath : null;
+  }
+  if (!legacyBase && isFile(legacyYamlPath)) {
+    legacyBase = readLegacyYamlBasePath(readTextFile(legacyYamlPath));
+    legacyFoundIn = legacyBase ? legacyYamlPath : null;
+  }
+  if (legacyBase && pathExists(legacyBase)) {
+    const outputDir = path.join(legacyBase, 'output');
+    const inputDir = path.join(legacyBase, 'input');
+    pushCandidate({
+      id: `desktop-legacy:${legacyBase}`,
+      flavor: 'desktop-legacy',
+      label: 'ComfyUI Desktop',
+      version: null,
+      root: legacyBase,
+      outputDir: pathExists(outputDir) ? outputDir : null,
+      inputDir: pathExists(inputDir) ? inputDir : null,
+      foundIn: legacyFoundIn,
+      portHints: [COMFY_DESKTOP_LEGACY_PORT],
+    });
+  }
+
+  // 3. Bounded scan of common roots (portable / git / COMFY_DIR / ~/ComfyUI)
   const searchParents = [
     env.COMFY_DIR,
     env.COMFYUI_DIR,
@@ -236,71 +395,176 @@ export function detectComfyInstalls({
   candidateRoots.add(path.join(homeDir, 'comfy'));
 
   for (const root of candidateRoots) {
-    const embeddedPython = path.join(root, 'python_embeded');
-    const portableComfyMain = path.join(root, 'ComfyUI', 'main.py');
-    if (pathExists(embeddedPython) && isFile(portableComfyMain)) {
-      const outputDir = path.join(root, 'ComfyUI', 'output');
-      const inputDir = path.join(root, 'ComfyUI', 'input');
-      pushCandidate({
-        id: `portable:${root}`,
-        flavor: 'portable',
-        label: 'ComfyUI Portable',
-        version: null,
-        root,
-        outputDir: pathExists(outputDir) ? outputDir : null,
-        inputDir: pathExists(inputDir) ? inputDir : null,
-      });
-      continue;
-    }
-
-    const gitMain = path.join(root, 'main.py');
-    const gitCliArgs = path.join(root, 'comfy', 'cli_args.py');
-    const gitCustomNodes = path.join(root, 'custom_nodes');
-    if (isFile(gitMain) && (isFile(gitCliArgs) || pathExists(gitCustomNodes))) {
-      const outputDir = path.join(root, 'output');
-      const inputDir = path.join(root, 'input');
-      pushCandidate({
-        id: `git:${root}`,
-        flavor: 'git',
-        label: `ComfyUI (${path.basename(root)})`,
-        version: null,
-        root,
-        outputDir: pathExists(outputDir) ? outputDir : null,
-        inputDir: pathExists(inputDir) ? inputDir : null,
-      });
-    }
+    const layout = readComfyLayout(root, pathExists, isFile);
+    // Desktop build and data folders come from Desktop's own files above, not from this scan.
+    if (!layout || layout.kind === 'base' || layout.kind === 'build') continue;
+    pushCandidate({
+      id: `${layout.kind}:${root}`,
+      flavor: layout.kind,
+      label: layout.kind === 'portable' ? 'ComfyUI Portable' : `ComfyUI (${path.basename(root)})`,
+      version: null,
+      root,
+      outputDir: layout.outputDir,
+      inputDir: layout.inputDir,
+      foundIn: root,
+      portHints: [COMFY_DEFAULT_PORT],
+    });
   }
 
   return installs;
 }
 
-const DEFAULT_COMFY_PORTS = [8188, 8189, 8190, 8191];
+/**
+ * What a folder looks like: a portable build (`python_embeded` + `ComfyUI/main.py`), a git or
+ * manual checkout (`main.py` + `comfy/`), a Comfy Desktop build folder (`ComfyUI/main.py`), or a
+ * data folder with `output/` (the legacy Desktop base path or Comfy Desktop's shared folder).
+ */
+function readComfyLayout(
+  root: string,
+  pathExists: (candidatePath: string) => boolean,
+  isFile: (candidatePath: string) => boolean,
+): {
+  kind: 'portable' | 'git' | 'build' | 'base';
+  outputDir: string | null;
+  inputDir: string | null;
+} | null {
+  const existing = (dir: string) => (pathExists(dir) ? dir : null);
+  const nested = path.join(root, 'ComfyUI');
+  if (isFile(path.join(nested, 'main.py'))) {
+    return {
+      kind: pathExists(path.join(root, 'python_embeded')) ? 'portable' : 'build',
+      outputDir: existing(path.join(nested, 'output')),
+      inputDir: existing(path.join(nested, 'input')),
+    };
+  }
+  if (
+    isFile(path.join(root, 'main.py')) &&
+    (isFile(path.join(root, 'comfy', 'cli_args.py')) ||
+      pathExists(path.join(root, 'comfy')) ||
+      pathExists(path.join(root, 'custom_nodes')))
+  ) {
+    return {
+      kind: 'git',
+      outputDir: existing(path.join(root, 'output')),
+      inputDir: existing(path.join(root, 'input')),
+    };
+  }
+  if (pathExists(path.join(root, 'output'))) {
+    return {
+      kind: 'base',
+      outputDir: path.join(root, 'output'),
+      inputDir: existing(path.join(root, 'input')),
+    };
+  }
+  return null;
+}
 
-export async function probeRunningComfyServer(
-  ports: readonly number[] = DEFAULT_COMFY_PORTS,
+export interface InspectComfyFolderDependencies {
+  libraryDir: string;
+  registeredPaths?: ReadonlySet<string>;
+  pathExists?: (candidatePath: string) => boolean;
+  isFile?: (candidatePath: string) => boolean;
+}
+
+/**
+ * Checks a folder the user typed: it must be absolute, outside the Studio Library, exist, and
+ * look like ComfyUI. Its output folder still goes through Output Source registration to import.
+ */
+export function inspectComfyFolder(
+  folder: string,
+  {
+    libraryDir,
+    registeredPaths = new Set<string>(),
+    pathExists: rawPathExists = defaultPathExists,
+    isFile: rawIsFile = defaultIsFile,
+  }: InspectComfyFolderDependencies,
+):
+  | { ok: true; candidate: ComfyInstallCandidate }
+  | { ok: false; problem: ComfyManualFolderProblem } {
+  const pathExists = safely(rawPathExists, false);
+  const isFile = safely(rawIsFile, false);
+  const trimmed = folder.trim();
+  if (!isAbsolutePlatformPath(trimmed)) return { ok: false, problem: 'folder_must_be_absolute' };
+  const root = path.resolve(trimmed);
+  if (isPathInside(path.resolve(libraryDir), root, { allowRoot: true, eitherView: true })) {
+    return { ok: false, problem: 'folder_inside_studio_library' };
+  }
+  if (!pathExists(root)) return { ok: false, problem: 'folder_not_found' };
+  const layout = readComfyLayout(root, pathExists, isFile);
+  if (!layout) return { ok: false, problem: 'folder_not_comfy' };
+  return {
+    ok: true,
+    candidate: toCandidate(
+      {
+        id: `manual:${root}`,
+        flavor: 'manual',
+        label: `ComfyUI (${path.basename(root) || root})`,
+        version: null,
+        root,
+        outputDir: layout.outputDir,
+        inputDir: layout.inputDir,
+        foundIn: root,
+      },
+      libraryDir,
+      registeredPaths,
+      pathExists,
+    ),
+  };
+}
+
+/**
+ * Accepts `http(s)://host:port[/prefix]` or a bare `host:port`; no credentials, query or
+ * fragment, as the Comfy runtime requires.
+ */
+export function normalizeComfyServerUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  let url: URL;
+  try {
+    url = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(trimmed) ? trimmed : `http://${trimmed}`);
+  } catch {
+    return null;
+  }
+  if (
+    !['http:', 'https:'].includes(url.protocol) ||
+    !url.hostname ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash
+  ) {
+    return null;
+  }
+  return url.toString().replace(/\/+$/, '');
+}
+
+/** Loopback URLs to probe: each install's own ports first (Desktop before 8188), then the defaults. */
+export function comfyProbeUrls(installs: readonly ComfyInstallCandidate[]) {
+  return uniquePorts([
+    ...installs.flatMap((install) => install.portHints ?? []),
+    ...FALLBACK_PORTS,
+  ]).map((port) => `http://127.0.0.1:${port}`);
+}
+
+/** Read-only `GET /system_stats` on each URL in order; the first ComfyUI that answers wins. */
+export async function probeComfyServer(
+  urls: readonly string[],
   timeoutMs = 250,
-): Promise<{ url: string; version?: string | null } | null> {
-  for (const port of ports) {
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ url: string; version: string | null } | null> {
+  for (const url of urls) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const response = await fetch(`http://127.0.0.1:${port}/system_stats`, {
-        signal: controller.signal,
-      });
+      const response = await fetchImpl(`${url}/system_stats`, { signal: controller.signal });
       if (!response.ok) continue;
-      const body = (await response.json().catch(() => null)) as Record<string, unknown> | null;
-      const system =
-        body && typeof body.system === 'object' && body.system !== null
-          ? (body.system as Record<string, unknown>)
-          : null;
+      const body = asRecord(await response.json().catch(() => null));
+      const system = asRecord(body?.system);
       if (system && ('comfyui_version' in system || 'os' in system)) {
-        return {
-          url: `http://127.0.0.1:${port}`,
-          version: typeof system.comfyui_version === 'string' ? system.comfyui_version : null,
-        };
+        return { url, version: cleanText(system.comfyui_version) };
       }
     } catch {
-      // No ComfyUI instance listening on this loopback port.
+      // Nothing answering as ComfyUI at this URL.
     } finally {
       clearTimeout(timer);
     }

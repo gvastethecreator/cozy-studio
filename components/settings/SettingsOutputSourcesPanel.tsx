@@ -8,9 +8,12 @@ import {
   IconPlugConnected as ConnectIcon,
   IconUpload as Upload,
 } from '@tabler/icons-react';
-import { useState } from 'react';
+import { Input } from '@/components/ui/input';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type {
+  ComfyConnectionReport,
   ComfyInstallCandidate,
+  ComfyManualSettingsProblem,
   ExternalOutputSourceCandidate,
   ExternalOutputSourceFile,
   ExternalOutputSourcesResponse,
@@ -20,6 +23,8 @@ import { formatBytes, useT } from '../../lib/i18n';
 import { useWorkspaceState } from '../../contexts/GlobalContext';
 import Tooltip from '../StudioTooltip';
 import { openStudioSettings } from '../../lib/studioSettingsDomains';
+import { updateComfyManualSettings } from '../../services/studio-api/outputSources';
+import { StudioApiError } from '../../services/studio-api/http';
 
 interface SettingsOutputSourcesPanelProps {
   outputSources: ExternalOutputSourcesResponse | null;
@@ -42,11 +47,26 @@ interface SettingsOutputSourcesPanelProps {
   onRegisterOutputSource: (input: RegisterExternalOutputSourceInput) => void | Promise<void>;
 }
 
-const COMFY_FLAVOR_LABELS: Partial<Record<ComfyInstallCandidate['flavor'], string>> = {
-  desktop: 'Comfy Desktop',
-  portable: 'Portable',
-  git: 'Git',
-};
+const COMFY_FLAVOR_KEYS = {
+  desktop: 'settings.comfy.flavor.desktop',
+  'desktop-legacy': 'settings.comfy.flavor.desktop-legacy',
+  portable: 'settings.comfy.flavor.portable',
+  git: 'settings.comfy.flavor.git',
+  manual: 'settings.comfy.flavor.manual',
+  running: 'settings.comfy.flavor.running',
+} as const satisfies Record<ComfyInstallCandidate['flavor'], string>;
+
+const COMFY_PROBLEM_KEYS = {
+  folder_must_be_absolute: 'settings.comfy.problem.folder_must_be_absolute',
+  folder_not_found: 'settings.comfy.problem.folder_not_found',
+  folder_inside_studio_library: 'settings.comfy.problem.folder_inside_studio_library',
+  folder_not_comfy: 'settings.comfy.problem.folder_not_comfy',
+  url_invalid: 'settings.comfy.problem.url_invalid',
+} as const satisfies Record<ComfyManualSettingsProblem, string>;
+
+function isComfyProblem(code: unknown): code is ComfyManualSettingsProblem {
+  return typeof code === 'string' && code in COMFY_PROBLEM_KEYS;
+}
 
 export function SettingsOutputSourcesPanel({
   outputSources,
@@ -139,6 +159,7 @@ export function SettingsOutputSourcesPanel({
     <div className="settings-sources">
       <ComfyInstallsCard
         comfyInstalls={comfyInstalls}
+        report={outputSources?.comfy ?? null}
         activeWorkspaceId={activeWorkspaceId}
         isLoadingOutputSources={isLoadingOutputSources}
         isRegisteringOutputSource={isRegisteringOutputSource}
@@ -241,6 +262,7 @@ export function SettingsOutputSourcesPanel({
 
 function ComfyInstallsCard({
   comfyInstalls,
+  report,
   activeWorkspaceId,
   isLoadingOutputSources,
   isRegisteringOutputSource,
@@ -252,6 +274,7 @@ function ComfyInstallsCard({
   onLoadOutputSourceFiles,
 }: {
   comfyInstalls: ComfyInstallCandidate[];
+  report: ComfyConnectionReport | null;
   activeWorkspaceId: string;
   isLoadingOutputSources: boolean;
   isRegisteringOutputSource: boolean;
@@ -265,154 +288,378 @@ function ComfyInstallsCard({
   ) => void | Promise<void>;
   onLoadOutputSourceFiles: (sourceId: string) => void | Promise<void>;
 }) {
+  const { t } = useT();
+  const server = report?.server ?? null;
+  const detectAgain = () => void onRefreshOutputSources?.({ probe: true });
+
+  // Ask the server once per open: a plain load only reads files, the probe asks ComfyUI itself.
+  const probedRef = useRef(false);
+  useEffect(() => {
+    if (probedRef.current || server?.state !== 'not_checked' || !onRefreshOutputSources) return;
+    probedRef.current = true;
+    void onRefreshOutputSources({ probe: true });
+  }, [server?.state, onRefreshOutputSources]);
+
+  const first = comfyInstalls[0] ?? null;
+  const urlNoAnswer = server?.state === 'not_found' && server.source === 'manual';
+  const status = !report
+    ? { tone: 'muted', text: t('settings.comfy.status.checking') }
+    : server?.state === 'running' && server.url
+      ? {
+          tone: 'success',
+          text: server.version
+            ? t('settings.comfy.status.runningVersion', {
+                version: `v${server.version.replace(/^v/i, '')}`,
+                url: server.url,
+              })
+            : t('settings.comfy.status.running', { url: server.url }),
+        }
+      : urlNoAnswer && server?.url
+        ? { tone: 'warning', text: t('settings.comfy.status.urlNoAnswer', { url: server.url }) }
+        : first
+          ? {
+              tone: 'muted',
+              text:
+                server?.state === 'not_found'
+                  ? t('settings.comfy.status.foundNotRunning', { name: first.label })
+                  : t('settings.comfy.status.found', { name: first.label }),
+            }
+          : { tone: 'warning', text: t('settings.comfy.status.notFound') };
+  const needsFix = Boolean(report) && (!first || urlNoAnswer || Boolean(report?.folderProblem));
+
   return (
     <div
-      className="studio-list-row mb-(--space-4) min-w-0 p-(--space-3)"
+      className="studio-list-row mb-(--space-4) grid min-w-0 gap-(--space-3) p-(--space-3)"
       data-testid="comfyui-settings-card"
     >
       <div className="flex flex-wrap items-center justify-between gap-(--space-2)">
-        <div className="flex items-center gap-(--space-2)">
+        <div className="flex min-w-0 items-center gap-(--space-2)">
+          <span
+            aria-hidden="true"
+            className={`size-2 shrink-0 rounded-full ${
+              status.tone === 'success'
+                ? 'bg-[color:var(--wb-success)]'
+                : status.tone === 'warning'
+                  ? 'bg-[color:var(--wb-warning)]'
+                  : 'bg-[color:var(--wb-dim)]'
+            }`}
+          />
           <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-ink)]">
             ComfyUI
           </span>
-          <span className="rounded-[var(--wb-radius)] bg-[color:var(--wb-well)] px-(--space-2) py-0.5 text-[11px] text-[color:var(--wb-muted)]">
-            {comfyInstalls.length > 0 ? `${comfyInstalls.length} detected` : 'Not detected'}
-          </span>
         </div>
         {onRefreshOutputSources ? (
-          <Tooltip
-            content="Rescan Comfy Desktop, Portable, Git, and running servers"
-            position="top"
-          >
+          <Tooltip content={t('settings.comfy.detectAgainHint')} position="top">
             <Button
               variant="secondary"
               size="sm"
               type="button"
               disabled={isLoadingOutputSources}
-              onClick={() => void onRefreshOutputSources({ probe: true })}
-              className="h-8 gap-1.5 px-(--space-3) text-xs"
+              onClick={detectAgain}
             >
               <RefreshCw
-                width={13}
-                height={13}
+                width={14}
+                height={14}
                 className={isLoadingOutputSources ? 'animate-spin' : undefined}
               />
-              Rescan
+              {t('settings.comfy.detectAgain')}
             </Button>
           </Tooltip>
         ) : null}
       </div>
+
+      <p
+        role="status"
+        className={`text-[length:var(--wbp-label)] [overflow-wrap:anywhere] ${
+          status.tone === 'warning'
+            ? 'text-[color:var(--wb-warning)]'
+            : 'text-[color:var(--wb-muted)]'
+        }`}
+      >
+        {status.text}
+        {report?.folderProblem ? (
+          <span className="block text-[color:var(--wb-warning)]">
+            {t('settings.comfy.folderUnused', {
+              reason: t(COMFY_PROBLEM_KEYS[report.folderProblem]),
+            })}
+          </span>
+        ) : null}
+      </p>
+
       {comfyInstalls.length > 0 ? (
-        <div className="mt-(--space-3) space-y-(--space-2)">
-          {comfyInstalls.map((install) => {
-            const isConnected = install.status === 'registered';
-            const isImporting = Boolean(
-              install.outputSourceId && importingOutputSources[install.outputSourceId],
-            );
-            const isScanning = Boolean(
-              install.outputSourceId && loadingOutputSourceFiles[install.outputSourceId],
-            );
-            return (
-              <div
-                key={install.id}
-                className="flex flex-wrap items-center justify-between gap-(--space-3) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-(--space-3) py-(--space-2)"
+        <div className="space-y-(--space-2)">
+          {comfyInstalls.map((install) => (
+            <ComfyInstallRow
+              key={install.id}
+              install={install}
+              activeWorkspaceId={activeWorkspaceId}
+              isRegisteringOutputSource={isRegisteringOutputSource}
+              isImporting={Boolean(
+                install.outputSourceId && importingOutputSources[install.outputSourceId],
+              )}
+              isScanning={Boolean(
+                install.outputSourceId && loadingOutputSourceFiles[install.outputSourceId],
+              )}
+              onConnectComfy={onConnectComfy}
+              onImportAllNewOutputSourceFiles={onImportAllNewOutputSourceFiles}
+              onLoadOutputSourceFiles={onLoadOutputSourceFiles}
+            />
+          ))}
+        </div>
+      ) : null}
+
+      <ComfyManualSettingsForm
+        // The fields start from the saved values once the first report arrives.
+        key={report ? 'loaded' : 'loading'}
+        manual={report?.manual ?? null}
+        defaultOpen={needsFix}
+        onSaved={detectAgain}
+      />
+
+      {report && (comfyInstalls.length > 0 || server?.checkedUrls.length) ? (
+        <details className="settings-disclosure text-[length:var(--type-sm)] text-[color:var(--wb-muted)]">
+          <summary>{t('settings.comfy.details')}</summary>
+          {comfyInstalls.map((install) =>
+            install.foundIn ? (
+              <p key={install.id} className="mt-1 [overflow-wrap:anywhere]">
+                {t('settings.comfy.foundIn', { name: install.label, path: install.foundIn })}
+              </p>
+            ) : null,
+          )}
+          <p className="mt-1 [overflow-wrap:anywhere]">
+            {server?.checkedUrls.length
+              ? t('settings.comfy.checkedUrls', { urls: server.checkedUrls.join(', ') })
+              : t('settings.comfy.notChecked')}
+          </p>
+        </details>
+      ) : null}
+    </div>
+  );
+}
+
+function ComfyInstallRow({
+  install,
+  activeWorkspaceId,
+  isRegisteringOutputSource,
+  isImporting,
+  isScanning,
+  onConnectComfy,
+  onImportAllNewOutputSourceFiles,
+  onLoadOutputSourceFiles,
+}: {
+  install: ComfyInstallCandidate;
+  activeWorkspaceId: string;
+  isRegisteringOutputSource: boolean;
+  isImporting: boolean;
+  isScanning: boolean;
+  onConnectComfy: (install: ComfyInstallCandidate) => void;
+  onImportAllNewOutputSourceFiles?: (
+    sourceId: string,
+    workspaceId?: string | null,
+  ) => void | Promise<void>;
+  onLoadOutputSourceFiles: (sourceId: string) => void | Promise<void>;
+}) {
+  const { t } = useT();
+  const isConnected = install.status === 'registered';
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-(--space-3) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-(--space-3) py-(--space-2)">
+      <div className="min-w-0 flex-1 basis-64">
+        <div className="flex flex-wrap items-center gap-(--space-2) text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-ink)]">
+          <span className="[overflow-wrap:anywhere]">{install.label}</span>
+          <span className="rounded px-1.5 py-0.5 text-[length:var(--type-xs)] font-medium bg-[color:var(--wb-panel)] text-[color:var(--wb-muted)]">
+            {t(COMFY_FLAVOR_KEYS[install.flavor])}
+          </span>
+          {install.runningUrl ? (
+            <span className="rounded px-1.5 py-0.5 text-[length:var(--type-xs)] font-medium text-[color:var(--wb-success)]">
+              {t('settings.comfy.running')}
+            </span>
+          ) : null}
+        </div>
+        <div className="mt-0.5 font-mono text-[length:var(--type-xs)] text-[color:var(--wb-muted)] [overflow-wrap:anywhere]">
+          {install.outputDir
+            ? t('settings.comfy.output', { path: install.outputDir })
+            : t('settings.comfy.noOutput')}
+        </div>
+        {install.inputDir ? (
+          <div className="font-mono text-[length:var(--type-xs)] text-[color:var(--wb-dim)] [overflow-wrap:anywhere]">
+            {t('settings.comfy.input', { path: install.inputDir })}
+          </div>
+        ) : null}
+      </div>
+      {install.outputDir ? (
+        <div className="flex flex-wrap items-center gap-(--space-2)">
+          {!isConnected ? (
+            <Tooltip content={t('settings.comfy.connectHint')} position="top">
+              <Button
+                variant="default"
+                size="sm"
+                type="button"
+                disabled={isRegisteringOutputSource || install.status !== 'detected'}
+                onClick={() => onConnectComfy(install)}
               >
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-(--space-2) text-xs font-semibold text-[color:var(--wb-ink)]">
-                    <span>{install.label}</span>
-                    <span className="rounded px-1.5 py-0.5 text-[10px] font-medium bg-[color:var(--wb-panel)] text-[color:var(--wb-muted)]">
-                      {COMFY_FLAVOR_LABELS[install.flavor] ?? install.flavor}
-                    </span>
-                    {install.runningUrl ? (
-                      <span className="rounded px-1.5 py-0.5 text-[10px] font-medium text-[color:var(--wb-success)]">
-                        Running · {install.runningUrl}
-                      </span>
-                    ) : null}
-                  </div>
-                  {install.outputDir ? (
-                    <div className="mt-0.5 break-all font-mono text-[11px] text-[color:var(--wb-muted)]">
-                      Output: {install.outputDir}
-                    </div>
-                  ) : null}
-                  {install.inputDir ? (
-                    <div className="break-all font-mono text-[11px] text-[color:var(--wb-dim)]">
-                      Input: {install.inputDir}
-                    </div>
-                  ) : null}
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {!isConnected ? (
-                    <Tooltip
-                      content="Connect ComfyUI output folder as an import source"
-                      position="top"
-                    >
-                      <Button
-                        variant="default"
-                        size="sm"
-                        type="button"
-                        disabled={
-                          isRegisteringOutputSource ||
-                          !install.outputDir ||
-                          install.status !== 'detected'
-                        }
-                        onClick={() => onConnectComfy(install)}
-                        className="h-8 gap-1.5 px-(--space-3) text-xs"
-                      >
-                        <ConnectIcon width={13} height={13} />
-                        Connect
-                      </Button>
-                    </Tooltip>
-                  ) : (
-                    <>
-                      {onImportAllNewOutputSourceFiles ? (
-                        <Tooltip
-                          content="Import all new ComfyUI outputs without duplicates"
-                          position="top"
-                        >
-                          <Button
-                            variant="default"
-                            size="sm"
-                            type="button"
-                            disabled={isImporting || isScanning || !install.outputSourceId}
-                            onClick={() =>
-                              void onImportAllNewOutputSourceFiles(
-                                install.outputSourceId,
-                                activeWorkspaceId,
-                              )
-                            }
-                            className="h-8 gap-1.5 px-(--space-3) text-xs"
-                          >
-                            {isImporting ? (
-                              <LoaderCircle size={13} className="animate-spin" />
-                            ) : (
-                              <Upload width={13} height={13} />
-                            )}
-                            Import new
-                          </Button>
-                        </Tooltip>
-                      ) : null}
-                      <Tooltip content="Scan files in this ComfyUI output folder" position="top">
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          type="button"
-                          disabled={isScanning || isImporting || !install.outputSourceId}
-                          onClick={() => void onLoadOutputSourceFiles(install.outputSourceId)}
-                          className="h-8 gap-1.5 px-(--space-3) text-xs"
-                        >
-                          <FileImage width={13} height={13} />
-                          Scan
-                        </Button>
-                      </Tooltip>
-                    </>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+                <ConnectIcon width={14} height={14} />
+                {t('settings.comfy.connect')}
+              </Button>
+            </Tooltip>
+          ) : (
+            <>
+              {onImportAllNewOutputSourceFiles ? (
+                <Tooltip content={t('settings.comfy.importNewHint')} position="top">
+                  <Button
+                    variant="default"
+                    size="sm"
+                    type="button"
+                    disabled={isImporting || isScanning || !install.outputSourceId}
+                    onClick={() =>
+                      void onImportAllNewOutputSourceFiles(
+                        install.outputSourceId,
+                        activeWorkspaceId,
+                      )
+                    }
+                  >
+                    {isImporting ? (
+                      <LoaderCircle size={14} className="animate-spin" />
+                    ) : (
+                      <Upload width={14} height={14} />
+                    )}
+                    {t('settings.comfy.importNew')}
+                  </Button>
+                </Tooltip>
+              ) : null}
+              <Tooltip content={t('settings.comfy.scanHint')} position="top">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  type="button"
+                  disabled={isScanning || isImporting || !install.outputSourceId}
+                  onClick={() => void onLoadOutputSourceFiles(install.outputSourceId)}
+                >
+                  <FileImage width={14} height={14} />
+                  {t('settings.comfy.scan')}
+                </Button>
+              </Tooltip>
+            </>
+          )}
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** The folder and URL the user sets by hand. Saved values win over detection. */
+function ComfyManualSettingsForm({
+  manual,
+  defaultOpen,
+  onSaved,
+}: {
+  manual: ComfyConnectionReport['manual'] | null;
+  defaultOpen: boolean;
+  onSaved: () => void;
+}) {
+  const { t } = useT();
+  const [folder, setFolder] = useState(manual?.folder ?? '');
+  const [serverUrl, setServerUrl] = useState(manual?.serverUrl ?? '');
+  const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const hasSaved = Boolean(manual?.folder || manual?.serverUrl);
+
+  const save = async (next: { folder: string | null; serverUrl: string | null }) => {
+    setSaving(true);
+    setProblem(null);
+    setNotice(null);
+    try {
+      const saved = await updateComfyManualSettings(next);
+      setFolder(saved.folder ?? '');
+      setServerUrl(saved.serverUrl ?? '');
+      setNotice(
+        next.folder || next.serverUrl
+          ? t('settings.comfy.manual.saved')
+          : t('settings.comfy.manual.cleared'),
+      );
+      onSaved();
+    } catch (cause) {
+      const code = cause instanceof StudioApiError ? cause.code : null;
+      setProblem(
+        isComfyProblem(code) ? t(COMFY_PROBLEM_KEYS[code]) : t('settings.comfy.manual.saveFailed'),
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void save({ folder: folder.trim() || null, serverUrl: serverUrl.trim() || null });
+  };
+
+  return (
+    <details className="settings-disclosure" open={defaultOpen || undefined}>
+      <summary>{t('settings.comfy.manual.title')}</summary>
+      <form className="grid gap-(--space-3) pt-(--space-2)" onSubmit={submit}>
+        <label className="grid min-w-0 gap-1">
+          <span className="flex items-center gap-1 text-[length:var(--wbp-label)] font-medium text-[color:var(--wb-ink)]">
+            {t('settings.comfy.manual.folder')}
+          </span>
+          <Input
+            size="sm"
+            value={folder}
+            spellCheck={false}
+            autoComplete="off"
+            placeholder="C:\ComfyUI"
+            className="font-mono"
+            onChange={(event) => setFolder(event.target.value)}
+          />
+          <span className="text-[length:var(--type-xs)] text-[color:var(--wb-muted)]">
+            {t('settings.comfy.manual.folderHint')}
+          </span>
+        </label>
+        <label className="grid min-w-0 gap-1">
+          <span className="text-[length:var(--wbp-label)] font-medium text-[color:var(--wb-ink)]">
+            {t('settings.comfy.manual.url')}
+          </span>
+          <Input
+            size="sm"
+            value={serverUrl}
+            spellCheck={false}
+            autoComplete="off"
+            inputMode="url"
+            placeholder="http://127.0.0.1:8188"
+            className="font-mono"
+            onChange={(event) => setServerUrl(event.target.value)}
+          />
+          <span className="text-[length:var(--type-xs)] text-[color:var(--wb-muted)]">
+            {t('settings.comfy.manual.urlHint')}
+          </span>
+        </label>
+        {problem ? (
+          <p role="alert" className="text-[length:var(--wbp-label)] text-[color:var(--wb-warning)]">
+            {problem}
+          </p>
+        ) : notice ? (
+          <p role="status" className="text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]">
+            {notice}
+          </p>
+        ) : null}
+        <div className="flex flex-wrap items-center gap-(--space-2)">
+          <Button variant="default" size="sm" type="submit" disabled={saving}>
+            {saving ? <LoaderCircle size={14} className="animate-spin" /> : null}
+            {t('settings.comfy.manual.save')}
+          </Button>
+          {hasSaved ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              type="button"
+              disabled={saving}
+              onClick={() => void save({ folder: null, serverUrl: null })}
+            >
+              {t('settings.comfy.manual.clear')}
+            </Button>
+          ) : null}
+        </div>
+      </form>
+    </details>
   );
 }
 

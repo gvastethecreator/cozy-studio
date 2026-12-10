@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { deflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { detectComfyInstalls } from './comfyInstallDetection';
+import { comfyProbeUrls, detectComfyInstalls } from './comfyInstallDetection';
 import { extractComfyPngMetadata } from './comfyPngMetadata';
 
 function buildPngWithChunk(type: string, data: Buffer) {
@@ -40,6 +40,8 @@ describe('comfyInstallDetection & PNG metadata', () => {
       path.resolve('C:\\Tools\\ComfyUI_windows_portable\\ComfyUI\\output'),
       path.resolve('C:\\Code\\ComfyUI\\custom_nodes'),
       path.resolve('C:\\Code\\ComfyUI\\output'),
+      path.resolve('D:\\ComfyUI-Legacy'),
+      path.resolve('D:\\ComfyUI-Legacy\\output'),
     ]);
     const files: Record<string, string> = {
       [path.join(appData, 'Comfy Desktop', 'settings.json')]: JSON.stringify({
@@ -54,10 +56,20 @@ describe('comfyInstallDetection & PNG metadata', () => {
           installPath: 'G:\\Comfy-Desktop\\Installs\\desktop-1',
           sourceId: 'standalone',
           variant: 'nvidia',
-          version: '0.47.0',
+          version: 'v0.28.0',
+          comfyVersion: { baseTag: 'v0.47.4' },
+          launchArgs: '--enable-manager --port 8195',
         },
         { id: 'cloud-only', sourceId: 'cloud', installPath: '' },
       ]),
+      [path.join(appData, 'Comfy Desktop', 'port-locks', 'port-8190.json')]: JSON.stringify({
+        pid: 1,
+        installationName: 'ComfyUI',
+      }),
+      // The older Electron ComfyUI Desktop keeps its data folder in config.json `basePath`.
+      [path.join(appData, 'ComfyUI', 'config.json')]: JSON.stringify({
+        basePath: 'D:\\ComfyUI-Legacy',
+      }),
       [path.resolve('C:\\Tools\\ComfyUI_windows_portable\\ComfyUI\\main.py')]: '# portable',
       [path.resolve('C:\\Code\\ComfyUI\\main.py')]: '# git',
       [path.resolve('C:\\Code\\ComfyUI\\comfy\\cli_args.py')]: '# args',
@@ -72,16 +84,40 @@ describe('comfyInstallDetection & PNG metadata', () => {
       pathExists: (candidate) => dirs.has(path.resolve(candidate)),
       isFile: (candidate) => Boolean(files[path.resolve(candidate)]),
       readTextFile: (candidate) => files[path.resolve(candidate)] ?? '',
-      readDir: () => [],
+      readDir: (dir) =>
+        path.resolve(dir) === path.resolve(path.join(appData, 'Comfy Desktop', 'port-locks'))
+          ? [{ name: 'port-8190.json', isDirectory: () => false }]
+          : [],
+      platform: 'win32',
     });
 
-    expect(found.map((item) => item.flavor)).toEqual(['desktop', 'portable', 'git']);
+    expect(found.map((item) => item.flavor)).toEqual([
+      'desktop',
+      'desktop-legacy',
+      'portable',
+      'git',
+    ]);
     expect(found[0]).toMatchObject({
+      label: 'ComfyUI (nvidia · v0.47.4)',
+      version: '0.47.4',
       outputDir: path.resolve('G:\\Comfy-Desktop\\ComfyUI-Shared\\output'),
       inputDir: path.resolve('G:\\Comfy-Desktop\\ComfyUI-Shared\\input'),
       outputIsShared: true,
+      portHints: [8190, 8195, 8188],
       status: 'detected',
     });
+    expect(found[1]).toMatchObject({
+      outputDir: path.resolve('D:\\ComfyUI-Legacy\\output'),
+      portHints: [8000],
+    });
+    // Desktop's own ports are tried before the 8188 default.
+    expect(comfyProbeUrls(found).slice(0, 5)).toEqual([
+      'http://127.0.0.1:8190',
+      'http://127.0.0.1:8195',
+      'http://127.0.0.1:8188',
+      'http://127.0.0.1:8000',
+      'http://127.0.0.1:8189',
+    ]);
   });
 
   it('extracts positive prompt, negative prompt, seed, and checkpoint from Comfy PNG chunks', () => {

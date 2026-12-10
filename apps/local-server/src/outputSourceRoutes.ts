@@ -9,7 +9,7 @@ import {
   readExternalOutputSourceRegistry,
   registerExternalOutputSource,
 } from './outputSources';
-import { detectComfyInstalls, probeRunningComfyServer } from './comfyInstallDetection';
+import { readComfyConnection, updateComfyManualSettings } from './comfyConnection';
 import type { StudioSettingsStorage } from './studioSettingsStore';
 import type { registerCatalogImage } from './catalog';
 import type { publishEvent } from './events';
@@ -31,6 +31,11 @@ const RegisterOutputSourceBoundarySchema = Schema.Struct({
   label: Schema.optional(Schema.String),
   path: Schema.String,
   providerId: Schema.optional(Schema.NullOr(Schema.String)),
+});
+
+const UpdateComfyManualSettingsBoundarySchema = Schema.Struct({
+  folder: Schema.optional(Schema.NullOr(Schema.String)),
+  serverUrl: Schema.optional(Schema.NullOr(Schema.String)),
 });
 
 const ImportOutputSourceBoundarySchema = Schema.Struct({
@@ -117,32 +122,12 @@ export function createOutputSourceRoutes({
         return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
       }),
     );
-    const comfyInstalls = detectComfyInstalls({ libraryDir, registeredPaths });
-    if (new URL(c.req.url).searchParams.get('probe') === '1') {
-      const running = await probeRunningComfyServer();
-      if (running) {
-        if (comfyInstalls.length > 0) {
-          comfyInstalls[0] = {
-            ...comfyInstalls[0],
-            runningUrl: running.url,
-            version: comfyInstalls[0].version ?? running.version ?? null,
-          };
-        } else {
-          comfyInstalls.push({
-            id: `running:${running.url}`,
-            flavor: 'running',
-            label: running.version ? `ComfyUI v${running.version}` : 'Running ComfyUI',
-            version: running.version ?? null,
-            root: running.url,
-            outputDir: null,
-            inputDir: null,
-            runningUrl: running.url,
-            outputSourceId: '',
-            status: 'missing',
-          });
-        }
-      }
-    }
+    const { comfyInstalls, comfy } = await readComfyConnection({
+      storage: settingsStorage,
+      libraryDir,
+      registeredPaths,
+      probe: new URL(c.req.url).searchParams.get('probe') === '1',
+    });
     return c.json({
       registry,
       candidates: detectExternalOutputSourceCandidates({
@@ -150,7 +135,30 @@ export function createOutputSourceRoutes({
         settings,
       }),
       comfyInstalls,
+      comfy,
     });
+  });
+
+  routes.put('/comfy', async (c) => {
+    const rawBody = await c.req.json().catch(() => null);
+    const decoded = Schema.decodeUnknownExit(UpdateComfyManualSettingsBoundarySchema)(rawBody);
+    if (Exit.isFailure(decoded)) {
+      return c.json(
+        {
+          error: 'Invalid request body',
+          code: 'invalid_request_body',
+          reason: 'ComfyUI settings payload is invalid.',
+        },
+        400,
+      );
+    }
+    const result = updateComfyManualSettings({
+      storage: settingsStorage,
+      libraryDir: readDefaultLibrary().path,
+      input: decoded.value,
+    });
+    if (!result.ok) return c.json({ error: result.problem, code: result.problem }, 400);
+    return c.json(result.manual);
   });
 
   routes.post('/', async (c) => {

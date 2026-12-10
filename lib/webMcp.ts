@@ -1,0 +1,290 @@
+// WebMCP page tools (https://webmachinelearning.github.io/webmcp/): browser agents in the user's
+// open Studio page get the same Studio tools as the stdio bridge, through the same gateway, plus a
+// few page tools that change only what the user sees. Loaded on demand where the browser has
+// document.modelContext; see hooks/useStudioWebMcp.ts.
+import { z } from 'zod';
+
+import {
+  canCallStudioMcpTool,
+  studioMcpTools,
+  type StudioMcpToolName,
+} from '../packages/shared/src/studioMcp';
+import type { StudioMcpAccess } from '../packages/shared/src/studioSettings';
+import { callStudioMcpTool } from '../services/studio-api/mcp';
+import { SETTINGS_SECTIONS, type SettingsSectionId } from './settingsSchema';
+
+export interface ModelContextTool {
+  name: string;
+  description: string;
+  inputSchema: object;
+  execute: (input: Record<string, unknown> | undefined, client?: unknown) => Promise<unknown>;
+  annotations?: {
+    readOnlyHint?: boolean;
+    untrustedContentHint?: boolean;
+    consequentialHint?: boolean;
+  };
+}
+
+export interface ModelContextLike {
+  registerTool: (tool: ModelContextTool, options?: { signal?: AbortSignal }) => unknown;
+}
+
+export type StudioPageView = 'create' | 'library' | 'trash' | 'styles' | 'jobs' | 'settings';
+
+export interface StudioPageConfirmation {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  details: string[];
+  note?: string;
+}
+
+/** What the open page can show and do. The shell supplies the current values on every call. */
+export interface StudioWebMcpPage {
+  readState: () => Record<string, unknown>;
+  navigate: (view: StudioPageView, settingsSection?: string) => void;
+  /** Returns an error message, or null when the Library now shows the request. */
+  showLibrary: (input: {
+    workspaceId?: string;
+    q?: string;
+    collectionId?: string | null;
+    origin?: 'outputs' | 'input' | 'all';
+    favorites?: boolean;
+    unorganized?: boolean;
+  }) => string | null;
+  selectImages: (mode: 'replace' | 'add' | 'clear', imageIds: string[]) => void;
+  /** False when the image is not loaded in the visible Library. */
+  openImage: (imageId: string) => boolean;
+  confirm: (request: StudioPageConfirmation) => Promise<boolean>;
+}
+
+const PAGE_NOTE = " This runs in the user's open Studio page.";
+
+/** Studio tools mirrored in the page. untrusted: results carry prompts or other user text. */
+const MIRRORED_TOOLS: { name: StudioMcpToolName; untrusted?: boolean }[] = [
+  { name: 'studio_status' },
+  { name: 'studio_workspaces' },
+  { name: 'studio_catalog', untrusted: true },
+  { name: 'studio_jobs', untrusted: true },
+  { name: 'studio_job', untrusted: true },
+  { name: 'studio_plan_generation', untrusted: true },
+  { name: 'studio_generate' },
+];
+
+const imageId = z.string().trim().min(1).max(200);
+
+/** Page tools change only what the user sees, so they need Read only access. A run that returns
+ * undefined answers with the page state once the change shows (see settled). */
+export const PAGE_TOOLS = [
+  {
+    name: 'page_state',
+    description:
+      'Read what the user sees in Studio: the view, the active workspace, Library filters, selected image ids (up to 100) with the count, the image open in the viewer, the active workflow and whether Settings is open.',
+    schema: z.strictObject({}),
+    run: (page: StudioWebMcpPage) => page.readState(),
+  },
+  {
+    name: 'page_navigate',
+    description:
+      'Open a view in Studio: create, library, trash, styles, jobs, or settings with an optional settingsSection. Changes what the user sees, not data.',
+    schema: z.strictObject({
+      view: z.enum(['create', 'library', 'trash', 'styles', 'jobs', 'settings']),
+      settingsSection: z
+        .enum(SETTINGS_SECTIONS.map(({ id }) => id) as [SettingsSectionId, ...SettingsSectionId[]])
+        .optional(),
+    }),
+    run: (page: StudioWebMcpPage, input: { view: StudioPageView; settingsSection?: string }) => {
+      page.navigate(input.view, input.settingsSection);
+    },
+    settled: (state: Record<string, unknown>, input: { view: StudioPageView }) =>
+      input.view === 'settings' ? state.settingsOpen === true : state.view === input.view,
+  },
+  {
+    name: 'page_show_library',
+    description:
+      'Show a workspace in the Library with a search (text or #tag), a collection id, an origin (outputs, input or all), and the favorites and unorganized filters. Fields left out keep their value. Changes what the user sees, not data.',
+    schema: z.strictObject({
+      workspaceId: z.string().trim().min(1).max(200).optional(),
+      q: z.string().max(2000).optional(),
+      collectionId: z.string().trim().min(1).max(200).nullable().optional(),
+      origin: z.enum(['outputs', 'input', 'all']).optional(),
+      favorites: z.boolean().optional(),
+      unorganized: z.boolean().optional(),
+    }),
+    run: (page: StudioWebMcpPage, input: Parameters<StudioWebMcpPage['showLibrary']>[0]) => {
+      const error = page.showLibrary(input);
+      return error ? { error } : undefined;
+    },
+  },
+  {
+    name: 'page_select_images',
+    description:
+      'Select images in the visible Library: replace the selection, add to it, or clear it (up to 100 ids). The user still chooses what to do with the selection.',
+    schema: z.strictObject({
+      mode: z.enum(['replace', 'add', 'clear']),
+      imageIds: z.array(imageId).max(100).default([]),
+    }),
+    run: (
+      page: StudioWebMcpPage,
+      input: { mode: 'replace' | 'add' | 'clear'; imageIds: string[] },
+    ) => {
+      page.selectImages(input.mode, input.imageIds);
+    },
+  },
+  {
+    name: 'page_open_image',
+    description: 'Open one image of the visible Library in the image viewer.',
+    schema: z.strictObject({ imageId }),
+    run: (page: StudioWebMcpPage, input: { imageId: string }) =>
+      page.openImage(input.imageId)
+        ? undefined
+        : { error: 'That image is not loaded in the visible Library. Show its workspace first.' },
+  },
+] as const;
+
+function afterRender() {
+  return new Promise<void>((resolve) => {
+    if (typeof requestAnimationFrame === 'function')
+      requestAnimationFrame(() => setTimeout(resolve, 0));
+    else setTimeout(resolve, 0);
+  });
+}
+
+/** The page state after the shell renders the change; up to about a second for a route change. */
+async function settledState(
+  readPage: () => StudioWebMcpPage,
+  settled?: (state: Record<string, unknown>) => boolean,
+) {
+  await afterRender();
+  let state = readPage().readState();
+  for (let frame = 0; settled && !settled(state) && frame < 60; frame += 1) {
+    await afterRender();
+    state = readPage().readState();
+  }
+  return state;
+}
+
+function invalid(error: z.ZodError) {
+  return {
+    error: 'Invalid tool arguments',
+    issues: error.issues.map(({ path, message }) => ({ path: path.join('.'), message })),
+  };
+}
+
+interface GenerationPlan {
+  ready?: boolean;
+  providerId?: string;
+  model?: string;
+  jobCount?: number;
+  workspace?: { name?: string; willCreate?: boolean };
+  creditEstimate?: { credits?: number } | null;
+  providerPrompt?: string;
+}
+
+/** studio_generate in the page: plan, ask the user in Studio, and send only after they confirm. */
+async function generateWithConfirmation(
+  input: Record<string, unknown> | undefined,
+  page: StudioWebMcpPage,
+  signal?: AbortSignal,
+) {
+  const parsed = studioMcpTools.studio_generate.schema.safeParse(input ?? {});
+  if (!parsed.success) return invalid(parsed.error);
+  const { requestId: _requestId, ...planInput } = parsed.data;
+  const plan = (await callStudioMcpTool(
+    'studio_plan_generation',
+    planInput,
+    signal,
+  )) as GenerationPlan;
+  if (plan.ready !== true) return plan;
+  const confirmed = await page.confirm({
+    title: 'Start this generation?',
+    description:
+      'A browser agent asks Studio to generate images. Nothing is sent until you confirm.',
+    confirmLabel: 'Generate',
+    details: [
+      `Provider: ${plan.providerId}, model ${plan.model}`,
+      `Images: ${plan.jobCount}`,
+      `Workspace: ${plan.workspace?.name ?? ''}${plan.workspace?.willCreate ? ' (new)' : ''}`,
+      ...(plan.creditEstimate?.credits != null
+        ? [`About ${plan.creditEstimate.credits} ChatGPT credits if the usage window is used up`]
+        : []),
+    ],
+    note: plan.providerPrompt ? `Prompt: ${plan.providerPrompt.slice(0, 280)}` : undefined,
+  });
+  if (!confirmed)
+    return { cancelled: true, reason: 'The user declined in Studio. Nothing was sent.' };
+  return callStudioMcpTool('studio_generate', parsed.data, signal);
+}
+
+/**
+ * Registers the tools that Agent access allows. Aborting signal unregisters them. The gateway still
+ * checks access on every call, so a registration that is out of date cannot do more.
+ */
+export async function registerStudioWebMcp(
+  modelContext: ModelContextLike,
+  access: StudioMcpAccess,
+  readPage: () => StudioWebMcpPage,
+  signal: AbortSignal,
+) {
+  if (access === 'off') return [];
+  const tools: ModelContextTool[] = [];
+  for (const { name, untrusted } of MIRRORED_TOOLS) {
+    if (!canCallStudioMcpTool(access, name)) continue;
+    const tool = studioMcpTools[name];
+    tools.push({
+      name,
+      description: tool.description + PAGE_NOTE,
+      inputSchema: z.toJSONSchema(tool.schema, { io: 'input' }),
+      annotations: {
+        readOnlyHint: tool.access === 'read',
+        untrustedContentHint: untrusted === true,
+        consequentialHint: tool.access === 'write',
+      },
+      execute: (input, client) => {
+        const callSignal = (client as { signal?: AbortSignal } | undefined)?.signal;
+        return name === 'studio_generate'
+          ? generateWithConfirmation(input, readPage(), callSignal)
+          : callStudioMcpTool(name, input ?? {}, callSignal);
+      },
+    });
+  }
+  for (const pageTool of PAGE_TOOLS) {
+    tools.push({
+      name: pageTool.name,
+      description: pageTool.description,
+      inputSchema: z.toJSONSchema(pageTool.schema, { io: 'input' }),
+      annotations: { readOnlyHint: true },
+      execute: async (input) => {
+        const parsed = pageTool.schema.safeParse(input ?? {});
+        if (!parsed.success) return invalid(parsed.error);
+        const result = (pageTool.run as (page: StudioWebMcpPage, input: unknown) => unknown)(
+          readPage(),
+          parsed.data,
+        );
+        if (result !== undefined) return result;
+        const settled = 'settled' in pageTool ? pageTool.settled : undefined;
+        return settledState(
+          readPage,
+          settled &&
+            ((state) =>
+              (settled as (state: Record<string, unknown>, input: unknown) => boolean)(
+                state,
+                parsed.data,
+              )),
+        );
+      },
+    });
+  }
+  const failures: unknown[] = [];
+  for (const tool of tools) {
+    try {
+      await modelContext.registerTool(tool, { signal });
+    } catch (error) {
+      failures.push(error);
+    }
+  }
+  if (failures.length > 0)
+    // eslint-disable-next-line no-console -- Developer-facing diagnostic; the page works without WebMCP.
+    console.debug('[webmcp] Some tools did not register.', failures[0]);
+  return tools.map(({ name }) => name);
+}

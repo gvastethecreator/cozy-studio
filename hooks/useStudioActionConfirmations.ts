@@ -16,6 +16,8 @@ export interface ConfirmationRequest {
 
 interface PendingConfirmation extends ConfirmationRequest {
   onConfirm: () => void | Promise<void>;
+  /** Runs when the user closes the dialog or another confirmation replaces it. */
+  onCancel?: () => void;
 }
 
 interface UseStudioActionConfirmationsProps {
@@ -42,12 +44,22 @@ export function useStudioActionConfirmations({
   const [pendingConfirmation, setPendingConfirmation] = useState<PendingConfirmation | null>(null);
 
   const closeConfirmation = useCallback(() => {
-    setPendingConfirmation(null);
+    setPendingConfirmation((current) => {
+      current?.onCancel?.();
+      return null;
+    });
   }, []);
 
   const requestConfirmation = useCallback(
-    (request: ConfirmationRequest, onConfirm: () => void | Promise<void>) => {
-      setPendingConfirmation({ ...request, onConfirm });
+    (
+      request: ConfirmationRequest,
+      onConfirm: () => void | Promise<void>,
+      onCancel?: () => void,
+    ) => {
+      setPendingConfirmation((current) => {
+        current?.onCancel?.();
+        return { ...request, onConfirm, onCancel };
+      });
     },
     [],
   );
@@ -195,6 +207,7 @@ export function useStudioActionConfirmations({
     pendingConfirmation,
     closeConfirmation,
     confirmPendingAction,
+    requestConfirmation,
     requestClearWorkspace,
     requestDeleteWorkspace,
     requestRestoreAllTrash,

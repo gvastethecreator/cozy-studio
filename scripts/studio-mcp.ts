@@ -41,6 +41,7 @@ const slowTools = new Set([
   'studio_apply_update',
   'studio_library_health',
   'studio_find_duplicates',
+  'studio_import_from_source',
 ]);
 const networkTools = new Set([
   'studio_generate',

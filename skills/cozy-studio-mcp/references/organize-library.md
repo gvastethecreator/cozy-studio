@@ -157,6 +157,20 @@ The user can also click **Undo** on the success toast or open **Recent changes**
 
 `studio_import_reference` and `studio_import_reference_file` put each image in the Default workspace (`workspaceId: "default"`) with the tag `imported reference`. These images never count as unorganized. List them with `studio_catalog`, `workspace_id: "default"` and `q` set to `#"imported reference"`. When the user wants them filed for a project, add them to a collection in Default with `studio_organize_images`. Move them to the project workspace with `studio_move_images` only when the user asks for the move. Images uploaded or pasted in Prompt Wizard get the same tag in the `Prompt Wizard` workspace.
 
+## Images from ComfyUI and other tools
+
+An External Output Source is a folder another tool writes images to, such as ComfyUI. The user registers it, or sets the ComfyUI folder and URL, in Settings > Library > Import sources (**Leave user-only actions to the user**).
+
+1. Find the source.
+   - Call `studio_output_sources`. Use an id from `sources`. A folder under `detected` or a ComfyUI install whose `status` is not `registered` needs the user to register it first.
+   - Call it again with `sourceId` to list the files. `alreadyImported` marks files the Library holds already.
+   - Done when you have the `sourceId` and the files to import.
+
+2. Import and file.
+   - With Full control, call `studio_import_from_source` with `sourceId`, the `workspaceId`, and `files` or `importAllNew: true`, plus `tags` and `collection` as for a generation (**Organize while generating**).
+   - With `importAllNew`, call again while `remainingCount` is above zero. A repeated call skips files already imported.
+   - Done when every file is in `imported` or `skipped` with a reason you reported.
+
 ## Manual path in the Studio UI
 
 Give these steps when the user wants to organize by hand, or when Agent access stays Read only.

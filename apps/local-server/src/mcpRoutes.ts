@@ -48,6 +48,10 @@ import {
   type LibraryOrganization,
 } from '../../../packages/shared/src/catalogCollections';
 import { normalizeImageHashtag, type CatalogTag } from '../../../packages/shared/src/catalogTags';
+import type {
+  ExternalOutputSourcesResponse,
+  ImportExternalOutputSourceResult,
+} from '../../../packages/shared/src/outputSources';
 import {
   roundCredits,
   type ChatgptModelCreditCost,
@@ -1082,6 +1086,88 @@ export function createMcpRoutes({
           ...studioMcpTools.studio_organize_images.schema.parse(args),
           source: 'agent',
         });
+      case 'studio_output_sources': {
+        const { sourceId, limit } = studioMcpTools.studio_output_sources.schema.parse(args);
+        if (sourceId)
+          return get(
+            `/api/output-sources/${encodeURIComponent(sourceId)}/files?limit=${limit ?? 100}`,
+          );
+        const response = await get('/api/output-sources');
+        if (!response.ok) return response;
+        const { registry, candidates, comfyInstalls } =
+          (await response.json()) as ExternalOutputSourcesResponse;
+        return c.json({
+          sources: registry.sources.map(({ id, label, providerId, path }) => ({
+            id,
+            label,
+            providerId,
+            path,
+          })),
+          detected: candidates
+            .filter(({ status }) => status !== 'registered')
+            .map(({ id, label, path, status, reason }) => ({ id, label, path, status, reason })),
+          comfyInstalls: (comfyInstalls ?? []).map(
+            ({ flavor, label, outputDir, outputSourceId, status }) => ({
+              flavor,
+              label,
+              outputDir,
+              outputSourceId,
+              status,
+            }),
+          ),
+        });
+      }
+      case 'studio_import_from_source': {
+        const input = studioMcpTools.studio_import_from_source.schema.parse(args);
+        // Check the filing and the workspace before the first copy.
+        try {
+          input.tags?.forEach((tag) => normalizeImageHashtag(tag));
+          if (input.collection) validateCatalogCollectionName(input.collection);
+        } catch (error) {
+          return c.json({ error: error instanceof Error ? error.message : String(error) }, 400);
+        }
+        const workspace = await get(`/api/workspaces/${encodeURIComponent(input.workspaceId)}`);
+        if (workspace.status === 404) return c.json({ error: 'Unknown workspaceId.' }, 400);
+        if (!workspace.ok) return workspace;
+        const response = await post(
+          `/api/output-sources/${encodeURIComponent(input.sourceId)}/import`,
+          {
+            workspaceId: input.workspaceId,
+            ...(input.files
+              ? { files: input.files }
+              : { importAllNew: true, limit: input.limit ?? 100 }),
+          },
+        );
+        if (!response.ok) return response;
+        const result = (await response.json()) as ImportExternalOutputSourceResult;
+        const imageIds = result.imported.map(({ catalogId }) => catalogId);
+        let organize: unknown = null;
+        if (imageIds.length > 0 && (input.tags?.length || input.collection)) {
+          const filed = await post('/api/catalog/commands/organize', {
+            workspaceId: input.workspaceId,
+            imageIds,
+            ...(input.tags?.length && { addTags: input.tags }),
+            ...(input.collection && { addToCollection: input.collection }),
+            source: 'agent',
+          });
+          organize = await filed.json().catch(() => null);
+          if (!filed.ok)
+            organize = {
+              error:
+                'The images were imported, but filing them failed. Retry studio_organize_images.',
+              detail: organize,
+            };
+        }
+        return c.json({
+          ...result,
+          imported: result.imported.map(({ sourceFile, catalogId, filePath }) => ({
+            sourceFile,
+            catalogId,
+            filePath,
+          })),
+          organize,
+        });
+      }
       case 'studio_move_images':
         // Each image moves on its own; the result names the ones to retry.
         return post(

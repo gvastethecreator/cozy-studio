@@ -576,6 +576,44 @@ export const studioMcpTools = {
       'Import a local image by absolute path from Allowed import folders in Studio Settings. Needs Full control access. Reuse the same reference- requestId and identical input after a timeout. Stores optimized WebP by default, or lossless PNG at original dimensions when preservePng: true on a PNG (for Nano Banana 3 hard masks or lossless upscale inputs). Returns a catalog image ID for studio_generate referenceIds or maskReferenceId. Does not start a provider. Imports land in the Default workspace with the tag "imported reference"; when the user wants them filed, add them to a collection in Default with studio_organize_images.',
     schema: referenceFileImportInput,
   },
+  studio_output_sources: {
+    access: 'read',
+    description:
+      'Read External Output Sources: folders another tool writes images to, such as ComfyUI. Without sourceId: registered sources (id, label, providerId, path), detected folders the user has not registered, and detected ComfyUI installs (flavor, outputDir, outputSourceId, status). With sourceId: up to limit (1-500, default 100) image files of that registered source with relativePath, size, modifiedAt and alreadyImported, plus alreadyImportedCount. Registering a folder and the ComfyUI folder and URL are user actions in Settings > Library > Import sources. Changes nothing.',
+    schema: z.strictObject({
+      sourceId: id.optional(),
+      limit: z.number().int().min(1).max(500).optional(),
+    }),
+  },
+  studio_import_from_source: {
+    access: 'write',
+    description:
+      'Copy image files of one registered External Output Source into a workspace, with Library entries and thumbnails. Send files (1-100 relativePath values from studio_output_sources) or importAllNew: true (up to limit, default and max 100, of the files not imported yet; remainingCount says how many wait for another call). The source file never changes. A file already imported is skipped, so a repeated call is safe. ComfyUI PNGs keep their prompt, model and seed. tags and collection file the imported images in the workspace as studio_organize_images would. Returns imported (sourceFile, catalogId, filePath), skipped with a reason, and organize. Needs Full control access.',
+    schema: z
+      .strictObject({
+        sourceId: id,
+        workspaceId: id,
+        files: z
+          .array(
+            z
+              .string()
+              .min(1)
+              .max(1024)
+              .regex(/^[^\0]+$/),
+          )
+          .min(1)
+          .max(100)
+          .optional(),
+        importAllNew: z.literal(true).optional(),
+        limit: z.number().int().min(1).max(100).optional(),
+        tags: tagNames.optional(),
+        collection: collectionName.optional(),
+      })
+      .refine(
+        (input) => !input.files !== !input.importAllNew,
+        'Send files or importAllNew, not both.',
+      ),
+  },
   studio_onboarding: {
     access: 'read',
     description:

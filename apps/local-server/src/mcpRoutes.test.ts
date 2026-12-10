@@ -871,6 +871,24 @@ describe('Studio MCP boundary', () => {
             body: typeof init?.body === 'string' ? JSON.parse(init.body) : null,
           });
           if (init?.method === 'DELETE') return new Response(null, { status: 204 });
+          if (path === '/api/workspaces/missing')
+            return Response.json({ error: 'Workspace not found' }, { status: 404 });
+          if (path === '/api/output-sources/src-1/import')
+            return Response.json(
+              {
+                sourceId: 'src-1',
+                imported: [
+                  {
+                    sourceFile: 'a.png',
+                    catalogId: 'image-9',
+                    filePath: '/a.png',
+                    publicUrl: '/a',
+                  },
+                ],
+                skipped: [],
+              },
+              { status: 201 },
+            );
           // Studio queued nothing: the job's attempt changed after the batch was read.
           if (path === '/api/jobs/batches/batch-1/retry')
             return Response.json({ ...fixtures['/api/jobs/batches/batch-1']!, queuedJobIds: [] });
@@ -970,6 +988,35 @@ describe('Studio MCP boundary', () => {
     };
     expect((await call('studio_update_settings', patch)).status).toBe(200);
     expect(requests.at(-1)).toEqual({ method: 'PATCH', path: '/api/settings', body: patch });
+
+    // An unknown workspace copies nothing; an import files the images it copied.
+    const source = { sourceId: 'src-1', importAllNew: true };
+    const beforeImport = requests.length;
+    expect(
+      (await call('studio_import_from_source', { ...source, workspaceId: 'missing' })).status,
+    ).toBe(400);
+    expect(requests.slice(beforeImport).map(({ method }) => method)).toEqual(['GET']);
+    const imported = await call('studio_import_from_source', {
+      ...source,
+      workspaceId: 'default',
+      tags: ['comfy'],
+    });
+    expect(await imported.json()).toMatchObject({ imported: [{ catalogId: 'image-9' }] });
+    expect(requests.slice(-2).map(({ path, body }) => ({ path, body }))).toEqual([
+      {
+        path: '/api/output-sources/src-1/import',
+        body: { workspaceId: 'default', importAllNew: true, limit: 100 },
+      },
+      {
+        path: '/api/catalog/commands/organize',
+        body: {
+          workspaceId: 'default',
+          imageIds: ['image-9'],
+          addTags: ['comfy'],
+          source: 'agent',
+        },
+      },
+    ]);
 
     // Only the failed job is sent, with its current attempt; retried counts what Studio queued.
     expect(await (await call('studio_retry_batch', retry)).json()).toMatchObject({

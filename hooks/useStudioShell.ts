@@ -38,6 +38,8 @@ import { buildStudioShellOverlayController } from './useStudioOverlayController'
 import { useStudioReset } from './useStudioReset';
 import { useStudioRuntime } from './useStudioRuntime';
 import { useStudioSettings } from './useStudioSettings';
+import { useStudioWebMcp } from './useStudioWebMcp';
+import { openStudioSettings } from '../lib/studioSettingsDomains';
 import {
   formatAntigravityModelLabel,
   type AntigravityModelOption,
@@ -537,6 +539,7 @@ export function useStudioShell(): StudioShellController {
     pendingConfirmation,
     closeConfirmation,
     confirmPendingAction,
+    requestConfirmation,
     requestClearWorkspace,
     requestDeleteWorkspace,
     requestRestoreAllTrash,
@@ -1364,6 +1367,74 @@ export function useStudioShell(): StudioShellController {
     },
     [activeWorkspaceId, navigateToStudio, setActiveWorkspace, setLibraryFilters],
   );
+
+  // Browser agents see the open page through WebMCP; the tools read these values on each call.
+  useStudioWebMcp(studioSettings.data.settingsDomain.settings?.mcpAccess, {
+    readState: () => ({
+      view: isTrashScopeActive
+        ? 'trash'
+        : route.view === 'studio'
+          ? 'library'
+          : route.view === 'recipes' || route.view === 'recipe'
+            ? 'create'
+            : route.view,
+      settingsOpen: viewState.overlays.settings.isOpen,
+      activeWorkspace: isAllWorkspacesScope
+        ? { id: null, name: 'All workspaces' }
+        : {
+            id: activeWorkspaceId,
+            name: workspaces.find(({ id }) => id === activeWorkspaceId)?.name ?? null,
+          },
+      library: {
+        q: libraryFilters.q,
+        collectionId: libraryFilters.collection ?? null,
+        origin: libraryFilters.origin ?? 'outputs',
+        favorites: libraryFilters.favorites,
+        unorganized: libraryFilters.unorganized ?? false,
+        loadedImageCount: imagesWithConfig.length,
+      },
+      selectedImageIds: selectedImageIds.slice(0, 100),
+      selectedCount: selectedImageIds.length,
+      openImageId: modal.isModalOpen ? (modal.modalImage?.id ?? null) : null,
+      activeRecipeId: route.activeRecipeId,
+    }),
+    navigate: (view, settingsSection) => {
+      if (view === 'settings')
+        openStudioSettings(settingsSection as Parameters<typeof openStudioSettings>[0]);
+      else if (view === 'trash') handleOpenTrashView();
+      else
+        handleNavViewChange(view === 'library' ? 'studio' : view === 'create' ? 'recipes' : view);
+    },
+    showLibrary: ({ workspaceId, collectionId, ...filters }) => {
+      if (workspaceId && !workspaces.some(({ id }) => id === workspaceId))
+        return 'Unknown workspaceId. Use studio_workspaces.';
+      if (workspaceId && workspaceId !== activeWorkspaceId) setActiveWorkspace(workspaceId);
+      setLibraryFilters({
+        scope: null,
+        trashWorkspace: null,
+        ...(collectionId !== undefined && { collection: collectionId }),
+        ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== undefined)),
+        ...(libraryFilters.sort === 'deleted_desc' && { sort: 'desc' as const }),
+      });
+      if (currentView !== 'studio') handleViewChange('studio');
+      return null;
+    },
+    selectImages: (mode, imageIds) =>
+      mode === 'clear' ? handleDeselectAll() : handleSelectIds(imageIds, mode),
+    openImage: (imageId) => {
+      const image = imagesWithConfig.find(({ id }) => id === imageId);
+      if (image) handleOpenModal(image);
+      return image !== undefined;
+    },
+    confirm: (request) =>
+      new Promise((resolve) =>
+        requestConfirmation(
+          { ...request, tone: 'accent' },
+          () => resolve(true),
+          () => resolve(false),
+        ),
+      ),
+  });
 
   const jobsViewProps = useMemo<JobsViewProps>(
     () => ({

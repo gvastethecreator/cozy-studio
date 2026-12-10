@@ -54,7 +54,7 @@ If `rg` fails on Windows in this checkout, use PowerShell `Get-ChildItem` and `S
 - Backend provider execution belongs behind provider adapters, not route handlers.
 - Job kinds must describe provider-independent tasks.
 - Provider-specific options belong in provider settings or input, not generic task names.
-- Every user feature has an agent path. When you add or change an API route, an editable setting or a tool, update the agent surface in the same change: the MCP tool in `packages/shared/src/studioMcp.ts` and `apps/local-server/src/mcpRoutes.ts`, its row in `docs/agents/mcp.md`, the `skills/cozy-studio-mcp/` reference that teaches it, and the WebMCP page tools when the page offers the action. If agents must not use the feature, add the route or setting to `docs/agents/agent-surface.json` with the reason. `bun run check` and `bun run docs:check` fail until one of the two is done.
+- Every user feature has an agent path. When you add or change an API route, an editable setting or a tool, update the agent surface in the same change: the MCP tool in `packages/shared/src/studioMcp.ts` and `apps/local-server/src/mcpRoutes.ts`, its row in `docs/agents/mcp.md`, the `skills/cozy-studio-mcp/` reference that teaches it, and the WebMCP page tools in `lib/webMcp.ts` when the page offers the action. If agents must not use the feature, add the route or setting to `docs/agents/agent-surface.json` with the reason. `bun run check` and `bun run docs:check` fail until one of the two is done.
 - Default to no new test. Extend one existing case only for a meaningful uncovered failure. Import test APIs from `vitest`; `vitest.config.ts` owns test configuration.
 - Keep the legacy workspace snapshot shape export-only. Durable and UI image truth is Catalog Entry.
 

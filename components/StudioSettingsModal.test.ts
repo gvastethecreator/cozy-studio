@@ -145,7 +145,7 @@ it('finds Spanish settings and focuses maintenance and Library archive controls'
   });
   fireEvent.click(screen.getByRole('button', { name: /^Almacenamiento/ }));
   expect(document.activeElement).toBe(
-    screen.getByRole('button', { name: t('settings.maintenance.audit') }),
+    screen.getByRole('button', { name: t('settings.health.checkAll') }),
   );
   expect(screen.getByRole('searchbox', { name: 'Buscar ajustes' })).toHaveProperty('value', '');
   fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar ajustes' }), {

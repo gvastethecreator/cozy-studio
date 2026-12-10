@@ -1,6 +1,7 @@
 import type {
   CatalogDuplicateScanResult,
   CatalogDuplicateScanRequest,
+  LibraryGrowthReport,
   StorageMaintenanceAuditReport,
   StorageMaintenanceCompactResult,
   StorageMaintenanceThumbnailBackfillResult,
@@ -17,6 +18,10 @@ export async function findCatalogDuplicates(input: CatalogDuplicateScanRequest) 
 
 export async function getStorageMaintenanceAudit() {
   return request<StorageMaintenanceAuditReport>('/api/maintenance/storage/audit');
+}
+
+export async function getLibraryGrowth() {
+  return request<LibraryGrowthReport>('/api/maintenance/library/growth');
 }
 
 export async function runStorageCompactMaintenance(

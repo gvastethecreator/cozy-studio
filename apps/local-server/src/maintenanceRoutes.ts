@@ -11,11 +11,13 @@ import {
   type CatalogDuplicateScanOptions,
 } from './storageMaintenance';
 import { getDb } from './db/connection';
+import { readLibraryGrowth } from './libraryGrowth';
 import { pruneToolingLogs } from './toolingLogMaintenance';
 
 interface MaintenanceRoutesDependencies {
   findDuplicates?: (input: CatalogDuplicateScanOptions) => ReturnType<typeof findCatalogDuplicates>;
   readStorageAudit?: typeof readStorageMaintenanceAuditInWorker;
+  readGrowth?: () => ReturnType<typeof readLibraryGrowth>;
   compactStorage?: typeof compactStorageInlinePayloadFields;
   backfillThumbnails?: typeof backfillStorageThumbnails;
   pruneLogs?: typeof pruneToolingLogs;
@@ -35,6 +37,7 @@ async function readJsonBody<T>(request: Request): Promise<Partial<T>> {
 export function createMaintenanceRoutes({
   findDuplicates = (input) => findCatalogDuplicates(getDb(), input),
   readStorageAudit = readStorageMaintenanceAuditInWorker,
+  readGrowth = () => readLibraryGrowth(getDb()),
   compactStorage = compactStorageInlinePayloadFields,
   backfillThumbnails = backfillStorageThumbnails,
   pruneLogs = pruneToolingLogs,
@@ -66,6 +69,8 @@ export function createMaintenanceRoutes({
   });
 
   routes.get('/storage/audit', async (c) => c.json(await readStorageAudit()));
+
+  routes.get('/library/growth', (c) => c.json(readGrowth()));
 
   routes.post('/storage/compact', async (c) => {
     const body = await readJsonBody<CompactStorageMaintenanceOptions>(c.req.raw);

@@ -176,7 +176,7 @@ describe('providerCapabilities', () => {
           googleImageSizesCount: 4,
         }),
       ),
-    ).toEqual(['background', 'size', 'operation', 'thinking', 'interaction']);
+    ).toEqual(['background', 'size', 'operation', 'thinking', 'outputFormat', 'interaction']);
     expect(
       resolveProviderTuningControls(
         resolveProviderComposerControls('google', {
@@ -185,7 +185,7 @@ describe('providerCapabilities', () => {
           googleImageSizesCount: 3,
         }),
       ),
-    ).toEqual(['size', 'operation', 'interaction']);
+    ).toEqual(['size', 'operation', 'outputFormat', 'interaction']);
     expect(
       resolveProviderTuningControls(
         resolveProviderComposerControls('google', {

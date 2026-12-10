@@ -15,10 +15,12 @@ import {
   IconPlayerPlayFilled as Play,
   IconLayoutGridFilled as ViewGrid,
   IconDatabaseFilled as Database,
+  IconCube3dSphere as Sphere3d,
 } from '@tabler/icons-react';
 const WORKFLOW_ICONS: Record<string, typeof Network> = {
   default: MediaImage,
   remaster: MagicWand,
+  'visual-perception': Sphere3d,
   character: User,
   'character-lab': Community,
   'character-poses': Running,

@@ -5,6 +5,7 @@ export type RegisteredRecipeId = Exclude<RecipeId, null>;
 const REGISTERED_RECIPE_ID_FLAGS = {
   'animation-sequence': true,
   remaster: true,
+  'visual-perception': true,
   'sprite-atlas': true,
   spritesheet: true,
   cinematic: true,

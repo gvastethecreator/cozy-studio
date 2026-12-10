@@ -32,6 +32,13 @@ const ACTIVE_RECIPE_INDICATORS: Record<RegisteredRecipeId, ActiveRecipeIndicator
     toneClassName: 'border-amber-400/2 bg-amber-500/10 text-amber-100',
     dotClassName: 'bg-amber-300',
   },
+  'visual-perception': {
+    id: 'visual-perception',
+    title: 'Perception',
+    summary: 'RGB maps',
+    toneClassName: 'border-cyan-400/2 bg-cyan-500/10 text-cyan-100',
+    dotClassName: 'bg-cyan-300',
+  },
   spritesheet: {
     id: 'spritesheet',
     title: 'Sprite Sheet',

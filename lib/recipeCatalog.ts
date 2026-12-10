@@ -103,6 +103,14 @@ const RECIPE_CARD_METADATA: Record<RegisteredRecipeId, RecipeCatalogCardMetadata
     accentColor: 'amber',
     cardImageKey: 'remaster',
   },
+  'visual-perception': {
+    id: 'visual-perception',
+    subtitle: 'Normals · Depth · Masks',
+    tag: 'NB3',
+    buttonText: 'Open Perception',
+    accentColor: 'cyan',
+    cardImageKey: 'visual-perception',
+  },
   camera: {
     id: 'camera',
     subtitle: 'Camera Guidance',

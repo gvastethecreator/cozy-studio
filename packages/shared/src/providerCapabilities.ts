@@ -157,6 +157,7 @@ export const PROVIDER_FACTS: Readonly<Record<BuiltInGenerationProvider, Provider
       'size',
       'operation',
       'thinking',
+      'outputFormat',
       'interaction',
     ],
   }),
@@ -214,6 +215,7 @@ export function resolveProviderComposerControls(
       if (control === 'background') return isNb3 && operation !== 'upscale';
       if (control === 'operation') return isNb3;
       if (control === 'thinking') return isNb3 && operation !== 'upscale';
+      if (control === 'outputFormat') return isNb3 && operation !== 'svg_layering';
       if (control === 'interaction') return isNb3 && operation !== 'svg_layering';
       return true;
     });

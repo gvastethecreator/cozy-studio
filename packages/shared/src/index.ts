@@ -31,3 +31,4 @@ export * from './libraryArchive';
 export * from './chatgptUsage';
 export * from './antigravityUsage';
 export * from './organizer';
+export * from './visualPerceptionContract';

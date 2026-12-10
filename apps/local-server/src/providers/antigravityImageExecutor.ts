@@ -191,6 +191,11 @@ export function buildAntigravityImagePrompt(
   if (payload.output.imageSize) {
     constraints.push(`Requested image size: ${payload.output.imageSize}.`);
   }
+  if (payload.recipeId === 'visual-perception') {
+    constraints.push(
+      'Visual perception output contract: save as lossless PNG (studio-output.png) with exact 1:1 pixel registration to the input image and exact RGB values without stylization, shadows, or lossy artifacts.',
+    );
+  }
   return [
     'Generate the requested image using ONLY generate_image or the built-in image-generator subagent (invoke_subagent with TypeName "image-generator").',
     'Invoke it once. After calling invoke_subagent, end your turn with no further tool calls and wait for its reply.',

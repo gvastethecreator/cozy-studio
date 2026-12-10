@@ -19,6 +19,7 @@ import {
   CharacterSheetRecipe,
   CinematicRecipe,
   RemasterRecipe,
+  VisualPerceptionRecipe,
   SpriteAtlasRecipe,
   SpritesheetRecipe,
   StylesRecipe,
@@ -62,6 +63,141 @@ interface RecipeRouterProps {
   intentionalStylesV1?: boolean;
   defaultStyleIntensity?: number;
   defaultStyleReferenceMode?: EditableStudioSettings['defaultStyleReferenceMode'];
+}
+
+function ActiveRecipePanel({
+  activeRecipe,
+  activeRecipeAliasId,
+  workspaceId,
+  generationConfig,
+  updateGenerationConfig,
+  updateAttachment,
+  handlePastedFiles,
+  handleGenerate,
+  isGenerating,
+  imagesWithConfig,
+  openModal,
+  handleAddToContext,
+  activeProviderId,
+}: Pick<
+  RecipeRouterProps,
+  | 'activeRecipe'
+  | 'activeRecipeAliasId'
+  | 'workspaceId'
+  | 'generationConfig'
+  | 'updateGenerationConfig'
+  | 'updateAttachment'
+  | 'handlePastedFiles'
+  | 'handleGenerate'
+  | 'isGenerating'
+  | 'imagesWithConfig'
+  | 'openModal'
+  | 'handleAddToContext'
+  | 'activeProviderId'
+>) {
+  switch (activeRecipe) {
+    case 'animation-sequence':
+      return (
+        <AnimationSequenceRecipe
+          workspaceId={workspaceId}
+          config={generationConfig}
+          updateConfig={updateGenerationConfig}
+          onGenerate={handleGenerate}
+          isGenerating={isGenerating}
+          images={imagesWithConfig}
+          onSelectImage={openModal}
+        />
+      );
+    case 'remaster':
+      return (
+        <RemasterRecipe
+          config={generationConfig}
+          updateConfig={updateGenerationConfig}
+          isGenerating={isGenerating}
+        />
+      );
+    case 'visual-perception':
+      return (
+        <VisualPerceptionRecipe
+          config={generationConfig}
+          updateConfig={updateGenerationConfig}
+          isGenerating={isGenerating}
+          activeProviderId={activeProviderId}
+        />
+      );
+    case 'camera':
+      return (
+        <CameraAnglesRecipe
+          config={generationConfig}
+          updateConfig={updateGenerationConfig}
+          isGenerating={isGenerating}
+        />
+      );
+    case 'timeline':
+      return (
+        <TimelineRecipe
+          config={generationConfig}
+          updateConfig={updateGenerationConfig}
+          updateAttachment={updateAttachment}
+          onFileSelect={handlePastedFiles}
+          onGenerate={(prompt) => handleGenerate(prompt, undefined, { preventModal: true })}
+          isGenerating={isGenerating}
+          onSelectImage={(img) => handleAddToContext(img)}
+        />
+      );
+    case 'spritesheet':
+      return (
+        <SpritesheetRecipe
+          config={generationConfig}
+          updateConfig={updateGenerationConfig}
+          onGenerate={handleGenerate}
+          isGenerating={isGenerating}
+        />
+      );
+    case 'sprite-atlas':
+      return (
+        <SpriteAtlasRecipe
+          workspaceId={workspaceId}
+          images={imagesWithConfig}
+          config={generationConfig}
+          updateConfig={updateGenerationConfig}
+          onGenerate={handleGenerate}
+          activeProviderId={activeProviderId}
+          isGenerating={isGenerating}
+        />
+      );
+    case 'cinematic':
+      return (
+        <CinematicRecipe
+          config={generationConfig}
+          updateConfig={updateGenerationConfig}
+          updateAttachment={updateAttachment}
+          onFileSelect={handlePastedFiles}
+          onGenerate={handleGenerate}
+          isGenerating={isGenerating}
+        />
+      );
+    case 'character':
+      return (
+        <CharacterSheetRecipe
+          config={generationConfig}
+          updateConfig={updateGenerationConfig}
+          isGenerating={isGenerating}
+        />
+      );
+    case 'character-lab':
+      return (
+        <CharacterLabRecipe
+          recipeAliasId={activeRecipeAliasId}
+          config={generationConfig}
+          updateConfig={updateGenerationConfig}
+          onGenerate={handleGenerate}
+          isGenerating={isGenerating}
+        />
+      );
+    default:
+      return null;
+  }
 }
 
 export const RecipeRouter: React.FC<RecipeRouterProps> = ({
@@ -108,16 +244,6 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
     );
   }
 
-  const LoadedStylesRecipe = StylesRecipe;
-  const LoadedRemasterRecipe = RemasterRecipe;
-  const LoadedCameraAnglesRecipe = CameraAnglesRecipe;
-  const LoadedTimelineRecipe = TimelineRecipe;
-  const LoadedSpritesheetRecipe = SpritesheetRecipe;
-  const LoadedSpriteAtlasRecipe = SpriteAtlasRecipe;
-  const LoadedCinematicRecipe = CinematicRecipe;
-  const LoadedCharacterSheetRecipe = CharacterSheetRecipe;
-  const LoadedCharacterLabRecipe = CharacterLabRecipe;
-  const LoadedAnimationSequenceRecipe = AnimationSequenceRecipe;
   const catalogOnly = Boolean(activeRecipe && activeRecipe !== 'styles');
   const stylesKey = standaloneCatalog ? 'standalone' : catalogOnly ? 'catalog' : 'styles';
 
@@ -131,110 +257,42 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
           />
         }
       >
-        {activeRecipe === 'animation-sequence' && (
-          <LoadedAnimationSequenceRecipe
-            workspaceId={workspaceId}
-            config={generationConfig}
-            updateConfig={updateGenerationConfig}
-            onGenerate={handleGenerate}
-            isGenerating={isGenerating}
-            images={imagesWithConfig}
-            onSelectImage={openModal}
-          />
-        )}
-        {
-          <LoadedStylesRecipe
-            key={stylesKey}
-            standaloneCatalog={standaloneCatalog}
-            onReturnToCreate={onReturnToCreate}
-            onApplyWorkflowStyle={onApplyWorkflowStyle}
-            consumePendingWorkflowStyle={consumePendingWorkflowStyle}
-            catalogOnly={catalogOnly}
-            config={generationConfig}
-            updateConfig={updateGenerationConfig}
-            updateAttachment={updateAttachment}
-            onFileSelect={handlePastedFiles}
-            onGenerate={handleGenerate}
-            isGenerating={isGenerating}
-            images={imagesWithConfig}
-            activeProviderId={activeProviderId}
-            activeProviderReadiness={activeProviderReadiness}
-            intentionalStylesV1={intentionalStylesV1}
-            defaultStyleIntensity={defaultStyleIntensity}
-            defaultStyleReferenceMode={defaultStyleReferenceMode}
-            onSelectImage={openModal}
-          />
-        }
-        {activeRecipe === 'remaster' && (
-          <LoadedRemasterRecipe
-            config={generationConfig}
-            updateConfig={updateGenerationConfig}
-            isGenerating={isGenerating}
-          />
-        )}
-        {activeRecipe === 'camera' && (
-          <LoadedCameraAnglesRecipe
-            config={generationConfig}
-            updateConfig={updateGenerationConfig}
-            isGenerating={isGenerating}
-          />
-        )}
-        {activeRecipe === 'timeline' && (
-          <LoadedTimelineRecipe
-            config={generationConfig}
-            updateConfig={updateGenerationConfig}
-            updateAttachment={updateAttachment}
-            onFileSelect={handlePastedFiles}
-            onGenerate={(prompt) => handleGenerate(prompt, undefined, { preventModal: true })}
-            isGenerating={isGenerating}
-            onSelectImage={(img) => handleAddToContext(img)}
-          />
-        )}
-        {activeRecipe === 'spritesheet' && (
-          <LoadedSpritesheetRecipe
-            config={generationConfig}
-            updateConfig={updateGenerationConfig}
-            onGenerate={handleGenerate}
-            isGenerating={isGenerating}
-          />
-        )}
-        {activeRecipe === 'sprite-atlas' && (
-          <LoadedSpriteAtlasRecipe
-            workspaceId={workspaceId}
-            images={imagesWithConfig}
-            config={generationConfig}
-            updateConfig={updateGenerationConfig}
-            onGenerate={handleGenerate}
-            activeProviderId={activeProviderId}
-            isGenerating={isGenerating}
-          />
-        )}
-        {activeRecipe === 'cinematic' && (
-          <LoadedCinematicRecipe
-            config={generationConfig}
-            updateConfig={updateGenerationConfig}
-            updateAttachment={updateAttachment}
-            onFileSelect={handlePastedFiles}
-            onGenerate={handleGenerate}
-            isGenerating={isGenerating}
-          />
-        )}
-        {activeRecipe === 'character' && (
-          <LoadedCharacterSheetRecipe
-            config={generationConfig}
-            updateConfig={updateGenerationConfig}
-            isGenerating={isGenerating}
-          />
-        )}
-        {activeRecipe === 'character-lab' && (
-          <LoadedCharacterLabRecipe
-            recipeAliasId={activeRecipeAliasId}
-            config={generationConfig}
-            updateConfig={updateGenerationConfig}
-            onGenerate={handleGenerate}
-            isGenerating={isGenerating}
-          />
-        )}
+        <StylesRecipe
+          key={stylesKey}
+          standaloneCatalog={standaloneCatalog}
+          onReturnToCreate={onReturnToCreate}
+          onApplyWorkflowStyle={onApplyWorkflowStyle}
+          consumePendingWorkflowStyle={consumePendingWorkflowStyle}
+          catalogOnly={catalogOnly}
+          config={generationConfig}
+          updateConfig={updateGenerationConfig}
+          updateAttachment={updateAttachment}
+          onFileSelect={handlePastedFiles}
+          onGenerate={handleGenerate}
+          isGenerating={isGenerating}
+          images={imagesWithConfig}
+          activeProviderId={activeProviderId}
+          activeProviderReadiness={activeProviderReadiness}
+          intentionalStylesV1={intentionalStylesV1}
+          defaultStyleIntensity={defaultStyleIntensity}
+          defaultStyleReferenceMode={defaultStyleReferenceMode}
+          onSelectImage={openModal}
+        />
+        <ActiveRecipePanel
+          activeRecipe={activeRecipe}
+          activeRecipeAliasId={activeRecipeAliasId}
+          workspaceId={workspaceId}
+          generationConfig={generationConfig}
+          updateGenerationConfig={updateGenerationConfig}
+          updateAttachment={updateAttachment}
+          handlePastedFiles={handlePastedFiles}
+          handleGenerate={handleGenerate}
+          isGenerating={isGenerating}
+          imagesWithConfig={imagesWithConfig}
+          openModal={openModal}
+          handleAddToContext={handleAddToContext}
+          activeProviderId={activeProviderId}
+        />
       </React.Suspense>
     </ErrorBoundary>
   );

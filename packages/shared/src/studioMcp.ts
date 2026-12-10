@@ -99,10 +99,10 @@ export const generationInput = z.strictObject({
     .enum(['image_generate', 'image_edit', 'style_preset_card', 'sprite_sheet', 'texture_generate'])
     .optional(),
   outputFormat: z
-    .enum(['gif'])
+    .enum(['png', 'jpeg', 'gif'])
     .optional()
     .describe(
-      'Set gif for a text-only animation using providerId openai and GPT Image 2.6 Flare or Sunburst in Settings. Omit for ordinary images.',
+      'Explicit output format. png requests lossless image/png (recommended and required for visual-perception maps, hard masks, and transparent backgrounds on google gemini-nano-banana-3; also accepted by antigravity). jpeg requests image/jpeg on google gemini-nano-banana-3 (incompatible with transparent, masks, or visual-perception). gif requests a text-only animated GIF on openai GPT Image 2.6 Flare/Sunburst. Omit for provider defaults.',
     ),
   prompt: z.string().min(1).max(32000),
   // The handler checks "exactly one workspace field": JSON Schema export drops refinements.
@@ -671,7 +671,7 @@ export const studioMcpTools = {
   organizer_apply_plan: {
     access: 'organize',
     description:
-      'Cozy Organizer: execute an organizer plan only after the user explicitly confirmed it in Studio (returns 409 plan_not_confirmed otherwise). Runs validated <=100-image transactions per group and records run history for undo.',
+      "Cozy Organizer: execute an organizer plan only after the user explicitly confirmed it in Studio (returns 409 plan_not_confirmed otherwise). Studio's Apply button already applies a plan, so read organizer_get_plan first. Re-checks every image before writing (409 plan_stale when the Library changed), runs validated <=100-image transactions and records run history for undo.",
     schema: wizardTool({
       planId: wizardId,
     }),
@@ -679,7 +679,7 @@ export const studioMcpTools = {
   organizer_undo_run: {
     access: 'organize',
     description:
-      'Cozy Organizer: reverse every batch operation from an applied organizer plan in reverse order.',
+      'Cozy Organizer: reverse every batch operation from an applied organizer plan, newest first. Returns 409 newer_change and reverses nothing while a newer change in those workspaces is active.',
     schema: wizardTool({
       planId: wizardId,
     }),

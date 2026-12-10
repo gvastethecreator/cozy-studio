@@ -113,6 +113,7 @@ describe('recipeModules', () => {
       'animation-sequence',
       'styles',
       'remaster',
+      'visual-perception',
       'spritesheet',
       'sprite-atlas',
       'cinematic',

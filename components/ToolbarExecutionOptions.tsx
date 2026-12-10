@@ -30,6 +30,10 @@ import {
   formatAntigravityModelLabel,
 } from '../packages/shared/src/antigravityUsage';
 import type { GoogleImageSize } from '../packages/shared/src/googleImageContract';
+import {
+  VISUAL_PERCEPTION_QUICK_PRESETS,
+  VISUAL_PERCEPTION_RECOMMENDED_EXECUTION,
+} from '../packages/shared/src/visualPerceptionContract';
 import type { ToolbarModel } from './Toolbar';
 
 function ToolbarGoogleModelOptions({ model }: { model: ToolbarModel }) {
@@ -43,8 +47,8 @@ function ToolbarGoogleModelOptions({ model }: { model: ToolbarModel }) {
   void selectedGoogleImageModel;
 
   return (
-    <div className="create-execution-body">
-      <section aria-labelledby="google-image-model-label">
+    <div className="create-execution-body min-w-0">
+      <section className="min-w-0" aria-labelledby="google-image-model-label">
         <h4 id="google-image-model-label">Image model</h4>
         <div className="create-execution-options">
           <Toggle
@@ -102,8 +106,8 @@ function ToolbarAntigravityModelOptions({ model }: { model: ToolbarModel }) {
     : 'CLI default';
 
   return (
-    <div className="create-execution-body">
-      <section aria-labelledby="antigravity-model-label">
+    <div className="create-execution-body min-w-0">
+      <section className="min-w-0" aria-labelledby="antigravity-model-label">
         <h4 id="antigravity-model-label">{t('composer.antigravity.modelLabel')}</h4>
         <div className="create-execution-model-list">
           <Toggle
@@ -162,11 +166,11 @@ export default function ToolbarExecutionOptions({ model }: { model: ToolbarModel
     ) : activeProviderId === 'antigravity' ? (
       <ToolbarAntigravityModelOptions model={model} />
     ) : selectedCodexTransport === 'subscription_http' ? (
-      <div className="create-execution-body">
+      <div className="create-execution-body min-w-0">
         <ToolbarImageModels model={model} />
       </div>
     ) : (
-      <div className="create-execution-body">
+      <div className="create-execution-body min-w-0">
         <ToolbarCodexModels model={model} />
       </div>
     );
@@ -201,7 +205,7 @@ export default function ToolbarExecutionOptions({ model }: { model: ToolbarModel
 function ToolbarCodexModels({ model }: { model: ToolbarModel }) {
   const { selectedExecutionModel, codexModels, handleSelectExecutionModel } = model;
   return (
-    <section aria-labelledby="codex-execution-model-label">
+    <section className="min-w-0" aria-labelledby="codex-execution-model-label">
       <h4 id="codex-execution-model-label">Codex model</h4>
       <div className="create-execution-model-list">
         {codexModels.map((entry) => (
@@ -221,7 +225,7 @@ function ToolbarImageModels({ model }: { model: ToolbarModel }) {
   const { executionImageModels, handleSelectExecutionImageModel, generationConfig, updateConfig } =
     model;
   return (
-    <section aria-labelledby="codex-image-model-label">
+    <section className="min-w-0" aria-labelledby="codex-image-model-label">
       <h4 id="codex-image-model-label">Image model</h4>
       <div className="create-execution-options">
         <Toggle
@@ -294,7 +298,7 @@ const ToolbarTextModelOption = React.memo(function ToolbarTextModelOption({
   );
 });
 
-const NANO_BANANA_3_PROMPT_TEMPLATES = [
+const NANO_BANANA_3_LAYER_TEMPLATES = [
   [
     'Decompose layers',
     'Decompose the input image into 3–6 registered full-canvas layers, with the inpainted background first and the remaining foreground objects on separate transparent PNGs.',
@@ -302,12 +306,6 @@ const NANO_BANANA_3_PROMPT_TEMPLATES = [
   [
     'Isolate objects',
     'Isolate the requested objects from the input on separate transparent RGBA PNGs, keeping the original shapes and colors.',
-  ],
-  ['Depth map', 'Generate a pixel-aligned monocular metric depth map for the input image.'],
-  ['Normal map', 'Generate a pixel-aligned RGB surface normal map for the input image.'],
-  [
-    'Segmentation map',
-    'Generate a pixel-aligned color-coded segmentation map for the input image.',
   ],
 ] as const;
 
@@ -317,16 +315,23 @@ export function ToolbarNanoBananaAdvanced({
   localPrompt,
   setLocalPrompt,
   updateGoogleOptions,
+  onApplyPerceptionPreset,
 }: {
   options: NonNullable<ImageGenerationConfig['googleImageOptions']>;
   operation: 'prompt' | 'upscale' | 'svg_layering';
   localPrompt: string;
   setLocalPrompt: (prompt: string) => void;
   updateGoogleOptions: (next: ImageGenerationConfig['googleImageOptions']) => void;
+  onApplyPerceptionPreset?: (prompt: string) => void;
 }) {
+  const appendPrompt = (template: string) => {
+    const current = localPrompt.trim();
+    setLocalPrompt(current ? `${current}\n\n${template}` : template);
+  };
+
   return (
-    <div className="mt-2 flex flex-col gap-2">
-      <div className="flex items-center gap-1.5">
+    <div className="mt-2 flex min-w-0 flex-col gap-2">
+      <div className="flex min-w-0 items-center gap-1.5">
         <Input
           aria-label="Continue previous interaction"
           value={options.previousInteractionId ?? ''}
@@ -359,21 +364,45 @@ export function ToolbarNanoBananaAdvanced({
         ) : null}
       </div>
       {operation === 'prompt' && (
-        <div className="flex flex-wrap gap-1">
-          {NANO_BANANA_3_PROMPT_TEMPLATES.map(([label, prompt]) => (
-            <Button
-              key={label}
-              variant="secondary"
-              type="button"
-              size="xs"
-              onClick={() => {
-                const current = localPrompt.trim();
-                setLocalPrompt(current ? `${current}\n\n${prompt}` : prompt);
-              }}
-            >
-              {label}
-            </Button>
-          ))}
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap gap-1">
+            {NANO_BANANA_3_LAYER_TEMPLATES.map(([label, prompt]) => (
+              <Button
+                key={label}
+                variant="secondary"
+                type="button"
+                size="xs"
+                onClick={() => appendPrompt(prompt)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="text-[11px] font-medium text-[color:var(--wb-muted)]">
+              Visual Perception (sets 2K · High · Lossless PNG)
+            </span>
+            <div className="flex flex-wrap gap-1">
+              {VISUAL_PERCEPTION_QUICK_PRESETS.map((preset) => (
+                <Button
+                  key={preset.id}
+                  variant="secondary"
+                  type="button"
+                  size="xs"
+                  title={preset.description}
+                  onClick={() => {
+                    if (onApplyPerceptionPreset) {
+                      onApplyPerceptionPreset(preset.prompt);
+                    } else {
+                      appendPrompt(preset.prompt);
+                    }
+                  }}
+                >
+                  {preset.label}
+                </Button>
+              ))}
+            </div>
+          </div>
         </div>
       )}
     </div>
@@ -423,7 +452,7 @@ export function ToolbarActiveGoogleChips({
     <div
       role="group"
       aria-label="Active Nano Banana 3 options"
-      className="flex flex-wrap items-center gap-1.5 px-2 pt-1.5"
+      className="flex min-w-0 flex-wrap items-center gap-1.5 px-2 pt-1.5"
     >
       {chips.map((chip) => (
         <span
@@ -730,7 +759,7 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
           <Xmark width={14} height={14} />
         </Button>
       </header>
-      <div className="create-execution-body">
+      <div className="create-execution-body min-w-0">
         {show('background') ? (
           <OutputBackgroundControl
             config={{ ...generationConfig, recipeId: activeRecipe }}
@@ -791,6 +820,33 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
           />
         ) : null}
 
+        {activeProviderId === 'google' && show('outputFormat') ? (
+          <div className="flex min-w-0 flex-col gap-1">
+            <TuningSelectField
+              label="Output format"
+              ariaLabel="Google output format"
+              value={
+                activeRecipe === 'visual-perception' ||
+                generationConfig.outputBackground === 'transparent'
+                  ? 'image/png'
+                  : String(outputMimeType)
+              }
+              options={
+                activeRecipe === 'visual-perception' ||
+                generationConfig.outputBackground === 'transparent'
+                  ? [{ value: 'image/png', label: 'PNG (Lossless required)' }]
+                  : [
+                      { value: 'image/png', label: 'PNG (Lossless)' },
+                      { value: 'image/jpeg', label: 'JPEG' },
+                    ]
+              }
+              onValueChange={(value) =>
+                selectOutputMimeType(value as NonNullable<ImageGenerationConfig['outputMimeType']>)
+              }
+            />
+          </div>
+        ) : null}
+
         {activeProviderId === 'google' && show('interaction') ? (
           <div className="create-field flex min-w-0 flex-col gap-1.5">
             <span className="create-field-label text-[13px] font-medium text-[color:var(--wb-muted)]">
@@ -802,6 +858,19 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
               localPrompt={model.localPrompt}
               setLocalPrompt={model.setLocalPrompt}
               updateGoogleOptions={(next) => updateConfig('googleImageOptions', next)}
+              onApplyPerceptionPreset={(presetPrompt) => {
+                const current = model.localPrompt.trim();
+                model.setLocalPrompt(current ? `${current}\n\n${presetPrompt}` : presetPrompt);
+                selectOutputMimeType('image/png');
+                updateConfig('googleImageOptions', {
+                  ...googleOptions,
+                  operation: undefined,
+                  thinkingLevel: VISUAL_PERCEPTION_RECOMMENDED_EXECUTION.googleThinkingLevel,
+                });
+                if (!selectedGoogleImageSize || selectedGoogleImageSize === '1K') {
+                  updateConfig('imageSize', VISUAL_PERCEPTION_RECOMMENDED_EXECUTION.imageSize);
+                }
+              }}
             />
           </div>
         ) : null}
@@ -843,26 +912,57 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
         ) : null}
 
         {activeProviderId === 'antigravity' && show('reasoning') ? (
-          <TuningSelectField
-            label="Reasoning effort"
-            ariaLabel="Antigravity reasoning effort"
-            value={generationConfig.antigravityReasoningEffort?.trim() || 'auto'}
-            options={[
-              { value: 'auto', label: 'Auto' },
-              ...ANTIGRAVITY_REASONING_EFFORTS.map((effort) => ({
-                value: effort,
-                label:
-                  effort === 'xhigh' ? 'XHigh' : effort.charAt(0).toUpperCase() + effort.slice(1),
-              })),
-            ]}
-            onValueChange={(value) =>
-              handleSelectAntigravityEffort(
-                value === 'auto'
-                  ? undefined
-                  : (value as ImageGenerationConfig['antigravityReasoningEffort']),
-              )
-            }
-          />
+          <>
+            <TuningSelectField
+              label="Reasoning effort"
+              ariaLabel="Antigravity reasoning effort"
+              value={generationConfig.antigravityReasoningEffort?.trim() || 'auto'}
+              options={[
+                { value: 'auto', label: 'Auto' },
+                ...ANTIGRAVITY_REASONING_EFFORTS.map((effort) => ({
+                  value: effort,
+                  label:
+                    effort === 'xhigh' ? 'XHigh' : effort.charAt(0).toUpperCase() + effort.slice(1),
+                })),
+              ]}
+              onValueChange={(value) =>
+                handleSelectAntigravityEffort(
+                  value === 'auto'
+                    ? undefined
+                    : (value as ImageGenerationConfig['antigravityReasoningEffort']),
+                )
+              }
+            />
+            <div className="create-field flex min-w-0 flex-col gap-1.5">
+              <span className="create-field-label text-[13px] font-medium text-[color:var(--wb-muted)]">
+                Visual Perception templates
+              </span>
+              <div className="flex flex-wrap gap-1">
+                {VISUAL_PERCEPTION_QUICK_PRESETS.map((preset) => (
+                  <Button
+                    key={preset.id}
+                    variant="secondary"
+                    type="button"
+                    size="xs"
+                    title={preset.description}
+                    onClick={() => {
+                      const current = model.localPrompt.trim();
+                      model.setLocalPrompt(
+                        current ? `${current}\n\n${preset.prompt}` : preset.prompt,
+                      );
+                      if (!generationConfig.antigravityReasoningEffort?.trim()) {
+                        handleSelectAntigravityEffort(
+                          VISUAL_PERCEPTION_RECOMMENDED_EXECUTION.antigravityReasoningEffort,
+                        );
+                      }
+                    }}
+                  >
+                    {preset.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          </>
         ) : null}
 
         {activeProviderId === 'openai' && show('outputFormat') ? (

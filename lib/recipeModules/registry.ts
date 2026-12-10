@@ -5,6 +5,7 @@ import { characterRecipe } from './character';
 import { characterLabRecipe } from './characterLab';
 import { cinematicRecipe } from './cinematic';
 import { remasterRecipe } from './remaster';
+import { visualPerceptionRecipe } from './visualPerception';
 import { spriteAtlasRecipe } from './spriteAtlas';
 import { spritesheetRecipe } from './spritesheet';
 import { stylesRecipe } from './styles';
@@ -14,6 +15,7 @@ import type { RecipeDefinition, RecipeModule } from './types';
 const RECIPE_DEFINITIONS: Record<RegisteredRecipeId, RecipeDefinition> = {
   'animation-sequence': animationSequenceRecipe,
   remaster: remasterRecipe,
+  'visual-perception': visualPerceptionRecipe,
   spritesheet: spritesheetRecipe,
   'sprite-atlas': spriteAtlasRecipe,
   cinematic: cinematicRecipe,
@@ -28,6 +30,7 @@ const RECIPE_LIST_ORDER: RegisteredRecipeId[] = [
   'animation-sequence',
   'styles',
   'remaster',
+  'visual-perception',
   'spritesheet',
   'sprite-atlas',
   'cinematic',

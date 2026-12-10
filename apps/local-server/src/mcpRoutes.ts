@@ -179,6 +179,28 @@ async function buildGenerationRequest(
   if (input.providerId !== 'antigravity' && input.antigravityOptions)
     return { error: 'Antigravity options require providerId antigravity.' };
   if (
+    input.outputFormat === 'jpeg' &&
+    (input.providerId !== 'google' ||
+      (input.model ?? settings.providerDefaults.google?.model) !== GOOGLE_NANO_BANANA_3_MODEL)
+  )
+    return { error: 'outputFormat jpeg requires providerId google with gemini-nano-banana-3.' };
+  if (
+    input.outputFormat === 'jpeg' &&
+    (input.outputBackground === 'transparent' ||
+      Boolean(input.maskReferenceId) ||
+      recipe?.targetRecipeId === 'visual-perception')
+  )
+    return {
+      error:
+        'JPEG output cannot be combined with transparent backgrounds, hard masks, or visual-perception maps.',
+    };
+  if (
+    input.outputFormat === 'png' &&
+    input.providerId !== 'google' &&
+    input.providerId !== 'antigravity'
+  )
+    return { error: 'Explicit outputFormat png is supported on google and antigravity providers.' };
+  if (
     input.providerId !== 'google' &&
     (input.googleOptions ||
       input.maskReferenceId ||
@@ -299,7 +321,13 @@ async function buildGenerationRequest(
         ...(input.outputBackground === 'transparent' && {
           outputBackground: 'transparent' as const,
         }),
-        ...(input.outputFormat === 'gif' && { outputMimeType: 'image/gif' as const }),
+        ...(input.outputFormat === 'gif'
+          ? { outputMimeType: 'image/gif' as const }
+          : input.outputFormat === 'jpeg'
+            ? { outputMimeType: 'image/jpeg' as const }
+            : input.outputFormat === 'png' || recipeId === 'visual-perception'
+              ? { outputMimeType: 'image/png' as const }
+              : {}),
       },
       libraryOrganization,
     });

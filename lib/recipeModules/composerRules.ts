@@ -19,6 +19,7 @@ export const stylesReferenceRules: RecipeReferenceRules = {
 export const RECIPE_REFERENCE_RULES: Partial<Record<RegisteredRecipeId, RecipeReferenceRules>> = {
   'animation-sequence': sequenceReferenceRules,
   'character-lab': sequenceReferenceRules,
+  'visual-perception': sequenceReferenceRules,
   timeline: sequenceReferenceRules,
   styles: stylesReferenceRules,
 };

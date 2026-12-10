@@ -1,7 +1,9 @@
 import React from 'react';
 import type { PreferredWorkflow } from '../../packages/shared/src/workflowCatalog';
+import { workflowCardDescription } from '../../lib/workflowCardMeta';
 import defaultArt from '../../assets/workflow-cards/default.webp';
 import remasterArt from '../../assets/workflow-cards/remaster.webp';
+import visualPerceptionArt from '../../assets/workflow-cards/visual-perception.webp';
 import characterPosesArt from '../../assets/workflow-cards/character-poses.webp';
 import characterSpritesArt from '../../assets/workflow-cards/character-sprites.webp';
 import characterScenesArt from '../../assets/workflow-cards/character-scenes.webp';
@@ -19,6 +21,10 @@ import spriteAtlasArt from '../../assets/workflow-cards/sprite-atlas.webp';
 const WORKFLOW_CARDS: Record<PreferredWorkflow, { description: string; image: string }> = {
   default: { description: 'Turn a prompt and references into an image.', image: defaultArt },
   remaster: { description: 'Restore detail and refine an existing image.', image: remasterArt },
+  'visual-perception': {
+    description: 'Extract pixel-aligned 3D normals, metric depth, masks, and G-buffer maps.',
+    image: visualPerceptionArt,
+  },
   'character-poses': {
     description: 'Explore poses and expressions with the same identity.',
     image: characterPosesArt,
@@ -85,9 +91,5 @@ export function WorkflowCardArt({ id }: { id: PreferredWorkflow }) {
 }
 
 export function WorkflowCardDescription({ id }: { id: PreferredWorkflow }) {
-  return <>{WORKFLOW_CARDS[id].description}</>;
-}
-
-export function workflowCardDescription(id: PreferredWorkflow): string {
-  return WORKFLOW_CARDS[id].description;
+  return <>{workflowCardDescription(id)}</>;
 }

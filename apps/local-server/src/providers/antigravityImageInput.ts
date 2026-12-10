@@ -24,6 +24,7 @@ export interface AntigravityImageCompiledPayload {
   prompt: string;
   output: GenerationOutputContract;
   assets: ProviderAssetInputRef[];
+  recipeId?: string | null;
 }
 
 export type AntigravityImageCompiledInput = CompiledProviderInput<AntigravityImageCompiledPayload>;
@@ -104,6 +105,7 @@ export function compileAntigravityImageInput(
       prompt,
       output: sourceSpec.output,
       assets,
+      ...(sourceSpec.recipeId ? { recipeId: sourceSpec.recipeId } : {}),
     },
     estimatedPromptChars: prompt.length,
   });

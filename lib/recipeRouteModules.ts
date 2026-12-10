@@ -7,6 +7,7 @@ import type { CharacterSheetRecipe as CharacterSheetRecipeComponent } from '../c
 import type { CinematicRecipe as CinematicRecipeComponent } from '../components/recipes/CinematicRecipe';
 import type { AnimationSequenceRecipe as AnimationSequenceRecipeComponent } from '../components/recipes/AnimationSequenceRecipe';
 import type { RemasterRecipe as RemasterRecipeComponent } from '../components/recipes/RemasterRecipe';
+import type { VisualPerceptionRecipe as VisualPerceptionRecipeComponent } from '../components/recipes/VisualPerceptionRecipe';
 import type { SpriteAtlasRecipe as SpriteAtlasRecipeComponent } from '../components/recipes/SpriteAtlasRecipe';
 import type { SpritesheetRecipe as SpritesheetRecipeComponent } from '../components/recipes/SpritesheetRecipe';
 import type { StylesRecipe as StylesRecipeComponent } from '../components/recipes/StylesRecipe';
@@ -32,6 +33,13 @@ const modules = {
   remaster: createPreloadableRecipe<React.ComponentProps<typeof RemasterRecipeComponent>>(() =>
     import('../components/recipes/RemasterRecipe').then((module) => ({
       default: module.RemasterRecipe,
+    })),
+  ),
+  'visual-perception': createPreloadableRecipe<
+    React.ComponentProps<typeof VisualPerceptionRecipeComponent>
+  >(() =>
+    import('../components/recipes/VisualPerceptionRecipe').then((module) => ({
+      default: module.VisualPerceptionRecipe,
     })),
   ),
   spritesheet: createPreloadableRecipe<React.ComponentProps<typeof SpritesheetRecipeComponent>>(
@@ -89,6 +97,7 @@ const modules = {
 };
 
 export const RemasterRecipe = modules.remaster.Component;
+export const VisualPerceptionRecipe = modules['visual-perception'].Component;
 export const SpritesheetRecipe = modules.spritesheet.Component;
 export const SpriteAtlasRecipe = modules['sprite-atlas'].Component;
 export const CinematicRecipe = modules.cinematic.Component;
@@ -99,7 +108,11 @@ export const CameraAnglesRecipe = modules.camera.Component;
 export const TimelineRecipe = modules.timeline.Component;
 export const AnimationSequenceRecipe = modules['animation-sequence'].Component;
 
-/** Loads a recipe's code ahead of time; a turned-off workflow module loads nothing. */
+/** Loads a recipe's code ahead of time; a turned-off workflow module or unknown id loads nothing. */
 export function preloadRecipeComponent(recipeId: RecipeId | null) {
-  return recipeId && isRecipeEnabled(recipeId) ? modules[recipeId].load() : Promise.resolve();
+  if (!recipeId || !isRecipeEnabled(recipeId)) return Promise.resolve();
+  const loader = Object.prototype.hasOwnProperty.call(modules, recipeId)
+    ? modules[recipeId]
+    : undefined;
+  return loader ? loader.load() : Promise.resolve();
 }

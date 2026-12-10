@@ -31,6 +31,15 @@ export const WORKFLOW_MODULES = [
     apiPrefixes: [],
   },
   {
+    id: 'visual-perception',
+    title: 'Visual Perception',
+    description:
+      'Promptable 2D segmentation, metric depth, camera-space 3D normals, and G-buffer sheets.',
+    recipeIds: ['visual-perception'],
+    workflows: ['visual-perception'],
+    apiPrefixes: [],
+  },
+  {
     id: 'character-lab',
     title: 'Character Lab',
     description: 'Character poses, sprites, scenes, variants and transforms.',

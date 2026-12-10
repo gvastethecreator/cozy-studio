@@ -6,6 +6,7 @@ const RECIPE_SHELL_TITLES: Record<RegisteredRecipeId, string> = {
   'animation-sequence': 'Animation Sequence',
   styles: 'Styles',
   remaster: 'Remaster',
+  'visual-perception': 'Visual Perception',
   spritesheet: 'Sprite Sheet',
   'sprite-atlas': 'Sprite Atlas',
   cinematic: 'Cinematic Storyboard',
@@ -17,6 +18,8 @@ const RECIPE_SHELL_TITLES: Record<RegisteredRecipeId, string> = {
 
 export const RECIPE_PROMPT_PLACEHOLDERS: Partial<Record<RegisteredRecipeId, string>> = {
   remaster: 'Describe what to restore or change in the source image…',
+  'visual-perception':
+    'Optional focus note (e.g. "only the glass bottles", "remove foreground fence")…',
   character: 'Describe the character, identity, and details for the reference sheet…',
   spritesheet: 'Describe the character and action for the sprite sheet…',
   camera: 'Describe the scene and details to preserve in this camera view…',

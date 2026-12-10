@@ -16,6 +16,7 @@ import {
   type RunWorkspaceDeleteLifecycleArgs,
 } from '../lib/workspaceLifecycle';
 import type { Workspace } from '../types';
+import { t } from '../lib/i18n';
 
 interface UseWorkspaceStripProps {
   workspaces: Workspace[];
@@ -84,13 +85,13 @@ export function useWorkspaceStrip({
     const accent = pickNextWorkspaceAccent(syncedWorkspaces.map((workspace) => workspace.accent));
     createWorkspace({ id: newId, accent, createdAt: Date.now() }, { activate: true });
     onNewWorkspace?.();
-    addToast('New workspace created', 'success');
+    addToast(t('workspaces.toast.created'), 'success');
   }, [addToast, createWorkspace, onNewWorkspace, syncedWorkspaces]);
 
   const handleDeleteWorkspace = useCallback(
     (id: string) => {
       if (isDefaultWorkspace(id)) {
-        addToast('The default workspace cannot be deleted', 'error');
+        addToast(t('workspaces.defaultLocked'), 'error');
         return;
       }
 
@@ -107,11 +108,11 @@ export function useWorkspaceStrip({
           deleteWorkspace,
         })
           .then(() => {
-            addToast('Workspace removed from the active Studio', 'info');
+            addToast(t('workspaces.toast.removed'), 'info');
           })
           .catch((error) => {
             addToast(
-              error instanceof Error ? error.message : 'Unable to remove workspace',
+              error instanceof Error ? error.message : t('workspaces.toast.removeFailed'),
               'error',
             );
           });
@@ -119,7 +120,7 @@ export function useWorkspaceStrip({
       }
 
       deleteWorkspace(id);
-      addToast('Workspace removed from the active Studio', 'info');
+      addToast(t('workspaces.toast.removed'), 'info');
     },
     [addToast, clearWorkspace, deleteWorkspace, onRequestDeleteWorkspace, workspacesWithThumbs],
   );
@@ -127,7 +128,7 @@ export function useWorkspaceStrip({
   const handleRenameWorkspace = useCallback(
     (id: string, newName: string) => {
       renameWorkspace(id, newName);
-      addToast('Workspace renamed', 'success');
+      addToast(t('workspaces.toast.renamed'), 'success');
     },
     [addToast, renameWorkspace],
   );

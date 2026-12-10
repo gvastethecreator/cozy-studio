@@ -423,6 +423,7 @@
   --floating-border: oklch(from var(--border) l c h / 1%);
   --floating-shadow: var(--shadow-overlay);
   --overlay-color: color-mix(in oklab, var(--foreground) 46%, transparent);
+  --overlay-nested-color: color-mix(in oklab, var(--foreground) 18%, transparent);
   --shadow-elevated: var(--shadow-raised);
   --shadow-code: inset 0 1px 0 color-mix(in oklab, white 8%, transparent);
   --radius-concentric-sm: max(calc(var(--radius-sm) - var(--border-size)), 0px);
@@ -487,6 +488,7 @@
   --surface-code-foreground: oklch(0.94 0 0);
   --surface-border-strong: oklch(from var(--border) l c h / 1%);
   --overlay-color: color-mix(in oklab, black 56%, transparent);
+  --overlay-nested-color: color-mix(in oklab, black 22%, transparent);
   --shadow-elevated: var(--shadow-raised);
   --shadow-code: inset 0 1px 0 color-mix(in oklab, white 10%, transparent);
   --floating-background: color-mix(in oklab, var(--popover) 96%, transparent);

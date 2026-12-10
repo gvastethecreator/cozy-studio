@@ -191,8 +191,9 @@ const BACKDROP_CLASS =
 const BACKDROP_INSTANT_CLASS =
   'data-[entry=instant]:transition-none data-[entry=instant]:data-starting-style:opacity-100';
 
-// A viewport modal stack contributes one scrim colour. A covered backdrop keeps
-// its blur, so a nested modal blurs the modal under it. Keep every native backdrop
+// A viewport modal stack paints the full scrim colour once. A covered backdrop keeps
+// its blur and takes the lighter nested tint, so a nested modal blurs and slightly
+// darkens the modal under it without stacking to black. Keep every native backdrop
 // mounted (outside-press and top-layer ownership stay with UI SDK).
 const modalScrims = new WeakMap<Document, Set<HTMLElement>>();
 function trackModalScrim(node: HTMLElement) {
@@ -243,7 +244,7 @@ function OverlayBackdrop({
   const base = cn(
     BACKDROP_CLASS,
     modal !== true && 'pointer-events-none',
-    'data-scrim-covered:bg-transparent!',
+    'data-scrim-covered:bg-(--overlay-nested-color)!',
   );
   const track = React.useCallback(
     (node: HTMLElement | null) => {

@@ -56,6 +56,8 @@ interface UIState {
   isGeneratingAsset: boolean;
   isOrganizerOpen: boolean;
   organizerSelectionIds: string[];
+  /** The workspace the Organizer opened for, from the workspace menu. */
+  organizerWorkspaceId: string | null;
 
   setAnalysisError: (error: AnalysisFailure | null) => void;
   setPendingMedia: (media: UploadedMedia | null) => void;
@@ -67,7 +69,7 @@ interface UIState {
   toggleInspector: () => void;
   setIsGlobalSyncing: (syncing: boolean) => void;
   setGeneratingAsset: (generating: boolean) => void;
-  openOrganizer: (imageIds?: string[]) => void;
+  openOrganizer: (imageIds?: string[], workspaceId?: string) => void;
   closeOrganizer: () => void;
 }
 
@@ -82,6 +84,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   isGeneratingAsset: false,
   isOrganizerOpen: false,
   organizerSelectionIds: [],
+  organizerWorkspaceId: null,
 
   setAnalysisError: (error) => set({ analysisError: error }),
   setPendingMedia: (media) => set({ pendingMedia: media }),
@@ -127,10 +130,12 @@ export const useUIStore = create<UIState>((set, get) => ({
   toggleInspector: () => set((state) => ({ isInspectorOpen: !state.isInspectorOpen })),
   setIsGlobalSyncing: (syncing) => set({ isGlobalSyncing: syncing }),
   setGeneratingAsset: (generating) => set({ isGeneratingAsset: generating }),
-  openOrganizer: (imageIds) =>
+  openOrganizer: (imageIds, workspaceId) =>
     set({
       isOrganizerOpen: true,
+      organizerWorkspaceId: workspaceId ?? null,
       ...(imageIds !== undefined ? { organizerSelectionIds: [...imageIds] } : {}),
     }),
-  closeOrganizer: () => set({ isOrganizerOpen: false, organizerSelectionIds: [] }),
+  closeOrganizer: () =>
+    set({ isOrganizerOpen: false, organizerSelectionIds: [], organizerWorkspaceId: null }),
 }));

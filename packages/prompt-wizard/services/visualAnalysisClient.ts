@@ -16,7 +16,8 @@ import {
 const CLIENT_MARGIN_MS = 5_000;
 export const LIBRARY_CLIENT_MS = LIBRARY_REQUEST_MS + CLIENT_MARGIN_MS;
 
-function libraryErrorText(payload: Record<string, unknown>): string {
+/** A library route error in Cozy's language, by its `reason`; the English text when untranslated. */
+export function libraryErrorText(payload: Record<string, unknown>): string {
   const key = `promptWizard.library.error.${String(payload.reason)}` as TranslationKey;
   const params: Record<string, string | number> = {};
   if (payload.params && typeof payload.params === 'object') {

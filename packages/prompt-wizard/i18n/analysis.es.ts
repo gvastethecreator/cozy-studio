@@ -2,16 +2,7 @@ import type { analysisEn } from './analysis.en';
 import type { ModuleDictionary } from './types';
 
 export const analysisEs: ModuleDictionary<typeof analysisEn> = {
-  'promptWizard.analysis.overlay.title': 'Analizando con {agent}',
-  'promptWizard.analysis.overlay.aria': 'Análisis de {name}',
-  'promptWizard.analysis.overlay.ariaNoName': 'Análisis en curso',
-  'promptWizard.analysis.overlay.hint':
-    'Puede tardar un minuto o más. El informe se guarda cuando esté listo.',
   'promptWizard.analysis.overlay.cancel': 'Cancelar',
-  'promptWizard.analysis.overlay.progress': 'Progreso',
-  'promptWizard.analysis.overlay.log': 'Registro del análisis',
-  'promptWizard.analysis.overlay.previewAlt': 'Referencia en análisis',
-  'promptWizard.analysis.overlay.previewLoading': 'Cargando vista previa…',
   'promptWizard.analysis.step.waiting': 'Esperando a {agent}',
   'promptWizard.analysis.step.saving': 'Guardando el informe validado',
   'promptWizard.analysis.status.working': 'Trabajando',
@@ -21,6 +12,27 @@ export const analysisEs: ModuleDictionary<typeof analysisEn> = {
     'Comprueba que el agente elegido esté disponible y con la sesión iniciada.',
   'promptWizard.analysis.toast.modelMissing': 'Elige un modelo de visión local que esté instalado.',
   'promptWizard.analysis.toast.done': 'Análisis completado.',
+  'promptWizard.analysis.toast.openBreakdown': 'Abrir desglose',
+  'promptWizard.analysis.batch.title': {
+    one: '¿Analizar {count} imagen?',
+    other: '¿Analizar {count} imágenes?',
+  },
+  'promptWizard.analysis.batch.body': {
+    one: 'Prompt Wizard abre una sesión para la imagen y {agent} la analiza. El análisis usa tu cuenta de {agent}.',
+    other:
+      'Prompt Wizard abre una sesión para cada imagen y {agent} las analiza de una en una en segundo plano. Cada análisis usa tu cuenta de {agent}.',
+  },
+  'promptWizard.analysis.batch.capped':
+    'Un lote admite hasta {max} imágenes: hay {total} seleccionadas, así que solo entran las primeras {max}.',
+  'promptWizard.analysis.batch.confirm': {
+    one: 'Analizar imagen',
+    other: 'Analizar {count} imágenes',
+  },
+  'promptWizard.analysis.batch.stopped': {
+    one: 'El análisis por lotes se detuvo. {count} imagen no se analizó; su sesión espera en el proyecto.',
+    other:
+      'El análisis por lotes se detuvo. {count} imágenes no se analizaron; sus sesiones esperan en el proyecto.',
+  },
   'promptWizard.analysis.error.title': 'El análisis no terminó',
   'promptWizard.analysis.error.generic': 'El análisis falló.',
   'promptWizard.analysis.error.timeout': '{agent} no respondió a tiempo.',
@@ -172,10 +184,6 @@ export const analysisEs: ModuleDictionary<typeof analysisEn> = {
   'promptWizard.flow.error.shuttingDown':
     'Cozy Studio se está cerrando. Ábrelo de nuevo y reintenta.',
 
-  'promptWizard.analysis.log.file': 'Archivo',
-  'promptWizard.analysis.log.analysis': 'Análisis',
-  'promptWizard.analysis.log.generation': 'Generación',
-  'promptWizard.analysis.log.system': 'Sistema',
   'promptWizard.contract.error.noTransport': 'Este agente no tiene conexión de análisis.',
   'promptWizard.contract.error.invalidProvider': 'El agente elegido no es válido.',
   'promptWizard.contract.error.invalidSession': 'Elige primero una sesión local.',

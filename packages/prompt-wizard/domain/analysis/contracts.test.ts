@@ -121,7 +121,7 @@ describe('provider-neutral visual analysis contract', () => {
       // The route accepts it: the schema is the one it rebuilds from the scope.
       // The browser sends the image by id.
       const call = {
-        ...JSON.parse(JSON.stringify(request)),
+        ...structuredClone(request),
         image: { catalogImageId: 'cat-1' },
         ...(request.referenceImage ? { referenceImage: { catalogImageId: 'cat-2' } } : {}),
       };

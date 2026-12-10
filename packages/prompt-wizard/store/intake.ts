@@ -25,10 +25,18 @@ export async function openNewSession(): Promise<string | undefined> {
  * image enters Cozy's catalog when the session saves. The session is named by the
  * first sentence of the Cozy prompt, else by the file name, never by an id.
  */
+export interface IntakeOptions {
+  /** Go to the new session. A batch goes only to its first one. Default true. */
+  navigate?: boolean;
+  /** Measure the image now. A batch measures each image when its analysis starts. Default true. */
+  measure?: boolean;
+}
+
 export async function startAnalysisWithMedia(
   media: UploadedMedia,
   catalogImageId?: string,
   prompt?: string | null,
+  { navigate = true, measure = true }: IntakeOptions = {},
 ): Promise<string | undefined> {
   const store = useWorkspaceStore.getState();
   const project = store.activeWorkspaceId ?? (await store.ensureInboxWorkspace());
@@ -43,8 +51,9 @@ export async function startAnalysisWithMedia(
     name: sessionNameFor({ prompt, fileName: media.name }) || current.name,
     updatedAt: Date.now(),
   }));
-  void measureSessionImage(session, linked);
-  runViewTransition(() => navigateWizard({ project, session, view: SessionMode.ANALYZER }));
+  if (measure) void measureSessionImage(session, linked);
+  if (navigate)
+    runViewTransition(() => navigateWizard({ project, session, view: SessionMode.ANALYZER }));
   return session;
 }
 
@@ -56,7 +65,10 @@ export async function startAnalysisWithFile(file: File): Promise<string | undefi
  * Opens a session on a Cozy Library image. The session keeps only the catalog id; the
  * Wizard reads the bytes from the Library by that id and never copies them.
  */
-export async function startAnalysisWithCatalogImage(imageId: string): Promise<string | undefined> {
+export async function startAnalysisWithCatalogImage(
+  imageId: string,
+  options?: IntakeOptions,
+): Promise<string | undefined> {
   const entry = await getCatalogImageDetail(imageId);
   if (entry.isDeleted || entry.sourceExists === false)
     throw new Error(t('promptWizard.generate.imageMissing'));
@@ -76,5 +88,5 @@ export async function startAnalysisWithCatalogImage(imageId: string): Promise<st
     previewUrl: sessionImageUrl(imageId),
     ...size,
   };
-  return startAnalysisWithMedia(media, imageId, entry.prompt);
+  return startAnalysisWithMedia(media, imageId, entry.prompt, options);
 }

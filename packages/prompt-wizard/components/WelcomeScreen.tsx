@@ -1,16 +1,20 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { CATALOG_IMAGE_DRAG_TYPE } from '../../../lib/catalogImageDrag';
 import { useT } from '../../../lib/i18n';
 import type { CatalogImage, UserStylePreset } from '../../shared/src';
 import { toStudioAssetUrl } from '../../../services/studio-api/assetUrls';
 import { queryCatalog } from '../../../services/studio-api/catalog';
+import { createStudioEventStream } from '../../../services/studioEventSource';
 import { listUserStylePresets } from '../../../services/studio-api/userStyles';
 import { useAnalysisStore } from '../store/analysisStore';
 import { navigateWizard } from '../store/navigation';
 import { startAnalysisWithCatalogImage, startAnalysisWithFile } from '../store/intake';
+import { analyzeCatalogImages } from '../store/analysisQueue';
 import { useSettingsStore } from '../store/settingsStore';
 import { providerReadyForAnalysis, selectedAnalysisProviderId } from '../domain/analysis/providers';
+import { analysisProviderName } from '../store/providerName';
 import { useProviderCapabilities } from './AnalysisClientsSettings';
+import { AnalysisAgentMark } from './AnalysisAgentMark';
 import { SessionMode, type Session, type Workspace } from '../types';
 import {
   IconBox,
@@ -25,7 +29,6 @@ import {
 } from './Icons';
 import { ConfirmDialog } from './ConfirmDialog';
 import { useAppStore } from '../contexts/AppContext';
-import { useUIStore } from '../store/uiStore';
 import { SmartImage } from './ui/SmartImage';
 import { runViewTransition } from '../utils/viewTransition';
 
@@ -66,11 +69,25 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
 
   useEffect(() => {
     let mounted = true;
-    void queryCatalog({ scope: 'all', origin: 'outputs', limit: 20, deleted: false })
-      .then((page) => {
-        if (mounted) setLibraryRecent(page.images);
-      })
-      .catch(() => undefined);
+    // The latest 20 Library images of every origin, read again when the Library or the
+    // Wizard library changes.
+    const loadRecent = () =>
+      void queryCatalog({ scope: 'all', limit: 20, deleted: false })
+        .then((page) => {
+          if (mounted) setLibraryRecent(page.images);
+        })
+        .catch(() => undefined);
+    loadRecent();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const reloadSoon = () => {
+      clearTimeout(timer);
+      timer = setTimeout(loadRecent, 500);
+    };
+    const stream = createStudioEventStream();
+    const offCatalog = stream.onCatalogChanged((event) => {
+      if (event.type !== 'catalog.updated') reloadSoon();
+    });
+    const offWizard = stream.onPromptWizardLibraryChanged?.(reloadSoon);
     void listUserStylePresets()
       .then((res) => {
         if (mounted) setUserStyles(res.styles.slice(0, 6));
@@ -78,6 +95,10 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
       .catch(() => undefined);
     return () => {
       mounted = false;
+      clearTimeout(timer);
+      offCatalog();
+      offWizard?.();
+      stream.close();
     };
   }, []);
 
@@ -113,6 +134,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
     [start, t],
   );
 
+  const onPasteImage = useEffectEvent((files: File[]) => openFiles(files));
   useEffect(() => {
     if (!active) return undefined;
     const paste = (event: ClipboardEvent) => {
@@ -122,11 +144,11 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
       const files = Array.from(event.clipboardData?.files ?? []);
       if (!files.some(isImageFile)) return;
       event.preventDefault();
-      openFiles(files);
+      onPasteImage(files);
     };
     document.addEventListener('paste', paste);
     return () => document.removeEventListener('paste', paste);
-  }, [active, openFiles]);
+  }, [active]);
 
   const handleDrop = (event: React.DragEvent) => {
     event.preventDefault();
@@ -157,9 +179,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
   };
 
   const resolvedProviderId = selectedAnalysisProviderId(defaultAgentId);
-  const agentCap = capabilities.find((c) => c.id === resolvedProviderId);
   const agentReady = providerReadyForAnalysis(resolvedProviderId, capabilities);
-  const agentLabel = agentCap?.label ?? resolvedProviderId;
+  const agentLabel = analysisProviderName(resolvedProviderId, capabilities);
 
   const allSessions = useMemo(() => {
     const list: Array<{ session: Session; workspace: Workspace }> = [];
@@ -201,24 +222,18 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
                   {t('promptWizard.shell.welcome.intro')}
                 </p>
               </div>
+              {/* The Organizer opens from the Wizard bar: one entry point, not two. */}
               <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => useUIStore.getState().openOrganizer([])}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-app-line bg-app-inset px-3 py-1.5 text-xs font-medium text-app-text transition hover:border-app-accent"
-                >
-                  <IconPalette className="size-3.5 text-app-accent" />
-                  <span>Cozy Organizer</span>
-                </button>
                 <div
-                  className="flex items-center gap-2 rounded-full border border-app-line bg-app-inset px-3 py-1.5 text-xs"
+                  className="flex items-center gap-2 rounded-full border border-app-line bg-app-inset py-1 pr-3 pl-1 text-xs"
                   title={agentLabel}
                 >
+                  <AnalysisAgentMark id={resolvedProviderId} size="sm" className="rounded-full" />
+                  <span className="font-medium text-app-text">{agentLabel}</span>
                   <span
                     aria-hidden="true"
                     className={`size-2 rounded-full ${agentReady ? 'bg-app-success' : 'bg-app-warning'}`}
                   />
-                  <span className="font-medium text-app-text">{agentLabel}</span>
                 </div>
               </div>
             </div>
@@ -279,8 +294,14 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
               {/* Analyze from Library horizontal strip */}
               <div className="flex min-w-0 flex-col justify-between rounded-xl border border-app-line bg-app-inset p-3">
                 <div className="mb-2 flex items-center justify-between text-xs">
-                  <span className="font-semibold text-app-text">Analyze from Library</span>
-                  <span className="text-app-muted">{libraryRecent.length} latest</span>
+                  <span className="font-semibold text-app-text">
+                    {t('promptWizard.shell.welcome.library.title')}
+                  </span>
+                  <span className="text-app-muted">
+                    {t('promptWizard.shell.welcome.library.count', {
+                      count: libraryRecent.length,
+                    })}
+                  </span>
                 </div>
                 <div className="flex gap-2 overflow-x-auto pb-1">
                   {libraryRecent.map((img) => (
@@ -288,8 +309,9 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
                       key={img.id}
                       type="button"
                       disabled={isBusy}
-                      title={img.prompt || 'Analyze Library image'}
-                      onClick={() => void start(() => startAnalysisWithCatalogImage(img.id))}
+                      title={img.prompt || t('promptWizard.shell.welcome.library.analyze')}
+                      aria-label={t('promptWizard.shell.welcome.library.analyze')}
+                      onClick={() => void start(() => analyzeCatalogImages([img.id]))}
                       className="group relative size-16 shrink-0 overflow-hidden rounded-lg border border-app-line bg-app-surface hover:border-[color:var(--wb-accent)]"
                     >
                       <SmartImage
@@ -301,7 +323,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
                   ))}
                   {libraryRecent.length === 0 && (
                     <span className="text-xs text-app-muted">
-                      Library images will appear here for 1-click breakdown.
+                      {t('promptWizard.shell.welcome.library.empty')}
                     </span>
                   )}
                 </div>
@@ -446,17 +468,12 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
                               {badge}
                             </span>
                           </div>
-                          {swatches.length > 0 && (
-                            <div className="flex h-2 w-full">
-                              {swatches.map((hex) => (
-                                <span
-                                  key={hex}
-                                  className="flex-1"
-                                  style={{ backgroundColor: hex }}
-                                />
-                              ))}
-                            </div>
-                          )}
+                          {/* Always there, so names line up whether or not a palette exists. */}
+                          <div aria-hidden="true" className="flex h-2 w-full bg-app-inset">
+                            {swatches.map((hex) => (
+                              <span key={hex} className="flex-1" style={{ backgroundColor: hex }} />
+                            ))}
+                          </div>
                           <div className="space-y-1 p-3">
                             <div className="truncate text-sm font-semibold text-app-text">
                               {session.name}

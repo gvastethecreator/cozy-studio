@@ -67,6 +67,19 @@ export const LIBRARY_MESSAGES = {
   /** A payload the validators reject; `detail` names the field. Developer-facing, not translated. */
   payload: '{detail}',
   planNotConfirmed: 'Confirm the organizer plan in Studio before applying it.',
+  organizerPlanStatus: 'The organizer plan cannot do that in its current status ({status}).',
+  organizerTooManyImages:
+    'An organizer plan can cover up to {max} images; this one has {count}. Narrow the scope.',
+  organizerPlanStale:
+    'The Library changed since the preview: {count} images were moved, trashed or reached the tag limit and left the plan. Review it and apply again.',
+  organizerTooManyBatches:
+    'This plan needs {count} changes in one workspace; Studio can undo up to {max} as one run. Narrow the scope or drop some tags.',
+  organizerApplyFailed:
+    'Applying stopped: {detail} The batches already written are kept; retry to finish the rest, or undo the run.',
+  organizerNewerChange:
+    'A newer change in this workspace ({operationId}) must be undone first. Nothing was reversed.',
+  organizerBusy: 'Another analysis or organizer run is in progress.',
+  organizerNoImages: 'No images matched this scope.',
 } as const;
 
 export type LibraryErrorReason = keyof typeof LIBRARY_MESSAGES;

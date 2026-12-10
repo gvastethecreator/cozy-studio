@@ -14,6 +14,7 @@ export const shellEn = {
   'promptWizard.shell.bar.projects': 'Projects',
   'promptWizard.shell.bar.prompts': 'Prompts',
   'promptWizard.shell.bar.trash': 'Trash',
+  'promptWizard.shell.bar.organizer': 'Organizer',
   'promptWizard.shell.bar.settings': 'Settings',
   'promptWizard.shell.bar.settingsLabel': 'Open Prompt Wizard settings',
   'promptWizard.shell.bar.shortcuts': 'Keyboard shortcuts',
@@ -44,6 +45,11 @@ export const shellEn = {
   'promptWizard.shell.welcome.confirmTrash.body':
     '“{name}” and its sessions go to the trash. You can restore them from there.',
   'promptWizard.shell.welcome.confirmTrash.confirm': 'Move to trash',
+  'promptWizard.shell.welcome.library.title': 'Analyze from Library',
+  'promptWizard.shell.welcome.library.count': 'Latest {count}',
+  'promptWizard.shell.welcome.library.analyze': 'Analyze this Library image',
+  'promptWizard.shell.welcome.library.empty':
+    'Your latest Library images appear here. Click one to analyze it.',
   'promptWizard.shell.sessions': {
     one: '{count} session',
     other: '{count} sessions',

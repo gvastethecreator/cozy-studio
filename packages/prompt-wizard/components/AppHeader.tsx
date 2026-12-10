@@ -95,14 +95,16 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                         type="button"
                         onClick={crumb.onClick}
                         disabled={isAnalyzing}
-                        className="studio-ghost-control max-w-48 truncate"
+                        title={crumb.label}
+                        className="wizard-crumb min-w-0 rounded-[var(--wb-radius)] text-app-muted hover:bg-app-inset hover:text-app-text"
                       >
                         {crumb.label}
                       </button>
                     ) : (
                       <span
                         aria-current={last ? 'page' : undefined}
-                        className={`max-w-56 truncate px-2 ${last ? 'font-semibold text-app-text' : 'text-app-muted'}`}
+                        title={crumb.label}
+                        className={`wizard-crumb min-w-0 ${last ? 'font-semibold text-app-text' : 'text-app-muted'}`}
                       >
                         {crumb.label}
                       </span>
@@ -121,10 +123,11 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
               onClick={() => onSwitchMode(SessionMode.PROMPTS)}
               disabled={isAnalyzing}
               aria-current={viewMode === SessionMode.PROMPTS ? 'page' : undefined}
+              aria-label={t('promptWizard.shell.bar.prompts')}
               className={`studio-tab min-w-max gap-2 ${viewMode === SessionMode.PROMPTS ? 'is-active' : ''}`}
             >
               <IconList className="h-4 w-4" />
-              <span>{t('promptWizard.shell.bar.prompts')}</span>
+              <span className="hidden xl:inline">{t('promptWizard.shell.bar.prompts')}</span>
             </button>
           )}
 
@@ -132,10 +135,11 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             type="button"
             onClick={() => openOrganizer()}
             aria-pressed={isOrganizerOpen}
+            aria-label={t('promptWizard.shell.bar.organizer')}
             className={`studio-tab min-w-max gap-2 ${isOrganizerOpen ? 'is-active' : ''}`}
           >
             <IconPalette className="h-4 w-4" />
-            <span>Organizer</span>
+            <span className="hidden xl:inline">{t('promptWizard.shell.bar.organizer')}</span>
           </button>
 
           {viewMode !== SessionMode.TRASH && (
@@ -184,7 +188,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             className={utilityButton}
           >
             <IconSettings className="h-4 w-4" />
-            <span className="hidden lg:inline">{t('promptWizard.shell.bar.settings')}</span>
+            <span className="hidden xl:inline">{t('promptWizard.shell.bar.settings')}</span>
           </button>
         </div>
       </div>

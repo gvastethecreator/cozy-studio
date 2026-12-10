@@ -1,5 +1,9 @@
 import { create } from 'zustand';
-import type { PromptWizardAnalysisPhase, PromptWizardEngineProgress } from '../../shared/src';
+import type {
+  PromptWizardAnalysisPhase,
+  PromptWizardAnalysisProgressEventPayload,
+  PromptWizardEngineProgress,
+} from '../../shared/src';
 import { createStudioEventStream } from '../../../services/studioEventSource';
 import { t } from '../../../lib/i18n';
 import type { AnalysisLogEntry, AnalysisMetrics } from '../types';
@@ -9,7 +13,7 @@ export type AnalysisOutcome = 'completed' | 'cancelled' | 'timed_out' | 'failed'
 /** What the agent is doing now. `preparing` is before the server's first progress event. */
 export type AnalysisPhase = 'preparing' | PromptWizardAnalysisPhase;
 
-const formatBytes = (bytes: number) =>
+export const formatBytes = (bytes: number) =>
   bytes >= 1024 * 1024
     ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
     : `${Math.round(bytes / 1024)} KB`;
@@ -32,6 +36,8 @@ interface AnalysisState {
   agentName: string;
   /** How long the client waits for this attempt, in ms. */
   deadlineMs: number;
+  /** What the agent receives, as the server read and shrank it; null until `starting`. */
+  sentImage: PromptWizardAnalysisProgressEventPayload['image'] | null;
   loadingProgress: number;
   analysisLogs: AnalysisLogEntry[];
   metrics: AnalysisMetrics;
@@ -63,6 +69,7 @@ export const useAnalysisStore = create<AnalysisState>((set, get) => ({
   skipWait: null,
   agentName: '',
   deadlineMs: 0,
+  sentImage: null,
   loadingProgress: 0,
   analysisLogs: [],
   metrics: {
@@ -111,6 +118,7 @@ export const useAnalysisStore = create<AnalysisState>((set, get) => ({
       const image = event.image;
       set((state) => ({
         phase: event.phase,
+        ...(image ? { sentImage: image } : {}),
         ...(event.phase === 'starting' ? {} : { engine: null, skipWait: null }),
         analysisLogs: [
           ...state.analysisLogs,
@@ -151,6 +159,7 @@ export const useAnalysisStore = create<AnalysisState>((set, get) => ({
       skipWait: null,
       agentName,
       deadlineMs,
+      sentImage: null,
       loadingProgress: 5,
       startTime,
       abortController,

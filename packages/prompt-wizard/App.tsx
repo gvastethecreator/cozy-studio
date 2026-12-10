@@ -12,6 +12,7 @@ import { WelcomeScreen } from './components/WelcomeScreen';
 import { AppHeader } from './components/AppHeader';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LocalLibraryGate } from './components/LocalLibraryGate';
+import { AnalyzeBatchConfirm } from './components/AnalyzeBatchConfirm';
 import { AppProvider, useAppStore } from './contexts/AppContext';
 import { watchLibraryRevision } from './services/storage';
 import { SessionMode } from './types';
@@ -390,15 +391,25 @@ const LibraryShell = ({ active, standalone }: { active: boolean; standalone: boo
   );
 };
 
-/** Library images or Create references sent to Prompt Wizard open sessions directly. */
-function useCatalogHandoff(enabled: boolean) {
+/**
+ * A Library image or a Create reference sent to Prompt Wizard opens a session. A Library
+ * selection asks first (`onAnalyzeBatch`), then is analyzed one image at a time.
+ */
+function useCatalogHandoff(enabled: boolean, onAnalyzeBatch: (imageIds: string[]) => void) {
+  const onAnalyzeBatchRef = useRef(onAnalyzeBatch);
+  useEffect(() => {
+    onAnalyzeBatchRef.current = onAnalyzeBatch;
+  }, [onAnalyzeBatch]);
   useEffect(() => {
     if (!enabled) return undefined;
     const run = () => {
       const source = takePendingWizardSource();
       if (source) {
         void fetch(source.dataUrl)
-          .then((res) => res.blob())
+          .then((res) => {
+            if (!res.ok) throw new Error(`Reference load failed (${res.status}).`);
+            return res.blob();
+          })
           .then((blob) => {
             const file = new File([blob], source.name || 'reference.png', {
               type: blob.type || 'image/png',
@@ -410,22 +421,24 @@ function useCatalogHandoff(enabled: boolean) {
           );
         return;
       }
-      const organizeBatch = takePendingWizardOrganizerBatch();
-      if (organizeBatch.length > 0) {
-        useUIStore.getState().openOrganizer(organizeBatch);
+      const organize = takePendingWizardOrganizerBatch();
+      if (organize.workspaceId) {
+        useUIStore.getState().openOrganizer([], organize.workspaceId);
         return;
       }
-      const batch = takePendingWizardBatch();
-      if (batch.length === 0) return;
-      void (async () => {
-        for (const imageId of batch) {
-          try {
-            await startAnalysisWithCatalogImage(imageId);
-          } catch (error) {
-            addToastToStore(error instanceof Error ? error.message : String(error), 'error', 12000);
-          }
-        }
-      })();
+      if (organize.imageIds.length > 0) {
+        useUIStore.getState().openOrganizer(organize.imageIds);
+        return;
+      }
+      const { imageIds, analyze } = takePendingWizardBatch();
+      if (imageIds.length === 0) return;
+      if (analyze) {
+        onAnalyzeBatchRef.current(imageIds);
+        return;
+      }
+      void startAnalysisWithCatalogImage(imageIds[0]).catch((error: unknown) =>
+        addToastToStore(error instanceof Error ? error.message : String(error), 'error', 12000),
+      );
     };
     run();
     window.addEventListener(WIZARD_ANALYZE_EVENT, run);
@@ -439,8 +452,17 @@ function useCatalogHandoff(enabled: boolean) {
 
 const LibraryContent = ({ active, standalone }: { active: boolean; standalone: boolean }) => {
   const hydrating = useWorkspaceStore((state) => state.isHydrating);
-  useCatalogHandoff(!hydrating);
-  return hydrating ? <ViewFallback /> : <MainLayout active={active} standalone={standalone} />;
+  const [analyzeBatch, setAnalyzeBatch] = useState<string[] | null>(null);
+  useCatalogHandoff(!hydrating, setAnalyzeBatch);
+  if (hydrating) return <ViewFallback />;
+  return (
+    <>
+      <MainLayout active={active} standalone={standalone} />
+      {analyzeBatch && (
+        <AnalyzeBatchConfirm imageIds={analyzeBatch} onClose={() => setAnalyzeBatch(null)} />
+      )}
+    </>
+  );
 };
 
 const App = ({ active = true, standalone = false }: { active?: boolean; standalone?: boolean }) =>

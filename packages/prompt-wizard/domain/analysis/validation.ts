@@ -419,6 +419,22 @@ export const normalizeScopedAnalysisOutput = (
         scope,
         comparison: output as Extract<ScopedAnalysisResult, { scope: 'comparison' }>['comparison'],
       };
+    case 'organizer': {
+      const { images } = output as {
+        images: { id: string; tags: string[]; collection?: string }[];
+      };
+      const seen = new Set<number>();
+      return {
+        scope,
+        // A repeated cell keeps its first answer; tags are checked by the catalog rules later.
+        images: images.flatMap((item) => {
+          const cell = Number(item.id);
+          if (!Number.isInteger(cell) || cell < 1 || seen.has(cell)) return [];
+          seen.add(cell);
+          return [{ cell, tags: item.tags, collection: item.collection?.trim() || null }];
+        }),
+      };
+    }
   }
 };
 

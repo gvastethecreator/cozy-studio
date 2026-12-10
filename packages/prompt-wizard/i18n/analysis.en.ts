@@ -1,15 +1,6 @@
 /** The analysis flow, the progress indicator, errors and the uploader. */
 export const analysisEn = {
-  'promptWizard.analysis.overlay.title': 'Analyzing with {agent}',
-  'promptWizard.analysis.overlay.aria': 'Analysis of {name}',
-  'promptWizard.analysis.overlay.ariaNoName': 'Analysis in progress',
-  'promptWizard.analysis.overlay.hint':
-    'This can take a minute or more. The report is saved when it is ready.',
   'promptWizard.analysis.overlay.cancel': 'Cancel',
-  'promptWizard.analysis.overlay.progress': 'Progress',
-  'promptWizard.analysis.overlay.log': 'Analysis log',
-  'promptWizard.analysis.overlay.previewAlt': 'Reference being analyzed',
-  'promptWizard.analysis.overlay.previewLoading': 'Loading preview…',
   'promptWizard.analysis.step.waiting': 'Waiting for {agent}',
   'promptWizard.analysis.step.saving': 'Saving the validated report',
   'promptWizard.analysis.status.working': 'Working',
@@ -19,6 +10,28 @@ export const analysisEn = {
     'Check that the chosen agent is available and signed in.',
   'promptWizard.analysis.toast.modelMissing': 'Choose a local vision model that is installed.',
   'promptWizard.analysis.toast.done': 'Analysis complete.',
+  'promptWizard.analysis.toast.openBreakdown': 'Open breakdown',
+  // Library selection analyzed in the background, one image at a time.
+  'promptWizard.analysis.batch.title': {
+    one: 'Analyze {count} image?',
+    other: 'Analyze {count} images?',
+  },
+  'promptWizard.analysis.batch.body': {
+    one: 'Prompt Wizard opens a session for the image and {agent} analyzes it. The analysis uses your {agent} account.',
+    other:
+      'Prompt Wizard opens a session for each image and {agent} analyzes them one at a time in the background. Each analysis uses your {agent} account.',
+  },
+  'promptWizard.analysis.batch.capped':
+    'A batch takes up to {max} images: {total} are selected, so only the first {max} are included.',
+  'promptWizard.analysis.batch.confirm': {
+    one: 'Analyze image',
+    other: 'Analyze {count} images',
+  },
+  'promptWizard.analysis.batch.stopped': {
+    one: 'Batch analysis stopped. {count} image was not analyzed; its session waits in the project.',
+    other:
+      'Batch analysis stopped. {count} images were not analyzed; their sessions wait in the project.',
+  },
   'promptWizard.analysis.error.title': 'The analysis did not finish',
   'promptWizard.analysis.error.generic': 'The analysis failed.',
   'promptWizard.analysis.error.timeout': '{agent} did not answer in time.',
@@ -170,10 +183,6 @@ export const analysisEn = {
   'promptWizard.flow.error.shuttingDown': 'Cozy Studio is closing. Open it again and retry.',
 
   // 4B: progress log labels and the analysis contract's own errors (request, exchange, report).
-  'promptWizard.analysis.log.file': 'File',
-  'promptWizard.analysis.log.analysis': 'Analysis',
-  'promptWizard.analysis.log.generation': 'Generation',
-  'promptWizard.analysis.log.system': 'System',
   'promptWizard.contract.error.noTransport': 'This agent has no analysis connection.',
   'promptWizard.contract.error.invalidProvider': 'The selected agent is not valid.',
   'promptWizard.contract.error.invalidSession': 'Choose a local session first.',

@@ -18,6 +18,8 @@ export interface PaletteChartProps {
   agentPalette?: VisualAnalysis['palette'];
   /** Agent confidence, 0–100, for the estimated fallback. */
   confidence?: number;
+  /** Inside a card that already names the palette and shows its badge: no own header. */
+  bare?: boolean;
 }
 
 function safeRgb(hex: string) {
@@ -39,7 +41,12 @@ function pct(value: number) {
   return value >= 10 ? Math.round(value).toString() : value.toFixed(1);
 }
 
-export function PaletteChart({ measured, agentPalette, confidence }: PaletteChartProps) {
+export function PaletteChart({
+  measured,
+  agentPalette,
+  confidence,
+  bare = false,
+}: PaletteChartProps) {
   const { t } = useT();
   const [format, setFormat] = useState<CopyFormat>('HEX');
   const [copied, setCopied] = useState<string | null>(null);
@@ -104,10 +111,12 @@ export function PaletteChart({ measured, agentPalette, confidence }: PaletteChar
 
   return (
     <section className="space-y-3" data-testid="palette-chart">
-      <header className="flex items-center justify-between gap-2">
-        <h5 className="text-xs font-bold text-app-text">{t('promptWizard.sheet.palette')}</h5>
-        <MeasuredBadge kind={isMeasured ? 'measured' : 'estimated'} confidence={confidence} />
-      </header>
+      {!bare && (
+        <header className="flex items-center justify-between gap-2">
+          <h5 className="text-xs font-bold text-app-text">{t('promptWizard.sheet.palette')}</h5>
+          <MeasuredBadge kind={isMeasured ? 'measured' : 'estimated'} confidence={confidence} />
+        </header>
+      )}
 
       <div
         role="img"

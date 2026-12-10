@@ -13,7 +13,14 @@ import {
   selectedAnalysisProviderId,
 } from '../domain/analysis/providers';
 import { executeVisualAnalysis } from '../services/visualAnalysisClient';
-import { PromptFormat, SessionMode, SessionUpdate, UploadedMedia } from '../types';
+import {
+  PromptFormat,
+  SessionMode,
+  SessionUpdate,
+  UploadedMedia,
+  type InspectorState,
+  type PromptStyle,
+} from '../types';
 import { navigateWizard, readWizardNavigation } from './navigation';
 import { runViewTransition } from '../utils/viewTransition';
 import { applyAnalysisResult } from '../domain/analysis/applyResult';
@@ -82,17 +89,35 @@ const currentSessionOf = (workspace: ReturnType<typeof useWorkspaceStore.getStat
     .find((w) => w.id === workspace.activeWorkspaceId)
     ?.sessions.find((s) => s.id === workspace.currentSessionId) ?? null;
 
+const sessionById = (workspace: ReturnType<typeof useWorkspaceStore.getState>, id: string) =>
+  workspace.workspaces.flatMap((w) => w.sessions).find((s) => s.id === id && !s.isDeleted) ?? null;
+
+/** The analysis request a session's saved options ask for. */
+export const analysisParamsFor = (state: InspectorState) => ({
+  ...state,
+  count: state.promptCount,
+  formats: state.formats as PromptFormat[],
+  styles: state.styles as PromptStyle[],
+});
+
 /**
- * Runs one analysis of the session on screen. It reads the stores when it is called, so a view can
- * call it without subscribing to them.
+ * Runs one analysis of the session on screen, or of `targetSessionId` (a batch analyzes sessions
+ * in the background). It reads the stores when it is called, so a view can call it without
+ * subscribing to them.
  */
-export async function performAnalysis(params: any, attempt?: AnalysisAttempt): Promise<void> {
+export async function performAnalysis(
+  params: any,
+  attempt?: AnalysisAttempt,
+  targetSessionId?: string,
+): Promise<void> {
   const workspace = useWorkspaceStore.getState();
   const ui = useUIStore.getState();
   const settings = useSettingsStore.getState();
   const analysis = useAnalysisStore.getState();
   const providerCapabilities = getProviderCapabilities();
-  const currentSession = currentSessionOf(workspace);
+  const currentSession = targetSessionId
+    ? sessionById(workspace, targetSessionId)
+    : currentSessionOf(workspace);
   if (!currentSession?.media)
     return ui.addToast(t('promptWizard.analysis.toast.needImage'), 'info');
   const providerId =
@@ -135,7 +160,9 @@ export async function performAnalysis(params: any, attempt?: AnalysisAttempt): P
   // While the local engine waits for the GPU, the person can start it now beside what holds it.
   // The new attempt replaces this one, so this request's wait ends with it.
   if (providerId === 'local-model' && !attempt?.withoutWaiting)
-    analysis.setSkipWait(() => void performAnalysis(params, { ...attempt, withoutWaiting: true }));
+    analysis.setSkipWait(
+      () => void performAnalysis(params, { ...attempt, withoutWaiting: true }, sessionId),
+    );
   const startedAt = Date.now();
 
   // The deadline of this agent (limits.ts), plus the route's margin. "More time" raises it.
@@ -233,7 +260,7 @@ export async function performAnalysis(params: any, attempt?: AnalysisAttempt): P
       ui.addToast(t('promptWizard.analysis.toast.done'), 'success');
     } else {
       addToastToStore(t('promptWizard.analysis.toast.done'), 'success', 9000, {
-        label: 'Open breakdown',
+        label: t('promptWizard.analysis.toast.openBreakdown'),
         run: () => {
           const targetProject =
             useWorkspaceStore

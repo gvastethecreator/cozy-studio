@@ -38,7 +38,7 @@ describe('Cozy generation adapter', () => {
       aspectRatio: '8:1',
     });
     const restored = parseCozyGenerationLink(
-      JSON.parse(JSON.stringify(createCozyGenerationLink({ promptId: 'prompt-1', request }))),
+      structuredClone(createCozyGenerationLink({ promptId: 'prompt-1', request })),
     );
     const generation = createCozyGeneration(fakeApi());
     const [item] = await generation.batchItems(restored.request);
@@ -78,9 +78,7 @@ describe('Cozy generation adapter', () => {
       .mockResolvedValueOnce(accepted);
     const generation = createCozyGeneration(fakeApi({ createBatch }));
     // The panel saves this receipt before it sends anything.
-    const stored = JSON.parse(
-      JSON.stringify(createCozyGenerationLink({ promptId: 'prompt-1', request })),
-    );
+    const stored = structuredClone(createCozyGenerationLink({ promptId: 'prompt-1', request }));
 
     await expect(generation.submit(request)).rejects.toMatchObject({ code: 'uncertain' });
     const restored = parseCozyGenerationLink(stored);

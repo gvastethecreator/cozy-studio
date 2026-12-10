@@ -21,8 +21,8 @@ export const TrashView: React.FC = () => {
   };
 
   const getItemIcon = (item: TrashItem) => {
-    if (item.type === 'WORKSPACE') return <IconBox className="w-6 h-6 text-app-accent" />;
-    return <IconCode className="w-6 h-6 text-indigo-400" />;
+    if (item.type === 'WORKSPACE') return <IconBox className="size-4 text-app-accent" />;
+    return <IconCode className="size-4 text-app-accent" />;
   };
 
   const getItemName = (item: TrashItem) => {
@@ -52,7 +52,8 @@ export const TrashView: React.FC = () => {
         }
       />
 
-      <div className="relative z-10 mx-auto w-full max-w-7xl flex-1 overflow-y-auto p-4 pt-0 custom-scrollbar sm:p-8 sm:pt-0">
+      {/* Same left edge as the header above it; cards fill the row instead of floating centered. */}
+      <div className="relative z-10 w-full flex-1 overflow-y-auto px-[clamp(12px,2.5cqi,var(--wbp-pad))] pb-6 custom-scrollbar">
         {trashItems.length === 0 ? (
           <div className="relative flex h-full min-h-80 flex-col items-center justify-center py-16 text-center">
             <div className="studio-well wizard-empty flex max-w-md flex-col items-center">
@@ -66,15 +67,13 @@ export const TrashView: React.FC = () => {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-4">
             {trashItems.map((item) => {
               const days = getDaysRemaining(item.deletedAt);
               return (
                 <div key={item.id} className="studio-surface wizard-card flex min-w-0 flex-col p-4">
-                  <div className="flex justify-between items-start mb-6">
-                    <div className="p-3 bg-app-inset rounded-xl border border-app-line">
-                      {getItemIcon(item)}
-                    </div>
+                  <div className="mb-3 flex items-start justify-between">
+                    <div className="wizard-action-icon">{getItemIcon(item)}</div>
                     <div className="flex flex-col items-end">
                       <span
                         className={`text-xs font-semibold ${days < 3 ? 'text-app-danger' : 'text-app-muted'}`}
@@ -97,7 +96,7 @@ export const TrashView: React.FC = () => {
                   <p className="mb-4 text-xs text-app-muted">
                     {t(`promptWizard.shell.trash.kind.${item.type}`)}
                   </p>
-                  <div className="mt-auto pt-4 border-t border-app-line flex gap-2">
+                  <div className="mt-auto flex gap-2 border-t border-app-line pt-3">
                     <button
                       type="button"
                       onClick={() => restoreTrashItem(item)}

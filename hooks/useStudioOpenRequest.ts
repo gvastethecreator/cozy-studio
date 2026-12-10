@@ -10,20 +10,16 @@ export type StudioOpenRequest =
   | { kind: 'image'; imageId: string; imageIds?: string[] }
   /** Opens Cozy's Styles browser, optionally prefilled with a search query. */
   | { kind: 'styles'; query?: string }
-  /** Create gets this prompt, optional mode ('replace' | 'append'), style slot, and references. */
+  /** Create gets this prompt, optional mode ('replace' | 'append'), and references. */
   | {
       kind: 'create';
       prompt: string;
       referenceIds: readonly string[];
       referenceUrls: readonly string[];
       mode?: 'replace' | 'append';
-      selectedStyle?: {
-        id: string;
-        name: string;
-        packId?: string;
-        directions?: string;
-      };
-    };
+    }
+  /** Adds one installed style preset as a slot of Create's style mix. Prompt and references stay. */
+  | { kind: 'style'; packId: string; presetId: string };
 
 /** True when the shell took the request. A page without the shell, such as Prompt Wizard's own page, gets false. */
 export function requestStudioOpen(request: StudioOpenRequest): boolean {

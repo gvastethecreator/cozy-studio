@@ -149,6 +149,7 @@ export class LocalLibrary {
     if (version === LIBRARY_SCHEMA_VERSION || !existing) {
       this.db.exec(SESSION_SCHEMA);
       if (!existing) this.setMeta('schemaVersion', String(LIBRARY_SCHEMA_VERSION));
+      this.recoverInterruptedOrganizerPlans();
       return;
     }
     this.backupBeforeCleanup();
@@ -156,6 +157,7 @@ export class LocalLibrary {
       this.db.exec(SESSION_SCHEMA);
       this.cleanStoredData();
     });
+    this.recoverInterruptedOrganizerPlans();
   }
 
   close(): void {
@@ -234,16 +236,40 @@ export class LocalLibrary {
              body = excluded.body`,
         )
         .run(safeId, plan.status, plan.source, plan.updatedAt, body);
+      // A plan that wrote to the Library keeps its undo handle; only finished previews and
+      // reversed runs beyond the newest 30 are pruned.
       this.db
         .prepare(
           `DELETE FROM organizer_plans
-           WHERE id NOT IN (
-             SELECT id FROM organizer_plans ORDER BY updated_at DESC LIMIT 30
-           )`,
+           WHERE status IN ('pending_review', 'confirmed', 'undone', 'cancelled')
+             AND id NOT IN (
+               SELECT id FROM organizer_plans ORDER BY updated_at DESC LIMIT 30
+             )`,
         )
         .run();
     });
     return plan;
+  }
+
+  /**
+   * A run that was applying or analyzing when Studio stopped cannot still be running. An
+   * `applying` plan becomes `failed`, so its saved batches can be undone or finished; an
+   * `analyzing` plan becomes `failed` with nothing written. Runs once when the library opens.
+   */
+  private recoverInterruptedOrganizerPlans(): void {
+    const rows = this.db
+      .prepare(`SELECT body FROM organizer_plans WHERE status IN ('applying', 'analyzing')`)
+      .all() as Array<{ body: string }>;
+    for (const row of rows) {
+      const plan = this.parseStored(row.body) as unknown as OrganizerPlan;
+      this.saveOrganizerPlan({
+        ...plan,
+        status: 'failed',
+        progress: null,
+        error: plan.status === 'applying' ? 'interrupted_apply' : 'interrupted_analysis',
+        updatedAt: new Date().toISOString(),
+      });
+    }
   }
 
   /** Summarized text from analyzed Wizard sessions keyed by Cozy catalog image id. */

@@ -423,9 +423,11 @@ export function useStudioShell(): StudioShellController {
     openModal: handleOpenModal,
     addToast,
     setGenerationConfig: config.setGenerationConfig,
+    generationConfigRef: config.generationConfigRef,
     maxAttachments: config.maxAttachments,
     openCreate: () => handleViewChange('recipes'),
     openStyles: () => handleViewChange('styles'),
+    defaultStyleIntensity: studioSettings.data.settingsDomain.settings?.defaultStyleIntensity,
   });
 
   const activeProviderId =

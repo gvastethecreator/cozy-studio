@@ -2,6 +2,7 @@
 // `<area>.en.ts` (typecheck fails if not).
 import { analysisEs } from './analysis.es';
 import { compareEs } from './compare.es';
+import { organizerEs } from './organizer.es';
 import type { promptWizardEn } from './en';
 import { promptsEs } from './prompts.es';
 import { reportEs } from './report.es';
@@ -20,4 +21,5 @@ export const promptWizardEs: ModuleDictionary<typeof promptWizardEn> = {
   ...scopedEs,
   ...compareEs,
   ...sheetEs,
+  ...organizerEs,
 };

@@ -7,6 +7,13 @@
   --app-border: var(--wb-line);
   --brand-400: var(--accent-400);
   --brand-500: var(--accent-500);
+  /* One compact control scale for the Wizard (30–36 px), whatever Cozy's spacing setting is.
+     `--wb-control-height` is set here too: the ancestor resolves it from its own row size. */
+  --control-height: 32px;
+  --control-height-sm: 30px;
+  --control-height-lg: 36px;
+  --wbp-row: 32px;
+  --wb-control-height: 32px;
 
   position: relative;
   container-type: inline-size;
@@ -22,6 +29,35 @@
     opacity: 0.55;
   }
 
+  /* A dimmed accent fill made white labels unreadable: a blocked primary action reads as a
+     neutral, still legible button, and its tooltip says why. */
+  :is(.studio-primary-control, [data-slot='button'][data-variant='default']):is(
+    :disabled,
+    [aria-disabled='true']
+  ) {
+    border-color: var(--wb-line);
+    background: var(--wb-well);
+    color: var(--wb-muted);
+    opacity: 1;
+  }
+
+  /* The bar holds one quiet button style: no borders or fills until hover or the current view. */
+  .wizard-toolbar :where(.studio-ghost-control) {
+    border-color: transparent;
+    background: transparent;
+  }
+
+  .wizard-crumb {
+    display: block;
+    max-width: 14rem;
+    overflow: hidden;
+    padding: 0 8px;
+    line-height: var(--wb-control-height);
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .wizard-toolbar,
   .wizard-view-header {
     display: flex;
@@ -34,7 +70,8 @@
   }
 
   .wizard-toolbar {
-    min-height: 48px;
+    min-height: 44px;
+    padding-block: 6px;
   }
 
   .wizard-nav {
@@ -70,18 +107,6 @@
     box-shadow: 0 0 12px color-mix(in srgb, var(--wb-accent) 70%, transparent);
     animation: wizardScanSweep 2.2s ease-in-out infinite;
     pointer-events: none;
-  }
-
-  @keyframes wizardScanSweep {
-    0% {
-      top: 4%;
-    }
-    50% {
-      top: 94%;
-    }
-    100% {
-      top: 4%;
-    }
   }
 
   .wizard-heading {
@@ -282,7 +307,7 @@
   }
 
   .wizard-button-large {
-    min-height: 48px;
+    min-height: var(--control-height-lg);
   }
 
   .wizard-analysis-media {
@@ -393,5 +418,17 @@
     ) {
       animation: none;
     }
+  }
+}
+
+@keyframes wizardScanSweep {
+  0% {
+    top: 4%;
+  }
+  50% {
+    top: 94%;
+  }
+  100% {
+    top: 4%;
   }
 }

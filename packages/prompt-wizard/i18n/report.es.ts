@@ -152,4 +152,31 @@ export const reportEs: ModuleDictionary<typeof reportEn> = {
   'promptWizard.report.catalog.gone': 'Este estilo ya no está disponible.',
   'promptWizard.report.catalog.empty': 'Este estilo no trae indicaciones visuales.',
   'promptWizard.report.catalog.failed': 'No se pudo añadir el estilo.',
+
+  'promptWizard.report.notReported': 'No informado',
+  'promptWizard.report.quality.noFlags': 'La revisión del lenguaje no marcó términos cliché.',
+  'promptWizard.report.layers.phiGrid': 'Rejilla phi',
+  'promptWizard.report.deltaE': 'ΔE {value}',
+  'promptWizard.report.closest.add': 'Añadir a la mezcla',
+  'promptWizard.report.closest.addHint':
+    'Añade este estilo a la mezcla de estilos de Crear. Tu prompt y tus referencias no cambian.',
+  'promptWizard.report.closest.added': '{name} está en la mezcla de estilos de Crear.',
+  'promptWizard.report.closest.full':
+    'La mezcla de estilos de Crear ya tiene {max} estilos. Quita uno allí primero.',
+  'promptWizard.report.tags.open': 'Aplicar etiquetas a la imagen de la Biblioteca',
+  'promptWizard.report.tags.confirm': {
+    one: '¿Añadir esta etiqueta a la imagen de la Biblioteca? Haz clic en una etiqueta para quitarla.',
+    other:
+      '¿Añadir estas {count} etiquetas a la imagen de la Biblioteca? Haz clic en una etiqueta para quitarla.',
+  },
+  'promptWizard.report.tags.apply': {
+    one: 'Añadir {count} etiqueta',
+    other: 'Añadir {count} etiquetas',
+  },
+  'promptWizard.report.tags.saving': 'Guardando…',
+  'promptWizard.report.tags.applied': {
+    one: 'Se añadió {count} etiqueta a la imagen de la Biblioteca.',
+    other: 'Se añadieron {count} etiquetas a la imagen de la Biblioteca.',
+  },
+  'promptWizard.report.tags.failed': 'No se pudieron actualizar las etiquetas de la Biblioteca.',
 };

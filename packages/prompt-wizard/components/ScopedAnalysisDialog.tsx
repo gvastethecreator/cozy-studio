@@ -261,7 +261,7 @@ function ScopedAnalysisDialog({
               return;
             }
             try {
-              importAnswer(await file.text());
+              await importAnswer(await file.text());
             } catch {
               setNotice({ error: true, text: t('promptWizard.exchange.error.generic') });
             }

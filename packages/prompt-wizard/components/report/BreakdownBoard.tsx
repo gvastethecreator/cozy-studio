@@ -1,24 +1,28 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   IconCheck as Check,
   IconCopy as Copy,
   IconExternalLink as ExternalLink,
   IconPencilFilled as PencilLine,
   IconPlus as Plus,
-  IconSparkles as Sparkles,
   IconTagFilled as Tag,
 } from '@tabler/icons-react';
 import { requestStudioOpen } from '../../../../hooks/useStudioOpenRequest';
 import { formatNumber, useT } from '../../../../lib/i18n';
 import {
+  getInstalledStylePacksVersion,
+  subscribeInstalledStylePacks,
+} from '../../../../lib/installedStylePacks';
+import {
   getCatalogImageDetail,
   organizeCatalogImages,
 } from '../../../../services/studio-api/catalog';
-import { createStyleDraft } from '../../domain/analysis/styleDraft';
 import type { PixelMapsResult } from '../../lib/measure/maps';
 import { histogramBands } from '../../lib/measure/pixels';
 import { cozyGeneration } from '../../services/cozyGeneration';
 import { useAnalysisStore } from '../../store/analysisStore';
+import { useCompareStore } from '../../store/compareStore';
+import { toImageHashtag } from '../../../shared/src/catalogTags';
 import { useReportFocus } from '../../store/reportFocus';
 import type { Session } from '../../types';
 import { MarkdownRenderer } from '../MarkdownRenderer';
@@ -26,6 +30,12 @@ import { SaveAsStyleButton } from '../SaveAsStyleButton';
 import { Button } from '../ui/Button';
 import { findClosestInstalledStyles, type ClosestStyleMatch } from './closestStyles';
 import { CameraCard } from './charts/CameraCard';
+import {
+  comparePalettes,
+  DELTA_LEVEL_CLASS,
+  deltaLevel,
+  FULL_BAR_DELTA_E,
+} from './charts/comparePalettes';
 import { LightDiagram } from './charts/LightDiagram';
 import { LightHistogram } from './charts/LightHistogram';
 import { MeasuredBadge } from './charts/MeasuredBadge';
@@ -60,7 +70,6 @@ interface BreakdownBoardProps {
     mode: 'none' | 'notan3' | 'notan5' | 'edges' | 'palette',
     hex?: string,
   ) => void;
-  highlightedHex: string | null;
   activeOverlayLayers: Record<string, boolean>;
   onToggleOverlayLayer: (layer: string) => void;
   onJumpToTab: (tab: 'prompts' | 'pieces' | 'compare') => void;
@@ -141,7 +150,6 @@ export function BreakdownBoard({
   maps,
   activeBitmapMode,
   onSelectBitmapMode,
-  highlightedHex,
   activeOverlayLayers,
   onToggleOverlayLayer,
   onJumpToTab,
@@ -156,17 +164,28 @@ export function BreakdownBoard({
   const [hoveredFocusCard, setHoveredFocusCard] = useState<BreakdownCardId | null>(null);
   const [closestStyles, setClosestStyles] = useState<ClosestStyleMatch[]>([]);
   const [stylesLoading, setStylesLoading] = useState(false);
-  const [tagConfirmOpen, setTagConfirmOpen] = useState(false);
+  /** The hashtags the person keeps in the confirm step; null while it is closed. */
+  const [tagSelection, setTagSelection] = useState<ReadonlySet<string> | null>(null);
   const [tagApplyBusy, setTagApplyBusy] = useState(false);
   const [tagApplyStatus, setTagApplyStatus] = useState<string | null>(null);
   const [copiedPrompt, setCopiedPrompt] = useState(false);
   const [promptModeChoice, setPromptModeChoice] = useState(false);
+  const [styleMixStatus, setStyleMixStatus] = useState<string | null>(null);
+  const packsVersion = useSyncExternalStore(
+    subscribeInstalledStylePacks,
+    getInstalledStylePacksVersion,
+    getInstalledStylePacksVersion,
+  );
 
   const va = session.visualAnalysis;
   const measured = session.measured;
   const sc = session.sceneComposition;
   const media = session.media;
 
+  // Ranks again only for another session, a new analysis, a measured palette or a change
+  // of installed packs, not on every session patch.
+  const analyzedAt = session.analysisProvenance?.analyzedAt;
+  const hasMeasuredPalette = Boolean(measured?.palette.length);
   useEffect(() => {
     let active = true;
     if (!session.isAnalyzed || !va) {
@@ -184,7 +203,7 @@ export function BreakdownBoard({
     return () => {
       active = false;
     };
-  }, [session.id, session.isAnalyzed, session.detectedTags, va]);
+  }, [session.id, session.isAnalyzed, analyzedAt, hasMeasuredPalette, packsVersion]);
 
   const waitingAgent = isAnalyzingSession && !va;
   const primaryResult = session.results[0];
@@ -229,6 +248,34 @@ export function BreakdownBoard({
     };
   }, [evolutionIds]);
 
+  // Each generated image's palette ΔE against the reference, measured in the browser.
+  const measureById = useCompareStore((state) => state.measureById);
+  const measuredImages = useCompareStore((state) => state.images);
+  const shownEvolutionIds = useMemo(() => evolutionIds.slice(0, 8), [evolutionIds]);
+  useEffect(() => {
+    if (!hasMeasuredPalette || shownEvolutionIds.length === 0) return;
+    let active = true;
+    void (async () => {
+      // One at a time: each read decodes a full image.
+      for (const id of shownEvolutionIds) {
+        if (!active) return;
+        await measureById(id);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [hasMeasuredPalette, shownEvolutionIds, measureById]);
+  const evolutionDeltas = useMemo(() => {
+    const deltas: Record<string, number> = {};
+    if (!measured?.palette.length) return deltas;
+    for (const id of shownEvolutionIds) {
+      const palette = measuredImages[id]?.measured?.palette;
+      if (palette?.length) deltas[id] = comparePalettes(measured.palette, palette).overall;
+    }
+    return deltas;
+  }, [measured?.palette, measuredImages, shownEvolutionIds]);
+
   const bands = useMemo(
     () => (measured?.histogram?.length ? histogramBands(measured.histogram) : null),
     [measured?.histogram],
@@ -252,9 +299,15 @@ export function BreakdownBoard({
       if (node.label.trim()) tags.add(node.label.trim());
     return [...tags].slice(0, 24);
   }, [session.detectedTags, va?.sceneGraph?.nodes]);
+  // Library tags are hashtags; a label such as "red umbrella" becomes "red-umbrella".
+  const libraryTags = useMemo(
+    () => [...new Set(allTags.map(toImageHashtag).filter((tag): tag is string => Boolean(tag)))],
+    [allTags],
+  );
 
   const applyTagsToCatalog = async () => {
-    if (!media?.catalogImageId || allTags.length === 0) return;
+    const tags = libraryTags.filter((tag) => tagSelection?.has(tag));
+    if (!media?.catalogImageId || tags.length === 0) return;
     setTagApplyBusy(true);
     setTagApplyStatus(null);
     try {
@@ -264,21 +317,31 @@ export function BreakdownBoard({
         source: 'ui',
         workspaceId,
         imageIds: [media.catalogImageId],
-        addTags: allTags.slice(0, 8),
+        addTags: tags,
       });
-      setTagApplyStatus(`Added ${Math.min(8, allTags.length)} tags to Library image.`);
-      setTagConfirmOpen(false);
+      setTagApplyStatus(t('promptWizard.report.tags.applied', { count: tags.length }));
+      setTagSelection(null);
     } catch (error) {
-      setTagApplyStatus(error instanceof Error ? error.message : 'Could not update Library tags.');
+      setTagApplyStatus(
+        error instanceof Error && error.message
+          ? error.message
+          : t('promptWizard.report.tags.failed'),
+      );
     } finally {
       setTagApplyBusy(false);
     }
   };
 
-  const sendToCreate = async (
-    mode: 'replace' | 'append',
-    extraStyle?: { id: string; name: string; packId?: string; directions?: string },
-  ) => {
+  /** Adds one installed preset as a style slot in Create; the prompt and references stay. */
+  const addStyleToCreate = (packId: string, presetId: string) => {
+    setStyleMixStatus(
+      requestStudioOpen({ kind: 'style', packId, presetId })
+        ? null
+        : t('promptWizard.generate.error.createUnavailable'),
+    );
+  };
+
+  const sendToCreate = async (mode: 'replace' | 'append') => {
     setPromptModeChoice(false);
     const urls =
       media?.mimeType.startsWith('image/') && !media.catalogImageId
@@ -291,7 +354,6 @@ export function BreakdownBoard({
       referenceIds,
       referenceUrls: urls,
       mode,
-      ...(extraStyle ? { selectedStyle: extraStyle } : {}),
     });
   };
 
@@ -314,11 +376,6 @@ export function BreakdownBoard({
   const surfaces = va?.surfaces ?? [];
   const crops = va?.crops ?? [];
   const dna = va?.transferableStyle;
-  const styleDraft = createStyleDraft({
-    sessionName: session.name,
-    transferableStyle: dna,
-    detectedTags: session.detectedTags,
-  });
 
   const phraseLinks: Array<{ label: string; card: BreakdownCardId; text?: string }> = [
     ...(dna?.color_and_tone
@@ -337,15 +394,19 @@ export function BreakdownBoard({
 
   return (
     <div className="space-y-4">
-      <nav aria-label="Breakdown sections" className="flex flex-wrap gap-1.5">
+      {/* One row that scrolls sideways: 19 jumps used to wrap into up to five rows. */}
+      <nav
+        aria-label="Breakdown sections"
+        className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]"
+      >
         {JUMP_CHIPS.map((chip) => (
           <button
             key={chip.id}
             type="button"
             onClick={() => scrollToCard(chip.id)}
-            className={`rounded-full border px-2.5 py-1 text-xs transition-colors ${
+            className={`shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs transition-colors ${
               hoveredFocusCard === chip.id
-                ? 'border-[color:var(--wb-accent)] bg-accent-tint text-app-text'
+                ? 'border-transparent bg-accent-tint text-app-text'
                 : 'border-app-line bg-app-inset text-app-muted hover:text-app-text'
             }`}
           >
@@ -354,53 +415,24 @@ export function BreakdownBoard({
         ))}
       </nav>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 2xl:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2 2xl:grid-cols-3">
         {/* 1. Color palette + region highlight */}
         <article id="pw-card-palette" className={cardClass('palette')}>
-          <header className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+          <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
               1 · Palette & region map
             </h3>
             <MeasuredBadge kind={measured?.palette.length ? 'measured' : 'estimated'} />
           </header>
-          <PaletteChart measured={measured} agentPalette={va?.palette} />
-          {measured?.palette.length ? (
-            <div className="space-y-1.5 border-t border-app-line pt-2">
-              <div className="text-[11px] text-app-muted">
-                Click a swatch to highlight regions on the hero
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {measured.palette.slice(0, 8).map((swatch) => {
-                  const active = activeBitmapMode === 'palette' && highlightedHex === swatch.hex;
-                  return (
-                    <button
-                      key={swatch.hex}
-                      type="button"
-                      onClick={() => onSelectBitmapMode(active ? 'none' : 'palette', swatch.hex)}
-                      aria-pressed={active}
-                      className={`inline-flex items-center gap-1.5 rounded border px-2 py-1 text-[11px] font-mono ${
-                        active
-                          ? 'border-[color:var(--wb-accent)] bg-accent-tint text-app-text'
-                          : 'border-app-line bg-app-inset text-app-muted hover:text-app-text'
-                      }`}
-                    >
-                      <span
-                        className="size-3 rounded-xs border border-white/20"
-                        style={{ backgroundColor: swatch.hex }}
-                      />
-                      {swatch.hex}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ) : null}
+          {/* The card header carries the badge. Region highlight lives once, in the strip under
+              the image it changes. */}
+          <PaletteChart bare measured={measured} agentPalette={va?.palette} />
         </article>
 
         {/* 2. Composition & lines */}
         <article id="pw-card-composition" className={cardClass('composition')}>
-          <header className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+          <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
               2 · Composition & lines
             </h3>
             <MeasuredBadge kind="estimated" confidence={va?.composition?.confidence} />
@@ -413,7 +445,7 @@ export function BreakdownBoard({
                 {(
                   [
                     ['thirds', 'Thirds'],
-                    ['golden', 'Golden spiral'],
+                    ['golden', t('promptWizard.report.layers.phiGrid')],
                     ['diagonals', 'Diagonals'],
                     ['cross', 'Center cross'],
                     ['focal', 'Focal points'],
@@ -427,7 +459,7 @@ export function BreakdownBoard({
                     onClick={() => onToggleOverlayLayer(key)}
                     className={`rounded border px-2 py-1 text-xs ${
                       activeOverlayLayers[key]
-                        ? 'border-[color:var(--wb-accent)] bg-accent-tint text-app-text'
+                        ? 'border-transparent bg-accent-tint text-app-text'
                         : 'border-app-line bg-app-inset text-app-muted hover:text-app-text'
                     }`}
                   >
@@ -469,14 +501,14 @@ export function BreakdownBoard({
 
         {/* 3. Light & shadow */}
         <article id="pw-card-light" className={cardClass('light')}>
-          <header className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+          <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
               3 · Light & shadow
             </h3>
-            <MeasuredBadge
-              kind={measured?.histogram?.length ? 'measured' : 'estimated'}
-              confidence={lighting?.confidence}
-            />
+            {/* The histogram (measured) and the light diagram (estimated) carry their own badge. */}
+            {!measured?.histogram?.length && !hasLightAngles ? (
+              <MeasuredBadge kind="estimated" confidence={lighting?.confidence} />
+            ) : null}
           </header>
           {measured?.histogram?.length ? <LightHistogram histogram={measured.histogram} /> : null}
           {waitingAgent ? (
@@ -525,8 +557,8 @@ export function BreakdownBoard({
 
         {/* 4. Medium, technique, surfaces & crops */}
         <article id="pw-card-medium" className={cardClass('medium')}>
-          <header className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+          <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
               4 · Medium, surfaces & crops
             </h3>
             <MeasuredBadge kind="estimated" />
@@ -558,9 +590,9 @@ export function BreakdownBoard({
               )}
               {surfaces.length > 0 && (
                 <ul className="space-y-1.5">
-                  {surfaces.slice(0, 4).map((surf, idx) => (
+                  {surfaces.slice(0, 4).map((surf) => (
                     <li
-                      key={`${surf.material}-${idx}`}
+                      key={`${surf.material}:${surf.finish}:${surf.roughness}:${surf.metalness}`}
                       className="flex items-center justify-between gap-2 rounded bg-app-inset px-2 py-1"
                     >
                       <span className="truncate font-medium text-app-text">
@@ -604,8 +636,8 @@ export function BreakdownBoard({
 
         {/* 5. Closest installed styles */}
         <article id="pw-card-closest-styles" className={cardClass('closest-styles')}>
-          <header className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+          <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
               5 · Closest installed styles
             </h3>
             <span className="text-[11px] text-app-muted">{closestStyles.length} matched</span>
@@ -617,8 +649,9 @@ export function BreakdownBoard({
               No matching installed styles found for this analysis yet.
             </p>
           ) : (
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {closestStyles.map(({ preset, matchedTerms }) => (
+            // Columns follow the card's width, not the window's: names stay readable in 3 columns.
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-2">
+              {closestStyles.map(({ preset, matchedTerms, paletteDeltaE }) => (
                 <div
                   key={preset.id}
                   className="flex flex-col justify-between gap-2 rounded-lg border border-app-line bg-app-inset p-2 text-xs"
@@ -634,7 +667,17 @@ export function BreakdownBoard({
                     <div className="min-w-0">
                       <div className="truncate font-semibold text-app-text">{preset.name}</div>
                       <div className="truncate text-[10px] text-app-muted">
-                        {preset.packName} · {matchedTerms.join(', ')}
+                        {[
+                          preset.packName,
+                          matchedTerms.join(', '),
+                          typeof paletteDeltaE === 'number'
+                            ? t('promptWizard.report.deltaE', {
+                                value: paletteDeltaE.toFixed(3),
+                              })
+                            : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
                       </div>
                     </div>
                   </div>
@@ -644,15 +687,10 @@ export function BreakdownBoard({
                       size="sm"
                       type="button"
                       className="h-7 flex-1 px-2 text-[11px]"
-                      onClick={() =>
-                        void sendToCreate('replace', {
-                          id: preset.id,
-                          name: preset.name,
-                          packId: preset.packId,
-                        })
-                      }
+                      onClick={() => addStyleToCreate(preset.packId, preset.id)}
+                      title={t('promptWizard.report.closest.addHint')}
                     >
-                      <Plus className="size-3" /> Style mix
+                      <Plus className="size-3" /> {t('promptWizard.report.closest.add')}
                     </Button>
                     <Button
                       variant="ghost"
@@ -669,12 +707,17 @@ export function BreakdownBoard({
               ))}
             </div>
           )}
+          {styleMixStatus && (
+            <p role="alert" className="text-[11px] text-app-danger">
+              {styleMixStatus}
+            </p>
+          )}
         </article>
 
         {/* 6. Reconstructed prompt & phrase links */}
         <article id="pw-card-reconstructed" className={cardClass('reconstructed')}>
-          <header className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+          <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
               6 · Reconstructed prompt
             </h3>
             <Button
@@ -767,8 +810,8 @@ export function BreakdownBoard({
 
         {/* 7. Subjects & objects as tags + apply to Library */}
         <article id="pw-card-tags" className={cardClass('tags')}>
-          <header className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+          <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
               7 · Subjects & tags
             </h3>
             <span className="text-[11px] text-app-muted">{allTags.length}</span>
@@ -793,7 +836,7 @@ export function BreakdownBoard({
                       onClick={() => element && focusElement(session.id, element.id, 'elements')}
                       className={`rounded-md border px-2 py-0.5 text-xs ${
                         element?.box_2d
-                          ? 'border-[color:var(--wb-accent)]/40 bg-accent-tint/50 text-app-text'
+                          ? 'border-transparent bg-accent-tint/50 text-app-text'
                           : 'border-app-line bg-app-inset text-app-muted'
                       }`}
                     >
@@ -802,31 +845,61 @@ export function BreakdownBoard({
                   );
                 })}
               </div>
-              {media?.catalogImageId && allTags.length > 0 && (
+              {media?.catalogImageId && libraryTags.length > 0 && (
                 <div className="border-t border-app-line pt-2">
-                  {tagConfirmOpen ? (
+                  {tagSelection ? (
                     <div className="space-y-2 rounded-lg bg-app-inset p-2 text-xs">
                       <p className="text-app-muted">
-                        Add {Math.min(8, allTags.length)} tags to this Library image?
+                        {t('promptWizard.report.tags.confirm', { count: tagSelection.size })}
                       </p>
+                      <div className="flex flex-wrap gap-1">
+                        {libraryTags.map((tag) => {
+                          const kept = tagSelection.has(tag);
+                          return (
+                            <button
+                              key={tag}
+                              type="button"
+                              aria-pressed={kept}
+                              disabled={tagApplyBusy}
+                              onClick={() =>
+                                setTagSelection((current) => {
+                                  const next = new Set(current);
+                                  if (kept) next.delete(tag);
+                                  else next.add(tag);
+                                  return next;
+                                })
+                              }
+                              className={`rounded-md border border-app-line px-2 py-0.5 text-xs ${
+                                kept
+                                  ? 'bg-accent-tint text-app-text'
+                                  : 'bg-app-surface text-app-muted line-through'
+                              }`}
+                            >
+                              #{tag}
+                            </button>
+                          );
+                        })}
+                      </div>
                       <div className="flex gap-2">
                         <Button
                           variant="secondary"
                           size="sm"
                           className="h-7 px-2 text-[11px]"
-                          disabled={tagApplyBusy}
+                          disabled={tagApplyBusy || tagSelection.size === 0}
                           onClick={() => void applyTagsToCatalog()}
                         >
-                          {tagApplyBusy ? 'Saving…' : 'Confirm apply'}
+                          {tagApplyBusy
+                            ? t('promptWizard.report.tags.saving')
+                            : t('promptWizard.report.tags.apply', { count: tagSelection.size })}
                         </Button>
                         <Button
                           variant="ghost"
                           size="sm"
                           className="h-7 px-2 text-[11px]"
                           disabled={tagApplyBusy}
-                          onClick={() => setTagConfirmOpen(false)}
+                          onClick={() => setTagSelection(null)}
                         >
-                          Cancel
+                          {t('promptWizard.analysis.overlay.cancel')}
                         </Button>
                       </div>
                     </div>
@@ -835,10 +908,13 @@ export function BreakdownBoard({
                       variant="ghost"
                       size="sm"
                       className="h-7 px-2 text-xs"
-                      onClick={() => setTagConfirmOpen(true)}
+                      onClick={() => {
+                        setTagApplyStatus(null);
+                        setTagSelection(new Set(libraryTags));
+                      }}
                     >
                       <Tag className="size-3.5" />
-                      <span>Apply tags to Library image</span>
+                      <span>{t('promptWizard.report.tags.open')}</span>
                     </Button>
                   )}
                   {tagApplyStatus && (
@@ -852,8 +928,8 @@ export function BreakdownBoard({
 
         {/* 8. Value / notan map (measured) */}
         <article id="pw-card-notan" className={cardClass('notan')}>
-          <header className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+          <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
               8 · Value / notan map
             </h3>
             <MeasuredBadge kind="measured" />
@@ -867,7 +943,7 @@ export function BreakdownBoard({
                     onSelectBitmapMode(activeBitmapMode === 'notan3' ? 'none' : 'notan3')
                   }
                   aria-pressed={activeBitmapMode === 'notan3'}
-                  className={`overflow-hidden rounded-lg border text-left ${activeBitmapMode === 'notan3' ? 'border-[color:var(--wb-accent)]' : 'border-app-line'}`}
+                  className={`overflow-hidden rounded-lg border text-left ${activeBitmapMode === 'notan3' ? 'border-transparent bg-accent-tint' : 'border-app-line'}`}
                 >
                   <img
                     src={maps.notan3Url}
@@ -884,7 +960,7 @@ export function BreakdownBoard({
                     onSelectBitmapMode(activeBitmapMode === 'notan5' ? 'none' : 'notan5')
                   }
                   aria-pressed={activeBitmapMode === 'notan5'}
-                  className={`overflow-hidden rounded-lg border text-left ${activeBitmapMode === 'notan5' ? 'border-[color:var(--wb-accent)]' : 'border-app-line'}`}
+                  className={`overflow-hidden rounded-lg border text-left ${activeBitmapMode === 'notan5' ? 'border-transparent bg-accent-tint' : 'border-app-line'}`}
                 >
                   <img
                     src={maps.notan5Url}
@@ -915,8 +991,8 @@ export function BreakdownBoard({
 
         {/* 9. Edge & detail density map (measured) */}
         <article id="pw-card-edges" className={cardClass('edges')}>
-          <header className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+          <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
               9 · Edge & detail density
             </h3>
             <MeasuredBadge kind="measured" />
@@ -926,7 +1002,7 @@ export function BreakdownBoard({
               type="button"
               onClick={() => onSelectBitmapMode(activeBitmapMode === 'edges' ? 'none' : 'edges')}
               aria-pressed={activeBitmapMode === 'edges'}
-              className={`w-full overflow-hidden rounded-lg border text-left ${activeBitmapMode === 'edges' ? 'border-[color:var(--wb-accent)]' : 'border-app-line'}`}
+              className={`w-full overflow-hidden rounded-lg border text-left ${activeBitmapMode === 'edges' ? 'border-transparent bg-accent-tint' : 'border-app-line'}`}
             >
               <img
                 src={maps.edgesUrl}
@@ -945,8 +1021,8 @@ export function BreakdownBoard({
 
         {/* 10. Measured facts strip */}
         <article id="pw-card-facts" className={cardClass('facts')}>
-          <header className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+          <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
               10 · Measured facts
             </h3>
             <MeasuredBadge kind="measured" />
@@ -995,8 +1071,8 @@ export function BreakdownBoard({
 
         {/* 11. Depth & planes */}
         <article id="pw-card-depth" className={cardClass('depth')}>
-          <header className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+          <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
               11 · Depth & planes
             </h3>
             <MeasuredBadge kind="estimated" />
@@ -1025,8 +1101,8 @@ export function BreakdownBoard({
 
         {/* 12. Perspective */}
         <article id="pw-card-perspective" className={cardClass('perspective')}>
-          <header className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+          <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
               12 · Perspective
             </h3>
             <MeasuredBadge kind="estimated" />
@@ -1035,32 +1111,20 @@ export function BreakdownBoard({
             <AgentSkeleton label="perspective" />
           ) : (
             <div className="space-y-2 text-xs">
-              <p className="text-app-text">
-                {sc?.perspective || 'Standard rectilinear perspective'}
+              <p className={sc?.perspective ? 'text-app-text' : 'text-app-muted'}>
+                {sc?.perspective || t('promptWizard.report.notReported')}
               </p>
               {typeof sc?.vanishing_points === 'number' && (
                 <p className="text-app-muted">Vanishing points: {sc.vanishing_points}</p>
               )}
-              <button
-                type="button"
-                aria-pressed={Boolean(activeOverlayLayers.perspective)}
-                onClick={() => onToggleOverlayLayer('perspective')}
-                className={`rounded border px-2.5 py-1 text-xs ${
-                  activeOverlayLayers.perspective
-                    ? 'border-[color:var(--wb-accent)] bg-accent-tint text-app-text'
-                    : 'border-app-line bg-app-inset text-app-muted hover:text-app-text'
-                }`}
-              >
-                Toggle perspective guides on hero
-              </button>
             </div>
           )}
         </article>
 
         {/* 13. Visual weight & balance */}
         <article id="pw-card-balance" className={cardClass('balance')}>
-          <header className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+          <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
               13 · Visual weight & balance
             </h3>
             {typeof va?.aesthetic?.score === 'number' && (
@@ -1073,18 +1137,20 @@ export function BreakdownBoard({
             <AgentSkeleton label="visual balance" />
           ) : (
             <div className="space-y-2 text-xs">
-              <p className="text-app-text">
-                {sc?.visual_weight_distribution ||
-                  va?.aesthetic?.visual_balance ||
-                  'Balanced focal hierarchy'}
-              </p>
+              {sc?.visual_weight_distribution || va?.aesthetic?.visual_balance ? (
+                <p className="text-app-text">
+                  {sc?.visual_weight_distribution || va?.aesthetic?.visual_balance}
+                </p>
+              ) : (
+                <p className="text-app-muted">{t('promptWizard.report.notReported')}</p>
+              )}
               <button
                 type="button"
                 aria-pressed={Boolean(activeOverlayLayers.weight)}
                 onClick={() => onToggleOverlayLayer('weight')}
                 className={`rounded border px-2.5 py-1 text-xs ${
                   activeOverlayLayers.weight
-                    ? 'border-[color:var(--wb-accent)] bg-accent-tint text-app-text'
+                    ? 'border-transparent bg-accent-tint text-app-text'
                     : 'border-app-line bg-app-inset text-app-muted hover:text-app-text'
                 }`}
               >
@@ -1096,8 +1162,8 @@ export function BreakdownBoard({
 
         {/* 14. Camera */}
         <article id="pw-card-camera" className={cardClass('camera')}>
-          <header className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+          <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
               14 · Camera & optics
             </h3>
             <MeasuredBadge kind="estimated" confidence={va?.camera?.confidence} />
@@ -1121,8 +1187,8 @@ export function BreakdownBoard({
 
         {/* 15. Style DNA */}
         <article id="pw-card-style-dna" className={cardClass('style-dna')}>
-          <header className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+          <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
               15 · Style DNA
             </h3>
             <SaveAsStyleButton session={session} />
@@ -1152,38 +1218,14 @@ export function BreakdownBoard({
                     </div>
                   ))}
               </dl>
-              {styleDraft && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-7 px-2 text-xs"
-                  onClick={() =>
-                    void sendToCreate('append', {
-                      id: `pw-style-${session.id}`,
-                      name: dna.name || session.name,
-                      directions: [
-                        dna.aesthetic,
-                        dna.color_and_tone,
-                        dna.lighting_and_shadow,
-                        dna.texture_and_material,
-                      ]
-                        .filter(Boolean)
-                        .join('. '),
-                    })
-                  }
-                >
-                  <Sparkles className="size-3.5" />
-                  <span>Use as style in Create</span>
-                </Button>
-              )}
             </div>
           ) : null}
         </article>
 
         {/* 16. How to recreate */}
         <article id="pw-card-recreate" className={cardClass('recreate')}>
-          <header className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+          <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
               16 · How to recreate
             </h3>
             {va?.editRecipe?.software_suggestions?.length ? (
@@ -1197,7 +1239,10 @@ export function BreakdownBoard({
           ) : va?.editRecipe?.steps?.length ? (
             <ol className="space-y-1.5 text-xs">
               {va.editRecipe.steps.map((step, index) => (
-                <li key={index} className="rounded bg-app-inset px-2.5 py-1.5">
+                <li
+                  key={`${step.tool}:${step.action}:${step.value ?? ''}`}
+                  className="rounded bg-app-inset px-2.5 py-1.5"
+                >
                   <span className="font-semibold text-app-text">
                     {index + 1}. {step.tool}:{' '}
                   </span>
@@ -1217,8 +1262,8 @@ export function BreakdownBoard({
 
         {/* 17. Characters & environment */}
         <article id="pw-card-characters" className={cardClass('characters')}>
-          <header className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+          <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
               17 · Characters & environment
             </h3>
           </header>
@@ -1261,8 +1306,8 @@ export function BreakdownBoard({
 
         {/* 18. Prompt quality & JSON */}
         <article id="pw-card-quality" className={cardClass('quality')}>
-          <header className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+          <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
               18 · Prompt quality
             </h3>
             {va?.antiSlop && (
@@ -1273,8 +1318,11 @@ export function BreakdownBoard({
           </header>
           {va?.antiSlop?.flags?.length ? (
             <ul className="space-y-1 text-xs">
-              {va.antiSlop.flags.slice(0, 4).map((flag, i) => (
-                <li key={i} className="rounded bg-app-inset px-2 py-1">
+              {va.antiSlop.flags.slice(0, 4).map((flag) => (
+                <li
+                  key={`${flag.issue}:${flag.antidote}`}
+                  className="rounded bg-app-inset px-2 py-1"
+                >
                   <span className="font-medium text-app-text">{flag.issue}: </span>
                   <span className="text-app-muted">{flag.antidote}</span>
                 </li>
@@ -1282,7 +1330,9 @@ export function BreakdownBoard({
             </ul>
           ) : (
             <p className="text-xs text-app-muted">
-              Physical camera/light descriptors verified against cliché tokens.
+              {va?.antiSlop
+                ? t('promptWizard.report.quality.noFlags')
+                : t('promptWizard.report.notReported')}
             </p>
           )}
           <details className="border-t border-app-line pt-2 text-xs">
@@ -1297,8 +1347,8 @@ export function BreakdownBoard({
 
         {/* 19. Evolution strip */}
         <article id="pw-card-evolution" className={cardClass('evolution')}>
-          <header className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+          <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
               19 · Evolution ({formatNumber(evolutionIds.length)})
             </h3>
             {evolutionIds.length > 0 && (
@@ -1314,20 +1364,54 @@ export function BreakdownBoard({
           </header>
           {evolutionIds.length > 0 ? (
             <div className="flex gap-2 overflow-x-auto pb-1">
-              {evolutionIds.slice(0, 8).map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() =>
-                    requestStudioOpen({ kind: 'image', imageId: id, imageIds: evolutionIds })
-                  }
-                  className="size-16 shrink-0 overflow-hidden rounded-lg border border-app-line bg-app-inset hover:border-[color:var(--wb-accent)]"
-                >
-                  {evolutionThumbs[id] ? (
-                    <img src={evolutionThumbs[id]} alt="" className="size-full object-cover" />
-                  ) : null}
-                </button>
-              ))}
+              {shownEvolutionIds.map((id) => {
+                const delta = evolutionDeltas[id];
+                const deltaLabel =
+                  delta === undefined
+                    ? undefined
+                    : t('promptWizard.compare.bars.total', {
+                        value: delta.toFixed(3),
+                        level: t(`promptWizard.compare.bars.level.${deltaLevel(delta)}`),
+                      });
+                return (
+                  <div key={id} className="flex w-16 shrink-0 flex-col gap-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        requestStudioOpen({ kind: 'image', imageId: id, imageIds: evolutionIds })
+                      }
+                      title={deltaLabel}
+                      aria-label={deltaLabel}
+                      className="size-16 overflow-hidden rounded-lg border border-app-line bg-app-inset hover:border-[color:var(--wb-accent)]"
+                    >
+                      {evolutionThumbs[id] ? (
+                        <img src={evolutionThumbs[id]} alt="" className="size-full object-cover" />
+                      ) : null}
+                    </button>
+                    {delta !== undefined && (
+                      <>
+                        <span
+                          className="h-1 w-full overflow-hidden rounded-full bg-app-inset"
+                          aria-hidden="true"
+                        >
+                          <span
+                            className={`block h-full rounded-full ${DELTA_LEVEL_CLASS[deltaLevel(delta)]}`}
+                            style={{
+                              width: `${Math.max(4, Math.min(100, (delta / FULL_BAR_DELTA_E) * 100))}%`,
+                            }}
+                          />
+                        </span>
+                        <span
+                          className="text-center font-mono text-[10px] text-app-muted"
+                          aria-hidden="true"
+                        >
+                          {t('promptWizard.report.deltaE', { value: delta.toFixed(3) })}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           ) : (
             <p className="text-xs text-app-muted">

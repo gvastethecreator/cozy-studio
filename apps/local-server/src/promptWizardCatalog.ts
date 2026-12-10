@@ -19,7 +19,7 @@ import { getDb } from './db/connection';
 import { createWorkspaceInDb, listWorkspacesFromDb } from './db/workspaces';
 import { ensureDefaultLibrary, getLibrary } from './libraries';
 import { importStudioReference } from './referenceImport';
-import { authoringSharp } from './sharpAuthoringAdapter';
+import { authoringSharp, type OverlayOptions } from './sharpAuthoringAdapter';
 
 interface PromptWizardCatalogDependencies {
   getCatalogImage: (id: string) => CatalogImage | null;
@@ -46,6 +46,51 @@ const isInside = (root: string, filePath: string) => {
   const relative = path.relative(path.resolve(root), path.resolve(filePath));
   return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
 };
+
+/**
+ * A Cozy Organizer contact sheet: each image fitted into a numbered cell (1 at the top-left,
+ * reading order) on a dark canvas, as WebP. An image sharp cannot read is left out of `placed`.
+ */
+export async function composeContactSheet(
+  sources: { id: string; bytes: Uint8Array }[],
+  { columns, cell }: { columns: number; cell: number },
+) {
+  const placed: string[] = [];
+  const tiles: OverlayOptions[] = [];
+  const label = (index: number) =>
+    Buffer.from(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="30"><rect width="44" height="30" rx="6" fill="#000" fill-opacity="0.78"/><text x="22" y="21" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#fff" text-anchor="middle">${index}</text></svg>`,
+    );
+  for (const source of sources) {
+    let tile: Buffer;
+    try {
+      tile = await authoringSharp(source.bytes, {
+        limitInputPixels: STUDIO_REFERENCE_IMPORT_MAX_PIXELS,
+      })
+        .autoOrient()
+        .resize(cell - 8, cell - 8, { fit: 'contain', background: '#1b1b1f' })
+        .png()
+        .toBuffer();
+    } catch {
+      continue;
+    }
+    const slot = placed.length;
+    placed.push(source.id);
+    const left = (slot % columns) * cell;
+    const top = Math.floor(slot / columns) * cell;
+    tiles.push({ input: tile, left: left + 4, top: top + 4 });
+    tiles.push({ input: label(slot + 1), left: left + 8, top: top + 8 });
+  }
+  const width = columns * cell;
+  const height = Math.max(1, Math.ceil(placed.length / columns)) * cell;
+  const bytes = await authoringSharp({
+    create: { width, height, channels: 3, background: '#0e0e10' },
+  })
+    .composite(tiles)
+    .webp({ quality: 82 })
+    .toBuffer();
+  return { mimeType: 'image/webp', bytes, width, height, placed };
+}
 
 /**
  * What Prompt Wizard's server may do with Cozy's catalog. It reads a live Library image by
@@ -124,22 +169,35 @@ export function createPromptWizardCatalog({
       const database = getDb();
       const cap = Math.max(1, Math.min(500, limit));
       const collected: CatalogImage[] = [];
+      let truncated = false;
       if (imageIds && imageIds.length > 0) {
-        for (const id of imageIds.slice(0, cap)) {
+        // Explicit ids are all looked up: the caller caps how many it sends.
+        for (const id of new Set(imageIds)) {
           const item = getCatalogImage(id);
           if (item && !item.isDeleted) collected.push(item);
         }
       } else {
         const targets = workspaceIds && workspaceIds.length > 0 ? workspaceIds : [null];
         for (const wsId of targets) {
-          if (collected.length >= cap) break;
-          const page = queryCatalogDetails({
-            ...(wsId ? { workspaceId: wsId } : { scope: 'all' }),
-            ...(unorganizedOnly ? { unorganized: true } : {}),
-            sort: 'desc',
-            limit: Math.min(200, cap - collected.length),
-          });
-          collected.push(...page.images);
+          let cursor: string | null = null;
+          // Page with the catalog cursor up to the cap; say when more images matched.
+          do {
+            if (collected.length >= cap) {
+              truncated = true;
+              break;
+            }
+            const page = queryCatalogDetails({
+              ...(wsId ? { workspaceId: wsId } : { scope: 'all' }),
+              ...(unorganizedOnly ? { unorganized: true } : {}),
+              sort: 'desc',
+              limit: Math.min(200, cap - collected.length),
+              ...(cursor ? { cursor } : {}),
+            });
+            collected.push(...page.images);
+            cursor = page.hasMore ? (page.nextCursor ?? null) : null;
+            if (page.hasMore && !cursor) truncated = true;
+          } while (cursor);
+          if (truncated) break;
         }
       }
       const wsSet = new Set(collected.map((img) => img.workspaceId || 'default'));
@@ -162,6 +220,59 @@ export function createPromptWizardCatalog({
         })),
         existingTagsByWorkspace,
         existingCollectionsByWorkspace,
+        truncated,
+      };
+    },
+    async organizerContactSheet(imageIds, layout) {
+      const sources: { id: string; bytes: Uint8Array }[] = [];
+      for (const id of imageIds) {
+        const image = getCatalogImage(id);
+        if (!image || image.isDeleted) continue;
+        const library = getLibrary(image.libraryId);
+        if (!library || !isInside(library.path, image.filePath)) continue;
+        try {
+          sources.push({ id, bytes: await readFile(image.filePath) });
+        } catch {
+          /* A missing file is left out of the sheet. */
+        }
+      }
+      return composeContactSheet(sources, layout);
+    },
+    checkOrganizeUndo(operationIds) {
+      const database = getDb();
+      const wanted = new Set(operationIds);
+      const rows = operationIds.length
+        ? (database
+            .query(
+              `SELECT rowid AS seq, id, workspace_id FROM catalog_organize_history
+               WHERE id IN (${operationIds.map(() => '?').join(', ')})`,
+            )
+            .all(...operationIds) as { seq: number; id: string; workspace_id: string }[])
+        : [];
+      const found = new Set(rows.map((row) => row.id));
+      const oldestByWorkspace = new Map<string, number>();
+      for (const row of rows) {
+        const oldest = oldestByWorkspace.get(row.workspace_id);
+        if (oldest === undefined || row.seq < oldest)
+          oldestByWorkspace.set(row.workspace_id, row.seq);
+      }
+      let blockingOperationId: string | null = null;
+      for (const [workspaceId, oldest] of oldestByWorkspace) {
+        const newer = database
+          .query(
+            `SELECT id FROM catalog_organize_history
+             WHERE workspace_id = ? AND undone_at IS NULL AND rowid > ? ORDER BY rowid DESC`,
+          )
+          .all(workspaceId, oldest) as { id: string }[];
+        const blocker = newer.find((row) => !wanted.has(row.id));
+        if (blocker) {
+          blockingOperationId = blocker.id;
+          break;
+        }
+      }
+      return {
+        blockingOperationId,
+        missingOperationIds: operationIds.filter((id) => !found.has(id)),
       };
     },
     applyOrganizeBatch(input) {

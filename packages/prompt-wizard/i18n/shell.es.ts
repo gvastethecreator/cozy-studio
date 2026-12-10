@@ -16,6 +16,7 @@ export const shellEs: ModuleDictionary<typeof shellEn> = {
   'promptWizard.shell.bar.projects': 'Proyectos',
   'promptWizard.shell.bar.prompts': 'Prompts',
   'promptWizard.shell.bar.trash': 'Papelera',
+  'promptWizard.shell.bar.organizer': 'Organizador',
   'promptWizard.shell.bar.settings': 'Ajustes',
   'promptWizard.shell.bar.settingsLabel': 'Abrir los ajustes de Prompt Wizard',
   'promptWizard.shell.bar.shortcuts': 'Atajos de teclado',
@@ -48,6 +49,11 @@ export const shellEs: ModuleDictionary<typeof shellEn> = {
   'promptWizard.shell.welcome.confirmTrash.body':
     '«{name}» y sus sesiones van a la papelera. Puedes restaurarlos desde allí.',
   'promptWizard.shell.welcome.confirmTrash.confirm': 'Mover a la papelera',
+  'promptWizard.shell.welcome.library.title': 'Analizar desde la Biblioteca',
+  'promptWizard.shell.welcome.library.count': 'Últimas {count}',
+  'promptWizard.shell.welcome.library.analyze': 'Analizar esta imagen de la Biblioteca',
+  'promptWizard.shell.welcome.library.empty':
+    'Aquí aparecen tus últimas imágenes de la Biblioteca. Haz clic en una para analizarla.',
   'promptWizard.shell.sessions': {
     one: '{count} sesión',
     other: '{count} sesiones',

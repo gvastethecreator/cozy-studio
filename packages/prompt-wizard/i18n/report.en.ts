@@ -149,4 +149,28 @@ export const reportEn = {
   'promptWizard.report.catalog.gone': 'This style is no longer available.',
   'promptWizard.report.catalog.empty': 'This style has no visual directions.',
   'promptWizard.report.catalog.failed': 'Could not add the style.',
+
+  // Breakdown board.
+  'promptWizard.report.notReported': 'Not reported',
+  'promptWizard.report.quality.noFlags': 'The language review flagged no cliché tokens.',
+  'promptWizard.report.layers.phiGrid': 'Phi grid',
+  'promptWizard.report.deltaE': 'ΔE {value}',
+  'promptWizard.report.closest.add': 'Add to mix',
+  'promptWizard.report.closest.addHint':
+    'Adds this style to the style mix in Create. Your prompt and references stay.',
+  'promptWizard.report.closest.added': '{name} is in the style mix in Create.',
+  'promptWizard.report.closest.full':
+    'The style mix in Create already has {max} styles. Remove one there first.',
+  'promptWizard.report.tags.open': 'Apply tags to Library image',
+  'promptWizard.report.tags.confirm': {
+    one: 'Add this tag to the Library image? Click a tag to leave it out.',
+    other: 'Add these {count} tags to the Library image? Click a tag to leave it out.',
+  },
+  'promptWizard.report.tags.apply': { one: 'Add {count} tag', other: 'Add {count} tags' },
+  'promptWizard.report.tags.saving': 'Saving…',
+  'promptWizard.report.tags.applied': {
+    one: 'Added {count} tag to the Library image.',
+    other: 'Added {count} tags to the Library image.',
+  },
+  'promptWizard.report.tags.failed': 'Could not update the Library tags.',
 } as const;

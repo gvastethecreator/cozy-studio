@@ -16,7 +16,6 @@ export type OverlayLayerKey =
   | 'cross'
   | 'focal'
   | 'guides'
-  | 'perspective'
   | 'weight'
   | 'boxes';
 
@@ -41,14 +40,15 @@ const DEFAULT_LAYERS: Record<OverlayLayerKey, boolean> = {
   cross: false,
   focal: false,
   guides: false,
-  perspective: false,
   weight: false,
   boxes: false,
 };
 
 /**
- * Thirds, golden spiral, diagonals, center cross, perspective, focal points, guide lines and
- * piece boxes over the reference image, in 0–1000 coordinates, plus optional measured bitmap map.
+ * Thirds, phi grid (0.382 / 0.618 lines), diagonals, center cross, focal points, guide lines
+ * and piece boxes over the reference image, in 0–1000 coordinates, plus optional measured bitmap
+ * map. Only the agent's coordinates are drawn; the schema has no vanishing-point
+ * coordinates, so there is no perspective layer.
  */
 export function ImageOverlayLayers({
   session,
@@ -173,29 +173,6 @@ export function ImageOverlayLayers({
             <line x1="0" y1="500" x2="1000" y2="500" vectorEffect="non-scaling-stroke" />
           </g>
         )}
-        {on.perspective && (
-          <g
-            className="stroke-emerald-300"
-            strokeOpacity="0.85"
-            strokeWidth="1.5"
-            vectorEffect="non-scaling-stroke"
-            data-layer="perspective"
-          >
-            <line
-              x1="0"
-              y1="500"
-              x2="1000"
-              y2="500"
-              strokeDasharray="10 6"
-              vectorEffect="non-scaling-stroke"
-            />
-            <circle cx="500" cy="500" r="14" fill="none" vectorEffect="non-scaling-stroke" />
-            <line x1="500" y1="500" x2="0" y2="0" vectorEffect="non-scaling-stroke" />
-            <line x1="500" y1="500" x2="1000" y2="0" vectorEffect="non-scaling-stroke" />
-            <line x1="500" y1="500" x2="0" y2="1000" vectorEffect="non-scaling-stroke" />
-            <line x1="500" y1="500" x2="1000" y2="1000" vectorEffect="non-scaling-stroke" />
-          </g>
-        )}
         {on.guides &&
           guides.map((line, index) => (
             <polyline
@@ -223,20 +200,27 @@ export function ImageOverlayLayers({
           />
         ))}
       {on.weight &&
-        focal.map((point, index) => (
-          <span
-            key={`weight-${index}`}
-            data-layer="weight"
-            title={`Visual weight: ${point.label}`}
-            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-amber-300/90 bg-amber-400/20"
-            style={{
-              left: `${point.x / 10}%`,
-              top: `${point.y / 10}%`,
-              width: `${Math.max(28, 60 - index * 10)}px`,
-              height: `${Math.max(28, 60 - index * 10)}px`,
-            }}
-          />
-        ))}
+        focal.map((point, index) => {
+          // The size follows the agent's confidence for the point, when it gave one.
+          const size =
+            typeof point.confidence === 'number'
+              ? Math.round(28 + (Math.min(100, Math.max(0, point.confidence)) / 100) * 32)
+              : 36;
+          return (
+            <span
+              key={`weight-${index}`}
+              data-layer="weight"
+              title={point.label}
+              className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-amber-300/90 bg-amber-400/20"
+              style={{
+                left: `${point.x / 10}%`,
+                top: `${point.y / 10}%`,
+                width: `${size}px`,
+                height: `${size}px`,
+              }}
+            />
+          );
+        })}
 
       {on.boxes &&
         boxes.map((element) => {

@@ -14,20 +14,25 @@ export const WIZARD_ORGANIZE_EVENT = 'cozy:wizard-organize-images';
 let pendingWizardImageIds: string[] = [];
 let pendingWizardSource: { name: string; dataUrl: string } | null = null;
 let pendingWizardOrganizerIds: string[] = [];
+let pendingWizardOrganizerWorkspaceId: string | null = null;
+/** True when the pending images come from a Library selection, which the Wizard analyzes. */
+let pendingWizardAnalyzeBatch = false;
 
 /** Opens the Prompt Wizard tab and starts an analysis session with this catalog image. */
 export function requestWizardAnalysis(imageId: string) {
   if (!isWorkflowModuleEnabled('prompt-wizard')) return;
   pendingWizardImageIds = [imageId];
+  pendingWizardAnalyzeBatch = false;
   pendingWizardSource = null;
   if (window.location.hash !== '#prompt-wizard') window.location.hash = '#prompt-wizard';
   window.dispatchEvent(new Event(WIZARD_ANALYZE_EVENT));
 }
 
-/** Queues multiple catalog images for sequential analysis in Prompt Wizard. */
+/** Queues catalog images for analysis in Prompt Wizard, one at a time, after a confirm there. */
 export function requestWizardBatchAnalysis(imageIds: readonly string[]) {
   if (!isWorkflowModuleEnabled('prompt-wizard') || imageIds.length === 0) return;
   pendingWizardImageIds = [...imageIds];
+  pendingWizardAnalyzeBatch = true;
   pendingWizardSource = null;
   if (window.location.hash !== '#prompt-wizard') window.location.hash = '#prompt-wizard';
   window.dispatchEvent(new Event(WIZARD_ANALYZE_EVENT));
@@ -37,6 +42,16 @@ export function requestWizardBatchAnalysis(imageIds: readonly string[]) {
 export function requestWizardOrganizerBatch(imageIds: readonly string[]) {
   if (!isWorkflowModuleEnabled('prompt-wizard') || imageIds.length === 0) return;
   pendingWizardOrganizerIds = [...imageIds];
+  pendingWizardOrganizerWorkspaceId = null;
+  if (window.location.hash !== '#prompt-wizard') window.location.hash = '#prompt-wizard';
+  window.dispatchEvent(new Event(WIZARD_ORGANIZE_EVENT));
+}
+
+/** Opens Cozy Organizer with one workspace as its scope. Nothing runs until the person asks. */
+export function requestWizardOrganizerWorkspace(workspaceId: string) {
+  if (!isWorkflowModuleEnabled('prompt-wizard') || !workspaceId) return;
+  pendingWizardOrganizerIds = [];
+  pendingWizardOrganizerWorkspaceId = workspaceId;
   if (window.location.hash !== '#prompt-wizard') window.location.hash = '#prompt-wizard';
   window.dispatchEvent(new Event(WIZARD_ORGANIZE_EVENT));
 }
@@ -45,6 +60,7 @@ export function requestWizardOrganizerBatch(imageIds: readonly string[]) {
 export function requestWizardAnalysisFromSource(name: string, dataUrl: string) {
   if (!isWorkflowModuleEnabled('prompt-wizard') || !dataUrl) return;
   pendingWizardImageIds = [];
+  pendingWizardAnalyzeBatch = false;
   pendingWizardSource = { name, dataUrl };
   if (window.location.hash !== '#prompt-wizard') window.location.hash = '#prompt-wizard';
   window.dispatchEvent(new Event(WIZARD_ANALYZE_EVENT));
@@ -55,15 +71,24 @@ export function takePendingWizardImage(): string | null {
   return pendingWizardImageIds.shift() ?? null;
 }
 
-export function takePendingWizardBatch(): string[] {
-  const next = [...pendingWizardImageIds];
+/** `analyze`: a Library selection to analyze; otherwise the image only opens a session. */
+export function takePendingWizardBatch(): { imageIds: string[]; analyze: boolean } {
+  const next = { imageIds: [...pendingWizardImageIds], analyze: pendingWizardAnalyzeBatch };
   pendingWizardImageIds = [];
+  pendingWizardAnalyzeBatch = false;
   return next;
 }
 
-export function takePendingWizardOrganizerBatch(): string[] {
-  const next = [...pendingWizardOrganizerIds];
+export function takePendingWizardOrganizerBatch(): {
+  imageIds: string[];
+  workspaceId: string | null;
+} {
+  const next = {
+    imageIds: [...pendingWizardOrganizerIds],
+    workspaceId: pendingWizardOrganizerWorkspaceId,
+  };
   pendingWizardOrganizerIds = [];
+  pendingWizardOrganizerWorkspaceId = null;
   return next;
 }
 

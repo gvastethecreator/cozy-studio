@@ -822,4 +822,50 @@ describe('google executor', () => {
     ).rejects.toThrow('credential-free loopback URL');
     expect(calls).toHaveLength(0);
   });
+
+  it('enforces lossless PNG and rejects JPEG for visual-perception requests on Nano Banana 3', async () => {
+    const readFile = () => Buffer.from(PNG_B64, 'base64');
+    const makePayload = (mimeType: string | null) =>
+      compileGoogleImageApiInput({
+        id: 'job-vp',
+        workspaceId: 'ws-1',
+        prompt: 'Normals map',
+        execution: {
+          model: 'gemini-nano-banana-3',
+          reasoningEffort: 'low',
+          providerOptions: { google: { thinkingLevel: 'high' } },
+        },
+        sourceSpec: createGenerationTaskSpec({
+          id: 'job-vp',
+          task: 'image_edit',
+          providerId: 'google',
+          recipeId: 'visual-perception',
+          prompt: 'Normals map',
+          assets: [{ role: 'input', name: 'source.png', localPath: '/tmp/source.png' }],
+          output: { imageSize: '2K', mimeType },
+        }),
+      }).payload;
+
+    const autoBody = await createGoogleInteractionsRequestBody(
+      makePayload(null),
+      'image_edit',
+      readFile,
+      'gemini-nano-banana-3',
+    );
+    expect(autoBody.response_format).toMatchObject({
+      type: 'image',
+      image_size: '2K',
+      mime_type: 'image/png',
+    });
+    expect(autoBody.generation_config).toMatchObject({ thinking_level: 'high' });
+
+    await expect(
+      createGoogleInteractionsRequestBody(
+        makePayload('image/jpeg'),
+        'image_edit',
+        readFile,
+        'gemini-nano-banana-3',
+      ),
+    ).rejects.toThrow('visual perception output requires lossless PNG');
+  });
 });

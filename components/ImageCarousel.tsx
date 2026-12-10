@@ -29,11 +29,13 @@ import {
   IconPhotoFilled as Photo,
   IconLayoutSidebarLeftCollapseFilled as SidebarCollapse,
   IconSparklesFilled as Sparks,
+  IconSunFilled as Sun,
 } from '@tabler/icons-react';
 import type { GeneratedImageWithConfig, ImageGenerationConfig } from '../types';
 import { RecipeWorkbenchContext } from './recipes/recipeWorkbenchContextState';
 import { ImageActionsMenu } from './ImageActionsMenu';
 import { CarouselImageDetails } from './CarouselImageDetails';
+import { NormalMapRelightInspector } from './NormalMapRelightInspector';
 import { copyImageToClipboard, downloadImage, generateSmartFilename } from '../utils/fileUtils';
 import {
   buildCarouselThumbnailWindow,
@@ -458,7 +460,7 @@ function useImageCarousel(props: ImageCarouselProps) {
     transitionName,
   } = props;
   const [dialogOpen, setDialogOpen] = useState(true);
-  const onClose = () => setDialogOpen(false);
+  const onClose = useCallback(() => setDialogOpen(false), []);
   const { addToast } = useToastUi();
   const openConversion = useImageConversion();
   const [controlsTarget, setControlsTarget] = useState<HTMLDivElement | null>(null);
@@ -538,15 +540,7 @@ function useImageCarousel(props: ImageCarouselProps) {
     const clampedIndex = Math.min(lastSetIndexRef.current, allImages.length - 1);
     lastSetIndexRef.current = clampedIndex;
     onActiveImageChange(allImages[clampedIndex].id);
-  }, [
-    activeImage,
-    activeIndex,
-    allImages,
-    onActiveImageChange,
-    onClose,
-    history?.isLoading,
-    history?.error,
-  ]);
+  }, [activeImage, allImages, onActiveImageChange, onClose, history?.isLoading, history?.error]);
 
   const handleJumpTo = useCallback(
     (index: number) => {
@@ -781,6 +775,11 @@ function useImageCarousel(props: ImageCarouselProps) {
   };
 }
 type ImageCarouselModel = ReturnType<typeof useImageCarousel>;
+type CarouselMenuTarget = {
+  image: GeneratedImageWithConfig;
+  point: { x: number; y: number } | null;
+};
+
 function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
   const { activeWorkspaceId } = useWorkspaceState();
   const {
@@ -809,19 +808,19 @@ function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
     handleNext,
     controlsTarget,
     transitionName,
-    isComparing,
     navScrollRef,
     thumbnailWindow,
     handleJumpTo,
   } = model;
   const [menuOpen, setMenuOpen] = useState(false);
+  const [relightingImageId, setRelightingImageId] = useState<string | null>(null);
   const menuRef = useRef<HTMLButtonElement>(null);
   const contextTriggerRef = useRef<HTMLElement>(null);
-  const [menuTarget, setMenuTarget] = useState<{
-    image: GeneratedImageWithConfig;
-    point: { x: number; y: number } | null;
-  } | null>(null);
+  const [menuTarget, setMenuTarget] = useState<CarouselMenuTarget | null>(null);
   if (!currentImage || !imageLayer) return null;
+
+  const canRelightNormals = currentImage.mimeType !== 'image/svg+xml';
+  const isRelighting = canRelightNormals && relightingImageId === currentImage.id;
   const menuImage =
     allImages.find((image) => image.id === menuTarget?.image.id) ??
     menuTarget?.image ??
@@ -836,17 +835,6 @@ function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
     });
     setMenuOpen(true);
   };
-  const withMenuConfig = async (
-    action: (config: ImageGenerationConfig) => void | Promise<void>,
-  ) => {
-    try {
-      await action(
-        buildGenerationConfigFromCatalogImage(await getCatalogImageDetail(menuImage.id)),
-      );
-    } catch {
-      addToast('Could not complete image action. Please try again.', 'error');
-    }
-  };
 
   const handleToggleFullscreen = async () => {
     try {
@@ -856,6 +844,11 @@ function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
       addToast('Could not change fullscreen mode.', 'error');
     }
   };
+
+  const detailsImage =
+    originalSize?.src === imageLayer.originalSrc && !presentation.value.isComparing
+      ? { ...currentImage, width: originalSize.width, height: originalSize.height }
+      : currentImage;
 
   return (
     <Dialog
@@ -885,82 +878,31 @@ function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
           <CarouselTopBar
             setControlsTarget={setControlsTarget}
             actions={
-              <>
-                <CarouselImageActions model={{ ...model, currentImage }} />
-                <Button
-                  variant="secondary"
-                  ref={menuRef}
-                  type="button"
-                  aria-label="More image actions"
-                  aria-haspopup="menu"
-                  aria-expanded={menuOpen}
-                  onClick={() => {
-                    contextTriggerRef.current = null;
-                    setMenuTarget(null);
-                    setMenuOpen(!menuOpen);
-                  }}
-                  className="studio-icon-action "
-                >
-                  •••
-                </Button>
-                <ImageActionsMenu
-                  image={menuImage}
-                  workspaceId={activeWorkspaceId}
-                  open={menuOpen}
-                  onOpenChange={(open) => {
-                    setMenuOpen(open);
-                    if (!open) setMenuTarget(null);
-                  }}
-                  triggerRef={contextTriggerRef.current ? contextTriggerRef : menuRef}
-                  anchorPoint={menuTarget?.point}
-                  onReference={() => model.onAddToContext(menuImage)}
-                  onEditImage={
-                    model.onEditImage && menuImage.mimeType !== 'image/svg+xml'
-                      ? () => model.onEditImage!(menuImage)
-                      : undefined
-                  }
-                  onContinueGoogle={
-                    model.onContinueGoogleInteraction && menuImage.googleInteractionId
-                      ? () => model.onContinueGoogleInteraction!(menuImage)
-                      : undefined
-                  }
-                  onUpscaleGoogle={
-                    model.onUpscaleWithGoogle && menuImage.mimeType !== 'image/svg+xml'
-                      ? () => model.onUpscaleWithGoogle!(menuImage)
-                      : undefined
-                  }
-                  onFavorite={() => model.onToggleFavorite(menuImage.id)}
-                  onDownload={() => void model.executeDownload(menuImage)}
-                  onCopyPrompt={() =>
-                    void withMenuConfig(async (config) => {
-                      await navigator.clipboard.writeText(config.prompt ?? '');
-                      addToast('Prompt copied', 'success');
-                    })
-                  }
-                  onCopyImage={() => {
-                    void copyImageToClipboard(menuImage.sourceUrl ?? menuImage.src).then(
-                      () => addToast(t('image.copiedToClipboard'), 'success'),
-                      (error: unknown) =>
-                        addToast(
-                          error instanceof Error ? error.message : 'Could not copy image',
-                          'error',
-                        ),
-                    );
-                  }}
-                  onConvert={
-                    model.openConversion ? () => model.openConversion!([menuImage]) : undefined
-                  }
-                  onLoadConfig={() => void withMenuConfig(model.onLoadConfig)}
-                  onRegenerate={() =>
-                    void withMenuConfig((config) => {
-                      const issue = getCatalogRegenerateIssue(config);
-                      if (issue) addToast(issue, 'info');
-                      else model.onRegenerate(config);
-                    })
-                  }
-                  onDelete={() => model.onDelete(menuImage.id)}
-                />
-              </>
+              <CarouselTopBarActionGroup
+                model={{ ...model, currentImage }}
+                workspaceId={activeWorkspaceId}
+                canRelightNormals={canRelightNormals}
+                isRelighting={isRelighting}
+                onToggleRelight={() =>
+                  setRelightingImageId((active) =>
+                    active === currentImage.id ? null : currentImage.id,
+                  )
+                }
+                menuRef={menuRef}
+                contextTriggerRef={contextTriggerRef}
+                menuOpen={menuOpen}
+                menuImage={menuImage}
+                menuAnchorPoint={menuTarget?.point}
+                onToggleMenuButton={() => {
+                  contextTriggerRef.current = null;
+                  setMenuTarget(null);
+                  setMenuOpen((open) => !open);
+                }}
+                onMenuOpenChange={(open) => {
+                  setMenuOpen(open);
+                  if (!open) setMenuTarget(null);
+                }}
+              />
             }
             activeIndex={Math.max(0, displayedIndex)}
             total={history?.total ?? allImages.length}
@@ -980,62 +922,22 @@ function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
 
           <div className="carousel-body">
             <div className="carousel-canvas-column">
-              <section
-                aria-label="Full image preview"
-                onContextMenu={(event) => {
-                  openImageMenu(currentImage, event);
-                }}
-                className="flex-1 min-h-0 relative overflow-hidden flex items-center justify-center"
-              >
-                {allImages.length > 1 && (
-                  <>
-                    <Button
-                      variant="secondary"
-                      size="icon"
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handlePrev();
-                      }}
-                      aria-label="Previous image"
-                      className=" absolute left-4 z-50 size-10 bg-[color:var(--wb-panel)] group cursor-pointer"
-                    >
-                      <ChevronLeft
-                        width={40}
-                        height={40}
-                        className="group-hover:-translate-x-1 transition-transform"
-                      />
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="icon"
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleNext();
-                      }}
-                      aria-label="Next image"
-                      className=" absolute right-4 z-50 size-10 bg-[color:var(--wb-panel)] group cursor-pointer"
-                    >
-                      <ChevronRight
-                        width={40}
-                        height={40}
-                        className="group-hover:translate-x-1 transition-transform"
-                      />
-                    </Button>
-                  </>
-                )}
-                <CarouselImageItem
-                  controlsTarget={controlsTarget}
-                  layer={imageLayer}
-                  previousLayer={previousImageLayer}
-                  onTransitionEnd={presentation.finishTransition}
-                  transitionName={transitionName}
-                  failed={presentation.failed}
-                  isComparing={presentation.value.isComparing}
-                  onOriginalSize={handleOriginalSize}
-                />
-              </section>
+              <CarouselStage
+                canNavigate={allImages.length > 1}
+                isRelighting={isRelighting}
+                onCloseRelight={() => setRelightingImageId(null)}
+                onContextMenu={(event) => openImageMenu(currentImage, event)}
+                onPrev={handlePrev}
+                onNext={handleNext}
+                controlsTarget={controlsTarget}
+                imageLayer={imageLayer}
+                previousImageLayer={previousImageLayer}
+                onTransitionEnd={presentation.finishTransition}
+                transitionName={transitionName}
+                failed={presentation.failed}
+                isComparing={presentation.value.isComparing}
+                onOriginalSize={handleOriginalSize}
+              />
 
               <CarouselFilmstrip
                 navScrollRef={navScrollRef}
@@ -1051,11 +953,7 @@ function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
               copiedPrompt={model.copiedPrompt}
               workspaceId={activeWorkspaceId}
               hidden={!detailsOpen}
-              image={
-                originalSize?.src === imageLayer.originalSrc && !presentation.value.isComparing
-                  ? { ...currentImage, width: originalSize.width, height: originalSize.height }
-                  : currentImage
-              }
+              image={detailsImage}
             >
               <CarouselDetailActions model={{ ...model, currentImage }} />
             </CarouselImageDetails>
@@ -1063,6 +961,222 @@ function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function CarouselTopBarActionGroup({
+  model,
+  workspaceId,
+  canRelightNormals,
+  isRelighting,
+  onToggleRelight,
+  menuRef,
+  contextTriggerRef,
+  menuOpen,
+  menuImage,
+  menuAnchorPoint,
+  onToggleMenuButton,
+  onMenuOpenChange,
+}: {
+  model: ImageCarouselModel & { currentImage: GeneratedImageWithConfig };
+  workspaceId: string;
+  canRelightNormals: boolean;
+  isRelighting: boolean;
+  onToggleRelight: () => void;
+  menuRef: React.RefObject<HTMLButtonElement | null>;
+  contextTriggerRef: React.RefObject<HTMLElement | null>;
+  menuOpen: boolean;
+  menuImage: GeneratedImageWithConfig;
+  menuAnchorPoint: { x: number; y: number } | null | undefined;
+  onToggleMenuButton: () => void;
+  onMenuOpenChange: (open: boolean) => void;
+}) {
+  const { addToast } = model;
+  const withMenuConfig = async (
+    action: (config: ImageGenerationConfig) => void | Promise<void>,
+  ) => {
+    try {
+      await action(
+        buildGenerationConfigFromCatalogImage(await getCatalogImageDetail(menuImage.id)),
+      );
+    } catch {
+      addToast('Could not complete image action. Please try again.', 'error');
+    }
+  };
+
+  return (
+    <>
+      <CarouselImageActions model={model} />
+      {canRelightNormals ? (
+        <Tooltip content="Interactive 2D relighting (camera-space normal map)">
+          <Button
+            variant={isRelighting ? 'default' : 'secondary'}
+            type="button"
+            aria-label="Relight normal map"
+            aria-pressed={isRelighting}
+            onClick={onToggleRelight}
+            className="studio-icon-action gap-1 px-2 text-xs"
+          >
+            <Sun width={14} height={14} aria-hidden="true" />
+            <span className="hidden sm:inline">Relight</span>
+          </Button>
+        </Tooltip>
+      ) : null}
+      <Button
+        variant="secondary"
+        ref={menuRef}
+        type="button"
+        aria-label="More image actions"
+        aria-haspopup="menu"
+        aria-expanded={menuOpen}
+        onClick={onToggleMenuButton}
+        className="studio-icon-action "
+      >
+        •••
+      </Button>
+      <ImageActionsMenu
+        image={menuImage}
+        workspaceId={workspaceId}
+        open={menuOpen}
+        onOpenChange={onMenuOpenChange}
+        triggerRef={menuAnchorPoint !== undefined ? contextTriggerRef : menuRef}
+        anchorPoint={menuAnchorPoint}
+        onReference={() => model.onAddToContext(menuImage)}
+        onEditImage={
+          model.onEditImage && menuImage.mimeType !== 'image/svg+xml'
+            ? () => model.onEditImage!(menuImage)
+            : undefined
+        }
+        onContinueGoogle={
+          model.onContinueGoogleInteraction && menuImage.googleInteractionId
+            ? () => model.onContinueGoogleInteraction!(menuImage)
+            : undefined
+        }
+        onUpscaleGoogle={
+          model.onUpscaleWithGoogle && menuImage.mimeType !== 'image/svg+xml'
+            ? () => model.onUpscaleWithGoogle!(menuImage)
+            : undefined
+        }
+        onFavorite={() => model.onToggleFavorite(menuImage.id)}
+        onDownload={() => void model.executeDownload(menuImage)}
+        onCopyPrompt={() =>
+          void withMenuConfig(async (config) => {
+            await navigator.clipboard.writeText(config.prompt ?? '');
+            addToast('Prompt copied', 'success');
+          })
+        }
+        onCopyImage={() => {
+          void copyImageToClipboard(menuImage.sourceUrl ?? menuImage.src).then(
+            () => addToast(t('image.copiedToClipboard'), 'success'),
+            (error: unknown) =>
+              addToast(error instanceof Error ? error.message : 'Could not copy image', 'error'),
+          );
+        }}
+        onConvert={model.openConversion ? () => model.openConversion!([menuImage]) : undefined}
+        onLoadConfig={() => void withMenuConfig(model.onLoadConfig)}
+        onRegenerate={() =>
+          void withMenuConfig((config) => {
+            const issue = getCatalogRegenerateIssue(config);
+            if (issue) addToast(issue, 'info');
+            else model.onRegenerate(config);
+          })
+        }
+        onDelete={() => model.onDelete(menuImage.id)}
+      />
+    </>
+  );
+}
+
+function CarouselStage({
+  canNavigate,
+  isRelighting,
+  onCloseRelight,
+  onContextMenu,
+  onPrev,
+  onNext,
+  controlsTarget,
+  imageLayer,
+  previousImageLayer,
+  onTransitionEnd,
+  transitionName,
+  failed,
+  isComparing,
+  onOriginalSize,
+}: {
+  canNavigate: boolean;
+  isRelighting: boolean;
+  onCloseRelight: () => void;
+  onContextMenu: (event: React.MouseEvent<HTMLElement>) => void;
+  onPrev: () => void;
+  onNext: () => void;
+  controlsTarget: HTMLDivElement | null;
+  imageLayer: NonNullable<ImageCarouselModel['imageLayer']>;
+  previousImageLayer: ImageCarouselModel['previousImageLayer'];
+  onTransitionEnd: () => void;
+  transitionName: string | undefined;
+  failed: boolean;
+  isComparing: boolean;
+  onOriginalSize: ImageCarouselModel['handleOriginalSize'];
+}) {
+  return (
+    <section
+      aria-label="Full image preview"
+      onContextMenu={onContextMenu}
+      className="flex-1 min-h-0 relative overflow-hidden flex items-center justify-center"
+    >
+      {canNavigate && (
+        <>
+          <Button
+            variant="secondary"
+            size="icon"
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onPrev();
+            }}
+            aria-label="Previous image"
+            className=" absolute left-4 z-50 size-10 bg-[color:var(--wb-panel)] group cursor-pointer"
+          >
+            <ChevronLeft
+              width={40}
+              height={40}
+              className="group-hover:-translate-x-1 transition-transform"
+            />
+          </Button>
+          <Button
+            variant="secondary"
+            size="icon"
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onNext();
+            }}
+            aria-label="Next image"
+            className=" absolute right-4 z-50 size-10 bg-[color:var(--wb-panel)] group cursor-pointer"
+          >
+            <ChevronRight
+              width={40}
+              height={40}
+              className="group-hover:translate-x-1 transition-transform"
+            />
+          </Button>
+        </>
+      )}
+      {isRelighting ? (
+        <NormalMapRelightInspector src={imageLayer.originalSrc} onClose={onCloseRelight} />
+      ) : (
+        <CarouselImageItem
+          controlsTarget={controlsTarget}
+          layer={imageLayer}
+          previousLayer={previousImageLayer}
+          onTransitionEnd={onTransitionEnd}
+          transitionName={transitionName}
+          failed={failed}
+          isComparing={isComparing}
+          onOriginalSize={onOriginalSize}
+        />
+      )}
+    </section>
   );
 }
 

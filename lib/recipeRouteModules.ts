@@ -29,7 +29,11 @@ const modules = {
 
 export const StylesRecipe = modules.styles.Component;
 
-/** Loads a recipe's code ahead of time; a turned-off workflow module loads nothing. */
+/** Loads a recipe's code ahead of time; a turned-off workflow module or unknown id loads nothing. */
 export function preloadRecipeComponent(recipeId: RecipeId | null) {
-  return recipeId && isRecipeEnabled(recipeId) ? modules[recipeId].load() : Promise.resolve();
+  if (!recipeId || !isRecipeEnabled(recipeId)) return Promise.resolve();
+  const loader = Object.prototype.hasOwnProperty.call(modules, recipeId)
+    ? modules[recipeId]
+    : undefined;
+  return loader ? loader.load() : Promise.resolve();
 }

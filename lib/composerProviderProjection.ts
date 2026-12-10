@@ -243,26 +243,35 @@ export function buildComposerProviderProjection({
   const kind = resolveComposerProviderKind(providerId);
   if (kind === 'chatgpt') codexTransport = 'subscription_http';
   else if (kind === 'codex') codexTransport = 'codex_app_server';
-  const availableTransports = codexAvailableTransports
-    ? [...new Set(codexAvailableTransports)]
-    : codexTransport
-      ? [codexTransport]
-      : [];
-  const selectedTransport = codexTransport ?? null;
+  const isCodexFamily = kind === 'codex' || kind === 'chatgpt';
+  const availableTransports = isCodexFamily
+    ? codexAvailableTransports
+      ? [...new Set(codexAvailableTransports)]
+      : codexTransport
+        ? [codexTransport]
+        : []
+    : [];
+  const selectedTransport = isCodexFamily ? (codexTransport ?? null) : null;
   const transportAvailabilityKnown = codexAvailableTransports !== undefined;
   const selectedTransportAvailable =
-    (kind !== 'codex' && kind !== 'chatgpt') ||
+    !isCodexFamily ||
     !selectedTransport ||
     !transportAvailabilityKnown ||
     availableTransports.includes(selectedTransport);
   const isHttp = kind === 'chatgpt';
   const isGoogle = kind === 'google';
   const isAntigravity = kind === 'antigravity';
-  const models = isHttp ? [CODEX_HTTP_MODEL] : (codexModelCatalog?.models ?? EMPTY_CODEX_MODELS);
-  const preferredModelId = pickPreferredCodexModel(models, executionModel);
+  const models = isHttp
+    ? [CODEX_HTTP_MODEL]
+    : kind === 'codex'
+      ? (codexModelCatalog?.models ?? EMPTY_CODEX_MODELS)
+      : EMPTY_CODEX_MODELS;
+  const preferredModelId = isCodexFamily ? pickPreferredCodexModel(models, executionModel) : null;
   const selectedModel = isHttp
     ? CODEX_HTTP_MODEL
-    : (models.find((model) => model.id === executionModel) ?? null);
+    : kind === 'codex'
+      ? (models.find((model) => model.id === executionModel) ?? null)
+      : null;
   const imageModels = isHttp ? [...CODEX_HTTP_IMAGE_MODELS] : [];
   const selectedImageModel = isHttp ? getCodexHttpImageModelOption(codexImageModel) : null;
   const googleImageModels = isGoogle ? GOOGLE_IMAGE_MODEL_OPTIONS : [];
@@ -308,12 +317,13 @@ export function buildComposerProviderProjection({
     : formatCodexModelLabel(effectiveModelId, selectedModel?.displayName);
   const sourceMessage = buildCodexFallbackCatalogErrorMessage(codexModelCatalog) || catalogError;
   let codexBlock: GrokImagineGenerateBlock | null = null;
-  let transportSummary =
-    codexTransport === 'codex_app_server'
+  let transportSummary = isCodexFamily
+    ? selectedTransport === 'codex_app_server'
       ? 'Codex app'
-      : codexTransport === 'subscription_http'
+      : selectedTransport === 'subscription_http'
         ? 'ChatGPT'
-        : '';
+        : ''
+    : '';
   if (kind === 'codex' || kind === 'chatgpt') {
     if (!codexTransport)
       codexBlock = {
@@ -441,7 +451,7 @@ export function buildComposerProviderProjection({
     ratios:
       kind === 'grok'
         ? listGrokImagineRatioOptions()
-        : isGoogle && supportsGoogleExtendedImageRatios(googleImageModel)
+        : isGoogle && supportsGoogleExtendedImageRatios(selectedGoogleImageModel?.id)
           ? [...IMAGE_GEN_RATIO_OPTIONS, ...GOOGLE_EXTENDED_RATIO_OPTIONS]
           : IMAGE_GEN_RATIO_OPTIONS,
     showCodexPromptTools: controls.includes('negative'),
@@ -489,8 +499,16 @@ export function buildComposerProviderProjection({
       selectedImageSize,
       // Subscription output dimensions are not reliably honored by the provider.
       showImageSizeControl: false,
-      reasoningOptions: isHttp ? [CODEX_HTTP_REASONING] : getCodexReasoningOptions(selectedModel),
-      speedOptions: isHttp ? ['standard'] : getCodexSpeedOptions(selectedModel),
+      reasoningOptions: isHttp
+        ? [CODEX_HTTP_REASONING]
+        : kind === 'codex'
+          ? getCodexReasoningOptions(selectedModel)
+          : [],
+      speedOptions: isHttp
+        ? ['standard']
+        : kind === 'codex'
+          ? getCodexSpeedOptions(selectedModel)
+          : [],
       summary: isGoogle
         ? [selectedGoogleImageModel?.displayName, googleModeTag, selectedGoogleImageSize]
             .filter(Boolean)
@@ -502,18 +520,20 @@ export function buildComposerProviderProjection({
             ]
               .filter(Boolean)
               .join(' · ')
-          : [
-              modelLabel,
-              transportSummary,
-              isHttp ? selectedImageModel?.shortName : null,
-              isHttp ? 'AUTO' : executionReasoningEffort?.toUpperCase(),
-              !isHttp && executionSpeed !== 'standard'
-                ? formatCodexSpeedLabel(executionSpeed)
-                : null,
-            ]
-              .filter(Boolean)
-              .join(' · '),
-      sourceMessage: isHttp || isGoogle || isAntigravity ? null : sourceMessage,
+          : isCodexFamily
+            ? [
+                modelLabel,
+                transportSummary,
+                isHttp ? selectedImageModel?.shortName : null,
+                isHttp ? 'AUTO' : executionReasoningEffort?.toUpperCase(),
+                !isHttp && executionSpeed !== 'standard'
+                  ? formatCodexSpeedLabel(executionSpeed)
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')
+            : providerBrandChipLabel(providerId),
+      sourceMessage: kind === 'codex' ? sourceMessage : null,
     },
   };
 }

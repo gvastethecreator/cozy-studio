@@ -167,6 +167,18 @@ describe('composerProviderProjection', () => {
       message:
         'Styles does not run on fal.ai. Switch provider to Codex, ChatGPT, Grok, Google or Antigravity.',
     });
+    const defaultProjection = buildComposerProviderProjection({
+      ...input,
+      providerId: 'comfy',
+      codexTransport: 'codex_app_server',
+      recipeId: null,
+      catalogError: 'Codex offline',
+    });
+    expect(defaultProjection.generateBlock).toBeNull();
+    expect(defaultProjection.execution.selectedModel).toBeNull();
+    expect(defaultProjection.execution.selectedTransport).toBeNull();
+    expect(defaultProjection.execution.summary).toBe('Comfy');
+    expect(defaultProjection.execution.sourceMessage).toBeNull();
     expect(buildComposerProviderProjection({ ...input, recipeId: null }).generateBlock).toBeNull();
     expect(resolveProviderImageSize('codex', '4K')).toBe('1K');
     expect(resolveProviderImageSize('chatgpt', '4K')).toBe('4K');

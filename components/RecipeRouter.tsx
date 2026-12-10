@@ -53,6 +53,42 @@ interface RecipeRouterProps {
   defaultStyleReferenceMode?: EditableStudioSettings['defaultStyleReferenceMode'];
 }
 
+function ActiveRecipePanel({
+  activeRecipe,
+  activeRecipeAliasId,
+  workspaceId,
+  generationConfig,
+  updateGenerationConfig,
+  updateAttachment,
+  handlePastedFiles,
+  handleGenerate,
+  isGenerating,
+  imagesWithConfig,
+  openModal,
+  handleAddToContext,
+  activeProviderId,
+}: Pick<
+  RecipeRouterProps,
+  | 'activeRecipe'
+  | 'activeRecipeAliasId'
+  | 'workspaceId'
+  | 'generationConfig'
+  | 'updateGenerationConfig'
+  | 'updateAttachment'
+  | 'handlePastedFiles'
+  | 'handleGenerate'
+  | 'isGenerating'
+  | 'imagesWithConfig'
+  | 'openModal'
+  | 'handleAddToContext'
+  | 'activeProviderId'
+>) {
+  switch (activeRecipe) {
+    default:
+      return null;
+  }
+}
+
 export const RecipeRouter: React.FC<RecipeRouterProps> = ({
   activeRecipe,
   standaloneCatalog = false,
@@ -97,7 +133,6 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
     );
   }
 
-  const LoadedStylesRecipe = StylesRecipe;
   const catalogOnly = Boolean(activeRecipe && activeRecipe !== 'styles');
   const stylesKey = standaloneCatalog ? 'standalone' : catalogOnly ? 'catalog' : 'styles';
 
@@ -111,46 +146,42 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
           />
         }
       >
-        )}
-        {
-          <LoadedStylesRecipe
-            key={stylesKey}
-            standaloneCatalog={standaloneCatalog}
-            onReturnToCreate={onReturnToCreate}
-            onApplyWorkflowStyle={onApplyWorkflowStyle}
-            consumePendingWorkflowStyle={consumePendingWorkflowStyle}
-            catalogOnly={catalogOnly}
-            config={generationConfig}
-            updateConfig={updateGenerationConfig}
-            updateAttachment={updateAttachment}
-            onFileSelect={handlePastedFiles}
-            onGenerate={handleGenerate}
-            isGenerating={isGenerating}
-            images={imagesWithConfig}
-            activeProviderId={activeProviderId}
-            activeProviderReadiness={activeProviderReadiness}
-            intentionalStylesV1={intentionalStylesV1}
-            defaultStyleIntensity={defaultStyleIntensity}
-            defaultStyleReferenceMode={defaultStyleReferenceMode}
-            onSelectImage={openModal}
-          />
-        }
-        )}
-            config={generationConfig}
-            updateConfig={updateGenerationConfig}
-            isGenerating={isGenerating}
-          />
-        )}
-        )}
-        )}
-        )}
-        )}
-            config={generationConfig}
-            updateConfig={updateGenerationConfig}
-            isGenerating={isGenerating}
-          />
-        )}
-        )}
+        <StylesRecipe
+          key={stylesKey}
+          standaloneCatalog={standaloneCatalog}
+          onReturnToCreate={onReturnToCreate}
+          onApplyWorkflowStyle={onApplyWorkflowStyle}
+          consumePendingWorkflowStyle={consumePendingWorkflowStyle}
+          catalogOnly={catalogOnly}
+          config={generationConfig}
+          updateConfig={updateGenerationConfig}
+          updateAttachment={updateAttachment}
+          onFileSelect={handlePastedFiles}
+          onGenerate={handleGenerate}
+          isGenerating={isGenerating}
+          images={imagesWithConfig}
+          activeProviderId={activeProviderId}
+          activeProviderReadiness={activeProviderReadiness}
+          intentionalStylesV1={intentionalStylesV1}
+          defaultStyleIntensity={defaultStyleIntensity}
+          defaultStyleReferenceMode={defaultStyleReferenceMode}
+          onSelectImage={openModal}
+        />
+        <ActiveRecipePanel
+          activeRecipe={activeRecipe}
+          activeRecipeAliasId={activeRecipeAliasId}
+          workspaceId={workspaceId}
+          generationConfig={generationConfig}
+          updateGenerationConfig={updateGenerationConfig}
+          updateAttachment={updateAttachment}
+          handlePastedFiles={handlePastedFiles}
+          handleGenerate={handleGenerate}
+          isGenerating={isGenerating}
+          imagesWithConfig={imagesWithConfig}
+          openModal={openModal}
+          handleAddToContext={handleAddToContext}
+          activeProviderId={activeProviderId}
+        />
       </React.Suspense>
     </ErrorBoundary>
   );

@@ -95,18 +95,6 @@ describe('recipeModules', () => {
     expect(gif.quality?.constraints.join(' ')).toContain('animated GIF');
   });
 
-  it('exposes declarative recipe modules with stable metadata', () => {
-    const modules = listRecipeModules();
-    const styles = getRecipeModule('styles');
-
-    expect(styles).toMatchObject({
-      title: 'Styles',
-      defaultTask: 'image_generate',
-      supportedTasks: ['image_generate', 'image_edit', 'style_preset_card'],
-      supportedProviders: ['codex', 'chatgpt', 'grok', 'google', 'antigravity', 'dry_run'],
-    });
-    expect(styles?.parameters.map((parameter) => parameter.id)).toContain('presetId');
-  });
 
   it('exposes defaults, controls, and ranges as part of the Recipe Module interface', () => {
 

@@ -130,13 +130,15 @@ describe('providerInputCompiler', () => {
               ?.previousInteractionId === 'interaction-42'
           );
         case 'outputFormat':
-          return output?.mimeType === 'image/gif';
+          return providerId === 'google'
+            ? output?.mimeType === 'image/png'
+            : output?.mimeType === 'image/gif';
       }
     };
 
     for (const providerId of Object.keys(PROVIDER_FACTS) as BuiltInGenerationProvider[]) {
       const facts = PROVIDER_FACTS[providerId];
-      const useGif = facts.controls.includes('outputFormat');
+      const useGif = providerId === 'openai' && facts.controls.includes('outputFormat');
       const compiled = compileProviderInputForJob(providerId, {
         id: `manifest-${providerId}`,
         workspaceId: 'workspace-1',

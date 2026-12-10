@@ -228,15 +228,19 @@ function useToolbarController(props: ToolbarProps) {
   const [isSizeOpen, setIsSizeOpen] = useState(false);
   const [isBatchOpen, setIsBatchOpen] = useState(false);
   const [isMobileControlsOpen, setIsMobileControlsOpen] = useState(false);
+  const [isNegativeOpen, setIsNegativeOpen] = useState(false);
   const [menuProviderId, setMenuProviderId] = useState(activeProviderId);
   if (menuProviderId !== activeProviderId) {
     setMenuProviderId(activeProviderId);
     setIsExecutionOpen(false);
     setIsTuningOpen(false);
+    setIsAspectRatioOpen(false);
+    setIsSizeOpen(false);
+    setIsBatchOpen(false);
+    setIsNegativeOpen(false);
   }
 
   // Logic AI Popover States
-  const [isNegativeOpen, setIsNegativeOpen] = useState(false);
   const [composerDragDepth, setComposerDragDepth] = useState(0);
 
   const outputImageModel = props.providerDefaultImageModel;
@@ -290,6 +294,13 @@ function useToolbarController(props: ToolbarProps) {
     handleSelectExecutionSpeed,
     executionSourceMessage,
   } = useToolbarProvider(props, canGenerateGif);
+  const canSelectGoogleOutputFormat =
+    activeProviderId === 'google' &&
+    selectedGoogleImageModel?.id === 'gemini-nano-banana-3' &&
+    generationConfig.googleImageOptions?.operation !== 'svg_layering';
+  const requiresLosslessPng =
+    activeRecipe === 'visual-perception' ||
+    resolveGenerationBackground({ ...generationConfig, recipeId: activeRecipe }) === 'transparent';
   const outputFormatContext = JSON.stringify([
     activeWorkspaceId,
     interactionScope,
@@ -297,6 +308,7 @@ function useToolbarController(props: ToolbarProps) {
     outputImageModel,
     activeRecipe,
     generationConfig.recipeParams?.task,
+    generationConfig.googleImageOptions?.operation,
     resolveGenerationBackground({ ...generationConfig, recipeId: activeRecipe }),
     generationConfig.attachments.map((attachment) => attachment.id),
   ]);
@@ -307,10 +319,16 @@ function useToolbarController(props: ToolbarProps) {
   if (outputFormatSelection.context !== outputFormatContext) {
     setOutputFormatSelection({ context: outputFormatContext, mimeType: 'image/png' });
   }
-  const outputMimeType =
-    canGenerateGif && outputFormatSelection.context === outputFormatContext
+  const outputMimeType: NonNullable<ImageGenerationConfig['outputMimeType']> = requiresLosslessPng
+    ? 'image/png'
+    : canGenerateGif && outputFormatSelection.context === outputFormatContext
       ? outputFormatSelection.mimeType
-      : 'image/png';
+      : canSelectGoogleOutputFormat &&
+          outputFormatSelection.context === outputFormatContext &&
+          (outputFormatSelection.mimeType === 'image/png' ||
+            outputFormatSelection.mimeType === 'image/jpeg')
+        ? outputFormatSelection.mimeType
+        : 'image/png';
   const selectOutputMimeType = (mimeType: NonNullable<ImageGenerationConfig['outputMimeType']>) =>
     setOutputFormatSelection({ context: outputFormatContext, mimeType });
   const showSizeControl = outputMimeType !== 'image/gif' && providerShowSizeControl;
@@ -433,7 +451,9 @@ function useToolbarController(props: ToolbarProps) {
               googleImageModel: resolveGoogleImageModel(
                 generationConfig.googleImageModel ?? props.providerDefaultImageModel,
               ),
-              googleImageOptions: generationConfig.googleImageOptions,
+              ...(selectedGoogleImageModel?.id === GOOGLE_NANO_BANANA_3_MODEL
+                ? { googleImageOptions: generationConfig.googleImageOptions }
+                : {}),
             }
           : {}),
         ...(activeProviderId === 'antigravity'
@@ -463,6 +483,7 @@ function useToolbarController(props: ToolbarProps) {
     generationConfig.googleImageOptions,
     generationConfig.antigravityModel,
     generationConfig.antigravityReasoningEffort,
+    selectedGoogleImageModel?.id,
     selectedGoogleImageSize,
     props.providerDefaultImageModel,
     maxOutputCount,
@@ -652,16 +673,26 @@ function useToolbarController(props: ToolbarProps) {
     ) {
       tuningNotes.push(selectedGoogleImageSize);
     }
-    if (generationConfig.googleImageOptions?.operation) {
+    if (tuningControls.includes('operation') && generationConfig.googleImageOptions?.operation) {
       tuningNotes.push(
         generationConfig.googleImageOptions.operation === 'upscale' ? 'Upscale' : 'Layered SVG',
       );
     }
-    if (generationConfig.googleImageOptions?.thinkingLevel && !isGoogleUpscale) {
+    if (
+      tuningControls.includes('thinking') &&
+      generationConfig.googleImageOptions?.thinkingLevel &&
+      !isGoogleUpscale
+    ) {
       tuningNotes.push(`Thinking ${generationConfig.googleImageOptions.thinkingLevel}`);
     }
-    if (generationConfig.googleImageOptions?.previousInteractionId?.trim()) {
+    if (
+      tuningControls.includes('interaction') &&
+      generationConfig.googleImageOptions?.previousInteractionId?.trim()
+    ) {
       tuningNotes.push('Chained interaction');
+    }
+    if (tuningControls.includes('outputFormat') && outputMimeType === 'image/jpeg') {
+      tuningNotes.push('JPEG');
     }
   }
   if (activeProviderId === 'antigravity' && antigravityReasoningEffort) {
@@ -832,7 +863,7 @@ function ToolbarLayout({ model }: { model: ToolbarModel }) {
       onMouseLeave={handleToolbarMouseLeave}
       className={
         isRail
-          ? 'create-tool-composer relative z-50 flex h-full min-h-0 w-full flex-col'
+          ? 'create-tool-composer relative z-50 flex h-full min-h-0 min-w-0 w-full flex-col'
           : 'w-full flex flex-col justify-end z-50 transition-colors duration-200 ease-out relative'
       }
     >
@@ -844,7 +875,7 @@ function ToolbarLayout({ model }: { model: ToolbarModel }) {
       <div
         className={
           isRail
-            ? 'relative z-10 flex min-h-0 w-full flex-1 flex-col'
+            ? 'relative z-10 flex min-h-0 min-w-0 w-full flex-1 flex-col'
             : 'relative z-10 flex w-full flex-col items-stretch gap-1 px-2 py-1.5 sm:flex-row sm:items-end sm:gap-1.5'
         }
       >
@@ -927,18 +958,18 @@ function ToolbarRail({ model }: { model: ToolbarModel }) {
   const { toolScrollRef, isContextOnly, railTools } = model;
   if (isContextOnly) {
     return (
-      <div ref={toolScrollRef} className="create-tool-scroll min-h-0 flex-1">
+      <div ref={toolScrollRef} className="create-tool-scroll min-h-0 min-w-0 flex-1">
         {railTools}
         <ToolbarRailContext model={model} />
       </div>
     );
   }
   return (
-    <div className="create-tool-body min-h-0 flex-1">
-      <div className="create-tool-primary">
+    <div className="create-tool-body min-h-0 min-w-0 flex-1">
+      <div className="create-tool-primary min-w-0">
         <ToolbarRailPrompt model={model} />
       </div>
-      <div ref={toolScrollRef} className="create-tool-scroll min-h-0 flex-1">
+      <div ref={toolScrollRef} className="create-tool-scroll min-h-0 min-w-0 flex-1">
         {railTools}
       </div>
     </div>

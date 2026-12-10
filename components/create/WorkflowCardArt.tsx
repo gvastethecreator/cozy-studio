@@ -1,5 +1,6 @@
 import React from 'react';
 import type { PreferredWorkflow } from '../../packages/shared/src/workflowCatalog';
+import { workflowCardDescription } from '../../lib/workflowCardMeta';
 import defaultArt from '../../assets/workflow-cards/default.webp';
 
 const WORKFLOW_CARDS: Record<PreferredWorkflow, { description: string; image: string }> = {
@@ -21,9 +22,5 @@ export function WorkflowCardArt({ id }: { id: PreferredWorkflow }) {
 }
 
 export function WorkflowCardDescription({ id }: { id: PreferredWorkflow }) {
-  return <>{WORKFLOW_CARDS[id].description}</>;
-}
-
-export function workflowCardDescription(id: PreferredWorkflow): string {
-  return WORKFLOW_CARDS[id].description;
+  return <>{workflowCardDescription(id)}</>;
 }

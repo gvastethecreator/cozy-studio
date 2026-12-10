@@ -439,14 +439,16 @@ export async function createGoogleInteractionsRequestBody(
     );
   if (assets.length) {
     const { authoringSharp } = await import('../sharpAuthoringAdapter');
-    for (const { image } of assets) {
-      const metadata = await authoringSharp(Buffer.from(image.data, 'base64')).metadata();
-      if (!metadata.width || !metadata.height || image.mime_type !== `image/${metadata.format}`) {
-        throw new Error(
-          `Nano Banana 3 image asset bytes do not match their declared ${image.mime_type} format.`,
-        );
-      }
-    }
+    await Promise.all(
+      assets.map(async ({ image }) => {
+        const metadata = await authoringSharp(Buffer.from(image.data, 'base64')).metadata();
+        if (!metadata.width || !metadata.height || image.mime_type !== `image/${metadata.format}`) {
+          throw new Error(
+            `Nano Banana 3 image asset bytes do not match their declared ${image.mime_type} format.`,
+          );
+        }
+      }),
+    );
   }
 
   const masks = assets.filter(({ role }) => role === 'mask');
@@ -471,12 +473,16 @@ export async function createGoogleInteractionsRequestBody(
   const imageSize = normalizeGoogleImageSize(payload.output.imageSize, model);
   const aspectRatio = payload.output.aspectRatio?.trim() || null;
   const background = payload.output.background;
+  const isVisualPerception = payload.metadata.recipeId === 'visual-perception';
   const mimeType = payload.output.mimeType?.trim() || null;
   if (mimeType && mimeType !== 'image/png' && mimeType !== 'image/jpeg') {
     throw new Error('Nano Banana 3 output format must be image/png or image/jpeg.');
   }
   if (mimeType === 'image/jpeg' && (background === 'transparent' || masks.length > 0)) {
     throw new Error('Nano Banana 3 transparent or hard-mask output requires PNG.');
+  }
+  if (mimeType === 'image/jpeg' && isVisualPerception) {
+    throw new Error('Nano Banana 3 visual perception output requires lossless PNG.');
   }
   if (isUpscale) {
     if (previousInteractionId && assets.length)
@@ -491,10 +497,11 @@ export async function createGoogleInteractionsRequestBody(
         'Nano Banana 3 direct upsampling requires at least one image and a 2K, 4K, or 8K output size.',
       );
     }
-    for (const { image } of assets) await validateUpscaleInput(image, imageSize);
+    await Promise.all(assets.map(({ image }) => validateUpscaleInput(image, imageSize)));
   }
   const responseMime =
-    mimeType ?? (background === 'transparent' || masks.length ? 'image/png' : null);
+    mimeType ??
+    (background === 'transparent' || masks.length || isVisualPerception ? 'image/png' : null);
   const imageParts = assets.map(({ image }) => image);
   const promptPart: InteractionInputPart = { type: 'text', text: createGooglePromptText(payload) };
   const input: InteractionInputPart[] = isUpscale

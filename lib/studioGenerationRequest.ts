@@ -149,9 +149,15 @@ export function prepareStudioGenerationRequest({
     return { ok: false, message: recipeProviderBlock.message };
   }
 
+  const requestedOutputMimeType =
+    configOverrides?.outputMimeType ?? generationConfig.outputMimeType;
+  const resolvedOutputMimeType =
+    effectiveRecipeId === 'visual-perception' ? 'image/png' : requestedOutputMimeType;
+
   return {
     ok: true,
     finalConfig: {
+      ...(resolvedOutputMimeType ? { outputMimeType: resolvedOutputMimeType } : {}),
       codexTransport:
         configOverrides?.codexTransport ?? generationConfig.codexTransport ?? defaultCodexTransport,
       attachments: finalAttachments.map((attachment) => ({

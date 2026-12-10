@@ -46,18 +46,21 @@ export function recordCatalogTagUse(workspaceId: string, tags: string[], db?: Da
   }
 }
 
-// Reads the workspace's image tags once. A per-tag subquery over catalog_images rescans every live
-// image for each tag, which blocked the server for minutes on a large Library.
+// Reads the image tags once and counts them in one GROUP BY. A per-tag subquery (over
+// catalog_images, or over the materialized rows) rescans every image for each tag, which blocked the
+// server for a minute or more on a large Library.
 export function listCatalogTags(workspaceId: string, db?: Database): CatalogTag[] {
   return getDb(db)
-    .query(`WITH image_tag AS MATERIALIZED (
-      SELECT DISTINCT image.id AS image_id, tag_value.value AS name
+    .query(`WITH tag_count AS MATERIALIZED (
+      SELECT tag_value.value AS name, COUNT(DISTINCT image.id) AS images
       FROM catalog_images image, json_each(${catalogTagArraySql}) AS tag_value
       WHERE COALESCE(image.workspace_id, 'default') = ?1 AND image.is_deleted = 0
+      GROUP BY tag_value.value
     )
     SELECT tag.name, tag.color, tag.last_used_at AS lastUsedAt,
-      (SELECT COUNT(DISTINCT image_id) FROM image_tag WHERE image_tag.name = tag.name) AS imageCount
-    FROM catalog_tags tag WHERE tag.workspace_id = ?1 ORDER BY tag.last_used_at DESC, tag.name ASC`)
+      COALESCE(tag_count.images, 0) AS imageCount
+    FROM catalog_tags tag LEFT JOIN tag_count ON tag_count.name = tag.name
+    WHERE tag.workspace_id = ?1 ORDER BY tag.last_used_at DESC, tag.name ASC`)
     .all(workspaceId) as CatalogTag[];
 }
 
@@ -74,16 +77,17 @@ export function listCatalogTagNames(workspaceId: string, db?: Database): string[
 
 export function listAllWorkspaceCatalogTags(db?: Database): CatalogTag[] {
   return getDb(db)
-    .query(`WITH image_tag AS MATERIALIZED (
-      SELECT DISTINCT image.id AS image_id, tag_value.value AS name
+    .query(`WITH tag_count AS MATERIALIZED (
+      SELECT tag_value.value AS name, COUNT(DISTINCT image.id) AS images
       FROM catalog_images image, json_each(${catalogTagArraySql}) AS tag_value
       WHERE image.is_deleted = 0
+      GROUP BY tag_value.value
     )
     SELECT tag.name,
       MAX(tag.color) AS color,
       MAX(tag.last_used_at) AS lastUsedAt,
-      (SELECT COUNT(DISTINCT image_id) FROM image_tag WHERE image_tag.name = tag.name) AS imageCount
-    FROM catalog_tags tag
+      COALESCE(MAX(tag_count.images), 0) AS imageCount
+    FROM catalog_tags tag LEFT JOIN tag_count ON tag_count.name = tag.name
     GROUP BY tag.name
     ORDER BY MAX(tag.last_used_at) DESC, tag.name ASC`)
     .all() as CatalogTag[];

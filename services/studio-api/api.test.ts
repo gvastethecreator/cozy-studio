@@ -246,6 +246,8 @@ describe('durable workspaces', () => {
     expect(mapped).toEqual({
       id: 'ws-1',
       name: 'Concept',
+      accent: null,
+      emoji: null,
       createdAt: Date.parse('2026-01-02T00:00:00.000Z'),
       updatedAt: '2026-01-02T00:00:00.000Z',
       styleScope: [{ packId: 'fixture_ac' }],

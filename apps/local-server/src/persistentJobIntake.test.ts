@@ -513,6 +513,7 @@ describe('persistentJobIntake', () => {
 
   it('rejects invalid library organization before reference persistence', async () => {
     const processReferences = vi.fn(async () => ({ augmentedPrompt: 'x', persistedRefs: [] }));
+    let autoTagGenerated = true;
     const intake = createPersistentJobIntake({
       createJobId: () => 'job-new',
       createJob: () => createJob(),
@@ -520,6 +521,8 @@ describe('persistentJobIntake', () => {
       processReferences,
       hydrateSourceSpecAssetPaths: (sourceSpec) => sourceSpec,
       readLibraryDir: () => 'D:/library',
+      readEditableSettings: () => ({ ...createDefaultEditableStudioSettings(), autoTagGenerated }),
+      readWorkspaceTagNames: () => ['portrait', 'lantern', 'cat'],
       resolveProviderExecutionBlocker: () => null,
       isReferenceProcessingError: (_error): _error is ReferenceProcessingErrorLike => false,
       publishEvent: () => ({ type: 'job.created', payload: {}, createdAt: '' }),
@@ -590,6 +593,22 @@ describe('persistentJobIntake', () => {
     });
     expect(batch[2]).toBe(unfiled);
     expect(fileBatchInOneCollection([styled])).toEqual([styled]);
+
+    // The prompt adds only existing workspace tags it names as whole words ("concatenate" is no
+    // cat), and the setting turns every automatic tag off.
+    const named = await intake.prepareJob({
+      ...styled,
+      prompt: 'Portraits by lantern, concatenate',
+    });
+    expect(named.ok && named.prepared.input.sourceSpec?.metadata.libraryOrganization).toEqual({
+      tags: ['fixture_ac', 'spyg-016', 'portrait', 'lantern'],
+      collection: null,
+    });
+    autoTagGenerated = false;
+    const off = await intake.prepareJob(styled);
+    expect(off.ok && off.prepared.input.sourceSpec?.metadata).not.toHaveProperty(
+      'libraryOrganization',
+    );
   });
 
   it('rejects new jobs of a turned-off workflow module before reference persistence', async () => {

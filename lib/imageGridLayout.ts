@@ -5,6 +5,7 @@ import {
   resolveImageGridCaptionHeight,
   resolveImageGridColumnCount,
   resolveImageGridItemWidth,
+  type ImageGridTitleMode,
   type ImageGridViewMode,
 } from './imageGridPresentation';
 
@@ -64,12 +65,14 @@ export function computeImageGridLayout({
   viewMode,
   thumbnailSize,
   viewportWidth,
+  titleMode,
 }: {
   entries: readonly LayoutEntry[];
   containerWidth: number;
   viewMode: ImageGridViewMode;
   thumbnailSize: number;
   viewportWidth: number;
+  titleMode?: ImageGridTitleMode;
 }): ImageGridLayout {
   const count = entries.length;
   const gap = IMAGE_GRID_COLUMN_GAP;
@@ -86,7 +89,7 @@ export function computeImageGridLayout({
       ? width
       : resolveImageGridItemWidth({ containerWidth: width, columnCount, thumbnailSize });
   const cellWidth = Math.floor(itemWidth);
-  const caption = resolveImageGridCaptionHeight(viewMode);
+  const caption = resolveImageGridCaptionHeight(viewMode, titleMode);
   const ids = new Array<string>(count);
   const x = new Float64Array(count);
   const y = new Float64Array(count);

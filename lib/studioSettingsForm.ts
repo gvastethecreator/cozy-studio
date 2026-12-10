@@ -51,6 +51,7 @@ export interface StudioSettingsFormState {
   chatgptCreditSpend: EditableStudioSettings['chatgptCreditSpend'];
   commandCenterCompactMode: boolean;
   intentionalStylesV1: boolean;
+  autoTagGenerated: boolean;
   showWorkspaceHistoryInCarousel: boolean;
   providerDefaults: EditableStudioSettings['providerDefaults'];
 }
@@ -83,6 +84,7 @@ export function createInitialStudioSettingsFormState(): StudioSettingsFormState 
     mcpAllowedImportRoots: '',
     commandCenterCompactMode: false,
     intentionalStylesV1: false,
+    autoTagGenerated: true,
     showWorkspaceHistoryInCarousel: true,
     providerDefaults: {},
   };
@@ -113,6 +115,7 @@ export function getStudioSettingsFormState(
     mcpAllowedImportRoots: settings.mcpAllowedImportRoots.join('\n'),
     commandCenterCompactMode: settings.commandCenterCompactMode,
     intentionalStylesV1: settings.intentionalStylesV1,
+    autoTagGenerated: settings.autoTagGenerated ?? true,
     showWorkspaceHistoryInCarousel: settings.showWorkspaceHistoryInCarousel ?? true,
     providerDefaults: settings.providerDefaults,
   };
@@ -153,6 +156,7 @@ export function buildStudioSettingsPatch(
       .filter(Boolean),
     commandCenterCompactMode: formState.commandCenterCompactMode,
     intentionalStylesV1: formState.intentionalStylesV1,
+    autoTagGenerated: formState.autoTagGenerated,
     showWorkspaceHistoryInCarousel: formState.showWorkspaceHistoryInCarousel,
     providerDefaults: formState.providerDefaults,
   };

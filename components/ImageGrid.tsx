@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/Slider';
-import { formatNumber, t, useT } from '../lib/i18n';
+import { formatDate, formatNumber, formatTime, t, useT } from '../lib/i18n';
 import { OPEN_WORKSPACE_SWITCHER } from '../lib/workspaceLifecycle';
 import type { MessageKey } from '../lib/i18n/en';
 import type { LibraryFilters, LibraryOriginFilter } from '../hooks/useLibraryUrlState';
@@ -50,6 +50,8 @@ import {
   IconDots as MoreHoriz,
   IconWand as Wand,
   IconSparklesFilled as Sparkles,
+  IconTextCaption as TitleCaption,
+  IconFolder as FolderOutline,
 } from '@tabler/icons-react';
 import { requestWizardBatchAnalysis, requestWizardOrganizerBatch } from '../lib/catalogImageDrag';
 import { isWorkflowModuleEnabled } from '../lib/workflowModuleState';
@@ -87,9 +89,11 @@ import { buildGenerationConfigFromCatalogImage } from '../utils/catalogImageGene
 import { useToastUi } from '../contexts/GlobalContext';
 import { useImageConversion } from '../contexts/ImageConversionContext';
 import { libraryCardTitle } from '../lib/libraryCardTitle';
+import { readLibraryImageFacts } from '../lib/libraryCardMeta';
 import { useLatestRef } from '../hooks/useLatestRef';
+import { useLocalStorage } from '../hooks/useLocalStorage';
+import { useCatalogOrganization } from '../hooks/useCatalogOrganization';
 import { useGridMarquee } from '../hooks/useGridMarquee';
-import { providerBrandChipLabel } from '../lib/providerBrand';
 import { resolveCatalogThumbnailSrcSet } from '../lib/studioCatalogImageAdapter';
 import {
   shouldAlwaysShowCatalogCardActions,
@@ -103,9 +107,10 @@ import {
   selectImageGridIdsInRect,
 } from '../lib/imageGridLayout';
 import {
-  DEFAULT_THUMBNAIL_SIZE,
-  DEFAULT_IMAGE_GRID_VIEW_MODE,
   IMAGE_GRID_VIRTUAL_OVERSCAN_PX,
+  LIBRARY_VIEW_PREFERENCES_KEY,
+  readLibraryViewPreferences,
+  type LibraryViewPreferences,
   MAX_THUMBNAIL_SIZE,
   MIN_THUMBNAIL_SIZE,
   THUMBNAIL_SIZE_STEP,
@@ -113,8 +118,10 @@ import {
   isWideImageGridFrame,
   resolveImageGridAspectRatio,
   resolveImageGridIntrinsicSize,
+  resolveImageGridListThumbnailSize,
   shouldPriorityLoadImageGridItem,
   type ImageGridSortOption,
+  type ImageGridTitleMode,
   type ImageGridViewMode,
 } from '../lib/imageGridPresentation';
 
@@ -147,6 +154,10 @@ interface ImageItemProps {
   viewMode: ImageGridViewMode;
   thumbnailSize: number;
   itemWidth?: number;
+  /** Grid and Mosaic: title under the image, or over it on hover and focus. */
+  titleMode?: ImageGridTitleMode;
+  /** Tag name → color, for the tag chips in Rows. */
+  tagColors?: ReadonlyMap<string, string | null>;
 }
 
 interface CompactActionButtonProps {
@@ -411,26 +422,19 @@ function useImageItem(props: ImageItemProps) {
   const isGridView = viewMode === 'grid';
   const isListView = viewMode === 'list';
   const frameAspectRatio = isGridView || isListView ? '1 / 1' : imageAspectRatio;
-  const listThumbnailSize = Math.max(88, Math.min(136, Math.round(thumbnailSize * 0.66)));
+  const listThumbnailSize = resolveImageGridListThumbnailSize(thumbnailSize);
   const thumbnailSizes = `${Math.round(isListView ? listThumbnailSize : (itemWidth ?? thumbnailSize))}px`;
   const promptText = image.config.prompt?.trim() || 'Untitled image';
   const titleText = libraryCardTitle(image);
-  const dimensionsLabel =
-    typeof image.width === 'number' &&
-    Number.isFinite(image.width) &&
-    image.width > 0 &&
-    typeof image.height === 'number' &&
-    Number.isFinite(image.height) &&
-    image.height > 0
-      ? `${image.width}x${image.height}`
-      : null;
+  const facts = readLibraryImageFacts(image);
   const relativeDeleted = props.isTrash ? formatRelativeDeletedLabel(image.deletedAt) : null;
   const metaItems = [
     relativeDeleted,
-    image.providerId ? providerBrandChipLabel(image.providerId) : null,
+    facts.provider,
     // An imported image has no generation config: its default ratio is not a real size.
-    dimensionsLabel || (image.providerId ? image.config.aspectRatio : null),
-    image.mimeType?.split('/')[1]?.toUpperCase(),
+    facts.resolution || (image.providerId ? image.config.aspectRatio : null),
+    facts.fileSize,
+    facts.format,
   ].filter(Boolean);
 
   React.useEffect(() => {
@@ -545,6 +549,10 @@ function useImageItem(props: ImageItemProps) {
     priorityLoad,
     handleImageError,
     metaItems,
+    facts,
+    relativeDeleted,
+    titleMode: props.titleMode ?? 'always',
+    tagColors: props.tagColors,
     onAddToContext,
     image,
     handleCopyPrompt,
@@ -610,7 +618,10 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
     isActionMenuOpen,
     shouldMountActions,
     isCoarsePointer,
+    facts,
+    relativeDeleted,
   } = model;
+  const { t } = useT();
   const renderImageFrame = ({
     frameClassName,
     imageClassName = 'block h-full w-full cursor-pointer object-cover',
@@ -663,7 +674,28 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
     </div>
   );
 
+  const originBadge =
+    image.origin === 'input'
+      ? t('library.badge.input')
+      : image.origin === 'imported'
+        ? t('library.badge.imported')
+        : null;
+
   if (isListView) {
+    const workspaceName = model.imageWorkspace?.name || 'Outputs';
+    const tags = image.tags ?? [];
+    const collections = image.collectionNames ?? [];
+    const hiddenChipCount = Math.max(0, tags.length - 3) + Math.max(0, collections.length - 2);
+    const createdDate = formatDate(image.createdAt, {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
+    const createdTime = formatTime(image.createdAt, { hour: '2-digit', minute: '2-digit' });
+    const fileLine = [facts.fileSize, facts.format].filter(Boolean).join(' · ');
+    const sourceLine = facts.provider ?? originBadge ?? '—';
+    const recipeLine = facts.recipe ?? t('library.row.plainCreate');
+    const showPrompt = promptText !== titleText && !titleText.endsWith(promptText);
     return (
       <div
         ref={itemRef}
@@ -675,42 +707,139 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
         onFocusCapture={handleFocusCapture}
         onBlurCapture={handleBlurCapture}
         data-selected={isSelected}
-        className={`group flex h-full min-w-0 flex-col gap-3 overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] p-2 text-left transition-[border-color,background-color,opacity,transform,box-shadow] sm:flex-row sm:items-center
-          ${isSelected ? 'bg-accent-tint' : 'bg-[color:var(--wb-panel)] hover:border-[color:var(--wb-border)] hover:bg-[color:var(--wb-panel)]/85'}
-        `}
+        data-menu-open={isActionMenuOpen}
+        className="library-row group"
       >
-        <Button
-          variant="ghost"
-          type="button"
-          onClick={handleImageClick}
-          aria-label={`Open image preview: ${image.config.prompt?.slice(0, 80) || image.id}`}
-          className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 appearance-none border-none bg-transparent p-0 text-left"
-        >
-          {renderImageFrame({
-            frameClassName:
-              'block shrink-0 overflow-hidden rounded-[var(--wb-radius)] bg-[color:var(--wb-panel)] ring-1 ring-white/10',
-            style: { width: listThumbnailSize, height: listThumbnailSize },
-          })}
-          <span className="min-w-0 flex-1">
-            <span
-              data-tooltip={promptText}
-              className="line-clamp-2 max-w-[72ch] text-sm font-semibold leading-5 text-[color:var(--wb-ink)]"
-            >
-              {titleText}
+        <div className="library-row-grid" role="presentation" onClick={handleImageClick}>
+          <Button
+            variant="ghost"
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              handleImageClick(event);
+            }}
+            aria-label={`Open image preview: ${image.config.prompt?.slice(0, 80) || image.id}`}
+            aria-pressed={isSelected}
+            data-tooltip-off
+            className="library-row-main"
+          >
+            {renderImageFrame({
+              frameClassName: 'library-row-thumb',
+              style: { width: listThumbnailSize, height: listThumbnailSize },
+            })}
+            <span className="library-row-name">
+              <span className="library-row-title-line">
+                <span className="library-row-title" data-tooltip={promptText}>
+                  {titleText}
+                </span>
+                {image.isFavorite ? (
+                  <HeartSolid
+                    className="library-row-favorite"
+                    width={12}
+                    height={12}
+                    aria-label={t('library.badge.favorite')}
+                  />
+                ) : null}
+                {originBadge ? <span className="library-chip">{originBadge}</span> : null}
+                {model.isAnalyzed && !model.isTrash ? (
+                  <span className="library-chip" data-tone="accent">
+                    {t('library.badge.analyzed')}
+                  </span>
+                ) : null}
+              </span>
+              {showPrompt ? <span className="library-row-prompt">{promptText}</span> : null}
+              <span className="library-row-folded">
+                <span data-fold="3">
+                  {[facts.resolution, facts.fileSize, facts.format].filter(Boolean).join(' · ')}
+                </span>
+                <span data-fold="2">{[sourceLine, facts.model].filter(Boolean).join(' · ')}</span>
+                <span data-fold="1">
+                  {[recipeLine, facts.style, relativeDeleted ?? createdDate]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+              </span>
             </span>
-            <span className="mt-2 block">{metadataLine}</span>
-          </span>
-        </Button>
-        <div className="flex shrink-0 justify-end sm:max-w-[17.25rem]">
-          {<ImageItemActions model={model} compact={false} />}
+          </Button>
+          <div className="library-row-cell" data-col="file">
+            <span className="library-row-primary">{facts.resolution ?? '—'}</span>
+            <span className="library-row-secondary">{fileLine || '—'}</span>
+          </div>
+          <div className="library-row-cell" data-col="source">
+            <span className="library-row-primary">{sourceLine}</span>
+            <span className="library-row-secondary" title={facts.model ?? undefined}>
+              {facts.model ?? '—'}
+            </span>
+          </div>
+          <div className="library-row-cell" data-col="recipe">
+            <span className="library-row-primary">{recipeLine}</span>
+            <span className="library-row-secondary" title={facts.style ?? undefined}>
+              {facts.style ?? '—'}
+            </span>
+          </div>
+          <div className="library-row-cell" data-col="organize">
+            <span className="library-row-primary library-row-workspace">
+              <WorkspaceMark
+                accent={model.imageWorkspace?.accent}
+                emoji={model.imageWorkspace?.emoji}
+                size="xs"
+              />
+              <span className="truncate">{workspaceName}</span>
+            </span>
+            <span className="library-row-chips">
+              {tags.length === 0 && collections.length === 0 ? (
+                <span className="library-row-secondary">{t('library.row.unorganized')}</span>
+              ) : null}
+              {tags.slice(0, 3).map((tag) => (
+                <span key={`tag-${tag}`} className="library-chip" data-kind="tag">
+                  <span
+                    className="library-chip-dot"
+                    style={{ backgroundColor: model.tagColors?.get(tag) ?? undefined }}
+                    aria-hidden="true"
+                  />
+                  {tag}
+                </span>
+              ))}
+              {collections.slice(0, 2).map((name) => (
+                <span key={`collection-${name}`} className="library-chip" data-kind="collection">
+                  <FolderOutline width={11} height={11} aria-hidden="true" />
+                  {name}
+                </span>
+              ))}
+              {hiddenChipCount > 0 ? (
+                <span className="library-row-secondary">+{hiddenChipCount}</span>
+              ) : null}
+            </span>
+          </div>
+          <div className="library-row-cell" data-col="created">
+            <span className="library-row-primary">{relativeDeleted ?? createdDate}</span>
+            <span className="library-row-secondary">{createdTime}</span>
+          </div>
         </div>
+        <div className="library-row-actions">
+          {shouldMountActions || isCoarsePointer ? (
+            <ImageItemActions model={model} compact={false} />
+          ) : null}
+        </div>
+        {isSelected ? (
+          <span className="library-row-selected-mark" aria-hidden="true">
+            <Check width={12} height={12} />
+          </span>
+        ) : null}
       </div>
     );
   }
 
-  const captionHeight = resolveImageGridCaptionHeight(viewMode);
-  const compactCaption = viewMode !== 'cards';
-  const toolbarPlacement = isWideImageGridFrame(image, viewMode) ? 'caption' : 'image';
+  const titleMode = model.titleMode;
+  const captionHeight = resolveImageGridCaptionHeight(viewMode, titleMode);
+  const isCards = viewMode === 'cards';
+  const captionKind = isCards ? 'full' : titleMode === 'hover' ? 'overlay' : 'compact';
+  // A hover title floats over the image, so a wide frame keeps its toolbar on the image too.
+  const toolbarPlacement =
+    captionKind !== 'overlay' && isWideImageGridFrame(image, viewMode) ? 'caption' : 'image';
+  const factsLine = [relativeDeleted, facts.resolution, facts.fileSize, facts.format]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <div
@@ -724,7 +853,7 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
       onBlurCapture={handleBlurCapture}
       data-toolbar={toolbarPlacement}
       data-menu-open={isActionMenuOpen}
-      data-caption={compactCaption ? 'compact' : 'full'}
+      data-caption={captionKind}
       data-selected={isSelected}
       className={`catalog-art-card library-card group relative flex h-full min-w-0 flex-col rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] text-left transition-[border-color,box-shadow]
         ${isSelected ? 'bg-accent-tint z-10' : 'bg-[color:var(--wb-panel)] hover:border-[color:var(--wb-border)]'}
@@ -756,14 +885,22 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
             <Check width={14} height={14} />
           </span>
         ) : null}
-        {image.origin === 'input' ? <span className="library-card-origin-badge">Input</span> : null}
+        {image.origin === 'input' && !isCards ? (
+          <span className="library-card-origin-badge">{t('library.badge.input')}</span>
+        ) : null}
         {model.isAnalyzed && !model.isTrash ? (
           <span
             className="library-card-origin-badge right-2 left-auto bg-accent-tint text-[color:var(--wb-ink)]"
-            title="Analyzed in Prompt Wizard"
+            title={t('library.badge.analyzedTip')}
           >
-            Analyzed
+            {t('library.badge.analyzed')}
           </span>
+        ) : null}
+        {captionKind === 'overlay' ? (
+          <div className="library-card-overlay-caption" data-tooltip={promptText}>
+            <span className="library-card-caption-title">{titleText}</span>
+            {metadataLine}
+          </div>
         ) : null}
         {(model.isAllWorkspaces || model.isTrash) && model.imageWorkspace ? (
           <span
@@ -782,14 +919,46 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
       <div className="library-card-toolbar">
         {shouldMountActions || isCoarsePointer ? <ImageItemActions model={model} compact /> : null}
       </div>
-      <div
-        className="library-card-caption"
-        style={{ height: captionHeight }}
-        data-tooltip={promptText}
-      >
-        <span className="library-card-caption-title">{titleText}</span>
-        {compactCaption ? <div className="library-card-meta">{metadataLine}</div> : metadataLine}
-      </div>
+      {captionKind === 'overlay' ? null : (
+        <div
+          className="library-card-caption"
+          style={{ height: captionHeight }}
+          data-tooltip={promptText}
+        >
+          <span className="library-card-caption-title">{titleText}</span>
+          {isCards ? (
+            <>
+              <span className="library-card-facts">{factsLine || '—'}</span>
+              <span className="library-card-badges">
+                {image.isFavorite ? (
+                  <HeartSolid
+                    className="library-card-favorite"
+                    width={12}
+                    height={12}
+                    aria-label={t('library.badge.favorite')}
+                  />
+                ) : null}
+                {facts.provider ? (
+                  <span
+                    className="library-chip"
+                    title={[facts.provider, facts.model].filter(Boolean).join(' · ')}
+                  >
+                    {facts.model ? `${facts.provider} · ${facts.model}` : facts.provider}
+                  </span>
+                ) : null}
+                {facts.recipe ? <span className="library-chip">{facts.recipe}</span> : null}
+                {originBadge ? (
+                  <span className="library-chip" data-tone="origin">
+                    {originBadge}
+                  </span>
+                ) : null}
+              </span>
+            </>
+          ) : (
+            <div className="library-card-meta">{metadataLine}</div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -994,6 +1163,7 @@ function useImageGrid(props: ImageGridProps) {
     () => new Set(),
   );
   const promptWizardEnabled = isWorkflowModuleEnabled('prompt-wizard');
+  const analyzedIdsRef = useLatestRef(analyzedCatalogIds);
   useEffect(() => {
     if (!promptWizardEnabled) return;
     let active = true;
@@ -1014,8 +1184,12 @@ function useImageGrid(props: ImageGridProps) {
     };
     const stream = createStudioEventStream();
     const offWizard = stream.onPromptWizardLibraryChanged?.(reloadSoon);
+    // One analyzed image arrives as a single `catalog.updated` (its tags or details change).
+    // Favorite toggles send the same event, so only an image without the badge reloads the list.
     const offCatalog = stream.onCatalogChanged((event) => {
       if (event.type === 'catalog.batch_changed') reloadSoon();
+      else if (event.type === 'catalog.updated' && !analyzedIdsRef.current.has(event.image.id))
+        reloadSoon();
     });
     return () => {
       active = false;
@@ -1064,8 +1238,36 @@ function useImageGrid(props: ImageGridProps) {
     'organize' | 'export' | 'copy' | 'compare' | 'convert' | null
   >(null);
   const openConversion = useImageConversion();
-  const [thumbnailSize, setThumbnailSize] = useState(DEFAULT_THUMBNAIL_SIZE);
-  const [viewMode, setViewMode] = useState<ImageGridViewMode>(DEFAULT_IMAGE_GRID_VIEW_MODE);
+  // View mode, thumbnail size and Grid/Mosaic titles are one stored Library view preference.
+  const [storedViewPreferences, setStoredViewPreferences] = useLocalStorage<
+    Partial<LibraryViewPreferences>
+  >(LIBRARY_VIEW_PREFERENCES_KEY, {});
+  const { viewMode, thumbnailSize, titleMode } = readLibraryViewPreferences(storedViewPreferences);
+  const setViewPreference = useCallback(
+    (patch: Partial<LibraryViewPreferences>) =>
+      setStoredViewPreferences((current) => ({ ...current, ...patch })),
+    [setStoredViewPreferences],
+  );
+  const setViewMode = useCallback(
+    (next: ImageGridViewMode) => setViewPreference({ viewMode: next }),
+    [setViewPreference],
+  );
+  const setThumbnailSize = useCallback(
+    (next: number) => setViewPreference({ thumbnailSize: next }),
+    [setViewPreference],
+  );
+  const setTitleMode = useCallback(
+    (next: ImageGridTitleMode) => setViewPreference({ titleMode: next }),
+    [setViewPreference],
+  );
+  const { tags: tagDefinitions } = useCatalogOrganization(
+    workspaceId,
+    viewMode === 'list' && libraryScope !== 'trash',
+  );
+  const tagColors = useMemo(
+    () => new Map(tagDefinitions.map((tag) => [tag.name, tag.color] as const)),
+    [tagDefinitions],
+  );
   const sortButtonRef = useRef<HTMLButtonElement | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const surfaceRef = useRef<HTMLDivElement | null>(null);
@@ -1151,8 +1353,9 @@ function useImageGrid(props: ImageGridProps) {
         viewMode,
         thumbnailSize,
         viewportWidth,
+        titleMode,
       }),
-    [sortedImages, gridMeasuredWidth, viewportWidth, viewMode, thumbnailSize],
+    [sortedImages, gridMeasuredWidth, viewportWidth, viewMode, thumbnailSize, titleMode],
   );
 
   const [visibleIndices, setVisibleIndices] = useState<number[]>(() =>
@@ -1945,6 +2148,9 @@ function useImageGrid(props: ImageGridProps) {
     activeViewOption,
     handleViewModeChange,
     setThumbnailSize,
+    titleMode,
+    setTitleMode,
+    tagColors,
     sortButtonRef,
     setIsSortMenuOpen,
     activeSortOption,
@@ -1972,6 +2178,35 @@ function useImageGrid(props: ImageGridProps) {
   };
 }
 type ImageGridModel = ReturnType<typeof useImageGrid>;
+/** Column labels for Rows. It sits outside the scroller, so the row layout model is unchanged. */
+function LibraryRowHeader() {
+  const { t } = useT();
+  return (
+    <div className="library-row-header custom-scrollbar" aria-hidden="true">
+      <div className="library-row" data-header="true">
+        <div className="library-row-grid">
+          <span className="library-row-main">{t('library.row.name')}</span>
+          <span className="library-row-cell" data-col="file">
+            {t('library.row.file')}
+          </span>
+          <span className="library-row-cell" data-col="source">
+            {t('library.row.source')}
+          </span>
+          <span className="library-row-cell" data-col="recipe">
+            {t('library.row.recipe')}
+          </span>
+          <span className="library-row-cell" data-col="organize">
+            {t('library.row.organize')}
+          </span>
+          <span className="library-row-cell" data-col="created">
+            {t('library.row.created')}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function ImageGridView({ model }: { model: ImageGridModel }) {
   const { t } = useT();
   const {
@@ -2050,6 +2285,7 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
           onMoved={model.handleMoved}
         />
       )}
+      {!emptyContent && model.viewMode === 'list' ? <LibraryRowHeader /> : null}
       {emptyContent || (
         <div
           ref={scrollContainerRef}
@@ -2438,6 +2674,31 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
             );
           })}
         </div>
+        {viewMode === 'grid' || viewMode === 'mosaic' ? (
+          <Tooltip
+            content={
+              model.titleMode === 'always'
+                ? t('library.titleMode.alwaysTip')
+                : t('library.titleMode.hoverTip')
+            }
+            position="bottom"
+          >
+            <Button
+              variant="ghost"
+              type="button"
+              aria-label={t('library.titleMode.label')}
+              aria-pressed={model.titleMode === 'always'}
+              onClick={() => model.setTitleMode(model.titleMode === 'always' ? 'hover' : 'always')}
+              className={`studio-segment flex min-h-8 min-w-8 touch-manipulation items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] ${
+                model.titleMode === 'always'
+                  ? ''
+                  : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]'
+              }`}
+            >
+              <TitleCaption width={16} height={16} className="pointer-events-none" />
+            </Button>
+          </Tooltip>
+        ) : null}
         <Tooltip content={t('library.thumbnailSize')} position="bottom">
           <label className="studio-control flex items-center gap-2 px-2 text-[color:var(--wb-muted)]">
             <Photo width={15} height={15} />
@@ -2835,6 +3096,8 @@ function ImageGridVirtualCells({ model }: { model: ImageGridModel }) {
               viewMode={viewMode}
               thumbnailSize={thumbnailSize}
               itemWidth={layout.w[index]}
+              titleMode={model.titleMode}
+              tagColors={model.tagColors}
             />
           </div>
         );

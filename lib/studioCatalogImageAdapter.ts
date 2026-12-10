@@ -120,6 +120,7 @@ export function materializeCatalogEntryImage(
     isFavorite: entry.isFavorite,
     tags: entry.tags,
     styleName: entry.styleName,
+    ...(entry.collectionNames?.length ? { collectionNames: entry.collectionNames } : {}),
     localPath: entry.filePath || undefined,
     sourceUrl,
     sourceExists: entry.sourceExists,

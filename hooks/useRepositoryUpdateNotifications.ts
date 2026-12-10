@@ -6,7 +6,10 @@ import {
   readPendingStudioRestart,
 } from '../services/studio-api/updates';
 import type { ToastUiActionsValue } from '../contexts/ToastUiContext';
-import { useRepositoryUpdateStatus } from './useRepositoryUpdateStatus';
+import {
+  refreshRepositoryUpdateStatus,
+  useRepositoryUpdateStatus,
+} from './useRepositoryUpdateStatus';
 
 /** The page's own origin: the Vite UI in development, the server for a built UI. */
 async function isStudioUiReachable() {
@@ -39,6 +42,7 @@ export function useRepositoryUpdateNotifications(
       checking = true;
       try {
         await checkRepositoryUpdates();
+        if (!disposed) await refreshRepositoryUpdateStatus();
       } catch {
         /* Manual checks show errors inline. */
       } finally {

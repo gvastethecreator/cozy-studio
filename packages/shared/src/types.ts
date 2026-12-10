@@ -8,6 +8,7 @@ import type { SubscriptionAuthUpdatedEventPayload } from './subscriptionAuth';
 import type { CodexExecutionPolicy } from './codexExecutionContract';
 import type { ChatgptUsageStatus } from './chatgptUsage';
 import type { CatalogOrigin } from './catalogOrigin';
+import type { OrganizerProgressEventPayload } from './organizer';
 
 export type JobStatus =
   | 'queued'
@@ -509,6 +510,8 @@ export interface CatalogImage {
   origin: CatalogOrigin;
   /** The style's display name from the generation config, when the image used one. */
   styleName?: string;
+  /** Names of the manual collections that hold the image; absent when it is in none. */
+  collectionNames?: string[];
   generationConfig: Record<string, unknown> | null;
   createdAt: string;
   detailLevel?: 'summary' | 'detail';
@@ -648,6 +651,10 @@ export type PromptWizardEvent =
   | {
       type: 'prompt_wizard.analysis_progress';
       payload: PromptWizardAnalysisProgressEventPayload;
+    }
+  | {
+      type: 'prompt_wizard.organizer_progress';
+      payload: OrganizerProgressEventPayload;
     };
 
 export type StudioEvent =

@@ -8,10 +8,16 @@ import { useCatalogWorkspaceSummaries } from './useCatalogWorkspaceSummaries';
 import { useStudioActionConfirmations } from './useStudioActionConfirmations';
 import { CATALOG_RENDER_BUDGET } from '../lib/catalogRenderBudget';
 
-const api = vi.hoisted(() => ({ query: vi.fn(), detail: vi.fn(), summaries: vi.fn() }));
+const api = vi.hoisted(() => ({
+  query: vi.fn(),
+  detail: vi.fn(),
+  summaries: vi.fn(),
+  trashFacets: vi.fn(),
+}));
 vi.mock('../services/studio-api/catalog', () => ({
   queryCatalog: api.query,
   getCatalogImageDetail: api.detail,
+  getCatalogTrashFacets: api.trashFacets,
   queryCatalogWorkspaceSummaries: api.summaries,
   deleteCatalogImage: vi.fn(),
   archiveCatalogByFilter: vi.fn(),
@@ -68,9 +74,7 @@ it('counts the entire active workspace before confirming archive and refuses an 
   );
   await act(() => result.current.requestClearWorkspace('default'));
   expect(api.query).toHaveBeenCalledWith({ workspaceId: 'default', deleted: false, limit: 1 });
-  expect(result.current.pendingConfirmation?.details).toContain(
-    '6840 images will leave the active workspace.',
-  );
+  expect(result.current.pendingConfirmation?.details).toContain('6840 images will move to Trash.');
   expect(result.current.pendingConfirmation?.description).toContain(
     'hidden by search or favorites filters',
   );
@@ -225,6 +229,9 @@ it('keeps queue results recent across Library filters and reuses the existing hi
     hasMore: false,
   }));
   api.summaries.mockResolvedValue([]);
+  api.trashFacets.mockResolvedValue({
+    trash: { totalCount: 0, totalFileSizeBytes: 0, workspaces: [] },
+  });
   const addToast = vi.fn();
   const { result, rerender } = renderHook(
     ({ favorites, sort, query }) =>
@@ -274,11 +281,14 @@ it('keeps queue results recent across Library filters and reuses the existing hi
 it('queries trash only when it opens, including after an all-catalog refresh', async () => {
   api.query.mockResolvedValue(emptyPage);
   api.summaries.mockResolvedValue([]);
+  api.trashFacets.mockResolvedValue({
+    trash: { totalCount: 0, totalFileSizeBytes: 0, workspaces: [] },
+  });
   const addToast = vi.fn();
   const { result, rerender } = renderHook(
-    ({ isTrashOpen }) =>
-      useStudioCatalogController({ activeWorkspaceId: 'default', isTrashOpen, addToast }),
-    { initialProps: { isTrashOpen: false } },
+    ({ isTrashOpen, scope }: { isTrashOpen: boolean; scope: 'workspace' | 'trash' }) =>
+      useStudioCatalogController({ activeWorkspaceId: 'default', isTrashOpen, scope, addToast }),
+    { initialProps: { isTrashOpen: false, scope: 'workspace' as 'workspace' | 'trash' } },
   );
   await waitFor(() => expect(api.query).toHaveBeenCalledTimes(1));
   await act(async () => {
@@ -290,9 +300,11 @@ it('queries trash only when it opens, including after an all-catalog refresh', a
   expect(api.query.mock.calls).toHaveLength(queryCount);
   await act(() => result.current.refreshCatalogs({ kind: 'workspace', workspaceId: null }));
   expect(api.query.mock.calls).toHaveLength(queryCount + 1);
-  rerender({ isTrashOpen: true });
+  rerender({ isTrashOpen: true, scope: 'trash' });
   await waitFor(() =>
-    expect(api.query.mock.calls.filter(([query]) => query.deleted)).toHaveLength(1),
+    expect(
+      api.query.mock.calls.filter(([query]) => query.deleted && query.scope === 'trash'),
+    ).toHaveLength(1),
   );
 });
 

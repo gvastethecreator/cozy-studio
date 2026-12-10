@@ -92,6 +92,8 @@ export interface PersistentJobIntakeDependencies {
   readLibraryDir: () => string;
   readLibraryContext?: (workspaceId?: string) => JobLibraryContext;
   readEditableSettings?: () => EditableStudioSettings;
+  /** Existing tag names of a workspace, for the free prompt tags of automatic filing. */
+  readWorkspaceTagNames?: (workspaceId: string) => readonly string[];
   resolveBootstrapExecution?: typeof resolveBootstrapProviderExecutionOptions;
   readCodexTransportAvailability?: () => Partial<Record<CodexExecutionTransport, boolean>>;
   validateManagedAssets?: typeof validateManagedGenerationAssets;
@@ -203,7 +205,11 @@ export function resolvePersistentJobIntakeKind(
  * Organize while generating: the jobs of a batch of two or more go into one collection, unless a
  * job brings its own filing (an agent sets it, even when it asks for none).
  */
-export function fileBatchInOneCollection(requests: CreateJobRequest[], now = new Date()) {
+export function fileBatchInOneCollection(
+  requests: CreateJobRequest[],
+  now = new Date(),
+  automaticTags: (request: CreateJobRequest) => string[] = (request) => deriveLibraryTags(request),
+) {
   if (requests.length < 2) return requests;
   const collection = deriveBatchCollectionName(requests[0], now);
   return requests.map((request) => {
@@ -215,7 +221,7 @@ export function fileBatchInOneCollection(requests: CreateJobRequest[], now = new
         ...spec,
         metadata: {
           ...spec.metadata,
-          libraryOrganization: { tags: deriveLibraryTags(request), collection },
+          libraryOrganization: { tags: automaticTags(request), collection },
         },
       },
     };
@@ -232,6 +238,7 @@ export function createPersistentJobIntake({
   readLibraryDir,
   readLibraryContext,
   readEditableSettings = createDefaultEditableStudioSettings,
+  readWorkspaceTagNames = () => [],
   resolveBootstrapExecution = resolveBootstrapProviderExecutionOptions,
   readCodexTransportAvailability,
   validateManagedAssets = validateManagedGenerationAssets,
@@ -257,8 +264,8 @@ export function createPersistentJobIntake({
     return block ? { status: 409, body: { ...block } } : null;
   }
 
-  async function prepareJob(request: CreateJobRequest): Promise<PreparedResult> {
-    const workspaceId = normalizeWorkspaceId(
+  function resolveWorkspaceId(request: CreateJobRequest) {
+    return normalizeWorkspaceId(
       request.workspaceId ||
         readWorkspaceIdFromSourceSpecMetadata(
           request.sourceSpec &&
@@ -269,6 +276,32 @@ export function createPersistentJobIntake({
         ) ||
         ensureDefaultWorkspaceId(),
     );
+  }
+
+  /**
+   * Free automatic tags (`autoTagGenerated`): workflow, task and styles, plus the existing
+   * workspace tags that the prompt names. No model call. A failed tag read only drops the prompt
+   * tags, never the job.
+   */
+  function automaticTags(
+    facts: Parameters<typeof deriveLibraryTags>[0],
+    workspaceId: string,
+    prompt: string,
+  ): string[] {
+    if (!readEditableSettings().autoTagGenerated) return [];
+    let workspaceTags: readonly string[] = [];
+    try {
+      workspaceTags = readWorkspaceTagNames(workspaceId);
+    } catch (error) {
+      console.warn(
+        `Prompt tags skipped: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+    return deriveLibraryTags(facts, { prompt, workspaceTags });
+  }
+
+  async function prepareJob(request: CreateJobRequest): Promise<PreparedResult> {
+    const workspaceId = resolveWorkspaceId(request);
     const prompt = (request.prompt || readSourceSpecPrompt(request.sourceSpec) || '').trim();
     if (!prompt)
       return { ok: false, error: { status: 400, body: { error: 'Prompt is required' } } };
@@ -304,7 +337,7 @@ export function createPersistentJobIntake({
         }
       } else {
         // Organize while generating: a job without its own filing gets tags from its facts.
-        const tags = deriveLibraryTags({ kind: request.kind, sourceSpec });
+        const tags = automaticTags({ kind: request.kind, sourceSpec }, workspaceId, prompt);
         if (tags.length)
           sourceSpec = {
             ...sourceSpec,
@@ -707,6 +740,15 @@ export function createPersistentJobIntake({
     prepareJob,
     checkCreditSpend,
     dispatchJobs,
+    /** The automatic tags of a job without its own filing, as `prepareJob` would set them. */
+    automaticTagsFor(request: CreateJobRequest) {
+      const spec = isRecord(request.sourceSpec) ? (request.sourceSpec as GenerationTaskSpec) : null;
+      return automaticTags(
+        { kind: request.kind, sourceSpec: spec },
+        resolveWorkspaceId(request),
+        (request.prompt || readSourceSpecPrompt(request.sourceSpec) || '').trim(),
+      );
+    },
     async createJob(request: CreateJobRequest): Promise<PersistentJobIntakeResult> {
       const prepared = await prepareJob(request);
       if (!prepared.ok) return prepared;

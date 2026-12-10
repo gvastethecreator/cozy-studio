@@ -5,8 +5,9 @@ import { isRecord } from './types';
 
 /**
  * Organize while generating: when a job carries no Library organization of its own, Studio files
- * its images with tags from facts the job already has (workflow, task, style pack and preset), and
- * a batch of two or more jobs gets one collection.
+ * its images with tags from facts the job already has (workflow, task, style pack and preset, and
+ * the existing workspace tags its prompt names), and a batch of two or more jobs gets one
+ * collection. No model is called. The `autoTagGenerated` setting turns the tags off.
  */
 type JobFacts = {
   kind: string;
@@ -57,7 +58,10 @@ function selectedStyles(facts: JobFacts) {
   return [{ presetId, ...(pack && { packId: `pack_${pack}` }) }];
 }
 
-export function deriveLibraryTags(facts: JobFacts): string[] {
+export function deriveLibraryTags(
+  facts: JobFacts,
+  vocabulary?: { prompt: string; workspaceTags: readonly string[] },
+): string[] {
   const recipeId = facts.sourceSpec?.recipeId;
   const candidates = [
     // The styles workflow adds its pack and preset tags below.
@@ -66,7 +70,44 @@ export function deriveLibraryTags(facts: JobFacts): string[] {
     ...selectedStyles(facts).flatMap((style) => [style.packId, style.presetId]),
   ];
   const tags = candidates.flatMap((value) => toTag(value) ?? []);
+  if (vocabulary) tags.push(...matchVocabularyTags(vocabulary.prompt, vocabulary.workspaceTags));
   return [...new Set(tags)].slice(0, MAX_AUTO_TAGS);
+}
+
+const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * The workspace tags that the prompt names, in vocabulary order. A tag matches as whole words
+ * (`red-umbrella` matches "red umbrella"), its last word also in a plural form. Nothing outside the
+ * vocabulary is returned, so no new tag is invented and the workspace's spelling is kept.
+ */
+export function matchVocabularyTags(
+  prompt: string,
+  workspaceTags: readonly string[],
+  limit = MAX_AUTO_TAGS,
+): string[] {
+  const source = prompt.normalize('NFKC');
+  if (!source.trim()) return [];
+  const matched: string[] = [];
+  const matchedSet = new Set<string>();
+  for (const tag of workspaceTags) {
+    if (matched.length >= limit) break;
+    const words = tag
+      .normalize('NFKC')
+      .split(/[\s_-]+/)
+      .filter(Boolean)
+      .map(escapeRegExp);
+    if (words.length === 0 || matchedSet.has(tag)) continue;
+    const pattern = new RegExp(
+      `(?<![\\p{L}\\p{N}])${words.join('[\\s_-]+')}(?:s|es)?(?![\\p{L}\\p{N}])`,
+      'iu',
+    );
+    if (pattern.test(source)) {
+      matchedSet.add(tag);
+      matched.push(tag);
+    }
+  }
+  return matched;
 }
 
 function pad(value: number) {

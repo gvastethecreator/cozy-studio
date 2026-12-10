@@ -18,6 +18,63 @@ export interface CatalogTagPatch {
   color?: string | null;
 }
 
+/**
+ * Tag colors: 24 hues around the wheel plus 4 muted earth tones. Every color has the same relative
+ * luminance (about 0.26), so each one has at least 3:1 contrast on white and 5:1 on the dark theme.
+ */
+export const TAG_COLOR_PALETTE = [
+  '#e56161',
+  '#e06840',
+  '#cc7721',
+  '#ab871c',
+  '#919118',
+  '#789719',
+  '#5b9c19',
+  '#3ca01a',
+  '#1aa21a',
+  '#1aa03c',
+  '#1aa05d',
+  '#1a9e7d',
+  '#199a9a',
+  '#1f97bf',
+  '#3e8fe0',
+  '#6887e6',
+  '#8080ea',
+  '#9579e9',
+  '#ac70e8',
+  '#c461e5',
+  '#e147e1',
+  '#e352bf',
+  '#e4589e',
+  '#e55d7f',
+  '#b2825f',
+  '#8f8f4d',
+  '#7c8da4',
+  '#988a7c',
+] as const;
+
+/** How many of the most recently used tags a new tag's color must differ from. */
+const RECENT_TAG_COLOR_WINDOW = 12;
+
+/**
+ * A random palette color for a new tag. `usedColors` lists the colors of existing tags, most
+ * recently used first. The pick avoids the recent colors and, among the rest, the most used ones.
+ */
+export function pickTagColor(
+  usedColors: readonly (string | null)[],
+  random: () => number = Math.random,
+): string {
+  const used = usedColors.flatMap((color) => (color ? [color.toLowerCase()] : []));
+  const recent = new Set(used.slice(0, RECENT_TAG_COLOR_WINDOW));
+  const counts = new Map<string, number>();
+  for (const color of used) counts.set(color, (counts.get(color) ?? 0) + 1);
+  const fresh = TAG_COLOR_PALETTE.filter((color) => !recent.has(color));
+  const pool = fresh.length ? fresh : [...TAG_COLOR_PALETTE];
+  const fewest = Math.min(...pool.map((color) => counts.get(color) ?? 0));
+  const candidates = pool.filter((color) => (counts.get(color) ?? 0) === fewest);
+  return candidates[Math.floor(random() * candidates.length)] ?? TAG_COLOR_PALETTE[0];
+}
+
 export function validateTagColor(value: unknown): string | null {
   if (value === null || value === '') return null;
   if (typeof value !== 'string' || !/^#[\da-f]{6}$/i.test(value)) {
@@ -37,6 +94,22 @@ export function normalizeImageHashtag(value: string): string {
     throw new Error(`Each hashtag can have up to ${MAX_CATALOG_TAG_LENGTH} characters.`);
   }
   return tag;
+}
+
+/** A free-text label as a hashtag ("Red umbrella" → "red-umbrella"), or null when none fits. */
+export function toImageHashtag(label: string): string | null {
+  const slug = label
+    .trim()
+    .replace(/^#/, '')
+    .replace(/[\s/.]+/gu, '-')
+    .replace(/[^\p{L}\p{M}\p{N}_-]+/gu, '')
+    .replace(/-{2,}/g, '-')
+    .replace(/^-+|-+$/g, '');
+  try {
+    return normalizeImageHashtag(slug);
+  } catch {
+    return null;
+  }
 }
 
 export function parseImageHashtags(input: string): string[] {

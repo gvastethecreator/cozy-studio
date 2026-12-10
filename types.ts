@@ -97,6 +97,7 @@ export interface GeneratedImage {
   isFavorite?: boolean; // Added for pinning
   tags?: string[];
   styleName?: string;
+  collectionNames?: string[];
   localPath?: string;
   sourceUrl?: string;
   sourceExists?: boolean;

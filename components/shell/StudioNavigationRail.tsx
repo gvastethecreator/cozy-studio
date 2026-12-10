@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  IconActivity as Activity,
   IconBook2Filled as BookStack,
   IconHelpCircleFilled as HelpCircle,
   IconWandFilled as MagicWand,
@@ -112,18 +111,22 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
         </div>
         <Separator />
         <div className="studio-rail-group">
+          {/* One Jobs destination: the full #jobs history. The live Activity panel opens from the status bar. */}
           <Button
             variant="ghost"
             className="studio-rail-item"
             type="button"
-            aria-label={`${props.isQueueOpen ? 'Close' : 'Open'} jobs (${activeCount} active, ${reviewCount} need review)`}
-            data-tooltip={`Jobs · ${activeCount} active · ${reviewCount} need review`}
-            data-jobs-trigger
-            aria-expanded={props.isQueueOpen}
-            onClick={() => run(props.onToggleQueue)}
+            aria-label={t('nav.jobsOpen', { active: activeCount, review: reviewCount })}
+            data-tooltip={
+              showLabels
+                ? undefined
+                : t('nav.jobsTooltip', { active: activeCount, review: reviewCount })
+            }
+            aria-current={props.currentView === 'jobs' ? 'page' : undefined}
+            onClick={() => run(() => props.onViewChange('jobs'))}
           >
             <ListSelect width={21} height={21} aria-hidden="true" />
-            <span className="studio-rail-label">Jobs</span>
+            <span className="studio-rail-label">{t('nav.jobs')}</span>
             {activeCount > 0 && <span className="studio-rail-count">{activeCount}</span>}
             {reviewCount > 0 && (
               <span className="studio-rail-review" aria-hidden="true">
@@ -135,26 +138,14 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
             variant="ghost"
             className="studio-rail-item"
             type="button"
-            aria-label="Open trash"
-            data-tooltip="Trash"
+            aria-label={t('nav.trashOpen')}
+            data-tooltip={showLabels ? undefined : t('nav.trash')}
             aria-current={props.isTrashOpen ? 'page' : undefined}
             onClick={() => run(props.onOpenTrash)}
           >
             <Trash width={21} height={21} aria-hidden="true" />
-            <span className="studio-rail-label">Trash</span>
+            <span className="studio-rail-label">{t('nav.trash')}</span>
             {props.trashCount > 0 && <span className="studio-rail-count">{props.trashCount}</span>}
-          </Button>
-          <Button
-            variant="ghost"
-            className="studio-rail-item"
-            type="button"
-            aria-label="Jobs"
-            data-tooltip="Jobs"
-            aria-current={props.currentView === 'jobs' ? 'page' : undefined}
-            onClick={() => run(() => props.onViewChange('jobs'))}
-          >
-            <Activity width={21} height={21} aria-hidden="true" />
-            <span className="studio-rail-label">Jobs</span>
           </Button>
           {showLabels === expanded && (
             <Button
@@ -162,12 +153,12 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
               className="studio-rail-item"
               type="button"
               aria-expanded={expanded}
-              aria-label={expanded ? 'Collapse sidebar' : 'Expand sidebar'}
-              data-tooltip={expanded ? 'Collapse sidebar (Ctrl+B)' : 'Expand sidebar (Ctrl+B)'}
+              aria-label={expanded ? t('nav.collapseSidebar') : t('nav.expandSidebar')}
+              data-tooltip={expanded ? t('nav.collapseSidebarHint') : t('nav.expandSidebarHint')}
               onClick={toggle}
             >
               <LayoutLeft width={21} height={21} aria-hidden="true" />
-              <span className="studio-rail-label">Collapse</span>
+              <span className="studio-rail-label">{t('nav.collapse')}</span>
             </Button>
           )}
         </div>
@@ -178,34 +169,34 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
             variant="ghost"
             className="studio-rail-item"
             type="button"
-            aria-label="Open Studio Settings"
-            data-tooltip="Settings"
+            aria-label={t('nav.settingsOpen')}
+            data-tooltip={showLabels ? undefined : t('nav.settings')}
             onClick={() => run(props.onOpenSettings)}
           >
             <Settings width={21} height={21} aria-hidden="true" />
-            <span className="studio-rail-label">Settings</span>
+            <span className="studio-rail-label">{t('nav.settings')}</span>
           </Button>
           <Button
             variant="ghost"
             className="studio-rail-item"
             type="button"
-            aria-label="Open help and setup"
-            data-tooltip="Help & setup"
+            aria-label={t('nav.helpOpen')}
+            data-tooltip={showLabels ? undefined : t('nav.helpTooltip')}
             onClick={() => run(props.onOpenOnboarding)}
           >
             <HelpCircle width={21} height={21} aria-hidden="true" />
-            <span className="studio-rail-label">Help</span>
+            <span className="studio-rail-label">{t('nav.help')}</span>
           </Button>
           <Button
             variant="ghost"
             className="studio-rail-item"
             type="button"
-            aria-label="Support this project"
-            data-tooltip="Support this project"
+            aria-label={t('nav.supportOpen')}
+            data-tooltip={showLabels ? undefined : t('nav.supportOpen')}
             onClick={() => run(props.onOpenSupport)}
           >
             <Heart width={21} height={21} aria-hidden="true" />
-            <span className="studio-rail-label">Support</span>
+            <span className="studio-rail-label">{t('nav.support')}</span>
           </Button>
         </div>
       </>

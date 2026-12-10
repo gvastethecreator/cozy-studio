@@ -175,6 +175,9 @@ function mapCatalogImage(
     ...(typeof row.style_name === 'string' && row.style_name.trim()
       ? { styleName: row.style_name.trim() }
       : {}),
+    ...(typeof row.collection_names === 'string' && row.collection_names !== '[]'
+      ? { collectionNames: parseJson<string[]>(row.collection_names, []) }
+      : {}),
     generationConfig: options.includeGenerationConfig ? readGenerationConfig(row) : null,
     createdAt: row.created_at,
     detailLevel: summary ? 'summary' : 'detail',
@@ -374,6 +377,11 @@ const SAFE_GENERATION_CONFIG =
 const CATALOG_PROVIDER = `COALESCE((SELECT provider_id FROM jobs WHERE jobs.id = catalog_images.job_id), json_extract(${SAFE_GENERATION_CONFIG}, '$.providerId'))`;
 // Library cards title an image by its style; the summary list carries only that name.
 const CATALOG_STYLE_NAME = `json_extract(${SAFE_GENERATION_CONFIG}, '$.recipeParams.presetName')`;
+// Library rows list an image's manual collections; the image_id index keeps this a lookup per row.
+const CATALOG_COLLECTION_NAMES = `(SELECT json_group_array(collection.name)
+  FROM catalog_collection_images member
+  CROSS JOIN catalog_collections collection ON collection.id = member.collection_id
+  WHERE member.image_id = catalog_images.id AND collection.rule_json IS NULL)`;
 const DEFAULT_RECIPE =
   "CASE WHEN recipe_id IS NULL OR recipe_id = '' OR recipe_id = 'styles' THEN 'default' ELSE recipe_id END";
 
@@ -690,7 +698,7 @@ function queryCatalogInternal(
   const total = countCatalogRows(database, where, params);
   const selectColumns = `${
     options.includeGenerationConfig ? '*' : CATALOG_IMAGE_SUMMARY_COLUMNS
-  }, ${CATALOG_PROVIDER} AS provider_id, ${CATALOG_STYLE_NAME} AS style_name`;
+  }, ${CATALOG_PROVIDER} AS provider_id, ${CATALOG_STYLE_NAME} AS style_name, ${CATALOG_COLLECTION_NAMES} AS collection_names`;
   let images: CatalogImage[];
   let hasMore: boolean;
   if (filters.cursor) {

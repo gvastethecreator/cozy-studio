@@ -58,6 +58,11 @@ export interface EditableStudioSettings {
   chatgptCreditSpend: ChatgptCreditSpendPolicy;
   commandCenterCompactMode: boolean;
   intentionalStylesV1: boolean;
+  /**
+   * A new generated image without tags of its own gets the workspace's existing tags that its
+   * prompt names. No model call; never invents a tag.
+   */
+  autoTagGenerated: boolean;
   /** Optional workflow modules the user turned off (ADR 0011). */
   disabledWorkflowModules: WorkflowModuleId[];
   showWorkspaceHistoryInCarousel: boolean;
@@ -92,6 +97,7 @@ export interface EditableStudioSettingsPatch {
   chatgptCreditSpend?: ChatgptCreditSpendPolicy;
   commandCenterCompactMode?: boolean;
   intentionalStylesV1?: boolean;
+  autoTagGenerated?: boolean;
   disabledWorkflowModules?: WorkflowModuleId[];
   showWorkspaceHistoryInCarousel?: boolean;
   preferredLibraryId?: string | null;
@@ -223,6 +229,7 @@ export function createDefaultEditableStudioSettings(): EditableStudioSettings {
     chatgptCreditSpend: 'ask',
     commandCenterCompactMode: false,
     intentionalStylesV1: false,
+    autoTagGenerated: true,
     disabledWorkflowModules: [],
     showWorkspaceHistoryInCarousel: true,
     preferredLibraryId: null,
@@ -334,6 +341,9 @@ export function sanitizeEditableStudioSettingsPatch(value: unknown): EditableStu
   }
   if (typeof value.intentionalStylesV1 === 'boolean') {
     patch.intentionalStylesV1 = value.intentionalStylesV1;
+  }
+  if (typeof value.autoTagGenerated === 'boolean') {
+    patch.autoTagGenerated = value.autoTagGenerated;
   }
   if (Array.isArray(value.disabledWorkflowModules)) {
     patch.disabledWorkflowModules = normalizeDisabledWorkflowModules(value.disabledWorkflowModules);
@@ -450,6 +460,7 @@ export function mergeEditableStudioSettingsPatch(
       patch.defaultStyleReferenceMode ?? current.defaultStyleReferenceMode ?? 'preserve',
     commandCenterCompactMode: patch.commandCenterCompactMode ?? current.commandCenterCompactMode,
     intentionalStylesV1: patch.intentionalStylesV1 ?? current.intentionalStylesV1,
+    autoTagGenerated: patch.autoTagGenerated ?? current.autoTagGenerated ?? true,
     disabledWorkflowModules: patch.disabledWorkflowModules ?? current.disabledWorkflowModules ?? [],
     showWorkspaceHistoryInCarousel:
       patch.showWorkspaceHistoryInCarousel ?? current.showWorkspaceHistoryInCarousel ?? true,

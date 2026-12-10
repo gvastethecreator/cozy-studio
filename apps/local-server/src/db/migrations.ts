@@ -487,7 +487,12 @@ const DATABASE_MIGRATIONS = [
     version: 34,
     name: 'add-deleted-workspace-name',
     migrate(database: Database) {
-      database.run('ALTER TABLE catalog_images ADD COLUMN deleted_workspace_name TEXT');
+      const columns = database.query('PRAGMA table_info(catalog_images)').all() as {
+        name: string;
+      }[];
+      if (!columns.some((column) => column.name === 'deleted_workspace_name')) {
+        database.run('ALTER TABLE catalog_images ADD COLUMN deleted_workspace_name TEXT');
+      }
     },
   },
 ] as const;

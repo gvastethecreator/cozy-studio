@@ -104,22 +104,22 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   width: 100%;
-  max-width: 212px;
+  max-width: 234px;
   min-width: 0;
 }
 .organization-color-picker > button,
 .organization-custom-color {
   position: relative;
   display: inline-flex;
-  flex: 0 0 28px;
+  flex: 0 0 24px;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  min-width: 28px;
-  min-height: 28px;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
   padding: 0;
   border: 2px solid transparent;
   border-radius: 50%;

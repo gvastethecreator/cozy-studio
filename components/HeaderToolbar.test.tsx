@@ -127,7 +127,6 @@ describe('HeaderToolbar chrome', () => {
     expect(nav.contains(screen.getByRole('button', { name: 'Workflow: Default' }))).toBe(false);
     expect(screen.queryByRole('button', { name: /change provider/i })).toBeNull();
     expect(nav.contains(screen.getByRole('button', { name: /open jobs/i }))).toBe(true);
-    expect(nav.contains(screen.getByRole('button', { name: 'Jobs' }))).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }));
     expect(nav.getAttribute('data-expanded')).toBe('true');
     expect(localStorage.getItem('cozy-studio-navigation-expanded')).toBe('true');

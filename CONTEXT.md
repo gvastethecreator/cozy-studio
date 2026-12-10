@@ -205,8 +205,12 @@ The style packs, pack categories and single presets that the user links to one W
 _Avoid_: style defaults, workspace styles preset, auto-applied styles
 
 **Cozy Extension**:
-Versioned declarative content package, such as a style pack, installed from an Extension Source. It holds data, presentation metadata, optional declarative component atlases, and images — never code that Studio runs. Studio stays strictly catalog-agnostic (ADR 0011) and owns only personal scopes (`my_styles`, `favorites`, `recent`, `workspace_styles`) plus generic fallbacks.
-_Avoid_: plugin, runtime module, code extension
+Versioned package installed from an Extension Source. A data extension, such as a style pack, holds data, presentation metadata, optional declarative component atlases, and images — never code. A **Code Extension** is the other kind. Studio stays strictly catalog-agnostic (ADR 0011) and owns only personal scopes (`my_styles`, `favorites`, `recent`, `workspace_styles`) plus generic fallbacks.
+_Avoid_: plugin, runtime module
+
+**Code Extension**:
+Cozy Extension of kind `code`, built in the separate `cozy-extensions` repository. It runs in its own Studio-managed process and reaches Studio only through the versioned Extension API, with the permissions the user granted when enabling it (ADR 0016). It never sees Provider Secrets, and only the user installs or enables it.
+_Avoid_: plugin, add-on, module
 
 **Extension Source**:
 Local folder or GitHub repository release feed where Studio finds Cozy Extensions. Many sources can be active at once.
@@ -214,6 +218,7 @@ _Avoid_: marketplace, registry server, pack path
 
 **Workflow Module**:
 Optional built-in workflow, such as Character Lab or Sprite Atlas, that the user can turn off in Settings → Styles & workflows. Create and Styles are not modules. A turned-off module hides its workflows, loads none of its code, closes its API routes and rejects its new jobs; its jobs and images stay in their workspaces.
+A module can move to a Code Extension when it has its own data, its own runtime or its own view outside Create (ADR 0016).
 _Avoid_: plugin, extension, feature flag
 
 **Prompt Wizard**:

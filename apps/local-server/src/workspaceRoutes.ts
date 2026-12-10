@@ -7,7 +7,9 @@ import {
   ReorderStudioWorkspacesRequestSchema,
 } from '../../../packages/shared/src/studioApiSchemas';
 import type { CatalogBatchCommandResult } from '../../../packages/shared/src/types';
+import { normalizeImageHashtag, validateTagColor } from '../../../packages/shared/src/catalogTags';
 import {
+  normalizeWorkspaceAccent,
   validateWorkspaceEmoji,
   type WorkspaceAccent,
   type WorkspaceStyleRef,
@@ -19,8 +21,10 @@ import {
   getWorkspaceFromDb,
   listWorkspacesFromDb,
   reorderWorkspacesInDb,
+  setWorkspaceAppearanceInDb,
   updateWorkspaceInDb,
   type DeleteWorkspaceResult,
+  type SetWorkspaceAppearanceResult,
 } from './db/workspaces';
 import { getDb } from './db/connection';
 
@@ -66,6 +70,27 @@ export interface WorkspaceRoutesDependencies {
   /** Moves the workspace's live images to Archived Images through the soft-delete path. */
   trashWorkspaceImages: (workspaceId: string) => CatalogBatchCommandResult;
   reorderCatalogWorkspaces: (ids: readonly string[]) => ReturnType<typeof reorderWorkspacesInDb>;
+  setWorkspaceAppearance: (
+    id: string,
+    appearance: Parameters<typeof setWorkspaceAppearanceInDb>[2],
+  ) => SetWorkspaceAppearanceResult;
+}
+
+function requireAccent(value: unknown) {
+  const accent = normalizeWorkspaceAccent(value);
+  if (!accent) throw new Error('Choose one of the workspace accent colors.');
+  return accent;
+}
+
+/** Up to 100 `{name, color}` items; names are stored hashtags, colors `#rrggbb` or null. */
+function parseTagColors(value: unknown) {
+  if (!Array.isArray(value) || value.length < 1 || value.length > 100)
+    throw new Error('tagColors needs 1 to 100 items.');
+  return value.map((item) => {
+    const { name, color } = (item ?? {}) as { name?: unknown; color?: unknown };
+    if (typeof name !== 'string') throw new Error('Each tag color needs a name.');
+    return { name: normalizeImageHashtag(name), color: validateTagColor(color) };
+  });
 }
 
 function normalizeWorkspaceBoundaryAliases(body: unknown) {
@@ -100,6 +125,8 @@ export function createWorkspaceRoutes(
     updateCatalogWorkspace: updateWorkspace = updateCatalogWorkspace,
     trashWorkspaceImages,
     reorderCatalogWorkspaces = (ids) => reorderWorkspacesInDb(getDb(), ids),
+    setWorkspaceAppearance: setAppearance = (id, appearance) =>
+      setWorkspaceAppearanceInDb(getDb(), id, appearance),
     deleteCatalogWorkspace: deleteWorkspace = (id: string) =>
       deleteWorkspaceFromDb(getDb(), id, trashWorkspaceImages),
   } = dependencies;
@@ -181,6 +208,34 @@ export function createWorkspaceRoutes(
       styleScope: body.styleScope,
     });
     return workspace ? c.json(workspace) : c.json({ error: 'Workspace not found' }, 404);
+  });
+  // Accent, emoji and tag colors together, in one transaction (studio_set_appearance).
+  routes.put('/:id/appearance', async (c) => {
+    const body = await c.req.json().catch(() => null);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return invalidWorkspaceBody(c);
+    const record = body as Record<string, unknown>;
+    let appearance: Parameters<typeof setAppearance>[1];
+    try {
+      appearance = {
+        ...(record.accent !== undefined && {
+          accent: record.accent === null ? null : requireAccent(record.accent),
+        }),
+        ...(record.emoji !== undefined && { emoji: validateWorkspaceEmoji(record.emoji) }),
+        ...(record.tagColors !== undefined && { tagColors: parseTagColors(record.tagColors) }),
+      };
+    } catch (error) {
+      return c.json({ error: error instanceof Error ? error.message : 'Invalid appearance.' }, 400);
+    }
+    const result = setAppearance(c.req.param('id'), appearance);
+    if (result.ok) return c.json(result.workspace);
+    if (result.error === 'unknown_workspace') return c.json({ error: 'Workspace not found' }, 404);
+    return c.json(
+      {
+        error: 'Unknown tags in this workspace. Nothing changed.',
+        unknownTags: result.unknownTags,
+      },
+      400,
+    );
   });
   routes.delete('/:id', (c) => {
     const result = deleteWorkspace(c.req.param('id'));

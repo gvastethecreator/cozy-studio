@@ -45,7 +45,7 @@ export function createEventStreamRoutes({
     if (access === 'off')
       return c.json(
         {
-          error: `The event stream needs ${STUDIO_MCP_ACCESS_LABELS.read} access. Agent access is ${STUDIO_MCP_ACCESS_LABELS.off}. Ask the user to change Agent access (MCP) in Studio Settings > Advanced & maintenance.`,
+          error: `The event stream needs ${STUDIO_MCP_ACCESS_LABELS.read} access. Agent access is ${STUDIO_MCP_ACCESS_LABELS.off}. Ask the user to change Agent access (MCP) in Studio Settings > Maintenance > Local agents.`,
           access,
           required: 'read',
         },

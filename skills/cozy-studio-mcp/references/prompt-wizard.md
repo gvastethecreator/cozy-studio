@@ -16,7 +16,7 @@ Prompt Wizard keeps its analysis projects in its own local library, not in a Stu
 
 Generation is not here: use `studio_generate`.
 
-Prompt Wizard is an optional module and starts off. While it is off, `tools/list` leaves the `wizard_` tools out and a call answers 404 `workflow_module_disabled`. Tell the user to turn it on in Settings → Styles & workflows; do not change it yourself.
+Prompt Wizard is an optional module and starts off. While it is off, `tools/list` leaves the `wizard_` tools out and a call answers 404 `workflow_module_disabled`. Tell the user to turn it on in Settings > Extensions > Workflow modules; do not change it yourself.
 
 ## Steps
 

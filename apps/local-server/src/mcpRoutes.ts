@@ -47,7 +47,7 @@ import {
   type CatalogCollection,
   type LibraryOrganization,
 } from '../../../packages/shared/src/catalogCollections';
-import type { CatalogTag } from '../../../packages/shared/src/catalogTags';
+import { normalizeImageHashtag, type CatalogTag } from '../../../packages/shared/src/catalogTags';
 import {
   roundCredits,
   type ChatgptModelCreditCost,
@@ -71,14 +71,13 @@ import {
 } from '../../../packages/shared/src/types';
 import {
   normalizeWorkspaceStyleScope,
-  validateWorkspaceEmoji,
   type StudioWorkspace,
   type WorkspaceStyleRef,
 } from '../../../packages/shared/src/workspaceContracts';
 import type { Attachment } from '../../../types';
 import { compileMcpStyles, findStyles, loadInstalledStylePacks } from './mcpStyles';
 import { jobImageMetadata } from './providers/jobImageMetadata';
-import { ReferenceImportConflictError } from './referenceImport';
+import { ReferenceImportConflictError, readAllowedReference } from './referenceImport';
 
 type HttpCall = (path: string, payload?: unknown) => Promise<Response>;
 
@@ -529,7 +528,7 @@ export function createMcpRoutes({
       });
       return c.json(
         {
-          error: `${workflowModule.title} is turned off. Ask the user to turn it on in Settings → Styles & workflows.`,
+          error: `${workflowModule.title} is turned off. Ask the user to turn it on in Settings > Extensions > Workflow modules.`,
           code: 'workflow_module_disabled',
           moduleId: workflowModule.id,
         },
@@ -546,7 +545,7 @@ export function createMcpRoutes({
       });
       return c.json(
         {
-          error: `This tool needs ${STUDIO_MCP_ACCESS_LABELS[required]} access. Agent access is ${STUDIO_MCP_ACCESS_LABELS[settings.mcpAccess]}. Ask the user to change Agent access (MCP) in Studio Settings > Advanced & maintenance. Do not work around this with HTTP calls.`,
+          error: `This tool needs ${STUDIO_MCP_ACCESS_LABELS[required]} access. Agent access is ${STUDIO_MCP_ACCESS_LABELS[settings.mcpAccess]}. Ask the user to change Agent access (MCP) in Studio Settings > Maintenance > Local agents. Do not work around this with HTTP calls.`,
           access: settings.mcpAccess,
           required,
         },
@@ -671,6 +670,12 @@ export function createMcpRoutes({
         const total = unorganizedWorkspaces.reduce((sum, { count }) => sum + count, 0);
         const workspaceCount = unorganizedWorkspaces.length;
         return c.json({
+          // Which Studio answered: compare dataFolder with the user's Studio before the first write.
+          server: {
+            origin: new URL(c.req.url).origin,
+            pid: process.pid,
+            dataFolder: (health as { libraryDir?: string } | null)?.libraryDir ?? null,
+          },
           health,
           mcpAccess: settings.mcpAccess,
           mcpAccessLabel: STUDIO_MCP_ACCESS_LABELS[settings.mcpAccess],
@@ -710,7 +715,7 @@ export function createMcpRoutes({
             unavailableNotice: `Studio did not answer ${[...new Set(unavailable)].join(', ')} within ${STATUS_READ_TIMEOUT_MS / 1000} s; those fields are null or empty and the rest is current. Call studio_status again in a minute.`,
           }),
           ...(behind > 0 && {
-            notice: `${update?.channel === 'releases' ? `Studio version ${update.latestVersion} is available.` : `Studio is ${behind} commit${behind === 1 ? '' : 's'} behind origin/main.`} Tell the user an update is available and ask before applying it with studio_apply_update, or point them to Settings → Help & updates.`,
+            notice: `${update?.channel === 'releases' ? `Studio version ${update.latestVersion} is available.` : `Studio is ${behind} commit${behind === 1 ? '' : 's'} behind origin/main.`} Tell the user an update is available and ask before applying it with studio_apply_update, or point them to Settings > About & updates.`,
           }),
           ...(total > 0 && {
             organizeNotice: `${total} image${total === 1 ? '' : 's'} in ${workspaceCount} workspace${workspaceCount === 1 ? '' : 's'} ${total === 1 ? 'has' : 'have'} no tags or collection (see unorganized.workspaces). Recommend organizing them one workspace at a time: propose a scheme, apply only after the user confirms.`,
@@ -834,45 +839,110 @@ export function createMcpRoutes({
       case 'studio_set_appearance': {
         const { workspaceId, accent, emoji, tagColors } =
           studioMcpTools.studio_set_appearance.schema.parse(args);
-        // Check everything before the first write.
-        if (emoji !== undefined) {
-          try {
-            validateWorkspaceEmoji(emoji);
-          } catch {
-            return c.json({ error: 'Choose one emoji.' }, 400);
-          }
-        }
-        const path = `/api/workspaces/${workspaceId}`;
-        let workspace = await get(path);
-        if (workspace.status === 404) return c.json({ error: 'Unknown workspaceId.' }, 400);
-        if (!workspace.ok) return workspace;
-        if (tagColors) {
-          const tags = await list<CatalogTag>(`/api/catalog/tags?workspace_id=${workspaceId}`);
-          const known = new Set(tags.map(({ name }) => name));
-          const unknownTags = tagColors.map(({ name }) => name).filter((name) => !known.has(name));
-          if (unknownTags.length)
-            return c.json({ error: 'Unknown tags in this workspace.', unknownTags }, 400);
-        }
-        if (accent !== undefined || emoji !== undefined) {
-          workspace = await send('PATCH', path, { accent, emoji });
-          if (!workspace.ok) return workspace;
-        }
-        for (const { name, color } of tagColors ?? []) {
-          const saved = await send('PATCH', `/api/catalog/tags/${encodeURIComponent(name)}`, {
-            workspaceId,
-            color,
-          });
-          if (!saved.ok) return saved;
-        }
-        const saved = (await workspace.json()) as {
+        // One transaction on the server: every change is saved, or none is.
+        const response = await send('PUT', `/api/workspaces/${workspaceId}/appearance`, {
+          accent,
+          emoji,
+          tagColors,
+        });
+        if (response.status === 404) return c.json({ error: 'Unknown workspaceId.' }, 400);
+        if (!response.ok) return response;
+        const saved = (await response.json()) as {
           accent?: string | null;
           emoji?: string | null;
         };
+        // Open Library windows reload their tags and colors.
+        publishEvent?.('catalog.batch_changed', {
+          action: 'organize',
+          changedCount: 0,
+          scope: { kind: 'workspace', workspaceId },
+        });
         return c.json({
           workspaceId,
           accent: saved.accent ?? null,
           emoji: saved.emoji ?? null,
-          tags: tagColors ?? [],
+          tags: (tagColors ?? []).map(({ name, color }) => ({
+            name: normalizeImageHashtag(name),
+            color,
+          })),
+        });
+      }
+      case 'studio_create_workspace': {
+        const {
+          name: workspaceName,
+          accent,
+          emoji,
+        } = studioMcpTools.studio_create_workspace.schema.parse(args);
+        const existing = (await list<StudioWorkspace>('/api/workspaces')).find(
+          (workspace) => workspace.name.trim().toLowerCase() === workspaceName.toLowerCase(),
+        );
+        if (existing) return c.json({ workspace: existing, created: false });
+        const response = await post('/api/workspaces', {
+          id: workspaceIdForName(workspaceName),
+          name: workspaceName,
+          ...(accent !== undefined && { accent }),
+          ...(emoji !== undefined && { emoji }),
+        });
+        if (!response.ok) return response;
+        return c.json({ workspace: await response.json(), created: response.status === 201 });
+      }
+      case 'studio_image': {
+        const { imageId, path: imagePath } = studioMcpTools.studio_image.schema.parse(args);
+        if (imageId) {
+          const image = await getCatalogImage(get, imageId);
+          if (!image) return c.json({ error: 'Unknown imageId.' }, 404);
+          const recipe = await get(`/api/catalog/${imageId}/recipe`);
+          if (!recipe.ok) return recipe;
+          return c.json({ image, ...((await recipe.json()) as object) });
+        }
+        let bytes: Buffer;
+        try {
+          bytes = await readAllowedReference(imagePath!, settings.mcpAllowedImportRoots);
+        } catch (error) {
+          return c.json({ error: error instanceof Error ? error.message : String(error) }, 400);
+        }
+        return request('/api/catalog/recipe/inspect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/octet-stream' },
+          body: new Uint8Array(bytes),
+        });
+      }
+      case 'studio_library_health': {
+        const [growth, storage, trash] = await Promise.all([
+          readJson('/api/maintenance/library/growth'),
+          readJson('/api/maintenance/storage/audit'),
+          readJson('/api/catalog/facets?scope=trash'),
+        ]);
+        const trashFacets = (
+          trash as { trash?: { totalCount?: number; totalFileSizeBytes?: number } } | null
+        )?.trash;
+        return c.json({
+          growth,
+          storage,
+          trash: trashFacets
+            ? {
+                imageCount: trashFacets.totalCount ?? 0,
+                fileSizeBytes: trashFacets.totalFileSizeBytes ?? 0,
+              }
+            : null,
+          ...((!growth || !storage || !trash) && {
+            unavailable: [!growth && 'growth', !storage && 'storage', !trash && 'trash'].filter(
+              Boolean,
+            ),
+          }),
+        });
+      }
+      case 'studio_find_duplicates':
+        return post(
+          '/api/maintenance/catalog/duplicates',
+          studioMcpTools.studio_find_duplicates.schema.parse(args),
+        );
+      case 'studio_restore_images': {
+        const { workspaceId, imageIds } = studioMcpTools.studio_restore_images.schema.parse(args);
+        return post('/api/catalog/commands/restore', {
+          ids: [...new Set(imageIds)],
+          workspaceId,
+          isDeleted: true,
         });
       }
       case 'studio_extensions':

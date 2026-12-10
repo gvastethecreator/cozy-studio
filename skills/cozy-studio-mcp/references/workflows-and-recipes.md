@@ -60,12 +60,12 @@ A UI-only workflow returns 400 "This workflow needs its run in the Studio UI (Wo
 
 ## Workflow errors
 
-| Error                                                                                                   | Action                                                                                                                       |
-| ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `Unknown workflow. Use studio_recipes.`                                                                 | Use an `id` from `studio_recipes`.                                                                                           |
-| `Workflow <id> does not support task <task>.`                                                           | Pick a task from `supportedTasks`, or leave `task` out.                                                                      |
-| `Workflow <id> does not support provider <provider>.`                                                   | Pick a provider from `supportedProviders`.                                                                                   |
-| A parameter error                                                                                       | Fix `recipeParams` against `parameters` from `studio_recipes {id}`.                                                          |
-| `<Title> is turned off. Turn it on in Settings → Styles & workflows.` (code `workflow_module_disabled`) | Tell the user. The user turns the module on, or asks you to change `disabledWorkflowModules` ([configure.md](configure.md)). |
+| Error                                                                                                              | Action                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `Unknown workflow. Use studio_recipes.`                                                                            | Use an `id` from `studio_recipes`.                                                                                           |
+| `Workflow <id> does not support task <task>.`                                                                      | Pick a task from `supportedTasks`, or leave `task` out.                                                                      |
+| `Workflow <id> does not support provider <provider>.`                                                              | Pick a provider from `supportedProviders`.                                                                                   |
+| A parameter error                                                                                                  | Fix `recipeParams` against `parameters` from `studio_recipes {id}`.                                                          |
+| `<Title> is turned off. Turn it on in Settings > Extensions > Workflow modules.` (code `workflow_module_disabled`) | Tell the user. The user turns the module on, or asks you to change `disabledWorkflowModules` ([configure.md](configure.md)). |
 
 For style errors, see [styles-and-packs.md](styles-and-packs.md).

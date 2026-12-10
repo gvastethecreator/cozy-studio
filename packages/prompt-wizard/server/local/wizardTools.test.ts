@@ -268,6 +268,10 @@ describe('Prompt Wizard MCP tools', () => {
       ],
     })) as { id: string; status: string };
     expect(plan.status).toBe('pending_review');
+    // Without planId the tool lists plans, so an agent finds a plan the user made in Studio.
+    expect(await run('organizer_get_plan', {})).toMatchObject({
+      plans: [{ planId: plan.id, status: 'pending_review', groupCount: 1 }],
+    });
     // An agent cannot apply what the user has not confirmed in Studio.
     await expect(run('organizer_apply_plan', { planId: plan.id })).rejects.toMatchObject({
       params: { code: 'plan_not_confirmed' },

@@ -11,7 +11,11 @@ import { STUDIO_RESTART_EXIT_CODE } from '../../../packages/shared/src/repositor
 import { LOCAL_EXTENSION_BODY_LIMIT } from './localExtensionInstall';
 import { LIBRARY_ARCHIVE_MAX_BYTES } from '../../../packages/shared/src/libraryArchive';
 import { MIN_BUN_VERSION } from './imagePipeline';
-import { removeStudioServerDiscovery, writeStudioServerDiscovery } from './serverDiscovery';
+import {
+  isStudioServerDiscoveryEnabled,
+  removeStudioServerDiscovery,
+  writeStudioServerDiscovery,
+} from './serverDiscovery';
 import { readStudioStorage } from './studioStorage';
 import { getDb } from './db/connection';
 import studioPackage from '../../../package.json';
@@ -98,15 +102,23 @@ if (import.meta.main) {
   );
 
   const dataRoot = resolveStudioDataRoot();
-  try {
-    writeStudioServerDiscovery(dataRoot, {
-      port: boundPort,
-      pid: process.pid,
-      startedAt: new Date().toISOString(),
-      version: studioPackage.version,
-    });
-  } catch (error) {
-    log('warn', 'server', `Could not write the server discovery file: ${String(error)}`);
+  if (isStudioServerDiscoveryEnabled(process.env)) {
+    try {
+      const owner = writeStudioServerDiscovery(dataRoot, {
+        port: boundPort,
+        pid: process.pid,
+        startedAt: new Date().toISOString(),
+        version: studioPackage.version,
+      });
+      if (owner.pid !== process.pid)
+        log(
+          'warn',
+          'server',
+          `Another Studio (pid ${owner.pid}, port ${owner.port}) owns the server discovery file, so MCP clients keep using it. Set STUDIO_SERVER_DISCOVERY=off for proof or test servers.`,
+        );
+    } catch (error) {
+      log('warn', 'server', `Could not write the server discovery file: ${String(error)}`);
+    }
   }
 
   let shutdownPromise: Promise<void> | null = null;

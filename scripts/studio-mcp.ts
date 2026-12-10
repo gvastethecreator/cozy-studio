@@ -31,13 +31,21 @@ if (
 // Without COZY_STUDIO_API_URL, each call reads the port the running Studio wrote, so a Studio that
 // restarted on another port is found without reloading the connection.
 const studioBase = () => {
-  if (configured) return configured;
-  const port = readStudioServerDiscovery(resolveStudioDataRoot())?.port ?? 17223;
-  return new URL(`http://127.0.0.1:${port}`);
+  if (configured) return Object.assign(configured, { source: 'COZY_STUDIO_API_URL' });
+  const discovered = readStudioServerDiscovery(resolveStudioDataRoot());
+  return Object.assign(new URL(`http://127.0.0.1:${discovered?.port ?? 17223}`), {
+    source: discovered ? `server.json (pid ${discovered.pid})` : 'the default port 17223',
+  });
 };
 
-// Pack downloads and git fetches can outlast an ordinary call.
-const slowTools = new Set(['studio_install_extension', 'studio_updates', 'studio_apply_update']);
+// Pack downloads, git fetches, storage audits and duplicate hashing can outlast an ordinary call.
+const slowTools = new Set([
+  'studio_install_extension',
+  'studio_updates',
+  'studio_apply_update',
+  'studio_library_health',
+  'studio_find_duplicates',
+]);
 const networkTools = new Set([
   'studio_generate',
   'studio_retry_batch',
@@ -105,11 +113,11 @@ const server = new Server(
   {
     capabilities: { tools: {} },
     instructions: [
-      "Cozy Studio is the user's local image studio. Call studio_status first. Before multi-step work, read studio_guide (topic overview, then the topic for the task). It works while Studio is offline.",
+      "Cozy Studio is the user's local image studio. Call studio_status first; its server.dataFolder names the Studio that answered. Before multi-step work, read studio_guide (topic overview, then the topic for the task). It works while Studio is offline.",
       "Organize while generating. Every studio_generate sets the workspace (workspaceId, or workspaceName to find or create one), tags and collection. Reuse the names from studio_workspaces with workspaceId. Send tags: [] or collection: null only when the user asks for that. Tell the user where the results are. Keeping each workspace's Library organized is a standing recommendation: when studio_status returns organizeNotice, offer to organize one workspace at a time from unorganized.workspaces.",
-      'To organize existing images, read the whole workspace with studio_catalog and its workspace_id before the first write. Look at each thumbnailPath, or filePath when there is no thumbnail. Propose one scheme of tags and collections. Apply it with studio_organize_images only after the user confirms, at most 100 images per call; undo with studio_undo_organize using operationId. Never delete or archive images. Move images to another existing workspace with studio_move_images only when the user asks for that move.',
+      'To organize existing images, read the whole workspace with studio_catalog and its workspace_id before the first write. Look at each thumbnailPath, or filePath when there is no thumbnail. Propose one scheme of tags and collections. Apply it with studio_organize_images only after the user confirms, at most 100 images per call; undo with studio_undo_organize using operationId. Never delete images or move them to the Trash. Move images to another existing workspace with studio_move_images only when the user asks for that move.',
       "studio_generate and studio_retry_batch spend the user's provider usage. A direct request for exactly these images, or for this retry, is consent. Otherwise preview with studio_plan_generation, which spends nothing, and confirm provider, model, image count and workspace; for a retry, confirm the retryable job count from studio_batch. After a studio_generate timeout, repeat it with the same requestId and identical input.",
-      'The user sets Agent access in Studio Settings > Advanced & maintenance: Read only, Organize (adds studio_organize_images, studio_undo_organize, studio_save_smart_collection, studio_set_appearance, the Prompt Wizard tools wizard_create_project, wizard_create_session, wizard_attach_image and wizard_save_report, and the Cozy Organizer tools organizer_propose_plan, organizer_apply_plan and organizer_undo_run; organizer_get_plan only reads) or Full control (mcpAccess "write": generation, imports, moves between workspaces, settings, packs, updates). A 403 names the level a tool needs: tell the user. Use these tools, not raw HTTP. Ask before studio_remove_extension and studio_apply_update. Provider sign-in, provider settings, secrets, Agent access, import folders, emptying the Archive and reset are for the user to do.',
+      'The user sets Agent access in Studio Settings > Maintenance > Local agents: Read only, Organize (adds studio_organize_images, studio_undo_organize, studio_save_smart_collection, studio_set_appearance, studio_create_workspace, studio_restore_images, the Prompt Wizard tools wizard_create_project, wizard_create_session, wizard_attach_image and wizard_save_report, and the Cozy Organizer tools organizer_propose_plan, organizer_apply_plan and organizer_undo_run; organizer_get_plan only reads) or Full control (mcpAccess "write": generation, imports, moves between workspaces, settings, packs, updates). A 403 names the level a tool needs: tell the user. Use these tools, not raw HTTP. Ask before studio_remove_extension and studio_apply_update. Provider sign-in, provider settings, secrets, Agent access, import folders, moving images to Trash, emptying the Trash and reset are for the user to do.',
     ].join('\n\n'),
   },
 );
@@ -186,12 +194,12 @@ server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
     return failure(
       response.status === 413
         ? 'The request is larger than Studio accepts. Import local images with studio_import_reference_file instead of base64.'
-        : `Something other than this Studio answered at ${base.origin} (HTTP ${response.status}). Restart Studio from the updated checkout, or check COZY_STUDIO_API_URL.`,
+        : `Something other than this Studio answered at ${base.origin}, found from ${base.source} (HTTP ${response.status}). Restart Studio from the updated checkout, or check COZY_STUDIO_API_URL.`,
     );
   } catch (error) {
     if (!(error instanceof Error && error.name === 'TimeoutError')) {
       return failure(
-        `Cozy Studio is not running at ${base.origin}. Ask the user to open Cozy Studio, or run \`bun run dev\` in ${checkout}, then call studio_status. studio_guide works while Studio is offline.`,
+        `Cozy Studio is not running at ${base.origin}, found from ${base.source}. Ask the user to open Cozy Studio, or run \`bun run dev\` in ${checkout}, then call studio_status. studio_guide works while Studio is offline.`,
       );
     }
     // A replayed retry finds its jobs already queued and retries nothing, so check the batch.

@@ -2278,22 +2278,22 @@ export const en = {
   'settings.maintenance.prompt.missingImages.summary':
     'Checks workspaces, origin filters, Trash notices, recent jobs, and storage paths.',
   'settings.maintenance.prompt.missingImages.text':
-    'Use the cozy-studio-mcp tools in read-only mode first to investigate why images seem missing from my Library. Call studio_status, studio_workspaces, studio_catalog (checking each workspace and origin filters), and studio_jobs / studio_job (for recent failed, cancelled, or needs_review jobs). Report where the images are (another workspace, Trash, a failed/review job, or a missing file on disk). Do not move, archive, delete, or modify anything without asking me first.',
+    'Use the cozy-studio-mcp tools in read-only mode first to investigate why images seem missing from my Library. Call studio_status, studio_workspaces, studio_catalog (checking each workspace, the origin filters and scope: "trash"), and studio_jobs / studio_job (for recent failed, cancelled, or needs_review jobs). Report where the images are (another workspace, Trash, a failed/review job, or a missing file on disk). Do not move, archive, delete, or modify anything without asking me first.',
   'settings.maintenance.prompt.duplicates.title': 'Duplicate images',
   'settings.maintenance.prompt.duplicates.summary':
     'Finds repeated batches or duplicate candidates and guides a safe review.',
   'settings.maintenance.prompt.duplicates.text':
-    'Use the cozy-studio-mcp tools in read-only mode first to check for duplicate images in my active workspace. Call studio_status, studio_workspaces, and studio_catalog to list repeated prompts, batches, or duplicate candidates with their ids, dimensions, and favorite/tag status. Recommend which copies to keep and explain how to review them safely in Settings > Maintenance > Duplicate images. Never delete, archive, or modify any images without my explicit confirmation.',
+    'Use the cozy-studio-mcp tools in read-only mode first to check for duplicate images in my active workspace. Call studio_status, studio_workspaces, and studio_find_duplicates (again while pending is above zero) to list the duplicate groups with their ids, dimensions, and favorite status. Recommend which copies to keep and explain how to review them safely in Settings > Maintenance > Duplicate images. Never delete, archive, or modify any images without my explicit confirmation.',
   'settings.maintenance.prompt.brokenThumbnails.title': 'Broken or blank thumbnails',
   'settings.maintenance.prompt.brokenThumbnails.summary':
     'Checks missing thumbnail paths and previews a safe backfill plan.',
   'settings.maintenance.prompt.brokenThumbnails.text':
-    'Use the cozy-studio-mcp tools in read-only mode first to diagnose broken or blank Library thumbnails. Call studio_status, studio_workspaces, and studio_catalog to identify entries missing thumbnailPath or source files. If you also have shell access in the Cozy Studio checkout, run read-only `bun run storage:audit` and dry-run `bun run storage:thumbnails:backfill` (without --write). Report the counts and any missing original files, and ask my confirmation before running any write or backfill command.',
+    'Use the cozy-studio-mcp tools in read-only mode first to diagnose broken or blank Library thumbnails. Call studio_status, studio_library_health (missing thumbnails), studio_workspaces, and studio_catalog to identify entries missing thumbnailPath or source files. If you also have shell access in the Cozy Studio checkout, run read-only `bun run storage:audit` and dry-run `bun run storage:thumbnails:backfill` (without --write). Report the counts and any missing original files, and ask my confirmation before running any write or backfill command.',
   'settings.maintenance.prompt.dbSchema.title': 'Database & schema check',
   'settings.maintenance.prompt.dbSchema.summary':
     'Verifies Studio health, SQLite state, and a read-only repair plan.',
   'settings.maintenance.prompt.dbSchema.text':
-    'Use the cozy-studio-mcp tools in read-only mode first to verify Cozy Studio health and database status. Call studio_status and studio_settings to inspect health, notices, and unavailable checks. If you have shell access in the Studio checkout, run only read-only `bun run storage:audit` and `bun run scripts/studio-storage-maintenance.ts plan`. Never edit, move, or delete the SQLite database. Summarize any warnings or recommended repairs and ask before running any write step.',
+    'Use the cozy-studio-mcp tools in read-only mode first to verify Cozy Studio health and database status. Call studio_status, studio_library_health, and studio_settings to inspect health, notices, and unavailable checks. If you have shell access in the Studio checkout, run only read-only `bun run storage:audit` and `bun run scripts/studio-storage-maintenance.ts plan`. Never edit, move, or delete the SQLite database. Summarize any warnings or recommended repairs and ask before running any write step.',
   'settings.maintenance.prompt.providerAuth.title': 'Provider sign-in issues',
   'settings.maintenance.prompt.providerAuth.summary':
     'Checks provider readiness, auth state, and recent failed jobs without exposing secrets.',
@@ -2303,7 +2303,7 @@ export const en = {
   'settings.maintenance.prompt.slowLibrary.summary':
     'Inspects workspace sizes, inline database payloads, missing thumbnails, and logs.',
   'settings.maintenance.prompt.slowLibrary.text':
-    'Use the cozy-studio-mcp tools in read-only mode first to diagnose why the Library feels slow. Call studio_status, studio_workspaces, and studio_catalog to review image counts per workspace and unorganized totals. If you have shell access in the Studio checkout, run read-only `bun run storage:audit` and dry-run `bun run storage:compact` (without --write) to check SQLite size, inline payloads, missing thumbnails, and diagnostic logs. Report the main bottlenecks and estimated dry-run savings, and ask before applying any compaction, backfill, or log pruning.',
+    'Use the cozy-studio-mcp tools in read-only mode first to diagnose why the Library feels slow. Call studio_status, studio_library_health (growth, storage audit and Trash size), and studio_workspaces to review Library growth, storage, image counts per workspace and unorganized totals. If you have shell access in the Studio checkout, run read-only `bun run storage:audit` and dry-run `bun run storage:compact` (without --write) to check SQLite size, inline payloads, missing thumbnails, and diagnostic logs. Report the main bottlenecks and estimated dry-run savings, and ask before applying any compaction, backfill, or log pruning.',
 } as const;
 
 export type MessageKey = keyof typeof en;

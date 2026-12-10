@@ -366,7 +366,7 @@ export function createPersistentJobIntake({
         error: {
           status: 400,
           body: {
-            error: `${workflowModule.title} is turned off. Turn it on in Settings → Styles & workflows.`,
+            error: `${workflowModule.title} is turned off. Turn it on in Settings > Extensions > Workflow modules.`,
             code: 'workflow_module_disabled',
             moduleId: workflowModule.id,
           },

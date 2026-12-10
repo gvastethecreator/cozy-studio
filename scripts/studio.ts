@@ -116,7 +116,7 @@ async function wizardModuleIsOff() {
 
 function printWizardOff() {
   console.log(
-    `[studio] Prompt Wizard is turned off. Open Studio, go to Settings > Styles & workflows > Workflow modules, turn on Prompt Wizard and reload. Studio: http://127.0.0.1:${port}/`,
+    `[studio] Prompt Wizard is turned off. Open Studio, go to Settings > Extensions > Workflow modules, turn on Prompt Wizard and reload. Studio: http://127.0.0.1:${port}/`,
   );
 }
 

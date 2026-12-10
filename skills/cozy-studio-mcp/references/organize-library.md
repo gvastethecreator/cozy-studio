@@ -109,7 +109,7 @@ Done when the user confirmed this exact scheme.
 
 ### 5. Apply in batches
 
-- Check `mcpAccessLabel` in `studio_status`. If it is `Read only`, ask the user to set Agent access (MCP) to Organize in Studio Settings > Advanced & maintenance.
+- Check `mcpAccessLabel` in `studio_status`. If it is `Read only`, ask the user to set Agent access (MCP) to Organize in Studio Settings > Maintenance > Local agents.
 - One call applies the same changes to all of its images. Group the images that get the same `addTags`, `removeTags`, `addToCollection` and `removeFromCollection`. Split each group into calls of at most 100 `imageIds`.
 - A call adds the images to one collection. An image that joins two collections needs two calls.
 - `removeTags` matches stored names exactly. Copy them from the row's `tags`, for example `imported reference`.
@@ -144,14 +144,18 @@ Call `studio_undo_organize` with the `operationId` returned by `studio_organize_
 - Undo only your own calls unless the user asks. The newest active change in that workspace must be undone first. A 409 `newer_change` names the newer `operationId`. Stop and report it.
 - After a timeout, find the last five changes in `studio_workspaces` with `workspaceId`, under `recentChanges`. Each entry has `operationId`, `source`, `createdAt`, `undoneAt` and counts. Repeating an undo is safe and returns `alreadyUndone: true`.
 - Studio keeps 20 changes per workspace. A missing or expired change returns 404. Do not reconstruct an inverse call from current membership.
-- Undo restores only the changed pairs. It reports `skippedImageIds` for missing or moved images and tags that no longer fit the 32-tag limit. Archived images can still be updated. Renamed tags and deleted collections are left alone.
-- A collection created by the call stays, empty. No image is deleted, archived or moved.
+- Undo restores only the changed pairs. It reports `skippedImageIds` for missing or moved images and tags that no longer fit the 32-tag limit. Images in the Trash can still be updated. Renamed tags and deleted collections are left alone.
+- A collection created by the call stays, empty. No image is deleted, moved to the Trash or moved to another workspace.
 
 The user can also click **Undo** on the success toast or open **Recent changes** in the Tags or Collections menu. Undone entries remain visible.
 
+## Images in the Trash
+
+`studio_catalog` with `workspace_id` and `scope: "trash"` lists the images of that workspace in the Trash. They are not valid references. When the user asks to bring images back, call `studio_restore_images` (Organize access) with `workspaceId` and up to 100 `imageIds`; images that are not in that workspace's Trash are left as they are. Moving images to the Trash and deleting them permanently stay with the user ([maintenance-and-cleanup.md](maintenance-and-cleanup.md)).
+
 ## Imported images
 
-`studio_import_reference` and `studio_import_reference_file` put each image in the Default workspace (`workspaceId: "default"`) with the tag `imported reference`. These images never count as unorganized. List them with `studio_catalog`, `workspace_id: "default"` and `q` set to `#"imported reference"`. When the user wants them filed for a project, add them to a collection in Default with `studio_organize_images`. No tool moves them to another workspace. Images uploaded or pasted in Prompt Wizard get the same tag in the `Prompt Wizard` workspace.
+`studio_import_reference` and `studio_import_reference_file` put each image in the Default workspace (`workspaceId: "default"`) with the tag `imported reference`. These images never count as unorganized. List them with `studio_catalog`, `workspace_id: "default"` and `q` set to `#"imported reference"`. When the user wants them filed for a project, add them to a collection in Default with `studio_organize_images`. Move them to the project workspace with `studio_move_images` only when the user asks for the move. Images uploaded or pasted in Prompt Wizard get the same tag in the `Prompt Wizard` workspace.
 
 ## Manual path in the Studio UI
 
@@ -163,7 +167,7 @@ Give these steps when the user wants to organize by hand, or when Agent access s
 4. Click **Tags and collections (N selected)**. Add hashtags, and check or create a collection. The changes save immediately, and organized images leave the filter.
 5. Do steps 3-4 again until the grid shows "Every image in this workspace has tags or a collection."
 
-To rename tags and collections, or to set tag colors and collection emojis, the user opens Settings > **Tags & collections**. To delete a collection, the user opens **Collections** in the Library toolbar. Its images stay in the Library.
+To rename tags and collections, or to set tag colors and collection emojis, the user opens Settings > Library > **Tags & collections**. To delete a collection, the user opens **Collections** in the Library toolbar. Its images stay in the Library.
 
 For suggestions, turn on **Unorganized**, then click **Suggest**. Studio uses stored prompts, styles and workflows without provider usage. The user reviews and edits the proposed organization before applying it; suggestions do not change images by themselves. If the panel covers only the newest images, report its stated scope instead of treating it as a full-workspace review.
 
@@ -172,7 +176,7 @@ For suggestions, turn on **Unorganized**, then click **Suggest**. Studio uses st
 When the optional Prompt Wizard module is enabled, Cozy Organizer also accepts structured multi-group organization plans for review in the Studio UI before anything changes:
 
 1. Call `wizard_status` to read the Prompt Wizard `libraryId`.
-2. Call `organizer_propose_plan` (Organize access) with `{ libraryId, workspaceIds?, agentLabel?, guidance?, groups: [{ workspaceId, collection, tags, imageIds, reason }], unchangedIds? }`. A plan covers at most 500 unique images (group images plus `unchangedIds`); a larger plan is refused with a 400, never cut. Studio validates every workspace, collection name, hashtag, and image ID without changing the Library, and stores the plan as `pending_review`. Open Organizer panels refresh automatically.
+2. Call `organizer_propose_plan` (Organize access) with `{ libraryId, workspaceIds?, agentLabel?, guidance?, groups: [{ workspaceId, collection, tags, imageIds, imageTags?, reason }], unchangedIds? }`. `imageTags` adds tags to single images of a group, `{ imageId: [tag] }`, on top of the group `tags`, so a word that one image matched never lands on the whole group. A plan covers at most 500 unique images (group images plus `unchangedIds`); a larger plan is refused with a 400, never cut. Studio validates every workspace, collection name, hashtag, and image ID without changing the Library, and stores the plan as `pending_review`. Open Organizer panels refresh automatically.
 3. Ask the user to review, edit, and apply the plan in **Prompt Wizard → Organizer** (or send selected Library images via **Send to Cozy Organizer**). The user can leave single images or whole groups out. Studio's **Apply** button confirms and applies in one step.
-4. After the user applies in Studio, read `organizer_get_plan` (`planId`) and report its status: `applied`, or `failed` with its error. Do not call `organizer_apply_plan` for a plan the user applied in Studio; it only returns the applied plan. `organizer_apply_plan` is for a plan the user confirmed without applying, and it returns `409 plan_not_confirmed` before that. Before writing, Studio re-checks every image: an image that was trashed, moved or would pass the tag limit leaves the plan, and the call returns `409 plan_stale`; ask the user to review the plan again.
-5. To roll back an entire multi-batch run, call `organizer_undo_run` (`planId`). Studio first checks that no newer change in those workspaces is still active; if one is, it reverses nothing and returns `409 newer_change` with that operation. Otherwise it reverses the recorded `operationIds` newest-first. An operation whose history Studio no longer keeps is reported, and the plan becomes `partially_undone` instead of `undone`. Nothing is deleted, archived or moved.
+4. After the user applies in Studio, read `organizer_get_plan` (`planId`) and report its status. Without `planId`, it lists the 20 newest plans, including plans the user made in Studio. Report: `applied`, or `failed` with its error. Do not call `organizer_apply_plan` for a plan the user applied in Studio; it only returns the applied plan. `organizer_apply_plan` is for a plan the user confirmed without applying, and it returns `409 plan_not_confirmed` before that. Before writing, Studio re-checks every image: an image that was trashed, moved or would pass the tag limit leaves the plan, and the call returns `409 plan_stale`; ask the user to review the plan again.
+5. To roll back an entire multi-batch run, call `organizer_undo_run` (`planId`). Studio first checks that no newer change in those workspaces is still active; if one is, it reverses nothing and returns `409 newer_change` with that operation. Otherwise it reverses the recorded `operationIds` newest-first. An operation whose history Studio no longer keeps is reported, and the plan becomes `partially_undone` instead of `undone`. Nothing is deleted, moved to the Trash or moved to another workspace.

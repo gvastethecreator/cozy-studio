@@ -332,6 +332,21 @@ export async function runWizardTool(
     case 'organizer_propose_plan':
       return proposeOrganizerPlan(library, catalog, input);
     case 'organizer_get_plan':
+      // Without planId: the 20 newest plans as summaries, so an agent can find a plan it did not make.
+      if (input.planId === undefined)
+        return {
+          plans: library.listOrganizerPlans(20).map((plan) => ({
+            planId: plan.id,
+            status: plan.status,
+            source: plan.source,
+            agentLabel: plan.agentLabel,
+            workspaceIds: plan.workspaceIds,
+            totalImages: plan.totalImages,
+            groupCount: plan.groups.length,
+            createdAt: plan.createdAt,
+            updatedAt: plan.updatedAt,
+          })),
+        };
       return getOrganizerPlan(library, input);
     case 'organizer_apply_plan':
       return applyOrganizerPlan(library, catalog, text(input.planId, 'planId'), 'agent');

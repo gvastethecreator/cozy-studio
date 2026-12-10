@@ -6,7 +6,7 @@ import { registerPromptWizardMessages } from '../../packages/prompt-wizard/i18n/
 
 export const PROMPT_WIZARD_MODULE_ID = 'prompt-wizard';
 
-/** Whether the module is on (Settings → Styles & workflows). A change applies after a reload. */
+/** Whether the module is on (Settings > Extensions > Workflow modules). A change applies after a reload. */
 export function enabled() {
   return isWorkflowModuleEnabled(PROMPT_WIZARD_MODULE_ID);
 }

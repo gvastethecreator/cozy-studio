@@ -11,7 +11,7 @@ import { cleanOutputPathPart } from '../../../packages/shared/src/outputLayout';
 import type { StudioCatalogStore } from './catalogStore';
 import type { StudioLibrary } from './libraries';
 import { catalogImageMetadata, jobImageMetadata } from './providers/jobImageMetadata';
-import { embedMetadata, extractMetadata, type ImageGenMetadata } from './metadataEmbedder';
+import { embedMetadata, extractMetadata, type CozyRecipeInput } from './metadataEmbedder';
 import { reserveOutputPath } from './outputDestination';
 import { isPathInside } from './pathContainment';
 import { authoringSharp } from './sharpAuthoringAdapter';
@@ -54,11 +54,11 @@ async function sourceMetadata(image: CatalogImage, getJob: ImageConversionDepend
     negativePrompt: image.negativePrompt,
     aspectRatio: image.aspectRatio,
     imageSize: image.imageSize,
-    recipe: image.recipeId,
+    recipeId: image.recipeId,
     batchId: image.batchId,
     generatedAt: image.createdAt,
     studioVersion: '0.0.0',
-  } satisfies ImageGenMetadata;
+  } satisfies CozyRecipeInput;
 }
 
 export function createImageConversion({

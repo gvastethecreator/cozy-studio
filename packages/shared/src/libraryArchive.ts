@@ -26,7 +26,7 @@ export const LIBRARY_ARCHIVE_IMAGE_PATH = /^images\/[A-Za-z0-9-]{1,64}\.(png|jpg
 const privateKey = /path|url|secret|token|password|credential|authorization|api.?key|job.?id/i;
 const localLocation = /^(?:[A-Za-z]:[\\/]|[\\/]|file:|data:)/i;
 
-function portableParameter(value: unknown, depth = 0): unknown {
+export function portableParameter(value: unknown, depth = 0): unknown {
   if (depth > 10) return undefined;
   if (value === null || typeof value === 'boolean') return value;
   if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;

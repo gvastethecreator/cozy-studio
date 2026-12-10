@@ -607,7 +607,7 @@ export function createCatalogRoutes({
       negativePrompt: image.negativePrompt,
       aspectRatio: image.aspectRatio,
       imageSize: image.imageSize,
-      recipe: image.recipeId,
+      recipeId: image.recipeId,
       batchId: image.batchId,
       generatedAt: image.createdAt,
       studioVersion: '0.0.0',

@@ -6,7 +6,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { createGenerationTaskSpec, type Job } from '../../../packages/shared/src';
 import type { PromptTransportSnapshot } from '../../../packages/shared/src/promptTransport';
-import type { EmbedResult, ImageGenMetadata } from './metadataEmbedder';
+import type { CozyRecipeInput, EmbedResult } from './metadataEmbedder';
 import { createWorkerAssetFinalizer } from './workerAssetFinalizer';
 import { jobImageMetadata } from './providers/jobImageMetadata';
 import { moveGeneratedAssetToPath } from './workerAssetPathing';
@@ -151,7 +151,7 @@ describe('workerAssetFinalizer', () => {
       const addJobEvent = vi.fn();
       const logger = vi.fn();
       const embedMetadataMock = vi.fn<
-        (filePath: string, metadata: ImageGenMetadata) => Promise<EmbedResult>
+        (filePath: string, metadata: CozyRecipeInput) => Promise<EmbedResult>
       >(async () => {
         writeFileSync(organizedPath, Buffer.concat([original, Buffer.from('png with metadata')]));
         return { filePath: organizedPath, bytesWritten: original.length + 17, format: 'png' };
@@ -266,7 +266,7 @@ describe('workerAssetFinalizer', () => {
             model: 'gpt-image-2.5-sunburst',
           }),
         );
-        expect(embedMetadataMock.mock.calls[0][1].prompt).toContain('Avoid:\nsin texto');
+        expect(embedMetadataMock.mock.calls[0][1].providerPrompt).toContain('Avoid:\nsin texto');
         expect(readFileSync(organizedPath).subarray(0, original.length)).toEqual(original);
         if (ratioMismatch) {
           expect(addJobEvent).toHaveBeenCalledWith(
@@ -492,7 +492,8 @@ describe('workerAssetFinalizer', () => {
         expect(embedMetadata).toHaveBeenCalledWith(
           organizedPath,
           expect.objectContaining({
-            prompt: 'prompt\n\nVariation brief:\nWarm light\n\nAvoid: text',
+            prompt: 'prompt',
+            providerPrompt: 'prompt\n\nVariation brief:\nWarm light\n\nAvoid: text',
             model: 'gemini-image',
           }),
         );

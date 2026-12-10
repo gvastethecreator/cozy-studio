@@ -3,9 +3,9 @@ import os from 'node:os';
 import path from 'node:path';
 import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { embedMetadata, extractMetadata, type ImageGenMetadata } from './metadataEmbedder';
+import { embedMetadata, extractMetadata, type CozyRecipeInput } from './metadataEmbedder';
 
-const metadata: ImageGenMetadata = {
+const metadata: CozyRecipeInput = {
   prompt: 'Un café junto al mar — 日本語 🦊 & <luz> $&',
   model: 'image-model-test',
   negativePrompt: 'sin letras',
@@ -39,13 +39,14 @@ describe('image generation metadata', () => {
       await embedMetadata(filePath, reportedMetadata);
       expect(await extractMetadata(filePath)).toMatchObject(reportedMetadata);
       const decoded = await sharp(readFileSync(filePath)).metadata();
-      expect(decoded.xmpAsString).toContain(
-        '<codex:prompt>Un café junto al mar — 日本語 🦊 &amp; &lt;luz&gt; $&amp;</codex:prompt>',
-      );
-      expect(decoded.xmpAsString).toContain(`<codex:model>${metadata.model}</codex:model>`);
-      expect(decoded.xmpAsString).toContain(
-        '<codex:reportedImageModel>gpt-image-2-codex</codex:reportedImageModel>',
-      );
+      if (format !== 'png') {
+        expect(decoded.xmpAsString).toContain('<cozy:recipe>');
+        expect(decoded.xmpAsString).toContain(
+          'Un café junto al mar — 日本語 🦊 &amp; &lt;luz&gt; $&amp;',
+        );
+        expect(decoded.xmpAsString).toContain(`"model":"${metadata.model}"`);
+        expect(decoded.xmpAsString).toContain('"reportedImageModel":"gpt-image-2-codex"');
+      }
       expect(await sharp(readFileSync(filePath)).raw().toBuffer()).toEqual(pixels);
 
       const replacement = { ...reportedMetadata, prompt: 'Segundo café 🐈' };
@@ -55,16 +56,17 @@ describe('image generation metadata', () => {
       expect(readFileSync(filePath)).toEqual(written);
       expect(await extractMetadata(filePath)).toMatchObject(replacement);
       expect(await sharp(readFileSync(filePath)).raw().toBuffer()).toEqual(pixels);
-      expect(written.toString('utf8').match(/<codex:prompt>/g)).toHaveLength(1);
       if (format === 'png') {
-        expect(written.toString('utf8')).toContain('iTXtcodex_imagegen_params\0\0\0\0\0');
+        expect(written.toString('utf8')).toContain('iTXtcozy\0\0\0\0\0');
+        expect(written.toString('utf8').match(/iTXtcozy\0\0\0\0\0/g)).toHaveLength(1);
       } else {
+        expect(written.toString('utf8').match(/<cozy:recipe>/g)).toHaveLength(1);
         const exif = (await sharp(readFileSync(filePath)).metadata()).exif!;
-        const start = exif.indexOf(Buffer.from('ASCII\0\0\0')) + 8;
+        const start = exif.indexOf(Buffer.from('UNICODE\0')) + 8;
         expect(start).toBeGreaterThan(7);
-        expect([...exif.subarray(start)].every((byte) => byte < 128)).toBe(true);
-        expect(JSON.parse(exif.subarray(start).toString('ascii')).prompt).toBe(replacement.prompt);
-        expect(written.toString('ascii').match(/ASCII\0\0\0/g)).toHaveLength(1);
+        const comment = Buffer.from(exif.subarray(start)).swap16().toString('utf16le');
+        expect(comment).toContain(replacement.prompt);
+        expect(written.toString('ascii').match(/UNICODE\0/g)).toHaveLength(1);
       }
     },
   );
@@ -79,7 +81,7 @@ describe('image generation metadata', () => {
     await embedMetadata(filePath, metadata);
     const decoded = await sharp(readFileSync(filePath)).metadata();
     expect(decoded).toMatchObject({ width: 7, height: 11, hasAlpha: true });
-    expect(decoded.xmpAsString).toContain(`<codex:model>${metadata.model}</codex:model>`);
+    expect(decoded.xmpAsString).toContain(`"model":"${metadata.model}"`);
     expect(await sharp(readFileSync(filePath)).raw().toBuffer()).toEqual(pixels);
   });
 
@@ -100,7 +102,9 @@ describe('image generation metadata', () => {
       const after = await sharp(readFileSync(filePath)).metadata();
       expect(after.exif).toEqual(before.exif);
       expect(after.xmpAsString).toContain(foreignDescription);
-      expect(after.xmpAsString?.match(/<codex:prompt>/g)).toHaveLength(1);
+      if (format !== 'png') {
+        expect(after.xmpAsString?.match(/<cozy:recipe>/g)).toHaveLength(1);
+      }
       expect(await extractMetadata(filePath)).toMatchObject(replacement);
       expect(await sharp(readFileSync(filePath)).raw().toBuffer()).toEqual(pixels);
     },

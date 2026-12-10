@@ -28,6 +28,8 @@ export interface ProviderEnvRuntime {
   /** Provider Secret sources, in priority order. */
   secretEnvNames: readonly string[];
   localRuntimeEnvNames: readonly string[];
+  /** The endpoint saved in Studio Settings, used when no `localRuntimeEnvNames` is set. */
+  savedLocalRuntimeUrl?: () => string | null;
   requiredConfigEnvNames?: readonly string[];
   /** Model the preflight reports as the default. */
   defaultModel?: (env: Record<string, string | undefined>) => string;
@@ -114,6 +116,11 @@ export interface ProviderAdapter {
   createExecutor?: () => ExternalProviderExecutor;
   /** Env-only readiness; providers with a sign-in or a CLI keep their own preflight. */
   envRuntime?: ProviderEnvRuntime;
+  /**
+   * An API key the user can save in Settings (slot `api_key` of the Provider Secret store). The
+   * listed environment variables win over the saved key.
+   */
+  apiKey?: { label: string; envNames: readonly string[] };
   intake?: ProviderIntakeHooks;
   retry?: ProviderRetryHooks;
   /** Provider facts the Library keeps with the images of this provider's jobs. */

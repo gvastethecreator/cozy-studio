@@ -1,7 +1,7 @@
 import { getBuiltInProviderManifest } from '../../../../../packages/shared/src/providers/registry';
 import type { ProviderAdapter } from '../adapter';
 import { compileFalImageApiInput } from '../externalProviderInputs';
-import { createFalImageExecutor, DEFAULT_FAL_IMAGE_MODEL } from './falExecutor';
+import { createFalImageExecutor, DEFAULT_FAL_IMAGE_MODEL, FAL_KEY_ENV_NAMES } from './falExecutor';
 
 export const falProviderAdapter: ProviderAdapter = {
   manifest: getBuiltInProviderManifest('fal'),
@@ -13,5 +13,6 @@ export const falProviderAdapter: ProviderAdapter = {
     serviceTier: null,
   }),
   createExecutor: () => createFalImageExecutor(),
-  envRuntime: { secretEnvNames: ['FAL_KEY', 'FAL_API_KEY'], localRuntimeEnvNames: [] },
+  envRuntime: { secretEnvNames: FAL_KEY_ENV_NAMES, localRuntimeEnvNames: [] },
+  apiKey: { label: 'fal API key', envNames: FAL_KEY_ENV_NAMES },
 };

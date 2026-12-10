@@ -86,7 +86,9 @@ describe('provider runtime config', () => {
           providerId: 'replicate',
           secretState: 'missing',
           canAttemptExecution: false,
-          diagnostics: ['Missing Provider Secret source: REPLICATE_API_TOKEN.'],
+          diagnostics: [
+            'Missing Provider Secret: add an API key in Studio Settings or set REPLICATE_API_TOKEN.',
+          ],
         }),
       ]),
     );

@@ -5,6 +5,7 @@ import type { ProviderAdapter } from '../adapter';
 import type { ProviderIntakeError } from '../adapter';
 import { compileGrokImagineInput } from './grokImagineInput';
 import { createGrokRuntimeExecutor } from './grokRuntimeExecutor';
+import { XAI_KEY_ENV_NAMES } from '../../auth/tokens';
 
 function grokIssueError(
   input: Parameters<typeof collectGrokImagineJobIssues>[0],
@@ -37,6 +38,7 @@ export const grokProviderAdapter: ProviderAdapter = {
     };
   },
   createExecutor: () => createGrokRuntimeExecutor(),
+  apiKey: { label: 'xAI API key', envNames: XAI_KEY_ENV_NAMES },
   intake: {
     checkPreparedExecution: ({ execution, sourceSpec, services }) =>
       grokIssueError({

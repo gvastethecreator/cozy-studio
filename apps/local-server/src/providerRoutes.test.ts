@@ -12,6 +12,7 @@ import {
 } from './providerRuntimeSnapshot';
 import type { GrokRuntimeDoctorReport } from './providers/grok/grokRuntimeDoctor';
 import type { AntigravityRuntimeDoctorReport } from './providers/antigravity/antigravityRuntimeDoctor';
+import { createProviderSecretStore, type ProviderSecretBackend } from './providers/secretStore';
 
 function createCodexRuntimeReport(
   overrides: Partial<CodexRuntimeDoctorReport> = {},
@@ -77,6 +78,62 @@ function createRoutes(sources: ProviderRuntimeSources) {
 }
 
 describe('providerRoutes', () => {
+  it('saves and removes a provider key without ever returning its value', async () => {
+    const memory = (source: 'os_store' | 'file'): ProviderSecretBackend => {
+      const entries = new Map<string, string>();
+      return {
+        source,
+        get: async (name) => entries.get(name) ?? null,
+        set: async (name, value) => void entries.set(name, value),
+        delete: async (name) => void entries.delete(name),
+      };
+    };
+    const routes = createProviderRoutes({
+      readProviderRuntimeSnapshot: async () => {
+        throw new Error('not used');
+      },
+      readChatgptUsageStatus: async () => UNKNOWN_CHATGPT_USAGE,
+      readChatgptCreditSpend: () => 'ask',
+      secretStore: createProviderSecretStore({ os: memory('os_store'), file: memory('file') }),
+      env: { OPENAI_API_KEY: 'sk-env-abcdefghijklmnop' },
+    });
+    const put = (body: string, type = 'application/json') =>
+      routes.request('/fal/secrets/api_key', {
+        method: 'PUT',
+        headers: { 'content-type': type },
+        body,
+      });
+
+    expect((await put('value=x', 'application/x-www-form-urlencoded')).status).toBe(415);
+    expect((await put(JSON.stringify({ value: 'has space' }))).status).toBe(400);
+    expect((await routes.request('/codex/secrets/api_key', { method: 'DELETE' })).status).toBe(404);
+    const saved = await put(JSON.stringify({ value: ' fal-secret-1234567890 ' }));
+    expect(saved.status).toBe(200);
+    const body = await saved.text();
+    expect(body).not.toContain('fal-secret-1234567890');
+    expect(body).not.toContain('sk-env-abcdefghijklmnop');
+    const { secrets } = JSON.parse(body) as { secrets: Array<Record<string, unknown>> };
+    expect(secrets.find((secret) => secret.providerId === 'fal')).toMatchObject({
+      configured: true,
+      source: 'os_store',
+      hint: 'fal-…7890',
+    });
+    expect(secrets.find((secret) => secret.providerId === 'openai')).toMatchObject({
+      source: 'env',
+      envName: 'OPENAI_API_KEY',
+    });
+
+    await routes.request('/fal/secrets/api_key', { method: 'DELETE' });
+    const after = (await (await routes.request('/secrets')).json()) as {
+      secrets: Array<Record<string, unknown>>;
+    };
+    expect(after.secrets.find((secret) => secret.providerId === 'fal')).toMatchObject({
+      configured: false,
+      source: null,
+      hint: null,
+    });
+  });
+
   it('serves one usage shape for the providers that report usage', async () => {
     const routes = createRoutes({
       readSettings: () => createDefaultEditableStudioSettings(),

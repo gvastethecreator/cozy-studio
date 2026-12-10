@@ -9,6 +9,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import type { GenerationTaskKind } from '../../../../../packages/shared/src';
 import type { TurnResult } from '../../codex/turn';
 import { resolveLibraryPath } from '../../library';
+import { PROVIDER_API_KEY_SLOT } from '../../../../../packages/shared/src/providerSecrets';
+import { missingProviderSecretMessage, resolveProviderSecret } from '../secretStore';
 import type {
   ExternalProviderExecutionContext,
   ExternalProviderExecutor,
@@ -52,16 +54,7 @@ function asFalPayload(value: unknown): HostedImageApiCompiledPayload {
   return value as unknown as HostedImageApiCompiledPayload;
 }
 
-function firstConfiguredEnv(
-  env: Record<string, string | undefined>,
-  names: readonly string[],
-): string | null {
-  for (const name of names) {
-    const value = env[name]?.trim();
-    if (value) return value;
-  }
-  return null;
-}
+export const FAL_KEY_ENV_NAMES = ['FAL_KEY', 'FAL_API_KEY'] as const;
 
 function trimTrailingSlash(value: string) {
   return value.replace(/\/+$/, '');
@@ -142,10 +135,13 @@ export function createFalImageExecutor({
 
         const startedAt = now();
         const payload = asFalPayload(compiledInput.payload);
-        const apiKey = firstConfiguredEnv(env, ['FAL_KEY', 'FAL_API_KEY']);
-        if (!apiKey) {
-          throw new Error('Missing Provider Secret source: FAL_KEY or FAL_API_KEY.');
-        }
+        const apiKey = resolveProviderSecret(
+          'fal',
+          PROVIDER_API_KEY_SLOT,
+          FAL_KEY_ENV_NAMES,
+          env,
+        )?.value;
+        if (!apiKey) throw new Error(missingProviderSecretMessage(FAL_KEY_ENV_NAMES));
         const model = payload.model?.trim() || env.FAL_MODEL?.trim() || DEFAULT_FAL_IMAGE_MODEL;
         const apiBase = trimTrailingSlash(env.FAL_API_BASE?.trim() || DEFAULT_FAL_API_BASE);
         const endpoint = `${apiBase}/${model.replace(/^\/+/, '')}`;

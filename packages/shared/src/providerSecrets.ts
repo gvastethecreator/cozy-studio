@@ -1,0 +1,45 @@
+/**
+ * Public status of the Provider Secrets Studio can save (ADR 0017). No field holds a secret
+ * value: `hint` is the masked form.
+ */
+
+/** Where a provider's secret comes from: an environment variable, the OS store or the file. */
+export type ProviderSecretSource = 'env' | 'os_store' | 'file';
+
+/** The one slot a built-in provider's API key uses. */
+export const PROVIDER_API_KEY_SLOT = 'api_key';
+
+export interface ProviderSecretStatus {
+  providerId: string;
+  slot: string;
+  /** Field label, such as "API key". */
+  label: string;
+  configured: boolean;
+  source: ProviderSecretSource | null;
+  /** The environment variable the key comes from when `source` is `env`. */
+  envName: string | null;
+  /** Environment variables that override a saved key, in priority order. */
+  envNames: readonly string[];
+  hint: string | null;
+}
+
+export interface ProviderSecretStatusResponse {
+  secrets: ProviderSecretStatus[];
+}
+
+/** Longest key Studio accepts. */
+export const MAX_PROVIDER_SECRET_LENGTH = 4096;
+
+/** Why a typed key cannot be saved, or null when it can. */
+export function validateProviderSecretInput(raw: string): string | null {
+  const value = raw.trim();
+  if (!value) return 'Enter a key.';
+  if (value.length > MAX_PROVIDER_SECRET_LENGTH) return 'This key is too long.';
+  const message = 'A key has no spaces or line breaks.';
+  if (/\s/.test(value)) return message;
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code < 0x20 || code === 0x7f) return message;
+  }
+  return null;
+}

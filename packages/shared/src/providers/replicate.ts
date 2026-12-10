@@ -13,8 +13,8 @@ export const replicateProviderManifest = defineProviderManifest({
   },
   readiness: {
     activeDetail: 'Replicate adapter is available.',
-    plannedDetail: 'Replicate adapter is available once REPLICATE_API_TOKEN is configured.',
-    missingDetail: 'Add a backend REPLICATE_API_TOKEN before enabling this adapter.',
+    plannedDetail: 'Replicate adapter is available once a Replicate API token is saved or set.',
+    missingDetail: 'Add a Replicate API token in Studio Settings, or set REPLICATE_API_TOKEN.',
   },
   tested: false,
   order: 7,

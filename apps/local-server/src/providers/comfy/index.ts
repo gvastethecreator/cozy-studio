@@ -2,6 +2,7 @@ import { getBuiltInProviderManifest } from '../../../../../packages/shared/src/p
 import type { ProviderAdapter } from '../adapter';
 import { compileComfyWorkflowInput } from '../externalProviderInputs';
 import { createComfyWorkflowExecutor, DEFAULT_COMFY_MODEL } from './comfyExecutor';
+import { readSavedComfyServerUrl } from './comfyConnection';
 
 /**
  * ComfyUI stays in Studio core (ADR 0017). This folder also owns install detection, the
@@ -16,6 +17,7 @@ export const comfyProviderAdapter: ProviderAdapter = {
   envRuntime: {
     secretEnvNames: [],
     localRuntimeEnvNames: ['COMFY_API_URL', 'COMFYUI_API_URL'],
+    savedLocalRuntimeUrl: readSavedComfyServerUrl,
     requiredConfigEnvNames: ['COMFY_WORKFLOW_TEMPLATE_PATH'],
   },
 };

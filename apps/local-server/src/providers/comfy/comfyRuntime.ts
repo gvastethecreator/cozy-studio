@@ -2,10 +2,18 @@ import { Effect } from 'effect';
 import { providerOperation, providerFetch, providerBody, providerTimeout } from '../providerEffect';
 import { createHash } from 'node:crypto';
 import { isRecord, type ExternalProviderFetch } from '../externalProviderResults';
+import { readSavedComfyServerUrl } from './comfyConnection';
 
-export function resolveComfyRuntime(env: Record<string, string | undefined>) {
-  const configured = env.COMFY_API_URL?.trim() || env.COMFYUI_API_URL?.trim();
-  if (!configured) throw new Error('Comfy executor missing COMFY_API_URL or COMFYUI_API_URL.');
+/** The Comfy server: `COMFY_API_URL` or `COMFYUI_API_URL`, else the URL saved in Settings. */
+export function resolveComfyRuntime(
+  env: Record<string, string | undefined>,
+  savedUrl: string | null = readSavedComfyServerUrl(),
+) {
+  const configured = env.COMFY_API_URL?.trim() || env.COMFYUI_API_URL?.trim() || savedUrl;
+  if (!configured)
+    throw new Error(
+      'Comfy executor has no server URL: set one in Studio Settings or set COMFY_API_URL or COMFYUI_API_URL.',
+    );
   let url: URL;
   try {
     url = new URL(configured);

@@ -17,6 +17,9 @@ import {
 } from '../../../packages/shared/src/antigravityUsage';
 import type { OnboardingHostActionResult } from '../../../packages/shared/src/onboardingContracts';
 import { applyOnboardingHostAction, OnboardingHostActionError } from './hostTerminal';
+import { validateProviderSecretInput } from '../../../packages/shared/src/providerSecrets';
+import { getProviderSecretStore, type ProviderSecretStore } from './providers/secretStore';
+import { findProviderApiKeySlot, listProviderSecretStatus } from './providers/providerSecretStatus';
 
 /** Provider status waits for each CLI's first probe, so it never reports a checking state. */
 const SETTLED_PROVIDERS = ['grok', 'antigravity'] as const;
@@ -30,6 +33,8 @@ export function createProviderRoutes({
   refreshAntigravityRuntime,
   launchAntigravityLogin = () =>
     applyOnboardingHostAction({ action: 'antigravity_login', consent: true }),
+  secretStore = getProviderSecretStore(),
+  env = process.env,
 }: {
   readProviderRuntimeSnapshot: ReadProviderRuntimeSnapshot;
   readChatgptUsageStatus: () => Promise<ChatgptUsageStatus>;
@@ -38,6 +43,8 @@ export function createProviderRoutes({
   readAntigravityUsageStatus?: (options?: { force?: boolean }) => Promise<AntigravityUsageStatus>;
   refreshAntigravityRuntime?: () => Promise<unknown>;
   launchAntigravityLogin?: () => OnboardingHostActionResult;
+  secretStore?: ProviderSecretStore;
+  env?: Record<string, string | undefined>;
 }) {
   const routes = new Hono();
 
@@ -78,6 +85,65 @@ export function createProviderRoutes({
         404,
       );
     return c.json(await read(c.req.query('force') === '1'));
+  });
+
+  // Provider Secrets: status with source and masked hint. Only the Settings UI writes them.
+  routes.get('/secrets', (c) => {
+    c.header('Cache-Control', 'no-store');
+    return c.json({ secrets: listProviderSecretStatus(env, secretStore) });
+  });
+
+  routes.put('/:id/secrets/:slot', async (c) => {
+    c.header('Cache-Control', 'no-store');
+    const providerId = c.req.param('id');
+    const slot = c.req.param('slot');
+    if (!findProviderApiKeySlot(providerId, slot))
+      return c.json({ error: 'This provider has no key to save.', code: 'unknown_secret' }, 404);
+    const contentType = c.req.header('content-type')?.toLowerCase() ?? '';
+    if (!contentType.includes('application/json'))
+      return c.json(
+        {
+          error: 'Key updates require Content-Type: application/json.',
+          code: 'unsupported_media_type',
+        },
+        415,
+      );
+    let body: unknown;
+    try {
+      body = await c.req.json();
+    } catch {
+      return c.json({ error: 'Invalid JSON request body.', code: 'invalid_json' }, 400);
+    }
+    const value = (body as { value?: unknown } | null)?.value;
+    const issue = typeof value === 'string' ? validateProviderSecretInput(value) : 'Enter a key.';
+    if (issue || typeof value !== 'string')
+      return c.json({ error: issue ?? 'Enter a key.', code: 'invalid_secret' }, 400);
+    try {
+      await secretStore.save(providerId, slot, value.trim());
+    } catch {
+      return c.json(
+        { error: 'Studio could not save the key.', code: 'secret_store_unavailable' },
+        503,
+      );
+    }
+    return c.json({ secrets: listProviderSecretStatus(env, secretStore) });
+  });
+
+  routes.delete('/:id/secrets/:slot', async (c) => {
+    c.header('Cache-Control', 'no-store');
+    const providerId = c.req.param('id');
+    const slot = c.req.param('slot');
+    if (!findProviderApiKeySlot(providerId, slot))
+      return c.json({ error: 'This provider has no key to remove.', code: 'unknown_secret' }, 404);
+    try {
+      await secretStore.remove(providerId, slot);
+    } catch {
+      return c.json(
+        { error: 'Studio could not remove the key.', code: 'secret_store_unavailable' },
+        503,
+      );
+    }
+    return c.json({ secrets: listProviderSecretStatus(env, secretStore) });
   });
 
   routes.post('/antigravity/refresh', async (c) => {

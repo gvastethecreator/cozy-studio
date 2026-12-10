@@ -8,6 +8,7 @@ import type {
   ChatgptUsageDetail,
   ProviderUsageStatus,
 } from '../../packages/shared/src/providerUsage';
+import type { ProviderSecretStatusResponse } from '../../packages/shared/src/providerSecrets';
 import { request } from './http';
 
 let capabilitiesInFlight: Promise<GenerationProviderCapabilitiesResponse> | null = null;
@@ -74,4 +75,23 @@ export function launchAntigravityLoginTerminal() {
     method: 'POST',
     body: JSON.stringify({ consent: true }),
   });
+}
+
+/** Saved-key status of each provider: source and masked hint, never the key. */
+export function getProviderSecretStatus() {
+  return request<ProviderSecretStatusResponse>('/api/providers/secrets', { cache: 'no-store' });
+}
+
+export function saveProviderSecret(providerId: string, slot: string, value: string) {
+  return request<ProviderSecretStatusResponse>(
+    `/api/providers/${encodeURIComponent(providerId)}/secrets/${encodeURIComponent(slot)}`,
+    { method: 'PUT', body: JSON.stringify({ value }) },
+  );
+}
+
+export function removeProviderSecret(providerId: string, slot: string) {
+  return request<ProviderSecretStatusResponse>(
+    `/api/providers/${encodeURIComponent(providerId)}/secrets/${encodeURIComponent(slot)}`,
+    { method: 'DELETE' },
+  );
 }

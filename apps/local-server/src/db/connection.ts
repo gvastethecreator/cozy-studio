@@ -28,6 +28,11 @@ export function getDb(db?: Database) {
   return defaultDb;
 }
 
+/** The default database when something already opened it, without opening it. */
+export function peekDefaultDb(): Database | null {
+  return defaultDb;
+}
+
 export function closeDb(db?: Database) {
   const target = db ?? defaultDb;
   if (!target) return;

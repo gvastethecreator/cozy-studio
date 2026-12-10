@@ -52,12 +52,12 @@ Rules:
 
 ## Key-based providers
 
-Some providers read a key from `.env.local` in the checkout, for example `OPENAI_API_KEY`, `FAL_KEY`, `REPLICATE_API_TOKEN`, `GOOGLE_API_KEY` or `XAI_API_KEY`. The Providers section of `docs/USER_GUIDE.md` lists each provider's variables.
+Some providers need an API key: fal, OpenAI, Replicate, Google and xAI. The user saves it in **Settings → Providers** (open **Set up** on the provider), or sets a variable such as `OPENAI_API_KEY`, `FAL_KEY`, `REPLICATE_API_TOKEN`, `GOOGLE_API_KEY` or `XAI_API_KEY` in `.env.local`. The Providers section of `docs/USER_GUIDE.md` lists each provider's variables. No tool reads or writes a key.
 
-1. Ask the user to add the key.
-   - The user edits `.env.local` (**Leave user-only actions to the user**).
-   - Studio reads `.env.local` only when it starts. Ask the user to restart Studio after the change.
-   - Done when the user says the key is in place and Studio restarted.
+1. Ask the user to add the key (**Leave user-only actions to the user**).
+   - A key saved in Settings works at once.
+   - Studio reads `.env.local` only when it starts. After an `.env.local` change, ask the user to restart Studio.
+   - Done when the user says the key is in place.
 
 2. Check the provider.
    - With a shell in the checkout, run `bun run providers:preflight -- --provider=<id>`. It reports readiness, such as `canAttempt=true`, and never prints values. Without a shell, call `studio_providers`.
@@ -67,20 +67,21 @@ Some providers read a key from `.env.local` in the checkout, for example `OPENAI
 
 Agents cannot do these. Tell the user where to do them.
 
-| Action                                                                | Where                                                                                     |
-| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Sign in or out (ChatGPT, xAI, Google)                                 | Settings > Providers > Accounts                                                           |
-| Default provider, model defaults, execution settings                  | Settings > Providers                                                                      |
-| Output directory                                                      | Settings > Generation & output > Output folder                                            |
-| Data folder, import sources, Library ZIP backup and export            | Settings > Library                                                                        |
-| Rename or recolor tags and collections                                | Settings > Library > Tags & collections                                                   |
-| Rename or delete a workspace                                          | Settings > Workspaces. The default workspace cannot be deleted.                           |
-| Agent access, Allowed import folders                                  | Settings > Maintenance > Local agents                                                     |
-| Storage cleanup, thumbnail repair, log cleanup, Rebuild Studio data   | Settings > Maintenance                                                                    |
-| Review duplicates and move selected copies to the Trash               | Settings > Maintenance > Duplicate images                                                 |
-| Move images to the Trash                                              | Select them in the Library, then **Move to Trash (N)**, or **Move to Trash** on one image |
-| Delete images permanently                                             | **Trash** in the navigation rail, select images, then **Delete permanently**              |
-| Private pack hub password                                             | Settings > Extensions > Style packs                                                       |
-| Provider keys, ports, Studio data folder, pack sources, worker limits | `.env.local`, then restart Studio                                                         |
+| Action                                                              | Where                                                                                     |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Sign in or out (ChatGPT, xAI, Google)                               | Settings > Providers > Accounts                                                           |
+| Default provider, model defaults, execution settings                | Settings > Providers                                                                      |
+| Output directory                                                    | Settings > Generation & output > Output folder                                            |
+| Data folder, import sources, Library ZIP backup and export          | Settings > Library                                                                        |
+| Rename or recolor tags and collections                              | Settings > Library > Tags & collections                                                   |
+| Rename or delete a workspace                                        | Settings > Workspaces. The default workspace cannot be deleted.                           |
+| Agent access, Allowed import folders                                | Settings > Maintenance > Local agents                                                     |
+| Storage cleanup, thumbnail repair, log cleanup, Rebuild Studio data | Settings > Maintenance                                                                    |
+| Review duplicates and move selected copies to the Trash             | Settings > Maintenance > Duplicate images                                                 |
+| Move images to the Trash                                            | Select them in the Library, then **Move to Trash (N)**, or **Move to Trash** on one image |
+| Delete images permanently                                           | **Trash** in the navigation rail, select images, then **Delete permanently**              |
+| Private pack hub password                                           | Settings > Extensions > Style packs                                                       |
+| Provider keys                                                       | Settings > Providers > **Set up**, or `.env.local` and a restart                          |
+| Ports, Studio data folder, pack sources, worker limits              | `.env.local`, then restart Studio                                                         |
 
 Removing a style pack and applying an app update are agent tools, but they need the user's agreement first: see [SKILL.md](../SKILL.md).

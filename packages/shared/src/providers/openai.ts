@@ -14,8 +14,8 @@ export const openaiProviderManifest = defineProviderManifest({
   },
   readiness: {
     activeDetail: 'OpenAI Images API adapter is available.',
-    plannedDetail: 'OpenAI Images API adapter is available once OPENAI_API_KEY is configured.',
-    missingDetail: 'Add a backend OPENAI_API_KEY before enabling this adapter.',
+    plannedDetail: 'OpenAI Images API adapter is available once an OpenAI API key is saved or set.',
+    missingDetail: 'Add an OpenAI API key in Studio Settings, or set OPENAI_API_KEY.',
   },
   tested: false,
   order: 6,

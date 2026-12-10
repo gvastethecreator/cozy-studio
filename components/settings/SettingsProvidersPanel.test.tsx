@@ -28,6 +28,7 @@ vi.mock('../../services/studio-api/auth', () => ({
 
 vi.mock('../../services/studio-api/providers', () => ({
   getAntigravityUsageStatus: vi.fn(),
+  getProviderSecretStatus: vi.fn(async () => ({ secrets: [] })),
   launchAntigravityLoginTerminal: vi.fn(),
   refreshAntigravityProviderRuntime: vi.fn(),
 }));

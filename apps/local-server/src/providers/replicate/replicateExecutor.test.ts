@@ -1,10 +1,10 @@
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 
-import { createGenerationTaskSpec } from '../../../../packages/shared/src';
-import { compileReplicateImageApiInput } from './externalProviderInputs';
+import { createGenerationTaskSpec } from '../../../../../packages/shared/src';
+import { compileReplicateImageApiInput } from '../externalProviderInputs';
 import { createReplicateImageExecutor } from './replicateExecutor';
-import { getExternalProviderRuntimePreflight } from './runtimeConfig';
+import { getExternalProviderRuntimePreflight } from '../runtimeConfig';
 
 const WEBP_BYTES = new Uint8Array([82, 73, 70, 70, 0, 0, 0, 0, 87, 69, 66, 80]);
 

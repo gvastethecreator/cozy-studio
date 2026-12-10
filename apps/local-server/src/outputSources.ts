@@ -24,8 +24,7 @@ import { reserveOutputPath } from './outputDestination';
 import { ensureThumbnailVariant as ensureThumbnailVariantDefault } from './libraryAssetVariants';
 import type { StudioSettingsStorage } from './studioSettingsStore';
 import { isAbsolutePlatformPath } from './platformHome';
-import { detectComfyInstalls } from './comfyInstallDetection';
-import { extractComfyPngMetadata } from './comfyPngMetadata';
+import { detectOutputSourceFolders, readImportedImageMetadata } from './outputSourceAdapters';
 
 export const EXTERNAL_OUTPUT_SOURCES_KEY = 'external_output_sources';
 
@@ -193,15 +192,13 @@ export function detectExternalOutputSourceCandidates({
   if (!settings.autoDetectOutputSources) return [];
 
   const homeDir = os.homedir();
-  // ComfyUI folders come from install detection (which also scans ~/ComfyUI and ~/comfy), so a
-  // folder that does not exist is never offered here as a "missing" guess.
-  const comfyDirs = detectComfyInstalls({ libraryDir, env, homeDir, pathExists })
-    .map((install) => install.outputDir)
-    .filter((dir): dir is string => Boolean(dir));
+  // Tool folders (ComfyUI today) come from their own detectors, so a folder that does not exist
+  // is never offered here as a "missing" guess.
+  const detectedDirs = detectOutputSourceFolders({ libraryDir, env, homeDir, pathExists });
   const candidatePaths = [
     settings.preferredOutputPath,
     ...splitEnvPaths(env.STUDIO_EXTERNAL_OUTPUT_SOURCES),
-    ...comfyDirs,
+    ...detectedDirs,
     path.join(homeDir, '.codex', 'generated_images'),
   ].filter((sourcePath): sourcePath is string => Boolean(sourcePath));
 
@@ -529,10 +526,7 @@ export async function importExternalOutputSourceFiles({
         thumbnailPath = null;
       }
 
-      const comfyMeta =
-        path.extname(destination).toLowerCase() === '.png'
-          ? extractComfyPngMetadata(destination)
-          : null;
+      const importedMeta = readImportedImageMetadata(destination);
 
       const tags = ['external-output-source', source.providerId ?? 'unknown-provider', source.id];
       const subfolder = normalizedRel.includes('/') ? normalizedRel.split('/')[0] : null;
@@ -547,17 +541,17 @@ export async function importExternalOutputSourceFiles({
       const image = registerCatalogImage({
         filePath: destination,
         thumbnailPath,
-        prompt: comfyMeta?.prompt ?? `Imported from ${source.label}: ${normalizedRel}`,
-        ...(comfyMeta?.negativePrompt ? { negativePrompt: comfyMeta.negativePrompt } : {}),
+        prompt: importedMeta?.prompt ?? `Imported from ${source.label}: ${normalizedRel}`,
+        ...(importedMeta?.negativePrompt ? { negativePrompt: importedMeta.negativePrompt } : {}),
         mimeType: mimeForPath(destination),
         fileSizeBytes: stat.size,
         workspaceId: input.workspaceId ?? null,
         origin: 'imported',
         tags,
         generationConfig: {
-          ...(comfyMeta?.model ? { executionModel: comfyMeta.model } : {}),
-          ...(comfyMeta?.seed !== null && comfyMeta?.seed !== undefined
-            ? { seed: comfyMeta.seed }
+          ...(importedMeta?.model ? { executionModel: importedMeta.model } : {}),
+          ...(importedMeta?.seed !== null && importedMeta?.seed !== undefined
+            ? { seed: importedMeta.seed }
             : {}),
           importedFromExternalOutputSource: {
             sourceId: source.id,

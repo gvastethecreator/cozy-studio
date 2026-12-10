@@ -15,7 +15,11 @@ import {
   type CozyRecipeV1,
   type ImageRecipeMetadata,
 } from '../../../packages/shared/src/cozyRecipe';
-import { COMFY_INFLATE_LIMIT, COMFY_PROMPT_KEY, parseComfyPromptGraph } from './comfyPngMetadata';
+import {
+  COMFY_INFLATE_LIMIT,
+  COMFY_PROMPT_KEY,
+  parseComfyPromptGraph,
+} from './providers/comfy/comfyPngMetadata';
 import { STUDIO_VERSION } from './studioVersion';
 
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);

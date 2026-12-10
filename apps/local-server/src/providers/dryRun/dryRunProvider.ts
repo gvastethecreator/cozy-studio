@@ -3,8 +3,8 @@ import {
   createGenerationTaskSpec,
   createProviderSessionContract,
   type CompiledProviderInput,
-} from '../../../../packages/shared/src/generationContracts';
-import type { GenerationProviderJob } from './types';
+} from '../../../../../packages/shared/src/generationContracts';
+import type { GenerationProviderJob } from '../types';
 
 export type DryRunCompiledInput = CompiledProviderInput<{
   assetKind: 'svg_placeholder';

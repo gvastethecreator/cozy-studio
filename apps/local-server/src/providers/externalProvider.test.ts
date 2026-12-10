@@ -6,6 +6,8 @@ import { createGenerationTaskSpec } from '../../../../packages/shared/src';
 import type { TurnResult } from '../codex/turn';
 import { createExternalGenerationProvider } from './externalProvider';
 import { getExternalProviderRuntimePreflight } from './runtimeConfig';
+import { BUILT_IN_PROVIDER_MANIFESTS } from '../../../../packages/shared/src/providers/registry';
+import { PROVIDER_ADAPTERS } from './registry';
 
 function turnResult(overrides: Partial<TurnResult> = {}): TurnResult {
   return {
@@ -19,6 +21,12 @@ function turnResult(overrides: Partial<TurnResult> = {}): TurnResult {
 }
 
 describe('externalProvider', () => {
+  it('registers one adapter per shared provider manifest', () => {
+    expect(
+      Object.entries(PROVIDER_ADAPTERS).map(([id, adapter]) => [id, adapter.manifest]),
+    ).toEqual(BUILT_IN_PROVIDER_MANIFESTS.map((manifest) => [manifest.id, manifest]));
+  });
+
   it('fails with preflight diagnostics before execution and does not expose secrets', async () => {
     const provider = createExternalGenerationProvider({
       readPreflight: (providerId) => getExternalProviderRuntimePreflight(providerId, {}),

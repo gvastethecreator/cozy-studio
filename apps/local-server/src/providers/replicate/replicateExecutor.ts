@@ -4,23 +4,24 @@ import {
   providerBody,
   type ProviderEffect,
   type ProviderSleep,
-} from './providerEffect';
+} from '../providerEffect';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import type { TurnResult } from '../codex/turn';
-import { resolveLibraryPath } from '../library';
+import type { TurnResult } from '../../codex/turn';
+import { resolveLibraryPath } from '../../library';
 import type {
   ExternalProviderExecutionContext,
   ExternalProviderExecutor,
-} from './externalProvider';
-import type { HostedImageApiCompiledPayload } from './externalProviderInputs';
+} from '../externalProvider';
+import type { HostedImageApiCompiledPayload } from '../externalProviderInputs';
 import {
   fetchExternalProviderWithRetry,
   isRecord,
   responseSnippet,
   storeHostedImageResult,
   type ExternalProviderFetch,
-} from './externalProviderResults';
-import { DEFAULT_REPLICATE_IMAGE_MODEL } from './providerExecutionDefaults';
+} from '../externalProviderResults';
+/** Model used when neither the job nor `REPLICATE_MODEL` names one. */
+export const DEFAULT_REPLICATE_IMAGE_MODEL = 'black-forest-labs/flux-schnell';
 
 export interface ReplicateImageExecutorDependencies {
   env?: Record<string, string | undefined>;

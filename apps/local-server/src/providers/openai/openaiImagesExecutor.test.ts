@@ -1,10 +1,10 @@
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 
-import { createGenerationTaskSpec } from '../../../../packages/shared/src';
-import { compileOpenaiImageApiInput } from './externalProviderInputs';
+import { createGenerationTaskSpec } from '../../../../../packages/shared/src';
+import { compileOpenaiImageApiInput } from '../externalProviderInputs';
 import { createOpenaiImagesExecutor } from './openaiImagesExecutor';
-import { getExternalProviderRuntimePreflight } from './runtimeConfig';
+import { getExternalProviderRuntimePreflight } from '../runtimeConfig';
 
 const PNG_BYTES = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0]);
 

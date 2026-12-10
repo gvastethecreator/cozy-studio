@@ -2,14 +2,6 @@ import { Effect } from 'effect';
 import { providerOperation, type ProviderEffect } from './providerEffect';
 import type { CompiledProviderInput, GenerationProviderId } from '../../../../packages/shared/src';
 import type { TurnResult } from '../codex/turn';
-import { createChatgptResponsesImageExecutor } from './chatgptResponsesImageExecutor';
-import { createComfyWorkflowExecutor } from './comfyExecutor';
-import { createAntigravityImageExecutor } from './antigravityImageExecutor';
-import { createFalImageExecutor } from './falExecutor';
-import { createGoogleImageExecutor } from './googleExecutor';
-import { createGrokRuntimeExecutor } from './grokRuntimeExecutor';
-import { createOpenaiImagesExecutor } from './openaiImagesExecutor';
-import { createReplicateImageExecutor } from './replicateExecutor';
 import {
   getExternalProviderRuntimePreflight,
   isExternalExecutableProviderId,
@@ -17,10 +9,8 @@ import {
   type ProviderRuntimePreflight,
 } from './runtimeConfig';
 import { compileProviderInputForJob } from './providerInputCompiler';
+import { getProviderAdapter } from './registry';
 import type { GenerationProvider, GenerationProviderJob } from './types';
-import { readFreshChatgptUsageStatus, readStudioChatgptSession } from '../codex/chatgptAccountHttp';
-import { createChatgptCreditMeter } from '../chatgptCreditMeter';
-import { recordChatgptCreditCharge, updateChatgptCreditCharge } from '../db/chatgptCredits';
 import { SubscriptionHttpError } from './subscriptionHttpError';
 
 export interface ExternalProviderExecutionContext {
@@ -40,37 +30,8 @@ export interface CreateExternalGenerationProviderDependencies {
   createExecutor?: (providerId: ExternalExecutableProviderId) => ExternalProviderExecutor | null;
 }
 
-/** One meter for the process: it splits balance drops across every ChatGPT job that runs. */
-const chatgptCreditMeter = createChatgptCreditMeter({
-  readUsage: async () => (await readStudioChatgptSession())?.usageStatus ?? null,
-  record: (charge) => recordChatgptCreditCharge(charge),
-  update: (id, credits, attribution) => updateChatgptCreditCharge(id, credits, attribution),
-});
-
 function createDefaultExecutor(providerId: ExternalExecutableProviderId) {
-  switch (providerId) {
-    case 'chatgpt': {
-      const execute = createChatgptResponsesImageExecutor({
-        readUsageStatus: readFreshChatgptUsageStatus,
-        creditMeter: chatgptCreditMeter,
-      });
-      return ({ job }: ExternalProviderExecutionContext) => execute(job);
-    }
-    case 'google':
-      return createGoogleImageExecutor();
-    case 'antigravity':
-      return createAntigravityImageExecutor();
-    case 'grok':
-      return createGrokRuntimeExecutor();
-    case 'fal':
-      return createFalImageExecutor();
-    case 'openai':
-      return createOpenaiImagesExecutor();
-    case 'replicate':
-      return createReplicateImageExecutor();
-    case 'comfy':
-      return createComfyWorkflowExecutor();
-  }
+  return getProviderAdapter(providerId)?.createExecutor?.() ?? null;
 }
 
 function formatPreflightDiagnostics(preflight: ProviderRuntimePreflight) {

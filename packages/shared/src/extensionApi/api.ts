@@ -230,6 +230,11 @@ export interface CodeExtensionListItem {
   publisher: string;
   version: string;
   origin: 'installed' | 'dev';
+  /**
+   * Installed from an official source with a verified archive and unchanged files. An official
+   * extension enables with an inline switch; any other one shows the trust dialog.
+   */
+  official: boolean;
   /** Folder name of the source, never a full path. */
   sourceLabel: string;
   state: CodeExtensionState;

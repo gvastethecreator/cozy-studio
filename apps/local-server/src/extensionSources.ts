@@ -10,6 +10,16 @@ export interface RemoteExtensionSource {
 }
 
 const DEFAULT_REMOTE_SOURCES = ['gvastethecreator/cozy-styles'];
+
+/**
+ * Official code extensions (ADR 0016 → Trust and signing): releases from these sources under this
+ * publisher enable with an inline switch. A constant, not a setting, so no route, environment
+ * variable or agent can make another source official. Release signing replaces it later.
+ */
+export const OFFICIAL_CODE_EXTENSIONS = {
+  sources: ['gvastethecreator/cozy-extensions'],
+  publisher: 'cozy',
+} as const;
 const REPO_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
 /**

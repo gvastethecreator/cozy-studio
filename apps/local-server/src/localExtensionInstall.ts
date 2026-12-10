@@ -245,7 +245,11 @@ async function validateContents(archive: Buffer, entry: { id: string; version: s
 /** Code extension installs (ADR 0016): the host's compatibility check and its re-pin after install. */
 export interface CodeExtensionInstallHooks {
   isCompatible: (manifest: CodeExtensionManifest) => string | null;
-  afterInstall: (id: string) => Promise<void>;
+  /** `source` is the remote source id, or `local` for a file the user picked (never official). */
+  afterInstall: (
+    id: string,
+    provenance: { source: string; archiveSha256: string },
+  ) => Promise<void>;
 }
 
 export function createLocalExtensionInstallHandler(
@@ -282,7 +286,7 @@ export function createLocalExtensionInstallHandler(
           isCompatible: code.isCompatible,
         });
         await store.list({ refresh: true });
-        await code.afterInstall(entry.id);
+        await code.afterInstall(entry.id, { source: 'local', archiveSha256: entry.sha256 });
         return c.json({ extension: manifest, installedLayers: [] });
       }
       const checked = await validateContents(archive, entry);

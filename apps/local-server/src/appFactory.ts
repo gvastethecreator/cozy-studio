@@ -153,6 +153,7 @@ import { createExtensionTrustStore, type ExtensionTrustStore } from './extension
 import { createStyleAuthoringRoutes } from './styleAuthoringRoutes';
 import {
   createGitHubExtensionSourceClient,
+  OFFICIAL_CODE_EXTENSIONS,
   resolveRemoteExtensionSources,
   type ExtensionSourceClient,
 } from './extensionSources';
@@ -315,6 +316,7 @@ export async function createStudioApp(
     dataDir: resolve(extensionDataRoot, 'ExtensionData'),
     settingsDir: resolve(extensionDataRoot, 'ExtensionSettings'),
     trust: options.dependencies?.extensionTrustStore ?? createExtensionTrustStore(),
+    official: OFFICIAL_CODE_EXTENSIONS,
     catalog: createExtensionCatalogBackend({
       getCatalogImage: (id) => catalogStore.getCatalogImage(id),
     }),
@@ -613,7 +615,7 @@ export async function createStudioApp(
       defaultPackId: process.env.STUDIO_DEFAULT_STYLE_PACK?.trim() || undefined,
       code: {
         isCompatible: (manifest) => extensionHost.compatibility(manifest),
-        afterInstall: (id) => extensionHost.repinAfterInstall(id),
+        afterInstall: (id, provenance) => extensionHost.repinAfterInstall(id, provenance),
       },
     }),
   );

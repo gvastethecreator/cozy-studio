@@ -32,6 +32,7 @@ function makeHost(name: string, maxRestarts = 3) {
     dataDir: path.join(root, name, 'data'),
     settingsDir: path.join(root, name, 'settings'),
     trust: createExtensionTrustStore(path.join(root, name, 'trust.json')),
+    official: { sources: ['example/official'], publisher: 'example' },
     catalog,
     studioVersion: '0.3.0',
     publishEvent: () => undefined,
@@ -122,6 +123,12 @@ describe('extension host', () => {
 
   test('an installed extension is pinned to its files', async () => {
     const host = makeHost('installed');
+    // Only a copy from an official source counts as official; a picked file never does.
+    const sha = 'a'.repeat(64);
+    await host.repinAfterInstall(ID, { source: 'local', archiveSha256: sha });
+    expect((await host.list()).extensions[0]?.official).toBe(false);
+    await host.repinAfterInstall(ID, { source: 'example/official', archiveSha256: sha });
+    expect((await host.list()).extensions[0]?.official).toBe(true);
     await host.enable(ID, APPROVAL);
     expect((await host.list()).extensions[0]).toMatchObject({
       state: 'enabled',
@@ -135,6 +142,7 @@ describe('extension host', () => {
     expect((await host.list()).extensions[0]).toMatchObject({
       state: 'needs_approval',
       reason: 'its files changed since you enabled it',
+      official: false,
     });
     expect(await errorCode(call(host, 'hello'))).toBe('extension_disabled');
   }, 30_000);

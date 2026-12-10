@@ -194,6 +194,16 @@ Each pack downloads with small thumbnails. Tick **Full-quality cards** to also d
 
 When a starter or compilation pack copies styles from full packs (`copiedFrom`), installing the full pack hides the matching duplicate copies so a style never shows twice. Editorial collections, category display names, pack icons and themes come declaratively from your installed packs, and collections list only what your installed packs contribute.
 
+## Code extensions
+
+A code extension adds a view in the rail and tools for agents. It runs its own code in a separate process on this computer, so Settings → Extensions → **Code extensions** installs every one turned off.
+
+- An official extension, released by the Cozy Extensions project and verified at install, turns on with its switch. The row says what it can do. If an update asks for a new permission, Studio asks you again before it runs.
+- Any other extension opens a dialog first. The dialog shows the publisher, the source, the agent tools and each permission. Turn on only extensions you trust: extensions are not sandboxed.
+- **Turn off** stops the process and removes the rail item. **Remove** deletes the extension files and keeps its data. **Erase data** backs up the data folder first, then removes it.
+
+To use extensions built on this machine, add their build folder (for example `cozy-extensions/dist`) to `STUDIO_EXTENSION_SOURCES`. Such a dev folder never counts as official and always uses the dialog the first time. After you turn an extension on once, rebuild it and select **Reload**: Studio runs the new build without asking again.
+
 ## Providers
 
 Use the provider control in the Create footer to choose the provider for the next image job. It shows readiness, and Studio Settings saves the choice. A connected session confirms authentication, not available quota.

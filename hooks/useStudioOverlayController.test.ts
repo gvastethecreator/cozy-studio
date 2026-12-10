@@ -6,7 +6,6 @@ import {
   buildStudioShellOverlayController,
 } from './useStudioOverlayController';
 import type { StudioOnboardingController } from './useStudioOnboarding';
-import { toShellActivityJob } from '../lib/shellActivityJob';
 
 describe('buildStudioOverlayController', () => {
   it('centralizes overlay counts and transition wrappers', () => {
@@ -65,30 +64,7 @@ describe('buildStudioOverlayController', () => {
         },
         isEditingImage: true,
       },
-      chatPanel: {
-        isOpen: true,
-        close: () => calls.push('closeChat'),
-      },
       activity: {
-        mergedLogs: [{ id: 'log-1', message: 'hello', timestamp: 1 }],
-        studioJobs: [
-          toShellActivityJob({
-            id: 'job-1',
-            workspaceId: 'default',
-            kind: 'dry_run',
-            providerId: null,
-            sourceSpec: null,
-            status: 'queued',
-            execution: null,
-            originalPrompt: 'hello',
-            expandedPrompt: null,
-            finalPromptUsed: 'hello',
-            error: null,
-            createdAt: '2026-05-07T00:00:00.000Z',
-            updatedAt: '2026-05-07T00:00:00.000Z',
-            completedAt: null,
-          }),
-        ],
         selectedJobDetail: null,
         isLoadingSelectedJob: false,
         onInspectJob: (jobId) => calls.push(`inspect:${jobId}`),
@@ -217,7 +193,6 @@ describe('buildStudioOverlayController', () => {
     expect(controller.systemOverlays.visualGroupsCount).toBe(3);
 
     controller.systemOverlays.openStudioView('recipes');
-    controller.systemOverlays.closeChatPanel();
     controller.systemOverlays.settingsModule.close();
     controller.systemOverlays.handleExportLegacyWorkspaceSnapshot();
     void controller.systemOverlays.settingsModule.settingsDomain.refresh();
@@ -227,7 +202,6 @@ describe('buildStudioOverlayController', () => {
     expect(calls).toEqual([
       'transition',
       'openView:recipes',
-      'closeChat',
       'closeSettings',
       'exportLegacyWorkspaceSnapshot',
       'refreshSettings',
@@ -279,17 +253,7 @@ describe('buildStudioOverlayController', () => {
         handleExecuteEdit: async () => null,
         isEditingImage: false,
       },
-      chrome: {
-        chatPanel: {
-          isOpen: false,
-          close: () => {
-            calls.push('closeChat');
-          },
-        },
-      },
       runtime: {
-        mergedLogs: [],
-        studioJobs: [],
         onboarding: {
           controller: { isOpen: false } as StudioOnboardingController,
           openStudioView: () => {},

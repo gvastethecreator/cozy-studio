@@ -36,14 +36,7 @@ interface StudioOverlayEditorContext {
   defaultGoogleImageModel?: StudioImageOverlaysProps['defaultGoogleImageModel'];
 }
 
-interface StudioOverlayChatPanelContext {
-  isOpen: StudioSystemOverlayFlags['isChatPanelOpen'];
-  close: StudioSystemOverlaysProps['closeChatPanel'];
-}
-
 interface StudioOverlayActivityContext {
-  mergedLogs: StudioSystemOverlaysProps['mergedLogs'];
-  studioJobs: StudioSystemOverlaysProps['studioJobs'];
   selectedJobDetail: StudioSystemOverlaysProps['selectedJobDetail'];
   isLoadingSelectedJob: StudioSystemOverlayFlags['isLoadingSelectedJob'];
   onInspectJob: StudioSystemOverlaysProps['onInspectJob'];
@@ -80,13 +73,7 @@ interface StudioOverlayWorkspaceActions {
   ) => void;
 }
 
-interface StudioShellOverlayChromeContext {
-  chatPanel: StudioOverlayChatPanelContext;
-}
-
 interface StudioShellOverlayRuntimeContext {
-  mergedLogs: StudioSystemOverlaysProps['mergedLogs'];
-  studioJobs: StudioSystemOverlaysProps['studioJobs'];
   onboarding: StudioOverlayOnboardingContext;
 }
 
@@ -103,7 +90,6 @@ type StartTransition = (callback: () => void) => void;
 export interface BuildStudioOverlayControllerArgs {
   image: StudioOverlayImageContext;
   editor: StudioOverlayEditorContext;
-  chatPanel: StudioOverlayChatPanelContext;
   activity: StudioOverlayActivityContext;
   vault: StudioOverlayVaultContext;
   onboarding: StudioOverlayOnboardingContext;
@@ -118,7 +104,6 @@ export interface BuildStudioOverlayControllerArgs {
 export interface BuildStudioShellOverlayControllerArgs {
   image: StudioOverlayImageContext;
   editor: StudioOverlayEditorContext;
-  chrome: StudioShellOverlayChromeContext;
   runtime: StudioShellOverlayRuntimeContext;
   activity: StudioShellOverlayActivityContext;
   vault: StudioOverlayVaultContext;
@@ -137,7 +122,6 @@ export interface BuildStudioShellOverlayControllerArgs {
 export function buildStudioOverlayController({
   image,
   editor,
-  chatPanel,
   activity,
   vault,
   onboarding,
@@ -176,7 +160,6 @@ export function buildStudioOverlayController({
     },
     systemOverlays: {
       flags: {
-        isChatPanelOpen: chatPanel.isOpen,
         isLoadingSelectedJob: activity.isLoadingSelectedJob,
         isOnboardingOpen: onboarding.controller.isOpen,
         isSettingsModalOpen,
@@ -186,18 +169,13 @@ export function buildStudioOverlayController({
         isRegisteringOutputSource: settingsModule.outputSourcesDomain.isRegisteringOutputSource,
         isResettingStudio: settingsModule.isResettingStudio,
       },
-      closeChatPanel: chatPanel.close,
-      mergedLogs: activity.mergedLogs,
       visualGroupsCount: workspace.catalogVisualGroupCount,
       workspaces: workspace.workspaces,
-      studioJobs: activity.studioJobs,
       imagesCount: image.imagesWithConfig.length,
       selectedJobDetail: activity.selectedJobDetail,
       onInspectJob: activity.onInspectJob,
       onClearSelectedJob: activity.onClearSelectedJob,
       onRetryJob: activity.onRetryJob,
-      handleGenerate: image.handleGenerate,
-      isGenerating: image.activeGenerationConfig !== null,
       activeProviderId: settingsModule.settingsDomain.settings?.defaultProviderId ?? 'chatgpt',
       handleExportLegacyWorkspaceSnapshot: vault.handleExportLegacyWorkspaceSnapshot,
       onboarding: onboarding.controller,
@@ -220,7 +198,6 @@ export function buildStudioOverlayController({
 export function buildStudioShellOverlayController({
   image,
   editor,
-  chrome,
   runtime,
   activity,
   vault,
@@ -234,10 +211,7 @@ export function buildStudioShellOverlayController({
   return buildStudioOverlayController({
     image,
     editor,
-    chatPanel: chrome.chatPanel,
     activity: {
-      mergedLogs: runtime.mergedLogs,
-      studioJobs: runtime.studioJobs,
       selectedJobDetail: activity.selectedJobDetail,
       isLoadingSelectedJob: activity.isLoadingSelectedJob,
       onInspectJob: activity.onInspectJob,

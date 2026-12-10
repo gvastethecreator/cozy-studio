@@ -25,7 +25,6 @@ function createController(): StudioOverlayController {
     },
     systemOverlays: {
       flags: {
-        isChatPanelOpen: false,
         isLoadingSelectedJob: false,
         isOnboardingOpen: false,
         isSettingsModalOpen: false,
@@ -35,17 +34,12 @@ function createController(): StudioOverlayController {
         isRegisteringOutputSource: false,
         isResettingStudio: false,
       },
-      closeChatPanel: () => {},
-      mergedLogs: [],
       visualGroupsCount: 0,
       workspaces: [],
-      studioJobs: [],
       imagesCount: 0,
       selectedJobDetail: null,
       onInspectJob: () => {},
       onClearSelectedJob: () => {},
-      handleGenerate: () => {},
-      isGenerating: false,
       activeProviderId: 'codex',
       handleExportLegacyWorkspaceSnapshot: () => {},
       onboarding: null as never,
@@ -74,7 +68,7 @@ describe('hasMountedStudioOverlay', () => {
     expect(hasMountedStudioOverlay(createController())).toBe(false);
   });
 
-  it.each(['isChatPanelOpen', 'isOnboardingOpen', 'isSettingsModalOpen'] as const)(
+  it.each(['isOnboardingOpen', 'isSettingsModalOpen'] as const)(
     'mounts the overlay chunk for %s',
     (flag) => {
       const controller = createController();

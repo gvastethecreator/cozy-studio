@@ -2490,12 +2490,12 @@
   min-height: 0;
   padding: var(--space-2);
 }
-.recipe-run-stage > main {
+.recipe-run-stage > [data-recipe-stage] {
   flex: 1;
   min-width: 0;
   min-height: 0;
 }
-.recipe-run-stage > main > div:first-child {
+.recipe-run-stage > [data-recipe-stage] > div:first-child {
   flex-wrap: wrap;
 }
 .recipe-editor {

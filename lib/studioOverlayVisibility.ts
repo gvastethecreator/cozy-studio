@@ -7,7 +7,6 @@ export function hasMountedStudioOverlay(controller: StudioOverlayController) {
   return Boolean(
     imageOverlays.modalImage ||
     imageOverlays.isEditorOpen ||
-    flags.isChatPanelOpen ||
     flags.isOnboardingOpen ||
     flags.isSettingsModalOpen ||
     workspaceOverlays.isTrashModalOpen ||

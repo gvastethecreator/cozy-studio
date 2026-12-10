@@ -24,7 +24,7 @@ import { materializeCatalogEntryImageWithConfig } from '../lib/studioCatalogImag
 import { ControlTooltips } from './StudioTooltip';
 import { getRecipeShellTitle } from '../lib/recipeShellMetadata';
 import { resolveRecipeAlias } from '../lib/recipeAliases';
-import { isExtensionView } from '../lib/codeExtensionState';
+import { extensionViewId, isExtensionView, useCodeExtensions } from '../lib/codeExtensionState';
 import { StudioStatusBar } from './shell/StudioStatusBar';
 import {
   applyWorkbenchAmbientToDocument,
@@ -32,7 +32,7 @@ import {
 } from '../lib/workbenchAmbient';
 import { useTheme } from '../hooks/useTheme';
 import { cn } from '../lib/utils';
-import { useT } from '../lib/i18n';
+import { getLanguage, useT } from '../lib/i18n';
 
 let loadedAppOverlays: typeof import('./AppOverlays') | null = null;
 const loadAppOverlays = () =>
@@ -78,6 +78,30 @@ function SkipToContent() {
       {t('nav.skipToContent')}
     </button>
   );
+}
+
+/** The current view's name: the main landmark's label and the start of the tab title. */
+function useStudioViewName(routeView: string, isTrashOpen = false) {
+  const { t } = useT();
+  const extensions = useCodeExtensions();
+  if (isTrashOpen) return t('nav.trash');
+  if (isExtensionView(routeView)) {
+    const extension = extensions.find((item) => extensionViewId(item.id) === routeView);
+    return extension ? (extension.rail?.labels[getLanguage()] ?? extension.title) : '';
+  }
+  switch (routeView) {
+    case 'studio':
+      return t('nav.library');
+    case 'recipes':
+    case 'recipe':
+      return t('nav.create');
+    case 'styles':
+      return t('nav.styles');
+    case 'jobs':
+      return t('nav.jobs');
+    default:
+      return '';
+  }
 }
 
 const StudioGenerationDockFallback: React.FC = () => (
@@ -464,11 +488,16 @@ function AppWorkbench({ model }: { model: AppWorkbenchModel }) {
   } = model;
   const routeView = shell.viewport.routeView;
   const extensionViewId = isExtensionView(routeView) ? routeView.slice(4) : null;
+  const viewName = useStudioViewName(routeView, shell.headerToolbar.props.isTrashOpen);
+  useEffect(() => {
+    document.title = viewName ? `${viewName} · Cozy Studio` : 'Cozy Studio';
+  }, [viewName]);
 
   return (
-    <div
+    <main
       id={STUDIO_CONTENT_ID}
       tabIndex={-1}
+      aria-label={viewName || undefined}
       data-workbench={isCreate ? 'create' : routeView === 'studio' ? 'library' : routeView}
       data-workbench-tab={isWorkspace ? workspaceTab : undefined}
       data-jobs-open={shell.headerToolbar.props.isQueueOpen ? 'true' : undefined}
@@ -527,7 +556,7 @@ function AppWorkbench({ model }: { model: AppWorkbenchModel }) {
         suppressed={routeView === 'jobs'}
       />
       <div ref={setOverlayTarget} className="studio-recipe-overlay" />
-    </div>
+    </main>
   );
 }
 
@@ -541,7 +570,6 @@ function AppOverlayBoundary({ model }: { model: AppWorkbenchModel }) {
           shell.overlays;
         imageOverlays.closeModal();
         imageOverlays.closeEditor();
-        systemOverlays.closeChatPanel();
         systemOverlays.onboarding.close();
         systemOverlays.settingsModule.close();
         workspaceOverlays.closeTrash();

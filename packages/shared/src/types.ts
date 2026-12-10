@@ -8,7 +8,6 @@ import type { SubscriptionAuthUpdatedEventPayload } from './subscriptionAuth';
 import type { CodexExecutionPolicy } from './codexExecutionContract';
 import type { ChatgptUsageStatus } from './chatgptUsage';
 import type { CatalogOrigin } from './catalogOrigin';
-import type { OrganizerProgressEventPayload } from './organizer';
 
 export type JobStatus =
   | 'queued'
@@ -619,7 +618,6 @@ export interface WorkflowRunUpdatedEventPayload {
   recipeId: string;
   runId: string;
 }
-
 
 export type StudioEvent =
   | {

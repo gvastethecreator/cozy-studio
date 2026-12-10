@@ -3,7 +3,11 @@ import { IconAlertTriangleFilled, IconPuzzleFilled } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { CozyLoader } from '../CozyMascot';
 import { useT } from '../../lib/i18n';
-import { refreshCodeExtensions, useCodeExtensions } from '../../lib/codeExtensionState';
+import {
+  refreshCodeExtensions,
+  useCodeExtensions,
+  useExtensionHandoff,
+} from '../../lib/codeExtensionState';
 import { openStudioSettings } from '../../lib/studioSettingsDomains';
 import type {
   ExtensionComponent,
@@ -74,6 +78,7 @@ class ExtensionErrorBoundary extends Component<
 export function ExtensionView({ extensionId, active }: { extensionId: string; active: boolean }) {
   const { t } = useT();
   const extensions = useCodeExtensions();
+  const handoff = useExtensionHandoff(extensionId);
   const extension = extensions.find((item) => item.id === extensionId);
   const enabled = extension?.state === 'enabled' && extension.ui !== null;
   const [attempt, setAttempt] = useState(0);
@@ -183,7 +188,10 @@ export function ExtensionView({ extensionId, active }: { extensionId: string; ac
           </ExtensionCard>
         )}
       >
-        {React.createElement(Main as React.FC<ExtensionViewProps>, { active })}
+        {React.createElement(Main as React.FC<ExtensionViewProps>, {
+          active,
+          ...(handoff ? { handoff } : {}),
+        })}
       </ExtensionErrorBoundary>
     </div>
   );

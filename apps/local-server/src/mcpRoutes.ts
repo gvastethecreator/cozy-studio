@@ -572,13 +572,13 @@ export function createMcpRoutes({
         recordMcpCall({
           tool: name,
           result: 'error',
-          error: known?.code ?? 'tool_failed',
+          error: known?.reason ?? known?.code ?? 'tool_failed',
           client: clientHeader,
         });
         return c.json(
           {
             error: error instanceof Error ? error.message : String(error),
-            code: known?.code ?? 'tool_failed',
+            code: known?.reason ?? known?.code ?? 'tool_failed',
           },
           known?.status ?? 500,
         );
@@ -1477,9 +1477,6 @@ export function createMcpRoutes({
         });
         return response.ok ? c.json({ removed: args.extensionId }) : response;
       }
-      case 'organizer_propose_plan':
-      case 'organizer_get_plan':
-      case 'organizer_apply_plan':
       case 'studio_updates':
         return args.check ? post('/api/updates/check') : get('/api/updates');
       case 'studio_apply_update':

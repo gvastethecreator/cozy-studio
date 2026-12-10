@@ -46,11 +46,12 @@ export function toExtensionCatalogImage(image: CatalogImage): ExtensionCatalogIm
     width: image.width,
     height: image.height,
     createdAt: image.createdAt,
+    thumbnailUrl: image.thumbnailUrl ?? null,
   };
 }
 
 /**
- * The Studio catalog behind `ctx.catalog`. It reuses the Organizer's catalog access
+ * The Studio catalog behind `ctx.catalog`. It reuses the catalog access in
  */
 export function createExtensionCatalogBackend({
   getCatalogImage,

@@ -31,6 +31,8 @@ export interface ExtensionCatalogImage {
   width: number | null;
   height: number | null;
   createdAt: string;
+  /** Studio's own URL of the thumbnail, for an `<img>` in the extension's view. */
+  thumbnailUrl: string | null;
 }
 
 export interface ExtensionCatalogPage {
@@ -156,11 +158,22 @@ export type ExtensionServerDefinition = (
 /** A component in the page's React copy. Typed loosely so the contract carries no React types. */
 export type ExtensionComponent<Props = Record<string, never>> = (props: Props) => unknown;
 
+/**
+ * What a Library action handed to the view: the selected images, or one workspace. A new `id`
+ * means a new handoff, even for the same images.
+ */
+export interface ExtensionViewHandoff {
+  id: number;
+  /** One of the manifest's `contributes.libraryActions`. */
+  action: string;
+  imageIds?: string[];
+  workspaceId?: string;
+}
+
 export interface ExtensionViewProps {
   /** True while the view is on screen. */
   active: boolean;
-  /** Images a Library action handed over. */
-  imageIds?: string[];
+  handoff?: ExtensionViewHandoff;
 }
 
 /** The small, explicit set of Studio primitives an extension may draw with (customUI tokens). */
@@ -196,6 +209,12 @@ export interface ExtensionUiHost {
   };
   readonly events: {
     subscribe(type: string, listener: (event: StudioEventForExtension) => void): () => void;
+  };
+  readonly library: {
+    /** Tells Studio's open Library views that tags or collections changed, so they reload. */
+    changed(): void;
+    /** A loadable URL for an image's `thumbnailUrl`, at most `maxEdge` pixels on its long side. */
+    thumbnail(thumbnailUrl: string, maxEdge?: number): string;
   };
   readonly ui: ExtensionUiPrimitives;
   readonly icons: Record<ExtensionHostIcon, ExtensionComponent<{ size?: number }>>;
@@ -249,6 +268,8 @@ export interface CodeExtensionListItem {
   hasRuntime: boolean;
   ui: { entry: string } | null;
   rail: { icon: string; labels: Partial<Record<'en' | 'es', string>> } | null;
+  /** Action ids that open the view from a Library selection or a workspace menu. */
+  libraryActions: string[];
   tools: { name: string; access: string }[];
   dataBytes: number;
 }

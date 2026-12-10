@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type {
   CodeExtensionListItem,
   CodeExtensionsResponse,
+  ExtensionViewHandoff,
 } from '../packages/shared/src/extensionApi/api';
 import { listCodeExtensions } from '../services/studio-api/codeExtensions';
 
@@ -53,4 +54,36 @@ export function isExtensionView(view: string): view is ExtensionViewId {
 
 export function extensionViewId(id: string): ExtensionViewId {
   return `${EXTENSION_VIEW_PREFIX}${id}`;
+}
+
+/** Enabled extensions with a view and at least one Library action (ADR 0016 → Library actions). */
+export function libraryActionExtensions(list: readonly CodeExtensionListItem[]) {
+  return list.filter(
+    (extension) =>
+      extension.state === 'enabled' && extension.ui !== null && extension.libraryActions.length > 0,
+  );
+}
+
+// The latest Library handoff per extension. The view may not be mounted yet: it reads the
+// handoff when it renders, and a new `id` tells it the handoff is new.
+const handoffs = new Map<string, ExtensionViewHandoff>();
+const handoffListeners = new Set<() => void>();
+let nextHandoffId = 0;
+
+/** Opens an extension's view with the selected images or one workspace. Nothing runs by itself. */
+export function openExtensionView(extensionId: string, handoff: Omit<ExtensionViewHandoff, 'id'>) {
+  handoffs.set(extensionId, { ...handoff, id: ++nextHandoffId });
+  for (const listener of handoffListeners) listener();
+  const hash = `#${extensionViewId(extensionId)}`;
+  if (window.location.hash !== hash) window.location.hash = hash;
+}
+
+export function useExtensionHandoff(extensionId: string) {
+  return useSyncExternalStore(
+    (listener) => {
+      handoffListeners.add(listener);
+      return () => handoffListeners.delete(listener);
+    },
+    () => handoffs.get(extensionId),
+  );
 }

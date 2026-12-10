@@ -53,6 +53,11 @@ import {
   IconTextCaption as TitleCaption,
   IconFolder as FolderOutline,
 } from '@tabler/icons-react';
+import {
+  libraryActionExtensions,
+  openExtensionView,
+  useCodeExtensions,
+} from '../lib/codeExtensionState';
 import { ImageActionsMenu } from './ImageActionsMenu';
 import { COMPARE_MAX_IMAGES } from './ImageComparison';
 import { ImageTagsMenu, ImageCollectionsMenu } from './ImageCollectionsMenu';
@@ -1191,6 +1196,11 @@ function useImageGrid(props: ImageGridProps) {
     workspaces = [],
     generationPlaceholders = EMPTY_GENERATION_PLACEHOLDERS,
   } = props;
+  const [analyzedCatalogIds, setAnalyzedCatalogIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const codeExtensions = useCodeExtensions();
+  const actionExtensions = useMemo(() => libraryActionExtensions(codeExtensions), [codeExtensions]);
   const isTrash = libraryScope === 'trash';
   const isAllWorkspaces = workspaceId === '@all';
   const workspacesById = useMemo(
@@ -1922,7 +1932,11 @@ function useImageGrid(props: ImageGridProps) {
         if (ids.length > 0) setPurgeConfirmIds(ids);
         return;
       }
-      if (actionId === 'smart-organize' && selectedImageIds.length > 0) {
+      // A code extension's Library action (`ext|<extension id>|<action id>`) opens its view.
+      if (actionId.startsWith('ext|') && selectedImageIds.length > 0) {
+        const [, extensionId, action] = actionId.split('|');
+        if (extensionId && action)
+          openExtensionView(extensionId, { action, imageIds: [...selectedImageIds] });
         return;
       }
       if (actionId === 'archive') {
@@ -2038,6 +2052,16 @@ function useImageGrid(props: ImageGridProps) {
         id: 'copy',
         label: t('library.batch.copy'),
         icon: <Copy width={16} height={16} />,
+      });
+    }
+    for (const extension of actionExtensions) {
+      actions.push({
+        id: `ext|${extension.id}|${extension.libraryActions[0]}`,
+        label: t('library.extensionAction.selection', {
+          name: extension.title,
+          count: String(selectedImageCount),
+        }),
+        icon: <Sparkles width={16} height={16} />,
       });
     }
     actions.push({

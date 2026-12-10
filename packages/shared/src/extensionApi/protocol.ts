@@ -38,12 +38,20 @@ export type ExtensionErrorCode =
   | 'extension_failed'
   | 'permission_denied'
   | 'invalid_arguments'
+  /** Another enabled extension already declares the same `mcpToolPrefix`. */
+  | 'tool_prefix_in_use'
   | 'deadline_exceeded'
   | 'tool_failed';
 
 export interface ExtensionError {
   code: ExtensionErrorCode;
   message: string;
+  /**
+   * A failed tool's own error code (`plan_stale`) and HTTP status, when its handler threw an
+   * error with a lowercase `code` and a `status` of 400, 404 or 409.
+   */
+  reason?: string;
+  status?: 400 | 404 | 409;
 }
 
 export interface StudioEventForExtension {

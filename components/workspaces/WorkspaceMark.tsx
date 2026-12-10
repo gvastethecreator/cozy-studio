@@ -25,7 +25,7 @@ export interface WorkspaceMarkProps {
 
 /**
  * Single visual mark (dot + emoji) shared by the workspace switcher, header trigger,
- * move dialog, Organizer and status bar so spacing and colors stay consistent.
+ * move dialog and status bar so spacing and colors stay consistent.
  */
 export const WorkspaceMark = React.memo(function WorkspaceMark({
   accent = null,

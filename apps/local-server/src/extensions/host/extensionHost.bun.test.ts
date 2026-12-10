@@ -25,7 +25,7 @@ const catalog = {
 let root: string;
 const hosts: ExtensionHost[] = [];
 
-function makeHost(name: string, maxRestarts = 3) {
+function makeHost(name: string, maxRestarts = 3, readyTimeoutMs?: number) {
   const host = createExtensionHost({
     store: createExtensionStore([path.join(root, name, 'installed'), path.join(root, name, 'dev')]),
     installDir: path.join(root, name, 'installed'),
@@ -38,7 +38,11 @@ function makeHost(name: string, maxRestarts = 3) {
     publishEvent: () => undefined,
     subscribeEvents: () => () => undefined,
     log: () => undefined,
-    supervisor: { restartWindowMs: 60_000, maxRestarts },
+    supervisor: {
+      restartWindowMs: 60_000,
+      maxRestarts,
+      ...(readyTimeoutMs ? { readyTimeoutMs } : {}),
+    },
   });
   hosts.push(host);
   return host;
@@ -76,7 +80,7 @@ afterAll(async () => {
 
 describe('extension host', () => {
   test('a dev-source extension stays off until enabled, then proxies and refuses ungranted ctx', async () => {
-    const host = makeHost('dev');
+    const host = makeHost('dev', 3, 3_000);
     const listed = (await host.list()).extensions.find((item) => item.id === ID);
     expect(listed).toMatchObject({ state: 'disabled', origin: 'dev', process: 'stopped' });
     expect(await errorCode(call(host, 'hello'))).toBe('extension_disabled');
@@ -109,6 +113,9 @@ describe('extension host', () => {
       echo: { message: 'hi' },
     });
     expect((await host.listTools()).map((tool) => tool.name)).toEqual(['fixture_echo']);
+    // The start timeout applies only until `ready`: a started child keeps running past it.
+    await Bun.sleep(3_500);
+    expect((await host.list()).extensions[0]?.process).toBe('running');
 
     // A dev rebuild reloads without disabling or asking again: no file pinning for dev sources.
     appendFileSync(path.join(root, 'dev', 'dev', ID, 'server', 'index.js'), '\n// rebuilt\n');

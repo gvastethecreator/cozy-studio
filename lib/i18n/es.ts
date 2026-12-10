@@ -894,6 +894,7 @@ export const es: Dictionary = {
   'library.picker.customColor': 'Color personalizado',
   'library.picker.customTagColor': 'Color personalizado de la etiqueta',
   'library.picker.clearTagColor': 'Quitar el color de la etiqueta',
+  'library.picker.hexColor': 'Color hexadecimal',
   'library.picker.collectionEmoji': 'Emoji de la colección',
   'library.picker.emoji': 'Emoji {emoji}',
   'library.picker.customEmoji': 'Emoji personalizado',

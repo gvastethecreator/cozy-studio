@@ -869,6 +869,7 @@ export const en = {
   'library.picker.customColor': 'Custom color',
   'library.picker.customTagColor': 'Custom tag color',
   'library.picker.clearTagColor': 'Clear tag color',
+  'library.picker.hexColor': 'Hex color',
   'library.picker.collectionEmoji': 'Collection emoji',
   'library.picker.emoji': 'Emoji {emoji}',
   'library.picker.customEmoji': 'Custom emoji',

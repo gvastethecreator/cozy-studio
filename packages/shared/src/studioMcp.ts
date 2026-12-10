@@ -333,7 +333,7 @@ export const studioMcpTools = {
   studio_set_appearance: {
     access: 'organize',
     description:
-      "Set how one workspace looks in Studio: its accent color and emoji icon, and the colors of its tags. Send only what changes; null clears a value. tagColors names tags as studio_workspaces lists them (a leading # and case are ignored); one unknown tag rejects the call with nothing changed. Colors are #rrggbb: the Studio tag palette (TAG_COLOR_PALETTE, 28 swatches) or any custom color. Saves everything in one transaction, or nothing. Changes no images, tags or collections. Returns the workspace's accent and emoji and the tags it recolored. Needs Organize or Full control access. Ask the user before replacing colors or icons they chose.",
+      "Set how one workspace looks in Studio: its accent color and emoji icon, and the colors of its tags. Send only what changes; null clears a value. tagColors names tags as studio_workspaces lists them (a leading # and case are ignored); one unknown tag rejects the call with nothing changed. Colors are #rrggbb: the Studio tag palette (TAG_COLOR_PALETTE, 96 swatches) or any custom color. Saves everything in one transaction, or nothing. Changes no images, tags or collections. Returns the workspace's accent and emoji and the tags it recolored. Needs Organize or Full control access. Ask the user before replacing colors or icons they chose.",
     schema: z
       .strictObject({
         workspaceId: id,

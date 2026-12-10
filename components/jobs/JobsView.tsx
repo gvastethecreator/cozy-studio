@@ -7,7 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import React, { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import {
   IconRefresh as RotateCcw,
   IconSearchFilled as SearchIcon,
@@ -17,6 +17,7 @@ import {
 
 import type { JobDetailResponse } from '../../packages/shared/src';
 import { getProviderFacts } from '../../packages/shared/src/providerCapabilities';
+import { useRuntimeLogs } from '../../contexts/GlobalContext';
 import { useJobHistory } from '../../hooks/useJobHistory';
 import { useWorkerDiagnostics } from '../../hooks/useWorkerDiagnostics';
 import type { ShellActivityJob as StudioJob } from '../../lib/shellActivityJob';
@@ -25,11 +26,13 @@ import type { StudioQueueResultPreview } from '../../lib/studioQueueResults';
 import { cn } from '../../lib/utils';
 import { getStudioJobBatchSummary, retryStudioJobBatch } from '../../services/studio-api/jobs';
 import { withCreditSpendConfirmation } from '../../services/creditSpendConfirmation';
+import type { LogEntry } from '../../types';
 import { JobInspectorDetail } from '../JobInspectorDetail';
 import { CozyLoader } from '../CozyMascot';
 import { QueueReviewBulkBar } from '../QueueReviewBulkBar';
-import { formatDateTime, useT } from '../../lib/i18n';
+import { formatDateTime, formatTime, useT } from '../../lib/i18n';
 import {
+  formatJobStatusLabel,
   formatWaitReason,
   getServerStatusColor,
   groupJobsForList,
@@ -42,6 +45,7 @@ import {
 
 export interface JobsViewProps {
   studioJobs: StudioJob[];
+  logs?: LogEntry[];
   queueResults: StudioQueueResultPreview[];
   selectedJobId: string | null;
   selectedJobDetail: JobDetailResponse | null;
@@ -53,10 +57,13 @@ export interface JobsViewProps {
   onOpenInLibrary: (job: { workspaceId: string }) => void;
 }
 
+const EMPTY_LOGS: LogEntry[] = [];
+
 type DateWindow = 'all' | '24h' | '7d';
 
 export const JobsView: React.FC<JobsViewProps> = ({
   studioJobs,
+  logs = EMPTY_LOGS,
   queueResults,
   selectedJobId,
   selectedJobDetail,
@@ -68,6 +75,7 @@ export const JobsView: React.FC<JobsViewProps> = ({
   onOpenInLibrary,
 }) => {
   const { t } = useT();
+  const { logs: clientSessionLogs } = useRuntimeLogs();
   const [manualSegment, setSegment] = useState<JobsSegment | null>(null);
   const [workspaceFilter, setWorkspaceFilter] = useState('');
   const [providerFilter, setProviderFilter] = useState('');
@@ -77,6 +85,17 @@ export const JobsView: React.FC<JobsViewProps> = ({
   const [retryingBatchId, setRetryingBatchId] = useState<string | null>(null);
   const [batchMessage, setBatchMessage] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
+
+  const mergedLogs = useMemo(() => {
+    const seen = new Set<string>();
+    const combined: LogEntry[] = [];
+    for (const entry of [...logs, ...clientSessionLogs]) {
+      if (seen.has(entry.id)) continue;
+      seen.add(entry.id);
+      combined.push(entry);
+    }
+    return combined.sort((a, b) => b.timestamp - a.timestamp).slice(0, 150);
+  }, [logs, clientSessionLogs]);
 
   const historyStatusParam =
     manualSegment === 'failed' ? 'failed' : manualSegment === 'done' ? 'completed' : '';
@@ -180,12 +199,20 @@ export const JobsView: React.FC<JobsViewProps> = ({
     [filteredJobs, segment],
   );
 
+  const filterKey = `${segment}|${workspaceFilter}|${providerFilter}|${dateWindow}|${searchQuery}`;
+  const autoSelectedFilterKeyRef = useRef<string | null>(null);
   const autoInspectFirstJob = useEffectEvent((jobId: string) => onInspectJob(jobId));
   const firstFilteredJobId = filteredJobs[0]?.id ?? null;
   useEffect(() => {
-    if (selectedJobId || isLoadingSelectedJob || !firstFilteredJobId) return;
+    if (selectedJobId) {
+      autoSelectedFilterKeyRef.current = filterKey;
+      return;
+    }
+    if (isLoadingSelectedJob || !firstFilteredJobId) return;
+    if (autoSelectedFilterKeyRef.current === filterKey) return;
+    autoSelectedFilterKeyRef.current = filterKey;
     autoInspectFirstJob(firstFilteredJobId);
-  }, [firstFilteredJobId, isLoadingSelectedJob, selectedJobId]);
+  }, [filterKey, firstFilteredJobId, isLoadingSelectedJob, selectedJobId]);
 
   const handleRetryFailedBatch = useCallback(
     async (batchId: string) => {
@@ -194,7 +221,7 @@ export const JobsView: React.FC<JobsViewProps> = ({
       try {
         const summary = await getStudioJobBatchSummary(batchId);
         if (summary.retryable.length === 0) {
-          setBatchMessage('No retryable failed jobs remain in this batch.');
+          setBatchMessage(t('jobs.batch.noRetryable'));
           return;
         }
         const result = await withCreditSpendConfirmation((confirmCreditSpend) =>
@@ -204,15 +231,15 @@ export const JobsView: React.FC<JobsViewProps> = ({
             ...(confirmCreditSpend ? { confirmCreditSpend } : {}),
           }),
         );
-        setBatchMessage(`Queued ${result.jobs.length} batch retry job(s).`);
+        setBatchMessage(t('jobs.batch.queuedRetries', { count: result.jobs.length }));
         if (result.jobs[0]) onInspectJob(result.jobs[0].id);
       } catch (err) {
-        setBatchMessage(err instanceof Error ? err.message : 'Unable to retry failed batch.');
+        setBatchMessage(err instanceof Error ? err.message : t('jobs.batch.retryError'));
       } finally {
         setRetryingBatchId(null);
       }
     },
-    [onInspectJob],
+    [onInspectJob, t],
   );
 
   const toggleReview = (ids: string[]) => {
@@ -225,18 +252,42 @@ export const JobsView: React.FC<JobsViewProps> = ({
     setSelectedReviewIds(next);
   };
 
+  const failedTotal = jobHistory.page?.counts.failed ?? failedJobs.length;
+  const doneTotal =
+    (jobHistory.page?.counts.completed ?? 0) + (jobHistory.page?.counts.cancelled ?? 0) ||
+    doneJobs.length;
   const segmentTabs: Array<{ id: JobsSegment; label: string; count: number }> = [
-    { id: 'active', label: 'Active', count: activeJobs.length },
-    { id: 'review', label: 'To review', count: reviewJobs.length },
-    { id: 'failed', label: 'Failed', count: jobHistory.page?.counts.failed ?? failedJobs.length },
-    {
-      id: 'done',
-      label: 'Done',
-      count:
-        (jobHistory.page?.counts.completed ?? 0) + (jobHistory.page?.counts.cancelled ?? 0) ||
-        doneJobs.length,
-    },
+    { id: 'active', label: t('jobs.segment.active'), count: activeJobs.length },
+    { id: 'review', label: t('jobs.segment.review'), count: reviewJobs.length },
+    { id: 'failed', label: t('jobs.segment.failed'), count: failedTotal },
+    { id: 'done', label: t('jobs.segment.done'), count: doneTotal },
   ];
+
+  const activeSegmentTotal =
+    segment === 'failed'
+      ? Math.max(failedTotal, rawSegmentJobs.length)
+      : segment === 'done'
+        ? Math.max(doneTotal, rawSegmentJobs.length)
+        : rawSegmentJobs.length;
+  const hasClientFilter = Boolean(providerFilter || dateWindow !== 'all' || searchQuery.trim());
+  const loadedSummaryText = hasClientFilter
+    ? [
+        t('jobs.filter.loadedCount', {
+          shown: filteredJobs.length,
+          loaded: rawSegmentJobs.length,
+        }),
+        activeSegmentTotal > rawSegmentJobs.length
+          ? t('jobs.filter.totalCount', { total: activeSegmentTotal })
+          : null,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : activeSegmentTotal > rawSegmentJobs.length
+      ? t('jobs.filter.loadedCount', {
+          shown: rawSegmentJobs.length,
+          loaded: activeSegmentTotal,
+        })
+      : null;
 
   return (
     <div
@@ -244,7 +295,7 @@ export const JobsView: React.FC<JobsViewProps> = ({
       className="grid h-full min-h-0 flex-1 grid-cols-1 overflow-hidden bg-[color:var(--wb-canvas)] lg:grid-cols-[minmax(340px,410px)_minmax(0,1fr)]"
     >
       <aside
-        aria-label="Jobs list"
+        aria-label={t('jobs.listLabel')}
         className="flex min-h-0 flex-col border-b border-[color:var(--wb-line)] bg-[color:var(--wb-well)] lg:border-b-0 lg:border-r"
       >
         <JobsFilterHeader
@@ -261,6 +312,7 @@ export const JobsView: React.FC<JobsViewProps> = ({
           providerOptions={providerOptions}
           dateWindow={dateWindow}
           onDateWindowChange={setDateWindow}
+          loadedSummaryText={loadedSummaryText}
         />
 
         <div className="custom-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
@@ -285,7 +337,7 @@ export const JobsView: React.FC<JobsViewProps> = ({
           {jobHistory.error ? (
             <div
               role="alert"
-              className="space-y-2 rounded-[var(--wb-radius)] border border-rose-500/20 bg-rose-500/10 p-3 text-xs text-[color:var(--wb-danger)]"
+              className="space-y-2 rounded-[var(--wb-radius)] border border-[color-mix(in_srgb,var(--wb-danger)_24%,transparent)] bg-[color-mix(in_srgb,var(--wb-danger)_10%,transparent)] p-3 text-xs text-[color:var(--wb-danger)]"
             >
               <p>{jobHistory.error}</p>
               <Button
@@ -294,7 +346,7 @@ export const JobsView: React.FC<JobsViewProps> = ({
                 onClick={jobHistory.retry}
                 className="underline"
               >
-                Refresh jobs
+                {t('jobs.refresh')}
               </Button>
             </div>
           ) : null}
@@ -334,15 +386,17 @@ export const JobsView: React.FC<JobsViewProps> = ({
               onClick={jobHistory.loadMore}
               className="studio-ghost-control min-h-9 w-full justify-center text-xs"
             >
-              Load older jobs
+              {t('jobs.loadOlder')}
             </Button>
           ) : null}
         </div>
       </aside>
 
       <JobsInspectorPane
+        selectedJobId={selectedJobId}
         isLoadingSelectedJob={isLoadingSelectedJob}
         selectedJobDetail={selectedJobDetail}
+        mergedLogs={mergedLogs}
         onClearSelectedJob={onClearSelectedJob}
         onRetryJob={onRetryJob}
         onCancelJob={onCancelJob}
@@ -367,6 +421,7 @@ function JobsFilterHeader({
   providerOptions,
   dateWindow,
   onDateWindowChange,
+  loadedSummaryText,
 }: {
   segment: JobsSegment;
   segmentTabs: Array<{ id: JobsSegment; label: string; count: number }>;
@@ -381,13 +436,15 @@ function JobsFilterHeader({
   providerOptions: Array<{ value: string; label: string }>;
   dateWindow: DateWindow;
   onDateWindowChange: (value: DateWindow) => void;
+  loadedSummaryText: string | null;
 }) {
+  const { t } = useT();
   return (
     <div className="space-y-3 border-b border-[color:var(--wb-line)] p-4">
       <div
         role="tablist"
-        aria-label="Job status segments"
-        className="grid grid-cols-4 gap-1 rounded-[var(--wb-radius)] bg-[color:var(--wb-panel)] p-1 border border-[color:var(--wb-line)]"
+        aria-label={t('jobs.segmentsLabel')}
+        className="grid grid-cols-4 gap-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-1"
       >
         {segmentTabs.map((tab) => (
           <button
@@ -399,7 +456,7 @@ function JobsFilterHeader({
             className={cn(
               'min-h-9 rounded-[var(--wb-radius)] px-2 text-xs font-medium transition-colors',
               segment === tab.id
-                ? 'bg-accent-tint text-[color:var(--wb-ink)] font-semibold'
+                ? 'bg-accent-tint font-semibold text-[color:var(--wb-ink)]'
                 : 'text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]',
             )}
           >
@@ -420,8 +477,8 @@ function JobsFilterHeader({
           type="search"
           value={searchQuery}
           onChange={(event) => onSearchQueryChange(event.target.value)}
-          placeholder="Search prompts, workflows, or job IDs…"
-          aria-label="Search jobs"
+          placeholder={t('jobs.search.placeholder')}
+          aria-label={t('jobs.search.label')}
           className="h-9 w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] pl-8 pr-3 text-xs text-[color:var(--wb-ink)] placeholder:text-[color:var(--wb-muted)] focus:border-[color:var(--wb-accent)] focus:outline-none"
         />
       </label>
@@ -433,18 +490,18 @@ function JobsFilterHeader({
             value={workspaceFilter}
             onValueChange={(nextValue: string | null) => onWorkspaceFilterChange(nextValue ?? '')}
             items={[
-              { value: '', label: 'All workspaces' },
+              { value: '', label: t('jobs.filter.allWorkspaces') },
               ...workspaces.map((ws) => ({ value: ws.id, label: ws.name })),
             ]}
           >
             <SelectTrigger
-              aria-label="Filter jobs by workspace"
+              aria-label={t('jobs.filter.workspace')}
               className="h-8 w-full min-w-0 truncate rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] px-2.5 text-xs text-[color:var(--wb-ink)]"
             >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All workspaces</SelectItem>
+              <SelectItem value="">{t('jobs.filter.allWorkspaces')}</SelectItem>
               {workspaces.map((ws) => (
                 <SelectItem key={ws.id} value={ws.id}>
                   {ws.name}
@@ -459,16 +516,16 @@ function JobsFilterHeader({
             modal={false}
             value={providerFilter}
             onValueChange={(nextValue: string | null) => onProviderFilterChange(nextValue ?? '')}
-            items={[{ value: '', label: 'All providers' }, ...providerOptions]}
+            items={[{ value: '', label: t('jobs.filter.allProviders') }, ...providerOptions]}
           >
             <SelectTrigger
-              aria-label="Filter jobs by provider"
+              aria-label={t('jobs.filter.provider')}
               className="h-8 w-full min-w-0 truncate rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] px-2.5 text-xs text-[color:var(--wb-ink)]"
             >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All providers</SelectItem>
+              <SelectItem value="">{t('jobs.filter.allProviders')}</SelectItem>
               {providerOptions.map((opt) => (
                 <SelectItem key={opt.value} value={opt.value}>
                   {opt.label}
@@ -486,25 +543,29 @@ function JobsFilterHeader({
               onDateWindowChange((nextValue as DateWindow) || 'all')
             }
             items={[
-              { value: 'all', label: 'Any time' },
-              { value: '24h', label: 'Today' },
-              { value: '7d', label: 'Last 7 days' },
+              { value: 'all', label: t('jobs.filter.anyTime') },
+              { value: '24h', label: t('jobs.filter.last24Hours') },
+              { value: '7d', label: t('jobs.filter.last7Days') },
             ]}
           >
             <SelectTrigger
-              aria-label="Filter jobs by date"
+              aria-label={t('jobs.filter.date')}
               className="h-8 w-full min-w-0 truncate rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] px-2.5 text-xs text-[color:var(--wb-ink)]"
             >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Any time</SelectItem>
-              <SelectItem value="24h">Today</SelectItem>
-              <SelectItem value="7d">Last 7 days</SelectItem>
+              <SelectItem value="all">{t('jobs.filter.anyTime')}</SelectItem>
+              <SelectItem value="24h">{t('jobs.filter.last24Hours')}</SelectItem>
+              <SelectItem value="7d">{t('jobs.filter.last7Days')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
       </div>
+
+      {loadedSummaryText ? (
+        <p className="m-0 text-xs tabular-nums text-[color:var(--wb-muted)]">{loadedSummaryText}</p>
+      ) : null}
     </div>
   );
 }
@@ -516,20 +577,21 @@ function JobsEmptyListState({
   segment: JobsSegment;
   createLabel: string;
 }) {
+  const { t } = useT();
   const heading =
     segment === 'active'
-      ? 'No active jobs'
+      ? t('jobs.empty.active')
       : segment === 'review'
-        ? 'Nothing waiting for review'
+        ? t('jobs.empty.review')
         : segment === 'failed'
-          ? 'No failed jobs'
-          : 'No completed jobs yet';
+          ? t('jobs.empty.failed')
+          : t('jobs.empty.done');
   return (
     <div className="py-10 text-center">
       <Layers width={24} height={24} className="mx-auto mb-2 text-[color:var(--wb-muted)]" />
       <p className="text-sm font-medium text-[color:var(--wb-ink)]">{heading}</p>
       <p className="mt-1 text-xs text-[color:var(--wb-muted)]">
-        Adjust filters or queue a new generation in {createLabel}.
+        {t('jobs.empty.hint', { create: createLabel })}
       </p>
     </div>
   );
@@ -566,8 +628,9 @@ function JobsGroupSection({
   onRetryJob: (jobId: string) => void;
   onCancelJob: (jobId: string) => void;
 }) {
+  const { t } = useT();
   const { opening, tails } = splitSharedPromptOpening(
-    group.map((job) => job.originalPrompt || 'Untitled job'),
+    group.map((job) => job.originalPrompt || t('jobs.row.untitled')),
   );
   const batchId = group[0]?.batchId;
   const retryableFailures = group.filter(
@@ -579,7 +642,8 @@ function JobsGroupSection({
         <header className="space-y-1 pt-1">
           <div className="flex items-center justify-between gap-2 text-xs text-[color:var(--wb-muted)]">
             <span>
-              {resolveQueueRecipeLabel(group[0]?.recipeId, group[0]?.kind)} · {group.length} jobs
+              {resolveQueueRecipeLabel(group[0]?.recipeId, group[0]?.kind)} ·{' '}
+              {t('jobs.group.jobsCount', { count: group.length })}
             </span>
             {segment === 'review' && (
               <Button
@@ -588,7 +652,9 @@ function JobsGroupSection({
                 onClick={() => onToggleReview(group.map((j) => j.id))}
                 className="min-h-7 px-2 text-xs"
               >
-                {group.every((j) => selectedReviewIds.has(j.id)) ? 'Clear group' : 'Select group'}
+                {group.every((j) => selectedReviewIds.has(j.id))
+                  ? t('jobs.group.clear')
+                  : t('jobs.group.select')}
               </Button>
             )}
             {batchId && retryableFailures.length > 1 && (
@@ -600,8 +666,8 @@ function JobsGroupSection({
                 className="min-h-7 px-2 text-xs text-accent-ink hover:underline"
               >
                 {retryingBatchId === batchId
-                  ? 'Retrying batch…'
-                  : `Retry ${retryableFailures.length} failed`}
+                  ? t('jobs.group.retryingBatch')
+                  : t('jobs.group.retryFailed', { count: retryableFailures.length })}
               </Button>
             )}
           </div>
@@ -617,7 +683,7 @@ function JobsGroupSection({
         <JobsListRow
           key={job.id}
           job={job}
-          promptText={opening ? `Variation: ${tails[idx]}` : tails[idx]!}
+          promptText={opening ? t('jobs.row.variation', { text: tails[idx]! }) : tails[idx]!}
           isSelected={selectedJobId === job.id}
           showReviewCheckbox={showReviewCheckboxes}
           isReviewChecked={selectedReviewIds.has(job.id)}
@@ -665,6 +731,7 @@ function JobsListRow({
   onRetry: () => void;
   onCancel: () => void;
 }) {
+  const { t } = useT();
   const createdAtMs = toEpochMs(job.createdAt);
   const isActive = job.status === 'queued' || job.status === 'running';
   const errorText = readableJobError(job);
@@ -675,7 +742,7 @@ function JobsListRow({
       className={cn(
         'rounded-[var(--wb-radius)] border p-2.5 transition-colors',
         isSelected
-          ? 'border-[color:var(--wb-accent)] bg-accent-tint'
+          ? 'border-[color:var(--wb-border)] bg-accent-tint'
           : 'border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] hover:border-[color:var(--wb-ink)]/25',
       )}
     >
@@ -683,7 +750,9 @@ function JobsListRow({
         {showReviewCheckbox ? (
           <Checkbox
             checked={isReviewChecked}
-            aria-label={`Select job: ${job.originalPrompt || 'Untitled job'}`}
+            aria-label={t('jobs.row.selectJob', {
+              prompt: job.originalPrompt || t('jobs.row.untitled'),
+            })}
             className="mt-1 shrink-0"
             onCheckedChange={onToggleReview}
           />
@@ -696,7 +765,7 @@ function JobsListRow({
         >
           <div className="mb-1 flex items-center justify-between gap-2 text-[11px]">
             <span className={cn('font-medium', getServerStatusColor(job.status))}>
-              {job.status.replace(/_/g, ' ')}
+              {formatJobStatusLabel(job.status)}
             </span>
             <time
               dateTime={job.createdAt}
@@ -737,7 +806,7 @@ function JobsListRow({
             <Button
               variant="ghost"
               type="button"
-              aria-label={`Cancel job ${job.id}`}
+              aria-label={t('jobs.row.cancelJob', { id: job.id })}
               onClick={onCancel}
               className="size-7 justify-center rounded p-0 text-[color:var(--wb-muted)] hover:text-[color:var(--wb-danger)]"
             >
@@ -747,7 +816,11 @@ function JobsListRow({
             <Button
               variant="ghost"
               type="button"
-              aria-label={`${canResumeStudioJob(job) ? 'Resume' : 'Retry'} job ${job.id}`}
+              aria-label={
+                canResumeStudioJob(job)
+                  ? t('jobs.row.resumeJob', { id: job.id })
+                  : t('jobs.row.retryJob', { id: job.id })
+              }
               onClick={onRetry}
               className="size-7 justify-center rounded p-0 text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
             >
@@ -761,50 +834,184 @@ function JobsListRow({
 }
 
 function JobsInspectorPane({
+  selectedJobId,
   isLoadingSelectedJob,
   selectedJobDetail,
+  mergedLogs,
   onClearSelectedJob,
   onRetryJob,
   onCancelJob,
   onRetryFailedBatch,
   onOpenInLibrary,
 }: {
+  selectedJobId: string | null;
   isLoadingSelectedJob: boolean;
   selectedJobDetail: JobDetailResponse | null;
+  mergedLogs: LogEntry[];
   onClearSelectedJob: () => void;
   onRetryJob: (jobId: string) => void;
   onCancelJob: (jobId: string) => void;
   onRetryFailedBatch: (batchId: string) => void;
   onOpenInLibrary: (job: { workspaceId: string }) => void;
 }) {
+  const { t } = useT();
+  const [activeTab, setActiveTab] = useState<'details' | 'log'>('details');
+  const [showAllLogs, setShowAllLogs] = useState(false);
+  const [lastSelectedJobId, setLastSelectedJobId] = useState(selectedJobId);
+  if (selectedJobId !== lastSelectedJobId) {
+    setLastSelectedJobId(selectedJobId);
+    if (showAllLogs) setShowAllLogs(false);
+  }
+
+  const isFilteredToSelectedJob = Boolean(selectedJobId && !showAllLogs);
+  const visibleLogs = useMemo(() => {
+    if (!isFilteredToSelectedJob || !selectedJobId) return mergedLogs;
+    // Server log lines carry a `[scope:<first 8 chars of the job id>]` prefix.
+    const jobTag = `:${selectedJobId.slice(0, 8)}]`;
+    return mergedLogs.filter(
+      (entry) => entry.message.includes(jobTag) || entry.message.includes(selectedJobId),
+    );
+  }, [isFilteredToSelectedJob, mergedLogs, selectedJobId]);
+
   return (
-    <main className="custom-scrollbar min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
-      {isLoadingSelectedJob && !selectedJobDetail ? (
+    <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[color:var(--wb-line)] px-4 py-2.5 sm:px-6">
         <div
-          role="status"
-          className="flex min-h-64 items-center justify-center gap-3 text-sm text-[color:var(--wb-muted)]"
+          role="tablist"
+          aria-label={t('jobs.paneTabsLabel')}
+          className="inline-flex items-center gap-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-1"
         >
-          <CozyLoader size={22} />
-          <span>Loading job inspector…</span>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'details'}
+            onClick={() => setActiveTab('details')}
+            className={cn(
+              'min-h-8 rounded-[var(--wb-radius)] px-3 text-xs font-medium transition-colors',
+              activeTab === 'details'
+                ? 'bg-accent-tint font-semibold text-[color:var(--wb-ink)]'
+                : 'text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]',
+            )}
+          >
+            {t('jobs.tab.details')}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'log'}
+            onClick={() => setActiveTab('log')}
+            className={cn(
+              'min-h-8 rounded-[var(--wb-radius)] px-3 text-xs font-medium transition-colors',
+              activeTab === 'log'
+                ? 'bg-accent-tint font-semibold text-[color:var(--wb-ink)]'
+                : 'text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]',
+            )}
+          >
+            <span>{t('jobs.tab.log')}</span>
+            <span className="ml-1.5 tabular-nums opacity-80">{visibleLogs.length}</span>
+          </button>
         </div>
-      ) : selectedJobDetail ? (
-        <JobInspectorDetail
-          detail={selectedJobDetail}
-          onClearSelectedJob={onClearSelectedJob}
-          onRetryJob={onRetryJob}
-          onCancelJob={onCancelJob}
-          onRetryFailedBatch={onRetryFailedBatch}
-          onOpenInLibrary={onOpenInLibrary}
-        />
-      ) : (
-        <div className="flex min-h-64 flex-col items-center justify-center rounded-[var(--wb-radius)] border border-dashed border-[color:var(--wb-line)] p-8 text-center">
-          <Layers width={26} height={26} className="mb-2 text-[color:var(--wb-muted)]" />
-          <p className="text-sm font-medium text-[color:var(--wb-ink)]">Select a job to inspect</p>
-          <p className="mt-1 max-w-sm text-xs text-[color:var(--wb-muted)]">
-            Inspect outputs, prompts, execution timings, and full event history here.
-          </p>
-        </div>
-      )}
+
+        {activeTab === 'log' && selectedJobId ? (
+          <div className="flex items-center gap-2 text-xs text-[color:var(--wb-muted)]">
+            {isFilteredToSelectedJob ? (
+              <>
+                <span className="truncate font-mono">
+                  {t('jobs.log.filteredToJob', { jobId: selectedJobId })}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  onClick={() => setShowAllLogs(true)}
+                  className="h-7 px-2 text-xs"
+                >
+                  {t('jobs.log.showAll', { count: mergedLogs.length })}
+                </Button>
+              </>
+            ) : (
+              <Button
+                variant="ghost"
+                size="sm"
+                type="button"
+                onClick={() => setShowAllLogs(false)}
+                className="h-7 px-2 text-xs"
+              >
+                {t('jobs.log.filterToJob')}
+              </Button>
+            )}
+          </div>
+        ) : null}
+      </div>
+
+      <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+        {activeTab === 'log' ? (
+          <section aria-label={t('jobs.log.title')} className="space-y-2">
+            {visibleLogs.length === 0 ? (
+              <div className="flex min-h-48 flex-col items-center justify-center rounded-[var(--wb-radius)] border border-dashed border-[color:var(--wb-line)] p-8 text-center">
+                <p className="text-sm font-medium text-[color:var(--wb-ink)]">
+                  {isFilteredToSelectedJob ? t('jobs.log.emptyForJob') : t('jobs.log.empty')}
+                </p>
+                {isFilteredToSelectedJob && mergedLogs.length > 0 ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    type="button"
+                    onClick={() => setShowAllLogs(true)}
+                    className="mt-2 h-8 px-3 text-xs"
+                  >
+                    {t('jobs.log.showAll', { count: mergedLogs.length })}
+                  </Button>
+                ) : null}
+              </div>
+            ) : (
+              <ul className="m-0 list-none divide-y divide-[color:var(--wb-line)] rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] p-0">
+                {visibleLogs.map((entry) => (
+                  <li key={entry.id} className="flex items-start gap-3 px-3 py-2 text-xs">
+                    <time
+                      dateTime={new Date(entry.timestamp).toISOString()}
+                      title={formatDateTime(entry.timestamp)}
+                      className="shrink-0 font-mono tabular-nums text-[color:var(--wb-muted)]"
+                    >
+                      {formatTime(entry.timestamp)}
+                    </time>
+                    <span className="min-w-0 flex-1 break-words font-mono text-[color:var(--wb-ink)]">
+                      {entry.message}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ) : isLoadingSelectedJob && !selectedJobDetail ? (
+          <div
+            role="status"
+            className="flex min-h-64 items-center justify-center gap-3 text-sm text-[color:var(--wb-muted)]"
+          >
+            <CozyLoader size={22} />
+            <span>{t('jobs.loadingInspector')}</span>
+          </div>
+        ) : selectedJobDetail ? (
+          <JobInspectorDetail
+            detail={selectedJobDetail}
+            onClearSelectedJob={onClearSelectedJob}
+            onRetryJob={onRetryJob}
+            onCancelJob={onCancelJob}
+            onRetryFailedBatch={onRetryFailedBatch}
+            onOpenInLibrary={onOpenInLibrary}
+          />
+        ) : (
+          <div className="flex min-h-64 flex-col items-center justify-center rounded-[var(--wb-radius)] border border-dashed border-[color:var(--wb-line)] p-8 text-center">
+            <Layers width={26} height={26} className="mb-2 text-[color:var(--wb-muted)]" />
+            <p className="text-sm font-medium text-[color:var(--wb-ink)]">
+              {t('jobs.selectPromptTitle')}
+            </p>
+            <p className="mt-1 max-w-sm text-xs text-[color:var(--wb-muted)]">
+              {t('jobs.selectPromptBody')}
+            </p>
+          </div>
+        )}
+      </div>
     </main>
   );
 }

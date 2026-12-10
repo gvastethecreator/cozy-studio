@@ -817,6 +817,16 @@ function useStylesBrowserController({
         composition.replacePreset(userStylePresetToRuntimePreset(style));
     },
     onSaved: (style) => {
+      if (
+        !workflowPromptOnly &&
+        !selectedStyleIds.has(style.id)
+      ) {
+        toggleStyle(
+          userStylePresetToRuntimePreset(style),
+          USER_STYLE_PACK_ID,
+          USER_STYLE_PACK_NAME,
+        );
+      }
       setInteractionState((prev) => ({
         ...prev,
         activePresetId: style.id,
@@ -1453,6 +1463,8 @@ function useStylesBrowserController({
     void userStyles.open({ kind: 'create' });
   };
   const openUserStyleEditor = userStyles.open;
+  useEffect(() => {
+  }, [userStyleEditorSession]);
   useEffect(() => {
     if (catalogOnly || workflowPromptOnly) return undefined;
     let active = true;

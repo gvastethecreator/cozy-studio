@@ -156,6 +156,13 @@ button.studio-status-provider:hover {
   min-width: 8px;
 }
 
+/* The Activity toggle keeps its icon and counts; the label returns once the bar has room. */
+@media (max-width: 1279px) {
+  .studio-status-activity-label {
+    display: none;
+  }
+}
+
 @media (max-width: 639px) {
   .studio-status-bar.studio-bar {
     position: relative;
@@ -4993,8 +5000,7 @@ html[data-theme='paper'] .cozy-mark {
 .studio-navigation-rail[data-expanded='true'] .studio-rail-item {
   justify-content: flex-start;
 }
-.studio-navigation-rail .studio-rail-item[aria-current='page'],
-.studio-navigation-rail .studio-rail-item[data-jobs-trigger][aria-expanded='true'] {
+.studio-navigation-rail .studio-rail-item[aria-current='page'] {
   background: var(--accent-tint);
   color: var(--foreground);
   border-color: transparent;
@@ -5183,11 +5189,6 @@ html[data-theme='paper'] .cozy-mark {
 
 .studio-navigation-rail[data-expanded='false'] .studio-logo > span:last-child {
   display: none;
-}
-@media (min-width: 640px) {
-  .studio-status-mobile-jobs {
-    display: none;
-  }
 }
 
 .create-workspace[data-animation-engine] .create-side-panel {

@@ -58,13 +58,13 @@ interface JobInspectorDetailProps {
 function toneForStatus(status: StudioJob['status']) {
   switch (status) {
     case 'completed':
-      return 'border-emerald-500/20 bg-emerald-500/10 text-[color:var(--wb-success)]';
+      return 'border-[color-mix(in_srgb,var(--wb-success)_20%,transparent)] bg-[color-mix(in_srgb,var(--wb-success)_10%,transparent)] text-[color:var(--wb-success)]';
     case 'cancelled':
       return 'border-[color:var(--wb-border)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] text-[color:var(--wb-ink)]';
     case 'failed':
-      return 'border-rose-500/20 bg-rose-500/10 text-[color:var(--wb-danger)]';
+      return 'border-[color-mix(in_srgb,var(--wb-danger)_20%,transparent)] bg-[color-mix(in_srgb,var(--wb-danger)_10%,transparent)] text-[color:var(--wb-danger)]';
     case 'needs_review':
-      return 'border-amber-500/20 bg-amber-500/10 text-[color:var(--wb-warning)]';
+      return 'border-[color-mix(in_srgb,var(--wb-warning)_20%,transparent)] bg-[color-mix(in_srgb,var(--wb-warning)_10%,transparent)] text-[color:var(--wb-warning)]';
     default:
       return 'border-accent-500/20 bg-accent-500/10 text-accent-ink';
   }
@@ -81,7 +81,7 @@ function toneForTimeline(item: JobInspectorTimelineItem) {
     case 'tool':
       return 'border-cyan-500/20 bg-cyan-500/10 text-[color:var(--wb-ink)]';
     case 'message':
-      return 'border-emerald-500/20 bg-emerald-500/10 text-[color:var(--wb-success)]';
+      return 'border-[color-mix(in_srgb,var(--wb-success)_20%,transparent)] bg-[color-mix(in_srgb,var(--wb-success)_10%,transparent)] text-[color:var(--wb-success)]';
     default:
       return 'border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] text-[color:var(--wb-ink)]';
   }
@@ -128,7 +128,7 @@ function JobFailureBanner({ detail }: { detail: JobDetailResponse }) {
       : 'This job was cancelled before it could complete.';
 
   return (
-    <section className="rounded-[var(--wb-radius)] border border-rose-500/20 bg-rose-500/10 p-5">
+    <section className="rounded-[var(--wb-radius)] border border-[color-mix(in_srgb,var(--wb-danger)_20%,transparent)] bg-[color-mix(in_srgb,var(--wb-danger)_10%,transparent)] p-5">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="flex items-start gap-3">
           <AlertCircle
@@ -173,7 +173,7 @@ function JobStatusBanner({
     const transcriptPath = detail.turn?.transcriptPath;
 
     return (
-      <section className="rounded-[var(--wb-radius)] border border-amber-500/20 bg-amber-500/10 p-5">
+      <section className="rounded-[var(--wb-radius)] border border-[color-mix(in_srgb,var(--wb-warning)_20%,transparent)] bg-[color-mix(in_srgb,var(--wb-warning)_10%,transparent)] p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex items-start gap-3">
             <Eye
@@ -197,14 +197,14 @@ function JobStatusBanner({
               </div>
 
               {hasReadableAssistantReply ? (
-                <div className="rounded-[var(--wb-radius)] border border-amber-500/20 bg-[color:var(--wb-well)] px-3 py-2.5 text-[12px] leading-5 text-[color:var(--wb-warning)]">
+                <div className="rounded-[var(--wb-radius)] border border-[color-mix(in_srgb,var(--wb-warning)_20%,transparent)] bg-[color:var(--wb-well)] px-3 py-2.5 text-[12px] leading-5 text-[color:var(--wb-warning)]">
                   The final assistant response is already captured in the timeline below, so we do
                   not repeat it here.
                 </div>
               ) : null}
 
               {transcriptPath ? (
-                <div className="rounded-[var(--wb-radius)] border border-amber-500/20 bg-[color:var(--wb-well)] px-3 py-2.5">
+                <div className="rounded-[var(--wb-radius)] border border-[color-mix(in_srgb,var(--wb-warning)_20%,transparent)] bg-[color:var(--wb-well)] px-3 py-2.5">
                   <p className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-warning)]">
                     Transcript path
                   </p>
@@ -934,7 +934,7 @@ function JobInspectorHeader({
               variant="ghost"
               type="button"
               onClick={() => onCancelJob(detail.job.id)}
-              className="inline-flex items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-rose-500/25 bg-rose-500/10 px-3.5 py-2 text-xs font-semibold text-[color:var(--wb-danger)] hover:bg-rose-500/20"
+              className="inline-flex items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-[color-mix(in_srgb,var(--wb-danger)_25%,transparent)] bg-[color-mix(in_srgb,var(--wb-danger)_10%,transparent)] px-3.5 py-2 text-xs font-semibold text-[color:var(--wb-danger)] hover:bg-[color-mix(in_srgb,var(--wb-danger)_20%,transparent)]"
             >
               Cancel job
             </Button>

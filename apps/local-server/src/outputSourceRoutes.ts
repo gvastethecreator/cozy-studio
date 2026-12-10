@@ -15,7 +15,10 @@ import type { registerCatalogImage } from './catalog';
 import type { publishEvent } from './events';
 import type { StudioLibrary } from './libraries';
 import { ensureThumbnailVariant as ensureThumbnailVariantDefault } from './libraryAssetVariants';
-import type { EditableStudioSettings } from '../../../packages/shared/src';
+import type {
+  CatalogBatchChangedEventPayload,
+  EditableStudioSettings,
+} from '../../../packages/shared/src';
 
 interface OutputSourceRoutesDependencies {
   settingsStorage: StudioSettingsStorage;
@@ -263,6 +266,16 @@ export function createOutputSourceRoutes({
     });
     if (!result.ok) return c.json({ error: result.reason }, 400);
     publishEvent('output-source.imported', result.result);
+    // Open Library windows listen for catalog events, so new imports appear without a reload.
+    if (result.result.imported.length > 0) {
+      publishEvent('catalog.batch_changed', {
+        action: 'import',
+        changedCount: result.result.imported.length,
+        scope: decodedBody.workspaceId
+          ? { kind: 'workspace', workspaceId: decodedBody.workspaceId }
+          : { kind: 'all' },
+      } satisfies CatalogBatchChangedEventPayload);
+    }
     return c.json(result.result, 201);
   });
 

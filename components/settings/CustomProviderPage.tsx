@@ -46,7 +46,10 @@ import type {
   ProviderSecretStatus,
   ProviderSecretStatusResponse,
 } from '../../packages/shared/src/providerSecrets';
-import type { ProviderFeature } from '../../packages/shared/src/providers/manifest';
+import {
+  PROVIDER_FEATURES,
+  type ProviderFeature,
+} from '../../packages/shared/src/providers/manifest';
 import { providerReadyLabel } from '../../lib/subscriptionAuthUi';
 import { providerReadyPillClass } from '../../lib/providerBrand';
 import { StudioApiError } from '../../services/studio-api/http';
@@ -88,7 +91,7 @@ interface FormState {
   maxOutputCount: string;
   imageSizes: StudioImageSize[];
   aspectRatios: string[];
-  /** Declared workflow features; kept as imported, no control edits them yet. */
+  /** Workflow features the user declares (ADR 0019 requires). */
   features: ProviderFeature[];
   sizeMode: 'pixels' | 'none';
   responseFormat: 'b64_json' | 'url';
@@ -157,6 +160,25 @@ const CONTROL_TYPE_LABELS: Record<ComfyWorkflowControl['type'], TranslationKey> 
   boolean: 'settings.customProviders.form.controlType.boolean',
 };
 
+const FEATURE_LABELS: Record<ProviderFeature, { label: TranslationKey; info: TranslationKey }> = {
+  multi_reference: {
+    label: 'settings.customProviders.feature.multiReference',
+    info: 'settings.customProviders.feature.multiReferenceInfo',
+  },
+  precise_edit: {
+    label: 'settings.customProviders.feature.preciseEdit',
+    info: 'settings.customProviders.feature.preciseEditInfo',
+  },
+  exact_layout: {
+    label: 'settings.customProviders.feature.exactLayout',
+    info: 'settings.customProviders.feature.exactLayoutInfo',
+  },
+  perception_maps: {
+    label: 'settings.customProviders.feature.perceptionMaps',
+    info: 'settings.customProviders.feature.perceptionMapsInfo',
+  },
+};
+
 const translatedChoices = (choices: readonly { value: string; labelKey: TranslationKey }[]) =>
   choices.map((choice) => ({ value: choice.value, label: t(choice.labelKey) }));
 
@@ -220,7 +242,7 @@ function descriptorFromForm(form: FormState): Record<string, unknown> | CustomPr
         maxOutputCount: Number(form.maxOutputCount),
         imageSizes: form.imageSizes,
         aspectRatios: form.aspectRatios,
-        features: form.features,
+        features: PROVIDER_FEATURES.filter((feature) => form.features.includes(feature)),
       },
       ...cost,
       limits: { concurrency: Number(form.concurrency) },
@@ -260,7 +282,7 @@ function descriptorFromForm(form: FormState): Record<string, unknown> | CustomPr
       aspectRatios: form.aspectRatios,
       negativePrompt: false,
       transparentBackground: false,
-      features: form.features,
+      features: PROVIDER_FEATURES.filter((feature) => form.features.includes(feature)),
     },
     request: { sizeMode: form.sizeMode, responseFormat: form.responseFormat, extraInput },
     ...cost,
@@ -467,7 +489,10 @@ export function CustomProviderPage({
   const comfy = form.kind === 'comfy-workflow';
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((current) => ({ ...current, [key]: value }));
-  const toggle = <K extends 'imageSizes' | 'aspectRatios'>(key: K, value: FormState[K][number]) =>
+  const toggle = <K extends 'imageSizes' | 'aspectRatios' | 'features'>(
+    key: K,
+    value: FormState[K][number],
+  ) =>
     setForm((current) => {
       const list = current[key] as string[];
       return {
@@ -1148,6 +1173,29 @@ export function CustomProviderPage({
             </FieldRow>
           </>
         ) : null}
+        <FieldRow
+          label={t('settings.customProviders.form.features')}
+          info={t('settings.customProviders.form.featuresInfo')}
+        >
+          <span
+            className="settings-custom-provider-features"
+            role="group"
+            aria-label={t('settings.customProviders.form.features')}
+          >
+            {PROVIDER_FEATURES.map((feature) => (
+              <button
+                key={feature}
+                type="button"
+                data-provider-feature={feature}
+                aria-pressed={form.features.includes(feature)}
+                data-tooltip={t(FEATURE_LABELS[feature].info)}
+                onClick={() => toggle('features', feature)}
+              >
+                {t(FEATURE_LABELS[feature].label)}
+              </button>
+            ))}
+          </span>
+        </FieldRow>
         {text(
           'maxOutputCount',
           t('settings.customProviders.form.maxOutputCount'),

@@ -319,11 +319,11 @@ One keyword or short phrase of a Wildcard List, optionally weighted (`n::text`).
 Where Wildcard Lists come from: a user Wildcard Collection (`user.<slug>`), an installed style pack (`files.wildcards`) or an enabled code extension (`contributes.wildcards`). A pack or extension source has the extension id. The user can turn a source off in Settings → Wildcards.
 
 **Wildcard Collection**:
-One user folder under `<Studio Data Folder>/Wildcards/`. Studio reads its `.txt` files and never writes them.
+One user folder under `<Studio Data Folder>/Wildcards/`. Studio reads its `.txt` files. The only write is Save prompt as template, which appends one line to `templates/saved`.
 _Avoid_: wildcard pack (packs are style packs)
 
 **Wildcard Token**:
-A reference to a list inside a prompt: `@{path}`, `@{source:path}`, or `@{path=value}` when pinned. Create draws it as a chip.
+A reference to a list inside a prompt: `@{path}`, `@{source:path}`, `@{path=value}` when pinned, `@{path*2}` for several entries, `@{folder/*}` for a folder, and `@{$name=path}` with `@{$name}` for a pick that repeats. Create draws it as a chip. An inline `{a|b}` choice is plain text, not a token.
 
 **Wildcard Pick**:
 The entry Studio chose for one token in one job, stored in the job and the Cozy Recipe with the list hash and nesting depth.

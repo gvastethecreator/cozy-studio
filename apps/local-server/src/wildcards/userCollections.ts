@@ -1,6 +1,7 @@
 // User Wildcard Collections (ADR 0021): plain `.txt` lists under `<Studio Data Folder>/Wildcards/`.
 // Each first-level folder is one collection; its folders are categories; each `.txt` is one list.
-// Studio only reads here. It never writes, moves or deletes these files.
+// Studio only reads here, except `savedTemplates.ts`, which appends to one template list. It never
+// moves or deletes these files.
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync, type Stats } from 'node:fs';
 import path from 'node:path';

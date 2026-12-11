@@ -1,12 +1,19 @@
 import { mkdirSync } from 'node:fs';
 import { Hono } from 'hono';
 import { isRecord } from '../../../../packages/shared/src/types';
-import { WILDCARD_MAX_RESOLVED_CHARS } from '../../../../packages/shared/src/wildcards/limits';
-import { resolvePrompt } from '../../../../packages/shared/src/wildcards/resolve';
+import {
+  WILDCARD_COMBINATION_JOB_LIMIT,
+  WILDCARD_MAX_RESOLVED_CHARS,
+} from '../../../../packages/shared/src/wildcards/limits';
+import {
+  countCombinations,
+  resolvePrompt,
+} from '../../../../packages/shared/src/wildcards/resolve';
 import { randomWildcardSeed } from '../../../../packages/shared/src/wildcards/rng';
 import { convertForeignTokens } from '../../../../packages/shared/src/wildcards/syntax';
 import type { WildcardRankContext } from '../../../../packages/shared/src/wildcards/types';
 import { listInfo, type WildcardIndex } from './index';
+import { saveTemplateEntry } from './savedTemplates';
 
 const MAX_SEARCH_LIMIT = 50;
 const MAX_PAGE = 500;
@@ -82,30 +89,60 @@ export async function readWildcardPage(
   };
 }
 
-/** A preview roll: the same resolver intake runs, with no job and no spend. */
+/**
+ * A preview roll: the same resolver intake runs, with no job and no spend. `everyCombination`
+ * returns one result per combination (at most 16) instead of `count` random ones.
+ */
 export async function rollWildcards(
   index: WildcardIndex,
-  input: { prompt: string; seed?: unknown; count?: unknown; context?: WildcardRankContext },
+  input: {
+    prompt: string;
+    seed?: unknown;
+    count?: unknown;
+    mode?: unknown;
+    context?: WildcardRankContext;
+  },
 ) {
   const seed =
     typeof input.seed === 'number' && Number.isInteger(input.seed) && input.seed >= 0
       ? input.seed >>> 0
       : randomWildcardSeed();
-  const count = intParam(input.count, 3, 1, MAX_SAMPLES);
   await index.refresh();
   const lookup = index.lookupFor(input.context);
+  const folder = index.lookupFolderFor(input.context);
   const template = convertForeignTokens(input.prompt, index.isKnownPath).text;
+  const combinations = countCombinations(template, { lookup, folder });
+  const every = input.mode === 'everyCombination';
+  const count = every
+    ? Math.min(combinations.count, WILDCARD_COMBINATION_JOB_LIMIT)
+    : intParam(input.count, 3, 1, MAX_SAMPLES);
   const results = Array.from({ length: count }, (_, position) => {
-    const result = resolvePrompt(template, { lookup, seed, index: position });
+    const result = resolvePrompt(template, {
+      lookup,
+      folder,
+      seed,
+      index: position,
+      combination: every ? position : undefined,
+    });
     return { index: position, text: result.text, picks: result.picks, issues: result.issues };
   });
   const issues = results[0]?.issues ?? [];
-  return { seed, template, results: issues.length ? [] : results, issues };
+  return {
+    seed,
+    template,
+    combinations: {
+      count: combinations.count,
+      tooMany: combinations.tooMany,
+      limit: WILDCARD_COMBINATION_JOB_LIMIT,
+    },
+    results: issues.length ? [] : results,
+    issues,
+  };
 }
 
 /**
- * `/api/wildcards`: read, search and preview Wildcard Lists of every source. Nothing here writes a
- * list; `/favorites` writes only ranking state.
+ * `/api/wildcards`: read, search and preview Wildcard Lists of every source. Nothing here edits a
+ * list; `/favorites` writes only ranking state and `/templates` appends one saved template.
  */
 export function createWildcardRoutes({
   index,
@@ -168,9 +205,30 @@ export function createWildcardRoutes({
         prompt: body.prompt,
         seed: body.seed,
         count: body.count,
+        mode: body.mode,
         context: isRecord(body.context) ? wildcardRankContext(body.context) : undefined,
       }),
     );
+  });
+
+  // Save prompt as template: the one write to a user collection (an appended line).
+  routes.post('/templates', async (c) => {
+    const body: unknown = await c.req.json().catch(() => null);
+    if (
+      !isRecord(body) ||
+      typeof body.prompt !== 'string' ||
+      (body.collection !== undefined &&
+        body.collection !== null &&
+        typeof body.collection !== 'string')
+    )
+      return c.json({ error: 'Send { prompt, collection? }.' }, 400);
+    const saved = saveTemplateEntry(index.folder(), {
+      prompt: body.prompt,
+      collection: body.collection as string | null | undefined,
+    });
+    if (!saved.ok) return c.json({ error: saved.error, code: saved.code }, saved.status);
+    await index.rescan();
+    return c.json(saved, saved.created ? 201 : 200);
   });
 
   routes.post('/rescan', async (c) => {

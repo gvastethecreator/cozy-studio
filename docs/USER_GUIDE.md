@@ -321,11 +321,14 @@ A wildcard list is a text file with one entry per line. Type `@` in the Create p
 - Lists live in `Wildcards/<collection>/<category>/<list>.txt` inside the Studio data folder. When there is none yet, the `@` menu offers to open that folder. Lines starting with `#` are comments; `3::red` makes an entry three times as likely.
 - An entry can name another list, such as `a knight with @{head/haircuts}`.
 - Prompts pasted from other tools that use `__list__` become chips when the list exists.
-- A chip for a list that does not exist is red, and Generate says why under the prompt.
+- A chip for a list that does not exist is red, and a message under the prompt says why.
 - Installed style packs and extensions can bring lists of their own. While a style is applied, the lists made for it come first in the `@` menu, under **For your styles**.
 - **All wildcards…** at the end of the `@` menu, or **Open list** on a chip, opens the wildcard browser: every list by source and category, with search, favorites and each list's entries. Star a list to rank it first; click an entry to insert that one value.
 - **Settings > Wildcards** turns the `@` menu off, turns sources on or off, and sets **Batch picks**: **Per image** (each image picks again) or **Per batch** (the whole batch shares one pick).
 - The negative prompt takes tokens too.
+- More ways to write a prompt: `@{head/haircuts*2}` takes two different entries (`*1-3` takes one to three); `@{head/*}` picks from every list in a folder; `@{$hero=heroes/archetypes}` picks once and each `@{$hero}` repeats it; `{red|blue}` and `{3::red|blue}` pick an inline option.
+- While the prompt has wildcards, a dice control beside the batch count sets how they pick: **Each image**, **Whole batch** or **Every combination**. Every combination makes one image per combination and asks first, with the count and, for ChatGPT, the credit estimate. A prompt over 16 combinations says so.
+- A list marked as a template in its collection's `collection.json` (`"kind": "template"`) holds whole prompts. Type `@` and pick one to insert its text as chips you can edit. In **All wildcards…**, **Save prompt as template** adds the current prompt to `templates/saved` in your **My Wildcards** collection.
 - Each image keeps its template, its resolved prompt and its picks. **Load recipe** restores the template for new picks; the toast's **Same picks** restores the exact values.
 
 ### Helpers

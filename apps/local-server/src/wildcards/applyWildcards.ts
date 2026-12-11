@@ -3,9 +3,18 @@
 // `sourceSpec.metadata.wildcards` keeps the template and the picks for the recipe.
 import type { CreateJobRequest, GenerationTaskSpec } from '../../../../packages/shared/src';
 import { isRecord } from '../../../../packages/shared/src/types';
-import { resolvePrompt } from '../../../../packages/shared/src/wildcards/resolve';
-import { convertForeignTokens } from '../../../../packages/shared/src/wildcards/syntax';
+import { WILDCARD_COMBINATION_JOB_LIMIT } from '../../../../packages/shared/src/wildcards/limits';
+import {
+  countCombinations,
+  resolvePrompt,
+} from '../../../../packages/shared/src/wildcards/resolve';
+import {
+  convertForeignTokens,
+  hasWildcardSyntax,
+} from '../../../../packages/shared/src/wildcards/syntax';
 import type {
+  WildcardDefaultMode,
+  WildcardFolderLookup,
   WildcardIssue,
   WildcardJobMetadata,
   WildcardLookup,
@@ -21,9 +30,11 @@ export interface WildcardIndexReader {
   lookup: WildcardLookup;
   /** A lookup that prefers lists of the packs whose styles the request applies. */
   lookupFor?: (context?: WildcardRankContext) => WildcardLookup;
+  /** The same for `@{folder/*}` tokens. */
+  lookupFolderFor?: (context?: WildcardRankContext) => WildcardFolderLookup;
   isKnownPath: (path: string) => boolean;
   /** The batch mode Settings chose, for requests that do not name one. */
-  defaultMode?: () => WildcardMode;
+  defaultMode?: () => WildcardDefaultMode;
   /** Rereads pack and extension lists when an extension changed. */
   refresh?: () => Promise<void>;
   /** One use per list for each accepted job. */
@@ -73,7 +84,13 @@ export function requestRankContext(spec: unknown): WildcardRankContext | undefin
 /** The top-level lists a job's prompt drew from, for usage ranking. */
 export function wildcardListsUsed(wildcards: WildcardJobMetadata | null) {
   return wildcards
-    ? [...new Set(wildcards.picks.filter((pick) => !pick.depth).map((pick) => pick.list))]
+    ? [
+        ...new Set(
+          wildcards.picks
+            .filter((pick) => !pick.depth && !pick.list.startsWith('{'))
+            .map((pick) => pick.list),
+        ),
+      ]
     : [];
 }
 
@@ -115,7 +132,15 @@ function issueError(issues: WildcardIssue[]): ApplyWildcardsResult {
 }
 
 function needsResolution(text: string) {
-  return text.includes('@{') || FOREIGN_HINT.test(text);
+  return hasWildcardSyntax(text) || FOREIGN_HINT.test(text);
+}
+
+function combinationError(
+  code: 'wildcard_combinations' | 'wildcard_unconfirmed',
+  error: string,
+  extra: Record<string, unknown>,
+): ApplyWildcardsResult {
+  return { ok: false, error: { status: 400, body: { error, code, ...extra } } };
 }
 
 /**
@@ -125,7 +150,21 @@ function needsResolution(text: string) {
  */
 export function applyWildcards(
   request: CreateJobRequest,
-  { reader, seed, index }: { reader: WildcardIndexReader; seed: number; index: number },
+  {
+    reader,
+    seed,
+    index,
+    batchSize = 1,
+    preview = false,
+  }: {
+    reader: WildcardIndexReader;
+    seed: number;
+    index: number;
+    /** Items in the batch; every-combination needs one item per combination. */
+    batchSize?: number;
+    /** A plan: skips the job count confirmation, which only a real batch needs. */
+    preview?: boolean;
+  },
 ): ApplyWildcardsResult {
   const spec = isRecord(request.sourceSpec) ? (request.sourceSpec as GenerationTaskSpec) : null;
   if (readJobWildcards(spec)) return { ok: true, request, wildcards: null };
@@ -136,20 +175,47 @@ export function applyWildcards(
 
   const mode: WildcardMode = request.wildcards?.mode ?? reader.defaultMode?.() ?? 'perImage';
   const roll = mode === 'perBatch' ? 0 : index;
-  const lookup = reader.lookupFor?.(requestRankContext(spec)) ?? reader.lookup;
+  const context = requestRankContext(spec);
+  const lookup = reader.lookupFor?.(context) ?? reader.lookup;
+  const folder = reader.lookupFolderFor?.(context);
   const convert = (text: string) => convertForeignTokens(text, reader.isKnownPath).text;
   const template = convert(prompt);
   const negativeTemplate = negative === null ? null : convert(negative);
-  if (!template.includes('@{') && !negativeTemplate?.includes('@{'))
+  if (!hasWildcardSyntax(template) && !(negativeTemplate && hasWildcardSyntax(negativeTemplate)))
     return { ok: true, request, wildcards: null };
 
-  const resolved = resolvePrompt(template, { lookup, seed, index: roll });
+  let combination: number | undefined;
+  if (mode === 'everyCombination') {
+    const { count, tooMany } = countCombinations(template, { lookup, folder });
+    if (tooMany)
+      return combinationError(
+        'wildcard_combinations',
+        `This prompt has ${count >= 1_000_000 ? 'over 1,000,000' : count} combinations and a batch holds at most ${WILDCARD_COMBINATION_JOB_LIMIT} jobs. Pin a value or use fewer choices.`,
+        { combinations: count, limit: WILDCARD_COMBINATION_JOB_LIMIT },
+      );
+    if (count !== batchSize)
+      return combinationError(
+        'wildcard_combinations',
+        `This prompt has ${count} combinations, so the batch needs exactly ${count} items, not ${batchSize}.`,
+        { combinations: count, limit: WILDCARD_COMBINATION_JOB_LIMIT },
+      );
+    if (!preview && request.wildcards?.confirmJobs !== count)
+      return combinationError(
+        'wildcard_unconfirmed',
+        `Every combination makes ${count} jobs. Confirm that count (wildcards.confirmJobs: ${count}) before anything runs.`,
+        { combinations: count, jobs: count },
+      );
+    combination = index;
+  }
+
+  const resolved = resolvePrompt(template, { lookup, folder, seed, index: roll, combination });
   if (resolved.issues.length) return issueError(resolved.issues);
   const resolvedNegative =
     negativeTemplate === null
       ? null
       : resolvePrompt(negativeTemplate, {
           lookup,
+          folder,
           seed: (seed + NEGATIVE_SEED_OFFSET) >>> 0,
           index: roll,
         });

@@ -291,6 +291,14 @@ export function CarouselImageDetails({
                   {copiedPrompt ? <Check width={15} /> : <Copy width={15} />}
                 </Button>
               )}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  type="button"
+                  className="viewer-icon-button"
+                >
+                </Button>
+              ) : null}
             </header>
             <p
               key={prompt}

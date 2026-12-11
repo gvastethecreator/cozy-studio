@@ -131,12 +131,26 @@
   gap: 0;
   min-width: 0;
   flex: 0 1 auto;
-  overflow: visible;
+  /* Many providers shrink and truncate instead of covering the items on their right. */
+  overflow: hidden;
 }
 .studio-status-providers > li {
   display: inline-flex;
   align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
   gap: 2px;
+}
+.studio-status-providers .studio-status-provider,
+.studio-status-providers > li :has(.studio-status-provider) {
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 100%;
+}
+.studio-status-provider :is(.studio-status-provider-label, .studio-status-provider-usage) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .studio-status-provider.is-active {
   color: var(--wb-ink);

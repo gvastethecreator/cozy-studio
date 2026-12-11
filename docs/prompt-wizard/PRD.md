@@ -80,6 +80,15 @@ The agent choice is separate from prompt syntax and from the image provider. The
   - Each prompt stores `contentVideo`: family, generator, compatible generators, the optional duration as separate data, and per intensity the text, the anchor and ordered `shots[{ id, action, camera, energy 0–1 }]` without seconds. Prose and one-sentence takes have one shot.
   - Older sessions: "Video Director" becomes "Video" with the prose family; a plain-text video prompt is kept as `legacyVideoText` and asks to analyze again.
 
+### Wizard Chat
+
+- A chat panel beside any Studio view (the hat in the header) and a Chat tab on the Wizard page. It opens with context chips from where it was called: the Library selection, an image's menu or viewer ("Ask the Wizard", "Variations"), Create's prompt, or a saved prompt. Up to 8 image chips; only the first goes with a turn.
+- Quick chips choose the task: Ask (a question about the image, scope `question`), Prompts (`compose`, with or without an image), Variations (`variations`, one deliberate change per card on an axis) and Video. Free text asks the image when there is one and composes otherwise.
+- The Wizard answers in cards: answers, and prompts with Copy, Save, Use in Create and, for variations, a Variation that opens Create with the original's recipe and only the prompt swapped. Styles are chips; the agent gets their names and the prompts leave the look to them.
+- Chat agents: every analysis agent except manual exchange (a Claude Code text turn uses the chat model, default Haiku at low effort), plus ChatGPT (chat only, through Studio's sign-in). ChatGPT checks its usage window first; when the window is used up, Studio asks before a turn may spend credits, and never spends them after the user stops credits.
+- Chats belong to a project or to none, keep their turns, and appear on the project's dashboard. Deleting a chat is permanent.
+- The mascot in the panel header shows the chat state (idle, thinking, answering, needs you, error and others) as one still frame each; animation comes later.
+
 ### Library and agent tools
 
 - One SQLite library (`%LOCALAPPDATA%\Prompt Wizard\library.sqlite`) holds workspaces, trash, preferences and reports for the browser and for MCP. There is no IndexedDB source and no storage fallback.
@@ -87,8 +96,9 @@ The agent choice is separate from prompt syntax and from the image provider. The
 - Writes require the current version. Session ids and deletion tombstones stop lost reports and revived deletions. Backup import is one transaction.
 - Library schema 3 removes the Extractor and Video Director leftovers (`spatialData`, textures, motion intensity, the four video presets) after the usual backup and readback.
 - Library schema 4 keeps each session in its own row with its own version, after the same backup and readback. `session.save` writes one session and `session.patch` changes parts of it (receipts too) in one transaction, so a checkbox writes one session, not the project.
-- Each session keeps the prompts saved on purpose (`promptArchive`: piece prompts, video takes, edited prompts) with tags. The Prompts view lists them per project.
-- The `wizard_*` tools sit in Cozy's MCP: `wizard_status` and `wizard_projects` (read); `wizard_create_project`, `wizard_create_session`, `wizard_attach_image`, `wizard_compose_request` and `wizard_save_report` (organize). They share the UI's validated operations. `wizard_attach_image` takes a catalog id; an agent imports a new image first with `studio_import_reference`. Saved reports must match the session, image and schema. Generation uses `studio_generate`.
+- Each session keeps the prompts saved on purpose (`promptArchive`: piece prompts, video takes, edited prompts) with tags.
+- Library schema 5 adds the chats (`chats`, `chat_turns`) and the saved prompts shelf (`saved_prompts`), after the usual backup and readback; session archives are copied to the shelf once. The Prompts view is the shelf: session prompts and saved prompts in one list, with search, tags, a source filter (session, chat, Library, workflow, by hand) and this project or all projects; Use in Create, Send to Wizard, and Delete for saved prompts.
+- The `wizard_*` tools sit in Cozy's MCP: `wizard_status` and `wizard_projects` (read); `wizard_create_project`, `wizard_create_session`, `wizard_attach_image`, `wizard_compose_request` and `wizard_save_report` (organize). `wizard_compose_request` also builds one chat turn (`scope`); `wizard_variation_context`, `wizard_prompts` and `wizard_chats` read, and `wizard_save_prompts` adds prompts to the shelf. The page tool `page_open_wizard_chat` opens the chat with context. They share the UI's validated operations. `wizard_attach_image` takes a catalog id; an agent imports a new image first with `studio_import_reference`. Saved reports must match the session, image and schema. Generation uses `studio_generate`.
 
 ### Cozy Organizer
 

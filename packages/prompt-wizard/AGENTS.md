@@ -36,7 +36,7 @@ Hard rules for any agent that changes `packages/prompt-wizard`. The root `AGENTS
 
 Content (what to draw) stays separate from syntax (how to write it).
 
-- `buildAnalysisInstructions` in `services/ai/analysisRequest.ts` is the only owner of the analysis instruction, for every scope (`full`, `element`, `transferable_style`, `comparison`). Do not add a second composer, router or template registry. Format instructions come from `services/promptStrategies.ts`.
+- `buildAnalysisInstructions` in `services/ai/analysisRequest.ts` is the only owner of the analysis instruction, for every scope (`full`, `element`, `transferable_style`, `comparison`, and the chat scopes `question`, `compose` and `variations`). Do not add a second composer, router or template registry. Format instructions come from `services/promptStrategies.ts`.
 - Language: text a person reads follows Cozy's language (`getLanguage()`, English by default). Every prompt, every transferable style field and the tags are English.
 - Report contract v3 (`domain/analysis/schema.ts`): `transferableStyle` has eight fields. A v2 report reads without the retired sections (`stripRetiredVisualAnalysisFields`), and its four missing style fields stay empty and pending, never filled with generic text. `contracts.test.ts` fails when a schema goes over 90 % of `MAX_ANALYSIS_SCHEMA_BYTES`.
 - `services/promptStrategies.ts`:
@@ -57,6 +57,17 @@ Content (what to draw) stays separate from syntax (how to write it).
 - A Cozy Library reference keeps `media.catalogImageId`. Do not encode it in `storageUrl`.
 - Viewer, comparison, jobs, toasts and language are Cozy's (`ImageCarousel`, `ImageComparison`, Jobs queue, `ToastContainer`, `lib/i18n`). Do not rebuild them here. The trash of projects and sessions is the Wizard's own `TrashView.tsx` (Cozy's `TrashModal` holds images, not sessions). Texts go through Cozy's `t()`, from `packages/prompt-wizard/i18n/<area>.{en,es}.ts`, which load with the module (`components/prompt-wizard/module.ts`). Add a key to `lib/i18n/{en,es}.ts` only when Cozy's shell shows it without the module. Styles go in `styles.css`, which also loads with the module; `theme.css` keeps only the Tailwind tokens.
 
+## Wizard Chat
+
+- One chat turn is one `/visual/analyze` call with scope `question`, `compose` or `variations`, built by `buildAnalysisInstructions` and checked by the same validator. Only `compose` may run without an image. Only the first image chip goes with a turn. User words, history and source prompts are quoted as data.
+- The reply is `{say, cards[]}`: answer and prompt cards. Copy, Save, Use in Create and Variations are UI buttons; the model never returns actions.
+- Styles go to the agent by name only (`styleNames`); the prompts leave the look to them. Use in Create applies them by id (`<packId>:<presetId>`) with `requestStudioOpen({ kind: 'style' })`. Never copy a style's text into a prompt.
+- Chat model rule: a text-only Claude Code turn uses `claudeChatModel`/`claudeChatEffort` (default Haiku, low); a turn with an image uses `claudeModel`/`claudeEffort`. `chatProviderId` falls back to `analysisProviderId`; manual exchange is never a chat agent.
+- ChatGPT is a chat-only agent over Studio's HTTP transport (`ChatgptChatAccess`, injected by Cozy). Before a turn the server checks the usage window: `chatgpt_usage_exhausted` (429), `chatgpt_credits_stopped` (409) or `chatgpt_credits_confirmation_required` (409), each with a `usage` detail. Credits are spent only after the user confirms that turn (`confirmCredits`).
+- Chats, turns and the saved prompts shelf live in the library (schema 5: `chats`, `chat_turns`, `saved_prompts`, owned by `server/local/chatShelf.ts`), through `POST /library` operations. No new routes. `catalog.source` reads what a Library image was made with, by id, for variations. A variation opens Create with the image's recipe and the new prompt (`requestStudioOpen({ kind: 'variation' })`).
+- `PromptArchiveView.tsx` is the shelf: session prompts plus saved prompts from the chat, the Library, workflows and by hand. A session's own copy (`source.kind: 'session'`) is not listed twice.
+- The mascot (`components/chat/WizardMascot.tsx`) shows one still frame per `WIZARD_MASCOT_STATES` entry, derived from chat state in `WizardChatPanel.tsx`. Animations come later; keep the state list and the hook stable.
+
 ## Local library and agent tools
 
 - SQLite (`bun:sqlite`, `server/local/`) is the shared library for the browser and the `wizard_*` MCP tools. There is no IndexedDB source, no migration offer and no storage fallback.
@@ -68,7 +79,7 @@ Content (what to draw) stays separate from syntax (how to write it).
 - `LibraryError(code, reason, params)` carries a `reason` key with an English text (`server/local/errors.ts`). The route sends `reason` and `params`; the UI translates `promptWizard.library.error.<reason>`. A reason without a translation shows the English text. Do not write UI language in server messages.
 - The one-time schema step in `LocalLibrary.open()` backs up the file and checks the copy before it changes anything.
 - The Cozy Organizer moved to its own code extension (ADR 0016). An older library file may still hold an `organizer_plans` table. Never drop or change it: Studio's host migrator copies those rows to the extension.
-- `wizard_*` tools are declared in `packages/shared/src/studioMcp.ts`; Cozy's `apps/local-server/src/mcpRoutes.ts` runs them through `runTool` of `server/index.ts`, only while the module is on. They use the same validated operations as the UI (`server/local/operations.ts`). No arbitrary paths, commands or credentials. Generation uses `studio_generate`.
+- `wizard_*` tools are declared in `packages/shared/src/studioMcp.ts`; Cozy's `apps/local-server/src/mcpRoutes.ts` runs them through `runTool` of `server/index.ts`, only while the module is on. They use the same validated operations as the UI (`server/local/operations.ts`). No arbitrary paths, commands or credentials. Generation uses `studio_generate`. `wizard_save_prompts` only adds prompts; it never replaces a stored one.
 
 ## Docs that must stay in sync
 

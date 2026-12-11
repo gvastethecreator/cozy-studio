@@ -19,7 +19,13 @@ import {
   type RuntimeEngine,
   type RuntimeModel,
 } from '../../../../../../packages/shared/src/extensionApi/runtime';
-import { checkEngineVersion, downloadVerifiedFile, extractArchive, runCommand } from './download';
+import {
+  checkEngineVersion,
+  downloadVerifiedFile,
+  extractArchive,
+  readGraphicsMemory,
+  runCommand,
+} from './download';
 import { EngineProcess, stopStaleEngine } from './engine';
 import { RuntimeError } from './errors';
 import {
@@ -73,6 +79,28 @@ interface RuntimeState {
 }
 
 export const RUNTIME_EVENT = 'extensions.runtime';
+
+/** Graphics memory the desktop, the browser and Studio keep while a model runs. */
+const GPU_HEADROOM_MIB = 2048;
+
+/**
+ * The model Settings recommends. Without a graphics memory reading (before the engine is
+ * downloaded, or a CPU build), the catalog's pick. With one, the catalog's pick when its
+ * `vramMiB` plus 2 GB fits, else the largest lighter model that fits, else the lightest.
+ */
+export function recommendedModelId(
+  models: readonly Pick<RuntimeModel, 'id' | 'recommended' | 'vramMiB'>[],
+  gpuMiB: number | null,
+): string | undefined {
+  const flagged = models.find((model) => model.recommended) ?? models[0];
+  if (!flagged || gpuMiB === null || flagged.vramMiB === undefined) return flagged?.id;
+  const fits = (vramMiB: number) => vramMiB + GPU_HEADROOM_MIB <= gpuMiB;
+  if (fits(flagged.vramMiB)) return flagged.id;
+  const lighter = models
+    .filter((model) => model.vramMiB !== undefined && model.vramMiB < flagged.vramMiB!)
+    .sort((a, b) => b.vramMiB! - a.vramMiB!);
+  return (lighter.find((model) => fits(model.vramMiB!)) ?? lighter.at(-1) ?? flagged).id;
+}
 
 const emptyState = (): RuntimeState => ({
   folder: null,
@@ -198,6 +226,23 @@ export function createExtensionRuntimeManager(
   const engineInstalled = (state: RuntimeState, engine: RuntimeEngine | null) =>
     Boolean(engine && state.engine?.id === engine.id && existsSync(state.engine.executable));
 
+  // Asked once per engine executable: the graphics card does not change while Studio runs.
+  const graphicsMemory = new Map<string, Promise<number | null>>();
+  function gpuMiBOf(state: RuntimeState, engine: RuntimeEngine | null) {
+    if (!engineInstalled(state, engine)) return Promise.resolve(null);
+    const executable = state.engine!.executable;
+    let reading = graphicsMemory.get(executable);
+    if (!reading) {
+      reading = readGraphicsMemory(executable).catch(() => null);
+      graphicsMemory.set(executable, reading);
+    }
+    return reading;
+  }
+  async function recommendedModel(catalog: RuntimeCatalog, state: RuntimeState) {
+    const id = recommendedModelId(catalog.models, await gpuMiBOf(state, engineFor(catalog)));
+    return catalog.models.find((model) => model.id === id) ?? catalog.models[0]!;
+  }
+
   function engineProcess(id: string) {
     let engine = engines.get(id);
     if (!engine) {
@@ -222,6 +267,8 @@ export function createExtensionRuntimeManager(
     const engine = engineFor(catalog);
     const running = engines.get(ext.id);
     const folder = folderOf(state);
+    const gpuMiB = await gpuMiBOf(state, engine);
+    const recommendedId = recommendedModelId(catalog.models, gpuMiB);
     return {
       extensionId: ext.id,
       platform,
@@ -234,6 +281,7 @@ export function createExtensionRuntimeManager(
             license: engine.license,
             bytes: engine.size,
             installed: engineInstalled(state, engine),
+            gpuMiB,
           }
         : null,
       models: await Promise.all(
@@ -244,7 +292,7 @@ export function createExtensionRuntimeManager(
           bytes: modelBytes(model),
           vramMiB: model.vramMiB ?? null,
           ramMiB: model.ramMiB ?? null,
-          recommended: model.recommended === true,
+          recommended: model.id === recommendedId,
           installed: await modelInstalled(ext.id, state, model),
           summary: model.summary ?? null,
         })),
@@ -277,9 +325,6 @@ export function createExtensionRuntimeManager(
       if (!(await hasFile(ext.id, state, file))) bytes += file.size;
     return bytes;
   }
-
-  const recommendedModel = (catalog: RuntimeCatalog) =>
-    catalog.models.find((model) => model.recommended) ?? catalog.models[0]!;
 
   async function hasInstalledFiles(id: string, state: RuntimeState) {
     return (
@@ -522,7 +567,7 @@ export function createExtensionRuntimeManager(
     async folderOptions(ext, modelId) {
       const catalog = await catalogOf(ext);
       const state = await readState(ext.id);
-      const model = modelId ? findModel(catalog, modelId) : recommendedModel(catalog);
+      const model = modelId ? findModel(catalog, modelId) : await recommendedModel(catalog, state);
       const neededBytes = await missingBytes(ext, state, catalog, model);
       return {
         neededBytes,
@@ -605,7 +650,8 @@ export function createExtensionRuntimeManager(
           catalog.models.map((entry) => modelInstalled(ext.id, state, entry)),
         );
         const choices = catalog.models.filter((_, index) => installed[index]);
-        model = choices.find((entry) => entry.recommended) ?? choices[0];
+        const recommended = await recommendedModel(catalog, state);
+        model = choices.find((entry) => entry.id === recommended.id) ?? choices[0];
       }
       if (
         !model ||

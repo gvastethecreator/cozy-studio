@@ -15,12 +15,17 @@ export interface GenerationRequirementInput {
   stylePresetId?: string | null;
 }
 
+/** The prompt a run sends: the typed prompt, else the workflow's stand-in for an empty one. */
+export function resolveEffectivePrompt(input: GenerationRequirementInput): string {
+  return input.prompt?.trim() || (getRecipePolicy(input.recipeId).effectivePrompt?.(input) ?? '');
+}
+
 /** Form requirements only. Provider availability and job progress have separate owners. */
 export function getGenerationRequirement(
   input: GenerationRequirementInput,
 ): GenerationRequirement | null {
   const policy = getRecipePolicy(input.recipeId);
-  const prompt = input.prompt?.trim() || (policy.effectivePrompt?.(input) ?? '');
+  const prompt = resolveEffectivePrompt(input);
   const recipeRequirement = policy.requirement?.(input, prompt);
   if (recipeRequirement) return recipeRequirement;
   if (!prompt && !hasRecipeSource(input) && !policy.promptOptional) {

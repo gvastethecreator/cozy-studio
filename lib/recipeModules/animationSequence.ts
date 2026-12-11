@@ -34,6 +34,7 @@ const module = createRecipeModule({
     'Plan and generate frame-by-frame image animations with correction flow and GIF export.',
   defaultTask: 'image_generate',
   variation: 'none',
+  composer: { ownsGenerate: true },
   outputFidelity: 'source',
   supportedTasks: ['image_generate', 'image_edit'],
   parameters: [

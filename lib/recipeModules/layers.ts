@@ -13,6 +13,7 @@ const module = createRecipeModule({
     'Split an image into whole layers the model redraws: a clean background and each element complete on transparency.',
   defaultTask: 'image_edit',
   variation: 'none',
+  composer: { ownsGenerate: true },
   // Every run sends the source as its input image; without one a request is a generation.
   supportedTasks: ['image_edit', 'image_generate'],
   supportedProviders: ['google', 'chatgpt', 'dry_run'],

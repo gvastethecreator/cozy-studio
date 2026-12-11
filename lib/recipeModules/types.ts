@@ -44,7 +44,18 @@ export interface RecipeModule {
   variation: GenerationVariationScope;
   /** How closely outputs keep the input's pixels. Omitted means `standard`. */
   outputFidelity?: GenerationOutputFidelity;
+  /** How the shared composer presents the workflow. Omitted fields are off. */
+  composer?: RecipeComposerLayout;
   parameters: RecipeParameterDescriptor[];
+}
+
+export interface RecipeComposerLayout {
+  /** The first attachment is the source image that the workflow changes. */
+  sourceFirst?: boolean;
+  /** The workflow page has its own controls and Generate button; the composer shows only context. */
+  ownsGenerate?: boolean;
+  /** A new source image sets the aspect ratio. */
+  aspectFromSource?: boolean;
 }
 
 export type RecipeParams = Record<string, unknown>;

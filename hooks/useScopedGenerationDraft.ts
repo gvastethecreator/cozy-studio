@@ -9,6 +9,7 @@ import {
 } from '../lib/characterLabDraft';
 import type { CharacterLabModeId } from '../lib/characterLabCatalog.generated';
 import { projectStyleCompositionDraft } from '../components/recipes/styleCompositionDraft';
+import { getRecipeComposerLayout } from '../lib/recipeModules';
 
 const EMPTY_DRAFTS: Record<string, ImageGenerationConfig> = {};
 const recoverDrafts = (
@@ -19,12 +20,12 @@ const recoverDrafts = (
 function withWorkspaceAttachments(
   current: ImageGenerationConfig,
   next: ImageGenerationConfig,
-  recipe = next.recipeId,
+  recipe: string | null | undefined = next.recipeId,
 ): ImageGenerationConfig {
   const previousSource = current.attachments[0];
   const source = next.attachments[0];
   if (
-    recipe !== 'remaster' ||
+    !getRecipeComposerLayout(recipe).aspectFromSource ||
     !source?.width ||
     !source.height ||
     (source.id === previousSource?.id && previousSource.width && previousSource.height)
@@ -40,6 +41,12 @@ function withWorkspaceAttachments(
 
 function getWorkspaceScope(scope: string) {
   return scope.slice(0, scope.lastIndexOf(':'));
+}
+
+/** The recipe whose aspect rule applies: the scope's workflow when it sets the aspect, else the draft's. */
+function getAspectRecipe(scope: string, draftRecipe: ImageGenerationConfig['recipeId']) {
+  const scopeRecipe = scope.slice(scope.lastIndexOf(':') + 1);
+  return getRecipeComposerLayout(scopeRecipe).aspectFromSource ? scopeRecipe : draftRecipe;
 }
 
 function collectWorkspaceAttachments(
@@ -100,7 +107,7 @@ export function useScopedGenerationDraft(
         ...active,
         attachments: collectWorkspaceAttachments(drafts, workspace, active),
       },
-      scope.endsWith(':remaster') ? 'remaster' : active.recipeId,
+      getAspectRecipe(scope, active.recipeId),
     );
     if (scope.endsWith(':character-lab')) return activateCharacterLabView(shared, characterLabMode);
     return scope.endsWith(':studio') ? projectStyleCompositionDraft(shared) : shared;
@@ -116,7 +123,7 @@ export function useScopedGenerationDraft(
         const shared = withWorkspaceAttachments(
           active,
           { ...active, attachments: sharedAttachments },
-          scope.endsWith(':remaster') ? 'remaster' : active.recipeId,
+          getAspectRecipe(scope, active.recipeId),
         );
         const currentView = scope.endsWith(':character-lab')
           ? activateCharacterLabView(shared, characterLabMode)
@@ -125,7 +132,7 @@ export function useScopedGenerationDraft(
         updated = withWorkspaceAttachments(
           currentView,
           updated,
-          scope.endsWith(':remaster') ? 'remaster' : updated.recipeId,
+          getAspectRecipe(scope, updated.recipeId),
         );
         if (updated.recipeId === 'character-lab' && updated.characterLabDraft) {
           updated = updateCharacterLabView(updated, updated.characterLabDraft.activeMode, {

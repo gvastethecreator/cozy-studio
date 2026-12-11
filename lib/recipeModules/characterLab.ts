@@ -32,6 +32,7 @@ const module = createRecipeModule({
   description: `Produce character poses, sheets, scenes, sprites, effects, and gated profile/motion workflows from ${CHARACTER_LAB_OPTIONS.totalActions} ported actions.`,
   defaultTask: 'image_generate',
   variation: 'details',
+  composer: { sourceFirst: true, ownsGenerate: true },
   supportedTasks: ['image_generate', 'image_edit', 'sprite_sheet'],
   parameters: [
     {

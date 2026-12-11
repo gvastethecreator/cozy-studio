@@ -17,6 +17,7 @@ const module = createRecipeModule({
   description: 'See the same image from another camera angle: orbit, tilt and framing.',
   defaultTask: 'image_edit',
   variation: 'none',
+  composer: { ownsGenerate: true },
   // Every run sends the source as its input image; without one a request is a generation.
   supportedTasks: ['image_edit', 'image_generate'],
   supportedProviders: ['google', 'chatgpt', 'dry_run'],

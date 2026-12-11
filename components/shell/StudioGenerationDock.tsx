@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { resolveProviderMaxOutputCount } from '../../lib/composerProviderProjection';
+import { getRecipeComposerLayout } from '../../lib/recipeModules';
 
 import { useGenerationDraft } from '../../contexts/GenerationContext';
 import {
@@ -84,19 +85,7 @@ function ConnectedGenerationToolbar({
             : null
           : activeRecipe
       }
-      mode={
-        [
-          'animation-sequence',
-          'sprite-atlas',
-          'character-lab',
-          'parallax',
-          'relight',
-          'layers',
-          'new-view',
-        ].includes(activeRecipe ?? '')
-          ? 'context-only'
-          : 'full'
-      }
+      mode={getRecipeComposerLayout(activeRecipe).ownsGenerate ? 'context-only' : 'full'}
       interactionScope={`${currentView}:${activeRecipe ?? 'studio'}`}
     />
   );

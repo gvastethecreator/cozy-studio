@@ -15,6 +15,7 @@ const module = createRecipeModule({
     'Depth layers cut from the source pixels. The image model only fills the background each layer hides.',
   defaultTask: 'image_edit',
   variation: 'none',
+  composer: { ownsGenerate: true },
   // Every run sends the source as its input image; without one a request is a generation.
   supportedTasks: ['image_edit', 'image_generate'],
   supportedProviders: ['google', 'chatgpt', 'dry_run'],

@@ -14,7 +14,7 @@ import { spriteAtlasRecipe } from './spriteAtlas';
 import { spritesheetRecipe } from './spritesheet';
 import { stylesRecipe } from './styles';
 import { timelineRecipe } from './timeline';
-import type { RecipeDefinition, RecipeModule } from './types';
+import type { RecipeComposerLayout, RecipeDefinition, RecipeModule } from './types';
 import { getWorkflowReplacement } from './workflowReplacements';
 
 const RECIPE_DEFINITIONS: Record<RegisteredRecipeId, RecipeDefinition> = {
@@ -73,6 +73,13 @@ export function getRecipeModule(
 /** How closely a workflow's outputs keep the input's pixels; `standard` without a workflow. */
 export function getRecipeOutputFidelity(recipeId: string | null | undefined) {
   return getRecipeBehavior(recipeId)?.module.outputFidelity ?? 'standard';
+}
+
+const NO_COMPOSER_LAYOUT: RecipeComposerLayout = Object.freeze({});
+
+/** How the shared composer presents a workflow; every flag off without a workflow. */
+export function getRecipeComposerLayout(recipeId: string | null | undefined): RecipeComposerLayout {
+  return getRecipeBehavior(recipeId)?.module.composer ?? NO_COMPOSER_LAYOUT;
 }
 
 export function listRecipeModules() {

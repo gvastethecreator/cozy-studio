@@ -5,26 +5,32 @@
  */
 :root {
   --studio-panel-surface: var(--card);
+  /* Cards and rails that sit on the panel sheet. */
+  --studio-panel-raised: var(--wb-panel);
   --studio-panel-line: color-mix(in oklab, var(--wb-line) 70%, transparent);
   --studio-panel-shadow: -20px 0 40px -32px rgb(0 0 0 / 0.45);
   --studio-panel-shadow-start: 20px 0 40px -32px rgb(0 0 0 / 0.45);
   --studio-panel-card-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 12px 32px -18px rgb(0 0 0 / 0.35);
 }
-/* Dark: the panel sits clearly above the page in neutral gray, with a visible hairline. */
+/* Dark: the panel sits clearly above the page, with a visible hairline. Its layers are lightness
+   steps from the theme's own surfaces, so hue and the surface sliders carry through. */
 :root.dark {
-  --studio-panel-surface: oklch(0.215 0 0);
-  --studio-panel-line: oklch(1 0 0 / 0.1);
+  --studio-panel-surface: oklch(from var(--surface-elevated) calc(l + 0.04) c h);
+  --studio-panel-raised: oklch(from var(--studio-panel-surface) calc(l + 0.03) c h);
+  --studio-panel-line: color-mix(in oklab, var(--foreground) 10%, transparent);
   --studio-panel-shadow: -24px 0 48px -24px rgb(0 0 0 / 0.75);
   --studio-panel-shadow-start: 24px 0 48px -24px rgb(0 0 0 / 0.75);
   --studio-panel-card-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -20px rgb(0 0 0 / 0.8);
 }
 /* Controls on the lifted dark surface stay a step above it. */
 :root.dark :is(.studio-panel, .viewer-inspector, .viewer-header, .styles-catalog-panel) {
-  --secondary: oklch(0.265 0 0);
-  --control-top: oklch(0.27 0 0);
-  --control-bottom: oklch(0.255 0 0);
-  --well: oklch(0.17 0 0);
-  --well-solid: oklch(0.17 0 0);
+  --secondary: oklch(from var(--studio-panel-surface) calc(l + 0.05) c h);
+  --control-top: oklch(from var(--studio-panel-surface) calc(l + 0.055) c h);
+  --control-bottom: oklch(from var(--studio-panel-surface) calc(l + 0.04) c h);
+  --well: oklch(from var(--studio-panel-surface) calc(l - 0.045) c h);
+  --well-solid: var(--well);
+  /* --wb-well is resolved on an ancestor, so it is set again here. */
+  --wb-well: var(--well);
 }
 .studio-panel {
   position: relative;

@@ -302,7 +302,7 @@ const StylePresetGroupSection = React.memo(
       >
         {showHeader ? (
           <div
-            className={`sticky top-0 z-30 mb-1.5 flex items-center gap-2 border-y border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] px-2 py-1.5 ${headerClassName}`}
+            className={`sticky top-0 z-30 mb-1.5 flex items-center gap-2 border-y border-[color:var(--wb-line)] bg-[color:var(--studio-panel-surface)] px-2 py-1.5 ${headerClassName}`}
           >
             <div className={`h-3.5 w-1 rounded-[var(--wb-radius)] ${accentClassName}`} />
             {icon ? <span className="text-[color:var(--wb-muted)]">{icon}</span> : null}
@@ -354,7 +354,7 @@ const StylePresetGroupSection = React.memo(
             style={{ height: Math.max(120, placeholderHeight - 40) }}
           >
             <StyleGridPlaceholderCells gridColumns={gridColumns} presetCount={presets.length} />
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-linear-to-t from-[color:var(--wb-panel)] to-transparent" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-linear-to-t from-[color:var(--studio-panel-surface)] to-transparent" />
           </div>
         )}
       </div>

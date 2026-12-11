@@ -3549,7 +3549,7 @@ html[data-theme='paper'] .cozy-mark {
 .style-card-footer {
   height: 36px;
   border-top: 1px solid var(--wb-line);
-  background: var(--wb-panel);
+  background: var(--studio-panel-raised);
   color: var(--wb-ink);
 }
 .studio-experience .style-card-actions button {

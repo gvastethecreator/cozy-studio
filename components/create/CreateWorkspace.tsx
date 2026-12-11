@@ -8,6 +8,7 @@ import { useAnimationEngine } from '../../lib/animation';
 import { buildRoutePreloadPlan, type RoutePreloadPlan } from '../../lib/routePreloadBudget';
 import { preloadRecipeComponent } from '../../lib/recipeRouteModules';
 import { preloadStudioViewportSurface } from '../../lib/studioViewportRouteSurfaces';
+import { t } from '../../lib/i18n';
 import type { GeneratedImageWithConfig } from '../../types';
 import type { RecipePageRuntimeProps } from '../RecipePage';
 import { RecipeResultPreview } from '../recipes/RecipeResultPreview';
@@ -254,7 +255,7 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
           ) : null}
           <aside
             className={`create-tools studio-surface${tools ? ' workbench-config' : ''}`}
-            aria-label="Create tools"
+            aria-label={t('create.workspace.toolsLabel')}
             inert={promptHidden}
             aria-hidden={promptHidden}
           >
@@ -300,7 +301,7 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
         </div>
         <section
           className="create-stage studio-well"
-          aria-label="Create canvas"
+          aria-label={t('create.workspace.canvasLabel')}
           inert={panelExpanded || singlePane === 'configure'}
         >
           {stage ?? (
@@ -339,7 +340,7 @@ function CreatePaneSwitch({
     <div
       className="create-pane-switch min-w-0"
       role="tablist"
-      aria-label="Configure panel"
+      aria-label={t('create.workspace.configurePanel')}
       inert={panelExpanded}
       hidden={layout === 'wide'}
     >
@@ -396,7 +397,7 @@ function CreateSidePanel({
           <div
             className="create-secondary-tabs min-w-0"
             role="tablist"
-            aria-label="Workflow panels"
+            aria-label={t('create.workspace.workflowPanels')}
           >
             {tabs
               .filter((tab) => tab !== 'prompt')
@@ -438,7 +439,7 @@ function CreateSidePanel({
         <Button
           variant="ghost"
           type="button"
-          aria-label="Close controls panel"
+          aria-label={t('create.workspace.closePanel')}
           className="shrink-0"
           onClick={onClosePanel}
         >
@@ -460,7 +461,7 @@ function CreateSidePanel({
         ref={onSidePanelTarget}
         className="create-styles-panel"
         role="tabpanel"
-        aria-label="Styles controls"
+        aria-label={t('create.workspace.stylesControls')}
         hidden={pane !== 'styles'}
         inert={pane !== 'styles'}
       />
@@ -499,7 +500,7 @@ export function CreateResults({
       onOpen={recipePageProps.openModal}
       onToggleFavorite={onToggleFavorite}
       onUseAsSource={onUseAsSource}
-      emptyTitle={title ? `${title} results` : undefined}
+      emptyTitle={title ? t('create.workspace.resultsTitle', { title }) : undefined}
       isGenerating={recipePageProps.isGenerating}
     />
   );

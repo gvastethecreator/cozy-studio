@@ -136,7 +136,7 @@ function useRecipeResultPreviewController({
   onToggleFavorite,
   onUseAsSource,
   variant = 'default',
-  emptyTitle = 'Your next result starts here',
+  emptyTitle = t('create.preview.emptyTitle'),
   isGenerating = false,
   history,
   selectedId: externalSelectedId,
@@ -222,7 +222,7 @@ function useRecipeResultPreviewController({
       await copyImageToClipboard(source);
       addToast(t('image.copiedToClipboard'), 'success');
     } catch (error) {
-      addToast(error instanceof Error ? error.message : 'Could not copy image', 'error');
+      addToast(error instanceof Error ? error.message : t('viewer.copyImageFailed'), 'error');
     }
   };
 
@@ -246,7 +246,10 @@ function useRecipeResultPreviewController({
           : 'reference.png',
       );
     } catch (error) {
-      addToast(error instanceof Error ? error.message : 'Could not download image', 'error');
+      addToast(
+        error instanceof Error ? error.message : t('create.preview.downloadFailed'),
+        'error',
+      );
     }
   };
 
@@ -333,7 +336,7 @@ function WorkspaceImageMenu({
     try {
       await action(buildGenerationConfigFromCatalogImage(await getCatalogImageDetail(image.id)));
     } catch {
-      addToast('Could not complete image action. Please try again.', 'error');
+      addToast(t('viewer.actionFailed'), 'error');
     }
   };
   return (
@@ -342,7 +345,7 @@ function WorkspaceImageMenu({
         variant="secondary"
         ref={triggerRef}
         type="button"
-        aria-label="More image actions"
+        aria-label={t('viewer.moreActions')}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => {
@@ -369,7 +372,7 @@ function WorkspaceImageMenu({
             onCopyPrompt={() =>
               void withDetail(async (config) => {
                 await navigator.clipboard.writeText(config.prompt ?? '');
-                addToast('Prompt copied', 'success');
+                addToast(t('viewer.promptCopied'), 'success');
               })
             }
             onConvert={model.openConversion ? () => model.openConversion!([image]) : undefined}
@@ -426,7 +429,7 @@ function RecipeResultPreviewView({ model }: { model: RecipeResultPreviewViewMode
       className={isStage ? 'recipe-result recipe-result-stage' : 'recipe-result'}
       data-result-variant={variant}
       data-stage-background={isStage ? background : undefined}
-      aria-label="Result preview"
+      aria-label={t('create.preview.resultPreview')}
       aria-busy={isGenerating || presentation.pending}
       data-image-transition={Boolean(presentation.previousSrc)}
       onContextMenu={(event) => {
@@ -504,7 +507,7 @@ function RecipeResultToolbar({
       <div
         className="recipe-result-toolbar-row"
         role="toolbar"
-        aria-label="Selected result actions"
+        aria-label={t('create.preview.selectedActions')}
       >
         <RecipeResultContext model={model} />
         <RecipeResultImageActions model={model} />
@@ -528,72 +531,81 @@ function RecipeResultToolbar({
               </Button>
             </Tooltip>
           ) : null}
-          <div className="recipe-result-background" role="group" aria-label="Canvas background">
-            <Tooltip content="Dark background">
+          <div
+            className="recipe-result-background"
+            role="group"
+            aria-label={t('viewer.background')}
+          >
+            <Tooltip content={t('viewer.background.dark')}>
               <Button
                 variant="ghost"
                 size="icon"
                 type="button"
                 aria-pressed={background === 'dark'}
-                aria-label="Dark background"
+                aria-label={t('viewer.background.dark')}
                 onClick={() => setBackground('dark')}
               />
             </Tooltip>
-            <Tooltip content="Light background">
+            <Tooltip content={t('viewer.background.light')}>
               <Button
                 variant="ghost"
                 size="icon"
                 type="button"
                 aria-pressed={background === 'light'}
-                aria-label="Light background"
+                aria-label={t('viewer.background.light')}
                 onClick={() => setBackground('light')}
               />
             </Tooltip>
-            <Tooltip content="Checkered background">
+            <Tooltip content={t('viewer.background.checkered')}>
               <Button
                 variant="ghost"
                 size="icon"
                 type="button"
                 aria-pressed={background === 'checkered'}
-                aria-label="Checkered background"
+                aria-label={t('viewer.background.checkered')}
                 onClick={() => setBackground('checkered')}
               />
             </Tooltip>
           </div>
-          <div className="recipe-result-zoom" role="group" aria-label="Zoom controls">
-            <Tooltip content="Zoom out">
+          <div className="recipe-result-zoom" role="group" aria-label={t('viewer.zoomControls')}>
+            <Tooltip content={t('viewer.zoomOut')}>
               <Button
                 variant="ghost"
                 size="icon"
                 type="button"
-                aria-label="Zoom out"
+                aria-label={t('viewer.zoomOut')}
                 onClick={panZoom.zoomOut}
               >
                 <Minus width={14} height={14} />
               </Button>
             </Tooltip>
-            <Tooltip content="Reset zoom to 100%">
+            <Tooltip content={t('viewer.zoomReset')}>
               <Button
                 variant="ghost"
                 type="button"
-                aria-label="Reset zoom to 100%"
+                aria-label={t('viewer.zoomReset')}
                 onClick={panZoom.actualSize}
                 className="recipe-result-scale"
               >
                 {Math.round(panZoom.scale * 100)}%
               </Button>
             </Tooltip>
-            <Tooltip content="Fit image">
-              <Button variant="ghost" type="button" aria-label="Fit image" onClick={panZoom.fit}>
+            <Tooltip content={t('viewer.fitImage')}>
+              <Button
+                variant="ghost"
+                type="button"
+                aria-label={t('viewer.fitImage')}
+                onClick={panZoom.fit}
+              >
                 Fit
               </Button>
             </Tooltip>
-            <Tooltip content="Zoom in">
+            <Tooltip content={t('viewer.zoomIn')}>
               <Button
                 variant="ghost"
                 size="icon"
                 type="button"
-                aria-label="Zoom in"
+                aria-label={t('viewer.zoomIn')}
                 onClick={panZoom.zoomIn}
               >
                 <Plus width={14} height={14} />
@@ -606,7 +618,7 @@ function RecipeResultToolbar({
           className="recipe-result-prompt image-metadata-enter"
           data-tooltip={selected?.config.prompt}
         >
-          {selected?.config.prompt || 'No prompt saved.'}
+          {selected?.config.prompt || t('create.preview.noPrompt')}
         </p>
       </div>
     </div>
@@ -668,7 +680,7 @@ function RecipeResultStageCanvas({
     <div
       className={`recipe-result-image is-${background}`}
       role="group"
-      aria-label="Image canvas"
+      aria-label={t('create.preview.imageCanvas')}
       aria-description="Drag to pan. Scroll or press + and - to zoom. Press 0 to fit the image."
       tabIndex={src ? 0 : undefined}
       data-nav-side={navSide ?? undefined}
@@ -704,7 +716,7 @@ function RecipeResultCanvasContents({ model }: { model: RecipeResultCanvasModel 
               <Button
                 variant="ghost"
                 type="button"
-                aria-label="Previous result"
+                aria-label={t('create.preview.previousResult')}
                 hidden={!showPrevNav}
                 disabled={selectedIndex <= 0}
                 onPointerDown={(event) => event.stopPropagation()}
@@ -716,7 +728,7 @@ function RecipeResultCanvasContents({ model }: { model: RecipeResultCanvasModel 
               <Button
                 variant="ghost"
                 type="button"
-                aria-label="Next result"
+                aria-label={t('create.preview.nextResult')}
                 hidden={!showNextNav}
                 disabled={selectedIndex >= images.length - 1}
                 onPointerDown={(event) => event.stopPropagation()}
@@ -767,36 +779,40 @@ function RecipeResultImageActions({
   } = model;
 
   return (
-    <div className="result-image-controls" role="group" aria-label="Image actions">
-      <Tooltip content="Copy image">
+    <div
+      className="result-image-controls"
+      role="group"
+      aria-label={t('create.preview.imageActions')}
+    >
+      <Tooltip content={t('viewer.copyImage')}>
         <Button
           variant="ghost"
           size="icon"
           type="button"
-          aria-label="Copy image"
+          aria-label={t('viewer.copyImage')}
           onClick={() => void handleCopy()}
         >
           <Copy width={14} height={14} />
         </Button>
       </Tooltip>
-      <Tooltip content="Download image">
+      <Tooltip content={t('viewer.downloadImage')}>
         <Button
           variant="ghost"
           size="icon"
           type="button"
-          aria-label="Download image"
+          aria-label={t('viewer.downloadImage')}
           onClick={() => void handleDownload()}
         >
           <Download width={14} height={14} />
         </Button>
       </Tooltip>
       {openConversion && selected && !showReference && (
-        <Tooltip content="Convert or compress image">
+        <Tooltip content={t('viewer.convertImage')}>
           <Button
             variant="ghost"
             size="icon"
             type="button"
-            aria-label="Convert or compress image"
+            aria-label={t('viewer.convertImage')}
             onClick={() => openConversion([selected])}
           >
             <Photo width={14} height={14} />
@@ -804,12 +820,14 @@ function RecipeResultImageActions({
         </Tooltip>
       )}
       {onToggleFavorite ? (
-        <Tooltip content={selected?.isFavorite ? 'Remove from favorites' : 'Add to favorites'}>
+        <Tooltip
+          content={selected?.isFavorite ? t('viewer.removeFavorite') : t('viewer.addFavorite')}
+        >
           <Button
             variant="ghost"
             size="icon"
             type="button"
-            aria-label={selected?.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+            aria-label={selected?.isFavorite ? t('viewer.removeFavorite') : t('viewer.addFavorite')}
             aria-pressed={Boolean(selected?.isFavorite)}
             onClick={() => selected && onToggleFavorite(selected.id)}
           >
@@ -835,12 +853,12 @@ function RecipeResultImageActions({
         </Tooltip>
       ) : null}
       {onOpen && selected ? (
-        <Tooltip content="Open result">
+        <Tooltip content={t('create.preview.openResult')}>
           <Button
             variant="ghost"
             size="icon"
             type="button"
-            aria-label="Open result"
+            aria-label={t('create.preview.openResult')}
             onClick={() => onOpen(selected)}
           >
             <OpenFull width={14} height={14} />
@@ -848,12 +866,12 @@ function RecipeResultImageActions({
         </Tooltip>
       ) : null}
       {selected && isWorkflowModuleEnabled('prompt-wizard') ? (
-        <Tooltip content="Analyze in Prompt Wizard">
+        <Tooltip content={t('imageMenu.analyze')}>
           <Button
             variant="ghost"
             size="icon"
             type="button"
-            aria-label="Analyze in Prompt Wizard"
+            aria-label={t('imageMenu.analyze')}
             onClick={() => requestWizardAnalysis(selected.id)}
           >
             <Wand width={14} height={14} />
@@ -919,7 +937,9 @@ function RecipeResultStrip({
     <div
       ref={stripRef}
       className="recipe-result-strip"
-      aria-label={isStage ? 'Library results' : 'Workflow results'}
+      aria-label={
+        isStage ? t('create.preview.libraryResults') : t('create.preview.workflowResults')
+      }
       // A column scrolls natively with the wheel and touch; only the row needs drag-to-scroll.
       {...(stripPosition === 'below' ? stripDrag : undefined)}
     >
@@ -938,7 +958,7 @@ function RecipeResultStrip({
                 type="button"
                 draggable
                 onDragStart={(event) => writeCatalogImageDrag(event, image.id)}
-                aria-label={`View result ${resultIndex + 1}`}
+                aria-label={t('create.preview.viewResult', { index: resultIndex + 1 })}
                 aria-pressed={requestedImage?.id === image.id && !showReference}
                 onClick={() => selectIndex(resultIndex)}
               >
@@ -1047,8 +1067,8 @@ function RecipeResultImagePresentation({
                 source !== src
                   ? ''
                   : displayedReference || !selected
-                    ? 'Reference image'
-                    : 'Generated result'
+                    ? t('create.preview.referenceImage')
+                    : t('queue.history.generatedResult')
               }
               draggable={false}
             />
@@ -1056,7 +1076,7 @@ function RecipeResultImagePresentation({
         ))}
       {presentation.failed && (
         <p role="alert" className="image-load-error">
-          Original image unavailable.
+          {t('create.preview.originalUnavailable')}
         </p>
       )}
     </>

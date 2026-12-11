@@ -1,26 +1,30 @@
 import type { RegisteredRecipeId } from '../recipeIds';
 import { stylesRecipe } from './styles';
 import type { RecipeDefinition, RecipeModule } from './types';
+import { getWorkflowReplacement } from './workflowReplacements';
 
 const RECIPE_DEFINITIONS: Record<RegisteredRecipeId, RecipeDefinition> = {
   styles: stylesRecipe,
 };
 
 
-export const RECIPE_MODULES = Object.fromEntries(
-  Object.entries(RECIPE_DEFINITIONS).map(([recipeId, definition]) => [recipeId, definition.module]),
-) as Record<RegisteredRecipeId, RecipeModule>;
-
+/** The workflow definition for a recipe id: its replacement when one is registered, else the built-in. */
 export function getRecipeBehavior(recipeId: string | null | undefined): RecipeDefinition | null {
-  return recipeId && Object.hasOwn(RECIPE_DEFINITIONS, recipeId)
-    ? RECIPE_DEFINITIONS[recipeId as RegisteredRecipeId]
-    : null;
+  if (!recipeId) return null;
+  return (
+    getWorkflowReplacement(recipeId) ??
+    (Object.hasOwn(RECIPE_DEFINITIONS, recipeId)
+      ? RECIPE_DEFINITIONS[recipeId as RegisteredRecipeId]
+      : null)
+  );
 }
 
-export function getRecipeModule(recipeId: RegisteredRecipeId | null | undefined) {
-  return recipeId ? RECIPE_MODULES[recipeId] : null;
+export function getRecipeModule(
+  recipeId: RegisteredRecipeId | null | undefined,
+): RecipeModule | null {
+  return getRecipeBehavior(recipeId)?.module ?? null;
 }
 
 export function listRecipeModules() {
-  return RECIPE_LIST_ORDER.map((recipeId) => RECIPE_MODULES[recipeId]);
+  return RECIPE_LIST_ORDER.map((recipeId) => getRecipeModule(recipeId)!);
 }

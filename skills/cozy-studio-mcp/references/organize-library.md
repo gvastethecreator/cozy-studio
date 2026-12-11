@@ -199,7 +199,7 @@ These tools come from the Cozy Organizer code extension. They exist only while t
 
 The Cozy Organizer can suggest tags from the pixels with a local vision model. Studio downloads the model only after the user confirms; you prepare the request.
 
-1. Call `studio_extension_runtime` with `{ extensionId: "cozy.organizer", folders: true }`. Read `models` (size, license, `installed`, `recommended`), `folder` and `folderOptions`. If `available` is false, this computer has no engine build: say so and stop.
+1. Call `studio_extension_runtime` with `{ extensionId: "cozy.organizer", folders: true }`. Read `models` (size, license, `installed`, `recommended`), `folder` and `folderOptions`. Once the engine is downloaded, `recommended` follows the graphics memory in `engine.gpuMiB`. If `available` is false, this computer has no engine build: say so and stop.
 2. Pick the recommended model unless the user asked for another. Pick a folder: keep the current one when `fits` is true; otherwise suggest the option with `fits: true` and the most free space. Never suggest a folder inside a Library.
 3. Call `studio_request_extension_runtime` with `{ extensionId: "cozy.organizer", action: "download", modelId, folder?, note? }`. Nothing downloads yet.
 4. Tell the user the model, its size, the folder and its free space, and that they confirm in Settings > Extensions > Cozy Organizer. Then poll `studio_extension_runtime` until `job.state` is `done`, `failed` or `cancelled`, and report it.

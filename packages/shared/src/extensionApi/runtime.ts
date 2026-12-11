@@ -49,7 +49,10 @@ export interface RuntimeModel {
   /** Measured or estimated memory while loaded, shown before the download. */
   vramMiB?: number;
   ramMiB?: number;
-  /** The model the extension suggests first. */
+  /**
+   * The model the extension suggests first. Once the engine is downloaded, Studio recommends a
+   * lighter model instead when this one's `vramMiB` plus 2 GB does not fit the graphics memory.
+   */
   recommended?: boolean;
   /** One sentence on what the model is good at, by language (`en` required, `es` optional). */
   summary?: RuntimeModelSummary;
@@ -227,6 +230,8 @@ export interface ExtensionRuntimeEngineStatus {
   license: string;
   bytes: number;
   installed: boolean;
+  /** Graphics memory of the largest device the installed engine lists, in MiB; null before the download or without one. */
+  gpuMiB: number | null;
 }
 
 export interface ExtensionRuntimeJob {

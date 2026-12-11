@@ -219,6 +219,18 @@ export async function extractArchive(archive: string, targetDir: string): Promis
   if (extracted.code !== 0) throw new RuntimeError('archive_failed', 'extract');
 }
 
+/**
+ * Total graphics memory, in MiB, of the largest device `llama-server --list-devices` reports
+ * (`Vulkan0: <name> (24540 MiB, 23558 MiB free)`). Null when it lists none, as a CPU build does.
+ */
+export async function readGraphicsMemory(executable: string): Promise<number | null> {
+  const { stdout, stderr } = await runCommand(executable, ['--list-devices'], 30_000);
+  const sizes = [
+    ...`${stdout}\n${stderr}`.matchAll(/^\s*\S+:.*\((\d+) MiB, \d+ MiB free\)\s*$/gm),
+  ].map((match) => Number(match[1]));
+  return sizes.length > 0 ? Math.max(...sizes) : null;
+}
+
 /** `llama-server --version` must name the catalog build (`build 13007` for `b13007`). */
 export async function checkEngineVersion(executable: string, build: string): Promise<void> {
   const { stdout, stderr } = await runCommand(executable, ['--version'], 30_000);

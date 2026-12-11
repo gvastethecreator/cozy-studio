@@ -731,6 +731,9 @@ export const en = {
   'extensions.runtime.details.engine': 'Engine build',
   'extensions.runtime.details.engineValue':
     'llama.cpp {build} · {accelerator} · {size} · {license}',
+  'extensions.runtime.details.gpu': 'Graphics memory',
+  'extensions.runtime.details.gpuValue':
+    '{size}. Studio recommends a model that fits with 2 GB to spare when one does.',
   'extensions.runtime.details.folder': 'Path',
   'extensions.runtime.details.check': 'Checks',
   'extensions.runtime.details.checkValue': 'Size and SHA-256 of every file',

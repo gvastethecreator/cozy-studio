@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createExtensionRuntimeManager } from './manager';
+import { createExtensionRuntimeManager, recommendedModelId } from './manager';
 
 const sha = 'a'.repeat(64);
 const file = (fileName: string) => ({
@@ -92,5 +92,17 @@ describe('extension runtime manager', () => {
     await manager.confirmRequest(ext, pending.request!.id);
     await vi.waitFor(() => expect(fetchImpl).toHaveBeenCalled());
     await manager.shutdown();
+  });
+
+  it('recommends a lighter model when the graphics memory is too small', () => {
+    const models = [
+      { id: 'large', recommended: true, vramMiB: 3900 },
+      { id: 'small', vramMiB: 3000 },
+    ];
+    // No reading yet (engine not downloaded, or a CPU build): the catalog's pick.
+    expect(recommendedModelId(models, null)).toBe('large');
+    // 3900 MiB plus 2 GB fits a 6 GB card.
+    expect(recommendedModelId(models, 6144)).toBe('large');
+    expect(recommendedModelId(models, 4096)).toBe('small');
   });
 });

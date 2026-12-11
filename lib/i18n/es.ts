@@ -749,6 +749,9 @@ export const es: Dictionary = {
   'extensions.runtime.details.engine': 'Versión del motor',
   'extensions.runtime.details.engineValue':
     'llama.cpp {build} · {accelerator} · {size} · {license}',
+  'extensions.runtime.details.gpu': 'Memoria gráfica',
+  'extensions.runtime.details.gpuValue':
+    '{size}. Studio recomienda un modelo que quepa con 2 GB de margen si alguno cabe.',
   'extensions.runtime.details.folder': 'Ruta',
   'extensions.runtime.details.check': 'Comprobación',
   'extensions.runtime.details.checkValue': 'Tamaño y SHA-256 de cada archivo',

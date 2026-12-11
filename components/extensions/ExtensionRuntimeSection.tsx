@@ -659,6 +659,16 @@ export function ExtensionRuntimeSection({
                 license: status.engine.license,
               })}
             </dd>
+            {status.engine.gpuMiB !== null ? (
+              <>
+                <dt className={MUTED}>{t('extensions.runtime.details.gpu')}</dt>
+                <dd className={`min-w-0 ${INK}`}>
+                  {t('extensions.runtime.details.gpuValue', {
+                    size: formatMemory(status.engine.gpuMiB),
+                  })}
+                </dd>
+              </>
+            ) : null}
             <dt className={MUTED}>{t('extensions.runtime.details.folder')}</dt>
             <dd className={`min-w-0 [overflow-wrap:anywhere] ${INK}`}>{status.folder.path}</dd>
             <dt className={MUTED}>{t('extensions.runtime.details.check')}</dt>

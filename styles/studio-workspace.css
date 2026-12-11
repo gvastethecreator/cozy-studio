@@ -296,7 +296,7 @@
   }
 }
 .studio-experience :focus-visible {
-  outline: 2px solid rgb(var(--accent-400));
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: 3px;
 }
 .studio-experience [class*='text-[7px]'],
@@ -648,7 +648,7 @@
   flex-wrap: wrap;
 }
 .reference-item label:focus-within {
-  outline: 2px solid rgb(var(--accent-400));
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: 2px;
 }
 
@@ -992,7 +992,7 @@
     border-color 140ms ease;
 }
 .create-workflow-option:focus-visible {
-  outline: 2px solid var(--wb-accent);
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: 2px;
 }
 @media (hover: hover) and (pointer: fine) {
@@ -1017,7 +1017,7 @@
 .create-workflow-card-art.is-icon {
   display: grid;
   place-items: center;
-  background: var(--wb-inset);
+  background: var(--wb-well);
   color: var(--wb-muted);
 }
 .create-workflow-card-art.is-icon svg {
@@ -1316,7 +1316,7 @@
 .reference-item-remove:focus-visible {
   background: var(--wb-bar);
   color: var(--wb-ink);
-  outline: 2px solid var(--wb-accent);
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: 1px;
 }
 .create-reference-list .reference-item:hover {
@@ -2297,7 +2297,7 @@
   color: var(--wb-ink);
 }
 .recipe-result-actions button[aria-pressed='true'] {
-  color: var(--wb-accent);
+  color: var(--wb-accent-ink);
   background: var(--accent-tint);
   font-weight: 600;
 }
@@ -3118,7 +3118,7 @@ html[data-theme='paper'] .cozy-mark {
 }
 .studio-experience button:focus-visible,
 .library-card-menu > button:focus-visible {
-  outline: 2px solid var(--wb-accent);
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: 2px;
 }
 .studio-workbench[data-tools-side='right']
@@ -3870,7 +3870,7 @@ html[data-theme='paper'] .cozy-mark {
   border: var(--wb-border-width) solid var(--wb-line);
   border-radius: 999px;
   color: var(--wb-muted);
-  font-size: 10.5px;
+  font-size: var(--type-2xs);
   font-weight: 550;
   line-height: 1;
   white-space: nowrap;
@@ -3897,7 +3897,7 @@ html[data-theme='paper'] .cozy-mark {
 .library-card-facts {
   overflow: hidden;
   color: var(--wb-muted);
-  font-size: 11px;
+  font-size: var(--type-2xs);
   font-variant-numeric: tabular-nums;
   line-height: 16px;
   white-space: nowrap;
@@ -3917,7 +3917,7 @@ html[data-theme='paper'] .cozy-mark {
 .library-card-favorite,
 .library-row-favorite {
   flex: none;
-  color: var(--wb-accent);
+  color: var(--wb-accent-ink);
 }
 
 /* Grid and Mosaic with titles on hover: the image stands alone; the title floats over its foot. */
@@ -3928,15 +3928,16 @@ html[data-theme='paper'] .cozy-mark {
   position: absolute;
   inset: auto 0 0 0;
   z-index: 15;
+  /* Over artwork: a dark scrim with light text in both modes, like the image viewer stage. */
+  --wb-ink: white;
+  --wb-muted: color-mix(in oklab, white 80%, transparent);
+  --wb-dim: color-mix(in oklab, white 72%, transparent);
+  --wb-line: color-mix(in oklab, white 30%, transparent);
   display: flex;
   flex-direction: column;
   gap: 2px;
   padding: 18px var(--space-2) 6px;
-  background: linear-gradient(
-    to top,
-    color-mix(in srgb, var(--wb-panel) 94%, transparent) 55%,
-    transparent
-  );
+  background: linear-gradient(to top, color-mix(in oklab, black 78%, transparent) 70%, transparent);
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--dur-fast) var(--ease-ui);
@@ -3988,6 +3989,7 @@ html[data-theme='paper'] .cozy-mark {
 .library-row-main {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: var(--space-3);
   min-width: 0;
   height: auto;
@@ -4135,7 +4137,7 @@ html[data-theme='paper'] .cozy-mark {
   height: 18px;
   border-radius: 50%;
   background: var(--wb-accent);
-  color: var(--wb-accent-ink, #fff);
+  color: var(--wb-on-accent);
   pointer-events: none;
 }
 /* Column labels over the rows; the gutter matches the scroller so columns line up. */
@@ -4157,13 +4159,10 @@ html[data-theme='paper'] .cozy-mark {
 .library-row[data-header='true'] .library-row-main,
 .library-row[data-header='true'] .library-row-cell {
   color: var(--wb-dim);
-  font-size: 10.5px;
+  font-size: var(--type-2xs);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-}
-.library-row[data-header='true'] .library-row-main {
-  padding-left: 4px;
 }
 @container (max-width: 1099px) {
   .library-row-grid {
@@ -4313,7 +4312,7 @@ html[data-theme='paper'] .cozy-mark {
   border-inline-start-color: var(--control-edge);
 }
 .style-navigation-tree-row:focus-visible {
-  outline: 2px solid var(--wb-accent);
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: -2px;
 }
 .style-tree-guide {

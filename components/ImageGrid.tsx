@@ -2895,7 +2895,7 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
           <div
             role="group"
             aria-label={t('library.origin.label')}
-            className="flex h-(--control-height) shrink-0 items-center gap-0.5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-0.5"
+            className="flex h-(--control-height) shrink-0 items-stretch gap-0.5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-0.5"
           >
             {(
               [
@@ -2940,7 +2940,7 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
         <div
           role="group"
           aria-label={t('library.viewActive', { view: t(activeViewOption.labelKey) })}
-          className="flex h-(--control-height) items-center gap-0.5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-0.5"
+          className="flex h-(--control-height) items-stretch gap-0.5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-0.5"
         >
           {IMAGE_GRID_VIEW_OPTIONS.map(({ value, labelKey, descriptionKey, Icon }) => {
             const label = t(labelKey);

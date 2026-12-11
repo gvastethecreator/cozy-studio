@@ -257,7 +257,7 @@ export const RelightRecipe: React.FC<RelightRecipeProps> = ({
           <button
             type="button"
             onClick={applyNb3}
-            className="font-medium text-[color:var(--wb-accent)] underline-offset-2 hover:underline"
+            className="font-medium text-[color:var(--wb-accent-ink)] underline-offset-2 hover:underline"
           >
             {t('relight.provider.googleSet')}
           </button>

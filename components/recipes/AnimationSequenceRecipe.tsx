@@ -380,12 +380,15 @@ function ToggleField({
       aria-pressed={value}
       className={`flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-[var(--wb-radius)] border px-2 text-[length:var(--wbp-label)] font-semibold tracking-normal transition-colors ${
         value
-          ? 'border-[color:color-mix(in_srgb,var(--wb-warning)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-warning)_10%,transparent)] text-[color:var(--wb-warning)] '
+          ? 'border-[color:var(--wb-line)] bg-accent-tint text-[color:var(--wb-ink)]'
           : 'border-[color:var(--wb-line)] bg-[color:var(--wb-well)] text-[color:var(--wb-muted)]'
       }`}
     >
       {label}
-      <span className={`size-2 rounded-full ${value ? 'bg-amber-300' : 'bg-zinc-700'}`} />
+      <span
+        aria-hidden="true"
+        className={`size-2 rounded-full ${value ? 'bg-[color:var(--wb-accent-ink)]' : 'bg-[color:var(--wb-line)]'}`}
+      />
     </Button>
   );
 }
@@ -1785,7 +1788,7 @@ function AnimationFrameGrid({
                 <div className="font-mono text-[length:var(--wbp-label)] font-semibold">
                   {frameLabel}
                 </div>
-                <div className="mt-0.5 break-words text-[length:var(--wbp-label)] font-semibold tracking-normal opacity-70">
+                <div className="mt-0.5 break-words text-[length:var(--wbp-label)] font-semibold tracking-normal">
                   <span className="block">{planFrame.semanticPhase}</span>
                   <span className="block">{frameStatus}</span>
                 </div>

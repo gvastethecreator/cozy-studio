@@ -88,7 +88,7 @@ export function LightPad({
         event.preventDefault();
         step(move[0], move[1]);
       }}
-      className="relative size-24 shrink-0 cursor-crosshair touch-none rounded-full border border-[color:var(--wb-line)] bg-[radial-gradient(circle_at_50%_50%,var(--wb-well),transparent_75%)] outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--wb-accent)]"
+      className="relative size-24 shrink-0 cursor-crosshair touch-none rounded-full border border-[color:var(--wb-line)] bg-[radial-gradient(circle_at_50%_50%,var(--wb-well),transparent_75%)] outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--wb-accent-ink)]"
     >
       <span
         aria-hidden="true"

@@ -77,13 +77,25 @@ function CameraAnglesInfoPanel({ hPos, vPos, framing }: CameraAnglesInfoPanelPro
         </div>
         <div className="p-3 bg-[color:var(--wb-well)] rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] space-y-2">
           <p className="text-[length:var(--wbp-label)] font-bold text-[color:var(--wb-ink)] leading-relaxed">
-            <span className="text-cyan-500">{t('recipe.camera.position')}:</span> {hPos}
+            <span
+              aria-hidden="true"
+              className="mr-1.5 inline-block size-2 rounded-full align-middle bg-[color:var(--wb-info)]"
+            />
+            {t('recipe.camera.position')}: {hPos}
           </p>
           <p className="text-[length:var(--wbp-label)] font-bold text-[color:var(--wb-ink)] leading-relaxed">
-            <span className="text-pink-500">{t('recipe.camera.angle')}:</span> {vPos}
+            <span
+              aria-hidden="true"
+              className="mr-1.5 inline-block size-2 rounded-full align-middle bg-[color:var(--wb-danger)]"
+            />
+            {t('recipe.camera.angle')}: {vPos}
           </p>
           <p className="text-[length:var(--wbp-label)] font-bold text-[color:var(--wb-ink)] leading-relaxed">
-            <span className="text-yellow-500">{t('recipe.camera.framing')}:</span> {framing}
+            <span
+              aria-hidden="true"
+              className="mr-1.5 inline-block size-2 rounded-full align-middle bg-[color:var(--wb-warning)]"
+            />
+            {t('recipe.camera.framing')}: {framing}
           </p>
         </div>
       </div>
@@ -104,7 +116,7 @@ function NewViewHint({ hasImages }: { hasImages: boolean }) {
       <a
         href="#recipe-new-view"
         data-tooltip={t('recipe.camera.newViewTooltip')}
-        className="font-medium text-[color:var(--wb-accent)] underline-offset-2 hover:underline"
+        className="font-medium text-[color:var(--wb-accent-ink)] underline-offset-2 hover:underline"
       >
         {t('recipe.camera.newViewLink')}
       </a>

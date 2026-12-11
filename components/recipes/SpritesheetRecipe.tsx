@@ -487,7 +487,7 @@ function SpritesheetRecipeView({ model }: { model: SpritesheetRecipeViewModel })
                       setEditingCell(i);
                     }}
                     aria-label={t('recipe.spritesheet.editCellPrompt', { number: i + 1 })}
-                    className="absolute inset-0 flex cursor-text appearance-none flex-col items-center justify-center border-none bg-transparent p-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--wb-accent)]"
+                    className="absolute inset-0 flex cursor-text appearance-none flex-col items-center justify-center border-none bg-transparent p-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--wb-accent-ink)]"
                   >
                     <span
                       className={`text-[length:var(--wbp-label)] font-semibold mb-0.5 rounded bg-[color:var(--wb-panel)] px-1 text-[color:var(--wb-ink)] ${showGuides ? '' : 'sr-only'}`}

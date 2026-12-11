@@ -110,7 +110,7 @@ export function CameraPad({
         event.preventDefault();
         onChange(clampAngle(value.azimuth + move[0], value.elevation + move[1]));
       }}
-      className="relative h-20 w-32 shrink-0 cursor-crosshair touch-none rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--wb-accent)]"
+      className="relative h-20 w-32 shrink-0 cursor-crosshair touch-none rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--wb-accent-ink)]"
     >
       <span
         aria-hidden="true"

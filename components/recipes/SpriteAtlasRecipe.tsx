@@ -290,15 +290,17 @@ function getRunTone(status: SpriteAtlasRun['status'] | null | undefined) {
   return 'border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-info)_10%,transparent)] text-[color:var(--wb-info)] ';
 }
 
+// The asset kind hue stays in the tint; badge text is ink so it reads on every theme.
 function getPresetTone(assetKind: SpriteAtlasAssetKind) {
   if (assetKind === 'tileset')
-    return 'border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-success)_10%,transparent)] text-[color:var(--wb-success)] ';
+    return 'border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-success)_10%,transparent)] text-[color:var(--wb-ink)]';
   if (assetKind === 'texture')
-    return 'border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-warning)_10%,transparent)] text-[color:var(--wb-warning)] ';
-  if (assetKind === 'asset') return 'border-pink-500/30 bg-pink-500/10 text-pink-200';
+    return 'border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-warning)_10%,transparent)] text-[color:var(--wb-ink)]';
+  if (assetKind === 'asset')
+    return 'border-[color:var(--wb-line)] bg-pink-500/10 text-[color:var(--wb-ink)]';
   if (assetKind === 'custom')
     return 'border-[color:var(--border)] bg-[color:var(--wb-segment-selected)] text-[color:var(--wb-accent-ink)]';
-  return 'border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-info)_10%,transparent)] text-[color:var(--wb-info)] ';
+  return 'border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-info)_10%,transparent)] text-[color:var(--wb-ink)]';
 }
 
 function normalizeSearch(value: string) {
@@ -1242,7 +1244,7 @@ const PipelineStep = React.memo(function PipelineStep({
       <div className="break-words text-[length:var(--wbp-label)] font-semibold tracking-normal">
         {stage.label}
       </div>
-      <div className="mt-1 break-words font-mono text-[length:var(--wbp-label)] opacity-75">
+      <div className="mt-1 break-words font-mono text-[length:var(--wbp-label)]">
         {stage.detail}
       </div>
     </div>

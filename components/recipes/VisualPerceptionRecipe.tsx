@@ -438,7 +438,7 @@ function PerceptionProviderNote({
           <button
             type="button"
             onClick={onUseRecommended}
-            className="font-medium text-[color:var(--wb-accent)] underline-offset-2 hover:underline"
+            className="font-medium text-[color:var(--wb-accent-ink)] underline-offset-2 hover:underline"
           >
             {t('perception.provider.useRecommended')}
           </button>

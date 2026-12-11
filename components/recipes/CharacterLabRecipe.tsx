@@ -106,85 +106,21 @@ const SELECTED_INPUT_PREVIEW_SLOT_IDS = [
   'reference-preview-3',
 ] as const;
 
-const ACCENT_CLASSES: Record<string, { text: string; border: string; bg: string; soft: string }> = {
-  amber: {
-    text: 'text-[color:var(--wb-warning)] ',
-    border: 'border-amber-500/35',
-    bg: 'bg-amber-500',
-    soft: 'bg-amber-500/10',
-  },
-  orange: {
-    text: 'text-orange-300',
-    border: 'border-orange-500/35',
-    bg: 'bg-orange-500',
-    soft: 'bg-orange-500/10',
-  },
-  blue: {
-    text: 'text-blue-300',
-    border: 'border-blue-500/35',
-    bg: 'bg-blue-500',
-    soft: 'bg-blue-500/10',
-  },
-  cyan: {
-    text: 'text-cyan-300',
-    border: 'border-cyan-500/35',
-    bg: 'bg-cyan-500',
-    soft: 'bg-cyan-500/10',
-  },
-  emerald: {
-    text: 'text-[color:var(--wb-success)] ',
-    border: 'border-emerald-500/35',
-    bg: 'bg-emerald-500',
-    soft: 'bg-emerald-500/10',
-  },
-  green: {
-    text: 'text-green-300',
-    border: 'border-green-500/35',
-    bg: 'bg-green-500',
-    soft: 'bg-green-500/10',
-  },
-  indigo: {
-    text: 'text-indigo-300',
-    border: 'border-indigo-500/35',
-    bg: 'bg-indigo-500',
-    soft: 'bg-indigo-500/10',
-  },
-  pink: {
-    text: 'text-pink-300',
-    border: 'border-pink-500/35',
-    bg: 'bg-pink-500',
-    soft: 'bg-pink-500/10',
-  },
-  purple: {
-    text: 'text-purple-300',
-    border: 'border-purple-500/35',
-    bg: 'bg-purple-500',
-    soft: 'bg-purple-500/10',
-  },
-  red: {
-    text: 'text-[color:var(--wb-danger)] ',
-    border: 'border-red-500/40',
-    bg: 'bg-red-500',
-    soft: 'bg-red-500/10',
-  },
-  teal: {
-    text: 'text-teal-300',
-    border: 'border-teal-500/35',
-    bg: 'bg-teal-500',
-    soft: 'bg-teal-500/10',
-  },
-  yellow: {
-    text: 'text-yellow-300',
-    border: 'border-yellow-500/35',
-    bg: 'bg-yellow-500',
-    soft: 'bg-yellow-500/10',
-  },
-  zinc: {
-    text: 'text-[color:var(--wb-ink)]',
-    border: 'border-[color:var(--wb-line)]',
-    bg: 'bg-zinc-500',
-    soft: 'bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)]',
-  },
+// Category hue lives on a small dot only; text and selected fills use theme tokens.
+const ACCENT_DOTS: Record<string, string> = {
+  amber: 'bg-amber-500',
+  orange: 'bg-orange-500',
+  blue: 'bg-blue-500',
+  cyan: 'bg-cyan-500',
+  emerald: 'bg-emerald-500',
+  green: 'bg-green-500',
+  indigo: 'bg-indigo-500',
+  pink: 'bg-pink-500',
+  purple: 'bg-purple-500',
+  red: 'bg-red-500',
+  teal: 'bg-teal-500',
+  yellow: 'bg-yellow-500',
+  zinc: 'bg-[color:var(--wb-muted)]',
 };
 
 const ATLAS_WIDTH = characterLabIconAtlasSize.width;
@@ -192,8 +128,8 @@ const ATLAS_HEIGHT = characterLabIconAtlasSize.height;
 const FIRST_READY_ACTION = getFirstReadyCharacterLabAction();
 const sourceRequiredMessage = () => t('recipe.characterLab.sourceRequiredMessage');
 
-function getAccent(accent: string) {
-  return ACCENT_CLASSES[accent] ?? ACCENT_CLASSES.zinc;
+function getAccentDot(accent: string) {
+  return ACCENT_DOTS[accent] ?? ACCENT_DOTS.zinc;
 }
 
 const CharacterLabIcon = memo(function CharacterLabIcon({
@@ -716,7 +652,7 @@ const CharacterLabActionCard = memo(function CharacterLabActionCard({
   onSelect: (action: CharacterLabAction) => void;
 }) {
   useT();
-  const accent = getAccent(action.accent);
+  const accentDot = getAccentDot(action.accent);
   const locked = action.capability !== 'ready';
 
   return (
@@ -727,7 +663,7 @@ const CharacterLabActionCard = memo(function CharacterLabActionCard({
       data-tooltip={action.label}
       className={`character-lab-action-card group relative flex aspect-[5/6] min-h-[132px] w-full min-w-0 flex-col overflow-hidden rounded-[var(--wb-radius)] border p-1.5 text-left shadow-[0_10px_22px_rgba(0,0,0,0.22)] transition-[background-color,border-color,color,opacity,transform] duration-150 motion-safe:hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--wb-accent-ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--wb-panel)] ${
         selected
-          ? `${accent.border} ${accent.soft} text-[color:var(--wb-ink)] ring-1 ring-inset ring-white/10`
+          ? 'border-[color:var(--wb-line)] bg-accent-tint text-[color:var(--wb-ink)]'
           : 'border-[color:var(--wb-line)] bg-[color:var(--wb-well)] text-[color:var(--wb-muted)] hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] hover:text-[color:var(--wb-ink)]'
       }`}
     >
@@ -735,9 +671,8 @@ const CharacterLabActionCard = memo(function CharacterLabActionCard({
         <CharacterLabIcon id={action.id} size={58} />
         <span className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-white/[0.06]" />
         {selected && (
-          <span
-            className={`absolute left-2 top-2 rounded-[var(--wb-radius)] border bg-[color:color-mix(in_srgb,var(--wba-bg)_72%,#000)] px-1.5 py-0.5 text-[length:var(--wbp-label)] font-semibold tracking-normal ${accent.border} ${accent.text}`}
-          >
+          <span className="absolute left-2 top-2 flex items-center gap-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] px-1.5 py-0.5 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)]">
+            <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${accentDot}`} />
             {t('recipe.characterLab.selected')}
           </span>
         )}
@@ -759,7 +694,7 @@ const CharacterLabActionCard = memo(function CharacterLabActionCard({
             : action.mediaType}
         </span>
         <span
-          className={`mt-0.5 block truncate text-[length:var(--wbp-label)] font-semibold tracking-normal ${selected ? accent.text : 'text-[color:var(--wb-dim)]'}`}
+          className={`mt-0.5 block truncate text-[length:var(--wbp-label)] font-semibold tracking-normal ${selected ? 'text-[color:var(--wb-ink)]' : 'text-[color:var(--wb-dim)]'}`}
         >
           {action.capability !== 'ready'
             ? t('recipe.characterLab.notYetAvailable')
@@ -917,7 +852,6 @@ function useCharacterLabRecipeSessionController({
   const references = config.attachments.slice(1, 4);
   const selectedAction =
     characterLabActions.find((action) => action.id === selectedActionId) ?? FIRST_READY_ACTION;
-  const selectedAccent = getAccent(selectedAction.accent);
   const selectedModeMeta =
     characterLabModes.find((mode) => mode.id === selectedMode) ?? characterLabModes[0];
   const hasCharacterBrief = subject.trim().length > 0;
@@ -1153,7 +1087,6 @@ function useCharacterLabRecipeSessionController({
     setAction,
     workflow,
     sourceLabel,
-    selectedAccent,
     capabilityLabel,
     isReady,
     subject,
@@ -1322,13 +1255,17 @@ function CharacterActionCatalog({
         <div className="min-h-0 flex-1 overflow-y-auto p-2.5 custom-scrollbar">
           {filteredCategoryGroups.map(({ category, actions }) => {
             const firstAction = actions[0];
-            const accent = firstAction ? getAccent(firstAction.accent) : getAccent('zinc');
+            const accentDot = getAccentDot(firstAction?.accent ?? 'zinc');
             const batchCount = actions.filter((action) => action.batchRecommended).length;
 
             return (
               <section key={category.id} className="mb-4 last:mb-0">
                 <div className="mb-1.5 flex items-center gap-2">
-                  <div className={`flex min-w-0 flex-1 items-center gap-2 ${accent.text}`}>
+                  <div className="flex min-w-0 flex-1 items-center gap-2 text-[color:var(--wb-ink)]">
+                    <span
+                      aria-hidden="true"
+                      className={`size-2 shrink-0 rounded-full ${accentDot}`}
+                    />
                     {firstAction && <CharacterLabIcon id={firstAction.id} size={22} />}
                     <span className="truncate text-[length:var(--wbp-label)] font-semibold tracking-normal">
                       {category.label}

@@ -259,7 +259,7 @@ export const NewViewRecipe: React.FC<NewViewRecipeProps> = ({
           <button
             type="button"
             onClick={applyNb3}
-            className="font-medium text-[color:var(--wb-accent)] underline-offset-2 hover:underline"
+            className="font-medium text-[color:var(--wb-accent-ink)] underline-offset-2 hover:underline"
           >
             {t('newView.provider.googleSet')}
           </button>
@@ -325,7 +325,7 @@ export const NewViewRecipe: React.FC<NewViewRecipeProps> = ({
             <button
               type="button"
               onClick={() => setAngle({ azimuth: 0, elevation: 0 })}
-              className="justify-self-start font-medium text-[color:var(--wb-accent)] underline-offset-2 hover:underline"
+              className="justify-self-start font-medium text-[color:var(--wb-accent-ink)] underline-offset-2 hover:underline"
             >
               {t('newView.reset')}
             </button>

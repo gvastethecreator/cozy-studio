@@ -376,7 +376,7 @@ export const ParallaxRecipe: React.FC<ParallaxRecipeProps> = ({
           <button
             type="button"
             onClick={applyNb3}
-            className="font-medium text-[color:var(--wb-accent)] underline-offset-2 hover:underline"
+            className="font-medium text-[color:var(--wb-accent-ink)] underline-offset-2 hover:underline"
           >
             {t('parallax.provider.googleSet')}
           </button>

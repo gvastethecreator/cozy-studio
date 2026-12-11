@@ -42,7 +42,9 @@ export const chatEn = {
   'promptWizard.chat.card.saved': 'Saved',
   'promptWizard.chat.card.useInCreate': 'Use in Create',
   'promptWizard.chat.card.useInCreateHint':
-    "Puts this prompt in Create's prompt box, with the chat's images as references.",
+    "Puts this prompt in Create's prompt box, with the chat's images as references when there are any.",
+  'promptWizard.chat.card.variationHint':
+    "Opens Create with the original image's settings and this prompt.",
   'promptWizard.chat.card.noCreate': 'Create is not open on this page.',
   'promptWizard.chat.card.axis': 'Changes: {axis}',
   'promptWizard.chat.credits.title': 'Use ChatGPT credits?',

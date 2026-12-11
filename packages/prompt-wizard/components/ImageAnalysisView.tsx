@@ -607,7 +607,7 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
           <div
             role="tablist"
             aria-label="Prompt Wizard report sections"
-            className="flex items-center gap-1"
+            className="flex max-w-full items-center gap-1 overflow-x-auto"
           >
             {(
               [
@@ -624,7 +624,7 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
                 role="tab"
                 aria-selected={activeTab === tabId}
                 onClick={() => setActiveTab(tabId)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                   activeTab === tabId
                     ? 'bg-[color:var(--wb-segment-selected)] text-app-text'
                     : 'text-app-muted hover:text-app-text'

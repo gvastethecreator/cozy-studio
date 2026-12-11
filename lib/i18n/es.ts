@@ -1864,7 +1864,7 @@ export const es: Dictionary = {
   'imageMenu.useAsReference': 'Usar como referencia',
   'imageMenu.analyze': 'Analizar en Prompt Wizard',
   'imageMenu.askWizard': 'Preguntar al Wizard',
-  'imageMenu.wizardVariations': 'Variaciones',
+  'imageMenu.wizardVariations': 'Variaciones con el Wizard',
   'imageMenu.removeFavorite': 'Quitar de favoritos',
   'imageMenu.addFavorite': 'Añadir a favoritos',
   'imageMenu.tags': 'Etiquetas',

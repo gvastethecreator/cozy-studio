@@ -1820,7 +1820,7 @@ export const en = {
   'imageMenu.useAsReference': 'Use as reference',
   'imageMenu.analyze': 'Analyze in Prompt Wizard',
   'imageMenu.askWizard': 'Ask the Wizard',
-  'imageMenu.wizardVariations': 'Variations',
+  'imageMenu.wizardVariations': 'Wizard variations',
   'imageMenu.removeFavorite': 'Remove favorite',
   'imageMenu.addFavorite': 'Add favorite',
   'imageMenu.tags': 'Tags',

@@ -85,7 +85,13 @@ export function WizardPromptCard({
               {t(saved ? 'promptWizard.chat.card.saved' : 'promptWizard.chat.card.save')}
             </Button>
           </Tooltip>
-          <Tooltip content={t('promptWizard.chat.card.useInCreateHint')}>
+          <Tooltip
+            content={t(
+              sourceImageId
+                ? 'promptWizard.chat.card.variationHint'
+                : 'promptWizard.chat.card.useInCreateHint',
+            )}
+          >
             <Button variant="ghost" size="xs" onClick={useInCreate}>
               <IconSparkles />
               {t('promptWizard.chat.card.useInCreate')}

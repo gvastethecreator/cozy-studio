@@ -44,7 +44,9 @@ export const chatEs: ModuleDictionary<typeof chatEn> = {
   'promptWizard.chat.card.saved': 'Guardado',
   'promptWizard.chat.card.useInCreate': 'Usar en Crear',
   'promptWizard.chat.card.useInCreateHint':
-    'Pone este prompt en la caja de Crear, con las imágenes del chat como referencias.',
+    'Pone este prompt en la caja de Crear, con las imágenes del chat como referencias si las hay.',
+  'promptWizard.chat.card.variationHint':
+    'Abre Crear con los ajustes de la imagen original y este prompt.',
   'promptWizard.chat.card.noCreate': 'Crear no está abierto en esta página.',
   'promptWizard.chat.card.axis': 'Cambia: {axis}',
   'promptWizard.chat.credits.title': '¿Usar créditos de ChatGPT?',

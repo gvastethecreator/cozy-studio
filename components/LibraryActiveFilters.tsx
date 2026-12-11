@@ -71,6 +71,12 @@ export function libraryFilterChips(
       label: t('library.unorganized'),
       remove: { unorganized: false },
     });
+  if (!isTrash && filters.color)
+    chips.push({
+      id: 'color',
+      label: t('library.color.active', { color: t(`library.color.name.${filters.color}`) }),
+      remove: { color: null },
+    });
   if (isTrash && filters.trashWorkspace)
     chips.push({
       id: 'trashWorkspace',
@@ -100,6 +106,7 @@ export function clearedLibraryFilters(
     favorites: false,
     unorganized: false,
     collection: null,
+    color: null,
     // A workspace that holds only inputs would look empty again under Outputs.
     origin: counts && counts.outputs === 0 && counts.all > 0 ? 'all' : 'outputs',
   };

@@ -609,6 +609,24 @@ const DATABASE_MIGRATIONS = [
         END`);
     },
   },
+  {
+    version: 38,
+    name: 'catalog-image-colors',
+    migrate(database: Database) {
+      const columns = new Set(
+        (database.query('PRAGMA table_info(catalog_images)').all() as { name: string }[]).map(
+          (column) => column.name,
+        ),
+      );
+      // NULL palette: not read yet. '' : the file could not be read (like dhash).
+      if (!columns.has('palette'))
+        database.run('ALTER TABLE catalog_images ADD COLUMN palette TEXT');
+      if (!columns.has('color_mask'))
+        database.run('ALTER TABLE catalog_images ADD COLUMN color_mask INTEGER');
+      if (!columns.has('color_sort'))
+        database.run('ALTER TABLE catalog_images ADD COLUMN color_sort INTEGER');
+    },
+  },
 ] as const;
 
 export const LATEST_DATABASE_SCHEMA_VERSION =

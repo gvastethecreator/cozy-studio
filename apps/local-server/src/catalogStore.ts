@@ -15,6 +15,7 @@ import type {
   CatalogPage,
   CatalogScope,
   CatalogSortOption,
+  CatalogColorName,
   CatalogUnorganizedCount,
   CatalogWorkspaceSummary,
   CatalogTag,
@@ -60,6 +61,7 @@ export interface QueryCatalogFilters {
   unorganized?: boolean;
   isDeleted?: boolean;
   q?: string | null;
+  color?: CatalogColorName;
   sort?: CatalogSortOption;
   cursor?: string | null;
   offset?: number;
@@ -76,6 +78,8 @@ export interface StudioCatalogStore {
   queryCatalog(filters?: QueryCatalogFilters): CatalogPage;
   /** Ids of every entry the filters match, for select all; offset and limit are ignored. */
   queryCatalogIds(filters?: QueryCatalogFilters): CatalogIdsPage;
+  /** True when the query filters or sorts by color, also through a smart collection's rule. */
+  queryUsesColor?(filters: QueryCatalogFilters): boolean;
   queryWorkspaceSummaries(filters?: {
     libraryId?: string | null;
     isDeleted?: boolean;
@@ -158,6 +162,7 @@ export async function createDefaultCatalogStore(): Promise<StudioCatalogStore> {
     listCatalogImageIds,
     queryCatalog,
     queryCatalogIds,
+    queryUsesColor: (filters) => catalog.catalogQueryUsesColor(filters),
     queryWorkspaceSummaries: queryCatalogWorkspaceSummaries,
     registerCatalogImage,
     updateCatalogImage,

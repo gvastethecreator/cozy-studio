@@ -12,6 +12,7 @@ import {
 import {
   parseCatalogSearch,
   formatCatalogSearchTag,
+  type CatalogColorName,
   type CatalogCollection,
   type CatalogOrganizeHistoryEntry,
 } from '../packages/shared/src';
@@ -168,6 +169,7 @@ function OrganizationMenu({
   query = '',
   favorites = false,
   unorganized = false,
+  color = null,
   onQueryChange,
   onCatalogChanged,
 }: {
@@ -179,6 +181,7 @@ function OrganizationMenu({
   query?: string;
   favorites?: boolean;
   unorganized?: boolean;
+  color?: CatalogColorName | null;
   onQueryChange?: (query: string) => void;
   onCatalogChanged?: () => void | Promise<void>;
 }) {
@@ -412,6 +415,7 @@ function OrganizationMenu({
           query={query}
           favorites={favorites}
           unorganized={unorganized}
+          color={color}
           onClose={() => setSmartDialog(undefined)}
           onSaved={(collection) => {
             setSmartDialog(undefined);
@@ -539,6 +543,7 @@ export function ImageCollectionsMenu(props: {
   query?: string;
   favorites?: boolean;
   unorganized?: boolean;
+  color?: CatalogColorName | null;
   onOpenCollection: (collectionId: string | null) => void;
   onCatalogChanged?: () => void | Promise<void>;
 }) {

@@ -8,6 +8,7 @@ import type { SubscriptionAuthUpdatedEventPayload } from './subscriptionAuth';
 import type { CodexExecutionPolicy } from './codexExecutionContract';
 import type { ChatgptUsageStatus } from './chatgptUsage';
 import type { CatalogOrigin } from './catalogOrigin';
+import type { CatalogPaletteColor } from './catalogColors';
 
 export type JobStatus =
   | 'queued'
@@ -516,6 +517,8 @@ export interface CatalogImage {
   generationConfig: Record<string, unknown> | null;
   createdAt: string;
   detailLevel?: 'summary' | 'detail';
+  /** Main colors, largest share first; only on detail reads, once Studio has read them. */
+  palette?: CatalogPaletteColor[];
 }
 
 export interface CatalogImageSummary extends Omit<CatalogImage, 'generationConfig'> {
@@ -529,6 +532,7 @@ export const CATALOG_SORT_OPTIONS = [
   'prompt',
   'prompt_desc',
   'ratio',
+  'color',
   'id',
 ] as const;
 export type CatalogSortOption = (typeof CATALOG_SORT_OPTIONS)[number];
@@ -539,6 +543,8 @@ export interface CatalogPage {
   hasMore: boolean;
   /** Keyset cursor for fetching the next page on `desc` or `asc` sorts. */
   nextCursor?: string | null;
+  /** Set when the query uses color: images whose palette Studio is still reading. */
+  colorPending?: number;
 }
 
 /** Most ids one select-all returns: the largest selection one organize call accepts. */

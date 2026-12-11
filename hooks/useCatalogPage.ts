@@ -22,6 +22,8 @@ export interface UseCatalogResult {
   entries: CatalogImage[];
   view: StudioCatalogView;
   total: number;
+  /** Images whose palette Studio is still reading for a color filter or sort; 0 otherwise. */
+  colorPending: number;
   hasMore: boolean;
   isLoading: boolean;
   error: Error | null;
@@ -53,6 +55,7 @@ export function useCatalogPage({
   const entriesRef = useLatestRef(entries);
   const [total, setTotal] = useState(0);
   const totalRef = useLatestRef(total);
+  const [colorPending, setColorPending] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -75,6 +78,7 @@ export function useCatalogPage({
     setRetainedSelection(null);
     setIsLoading(enabled);
     setTotal(0);
+    setColorPending(0);
     setHasMore(false);
     nextCursorRef.current = null;
     setError(null);
@@ -126,6 +130,7 @@ export function useCatalogPage({
             : page.images,
         );
         setTotal(page.total);
+        if (mode === 'replace') setColorPending(page.colorPending ?? 0);
         setHasMore(page.hasMore);
         nextCursorRef.current = page.nextCursor ?? null;
       } catch (loadError) {
@@ -195,6 +200,7 @@ export function useCatalogPage({
       if (!requestGate.isCurrent(token)) return;
       setEntries([...new Map(refreshed.map((entry) => [entry.id, entry])).values()]);
       setTotal(page.total);
+      setColorPending(page.colorPending ?? 0);
       setHasMore(page.hasMore);
       nextCursorRef.current = page.nextCursor ?? null;
     } catch (error) {
@@ -290,6 +296,7 @@ export function useCatalogPage({
     entries: visibleEntries,
     view,
     total,
+    colorPending,
     hasMore,
     isLoading,
     error,

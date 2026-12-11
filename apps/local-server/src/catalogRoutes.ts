@@ -17,6 +17,7 @@ import {
   normalizeImageHashtag,
   validateTagColor,
   validateCollectionEmoji,
+  isCatalogColorName,
 } from '../../../packages/shared/src';
 
 import type {
@@ -43,6 +44,7 @@ import {
   parseCatalogCursor,
   type updateCatalogImageFileSize as updateCatalogImageFileSizeFn,
 } from './catalog';
+import { scheduleCatalogColorAnalysis } from './catalogColors';
 import { realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { getLibrary as getLibraryDefault } from './libraries';
@@ -99,6 +101,8 @@ export interface CreateCatalogRoutesDependencies {
   previewCollectionFolders?: (workspaceId: string) => CollectionFolderPlan;
   /** Moves the planned files as one undoable operation; null while the folders do not apply. */
   applyCollectionFolders?: (workspaceId: string) => Promise<CollectionFolderApplyResult | null>;
+  /** Starts reading missing palettes of a workspace (null: all) and returns how many are left. */
+  scheduleColorAnalysis?: (workspaceId: string | null) => number;
 }
 
 async function readJsonRecord(request: { json: () => Promise<unknown> }) {
@@ -125,6 +129,7 @@ function catalogFiltersFromUrl(url: string) {
   const scope = CATALOG_SCOPES.find((option) => option === searchParams.get('scope'));
   const origin = CATALOG_ORIGIN_FILTERS.find((option) => option === searchParams.get('origin'));
   const cursor = searchParams.get('cursor') || undefined;
+  const color = searchParams.get('color');
   return {
     ...(searchParams.has('id') ? { id: searchParams.get('id')! } : {}),
     libraryId: searchParams.get('library_id'),
@@ -143,6 +148,7 @@ function catalogFiltersFromUrl(url: string) {
     favorite: searchParams.has('favorite') ? searchParams.get('favorite') === 'true' : undefined,
     isDeleted: searchParams.get('deleted') === 'true',
     q: searchParams.get('q'),
+    color: isCatalogColorName(color) ? color : undefined,
     sort: CATALOG_SORT_OPTIONS.find((option) => option === searchParams.get('sort')),
     ...(cursor ? { cursor } : {}),
     offset: Number(searchParams.get('offset') || 0),
@@ -158,6 +164,9 @@ function validateCatalogQueryParams(
   const searchParams = new URL(url).searchParams;
   if (searchParams.has('sort') && !filters.sort) {
     return 'Invalid catalog sort';
+  }
+  if (searchParams.has('color') && !filters.color) {
+    return 'Invalid catalog color';
   }
   if (searchParams.has('scope') && !filters.scope) {
     return 'Invalid catalog scope';
@@ -225,6 +234,8 @@ export function createCatalogRoutes({
   applyCollectionFolders,
   renameCollection,
   readCollectionFolderMembers,
+  scheduleColorAnalysis = (workspaceId) =>
+    scheduleCatalogColorAnalysis(workspaceId, { publishEvent }),
 }: CreateCatalogRoutesDependencies) {
   const routes = new Hono();
   const syncMembers = (result: {
@@ -296,7 +307,18 @@ export function createCatalogRoutes({
     const filters = catalogFiltersFromUrl(c.req.url);
     const error = validateCatalogQueryParams(c.req.url, filters, { allowCursor: true });
     if (error) return c.json({ error }, 400);
-    return c.json(catalogStore.queryCatalog(filters));
+    const page = catalogStore.queryCatalog(filters);
+    // Palettes are read on demand: a query that uses color starts reading the missing ones and
+    // reports how many are left; each finished batch reloads open Library views.
+    const usesColor =
+      catalogStore.queryUsesColor?.(filters) ?? Boolean(filters.color || filters.sort === 'color');
+    if (filters.scope !== 'trash' && usesColor) {
+      const colorPending = scheduleColorAnalysis(
+        filters.scope === 'all' ? null : (filters.workspaceId ?? 'default'),
+      );
+      return c.json({ ...page, colorPending });
+    }
+    return c.json(page);
   });
 
   // Select all: the ids behind the Library's current query, not only its loaded pages.

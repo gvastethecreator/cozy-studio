@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ANTIGRAVITY_REASONING_EFFORTS } from './antigravityUsage';
 import { MAX_CATALOG_MOVE_IMAGES, validateCatalogCollectionName } from './catalogCollections';
+import { CATALOG_COLORS } from './catalogColors';
 import { CATALOG_ORIGINS } from './catalogOrigin';
 import { normalizeImageHashtag } from './catalogTags';
 import { EXTENSION_LAYERS } from './extensions';
@@ -467,7 +468,7 @@ export const studioMcpTools = {
   studio_catalog: {
     access: 'read',
     description:
-      'Search the Library images (generated, imported, or input) of one workspace by text or #tag, origin, collection, job, batch or workflow. collection_id also opens a smart collection, whose images update automatically. workspace_id is required: use the id from studio_workspaces, or the workspaceId that studio_generate, studio_batch or studio_job with detail: true returns. A search never spans workspaces. unorganized: true returns images with no tags and no manual collection in their workspace (excluding inputs). Use sort: "asc" to page through a whole workspace in a stable order. Each row has id, origin, prompt, tags, thumbnailPath and filePath: open thumbnailPath to look at an image, filePath for full detail. Rows do not list collections; page collection_id for each collection instead. Image IDs work as studio_generate referenceIds. scope: "trash" lists the images of that workspace in the Trash instead (restore them with studio_restore_images); a Trash image is not a valid reference.',
+      'Search the Library images (generated, imported, or input) of one workspace by text or #tag, origin, collection, job, batch or workflow. collection_id also opens a smart collection, whose images update automatically. workspace_id is required: use the id from studio_workspaces, or the workspaceId that studio_generate, studio_batch or studio_job with detail: true returns. A search never spans workspaces. unorganized: true returns images with no tags and no manual collection in their workspace (excluding inputs). Use sort: "asc" to page through a whole workspace in a stable order. color filters by a named color that covers at least 5% of the image, and sort: "color" groups images by their main color; Studio reads image colors on this computer without a model, and colorPending in the result counts images it has not read yet (they match no color until then, so repeat the call when it is above 0). Each row has id, origin, prompt, tags, thumbnailPath and filePath: open thumbnailPath to look at an image, filePath for full detail. Rows do not list collections; page collection_id for each collection instead. Image IDs work as studio_generate referenceIds. scope: "trash" lists the images of that workspace in the Trash instead (restore them with studio_restore_images); a Trash image is not a valid reference.',
     schema: z.strictObject({
       ...page,
       offset: z.number().int().min(0).default(0),
@@ -480,6 +481,7 @@ export const studioMcpTools = {
       batch_id: id.optional(),
       recipe_id: z.string().max(100).optional(),
       unorganized: z.boolean().optional(),
+      color: z.enum(CATALOG_COLORS).optional(),
       sort: z.enum(CATALOG_SORT_OPTIONS).optional(),
     }),
   },
@@ -501,6 +503,7 @@ export const studioMcpTools = {
         withinDays: z.number().int().min(1).max(3650).optional(),
         createdFrom: z.iso.datetime({ offset: true }).optional(),
         createdTo: z.iso.datetime({ offset: true }).optional(),
+        color: z.enum(CATALOG_COLORS).optional(),
       }),
     }),
   },

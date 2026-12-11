@@ -19,6 +19,11 @@ import {
   type CatalogTrashSummaryFacet,
 } from '../../../packages/shared/src/catalogCollections';
 import {
+  catalogColorBit,
+  type CatalogColorName,
+  type CatalogPaletteColor,
+} from '../../../packages/shared/src/catalogColors';
+import {
   IMPORTED_REFERENCE_TAG,
   MAX_CATALOG_SELECT_IDS,
   inferCatalogOrigin,
@@ -64,6 +69,8 @@ export interface CatalogImage {
   generationConfig: Record<string, unknown> | null;
   createdAt: string;
   detailLevel?: 'summary' | 'detail';
+  /** Detail reads only: the colors Studio read from the image, largest first. */
+  palette?: CatalogPaletteColor[];
 }
 
 export interface CatalogPage {
@@ -71,6 +78,8 @@ export interface CatalogPage {
   total: number;
   hasMore: boolean;
   nextCursor?: string | null;
+  /** Present when the query uses color: images whose colors Studio has not read yet. */
+  colorPending?: number;
 }
 
 function now() {
@@ -174,6 +183,9 @@ function mapCatalogImage(
     generationConfig: options.includeGenerationConfig ? readGenerationConfig(row) : null,
     createdAt: row.created_at,
     detailLevel: summary ? 'summary' : 'detail',
+    ...(typeof row.palette === 'string' && row.palette
+      ? { palette: parseJson<CatalogPaletteColor[]>(row.palette, []) }
+      : {}),
   };
 }
 
@@ -456,6 +468,11 @@ function pushFilterClauses(
     clauses.push('julianday(created_at) < julianday(?)');
     params.push(filters.createdTo);
   }
+  if (filters.color) {
+    // An image without a read palette has no mask yet and matches no color.
+    clauses.push('(COALESCE(color_mask, 0) & ?) <> 0');
+    params.push(catalogColorBit(filters.color));
+  }
 }
 
 /** Live images with no tag and no manual collection, per workspace that has any, in one query. */
@@ -548,6 +565,7 @@ interface CatalogQueryFilters {
   favorite?: boolean;
   isDeleted?: boolean;
   q?: string | null;
+  color?: CatalogColorName;
   sort?: CatalogSortOption;
   cursor?: string | null;
   offset?: number;
@@ -594,6 +612,8 @@ const CATALOG_ORDER_BY: Record<CatalogSortOption, string> = {
   prompt: "COALESCE(NULLIF(prompt, ''), id) COLLATE NOCASE ASC, id ASC",
   prompt_desc: "COALESCE(NULLIF(prompt, ''), id) COLLATE NOCASE DESC, id DESC",
   ratio: "COALESCE(aspect_ratio, '1:1') ASC, id ASC",
+  // The hue wheel, then white, gray and black; images not read yet go last.
+  color: 'color_sort IS NULL, color_sort ASC, created_at DESC, id DESC',
   id: 'id ASC',
 };
 
@@ -734,6 +754,19 @@ function queryCatalogInternal(
  * Ids of every entry a Library query matches, in its order, up to MAX_CATALOG_SELECT_IDS. Offset and
  * limit do not apply: select all covers the whole result.
  */
+/** True when a Library query filters or sorts by color, also through a smart collection's rule. */
+export function catalogQueryUsesColor(
+  filters: Pick<CatalogQueryFilters, 'color' | 'sort' | 'collectionId'>,
+  db?: Database,
+) {
+  if (filters.color || filters.sort === 'color') return true;
+  if (!filters.collectionId) return false;
+  const row = getDb(db)
+    .query('SELECT rule_json FROM catalog_collections WHERE id = ?')
+    .get(filters.collectionId) as { rule_json: string | null } | null;
+  return Boolean(row?.rule_json && parseJson<{ color?: unknown }>(row.rule_json, {}).color);
+}
+
 export function queryCatalogIds(filters: CatalogQueryFilters = {}, db?: Database): CatalogIdsPage {
   const database = getDb(db);
   const query = buildCatalogQueryWhere(filters, database);

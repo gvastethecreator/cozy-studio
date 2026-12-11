@@ -84,6 +84,10 @@ _Avoid_: primary tag, copy per collection
 Saved filter inside one Workspace's Library. Studio evaluates its rule when reading images and counts. Images cannot be added by hand, and matching a Smart Collection does not make an image organized.
 _Avoid_: copied images, manual membership, output folder
 
+**Image Palette**:
+A Catalog Entry's main colors, read on this computer from its pixels with no model. Each color has a share and one of twelve color names. The Library color filter, color sort and Smart Collection color rule use the names.
+_Avoid_: embedding, style palette, tag color
+
 **Organization Suggestion**:
 Proposed collection and tags for a group of Unorganized Images in one Workspace. Studio uses saved prompts, workflows and styles. The user reviews the proposal before the organize command applies it; no provider runs.
 _Avoid_: automatic filing, image recognition, paid generation

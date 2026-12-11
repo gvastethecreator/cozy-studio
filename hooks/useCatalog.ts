@@ -3,6 +3,7 @@ import { useCatalogPage, type UseCatalogResult } from './useCatalogPage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   CatalogBatchCommandResult,
+  CatalogColorName,
   CatalogImage,
   CatalogOriginFilter,
   CatalogScope,
@@ -78,6 +79,7 @@ export interface UseStudioCatalogControllerOptions {
   query?: string;
   favorites?: boolean;
   unorganized?: boolean;
+  color?: CatalogColorName | null;
   collectionId?: string;
   sort?: CatalogSortOption;
   scope?: CatalogScope;
@@ -130,6 +132,7 @@ export function useStudioCatalogController({
   query = '',
   favorites = false,
   unorganized = false,
+  color = null,
   collectionId,
   sort = 'desc',
   scope = 'workspace',
@@ -148,6 +151,7 @@ export function useStudioCatalogController({
     q: query,
     favorite: favorites ? true : undefined,
     unorganized: isTrashScope || !unorganized ? undefined : true,
+    color: isTrashScope || !color ? undefined : color,
     sort,
     scope: isTrashScope ? 'trash' : isAllScope ? 'all' : undefined,
     // Trash lists every origin, so its grid, counts and Empty trash cover the same images.
@@ -166,6 +170,7 @@ export function useStudioCatalogController({
     Boolean(query) ||
     favorites ||
     unorganized ||
+    Boolean(color) ||
     sort !== 'desc' ||
     Boolean(collectionId) ||
     isAllScope ||

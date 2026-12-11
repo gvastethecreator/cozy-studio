@@ -391,9 +391,7 @@ function FeatureCard({
       }`}
     >
       <div className="flex items-center justify-between gap-(--space-3)">
-        <div
-          className={`flex min-w-0 items-center gap-(--space-3) transition-opacity ${enabled ? '' : 'opacity-55'}`}
-        >
+        <div className="flex min-w-0 items-center gap-(--space-3)">
           <span
             className={`inline-grid size-8 shrink-0 place-items-center rounded-[calc(var(--wb-radius)+2px)] border ${
               enabled
@@ -415,7 +413,7 @@ function FeatureCard({
               <SettingsInfo text={tooltip} label={workflowModule.title} />
             </div>
             {isDefaultOffModule(workflowModule) ? (
-              <span className="text-[11px] text-[color:var(--wb-muted)]">
+              <span className="text-2xs text-[color:var(--wb-muted)]">
                 {t('settings.modules.optionalAddOn')}
               </span>
             ) : null}
@@ -520,7 +518,7 @@ export function WorkflowModulesPanel() {
       {needsReload ? (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-(--space-3) rounded-[var(--wb-radius)] border border-amber-500/30 bg-amber-500/10 px-(--space-4) py-(--space-3)"
+          className="flex flex-wrap items-center justify-between gap-(--space-3) rounded-[var(--wb-radius)] border border-[color:color-mix(in_oklab,var(--wb-warning)_30%,transparent)] bg-[color:color-mix(in_oklab,var(--wb-warning)_10%,transparent)] px-(--space-4) py-(--space-3)"
         >
           <span className="text-xs font-medium text-[color:var(--wb-ink)]">
             {t('settings.modules.reloadHint')}
@@ -1157,7 +1155,7 @@ function ExtensionsHeaderBar({
                 {formatCount(installedStyleCount, 'style', 'styles')}
               </span>
               {updateCount > 0 ? (
-                <span className="inline-flex h-5 items-center rounded-[var(--wb-radius)] border border-amber-500/25 bg-amber-500/12 px-(--space-2) font-semibold text-[color:var(--wb-warning)]">
+                <span className="inline-flex h-5 items-center rounded-[var(--wb-radius)] border border-[color:color-mix(in_oklab,var(--wb-warning)_25%,transparent)] bg-[color:color-mix(in_oklab,var(--wb-warning)_12%,transparent)] px-(--space-2) font-semibold text-[color:var(--wb-warning)]">
                   {formatCount(updateCount, 'update', 'updates')} ready
                 </span>
               ) : null}

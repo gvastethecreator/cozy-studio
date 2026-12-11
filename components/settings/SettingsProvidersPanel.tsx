@@ -267,7 +267,7 @@ export function SettingsProvidersPanel({
                     <ProviderUntestedBadge providerId={providerId} status={capability?.status} />
                   </span>
                   {isSelected ? (
-                    <Badge className="border-[color:color-mix(in_oklab,var(--wb-accent)_40%,transparent)] text-[color:var(--wb-accent)]">
+                    <Badge className="text-[color:var(--wb-ink)]">
                       {t('settings.providers.defaultPill')}
                     </Badge>
                   ) : null}

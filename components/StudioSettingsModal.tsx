@@ -804,7 +804,7 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
         <PortalContainerContext.Provider value={dialogContainer}>
           <div className="studio-dialog-header studio-settings-header">
             <div className="flex items-center gap-(--space-3)">
-              <div className="flex size-9 items-center justify-center rounded studio-ghost-control text-[color:var(--wb-accent)]">
+              <div className="flex size-9 items-center justify-center rounded studio-ghost-control text-[color:var(--wb-accent-ink)]">
                 <Settings width={18} height={18} />
               </div>
               <h2 id="studio-settings-title" className="studio-dialog-title">

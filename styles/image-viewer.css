@@ -60,7 +60,7 @@
   border-radius: 999px;
   font-size: 11px;
   font-weight: 600;
-  color: var(--destructive);
+  color: var(--destructive-text);
   background: color-mix(in srgb, var(--destructive) 14%, transparent);
 }
 .viewer-header-actions {
@@ -282,13 +282,13 @@
   border-radius: 12px;
   font-size: 13px;
   color: #f4f4f4;
-  background: color-mix(in srgb, #1d160b 92%, transparent);
+  background: color-mix(in oklab, var(--wb-warning) 12%, #141416);
   box-shadow: 0 12px 30px #0006;
   touch-action: auto;
   user-select: text;
 }
 .viewer-error-card span {
-  color: #d8d0c4;
+  color: #d4d4d8;
 }
 .viewer-error-card button {
   margin-top: 6px;
@@ -330,8 +330,7 @@
   opacity: 1;
 }
 .viewer-thumbnail[aria-pressed='true'] {
-  box-shadow: 0 0 0 2px var(--primary);
-  background: #ffffff14;
+  background: color-mix(in oklab, var(--primary) 34%, #ffffff14);
 }
 .viewer-thumbnail img {
   width: 100%;
@@ -392,7 +391,7 @@
   padding-inline: 6px;
 }
 .viewer-favorite[data-active] {
-  color: var(--signal, #e5484d);
+  color: var(--wb-ink);
   background: var(--accent-tint);
 }
 .viewer-section {
@@ -443,7 +442,7 @@
   border: 0;
   font: inherit;
   font-size: 12px;
-  color: var(--primary);
+  color: var(--wb-accent-ink);
   background: none;
   cursor: pointer;
 }
@@ -491,7 +490,7 @@
 }
 .viewer-danger-quiet,
 .viewer-danger-quiet:hover {
-  color: var(--destructive);
+  color: var(--destructive-text);
 }
 
 /* Organize */

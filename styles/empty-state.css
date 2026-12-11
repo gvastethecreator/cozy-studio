@@ -113,7 +113,7 @@
   height: 44px;
   margin-bottom: 4px;
   border-radius: var(--wb-radius);
-  color: var(--wb-accent);
+  color: var(--wb-accent-ink);
   background: color-mix(in srgb, var(--wb-accent) 11%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wb-accent) 18%, transparent);
 }
@@ -161,7 +161,7 @@
   color: var(--wb-ink);
 }
 .es-info:focus-visible {
-  outline: var(--focus-ring-width, 2px) solid var(--focus-ring, var(--wb-accent));
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color);
   outline-offset: 2px;
 }
 .es-detail {

@@ -4,6 +4,7 @@ import type { JobBatchSummary, RetryJobBatchRequest } from '../packages/shared/s
 import { getStudioJobBatchSummary, retryStudioJobBatch } from '../services/studio-api/jobs';
 import { withCreditSpendConfirmation } from '../services/creditSpendConfirmation';
 import { StudioApiError } from '../services/studio-api/http';
+import { CozyLoader } from './CozyMascot';
 
 function useJobBatch(batchId: string, revision: string) {
   const [batch, setBatch] = useState<JobBatchSummary | null>(null);
@@ -52,6 +53,14 @@ function useJobBatch(batchId: string, revision: string) {
   return { batch, error, retryError, busy, retryRequest, setRefresh, retryFailed };
 }
 
+/** Share of the requested jobs that are no longer queued or running, 0..100. */
+function batchSettledPercent(batch: JobBatchSummary) {
+  if (batch.requestedCount <= 0) return 0;
+  const open = (batch.counts.queued ?? 0) + (batch.counts.running ?? 0);
+  const total = Object.values(batch.counts).reduce((sum, count) => sum + count, 0);
+  return Math.min(100, Math.max(0, ((total - open) / batch.requestedCount) * 100));
+}
+
 function BatchCounts({ batch, error }: { batch: JobBatchSummary | null; error: string | null }) {
   if (!batch) return null;
   return (
@@ -80,7 +89,10 @@ export function QueueBatchCard({ batchId, revision }: { batchId: string; revisio
       className="space-y-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] p-2 text-[11px] text-[color:var(--wb-muted)]"
     >
       <div className="flex justify-between gap-2">
-        <span>Batch · {batch?.requestedCount ?? '—'} requested</span>
+        <span className="flex min-w-0 items-center gap-1.5">
+          {batch ? <CozyLoader size={16} value={batchSettledPercent(batch)} /> : null}
+          Batch · {batch?.requestedCount ?? '—'} requested
+        </span>
         <strong className="capitalize">{batch?.status.replace('_', ' ') ?? 'Unavailable'}</strong>
       </div>
       <BatchCounts batch={batch} error={error} />

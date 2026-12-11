@@ -22,6 +22,7 @@ export type SettingsIconName =
   | 'userStyles'
   | 'workspaceStyles'
   | 'wildcards'
+  | 'helpers'
   | 'theme'
   | 'display'
   | 'fineTune'
@@ -55,6 +56,7 @@ export const SETTINGS_SECTIONS = [
   { id: 'workspaces', labelKey: 'settings.nav.workspaces', icon: 'workspaces' },
   { id: 'styles', labelKey: 'settings.nav.styles', icon: 'styles' },
   { id: 'wildcards', labelKey: 'settings.nav.wildcards', icon: 'wildcards' },
+  { id: 'helpers', labelKey: 'settings.nav.helpers', icon: 'helpers' },
   { id: 'extensions', labelKey: 'settings.nav.extensions', icon: 'extensions' },
   { id: 'maintenance', labelKey: 'settings.nav.maintenance', icon: 'maintenance' },
   { id: 'help', labelKey: 'settings.nav.help', icon: 'about' },
@@ -219,6 +221,12 @@ export const SETTINGS_GROUPS = [
     section: 'wildcards',
     labelKey: 'settings.group.wildcardSources',
     icon: 'sources',
+  },
+  {
+    id: 'helpers.list',
+    section: 'helpers',
+    labelKey: 'settings.group.helpers',
+    icon: 'helpers',
   },
   {
     id: 'extensions.modules',
@@ -639,6 +647,13 @@ export const SETTINGS_ROWS = [
     labelKey: 'settings.row.wildcardSources',
     tooltipKey: 'settings.tip.wildcardSources',
     keywords: ['wildcards', 'lists', 'packs', 'collections', 'folder', 'sources'],
+  },
+  {
+    id: 'helperList',
+    group: 'helpers.list',
+    labelKey: 'settings.row.helperList',
+    tooltipKey: 'settings.tip.helperList',
+    keywords: ['helpers', 'guides', 'skills', 'brief', 'prompt', 'pin', 'packs'],
   },
   {
     id: 'workflowModules',

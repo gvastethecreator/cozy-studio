@@ -82,7 +82,8 @@ import type { AspectRatio, Attachment, ImageGenerationConfig } from '../types';
 import { getRatioOrientation, RATIO_ORIENTATION_LABELS } from '../utils/imageGenSizing';
 import Tooltip from './StudioTooltip';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
-import { useT } from '../lib/i18n';
+import { t as translate, useT } from '../lib/i18n';
+import { unknownWildcardLists, useWildcardLists } from '../hooks/useWildcardLists';
 import * as promptWizardModule from './prompt-wizard/module';
 import { createChatRequest } from './prompt-wizard/chatContext';
 import type { StudioCommandCenterProjection } from '../lib/commandCenterProjection';
@@ -213,7 +214,7 @@ function useToolbarController(props: ToolbarProps) {
     if (toolScrollRef.current) toolScrollRef.current.scrollTop = 0;
   }, [interactionScope, layout]);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const editorRef = useRef<HTMLDivElement>(null);
   const aspectRatioButtonRef = useRef<HTMLButtonElement>(null);
   const sizeButtonRef = useRef<HTMLButtonElement>(null);
   const batchButtonRef = useRef<HTMLButtonElement>(null);
@@ -225,6 +226,7 @@ function useToolbarController(props: ToolbarProps) {
     generationConfig.prompt,
     updateConfig,
   );
+  const wildcardLists = useWildcardLists();
   const [quickStartError, setQuickStartError] = useState(false);
   const [quickStartErrorScope, setQuickStartErrorScope] = useState<string | undefined>();
   const [isPromptFocused, setIsPromptFocused] = useState(false);
@@ -410,6 +412,7 @@ function useToolbarController(props: ToolbarProps) {
           recipeId: activeRecipe,
           prompt: localPrompt,
           referenceCount: generationConfig.attachments.length,
+          unknownWildcards: unknownWildcardLists(localPrompt, wildcardLists),
         });
   const { sourceFirst = false } = getRecipeComposerLayout(activeRecipe);
   // A workflow that takes no images (Camera View) shows no reference area.
@@ -426,7 +429,7 @@ function useToolbarController(props: ToolbarProps) {
           ? '[aria-label="Add image reference"]'
           : requirement.field === 'styles'
             ? '[aria-label="Add a style"]'
-            : 'textarea';
+            : '[data-prompt-editor]';
       containerRef.current?.querySelector<HTMLElement>(target)?.focus();
       return;
     }
@@ -739,7 +742,8 @@ function useToolbarController(props: ToolbarProps) {
     updateConfig,
     fileInputRef,
     onFileSelect,
-    textareaRef,
+    editorRef,
+    addToast,
     isRail,
     localPrompt,
     setLocalPrompt,
@@ -1559,7 +1563,8 @@ function ToolbarUploadInput({ model }: { model: ToolbarModel }) {
 
 function ToolbarPromptInput({ model }: { model: ToolbarModel }) {
   const {
-    textareaRef,
+    editorRef,
+    addToast,
     isRail,
     localPrompt,
     isScrambling,
@@ -1576,7 +1581,11 @@ function ToolbarPromptInput({ model }: { model: ToolbarModel }) {
   const { promptStore } = React.useContext(RecipeWorkbenchContext);
   return (
     <LivePromptTextarea
-      textareaRef={textareaRef}
+      editorRef={editorRef}
+      insertTarget
+      onTokensConverted={(count) =>
+        addToast(translate('wildcards.pasteConverted', { count }), 'info')
+      }
       id={isRail ? 'create-prompt-input' : undefined}
       variant={isRail ? 'rail' : 'dock'}
       prompt={prompt?.value ?? localPrompt}
@@ -1594,8 +1603,7 @@ function ToolbarPromptInput({ model }: { model: ToolbarModel }) {
         else commitPrompt();
         closeAllMenus();
       }}
-      onChange={(e) => {
-        const next = e.target.value;
+      onChange={(next) => {
         if (prompt) {
           promptStore.change(next);
           return;

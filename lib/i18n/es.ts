@@ -3420,6 +3420,30 @@ export const es: Dictionary = {
     one: '{count} referencia no encontrada en la Biblioteca',
     other: '{count} referencias no encontradas en la Biblioteca',
   },
+  // Wildcards
+  'wildcards.menu.label': 'Comodines',
+  'wildcards.menu.lists': 'Listas',
+  'wildcards.menu.keywords': 'Palabras',
+  'wildcards.menu.openFolder': 'Aún no hay listas de comodines. Abrir la carpeta Wildcards',
+  'wildcards.chip.aria': 'Comodín {list}',
+  'wildcards.chip.ariaPinned': 'Comodín {list}, fijado en {value}',
+  'wildcards.chip.unknown':
+    'La lista {list} no existe. Añádela a la carpeta Wildcards o quita la ficha.',
+  'wildcards.chip.from': '{list} de {source}. Cada imagen elige una entrada.',
+  'wildcards.chip.dialog': 'Comodín {list}',
+  'wildcards.chip.missing': 'Lista no encontrada',
+  'wildcards.chip.pin': 'Fijar un valor',
+  'wildcards.chip.pinTooltip': 'Usar siempre este valor',
+  'wildcards.chip.random': 'Al azar',
+  'wildcards.chip.text': 'Convertir en texto',
+  'wildcards.pasteConverted': {
+    one: '1 comodín se convirtió en ficha.',
+    other: '{count} comodines se convirtieron en fichas.',
+  },
+  'imageRecipe.newPicks':
+    'Configuración restaurada. Los comodines eligen valores nuevos al generar.',
+  'imageRecipe.samePicks': 'Mismos valores',
+  'imageRecipe.missingWildcards': 'listas de comodines {lists}',
   // Saved style mixes
   'styleMix.saveAction': 'Guardar mezcla',
   'styleMix.savedHeading': 'Mezclas guardadas',

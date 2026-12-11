@@ -1,0 +1,530 @@
+// The Create prompt editor (ADR 0021): a contenteditable box that shows wildcard tokens as chips.
+// The prompt string is the truth. The DOM is rebuilt only when the value changes from outside or
+// the editor itself inserts a chip, so the caret never jumps while typing.
+import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { t } from '../../lib/i18n';
+import {
+  parsePrompt,
+  convertForeignTokens,
+  serializeToken,
+} from '../../packages/shared/src/wildcards/syntax';
+import type { WildcardToken } from '../../packages/shared/src/wildcards/types';
+import { useLatestRef } from '../../hooks/useLatestRef';
+import {
+  findWildcardList,
+  refreshWildcardLists,
+  useWildcardLists,
+  type WildcardListState,
+} from '../../hooks/useWildcardLists';
+import {
+  revealWildcardsFolder,
+  searchWildcards,
+  type WildcardSearchResult,
+} from '../../services/studio-api/wildcards';
+import {
+  caretRect,
+  offsetFromDom,
+  placeCaret,
+  readSelection,
+  refreshChips,
+  renderPrompt,
+  serializePrompt,
+  serializeRange,
+  type ChipView,
+} from './promptDom';
+import { createPromptHistory } from './promptHistory';
+import { registerPromptInsertTarget } from './promptInsertBridge';
+import { WildcardChipPopover } from './WildcardChipPopover';
+import { WildcardMenu, wildcardOptionId, type WildcardMenuItem } from './WildcardMenu';
+
+/** `@` followed by a letter, digit, `/` or `$`, at the start or after a space or `(,;`. */
+const TRIGGER = /(?:^|[\s(,;])@([\p{L}\p{N}/$][\p{L}\p{N}_\-./$]*)$/u;
+const MENU_LIMIT = 8;
+
+export function describeChip(token: WildcardToken, lists: WildcardListState | null): ChipView {
+  const list = findWildcardList(lists, token);
+  const name = token.path;
+  const shortName = name.split('/').at(-1) ?? name;
+  const state = !lists ? 'pending' : list || token.value !== null ? 'known' : 'unknown';
+  const label = token.value !== null ? `${shortName}: ${token.value}` : name;
+  const ariaLabel =
+    token.value !== null
+      ? t('wildcards.chip.ariaPinned', { list: name, value: token.value })
+      : t('wildcards.chip.aria', { list: name });
+  const tooltip =
+    state === 'unknown'
+      ? t('wildcards.chip.unknown', { list: name })
+      : list
+        ? t('wildcards.chip.from', { list: list.path, source: list.source })
+        : name;
+  return { label, ariaLabel, tooltip, state };
+}
+
+interface MenuState {
+  /** Offset of the `@` and of the caret: the text the pick replaces. */
+  start: number;
+  end: number;
+  query: string;
+  rect: DOMRect;
+}
+
+interface ChipTarget {
+  start: number;
+  end: number;
+  token: WildcardToken;
+  rect: DOMRect;
+}
+
+export interface PromptEditorProps {
+  editorRef: React.RefObject<HTMLDivElement | null>;
+  value: string;
+  /** Shown instead of the value, read-only (the scramble animation). */
+  displayOverride?: string | null;
+  onChange: (next: string) => void;
+  onFocus?: React.FocusEventHandler<HTMLDivElement>;
+  onBlur?: React.FocusEventHandler<HTMLDivElement>;
+  onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
+  onPaste?: React.ClipboardEventHandler<HTMLDivElement>;
+  onDrop?: React.DragEventHandler<HTMLDivElement>;
+  onDragOver?: React.DragEventHandler<HTMLDivElement>;
+  /** Pasted `__list__` or `<wildcard:list>` became chips. */
+  onTokensConverted?: (count: number) => void;
+  /** Registers as the target of `page_insert_wildcard` (the main Create prompt). */
+  insertTarget?: boolean;
+  id?: string;
+  label: string;
+  placeholder: string;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+export function PromptEditor({
+  editorRef,
+  value,
+  displayOverride = null,
+  onChange,
+  onFocus,
+  onBlur,
+  onKeyDown,
+  onPaste,
+  onDrop,
+  onDragOver,
+  onTokensConverted,
+  insertTarget = false,
+  id,
+  label,
+  placeholder,
+  className,
+  style,
+}: PromptEditorProps) {
+  const lists = useWildcardLists();
+  const listsRef = useLatestRef(lists);
+  const onChangeRef = useLatestRef(onChange);
+  const valueRef = useRef<string | null>(null);
+  const caretRef = useRef(value.length);
+  const composingRef = useRef(false);
+  const [history] = useState(() => createPromptHistory());
+  const [menu, setMenu] = useState<MenuState | null>(null);
+  const [results, setResults] = useState<WildcardSearchResult | null>(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [chip, setChip] = useState<ChipTarget | null>(null);
+  const menuId = useId();
+
+  const describe = useCallback(
+    (token: WildcardToken) => describeChip(token, listsRef.current),
+    [listsRef],
+  );
+
+  // An outside change (load recipe, workflow store, another writer) rebuilds the DOM.
+  useLayoutEffect(() => {
+    const root = editorRef.current;
+    if (!root) return;
+    if (displayOverride !== null) {
+      root.textContent = displayOverride;
+      valueRef.current = null;
+      return;
+    }
+    if (valueRef.current === value) return;
+    const focused = root.ownerDocument.activeElement === root;
+    valueRef.current = value;
+    renderPrompt(root, value, describe);
+    history.reset(value);
+    caretRef.current = Math.min(caretRef.current, value.length);
+    if (focused) placeCaret(root, value.length);
+  }, [value, displayOverride, describe, editorRef, history]);
+
+  useEffect(() => {
+    const root = editorRef.current;
+    if (root && displayOverride === null) refreshChips(root, describe);
+  }, [lists, describe, editorRef, displayOverride]);
+
+  const closeMenu = useCallback(() => {
+    setMenu(null);
+    setResults(null);
+  }, []);
+
+  const updateMenu = useCallback(
+    (next: string, caret: number) => {
+      const root = editorRef.current;
+      const match = TRIGGER.exec(next.slice(0, caret));
+      if (!root || !match) {
+        closeMenu();
+        return;
+      }
+      const query = match[1]!;
+      const rect = caretRect(root);
+      if (!rect) return;
+      setMenu({ start: caret - query.length - 1, end: caret, query, rect });
+    },
+    [closeMenu, editorRef],
+  );
+
+  /** Writes a new value: the DOM is rebuilt when `render` (an inserted chip, paste, undo). */
+  const commit = useCallback(
+    (next: string, caret: number, kind: 'typing' | 'edit' | 'history', render: boolean) => {
+      const root = editorRef.current;
+      if (!root) return;
+      valueRef.current = next;
+      caretRef.current = caret;
+      if (render) {
+        renderPrompt(root, next, describe);
+        placeCaret(root, caret);
+      }
+      if (kind !== 'history') history.record(next, caret, kind);
+      onChangeRef.current(next);
+      if (kind === 'typing') updateMenu(next, caret);
+      else closeMenu();
+    },
+    [closeMenu, describe, editorRef, history, onChangeRef, updateMenu],
+  );
+
+  const replaceRange = useCallback(
+    (start: number, end: number, text: string) => {
+      const current = valueRef.current ?? value;
+      commit(
+        current.slice(0, start) + text + current.slice(end),
+        start + text.length,
+        'edit',
+        true,
+      );
+    },
+    [commit, value],
+  );
+
+  const insertText = useCallback(
+    (text: string) => {
+      const root = editorRef.current;
+      const current = valueRef.current ?? value;
+      const selection = root ? readSelection(root) : null;
+      const start = selection?.start ?? Math.min(caretRef.current, current.length);
+      const end = selection?.end ?? start;
+      replaceRange(start, end, text);
+    },
+    [editorRef, replaceRange, value],
+  );
+
+  useEffect(() => {
+    if (!insertTarget) return;
+    return registerPromptInsertTarget((text) => {
+      const current = valueRef.current ?? value;
+      const at = Math.min(caretRef.current, current.length);
+      const before = at > 0 && !/\s$/.test(current.slice(0, at)) ? ' ' : '';
+      const after = /^\s/.test(current.slice(at)) ? '' : ' ';
+      replaceRange(at, at, `${before}${text}${after}`);
+    });
+  }, [insertTarget, replaceRange, value]);
+
+  // Menu results follow the typed query.
+  const query = menu?.query ?? null;
+  useEffect(() => {
+    if (query === null) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      searchWildcards(query.replace(/^\$/, ''), { limit: MENU_LIMIT, signal: controller.signal })
+        .then((found) => {
+          setResults(found);
+          setActiveIndex(0);
+        })
+        .catch(() => {});
+    }, 60);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query]);
+
+  const items: WildcardMenuItem[] = results
+    ? [
+        ...results.lists.map((list) => ({ kind: 'list' as const, list })),
+        ...results.keywords.map((keyword) => ({ kind: 'keyword' as const, keyword })),
+      ]
+    : [];
+  const noLists = Boolean(results && results.sources.every((source) => source.listCount === 0));
+  const menuOpen = Boolean(menu && results && (items.length > 0 || noLists));
+
+  const pick = (index: number, plain: boolean) => {
+    const item = items[index];
+    if (!menu || !item) return;
+    const current = valueRef.current ?? value;
+    const text =
+      item.kind === 'list'
+        ? serializeToken({ source: item.list.source, path: item.list.path })
+        : plain
+          ? item.keyword.value
+          : serializeToken({
+              source: item.keyword.source,
+              path: item.keyword.path,
+              value: item.keyword.value,
+            });
+    const spacer = /^\s/.test(current.slice(menu.end)) ? '' : ' ';
+    replaceRange(menu.start, menu.end, `${text}${spacer}`);
+  };
+
+  /** Tab on a list in a category drills into the category instead of inserting. */
+  const completeCategory = (index: number) => {
+    const item = items[index];
+    if (!menu || item?.kind !== 'list' || !item.list.path.includes('/')) return false;
+    const folder = item.list.path.slice(0, item.list.path.lastIndexOf('/') + 1);
+    if (menu.query.startsWith(folder)) return false;
+    const current = valueRef.current ?? value;
+    const next = `${current.slice(0, menu.start)}@${folder}${current.slice(menu.end)}`;
+    const caret = menu.start + folder.length + 1;
+    commit(next, caret, 'typing', true);
+    return true;
+  };
+
+  const applyHistory = (entry: { value: string; caret: number } | null) => {
+    if (entry) commit(entry.value, entry.caret, 'history', true);
+  };
+
+  /** Backspace or Delete next to a chip removes the whole chip. */
+  const removeChipAtCaret = (direction: 'back' | 'forward') => {
+    const root = editorRef.current;
+    const selection = root ? readSelection(root) : null;
+    if (!root || !selection || selection.start !== selection.end) return false;
+    const current = valueRef.current ?? value;
+    const segment = parsePrompt(current).find(
+      (item) =>
+        item.type === 'token' &&
+        (direction === 'back' ? item.end === selection.start : item.start === selection.start),
+    );
+    if (!segment) return false;
+    commit(
+      current.slice(0, segment.start) + current.slice(segment.end),
+      segment.start,
+      'edit',
+      true,
+    );
+    return true;
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.nativeEvent.isComposing || displayOverride !== null) return;
+    if (menuOpen && !noLists) {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        const step = event.key === 'ArrowDown' ? 1 : -1;
+        setActiveIndex((index) => (index + step + items.length) % items.length);
+        return;
+      }
+      if (event.key === 'Enter' || event.key === 'Tab') {
+        event.preventDefault();
+        if (event.key === 'Tab' && completeCategory(activeIndex)) return;
+        pick(activeIndex, event.altKey);
+        return;
+      }
+    }
+    if (menu && event.key === 'Escape') {
+      event.preventDefault();
+      closeMenu();
+      return;
+    }
+    const mod = event.ctrlKey || event.metaKey;
+    if (mod && !event.altKey && (event.key === 'z' || event.key === 'Z')) {
+      event.preventDefault();
+      applyHistory(event.shiftKey ? history.redo() : history.undo());
+      return;
+    }
+    if (mod && (event.key === 'y' || event.key === 'Y')) {
+      event.preventDefault();
+      applyHistory(history.redo());
+      return;
+    }
+    if (
+      (event.key === 'Backspace' || event.key === 'Delete') &&
+      removeChipAtCaret(event.key === 'Backspace' ? 'back' : 'forward')
+    ) {
+      event.preventDefault();
+      return;
+    }
+    onKeyDown?.(event);
+    // Ctrl/Cmd+Enter belongs to the global Generate shortcut.
+    if (!event.defaultPrevented && event.key === 'Enter' && !mod && !event.altKey) {
+      event.preventDefault();
+      insertText('\n');
+    }
+  };
+
+  // beforeinput: refuse formatting, own undo and line breaks.
+  useEffect(() => {
+    const root = editorRef.current;
+    if (!root) return;
+    const handle = (event: InputEvent) => {
+      const type = event.inputType;
+      if (type.startsWith('format')) event.preventDefault();
+      else if (type === 'historyUndo' || type === 'historyRedo') {
+        event.preventDefault();
+        applyHistory(type === 'historyUndo' ? history.undo() : history.redo());
+      } else if (type === 'insertParagraph' || type === 'insertLineBreak') {
+        event.preventDefault();
+        insertText('\n');
+      }
+    };
+    root.addEventListener('beforeinput', handle);
+    return () => root.removeEventListener('beforeinput', handle);
+  });
+
+  const handleInput = () => {
+    const root = editorRef.current;
+    if (!root || composingRef.current || displayOverride !== null) return;
+    let next = serializePrompt(root);
+    // An emptied editor keeps one <br> in some engines.
+    if (next === '\n' && root.childNodes.length === 1) next = '';
+    const caret = readSelection(root)?.end ?? next.length;
+    // A token typed by hand, or a block the browser inserted, needs the DOM rebuilt.
+    const tokens = parsePrompt(next).filter((segment) => segment.type === 'token').length;
+    const render =
+      tokens !== root.querySelectorAll('[data-token]').length ||
+      root.querySelector('div, p, b, i, u, font') !== null;
+    commit(next, caret, 'typing', render);
+  };
+
+  const handlePaste = (event: React.ClipboardEvent<HTMLDivElement>) => {
+    onPaste?.(event);
+    if (event.defaultPrevented) return;
+    event.preventDefault();
+    const text = event.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n');
+    if (!text) return;
+    const known = (path: string) => Boolean(listsRef.current?.byPath.has(path));
+    const converted = convertForeignTokens(text, known);
+    insertText(converted.text);
+    if (converted.converted) onTokensConverted?.(converted.converted);
+  };
+
+  const handleCopy = (event: React.ClipboardEvent<HTMLDivElement>, cut: boolean) => {
+    const selection = event.currentTarget.ownerDocument.getSelection();
+    if (!selection || selection.isCollapsed || selection.rangeCount === 0) return;
+    event.preventDefault();
+    event.clipboardData.setData('text/plain', serializeRange(selection.getRangeAt(0)));
+    if (cut) insertText('');
+  };
+
+  const handleClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    const root = editorRef.current;
+    const target = (event.target as HTMLElement).closest<HTMLElement>('[data-token]');
+    if (!root || !target || !root.contains(target)) return;
+    const index = [...root.childNodes].indexOf(target);
+    const start = offsetFromDom(root, root, index);
+    const segment = parsePrompt(valueRef.current ?? value).find(
+      (item) => item.type === 'token' && item.start === start,
+    );
+    if (segment?.type !== 'token') return;
+    setChip({
+      start: segment.start,
+      end: segment.end,
+      token: segment.token,
+      rect: target.getBoundingClientRect(),
+    });
+  };
+
+  const rememberCaret = () => {
+    const root = editorRef.current;
+    const selection = root ? readSelection(root) : null;
+    if (selection) caretRef.current = selection.end;
+  };
+
+  const chipList = chip ? findWildcardList(lists, chip.token) : null;
+  const replaceChip = (text: string) => {
+    if (!chip) return;
+    replaceRange(chip.start, chip.end, text);
+    setChip(null);
+  };
+  const activeId = menuOpen && items.length ? wildcardOptionId(menuId, activeIndex) : undefined;
+
+  return (
+    <>
+      <div
+        ref={editorRef}
+        id={id}
+        role="textbox"
+        aria-multiline="true"
+        aria-label={label}
+        aria-haspopup="listbox"
+        aria-expanded={menuOpen}
+        aria-controls={menuOpen ? menuId : undefined}
+        aria-activedescendant={activeId}
+        aria-readonly={displayOverride !== null || undefined}
+        contentEditable={displayOverride === null ? 'true' : 'false'}
+        suppressContentEditableWarning
+        spellCheck
+        data-prompt-editor
+        data-placeholder={placeholder}
+        data-empty={displayOverride === null && !value ? 'true' : undefined}
+        className={className}
+        style={style}
+        onFocus={(event) => {
+          void refreshWildcardLists();
+          onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          rememberCaret();
+          closeMenu();
+          onBlur?.(event);
+        }}
+        onInput={handleInput}
+        onKeyDown={handleKeyDown}
+        onKeyUp={rememberCaret}
+        onMouseUp={rememberCaret}
+        onClick={handleClick}
+        onCompositionStart={() => {
+          composingRef.current = true;
+        }}
+        onCompositionEnd={() => {
+          composingRef.current = false;
+          handleInput();
+        }}
+        onPaste={handlePaste}
+        onCopy={(event) => handleCopy(event, false)}
+        onCut={(event) => handleCopy(event, true)}
+        onDrop={onDrop}
+        onDragOver={onDragOver}
+      />
+      {menuOpen && menu ? (
+        <WildcardMenu
+          id={menuId}
+          rect={menu.rect}
+          items={items}
+          activeIndex={activeIndex}
+          empty={noLists}
+          onPick={pick}
+          onHover={setActiveIndex}
+          onOpenFolder={() => {
+            closeMenu();
+            void revealWildcardsFolder().catch(() => {});
+          }}
+        />
+      ) : null}
+      {chip ? (
+        <WildcardChipPopover
+          token={chip.token}
+          list={chipList}
+          rect={chip.rect}
+          onPin={(pinned) => replaceChip(serializeToken({ ...chip.token, value: pinned }))}
+          onRandom={() => replaceChip(serializeToken({ ...chip.token, value: null }))}
+          onText={() => replaceChip(chip.token.value ?? chip.token.path)}
+          onClose={() => setChip(null)}
+        />
+      ) : null}
+    </>
+  );
+}

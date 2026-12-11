@@ -13,6 +13,8 @@ export interface GenerationRequirementInput {
   recipeParams?: Record<string, unknown> | null;
   task?: string;
   stylePresetId?: string | null;
+  /** Wildcard lists the prompt names that do not exist (ADR 0021). */
+  unknownWildcards?: readonly string[];
 }
 
 /** The prompt a run sends: the typed prompt, else the workflow's stand-in for an empty one. */
@@ -28,6 +30,13 @@ export function getGenerationRequirement(
   const prompt = resolveEffectivePrompt(input);
   const recipeRequirement = policy.requirement?.(input, prompt);
   if (recipeRequirement) return recipeRequirement;
+  if (input.unknownWildcards?.length) {
+    const lists = input.unknownWildcards.join(', ');
+    return {
+      field: 'prompt',
+      message: `Unknown wildcard list: ${lists}. Add it to the Wildcards folder or remove the chip.`,
+    };
+  }
   if (!prompt && !hasRecipeSource(input) && !policy.promptOptional) {
     return { field: 'prompt', message: 'Add a prompt or image.' };
   }

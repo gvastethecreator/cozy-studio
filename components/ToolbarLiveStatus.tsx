@@ -1,5 +1,5 @@
-import { Textarea } from '@/components/ui/textarea';
 import { CozyMascot } from './CozyMascot';
+import { PromptEditor } from './prompt/PromptEditor';
 import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 
 const SCRAMBLE_CHARACTERS =
@@ -18,7 +18,7 @@ function buildScrambleText(prompt: string) {
 }
 
 export function LivePromptTextarea({
-  textareaRef,
+  editorRef,
   prompt,
   isScrambling,
   isHidden,
@@ -29,22 +29,26 @@ export function LivePromptTextarea({
   onPaste,
   onDrop,
   onDragOver,
+  onTokensConverted,
+  insertTarget = false,
   id,
   label = 'Prompt input',
   placeholder,
   variant = 'dock',
 }: {
-  textareaRef: React.RefObject<HTMLTextAreaElement | null>;
+  editorRef: React.RefObject<HTMLDivElement | null>;
   prompt: string;
   isScrambling: boolean;
   isHidden: boolean;
-  onFocus: React.FocusEventHandler<HTMLTextAreaElement>;
-  onBlur: React.FocusEventHandler<HTMLTextAreaElement>;
-  onChange: React.ChangeEventHandler<HTMLTextAreaElement>;
-  onKeyDown: React.KeyboardEventHandler<HTMLTextAreaElement>;
-  onPaste: React.ClipboardEventHandler<HTMLTextAreaElement>;
-  onDrop: React.DragEventHandler<HTMLTextAreaElement>;
-  onDragOver: React.DragEventHandler<HTMLTextAreaElement>;
+  onFocus: React.FocusEventHandler<HTMLDivElement>;
+  onBlur: React.FocusEventHandler<HTMLDivElement>;
+  onChange: (next: string) => void;
+  onKeyDown: React.KeyboardEventHandler<HTMLDivElement>;
+  onPaste: React.ClipboardEventHandler<HTMLDivElement>;
+  onDrop: React.DragEventHandler<HTMLDivElement>;
+  onDragOver: React.DragEventHandler<HTMLDivElement>;
+  onTokensConverted?: (count: number) => void;
+  insertTarget?: boolean;
   id?: string;
   label?: string;
   placeholder?: string;
@@ -58,14 +62,14 @@ export function LivePromptTextarea({
     return () => window.clearInterval(interval);
   }, [isScrambling]);
 
-  const displayedPrompt = useMemo(() => {
-    if (!isScrambling) return prompt;
+  const scrambledPrompt = useMemo(() => {
+    if (!isScrambling) return null;
     void scrambleTick;
     return buildScrambleText(prompt);
   }, [isScrambling, prompt, scrambleTick]);
 
   useLayoutEffect(() => {
-    const target = textareaRef.current;
+    const target = editorRef.current;
     if (!target) return;
     const resize = () => {
       const scrollPosition = target.scrollTop;
@@ -83,34 +87,34 @@ export function LivePromptTextarea({
     });
     observer.observe(target);
     return () => observer.disconnect();
-  }, [displayedPrompt, textareaRef, variant]);
+  }, [prompt, scrambledPrompt, editorRef, variant]);
 
   return (
-    <Textarea
-      variant="ghost"
-      ref={textareaRef}
+    <PromptEditor
+      editorRef={editorRef}
       id={id}
-      value={displayedPrompt}
-      readOnly={isScrambling}
+      value={prompt}
+      displayOverride={scrambledPrompt}
+      label={label}
       onFocus={onFocus}
-      aria-label={label}
       onBlur={onBlur}
       onChange={onChange}
       onKeyDown={onKeyDown}
       onPaste={onPaste}
       onDrop={onDrop}
       onDragOver={onDragOver}
+      onTokensConverted={onTokensConverted}
+      insertTarget={insertTarget}
       placeholder={
         placeholder ??
         (variant === 'rail'
           ? 'Describe the image you want to create…'
           : 'Describe what you want to create...')
       }
-      rows={variant === 'rail' ? 6 : 1}
       className={
         variant === 'rail'
           ? `create-prompt-input ${isScrambling ? 'is-scrambling' : ''} ${isHidden ? 'hidden' : ''}`
-          : `custom-scrollbar max-h-[320px] min-w-0 flex-1 self-end overflow-y-auto resize-none border-none bg-transparent px-1.5 py-1 text-[13px] font-medium leading-normal tracking-tight text-[color:var(--wb-ink)] outline-none placeholder:text-[color:var(--wb-muted)] sm:min-w-[100px] ${isScrambling ? 'font-mono text-accent-400 opacity-80' : ''} ${isHidden ? 'hidden' : ''}`
+          : `custom-scrollbar max-h-[320px] min-w-0 flex-1 self-end overflow-y-auto border-none bg-transparent px-1.5 py-1 text-[13px] font-medium leading-normal tracking-tight text-[color:var(--wb-ink)] outline-none sm:min-w-[100px] ${isScrambling ? 'font-mono text-accent-400 opacity-80' : ''} ${isHidden ? 'hidden' : ''}`
       }
       style={variant === 'rail' ? undefined : { minHeight: '28px' }}
     />

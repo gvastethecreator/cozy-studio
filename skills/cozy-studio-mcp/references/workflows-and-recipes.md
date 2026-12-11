@@ -37,7 +37,7 @@ The product calls these Workflows. The MCP tool and field names remain `studio_r
 | Restore or reinterpret a reference image               | `remaster`                                                                                                                                 |
 | Character reference sheet                              | `character`                                                                                                                                |
 | Character poses, sprites, scenes, variants, transforms | `character-lab`, or an alias: `character-poses`, `character-sprites`, `character-scenes`, `character-variants`, `character-transforms`     |
-| Another camera view of an image                        | `camera`                                                                                                                                   |
+| Compose a subject from a described camera angle        | `camera`                                                                                                                                   |
 | Storyboard grid                                        | `cinematic`                                                                                                                                |
 | Neighboring storyboard frames                          | `timeline`                                                                                                                                 |
 | One sprite-sheet image                                 | `spritesheet`                                                                                                                              |
@@ -47,6 +47,7 @@ The product calls these Workflows. The MCP tool and field names remain `studio_r
 | 2.5D parallax layers and motion                        | `parallax` (UI only)                                                                                                                       |
 | Relight one image with a new key light                 | `relight` with one base `referenceIds` image; set `recipeParams.preset`, or `lightX`, `lightY`, `behind`, `color`, `softness`, `intensity` |
 | Clean background or one element on transparency        | `layers`, one call per layer; `recipeParams.role` is `background` (with `remove`) or `element` (with `element`, `inFront`)                 |
+| The same image from another camera angle               | `new-view` with one base `referenceIds` image; set `recipeParams.preset`, or `azimuth`, `elevation`, `framing`                             |
 
 ## UI-only work
 

@@ -47,6 +47,7 @@ export type RecipeId =
   | 'parallax'
   | 'relight'
   | 'layers'
+  | 'new-view'
   | 'sprite-atlas'
   | 'spritesheet'
   | 'cinematic'

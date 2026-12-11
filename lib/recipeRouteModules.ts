@@ -11,6 +11,7 @@ import type { VisualPerceptionRecipe as VisualPerceptionRecipeComponent } from '
 import type { ParallaxRecipe as ParallaxRecipeComponent } from '../components/recipes/ParallaxRecipe';
 import type { RelightRecipe as RelightRecipeComponent } from '../components/recipes/RelightRecipe';
 import type { LayersRecipe as LayersRecipeComponent } from '../components/recipes/LayersRecipe';
+import type { NewViewRecipe as NewViewRecipeComponent } from '../components/recipes/NewViewRecipe';
 import type { SpriteAtlasRecipe as SpriteAtlasRecipeComponent } from '../components/recipes/SpriteAtlasRecipe';
 import type { SpritesheetRecipe as SpritesheetRecipeComponent } from '../components/recipes/SpritesheetRecipe';
 import type { StylesRecipe as StylesRecipeComponent } from '../components/recipes/StylesRecipe';
@@ -58,6 +59,11 @@ const modules = {
   layers: createPreloadableRecipe<React.ComponentProps<typeof LayersRecipeComponent>>(() =>
     import('../components/recipes/LayersRecipe').then((module) => ({
       default: module.LayersRecipe,
+    })),
+  ),
+  'new-view': createPreloadableRecipe<React.ComponentProps<typeof NewViewRecipeComponent>>(() =>
+    import('../components/recipes/NewViewRecipe').then((module) => ({
+      default: module.NewViewRecipe,
     })),
   ),
   spritesheet: createPreloadableRecipe<React.ComponentProps<typeof SpritesheetRecipeComponent>>(
@@ -119,6 +125,7 @@ export const VisualPerceptionRecipe = modules['visual-perception'].Component;
 export const ParallaxRecipe = modules.parallax.Component;
 export const RelightRecipe = modules.relight.Component;
 export const LayersRecipe = modules.layers.Component;
+export const NewViewRecipe = modules['new-view'].Component;
 export const SpritesheetRecipe = modules.spritesheet.Component;
 export const SpriteAtlasRecipe = modules['sprite-atlas'].Component;
 export const CinematicRecipe = modules.cinematic.Component;

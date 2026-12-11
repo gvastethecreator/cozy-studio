@@ -67,6 +67,15 @@ export const WORKFLOW_MODULES = [
     apiPrefixes: [],
   },
   {
+    id: 'new-view',
+    title: 'New view',
+    description:
+      'Move the camera around the same image (orbit, tilt, framing) with a local preview, then render the new view.',
+    recipeIds: ['new-view'],
+    workflows: ['new-view'],
+    apiPrefixes: [],
+  },
+  {
     id: 'character-lab',
     title: 'Character Lab',
     description: 'Character poses, sprites, scenes, variants and transforms.',

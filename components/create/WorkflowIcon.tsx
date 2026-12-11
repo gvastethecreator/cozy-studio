@@ -19,6 +19,7 @@ import {
   IconStack2Filled as Layers,
   IconBulbFilled as Bulb,
   IconLayersSubtract as LayersSplit,
+  IconCameraRotate as CameraRotate,
 } from '@tabler/icons-react';
 const WORKFLOW_ICONS: Record<string, typeof Network> = {
   default: MediaImage,
@@ -27,6 +28,7 @@ const WORKFLOW_ICONS: Record<string, typeof Network> = {
   parallax: Layers,
   relight: Bulb,
   layers: LayersSplit,
+  'new-view': CameraRotate,
   character: User,
   'character-lab': Community,
   'character-poses': Running,

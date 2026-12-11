@@ -3,7 +3,15 @@ export const WORKFLOW_CATEGORIES = [
   {
     id: 'create',
     label: 'Create & Edit',
-    workflows: ['default', 'remaster', 'visual-perception', 'parallax', 'relight', 'layers'],
+    workflows: [
+      'default',
+      'remaster',
+      'visual-perception',
+      'parallax',
+      'relight',
+      'layers',
+      'new-view',
+    ],
   },
   {
     id: 'character',

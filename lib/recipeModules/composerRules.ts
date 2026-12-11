@@ -25,6 +25,7 @@ export const RECIPE_REFERENCE_RULES: Partial<Record<RegisteredRecipeId, RecipeRe
   relight: { maxReferences: 2 },
   // The source plus an element highlight.
   layers: { maxReferences: 2 },
+  'new-view': { maxReferences: 2 },
   timeline: sequenceReferenceRules,
   styles: stylesReferenceRules,
 };

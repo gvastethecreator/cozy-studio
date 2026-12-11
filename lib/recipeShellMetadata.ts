@@ -10,6 +10,7 @@ const RECIPE_SHELL_TITLES: Record<RegisteredRecipeId, string> = {
   parallax: 'Parallax 2.5D',
   relight: 'Relight',
   layers: 'Layers',
+  'new-view': 'New view',
   spritesheet: 'Sprite Sheet',
   'sprite-atlas': 'Sprite Atlas',
   cinematic: 'Cinematic Storyboard',
@@ -24,6 +25,7 @@ export const RECIPE_PROMPT_PLACEHOLDERS: Partial<Record<RegisteredRecipeId, stri
   'visual-perception':
     'Optional focus note (e.g. "only the glass bottles", "remove foreground fence")…',
   layers: 'Optional note for every layer (e.g. "keep the film grain")…',
+  'new-view': 'Optional note for the new view (e.g. "keep the sign readable")…',
   relight: 'Optional note for the new light (e.g. "keep the lamp glow on the left")…',
   character: 'Describe the character, identity, and details for the reference sheet…',
   spritesheet: 'Describe the character and action for the sprite sheet…',

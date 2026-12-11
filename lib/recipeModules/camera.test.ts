@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { serializeRecipeProviderDirectives } from '../../packages/shared/src';
-import { createCameraRecipeParams, getCameraGeometryConstraints } from './camera';
+import { getCameraGeometryConstraints } from '../../packages/shared/src/cameraAngles';
+import { createCameraRecipeParams } from './camera';
 import { buildRecipeProviderDirectives, getRecipeModule } from './index';
 
 describe('camera recipe', () => {

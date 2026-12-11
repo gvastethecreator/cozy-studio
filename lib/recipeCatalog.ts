@@ -127,6 +127,14 @@ const RECIPE_CARD_METADATA: Record<RegisteredRecipeId, RecipeCatalogCardMetadata
     accentColor: 'amber',
     cardImageKey: 'relight',
   },
+  'new-view': {
+    id: 'new-view',
+    subtitle: 'Orbit · Tilt · Preview',
+    tag: 'Camera',
+    buttonText: 'Open New view',
+    accentColor: 'teal',
+    cardImageKey: 'new-view',
+  },
   layers: {
     id: 'layers',
     subtitle: 'Background · Elements',

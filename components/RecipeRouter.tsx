@@ -23,6 +23,7 @@ import {
   ParallaxRecipe,
   RelightRecipe,
   LayersRecipe,
+  NewViewRecipe,
   SpriteAtlasRecipe,
   SpritesheetRecipe,
   StylesRecipe,
@@ -144,6 +145,16 @@ function ActiveRecipePanel({
           workspaceId={workspaceId}
           config={generationConfig}
           updateConfig={updateGenerationConfig}
+          isGenerating={isGenerating}
+          activeProviderId={activeProviderId}
+        />
+      );
+    case 'new-view':
+      return (
+        <NewViewRecipe
+          config={generationConfig}
+          updateConfig={updateGenerationConfig}
+          onGenerate={handleGenerate}
           isGenerating={isGenerating}
           activeProviderId={activeProviderId}
         />

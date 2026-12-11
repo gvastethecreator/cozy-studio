@@ -92,6 +92,7 @@ function ConnectedGenerationToolbar({
           'parallax',
           'relight',
           'layers',
+          'new-view',
         ].includes(activeRecipe ?? '')
           ? 'context-only'
           : 'full'

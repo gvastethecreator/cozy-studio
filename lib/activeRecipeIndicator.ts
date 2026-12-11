@@ -53,6 +53,13 @@ const ACTIVE_RECIPE_INDICATORS: Record<RegisteredRecipeId, ActiveRecipeIndicator
     toneClassName: 'border-amber-400/2 bg-amber-500/10 text-amber-100',
     dotClassName: 'bg-amber-300',
   },
+  'new-view': {
+    id: 'new-view',
+    title: 'New view',
+    summary: 'Camera move',
+    toneClassName: 'border-teal-400/2 bg-teal-500/10 text-teal-100',
+    dotClassName: 'bg-teal-300',
+  },
   layers: {
     id: 'layers',
     title: 'Layers',

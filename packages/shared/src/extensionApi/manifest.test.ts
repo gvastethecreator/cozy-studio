@@ -2,24 +2,33 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseCodeExtensionManifest } from './manifest';
 
-const fixture = JSON.parse(
-  readFileSync(
-    new URL(
-      '../../../../apps/local-server/test-fixtures/extensions/example.fixture-ext/extension.json',
-      import.meta.url,
+type Manifest = Record<string, unknown> & { code: Record<string, unknown> };
+const readFixture = (id: string) =>
+  JSON.parse(
+    readFileSync(
+      new URL(
+        `../../../../apps/local-server/test-fixtures/extensions/${id}/extension.json`,
+        import.meta.url,
+      ),
+      'utf8',
     ),
-    'utf8',
-  ),
-) as Record<string, unknown> & { code: Record<string, unknown> };
+  ) as Manifest;
+const fixture = readFixture('example.fixture-ext');
+const workflowFixture = readFixture('example.fixture-workflow');
+const [poster] = (workflowFixture.code.contributes as { workflows: Record<string, unknown>[] })
+  .workflows;
 
-const withCode = (patch: Record<string, unknown>) => ({
-  ...fixture,
-  code: { ...fixture.code, ...patch },
+const withCode = (patch: Record<string, unknown>, base: Manifest = fixture) => ({
+  ...base,
+  code: { ...base.code, ...patch },
 });
+const withWorkflow = (patch: Record<string, unknown>, code: Record<string, unknown> = {}) =>
+  withCode({ ...code, contributes: { workflows: [{ ...poster, ...patch }] } }, workflowFixture);
 
 describe('parseCodeExtensionManifest', () => {
-  it('accepts the fixture extension', () => {
+  it('accepts the fixture extensions', () => {
     expect(parseCodeExtensionManifest(fixture)).toMatchObject({ ok: true });
+    expect(parseCodeExtensionManifest(workflowFixture)).toMatchObject({ ok: true });
   });
 
   it.each([
@@ -50,6 +59,17 @@ describe('parseCodeExtensionManifest', () => {
         },
       }),
       'runtime permission',
+    ],
+    ['workflows without their permission', withWorkflow({}, { permissions: [] }), 'permission'],
+    [
+      'a workflow id of another extension',
+      withWorkflow({ recipeId: 'example.other/poster' }),
+      'example.fixture-workflow/<name>',
+    ],
+    [
+      'an MCP workflow without a server',
+      withWorkflow({}, { server: undefined, ui: { entry: 'ui/index.js', mode: 'module' } }),
+      'must be ui-only',
     ],
   ])('refuses %s', (_label, manifest, issue) => {
     const parsed = parseCodeExtensionManifest(manifest);

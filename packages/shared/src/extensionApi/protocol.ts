@@ -43,6 +43,12 @@ export type ExtensionErrorCode =
   | 'invalid_arguments'
   /** Another enabled extension already declares the same `mcpToolPrefix`. */
   | 'tool_prefix_in_use'
+  /** Another enabled extension already owns one of the same workflow recipe ids (API 1.3.0). */
+  | 'workflow_in_use'
+  /** The workflow's extension is not installed, turned off or blocked (API 1.3.0). */
+  | 'workflow_unavailable'
+  /** A workflow answered a spec that Studio refuses; no job was created (API 1.3.0). */
+  | 'workflow_spec_invalid'
   | 'deadline_exceeded'
   | 'tool_failed';
 
@@ -65,6 +71,8 @@ export interface StudioEventForExtension {
 
 export type HostToChildMessage =
   | { type: 'tool'; callId: string; name: string; args: unknown }
+  /** API 1.3.0: runs `workflows[recipeId].buildSpec(input)`; the child answers with `tool-result`. */
+  | { type: 'workflow'; callId: string; recipeId: string; input: unknown }
   | { type: 'ctx-result'; callId: string; ok: true; value: unknown }
   | { type: 'ctx-result'; callId: string; ok: false; error: ExtensionError }
   | { type: 'event'; event: StudioEventForExtension }

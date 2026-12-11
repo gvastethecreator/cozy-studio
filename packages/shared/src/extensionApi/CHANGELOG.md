@@ -2,6 +2,18 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.3.0
+
+Workflow extensions, part one ([ADR 0019](../../../../docs/adr/0019-workflow-extensions.md)).
+
+- Permission `workflows.contribute` and `code.contributes.workflows`: each Create workflow is declared statically with `recipeId`, `labels` (`en`, optional `es`), `paramsVersion`, `tasks` (`default`, `supported`), `parameters` (a JSON Schema path), optional `references.max` and `output.fidelity`, and `mcp` (`generate` or `ui-only`). Studio lists workflows, checks params and serves workflow assets without starting a process.
+- Recipe ids: a bare id (`character`) is reserved for first-party extensions from the official source or a dev source; any other extension uses `<extensionId>/<name>`. One enabled extension owns each id; enabling a second claimant answers 409 `workflow_in_use`.
+- An extension without a `server` declares every workflow `mcp: "ui-only"`.
+- Server `workflows[recipeId].buildSpec(input)`: a pure function. Studio calls it over IPC with a 10 s deadline for `studio_generate` and `studio_plan_generation`, checks the answer (`WorkflowSpecContribution`: task, prompt, negative prompt, `recipe-provider-directives/v1` directives, quality texts, one role per reference; any other field is refused) and builds the Generation Task Spec itself. A workflow never picks a provider or a model.
+- Job intake checks every spec for an extension workflow, whoever built it: the task, the params against the schema, the reference count and the directives.
+- Error codes `workflow_unavailable`, `workflow_spec_invalid` and `workflow_in_use`.
+- An extension that contributes workflows declares `"studioApi": "^1.3.0"`.
+
 ## 1.2.0
 
 - `code.contributes.imageNames`: names one of the extension's own tools with `read` access. Studio's Library rename dialog calls it with `{imageIds}` (at most 4 images per call) and reads `{names: [{imageId, name}]}`; a name is the image's new title, and Studio makes the file name from it. The user reviews every name before anything is renamed.

@@ -1,4 +1,9 @@
 import type { ExtensionAsset } from '../extensions';
+import {
+  isGenerationTaskKind,
+  type GenerationOutputFidelity,
+  type GenerationTaskKind,
+} from '../generationContracts';
 import { isRecord } from '../types';
 
 // Code extensions (ADR 0016): the `code` block of an `extension.json` with kind `code`, and its
@@ -6,7 +11,7 @@ import { isRecord } from '../types';
 // item are all declared here.
 
 /** Studio's Extension API version. A minor version only adds; a major version may remove. */
-export const STUDIO_EXTENSION_API_VERSION = '1.2.0' as const;
+export const STUDIO_EXTENSION_API_VERSION = '1.3.0' as const;
 
 /** The closed permission list of Extension API v1. The host refuses every call it does not grant. */
 export const CODE_EXTENSION_PERMISSIONS = [
@@ -16,6 +21,7 @@ export const CODE_EXTENSION_PERMISSIONS = [
   'jobs.read',
   'jobs.submit',
   'runtime',
+  'workflows.contribute',
 ] as const;
 export type CodeExtensionPermission = (typeof CODE_EXTENSION_PERMISSIONS)[number];
 
@@ -64,6 +70,38 @@ export interface CodeExtensionContributions {
    * `{names: [{imageId, name}]}`.
    */
   imageNames?: string;
+  /** API 1.3.0: Create workflows, declared statically (ADR 0019). Needs `workflows.contribute`. */
+  workflows?: CodeExtensionWorkflow[];
+}
+
+/** The texts the shell shows before any extension code loads. */
+export interface CodeExtensionWorkflowLabel {
+  title: string;
+  description: string;
+}
+
+/**
+ * One Create workflow of a code extension (ADR 0019). Studio lists it, checks its specs and
+ * labels its images from these fields alone, without starting a process.
+ */
+export interface CodeExtensionWorkflow {
+  /**
+   * The stored recipe id. A bare id (`character`) is reserved for first-party extensions; any
+   * other extension uses `<extensionId>/<name>`. One enabled extension owns each id.
+   */
+  recipeId: string;
+  labels: { en: CodeExtensionWorkflowLabel; es?: CodeExtensionWorkflowLabel };
+  /** Version of the `recipeParams` shape, for load recipe. */
+  paramsVersion: number;
+  /** Generation task kinds from Studio's closed list; `default` is one of `supported`. */
+  tasks: { default: GenerationTaskKind; supported: GenerationTaskKind[] };
+  /** Relative path of the JSON Schema (an object schema) for `recipeParams`. */
+  parameters: string;
+  /** At most this many catalog references per job. Default 0. */
+  references?: { max: number };
+  output?: { fidelity?: GenerationOutputFidelity };
+  /** `generate`: studio_generate builds its spec through the server. `ui-only`: Create only. */
+  mcp: 'generate' | 'ui-only';
 }
 
 export interface CodeExtensionUi {
@@ -116,6 +154,101 @@ const SEMVER_PATTERN = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 const TOOL_NAME_PATTERN = /^[a-z][a-z0-9_]*[a-z0-9]$/;
 const TOOL_PREFIX_PATTERN = /^[a-z][a-z0-9]*_$/;
 const LIBRARY_ACTION_PATTERN = /^[a-z][a-z0-9-]*$/;
+const WORKFLOW_NAME_PATTERN = /^[a-z][a-z0-9-]{0,62}$/;
+const WORKFLOW_FIDELITIES: readonly GenerationOutputFidelity[] = [
+  'standard',
+  'source',
+  'registered',
+];
+const MAX_WORKFLOWS = 32;
+const MAX_WORKFLOW_REFERENCES = 16;
+
+/** A bare recipe id, reserved for first-party workflow extensions (ADR 0019). */
+export function isBareWorkflowRecipeId(recipeId: string) {
+  return WORKFLOW_NAME_PATTERN.test(recipeId);
+}
+
+function isWorkflowRecipeIdOf(extensionId: string, recipeId: string) {
+  if (isBareWorkflowRecipeId(recipeId)) return true;
+  const prefix = `${extensionId}/`;
+  return recipeId.startsWith(prefix) && WORKFLOW_NAME_PATTERN.test(recipeId.slice(prefix.length));
+}
+
+const isWorkflowLabel = (value: unknown) =>
+  isRecord(value) &&
+  typeof value.title === 'string' &&
+  value.title.trim() !== '' &&
+  value.title.length <= 80 &&
+  typeof value.description === 'string' &&
+  value.description.length <= 400;
+
+function parseWorkflows(extensionId: string, code: Record<string, unknown>, issues: string[]) {
+  const workflows = isRecord(code.contributes) ? code.contributes.workflows : undefined;
+  if (workflows === undefined) return;
+  if (!Array.isArray(workflows) || workflows.length === 0 || workflows.length > MAX_WORKFLOWS) {
+    issues.push(`code.contributes.workflows must list 1 to ${MAX_WORKFLOWS} workflows`);
+    return;
+  }
+  if (!Array.isArray(code.permissions) || !code.permissions.includes('workflows.contribute'))
+    issues.push('code.contributes.workflows needs the workflows.contribute permission');
+  const ids = new Set<string>();
+  workflows.forEach((workflow, index) => {
+    const at = `code.contributes.workflows[${index}]`;
+    if (!isRecord(workflow)) {
+      issues.push(`${at} must be an object`);
+      return;
+    }
+    const { recipeId, labels, paramsVersion, tasks, parameters, references, output, mcp } =
+      workflow;
+    if (typeof recipeId !== 'string' || !isWorkflowRecipeIdOf(extensionId, recipeId))
+      issues.push(`${at}.recipeId must be a lowercase name or ${extensionId}/<name>`);
+    else if (ids.has(recipeId)) issues.push(`${at}.recipeId is a duplicate`);
+    else ids.add(recipeId);
+    if (
+      !isRecord(labels) ||
+      !isWorkflowLabel(labels.en) ||
+      (labels.es !== undefined && !isWorkflowLabel(labels.es))
+    )
+      issues.push(`${at}.labels needs en (and optional es) with a title and a description`);
+    if (typeof paramsVersion !== 'number' || !Number.isInteger(paramsVersion) || paramsVersion < 1)
+      issues.push(`${at}.paramsVersion must be a positive integer`);
+    if (
+      !isRecord(tasks) ||
+      !Array.isArray(tasks.supported) ||
+      tasks.supported.length === 0 ||
+      !tasks.supported.every((task) => typeof task === 'string' && isGenerationTaskKind(task)) ||
+      typeof tasks.default !== 'string' ||
+      !(tasks.supported as unknown[]).includes(tasks.default)
+    )
+      issues.push(`${at}.tasks needs supported task kinds and a default among them`);
+    if (!isSafeExtensionPath(parameters) || !parameters.endsWith('.json'))
+      issues.push(`${at}.parameters must be a relative .json schema path`);
+    if (
+      references !== undefined &&
+      !(
+        isRecord(references) &&
+        Number.isInteger(references.max) &&
+        (references.max as number) >= 0 &&
+        (references.max as number) <= MAX_WORKFLOW_REFERENCES
+      )
+    )
+      issues.push(`${at}.references.max must be 0 to ${MAX_WORKFLOW_REFERENCES}`);
+    if (
+      output !== undefined &&
+      !(
+        isRecord(output) &&
+        (output.fidelity === undefined ||
+          WORKFLOW_FIDELITIES.includes(output.fidelity as GenerationOutputFidelity))
+      )
+    )
+      issues.push(`${at}.output.fidelity must be ${WORKFLOW_FIDELITIES.join(', ')}`);
+    if (mcp !== 'generate' && mcp !== 'ui-only')
+      issues.push(`${at}.mcp must be generate or ui-only`);
+    // MCP builds a spec through the server; without one the workflow runs only in Create.
+    else if (mcp === 'generate' && code.server === undefined)
+      issues.push(`${at}.mcp must be ui-only for an extension without a server`);
+  });
+}
 
 export function isSafeExtensionPath(value: unknown): value is string {
   return (
@@ -207,7 +340,7 @@ function parseContributes(value: unknown, issues: string[]) {
     issues.push('code.contributes.libraryActions must be a list of action ids');
 }
 
-function parseCodeBlock(code: unknown, issues: string[]) {
+function parseCodeBlock(extensionId: string, code: unknown, issues: string[]) {
   if (!isRecord(code)) {
     issues.push('code must be an object');
     return;
@@ -257,6 +390,7 @@ function parseCodeBlock(code: unknown, issues: string[]) {
     if (!isRecord(tool) || tool.access !== 'read')
       issues.push('code.contributes.imageNames must name one of its tools with read access');
   }
+  parseWorkflows(extensionId, code, issues);
 }
 
 /** Validates an `extension.json` of kind `code` (ADR 0016 → Manifest). */
@@ -275,7 +409,7 @@ export function parseCodeExtensionManifest(value: unknown): CodeExtensionManifes
   if (description !== undefined && typeof description !== 'string')
     issues.push('description must be a string');
   if (assets !== undefined && !Array.isArray(assets)) issues.push('assets must be an array');
-  parseCodeBlock(code, issues);
+  parseCodeBlock(typeof id === 'string' ? id : '', code, issues);
   if (issues.length > 0) return { ok: false, issues };
   return { ok: true, manifest: value as unknown as CodeExtensionManifest };
 }

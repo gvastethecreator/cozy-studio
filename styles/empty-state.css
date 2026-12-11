@@ -121,6 +121,11 @@
   width: 22px;
   height: 22px;
 }
+/* A mascot in the icon slot keeps its own size. */
+.es-icon .cozy-mascot svg {
+  width: 100%;
+  height: 100%;
+}
 .es[data-tone='error'] .es-icon {
   color: var(--wb-danger);
   background: color-mix(in srgb, var(--wb-danger) 11%, transparent);

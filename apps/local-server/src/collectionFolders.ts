@@ -2,6 +2,7 @@ import { existsSync, rmdirSync } from 'node:fs';
 import path from 'node:path';
 import type { Database } from 'bun:sqlite';
 import type { CatalogImage } from './catalog';
+import { collectionFolderName } from '../../../packages/shared/src/outputLayout';
 import { readCollectionFolderName, readCollectionFolderNames } from './catalogCollections';
 import { getDb } from './db/connection';
 import { freePath, isInside, type WorkspaceFolderLayout } from './workspaceFolders';
@@ -24,7 +25,7 @@ export interface CollectionFolderSyncResult {
  * already there.
  */
 export function collectionFolderTarget(
-  image: CatalogImage,
+  image: Pick<CatalogImage, 'isDeleted' | 'libraryId' | 'filePath' | 'workspaceId'>,
   layout: WorkspaceFolderLayout,
   folder: string | null,
 ) {
@@ -121,7 +122,7 @@ export function syncCollectionFolderFiles(
 }
 
 /** Removes the empty folders that held `filePath`, up to its Workspace Folder, which stays. */
-function removeEmptyCollectionFolders(filePath: string, layout: WorkspaceFolderLayout) {
+export function removeEmptyCollectionFolders(filePath: string, layout: WorkspaceFolderLayout) {
   const relative = path.relative(layout.rootPath, filePath).split(/[\\/]/);
   const workspaceFolder = path.join(layout.rootPath, relative[0]!);
   for (let dir = path.dirname(filePath); isInside(workspaceFolder, dir); dir = path.dirname(dir)) {
@@ -150,4 +151,194 @@ export function setFolderCollection(imageId: string, collectionId: string, db?: 
     )
     .run(collectionId, imageId, collectionId);
   return updated.changes > 0;
+}
+
+/** One planned move of "Move images to collection folders", with paths inside the Output Folder. */
+export interface CollectionFolderPlannedMove {
+  imageId: string;
+  from: string;
+  to: string;
+  collection: string | null;
+}
+
+export interface CollectionFolderPlan {
+  workspaceId: string;
+  /** False while the workspace has collection folders off or the folder layout does not apply. */
+  ready: boolean;
+  moves: CollectionFolderPlannedMove[];
+  /** Live Output Folder images of the workspace outside its Workspace Folder; "Move images" first. */
+  outsideCount: number;
+  /** Images whose file is missing on disk. */
+  missingCount: number;
+}
+
+/**
+ * The folder of each manual collection of a workspace, deriving the missing ones in creation order
+ * against the stored ones. With `store`, the derived names are saved, so a preview and the move
+ * that follows it name the same folders.
+ */
+function workspaceCollectionFolders(database: Database, workspaceId: string, store: boolean) {
+  const rows = database
+    .query(
+      `SELECT id, name, folder_name FROM catalog_collections
+       WHERE workspace_id = ? AND rule_json IS NULL ORDER BY created_at, id`,
+    )
+    .all(workspaceId) as { id: string; name: string; folder_name: string | null }[];
+  const taken = rows.flatMap((row) => (row.folder_name ? [row.folder_name] : []));
+  const save = database.query('UPDATE catalog_collections SET folder_name = ? WHERE id = ?');
+  const kept = new Set<string>();
+  const folders = new Map<string, { name: string; folder: string }>();
+  for (const row of rows) {
+    let folder = row.folder_name;
+    // A folder that an older collection already holds (two jobs queued at once) gets a new name.
+    if (!folder || kept.has(folder.toLowerCase())) {
+      folder = collectionFolderName(row.name, taken);
+      taken.push(folder);
+      if (store) save.run(folder, row.id);
+    }
+    kept.add(folder.toLowerCase());
+    folders.set(row.id, { name: row.name, folder });
+  }
+  return folders;
+}
+
+/**
+ * Plans "Move images to collection folders" for one workspace (ADR 0018): every live Output Folder
+ * image inside its Workspace Folder whose file is not in the folder of its Folder Collection, or
+ * that sits in a collection folder with no Folder Collection. Reads only, unless `store` saves the
+ * derived folder names for the move that follows.
+ */
+export function planCollectionFolderMoves(
+  workspaceId: string,
+  {
+    layout,
+    db,
+    store = false,
+  }: { layout: WorkspaceFolderLayout | null; db?: Database; store?: boolean },
+): CollectionFolderPlan {
+  const database = getDb(db);
+  const plan: CollectionFolderPlan = {
+    workspaceId,
+    ready: false,
+    moves: [],
+    outsideCount: 0,
+    missingCount: 0,
+  };
+  const enabled = database
+    .query('SELECT 1 FROM workspaces WHERE id = ? AND collection_folders = 1')
+    .get(workspaceId);
+  const slug = layout?.slugs.get(workspaceId);
+  if (!layout || !enabled || !slug) return plan;
+  plan.ready = true;
+  const folders = workspaceCollectionFolders(database, workspaceId, store);
+  const known = new Set([
+    ...(layout.collectionFolders?.get(workspaceId) ?? []),
+    ...[...folders.values()].map(({ folder }) => folder.toLowerCase()),
+  ]);
+  const current = {
+    ...layout,
+    collectionFolders: new Map([...(layout.collectionFolders ?? []), [workspaceId, known]]),
+  };
+  const images = database
+    .query(
+      `SELECT id, library_id, file_path, folder_collection_id FROM catalog_images
+       WHERE COALESCE(workspace_id, 'default') = ? AND is_deleted = 0 AND library_id = ?
+       ORDER BY created_at, id`,
+    )
+    .all(workspaceId, layout.libraryId) as {
+    id: string;
+    library_id: string;
+    file_path: string;
+    folder_collection_id: string | null;
+  }[];
+  const workspaceFolder = path.join(layout.rootPath, slug);
+  const inOutputFolder = (filePath: string) => isInside(layout.rootPath, filePath);
+  const relative = (filePath: string) =>
+    path.relative(layout.rootPath, filePath).replaceAll('\\', '/');
+  for (const image of images) {
+    if (!inOutputFolder(image.file_path)) continue;
+    if (!isInside(workspaceFolder, image.file_path)) {
+      plan.outsideCount += 1;
+      continue;
+    }
+    const collection = image.folder_collection_id
+      ? (folders.get(image.folder_collection_id) ?? null)
+      : null;
+    const target = collectionFolderTarget(
+      { isDeleted: false, libraryId: image.library_id, filePath: image.file_path, workspaceId },
+      current,
+      collection?.folder ?? null,
+    );
+    if (!target) continue;
+    if (!existsSync(image.file_path)) {
+      plan.missingCount += 1;
+      continue;
+    }
+    plan.moves.push({
+      imageId: image.id,
+      from: relative(image.file_path),
+      to: relative(target),
+      collection: collection?.name ?? null,
+    });
+  }
+  return plan;
+}
+
+export interface CollectionFolderApplyResult extends CollectionFolderSyncResult {
+  matchedCount: number;
+  /** The File Move Log operation to undo; null when nothing moved. */
+  operationId: string | null;
+}
+
+/**
+ * Moves every file of the plan as one undoable File Move Log operation, yielding between chunks. The
+ * plan is computed again here, so a confirmation never moves a stale list.
+ */
+export async function applyCollectionFolderMoves(
+  workspaceId: string,
+  {
+    layout,
+    moveFile,
+    createOperation,
+    discardOperation,
+    db,
+  }: {
+    layout: WorkspaceFolderLayout | null;
+    moveFile: (id: string, targetPath: string, operationId: string) => CatalogImage | null;
+    createOperation: (workspaceId: string) => string;
+    discardOperation: (operationId: string) => void;
+    db?: Database;
+  },
+): Promise<CollectionFolderApplyResult | null> {
+  const plan = planCollectionFolderMoves(workspaceId, { layout, db, store: true });
+  if (!plan.ready || !layout) return null;
+  const result: CollectionFolderApplyResult = {
+    matchedCount: plan.moves.length,
+    movedCount: 0,
+    failed: [],
+    operationId: null,
+  };
+  if (!plan.moves.length) return result;
+  const current = { ...layout, collectionFolders: readCollectionFolderNames(getDb(db)) };
+  const operationId = createOperation(workspaceId);
+  for (const [index, move] of plan.moves.entries()) {
+    if (index % 200 === 199) await new Promise((resolve) => setImmediate(resolve));
+    const from = path.join(layout.rootPath, move.from);
+    // A file that another move took in the meantime gets the next free name.
+    const target = freePath(path.join(layout.rootPath, move.to));
+    try {
+      moveFile(move.imageId, target, operationId);
+      result.movedCount += 1;
+      removeEmptyCollectionFolders(from, current);
+    } catch (error) {
+      removeEmptyCollectionFolders(target, current);
+      result.failed.push({
+        id: move.imageId,
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+  discardOperation(operationId);
+  result.operationId = result.movedCount ? operationId : null;
+  return result;
 }

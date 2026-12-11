@@ -166,6 +166,37 @@ export async function undoFileMoves(operationId: string) {
   });
 }
 
+export interface CollectionFolderPreview {
+  workspaceId: string;
+  ready: boolean;
+  moveCount: number;
+  /** name null: back to the workspace folder. */
+  collections: { name: string | null; count: number }[];
+  moves: { imageId: string; from: string; to: string; collection: string | null }[];
+  outsideCount: number;
+  missingCount: number;
+}
+
+/** "Move images to collection folders" without moving anything (ADR 0018). */
+export async function previewCollectionFolders(workspaceId: string) {
+  return request<CollectionFolderPreview>(
+    `/api/catalog/collection-folders/preview?workspace_id=${encodeURIComponent(workspaceId)}`,
+  );
+}
+
+/** Moves the previewed files as one operation that undoFileMoves takes. */
+export async function applyCollectionFolders(workspaceId: string) {
+  return request<{
+    matchedCount: number;
+    movedCount: number;
+    failed: { id: string; message: string }[];
+    operationId: string | null;
+  }>('/api/catalog/commands/apply-collection-folders', {
+    method: 'POST',
+    body: JSON.stringify({ workspaceId }),
+  });
+}
+
 /** One transaction: a rejected call changes nothing and names the images at fault. */
 export async function organizeCatalogImages(input: CatalogOrganizeInput) {
   return request<CatalogOrganizeResult>('/api/catalog/commands/organize', {

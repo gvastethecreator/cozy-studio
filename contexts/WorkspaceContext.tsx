@@ -175,7 +175,8 @@ export interface WorkspaceContextValue {
   /** Saves the styles linked to a workspace's project. Never changes a draft or a generation. */
   setWorkspaceStyleScope: (id: string, styleScope: WorkspaceStyleRef[]) => void;
   /** Turns collection folders on or off for a workspace. Moves no existing file. */
-  setWorkspaceCollectionFolders: (id: string, collectionFolders: boolean) => void;
+  /** Resolves `true` once the server saved the setting. */
+  setWorkspaceCollectionFolders: (id: string, collectionFolders: boolean) => Promise<boolean>;
   activeWorkspaceId: string;
   setActiveWorkspace: (id: string) => void;
   resetWorkspaces: () => void;
@@ -489,14 +490,18 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
   const setWorkspaceCollectionFolders = useCallback(
     (id: string, collectionFolders: boolean) => {
       dispatch({ type: 'SET_COLLECTION_FOLDERS', id, collectionFolders });
-      void updateWorkspaceApi(id, { collectionFolders }).catch((error) => {
-        runtimeLogger.error('Failed to save collection folders', error);
-        dispatch({ type: 'SET_COLLECTION_FOLDERS', id, collectionFolders: !collectionFolders });
-        addToast(
-          'Unable to save collection folders. Check that the studio backend is running and try again.',
-          'error',
-        );
-      });
+      return updateWorkspaceApi(id, { collectionFolders }).then(
+        () => true,
+        (error) => {
+          runtimeLogger.error('Failed to save collection folders', error);
+          dispatch({ type: 'SET_COLLECTION_FOLDERS', id, collectionFolders: !collectionFolders });
+          addToast(
+            'Unable to save collection folders. Check that the studio backend is running and try again.',
+            'error',
+          );
+          return false;
+        },
+      );
     },
     [addToast],
   );

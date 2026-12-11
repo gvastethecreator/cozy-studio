@@ -25,7 +25,13 @@ import {
   readCollectionFolderNames,
   undoCatalogOrganize,
 } from './catalogCollections';
-import { setFolderCollection, syncCollectionFolderFiles } from './collectionFolders';
+import {
+  applyCollectionFolderMoves,
+  planCollectionFolderMoves,
+  removeEmptyCollectionFolders,
+  setFolderCollection,
+  syncCollectionFolderFiles,
+} from './collectionFolders';
 import {
   beginFileMove,
   createFileMoveOperation,
@@ -318,5 +324,80 @@ describe('File Move Log', () => {
     expect(sync(['a'])).toEqual({ movedCount: 1, failed: [] });
     expect(where()).toEqual(['Heroes', 'Sketches', '2026-12-10', 'a.png']);
     expect(readFileSync(getCatalogImage('a')!.filePath, 'utf8')).toBe('a');
+  });
+
+  it('moves existing images into their collection folders after a preview, and undoes it', async () => {
+    const database = testDb.current!;
+    createWorkspaceInDb(database, { id: 'ws', name: 'Heroes' });
+    seedImage('a', path.join('Heroes', '2026-12-10', 'a.png'), 'ws');
+    seedImage('b', path.join('Heroes', 'Sketches', '2026-12-10', 'b.png'), 'ws');
+    seedImage('c', path.join('2026-12-10', 'c.png'), 'ws');
+    for (const [id, collection] of [
+      ['a', 'Sketches'],
+      ['b', 'Sketches'],
+      ['b', 'Studies'],
+      ['c', 'Sketches'],
+    ] as const)
+      organizeCatalogImages({
+        source: 'ui',
+        workspaceId: 'ws',
+        imageIds: [id],
+        addToCollection: collection,
+      });
+    // Two collections a queued job left on one folder: b's file belongs to the newer one.
+    database.query(`UPDATE catalog_collections SET folder_name = 'Sketches'`).run();
+    setFolderCollection(
+      'b',
+      (
+        database.query(`SELECT id FROM catalog_collections WHERE name = 'Studies'`).get() as {
+          id: string;
+        }
+      ).id,
+    );
+    const layout = {
+      libraryId: 'out',
+      rootPath: root,
+      slugs: workspaceOutputSlugMap(listWorkspacesFromDb(database)),
+    };
+    const studiesFolder = () =>
+      (
+        database
+          .query(`SELECT folder_name FROM catalog_collections WHERE name = 'Studies'`)
+          .get() as {
+          folder_name: string;
+        }
+      ).folder_name;
+    expect(planCollectionFolderMoves('ws', { layout }).ready).toBe(false);
+    updateWorkspaceInDb(database, 'ws', { collectionFolders: true });
+
+    expect(planCollectionFolderMoves('ws', { layout })).toMatchObject({
+      ready: true,
+      outsideCount: 1,
+      moves: [
+        { imageId: 'a', to: 'Heroes/Sketches/2026-12-10/a.png' },
+        { imageId: 'b', to: 'Heroes/Studies/2026-12-10/b.png' },
+      ],
+    });
+    expect(studiesFolder()).toBe('Sketches');
+    const moveFile = (id: string, targetPath: string, operationId: string) =>
+      moveCatalogImageFile(id, targetPath, { operationId });
+    const result = await applyCollectionFolderMoves('ws', {
+      layout,
+      moveFile,
+      createOperation: (id) => createFileMoveOperation('collection-folders-apply', id),
+      discardOperation: () => {},
+    });
+    expect(result).toMatchObject({ movedCount: 2, failed: [] });
+    expect(studiesFolder()).toBe('Studies');
+    expect(planCollectionFolderMoves('ws', { layout }).moves).toEqual([]);
+
+    const undo = undoFileMoveOperation(result!.operationId!, {
+      moveFile,
+      afterMove: (vacated) => removeEmptyCollectionFolders(vacated, layout),
+    });
+    expect(undo).toMatchObject({ movedCount: 2 });
+    expect(readFileSync(path.join(root, 'Heroes', '2026-12-10', 'a.png'), 'utf8')).toBe('a');
+    expect(existsSync(path.join(root, 'Heroes', 'Studies'))).toBe(false);
+    expect(existsSync(path.join(root, 'Heroes', 'Sketches', '2026-12-10', 'b.png'))).toBe(true);
   });
 });

@@ -13,6 +13,7 @@ export type FileMoveOperationKind =
   | 'workspace-folders'
   | 'workspace-rename'
   | 'collection-folders'
+  | 'collection-folders-apply'
   | 'undo';
 
 export interface FileMoveUndoResult {
@@ -168,9 +169,12 @@ export function undoFileMoveOperation(
   operationId: string,
   {
     moveFile,
+    afterMove,
     db,
   }: {
     moveFile: (id: string, targetPath: string, operationId: string) => unknown;
+    /** Runs with the path a file left, such as to remove the folder it emptied. */
+    afterMove?: (vacatedPath: string) => void;
     db?: Database;
   },
 ): FileMoveUndoResult | { error: 'unknown_operation' | 'already_undone' | 'not_undoable' } {
@@ -184,8 +188,10 @@ export function undoFileMoveOperation(
   } | null;
   if (!operation) return { error: 'unknown_operation' };
   if (operation.undone_at) return { error: 'already_undone' };
-  // A rename is undone by renaming again, which also restores the folder name.
-  if (operation.kind !== 'workspace-folders') return { error: 'not_undoable' };
+  // A rename is undone by renaming again, which also restores the folder name. Moves that follow an
+  // organize are undone with that organize change.
+  if (operation.kind !== 'workspace-folders' && operation.kind !== 'collection-folders-apply')
+    return { error: 'not_undoable' };
   const moves = database
     .query(
       `SELECT move.image_id, move.from_path, move.to_path, image.file_path, image.is_deleted
@@ -213,6 +219,7 @@ export function undoFileMoveOperation(
       try {
         moveFile(move.image_id, move.from_path, undoId);
         result.movedCount += 1;
+        afterMove?.(move.to_path);
       } catch {
         skip('failed');
       }

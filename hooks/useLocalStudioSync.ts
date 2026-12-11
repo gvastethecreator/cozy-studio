@@ -24,6 +24,8 @@ import {
   localStudioSyncBackendReducer,
 } from './localStudioSyncProjection';
 import { createLocalStudioSyncRefreshPolicy } from './localStudioSyncRefreshPolicy';
+import { addToastToStore } from '../contexts/toastStore';
+import { t } from '../lib/i18n';
 import { createCatalogEventRefreshPolicy } from './catalogEventRefreshPolicy';
 import type { ProviderPausedEventPayload } from '../packages/shared/src/workerContracts';
 import { useLatestRef } from './useLatestRef';
@@ -142,6 +144,13 @@ export function useLocalStudioSync({
       refreshPolicy.onAssetAdded();
     });
     const unsubscribeCatalog = stream.onCatalogChanged((event) => {
+      // Organizing kept the collection change, but a file stayed where it was (ADR 0018).
+      if (event.type === 'catalog.batch_changed' && event.batch.fileMoveFailures)
+        addToastToStore(
+          t('library.organize.fileMoveFailed', { count: String(event.batch.fileMoveFailures) }),
+          'error',
+          8000,
+        );
       // An agent can generate into a workspace this window has not loaded yet.
       if (event.type === 'catalog.created' && event.image.workspaceId)
         window.dispatchEvent(

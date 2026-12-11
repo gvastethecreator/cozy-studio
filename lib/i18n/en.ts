@@ -781,6 +781,7 @@ export const en = {
   'extensions.row.process': 'Process',
   'extensions.row.uiOnly': 'Interface only',
   'extensions.row.data': 'Data',
+  'extensions.row.workflows': 'Workflows',
   'extensions.runtime.title': 'Local AI model',
   'extensions.runtime.info':
     '{name} can use a small AI model on this computer to look at your images. Images never leave this computer, and nothing downloads until you click Download.',

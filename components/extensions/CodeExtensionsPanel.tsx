@@ -11,6 +11,7 @@ import { ConfirmationModal } from '../ConfirmationModal';
 import { useT, type TranslationKey } from '../../lib/i18n';
 import { EmptyState } from '../EmptyState';
 import {
+  extensionWorkflowLabel,
   refreshCodeExtensions,
   useCodeExtensionKeptData,
   useCodeExtensions,
@@ -27,6 +28,7 @@ import {
   removeCodeExtension,
 } from '../../services/studio-api/codeExtensions';
 import { ExtensionRuntimeSection } from './ExtensionRuntimeSection';
+import Tooltip from '../StudioTooltip';
 import { forgetExtensionUi } from './hostRuntime';
 
 // Settings → Extensions → Code extensions (ADR 0016): status, permissions, data size, the trust
@@ -194,7 +196,7 @@ function ExtensionRow({
   onTrust: () => void;
   onChanged: (error?: string) => void;
 }) {
-  const { t } = useT();
+  const { t, language } = useT();
   const [confirm, setConfirm] = useState<'erase' | 'remove' | null>(null);
   const run = async (action: () => Promise<unknown>) => {
     try {
@@ -292,6 +294,35 @@ function ExtensionRow({
         <dd className="text-[color:var(--wb-ink)]">
           {extension.hasServer ? extension.process : t('extensions.row.uiOnly')}
         </dd>
+        {extension.workflows.length ? (
+          <>
+            <dt className="text-[color:var(--wb-muted)]">{t('extensions.row.workflows')}</dt>
+            <dd className="flex flex-wrap gap-1" data-extension-workflows>
+              {extension.workflows.map((workflow) => {
+                const label = extensionWorkflowLabel(workflow, language);
+                return (
+                  <Tooltip
+                    key={workflow.recipeId}
+                    content={
+                      <span className="grid gap-1">
+                        {label.description ? <span>{label.description}</span> : null}
+                        <code className="text-[10px] opacity-75">{workflow.recipeId}</code>
+                      </span>
+                    }
+                  >
+                    <span
+                      tabIndex={0}
+                      data-extension-workflow={workflow.recipeId}
+                      className="rounded-full bg-[color:var(--wb-inset)] px-2 py-0.5 text-[color:var(--wb-ink)]"
+                    >
+                      {label.title}
+                    </span>
+                  </Tooltip>
+                );
+              })}
+            </dd>
+          </>
+        ) : null}
         <dt className="text-[color:var(--wb-muted)]">{t('extensions.row.data')}</dt>
         <dd className="text-[color:var(--wb-ink)]">{formatBytes(extension.dataBytes)}</dd>
         {extension.lastError ? (

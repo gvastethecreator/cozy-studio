@@ -801,6 +801,7 @@ export const es: Dictionary = {
   'extensions.row.process': 'Proceso',
   'extensions.row.uiOnly': 'Solo interfaz',
   'extensions.row.data': 'Datos',
+  'extensions.row.workflows': 'Workflows',
   'extensions.runtime.title': 'Modelo de IA local',
   'extensions.runtime.info':
     '{name} puede usar un modelo de IA pequeño en este equipo para mirar tus imágenes. Las imágenes no salen del equipo y no se descarga nada hasta que pulses Descargar.',

@@ -45,6 +45,7 @@ The product calls these Workflows. The MCP tool and field names remain `studio_r
 | Frame animation with GIF export                        | `animation-sequence` (UI only)                                                                                                             |
 | Runtime sprite atlas                                   | `sprite-atlas` (UI only)                                                                                                                   |
 | Relight one image with a new key light                 | `relight` with one base `referenceIds` image; set `recipeParams.preset`, or `lightX`, `lightY`, `behind`, `color`, `softness`, `intensity` |
+| Clean background or one element on transparency        | `layers`, one call per layer; `recipeParams.role` is `background` (with `remove`) or `element` (with `element`, `inFront`)                 |
 
 ## UI-only work
 

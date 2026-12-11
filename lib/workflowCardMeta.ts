@@ -4,6 +4,7 @@ export const WORKFLOW_CARD_DESCRIPTIONS: Record<PreferredWorkflow, string> = {
   default: 'Turn a prompt and references into an image.',
   remaster: 'Restore detail and refine an existing image.',
   relight: 'Place one key light and relight an image, with a live local preview.',
+  layers: 'Split an image into a clean background and whole element layers.',
   'character-poses': 'Explore poses and expressions with the same identity.',
   'character-sprites': 'Build a sprite action with a chosen frame count.',
   'character-scenes': 'Place your character in a new environment.',

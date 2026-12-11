@@ -1,0 +1,698 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, statSync } from 'node:fs';
+import { createServer } from 'node:net';
+import path from 'node:path';
+import {
+  COMFY_INSTALL_ID_PATTERN,
+  COMFY_LAUNCH_IDLE_MINUTES,
+  COMFY_LAUNCH_PROFILES,
+  COMFY_LAUNCHER_EVENT,
+  type ComfyLaunchErrorCode,
+  type ComfyLaunchGrantRequest,
+  type ComfyLaunchProfile,
+  type ComfyLaunchStateResponse,
+  type ExtensionComfyInstall,
+  type ExtensionComfyInstallFlavor,
+  type ExtensionComfyOpenResult,
+  type ExtensionComfyServer,
+  type ExtensionComfyStartResult,
+} from '../../../../../packages/shared/src/extensionApi/comfyLauncher';
+import type { ComfyInstallCandidate } from '../../../../../packages/shared/src/outputSources';
+import { isPathInside } from '../../pathContainment';
+import type { ExtensionTrustStore } from './trustStore';
+
+// The ComfyUI launcher behind `comfy.launch` (ADR 0016 → Amendment: ComfyUI launcher). The host
+// owns every process: the extension names an opaque install id and one allowlisted profile, and the
+// host builds the command line from core detection. No shell, loopback only, a scrubbed environment,
+// and a stop only for processes this host started, with their whole tree. A server stops when it
+// is idle, when its extension is turned off or removed, and when Studio exits.
+
+const MESSAGES: Record<ComfyLaunchErrorCode, string> = {
+  unknown_install: 'Studio did not detect that ComfyUI install.',
+  argument_refused:
+    'The launcher takes only an install id, a profile (default, lowvram or cpu) and idle minutes.',
+  path_refused: 'A file the launcher needs is outside the install folder.',
+  python_not_found: 'The install has no Python of its own (python_embeded or venv).',
+  not_owned: 'Studio did not start that ComfyUI for this extension.',
+  busy: 'Studio is already starting a ComfyUI.',
+  start_failed: 'ComfyUI did not start.',
+  desktop_not_found: 'Studio did not find the Comfy Desktop app.',
+  request_not_found: 'That request is gone. Ask again.',
+  launcher_unavailable: 'No enabled extension starts ComfyUI.',
+};
+const STATUS: Record<ComfyLaunchErrorCode, 400 | 403 | 404 | 409 | 503> = {
+  unknown_install: 404,
+  argument_refused: 400,
+  path_refused: 403,
+  python_not_found: 409,
+  not_owned: 403,
+  busy: 409,
+  start_failed: 503,
+  desktop_not_found: 404,
+  request_not_found: 404,
+  launcher_unavailable: 404,
+};
+
+export class ComfyLaunchError extends Error {
+  readonly status: 400 | 403 | 404 | 409 | 503;
+  constructor(
+    readonly code: ComfyLaunchErrorCode,
+    detail?: string,
+  ) {
+    super(detail ? `${MESSAGES[code]} ${detail}` : MESSAGES[code]);
+    this.name = 'ComfyLaunchError';
+    this.status = STATUS[code];
+  }
+}
+
+/** ComfyUI's default port first, so a provider on `127.0.0.1:8188` finds the server it started. */
+const PREFERRED_PORTS = Array.from({ length: 12 }, (_, index) => 8188 + index);
+/** Studio's own ports; a started ComfyUI never takes them. */
+const STUDIO_PORTS = new Set([17222, 17223]);
+/** The environment a started ComfyUI gets: OS basics, no Studio secret or `.env.local` value. */
+const PASSED_ENV = [
+  'PATH',
+  'Path',
+  'PATHEXT',
+  'SystemRoot',
+  'SYSTEMROOT',
+  'SystemDrive',
+  'windir',
+  'ComSpec',
+  'TEMP',
+  'TMP',
+  'TMPDIR',
+  'HOME',
+  'USERPROFILE',
+  'APPDATA',
+  'LOCALAPPDATA',
+  'PROGRAMDATA',
+  'NUMBER_OF_PROCESSORS',
+  'PROCESSOR_ARCHITECTURE',
+  'LANG',
+  'LC_ALL',
+  'TZ',
+] as const;
+const LOG_TAIL_BYTES = 2000;
+
+export interface LaunchedProcess {
+  pid: number;
+  exited: Promise<unknown>;
+}
+
+export interface LaunchExtension {
+  id: string;
+  title: string;
+}
+
+export interface ComfyLauncherOptions {
+  /** Core detection (ADR 0017 → A), without probing servers. */
+  readInstalls(): Promise<ComfyInstallCandidate[]>;
+  trust: ExtensionTrustStore;
+  /** `ExtensionData/<id>/logs`: the host writes the server log there. */
+  logsDir(extensionId: string): string;
+  /** Queued and running Studio jobs; a server never stops idle while one runs. */
+  activeJobs(): number;
+  publishEvent(type: string, payload: unknown): void;
+  log(level: 'info' | 'warn' | 'error', message: string): void;
+  platform?: NodeJS.Platform;
+  env?: Record<string, string | undefined>;
+  fetch?: typeof fetch;
+  /** Runs one executable with an argv list (never a shell). */
+  spawn?: (
+    argv: string[],
+    options: { cwd: string; env: Record<string, string>; logFile: string },
+  ) => LaunchedProcess;
+  /** Stops a process and every process it started. */
+  killTree?: (pid: number) => void;
+  isPortFree?: (port: number) => Promise<boolean>;
+  /** The Comfy Desktop app, or null; opened with no arguments. */
+  desktopApp?: () => string | null;
+  openApp?: (app: string) => void;
+  healthTimeoutMs?: number;
+  healthIntervalMs?: number;
+  idleCheckMs?: number;
+}
+
+interface Running extends ExtensionComfyServer {
+  extensionId: string;
+  pid: number;
+  process: LaunchedProcess;
+  lastActive: number;
+}
+
+interface LaunchPlan {
+  executable: string;
+  script: string;
+  cwd: string;
+}
+
+export interface ComfyLauncher {
+  installs(ext: LaunchExtension): Promise<ExtensionComfyInstall[]>;
+  start(
+    ext: LaunchExtension,
+    installId: unknown,
+    options: unknown,
+  ): Promise<ExtensionComfyStartResult>;
+  openDesktop(ext: LaunchExtension, installId: unknown): Promise<ExtensionComfyOpenResult>;
+  status(ext: LaunchExtension, handle: unknown): ExtensionComfyServer | null;
+  stop(ext: LaunchExtension, handle: unknown): Promise<void>;
+  /** Every server of one extension, as when it is turned off, removed or failed. */
+  stopAll(extensionId: string): Promise<void>;
+  servers(extensionId: string): ExtensionComfyServer[];
+  state(titles: Map<string, string>): Promise<ComfyLaunchStateResponse>;
+  pendingRequest(extensionId: string): ComfyLaunchGrantRequest | null;
+  allow(requestId: string): Promise<void>;
+  dismiss(requestId: string): void;
+  revoke(extensionId: string, installId: string): void;
+  shutdown(): Promise<void>;
+}
+
+const installIdOf = (candidate: ComfyInstallCandidate) =>
+  `ci_${createHash('sha256').update(candidate.id).digest('hex').slice(0, 16)}`;
+
+const isFile = (file: string) => {
+  try {
+    return statSync(file).isFile();
+  } catch {
+    return false;
+  }
+};
+
+function defaultSpawn(
+  argv: string[],
+  options: { cwd: string; env: Record<string, string>; logFile: string },
+): LaunchedProcess {
+  const fd = openSync(options.logFile, 'w');
+  try {
+    const child = Bun.spawn(argv, {
+      cwd: options.cwd,
+      env: options.env,
+      stdin: 'ignore',
+      stdout: fd,
+      stderr: fd,
+      windowsHide: true,
+    });
+    return { pid: child.pid, exited: child.exited };
+  } finally {
+    closeSync(fd);
+  }
+}
+
+function defaultKillTree(pid: number) {
+  if (process.platform === 'win32') {
+    Bun.spawnSync(['taskkill', '/PID', String(pid), '/T', '/F'], {
+      stdout: 'ignore',
+      stderr: 'ignore',
+      windowsHide: true,
+    });
+    return;
+  }
+  try {
+    process.kill(pid, 'SIGTERM');
+  } catch {
+    /* Already gone. */
+  }
+}
+
+function defaultIsPortFree(port: number) {
+  return new Promise<boolean>((resolve) => {
+    const server = createServer();
+    server.once('error', () => resolve(false));
+    server.listen({ host: '127.0.0.1', port, exclusive: true }, () =>
+      server.close(() => resolve(true)),
+    );
+  });
+}
+
+function defaultDesktopApp(platform: NodeJS.Platform, env: Record<string, string | undefined>) {
+  const candidates =
+    platform === 'win32'
+      ? env.LOCALAPPDATA
+        ? [path.join(env.LOCALAPPDATA, 'Programs', 'Comfy Desktop', 'Comfy Desktop.exe')]
+        : []
+      : platform === 'darwin'
+        ? ['/Applications/Comfy Desktop.app']
+        : [];
+  return candidates.find((candidate) => existsSync(candidate)) ?? null;
+}
+
+function defaultOpenApp(app: string) {
+  // Desktop owns the server it starts; Studio neither waits for nor stops this process.
+  const argv = app.endsWith('.app') ? ['open', '-a', app] : [app];
+  Bun.spawn(argv, { stdin: 'ignore', stdout: 'ignore', stderr: 'ignore', windowsHide: true });
+}
+
+/** Where a detected install keeps its Python and `main.py`, checked against the install folder. */
+function planOf(install: ComfyInstallCandidate, platform: NodeJS.Platform): LaunchPlan {
+  const root = path.resolve(install.root);
+  const python = platform === 'win32' ? ['Scripts', 'python.exe'] : ['bin', 'python'];
+  let executable: string | null = null;
+  let script: string;
+  if (isFile(path.join(root, 'ComfyUI', 'main.py'))) {
+    // Portable: python_embeded next to the ComfyUI folder.
+    script = path.join(root, 'ComfyUI', 'main.py');
+    const embedded = path.join(
+      root,
+      'python_embeded',
+      platform === 'win32' ? 'python.exe' : 'python',
+    );
+    if (isFile(embedded)) executable = embedded;
+  } else {
+    // Git: a venv inside the checkout. Studio never falls back to a Python on PATH.
+    script = path.join(root, 'main.py');
+    executable =
+      ['venv', '.venv']
+        .map((folder) => path.join(root, folder, ...python))
+        .find((candidate) => isFile(candidate)) ?? null;
+  }
+  if (!isFile(script)) throw new ComfyLaunchError('python_not_found', 'main.py is missing.');
+  if (!executable) throw new ComfyLaunchError('python_not_found');
+  // A venv's python may link to a system Python; its folder must still be the install's own.
+  if (!isPathInside(root, script) || !isPathInside(root, path.dirname(executable)))
+    throw new ComfyLaunchError('path_refused');
+  return { executable, script, cwd: root };
+}
+
+const flavorOf = (install: ComfyInstallCandidate): ExtensionComfyInstallFlavor | null => {
+  if (install.flavor === 'desktop') return 'desktop';
+  if (install.flavor === 'portable' || install.flavor === 'git') return install.flavor;
+  if (install.flavor === 'manual')
+    return isFile(path.join(install.root, 'ComfyUI', 'main.py')) ? 'portable' : 'git';
+  return null;
+};
+
+export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLauncher {
+  const platform = options.platform ?? process.platform;
+  const env = options.env ?? process.env;
+  const fetchFn = options.fetch ?? fetch;
+  const spawn = options.spawn ?? defaultSpawn;
+  const killTree = options.killTree ?? defaultKillTree;
+  const isPortFree = options.isPortFree ?? defaultIsPortFree;
+  const desktopApp = options.desktopApp ?? (() => defaultDesktopApp(platform, env));
+  const openApp = options.openApp ?? defaultOpenApp;
+  const healthTimeoutMs = options.healthTimeoutMs ?? 120_000;
+  const healthIntervalMs = options.healthIntervalMs ?? 500;
+
+  const running = new Map<string, Running>();
+  const requests = new Map<string, ComfyLaunchGrantRequest>();
+  let starting = false;
+
+  const changed = (extensionId: string) =>
+    options.publishEvent(COMFY_LAUNCHER_EVENT, { extensionId });
+  const summary = (server: Running): ExtensionComfyServer => ({
+    handle: server.handle,
+    installId: server.installId,
+    url: server.url,
+    profile: server.profile,
+    startedAt: server.startedAt,
+    idleMinutes: server.idleMinutes,
+  });
+
+  async function detected() {
+    const installs = await options.readInstalls();
+    return installs.flatMap((install) => {
+      const flavor = flavorOf(install);
+      return flavor ? [{ install, flavor, installId: installIdOf(install) }] : [];
+    });
+  }
+
+  async function find(installId: unknown) {
+    if (typeof installId !== 'string' || !COMFY_INSTALL_ID_PATTERN.test(installId))
+      throw new ComfyLaunchError('unknown_install');
+    const entry = (await detected()).find((item) => item.installId === installId);
+    if (!entry) throw new ComfyLaunchError('unknown_install');
+    return entry;
+  }
+
+  /** A ComfyUI started from this install's own `main.py`, by the `argv` it reports. */
+  async function answering(install: ComfyInstallCandidate) {
+    const ports = [...new Set([...(install.portHints ?? []), ...PREFERRED_PORTS])];
+    for (const port of ports) {
+      const url = `http://127.0.0.1:${port}`;
+      try {
+        const response = await fetchFn(`${url}/system_stats`, {
+          signal: AbortSignal.timeout(400),
+        });
+        if (!response.ok) continue;
+        const body = (await response.json().catch(() => null)) as {
+          system?: { argv?: unknown };
+        } | null;
+        const script = Array.isArray(body?.system?.argv) ? body.system.argv[0] : null;
+        if (
+          typeof script === 'string' &&
+          path.isAbsolute(script) &&
+          isPathInside(install.root, script)
+        )
+          return url;
+      } catch {
+        // Nothing answers as ComfyUI on this port.
+      }
+    }
+    return null;
+  }
+
+  async function pickPort() {
+    for (const port of PREFERRED_PORTS) if (await isPortFree(port)) return port;
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const port = await new Promise<number>((resolve, reject) => {
+        const server = createServer();
+        server.once('error', reject);
+        server.listen({ host: '127.0.0.1', port: 0 }, () => {
+          const address = server.address();
+          const picked = typeof address === 'object' && address ? address.port : 0;
+          server.close(() => resolve(picked));
+        });
+      });
+      if (port && !STUDIO_PORTS.has(port)) return port;
+    }
+    throw new ComfyLaunchError('start_failed', 'No free loopback port.');
+  }
+
+  function askGrant(ext: LaunchExtension, entry: Awaited<ReturnType<typeof find>>) {
+    const existing = [...requests.values()].find(
+      (request) => request.extensionId === ext.id && request.installId === entry.installId,
+    );
+    if (existing) return existing;
+    const request: ComfyLaunchGrantRequest = {
+      id: `cgr_${randomUUID()}`,
+      extensionId: ext.id,
+      extensionTitle: ext.title,
+      installId: entry.installId,
+      label: entry.install.label,
+      flavor: entry.flavor,
+      root: entry.install.root,
+      requestedAt: new Date().toISOString(),
+    };
+    requests.set(request.id, request);
+    options.log('info', `[${ext.id}] asks to start ComfyUI at ${entry.install.label}`);
+    changed(ext.id);
+    return request;
+  }
+
+  const grantMessage = (ext: LaunchExtension) =>
+    `The user allows ${ext.title} to start this ComfyUI in Settings → Extensions (or in Create), once per install.`;
+
+  function readOptions(value: unknown) {
+    if (value === undefined || value === null)
+      return { profile: 'default' as const, idleMinutes: 15 };
+    if (typeof value !== 'object' || Array.isArray(value))
+      throw new ComfyLaunchError('argument_refused');
+    const input = value as Record<string, unknown>;
+    if (Object.keys(input).some((key) => key !== 'profile' && key !== 'idleMinutes'))
+      throw new ComfyLaunchError('argument_refused');
+    const profile = input.profile ?? 'default';
+    if (typeof profile !== 'string' || !Object.hasOwn(COMFY_LAUNCH_PROFILES, profile))
+      throw new ComfyLaunchError('argument_refused');
+    const idleMinutes = input.idleMinutes ?? COMFY_LAUNCH_IDLE_MINUTES.default;
+    if (
+      typeof idleMinutes !== 'number' ||
+      !Number.isInteger(idleMinutes) ||
+      idleMinutes < COMFY_LAUNCH_IDLE_MINUTES.min ||
+      idleMinutes > COMFY_LAUNCH_IDLE_MINUTES.max
+    )
+      throw new ComfyLaunchError('argument_refused');
+    return { profile: profile as ComfyLaunchProfile, idleMinutes };
+  }
+
+  const logTail = (file: string) => {
+    try {
+      const text = readFileSync(file, 'utf8');
+      return text.slice(-LOG_TAIL_BYTES).trim();
+    } catch {
+      return '';
+    }
+  };
+
+  async function stopServer(server: Running, why: string) {
+    if (!running.has(server.handle)) return;
+    running.delete(server.handle);
+    killTree(server.pid);
+    await Promise.race([server.process.exited, Bun.sleep(5_000)]);
+    options.log('info', `[${server.extensionId}] stopped the ComfyUI it started (${why})`);
+    changed(server.extensionId);
+  }
+
+  async function launch(
+    ext: LaunchExtension,
+    entry: Awaited<ReturnType<typeof find>>,
+    profile: ComfyLaunchProfile,
+    idleMinutes: number,
+  ): Promise<ExtensionComfyStartResult> {
+    const plan = planOf(entry.install, platform);
+    const port = await pickPort();
+    const childEnv: Record<string, string> = { PYTHONUNBUFFERED: '1' };
+    for (const key of PASSED_ENV) {
+      const value = env[key];
+      if (value !== undefined) childEnv[key] = value;
+    }
+    // Fixed: no shell and no caller text; only the profile flags come from an allowlist.
+    const argv = [
+      plan.executable,
+      '-s',
+      plan.script,
+      '--listen',
+      '127.0.0.1',
+      '--port',
+      String(port),
+      '--disable-auto-launch',
+      ...COMFY_LAUNCH_PROFILES[profile],
+    ];
+    const logsDir = options.logsDir(ext.id);
+    mkdirSync(logsDir, { recursive: true });
+    const logFile = path.join(logsDir, 'comfyui.log');
+    const child = spawn(argv, { cwd: plan.cwd, env: childEnv, logFile });
+    const url = `http://127.0.0.1:${port}`;
+    const server: Running = {
+      handle: `cs_${randomUUID()}`,
+      installId: entry.installId,
+      url,
+      profile,
+      startedAt: new Date().toISOString(),
+      idleMinutes,
+      extensionId: ext.id,
+      pid: child.pid,
+      process: child,
+      lastActive: Date.now(),
+    };
+    running.set(server.handle, server);
+    let exited = false;
+    void child.exited.then(() => {
+      exited = true;
+      if (running.delete(server.handle)) {
+        options.log('warn', `[${ext.id}] the ComfyUI it started exited`);
+        changed(ext.id);
+      }
+    });
+    options.log(
+      'info',
+      `[${ext.id}] starting ComfyUI ${entry.install.label} on ${url} (pid ${child.pid})`,
+    );
+    const deadline = Date.now() + healthTimeoutMs;
+    while (Date.now() < deadline) {
+      if (exited) break;
+      try {
+        const response = await fetchFn(`${url}/system_stats`, {
+          signal: AbortSignal.timeout(1_000),
+        });
+        if (response.ok) {
+          server.lastActive = Date.now();
+          changed(ext.id);
+          return { state: 'running', handle: server.handle, url, attached: false };
+        }
+      } catch {
+        // Not listening yet.
+      }
+      await Bun.sleep(healthIntervalMs);
+    }
+    await stopServer(server, exited ? 'exited during start' : 'no health answer');
+    const tail = logTail(logFile);
+    throw new ComfyLaunchError(
+      'start_failed',
+      exited
+        ? `It exited.${tail ? ` Log tail: ${tail}` : ''}`
+        : `No answer within ${Math.round(healthTimeoutMs / 1000)} s.`,
+    );
+  }
+
+  const idleTimer = setInterval(() => {
+    const busy = options.activeJobs() > 0;
+    const now = Date.now();
+    for (const server of running.values()) {
+      if (busy) server.lastActive = now;
+      else if (now - server.lastActive >= server.idleMinutes * 60_000)
+        void stopServer(server, `idle ${server.idleMinutes} min`);
+    }
+  }, options.idleCheckMs ?? 30_000);
+  idleTimer.unref?.();
+
+  const owned = (ext: LaunchExtension, handle: unknown) => {
+    const server = typeof handle === 'string' ? running.get(handle) : undefined;
+    if (!server || server.extensionId !== ext.id) throw new ComfyLaunchError('not_owned');
+    return server;
+  };
+
+  async function stopAll(extensionId: string) {
+    await Promise.all(
+      [...running.values()]
+        .filter((server) => server.extensionId === extensionId)
+        .map((server) => stopServer(server, 'extension turned off')),
+    );
+    for (const [id, request] of requests)
+      if (request.extensionId === extensionId) requests.delete(id);
+  }
+
+  return {
+    async installs(ext) {
+      const grants = options.trust.comfyGrants(ext.id);
+      return Promise.all(
+        (await detected()).map(async ({ install, flavor, installId }) => {
+          const own = [...running.values()].find((server) => server.installId === installId);
+          let startable = false;
+          if (flavor !== 'desktop')
+            try {
+              planOf(install, platform);
+              startable = true;
+            } catch {
+              startable = false;
+            }
+          const url = own ? own.url : await answering(install);
+          return {
+            installId,
+            label: install.label,
+            flavor,
+            version: install.version ?? null,
+            granted: Boolean(grants[installId]),
+            startable,
+            running: url
+              ? { url, owner: own?.extensionId === ext.id ? 'extension' : 'other' }
+              : null,
+          } satisfies ExtensionComfyInstall;
+        }),
+      );
+    },
+    async start(ext, installId, rawOptions) {
+      const { profile, idleMinutes } = readOptions(rawOptions);
+      const entry = await find(installId);
+      if (entry.flavor === 'desktop')
+        return {
+          state: 'user_action_required',
+          reason: 'desktop',
+          requestId: null,
+          message:
+            'Comfy Desktop starts its own server: call openDesktop, then the user clicks Launch in Desktop.',
+        };
+      if (!options.trust.comfyGrants(ext.id)[entry.installId]) {
+        const request = askGrant(ext, entry);
+        return {
+          state: 'user_action_required',
+          reason: 'grant',
+          requestId: request.id,
+          message: grantMessage(ext),
+        };
+      }
+      const own = [...running.values()].find((server) => server.installId === entry.installId);
+      if (own) {
+        if (own.extensionId === ext.id) own.lastActive = Date.now();
+        return {
+          state: 'running',
+          handle: own.extensionId === ext.id ? own.handle : null,
+          url: own.url,
+          attached: own.extensionId !== ext.id,
+        };
+      }
+      const url = await answering(entry.install);
+      if (url) return { state: 'running', handle: null, url, attached: true };
+      if (starting) throw new ComfyLaunchError('busy');
+      starting = true;
+      try {
+        return await launch(ext, entry, profile, idleMinutes);
+      } finally {
+        starting = false;
+      }
+    },
+    async openDesktop(ext, installId) {
+      const entry = await find(installId);
+      if (entry.flavor !== 'desktop') throw new ComfyLaunchError('unknown_install');
+      if (!options.trust.comfyGrants(ext.id)[entry.installId]) {
+        const request = askGrant(ext, entry);
+        return {
+          state: 'user_action_required',
+          reason: 'grant',
+          requestId: request.id,
+          message: grantMessage(ext),
+        };
+      }
+      const app = desktopApp();
+      if (!app) throw new ComfyLaunchError('desktop_not_found');
+      openApp(app);
+      options.log('info', `[${ext.id}] opened Comfy Desktop`);
+      return { state: 'opened' };
+    },
+    status(ext, handle) {
+      try {
+        return summary(owned(ext, handle));
+      } catch {
+        return null;
+      }
+    },
+    async stop(ext, handle) {
+      await stopServer(owned(ext, handle), 'stop');
+    },
+    stopAll,
+    servers: (extensionId) =>
+      [...running.values()].filter((server) => server.extensionId === extensionId).map(summary),
+    async state(titles) {
+      const byInstall = new Map((await detected()).map((entry) => [entry.installId, entry]));
+      const ids = new Set([
+        ...titles.keys(),
+        ...[...running.values()].map((server) => server.extensionId),
+      ]);
+      return {
+        requests: [...requests.values()],
+        extensions: [...ids].map((extensionId) => ({
+          extensionId,
+          title: titles.get(extensionId) ?? extensionId,
+          grants: Object.entries(options.trust.comfyGrants(extensionId)).map(
+            ([installId, grant]) => ({
+              installId,
+              label: grant.label,
+              root: byInstall.get(installId)?.install.root ?? null,
+              grantedAt: grant.grantedAt,
+            }),
+          ),
+          servers: [...running.values()]
+            .filter((server) => server.extensionId === extensionId)
+            .map(summary),
+        })),
+      };
+    },
+    pendingRequest: (extensionId) =>
+      [...requests.values()].find((request) => request.extensionId === extensionId) ?? null,
+    async allow(requestId) {
+      const request = requests.get(requestId);
+      if (!request) throw new ComfyLaunchError('request_not_found');
+      requests.delete(requestId);
+      options.trust.grantComfy(request.extensionId, request.installId, {
+        label: request.label,
+        grantedAt: new Date().toISOString(),
+      });
+      options.log('info', `[${request.extensionId}] may start ComfyUI at ${request.label}`);
+      changed(request.extensionId);
+    },
+    dismiss(requestId) {
+      const request = requests.get(requestId);
+      if (!request) throw new ComfyLaunchError('request_not_found');
+      requests.delete(requestId);
+      changed(request.extensionId);
+    },
+    revoke(extensionId, installId) {
+      options.trust.revokeComfy(extensionId, installId);
+      changed(extensionId);
+    },
+    async shutdown() {
+      clearInterval(idleTimer);
+      await Promise.all([...running.values()].map((server) => stopServer(server, 'Studio exit')));
+    },
+  };
+}

@@ -28,6 +28,11 @@ export const EXTENSION_CTX_METHODS = {
   'helpers.match': 'helpers.read',
   'helpers.get': 'helpers.read',
   'helpers.context': 'helpers.read',
+  'comfy.installs': 'comfy.launch',
+  'comfy.start': 'comfy.launch',
+  'comfy.openDesktop': 'comfy.launch',
+  'comfy.status': 'comfy.launch',
+  'comfy.stop': 'comfy.launch',
 } as const satisfies Record<string, CodeExtensionPermission | null>;
 export type ExtensionCtxMethod = keyof typeof EXTENSION_CTX_METHODS;
 
@@ -83,6 +88,8 @@ export type HostToChildMessage =
   | { type: 'tool'; callId: string; name: string; args: unknown }
   /** API 1.3.0: runs `workflows[recipeId].buildSpec(input)`; the child answers with `tool-result`. */
   | { type: 'workflow'; callId: string; recipeId: string; input: unknown }
+  /** API 1.6.0: runs `comfyLauncher.start(input)`; the child answers with `tool-result`. */
+  | { type: 'launcher'; callId: string; input: { installId?: string } }
   | { type: 'ctx-result'; callId: string; ok: true; value: unknown }
   | { type: 'ctx-result'; callId: string; ok: false; error: ExtensionError }
   | { type: 'event'; event: StudioEventForExtension }

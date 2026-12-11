@@ -14,6 +14,7 @@ import {
   type HostToChildMessage,
   type StudioEventForExtension,
 } from '../../../../../packages/shared/src/extensionApi/protocol';
+import { ComfyLaunchError } from './comfyLauncher';
 import { RuntimeError } from './runtime/errors';
 
 // One code extension's child process (ADR 0016 → Isolation): lazy start, idle stop, a restart
@@ -58,6 +59,8 @@ export interface SupervisorOptions {
   beforeStart?(): Promise<void>;
   /** Runs after each stop of the child, such as stopping its model engine. */
   afterStop?(): Promise<void>;
+  /** Runs when crashes used up the restart budget, such as stopping the ComfyUI it started. */
+  onFailed?(): void;
   idleMs?: number;
   readyTimeoutMs?: number;
   stopTimeoutMs?: number;
@@ -76,6 +79,8 @@ export interface ExtensionSupervisor {
   callTool(name: string, args: unknown, timeoutMs?: number): Promise<unknown>;
   /** Runs a workflow's `buildSpec` in the child (API 1.3.0). */
   buildWorkflowSpec(recipeId: string, input: unknown, timeoutMs?: number): Promise<unknown>;
+  /** Runs `comfyLauncher.start` in the child (API 1.6.0); it may wait for ComfyUI's first answer. */
+  callLauncher(input: { installId?: string }, timeoutMs?: number): Promise<unknown>;
   /** Marks a crash seen by the proxy, such as a refused connection. */
   stop(): Promise<void>;
   /** Clears the failed state so the next request may start the child again. */
@@ -301,7 +306,7 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
                         ? { reason: 'newer_change', status: 409 as const }
                         : {}),
                       // `not_installed`, `gpu_busy`: the extension can tell the user what to do.
-                      ...(error instanceof RuntimeError
+                      ...(error instanceof RuntimeError || error instanceof ComfyLaunchError
                         ? { reason: error.code, status: 409 as const }
                         : {}),
                     },
@@ -345,6 +350,7 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
         lastError = `exited with code ${code}${detail ? `: ${detail}` : ''}`;
         options.log('error', `crashed: ${lastError}`);
         processState = recentCrashes() > maxRestarts ? 'failed' : 'stopped';
+        if (processState === 'failed') options.onFailed?.();
         fail(lastError);
       });
     });
@@ -415,6 +421,12 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
       callChild(name, timeoutMs, (callId) => ({ type: 'tool', callId, name, args })),
     buildWorkflowSpec: (recipeId, input, timeoutMs = 10_000) =>
       callChild(recipeId, timeoutMs, (callId) => ({ type: 'workflow', callId, recipeId, input })),
+    callLauncher: (input, timeoutMs = 180_000) =>
+      callChild('comfyLauncher.start', timeoutMs, (callId) => ({
+        type: 'launcher',
+        callId,
+        input,
+      })),
     stop,
     resetFailures() {
       crashes = [];

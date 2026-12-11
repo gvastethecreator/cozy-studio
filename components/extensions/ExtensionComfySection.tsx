@@ -1,0 +1,149 @@
+import { useCallback, useEffect, useId, useState } from 'react';
+import { IconX as Revoke } from '@tabler/icons-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { SettingsInfo } from '../settings/SettingsLayout';
+import { useT } from '../../lib/i18n';
+import {
+  COMFY_LAUNCHER_EVENT,
+  type ComfyLaunchGrantRequest,
+  type ComfyLaunchStateResponse,
+} from '../../packages/shared/src/extensionApi/comfyLauncher';
+import {
+  answerComfyLaunchRequest,
+  getComfyLaunchState,
+  revokeComfyLaunchGrant,
+} from '../../services/studio-api/comfyLauncher';
+import { createStudioEventStream } from '../../services/studioEventSource';
+import { ComfyLaunchGrantCard } from './ComfyLaunchGrantCard';
+
+// Settings → Extensions → the ComfyUI launcher of one enabled extension with `comfy.launch`
+// (Extension API 1.6.0): its pending grant card, the installs it may start (Revoke) and the servers
+// Studio started for it. Core has no Start button here; the extension's own page has it.
+
+const MUTED = 'text-[color:var(--wb-muted)]';
+const INK = 'text-[color:var(--wb-ink)]';
+const LIST =
+  'grid min-w-0 divide-y divide-[color:var(--wb-line)] rounded-[var(--wb-radius)] border border-[color:var(--wb-line)]';
+const ROW =
+  'flex min-w-0 flex-wrap items-center gap-x-(--space-2) gap-y-1 px-(--space-3) py-(--space-2)';
+/** A status chip: tinted fill, no colored border. */
+const CHIP_RUNNING =
+  'border-transparent bg-[color:color-mix(in_oklab,var(--wb-success)_18%,transparent)] text-[color:var(--wb-ink)]';
+const CHIP_IDLE = 'border-transparent bg-[color:var(--wb-line)] text-[color:var(--wb-muted)]';
+
+export function ExtensionComfySection({ extensionId }: { extensionId: string }) {
+  const { t } = useT();
+  const headingId = useId();
+  const [state, setState] = useState<ComfyLaunchStateResponse | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    getComfyLaunchState().then(setState, (reason: unknown) =>
+      setError(reason instanceof Error ? reason.message : String(reason)),
+    );
+  }, []);
+  useEffect(() => {
+    load();
+    const stream = createStudioEventStream();
+    const off = stream.onEvent?.((event) => {
+      const typed = event as { type?: string; payload?: { extensionId?: string } };
+      if (typed.type === COMFY_LAUNCHER_EVENT && typed.payload?.extensionId === extensionId) load();
+    });
+    return () => {
+      off?.();
+      stream.close();
+    };
+  }, [extensionId, load]);
+
+  const act = async (action: () => Promise<ComfyLaunchStateResponse>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      setState(await action());
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const answer = (request: ComfyLaunchGrantRequest, allow: boolean) =>
+    void act(() => answerComfyLaunchRequest(request.id, allow));
+
+  if (!state) return null;
+  const mine = state.extensions.find((entry) => entry.extensionId === extensionId);
+  const request = state.requests.find((entry) => entry.extensionId === extensionId) ?? null;
+  const grants = mine?.grants ?? [];
+  const servers = mine?.servers ?? [];
+  const title = t('comfyLaunch.section.title');
+
+  return (
+    <section
+      data-extension-comfy={extensionId}
+      aria-labelledby={headingId}
+      className="grid min-w-0 gap-(--space-2) border-t border-[color:var(--wb-line)] pt-(--space-3)"
+    >
+      <header className="flex min-w-0 flex-wrap items-center gap-(--space-2)">
+        <h4 id={headingId} className={`text-sm font-semibold ${INK}`}>
+          {title}
+        </h4>
+        <SettingsInfo label={title} text={t('comfyLaunch.section.info')} />
+        <Badge className={servers.length ? CHIP_RUNNING : CHIP_IDLE}>
+          {servers.length
+            ? t('comfyLaunch.section.running', { count: servers.length })
+            : t('comfyLaunch.section.stopped')}
+        </Badge>
+      </header>
+
+      <ComfyLaunchGrantCard request={request} busy={busy} onAnswer={answer} />
+
+      {grants.length ? (
+        <ul className={LIST} aria-label={t('comfyLaunch.section.allowed')}>
+          {grants.map((grant) => {
+            const server = servers.find((entry) => entry.installId === grant.installId);
+            return (
+              <li key={grant.installId} className={ROW} data-comfy-grant-install={grant.installId}>
+                <span className={`min-w-0 text-xs font-medium ${INK}`}>{grant.label}</span>
+                {server ? (
+                  <Badge className={CHIP_RUNNING} data-tooltip={server.url}>
+                    {t('comfyLaunch.section.runningAt', { url: server.url.replace('http://', '') })}
+                  </Badge>
+                ) : null}
+                <Button
+                  type="button"
+                  size="icon-sm"
+                  variant="ghost"
+                  className="ml-auto"
+                  disabled={busy}
+                  aria-label={t('comfyLaunch.section.revoke', { label: grant.label })}
+                  data-tooltip={t('comfyLaunch.section.revokeNote')}
+                  onClick={() =>
+                    void act(() => revokeComfyLaunchGrant(extensionId, grant.installId))
+                  }
+                >
+                  <Revoke aria-hidden="true" />
+                </Button>
+                {grant.root ? (
+                  <code
+                    className={`min-w-0 basis-full truncate text-[11px] ${MUTED}`}
+                    title={grant.root}
+                  >
+                    {grant.root}
+                  </code>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className={`text-xs ${MUTED}`}>{t('comfyLaunch.section.none')}</p>
+      )}
+      {error ? (
+        <p role="alert" className="text-xs text-[color:var(--wb-danger)]">
+          {error}
+        </p>
+      ) : null}
+    </section>
+  );
+}

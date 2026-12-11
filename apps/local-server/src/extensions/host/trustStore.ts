@@ -32,10 +32,18 @@ export interface ExtensionInstallRecord {
   installedAt: string;
 }
 
+/** The user allowed one extension to start ComfyUI at one detected install (API 1.6.0). */
+export interface ComfyLaunchGrantRecord {
+  label: string;
+  grantedAt: string;
+}
+
 export interface ExtensionTrustFile {
   schemaVersion: 1;
   extensions: Record<string, ExtensionTrustDecision>;
   installs: Record<string, ExtensionInstallRecord>;
+  /** Per extension id, per opaque install id: where `ctx.comfy.start` may run. */
+  comfyGrants: Record<string, Record<string, ComfyLaunchGrantRecord>>;
   /** Reserved for remote release signing: Ed25519 publisher keys the user accepted. */
   trustedPublisherKeys: { keyId: string; publicKey: string; acceptedAt: string }[];
 }
@@ -48,12 +56,17 @@ export interface ExtensionTrustStore {
   disable(id: string): void;
   install(id: string): ExtensionInstallRecord | null;
   recordInstall(id: string, record: ExtensionInstallRecord): void;
+  comfyGrants(id: string): Record<string, ComfyLaunchGrantRecord>;
+  grantComfy(id: string, installId: string, record: ComfyLaunchGrantRecord): void;
+  /** Without `installId`: every grant of the extension, as on disable. */
+  revokeComfy(id: string, installId?: string): void;
 }
 
 const EMPTY: ExtensionTrustFile = {
   schemaVersion: 1,
   extensions: {},
   installs: {},
+  comfyGrants: {},
   trustedPublisherKeys: [],
 };
 
@@ -76,6 +89,12 @@ export function createExtensionTrustStore(
         installs:
           typeof value.installs === 'object' && value.installs && !Array.isArray(value.installs)
             ? value.installs
+            : {},
+        comfyGrants:
+          typeof value.comfyGrants === 'object' &&
+          value.comfyGrants &&
+          !Array.isArray(value.comfyGrants)
+            ? value.comfyGrants
             : {},
         trustedPublisherKeys: Array.isArray(value.trustedPublisherKeys)
           ? value.trustedPublisherKeys
@@ -107,6 +126,20 @@ export function createExtensionTrustStore(
     recordInstall(id, record) {
       const file = read();
       file.installs[id] = record;
+      write(file);
+    },
+    comfyGrants: (id) => ({ ...read().comfyGrants[id] }),
+    grantComfy(id, installId, record) {
+      const file = read();
+      file.comfyGrants[id] = { ...file.comfyGrants[id], [installId]: record };
+      write(file);
+    },
+    revokeComfy(id, installId) {
+      const file = read();
+      const grants = file.comfyGrants[id];
+      if (!grants || (installId !== undefined && !grants[installId])) return;
+      if (installId === undefined) delete file.comfyGrants[id];
+      else delete grants[installId];
       write(file);
     },
   };

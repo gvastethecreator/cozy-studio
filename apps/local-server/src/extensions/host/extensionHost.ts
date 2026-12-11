@@ -32,6 +32,8 @@ import {
 } from '../../../../../packages/shared/src/extensionApi/protocol';
 import type { ExtensionStore, InstalledCodeExtension } from '../../extensionStore';
 import type { ExtensionCatalogBackend } from './catalogBackend';
+import type { ComfyLauncherSummary } from '../../../../../packages/shared/src/extensionApi/comfyLauncher';
+import { ComfyLaunchError, type ComfyLauncher } from './comfyLauncher';
 import { folderBytes, hashExtensionFiles, insideRoot, listFiles } from './files';
 import { RuntimeError } from './runtime/errors';
 import type { ExtensionRuntimeManager, RuntimeExtension } from './runtime/manager';
@@ -123,6 +125,8 @@ export interface ExtensionHostOptions {
   dataMigrations?: Record<string, (dataDir: string) => Promise<void>>;
   /** Model runtimes (`ctx.runtime`); an extension without one gets `runtime_unavailable`. */
   runtime?: ExtensionRuntimeManager;
+  /** The ComfyUI launcher (`ctx.comfy`, API 1.6.0); without it every call is `launcher_unavailable`. */
+  comfy?: ComfyLauncher;
   /**
    * `ctx.wildcards` and `ctx.helpers` (API 1.5.0). A function, since the indexes read this host's
    * contributions and are built after it; called only after startup.
@@ -243,6 +247,12 @@ export interface ExtensionHost {
    * `extension_disabled`, or `runtime_unavailable` when it declares no runtime or no permission.
    */
   runtimeTarget(id: string): Promise<RuntimeExtension>;
+  /** The enabled extension with `contributes.comfyLauncher` and `comfy.launch`, or null. */
+  comfyLauncher(): Promise<ComfyLauncherSummary | null>;
+  /** Create's Start ComfyUI: runs that extension's `comfyLauncher.start` (API 1.6.0). */
+  startComfyLauncher(input: { installId?: string }): Promise<unknown>;
+  /** Titles of enabled extensions that hold `comfy.launch`, for the grant cards. */
+  comfyLaunchTitles(): Promise<Map<string, string>>;
   processPid(id: string): number | null;
   shutdown(): Promise<void>;
 }
@@ -616,7 +626,47 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
           ...(input.budget !== undefined && { budget: optionalNumber(input.budget, 'budget') }),
         });
       }
+      // The launcher checks every argument itself: ids, the profile allowlist and ownership.
+      case 'comfy.installs':
+        return launcher().installs(launchExtension(evaluated));
+      case 'comfy.start':
+        return launcher().start(launchExtension(evaluated), args[0], args[1]);
+      case 'comfy.openDesktop':
+        return launcher().openDesktop(launchExtension(evaluated), args[0]);
+      case 'comfy.status':
+        return launcher().status(launchExtension(evaluated), args[0]);
+      case 'comfy.stop':
+        await launcher().stop(launchExtension(evaluated), args[0]);
+        return null;
     }
+  }
+
+  function launcher() {
+    if (!options.comfy) throw new ComfyLaunchError('launcher_unavailable');
+    return options.comfy;
+  }
+
+  const launchExtension = (evaluated: Evaluated) => ({
+    id: evaluated.installed.manifest.id,
+    title: evaluated.installed.manifest.title,
+  });
+
+  /** Turned off, removed or failed: Studio stops the ComfyUI servers it started for it. */
+  async function stopComfyFor(id: string, revoke: boolean) {
+    if (revoke) options.trust.revokeComfy(id);
+    await options.comfy?.stopAll(id);
+  }
+
+  async function findComfyLauncher() {
+    const { evaluated } = await listEvaluated();
+    return (
+      evaluated.find(
+        (item) =>
+          item.state === 'enabled' &&
+          item.installed.manifest.code.contributes?.comfyLauncher === true &&
+          item.granted.includes('comfy.launch'),
+      ) ?? null
+    );
   }
 
   function runtimeManager() {
@@ -668,6 +718,10 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       ...(options.runtime && manifest.code.runtime
         ? { afterStop: () => options.runtime!.stop(manifest.id) }
         : {}),
+      // The ComfyUI it started belongs to the host and outlives an idle stop, not a crash loop.
+      ...(evaluated.granted.includes('comfy.launch')
+        ? { onFailed: () => void stopComfyFor(manifest.id, false) }
+        : {}),
       id: manifest.id,
       version: manifest.version,
       root,
@@ -718,6 +772,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       newPermissions: evaluated.newPermissions,
       hasServer: Boolean(manifest.code.server),
       hasRuntime: Boolean(manifest.code.runtime),
+      comfyLauncher: manifest.code.contributes?.comfyLauncher === true,
       ui: manifest.code.ui ? { entry: manifest.code.ui.entry } : null,
       rail: rail ? { icon: rail.icon, labels: rail.labels ?? {} } : null,
       libraryActions: manifest.code.contributes?.libraryActions ?? [],
@@ -1065,6 +1120,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     },
     async disable(id) {
       options.trust.disable(id);
+      await stopComfyFor(id, true);
       await stopSupervisor(id);
       options.log('info', `[${id}] disabled`);
     },
@@ -1086,6 +1142,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
           409,
         );
       options.trust.disable(id);
+      await stopComfyFor(id, true);
       await stopSupervisor(id);
       await rm(installed.root, { recursive: true, force: true });
       await options.store.list({ refresh: true });
@@ -1258,10 +1315,46 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       runtimeManager();
       return runtimeOf(await resolveActive(id));
     },
+    async comfyLauncher() {
+      const found = await findComfyLauncher();
+      if (!found || !options.comfy) return null;
+      const { id, title } = found.installed.manifest;
+      const request = options.comfy.pendingRequest(id);
+      return {
+        extensionId: id,
+        title,
+        servers: options.comfy.servers(id),
+        grantRequest: request
+          ? {
+              id: request.id,
+              extensionId: request.extensionId,
+              extensionTitle: request.extensionTitle,
+              installId: request.installId,
+              label: request.label,
+              flavor: request.flavor,
+              requestedAt: request.requestedAt,
+            }
+          : null,
+      };
+    },
+    async startComfyLauncher(input) {
+      const found = await findComfyLauncher();
+      if (!found || !options.comfy) throw new ComfyLaunchError('launcher_unavailable');
+      return supervisorFor(found).callLauncher(input);
+    },
+    async comfyLaunchTitles() {
+      const { evaluated } = await listEvaluated();
+      return new Map(
+        evaluated
+          .filter((item) => item.state === 'enabled' && item.granted.includes('comfy.launch'))
+          .map((item) => [item.installed.manifest.id, item.installed.manifest.title]),
+      );
+    },
     processPid: (id) => supervisors.get(id)?.supervisor.pid() ?? null,
     async shutdown() {
       await Promise.allSettled([...supervisors.keys()].map((id) => stopSupervisor(id)));
       await options.runtime?.shutdown();
+      await options.comfy?.shutdown();
     },
   };
 }

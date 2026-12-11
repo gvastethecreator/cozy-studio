@@ -11,6 +11,7 @@ import type { RecipeProviderDirectives } from '../recipeProviderDirectives';
 import type { CodeExtensionPermission, CodeExtensionWorkflow } from './manifest';
 import type { ExtensionEventSubscription, StudioEventForExtension } from './protocol';
 import type { ExtensionRuntimeConnection, ExtensionRuntimeSummary } from './runtime';
+import type { ExtensionComfyApi, ExtensionComfyStartResult } from './comfyLauncher';
 
 // Shared contracts load no DOM or Bun lib. Where the runtime declares the Fetch API (the browser,
 // Bun), these resolve to its real Request, Response and RequestInit; elsewhere to a minimal shape.
@@ -223,6 +224,11 @@ export interface ExtensionServerContext {
   };
   /** API 1.5.0. Needs `helpers.read`. */
   readonly helpers: ExtensionHelpersApi;
+  /**
+   * API 1.6.0. Needs `comfy.launch`. Starts and stops ComfyUI installs Studio detected, with a
+   * command line Studio builds, on loopback only. The user allows each install once.
+   */
+  readonly comfy: ExtensionComfyApi;
   readonly log: {
     info(message: string): void;
     warn(message: string): void;
@@ -285,6 +291,13 @@ export interface ExtensionServerParts {
   tools?: Record<string, ExtensionToolHandler>;
   /** API 1.3.0: the definitions of the manifest's `workflows`, by recipe id. */
   workflows?: Record<string, ExtensionWorkflowDefinition>;
+  /**
+   * API 1.6.0, with `contributes.comfyLauncher`: Create's Start ComfyUI calls `start` with no
+   * install; the extension picks one and usually answers what `ctx.comfy.start` answered.
+   */
+  comfyLauncher?: {
+    start(input: { installId?: string }): Promise<ExtensionComfyStartResult>;
+  };
   start?(): void | Promise<void>;
   /** Called before the process exits; stop helper processes here. */
   stop?(): void | Promise<void>;
@@ -478,6 +491,8 @@ export interface CodeExtensionListItem {
   newPermissions: CodeExtensionPermission[];
   hasServer: boolean;
   hasRuntime: boolean;
+  /** API 1.6.0: it answers Create's Start ComfyUI (`contributes.comfyLauncher`). */
+  comfyLauncher: boolean;
   ui: { entry: string } | null;
   rail: { icon: string; labels: Partial<Record<'en' | 'es', string>> } | null;
   /** Action ids that open the view from a Library selection or a workspace menu. */

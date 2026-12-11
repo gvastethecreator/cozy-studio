@@ -1,5 +1,7 @@
 import { Hono, type Context } from 'hono';
 import type { CodeExtensionsResponse } from '../../../../../packages/shared/src/extensionApi/api';
+import { COMFY_INSTALL_ID_PATTERN } from '../../../../../packages/shared/src/extensionApi/comfyLauncher';
+import { ComfyLaunchError, type ComfyLauncher } from './comfyLauncher';
 import type { ExtensionHost } from './extensionHost';
 import { RuntimeError } from './runtime/errors';
 import type { ExtensionRuntimeManager } from './runtime/manager';
@@ -16,9 +18,52 @@ const REQUEST_ID = /^rtq_[a-f0-9-]{1,36}$/;
 export function answerError(c: Context, error: unknown) {
   if (error instanceof ExtensionHostError)
     return c.json({ error: error.message, code: error.code }, error.status);
-  if (error instanceof RuntimeError)
+  if (error instanceof RuntimeError || error instanceof ComfyLaunchError)
     return c.json({ error: error.message, code: error.code }, error.status);
   throw error;
+}
+
+const GRANT_REQUEST_ID = /^cgr_[a-f0-9-]{36}$/;
+
+/**
+ * The per-install grant of `comfy.launch` (API 1.6.0): the card's Allow and Not now, and Revoke.
+ * Each is the user's click; agents only cause a card by asking to start and read it in studio_comfy.
+ */
+function comfyGrantRoutes(app: Hono, host: ExtensionHost, comfy: ComfyLauncher) {
+  const requestId = (c: Context) => {
+    const id = c.req.param('requestId') ?? '';
+    if (!GRANT_REQUEST_ID.test(id)) throw new ComfyLaunchError('request_not_found');
+    return id;
+  };
+  const state = async () => comfy.state(await host.comfyLaunchTitles());
+  app.get('/comfy', async (c) => {
+    c.header('Cache-Control', 'no-store');
+    return c.json(await state());
+  });
+  app.post('/comfy/requests/:requestId/allow', async (c) => {
+    try {
+      await comfy.allow(requestId(c));
+      return c.json(await state());
+    } catch (error) {
+      return answerError(c, error);
+    }
+  });
+  app.delete('/comfy/requests/:requestId', async (c) => {
+    try {
+      comfy.dismiss(requestId(c));
+      return c.json(await state());
+    } catch (error) {
+      return answerError(c, error);
+    }
+  });
+  app.delete('/extensions/:id/comfy/grants/:installId', async (c) => {
+    const id = c.req.param('id');
+    const installId = c.req.param('installId');
+    if (!ID.test(id) || !COMFY_INSTALL_ID_PATTERN.test(installId))
+      return answerError(c, new ComfyLaunchError('unknown_install'));
+    comfy.revoke(id, installId);
+    return c.json(await state());
+  });
 }
 
 /**
@@ -147,9 +192,14 @@ async function shimSource(name: string) {
   return source;
 }
 
-export function createExtensionHostRoutes(host: ExtensionHost, runtime?: ExtensionRuntimeManager) {
+export function createExtensionHostRoutes(
+  host: ExtensionHost,
+  runtime?: ExtensionRuntimeManager,
+  comfy?: ComfyLauncher,
+) {
   const app = new Hono();
   if (runtime) runtimeRoutes(app, host, runtime);
+  if (comfy) comfyGrantRoutes(app, host, comfy);
   app.get('/extensions', async (c) => c.json<CodeExtensionsResponse>(await host.list()));
   app.post('/extensions/:id/enable', async (c) => {
     const id = c.req.param('id');

@@ -131,6 +131,15 @@ const ctx: ExtensionServerContext = {
     get: (helperId, options) => callHost('helpers.get', helperId, options ?? {}) as never,
     context: (request) => callHost('helpers.context', request) as never,
   },
+  comfy: {
+    installs: () => callHost('comfy.installs') as never,
+    start: (installId, options) => callHost('comfy.start', installId, options ?? {}) as never,
+    openDesktop: (installId) => callHost('comfy.openDesktop', installId) as never,
+    status: (handle) => callHost('comfy.status', handle) as never,
+    stop: async (handle) => {
+      await callHost('comfy.stop', handle);
+    },
+  },
   log: { info: log('info'), warn: log('warn'), error: log('error') },
 };
 
@@ -179,12 +188,16 @@ process.on('message', (raw: unknown) => {
       return;
     }
     case 'tool':
-    case 'workflow': {
+    case 'workflow':
+    case 'launcher': {
       const workflow = message.type === 'workflow' ? parts.workflows?.[message.recipeId] : null;
+      const launcher = message.type === 'launcher' ? parts.comfyLauncher : null;
       const handler =
         message.type === 'tool'
           ? parts.tools?.[message.name]
-          : workflow && ((input: unknown) => workflow.buildSpec(input as WorkflowBuildInput));
+          : message.type === 'launcher'
+            ? launcher && ((input: unknown) => launcher.start(input as { installId?: string }))
+            : workflow && ((input: unknown) => workflow.buildSpec(input as WorkflowBuildInput));
       if (!handler) {
         send({
           type: 'tool-result',
@@ -192,7 +205,7 @@ process.on('message', (raw: unknown) => {
           ok: false,
           error: {
             code: 'tool_failed',
-            message: `${message.type === 'tool' ? message.name : message.recipeId} has no handler.`,
+            message: `${message.type === 'tool' ? message.name : message.type === 'launcher' ? 'comfyLauncher.start' : message.recipeId} has no handler.`,
           },
         });
         return;

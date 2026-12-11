@@ -32,7 +32,7 @@ export function WelcomeStep({ controller }: { controller: StudioOnboardingContro
         }}
       >
         <div className="ob-welcome-art">
-          <CozyMascot size={150} state="waiting" />
+          <CozyMascot size={150} state="offline" />
         </div>
         <Disclosure label={t('onboarding.details')}>
           <p className="ob-path">{t('onboarding.offline.detail', { url: controller.apiBase })}</p>
@@ -61,7 +61,7 @@ export function WelcomeStep({ controller }: { controller: StudioOnboardingContro
       }}
     >
       <div className="ob-welcome-art">
-        <CozyMascot size={150} state="welcome" />
+        <CozyMascot size={150} state="hello" />
       </div>
       <section className="ob-card" aria-labelledby="ob-yours">
         <h3 id="ob-yours" className="ob-title">

@@ -9,7 +9,7 @@ import { openStudioSettings } from '../lib/studioSettingsDomains';
 import { EmptyState, openStudioView, type EmptyStateAction } from './EmptyState';
 import type { MessageKey } from '../lib/i18n/en';
 import type { LibraryFilters, LibraryOriginFilter } from '../hooks/useLibraryUrlState';
-import { CozyLoader as Loader2 } from './CozyMascot';
+import { CozyLoader as Loader2, CozyMascot } from './CozyMascot';
 import { WorkspaceMark } from './workspaces/WorkspaceMark';
 import React, {
   useCallback,
@@ -3211,7 +3211,7 @@ function ImageGridEmptyState({ model }: { model: ImageGridModel }) {
       <EmptyState
         className="min-h-0 flex-1"
         tone="error"
-        icon={<EmptyAlertIcon />}
+        icon={offline ? <CozyMascot compact size={30} state="offline" /> : <EmptyAlertIcon />}
         title={offline ? t('library.offlineTitle') : t('library.catalogError')}
         detail={offline ? t('library.offlineHint') : catalogError}
         actions={
@@ -3501,7 +3501,7 @@ function ImageGridNoMatches({ model }: { model: ImageGridModel }) {
     return (
       <EmptyState
         className={pageClass}
-        icon={<Photo />}
+        icon={<CozyMascot compact size={30} state="waiting" />}
         title={t('library.startHere')}
         actions={[
           ...create('default'),

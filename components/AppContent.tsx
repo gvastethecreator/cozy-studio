@@ -460,6 +460,8 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
               ) : null}
             </div>
           </div>
+          {shell.headerToolbar.isVisible ? (
+          ) : null}
           <AnimatePresence>
             {hasActiveOverlay ? <AppOverlayBoundary key="studio-overlays" model={model} /> : null}
           </AnimatePresence>

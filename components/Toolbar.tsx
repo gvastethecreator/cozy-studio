@@ -175,6 +175,7 @@ const BATCH_COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 import { useToastUi, useWorkspaceState } from '../contexts/GlobalContext';
 import { useComfyModelBlock } from '../hooks/useComfyModelBlock';
 import { ComfySetUpButton, ComfySetupDialogSlot } from './ComfySetUpButton';
+import { ComfyStartButton } from './ComfyStartButton';
 
 export const Toolbar: React.FC<ToolbarProps> = React.memo((props) => {
   const model = useToolbarController(props);
@@ -963,6 +964,7 @@ function ToolbarLayout({ model }: { model: ToolbarModel }) {
                 onOpen={model.setComfySetupFor}
               />
             ) : null}
+            {generateBlock.code === 'comfy_not_running' ? <ComfyStartButton /> : null}
           </p>
         ) : null}
       </div>
@@ -1270,6 +1272,7 @@ function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
       {generateBlock?.code === 'comfy_models_missing' ? (
         <ComfySetUpButton providerId={model.activeProviderId} onOpen={model.setComfySetupFor} />
       ) : null}
+      {generateBlock?.code === 'comfy_not_running' ? <ComfyStartButton /> : null}
       {isGenerating ? null : <kbd className="create-shortcut-hint">{shortcutHint}</kbd>}
     </div>
   );

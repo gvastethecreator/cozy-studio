@@ -3,9 +3,21 @@
 // installed files, the restart budget, and process cleanup when the parent Studio dies. Workflow
 // extensions (ADR 0019) against the synthetic fixture workflow: listing, buildSpec over IPC, the
 // spec checks, reserved ids and one owner per recipe id. API 1.5.0 against the synthetic fixture
-// prompts extension: its wildcard lists and helpers in the indexes, read back through ctx.
+// prompts extension: its wildcard lists and helpers in the indexes, read back through ctx. API 1.6.0
+// against the synthetic fixture launcher and a fake install folder: what `ctx.comfy` refuses (a path
+// outside the install, an argument outside the allowlist, a server it did not start) and the stop
+// when the extension is turned off.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { appendFileSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
@@ -18,7 +30,9 @@ import { createHelperIndex } from '../../helpers/index';
 import { createExtensionHelperReader } from '../../helpers/sources';
 import { createExtensionWildcardReader } from '../../wildcards/extensionLists';
 import { createWildcardIndex } from '../../wildcards/index';
+import type { ComfyInstallCandidate } from '../../../../../packages/shared/src/outputSources';
 import type { ExtensionCatalogBackend } from './catalogBackend';
+import { createComfyLauncher, type ComfyLauncher } from './comfyLauncher';
 import {
   createExtensionHost,
   type ExtensionHost,
@@ -40,6 +54,10 @@ const WORKFLOW_FIXTURE = path.resolve(
 const PROMPTS_FIXTURE = path.resolve(
   import.meta.dir,
   '../../../test-fixtures/extensions/example.fixture-prompts',
+);
+const LAUNCHER_FIXTURE = path.resolve(
+  import.meta.dir,
+  '../../../test-fixtures/extensions/example.fixture-launcher',
 );
 const ID = 'example.fixture-ext';
 const APPROVAL = { version: '1.0.0', permissions: ['storage', 'catalog.read'] };
@@ -408,5 +426,175 @@ describe('prompt extensions', () => {
     expect(lists.roll.issues).toEqual([]);
     expect(lists.roll.results).toHaveLength(2);
     expect(lists.roll.results[0].text).toContain(' under ');
+  }, 30_000);
+});
+
+describe('comfy launcher (API 1.6.0)', () => {
+  const LAUNCHER_ID = 'example.fixture-launcher';
+  const windows = process.platform === 'win32';
+  const python = windows ? ['Scripts', 'python.exe'] : ['bin', 'python'];
+  let launcher: ComfyLauncher;
+  let trust: ReturnType<typeof createExtensionTrustStore>;
+  const spawned: { argv: string[]; pid: number }[] = [];
+  const killed: number[] = [];
+  const exits = new Map<number, () => void>();
+
+  /** A git checkout with `main.py`; its venv is a folder, or a junction to `venvTarget`. */
+  function fakeInstall(name: string, venvTarget?: string): ComfyInstallCandidate {
+    const installRoot = path.join(root, 'comfy', name);
+    mkdirSync(path.join(installRoot, 'comfy'), { recursive: true });
+    writeFileSync(path.join(installRoot, 'main.py'), '# fake ComfyUI\n');
+    const venv = path.join(installRoot, 'venv');
+    if (venvTarget) symlinkSync(venvTarget, venv, 'junction');
+    const executable = path.join(venvTarget ?? venv, ...python);
+    mkdirSync(path.dirname(executable), { recursive: true });
+    writeFileSync(executable, '');
+    return {
+      id: `git:${installRoot}`,
+      flavor: 'git',
+      label: `ComfyUI (${name})`,
+      root: installRoot,
+      outputDir: null,
+      inputDir: null,
+      portHints: [8188],
+      outputSourceId: name,
+      status: 'available',
+    } as unknown as ComfyInstallCandidate;
+  }
+
+  beforeAll(() => {
+    const installs = [
+      fakeInstall('inside'),
+      fakeInstall('escape', path.join(root, 'comfy', 'outside-venv')),
+    ];
+    trust = createExtensionTrustStore(path.join(root, 'launcher', 'trust.json'));
+    const live = new Set<number>();
+    launcher = createComfyLauncher({
+      readInstalls: async () => installs,
+      trust,
+      logsDir: (id) => path.join(root, 'launcher', 'logs', id),
+      activeJobs: () => 0,
+      publishEvent: () => undefined,
+      log: () => undefined,
+      isPortFree: async () => true,
+      spawn(argv) {
+        const pid = 40_000 + spawned.length;
+        spawned.push({ argv, pid });
+        live.add(pid);
+        return { pid, exited: new Promise<void>((resolve) => exits.set(pid, resolve)) };
+      },
+      killTree(pid) {
+        killed.push(pid);
+        live.delete(pid);
+        exits.get(pid)?.();
+      },
+      // Only a process this test "started" answers, on the port the host gave it.
+      // The launcher fetches plain URL strings.
+      fetch: (async (url: string) => {
+        const started = spawned.find(
+          ({ argv, pid }) => live.has(pid) && url.includes(`:${argv[argv.indexOf('--port') + 1]}/`),
+        );
+        if (!started) throw new Error('connection refused');
+        return Response.json({ system: { argv: [started.argv[2]] } });
+      }) as unknown as typeof fetch,
+    });
+  });
+
+  const installId = async (label: string) =>
+    (await launcher.installs({ id: LAUNCHER_ID, title: 'Fixture Launcher' })).find(
+      (install) => install.label === label,
+    )!.installId;
+  const launchCode = (promise: Promise<unknown>) =>
+    promise.then(
+      () => null,
+      (error: { code?: string }) => error.code ?? 'no code',
+    );
+
+  test('a venv outside the install folder is refused before anything starts', async () => {
+    const ext = { id: LAUNCHER_ID, title: 'Fixture Launcher' };
+    const id = await installId('ComfyUI (escape)');
+    trust.grantComfy(ext.id, id, { label: 'escape', grantedAt: new Date().toISOString() });
+    expect(await launchCode(launcher.start(ext, id, {}))).toBe('path_refused');
+    expect(await launchCode(launcher.start(ext, 'C:/ComfyUI', {}))).toBe('unknown_install');
+    expect(spawned).toHaveLength(0);
+  });
+
+  test('only the allowlisted profile reaches the command line', async () => {
+    const ext = { id: LAUNCHER_ID, title: 'Fixture Launcher' };
+    const id = await installId('ComfyUI (inside)');
+    trust.grantComfy(ext.id, id, { label: 'inside', grantedAt: new Date().toISOString() });
+    expect(await launchCode(launcher.start(ext, id, { profile: '--listen 0.0.0.0' }))).toBe(
+      'argument_refused',
+    );
+    expect(await launchCode(launcher.start(ext, id, { args: ['--listen', '0.0.0.0'] }))).toBe(
+      'argument_refused',
+    );
+    expect(spawned).toHaveLength(0);
+    const started = await launcher.start(ext, id, { profile: 'lowvram' });
+    expect(started).toMatchObject({ state: 'running', attached: false });
+    expect(spawned[0]!.argv.slice(1)).toEqual([
+      '-s',
+      path.join(root, 'comfy', 'inside', 'main.py'),
+      '--listen',
+      '127.0.0.1',
+      '--port',
+      '8188',
+      '--disable-auto-launch',
+      '--lowvram',
+    ]);
+    await launcher.stopAll(ext.id);
+  });
+
+  test('an extension cannot stop a server it did not start', async () => {
+    const owner = { id: LAUNCHER_ID, title: 'Fixture Launcher' };
+    const other = { id: 'example.other-launcher', title: 'Other' };
+    const id = await installId('ComfyUI (inside)');
+    const started = await launcher.start(owner, id, {});
+    if (started.state !== 'running' || !started.handle) throw new Error('did not start');
+    const pid = spawned.at(-1)!.pid;
+    expect(await launchCode(launcher.stop(other, started.handle))).toBe('not_owned');
+    expect(await launchCode(launcher.stop(owner, pid))).toBe('not_owned');
+    expect(await launchCode(launcher.stop(owner, String(pid)))).toBe('not_owned');
+    expect(killed).not.toContain(pid);
+    expect(launcher.servers(owner.id)).toHaveLength(1);
+    await launcher.stop(owner, started.handle);
+    expect(killed).toContain(pid);
+  });
+
+  test('turning the extension off stops the ComfyUI it started and revokes its grants', async () => {
+    cpSync(LAUNCHER_FIXTURE, path.join(root, 'launcher', 'dev', LAUNCHER_ID), { recursive: true });
+    const host = createExtensionHost({
+      store: createExtensionStore([
+        path.join(root, 'launcher', 'installed'),
+        path.join(root, 'launcher', 'dev'),
+      ]),
+      installDir: path.join(root, 'launcher', 'installed'),
+      dataDir: path.join(root, 'launcher', 'data'),
+      settingsDir: path.join(root, 'launcher', 'settings'),
+      trust,
+      comfy: launcher,
+      official: { sources: [], publisher: 'example' },
+      catalog,
+      studioVersion: '0.3.0',
+      publishEvent: () => undefined,
+      subscribeEvents: () => () => undefined,
+      log: () => undefined,
+    });
+    hosts.push(host);
+    await host.enable(LAUNCHER_ID, { version: '1.0.0', permissions: ['comfy.launch'] });
+    trust.revokeComfy(LAUNCHER_ID);
+    // First start: no grant yet, so the host asks the user and starts nothing.
+    const asked = (await host.startComfyLauncher({})) as { state: string; requestId: string };
+    expect(asked).toMatchObject({ state: 'user_action_required', reason: 'grant' });
+    expect((await host.comfyLauncher())?.grantRequest?.id).toBe(asked.requestId);
+    await launcher.allow(asked.requestId);
+    expect(await host.startComfyLauncher({})).toMatchObject({ state: 'running', attached: false });
+    const pid = spawned.at(-1)!.pid;
+    expect(launcher.servers(LAUNCHER_ID)).toHaveLength(1);
+
+    await host.disable(LAUNCHER_ID);
+    expect(killed).toContain(pid);
+    expect(launcher.servers(LAUNCHER_ID)).toEqual([]);
+    expect(trust.comfyGrants(LAUNCHER_ID)).toEqual({});
   }, 30_000);
 });

@@ -30,6 +30,7 @@ import {
   removeCodeExtension,
 } from '../../services/studio-api/codeExtensions';
 import { ExtensionRuntimeSection } from './ExtensionRuntimeSection';
+import { ExtensionComfySection } from './ExtensionComfySection';
 import Tooltip from '../StudioTooltip';
 import { forgetExtensionUi } from './hostRuntime';
 
@@ -47,6 +48,7 @@ const PERMISSION_KEYS: Record<CodeExtensionPermission, TranslationKey> = {
   'providers.presets': 'extensions.permission.providersPresets',
   'wildcards.read': 'extensions.permission.wildcardsRead',
   'helpers.read': 'extensions.permission.helpersRead',
+  'comfy.launch': 'extensions.permission.comfyLaunch',
 };
 
 const STATE_KEYS: Record<CodeExtensionListItem['state'], TranslationKey> = {
@@ -347,6 +349,9 @@ function ExtensionRow({
       </dl>
       {enabled && extension.hasRuntime ? (
         <ExtensionRuntimeSection extensionId={extension.id} extensionTitle={extension.title} />
+      ) : null}
+      {enabled && extension.permissions.includes('comfy.launch') ? (
+        <ExtensionComfySection extensionId={extension.id} />
       ) : null}
       <div className="flex flex-wrap gap-(--space-2)">
         {inlineSwitch ? null : enabled ? (

@@ -5,3 +5,4 @@ export * from './manifest';
 export * from './protocol';
 export * from './runtime';
 export * from './providerPresets';
+export * from './comfyLauncher';

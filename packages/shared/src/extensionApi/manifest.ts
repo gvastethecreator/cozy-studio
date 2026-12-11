@@ -13,7 +13,7 @@ import { isRecord } from '../types';
 // item are all declared here.
 
 /** Studio's Extension API version. A minor version only adds; a major version may remove. */
-export const STUDIO_EXTENSION_API_VERSION = '1.5.0' as const;
+export const STUDIO_EXTENSION_API_VERSION = '1.6.0' as const;
 
 /** The closed permission list of Extension API v1. The host refuses every call it does not grant. */
 export const CODE_EXTENSION_PERMISSIONS = [
@@ -27,6 +27,7 @@ export const CODE_EXTENSION_PERMISSIONS = [
   'providers.presets',
   'wildcards.read',
   'helpers.read',
+  'comfy.launch',
 ] as const;
 export type CodeExtensionPermission = (typeof CODE_EXTENSION_PERMISSIONS)[number];
 
@@ -115,6 +116,11 @@ export interface CodeExtensionContributions {
    * folder. Read without a process; `scripts/` and `allowed-tools` are ignored.
    */
   helpers?: string[];
+  /**
+   * API 1.6.0: Create's "ComfyUI is not running" notice offers Start ComfyUI and calls the
+   * server's `comfyLauncher.start`. Needs a `server` and `comfy.launch`.
+   */
+  comfyLauncher?: boolean;
 }
 
 /** One provider preset of a code extension; Studio reads the file without starting a process. */
@@ -486,7 +492,9 @@ function parseContributes(value: unknown, issues: string[]) {
     return;
   }
   // Unknown contribution keys belong to a newer API; the studioApi range blocks such extensions.
-  const { rail, settingsPanel, libraryActions, wildcards, helpers } = value;
+  const { rail, settingsPanel, libraryActions, wildcards, helpers, comfyLauncher } = value;
+  if (comfyLauncher !== undefined && typeof comfyLauncher !== 'boolean')
+    issues.push('code.contributes.comfyLauncher must be a boolean');
   if (wildcards !== undefined && !(isSafeExtensionPath(wildcards) && wildcards.endsWith('.json')))
     issues.push('code.contributes.wildcards must be a relative .json path');
   if (
@@ -587,6 +595,11 @@ function parseCodeBlock(extensionId: string, code: unknown, issues: string[]) {
   }
   parseWorkflows(extensionId, code, issues);
   parseProviderPresets(code, issues);
+  if (isRecord(code.contributes) && code.contributes.comfyLauncher === true) {
+    if (server === undefined) issues.push('code.contributes.comfyLauncher needs a server');
+    if (!Array.isArray(permissions) || !permissions.includes('comfy.launch'))
+      issues.push('code.contributes.comfyLauncher needs the comfy.launch permission');
+  }
 }
 
 /** Validates an `extension.json` of kind `code` (ADR 0016 → Manifest). */

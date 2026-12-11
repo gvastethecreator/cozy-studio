@@ -192,6 +192,7 @@ import { createExtensionPromptBackends } from './extensions/host/promptBackends'
 import { migrateWizardOrganizerPlans } from './extensions/host/organizerPlanMigration';
 import { createExtensionProxyRoutes } from './extensions/host/proxyRoutes';
 import { createExtensionHostRoutes } from './extensions/host/routes';
+import { createComfyLauncher } from './extensions/host/comfyLauncher';
 import { checkExtensionWorkflowIntake } from './extensions/host/workflowIntake';
 import { createExtensionRuntimeManager } from './extensions/host/runtime/manager';
 import { createExtensionTrustStore, type ExtensionTrustStore } from './extensions/host/trustStore';
@@ -391,13 +392,33 @@ export async function createStudioApp(
     publishEvent,
     log: (level, message) => appLogger(level, 'extensions', message),
   });
+  const extensionTrust = options.dependencies?.extensionTrustStore ?? createExtensionTrustStore();
+  // ComfyUI installs that core detection found, started for a `comfy.launch` extension (API 1.6.0).
+  const comfyLauncher = createComfyLauncher({
+    readInstalls: async () =>
+      (await readComfyConnectionFor(settingsStorage, ensureDefaultLibrary().path, false))
+        .comfyInstalls,
+    trust: extensionTrust,
+    logsDir: (id) => resolve(extensionDataRoot, 'ExtensionData', id, 'logs'),
+    activeJobs: () =>
+      Number(
+        (
+          getDb()
+            .query("SELECT COUNT(*) AS n FROM jobs WHERE status IN ('queued', 'running')")
+            .get() as { n: number } | null
+        )?.n ?? 0,
+      ),
+    publishEvent,
+    log: (level, message) => appLogger(level, 'extensions', message),
+  });
   const extensionHost = createExtensionHost({
     store: extensionStore,
     installDir: resolveExtensionInstallDir(),
     dataDir: resolve(extensionDataRoot, 'ExtensionData'),
     settingsDir: resolve(extensionDataRoot, 'ExtensionSettings'),
     runtime: extensionRuntime,
-    trust: options.dependencies?.extensionTrustStore ?? createExtensionTrustStore(),
+    comfy: comfyLauncher,
+    trust: extensionTrust,
     official: OFFICIAL_CODE_EXTENSIONS,
     catalog: createExtensionCatalogBackend({
       getCatalogImage: (id) => catalogStore.getCatalogImage(id),
@@ -803,6 +824,7 @@ export async function createStudioApp(
       presets: extensionHost,
       downloads: comfyModelDownloads,
       openFolder,
+      launcher: extensionHost,
     }),
   );
 
@@ -863,7 +885,10 @@ export async function createStudioApp(
       },
     }),
   );
-  app.route('/api/ext-host', createExtensionHostRoutes(extensionHost, extensionRuntime));
+  app.route(
+    '/api/ext-host',
+    createExtensionHostRoutes(extensionHost, extensionRuntime, comfyLauncher),
+  );
   app.route('/api/ext', createExtensionProxyRoutes(extensionHost));
   app.route(
     '/api/styles',

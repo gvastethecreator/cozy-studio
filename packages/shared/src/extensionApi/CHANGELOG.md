@@ -2,6 +2,17 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.6.0
+
+ComfyUI launcher ([ADR 0016](../../../../docs/adr/0016-code-extensions.md) → Amendment: ComfyUI launcher).
+
+- Permission `comfy.launch` and `ctx.comfy`: `installs()` answers each detected install with an opaque `installId`, `label`, `flavor` (`portable`, `git` or `desktop`), `version`, `granted`, `startable` and `running` (`{url, owner}` or null). `start(installId, {profile?, idleMinutes?})` answers `{state: 'running', handle, url, attached}` after `/system_stats` answers, or `{state: 'user_action_required', reason: 'grant' | 'desktop', requestId, message}`. `openDesktop(installId)` answers `{state: 'opened'}` or the same grant answer. `status(handle)` answers the server or null; `stop(handle)` stops it with its process tree.
+- `profile` is `default`, `lowvram` or `cpu`; `idleMinutes` is 1 to 240 (default 15). Studio builds the rest of the command line; any other option is refused.
+- Error codes, as the `code` of a failed call: `unknown_install`, `argument_refused`, `path_refused`, `python_not_found`, `not_owned`, `busy`, `start_failed`, `desktop_not_found`.
+- `code.contributes.comfyLauncher: true` (needs a `server` and `comfy.launch`) and the server part `comfyLauncher.start(input)`: Create's Start ComfyUI calls it with `{}` over IPC.
+- The extension list carries `comfyLauncher`.
+- An extension that uses any of these declares `"studioApi": "^1.6.0"`.
+
 ## 1.5.0
 
 Wildcards and helpers ([ADR 0021](../../../../docs/adr/0021-wildcards-and-helpers.md)).

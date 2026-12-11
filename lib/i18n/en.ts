@@ -772,6 +772,27 @@ export const en = {
     'Add ComfyUI provider presets. Studio reads them as files and starts nothing',
   'extensions.permission.wildcardsRead': 'Read your wildcard lists and preview their picks',
   'extensions.permission.helpersRead': 'Read the helpers (prompt-writing guides) that apply',
+  'extensions.permission.comfyLaunch':
+    'Start and stop ComfyUI installs that Studio found on this computer, only on this computer',
+  'comfyLaunch.grant.ask': 'Let {extension} start ComfyUI at {label}?',
+  'comfyLaunch.grant.infoLabel': 'About starting ComfyUI',
+  'comfyLaunch.grant.info':
+    'Studio starts this install itself, with a fixed command line, reachable only from this computer (127.0.0.1). It stops it when it sits idle, when you turn the extension off and when Studio closes.',
+  'comfyLaunch.grant.allow': 'Allow',
+  'comfyLaunch.grant.allowNote':
+    'Remembered for this install. Revoke it any time in Settings → Extensions.',
+  'comfyLaunch.grant.notNow': 'Not now',
+  'comfyLaunch.section.title': 'ComfyUI launcher',
+  'comfyLaunch.section.info':
+    'This extension can ask Studio to start the ComfyUI installs you allow. Studio runs them on this computer only and stops only what it started.',
+  'comfyLaunch.section.running': { one: '1 running', other: '{count} running' },
+  'comfyLaunch.section.stopped': 'Not running',
+  'comfyLaunch.section.runningAt': 'Running · {url}',
+  'comfyLaunch.section.allowed': 'Allowed installs',
+  'comfyLaunch.section.revoke': 'Revoke {label}',
+  'comfyLaunch.section.revokeNote': 'Revoke: the extension asks again before its next start',
+  'comfyLaunch.section.none':
+    'No install allowed yet. Studio asks you the first time this extension starts one.',
   'extensions.state.disabled': 'Off',
   'extensions.state.needsApproval': 'Needs approval',
   'extensions.state.blocked': 'Not compatible',
@@ -3810,6 +3831,13 @@ export const en = {
   'create.comfySetUp': 'Set up',
   'create.comfySetUpNote':
     'Shows the missing files, their size and licenses, and downloads them when you confirm.',
+  'create.comfyNotRunning': '{label}: ComfyUI is not running. Open it, then come back.',
+  'create.comfyStart': 'Start ComfyUI',
+  'create.comfyStarting': 'Starting…',
+  'create.comfyStartNote':
+    '{extension} starts ComfyUI on this computer. The first start can take a minute.',
+  'create.comfyStartDesktop': 'Comfy Desktop starts its own server: open it and click Launch.',
+  'create.comfyStartFailed': 'ComfyUI did not start: {reason}',
   'settings.comfyModels.setUp': 'Set up',
   'settings.comfyModels.setUpNote':
     'Shows the ComfyUI models folder, each file with its size and license, and the free space. Nothing downloads until you confirm.',

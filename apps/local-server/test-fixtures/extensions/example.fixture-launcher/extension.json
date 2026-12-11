@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "example.fixture-launcher",
+  "kind": "code",
+  "version": "1.0.0",
+  "studio": ">=0.3.0",
+  "title": "Fixture Launcher",
+  "description": "A synthetic extension that starts and stops a detected ComfyUI install through ctx.comfy, for tests and demos.",
+  "code": {
+    "studioApi": "^1.6.0",
+    "server": "server/index.js",
+    "permissions": ["comfy.launch"],
+    "contributes": {
+      "comfyLauncher": true
+    }
+  }
+}

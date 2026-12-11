@@ -8,6 +8,13 @@ import { readCustomWorkflow } from './providers/custom/customComfyWorkflow';
 import { listCustomProviderRecords } from './providers/custom/customProviderStore';
 import type { ProviderPresetSource } from './customProviderRoutes';
 import type { StudioSettingsStorage } from './studioSettingsStore';
+import type { ComfyLauncherSummary } from '../../../packages/shared/src/extensionApi/comfyLauncher';
+
+/** The enabled launcher extension (API 1.6.0), through the extension host. */
+export interface ComfyLauncherSource {
+  comfyLauncher(): Promise<ComfyLauncherSummary | null>;
+  startComfyLauncher(input: { installId?: string }): Promise<unknown>;
+}
 
 /** Detection and, with `probe`, the running server: the same read as the ComfyUI card. */
 export function readComfyConnectionFor(
@@ -41,16 +48,29 @@ const text = (value: unknown) => (typeof value === 'string' && value.trim() ? va
 function answer(c: Context, error: unknown) {
   if (error instanceof ComfyModelDownloadError)
     return c.json({ error: error.message, code: error.code }, error.status);
-  const coded = error as { status?: number; code?: string; message?: string } | null;
+  const coded = error as {
+    status?: number;
+    code?: string;
+    reason?: string | null;
+    message?: string;
+  } | null;
+  // A launcher's own refusal (`start_failed`) travels as the reason of a host error.
   if (coded?.status && coded.code)
-    return c.json({ error: coded.message, code: coded.code }, coded.status as 400 | 404);
+    return c.json(
+      { error: coded.message, code: coded.reason || coded.code },
+      coded.status as 400 | 404,
+    );
   throw error;
 }
 
 /**
  * `GET /api/comfy/status` (`studio_comfy`): detected installs, the running server, presets from
  * enabled extensions and, for each ComfyUI provider, its missing model files and nodes. It reads
- * only and spends nothing. API 1.4.0 has no launcher extension, so `launcher` is null.
+ * only and spends nothing. `launcher` names the enabled extension that starts ComfyUI (API 1.6.0),
+ * its started servers and a pending grant card, or is null.
+ *
+ * `POST /launcher/start` is Create's Start ComfyUI: the launcher extension picks the install and
+ * the host starts it. Agents start ComfyUI with that extension's own tools.
  *
  * The model setup routes serve the setup dialog: the plan, the download the user confirms there,
  * cancel and Open folder. Agents only ask with `POST /setup-requests` (`studio_request_comfy_setup`).
@@ -60,10 +80,12 @@ export function createComfyStatusRoutes({
   presets,
   downloads,
   openFolder,
+  launcher,
   fetch: fetchFn = fetch as ComfyServerFetch,
 }: {
   readConnection: () => ReturnType<typeof readComfyConnectionFor>;
   presets?: ProviderPresetSource;
+  launcher?: ComfyLauncherSource;
   downloads?: ComfyModelDownloads;
   openFolder?: (folder: string) => Promise<void>;
   fetch?: ComfyServerFetch;
@@ -71,11 +93,13 @@ export function createComfyStatusRoutes({
   const routes = new Hono();
   routes.get('/status', async (c) => {
     c.header('Cache-Control', 'no-store');
-    const [{ comfyInstalls, comfy }, presetListings, setupRequest] = await Promise.all([
-      readConnection(),
-      presets ? presets.listProviderPresets() : Promise.resolve([]),
-      downloads ? downloads.readRequest() : Promise.resolve(null),
-    ]);
+    const [{ comfyInstalls, comfy }, presetListings, setupRequest, launcherSummary] =
+      await Promise.all([
+        readConnection(),
+        presets ? presets.listProviderPresets() : Promise.resolve([]),
+        downloads ? downloads.readRequest() : Promise.resolve(null),
+        launcher ? launcher.comfyLauncher() : Promise.resolve(null),
+      ]);
     const download = downloads?.status() ?? null;
     const providers = await Promise.all(
       listCustomProviderRecords()
@@ -123,7 +147,7 @@ export function createComfyStatusRoutes({
         status,
         runningUrl: runningUrl ?? null,
       })),
-      launcher: null,
+      launcher: launcherSummary,
       presets: presetListings.map((listing) => ({
         extensionId: listing.extensionId,
         presetId: listing.presetId,
@@ -155,6 +179,20 @@ export function createComfyStatusRoutes({
         : null,
       setupRequest,
     });
+  });
+
+  routes.get('/launcher', async (c) => {
+    c.header('Cache-Control', 'no-store');
+    return c.json({ launcher: launcher ? await launcher.comfyLauncher() : null });
+  });
+  routes.post('/launcher/start', async (c) => {
+    if (!launcher)
+      return c.json({ error: 'No extension starts ComfyUI.', code: 'launcher_unavailable' }, 404);
+    try {
+      return c.json({ result: await launcher.startComfyLauncher({}) });
+    } catch (error) {
+      return answer(c, error);
+    }
   });
 
   if (!downloads) return routes;

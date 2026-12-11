@@ -793,6 +793,27 @@ export const es: Dictionary = {
   'extensions.permission.wildcardsRead':
     'Leer tus listas de comodines y previsualizar sus elecciones',
   'extensions.permission.helpersRead': 'Leer las guías (helpers) para escribir prompts que aplican',
+  'extensions.permission.comfyLaunch':
+    'Iniciar y detener las instalaciones de ComfyUI que Studio encontró en este equipo, solo en este equipo',
+  'comfyLaunch.grant.ask': '¿Dejar que {extension} inicie ComfyUI en {label}?',
+  'comfyLaunch.grant.infoLabel': 'Sobre iniciar ComfyUI',
+  'comfyLaunch.grant.info':
+    'Studio inicia esta instalación por sí mismo, con una línea de comando fija, accesible solo desde este equipo (127.0.0.1). La detiene cuando queda inactiva, cuando apagas la extensión y cuando Studio se cierra.',
+  'comfyLaunch.grant.allow': 'Permitir',
+  'comfyLaunch.grant.allowNote':
+    'Se recuerda para esta instalación. Puedes revocarlo cuando quieras en Ajustes → Extensiones.',
+  'comfyLaunch.grant.notNow': 'Ahora no',
+  'comfyLaunch.section.title': 'Iniciador de ComfyUI',
+  'comfyLaunch.section.info':
+    'Esta extensión puede pedirle a Studio que inicie las instalaciones de ComfyUI que permitas. Studio las ejecuta solo en este equipo y detiene solo lo que inició.',
+  'comfyLaunch.section.running': { one: '1 en marcha', other: '{count} en marcha' },
+  'comfyLaunch.section.stopped': 'Detenido',
+  'comfyLaunch.section.runningAt': 'En marcha · {url}',
+  'comfyLaunch.section.allowed': 'Instalaciones permitidas',
+  'comfyLaunch.section.revoke': 'Revocar {label}',
+  'comfyLaunch.section.revokeNote': 'Revocar: la extensión vuelve a preguntar antes de iniciarla',
+  'comfyLaunch.section.none':
+    'Aún no hay instalaciones permitidas. Studio te pregunta la primera vez que esta extensión inicie una.',
   'extensions.state.disabled': 'Apagada',
   'extensions.state.needsApproval': 'Requiere aprobación',
   'extensions.state.blocked': 'No compatible',
@@ -3890,6 +3911,13 @@ export const es: Dictionary = {
   'create.comfySetUp': 'Preparar',
   'create.comfySetUpNote':
     'Muestra los archivos que faltan, su tamaño y licencias, y los descarga cuando confirmas.',
+  'create.comfyNotRunning': '{label}: ComfyUI no está en marcha. Ábrelo y vuelve.',
+  'create.comfyStart': 'Iniciar ComfyUI',
+  'create.comfyStarting': 'Iniciando…',
+  'create.comfyStartNote':
+    '{extension} inicia ComfyUI en este equipo. El primer inicio puede tardar un minuto.',
+  'create.comfyStartDesktop': 'Comfy Desktop inicia su propio servidor: ábrelo y pulsa Launch.',
+  'create.comfyStartFailed': 'ComfyUI no se inició: {reason}',
   'settings.comfyModels.setUp': 'Preparar',
   'settings.comfyModels.setUpNote':
     'Muestra la carpeta de modelos de ComfyUI, cada archivo con su tamaño y licencia, y el espacio libre. No se descarga nada hasta que confirmas.',

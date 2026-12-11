@@ -190,6 +190,10 @@ _Avoid_: user plugin, provider script
 Ready `comfy-workflow` setup that an enabled code extension contributes as a file: the graph, its node map and controls, its Model Files and a `preset` block (task, profile, memory, license). Add from preset copies it into an ordinary Custom Provider with an `origin`, so the provider keeps working without the extension (ADR 0016, ADR 0017 amendments). Studio core names no preset.
 _Avoid_: starter provider, bundled workflow
 
+**Launch Grant**:
+The user's Allow for one code extension with `comfy.launch` to have Studio start one detected ComfyUI install. Asked once per install by a card in Settings or Create, kept in the private trust file, revoked in Settings → Extensions or by turning the extension off (ADR 0016 amendment).
+_Avoid_: auto-start, spawn permission
+
 **Model Set**:
 An extension's catalog of pinned model files (`modelSets`): name, ComfyUI models folder, Hugging Face URL, size, sha256, license and a commercial flag, each file once. Provider Presets name its files; Add from preset copies the pins into the provider's Model Files.
 _Avoid_: model registry, model pack

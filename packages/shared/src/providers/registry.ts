@@ -71,3 +71,16 @@ export function getBuiltInProviderManifest(
 export const PRESENTED_PROVIDER_COUNT = BUILT_IN_PROVIDER_MANIFESTS.filter(
   (manifest) => manifest.order !== null,
 ).length;
+
+/** Adapters not verified against the live service carry the Untested label (manifest `tested`). */
+export function isUntestedGenerationProvider(providerId: string) {
+  const manifest = getProviderManifest(providerId);
+  return manifest ? !manifest.tested : false;
+}
+
+/** Visible order from the manifests. It does not reorder `BUILT_IN_GENERATION_PROVIDERS`. */
+export function compareGenerationProviderPresentation(left: string, right: string) {
+  const rank = (providerId: string) =>
+    getProviderManifest(providerId)?.order ?? PRESENTED_PROVIDER_COUNT;
+  return rank(left) - rank(right);
+}

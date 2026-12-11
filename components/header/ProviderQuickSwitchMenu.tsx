@@ -5,7 +5,7 @@ import { useT } from '../../lib/i18n';
 import { requestStudioSettingsDomain } from '../../lib/studioSettingsDomains';
 import type { CommandCenterProviderProjection } from '../../lib/commandCenterProjection';
 import type { GenerationProviderId } from '../../packages/shared/src';
-import { isUntestedGenerationProvider } from '../../packages/shared/src/generationContracts';
+import { isUntestedGenerationProvider } from '../../packages/shared/src/providers/registry';
 import { ProviderBrandMark, ProviderUntestedBadge } from '../ProviderBrandMark';
 
 export default function ProviderQuickSwitchMenu({

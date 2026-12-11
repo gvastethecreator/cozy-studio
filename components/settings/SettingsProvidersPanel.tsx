@@ -10,10 +10,7 @@ import {
   SelectContent,
   SelectItem,
 } from '@/components/ui/select';
-import {
-  compareGenerationProviderPresentation,
-  type GenerationProviderId,
-} from '../../packages/shared/src/generationContracts';
+import type { GenerationProviderId } from '../../packages/shared/src/generationContracts';
 import {
   getProviderFacts,
   type GenerationProviderCapabilitiesResponse,
@@ -53,7 +50,10 @@ import { ProviderExecutionDefaultsFields } from './ProviderExecutionDefaultsFiel
 import { ProviderApiKeyControls } from './ProviderApiKeyControls';
 import { CustomProvidersSection, useCustomProviders } from './CustomProvidersSection';
 import { CustomProviderPage } from './CustomProviderPage';
-import { getProviderManifest } from '../../packages/shared/src/providers/registry';
+import {
+  compareGenerationProviderPresentation,
+  getProviderManifest,
+} from '../../packages/shared/src/providers/registry';
 import {
   CHATGPT_CREDIT_SPEND_POLICIES,
   CHATGPT_CREDIT_SPEND_POLICY_LABELS,

@@ -2152,6 +2152,8 @@ export const en = {
   'recipe.camera.zoom': 'Zoom',
   'recipe.camera.orbitAndZoom': 'Orbit and zoom',
   'recipe.camera.camView': 'Camera view',
+  'recipe.camera.front': 'Front',
+  'recipe.camera.back': 'Back',
   'recipe.camera.dragToOrbit': 'Drag to orbit',
   'recipe.camera.scrollToZoom': 'Scroll to zoom',
   'recipe.camera.reset': 'Reset camera',

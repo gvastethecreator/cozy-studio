@@ -2196,6 +2196,8 @@ export const es: Dictionary = {
   'recipe.camera.zoom': 'Zoom',
   'recipe.camera.orbitAndZoom': 'Girar y hacer zoom',
   'recipe.camera.camView': 'Vista de cámara',
+  'recipe.camera.front': 'Frente',
+  'recipe.camera.back': 'Espalda',
   'recipe.camera.dragToOrbit': 'Arrastra para girar',
   'recipe.camera.scrollToZoom': 'Usa la rueda para hacer zoom',
   'recipe.camera.reset': 'Restablecer cámara',

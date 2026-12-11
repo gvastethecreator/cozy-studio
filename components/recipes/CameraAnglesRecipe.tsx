@@ -11,7 +11,7 @@ import {
   IconPointerFilled as MousePointer2,
 } from '@tabler/icons-react';
 import type { ImageGenerationConfig } from '../../types';
-import { useCameraViewport } from '../../hooks/useCameraViewport';
+import { parseAspectRatio, useCameraViewport } from '../../hooks/useCameraViewport';
 import { useRecipeContextRegistration } from '../../hooks/useRecipeContextRegistration';
 import { createCameraRecipeParams } from '../../lib/recipeModules/camera';
 import { useT } from '../../lib/i18n';
@@ -33,6 +33,17 @@ const CAMERA_RANGES = {
   elevation: getRecipeRange(CAMERA_MODULE, 'elevation', { min: -85, max: 85, step: 1 }),
   distance: getRecipeRange(CAMERA_MODULE, 'distance', { min: 20, max: 200, step: 1 }),
 };
+// The camera-view preview keeps the output aspect ratio inside a 240×180 box.
+const PIP_BOX = { width: 240, height: 180 };
+const pipSize = (aspectRatio: string): React.CSSProperties => {
+  const ratio = parseAspectRatio(aspectRatio);
+  const width = ratio >= PIP_BOX.width / PIP_BOX.height ? PIP_BOX.width : PIP_BOX.height * ratio;
+  return {
+    ['--pip-w' as string]: `${Math.round(width)}px`,
+    ['--pip-h' as string]: `${Math.round(width / ratio)}px`,
+  };
+};
+
 const CAMERA_RESET = {
   azimuth: getRecipeNumberDefault(CAMERA_DEFAULTS, 'azimuth', 0),
   elevation: getRecipeNumberDefault(CAMERA_DEFAULTS, 'elevation', 0),
@@ -119,6 +130,7 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
     aspectRatio: config.aspectRatio,
     initialState: config.recipeId === 'camera' ? (config.recipeParams ?? undefined) : undefined,
     ranges: CAMERA_RANGES,
+    labels: { front: t('recipe.camera.front'), back: t('recipe.camera.back') },
   });
 
   const recipeParams = useMemo(
@@ -219,7 +231,7 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
     >
       <div className="custom-scrollbar flex h-full min-h-0 min-w-0 flex-col gap-4 overflow-y-auto overscroll-contain lg:flex-row lg:gap-6 lg:overflow-hidden">
         {/* LEFT: THREE.JS VIEWPORT */}
-        <div className="relative flex min-h-[320px] min-w-0 flex-1 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] sm:min-h-100 lg:min-h-0">
+        <div className="relative flex min-h-[320px] min-w-0 flex-1 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[radial-gradient(120%_90%_at_50%_28%,var(--wb-panel)_0%,var(--wb-well)_100%)] sm:min-h-100 lg:min-h-0">
           {/* Viewport Overlay Controls */}
           <div className="absolute top-6 left-6 z-20 flex flex-col gap-2 pointer-events-none">
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] backdrop-blur-sm">
@@ -242,8 +254,11 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
           </div>
 
           {/* CANVAS CONTAINER */}
-          <div ref={mountRef} className="flex-1 size-full relative cursor-move touch-none group">
-            <div className="pip-viewport absolute right-3 top-3 z-30 hidden h-28 w-36 overflow-hidden rounded-[var(--wb-radius)] border-2 border-[color:var(--wb-line)] bg-[color:var(--wb-well)] shadow-2xl backdrop-blur-sm pointer-events-none sm:block lg:right-6 lg:top-6 lg:h-45 lg:w-60">
+          <div ref={mountRef} className="flex-1 size-full relative touch-none group">
+            <div
+              style={pipSize(config.aspectRatio)}
+              className="pip-viewport absolute right-3 top-3 z-30 hidden h-[calc(var(--pip-h)*0.6)] w-[calc(var(--pip-w)*0.6)] overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[radial-gradient(120%_100%_at_50%_30%,var(--wb-panel)_0%,var(--wb-well)_100%)] shadow-lg pointer-events-none sm:block lg:right-6 lg:top-6 lg:h-[var(--pip-h)] lg:w-[var(--pip-w)]"
+            >
               <div className="absolute top-0 left-0 px-2 py-0.5 bg-[color:var(--wb-well)] text-[color:var(--wb-info)] text-[length:var(--wbp-label)] font-semibold tracking-normal">
                 {t('recipe.camera.camView')}
               </div>

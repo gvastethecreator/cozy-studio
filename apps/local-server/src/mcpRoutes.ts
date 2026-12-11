@@ -74,7 +74,16 @@ import {
   findWorkflowModuleForMcpTool,
   findWorkflowModuleForRecipe,
 } from '../../../packages/shared/src/workflowModules';
-import type { ExtensionHost } from './extensions/host/extensionHost';
+import type {
+  WorkflowBuildInput,
+  WorkflowSpecContribution,
+} from '../../../packages/shared/src/extensionApi/api';
+import {
+  applyWorkflowContribution,
+  checkWorkflowContribution,
+  checkWorkflowParams,
+} from '../../../packages/shared/src/extensionApi/workflows';
+import type { ExtensionHost, ExtensionWorkflowListing } from './extensions/host/extensionHost';
 import { ExtensionHostError } from './extensions/host/supervisor';
 import { subscriptionProviderIdForGeneration } from '../../../packages/shared/src/subscriptionAuth';
 import type {
@@ -137,6 +146,63 @@ function workspaceIdForName(name: string) {
   return `ws-${createHash('sha256').update(name.toLowerCase()).digest('hex').slice(0, 12)}`;
 }
 
+type WorkflowDoor = Pick<
+  ExtensionHost,
+  'listWorkflows' | 'findWorkflow' | 'workflowSchema' | 'buildWorkflowSpec'
+>;
+
+/**
+ * Checks the params against the workflow's schema, runs its `buildSpec` in the extension's process
+ * and checks the answer (ADR 0019). Errors carry the code agents act on.
+ */
+async function buildExtensionContribution(
+  workflows: WorkflowDoor,
+  listing: ExtensionWorkflowListing,
+  input: StudioGenerationInput,
+  attachments: Attachment[],
+): Promise<
+  | { params: Record<string, unknown>; value: WorkflowSpecContribution }
+  | { error: string; code: string }
+> {
+  const { workflow, extensionTitle } = listing;
+  const schema = await workflows.workflowSchema(listing);
+  if (!schema)
+    return {
+      error: `${extensionTitle} has no readable parameter schema for ${workflow.recipeId}.`,
+      code: 'workflow_unavailable',
+    };
+  const params = checkWorkflowParams(schema.schema, input.recipeParams ?? {});
+  if (!params.ok) return { error: params.message, code: 'workflow_params_invalid' };
+  const buildInput: WorkflowBuildInput = {
+    recipeId: workflow.recipeId,
+    task: input.task ?? null,
+    prompt: input.prompt,
+    negativePrompt: input.negativePrompt ?? null,
+    params: params.value,
+    references: attachments.map((attachment) => ({ id: attachment.id })),
+  };
+  let answer: unknown;
+  try {
+    answer = await workflows.buildWorkflowSpec(workflow.recipeId, buildInput);
+  } catch (error) {
+    const known = error instanceof ExtensionHostError ? error : null;
+    return {
+      error: `${extensionTitle} could not build the spec: ${error instanceof Error ? error.message : String(error)}`,
+      // A workflow's own error code reaches the agent; a crash or timeout keeps the host's code.
+      code:
+        known?.reason ??
+        (known && known.code !== 'tool_failed' ? known.code : 'workflow_spec_invalid'),
+    };
+  }
+  const checked = checkWorkflowContribution(workflow, buildInput, answer);
+  if (!checked.ok)
+    return {
+      error: `${extensionTitle} answered a spec Studio refuses: ${checked.message}`,
+      code: 'workflow_spec_invalid',
+    };
+  return { params: params.value, value: checked.value };
+}
+
 /**
  * Checks a studio_generate input and returns its batch items, or the 400 body. Without `create`
  * (a plan), a workspace that does not exist yet is reported, not created.
@@ -149,9 +215,16 @@ async function buildGenerationRequest(
     post,
     settings,
     create,
-  }: { get: HttpCall; post: HttpCall; settings: EditableStudioSettings; create: boolean },
+    workflows,
+  }: {
+    get: HttpCall;
+    post: HttpCall;
+    settings: EditableStudioSettings;
+    create: boolean;
+    workflows?: WorkflowDoor;
+  },
 ): Promise<
-  | { error: string; imageId?: string; issues?: unknown[] }
+  | { error: string; code?: string; imageId?: string; issues?: unknown[] }
   | {
       items: Record<string, unknown>[];
       workspace: { id: string; name: string; willCreate: boolean };
@@ -180,18 +253,32 @@ async function buildGenerationRequest(
     googleOptions: input.googleOptions ?? input.providerOptions?.google,
     antigravityOptions: input.antigravityOptions ?? input.providerOptions?.antigravity,
   };
-  const recipe = input.recipeId
+  const builtIn = input.recipeId
     ? RECIPE_DISCOVERY_CATALOG.find((entry) => entry.id === input.recipeId)
     : null;
-  if (input.recipeId && !recipe) return { error: 'Unknown workflow. Use studio_recipes.' };
-  if (recipe && isRecipeUiOnly(recipe.targetRecipeId))
+  const claimed = input.recipeId && workflows ? await workflows.findWorkflow(input.recipeId) : null;
+  // An enabled workflow extension replaces the built-in workflow with the same id (ADR 0019).
+  const workflow = claimed && (claimed.enabled || !builtIn) ? claimed : null;
+  const recipe = workflow ? null : builtIn;
+  if (input.recipeId && !recipe && !workflow)
+    return { error: 'Unknown workflow. Use studio_recipes.' };
+  if (workflow && !workflow.enabled)
+    return {
+      error: `${workflow.extensionTitle} ${workflow.reason ?? 'is turned off'}. Ask the user to enable it in Settings > Extensions. Agents cannot enable extensions.`,
+      code: 'workflow_unavailable',
+    };
+  if (workflow && input.referenceIds.length > (workflow.workflow.references?.max ?? 0))
+    return {
+      error: `${workflow.workflow.labels.en.title} takes at most ${workflow.workflow.references?.max ?? 0} referenceIds.`,
+    };
+  if (workflow?.workflow.mcp === 'ui-only' || (recipe && isRecipeUiOnly(recipe.targetRecipeId)))
     return {
       error:
         'This workflow needs its run in the Studio UI (Workflows). studio_generate makes single images.',
     };
   if (COMPILED_STYLE_FIELDS.some((key) => Object.hasOwn(input.recipeParams ?? {}, key)))
     return { error: 'Pass styles instead of compiled style fields.' };
-  if (input.styles && recipe && recipe.targetRecipeId !== 'styles')
+  if (input.styles && (workflow || (recipe && recipe.targetRecipeId !== 'styles')))
     return { error: 'styles uses the styles workflow. Leave recipeId out.' };
   // Same scope as the Studio toolbar; MCP never falls back silently to another image model.
   let execution: Partial<JobExecutionOptions> | undefined;
@@ -241,7 +328,8 @@ async function buildGenerationRequest(
     input.outputFormat === 'jpeg' &&
     (input.outputBackground === 'transparent' ||
       Boolean(input.maskReferenceId) ||
-      getRecipeOutputFidelity(recipe?.targetRecipeId) === 'registered')
+      (workflow?.workflow.output?.fidelity ?? getRecipeOutputFidelity(recipe?.targetRecipeId)) ===
+        'registered')
   )
     return {
       error:
@@ -362,14 +450,22 @@ async function buildGenerationRequest(
     negativePrompt = styled.negativePrompt ?? negativePrompt;
     styles = styled.styles;
   }
+  // A workflow extension proposes its part of the spec; Studio checks it and builds the rest.
+  let contribution: { params: Record<string, unknown>; value: WorkflowSpecContribution } | null =
+    null;
+  if (workflow && workflows) {
+    const built = await buildExtensionContribution(workflows, workflow, input, attachments);
+    if ('error' in built) return built;
+    contribution = built;
+  }
   let sourceSpec: FiledSourceSpec;
   try {
     sourceSpec = buildFiledSourceSpec({
       requestId,
       providerId: input.providerId,
-      task: input.task,
+      task: contribution?.value.task ?? input.task,
       config: {
-        prompt: input.prompt,
+        prompt: contribution?.value.prompt ?? input.prompt,
         negativePrompt,
         recipeId,
         recipeParams,
@@ -383,12 +479,21 @@ async function buildGenerationRequest(
           ? { outputMimeType: 'image/gif' as const }
           : input.outputFormat === 'jpeg'
             ? { outputMimeType: 'image/jpeg' as const }
-            : input.outputFormat === 'png' || getRecipeOutputFidelity(recipeId) === 'registered'
+            : input.outputFormat === 'png' ||
+                (workflow?.workflow.output?.fidelity ?? getRecipeOutputFidelity(recipeId)) ===
+                  'registered'
               ? { outputMimeType: 'image/png' as const }
               : {}),
       },
       libraryOrganization,
     });
+    if (workflow && contribution)
+      applyWorkflowContribution(
+        sourceSpec,
+        workflow.workflow,
+        contribution.params,
+        contribution.value,
+      );
     if (input.outputBackground) {
       sourceSpec.output.background = input.outputBackground;
       if (sourceSpec.quality)
@@ -485,7 +590,8 @@ interface Dependencies {
   loadPromptWizardServer?: () => Promise<PromptWizardServer>;
   publishEvent?: (type: string, payload: unknown) => void;
   /** Code extensions (ADR 0016): their manifest tools, listed and called through this door. */
-  extensionHost?: Pick<ExtensionHost, 'listTools' | 'findTool' | 'callTool' | 'isCodeExtension'>;
+  extensionHost?: Pick<ExtensionHost, 'listTools' | 'findTool' | 'callTool' | 'isCodeExtension'> &
+    WorkflowDoor;
 }
 
 export function createMcpRoutes({
@@ -903,23 +1009,77 @@ export function createMcpRoutes({
             ...(workflowModule && disabledModules.has(workflowModule.id) ? { enabled: false } : {}),
           };
         };
+        // Workflow extensions (ADR 0019), from manifests: listing never starts a process. An
+        // enabled one replaces the built-in workflow with the same id.
+        const extensionWorkflows = (await extensionHost?.listWorkflows()) ?? [];
+        const replaced = new Set(
+          extensionWorkflows
+            .filter((listing) => listing.enabled)
+            .map((listing) => listing.workflow.recipeId),
+        );
+        const builtIns = RECIPE_DISCOVERY_CATALOG.filter((recipe) => !replaced.has(recipe.id));
+        const extensionSummary = (listing: ExtensionWorkflowListing) => ({
+          id: listing.workflow.recipeId,
+          title: listing.workflow.labels.en.title,
+          description: listing.workflow.labels.en.description,
+          targetRecipeId: listing.workflow.recipeId,
+          supportedTasks: listing.workflow.tasks.supported,
+          extensionId: listing.extensionId,
+          version: listing.version,
+          enabled: listing.enabled,
+          mcp: listing.workflow.mcp,
+          ...(!listing.enabled && {
+            hint: 'The user enables it in Settings > Extensions. Agents cannot enable extensions.',
+          }),
+        });
+        // One entry per recipe id: the enabled owner, else the first claimant, unless a
+        // built-in workflow with that id still runs.
+        const listedIds = new Set<string>(builtIns.map((recipe) => recipe.id));
+        const extensionEntries = extensionWorkflows.filter((listing) => {
+          const id = listing.workflow.recipeId;
+          if (listedIds.has(id) || (replaced.has(id) && !listing.enabled)) return false;
+          listedIds.add(id);
+          return true;
+        });
         if (recipeId) {
-          const entry = RECIPE_DISCOVERY_CATALOG.find((recipe) => recipe.id === recipeId);
+          const listing = extensionEntries.find((entry) => entry.workflow.recipeId === recipeId);
+          if (listing) {
+            const schema = await extensionHost!.workflowSchema(listing);
+            const defaults = schema ? checkWorkflowParams(schema.schema, {}) : null;
+            return c.json({
+              ...extensionSummary(listing),
+              defaultTask: listing.workflow.tasks.default,
+              maxReferences: listing.workflow.references?.max ?? 0,
+              parameters: schema?.json ?? null,
+              defaultParams: defaults?.ok ? defaults.value : {},
+            });
+          }
+          const entry = builtIns.find((recipe) => recipe.id === recipeId);
           return entry
             ? c.json({ ...entry, ...flags(entry.targetRecipeId) })
             : c.json({ error: 'Unknown workflow. Call studio_recipes without id.' }, 400);
         }
+        const query = q?.trim().toLowerCase();
         return c.json({
-          recipes: searchRecipeCatalog({ query: q }, RECIPE_DISCOVERY_CATALOG).map((recipe) => ({
-            id: recipe.id,
-            title: recipe.title,
-            description: recipe.description,
-            targetRecipeId: recipe.targetRecipeId,
-            supportedTasks: recipe.supportedTasks,
-            supportedProviders: recipe.supportedProviders,
-            requiredParameterIds: recipe.requiredParameterIds,
-            ...flags(recipe.targetRecipeId),
-          })),
+          recipes: [
+            ...searchRecipeCatalog({ query: q }, builtIns).map((recipe) => ({
+              id: recipe.id,
+              title: recipe.title,
+              description: recipe.description,
+              targetRecipeId: recipe.targetRecipeId,
+              supportedTasks: recipe.supportedTasks,
+              supportedProviders: recipe.supportedProviders,
+              requiredParameterIds: recipe.requiredParameterIds,
+              ...flags(recipe.targetRecipeId),
+            })),
+            ...extensionEntries
+              .map(extensionSummary)
+              .filter(
+                (entry) =>
+                  !query ||
+                  `${entry.id} ${entry.title} ${entry.description}`.toLowerCase().includes(query),
+              ),
+          ],
         });
       }
       case 'studio_find_styles': {
@@ -1333,6 +1493,7 @@ export function createMcpRoutes({
           post,
           settings,
           create: false,
+          workflows: extensionHost,
         });
         if ('error' in built) return c.json(built, 400);
         // One item is enough: every item of a studio_generate call is identical.
@@ -1429,6 +1590,7 @@ export function createMcpRoutes({
           post,
           settings,
           create: true,
+          workflows: extensionHost,
         });
         if ('error' in built) return c.json(built, 400);
         return post('/api/jobs/batches', { requestId: input.requestId, items: built.items });

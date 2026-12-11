@@ -9,11 +9,12 @@ The product calls these Workflows. The MCP tool and field names remain `studio_r
 1. Find candidates.
    - Call `studio_recipes` with `q` set to the user's words, for example `{q: "storyboard"}`.
    - Each summary has `id`, `title`, `description`, `targetRecipeId`, `supportedTasks`, `supportedProviders`, `requiredParameterIds`. UI-only workflows add `uiOnly: true`. A workflow whose module is turned off adds `enabled: false`; studio_generate refuses it until the user turns the module on.
+   - A workflow from a code extension adds `extensionId`, `version`, `enabled` and `mcp`. `mcp: "ui-only"` runs only in the Studio UI. `enabled: false` means the extension is off: only the user enables it, in Settings > Extensions. It has no `supportedProviders`: the user's provider choice applies.
    - For a plain image, leave `recipeId` out. For styles only, use `styles` instead of `recipeId` ([styles-and-packs.md](styles-and-packs.md)).
    - Done when you have one to three candidates that are not `uiOnly` and not `enabled: false`, or you know the request is UI-only (see the table below).
 
 2. Read one workflow.
-   - Call `studio_recipes` with `{id}`. The result adds `parameters` (schemas with options) and `defaultParams`.
+   - Call `studio_recipes` with `{id}`. The result adds `parameters` (schemas with options) and `defaultParams`. For an extension workflow, `parameters` is one JSON Schema and `maxReferences` caps `referenceIds`.
    - Check that the provider is in `supportedProviders` and the task is in `supportedTasks`.
    - Done when you know a value for every id in `requiredParameterIds`.
 
@@ -66,12 +67,16 @@ A single masked edit is not UI-only: send `studio_generate` with `task: "image_e
 
 ## Workflow errors
 
-| Error                                                                                                              | Action                                                                                                                       |
-| ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| `Unknown workflow. Use studio_recipes.`                                                                            | Use an `id` from `studio_recipes`.                                                                                           |
-| `Workflow <id> does not support task <task>.`                                                                      | Pick a task from `supportedTasks`, or leave `task` out.                                                                      |
-| `Workflow <id> does not support provider <provider>.`                                                              | Pick a provider from `supportedProviders`.                                                                                   |
-| A parameter error                                                                                                  | Fix `recipeParams` against `parameters` from `studio_recipes {id}`.                                                          |
-| `<Title> is turned off. Turn it on in Settings > Extensions > Workflow modules.` (code `workflow_module_disabled`) | Tell the user. The user turns the module on, or asks you to change `disabledWorkflowModules` ([configure.md](configure.md)). |
+| Error                                                                                                              | Action                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `Unknown workflow. Use studio_recipes.`                                                                            | Use an `id` from `studio_recipes`.                                                                                              |
+| `Workflow <id> does not support task <task>.`                                                                      | Pick a task from `supportedTasks`, or leave `task` out.                                                                         |
+| `Workflow <id> does not support provider <provider>.`                                                              | Pick a provider from `supportedProviders`.                                                                                      |
+| A parameter error                                                                                                  | Fix `recipeParams` against `parameters` from `studio_recipes {id}`.                                                             |
+| `<Title> is turned off. Turn it on in Settings > Extensions > Workflow modules.` (code `workflow_module_disabled`) | Tell the user. The user turns the module on, or asks you to change `disabledWorkflowModules` ([configure.md](configure.md)).    |
+| Code `workflow_unavailable`                                                                                        | The workflow's extension is off, blocked or missing. Tell the user; only the user enables extensions, in Settings > Extensions. |
+| Code `workflow_params_invalid`                                                                                     | Fix `recipeParams` against `parameters` from `studio_recipes {id}`.                                                             |
+| Code `workflow_spec_invalid`                                                                                       | The extension answered a spec Studio refuses; no job was created. Report it to the user with the extension name; do not retry.  |
+| Code `extension_unavailable` or `deadline_exceeded`                                                                | The extension's process failed or timed out. Retry once; if it fails again, tell the user.                                      |
 
 For style errors, see [styles-and-packs.md](styles-and-packs.md).

@@ -1,0 +1,17 @@
+// Wildcard limits (ADR 0021). No imports: the browser, the server and scripts read the same numbers.
+
+/** Characters of one entry after trim; a longer line is skipped. */
+export const WILDCARD_MAX_ENTRY_CHARS = 300;
+export const WILDCARD_MAX_ENTRIES_PER_LIST = 10_000;
+/** Bytes of one list file; a larger file is skipped with a reason. */
+export const WILDCARD_MAX_FILE_BYTES = 1024 * 1024;
+export const WILDCARD_MAX_LISTS_PER_SOURCE = 2_000;
+export const WILDCARD_MAX_ENTRIES_PER_SOURCE = 200_000;
+/** Lists inside entries inside lists: a deeper chain is a `wildcard_invalid` error. */
+export const WILDCARD_MAX_DEPTH = 6;
+/** Tokens resolved for one prompt, nested ones included. */
+export const WILDCARD_MAX_TOKENS = 200;
+/** The prompt limit of the recipe and the job (`MAX_TEXT`). */
+export const WILDCARD_MAX_RESOLVED_CHARS = 65_536;
+/** Folder levels Studio walks below a collection folder. */
+export const WILDCARD_MAX_FOLDER_DEPTH = 8;

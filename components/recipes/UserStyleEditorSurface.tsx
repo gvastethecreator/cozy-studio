@@ -611,7 +611,7 @@ function UserStyleEditorSessionView({ model }: { model: UserStyleEditorSessionVi
           {previewImage && (
             <img
               src={previewImage}
-              className="size-12 shrink-0 rounded-[var(--wb-radius-sm)] object-cover"
+              className="size-12 shrink-0 rounded-thumb object-cover"
             />
           )}
           <div className="min-w-0 flex-1">

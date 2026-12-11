@@ -116,10 +116,8 @@ function StyleGridPlaceholderCells({
         <div
           key={index}
           data-style-grid-placeholder-card
-          className="style-card-loading rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)]/32 shadow-[inset_0_1px_0_rgba(255,255,255,0.035)]"
-        >
-          <div className="h-full rounded-[var(--wb-radius)] bg-linear-to-b from-white/[0.035] via-transparent to-black/20" />
-        </div>
+          className="style-card-loading rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)]"
+        />
       ))}
     </div>
   );
@@ -356,7 +354,7 @@ const StylePresetGroupSection = React.memo(
             style={{ height: Math.max(120, placeholderHeight - 40) }}
           >
             <StyleGridPlaceholderCells gridColumns={gridColumns} presetCount={presets.length} />
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-linear-to-t from-zinc-950/90 to-transparent" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-linear-to-t from-[color:var(--wb-panel)] to-transparent" />
           </div>
         )}
       </div>
@@ -1060,7 +1058,7 @@ function StyleCatalogGroups({
             type="button"
             onClick={() => setTcgCatalogView('visual')}
             aria-pressed={tcgCatalogView === 'visual'}
-            className="rounded-[var(--wb-radius)] px-3 py-1.5 text-xs font-semibold text-[color:var(--wb-ink)] transition-colors aria-pressed:bg-[color-mix(in_srgb,var(--wb-ink)_12%,transparent)]"
+            className="rounded-[var(--wb-radius)] px-3 py-1.5 text-xs font-semibold text-[color:var(--wb-ink)] transition-colors aria-pressed:bg-accent-tint"
           >
             Visual styles
           </Button>
@@ -1069,7 +1067,7 @@ function StyleCatalogGroups({
             type="button"
             onClick={() => setTcgCatalogView('components')}
             aria-pressed={tcgCatalogView === 'components'}
-            className="rounded-[var(--wb-radius)] px-3 py-1.5 text-xs font-semibold text-[color:var(--wb-ink)] transition-colors aria-pressed:bg-[color-mix(in_srgb,var(--wb-ink)_12%,transparent)]"
+            className="rounded-[var(--wb-radius)] px-3 py-1.5 text-xs font-semibold text-[color:var(--wb-ink)] transition-colors aria-pressed:bg-accent-tint"
           >
             {packComponentsCount ? `Components · ${packComponentsCount}` : 'Components'}
           </Button>
@@ -1136,7 +1134,7 @@ function StyleCatalogGroups({
                 initiallyVisible={index < styleCategoryEagerBudget}
                 headerClassName=""
                 accentClassName={categoryIdentity?.accentClassName ?? activeTheme.bg}
-                titleClassName={categoryIdentity?.titleClassName ?? 'text-[color:var(--wb-ink)]'}
+                titleClassName="text-[color:var(--wb-ink)]"
                 dividerClassName="bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]"
                 renderPresetCard={renderPresetCard}
               />

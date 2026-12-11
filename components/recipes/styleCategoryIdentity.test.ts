@@ -46,7 +46,6 @@ describe('resolveStyleCategoryIdentity', () => {
     const neon = resolveStyleCategoryIdentity('fixture_pack_b', '1. Neon Urban And Night Ops');
     expect(neon.iconId).toBe('tv');
     expect(neon.accentClassName).toBe('bg-emerald-500');
-    expect(neon.titleClassName).toBe('text-emerald-300');
   });
 
   it('maps other categories by keywords and declared accent theme', () => {

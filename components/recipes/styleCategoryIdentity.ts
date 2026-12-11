@@ -51,40 +51,34 @@ const KNOWN_CATEGORY_ICONS = new Set<string>([
 export interface StyleCategoryIdentity {
   iconId: StyleCategoryIconId;
   accentClassName: string;
-  titleClassName: string;
   categoryId: string;
 }
 
-const ACCENT_CATEGORY_STYLES: Readonly<
-  Record<StylePackAccent, { accentClassName: string; titleClassName: string }>
-> = {
-  sky: { accentClassName: 'bg-sky-500', titleClassName: 'text-sky-300' },
-  rose: { accentClassName: 'bg-rose-500', titleClassName: 'text-rose-300' },
-  cyan: { accentClassName: 'bg-cyan-500', titleClassName: 'text-cyan-300' },
-  indigo: { accentClassName: 'bg-indigo-500', titleClassName: 'text-indigo-300' },
-  fuchsia: { accentClassName: 'bg-fuchsia-500', titleClassName: 'text-fuchsia-300' },
-  red: { accentClassName: 'bg-red-500', titleClassName: 'text-red-300' },
-  amber: { accentClassName: 'bg-amber-500', titleClassName: 'text-amber-300' },
-  emerald: { accentClassName: 'bg-emerald-500', titleClassName: 'text-emerald-300' },
-  violet: { accentClassName: 'bg-violet-500', titleClassName: 'text-violet-300' },
-  lime: { accentClassName: 'bg-lime-500', titleClassName: 'text-lime-300' },
-  blue: { accentClassName: 'bg-blue-500', titleClassName: 'text-blue-300' },
-  orange: { accentClassName: 'bg-orange-500', titleClassName: 'text-orange-300' },
-  pink: { accentClassName: 'bg-pink-500', titleClassName: 'text-pink-300' },
-  teal: { accentClassName: 'bg-teal-500', titleClassName: 'text-teal-300' },
-  green: { accentClassName: 'bg-green-500', titleClassName: 'text-green-300' },
+const ACCENT_CATEGORY_STYLES: Readonly<Record<StylePackAccent, { accentClassName: string }>> = {
+  sky: { accentClassName: 'bg-sky-500' },
+  rose: { accentClassName: 'bg-rose-500' },
+  cyan: { accentClassName: 'bg-cyan-500' },
+  indigo: { accentClassName: 'bg-indigo-500' },
+  fuchsia: { accentClassName: 'bg-fuchsia-500' },
+  red: { accentClassName: 'bg-red-500' },
+  amber: { accentClassName: 'bg-amber-500' },
+  emerald: { accentClassName: 'bg-emerald-500' },
+  violet: { accentClassName: 'bg-violet-500' },
+  lime: { accentClassName: 'bg-lime-500' },
+  blue: { accentClassName: 'bg-blue-500' },
+  orange: { accentClassName: 'bg-orange-500' },
+  pink: { accentClassName: 'bg-pink-500' },
+  teal: { accentClassName: 'bg-teal-500' },
+  green: { accentClassName: 'bg-green-500' },
 };
 
-const PERSONAL_CATEGORY_THEMES: Readonly<
-  Record<string, { accentClassName: string; titleClassName: string }>
-> = {
+const PERSONAL_CATEGORY_THEMES: Readonly<Record<string, { accentClassName: string }>> = {
   user_styles: ACCENT_CATEGORY_STYLES.sky,
   favorites: ACCENT_CATEGORY_STYLES.rose,
 };
 
 const FALLBACK_THEME = {
   accentClassName: 'bg-[color:var(--wb-muted)]',
-  titleClassName: 'text-[color:var(--wb-ink)]',
 };
 
 export function normalizeStyleCategoryId(title: string) {
@@ -138,7 +132,6 @@ export function resolveStyleCategoryIdentity(
   return {
     iconId,
     accentClassName: theme.accentClassName,
-    titleClassName: theme.titleClassName,
     categoryId,
   };
 }

@@ -3,11 +3,14 @@ import { providerOperation } from '../providerEffect';
 import { readFileSync } from 'node:fs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { type ProviderSleep } from '../providerEffect';
+import { type ProviderEffect, type ProviderSleep } from '../providerEffect';
 import type { ComfyRemoteExecution } from '../../../../../packages/shared/src';
 import { resolveLibraryPath } from '../../library';
 
-import type { ExternalProviderExecutor } from '../externalProvider';
+import type {
+  ExternalProviderExecutionContext,
+  ExternalProviderExecutor,
+} from '../externalProvider';
 import type { ComfyWorkflowCompiledInput } from '../externalProviderInputs';
 import {
   isRecord,
@@ -29,8 +32,33 @@ export const DEFAULT_COMFY_MODEL = 'workflow-template';
 
 type ReadTemplateFile = (filePath: string) => string;
 
+/**
+ * The server and workflow one Comfy job runs: the built-in provider, or a custom provider of kind
+ * `comfy-workflow` (ADR 0017). Submission, polling, cancellation and import are shared.
+ */
+export interface ComfyExecutionTarget {
+  providerId: ComfyRemoteExecution['providerId'];
+  /** File-name-safe provider name for stored results. */
+  providerSlug: string;
+  base: string;
+  /** Hash of the server address: a checkpoint resumes only on the same server. */
+  identity: string;
+  /** Every request to this server goes through it, so a protected server gets its key. */
+  fetch: ExternalProviderFetch;
+  model: string;
+  /** Builds the API workflow for a new submission. A resumed job never calls it. */
+  prepareWorkflow: (signal?: AbortSignal) => ProviderEffect<unknown>;
+  diagnostics?: Record<string, unknown>;
+}
+
+export type ResolveComfyTarget = (
+  context: ExternalProviderExecutionContext,
+) => ComfyExecutionTarget;
+
 export interface CreateComfyExecutorOptions {
   fetch?: ExternalProviderFetch;
+  /** Defaults to the built-in provider: env or Settings URL and the env template. */
+  target?: ResolveComfyTarget;
   env?: Record<string, string | undefined>;
   readFile?: ReadTemplateFile;
   files?: ExternalProviderFileDependencies;
@@ -130,8 +158,56 @@ function createComfyViewUrl(baseUrl: string, image: ComfyImageRef) {
   return url.toString();
 }
 
+/** The built-in provider: the env or Settings server and the `{{prompt}}` env template. */
+function builtInComfyTarget({
+  fetch,
+  env,
+  readFile,
+}: {
+  fetch: ExternalProviderFetch;
+  env: Record<string, string | undefined>;
+  readFile: ReadTemplateFile;
+}): ResolveComfyTarget {
+  return ({ job, compiledInput }) => {
+    const comfyInput = compiledInput as ComfyWorkflowCompiledInput;
+    let runtime: ReturnType<typeof resolveComfyRuntime>;
+    try {
+      runtime = resolveComfyRuntime(env);
+    } catch (error) {
+      if (job.remoteExecution)
+        throw new ProviderExecutionUncertainError(
+          'Restore the original Comfy runtime configuration to resume this job.',
+        );
+      throw error;
+    }
+    const templatePath = resolveWorkflowTemplatePath(env);
+    if (!job.remoteExecution && !templatePath)
+      throw new Error('Comfy executor missing COMFY_WORKFLOW_TEMPLATE_PATH.');
+    return {
+      providerId: 'comfy',
+      providerSlug: 'comfy',
+      base: runtime.base,
+      identity: runtime.identity,
+      fetch,
+      model: comfyInput.payload.model ?? DEFAULT_COMFY_MODEL,
+      prepareWorkflow: () =>
+        providerOperation(
+          Effect.sync(() =>
+            parseWorkflowTemplate({
+              filePath: templatePath!,
+              readFile,
+              prompt: comfyInput.payload.prompt,
+              negativePrompt: comfyInput.payload.negativePrompt,
+            }),
+          ),
+        ),
+    };
+  };
+}
+
 export function createComfyWorkflowExecutor({
-  fetch = globalThis.fetch as ExternalProviderFetch,
+  fetch: defaultFetch = globalThis.fetch as ExternalProviderFetch,
+  target,
   env = process.env,
   readFile = (filePath: string) => readFileSync(filePath, 'utf8'),
   files = {
@@ -146,44 +222,35 @@ export function createComfyWorkflowExecutor({
   pollIntervalMs = 1000,
   now = () => Date.now(),
 }: CreateComfyExecutorOptions = {}): ExternalProviderExecutor {
-  return ({ job, compiledInput }) =>
+  const resolveTarget = target ?? builtInComfyTarget({ fetch: defaultFetch, env, readFile });
+  return (context) =>
     providerOperation(
       Effect.gen(function* () {
-        if (
-          compiledInput.providerId !== 'comfy' ||
-          compiledInput.payloadKind !== 'comfy_workflow'
-        ) {
+        const { job, compiledInput } = context;
+        if (compiledInput.payloadKind !== 'comfy_workflow') {
           throw new Error(
             `Comfy executor received unsupported payload: ${compiledInput.payloadKind}.`,
           );
         }
 
         const comfyInput = compiledInput as ComfyWorkflowCompiledInput;
-        let runtime: ReturnType<typeof resolveComfyRuntime>;
-        try {
-          runtime = resolveComfyRuntime(env);
-        } catch (error) {
-          if (job.remoteExecution)
-            throw new ProviderExecutionUncertainError(
-              'Restore the original Comfy runtime configuration to resume this job.',
-            );
-          throw error;
+        const runtime = resolveTarget(context);
+        if (compiledInput.providerId !== runtime.providerId) {
+          throw new Error(`Comfy executor received provider "${compiledInput.providerId}".`);
         }
+        const fetch = runtime.fetch;
         const apiBase = runtime.base;
-        const templatePath = resolveWorkflowTemplatePath(env);
-        if (job.remoteExecution && job.remoteExecution.providerId !== 'comfy') {
+        if (job.remoteExecution && job.remoteExecution.providerId !== runtime.providerId) {
           throw new ProviderExecutionUncertainError(
             'This job checkpoint belongs to another provider. Review it before continuing.',
           );
         }
-        let checkpoint: ComfyRemoteExecution | null = job.remoteExecution ?? null;
+        let checkpoint = (job.remoteExecution ?? null) as ComfyRemoteExecution | null;
         if (checkpoint && checkpoint.runtimeIdentity !== runtime.identity) {
           throw new ProviderExecutionUncertainError(
             'This Comfy job belongs to a different runtime. Restore its original runtime configuration, then resume.',
           );
         }
-        if (!checkpoint && !templatePath)
-          throw new Error('Comfy executor missing COMFY_WORKFLOW_TEMPLATE_PATH.');
         if (!job.checkpointRemoteExecution)
           throw new Error('Comfy execution requires durable checkpoint storage.');
         const save = (value: ComfyRemoteExecution) => {
@@ -199,19 +266,14 @@ export function createComfyWorkflowExecutor({
           checkpoint = value;
         };
         if (!checkpoint) {
-          const workflow = parseWorkflowTemplate({
-            filePath: templatePath!,
-            readFile,
-            prompt: comfyInput.payload.prompt,
-            negativePrompt: comfyInput.payload.negativePrompt,
-          });
+          const workflow = yield* runtime.prepareWorkflow(job.signal);
           Result.getOrThrowWith(
             yield* Effect.result(validateComfyWorkflow(workflow, apiBase, fetch, job.signal)),
             (error) => error,
           );
           if (job.signal?.aborted) throw createAbortWorkerError();
           save({
-            providerId: 'comfy',
+            providerId: runtime.providerId,
             runtimeIdentity: runtime.identity,
             promptId: randomUUID(),
             phase: 'submitting',
@@ -386,9 +448,9 @@ export function createComfyWorkflowExecutor({
                       return Result.getOrThrowWith(
                         yield* Effect.result(
                           storeHostedImageResult({
-                            providerId: 'comfy',
-                            providerSlug: 'comfy',
-                            model: comfyInput.payload.model ?? DEFAULT_COMFY_MODEL,
+                            providerId: runtime.providerId,
+                            providerSlug: runtime.providerSlug,
+                            model: runtime.model,
                             endpointBase: apiBase,
                             job,
                             compiledInput,
@@ -400,6 +462,7 @@ export function createComfyWorkflowExecutor({
                               workflowPreset: comfyInput.payload.workflowPreset,
                               assetCount: comfyInput.payload.assets.length,
                               requestFieldNames: ['prompt', 'client_id'],
+                              ...runtime.diagnostics,
                             },
                             fetch,
                             files,

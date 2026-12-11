@@ -154,7 +154,15 @@ export function removeCustomProvider(providerId: string) {
   });
 }
 
-/** A check that spends nothing: the server's model list. It never generates. */
+/** The provider file: the descriptor, with the workflow of a ComfyUI provider. No key. */
+export function exportCustomProvider(providerId: string) {
+  return request<CustomProviderDescriptor & { workflow?: unknown }>(
+    `/api/providers/custom/${encodeURIComponent(providerId)}/export`,
+    { cache: 'no-store' },
+  );
+}
+
+/** A check that spends nothing: the model list, or ComfyUI's node list. It never generates. */
 export function testCustomProvider(providerId: string) {
   return request<{ ok: boolean; message: string; code: string; models?: string[] }>(
     `/api/providers/custom/${encodeURIComponent(providerId)}/test`,

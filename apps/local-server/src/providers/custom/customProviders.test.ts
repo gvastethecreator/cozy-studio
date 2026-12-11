@@ -8,7 +8,11 @@ import {
 import { getProviderManifest } from '../../../../../packages/shared/src/providers/registry';
 import { openTestDatabase } from '../../db/testDatabase';
 import { readProviderCapabilities } from '../../providerCapabilities';
-import { compileCustomOpenaiImagesInput } from '../externalProviderInputs';
+import {
+  compileCustomComfyWorkflowInput,
+  compileCustomOpenaiImagesInput,
+} from '../externalProviderInputs';
+import { createCustomComfyWorkflowExecutor } from './customComfyWorkflowExecutor';
 import { getProviderAdapter } from '../registry';
 import { createCustomOpenaiImagesExecutor } from './customOpenaiImagesExecutor';
 import {
@@ -139,5 +143,115 @@ describe('custom providers', () => {
     // A remote image address must be https or the provider's own origin.
     reply = () => new Response(JSON.stringify({ data: [{ url: 'http://10.0.0.5/image.png' }] }));
     await expect(run()).rejects.toThrow(/does not download/);
+  });
+
+  it('runs a ComfyUI workflow with only its mapped inputs set and the key on its own server', async () => {
+    const workflow = {
+      '3': {
+        class_type: 'KSampler',
+        inputs: { seed: 5, steps: 20, positive: ['6', 0], latent_image: ['5', 0] },
+      },
+      '4': { class_type: 'CheckpointLoaderSimple', inputs: { ckpt_name: 'fixture.safetensors' } },
+      '5': { class_type: 'EmptyLatentImage', inputs: { width: 512, height: 512, batch_size: 4 } },
+      '6': { class_type: 'CLIPTextEncode', inputs: { text: 'saved text', clip: ['4', 1] } },
+    };
+    const result = validateCustomProviderDescriptor(
+      {
+        schemaVersion: 1,
+        id: 'custom.comfy',
+        kind: 'comfy-workflow',
+        label: 'Comfy fixture',
+        baseUrl: 'http://127.0.0.1:8188',
+        auth: { type: 'bearer' },
+        nodeMap: {
+          prompt: '6.text',
+          seed: '3.seed',
+          width: '5.width',
+          height: '5.height',
+          batchSize: '5.batch_size',
+        },
+        capabilities: { aspectRatios: ['16:9'] },
+      },
+      { workflow },
+    );
+    if (!result.ok) throw new Error(JSON.stringify(result.issues));
+    const job = {
+      id: 'job-comfy',
+      workspaceId: 'workspace-1',
+      providerId: 'custom.comfy',
+      prompt: 'fallback prompt',
+      execution: {
+        model: 'workflow',
+        reasoningEffort: 'minimal' as const,
+        providerOptions: { custom: result.descriptor },
+      },
+      sourceSpec: createGenerationTaskSpec({
+        id: 'spec-comfy',
+        task: 'image_generate',
+        providerId: 'custom.comfy',
+        prompt: 'small brass key',
+        output: { aspectRatio: '16:9' },
+      }),
+      remoteExecution: null as unknown,
+      checkpointRemoteExecution: (checkpoint: unknown) => {
+        job.remoteExecution = checkpoint;
+      },
+    };
+    const authorization = new Set<string | null>();
+    let submitted: Record<string, { inputs: Record<string, unknown> }> = {};
+    const executor = createCustomComfyWorkflowExecutor({
+      fetch: async (input, init) => {
+        const url = input as string;
+        authorization.add(new Headers(init?.headers).get('authorization'));
+        if (url.includes('/api/object_info/')) {
+          const name = decodeURIComponent(url.split('/').pop()!);
+          return Response.json({ [name]: { input: { required: {} }, api_node: false } });
+        }
+        if (url.endsWith('/api/prompt')) {
+          submitted = JSON.parse(init?.body as string).prompt;
+          return Response.json({ prompt_id: 'prompt-1' });
+        }
+        if (url.endsWith('/api/jobs/prompt-1'))
+          return Response.json({
+            status: 'completed',
+            outputs: { '9': { images: [{ filename: 'out.png', type: 'output' }] } },
+          });
+        if (url.includes('/api/view?'))
+          return new Response(PNG_BYTES, { headers: { 'content-type': 'image/png' } });
+        return new Response('not found', { status: 404 });
+      },
+      secretStore: () =>
+        ({ read: () => ({ value: 'fixture-comfy-key', source: 'file' }) }) as never,
+      readWorkflow: () => workflow,
+      randomSeed: () => 42,
+      files: {
+        resolveLibraryPath: (...segments) => `D:/studio-library/${segments.join('/')}`,
+        mkdir: (() => undefined) as typeof import('node:fs').mkdirSync,
+        writeFile: (() => undefined) as typeof import('node:fs').writeFileSync,
+        now: () => 1000,
+      },
+      sleep: () => Effect.void,
+      pollIntervalMs: 1,
+    });
+    const output = await Effect.runPromise(
+      Effect.scoped(
+        executor({
+          providerId: 'custom.comfy',
+          job: job as never,
+          compiledInput: compileCustomComfyWorkflowInput(job as never),
+          preflight: {} as never,
+        }),
+      ),
+    );
+
+    expect(output.assets[0]?.mimeType).toBe('image/png');
+    expect(submitted['6']!.inputs.text).toEqual(expect.stringContaining('small brass key'));
+    expect(submitted['3']!.inputs).toMatchObject({ seed: 42, steps: 20 });
+    expect(submitted['5']!.inputs).toEqual({ width: 1024, height: 576, batch_size: 1 });
+    expect(submitted['4']!.inputs).toEqual({ ckpt_name: 'fixture.safetensors' });
+    // The saved workflow is not changed by a run.
+    expect(workflow['6'].inputs.text).toBe('saved text');
+    expect([...authorization]).toEqual(['Bearer fixture-comfy-key']);
+    expect(job.remoteExecution).toMatchObject({ providerId: 'custom.comfy', phase: 'completed' });
   });
 });

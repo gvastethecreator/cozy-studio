@@ -7,7 +7,7 @@ import type { ProviderManifest } from './providers/manifest';
 
 export const CUSTOM_PROVIDER_SCHEMA_VERSION = 1;
 export const CUSTOM_PROVIDER_ID_PREFIX = 'custom.';
-export const CUSTOM_PROVIDER_KINDS = ['openai-images'] as const;
+export const CUSTOM_PROVIDER_KINDS = ['openai-images', 'comfy-workflow'] as const;
 export type CustomProviderKind = (typeof CUSTOM_PROVIDER_KINDS)[number];
 
 export const CUSTOM_PROVIDER_TASKS = ['image_generation', 'image_edit'] as const;
@@ -66,10 +66,32 @@ export interface CustomProviderCapabilities {
   transparentBackground: boolean;
 }
 
-export interface CustomProviderDescriptor {
+/**
+ * The workflow inputs Studio sets, each as `nodeId.inputName` in the API-format workflow. It is a
+ * fixed mapping: no placeholders, expressions or scripts (ADR 0017).
+ */
+export const COMFY_NODE_MAP_FIELDS = [
+  'prompt',
+  'negativePrompt',
+  'seed',
+  'width',
+  'height',
+  'batchSize',
+  'inputImage',
+] as const;
+export type ComfyNodeMapField = (typeof COMFY_NODE_MAP_FIELDS)[number];
+export type ComfyNodeMap = { prompt: string } & Partial<Record<ComfyNodeMapField, string>>;
+
+const COMFY_NUMBER_FIELDS = new Set<ComfyNodeMapField>(['seed', 'width', 'height', 'batchSize']);
+
+/** The model name a Comfy workflow records on its jobs. */
+export const COMFY_WORKFLOW_MODEL = 'workflow';
+/** The largest workflow file Studio keeps. */
+export const COMFY_WORKFLOW_MAX_BYTES = 1024 * 1024;
+
+interface CustomProviderDescriptorBase {
   schemaVersion: 1;
   id: string;
-  kind: CustomProviderKind;
   label: string;
   baseUrl: string;
   model: string;
@@ -77,14 +99,31 @@ export interface CustomProviderDescriptor {
   auth: CustomProviderAuth;
   tasks: CustomProviderTask[];
   capabilities: CustomProviderCapabilities;
+  cost?: { perImage: number; currency: string };
+  limits: { concurrency: number; timeoutSeconds: number };
+}
+
+export interface OpenaiImagesProviderDescriptor extends CustomProviderDescriptorBase {
+  kind: 'openai-images';
   request: {
     sizeMode: 'pixels' | 'none';
     responseFormat: 'b64_json' | 'url';
     extraInput: Record<string, string | number | boolean>;
   };
-  cost?: { perImage: number; currency: string };
-  limits: { concurrency: number; timeoutSeconds: number };
 }
+
+/**
+ * A ComfyUI server and one API-format workflow. Studio keeps the workflow as a file next to its
+ * database, never in the descriptor, so jobs and agents never carry it.
+ */
+export interface ComfyWorkflowProviderDescriptor extends CustomProviderDescriptorBase {
+  kind: 'comfy-workflow';
+  nodeMap: ComfyNodeMap;
+}
+
+export type CustomProviderDescriptor =
+  | OpenaiImagesProviderDescriptor
+  | ComfyWorkflowProviderDescriptor;
 
 export interface CustomProviderIssue {
   field: string;
@@ -202,8 +241,167 @@ function intIn(value: unknown, min: number, max: number): number | null {
     : null;
 }
 
-/** Parses and checks a descriptor, on save and again on load. */
-export function validateCustomProviderDescriptor(input: unknown): CustomProviderValidation {
+/** `nodeId.inputName`: node ids are the API-format keys, such as `6` or `12:3`. */
+const COMFY_INPUT_REF_PATTERN = /^([A-Za-z0-9:_-]{1,64})\.([A-Za-z0-9_]{1,64})$/;
+
+export function parseComfyInputRef(ref: string): { nodeId: string; input: string } | null {
+  const match = COMFY_INPUT_REF_PATTERN.exec(ref);
+  return match ? { nodeId: match[1]!, input: match[2]! } : null;
+}
+
+type ComfyApiNode = { class_type: string; inputs: Record<string, unknown>; _meta?: unknown };
+
+/**
+ * Checks that a workflow is in ComfyUI's API format (`Export (API)`): an object of nodes, each
+ * with `class_type` and `inputs`. Returns a message, or null when it is.
+ */
+export function checkComfyWorkflow(workflow: unknown): string | null {
+  if (!isRecord(workflow) || Object.keys(workflow).length === 0)
+    return 'Choose a workflow file exported from ComfyUI with Export (API).';
+  if (Array.isArray(workflow.nodes))
+    return 'This is a ComfyUI editor file. In ComfyUI, save it with Export (API) instead.';
+  for (const node of Object.values(workflow)) {
+    if (!isRecord(node) || typeof node.class_type !== 'string' || !isRecord(node.inputs))
+      return 'Every node needs class_type and inputs. Export the workflow with Export (API).';
+  }
+  return null;
+}
+
+function comfyNodes(workflow: unknown): [string, ComfyApiNode][] {
+  if (!isRecord(workflow)) return [];
+  return Object.entries(workflow).filter(
+    (entry): entry is [string, ComfyApiNode] =>
+      isRecord(entry[1]) && typeof entry[1].class_type === 'string' && isRecord(entry[1].inputs),
+  );
+}
+
+function comfyNodeTitle(nodeId: string, node: ComfyApiNode) {
+  const title =
+    isRecord(node._meta) && typeof node._meta.title === 'string' ? node._meta.title : '';
+  return `${nodeId} · ${title || node.class_type}`;
+}
+
+/** The inputs of a workflow that hold a text or number value, for the node map choices. */
+export function listComfyWorkflowInputs(workflow: unknown) {
+  return comfyNodes(workflow).flatMap(([nodeId, node]) =>
+    Object.entries(node.inputs).flatMap(([input, value]) => {
+      const type = typeof value === 'string' ? 'text' : typeof value === 'number' ? 'number' : null;
+      return type && COMFY_INPUT_REF_PATTERN.test(`${nodeId}.${input}`)
+        ? [{ ref: `${nodeId}.${input}`, label: `${comfyNodeTitle(nodeId, node)} › ${input}`, type }]
+        : [];
+    }),
+  );
+}
+
+/** Checks each mapped input against the workflow: it exists and holds a value of the right type. */
+export function checkComfyNodeMap(
+  workflow: unknown,
+  nodeMap: Partial<Record<ComfyNodeMapField, string>>,
+): CustomProviderIssue[] {
+  const issues: CustomProviderIssue[] = [];
+  const nodes = isRecord(workflow) ? workflow : {};
+  const seen = new Map<string, ComfyNodeMapField>();
+  for (const field of COMFY_NODE_MAP_FIELDS) {
+    const ref = nodeMap[field];
+    if (!ref) continue;
+    const key = `nodeMap.${field}`;
+    const parsed = parseComfyInputRef(ref);
+    const node = parsed ? nodes[parsed.nodeId] : null;
+    if (!parsed || !isRecord(node) || !isRecord(node.inputs)) {
+      issues.push({ field: key, message: `The workflow has no node ${parsed?.nodeId ?? ref}.` });
+      continue;
+    }
+    const value = node.inputs[parsed.input];
+    const wantsNumber = COMFY_NUMBER_FIELDS.has(field);
+    if (seen.has(ref)) issues.push({ field: key, message: `${ref} is already used.` });
+    else if (value === undefined)
+      issues.push({ field: key, message: `Node ${parsed.nodeId} has no input ${parsed.input}.` });
+    else if (Array.isArray(value))
+      issues.push({ field: key, message: `${ref} comes from another node. Choose a value.` });
+    else if (wantsNumber ? typeof value !== 'number' : typeof value !== 'string')
+      issues.push({
+        field: key,
+        message: `${ref} holds ${typeof value}; this needs ${wantsNumber ? 'a number' : 'text'}.`,
+      });
+    seen.set(ref, field);
+  }
+  return issues;
+}
+
+/**
+ * A first node map for a workflow: the sampler's positive and negative text, its seed, its
+ * latent size and batch, and the first Load Image. The user reviews it before saving.
+ */
+export function suggestComfyNodeMap(workflow: unknown): Partial<ComfyNodeMap> {
+  const nodes = comfyNodes(workflow);
+  const byId = new Map(nodes);
+  const link = (value: unknown) =>
+    Array.isArray(value) && (typeof value[0] === 'string' || typeof value[0] === 'number')
+      ? String(value[0])
+      : null;
+  const valueRef = (nodeId: string | null, input: string, type: 'string' | 'number') => {
+    const node = nodeId ? byId.get(nodeId) : undefined;
+    return node && typeof node.inputs[input] === type ? `${nodeId}.${input}` : undefined;
+  };
+  const sampler = nodes.find(([, node]) => link(node.inputs.positive) !== null);
+  const map: Partial<ComfyNodeMap> = {};
+  const set = (field: ComfyNodeMapField, ref: string | undefined) => {
+    if (ref) map[field] = ref;
+  };
+  if (sampler) {
+    const [id, node] = sampler;
+    set('prompt', valueRef(link(node.inputs.positive), 'text', 'string'));
+    set('negativePrompt', valueRef(link(node.inputs.negative), 'text', 'string'));
+    set('seed', valueRef(id, 'seed', 'number') ?? valueRef(id, 'noise_seed', 'number'));
+    const latent = link(node.inputs.latent_image);
+    set('width', valueRef(latent, 'width', 'number'));
+    set('height', valueRef(latent, 'height', 'number'));
+    set('batchSize', valueRef(latent, 'batch_size', 'number'));
+  }
+  const first = (input: string, type: 'string' | 'number', classType?: string) =>
+    nodes
+      .filter(([, node]) => !classType || node.class_type === classType)
+      .map(([id]) => valueRef(id, input, type))
+      .find(Boolean);
+  if (!map.prompt) set('prompt', first('text', 'string'));
+  if (!map.seed) set('seed', first('seed', 'number') ?? first('noise_seed', 'number'));
+  if (!map.width && !map.height) {
+    set('width', first('width', 'number'));
+    if (map.width) set('height', valueRef(map.width.split('.')[0]!, 'height', 'number'));
+    if (!map.height) delete map.width;
+  }
+  set('inputImage', first('image', 'string', 'LoadImage'));
+  return map;
+}
+
+function readNodeMap(raw: unknown, issue: (field: string, message: string) => void) {
+  const nodeMap: Partial<ComfyNodeMap> = {};
+  if (!isRecord(raw)) {
+    issue('nodeMap.prompt', 'Choose the input that gets the prompt.');
+    return nodeMap;
+  }
+  for (const [field, ref] of Object.entries(raw)) {
+    if (!(COMFY_NODE_MAP_FIELDS as readonly string[]).includes(field))
+      issue('nodeMap', `Studio does not set "${field}".`);
+    else if (ref === undefined || ref === null || ref === '') continue;
+    else if (typeof ref !== 'string' || !parseComfyInputRef(ref))
+      issue(`nodeMap.${field}`, 'Use node.input, such as 6.text.');
+    else nodeMap[field as ComfyNodeMapField] = ref;
+  }
+  if (!nodeMap.prompt) issue('nodeMap.prompt', 'Choose the input that gets the prompt.');
+  if (Boolean(nodeMap.width) !== Boolean(nodeMap.height))
+    issue('nodeMap.height', 'Choose both width and height, or neither.');
+  return nodeMap;
+}
+
+/**
+ * Parses and checks a descriptor, on save and again on load. A `comfy-workflow` descriptor is
+ * also checked against its workflow when the caller has it.
+ */
+export function validateCustomProviderDescriptor(
+  input: unknown,
+  options: { workflow?: unknown } = {},
+): CustomProviderValidation {
   const issues: CustomProviderIssue[] = [];
   const warnings: CustomProviderIssue[] = [];
   const issue = (field: string, message: string) => issues.push({ field, message });
@@ -216,6 +414,7 @@ export function validateCustomProviderDescriptor(input: unknown): CustomProvider
     issue('id', 'The id must be custom.<name> with lowercase letters, digits and dashes.');
   const kind = input.kind as CustomProviderKind;
   if (!CUSTOM_PROVIDER_KINDS.includes(kind)) issue('kind', 'Choose a supported kind.');
+  const comfy = kind === 'comfy-workflow';
   const label = typeof input.label === 'string' ? input.label.trim() : '';
   if (!label || label.length > 60) issue('label', 'Enter a name of up to 60 characters.');
 
@@ -223,9 +422,14 @@ export function validateCustomProviderDescriptor(input: unknown): CustomProvider
   if (base.issue) issues.push(base.issue);
   if (base.warning) warnings.push(base.warning);
 
-  const model = typeof input.model === 'string' ? input.model.trim() : '';
+  // A workflow is its own model; its jobs record one fixed name.
+  const model = comfy
+    ? COMFY_WORKFLOW_MODEL
+    : typeof input.model === 'string'
+      ? input.model.trim()
+      : '';
   if (!model || model.length > 200) issue('model', 'Enter the model name.');
-  const rawModels = Array.isArray(input.models) ? input.models : [];
+  const rawModels = !comfy && Array.isArray(input.models) ? input.models : [];
   const models = [
     ...new Set(
       [model, ...rawModels]
@@ -240,14 +444,31 @@ export function validateCustomProviderDescriptor(input: unknown): CustomProvider
   let auth: CustomProviderAuth = { type: 'none' };
   const rawAuth = isRecord(input.auth) ? input.auth : {};
   if (rawAuth.type === 'bearer') auth = { type: 'bearer' };
-  else if (rawAuth.type === 'header') {
+  else if (rawAuth.type === 'header' && !comfy) {
     const headerName = typeof rawAuth.headerName === 'string' ? rawAuth.headerName.trim() : '';
     if (!HEADER_NAME_PATTERN.test(headerName) || RESERVED_HEADERS.has(headerName.toLowerCase()))
       issue('auth.headerName', 'Enter a header name such as X-API-Key.');
     auth = { type: 'header', headerName };
-  } else if (rawAuth.type !== 'none') issue('auth.type', 'Choose how the key is sent.');
+  } else if (rawAuth.type !== 'none')
+    issue(
+      'auth.type',
+      comfy ? 'ComfyUI takes a bearer key or none.' : 'Choose how the key is sent.',
+    );
 
-  const rawTasks = Array.isArray(input.tasks) ? input.tasks : [];
+  const nodeMap = comfy ? readNodeMap(input.nodeMap, issue) : {};
+  if (comfy && options.workflow !== undefined) {
+    const workflowIssue = checkComfyWorkflow(options.workflow);
+    if (workflowIssue) issue('workflow', workflowIssue);
+    else issues.push(...checkComfyNodeMap(options.workflow, nodeMap));
+  }
+  const sized = !comfy || Boolean(nodeMap.width && nodeMap.height);
+
+  // A workflow with a mapped input image edits; one without generates.
+  const rawTasks = comfy
+    ? [nodeMap.inputImage ? 'image_edit' : 'image_generation']
+    : Array.isArray(input.tasks)
+      ? input.tasks
+      : [];
   const tasks = CUSTOM_PROVIDER_TASKS.filter((task) => rawTasks.includes(task));
   if (tasks.length === 0 || tasks.length !== new Set(rawTasks).size)
     issue('tasks', 'Choose image generation, image editing or both.');
@@ -255,15 +476,20 @@ export function validateCustomProviderDescriptor(input: unknown): CustomProvider
   const caps = isRecord(input.capabilities) ? input.capabilities : {};
   const maxOutputCount = intIn(caps.maxOutputCount ?? 1, 1, 10);
   if (maxOutputCount === null) issue('capabilities.maxOutputCount', 'Use 1 to 10 images.');
-  const maxInputImages = intIn(caps.maxInputImages ?? 0, 0, 16);
+  const maxInputImages = comfy
+    ? nodeMap.inputImage
+      ? 1
+      : 0
+    : intIn(caps.maxInputImages ?? 0, 0, 16);
   if (maxInputImages === null) issue('capabilities.maxInputImages', 'Use 0 to 16 images.');
   if (tasks.includes('image_edit') && maxInputImages === 0)
     issue('capabilities.maxInputImages', 'Image editing needs at least one input image.');
-  const rawSizes = Array.isArray(caps.imageSizes) ? caps.imageSizes : ['1K'];
+  // Without a mapped width and height the workflow keeps its own size.
+  const rawSizes = sized && Array.isArray(caps.imageSizes) ? caps.imageSizes : ['1K'];
   const imageSizes = CUSTOM_PROVIDER_IMAGE_SIZES.filter((size) => rawSizes.includes(size));
   if (imageSizes.length === 0 || imageSizes.length !== new Set(rawSizes).size)
     issue('capabilities.imageSizes', 'Choose sizes from 512px, 1K, 2K and 4K.');
-  const rawRatios = Array.isArray(caps.aspectRatios) ? caps.aspectRatios : ['1:1'];
+  const rawRatios = sized && Array.isArray(caps.aspectRatios) ? caps.aspectRatios : ['1:1'];
   const aspectRatios = CUSTOM_PROVIDER_ASPECT_RATIOS.filter((ratio) => rawRatios.includes(ratio));
   if (aspectRatios.length === 0 || aspectRatios.length !== new Set(rawRatios).size)
     issue('capabilities.aspectRatios', 'Choose supported aspect ratios.');
@@ -276,7 +502,7 @@ export function validateCustomProviderDescriptor(input: unknown): CustomProvider
   if (responseFormat !== 'b64_json' && responseFormat !== 'url')
     issue('request.responseFormat', 'Ask for b64_json or url images.');
   const extraInput: Record<string, string | number | boolean> = {};
-  const rawExtra = request.extraInput ?? {};
+  const rawExtra = comfy ? {} : (request.extraInput ?? {});
   if (!isRecord(rawExtra)) issue('request.extraInput', 'Extra input must be an object.');
   else {
     for (const [key, value] of Object.entries(rawExtra)) {
@@ -312,35 +538,40 @@ export function validateCustomProviderDescriptor(input: unknown): CustomProvider
   if (timeoutSeconds === null) issue('limits.timeoutSeconds', 'Use 10 to 1800 seconds.');
 
   if (issues.length > 0) return { ok: false, issues };
+  const common = {
+    schemaVersion: 1 as const,
+    id,
+    label,
+    baseUrl: base.url!,
+    model,
+    models,
+    auth,
+    tasks,
+    capabilities: {
+      maxInputImages: maxInputImages!,
+      maxOutputCount: maxOutputCount!,
+      imageSizes,
+      aspectRatios,
+      negativePrompt: comfy ? Boolean(nodeMap.negativePrompt) : caps.negativePrompt === true,
+      transparentBackground: !comfy && caps.transparentBackground === true,
+    },
+    ...(cost ? { cost } : {}),
+    limits: { concurrency: concurrency!, timeoutSeconds: timeoutSeconds! },
+  };
   return {
     ok: true,
     warnings,
-    descriptor: {
-      schemaVersion: 1,
-      id,
-      kind,
-      label,
-      baseUrl: base.url!,
-      model,
-      models,
-      auth,
-      tasks,
-      capabilities: {
-        maxInputImages: maxInputImages!,
-        maxOutputCount: maxOutputCount!,
-        imageSizes,
-        aspectRatios,
-        negativePrompt: caps.negativePrompt === true,
-        transparentBackground: caps.transparentBackground === true,
-      },
-      request: {
-        sizeMode: sizeMode as 'pixels' | 'none',
-        responseFormat: responseFormat as 'b64_json' | 'url',
-        extraInput,
-      },
-      ...(cost ? { cost } : {}),
-      limits: { concurrency: concurrency!, timeoutSeconds: timeoutSeconds! },
-    },
+    descriptor: comfy
+      ? { ...common, kind: 'comfy-workflow', nodeMap: nodeMap as ComfyNodeMap }
+      : {
+          ...common,
+          kind: 'openai-images',
+          request: {
+            sizeMode: sizeMode as 'pixels' | 'none',
+            responseFormat: responseFormat as 'b64_json' | 'url',
+            extraInput,
+          },
+        },
   };
 }
 
@@ -366,9 +597,12 @@ export interface CustomProviderRecord {
 export function customProviderManifest(record: CustomProviderRecord): ProviderManifest {
   const { descriptor } = record;
   const { capabilities } = descriptor;
-  const controls: ComposerControlId[] = ['ratio'];
+  const comfy = descriptor.kind === 'comfy-workflow';
+  // A workflow without a mapped width and height keeps its own size.
+  const sized = !comfy || Boolean(descriptor.nodeMap.width && descriptor.nodeMap.height);
+  const controls: ComposerControlId[] = sized ? ['ratio'] : [];
   if (capabilities.maxOutputCount > 1) controls.push('count');
-  if (capabilities.imageSizes.length > 1) controls.push('size');
+  if (sized && capabilities.imageSizes.length > 1) controls.push('size');
   if (capabilities.negativePrompt) controls.push('negative');
   if (capabilities.transparentBackground) controls.push('background');
   const requiresSecret = descriptor.auth.type !== 'none';
@@ -379,7 +613,7 @@ export function customProviderManifest(record: CustomProviderRecord): ProviderMa
     label: descriptor.label,
     shortLabel: descriptor.label,
     compactLabel: descriptor.label,
-    runtimeKind: 'hosted_api',
+    runtimeKind: comfy ? 'local_workflow' : 'hosted_api',
     auth: requiresSecret ? { apiKey: true } : {},
     requiresSecret,
     requiresLocalRuntime: false,
@@ -391,8 +625,8 @@ export function customProviderManifest(record: CustomProviderRecord): ProviderMa
       controls,
     },
     readiness: {
-      activeDetail: `Custom provider at ${host}.`,
-      plannedDetail: `Custom provider at ${host}.`,
+      activeDetail: comfy ? `ComfyUI workflow at ${host}.` : `Custom provider at ${host}.`,
+      plannedDetail: comfy ? `ComfyUI workflow at ${host}.` : `Custom provider at ${host}.`,
       missingDetail: `Add an API key for ${descriptor.label} in Studio Settings.`,
     },
     tested: record.lastSuccessAt !== null,

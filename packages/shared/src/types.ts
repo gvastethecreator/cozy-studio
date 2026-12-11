@@ -270,7 +270,8 @@ export type JobStatusSnapshot = Pick<Job, 'id' | 'status' | 'error' | 'updatedAt
 
 /** Non-secret identity persisted before sending any remote execution request. */
 export interface ComfyRemoteExecution {
-  providerId: 'comfy';
+  /** The built-in ComfyUI provider, or a custom provider of kind `comfy-workflow`. */
+  providerId: 'comfy' | `custom.${string}`;
   runtimeIdentity: string;
   promptId: string;
   phase: 'submitting' | 'accepted' | 'completed' | 'failed' | 'cancelled';

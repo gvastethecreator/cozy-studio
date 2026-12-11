@@ -188,6 +188,16 @@ export function compileCustomOpenaiImagesInput(
   });
 }
 
+/** Compiles a job for a custom `comfy-workflow` provider (ADR 0017, level 2). */
+export function compileCustomComfyWorkflowInput(
+  job: GenerationProviderJob,
+): ComfyWorkflowCompiledInput {
+  const providerId = job.providerId ?? job.sourceSpec?.providerId;
+  if (!providerId?.startsWith('custom.'))
+    throw new Error(`Custom provider compiler received provider "${providerId ?? 'null'}".`);
+  return compileComfyWorkflowInput(job, providerId as `custom.${string}`);
+}
+
 export function compileReplicateImageApiInput(
   job: GenerationProviderJob,
 ): HostedImageApiCompiledInput {
@@ -199,8 +209,11 @@ export function compileReplicateImageApiInput(
   });
 }
 
-export function compileComfyWorkflowInput(job: GenerationProviderJob): ComfyWorkflowCompiledInput {
-  const sourceSpec = resolveSourceSpec(job, 'comfy');
+export function compileComfyWorkflowInput(
+  job: GenerationProviderJob,
+  providerId: 'comfy' | `custom.${string}` = 'comfy',
+): ComfyWorkflowCompiledInput {
+  const sourceSpec = resolveSourceSpec(job, providerId);
   const prompt = buildProviderPrompt(sourceSpec);
   const payload: ComfyWorkflowCompiledPayload = {
     workflowPreset: sourceSpec.task,
@@ -213,7 +226,7 @@ export function compileComfyWorkflowInput(job: GenerationProviderJob): ComfyWork
   };
 
   return createCompiledProviderInput({
-    providerId: 'comfy',
+    providerId,
     contract: COMFY_WORKFLOW_SESSION_CONTRACT,
     sourceSpec,
     payloadKind: 'comfy_workflow',

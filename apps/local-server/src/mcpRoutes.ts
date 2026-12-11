@@ -1572,6 +1572,10 @@ function describeCustomProvider(providerId: string) {
     models: descriptor.models,
     tested: record.lastSuccessAt !== null,
     host: customProviderHost(descriptor),
+    // A ComfyUI workflow names the inputs Studio sets; the workflow itself never leaves Studio.
+    ...(descriptor.kind === 'comfy-workflow' && {
+      workflowInputs: Object.keys(descriptor.nodeMap).sort(),
+    }),
     ...customProviderCostEstimate(descriptor.cost, 1),
   };
 }

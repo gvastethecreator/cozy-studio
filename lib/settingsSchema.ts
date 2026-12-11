@@ -22,6 +22,7 @@ export type SettingsIconName =
   | 'styles'
   | 'userStyles'
   | 'workspaceStyles'
+  | 'wildcards'
   | 'theme'
   | 'display'
   | 'fineTune'
@@ -54,6 +55,7 @@ export const SETTINGS_SECTIONS = [
   { id: 'library', labelKey: 'settings.nav.library', icon: 'library' },
   { id: 'workspaces', labelKey: 'settings.nav.workspaces', icon: 'workspaces' },
   { id: 'styles', labelKey: 'settings.nav.styles', icon: 'styles' },
+  { id: 'wildcards', labelKey: 'settings.nav.wildcards', icon: 'wildcards' },
   { id: 'extensions', labelKey: 'settings.nav.extensions', icon: 'extensions' },
   { id: 'prompt-wizard', labelKey: 'promptWizard.settings.nav', icon: 'promptWizard' },
   { id: 'maintenance', labelKey: 'settings.nav.maintenance', icon: 'maintenance' },
@@ -207,6 +209,18 @@ export const SETTINGS_GROUPS = [
     section: 'styles',
     labelKey: 'settings.group.workspaceStyles',
     icon: 'workspaceStyles',
+  },
+  {
+    id: 'wildcards.prompts',
+    section: 'wildcards',
+    labelKey: 'settings.group.wildcardPrompts',
+    icon: 'wildcards',
+  },
+  {
+    id: 'wildcards.sources',
+    section: 'wildcards',
+    labelKey: 'settings.group.wildcardSources',
+    icon: 'sources',
   },
   {
     id: 'extensions.modules',
@@ -612,6 +626,27 @@ export const SETTINGS_ROWS = [
     labelKey: 'settings.row.workspaceStyles',
     tooltipKey: 'settings.tip.workspaceStyles',
     keywords: ['project styles', 'scope', 'link', 'workspace', 'styles'],
+  },
+  {
+    id: 'wildcardMenu',
+    group: 'wildcards.prompts',
+    labelKey: 'settings.row.wildcardMenu',
+    tooltipKey: 'settings.tip.wildcardMenu',
+    keywords: ['wildcards', 'lists', 'at', 'menu', 'tokens', 'chips'],
+  },
+  {
+    id: 'wildcardBatchMode',
+    group: 'wildcards.prompts',
+    labelKey: 'settings.row.wildcardBatchMode',
+    tooltipKey: 'settings.tip.wildcardBatchMode',
+    keywords: ['wildcards', 'batch', 'random', 'per image', 'picks'],
+  },
+  {
+    id: 'wildcardSources',
+    group: 'wildcards.sources',
+    labelKey: 'settings.row.wildcardSources',
+    tooltipKey: 'settings.tip.wildcardSources',
+    keywords: ['wildcards', 'lists', 'packs', 'collections', 'folder', 'sources'],
   },
   {
     id: 'workflowModules',

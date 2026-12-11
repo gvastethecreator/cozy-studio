@@ -565,8 +565,8 @@ describe('Toolbar composer chrome', () => {
     renderToolbar({ updateConfig });
     fireEvent.click(screen.getByRole('button', { name: 'Toggle negative prompt' }));
     const input = screen.getByRole('textbox', { name: 'Negative prompt' });
-    expect(input.tagName).toBe('INPUT');
-    fireEvent.change(input, { target: { value: 'Blurry' } });
+    expect(input.hasAttribute('data-prompt-editor')).toBe(true);
+    typePrompt(input, 'Blurry');
     expect(updateConfig).toHaveBeenCalledWith('negativePrompt', 'Blurry');
     fireEvent.click(screen.getByRole('button', { name: 'Toggle negative prompt' }));
     expect(screen.queryByRole('textbox', { name: 'Negative prompt' })).toBeNull();

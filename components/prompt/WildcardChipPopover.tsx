@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import {
   IconArrowsShuffle as Shuffle,
   IconCursorText as TextIcon,
+  IconLayoutList as ListIcon,
   IconPin as Pin,
 } from '@tabler/icons-react';
 import { floatingPanelClass } from '@/components/ui/floating-styles';
@@ -15,7 +16,10 @@ import type { WildcardListIndexEntry } from '../../services/studio-api/wildcards
 const WIDTH = 260;
 const SAMPLE_COUNT = 5;
 
-/** A chip's actions: pin one of its samples, go back to random, or turn a pinned chip into text. */
+/**
+ * A chip's actions: pin one of its samples, go back to random, turn a pinned chip into text, or open
+ * the list in the browser.
+ */
 export function WildcardChipPopover({
   token,
   list,
@@ -23,6 +27,7 @@ export function WildcardChipPopover({
   onPin,
   onRandom,
   onText,
+  onOpenList,
   onClose,
 }: {
   token: WildcardToken;
@@ -31,6 +36,8 @@ export function WildcardChipPopover({
   onPin: (value: string) => void;
   onRandom: () => void;
   onText: () => void;
+  /** Opens the list in the wildcard browser; absent when the list is missing. */
+  onOpenList?: () => void;
   onClose: () => void;
 }) {
   const container = usePortalContainer() ?? document.body;
@@ -104,6 +111,17 @@ export function WildcardChipPopover({
           <button type="button" className="wildcard-chip-action" onClick={onText}>
             <TextIcon width={13} height={13} aria-hidden="true" />
             {t('wildcards.chip.text')}
+          </button>
+        ) : null}
+        {onOpenList ? (
+          <button
+            type="button"
+            className="wildcard-chip-action"
+            data-tooltip={t('wildcards.chip.openListTooltip')}
+            onClick={onOpenList}
+          >
+            <ListIcon width={13} height={13} aria-hidden="true" />
+            {t('wildcards.chip.openList')}
           </button>
         ) : null}
       </div>

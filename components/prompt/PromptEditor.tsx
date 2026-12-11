@@ -8,12 +8,13 @@ import {
   convertForeignTokens,
   serializeToken,
 } from '../../packages/shared/src/wildcards/syntax';
-import type { WildcardToken } from '../../packages/shared/src/wildcards/types';
+import type { WildcardRankContext, WildcardToken } from '../../packages/shared/src/wildcards/types';
 import { useLatestRef } from '../../hooks/useLatestRef';
 import {
   findWildcardList,
   refreshWildcardLists,
   useWildcardLists,
+  useWildcardSettings,
   type WildcardListState,
 } from '../../hooks/useWildcardLists';
 import {
@@ -34,6 +35,7 @@ import {
 } from './promptDom';
 import { createPromptHistory } from './promptHistory';
 import { registerPromptInsertTarget } from './promptInsertBridge';
+import { WildcardBrowserSheet } from './WildcardBrowserSheet';
 import { WildcardChipPopover } from './WildcardChipPopover';
 import { WildcardMenu, wildcardOptionId, type WildcardMenuItem } from './WildcardMenu';
 
@@ -91,6 +93,8 @@ export interface PromptEditorProps {
   onTokensConverted?: (count: number) => void;
   /** Registers as the target of `page_insert_wildcard` (the main Create prompt). */
   insertTarget?: boolean;
+  /** The applied styles: their pack lists rank first in the `@` menu and the browser. */
+  wildcardContext?: WildcardRankContext;
   id?: string;
   label: string;
   placeholder: string;
@@ -111,6 +115,7 @@ export function PromptEditor({
   onDragOver,
   onTokensConverted,
   insertTarget = false,
+  wildcardContext,
   id,
   label,
   placeholder,
@@ -128,6 +133,16 @@ export function PromptEditor({
   const [results, setResults] = useState<WildcardSearchResult | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [chip, setChip] = useState<ChipTarget | null>(null);
+  // The browser sheet replaces this range (the `@query` or a chip), or inserts at the caret.
+  const [browse, setBrowse] = useState<{
+    start: number;
+    end: number;
+    focusListId: string | null;
+  } | null>(null);
+  // Offset right after a space the editor added behind a chip: a typed space there is swallowed.
+  const autoSpaceRef = useRef<number | null>(null);
+  const { enabled: menuEnabled } = useWildcardSettings();
+  const menuEnabledRef = useLatestRef(menuEnabled);
   const menuId = useId();
 
   const describe = useCallback(
@@ -166,7 +181,7 @@ export function PromptEditor({
   const updateMenu = useCallback(
     (next: string, caret: number) => {
       const root = editorRef.current;
-      const match = TRIGGER.exec(next.slice(0, caret));
+      const match = menuEnabledRef.current ? TRIGGER.exec(next.slice(0, caret)) : null;
       if (!root || !match) {
         closeMenu();
         return;
@@ -176,7 +191,7 @@ export function PromptEditor({
       if (!rect) return;
       setMenu({ start: caret - query.length - 1, end: caret, query, rect });
     },
-    [closeMenu, editorRef],
+    [closeMenu, editorRef, menuEnabledRef],
   );
 
   /** Writes a new value: the DOM is rebuilt when `render` (an inserted chip, paste, undo). */
@@ -186,6 +201,7 @@ export function PromptEditor({
       if (!root) return;
       valueRef.current = next;
       caretRef.current = caret;
+      autoSpaceRef.current = null;
       if (render) {
         renderPrompt(root, next, describe);
         placeCaret(root, caret);
@@ -223,24 +239,42 @@ export function PromptEditor({
     [editorRef, replaceRange, value],
   );
 
+  /**
+   * Puts a chip in place of `start…end`, with a space before it when text touches it and one
+   * after it unless whitespace follows. That added space swallows the next typed space.
+   */
+  const insertChip = useCallback(
+    (start: number, end: number, token: string, spaceBefore: boolean) => {
+      const current = valueRef.current ?? value;
+      const before = spaceBefore && start > 0 && !/\s$/.test(current.slice(0, start)) ? ' ' : '';
+      const after = /^\s/.test(current.slice(end)) ? '' : ' ';
+      replaceRange(start, end, `${before}${token}${after}`);
+      if (after) autoSpaceRef.current = start + before.length + token.length + 1;
+    },
+    [replaceRange, value],
+  );
+
   useEffect(() => {
     if (!insertTarget) return;
     return registerPromptInsertTarget((text) => {
       const current = valueRef.current ?? value;
       const at = Math.min(caretRef.current, current.length);
-      const before = at > 0 && !/\s$/.test(current.slice(0, at)) ? ' ' : '';
-      const after = /^\s/.test(current.slice(at)) ? '' : ' ';
-      replaceRange(at, at, `${before}${text}${after}`);
+      insertChip(at, at, text, true);
     });
-  }, [insertTarget, replaceRange, value]);
+  }, [insertChip, insertTarget, value]);
 
+  const contextRef = useLatestRef(wildcardContext);
   // Menu results follow the typed query.
   const query = menu?.query ?? null;
   useEffect(() => {
     if (query === null) return;
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      searchWildcards(query.replace(/^\$/, ''), { limit: MENU_LIMIT, signal: controller.signal })
+      searchWildcards(query.replace(/^\$/, ''), {
+        limit: MENU_LIMIT,
+        signal: controller.signal,
+        context: contextRef.current,
+      })
         .then((found) => {
           setResults(found);
           setActiveIndex(0);
@@ -255,8 +289,14 @@ export function PromptEditor({
 
   const items: WildcardMenuItem[] = results
     ? [
-        ...results.lists.map((list) => ({ kind: 'list' as const, list })),
+        ...(results.forStyles ?? []).map((list) => ({
+          kind: 'list' as const,
+          list,
+          group: 'styles' as const,
+        })),
+        ...results.lists.map((list) => ({ kind: 'list' as const, list, group: 'lists' as const })),
         ...results.keywords.map((keyword) => ({ kind: 'keyword' as const, keyword })),
+        { kind: 'browse' as const },
       ]
     : [];
   const noLists = Boolean(results && results.sources.every((source) => source.listCount === 0));
@@ -265,7 +305,11 @@ export function PromptEditor({
   const pick = (index: number, plain: boolean) => {
     const item = items[index];
     if (!menu || !item) return;
-    const current = valueRef.current ?? value;
+    if (item.kind === 'browse') {
+      setBrowse({ start: menu.start, end: menu.end, focusListId: null });
+      closeMenu();
+      return;
+    }
     const text =
       item.kind === 'list'
         ? serializeToken({ source: item.list.source, path: item.list.path })
@@ -276,8 +320,7 @@ export function PromptEditor({
               path: item.keyword.path,
               value: item.keyword.value,
             });
-    const spacer = /^\s/.test(current.slice(menu.end)) ? '' : ' ';
-    replaceRange(menu.start, menu.end, `${text}${spacer}`);
+    insertChip(menu.start, menu.end, text, false);
   };
 
   /** Tab on a list in a category drills into the category instead of inserting. */
@@ -372,7 +415,12 @@ export function PromptEditor({
     const handle = (event: InputEvent) => {
       const type = event.inputType;
       if (type.startsWith('format')) event.preventDefault();
-      else if (type === 'historyUndo' || type === 'historyRedo') {
+      else if (type === 'insertText' && event.data === ' ' && autoSpaceRef.current !== null) {
+        const selection = readSelection(root);
+        const at = autoSpaceRef.current;
+        autoSpaceRef.current = null;
+        if (selection && selection.start === at && selection.end === at) event.preventDefault();
+      } else if (type === 'historyUndo' || type === 'historyRedo') {
         event.preventDefault();
         applyHistory(type === 'historyUndo' ? history.undo() : history.redo());
       } else if (type === 'insertParagraph' || type === 'insertLineBreak') {
@@ -522,9 +570,34 @@ export function PromptEditor({
           onPin={(pinned) => replaceChip(serializeToken({ ...chip.token, value: pinned }))}
           onRandom={() => replaceChip(serializeToken({ ...chip.token, value: null }))}
           onText={() => replaceChip(chip.token.value ?? chip.token.path)}
+          onOpenList={
+            chipList
+              ? () => {
+                  setBrowse({ start: chip.start, end: chip.end, focusListId: chipList.id });
+                  setChip(null);
+                }
+              : undefined
+          }
           onClose={() => setChip(null)}
         />
       ) : null}
+      <WildcardBrowserSheet
+        open={browse !== null}
+        onOpenChange={(next) => {
+          if (!next) setBrowse(null);
+        }}
+        focusListId={browse?.focusListId ?? null}
+        context={wildcardContext}
+        onInsert={(token) => {
+          const target = browse;
+          setBrowse(null);
+          if (!target) return;
+          // Open list replaces its chip; the menu's entry replaces the typed `@query`.
+          if (target.focusListId) replaceRange(target.start, target.end, token);
+          else insertChip(target.start, target.end, token, target.start === target.end);
+          editorRef.current?.focus();
+        }}
+      />
     </>
   );
 }

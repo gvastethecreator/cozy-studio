@@ -1241,10 +1241,10 @@ function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
   const statusMessage =
     generateBlock?.message ??
     (isGenerating
-      ? 'Generating'
+      ? translate('create.live.generating')
       : shouldShowQuickStartError
         ? ''
-        : (requirement?.message ?? usageNotice ?? 'Ready to generate'));
+        : (requirement?.message ?? usageNotice ?? translate('create.live.readyToGenerate')));
   return (
     <div className="create-footer-meta">
       <span

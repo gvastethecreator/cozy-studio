@@ -822,12 +822,12 @@ function RecipeResultImageActions({
         </Tooltip>
       ) : null}
       {onUseAsSource && selected ? (
-        <Tooltip content="Use as source">
+        <Tooltip content={t('recipe.result.useAsSource')}>
           <Button
             variant="ghost"
             size="icon"
             type="button"
-            aria-label="Use as source"
+            aria-label={t('recipe.result.useAsSource')}
             onClick={() => onUseAsSource(selected)}
           >
             <Paperclip width={14} height={14} />
@@ -873,7 +873,11 @@ function RecipeResultHeading({
     model;
   return (
     <div className="recipe-result-heading">
-      <span>{displayedReference || !selected ? 'Reference preview' : 'Result'}</span>
+      <span>
+        {displayedReference || !selected
+          ? t('create.preview.referencePreview')
+          : t('create.preview.result')}
+      </span>
       {reference && selected && (
         <Button
           variant="ghost"
@@ -881,12 +885,12 @@ function RecipeResultHeading({
           aria-pressed={showReference}
           onClick={() => setShowReference(!showReference)}
         >
-          {showReference ? 'Show result' : 'Compare reference'}
+          {showReference ? t('create.preview.showResult') : t('create.preview.compareReference')}
         </Button>
       )}
       {selected && !showReference && onOpen ? (
         <Button variant="ghost" type="button" onClick={() => onOpen(selected)}>
-          Open result
+          {t('create.preview.openResult')}
         </Button>
       ) : null}
     </div>
@@ -956,22 +960,32 @@ function RecipeResultContext({
   const { canCompare, showReference, setShowReference } = model;
   const context = describeResultContext(model);
   return (
-    <div className="result-context-controls" role="group" aria-label="Result context">
+    <div
+      className="result-context-controls"
+      role="group"
+      aria-label={t('create.preview.resultContext')}
+    >
       <span className="result-context-label" data-tooltip={context.description}>
         {context.label}
       </span>
       {canCompare ? (
-        <Tooltip content={showReference ? 'Show result' : 'Compare reference'}>
+        <Tooltip
+          content={
+            showReference ? t('create.preview.showResult') : t('create.preview.compareReference')
+          }
+        >
           <Button
             variant="ghost"
             size="sm"
             type="button"
             aria-pressed={showReference}
-            aria-label={showReference ? 'Show result' : 'Compare reference'}
+            aria-label={
+              showReference ? t('create.preview.showResult') : t('create.preview.compareReference')
+            }
             onClick={() => setShowReference((current) => !current)}
             className="px-2.5 whitespace-nowrap"
           >
-            {showReference ? 'Result' : 'Compare'}
+            {showReference ? t('create.preview.result') : t('create.preview.compare')}
           </Button>
         </Tooltip>
       ) : null}
@@ -989,11 +1003,21 @@ function describeResultContext({
   'displayedReference' | 'selected' | 'isGenerating' | 'reference'
 >) {
   if (displayedReference || !selected)
-    return { label: 'Source image', description: 'Source image' };
-  if (isGenerating) return { label: 'Previous result', description: 'Previous result' };
+    return { label: t('recipe.atlas.sourceImage'), description: t('recipe.atlas.sourceImage') };
+  if (isGenerating)
+    return {
+      label: t('create.preview.previousResult'),
+      description: t('create.preview.previousResult'),
+    };
   if (reference?.dataUrl === selected.src)
-    return { label: 'Used as source', description: 'Result · used as source' };
-  return { label: 'Result', description: 'Recent result · click Use as source to attach' };
+    return {
+      label: t('create.preview.usedAsSource'),
+      description: t('create.preview.usedAsSourceDescription'),
+    };
+  return {
+    label: t('create.preview.result'),
+    description: t('create.preview.recentResultDescription'),
+  };
 }
 
 function RecipeResultImagePresentation({

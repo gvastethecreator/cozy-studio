@@ -228,7 +228,15 @@ export const useGenerationConfig = ({
       const reference = handoff.references[0];
       if (!reference) throw new Error('Studio did not return a saved reference.');
       const sourceUrl = toStudioAssetUrl(reference.publicUrl);
-      return { ...attachment, dataUrl: sourceUrl, sourceUrl, localPath: reference.localPath };
+      return {
+        ...attachment,
+        dataUrl: sourceUrl,
+        sourceUrl,
+        localPath: reference.localPath,
+        ...(reference.width && reference.height
+          ? { width: reference.width, height: reference.height }
+          : {}),
+      };
     },
     [workspaceId],
   );
@@ -459,56 +467,67 @@ export const useGenerationConfig = ({
           try {
             const rawDataUrl = await readAsDataUrl(file);
             if (!uploadPreviews.current.has(pendingAttachment.id)) return;
-            const contextImage = await createContextImageDataUrl(rawDataUrl).catch((error) => {
-              log(
-                `WebP conversion failed for "${file.name}": ${formatErrorMessage(error)}. Using original image for handoff.`,
-              );
-              return {
-                dataUrl: rawDataUrl,
-                width: null,
-                height: null,
-                fileSizeBytes: rawDataUrl.length,
-              };
-            });
-            const dataUrl = contextImage.dataUrl;
+            // Studio encodes the original once into the Input Store, so the same image from Create
+            // and from an agent import shares one file (ADR 0022). The browser WebP is the fallback.
+            let attachment: Attachment | null = isInlineImageDataUrl(rawDataUrl)
+              ? await persistReference({
+                  id: pendingAttachment.id,
+                  name: toWebpAttachmentName(file.name),
+                  dataUrl: rawDataUrl,
+                  strength: pendingAttachment.strength,
+                }).catch(() => null)
+              : null;
             if (!uploadPreviews.current.has(pendingAttachment.id)) return;
-            const attachmentName = dataUrl.startsWith('data:image/webp;')
-              ? toWebpAttachmentName(file.name)
-              : file.name;
-
-            let attachment: Attachment = {
-              id: pendingAttachment.id,
-              name: attachmentName,
-              dataUrl,
-              strength: pendingAttachment.strength,
-              ...(contextImage.width && contextImage.height
-                ? { width: contextImage.width, height: contextImage.height }
-                : {}),
-            };
-
-            if (isInlineImageDataUrl(dataUrl)) {
-              try {
-                attachment = await persistReference(attachment);
-              } catch (err) {
-                setReferenceSaveFailures((current) => ({
-                  ...current,
-                  [attachment.id]: `Reference could not be saved to Studio: ${formatErrorMessage(err)}. Keep a copy before closing this tab.`,
-                }));
+            if (!attachment) {
+              const contextImage = await createContextImageDataUrl(rawDataUrl).catch((error) => {
                 log(
-                  `Reference handoff failed for "${file.name}": ${formatErrorMessage(err)}. The WebP image will remain browser-only until generation starts.`,
+                  `WebP conversion failed for "${file.name}": ${formatErrorMessage(error)}. Using original image for handoff.`,
                 );
+                return {
+                  dataUrl: rawDataUrl,
+                  width: null,
+                  height: null,
+                  fileSizeBytes: rawDataUrl.length,
+                };
+              });
+              const dataUrl = contextImage.dataUrl;
+              if (!uploadPreviews.current.has(pendingAttachment.id)) return;
+              const browserAttachment: Attachment = {
+                id: pendingAttachment.id,
+                name: dataUrl.startsWith('data:image/webp;')
+                  ? toWebpAttachmentName(file.name)
+                  : file.name,
+                dataUrl,
+                strength: pendingAttachment.strength,
+                ...(contextImage.width && contextImage.height
+                  ? { width: contextImage.width, height: contextImage.height }
+                  : {}),
+              };
+              attachment = browserAttachment;
+              if (isInlineImageDataUrl(dataUrl)) {
+                try {
+                  attachment = await persistReference(browserAttachment);
+                } catch (err) {
+                  setReferenceSaveFailures((current) => ({
+                    ...current,
+                    [browserAttachment.id]: `Reference could not be saved to Studio: ${formatErrorMessage(err)}. Keep a copy before closing this tab.`,
+                  }));
+                  log(
+                    `Reference handoff failed for "${file.name}": ${formatErrorMessage(err)}. The WebP image will remain browser-only until generation starts.`,
+                  );
+                }
               }
             }
+            const saved = attachment;
 
             if (!uploadPreviews.current.has(pendingAttachment.id)) return;
             setGenerationConfig((prev) => ({
               ...prev,
               attachments: prev.attachments.map((current) =>
-                current.id === attachment.id
+                current.id === saved.id
                   ? {
-                      ...attachment,
-                      name:
-                        current.name === pendingAttachment.name ? attachment.name : current.name,
+                      ...saved,
+                      name: current.name === pendingAttachment.name ? saved.name : current.name,
                       strength: current.strength,
                     }
                   : current,

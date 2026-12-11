@@ -6,6 +6,7 @@ const PUBLIC_LIBRARY_ROOTS = [
   'references',
   'masks',
   '.studio/references',
+  '.studio/inputs',
   '.studio/masks',
   '.studio/thumbnails',
   '.studio/.trash/assets',

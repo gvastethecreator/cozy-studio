@@ -681,6 +681,47 @@ const DATABASE_MIGRATIONS = [
       )`);
     },
   },
+  {
+    version: 42,
+    name: 'input-store',
+    migrate(database: Database) {
+      // The Input Store index (ADR 0022). Files live in `.studio/inputs/<sha256>.<ext>`.
+      database.run(`CREATE TABLE IF NOT EXISTS input_blobs (
+        sha256 TEXT PRIMARY KEY,
+        mime_type TEXT NOT NULL,
+        byte_length INTEGER NOT NULL,
+        width INTEGER,
+        height INTEGER,
+        created_at TEXT NOT NULL,
+        last_used_at TEXT NOT NULL
+      )`);
+      // Source bytes plus an encoding name the stored file, so a repeat skips the encoder.
+      database.run(`CREATE TABLE IF NOT EXISTS input_blob_aliases (
+        source_sha256 TEXT NOT NULL,
+        encoding TEXT NOT NULL,
+        sha256 TEXT NOT NULL REFERENCES input_blobs(sha256),
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (source_sha256, encoding)
+      )`);
+      // The store files each Persistent Job read, by asset position in its spec.
+      database.run(`CREATE TABLE IF NOT EXISTS job_inputs (
+        job_id TEXT NOT NULL,
+        position INTEGER NOT NULL,
+        role TEXT NOT NULL,
+        sha256 TEXT NOT NULL,
+        PRIMARY KEY (job_id, position)
+      )`);
+      database.run('CREATE INDEX IF NOT EXISTS idx_job_inputs_sha256 ON job_inputs(sha256)');
+      // Legacy input files the user moved into the store, by Library-relative path. Old links
+      // (browser state, exported specs) still open the file through this record.
+      database.run(`CREATE TABLE IF NOT EXISTS input_store_moves (
+        from_path TEXT PRIMARY KEY,
+        sha256 TEXT NOT NULL,
+        mime_type TEXT NOT NULL,
+        moved_at TEXT NOT NULL
+      )`);
+    },
+  },
 ] as const;
 
 export const LATEST_DATABASE_SCHEMA_VERSION =

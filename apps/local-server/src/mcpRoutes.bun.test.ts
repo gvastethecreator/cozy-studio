@@ -26,12 +26,18 @@ import {
   STUDIO_REFERENCE_IMPORT_MAX_BYTES,
 } from '../../../packages/shared/src/studioMcp';
 import { createDefaultEditableStudioSettings } from '../../../packages/shared/src/studioSettings';
-import { getCatalogImage, queryCatalog, registerCatalogImage } from './catalog';
+import {
+  getCatalogImage,
+  queryCatalog,
+  registerCatalogImage,
+  registerReferenceInput,
+} from './catalog';
 import { deleteCatalogCollection, listCatalogCollections } from './catalogCollections';
 import { listCatalogTags } from './catalogTags';
 import { migrateDatabase } from './db/migrations';
 import { createMcpRoutes } from './mcpRoutes';
 import { importStudioReference, importStudioReferenceFile } from './referenceImport';
+import { processReferences } from './referenceManager';
 
 const ONE_BY_ONE_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
@@ -81,7 +87,7 @@ function countRows(database: Database, table: 'reference_import_receipts' | 'cat
 }
 
 function importFileNames(libraryDir: string) {
-  const directory = path.join(libraryDir, '.studio', 'references', 'imports');
+  const directory = path.join(libraryDir, '.studio', 'inputs');
   if (!existsSync(directory)) return [];
   return readdirSync(directory).filter((name) => !name.endsWith('.partial'));
 }
@@ -256,7 +262,7 @@ describe('studio_import_reference', () => {
         isDeleted: false,
       });
       expect(image?.filePath.startsWith(libraryDir)).toBe(true);
-      expect(image?.filePath.replaceAll('\\', '/')).toContain('/.studio/references/imports/');
+      expect(image?.filePath.replaceAll('\\', '/')).toContain('/.studio/inputs/');
       const savedBytes = readFileSync(image!.filePath);
       expect(digest(savedBytes)).toBe(createdBody.storedSha256);
       expect(savedBytes.length).toBe(createdBody.byteLength);
@@ -302,6 +308,39 @@ describe('studio_import_reference', () => {
         { request_id: 'reference-mcp-import' },
         { request_id: 'reference-mcp-import-again' },
       ]);
+
+      // Create's handoff writes the same image through the same Input Store path: one file, and
+      // the workspace keeps one Input entry for it.
+      const handoff = await processReferences(
+        'Reference handoff.',
+        [
+          {
+            name: 'forest.webp',
+            dataUrl: `data:image/png;base64,${ONE_BY_ONE_PNG.toString('base64')}`,
+            strength: 1,
+          },
+        ],
+        libraryDir,
+        { database },
+      );
+      expect(handoff.persistedRefs[0]?.path).toBe(image!.filePath);
+      expect(importFileNames(libraryDir)).toEqual([path.basename(image!.filePath)]);
+      expect(
+        registerReferenceInput(
+          {
+            libraryId: LIBRARY_ID,
+            filePath: handoff.persistedRefs[0]!.path,
+            name: 'forest.webp',
+            mimeType: 'image/webp',
+            fileSizeBytes: handoff.persistedRefs[0]!.fileSizeBytes,
+            width: 1,
+            height: 1,
+            workspaceId: 'default',
+          },
+          database,
+        )?.id,
+      ).toBe(createdBody.catalogImageId);
+      expect(countRows(database, 'catalog_images')).toBe(1);
 
       const listed = await call('studio_catalog', { workspace_id: 'default', origin: 'input' });
       expect(listed.status).toBe(200);

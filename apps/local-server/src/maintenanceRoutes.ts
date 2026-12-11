@@ -11,6 +11,8 @@ import {
   type CatalogDuplicateScanOptions,
 } from './storageMaintenance';
 import { getDb } from './db/connection';
+import { moveLegacyInputs, readInputStoreStatus } from './inputStore';
+import { ensureDefaultLibrary } from './libraries';
 import { readLibraryGrowth } from './libraryGrowth';
 import { pruneToolingLogs } from './toolingLogMaintenance';
 
@@ -21,6 +23,8 @@ interface MaintenanceRoutesDependencies {
   compactStorage?: typeof compactStorageInlinePayloadFields;
   backfillThumbnails?: typeof backfillStorageThumbnails;
   pruneLogs?: typeof pruneToolingLogs;
+  readInputStore?: () => ReturnType<typeof readInputStoreStatus>;
+  moveInputs?: () => ReturnType<typeof moveLegacyInputs>;
   /** Why Studio should not be locked out of its database now (running or queued jobs), or null. */
   readBusyReason?: () => string | null;
 }
@@ -41,6 +45,11 @@ export function createMaintenanceRoutes({
   compactStorage = compactStorageInlinePayloadFields,
   backfillThumbnails = backfillStorageThumbnails,
   pruneLogs = pruneToolingLogs,
+  readInputStore = () => readInputStoreStatus(ensureDefaultLibrary().path),
+  moveInputs = () => {
+    const library = ensureDefaultLibrary();
+    return moveLegacyInputs(library.path, library.id, getDb());
+  },
   readBusyReason = () => null,
 }: MaintenanceRoutesDependencies = {}) {
   const routes = new Hono();
@@ -103,6 +112,16 @@ export function createMaintenanceRoutes({
         limit: typeof body.limit === 'number' ? body.limit : undefined,
       }),
     );
+  });
+
+  routes.get('/inputs', (c) => c.json(readInputStore()));
+
+  // The user's Move inputs into the Input Store (ADR 0022). Jobs read these files, so it waits
+  // until no job is running or queued.
+  routes.post('/inputs/move', (c) => {
+    const busyReason = readBusyReason();
+    if (busyReason) return c.json({ error: `Moving inputs is busy: ${busyReason}` }, 409);
+    return c.json(moveInputs());
   });
 
   routes.post('/tooling/logs/prune', async (c) => {

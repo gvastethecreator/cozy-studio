@@ -1,4 +1,6 @@
 import type {
+  InputStoreMoveResult,
+  InputStoreStatus,
   CatalogDuplicateScanResult,
   CatalogDuplicateScanRequest,
   LibraryGrowthReport,
@@ -47,4 +49,13 @@ export async function pruneToolingLogsMaintenance(input: { retainPerTask?: numbe
     method: 'POST',
     body: JSON.stringify(input),
   });
+}
+
+export async function getInputStoreStatus() {
+  return request<InputStoreStatus>('/api/maintenance/inputs');
+}
+
+/** The user's Move inputs into the Input Store (ADR 0022). */
+export async function moveInputsIntoStore() {
+  return request<InputStoreMoveResult>('/api/maintenance/inputs/move', { method: 'POST' });
 }

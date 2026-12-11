@@ -242,3 +242,25 @@ export function createStorageRepairPlanFromAudit(
 export interface LibraryGrowthReport {
   weeks: { weekStart: string; count: number }[];
 }
+
+/**
+ * The Input Store (`.studio/inputs/`, ADR 0022) and the input files Studio stored before it
+ * (`.studio/references/content` and `.studio/references/imports`). Those files keep working where
+ * they are; Studio recommends moving them, and only the user starts the move.
+ */
+export interface InputStoreStatus {
+  store: { files: number; bytes: number };
+  legacy: { files: number; bytes: number };
+  /** True when legacy input files are waiting for the user's Move inputs into the Input Store. */
+  moveRecommended: boolean;
+}
+
+export interface InputStoreMoveResult {
+  /** Legacy files now in the Input Store, the source file removed. */
+  moved: number;
+  /** Library rows (Catalog Entries, jobs, attempts) that now name the Input Store file. */
+  rowsUpdated: number;
+  /** Files left in place, with the reason. Run the move again after fixing the cause. */
+  skipped: { file: string; reason: string }[];
+  status: InputStoreStatus;
+}

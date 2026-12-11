@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { Database } from 'bun:sqlite';
 import { getSettings } from './config';
 import { getDb } from './db/connection';
+import { resolveMovedInputPath } from './inputStore';
 import { LIBRARY_FOLDERS, resolveLibraryPathFromRoot, resolvePublicLibraryPath } from './library';
 import { isAbsolutePlatformPath } from './platformHome';
 
@@ -128,15 +129,34 @@ export function getLibraryForFilePath(filePath: string, db?: Database) {
   );
 }
 
+/**
+ * A legacy input file the user moved into the Input Store opens from the store, so links saved
+ * before the move (browser state, exported specs) keep working.
+ */
+function forwardMovedInput(
+  libraryDir: string,
+  asset: { filePath: string; assetRelativePath: string },
+) {
+  if (!asset.assetRelativePath.startsWith('.studio/references/') || existsSync(asset.filePath))
+    return asset;
+  const moved = resolveMovedInputPath(getDb(), libraryDir, asset.filePath);
+  return moved
+    ? {
+        filePath: moved,
+        assetRelativePath: path.relative(libraryDir, moved).replaceAll(path.sep, '/'),
+      }
+    : asset;
+}
+
 export function resolvePublicLibraryAssetRequest(relativePath: string) {
   const normalized = relativePath.replaceAll('\\', '/').replace(/^\/+/, '');
   const [possibleLibraryId, ...rest] = normalized.split('/');
   const library = possibleLibraryId ? getLibrary(possibleLibraryId) : null;
   if (!library) {
-    return {
+    return forwardMovedInput(getSettings().libraryDir, {
       filePath: resolvePublicLibraryPath(normalized),
       assetRelativePath: normalized,
-    };
+    });
   }
 
   const assetRelativePath = rest.join('/');
@@ -150,9 +170,7 @@ export function resolvePublicLibraryAssetRequest(relativePath: string) {
   const root = existsSync(library.path) ? realpathSync(library.path) : library.path;
   const relative = path.relative(root, existsSync(filePath) ? realpathSync(filePath) : filePath);
   if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) return null;
-  return {
-    filePath,
-    assetRelativePath:
-      library.kind === 'output' ? `outputs/${assetRelativePath}` : assetRelativePath,
-  };
+  if (library.kind === 'output')
+    return { filePath, assetRelativePath: `outputs/${assetRelativePath}` };
+  return forwardMovedInput(library.path, { filePath, assetRelativePath });
 }

@@ -3,6 +3,7 @@
 import { createSpriteAtlasContract } from '../../packages/shared/src/spriteAtlasContracts';
 import type { RegisteredRecipeId } from '../recipeIds';
 import type { RecipeBackgroundBehavior, RecipeBehavior } from './types';
+import { getWorkflowReplacement } from './workflowReplacements';
 
 type RecipeReferenceRules = Pick<RecipeBehavior, 'maxReferences' | 'referenceStrength'>;
 
@@ -16,7 +17,7 @@ export const stylesReferenceRules: RecipeReferenceRules = {
   },
 };
 
-export const RECIPE_REFERENCE_RULES: Partial<Record<RegisteredRecipeId, RecipeReferenceRules>> = {
+const RECIPE_REFERENCE_RULES: Partial<Record<RegisteredRecipeId, RecipeReferenceRules>> = {
   'animation-sequence': sequenceReferenceRules,
   'character-lab': sequenceReferenceRules,
   'visual-perception': sequenceReferenceRules,
@@ -67,9 +68,33 @@ export const spriteAtlasBackground: RecipeBackgroundBehavior = {
 
 export const spritesheetBackground: RecipeBackgroundBehavior = { usesSheetFill: () => true };
 
-export const RECIPE_BACKGROUNDS: Partial<Record<RegisteredRecipeId, RecipeBackgroundBehavior>> = {
+const RECIPE_BACKGROUNDS: Partial<Record<RegisteredRecipeId, RecipeBackgroundBehavior>> = {
   'animation-sequence': animationSequenceBackground,
   'character-lab': characterLabBackground,
   'sprite-atlas': spriteAtlasBackground,
   spritesheet: spritesheetBackground,
 };
+
+/** Reference limit and strength of a workflow; a replaced workflow uses its replacement's. */
+export function getRecipeReferenceRules(
+  recipeId: string | null | undefined,
+): RecipeReferenceRules | undefined {
+  if (!recipeId) return undefined;
+  const replacement = getWorkflowReplacement(recipeId);
+  if (replacement) return replacement;
+  return Object.hasOwn(RECIPE_REFERENCE_RULES, recipeId)
+    ? RECIPE_REFERENCE_RULES[recipeId as RegisteredRecipeId]
+    : undefined;
+}
+
+/** Output background rules of a workflow; a replaced workflow uses its replacement's. */
+export function getRecipeBackground(
+  recipeId: string | null | undefined,
+): RecipeBackgroundBehavior | undefined {
+  if (!recipeId) return undefined;
+  const replacement = getWorkflowReplacement(recipeId);
+  if (replacement) return replacement.background;
+  return Object.hasOwn(RECIPE_BACKGROUNDS, recipeId)
+    ? RECIPE_BACKGROUNDS[recipeId as RegisteredRecipeId]
+    : undefined;
+}

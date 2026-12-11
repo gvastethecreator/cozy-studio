@@ -84,7 +84,7 @@ import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import type { StudioCommandCenterProjection } from '../lib/commandCenterProjection';
 import { ProviderQuickSwitch } from './header/ProviderQuickSwitch';
 
-import { RECIPE_REFERENCE_RULES } from '../lib/recipeModules/composerRules';
+import { getRecipeReferenceRules } from '../lib/recipeModules/composerRules';
 import { RatioGlyph } from './RatioGlyph';
 import { RatioPicker } from './RatioPicker';
 import { GenerationElapsedStatus, LivePromptTextarea } from './ToolbarLiveStatus';
@@ -409,7 +409,7 @@ function useToolbarController(props: ToolbarProps) {
   const sourceFirst = activeRecipe === 'remaster' || activeRecipe === 'character-lab';
   // A workflow that takes no images (Camera View) shows no reference area.
   const takesReferences =
-    !activeRecipe || RECIPE_REFERENCE_RULES[activeRecipe]?.maxReferences !== 0;
+    !activeRecipe || getRecipeReferenceRules(activeRecipe)?.maxReferences !== 0;
 
   const handleTriggerGenerate = useCallback(() => {
     if (generateBlock) return;

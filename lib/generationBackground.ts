@@ -1,9 +1,9 @@
 import type { ImageGenerationConfig } from '../types';
 import type { GenerationOutputContract } from '../packages/shared/src/generationContracts';
-import { RECIPE_BACKGROUNDS } from './recipeModules/composerRules';
+import { getRecipeBackground as getWorkflowBackground } from './recipeModules/composerRules';
 
 function getRecipeBackground(config: ImageGenerationConfig) {
-  return config.recipeId ? RECIPE_BACKGROUNDS[config.recipeId] : undefined;
+  return getWorkflowBackground(config.recipeId);
 }
 
 /** Sheet workflows use their chosen sheet fill. A reference sets identity, not the backdrop. */

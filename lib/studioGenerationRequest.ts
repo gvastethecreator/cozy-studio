@@ -15,7 +15,7 @@ import {
 } from './composerProviderProjection';
 import { resolveGrokImagineGenerateBlock } from './grokImagineUiPolicy';
 import type { ProviderReadiness } from './providerReadiness';
-import { RECIPE_REFERENCE_RULES } from './recipeModules/composerRules';
+import { getRecipeReferenceRules } from './recipeModules/composerRules';
 
 function withoutCharacterLabDraft<T extends Partial<ImageGenerationConfig>>(config: T) {
   const { characterLabDraft: _draft, ...request } = config;
@@ -73,7 +73,7 @@ export function prepareStudioGenerationRequest({
     configOverrides,
     generationConfig.recipeId,
   );
-  const recipe = effectiveRecipeId ? RECIPE_REFERENCE_RULES[effectiveRecipeId] : undefined;
+  const recipe = getRecipeReferenceRules(effectiveRecipeId);
   // The composer kind from the manifest decides which provider fields the job carries.
   const composerKind = resolveComposerProviderKind(providerId);
   const googleImageModel =

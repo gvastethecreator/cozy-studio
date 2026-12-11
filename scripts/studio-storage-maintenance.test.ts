@@ -121,6 +121,32 @@ describe('catalog duplicate review', () => {
       hashedNow: 0,
     });
     expect(computeCalls).toBe(10);
+
+    // Same bytes make an exact group (live rows of the workspace only, the same keeper rule); its
+    // copies leave the look-alike groups, and rows without Content Identity hold those back.
+    db.query(
+      "UPDATE catalog_images SET content_sha256 = ? WHERE id IN ('organized', 'near', 'archived', 'otherWorkspace')",
+    ).run('a'.repeat(64));
+    const exact = await findCatalogDuplicates(db, { workspaceId: 'default' }, dependencies);
+    expect(
+      exact.exactGroups.map((group) => ({
+        keeper: group.keeperId,
+        ids: group.images.map((image) => image.id),
+      })),
+    ).toEqual([{ keeper: 'organized', ids: ['organized', 'near'] }]);
+    expect(exact.groups.flatMap((group) => group.images.map((image) => image.id))).not.toContain(
+      'near',
+    );
+    expect(exact.groups[0]!.images.map((image) => image.id)).toContain('organized');
+    expect(
+      await findCatalogDuplicates(db, { workspaceId: 'default', mode: 'exact' }, dependencies),
+    ).toMatchObject({ pending: 0, groups: [], exactGroups: exact.exactGroups });
+    db.query(
+      "UPDATE catalog_images SET content_sha256 = NULL WHERE id IN ('favorite', 'chain')",
+    ).run();
+    expect(
+      await findCatalogDuplicates(db, { workspaceId: 'default', hashLimit: 1 }, dependencies),
+    ).toMatchObject({ contentPending: 1, groups: [], exactGroups: exact.exactGroups });
   });
 
   it('matches a JPEG resave of a gradient and separates its mirror with 256-bit dHash', async () => {

@@ -4,7 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useWorkspaceState } from '../../contexts/WorkspaceContext';
 import { useT } from '../../lib/i18n';
 import { resolveCatalogEntryThumbnailUrl } from '../../lib/studioCatalogImageAdapter';
-import type { CatalogDuplicateScanResult } from '../../packages/shared/src/storageMaintenance';
+import type {
+  CatalogDuplicateGroup,
+  CatalogDuplicateScanResult,
+} from '../../packages/shared/src/storageMaintenance';
 import type { CatalogBatchCommandResult } from '../../packages/shared/src';
 import { toStudioAssetUrl } from '../../services/studio-api/assetUrls';
 import { archiveCatalogByFilter } from '../../services/studio-api/catalog';
@@ -46,8 +49,14 @@ function WorkspaceDuplicatesPanel({
   );
 
   const busy = phase === 'scanning' || phase === 'archiving';
-  const keepOne =
-    result?.groups.some((group) => group.images.every((image) => selected.has(image.id))) ?? false;
+  // Same-file groups first, then look-alike groups; one selection and one keeper rule for both.
+  const groups: Array<CatalogDuplicateGroup & { exact: boolean }> = result
+    ? [
+        ...result.exactGroups.map((group) => ({ ...group, exact: true })),
+        ...result.groups.map((group) => ({ ...group, exact: false })),
+      ]
+    : [];
+  const keepOne = groups.some((group) => group.images.every((image) => selected.has(image.id)));
   const canArchive = phase === 'ready' && selected.size > 0 && !keepOne;
 
   async function scan(clearArchiveResult = true) {
@@ -67,10 +76,10 @@ function WorkspaceDuplicatesPanel({
         retrySkipped = false;
         if (id !== requestId.current) return;
         setResult(next);
-        if (next.pending > 0) continue;
+        if (next.pending > 0 || (next.contentPending ?? 0) > 0) continue;
         setSelected(
           new Set(
-            next.groups.flatMap((group) =>
+            [...next.exactGroups, ...next.groups].flatMap((group) =>
               group.images
                 .filter((image) => image.id !== group.keeperId && !image.isFavorite)
                 .map((image) => image.id),
@@ -123,7 +132,10 @@ function WorkspaceDuplicatesPanel({
         {result && result.skipped > 0 && (
           <p>{t('settings.duplicates.skipped', { count: result.skipped })}</p>
         )}
-        {phase === 'ready' && result?.groups.length === 0 && <p>{t('settings.duplicates.none')}</p>}
+        {result && (result.contentPending ?? 0) > 0 && (
+          <p>{t('settings.duplicates.contentPending', { count: result.contentPending ?? 0 })}</p>
+        )}
+        {phase === 'ready' && groups.length === 0 && <p>{t('settings.duplicates.none')}</p>}
         {archiveResult && (
           <p>{t('settings.duplicates.archived', { count: archiveResult.changedCount })}</p>
         )}
@@ -145,16 +157,31 @@ function WorkspaceDuplicatesPanel({
           </ul>
         </div>
       )}
-      {result && result.groups.length > 0 && (
+      {groups.length > 0 && (
         <div className="mt-(--space-3) grid gap-(--space-3)">
-          {result.groups.map((group, index) => (
+          {groups.map((group, index) => (
             <fieldset
-              key={group.keeperId}
+              key={`${group.exact ? 'exact' : 'similar'}:${group.keeperId}`}
               disabled={busy}
-              className="min-w-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] p-(--space-3)"
+              data-kind={group.exact ? 'exact' : 'similar'}
+              className="settings-duplicate-group min-w-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] p-(--space-3)"
             >
-              <legend className="px-1 text-sm">
+              <legend className="flex items-center gap-(--space-2) px-1 text-sm">
                 {t('settings.duplicates.group', { number: index + 1, count: group.images.length })}
+                <span
+                  className={`settings-health-chip ${
+                    group.exact ? 'text-[color:var(--wb-ink)]' : 'text-[color:var(--wb-muted)]'
+                  }`}
+                  data-tooltip={t(
+                    group.exact
+                      ? 'settings.duplicates.sameFileTip'
+                      : 'settings.duplicates.looksAlikeTip',
+                  )}
+                >
+                  {t(
+                    group.exact ? 'settings.duplicates.sameFile' : 'settings.duplicates.looksAlike',
+                  )}
+                </span>
               </legend>
               <div className="flex gap-(--space-3) overflow-x-auto pb-(--space-2)">
                 {group.images.map((image) => (
@@ -216,17 +243,19 @@ function WorkspaceDuplicatesPanel({
               {t('settings.duplicates.keepOne')}
             </p>
           )}
-          <Button
-            variant="secondary"
-            type="button"
-            disabled={!canArchive}
-            onClick={() => setConfirming(true)}
-            className=" justify-self-start px-(--space-3)"
-          >
-            {phase === 'archiving'
-              ? t('settings.duplicates.archiving')
-              : t('settings.duplicates.move', { count: selected.size })}
-          </Button>
+          {phase !== 'scanning' && (
+            <Button
+              variant="secondary"
+              type="button"
+              disabled={!canArchive}
+              onClick={() => setConfirming(true)}
+              className=" justify-self-start px-(--space-3)"
+            >
+              {phase === 'archiving'
+                ? t('settings.duplicates.archiving')
+                : t('settings.duplicates.move', { count: selected.size })}
+            </Button>
+          )}
         </div>
       )}
       <ConfirmationModal

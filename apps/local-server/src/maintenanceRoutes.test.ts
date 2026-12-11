@@ -37,6 +37,7 @@ describe('maintenanceRoutes', () => {
       checked: 2,
       total: 5,
       skipped: 0,
+      exactGroups: [],
       groups: [],
     }));
     const routes = createMaintenanceRoutes({ findDuplicates });

@@ -103,6 +103,34 @@ import { SettingsHelpersPanel } from './settings/SettingsHelpersPanel';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { PortalContainerContext } from '@/lib/portal-container';
 
+/** The duplicate import policy: one row per case, the first choice is the default. */
+const DUPLICATE_POLICY_ROWS = [
+  {
+    row: 'duplicateSameWorkspace',
+    key: 'sameWorkspace',
+    choices: [
+      { value: 'link', label: 'settings.duplicates.policy.sameWorkspace.link' },
+      { value: 'import', label: 'settings.duplicates.policy.sameWorkspace.import' },
+    ],
+  },
+  {
+    row: 'duplicateOtherWorkspace',
+    key: 'otherWorkspace',
+    choices: [
+      { value: 'import', label: 'settings.duplicates.policy.otherWorkspace.import' },
+      { value: 'skip', label: 'settings.duplicates.policy.otherWorkspace.skip' },
+    ],
+  },
+  {
+    row: 'duplicateTrash',
+    key: 'trash',
+    choices: [
+      { value: 'restore', label: 'settings.duplicates.policy.trash.restore' },
+      { value: 'import', label: 'settings.duplicates.policy.trash.import' },
+    ],
+  },
+] as const;
+
 const MCP_ACCESS_LEVELS = ['off', 'read', 'organize', 'write'] as const;
 
 
@@ -320,6 +348,38 @@ function SettingsDomainContent({
             </SettingsRow>
           </SettingsGroup>
           <SettingsGroup id="maintenance.duplicates">
+            <fieldset disabled={formDisabled} className="min-w-0">
+              <legend className="sr-only">{t('settings.duplicates.policyHeading')}</legend>
+              {DUPLICATE_POLICY_ROWS.map(({ row, key, choices }) => (
+                <SettingsRow key={row} id={row}>
+                  <div
+                    className="settings-segmented"
+                    role="radiogroup"
+                    aria-label={t(`settings.row.${row}`)}
+                  >
+                    {choices.map(({ value, label }) => (
+                      <Button
+                        key={value}
+                        variant="ghost"
+                        type="button"
+                        role="radio"
+                        aria-checked={formState.duplicateImports[key] === value}
+                        className="studio-segment"
+                        data-tooltip={t(`${label}.tip`)}
+                        onClick={() =>
+                          setFormState((current) => ({
+                            ...current,
+                            duplicateImports: { ...current.duplicateImports, [key]: value },
+                          }))
+                        }
+                      >
+                        {t(label)}
+                      </Button>
+                    ))}
+                  </div>
+                </SettingsRow>
+              ))}
+            </fieldset>
             <SettingsRow id="duplicates" layout="stack">
               <SettingsDuplicatesPanel />
             </SettingsRow>

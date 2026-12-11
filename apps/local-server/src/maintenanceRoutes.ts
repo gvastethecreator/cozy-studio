@@ -68,11 +68,15 @@ export function createMaintenanceRoutes({
     if (body.retrySkipped !== undefined && typeof body.retrySkipped !== 'boolean') {
       return c.json({ error: 'retrySkipped must be a boolean' }, 400);
     }
+    if (body.mode !== undefined && !['exact', 'similar', 'both'].includes(body.mode)) {
+      return c.json({ error: 'mode must be exact, similar or both' }, 400);
+    }
     return c.json(
       await findDuplicates({
         workspaceId: body.workspaceId.trim(),
         hashLimit: body.hashLimit,
         ...(body.retrySkipped !== undefined ? { retrySkipped: body.retrySkipped } : {}),
+        ...(body.mode !== undefined ? { mode: body.mode } : {}),
       }),
     );
   });

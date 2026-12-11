@@ -1,5 +1,6 @@
 export type {
   RecipeBehavior,
+  RecipeComposerLayout,
   RecipeDefinition,
   RecipeDirectiveContext,
   RecipeModule,
@@ -17,6 +18,7 @@ export {
 } from './params';
 export {
   getRecipeBehavior,
+  getRecipeComposerLayout,
   getRecipeModule,
   getRecipeOutputFidelity,
   listRecipeModules,

@@ -24,6 +24,7 @@ import { buildGeneratedImageContextAttachment } from '../hooks/useGenerationConf
 import {
   getGenerationRequirement,
   getGenerationOutputSummary,
+  resolveEffectivePrompt,
 } from '../packages/shared/src/generationRequirements';
 import { useGenerationDraft } from '../contexts/GenerationContext';
 import {
@@ -84,7 +85,7 @@ import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import type { StudioCommandCenterProjection } from '../lib/commandCenterProjection';
 import { ProviderQuickSwitch } from './header/ProviderQuickSwitch';
 
-import { getRecipeOutputFidelity } from '../lib/recipeModules';
+import { getRecipeComposerLayout, getRecipeOutputFidelity } from '../lib/recipeModules';
 import { getRecipeReferenceRules } from '../lib/recipeModules/composerRules';
 import { RatioGlyph } from './RatioGlyph';
 import { RatioPicker } from './RatioPicker';
@@ -407,7 +408,7 @@ function useToolbarController(props: ToolbarProps) {
           prompt: localPrompt,
           referenceCount: generationConfig.attachments.length,
         });
-  const sourceFirst = activeRecipe === 'remaster' || activeRecipe === 'character-lab';
+  const { sourceFirst = false } = getRecipeComposerLayout(activeRecipe);
   // A workflow that takes no images (Camera View) shows no reference area.
   const takesReferences =
     !activeRecipe || getRecipeReferenceRules(activeRecipe)?.maxReferences !== 0;
@@ -426,14 +427,12 @@ function useToolbarController(props: ToolbarProps) {
       containerRef.current?.querySelector<HTMLElement>(target)?.focus();
       return;
     }
-    const trimmedPrompt =
-      localPrompt.trim() ||
-      (activeRecipe === 'styles'
-        ? 'Create a balanced composition using the selected styles.'
-        : activeRecipe === 'character-lab' &&
-            typeof generationConfig.recipeParams?.subject === 'string'
-          ? generationConfig.recipeParams.subject
-          : '');
+    const trimmedPrompt = resolveEffectivePrompt({
+      ...generationConfig,
+      recipeId: activeRecipe,
+      prompt: localPrompt,
+      referenceCount: generationConfig.attachments.length,
+    });
     // Force sync immediately before generating
     commitPrompt();
     onGenerate(

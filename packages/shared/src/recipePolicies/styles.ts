@@ -16,6 +16,7 @@ function hasEnabledSelectedStyle(selectedStyles: unknown) {
 
 export const stylesPolicy: RecipePolicy = {
   promptOptional: true,
+  effectivePrompt: () => 'Create a balanced composition using the selected styles.',
   requirement(input) {
     const params = input.recipeParams ?? {};
     if (

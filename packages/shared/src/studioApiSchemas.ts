@@ -26,6 +26,7 @@ export const StudioWorkspaceSchema = Schema.Struct({
   emoji: Schema.optional(Schema.NullOr(Schema.String)),
   styleScope: Schema.Array(WorkspaceStyleRefSchema),
   displayOrder: Schema.optional(Schema.Number),
+  folderName: Schema.optional(Schema.String),
   createdAt: Schema.String,
   updatedAt: Schema.String,
 });

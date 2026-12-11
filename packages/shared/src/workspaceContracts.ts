@@ -124,6 +124,8 @@ export interface StudioWorkspace {
   styleScope: WorkspaceStyleRef[];
   /** Position in the Studio workspace switcher, independent of Library sort. */
   displayOrder?: number;
+  /** The Workspace Folder name inside the Output Folder (ADR 0018). */
+  folderName?: string;
   createdAt: string;
   updatedAt: string;
 }

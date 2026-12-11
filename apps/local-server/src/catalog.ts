@@ -1,13 +1,5 @@
 import { getLibraryForFilePath } from './libraries';
-import {
-  existsSync,
-  mkdirSync,
-  copyFileSync,
-  unlinkSync,
-  constants,
-  rmSync,
-  renameSync,
-} from 'node:fs';
+import { existsSync, mkdirSync, copyFileSync, unlinkSync, constants, rmSync } from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type { Database } from 'bun:sqlite';
@@ -18,6 +10,7 @@ import { resolveLibraryPathFromRoot, toPublicAssetUrl } from './library';
 import { buildCatalogWorkspaceClause } from './catalogWorkspaceClause';
 import { recordCatalogTagUse } from './catalogTags';
 import { addImageToNamedCollection } from './catalogCollections';
+import { beginFileMove, finishFileMove, moveFileOnDisk } from './catalogFileMoves';
 import { MAX_CATALOG_TAGS, parseCatalogSearch } from '../../../packages/shared/src/catalogTags';
 import {
   parseCatalogSmartRule,
@@ -940,10 +933,16 @@ export function updateCatalogImage(
 
 /**
  * Moves a live image's file inside its own registered root and repoints the catalog entry, the
- * job asset and the job finalization path. The rename runs first; the rows commit as one unit.
+ * job asset and the job finalization path. The File Move Log records the move before the file
+ * moves; the rows and its `done` mark commit as one unit, and startup puts back a move that
+ * never committed.
  */
-export function moveCatalogImageFile(id: string, targetPath: string, db?: Database) {
-  const database = getDb(db);
+export function moveCatalogImageFile(
+  id: string,
+  targetPath: string,
+  options: { db?: Database; operationId?: string | null } = {},
+) {
+  const database = getDb(options.db);
   const image = getCatalogImage(id, database);
   if (!image || image.isDeleted) return null;
   const library = getLibrary(image.libraryId, database);
@@ -954,9 +953,19 @@ export function moveCatalogImageFile(id: string, targetPath: string, db?: Databa
   if (path.resolve(targetPath) === path.resolve(image.filePath)) return image;
   if (existsSync(targetPath)) throw new Error('A file already exists at the target path.');
   mkdirSync(path.dirname(targetPath), { recursive: true });
-  renameSync(image.filePath, targetPath);
+  const moveId = beginFileMove(
+    { imageId: id, fromPath: image.filePath, toPath: targetPath, operationId: options.operationId },
+    database,
+  );
+  try {
+    moveFileOnDisk(image.filePath, targetPath);
+  } catch (error) {
+    finishFileMove(moveId, 'failed', database);
+    throw error;
+  }
   const publicUrl = toPublicAssetUrl(targetPath, { libraryId: library.id, rootPath: library.path });
   const repoint = database.transaction(() => {
+    finishFileMove(moveId, 'done', database);
     database
       .query('UPDATE catalog_images SET file_path = ?, public_url = ? WHERE id = ?')
       .run(targetPath, publicUrl, id);
@@ -976,7 +985,8 @@ export function moveCatalogImageFile(id: string, targetPath: string, db?: Databa
     repoint();
   } catch (error) {
     // The rows still name the old path, so the file goes back there.
-    renameSync(targetPath, image.filePath);
+    moveFileOnDisk(targetPath, image.filePath);
+    finishFileMove(moveId, 'rolled_back', database);
     throw error;
   }
   return getCatalogImage(id, database);

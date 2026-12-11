@@ -149,7 +149,21 @@ export async function applyWorkspaceFolders() {
     matchedCount: number;
     movedCount: number;
     failed: { id: string; message: string }[];
+    /** The File Move Log operation that undo-file-moves takes; null when nothing moved. */
+    operationId: string | null;
   }>('/api/catalog/commands/apply-workspace-folders', { method: 'POST' });
+}
+
+/** Moves the files of one File Move Log operation back to where they were. */
+export async function undoFileMoves(operationId: string) {
+  return request<{
+    operationId: string;
+    movedCount: number;
+    skipped: { id: string; reason: string }[];
+  }>('/api/catalog/commands/undo-file-moves', {
+    method: 'POST',
+    body: JSON.stringify({ operationId }),
+  });
 }
 
 /** One transaction: a rejected call changes nothing and names the images at fault. */

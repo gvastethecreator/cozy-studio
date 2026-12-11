@@ -21,7 +21,7 @@ import {
   reorderWorkspaces as reorderWorkspacesApi,
 } from '../services/studio-api/workspaces';
 import { CATALOG_WORKSPACE_SEEN } from '../services/studio-api/catalog';
-import { isStudioOfflineError } from '../services/studio-api/http';
+import { StudioApiError, isStudioOfflineError } from '../services/studio-api/http';
 import { t } from '../lib/i18n';
 import { migrateIndexedDbWorkspacesToServer } from '../lib/workspaceIdbMigration';
 import {
@@ -44,7 +44,7 @@ type WorkspaceAction =
   | { type: 'CREATE'; workspace: Workspace; activate?: boolean }
   | { type: 'DELETE'; id: string }
   | { type: 'REORDER'; ids: readonly string[] }
-  | { type: 'RENAME'; id: string; name: string }
+  | { type: 'RENAME'; id: string; name: string; folderName?: string }
   | {
       type: 'UPDATE_APPEARANCE';
       id: string;
@@ -116,7 +116,13 @@ function workspaceReducer(state: WorkspaceState, action: WorkspaceAction): Works
       return {
         ...state,
         workspaces: state.workspaces.map((w) =>
-          w.id === action.id ? { ...w, name: action.name } : w,
+          w.id === action.id
+            ? {
+                ...w,
+                name: action.name,
+                ...(action.folderName && { folderName: action.folderName }),
+              }
+            : w,
         ),
       };
     case 'UPDATE_APPEARANCE':
@@ -400,16 +406,24 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
     (id: string, name: string) => {
       const previousName = state.workspaces.find((workspace) => workspace.id === id)?.name;
       dispatch({ type: 'RENAME', id, name });
-      void updateWorkspaceApi(id, { name }).catch((error) => {
-        runtimeLogger.error('Failed to rename workspace', error);
-        if (previousName !== undefined) {
-          dispatch({ type: 'RENAME', id, name: previousName });
-        }
-        addToast(
-          'Unable to rename workspace. Check that the studio backend is running and try again.',
-          'error',
-        );
-      });
+      void updateWorkspaceApi(id, { name })
+        .then((saved) => {
+          // A rename can move the Workspace Folder; keep the folder the server stored.
+          if (saved?.folderName)
+            dispatch({ type: 'RENAME', id, name: saved.name, folderName: saved.folderName });
+        })
+        .catch((error) => {
+          runtimeLogger.error('Failed to rename workspace', error);
+          if (previousName !== undefined) {
+            dispatch({ type: 'RENAME', id, name: previousName });
+          }
+          addToast(
+            error instanceof StudioApiError && error.status === 409
+              ? error.message
+              : 'Unable to rename workspace. Check that the studio backend is running and try again.',
+            'error',
+          );
+        });
     },
     [addToast, state.workspaces],
   );

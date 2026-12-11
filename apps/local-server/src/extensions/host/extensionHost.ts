@@ -9,11 +9,14 @@ import type {
 } from '../../../../../packages/shared/src/extensionApi/api';
 import {
   extensionPublisher,
+  isBareWorkflowRecipeId,
   STUDIO_EXTENSION_API_VERSION,
   type CodeExtensionManifest,
   type CodeExtensionPermission,
   type CodeExtensionToolAccess,
+  type CodeExtensionWorkflow,
 } from '../../../../../packages/shared/src/extensionApi/manifest';
+import { compileWorkflowParamsSchema } from '../../../../../packages/shared/src/extensionApi/workflows';
 import {
   EXTENSION_BASE_HEADER,
   EXTENSION_CTX_METHODS,
@@ -88,6 +91,23 @@ export interface ExtensionToolListing {
   inputSchema: Record<string, unknown>;
 }
 
+/** A workflow from an installed extension's manifest (ADR 0019), whatever the extension's state. */
+export interface ExtensionWorkflowListing {
+  extensionId: string;
+  extensionTitle: string;
+  version: string;
+  enabled: boolean;
+  /** Why an extension that is not enabled cannot run, such as a blocked version range. */
+  reason: string | null;
+  workflow: CodeExtensionWorkflow;
+}
+
+/** A workflow's `parameters` schema: the JSON for agents, compiled for checks. */
+export interface ExtensionWorkflowSchema {
+  json: Record<string, unknown>;
+  schema: NonNullable<ReturnType<typeof compileWorkflowParamsSchema>>;
+}
+
 interface Evaluated {
   installed: InstalledCodeExtension;
   origin: 'installed' | 'dev';
@@ -122,6 +142,14 @@ export interface ExtensionHost {
     enabled: boolean;
   } | null>;
   callTool(name: string, args: Record<string, unknown>): Promise<unknown>;
+  /** Workflows of every installed code extension, from manifests: never starts a process. */
+  listWorkflows(): Promise<ExtensionWorkflowListing[]>;
+  /** The enabled owner of a recipe id, else its first claimant; null when no extension claims it. */
+  findWorkflow(recipeId: string): Promise<ExtensionWorkflowListing | null>;
+  /** The workflow's params schema; null when it is missing or not an object schema. */
+  workflowSchema(listing: ExtensionWorkflowListing): Promise<ExtensionWorkflowSchema | null>;
+  /** Runs the owner's `buildSpec` over IPC with a deadline; Studio checks the answer. */
+  buildWorkflowSpec(recipeId: string, input: unknown): Promise<unknown>;
   /** Null when the manifest fits this Studio's app and API versions, else the reason. */
   compatibility(manifest: CodeExtensionManifest): string | null;
   /**
@@ -237,6 +265,21 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     };
     const blocked = compatibility(manifest);
     if (blocked) return { ...base, state: 'blocked', reason: blocked };
+    // Bare workflow ids belong to first-party extensions: official copies and dev sources.
+    if (
+      manifest.code.contributes?.workflows?.some((workflow) =>
+        isBareWorkflowRecipeId(workflow.recipeId),
+      ) &&
+      !(
+        extensionPublisher(manifest.id) === options.official.publisher &&
+        (origin === 'dev' || base.official)
+      )
+    )
+      return {
+        ...base,
+        state: 'blocked',
+        reason: 'uses a workflow id reserved for first-party extensions',
+      };
     const decision = options.trust.get(manifest.id);
     if (!decision?.enabled) return { ...base, state: 'disabled', reason: null };
     const newPermissions = manifest.code.permissions.filter(
@@ -566,6 +609,46 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     return schema;
   }
 
+  async function listWorkflows(): Promise<ExtensionWorkflowListing[]> {
+    const { evaluated } = await listEvaluated();
+    return evaluated.flatMap((item) =>
+      (item.installed.manifest.code.contributes?.workflows ?? []).map((workflow) => ({
+        extensionId: item.installed.manifest.id,
+        extensionTitle: item.installed.manifest.title,
+        version: item.installed.manifest.version,
+        enabled: item.state === 'enabled',
+        reason: item.reason,
+        workflow,
+      })),
+    );
+  }
+
+  async function findWorkflow(recipeId: string) {
+    const claimants = (await listWorkflows()).filter(
+      (listing) => listing.workflow.recipeId === recipeId,
+    );
+    return claimants.find((listing) => listing.enabled) ?? claimants[0] ?? null;
+  }
+
+  const workflowSchemaCache = new Map<string, ExtensionWorkflowSchema | null>();
+  async function workflowSchema(listing: ExtensionWorkflowListing) {
+    const installed = await findInstalled(listing.extensionId);
+    if (!installed) return null;
+    const key = `${installed.root}@${installed.manifest.version}/${listing.workflow.parameters}`;
+    if (workflowSchemaCache.has(key)) return workflowSchemaCache.get(key)!;
+    const file = insideRoot(installed.root, listing.workflow.parameters);
+    let result: ExtensionWorkflowSchema | null = null;
+    try {
+      const json: unknown = file ? JSON.parse(await readFile(file, 'utf8')) : null;
+      const schema = compileWorkflowParamsSchema(json);
+      if (schema) result = { json: json as Record<string, unknown>, schema };
+    } catch {
+      /* A missing or broken schema leaves the workflow unusable; callers report it. */
+    }
+    workflowSchemaCache.set(key, result);
+    return result;
+  }
+
   return {
     async list() {
       const { listing, evaluated } = await listEvaluated(true);
@@ -624,6 +707,24 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
             409,
           );
       }
+      // One enabled extension owns each workflow recipe id.
+      const recipeIds = new Set(
+        (manifest.code.contributes?.workflows ?? []).map((workflow) => workflow.recipeId),
+      );
+      if (recipeIds.size > 0) {
+        const owner = (await listWorkflows()).find(
+          (listing) =>
+            listing.enabled &&
+            listing.extensionId !== id &&
+            recipeIds.has(listing.workflow.recipeId),
+        );
+        if (owner)
+          throw new ExtensionHostError(
+            'workflow_in_use',
+            `${manifest.title} conflicts with ${owner.extensionId}, which already provides the workflow ${owner.workflow.recipeId}. Turn it off first.`,
+            409,
+          );
+      }
       const origin = originOf(installed.root);
       hashCache.clear();
       options.trust.set(id, {
@@ -646,6 +747,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     async reload(id) {
       hashCache.clear();
       schemaCache.clear();
+      workflowSchemaCache.clear();
       await stopSupervisor(id);
       await options.store.list({ refresh: true });
     },
@@ -782,12 +884,29 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       const evaluated = await resolveActive(found.extensionId);
       return supervisorFor(evaluated).callTool(name, args);
     },
+    listWorkflows,
+    findWorkflow,
+    workflowSchema,
+    async buildWorkflowSpec(recipeId, input) {
+      const listing = await findWorkflow(recipeId);
+      if (!listing?.enabled)
+        throw new ExtensionHostError(
+          'workflow_unavailable',
+          listing
+            ? `${listing.extensionTitle} is turned off. The user enables it in Settings → Extensions.`
+            : `Workflow ${recipeId} is not installed.`,
+          400,
+        );
+      const evaluated = await resolveActive(listing.extensionId);
+      return supervisorFor(evaluated).buildWorkflowSpec(recipeId, input);
+    },
     compatibility,
     async repinAfterInstall(id, provenance) {
       const decision = options.trust.get(id);
       const installed = await findInstalled(id, true);
       hashCache.clear();
       schemaCache.clear();
+      workflowSchemaCache.clear();
       await stopSupervisor(id);
       if (!installed || originOf(installed.root) !== 'installed') return;
       options.trust.recordInstall(id, {

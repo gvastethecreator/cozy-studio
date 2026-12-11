@@ -81,6 +81,7 @@ export function createJobRoutes({
   logJobCreated,
   enqueueJob,
   validateDispatch,
+  checkExtensionWorkflow,
   onJobsAccepted,
 }: JobRoutesDependencies) {
   const routes = new Hono();
@@ -106,6 +107,7 @@ export function createJobRoutes({
     logJobCreated,
     enqueueJob,
     validateDispatch,
+    checkExtensionWorkflow,
     onJobsAccepted,
   });
 

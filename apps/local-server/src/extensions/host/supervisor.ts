@@ -74,6 +74,8 @@ export interface ExtensionSupervisor {
   ensureReady(): Promise<{ port: number; token: string }>;
   touch(): void;
   callTool(name: string, args: unknown, timeoutMs?: number): Promise<unknown>;
+  /** Runs a workflow's `buildSpec` in the child (API 1.3.0). */
+  buildWorkflowSpec(recipeId: string, input: unknown, timeoutMs?: number): Promise<unknown>;
   /** Marks a crash seen by the proxy, such as a refused connection. */
   stop(): Promise<void>;
   /** Clears the failed state so the next request may start the child again. */
@@ -148,6 +150,39 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
 
   const unavailable = (message: string) =>
     new ExtensionHostError('extension_unavailable', message, 503);
+
+  /** One IPC call with a deadline; tool calls and workflow spec builds share it. */
+  async function callChild(
+    label: string,
+    timeoutMs: number,
+    message: (callId: string) => HostToChildMessage,
+  ) {
+    await ensureReady();
+    const callId = `t${++nextCallId}`;
+    return new Promise<unknown>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        pendingTools.delete(callId);
+        reject(
+          new ExtensionHostError(
+            'deadline_exceeded',
+            `${label} did not answer within ${Math.round(timeoutMs / 1000)}s`,
+            504,
+          ),
+        );
+      }, timeoutMs);
+      pendingTools.set(callId, {
+        resolve: (value) => {
+          clearTimeout(timer);
+          resolve(value);
+        },
+        reject: (error) => {
+          clearTimeout(timer);
+          reject(error);
+        },
+      });
+      sendToChild(message(callId));
+    });
+  }
 
   function settleAfterExit(reason: string) {
     for (const unsubscribe of unsubscribes.splice(0)) unsubscribe();
@@ -376,33 +411,10 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
     pid: () => child?.pid ?? null,
     ensureReady,
     touch,
-    async callTool(name, args, timeoutMs = 30_000) {
-      await ensureReady();
-      const callId = `t${++nextCallId}`;
-      return new Promise((resolve, reject) => {
-        const timer = setTimeout(() => {
-          pendingTools.delete(callId);
-          reject(
-            new ExtensionHostError(
-              'deadline_exceeded',
-              `${name} did not answer within ${Math.round(timeoutMs / 1000)}s`,
-              504,
-            ),
-          );
-        }, timeoutMs);
-        pendingTools.set(callId, {
-          resolve: (value) => {
-            clearTimeout(timer);
-            resolve(value);
-          },
-          reject: (error) => {
-            clearTimeout(timer);
-            reject(error);
-          },
-        });
-        sendToChild({ type: 'tool', callId, name, args });
-      });
-    },
+    callTool: (name, args, timeoutMs = 30_000) =>
+      callChild(name, timeoutMs, (callId) => ({ type: 'tool', callId, name, args })),
+    buildWorkflowSpec: (recipeId, input, timeoutMs = 10_000) =>
+      callChild(recipeId, timeoutMs, (callId) => ({ type: 'workflow', callId, recipeId, input })),
     stop,
     resetFailures() {
       crashes = [];

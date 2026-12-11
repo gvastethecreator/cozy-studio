@@ -95,6 +95,13 @@ export interface PersistentJobIntakeDependencies {
   enqueueJob: (job: Job) => void;
   /** Checks a workflow job against its run before the job is committed. */
   validateDispatch?: WorkflowRunReconciler['validateDispatch'];
+  /**
+   * Checks a spec whose recipe id belongs to a workflow extension (ADR 0019). Null when no
+   * extension takes the id, so the built-in workflow checks apply.
+   */
+  checkExtensionWorkflow?: (
+    spec: GenerationTaskSpec,
+  ) => Promise<{ issue: { code: string; message: string } | null } | null>;
   /** Records accepted jobs on their workflow runs before the worker sees them. */
   onJobsAccepted?: (jobs: Job[]) => Promise<void>;
 }
@@ -233,6 +240,7 @@ export function createPersistentJobIntake({
   logJobCreated,
   enqueueJob,
   validateDispatch = async () => null,
+  checkExtensionWorkflow = async () => null,
   onJobsAccepted = async () => {},
 }: PersistentJobIntakeDependencies) {
   const liveModelReaders: Record<string, (() => string[]) | undefined> = {
@@ -337,9 +345,24 @@ export function createPersistentJobIntake({
       sourceSpec = cloneValidatedSourceSpec(sourceSpec);
     }
 
-    // A turned-off workflow module accepts no new jobs (ADR 0011).
-    const workflowModule = findWorkflowModuleForRecipe(sourceSpec?.recipeId);
-    const workflowIssue = sourceSpec ? validateWorkflowSpec(sourceSpec) : null;
+    // A workflow extension that takes the recipe id replaces the built-in checks (ADR 0019).
+    const extensionWorkflow = sourceSpec ? await checkExtensionWorkflow(sourceSpec) : null;
+    if (extensionWorkflow?.issue) {
+      return {
+        ok: false,
+        error: {
+          status: 400,
+          body: {
+            error: extensionWorkflow.issue.message,
+            code: extensionWorkflow.issue.code,
+            field: 'sourceSpec',
+          },
+        },
+      };
+    }
+
+    const workflowIssue =
+      sourceSpec && !extensionWorkflow ? validateWorkflowSpec(sourceSpec) : null;
     if (workflowIssue) {
       return {
         ok: false,

@@ -176,6 +176,7 @@ import { createExtensionCatalogBackend } from './extensions/host/catalogBackend'
 import { createExtensionHost } from './extensions/host/extensionHost';
 import { createExtensionProxyRoutes } from './extensions/host/proxyRoutes';
 import { createExtensionHostRoutes } from './extensions/host/routes';
+import { checkExtensionWorkflowIntake } from './extensions/host/workflowIntake';
 import { createExtensionRuntimeManager } from './extensions/host/runtime/manager';
 import { createExtensionTrustStore, type ExtensionTrustStore } from './extensions/host/trustStore';
 import { createStyleAuthoringRoutes } from './styleAuthoringRoutes';
@@ -860,6 +861,7 @@ export async function createStudioApp(
       logJobCreated: (kind, jobId) => appLogger('info', 'api', `Job created: ${kind}`, jobId),
       enqueueJob: (job) => workerController.enqueueJob(job),
       validateDispatch: (spec) => workflowRuns.validateDispatch(spec),
+      checkExtensionWorkflow: (spec) => checkExtensionWorkflowIntake(extensionHost, spec),
       onJobsAccepted: (jobs) => workflowRuns.jobsAccepted(jobs),
     }),
   );

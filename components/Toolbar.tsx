@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { useLatestRef } from '../hooks/useLatestRef';
-import { RECIPE_PROMPT_PLACEHOLDERS } from '../lib/recipeShellMetadata';
+import { getRecipePromptPlaceholder } from '../lib/recipeShellMetadata';
 import {
   RecipeWorkbenchContext,
   useWorkflowPromptState,
@@ -1561,10 +1561,7 @@ function ToolbarPromptInput({ model }: { model: ToolbarModel }) {
       isScrambling={isScrambling}
       isHidden={false}
       label={prompt?.label}
-      placeholder={
-        prompt?.placeholder ??
-        (model.activeRecipe ? RECIPE_PROMPT_PLACEHOLDERS[model.activeRecipe] : undefined)
-      }
+      placeholder={prompt?.placeholder ?? getRecipePromptPlaceholder(model.activeRecipe)}
       onFocus={() => {
         setIsInteracting(true);
         setIsPromptFocused(true);

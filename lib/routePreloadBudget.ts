@@ -6,7 +6,7 @@ export type RoutePreloadSurface = 'studio-page' | 'recipes-view' | 'recipe-page'
 export interface RoutePreloadPlan {
   delayMs: number;
   surfaces: RoutePreloadSurface[];
-  recipeIds: Exclude<RecipeId, null>[];
+  recipeIds: string[];
 }
 
 export const ROUTE_PRELOAD_BUDGET = {

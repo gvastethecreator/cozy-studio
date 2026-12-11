@@ -22,7 +22,7 @@ interface UseStudioNavigationProps {
     setActive: Dispatch<SetStateAction<RecipeId>>;
     navigateToRecipes: (beforeCommit?: () => void) => void;
     navigateToRecipe: (
-      id: Exclude<RecipeId, null>,
+      id: string,
       aliasId?: RecipeAliasId | null,
       beforeCommit?: () => void,
     ) => void;

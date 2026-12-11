@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import type { ImageGenerationConfig, RecipeId } from '../types';
 
-type RegisteredRecipeId = Exclude<RecipeId, null>;
+type RegisteredRecipeId = string;
 
 type UpdateConfig = <K extends keyof ImageGenerationConfig>(
   key: K,

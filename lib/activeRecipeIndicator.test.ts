@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { RecipeId } from '../types';
+import type { RecipeId, BuiltInRecipeId } from '../types';
 import { getActiveRecipeIndicator } from './activeRecipeIndicator';
 
 describe('activeRecipeIndicator', () => {

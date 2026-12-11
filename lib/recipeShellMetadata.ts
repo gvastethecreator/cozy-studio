@@ -11,7 +11,7 @@ const RECIPE_SHELL_TITLES: Record<RegisteredRecipeId, string> = {
   timeline: 'Timeline Frame',
 };
 
-export const RECIPE_PROMPT_PLACEHOLDERS: Partial<Record<RegisteredRecipeId, string>> = {
+const RECIPE_PROMPT_PLACEHOLDERS: Partial<Record<RegisteredRecipeId, string>> = {
   remaster: 'Describe what to restore or change in the source image…',
   layers: 'Optional note for every layer (e.g. "keep the film grain")…',
   relight: 'Optional note for the new light (e.g. "keep the lamp glow on the left")…',
@@ -23,8 +23,12 @@ export const RECIPE_PROMPT_PLACEHOLDERS: Partial<Record<RegisteredRecipeId, stri
   styles: 'Describe the image to create with your style mix…',
 };
 
-export function getRecipeShellTitle(recipeId: RegisteredRecipeId) {
-  return RECIPE_SHELL_TITLES[recipeId] ?? recipeId;
+export function getRecipeShellTitle(recipeId: string) {
+  return isRegisteredRecipeId(recipeId) ? RECIPE_SHELL_TITLES[recipeId] : recipeId;
+}
+
+export function getRecipePromptPlaceholder(recipeId: string | null | undefined) {
+  return isRegisteredRecipeId(recipeId) ? RECIPE_PROMPT_PLACEHOLDERS[recipeId] : undefined;
 }
 
 export function parseRecipeIdFromContext(context: string = ''): RecipeId {

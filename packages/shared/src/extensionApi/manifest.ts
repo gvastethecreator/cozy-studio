@@ -168,6 +168,17 @@ export function isBareWorkflowRecipeId(recipeId: string) {
   return WORKFLOW_NAME_PATTERN.test(recipeId);
 }
 
+/** Any id a workflow extension may declare: bare, or `<extensionId>/<name>`. */
+export function isWorkflowRecipeId(recipeId: string) {
+  if (isBareWorkflowRecipeId(recipeId)) return true;
+  const slash = recipeId.indexOf('/');
+  return (
+    slash > 0 &&
+    ID_PATTERN.test(recipeId.slice(0, slash)) &&
+    WORKFLOW_NAME_PATTERN.test(recipeId.slice(slash + 1))
+  );
+}
+
 function isWorkflowRecipeIdOf(extensionId: string, recipeId: string) {
   if (isBareWorkflowRecipeId(recipeId)) return true;
   const prefix = `${extensionId}/`;

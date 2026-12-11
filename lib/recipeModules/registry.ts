@@ -19,9 +19,7 @@ export function getRecipeBehavior(recipeId: string | null | undefined): RecipeDe
   );
 }
 
-export function getRecipeModule(
-  recipeId: RegisteredRecipeId | null | undefined,
-): RecipeModule | null {
+export function getRecipeModule(recipeId: string | null | undefined): RecipeModule | null {
   return getRecipeBehavior(recipeId)?.module ?? null;
 }
 

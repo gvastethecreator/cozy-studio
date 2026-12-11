@@ -12,7 +12,7 @@ import { DEFAULT_GENERATION_CONFIG, MODELS } from '../constants';
 import type { Attachment, ImageGenerationConfig, ImageSize, RecipeId } from '../types';
 import { normalizeImageGenRatio } from './imageGenSizing';
 import { parseRecipeIdFromContext } from '../lib/recipeShellMetadata';
-import { isRegisteredRecipeId } from '../lib/recipeIds';
+import { isStoredRecipeId } from '../lib/recipeIds';
 import { isRecord } from '../packages/shared/src/types';
 
 type RecordLike = Record<string, unknown>;
@@ -70,7 +70,7 @@ function readGoogleImageOptions(value: unknown): ImageGenerationConfig['googleIm
 
 /** Old entries carry the recipe id only inside a stored or prompt-embedded recipe context. */
 function normalizeRecipeId(candidate: unknown, legacyRecipeContext: string): RecipeId {
-  if (isRegisteredRecipeId(candidate)) return candidate;
+  if (isStoredRecipeId(candidate)) return candidate;
 
   return parseRecipeIdFromContext(legacyRecipeContext);
 }

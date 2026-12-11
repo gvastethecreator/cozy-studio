@@ -68,7 +68,7 @@ export function ExtensionWorkflowView({
   }, [loadKey]);
 
   // Like a built-in view, the slot keeps the recipe id and the checked params in Create's config.
-  const recipeId = workflow.recipeId as Exclude<RecipeId, null>;
+  const recipeId = workflow.recipeId as string;
   const savedKey = JSON.stringify(config.recipeId === recipeId ? (config.recipeParams ?? {}) : {});
   const params = useMemo(
     () => readExtensionWorkflowParams(workflow, JSON.parse(savedKey)),

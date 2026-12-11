@@ -15,7 +15,7 @@ export type CreateTabAction =
   | { kind: 'noop' }
   | { kind: 'studio' }
   | { kind: 'recipes' }
-  | { kind: 'recipe'; recipeId: Exclude<RecipeId, null>; aliasId: RecipeAliasId | null };
+  | { kind: 'recipe'; recipeId: string; aliasId: RecipeAliasId | null };
 
 export function persistableCreateRouteSegment(route: HashRouterState): string | null {
   if (route.view === 'recipes') return 'recipes';

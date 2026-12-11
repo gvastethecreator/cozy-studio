@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { ConfirmationModal } from '../ConfirmationModal';
+import { CozyLoader } from '../CozyMascot';
 import { SettingsInfo } from '../settings/SettingsLayout';
 import { formatNumber, useT, type TranslationKey } from '../../lib/i18n';
 import type {
@@ -407,6 +408,11 @@ export function ExtensionRuntimeSection({
                         .filter(Boolean)
                         .join(' · ')}. ${t('extensions.runtime.job.hint')}`}
                     >
+                      <CozyLoader
+                        size={18}
+                        variant="fill"
+                        value={thisJob.phase === 'downloading' ? percent : undefined}
+                      />
                       <ProgressBar
                         value={thisJob.phase === 'downloading' ? percent : null}
                         label={t('extensions.runtime.job.downloading', { model: model.label })}

@@ -24,6 +24,8 @@ import { ImageOrganizationPicker } from './ImageOrganizationPicker';
 import { tagChipProps } from '../lib/tagColor';
 import { formatBytes, formatDateTime, useT } from '../lib/i18n';
 import { readAppliedStyles } from '../utils/catalogImageGenerationConfig';
+import * as promptWizardModule from './prompt-wizard/module';
+import { imageChatRequest } from './prompt-wizard/chatContext';
 
 /** A prompt longer than this starts folded, with a button to show the rest. */
 const FOLDED_PROMPT_LENGTH = 320;
@@ -291,6 +293,19 @@ export function CarouselImageDetails({
                   {copiedPrompt ? <Check width={15} /> : <Copy width={15} />}
                 </Button>
               )}
+              {!readOnly && promptWizardModule.enabled() ? (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  type="button"
+                  aria-label={t('imageMenu.askWizard')}
+                  title={t('imageMenu.askWizard')}
+                  onClick={() => promptWizardModule.openChat(imageChatRequest(image))}
+                  className="viewer-icon-button"
+                >
+                  <promptWizardModule.WizardHatIcon width={15} height={15} />
+                </Button>
+              ) : null}
             </header>
             <p
               key={prompt}

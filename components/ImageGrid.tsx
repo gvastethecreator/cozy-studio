@@ -61,6 +61,8 @@ import {
   IconCursorText as RenameIcon,
 } from '@tabler/icons-react';
 import { requestWizardBatchAnalysis } from '../lib/catalogImageDrag';
+import * as promptWizardModule from './prompt-wizard/module';
+import { selectionChatRequest } from './prompt-wizard/chatContext';
 import {
   libraryActionExtensions,
   openExtensionView,
@@ -2099,6 +2101,10 @@ function useImageGrid(props: ImageGridProps) {
         requestWizardBatchAnalysis(selectedImageIds);
         return;
       }
+      if (actionId === 'wizard-chat' && selectedImageIds.length > 0) {
+        promptWizardModule.openChat(selectionChatRequest(selectedImageIds));
+        return;
+      }
       // A code extension's Library action (`ext|<extension id>|<action id>`) opens its view.
       if (actionId.startsWith('ext|') && selectedImageIds.length > 0) {
         const [, extensionId, action] = actionId.split('|');
@@ -2237,6 +2243,11 @@ function useImageGrid(props: ImageGridProps) {
         id: 'analyze',
         label: `Analyze in Prompt Wizard (${selectedImageCount})`,
         icon: <Wand width={16} height={16} />,
+      });
+      actions.push({
+        id: 'wizard-chat',
+        label: t('library.batch.askWizard', { count: String(selectedImageCount) }),
+        icon: <promptWizardModule.WizardHatIcon width={16} height={16} />,
       });
     }
     for (const extension of actionExtensions) {

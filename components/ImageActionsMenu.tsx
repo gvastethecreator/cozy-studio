@@ -32,6 +32,7 @@ import { useToastUi } from '../contexts/GlobalContext';
 import { useT } from '../lib/i18n';
 import { requestWizardAnalysis } from '../lib/catalogImageDrag';
 import * as promptWizardModule from './prompt-wizard/module';
+import { imageChatRequest } from './prompt-wizard/chatContext';
 import { openCatalogImageFolder } from '../services/studio-api/catalog';
 import { useImageRename } from '../contexts/ImageRenameContext';
 import { resolveStudioApiBase } from '../services/studioRuntime';
@@ -192,6 +193,28 @@ export function ImageActionsMenu({
             <MagicWand width={15} />
             {t('imageMenu.analyze')}
           </MenuItem>
+        ) : null}
+        {promptWizardModule.enabled() ? (
+          <>
+            <MenuItem
+              disabled={!hasOriginal}
+              onSelect={() =>
+                run(() => promptWizardModule.openChat(imageChatRequest(image, 'ask')))
+              }
+            >
+              <promptWizardModule.WizardHatIcon width={15} height={15} />
+              {t('imageMenu.askWizard')}
+            </MenuItem>
+            <MenuItem
+              disabled={!hasOriginal}
+              onSelect={() =>
+                run(() => promptWizardModule.openChat(imageChatRequest(image, 'variations')))
+              }
+            >
+              <Refresh width={15} />
+              {t('imageMenu.wizardVariations')}
+            </MenuItem>
+          </>
         ) : null}
         {onFavorite ? (
           <MenuItem onSelect={() => run(onFavorite)}>

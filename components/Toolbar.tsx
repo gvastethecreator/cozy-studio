@@ -82,6 +82,9 @@ import type { AspectRatio, Attachment, ImageGenerationConfig } from '../types';
 import { getRatioOrientation, RATIO_ORIENTATION_LABELS } from '../utils/imageGenSizing';
 import Tooltip from './StudioTooltip';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import { useT } from '../lib/i18n';
+import * as promptWizardModule from './prompt-wizard/module';
+import { createChatRequest } from './prompt-wizard/chatContext';
 import type { StudioCommandCenterProjection } from '../lib/commandCenterProjection';
 import { ProviderQuickSwitch } from './header/ProviderQuickSwitch';
 
@@ -1466,6 +1469,25 @@ function ToolbarRailCountField({ model }: { model: ToolbarModel }) {
   );
 }
 
+/** Asks the Wizard Chat for prompts, starting from Create's prompt. */
+function ToolbarWizardChatButton({ prompt }: { prompt: string }) {
+  const { t } = useT();
+  if (!promptWizardModule.enabled()) return null;
+  return (
+    <Tooltip content={t('nav.wizardChatHint')}>
+      <Button
+        variant="ghost"
+        type="button"
+        aria-label={t('nav.wizardChat')}
+        onClick={() => promptWizardModule.openChat(createChatRequest(prompt, []))}
+        className="create-icon-button"
+      >
+        <promptWizardModule.WizardHatIcon width={15} height={15} aria-hidden="true" />
+      </Button>
+    </Tooltip>
+  );
+}
+
 function ToolbarNegativePromptButton({ model }: { model: ToolbarModel }) {
   const {
     showCodexPromptTools,
@@ -1986,6 +2008,7 @@ function ToolbarRailPrompt({ model }: { model: ToolbarModel }) {
       <div className="create-section-header">
         <label htmlFor="create-prompt-input">{prompt?.label ?? 'Prompt'}</label>
         <div className="create-prompt-tools">
+          <ToolbarWizardChatButton prompt={prompt?.value ?? model.localPrompt} />
           <ToolbarNegativePromptButton model={model} />
         </div>
       </div>

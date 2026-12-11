@@ -4,13 +4,11 @@ import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { useT } from '../../lib/i18n';
 import { LazySurfaceFallback } from '../ui/LazySurfaceFallback';
+import { selectionChatRequest } from './chatContext';
 import { closeWizardChatPanel, openWizardChatPanel, useWizardChatPanel } from './chatPanelState';
 import * as promptWizardModule from './module';
 
 const WizardChatPanel = React.lazy(promptWizardModule.loadChatPanel);
-
-/** How many selected Library images an opened chat takes along as chips. */
-const MAX_CONTEXT_IMAGES = 8;
 
 export function WizardChatDock({ selectedImageIds }: { selectedImageIds: readonly string[] }) {
   const { t } = useT();
@@ -27,10 +25,7 @@ export function WizardChatDock({ selectedImageIds }: { selectedImageIds: readonl
       lastNonce.current = nonce;
       return;
     }
-    if (selectedImageIds.length)
-      openWizardChatPanel({
-        context: { imageIds: selectedImageIds.slice(0, MAX_CONTEXT_IMAGES) },
-      });
+    if (selectedImageIds.length) openWizardChatPanel(selectionChatRequest(selectedImageIds));
     // Only the moment it opens; a selection change later does not replace the chips.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);

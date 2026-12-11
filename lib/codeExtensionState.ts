@@ -4,6 +4,7 @@ import type {
   CodeExtensionsResponse,
   ExtensionViewHandoff,
 } from '../packages/shared/src/extensionApi/api';
+import { extensionWorkflowLabel } from '../packages/shared/src/extensionApi/manifest';
 import { listCodeExtensions } from '../services/studio-api/codeExtensions';
 import { getLanguage } from './i18n';
 import { setExtensionRecipeIds } from './recipeIds';
@@ -65,14 +66,6 @@ export async function currentCodeExtensions() {
 export function extensionWorkflowTitle(recipeId: unknown): string | null {
   const labels = typeof recipeId === 'string' ? workflowLabels.get(recipeId) : undefined;
   return labels ? extensionWorkflowLabel({ labels }, getLanguage()).title : null;
-}
-
-/** A workflow's manifest label in a language, English when it has none. */
-export function extensionWorkflowLabel(
-  workflow: Pick<CodeExtensionListItem['workflows'][number], 'labels'>,
-  language: string,
-) {
-  return (language === 'es' ? workflow.labels.es : undefined) ?? workflow.labels.en;
 }
 
 /** The workflow an enabled extension declares for a recipe id, from the loaded list. */

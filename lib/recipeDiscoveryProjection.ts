@@ -10,8 +10,7 @@ import {
   type WorkflowCategoryId,
 } from '../packages/shared/src/workflowCatalog';
 import type { CodeExtensionListItem } from '../packages/shared/src/extensionApi/api';
-import { codeExtensionUrl } from '../services/studio-api/codeExtensions';
-import { extensionWorkflowLabel } from './codeExtensionState';
+import { extensionWorkflowLabel } from '../packages/shared/src/extensionApi/manifest';
 import { isRegisteredRecipeId } from './recipeIds';
 import { isWorkflowEnabled } from './workflowModuleState';
 
@@ -48,6 +47,8 @@ export function isExtensionDiscoveryEntry(
 export function extensionDiscoveryEntries(
   extensions: readonly CodeExtensionListItem[],
   language: string,
+  /** The URL of a file under the extension's folder. */
+  fileUrl: (extensionId: string, relativePath: string) => string,
 ): ExtensionDiscoveryEntry[] {
   const seen = new Set<string>();
   return extensions.flatMap((extension) =>
@@ -68,7 +69,7 @@ export function extensionDiscoveryEntries(
               description: label.description,
               category: workflowCategoryId(workflow.category),
               icon: workflow.icon ?? null,
-              cardUrl: workflow.card ? codeExtensionUrl(extension.id, workflow.card) : null,
+              cardUrl: workflow.card ? fileUrl(extension.id, workflow.card) : null,
             },
           ];
         }),

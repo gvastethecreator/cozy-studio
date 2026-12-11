@@ -11,13 +11,15 @@ import { ConfirmationModal } from '../ConfirmationModal';
 import { useT, type TranslationKey } from '../../lib/i18n';
 import { EmptyState } from '../EmptyState';
 import {
-  extensionWorkflowLabel,
   refreshCodeExtensions,
   useCodeExtensionKeptData,
   useCodeExtensions,
 } from '../../lib/codeExtensionState';
 import type { CodeExtensionListItem } from '../../packages/shared/src/extensionApi/api';
-import type { CodeExtensionPermission } from '../../packages/shared/src/extensionApi/manifest';
+import {
+  extensionWorkflowLabel,
+  type CodeExtensionPermission,
+} from '../../packages/shared/src/extensionApi/manifest';
 import type { AvailableExtension } from '../../packages/shared/src/extensions';
 import { installExtension, listAvailableExtensions } from '../../services/studio-api/extensions';
 import {

@@ -14,7 +14,8 @@ import { isRecipeEnabled } from '../lib/workflowModuleState';
 import { PROVIDER_NOT_READY, type ProviderReadiness } from '../lib/providerReadiness';
 import { getWorkflowView, StylesRecipe } from '../lib/recipeRouteModules';
 import type { WorkflowViewProps } from '../lib/recipeModules';
-import { extensionWorkflowLabel, useCodeExtensions } from '../lib/codeExtensionState';
+import { useCodeExtensions } from '../lib/codeExtensionState';
+import { extensionWorkflowLabel } from '../packages/shared/src/extensionApi/manifest';
 import {
   findExtensionWorkflow,
   findInstalledExtensionWorkflow,

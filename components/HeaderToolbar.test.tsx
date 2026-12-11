@@ -12,6 +12,12 @@ import {
   createWorkflowPromptStore,
 } from './recipes/recipeWorkbenchContextState';
 
+// No extension list: the header must not ask a running Studio.
+vi.mock('../lib/codeExtensionState', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/codeExtensionState')>()),
+  useCodeExtensions: () => [],
+}));
+
 afterEach(() => {
   cleanup();
   window.localStorage.removeItem('cozy-studio-appearance');

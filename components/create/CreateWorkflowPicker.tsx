@@ -17,6 +17,7 @@ import {
   type WorkflowDiscoveryEntry,
 } from '../../lib/recipeDiscoveryProjection';
 import { useCodeExtensions } from '../../lib/codeExtensionState';
+import { codeExtensionUrl } from '../../services/studio-api/codeExtensions';
 import { useT } from '../../lib/i18n';
 import { preloadRecipeComponent } from '../../lib/recipeRouteModules';
 import { buildRecipeIntentPreloadPlan } from '../../lib/routePreloadBudget';
@@ -98,7 +99,7 @@ export const CreateWorkflowPicker: React.FC<CreateWorkflowPickerProps> = ({
   const entries = useMemo<WorkflowDiscoveryEntry[]>(
     () => [
       ...createRecipeDiscoveryProjection().entries,
-      ...extensionDiscoveryEntries(codeExtensions, language),
+      ...extensionDiscoveryEntries(codeExtensions, language, codeExtensionUrl),
     ],
     [codeExtensions, language],
   );

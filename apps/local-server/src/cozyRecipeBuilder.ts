@@ -9,6 +9,7 @@ import type {
 import type { LibraryOrganization } from '../../../packages/shared/src/catalogCollections';
 import { isRecord, type Job } from '../../../packages/shared/src/types';
 import { jobImageMetadata } from './providers/jobImageMetadata';
+import { readJobWildcards } from './wildcards/applyWildcards';
 import type { JobCatalogContext } from './workerCatalogContext';
 
 /** A reference larger than this is left out of the recipe instead of being hashed. */
@@ -182,13 +183,15 @@ export function buildJobRecipe(
   const provider = jobImageMetadata(job);
   const spec = job.sourceSpec;
   const params = spec?.recipeParams ?? null;
+  // With wildcards, the job holds the resolved text; the recipe keeps the template as `prompt`.
+  const wildcards = readJobWildcards(spec);
   return {
     provider: job.providerId ?? spec?.providerId ?? null,
     model: provider.model,
     reportedImageModel: provider.reportedImageModel ?? null,
-    prompt: input.prompt,
+    prompt: wildcards?.template ?? input.prompt,
     providerPrompt: provider.prompt,
-    negativePrompt: input.negativePrompt,
+    negativePrompt: wildcards?.negativeTemplate ?? input.negativePrompt,
     recipeId: input.recipeId,
     controls: params ?? {},
     styles: recipeStyles(params, spec?.stylePresetId, input.context.packVersions),
@@ -211,5 +214,14 @@ export function buildJobRecipe(
     generatedAt: input.generatedAt,
     libraryId: input.libraryId,
     workflow: input.context.workflow,
+    ...(wildcards && {
+      resolvedPrompt: input.prompt,
+      wildcards: {
+        seed: wildcards.seed,
+        mode: wildcards.mode,
+        index: wildcards.index,
+        picks: wildcards.picks,
+      },
+    }),
   };
 }

@@ -17,9 +17,10 @@ import {
 import type {
   WildcardList,
   WildcardListInfo,
+  WildcardFolderLookup,
   WildcardListRef,
   WildcardLookup,
-  WildcardMode,
+  WildcardDefaultMode,
   WildcardRankContext,
   WildcardSourceKind,
 } from '../../../../packages/shared/src/wildcards/types';
@@ -66,6 +67,8 @@ export interface WildcardKeyword {
   list: string;
   path: string;
   source: string;
+  /** The entry is a whole prompt of a Prompt Template list: the menu inserts it as text. */
+  template?: boolean;
 }
 
 interface IndexState {
@@ -222,8 +225,25 @@ export function createWildcardIndex({
     );
   }
 
+  /** The lists below a folder: each path once, from the source a short token would pick. */
+  function folderLists(
+    index: IndexState,
+    ref: WildcardListRef,
+    applied: ReadonlySet<string>,
+  ): WildcardList[] {
+    const prefix = `${ref.path}/`;
+    const lists: WildcardList[] = [];
+    for (const listPath of [...index.byPath.keys()].sort()) {
+      if (!listPath.startsWith(prefix)) continue;
+      const found = pick(index, { source: ref.source, path: listPath }, applied);
+      if (found) lists.push(found);
+    }
+    return lists;
+  }
+
   const noPacks: ReadonlySet<string> = new Set();
   const lookup: WildcardLookup = (ref) => pick(current(), ref, noPacks);
+  const lookupFolder: WildcardFolderLookup = (ref) => folderLists(current(), ref, noPacks);
 
   /**
    * A lookup over the index as it is now, for one request. A short token takes the first list with
@@ -234,6 +254,13 @@ export function createWildcardIndex({
     const index = current();
     const applied = new Set(context?.packIds ?? []);
     return (ref) => pick(index, ref, applied);
+  }
+
+  /** `lookupFor`'s twin for `@{folder/*}` tokens. */
+  function lookupFolderFor(context?: WildcardRankContext): WildcardFolderLookup {
+    const index = current();
+    const applied = new Set(context?.packIds ?? []);
+    return (ref) => folderLists(index, ref, applied);
   }
 
   function usageMap(): Map<string, WildcardUsage> {
@@ -277,8 +304,10 @@ export function createWildcardIndex({
     },
     lookup,
     lookupFor,
+    lookupFolder,
+    lookupFolderFor,
     /** The batch mode Settings → Wildcards chose, for requests that do not name one. */
-    defaultMode: (): WildcardMode => readSettings().batchMode,
+    defaultMode: (): WildcardDefaultMode => readSettings().batchMode,
     /** One use per list for each accepted job, for recent and frequent ranking. */
     recordUses(listIds: readonly string[]) {
       try {
@@ -386,8 +415,10 @@ export function createWildcardIndex({
       if (term.length >= 1)
         for (const list of inFolder)
           for (const entry of list.entries) {
-            // An entry that holds tokens is a chain, not a keyword to pin.
-            if (hasWildcardSyntax(entry.text)) continue;
+            // An entry that holds tokens is a chain, not a keyword to pin, unless the list is a
+            // Prompt Template list: then each entry is a whole prompt the menu can insert.
+            const template = list.kind === 'template';
+            if (!template && hasWildcardSyntax(entry.text)) continue;
             const score = matchScore(term, entry.text);
             if (score === null || score < 2) continue;
             keywords.push({
@@ -395,6 +426,7 @@ export function createWildcardIndex({
               list: list.id,
               path: list.path,
               source: list.source,
+              ...(template && { template: true }),
               score,
               boost: boost(list),
             });

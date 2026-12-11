@@ -307,9 +307,20 @@ export function createPersistentJobIntake({
   }
 
   /** Resolves the request's wildcard tokens; item `index` of a batch uses `seed + index`. */
-  function resolveWildcards(request: CreateJobRequest, seed: number, index: number) {
+  function resolveWildcards(
+    request: CreateJobRequest,
+    seed: number,
+    index: number,
+    batch: { size?: number; preview?: boolean } = {},
+  ) {
     if (!wildcards) return { ok: true as const, request };
-    return applyWildcards(request, { reader: wildcards, seed, index });
+    return applyWildcards(request, {
+      reader: wildcards,
+      seed,
+      index,
+      batchSize: batch.size,
+      preview: batch.preview,
+    });
   }
 
   /** Rereads pack and extension lists before a batch resolves its items. */

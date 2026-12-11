@@ -18,6 +18,12 @@ import {
 } from '../../../../../packages/shared/src/extensionApi/manifest';
 import { compileWorkflowParamsSchema } from '../../../../../packages/shared/src/extensionApi/workflows';
 import {
+  parseComfyModelCatalog,
+  parseProviderPresetFile,
+  type ProviderPresetListing,
+} from '../../../../../packages/shared/src/extensionApi/providerPresets';
+import type { ComfyModelCatalog } from '../../../../../packages/shared/src/comfyModels';
+import {
   EXTENSION_BASE_HEADER,
   EXTENSION_CTX_METHODS,
   EXTENSION_EVENT_SUBSCRIPTIONS,
@@ -148,6 +154,20 @@ export interface ExtensionHost {
   findWorkflow(recipeId: string): Promise<ExtensionWorkflowListing | null>;
   /** The workflow's params schema; null when it is missing or not an object schema. */
   workflowSchema(listing: ExtensionWorkflowListing): Promise<ExtensionWorkflowSchema | null>;
+  /**
+   * Provider presets of enabled extensions that hold `providers.presets`, read and checked from
+   * their files: never starts a process (API 1.4.0).
+   */
+  listProviderPresets(): Promise<ProviderPresetListing[]>;
+  /** One preset with its workflow, for Add from preset; null when it is not listed or not valid. */
+  readProviderPreset(
+    extensionId: string,
+    presetId: string,
+  ): Promise<{
+    listing: ProviderPresetListing;
+    descriptor: NonNullable<ProviderPresetListing['descriptor']>;
+    workflow: unknown;
+  } | null>;
   /** Runs the owner's `buildSpec` over IPC with a deadline; Studio checks the answer. */
   buildWorkflowSpec(recipeId: string, input: unknown): Promise<unknown>;
   /** Null when the manifest fits this Studio's app and API versions, else the reason. */
@@ -658,7 +678,106 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     return result;
   }
 
+  async function readJsonInside(installed: InstalledCodeExtension, relative: string) {
+    const file = insideRoot(installed.root, relative);
+    if (!file) throw new Error(`${relative} is outside the extension`);
+    return JSON.parse(await readFile(file, 'utf8')) as unknown;
+  }
+
+  async function presetEntries() {
+    const { evaluated } = await listEvaluated();
+    const entries: {
+      listing: ProviderPresetListing;
+      descriptor: ProviderPresetListing['descriptor'];
+      workflow: unknown;
+    }[] = [];
+    for (const item of evaluated) {
+      const { manifest } = item.installed;
+      const presets = manifest.code.contributes?.providerPresets ?? [];
+      if (
+        item.state !== 'enabled' ||
+        presets.length === 0 ||
+        !item.granted.includes('providers.presets')
+      )
+        continue;
+      let catalog: ComfyModelCatalog | null = null;
+      let catalogIssue: string | null = null;
+      const modelSets = manifest.code.contributes?.modelSets;
+      if (modelSets) {
+        try {
+          const parsed = parseComfyModelCatalog(await readJsonInside(item.installed, modelSets));
+          if (parsed.ok) catalog = parsed.catalog;
+          else catalogIssue = `${modelSets}: ${parsed.issues.join('; ')}`;
+        } catch {
+          catalogIssue = `${modelSets} is missing or not JSON`;
+        }
+      }
+      for (const preset of presets) {
+        const base = {
+          extensionId: manifest.id,
+          extensionTitle: manifest.title,
+          presetId: preset.id,
+          labels: preset.labels,
+        };
+        let raw: unknown;
+        try {
+          raw = await readJsonInside(item.installed, preset.file);
+        } catch {
+          entries.push({
+            listing: {
+              ...base,
+              meta: null,
+              descriptor: null,
+              issues: [`${preset.file} is missing or not JSON`],
+            },
+            descriptor: null,
+            workflow: null,
+          });
+          continue;
+        }
+        const parsed = parseProviderPresetFile(raw, preset.id, catalog);
+        const issues = parsed.ok ? [] : parsed.issues;
+        if (catalogIssue) issues.unshift(catalogIssue);
+        entries.push(
+          parsed.ok && !catalogIssue
+            ? {
+                listing: {
+                  ...base,
+                  meta: parsed.meta,
+                  descriptor: parsed.descriptor,
+                  issues,
+                },
+                descriptor: parsed.descriptor,
+                workflow: parsed.workflow,
+              }
+            : {
+                listing: {
+                  ...base,
+                  meta: parsed.ok ? parsed.meta : null,
+                  descriptor: null,
+                  issues,
+                },
+                descriptor: null,
+                workflow: null,
+              },
+        );
+      }
+    }
+    return entries;
+  }
+
   return {
+    async listProviderPresets() {
+      return (await presetEntries()).map((entry) => entry.listing);
+    },
+    async readProviderPreset(extensionId, presetId) {
+      const entry = (await presetEntries()).find(
+        (item) => item.listing.extensionId === extensionId && item.listing.presetId === presetId,
+      );
+      return entry?.descriptor
+        ? { listing: entry.listing, descriptor: entry.descriptor, workflow: entry.workflow }
+        : null;
+    },
     async list() {
       const { listing, evaluated } = await listEvaluated(true);
       const installedIds = new Set(listing.codeExtensions.map((item) => item.manifest.id));

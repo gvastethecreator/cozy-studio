@@ -1,4 +1,4 @@
-import { IconPlus, IconUpload } from '@tabler/icons-react';
+import { IconPackage, IconPlus, IconUpload } from '@tabler/icons-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,7 @@ import {
   listCustomProviders,
   testCustomProvider,
   validateCustomProvider,
+  type ComfyProviderCheckView,
   type CustomProviderView,
 } from '../../services/studio-api/providers';
 import { ProviderBrandMark, ProviderUntestedBadge } from '../ProviderBrandMark';
@@ -32,6 +33,7 @@ import {
   issuesFromError,
 } from './CustomProviderPage';
 import { SettingsInfo } from './SettingsLayout';
+import { ComfyModelStatus, ProviderPresetGallery } from './ProviderPresetGallery';
 
 type Capability = GenerationProviderCapabilitiesResponse['providers'][number];
 
@@ -98,6 +100,7 @@ export function CustomProvidersSection({
     workflow?: unknown;
   } | null>(null);
   const [importIssues, setImportIssues] = useState<CustomProviderIssue[]>([]);
+  const [presetsOpen, setPresetsOpen] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const sectionRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -146,6 +149,17 @@ export function CustomProvidersSection({
             type="button"
             variant="secondary"
             size="xs"
+            aria-pressed={presetsOpen}
+            data-tooltip={t('settings.providerPresets.openNote')}
+            onClick={() => setPresetsOpen((open) => !open)}
+          >
+            <IconPackage className="size-3" aria-hidden="true" />
+            {t('settings.providerPresets.open')}
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            size="xs"
             onClick={() => fileInput.current?.click()}
           >
             <IconUpload className="size-3" aria-hidden="true" />
@@ -166,6 +180,15 @@ export function CustomProvidersSection({
         </div>
       </div>
 
+      {presetsOpen ? (
+        <ProviderPresetGallery
+          onClose={() => setPresetsOpen(false)}
+          onAdded={async (label) => {
+            setPresetsOpen(false);
+            await afterChange(t('settings.providerPresets.added', { label }));
+          }}
+        />
+      ) : null}
       {importIssues.length > 0 ? <IssueList issues={importIssues} /> : null}
       {imported ? (
         <ImportPreview
@@ -335,8 +358,10 @@ function CustomProviderRow({
 }) {
   const { t } = useT();
   const { descriptor } = record;
-  const [test, setTest] = useState<{ ok: boolean; message: string } | null>(null);
+  const [test, setTest] = useState<{ ok: boolean; message: string; code?: string } | null>(null);
   const [testing, setTesting] = useState(false);
+  const [checks, setChecks] = useState(0);
+  const [modelCheck, setModelCheck] = useState<ComfyProviderCheckView | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const canExecute = capability?.canExecute ?? false;
   const needsKey = descriptor.auth.type !== 'none' && apiKey !== undefined && !apiKey.configured;
@@ -357,6 +382,8 @@ function CustomProviderRow({
       })
     : null;
   const summary = [run, estimate].filter(Boolean).join(' ');
+  const showsModelStatus =
+    descriptor.kind === 'comfy-workflow' && Boolean(descriptor.modelFiles?.length);
   return (
     <li
       className="settings-custom-provider-item"
@@ -383,6 +410,13 @@ function CustomProviderRow({
           {needsKey ? (
             <Badge className="settings-custom-provider-needs-key">
               {t('settings.customProviders.row.needsKey')}
+            </Badge>
+          ) : modelCheck && modelCheck.code !== 'ready' ? (
+            <Badge
+              className={providerReadyPillClass({ canExecute: false, status: 'planned' })}
+              data-tooltip={modelCheck.message}
+            >
+              {t('settings.comfyModels.notReady')}
             </Badge>
           ) : (
             <Badge
@@ -423,7 +457,10 @@ function CustomProviderRow({
                           : t('settings.customProviders.row.testFailed'),
                     }),
                   )
-                  .finally(() => setTesting(false));
+                  .finally(() => {
+                    setTesting(false);
+                    setChecks((count) => count + 1);
+                  });
               }}
             >
               {testing
@@ -453,7 +490,11 @@ function CustomProviderRow({
           />
         </span>
       </div>
-      {test ? (
+      {showsModelStatus ? (
+        <ComfyModelStatus providerId={descriptor.id} refreshKey={checks} onCheck={setModelCheck} />
+      ) : null}
+      {/* The model status below says the same as a model, node or server answer of Test. */}
+      {test && !(showsModelStatus && test.code?.startsWith('comfy_')) ? (
         <p
           role="status"
           className={test.ok ? 'settings-google-status' : 'settings-provider-attention'}

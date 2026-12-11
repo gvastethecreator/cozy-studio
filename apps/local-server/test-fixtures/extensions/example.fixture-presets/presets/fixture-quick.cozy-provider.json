@@ -1,0 +1,69 @@
+{
+  "preset": {
+    "id": "fixture-quick",
+    "version": 1,
+    "task": "image_generation",
+    "profile": "tiny",
+    "minVramGb": 4,
+    "license": "MIT",
+    "commercial": true
+  },
+  "schemaVersion": 1,
+  "kind": "comfy-workflow",
+  "label": "Fixture Quick",
+  "baseUrl": "http://127.0.0.1:8188",
+  "auth": { "type": "none" },
+  "nodeMap": {
+    "prompt": "6.text",
+    "negativePrompt": "7.text",
+    "seed": "3.seed",
+    "width": "5.width",
+    "height": "5.height",
+    "batchSize": "5.batch_size"
+  },
+  "outputNode": "9",
+  "controls": [
+    { "key": "steps", "ref": "3.steps", "label": "Steps", "type": "number", "default": 20 }
+  ],
+  "capabilities": { "maxOutputCount": 1, "imageSizes": ["512px"], "aspectRatios": ["1:1"] },
+  "limits": { "concurrency": 1, "timeoutSeconds": 180 },
+  "modelFiles": [
+    {
+      "ref": "4.ckpt_name",
+      "directory": "checkpoints",
+      "files": ["example-fixture-model.safetensors"]
+    }
+  ],
+  "workflow": {
+    "4": {
+      "class_type": "CheckpointLoaderSimple",
+      "inputs": { "ckpt_name": "example-fixture-model.safetensors" }
+    },
+    "5": {
+      "class_type": "EmptyLatentImage",
+      "inputs": { "width": 512, "height": 512, "batch_size": 1 }
+    },
+    "6": { "class_type": "CLIPTextEncode", "inputs": { "text": "", "clip": ["4", 1] } },
+    "7": { "class_type": "CLIPTextEncode", "inputs": { "text": "", "clip": ["4", 1] } },
+    "3": {
+      "class_type": "KSampler",
+      "inputs": {
+        "seed": 1,
+        "steps": 20,
+        "cfg": 7,
+        "sampler_name": "euler",
+        "scheduler": "normal",
+        "denoise": 1,
+        "model": ["4", 0],
+        "positive": ["6", 0],
+        "negative": ["7", 0],
+        "latent_image": ["5", 0]
+      }
+    },
+    "8": { "class_type": "VAEDecode", "inputs": { "samples": ["3", 0], "vae": ["4", 2] } },
+    "9": {
+      "class_type": "SaveImage",
+      "inputs": { "images": ["8", 0], "filename_prefix": "fixture" }
+    }
+  }
+}

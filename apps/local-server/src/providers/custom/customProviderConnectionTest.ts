@@ -5,6 +5,8 @@ import {
   type ComfyWorkflowProviderDescriptor,
   type CustomProviderDescriptor,
 } from '../../../../../packages/shared/src/customProviders';
+import type { ComfyModelCheckEntry } from '../../../../../packages/shared/src/comfyModels';
+import { applyComfyModelNames, checkComfyProvider } from '../comfy/comfyModelCheck';
 import { validateComfyWorkflow } from '../comfy/comfyRuntime';
 import {
   isRecord,
@@ -25,9 +27,15 @@ export interface CustomProviderConnectionTest {
     | 'connected'
     | 'timeout'
     | 'unreachable'
-    | 'workflow_problem';
+    | 'workflow_problem'
+    | 'comfy_models_missing'
+    | 'comfy_nodes_missing'
+    | 'comfy_too_old'
+    | 'comfy_not_running';
   status?: number;
   models?: string[];
+  /** A ComfyUI provider with model files: each file, present or missing. */
+  modelFiles?: ComfyModelCheckEntry[];
 }
 
 /**
@@ -135,9 +143,27 @@ export async function testCustomComfyWorkflow(
     if (apiKey) headers.set('Authorization', `Bearer ${apiKey}`);
     return fetchFn(input, { ...init, headers, redirect: 'error' });
   };
+  // Model files first: the saved workflow names each file without the server's subfolder.
+  let checked = workflow;
+  let modelFiles: ComfyModelCheckEntry[] | undefined;
+  if (descriptor.modelFiles?.length || descriptor.requires) {
+    const check = await checkComfyProvider(descriptor, workflow, serverFetch, signal);
+    if (check.code !== 'ready')
+      return {
+        ok: false,
+        message: check.message,
+        code: check.code,
+        ...(check.models.length ? { modelFiles: check.models } : {}),
+      };
+    modelFiles = check.models;
+    checked = applyComfyModelNames(
+      structuredClone(workflow) as Record<string, unknown>,
+      check.models,
+    );
+  }
   const result = await Effect.runPromise(
     Effect.scoped(
-      Effect.result(validateComfyWorkflow(workflow, descriptor.baseUrl, serverFetch, signal)),
+      Effect.result(validateComfyWorkflow(checked, descriptor.baseUrl, serverFetch, signal)),
     ),
   );
   try {
@@ -145,8 +171,11 @@ export async function testCustomComfyWorkflow(
     const nodes = isRecord(workflow) ? Object.keys(workflow).length : 0;
     return {
       ok: true,
-      message: `Connected. ComfyUI has every node of the workflow (${nodes} nodes).`,
+      message: modelFiles
+        ? `Connected. ComfyUI has every node (${nodes}) and model file (${modelFiles.length}) of the workflow.`
+        : `Connected. ComfyUI has every node of the workflow (${nodes} nodes).`,
       code: 'connected',
+      ...(modelFiles ? { modelFiles } : {}),
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

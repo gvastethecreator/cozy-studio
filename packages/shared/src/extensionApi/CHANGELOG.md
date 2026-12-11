@@ -2,6 +2,16 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.4.0
+
+Provider presets ([ADR 0016](../../../../docs/adr/0016-code-extensions.md) and [ADR 0017](../../../../docs/adr/0017-modular-providers.md) amendments).
+
+- Permission `providers.presets` and `code.contributes.providerPresets`: 1 to 32 presets, each with an `id`, a `file` (a `.cozy-provider.json` of kind `comfy-workflow` with its `workflow` and a `preset` block: `id`, `version`, `task`, `profile`, `minVramGb`, `license`, optional `licenseUrl`, `commercial`) and `labels` (`en`, optional `es`).
+- `code.contributes.modelSets`: one model catalog (`parseComfyModelCatalog`): `schemaVersion: 1` and `files`, each with `name`, `directory` (a ComfyUI models folder), `url` (`https://huggingface.co`), `size`, `sha256`, `license` and `commercial`. A preset's `modelFiles` name catalog files.
+- An extension that contributes provider presets may have no `server` and no `ui`: Studio reads its files and runs no code.
+- `parseProviderPresetFile` checks a preset with the custom provider validator and the catalog; Settings lists presets of enabled extensions that hold the permission, and an invalid one shows its issues.
+- An extension that contributes presets declares `"studioApi": "^1.4.0"`.
+
 ## 1.3.2
 
 Workflow presentation from the manifest ([ADR 0019](../../../../docs/adr/0019-workflow-extensions.md)).

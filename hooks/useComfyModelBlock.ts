@@ -1,0 +1,59 @@
+import { useEffect, useState } from 'react';
+import { isCustomProviderId } from '../packages/shared/src/customProviders';
+import { getProviderManifest } from '../packages/shared/src/providers/registry';
+import { checkCustomProviderModels } from '../services/studio-api/providers';
+import type { GrokImagineGenerateBlock } from '../lib/grokImagineUiPolicy';
+import { t } from '../lib/i18n';
+
+/** Answers that keep a ComfyUI provider from running until the user fixes the server. */
+const BLOCKING = new Set(['comfy_models_missing', 'comfy_nodes_missing', 'comfy_too_old']);
+
+/**
+ * Create's block for a ComfyUI provider whose server lacks model files or nodes. It checks when
+ * the provider is chosen and when the window gets focus again, and spends nothing.
+ */
+export function useComfyModelBlock(
+  providerId: string | null | undefined,
+): GrokImagineGenerateBlock | null {
+  const [block, setBlock] = useState<{
+    providerId: string;
+    block: GrokImagineGenerateBlock | null;
+  } | null>(null);
+  const manifest = providerId ? getProviderManifest(providerId) : null;
+  const local = Boolean(
+    providerId && isCustomProviderId(providerId) && manifest?.runtimeKind === 'local_workflow',
+  );
+  useEffect(() => {
+    if (!local || !providerId) return;
+    let live = true;
+    const run = () =>
+      checkCustomProviderModels(providerId)
+        .then((check) => {
+          if (!live) return;
+          const missing = check.models.filter((entry) => entry.state === 'missing').length;
+          setBlock({
+            providerId,
+            block: BLOCKING.has(check.code)
+              ? {
+                  code: check.code,
+                  message:
+                    check.code === 'comfy_models_missing'
+                      ? t('create.comfyModelsMissing', {
+                          label: manifest?.label ?? providerId,
+                          count: missing,
+                        })
+                      : check.message,
+                }
+              : null,
+          });
+        })
+        .catch(() => live && setBlock({ providerId, block: null }));
+    void run();
+    window.addEventListener('focus', run);
+    return () => {
+      live = false;
+      window.removeEventListener('focus', run);
+    };
+  }, [local, providerId, manifest?.label]);
+  return local && block && block.providerId === providerId ? block.block : null;
+}

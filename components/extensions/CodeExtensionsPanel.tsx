@@ -44,6 +44,7 @@ const PERMISSION_KEYS: Record<CodeExtensionPermission, TranslationKey> = {
   'jobs.submit': 'extensions.permission.jobsSubmit',
   runtime: 'extensions.permission.runtime',
   'workflows.contribute': 'extensions.permission.workflowsContribute',
+  'providers.presets': 'extensions.permission.providersPresets',
 };
 
 const STATE_KEYS: Record<CodeExtensionListItem['state'], TranslationKey> = {
@@ -100,7 +101,11 @@ function TrustDialog({
     ],
     [
       'extensions.trust.runtime',
-      extension.hasServer ? t('extensions.trust.runtimeYes') : t('extensions.trust.runtimeNo'),
+      extension.hasServer
+        ? t('extensions.trust.runtimeYes')
+        : extension.ui
+          ? t('extensions.trust.runtimeNo')
+          : t('extensions.trust.runtimeFiles'),
     ],
     [
       'extensions.trust.tools',
@@ -294,7 +299,11 @@ function ExtensionRow({
         </dd>
         <dt className="text-[color:var(--wb-muted)]">{t('extensions.row.process')}</dt>
         <dd className="text-[color:var(--wb-ink)]">
-          {extension.hasServer ? extension.process : t('extensions.row.uiOnly')}
+          {extension.hasServer
+            ? extension.process
+            : extension.ui
+              ? t('extensions.row.uiOnly')
+              : t('extensions.row.filesOnly')}
         </dd>
         {extension.workflows.length ? (
           <>

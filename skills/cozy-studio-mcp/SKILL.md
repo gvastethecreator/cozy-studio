@@ -21,7 +21,7 @@ The `cozy-studio-mcp` tools operate the user's running Cozy Studio. Each tool's 
    | Request                                                                                          | Reference                                                        |
    | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
    | Studio offline, Agent access Off, check or apply an app update, "Unknown Studio MCP tool"        | [setup-and-repair](references/setup-and-repair.md)               |
-   | Settings, Agent access, provider or model choice                                                 | [configure](references/configure.md)                             |
+   | Settings, Agent access, provider or model choice, local ComfyUI                                  | [configure](references/configure.md)                             |
    | Choose, create, rename or delete a workspace                                                     | [workspaces](references/workspaces.md)                           |
    | Tag, sort, rename, file or clean up Library images; import from ComfyUI or another tool's folder | [organize-library](references/organize-library.md)               |
    | Choose a workflow                                                                                | [workflows](references/workflows-and-recipes.md)                 |

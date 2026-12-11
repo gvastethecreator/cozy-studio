@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { checkComfyModelRequirements } from '../comfyModels';
 import { parseCodeExtensionManifest } from './manifest';
+import { parseComfyModelCatalog, parseProviderPresetFile } from './providerPresets';
 
 type Manifest = Record<string, unknown> & { code: Record<string, unknown> };
 const readFixture = (id: string) =>
@@ -14,6 +16,16 @@ const readFixture = (id: string) =>
     ),
   ) as Manifest;
 const fixture = readFixture('example.fixture-ext');
+const readFixtureFile = (id: string, file: string) =>
+  JSON.parse(
+    readFileSync(
+      new URL(
+        `../../../../apps/local-server/test-fixtures/extensions/${id}/${file}`,
+        import.meta.url,
+      ),
+      'utf8',
+    ),
+  ) as Record<string, unknown>;
 const workflowFixture = readFixture('example.fixture-workflow');
 const [poster] = (workflowFixture.code.contributes as { workflows: Record<string, unknown>[] })
   .workflows;
@@ -75,5 +87,40 @@ describe('parseCodeExtensionManifest', () => {
     const parsed = parseCodeExtensionManifest(manifest);
     expect(parsed.ok).toBe(false);
     if (!parsed.ok) expect(parsed.issues.join('; ')).toContain(issue);
+  });
+
+  it('reads a presets-only extension and resolves its preset against the model catalog', () => {
+    const presets = readFixture('example.fixture-presets');
+    expect(parseCodeExtensionManifest(presets)).toMatchObject({ ok: true });
+    // Without presets, an extension still needs a server or a UI.
+    expect(parseCodeExtensionManifest(withCode({ contributes: {} }, presets))).toMatchObject({
+      ok: false,
+    });
+    const catalog = parseComfyModelCatalog(
+      readFixtureFile('example.fixture-presets', 'models/catalog.json'),
+    );
+    if (!catalog.ok) throw new Error(catalog.issues.join('; '));
+    const file = readFixtureFile(
+      'example.fixture-presets',
+      'presets/fixture-quick.cozy-provider.json',
+    );
+    const parsed = parseProviderPresetFile(file, 'fixture-quick', catalog.catalog);
+    if (!parsed.ok) throw new Error(parsed.issues.join('; '));
+    const [requirement] = parsed.descriptor.modelFiles ?? [];
+    expect(requirement?.files[0]).toMatchObject({ size: 1048576, commercial: true });
+    // ComfyUI lists linked files with their subfolder; the check matches by file name.
+    expect(
+      checkComfyModelRequirements(
+        [requirement!],
+        new Map([['checkpoints', ['starters\\example-fixture-model.safetensors']]]),
+      )[0],
+    ).toMatchObject({
+      state: 'present',
+      listedName: 'starters\\example-fixture-model.safetensors',
+    });
+    expect(parseProviderPresetFile(file, 'fixture-quick', null)).toMatchObject({
+      ok: false,
+      issues: [expect.stringContaining("not in the extension's model catalog")],
+    });
   });
 });

@@ -1,0 +1,67 @@
+import { useEffect, useRef } from 'react';
+import { useT } from '../../../../lib/i18n';
+import { useChatStore } from '../../store/chatStore';
+import type { WizardChatTurn } from '../../types/chat';
+import { WizardPromptCard } from './WizardPromptCard';
+
+function UserBubble({ text }: { text: string }) {
+  return (
+    <div className="ml-8 self-end rounded-xl rounded-br-sm bg-app-accent/12 px-3 py-2 text-sm whitespace-pre-wrap text-app-text">
+      {text}
+    </div>
+  );
+}
+
+function WizardTurn({ turn }: { turn: WizardChatTurn }) {
+  return (
+    <div className="mr-4 space-y-2">
+      <p
+        className={`text-sm leading-relaxed whitespace-pre-wrap ${turn.errorCode ? 'text-app-danger' : 'text-app-text'}`}
+      >
+        {turn.text}
+      </p>
+      {turn.cards?.map((card, index) => (
+        <WizardPromptCard key={`${turn.id}:${index}`} card={card} />
+      ))}
+    </div>
+  );
+}
+
+/** The turns of the open chat, newest last; it follows the end while turns arrive. */
+export function WizardChatThread() {
+  const { t } = useT();
+  const turns = useChatStore((state) => state.turns);
+  const pending = useChatStore((state) => state.pending);
+  const running = useChatStore((state) => state.running);
+  const end = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'end' });
+  }, [turns.length, pending]);
+
+  if (!turns.length && !pending)
+    return (
+      <p className="m-auto max-w-60 px-4 text-center text-sm text-app-muted">
+        {t('promptWizard.chat.empty')}
+      </p>
+    );
+
+  return (
+    <div className="flex flex-col gap-4 px-4 py-3" aria-live="polite">
+      {turns.map((turn) =>
+        turn.role === 'user' ? (
+          <UserBubble key={turn.id} text={turn.text} />
+        ) : (
+          <WizardTurn key={turn.id} turn={turn} />
+        ),
+      )}
+      {pending && <UserBubble text={pending.text} />}
+      {running && (
+        <p role="status" className="text-xs text-app-muted">
+          {t('promptWizard.chat.thinking')}
+        </p>
+      )}
+      <div ref={end} />
+    </div>
+  );
+}

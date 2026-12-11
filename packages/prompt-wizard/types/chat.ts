@@ -29,6 +29,26 @@ export interface WizardChatTurn {
   errorCode?: string;
 }
 
+/** What is on screen when the chat opens; each item shows as a removable chip. */
+export interface WizardChatContext {
+  /** Catalog image ids: the Library selection or the open image, at most 8. */
+  imageIds?: string[];
+  /** Create's prompt, or the stored prompt of the image a variation starts from. */
+  prompt?: string;
+  /** Applied styles: ids for Use in Create, names for the instruction. */
+  styles?: { id: string; name: string }[];
+  /** The Wizard project a chat opened from the Wizard page belongs to. */
+  workspaceId?: string | null;
+}
+
+/** The quick chip an entry point starts with; it only fills the request. */
+export type WizardChatIntent = 'ask' | 'prompts' | 'variations' | 'video';
+
+export interface WizardChatOpenRequest {
+  context: WizardChatContext;
+  intent?: WizardChatIntent;
+}
+
 export const SAVED_PROMPT_SOURCES = ['chat', 'library', 'session', 'workflow', 'manual'] as const;
 export type SavedPromptSourceKind = (typeof SAVED_PROMPT_SOURCES)[number];
 

@@ -3,6 +3,8 @@
 // module loads none of its code, texts or styles.
 import { isWorkflowModuleEnabled } from '../../lib/workflowModuleState';
 import { registerPromptWizardMessages } from '../../packages/prompt-wizard/i18n/register';
+import type { WizardChatOpenRequest } from '../../packages/prompt-wizard/types/chat';
+import { openWizardChatPanel } from './chatPanelState';
 
 export const PROMPT_WIZARD_MODULE_ID = 'prompt-wizard';
 
@@ -26,6 +28,27 @@ export async function loadSettingsPanel() {
   ]);
   return { default: loaded.SettingsPromptWizardPanel };
 }
+
+/** The Wizard chat panel, for React.lazy. Same texts and styles as the page. */
+export async function loadChatPanel() {
+  const [loaded] = await Promise.all([
+    import('../../packages/prompt-wizard/components/chat/WizardChatPanel'),
+    loadMessages(),
+    loadStyles(),
+  ]);
+  return { default: loaded.WizardChatPanel };
+}
+
+/**
+ * Opens the chat panel with what is on screen (each item becomes a removable chip) and, from an
+ * entry point, the quick chip to start with. Does nothing while the module is off.
+ */
+export function openChat(request?: WizardChatOpenRequest) {
+  if (enabled()) openWizardChatPanel(request);
+}
+
+/** The folded-tip hat; a plain SVG, so showing it loads no Wizard code. */
+export { WizardHatIcon } from '../../packages/prompt-wizard/components/WizardHatIcon';
 
 /**
  * Adds the Wizard's dictionary to Cozy's `t()`: the active language now, and any language the

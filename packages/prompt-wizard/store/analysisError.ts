@@ -27,7 +27,9 @@ type ErrorGroup =
   | 'busy'
   | 'manual'
   | 'invalid'
-  | 'shuttingDown';
+  | 'shuttingDown'
+  | 'chatgptExhausted'
+  | 'chatgptStopped';
 
 /** Each route code reads as one cause and one thing to do. Unlisted codes read as generic. */
 const GROUPS: Partial<Record<AnalysisRouteErrorCode, ErrorGroup>> = {
@@ -63,6 +65,8 @@ const GROUPS: Partial<Record<AnalysisRouteErrorCode, ErrorGroup>> = {
   manual_transport: 'manual',
   invalid_request: 'invalid',
   shutting_down: 'shuttingDown',
+  chatgpt_usage_exhausted: 'chatgptExhausted',
+  chatgpt_credits_stopped: 'chatgptStopped',
 };
 
 const KEYS: Record<ErrorGroup, MessageKey> = {
@@ -89,6 +93,8 @@ const KEYS: Record<ErrorGroup, MessageKey> = {
   manual: 'promptWizard.flow.error.manual',
   invalid: 'promptWizard.flow.error.invalid',
   shuttingDown: 'promptWizard.flow.error.shuttingDown',
+  chatgptExhausted: 'promptWizard.flow.error.chatgptExhausted',
+  chatgptStopped: 'promptWizard.flow.error.chatgptStopped',
 };
 
 export interface AnalysisErrorInfo {

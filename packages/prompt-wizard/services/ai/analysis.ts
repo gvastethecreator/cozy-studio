@@ -13,12 +13,15 @@ import {
   buildAnalysisInstructions,
   buildVisualAnalysisCall,
   type AnalysisInstructionOptions,
+  type ChatTurnInput,
 } from './analysisRequest';
 import {
   AnalysisContractError,
   type AnalysisExecutionOptions,
   type AnalysisImageRef,
   type AnalysisResult,
+  type ChatReply,
+  type ChatScope,
   type ScopedAnalysisResult,
   type VisualAnalysisCall,
 } from '../../domain/analysis/contracts';
@@ -71,6 +74,7 @@ async function execute(
   if (execution.timeoutMs) request.timeoutMs = execution.timeoutMs;
   if (execution.withoutWaiting) request.withoutWaiting = true;
   if (execution.sessionId) request.sessionId = execution.sessionId;
+  if (execution.confirmCredits) request.confirmCredits = true;
   const raw = await withAbort(execution.execute!(request, signal), signal);
   throwIfAborted(signal);
   return raw;
@@ -167,4 +171,29 @@ export const analyzeScope = async (
     ...(referenceMedia ? { referenceImage: imageRef(referenceMedia) } : {}),
   });
   return normalizeScopedAnalysisOutput(await execute(request, execution, signal), scope);
+};
+
+/**
+ * One Wizard Chat turn: `question`, `compose` or `variations`, through the same route,
+ * instruction owner and validator as every analysis. Only `compose` may come without an image.
+ */
+export const runChatTurn = async (
+  scope: ChatScope,
+  chat: ChatTurnInput,
+  image: AnalysisImageRef | undefined,
+  execution: AnalysisExecutionOptions,
+  signal?: AbortSignal,
+): Promise<ChatReply> => {
+  throwIfAborted(signal);
+  if (!execution.execute) throw new AnalysisContractError('no_transport');
+  const request = buildVisualAnalysisCall({
+    scope,
+    chat,
+    language: getLanguage(),
+    providerId: execution.providerId,
+    ...(image ? { image } : {}),
+  });
+  const result = normalizeScopedAnalysisOutput(await execute(request, execution, signal), scope);
+  if (!('reply' in result)) throw new AnalysisContractError('invalid_scope_input');
+  return result.reply;
 };

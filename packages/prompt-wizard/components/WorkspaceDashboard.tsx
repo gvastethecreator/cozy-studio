@@ -9,6 +9,7 @@ import { SmartImage } from './ui/SmartImage';
 import { runViewTransition } from '../utils/viewTransition';
 import { openNewSession } from '../store/intake';
 import { EmptyState } from '../../../components/EmptyState';
+import { ProjectChats } from './chat/ProjectChats';
 
 const DATE_FORMAT: Intl.DateTimeFormatOptions = { day: '2-digit', month: 'short', year: 'numeric' };
 
@@ -167,6 +168,8 @@ export const WorkspaceDashboard: React.FC = () => {
             </div>
           </div>
         </header>
+
+        <ProjectChats workspaceId={activeWorkspace.id} />
 
         <section aria-labelledby="sessions-title" className="wizard-section">
           <div className="mb-5 flex items-end justify-between gap-4">

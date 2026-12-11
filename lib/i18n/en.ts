@@ -1791,6 +1791,8 @@ export const en = {
   'nav.trash': 'Trash',
   'nav.styles': 'Styles',
   'nav.promptWizard': 'Prompt Wizard',
+  'nav.wizardChat': 'Wizard Chat',
+  'nav.wizardChatHint': 'Ask about an image, or ask for prompts. Selected images come along.',
   'nav.jobs': 'Jobs',
   'nav.jobsOpen': 'Open jobs ({active} active, {review} need review)',
   'nav.jobsTooltip': 'Jobs · {active} active · {review} need review',

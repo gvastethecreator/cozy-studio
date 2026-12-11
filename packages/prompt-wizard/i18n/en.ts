@@ -1,5 +1,6 @@
 // The Wizard's English dictionary, one chunk. Each package edits only its own `<area>.en.ts`.
 import { analysisEn } from './analysis.en';
+import { chatEn } from './chat.en';
 import { compareEn } from './compare.en';
 import { promptsEn } from './prompts.en';
 import { reportEn } from './report.en';
@@ -17,4 +18,5 @@ export const promptWizardEn = {
   ...scopedEn,
   ...compareEn,
   ...sheetEn,
+  ...chatEn,
 } as const;

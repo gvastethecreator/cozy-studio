@@ -1,6 +1,7 @@
 // The Wizard's Spanish dictionary, one chunk. Each `<area>.es.ts` must have every key of its
 // `<area>.en.ts` (typecheck fails if not).
 import { analysisEs } from './analysis.es';
+import { chatEs } from './chat.es';
 import { compareEs } from './compare.es';
 import type { promptWizardEn } from './en';
 import { promptsEs } from './prompts.es';
@@ -20,4 +21,5 @@ export const promptWizardEs: ModuleDictionary<typeof promptWizardEn> = {
   ...scopedEs,
   ...compareEs,
   ...sheetEs,
+  ...chatEs,
 };

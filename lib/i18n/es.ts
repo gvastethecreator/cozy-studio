@@ -1834,6 +1834,9 @@ export const es: Dictionary = {
   'nav.trash': 'Papelera',
   'nav.styles': 'Estilos',
   'nav.promptWizard': 'Prompt Wizard',
+  'nav.wizardChat': 'Chat del Wizard',
+  'nav.wizardChatHint':
+    'Pregunta por una imagen, o pide prompts. Las imágenes seleccionadas van con el chat.',
   'nav.jobs': 'Trabajos',
   'nav.jobsOpen': 'Abrir trabajos ({active} activos, {review} por revisar)',
   'nav.jobsTooltip': 'Trabajos · {active} activos · {review} por revisar',

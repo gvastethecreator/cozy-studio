@@ -183,6 +183,10 @@ export const analysisEs: ModuleDictionary<typeof analysisEn> = {
   'promptWizard.flow.error.invalid': 'La solicitud no es válida para {agent}.',
   'promptWizard.flow.error.shuttingDown':
     'Cozy Studio se está cerrando. Ábrelo de nuevo y reintenta.',
+  'promptWizard.flow.error.chatgptExhausted':
+    'El uso de ChatGPT se agotó hasta que se reinicie la ventana. Elige otro agente o espera.',
+  'promptWizard.flow.error.chatgptStopped':
+    'La ventana de uso se agotó y los Ajustes de Studio indican no gastar créditos de ChatGPT. Elige otro agente o espera.',
 
   'promptWizard.contract.error.noTransport': 'Este agente no tiene conexión de análisis.',
   'promptWizard.contract.error.invalidProvider': 'El agente elegido no es válido.',

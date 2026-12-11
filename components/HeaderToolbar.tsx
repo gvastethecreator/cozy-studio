@@ -24,6 +24,8 @@ import { getLanguage, useT } from '../lib/i18n';
 import { extensionViewId, isExtensionView, useCodeExtensions } from '../lib/codeExtensionState';
 import { CreateWorkflowPicker } from './create/CreateWorkflowPicker';
 import type { AppPageView, StudioSectionView } from '../hooks/useHashRouter';
+import * as promptWizardModule from './prompt-wizard/module';
+import { toggleWizardChatPanel, useWizardChatPanel } from './prompt-wizard/chatPanelState';
 
 export interface HeaderToolbarProps {
   isGenerating: boolean;
@@ -144,6 +146,7 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps & WorkspaceSheetState> = ({
         </div>
 
         <div className="studio-toolbar-actions ml-auto flex shrink-0 items-center justify-end gap-1">
+          {promptWizardModule.enabled() ? <WizardChatButton /> : null}
           <Tooltip
             content={appearance === 'light' ? 'Dark appearance' : 'Light appearance'}
             position="bottom"
@@ -186,6 +189,27 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps & WorkspaceSheetState> = ({
 };
 
 export const HeaderToolbar = React.memo(HeaderToolbarFn);
+
+/** Opens the Wizard Chat dock. Shown only while the Prompt Wizard module is on. */
+function WizardChatButton() {
+  const { t } = useT();
+  const { open } = useWizardChatPanel();
+  return (
+    <Tooltip content={t('nav.wizardChatHint')} position="bottom">
+      <Button
+        variant="secondary"
+        size="icon"
+        type="button"
+        onClick={toggleWizardChatPanel}
+        aria-label={t('nav.wizardChat')}
+        aria-pressed={open}
+        className="studio-command-surface studio-hit-target flex size-8 items-center justify-center rounded"
+      >
+        <promptWizardModule.WizardHatIcon width={16} height={16} filled={open} />
+      </Button>
+    </Tooltip>
+  );
+}
 
 function WorkspaceMenu({
   workspaceOpen: isWorkspaceOpen,

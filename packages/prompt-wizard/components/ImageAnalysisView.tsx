@@ -51,7 +51,13 @@ const CompareWithReference = lazy(() =>
 
 const ReferenceOverlay = memo(ImageOverlayLayers);
 
-type ReportTab = 'breakdown' | 'prompts' | 'pieces' | 'compare';
+type ReportTab = 'breakdown' | 'prompts' | 'pieces' | 'compare' | 'chat';
+
+const WizardChatPanel = lazy(() =>
+  import('./chat/WizardChatPanel').then((loaded) => ({ default: loaded.WizardChatPanel })),
+);
+/** Page requests count down, so they never meet the dock's (`chatPanelState` counts up). */
+let pageChatNonce = 0;
 type BitmapMode = 'none' | 'notan3' | 'notan5' | 'edges' | 'palette';
 
 /** The phases an analysis really reports (`AnalysisPhase`), in order. */
@@ -102,6 +108,12 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
   const [checking, setChecking] = useState(false);
 
   const [activeTab, setActiveTab] = useState<ReportTab>('breakdown');
+  // The chat beside the report starts with the session's image as its chip.
+  const chatImageId = currentSession?.media?.catalogImageId;
+  const chatRequest = useMemo(
+    () => ({ context: { imageIds: chatImageId ? [chatImageId] : [] }, nonce: --pageChatNonce }),
+    [chatImageId],
+  );
   const [promptFilter, setPromptFilter] = useState<'all' | 't2i' | 'i2i' | 'video'>('all');
   const [overlayLayers, setOverlayLayers] = useState<Record<OverlayLayerKey, boolean>>({
     thirds: false,
@@ -603,6 +615,7 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
                 ['prompts', `Prompts (${results.length})`],
                 ['pieces', `Pieces (${currentSession.elements?.length ?? 0})`],
                 ['compare', 'Compare'],
+                ['chat', t('promptWizard.chat.title')],
               ] as const
             ).map(([tabId, label]) => (
               <button
@@ -729,6 +742,15 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
                   />
                 ))}
               </div>
+            </Suspense>
+          )}
+
+          {activeTab === 'chat' && (
+            <Suspense fallback={<ReportFallback label={t('promptWizard.chat.title')} />}>
+              <WizardChatPanel
+                request={chatRequest}
+                className="h-[70vh] min-h-[420px] overflow-hidden rounded-xl border border-app-line"
+              />
             </Suspense>
           )}
           <div className="h-32" />

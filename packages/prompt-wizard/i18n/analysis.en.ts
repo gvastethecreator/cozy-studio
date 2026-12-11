@@ -181,6 +181,10 @@ export const analysisEn = {
     '{agent} uses manual exchange. Export the package and import its report.',
   'promptWizard.flow.error.invalid': 'The request is not valid for {agent}.',
   'promptWizard.flow.error.shuttingDown': 'Cozy Studio is closing. Open it again and retry.',
+  'promptWizard.flow.error.chatgptExhausted':
+    'ChatGPT usage is used up until the window resets. Pick another agent or wait.',
+  'promptWizard.flow.error.chatgptStopped':
+    'The usage window is used up and Studio Settings say not to spend ChatGPT credits. Pick another agent or wait.',
 
   // 4B: progress log labels and the analysis contract's own errors (request, exchange, report).
   'promptWizard.contract.error.noTransport': 'This agent has no analysis connection.',

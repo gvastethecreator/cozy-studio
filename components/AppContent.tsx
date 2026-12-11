@@ -33,6 +33,7 @@ import {
 import { useTheme } from '../hooks/useTheme';
 import { cn } from '../lib/utils';
 import * as promptWizardModule from './prompt-wizard/module';
+import { WizardChatDock } from './prompt-wizard/WizardChatDock';
 import { getLanguage, useT } from '../lib/i18n';
 
 let loadedAppOverlays: typeof import('./AppOverlays') | null = null;
@@ -464,6 +465,15 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
               ) : null}
             </div>
           </div>
+          {shell.headerToolbar.isVisible ? (
+            <WizardChatDock
+              selectedImageIds={
+                shell.viewport.routeView === 'studio'
+                  ? shell.viewport.studioGridProps.selectedImageIds
+                  : []
+              }
+            />
+          ) : null}
           <AnimatePresence>
             {hasActiveOverlay ? <AppOverlayBoundary key="studio-overlays" model={model} /> : null}
           </AnimatePresence>

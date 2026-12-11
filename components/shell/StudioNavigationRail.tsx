@@ -31,6 +31,10 @@ import { openStudioSettings } from '../../lib/studioSettingsDomains';
 import { StudioHelpMenu } from './StudioHelpMenu';
 
 const RAIL_KEY = 'cozy-studio-navigation-expanded';
+// The Wizard's hat, filled like the rail's other icons.
+const WizardRailIcon = (props: React.SVGProps<SVGSVGElement>) => (
+  <promptWizardModule.WizardHatIcon filled {...props} />
+);
 // Generic rail icons an extension manifest may name; anything else shows the puzzle piece.
 const EXTENSION_RAIL_ICONS: Record<string, typeof Puzzle> = {
   puzzle: Puzzle,
@@ -120,7 +124,7 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
             id: 'prompt-wizard',
             label: t('nav.promptWizard'),
             name: t('nav.promptWizard'),
-            Icon: MagicWand,
+            Icon: WizardRailIcon,
           },
         ]
       : []),

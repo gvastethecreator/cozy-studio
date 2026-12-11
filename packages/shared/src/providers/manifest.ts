@@ -60,8 +60,8 @@ export interface ProviderDefaultsFields {
     /** Title-case model ids that the runtime lists without a label. */
     titleCaseIds?: boolean;
   };
-  /** Choices for the reasoning select; null shows free text. */
-  reasoning: readonly ProviderFieldChoice[] | null;
+  /** Choices for the reasoning select; null shows free text; false hides the field. */
+  reasoning: readonly ProviderFieldChoice[] | null | false;
   /** Choices for the service tier select; null hides the field. */
   serviceTier: readonly ProviderFieldChoice[] | null;
 }

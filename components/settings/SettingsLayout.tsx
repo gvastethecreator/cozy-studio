@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useId } from 'react';
+import { createContext, useContext, useEffect, useId } from 'react';
 import {
   IconArchiveFilled as Archive,
   IconBellFilled as Bell,
@@ -44,6 +44,27 @@ import {
   type SettingsRowId,
 } from '../../lib/settingsSchema';
 import type { TranslationKey } from '../../lib/i18n';
+
+/**
+ * Settings hosts pages that replace a section, such as a custom provider's page. While one is open
+ * Settings hides its own Close and Save, and asks before it drops the page's unsaved changes.
+ */
+export interface SettingsSubpageHost {
+  /** Marks a page open, with or without unsaved changes; null when it closes. */
+  setSubpage: (page: { dirty: boolean } | null) => void;
+  /** Runs leave now, or after the user agrees to discard the open page's changes. */
+  confirmLeave: (leave: () => void) => void;
+}
+
+export const SettingsSubpageContext = createContext<SettingsSubpageHost | null>(null);
+
+/** Registers the calling page with Settings; returns a guard for the page's own way out. */
+export function useSettingsSubpage(dirty: boolean) {
+  const host = useContext(SettingsSubpageContext);
+  useEffect(() => host?.setSubpage({ dirty }), [host, dirty]);
+  useEffect(() => () => host?.setSubpage(null), [host]);
+  return (leave: () => void) => (host ? host.confirmLeave(leave) : leave());
+}
 
 type IconComponent = typeof Book;
 

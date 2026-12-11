@@ -373,47 +373,49 @@ export function ProviderExecutionDefaultsFields({
         providerDefaultModel={providerDefaultModel}
         field={fields.model}
       />
-      <Field className="flex min-w-0 flex-col gap-(--space-2)">
-        <FieldLabel
-          aria-label="Provider default reasoning effort"
-          className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]"
-        >
-          Reasoning
-        </FieldLabel>
-        {effortOptions ? (
-          <Select<string>
-            modal={false}
-            value={String(value.reasoningEffort ?? '')}
-            onValueChange={(nextValue: string | null) =>
-              onChange({ reasoningEffort: (nextValue ?? '').trim() || null })
-            }
-            items={[{ value: String(''), label: 'Provider default' }, ...effortOptions]}
-          >
-            <SelectTrigger
-              aria-label="Provider default reasoning effort"
-              className=" min-w-0 w-full"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={String('')}>Provider default</SelectItem>
-              {effortOptions.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        ) : (
-          <Input
-            value={value.reasoningEffort ?? ''}
-            onChange={(event) => onChange({ reasoningEffort: event.target.value.trim() || null })}
-            placeholder="Provider default"
+      {effortOptions === false ? null : (
+        <Field className="flex min-w-0 flex-col gap-(--space-2)">
+          <FieldLabel
             aria-label="Provider default reasoning effort"
-            className=" min-w-0 w-full font-mono"
-          />
-        )}
-      </Field>
+            className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]"
+          >
+            Reasoning
+          </FieldLabel>
+          {effortOptions ? (
+            <Select<string>
+              modal={false}
+              value={String(value.reasoningEffort ?? '')}
+              onValueChange={(nextValue: string | null) =>
+                onChange({ reasoningEffort: (nextValue ?? '').trim() || null })
+              }
+              items={[{ value: String(''), label: 'Provider default' }, ...effortOptions]}
+            >
+              <SelectTrigger
+                aria-label="Provider default reasoning effort"
+                className=" min-w-0 w-full"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={String('')}>Provider default</SelectItem>
+                {effortOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : (
+            <Input
+              value={value.reasoningEffort ?? ''}
+              onChange={(event) => onChange({ reasoningEffort: event.target.value.trim() || null })}
+              placeholder="Provider default"
+              aria-label="Provider default reasoning effort"
+              className=" min-w-0 w-full font-mono"
+            />
+          )}
+        </Field>
+      )}
       {serviceTiers ? (
         <Field className="flex min-w-0 flex-col gap-(--space-2)">
           <FieldLabel

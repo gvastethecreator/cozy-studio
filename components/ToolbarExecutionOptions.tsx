@@ -721,10 +721,25 @@ function TuningRow({
   );
 }
 
-function TuningGroup({ title, children }: { title: string; children: React.ReactNode }) {
+function TuningGroup({
+  title,
+  action,
+  children,
+}: {
+  title: string;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   return (
     <section className="create-option-group" aria-label={title}>
-      <h4>{title}</h4>
+      {action ? (
+        <div className="flex min-h-6 items-center justify-between gap-2">
+          <h4 className="text-[11px] font-semibold text-[color:var(--wb-muted)]">{title}</h4>
+          {action}
+        </div>
+      ) : (
+        <h4>{title}</h4>
+      )}
       {children}
     </section>
   );
@@ -821,18 +836,18 @@ function WorkflowNumberField({
   onChange,
 }: {
   id: string;
-  value: number;
+  value: number | undefined;
   fallback: number;
   onChange: (value: number | undefined) => void;
 }) {
-  const [draft, setDraft] = React.useState(String(value));
-  React.useEffect(() => setDraft(String(value)), [value]);
+  const [draft, setDraft] = React.useState(value === undefined ? '' : String(value));
+  React.useEffect(() => setDraft(value === undefined ? '' : String(value)), [value]);
   return (
     <Input
       id={id}
       type="number"
       inputMode="decimal"
-      className="h-7 w-24 text-xs"
+      className="h-7 w-24 justify-self-end text-right text-xs tabular-nums"
       value={draft}
       placeholder={String(fallback)}
       onChange={(event) => {
@@ -847,40 +862,75 @@ function WorkflowNumberField({
 
 /**
  * The inputs a custom ComfyUI workflow shows in Create (ADR 0017, amendment). An empty field
- * keeps the workflow's own value.
+ * keeps the workflow's own value, shown as the placeholder; a dot marks a value that differs.
  */
 function ToolbarWorkflowControls({
   controls,
   values,
   onChange,
+  onReset,
 }: {
   controls: readonly ComfyWorkflowControlSpec[];
   values: Record<string, WorkflowControlValue>;
   onChange: (key: string, value: WorkflowControlValue | undefined) => void;
+  onReset: () => void;
 }) {
   const { t } = useT();
   const baseId = React.useId();
+  const isChanged = (control: ComfyWorkflowControlSpec) =>
+    values[control.key] !== undefined && values[control.key] !== control.default;
+  const anyChanged = controls.some(isChanged);
   return (
-    <TuningGroup title={t('composer.options.workflow')}>
+    <TuningGroup
+      title={t('composer.options.workflow')}
+      action={
+        anyChanged ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            className="h-6 px-1.5 text-[11px]"
+            onClick={onReset}
+            data-tooltip={t('composer.options.workflowResetInfo')}
+          >
+            {t('composer.options.workflowReset')}
+          </Button>
+        ) : null
+      }
+    >
       {controls.map((control) => {
         const id = `${baseId}-${control.key}`;
-        const value = values[control.key] ?? control.default;
-        const title = t('composer.options.workflowDefault', { value: String(control.default) });
+        const stored = values[control.key];
+        const changed = isChanged(control);
+        const tooltip = t(
+          changed ? 'composer.options.workflowChanged' : 'composer.options.workflowDefault',
+          { value: String(control.default) },
+        );
         return (
-          <div key={control.key} className="create-option-row" title={title}>
-            <label htmlFor={id} className="create-option-label">
-              {control.label}
+          <div key={control.key} className="create-option-row" data-tooltip={tooltip}>
+            <label htmlFor={id} className="create-option-label flex min-w-0 items-center gap-1.5">
+              <span className="truncate">{control.label}</span>
+              {changed ? (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="size-1.5 shrink-0 rounded-full bg-[color:var(--wb-accent)]"
+                  />
+                  <span className="sr-only">{tooltip}</span>
+                </>
+              ) : null}
             </label>
             {control.type === 'boolean' ? (
               <Checkbox
                 id={id}
-                checked={value === true}
+                className="justify-self-end"
+                checked={(stored ?? control.default) === true}
                 onCheckedChange={(checked) => onChange(control.key, checked === true)}
               />
             ) : control.type === 'number' ? (
               <WorkflowNumberField
                 id={id}
-                value={typeof value === 'number' ? value : Number(control.default)}
+                value={typeof stored === 'number' ? stored : undefined}
                 fallback={Number(control.default)}
                 onChange={(next) => onChange(control.key, next)}
               />
@@ -888,9 +938,12 @@ function ToolbarWorkflowControls({
               <Input
                 id={id}
                 className="h-7 min-w-0 text-xs"
-                value={String(value)}
+                value={typeof stored === 'string' ? stored : ''}
+                placeholder={String(control.default)}
                 maxLength={2000}
-                onChange={(event) => onChange(control.key, event.target.value)}
+                onChange={(event) =>
+                  onChange(control.key, event.target.value === '' ? undefined : event.target.value)
+                }
               />
             )}
           </div>
@@ -1172,6 +1225,12 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
               else current[key] = value;
               updateConfig('workflowControlValues', { ...all, [activeProviderId]: current });
             }}
+            onReset={() =>
+              updateConfig('workflowControlValues', {
+                ...(generationConfig.workflowControlValues ?? {}),
+                [activeProviderId]: {},
+              })
+            }
           />
         ) : null}
       </div>

@@ -30,6 +30,11 @@ interface ChatgptTextAuthoringDependencies {
   requestTimeoutMs?: number;
 }
 
+interface ChatgptTextTurn extends StyleAuthoringRequest {
+  schemaName?: string;
+  images?: readonly { mimeType: string; base64: string }[];
+}
+
 function failure(message: string, code: SubscriptionHttpError['code'], httpStatus?: number) {
   return new SubscriptionHttpError(message, { code, httpStatus, fallbackAllowed: false });
 }
@@ -49,7 +54,7 @@ export function createChatgptTextAuthoring({
   } | null = null;
 
   async function execute(
-    input: StyleAuthoringRequest,
+    input: ChatgptTextTurn,
     model: string,
     signal: AbortSignal,
     token: string,
@@ -81,7 +86,13 @@ export function createChatgptTextAuthoring({
               {
                 type: 'message',
                 role: 'user',
-                content: [{ type: 'input_text', text: input.prompt }],
+                content: [
+                  ...(input.images ?? []).map((image) => ({
+                    type: 'input_image',
+                    image_url: `data:${image.mimeType};base64,${image.base64}`,
+                  })),
+                  { type: 'input_text', text: input.prompt },
+                ],
               },
             ],
             tools: [],
@@ -90,7 +101,7 @@ export function createChatgptTextAuthoring({
                   text: {
                     format: {
                       type: 'json_schema',
-                      name: 'style_authoring',
+                      name: input.schemaName ?? 'style_authoring',
                       strict: true,
                       schema: input.schema,
                     },
@@ -210,6 +221,11 @@ export function createChatgptTextAuthoring({
 
   return {
     async propose(input: StyleAuthoringRequest, model: string, signal: AbortSignal) {
+      signal.throwIfAborted();
+      const token = await getAccessToken();
+      return execute(input, model, signal, token, requestTimeoutMs);
+    },
+    async respond(input: ChatgptTextTurn, model: string, signal: AbortSignal) {
       signal.throwIfAborted();
       const token = await getAccessToken();
       return execute(input, model, signal, token, requestTimeoutMs);

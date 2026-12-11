@@ -10,7 +10,9 @@ Workflow presentation from the manifest ([ADR 0019](../../../../docs/adr/0019-wo
 - Create's picker lists the workflows of enabled extensions with their own recipe ids, in their category, with the manifest title, description, icon and card. A workflow that takes over a built-in id keeps that workflow's place and card.
 - The hash route `#recipe-<recipeId>` opens an extension workflow. When its extension is off or missing, Create says so in place of the view.
 - Library cards, job rows and the Create header name extension workflows by their manifest title, in English or Spanish.
-- `studio_recipes` adds `category` to each summary.
+- Optional workflow `requires`: `features` from `PROVIDER_FEATURES` (`multi_reference`, `precise_edit`, `exact_layout`, `perception_maps`) and `minInputImages`. A provider runs the workflow when it is tested, has every feature and takes enough input images; Create and `studio_generate` refuse any other provider with `unsupported_recipe_provider`. Omitted, every tested provider runs it.
+- Built-in workflows declare the same `requires`; provider manifests declare `facts.features`, and custom providers only the features the user declares. Their provider lists stay as before.
+- `studio_recipes` adds `category` to each summary and `requires` where a workflow has one; an extension workflow with `requires` adds the built-in `supportedProviders` that meet it.
 
 ## 1.3.1
 

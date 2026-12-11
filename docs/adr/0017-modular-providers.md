@@ -60,6 +60,7 @@ export interface ProviderManifest {
     supportsTransparentBackground: boolean;
     imageSizes: readonly StudioImageSize[];
     controls: readonly ComposerControlId[];
+    features: readonly ProviderFeature[]; // workflow features (ADR 0019 → requires); default none
   };
   readiness: {
     activeDetail: string;
@@ -166,7 +167,8 @@ Accepted 2026-12-11. The fixed node map covers the inputs every image job has. A
     "imageSizes": ["1K"],
     "aspectRatios": ["1:1", "16:9", "9:16"],
     "negativePrompt": false,
-    "transparentBackground": false
+    "transparentBackground": false,
+    "features": []
   },
   "request": { "sizeMode": "pixels", "responseFormat": "b64_json", "extraInput": { "steps": 4 } },
   "cost": { "perImage": 0.01, "currency": "USD" },

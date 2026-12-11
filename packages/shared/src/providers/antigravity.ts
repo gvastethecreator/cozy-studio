@@ -11,6 +11,7 @@ export const antigravityProviderManifest = defineProviderManifest({
   facts: {
     maxOutputCount: 1,
     controls: ['ratio', 'model', 'negative', 'reasoning'],
+    features: ['multi_reference', 'perception_maps'],
   },
   readiness: {
     activeDetail: 'Antigravity image generation is ready through the authenticated local CLI.',

@@ -75,6 +75,17 @@ export function extensionWorkflowLabel(
   return (language === 'es' ? workflow.labels.es : undefined) ?? workflow.labels.en;
 }
 
+/** The workflow an enabled extension declares for a recipe id, from the loaded list. */
+export function enabledExtensionWorkflow(recipeId: string | null | undefined) {
+  if (!recipeId) return null;
+  for (const extension of extensions)
+    if (extension.state === 'enabled') {
+      const workflow = extension.workflows.find((item) => item.recipeId === recipeId);
+      if (workflow) return workflow;
+    }
+  return null;
+}
+
 /** Data folders of code extensions that are no longer installed. */
 export function useCodeExtensionKeptData() {
   return useSyncExternalStore(subscribe, () => keptData);

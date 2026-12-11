@@ -22,7 +22,9 @@ import {
   normalizeImageGenRatio,
 } from '../utils/imageGenSizing';
 import { providerBrandChipLabel } from './providerBrand';
-import { getRecipeModule, isRecipeProviderSupported } from './recipeModules';
+import { builtInProvidersFor, getRecipeModule } from './recipeModules';
+import { enabledExtensionWorkflow } from './codeExtensionState';
+import { providerMeetsRequirements } from '../packages/shared/src/providers/manifest';
 import {
   CODEX_HTTP_IMAGE_MODELS,
   CODEX_HTTP_MODEL,
@@ -122,16 +124,26 @@ export function resolveRecipeProviderBlock(
   providerId: GenerationProviderId,
   recipeId: RecipeId,
 ): GrokImagineGenerateBlock | null {
-  const recipeModule = getRecipeModule(recipeId);
-  if (!recipeModule || isRecipeProviderSupported(recipeModule, providerId)) return null;
-  const choices = recipeModule.supportedProviders
+  // An enabled extension that owns the id brings its own requirements (ADR 0019).
+  const extensionWorkflow = enabledExtensionWorkflow(recipeId);
+  const recipeModule = extensionWorkflow ? null : getRecipeModule(recipeId);
+  const requirement = extensionWorkflow
+    ? extensionWorkflow.requires && {
+        title: extensionWorkflow.labels.en.title,
+        requires: extensionWorkflow.requires,
+      }
+    : recipeModule && { title: recipeModule.title, requires: recipeModule.requires };
+  if (!requirement) return null;
+  const manifest = getProviderManifest(providerId);
+  if (manifest && providerMeetsRequirements(manifest, requirement.requires)) return null;
+  const choices = builtInProvidersFor(requirement.requires)
     .filter((id) => id !== 'dry_run')
     .map(providerBrandChipLabel);
   const choiceList =
     choices.length > 1 ? `${choices.slice(0, -1).join(', ')} or ${choices.at(-1)}` : choices[0];
   return {
     code: 'unsupported_recipe_provider',
-    message: `${recipeModule.title} does not run on ${providerBrandChipLabel(providerId)}. Switch provider to ${choiceList}.`,
+    message: `${requirement.title} does not run on ${providerBrandChipLabel(providerId)}. Switch provider to ${choiceList}.`,
   };
 }
 

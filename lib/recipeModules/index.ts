@@ -10,6 +10,7 @@ export type {
   WorkflowViewProps,
 } from './types';
 export {
+  builtInProvidersFor,
   createRecipeDefaultParams,
   getRecipeParameter,
   getRecipeParameterOptions,

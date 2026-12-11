@@ -15,6 +15,7 @@ export const codexProviderManifest = defineProviderManifest({
   facts: {
     maxInputImages: Math.min(STUDIO_MAX_INPUT_IMAGES, CODEX_HTTP_MAX_INPUT_IMAGES),
     controls: ['ratio', 'count', 'model', 'negative', 'reasoning', 'speed'],
+    features: ['multi_reference', 'exact_layout'],
   },
   readiness: {
     activeDetail: 'Codex Product Runtime adapter is available.',

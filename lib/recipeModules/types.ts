@@ -6,6 +6,7 @@ import type {
   GenerationTaskKind,
 } from '../../packages/shared/src/generationContracts';
 import type { RecipeProviderDirectives } from '../../packages/shared/src/recipeProviderDirectives';
+import type { WorkflowProviderRequirements } from '../../packages/shared/src/providers/manifest';
 import type { Dispatch, SetStateAction } from 'react';
 import type { Job } from '../../packages/shared/src/types';
 import type { Attachment, GeneratedImageWithConfig, ImageGenerationConfig } from '../../types';
@@ -42,6 +43,9 @@ export interface RecipeModule {
   description: string;
   defaultTask: GenerationTaskKind;
   supportedTasks: GenerationTaskKind[];
+  /** What the workflow needs from a provider (ADR 0019); custom providers count too. */
+  requires: WorkflowProviderRequirements;
+  /** Built-in providers that meet `requires`, for listings. */
   supportedProviders: GenerationProviderId[];
   /** How far repeated or sibling results may drift from the workflow contract. */
   variation: GenerationVariationScope;

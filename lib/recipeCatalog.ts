@@ -6,6 +6,7 @@ import {
   type RecipeModule,
   type RecipeParameterDescriptor,
 } from './recipeModules';
+import type { WorkflowProviderRequirements } from '../packages/shared/src/providers/manifest';
 
 type RegisteredRecipeId = BuiltInRecipeId;
 
@@ -33,6 +34,7 @@ export interface RecipeCatalogEntry {
   defaultTask: GenerationTaskKind;
   supportedTasks: GenerationTaskKind[];
   supportedProviders: GenerationProviderId[];
+  requires: WorkflowProviderRequirements;
   parameters: RecipeParameterDescriptor[];
   defaultParams: Record<string, unknown>;
   parameterGroups: string[];
@@ -54,6 +56,7 @@ export interface RecipeCatalogAliasEntry {
   defaultTask: GenerationTaskKind;
   supportedTasks: GenerationTaskKind[];
   supportedProviders: GenerationProviderId[];
+  requires: WorkflowProviderRequirements;
   parameters: RecipeParameterDescriptor[];
   defaultParams: Record<string, unknown>;
   parameterGroups: string[];
@@ -107,6 +110,7 @@ function createRecipeCatalog(modules: RecipeModule[] = listRecipeModules()) {
       defaultTask: module.defaultTask,
       supportedTasks: module.supportedTasks,
       supportedProviders: module.supportedProviders,
+      requires: module.requires,
       parameters: module.parameters,
       defaultParams: createRecipeDefaultParams(module),
       parameterGroups: getParameterGroups(module.parameters),

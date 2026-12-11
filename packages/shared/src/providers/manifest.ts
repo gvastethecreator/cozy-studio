@@ -29,6 +29,46 @@ export interface ProviderManifestFacts {
   imageSizes: readonly StudioImageSize[];
   /** Declarative Create composer controls supported by this provider. */
   controls: readonly ComposerControlId[];
+  /** Workflow features this provider handles well; workflows name the ones they need. */
+  features: readonly ProviderFeature[];
+}
+
+/**
+ * What a provider handles well enough for workflows to rely on (ADR 0019 → requires).
+ * `multi_reference`: keeps one identity across several reference images. `precise_edit`: changes
+ * one part of a source image and keeps the rest. `exact_layout`: follows exact grids, panels and
+ * sheet layouts. `perception_maps`: draws pixel-aligned depth, normal and mask maps.
+ */
+export const PROVIDER_FEATURES = [
+  'multi_reference',
+  'precise_edit',
+  'exact_layout',
+  'perception_maps',
+] as const;
+export type ProviderFeature = (typeof PROVIDER_FEATURES)[number];
+
+/** What a workflow needs from a provider. Omitted fields need nothing. */
+export interface WorkflowProviderRequirements {
+  features?: readonly ProviderFeature[];
+  minInputImages?: number;
+}
+
+/**
+ * Whether a provider can run a workflow: it is tested, has every feature the workflow names and
+ * takes enough input images. An untested adapter runs only Default.
+ */
+export function providerMeetsRequirements(
+  manifest: {
+    tested: boolean;
+    facts: Pick<ProviderManifestFacts, 'features' | 'maxInputImages'>;
+  },
+  requires: WorkflowProviderRequirements = {},
+) {
+  return (
+    manifest.tested &&
+    (requires.features ?? []).every((feature) => manifest.facts.features.includes(feature)) &&
+    manifest.facts.maxInputImages >= (requires.minInputImages ?? 0)
+  );
 }
 
 /** Readiness copy shown by the capability catalog. */
@@ -195,6 +235,7 @@ export function defineProviderManifest(input: DefineProviderManifestInput): Prov
       supportsTransparentBackground: false,
       imageSizes: STANDARD_SIZES,
       controls: ['ratio', 'count'],
+      features: [],
       ...input.facts,
     },
     readiness: input.readiness,

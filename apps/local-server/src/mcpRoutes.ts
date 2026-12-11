@@ -4,6 +4,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
 import { RECIPE_DISCOVERY_CATALOG, searchRecipeCatalog } from '../../../lib/recipeCatalog';
 import { getRecipeOutputFidelity, isRecipeUiOnly } from '../../../lib/recipeModules/registry';
+import { builtInProvidersFor } from '../../../lib/recipeModules/params';
 import {
   buildFiledSourceSpec,
   filedBatchItems,
@@ -26,7 +27,11 @@ import type {
   ChatgptUsageDetail,
   ProviderUsageStatus,
 } from '../../../packages/shared/src/providerUsage';
-import { BUILT_IN_PROVIDER_MANIFESTS } from '../../../packages/shared/src/providers/registry';
+import {
+  BUILT_IN_PROVIDER_MANIFESTS,
+  getProviderManifest,
+} from '../../../packages/shared/src/providers/registry';
+import { providerMeetsRequirements } from '../../../packages/shared/src/providers/manifest';
 import {
   checkComfyControlValues,
   customProviderHost,
@@ -276,6 +281,17 @@ async function buildGenerationRequest(
   if (workflow && input.referenceIds.length > (workflow.workflow.references?.max ?? 0))
     return {
       error: `${workflow.workflow.labels.en.title} takes at most ${workflow.workflow.references?.max ?? 0} referenceIds.`,
+    };
+  // Built-in workflows check their provider when Studio builds the spec.
+  const workflowProviderId = input.providerId ?? settings.defaultProviderId;
+  const workflowProvider = getProviderManifest(workflowProviderId);
+  if (
+    workflow?.workflow.requires &&
+    !(workflowProvider && providerMeetsRequirements(workflowProvider, workflow.workflow.requires))
+  )
+    return {
+      error: `${workflow.workflow.labels.en.title} does not run on ${workflowProviderId}. Use a provider from supportedProviders in studio_recipes {id}.`,
+      code: 'unsupported_recipe_provider',
     };
   if (workflow?.workflow.mcp === 'ui-only' || (recipe && isRecipeUiOnly(recipe.targetRecipeId)))
     return {
@@ -1022,6 +1038,10 @@ export function createMcpRoutes({
           version: listing.version,
           enabled: listing.enabled,
           mcp: listing.workflow.mcp,
+          ...(listing.workflow.requires && {
+            requires: listing.workflow.requires,
+            supportedProviders: builtInProvidersFor(listing.workflow.requires),
+          }),
           ...(!listing.enabled && {
             hint: 'The user enables it in Settings > Extensions. Agents cannot enable extensions.',
           }),
@@ -1064,6 +1084,7 @@ export function createMcpRoutes({
               // Absent for workflows outside the picker groups, such as styles.
               supportedTasks: recipe.supportedTasks,
               supportedProviders: recipe.supportedProviders,
+              requires: recipe.requires,
               requiredParameterIds: recipe.requiredParameterIds,
               ...flags(recipe.targetRecipeId),
             })),
@@ -1756,6 +1777,8 @@ function describeCustomProvider(providerId: string) {
     kind: descriptor.kind,
     models: descriptor.models,
     tested: record.lastSuccessAt !== null,
+    // Workflows run on it when it is tested and has every feature they require.
+    features: descriptor.capabilities.features ?? [],
     host: customProviderHost(descriptor),
     // A ComfyUI workflow names the inputs Studio sets; the workflow itself never leaves Studio.
     ...(descriptor.kind === 'comfy-workflow' && {

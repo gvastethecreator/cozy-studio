@@ -9,6 +9,11 @@ vi.mock('../../lib/recipeRouteModules', () => ({ preloadRecipeComponent: vi.fn()
 vi.mock('../../lib/studioViewportRouteSurfaces', () => ({
   preloadStudioViewportSurface: vi.fn(),
 }));
+// No extension list: the picker must not ask a running Studio.
+vi.mock('../../lib/codeExtensionState', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../lib/codeExtensionState')>()),
+  useCodeExtensions: () => [],
+}));
 
 beforeAll(async () => {
   // Keep Vite's cold module compilation outside the interaction wait.

@@ -147,7 +147,7 @@ Backend adapter selected through the Provider Boundary to execute a Generation T
 _Avoid_: engine, model, vendor route
 
 **Generation Task Spec**:
-Provider-independent description of a Generation Task that can be compiled into a Codex prompt, hosted API payload, or local workflow input.
+Provider-independent description of a Generation Task that can be compiled into a Codex prompt, hosted API payload, or local workflow input. For a Workflow Extension, Studio checks the extension's part against its manifest and builds the spec itself before intake (ADR 0019).
 _Avoid_: final prompt, recipeContext, provider payload
 
 **Compiled Provider Input**:
@@ -258,8 +258,12 @@ _Avoid_: marketplace, registry server, pack path
 
 **Workflow Module**:
 Optional built-in workflow, such as Character Lab or Sprite Atlas, that the user can turn off in Settings → Styles & workflows. Create and Styles are not modules. A turned-off module hides its workflows, loads none of its code, closes its API routes and rejects its new jobs; its jobs and images stay in their workspaces.
-A module can move to a Code Extension when it has its own data, its own runtime or its own view outside Create (ADR 0016).
+Each named workflow moves to a Workflow Extension; a module stays only until its extension replaces it (ADR 0019).
 _Avoid_: plugin, extension, feature flag
+
+**Workflow Extension**:
+Code Extension that contributes Create workflows through its manifest's `workflows` list (ADR 0019). Studio lists them, checks their params and specs and labels their images without starting its process; the process runs only to build a spec for an agent. One enabled extension owns each recipe id, and an enabled one replaces the built-in workflow with the same id.
+_Avoid_: plugin workflow, workflow module
 
 **Prompt Wizard**:
 Optional workflow module (off by default) for reference image analysis and prompt preparation. A local agent (Claude Code, Codex, OpenCode, Ollama or manual exchange) writes the report; Cozy generates the images and files them in the `Prompt Wizard` workspace. Sessions and reports live in its own SQLite library, which keeps catalog ids instead of image copies. The Studio tab (`#prompt-wizard`) and `prompt-wizard.html` open the same library, and `wizard_*` MCP tools use it. Rules: `packages/prompt-wizard/AGENTS.md`.

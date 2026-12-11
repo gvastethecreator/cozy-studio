@@ -1,0 +1,226 @@
+# ADR 0019: Workflow extensions
+
+## Status
+
+Accepted (2026-12-10). Amends [ADR 0016](0016-code-extensions.md) (code extensions) and touches [ADR 0011](0011-declarative-extensions-and-style-pack-sources.md) (workflow modules), [ADR 0015](0015-cozy-recipe-image-metadata.md) (embedded recipe) and [ADR 0017](0017-modular-providers.md) (modular providers).
+
+Implemented so far (Extension API 1.3.0): the `workflows` contribution in the manifest, the workflow listing, `buildSpec` over IPC, the spec checks before intake and the MCP path. The Create slot and host kit (D-c), first run (D-a), load recipe (D-e) and the run services (Extension API 1.4.0) follow.
+
+## Context
+
+The user decided that every Create workflow becomes its own extension, so each one can improve and release on its own: Character Lab, Sprite Atlas, Animation Sequence, Camera View, Cinematic Storyboard, Timeline Frame, Character Sheet, Sprite Sheet, Remaster and Visual Perception. Each becomes a code extension in `cozy-extensions`.
+
+ADR 0016 → Three kinds of features says the opposite: built-in modules stay for the core Create workflows, and a module moves only when it has its own data, its own runtime or its own view outside Create. This ADR replaces that rule.
+
+What the code shows:
+
+1. A workflow definition is code (`RecipeDefinition`: `directives`, `plan`, `referenceInstruction`, `resolveTask`, …). It runs in the browser (Create builds the spec) and on the server (MCP `studio_generate` builds the spec; intake checks it).
+2. Eight of ten workflows have no server code of their own. Sprite Atlas and Animation Sequence have routes, run reconcilers, run folders on disk, `sharp` image work and a GIF encoder, and they write finished files into the Library.
+3. Workflows never import the shared Create components. The host mounts them and hands slots and callbacks through `RecipeWorkbenchContext`. A small Create host API is enough.
+4. Core files branched on recipe ids, including three provider executors. Those branches had to become manifest data or provider-independent spec fields first (done: `RecipeModule.outputFidelity`, `composer`, `mcp`, `output.fidelity`).
+
+### Is it safe? Is it costly?
+
+- **Safe**, with three conditions this ADR adds: Studio checks every spec an extension produces before intake; run-based workflows get host services for image work and Library output instead of file access; and only the user enables the code.
+- **Costly.** It is roughly the size of ADR 0016 phases 1–3 again. The cost drivers are the core decoupling, the Create host kit, the run services for the two run-based workflows, and Character Lab's coupling and assets.
+- **Cheapest way to honor it.** Keep the built-in modules running while their extensions are built. An enabled extension that claims the same recipe id replaces the built-in one, so there is no flag day. Port one pilot, then the simple workflows in batches. Remove the built-ins from Studio only when all ten exist as extensions.
+
+## Decision
+
+### The rule that changes
+
+ADR 0016 → Three kinds of features, third bullet, becomes:
+
+> Every named Create workflow is a code extension of kind `code` with a `workflows` contribution. Built-in modules remain only for **Default** and **Styles**, which are core Create, and for Prompt Wizard until its own migration (ADR 0016 phase 6). A built-in workflow module stays in Studio until its extension replaces it, and is then removed.
+
+ADR 0011 → Workflow modules: "A module is Studio code … never downloaded" applies only to the remaining built-ins. `CONTEXT.md` **Workflow Module** narrows to the remaining built-ins; **Workflow Extension** names a code extension that contributes Create workflows.
+
+### What stays in core for every workflow
+
+Nothing below moves into an extension:
+
+- Default and Styles, the style compiler (`packages/shared/src/styles/`), style packs and the Create composer (prompt, references, size and aspect, provider and model, style selector, results).
+- The Generation Task Spec contract, the `recipe-provider-directives/v1` protocol, job intake, the queue, the worker, providers, finalization, Catalog Entries, the Library, embedded-recipe writing (ADR 0015).
+- Provider choice, spend rules, `confirmCreditSpend`, the MCP "plan before you spend" rule and Agent access checks.
+- Every ADR 0016 prohibition. A workflow extension never writes Studio SQLite, catalog files or Library folders directly; never moves, archives or deletes images; never reads Provider Secrets, sign-in tokens or `.env.local`; never starts `codex app-server`; and never spends provider usage outside job intake.
+
+### Manifest: the `workflows` contribution
+
+A workflow extension declares each workflow statically, so the picker, discovery, MCP listing, intake checks and Library labels never start a process:
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "cozy.character-sheet",
+  "kind": "code",
+  "version": "1.0.0",
+  "studio": ">=0.4.0",
+  "title": "Character Sheet",
+  "code": {
+    "studioApi": "^1.3.0",
+    "server": "server/index.js",
+    "ui": { "entry": "ui/index.js", "mode": "module" },
+    "permissions": ["workflows.contribute"],
+    "contributes": {
+      "workflows": [
+        {
+          "recipeId": "character",
+          "labels": {
+            "en": { "title": "Character Sheet", "description": "…" },
+            "es": { "title": "Hoja de personaje", "description": "…" }
+          },
+          "paramsVersion": 1,
+          "tasks": { "default": "image_generate", "supported": ["image_generate", "image_edit"] },
+          "parameters": "schemas/character.params.json",
+          "references": { "max": 4 },
+          "output": { "fidelity": "standard" },
+          "mcp": "generate"
+        }
+      ]
+    }
+  }
+}
+```
+
+- `recipeId` stays the stored id. Jobs, Catalog Entries, embedded recipes and facets keep it, so old data keeps its meaning. **First-party recipe ids are bare** (`character`, `sprite-atlas`) and reserved. Studio accepts a bare id only from an extension of the official publisher that comes from the official source or a dev source; any other one is blocked. Once publisher signing exists (ADR 0016 → Trust), the first-party key replaces the source check. A third-party workflow uses `<extensionId>/<name>`.
+- One recipe id has one owner. Enabling a second extension that claims an id another enabled extension owns answers 409 `workflow_in_use` ("conflicts with <id>").
+- `labels` hold the title and description in each language, because the shell shows them before any code loads (picker, Library facets, Settings). All other texts live in the UI bundle.
+- `parameters` is a JSON Schema (an object schema) for `recipeParams`. Studio checks params against it without starting a process.
+- `mcp` is `"generate"` (studio_generate may build this workflow's spec) or `"ui-only"`. An extension without a `server` declares every workflow `ui-only`, because MCP has no browser to build its spec.
+- Later additions, each in the minor version that ships it: `category` (a small closed list Studio owns, so the picker stays coherent), `icon`, `card`, `aliases`, `requires` (input counts that replace the hard-coded provider lists; the picker offers the providers whose ADR 0017 manifest supports the tasks and inputs), `providers.preferred` (only an order hint; a workflow never picks or forces a provider), `composer` (`sourceFirst`, the dock mode, draft scope), `references.roles`, `output.format` and `output.background`.
+- The Extension API goes to **1.3.0** (minor, adds only): permission `workflows.contribute`, the `workflows` contribution, `buildSpec`, and then the Create host kit. Run services are **1.4.0**.
+
+### D-a. First-run experience
+
+Today a fresh Studio has every workflow. After this change, a fresh Studio with no extension has Default and Styles only. ADR 0016 says extensions are never bundled and start off, and that only the user enables one.
+
+| Option                                                                     | What happens                                                                                                                                                                                                                                                                                                                                                                                                                                             | Fits ADR 0016                                                           | Cost and risk                                                                                              |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| A. Bundle the first-party workflows in each release, on                    | Works offline, same as today                                                                                                                                                                                                                                                                                                                                                                                                                             | No: breaks "never bundled", "starts off", "only the user enables"       | Two copies to update; releases no longer independent                                                       |
+| B. Auto-install on first run, like Essentials                              | Studio downloads the first-party set once, with a marker so a later removal is respected                                                                                                                                                                                                                                                                                                                                                                 | Install yes; enable not without a user step                             | Needs network and a configured source                                                                      |
+| C. Offer in onboarding                                                     | An onboarding step lists the workflows; the user picks and installs                                                                                                                                                                                                                                                                                                                                                                                      | Yes                                                                     | Users who skip onboarding see a thin Create                                                                |
+| **D. B + C: auto-install off, enable with one onboarding click** (decided) | First run downloads the first-party set marked `default: true` in the source index, installed **off** (Essentials pattern, `.default-workflows-offered` marker). Onboarding shows one grouped trust dialog: the workflows, publisher, version, source and the union of permissions, preselected, with **Enable all** and per-item unchecking. Skipping leaves them installed and off; Create shows an **Add workflows** card that opens the same dialog. | Yes: nothing is bundled; installed code stays off until the user clicks | Offline first run: the card says "Workflows download when Studio is online" and offers a local zip install |
+
+The grouped trust dialog is still per extension and per version in the trust store, only shown together. An update that adds a permission still asks again, per extension.
+
+Consequences:
+
+- ADR 0016 "Studio works fully without any code extension" becomes: **Studio's core (Default, Styles, Library, providers, jobs, MCP) works fully without any code extension; named workflows need their extension.**
+- **Existing users.** While both exist, the built-in module keeps working. The release that removes a built-in module shows, on its first start, one dialog that lists only the workflows the user had on and offers **Install and enable** for them. Nothing installs or enables without that click. A user who declines keeps their images, jobs and embedded recipes; load recipe names the missing workflow (D-e).
+- Developers keep `STUDIO_EXTENSION_SOURCES=<cozy-extensions>/dist`; each id still needs its one-time Enable.
+
+### D-b. Process cost
+
+ADR 0016 runs one Bun child per enabled extension. Ten workflow extensions plus the Organizer and later Prompt Wizard is twelve or more.
+
+What needs a process:
+
+- Create in the browser: no. The definition code runs in the UI bundle (D-d).
+- MCP `studio_generate` and `studio_plan_generation` with an extension `recipeId`: yes, the server builds its part of the spec.
+- Runs (Sprite Atlas, Animation Sequence): yes, while a run is open or a job of it finishes.
+- Intake checks, the picker, `studio_recipes`, Library labels and cards: no; they read the manifest and serve static files.
+
+**Decided:** UI-only extensions are allowed, and each extension with a server gets one child, started lazily and stopped when idle. A spec build over IPC is short. Measure memory in the pilot. If the typical number of live children is a problem, a later ADR may add a shared host for first-party extensions as `code.host: "shared-first-party"`; the manifest reserves the field (`"own"` only for now). A shared host (one process for all extensions) trades isolation for memory; one process per extension keeps the isolation, and short-lived children keep most of the memory benefit.
+
+### D-c. The UI API: the Create slot and the host kit
+
+Workflows live inside Create. The slot is one generic mount point that replaces the hard-coded `switch` in `RecipeRouter.tsx`.
+
+- **Contribution.** `defineUi((host) => ({ workflows: { character: { View } } }))`. The key is the `recipeId` from the manifest. Studio mounts `View` inside Create, in an error boundary; a crash shows an error card with Reload and Disable, and Default keeps working.
+- **View props (the config bridge).** `params`, `setParams(next)`, `prompt`, `setPrompt`, `isGenerating`, `generateBlock` (why Generate is disabled), `generate(overrides?)`, `workspaceId`, `providerId` (read only), `language`. `generate` hands the current Create state to the host pipeline; the extension never calls intake from the browser.
+- **Slots.** `host.create.Controls`, `Results`, `PrimaryAction`, `OptionsPanel`, `Editor`, `Layout`, and the hook `useWorkflowPrompt`. These are the only places a workflow draws in Create.
+- **Host components (versioned, opaque).** `StyleSelector` (style ids and strength are read-only values; style content and pack data stay private), `References` (ids, roles and thumbnails, never paths or bytes), `SizeAspect`, `ProviderModel` (read only, from the ADR 0017 registry), `Results`, and a small UI kit of customUI primitives.
+- **Data (read).** `host.catalog.history(filter)`, `host.catalog.detail(id)`, `host.jobs.status(id)`, `host.events.subscribe('job.*' | 'catalog.*' | 'ext.<id>.*')`, `host.api` bound to `/api/ext/<id>/`, `host.assetUrl(path)`.
+- **Private, never exposed.** `GenerationContext`, `WorkspaceContext`, stores, `services/studio-api/` write calls, settings, the style catalog internals, provider settings and credentials, Tailwind classes (ADR 0016: scoped CSS and customUI tokens only), the router.
+- **Rule.** A host component is added only when two workflows need it or one workflow cannot work without it. Each addition is a minor API version with a changelog entry.
+
+### D-d. Jobs, specs and run orchestration
+
+**Specs.** The definition becomes a pure module with no I/O that the extension bundles into both its UI and its server bundle, from one source and one version:
+
+- In Create, the UI bundle runs it and hands the result to the host pipeline.
+- For MCP, Studio checks `recipeParams` against the manifest schema (filling the schema defaults) and calls `workflows[recipeId].buildSpec(input)` over IPC on the extension's server, with a 10 s deadline. The input holds the recipe id, the task an agent asked for (or null), the prompt, the negative prompt, the checked params and the managed reference ids, never paths or bytes.
+- `buildSpec` answers the workflow's part of the spec, not a whole spec: the task, the prompt, the negative prompt, directives in `recipe-provider-directives/v1`, quality texts (`style`, `color`, `materials`, `constraints`, `negative`) and one role (`input` or `reference`) and instruction per reference. Studio refuses any other field, checks each value (task among the manifest's `tasks.supported`, directives for this recipe id within a size cap, bounded texts, one role per supplied reference), and then builds the Generation Task Spec itself: provider, model, size, output, workspace and filing stay with the host.
+- Job intake checks every spec for an extension workflow, whoever built it: the task among the manifest's tasks, the params against the manifest schema, the reference count against `references.max`, and the directives. A failure answers 400 `workflow_spec_invalid` and creates no job.
+- Provider branches on recipe ids become provider-independent spec fields (`output.fidelity` and later `output.format`, `output.layoutExact`, `output.perceptionMaps`) that providers read.
+
+**Runs (Sprite Atlas, Animation Sequence). Decided:** the extension owns run state and logic; Studio owns jobs, image work and Library output, as Extension API 1.4.0:
+
+- **Run participant contract.** The manifest declares `"runs": { "paramsKey": "runId" }` on the workflow. Studio's `workflowRunReconciler.ts` stays in core and calls the extension over IPC: `validateDispatch(spec)` before intake, `onJobsAccepted(jobs)`, `onJobSettled(job)`. Studio starts the child when one of these is due, and keeps it alive while the run has open jobs.
+- **Run state** lives in `ExtensionData/<id>/runs/<runId>/` through `ctx.storage`.
+- **`ctx.images`** (permission `images.process`): a closed list of operations that Studio runs with its own `sharp` on catalog ids or files in the extension's data folder: crop, resize (nearest, lanczos), trim to alpha bounds, composite on a grid, chroma key, palette quantize, read RGBA, encode PNG, WebP or GIF. Bundles stay JavaScript only (ADR 0016 → Platforms).
+- **`ctx.outputs.capture`** (permission `outputs.capture`): hands a file from the extension's data folder to Studio, which writes it into the Library through the same finalizer as a job output. It only adds images; it never moves, replaces or deletes one.
+- **Follow-up jobs** go through `ctx.jobs.submit` with the provider the user chose for the run, only inside a user action in its view or an MCP call that Studio already authorized at `write`. An extension never spends in the background.
+
+**Disable or uninstall while jobs exist.**
+
+- Queued and running jobs keep running; their spec is complete and the worker and providers are core.
+- New jobs for that recipe id answer 400 `workflow_unavailable` with the extension's name. While a built-in module with the same id still exists, it takes the jobs again.
+- Retry: a job whose spec has no run id can be retried without the extension (the stored spec is replayed). A run-bound job needs the extension enabled.
+- Run callbacks that arrive while the extension is off are not queued. When it is enabled again, the extension reconciles from `ctx.jobs.list({ recipeId, runId })`.
+- Uninstall keeps `ExtensionData/<id>/` (ADR 0016 lifecycle). Its runs come back on reinstall.
+
+**Existing run folders.** Today they are under `<Studio data>/state/sprite-atlas/` and `state/animation-sequence/`. Studio's host migrator **copies** them into `ExtensionData/<id>/runs/` on the first enable of the extension, after a backup and with a count and file-hash check. It never moves or deletes the originals; Studio stops reading them once the copy is verified. The migrator rebases stored paths in the copy only.
+
+### D-e. Old data and load recipe
+
+The Library never depends on a workflow extension. Nothing in this ADR rewrites, moves or deletes Library data or image files.
+
+| Case                                                  | Library                                                         | Load recipe (ADR 0015 restore)                                                                                 |
+| ----------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Extension enabled, same `paramsVersion`               | Normal                                                          | Restores everything                                                                                            |
+| Extension enabled, older `paramsVersion` in the image | Normal                                                          | The definition's optional pure `upgradeParams(controls, fromVersion)` runs; unknown keys are dropped and named |
+| Extension enabled, newer `paramsVersion` in the image | Normal                                                          | Restores the keys that pass the schema; warns "made with a newer version of <workflow>"                        |
+| Installed but disabled                                | Normal                                                          | Restores prompt, style, size and references into Default; warns "Enable <workflow> to restore its settings"    |
+| Not installed, a source publishes it                  | Facet label from the last-seen manifest labels, else the raw id | Same partial restore; offers **Get <workflow>**, which opens Settings → Extensions on that entry               |
+| Not installed, unknown id                             | Facet shows the raw recipe id                                   | Same partial restore; "Workflow <id> is not available"                                                         |
+
+- Studio keeps a small cache of workflow labels by recipe id, filled from manifests it has seen. It stores no code.
+- **Embedded recipe version.** `CozyRecipeV2` adds an optional `workflow: { extensionId, version, paramsVersion }`. Readers keep parsing v1 (treated as `paramsVersion` 1). It is written only for new images; old files are never rewritten.
+- Load recipe never generates or spends, never installs or enables code by itself, and names every part it could not restore.
+
+### D-f. MCP
+
+**Decided:** keep `studio_recipes`, `studio_generate` and `studio_plan_generation` as the core tools; extensions contribute the workflow, and only run tools are extension tools.
+
+- `studio_recipes` lists workflows from the manifests of installed extensions, without starting a process. Each entry adds `extensionId`, `version`, `enabled` and `mcp`. A disabled workflow is listed with `enabled: false` and a hint that the user enables it in Settings → Extensions. With `id`, it returns `parameters` (the JSON Schema), `defaultParams` (the schema defaults) and `maxReferences`. An enabled extension replaces the built-in workflow with the same id in the list.
+- `studio_generate` and `studio_plan_generation` keep `recipeId` and `recipeParams`, and follow D-d. Agent access stays `write` for `studio_generate`; `studio_plan_generation` stays free and read-only. A `ui-only` workflow answers 400.
+- Run tools, if a run-based workflow wants them later, are manifest-declared extension tools with the extension's `mcpToolPrefix`, each with its access level. Any tool that submits a job declares `write` and goes through intake.
+- No MCP tool installs, enables or trusts a workflow extension (ADR 0016). `studio_install_extension` keeps refusing kind `code` with 403 `user_action_required`.
+- Errors: `workflow_unavailable` (not installed, disabled or blocked), `workflow_params_invalid` (params fail the schema), `workflow_spec_invalid` (the extension's answer or the spec fails a check; no job), `extension_unavailable` and `deadline_exceeded` (process failed or timed out), and `workflow_in_use` when the user enables a second owner of an id.
+
+### D-g. i18n, assets and tests
+
+- **i18n.** Workflow texts move into the extension under `ext.<id>.*`, English and Spanish at least. Each extension copies the shared option labels it uses (`recipe.option.*`); Studio removes that pool when the last built-in module leaves. Titles and descriptions the shell shows without code are manifest `labels`. Create, the picker, Settings → Extensions, load-recipe warnings, error codes and the **Add workflows** card stay in Studio.
+- **Assets.** Workflow cards and runtime assets move into each extension's `assets/`. Studio serves them statically from the installed folder at `/api/ext/<id>/assets/*` without starting a process, under the same path checks as the UI bundle. Build-only sources never enter a release zip or git history in `cozy-extensions` (ADR 0016 keeps the repository small); only final runtime assets go into git, and the extension's README names where the raw sources live. Generated catalogs move with their workflow, with their generator.
+- **Tests.** Definition, component and service tests move with each workflow into `cozy-extensions` and run there. Studio keeps the contract side: manifest and `workflows` parsing, spec checks, the run participant bridge, `ctx.images` and `ctx.outputs.capture`, load-recipe resolution, and MCP listing. They use one synthetic fixture workflow extension (`example.fixture-workflow`), never a real one. Core tests that name real recipe ids change to the fixture when the built-in leaves.
+
+### D-h. Order
+
+1. The Extension API workflow contribution (1.3.0): manifest, listing, `buildSpec`, spec checks, MCP. Then the Create slot and host kit, still 1.3.x minors.
+2. Pilot: Character Sheet as an extension, then first run (D-a).
+3. The simple workflows in batches.
+4. Run services (1.4.0), then the run-based workflows, then Character Lab, then removal of the built-in modules.
+
+Skill-based workflow additions planned as built-in Studio work (motion presets, a pixel-art step, an asset pack, parallax layers) are built as extensions after the pilot; data-only presets join the workflow extension that hosts them.
+
+## Platforms
+
+Nothing here changes ADR 0016 → Platforms. Workflow bundles stay JavaScript only; `ctx.images` uses Studio's `sharp`, so no native code ships in an extension. The host migrator uses `node:path` and the existing data roots. Run copies keep forward-slash relative paths in their JSON.
+
+## Consequences
+
+- `CONTEXT.md`: **Workflow Module** narrows; new **Workflow Extension**; **Generation Task Spec** notes that Studio checks an extension's spec before intake.
+- `docs/ARCHITECTURE.md`: the generation flow step reads "the workflow definition (core or extension) builds the spec; Studio checks it". Create mounts workflows through one slot once D-c ships.
+- ADR 0011 → Workflow modules and ADR 0016 → Three kinds of features carry "Amended by" notes. ADR 0015 gets the v2 note when the `workflow` field ships.
+- `docs/agents/mcp.md` and `skills/cozy-studio-mcp/` describe `studio_recipes` with `extensionId`, `enabled`, `mcp`, and the new error codes.
+- `packages/shared/src/workflowModules.ts` keeps only Prompt Wizard (and any later built-in). Default and Styles are core recipes, not modules.
+- Each workflow gets its own version, changelog and release in `cozy-extensions`.
+- A user without network on first run has Default and Styles until the workflows download.
+
+## Sources
+
+- VS Code extension host (extensions share one host process): https://code.visualstudio.com/api/advanced-topics/extension-host
+- Grafana backend plugins run as subprocesses, restarted on crash: https://grafana.com/developers/plugin-tools/key-concepts/backend-plugins/
+- ComfyUI frontend sidebar tabs: https://docs.comfy.org/custom-nodes/js/javascript_sidebar_tabs
+- Obsidian `registerView`: https://docs.obsidian.md/Reference/TypeScript+API/Plugin/registerView

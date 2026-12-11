@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted. Amended by [ADR 0016](0016-code-extensions.md): a Cozy Extension can now also be of kind `code`.
+Accepted. Amended by [ADR 0016](0016-code-extensions.md): a Cozy Extension can now also be of kind `code`. Amended by [ADR 0019](0019-workflow-extensions.md): named workflows move to workflow extensions, and the module rules below apply only to the remaining built-in modules.
 
 ## Decision
 

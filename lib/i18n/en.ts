@@ -1691,6 +1691,7 @@ export const en = {
   'styleCatalog.retry': 'Try again',
   'styleCatalog.addToPrompt': 'Add {name} to workflow prompt',
   'styleCatalog.addToNotes': 'Add {name} to notes',
+  'styleCatalog.addToChat': 'Add {name} to the chat',
   'styleCatalog.select': 'Select style {name}',
   'styleCatalog.remove': 'Remove style {name}',
   'styleCatalog.preview': 'Preview',

@@ -32,6 +32,9 @@ export const chatEn = {
   'promptWizard.chat.context.image': 'Image',
   'promptWizard.chat.context.prompt': 'Prompt',
   'promptWizard.chat.context.remove': 'Remove {name}',
+  'promptWizard.chat.context.addStyle': 'Style',
+  'promptWizard.chat.context.addStyleHint':
+    'Add a style the prompts are for. Only its name goes to the agent; Use in Create applies the style.',
   'promptWizard.chat.card.copy': 'Copy',
   'promptWizard.chat.card.copied': 'Copied',
   'promptWizard.chat.card.save': 'Save',

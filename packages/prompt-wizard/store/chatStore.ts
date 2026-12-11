@@ -229,6 +229,25 @@ export function setIntent(intent: WizardChatIntent | null) {
   set({ intent: get().intent === intent ? null : intent });
 }
 
+/** A chat style id: `<packId>:<presetId>` (the Library refuses `/` in ids). */
+export const chatStyleId = (packId: string, presetId: string) => `${packId}:${presetId}`;
+
+export function parseChatStyleId(id: string): { packId: string; presetId: string } | null {
+  const at = id.indexOf(':');
+  return at > 0 && at < id.length - 1
+    ? { packId: id.slice(0, at), presetId: id.slice(at + 1) }
+    : null;
+}
+
+/** Adds a picked style as a chip, up to `CHAT_STYLE_NAMES_MAX`. Its text never enters the chat. */
+export function addContextStyle(style: { packId: string; presetId: string; name: string }) {
+  const { context } = get();
+  const id = chatStyleId(style.packId, style.presetId);
+  const styles = context.styles ?? [];
+  if (styles.some((item) => item.id === id) || styles.length >= CHAT_STYLE_NAMES_MAX) return;
+  set({ context: { ...context, styles: [...styles, { id, name: style.name }] } });
+}
+
 export function setTyping(typing: boolean) {
   if (get().typing !== typing) set({ typing });
 }
@@ -389,8 +408,11 @@ async function storeTurns(
   });
 }
 
-/** Saves a prompt card to the shelf, with the chat as its source and the chips' styles. */
-export async function savePromptCard(card: ChatCard): Promise<SavedPrompt | null> {
+/** Saves a prompt card to the shelf, with the chat as its source and the styles it was asked with. */
+export async function savePromptCard(
+  card: ChatCard,
+  styleIds: readonly string[] = [],
+): Promise<SavedPrompt | null> {
   const { activeChatId, context } = get();
   try {
     const [saved] = await callLibrary<SavedPrompt[]>('prompt.save', {
@@ -399,7 +421,7 @@ export async function savePromptCard(card: ChatCard): Promise<SavedPrompt | null
           title: card.title,
           text: card.text,
           format: card.format ?? 'natural',
-          styleIds: context.styles?.map((style) => style.id) ?? [],
+          styleIds,
           workspaceId: context.workspaceId ?? null,
           source: { kind: 'chat', ...(activeChatId ? { id: activeChatId } : {}) },
         },

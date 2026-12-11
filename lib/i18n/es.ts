@@ -1734,6 +1734,7 @@ export const es: Dictionary = {
   'styleCatalog.retry': 'Volver a intentar',
   'styleCatalog.addToPrompt': 'Agregar {name} al prompt del flujo',
   'styleCatalog.addToNotes': 'Agregar {name} a las notas',
+  'styleCatalog.addToChat': 'Agregar {name} al chat',
   'styleCatalog.select': 'Seleccionar estilo {name}',
   'styleCatalog.remove': 'Quitar estilo {name}',
   'styleCatalog.preview': 'Vista previa',

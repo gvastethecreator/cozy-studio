@@ -3,7 +3,7 @@ import { useT } from '../../../../lib/i18n';
 import { requestStudioOpen } from '../../../../hooks/useStudioOpenRequest';
 import { Button } from '../../../../components/ui/button';
 import type { ChatCard } from '../../domain/analysis/contracts';
-import { noteCopied, savePromptCard, useChatStore } from '../../store/chatStore';
+import { noteCopied, parseChatStyleId, savePromptCard, useChatStore } from '../../store/chatStore';
 import { IconCheck, IconCopy, IconSave, IconSparkles } from '../Icons';
 import { Tooltip } from '../Tooltip';
 
@@ -14,10 +14,13 @@ import { Tooltip } from '../Tooltip';
 export function WizardPromptCard({
   card,
   sourceImageId,
+  styleIds = [],
 }: {
   card: ChatCard;
   /** A variation's original: Create then gets its settings with only the prompt swapped. */
   sourceImageId?: string;
+  /** The styles the turn was asked with; Use in Create adds them to Create's style mix. */
+  styleIds?: readonly string[];
 }) {
   const { t } = useT();
   const imageIds = useChatStore((state) => state.context.imageIds);
@@ -33,7 +36,7 @@ export function WizardPromptCard({
     setTimeout(() => setCopied(false), 1_500);
   };
   const save = async () => {
-    if (await savePromptCard(card)) setSaved(true);
+    if (await savePromptCard(card, styleIds)) setSaved(true);
   };
   const useInCreate = () => {
     const taken = sourceImageId
@@ -45,6 +48,12 @@ export function WizardPromptCard({
           referenceUrls: [],
           mode: 'replace',
         });
+    // Styles travel by id; Studio's style compiler adds their look (a variation keeps its own).
+    if (taken && !sourceImageId)
+      for (const id of styleIds) {
+        const style = parseChatStyleId(id);
+        if (style) requestStudioOpen({ kind: 'style', ...style });
+      }
     setNote(taken ? null : t('promptWizard.chat.card.noCreate'));
   };
 

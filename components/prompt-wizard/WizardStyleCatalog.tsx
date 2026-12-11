@@ -15,13 +15,25 @@ class CatalogError extends Error {
   }
 }
 
-/** The one style catalog of Prompt Wizard, Cozy's Style Packs. The style text goes to the notes. */
+/** A style the chat names: its ids and display name, never its text. */
+export interface PickedStyle {
+  packId: string;
+  presetId: string;
+  name: string;
+}
+
+/**
+ * The one style catalog of Prompt Wizard, Cozy's Style Packs. With `onApply` the style text
+ * goes to the session notes; with `onPickStyle` (the chat) only the style's ids and name leave.
+ */
 export default function WizardStyleCatalog({
   onClose,
   onApply,
+  onPickStyle,
 }: {
   onClose: () => void;
-  onApply: (directions: string, signal: AbortSignal) => Promise<void>;
+  onApply?: (directions: string, signal: AbortSignal) => Promise<void>;
+  onPickStyle?: (style: PickedStyle) => void;
 }) {
   const { t } = useT();
   const dialog = useDialogFocus(true, onClose, undefined, 'input[type="search"], input');
@@ -30,7 +42,12 @@ export default function WizardStyleCatalog({
   useEffect(() => () => pending.current?.abort(), []);
 
   const choose = async (result: StylePresetCatalogSearchResult) => {
-    if (pending.current) return;
+    if (onPickStyle) {
+      onPickStyle({ packId: result.packId, presetId: result.id, name: result.name });
+      onClose();
+      return;
+    }
+    if (pending.current || !onApply) return;
     const attempt = new AbortController();
     pending.current = attempt;
     setStatus({ message: t('promptWizard.report.catalog.loading') });
@@ -75,8 +92,10 @@ export default function WizardStyleCatalog({
       <div className="studio-dialog relative z-10 mx-auto flex h-full w-full max-w-5xl flex-col overflow-hidden">
         <div className="min-h-0 flex-1 overflow-hidden">
           <StylePresetCatalogSearchSurface
-            workflowPromptOnly
-            applyPresetLabel={(name) => t('styleCatalog.addToNotes', { name })}
+            workflowPromptOnly={!onPickStyle}
+            applyPresetLabel={(name) =>
+              t(onPickStyle ? 'styleCatalog.addToChat' : 'styleCatalog.addToNotes', { name })
+            }
             onClose={onClose}
             onApplyPreset={(result) => void choose(result)}
             onSelectPreset={(result) => void choose(result)}

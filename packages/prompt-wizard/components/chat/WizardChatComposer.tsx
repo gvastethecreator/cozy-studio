@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { useT } from '../../../../lib/i18n';
 import { Button } from '../../../../components/ui/button';
 import { Textarea } from '../../../../components/ui/textarea';
-import { CHAT_MESSAGE_MAX_CHARS } from '../../domain/analysis/limits';
+import { CHAT_MESSAGE_MAX_CHARS, CHAT_STYLE_NAMES_MAX } from '../../domain/analysis/limits';
 import {
+  addContextStyle,
   cancelTurn,
   declineCredits,
   removeContext,
@@ -14,8 +15,13 @@ import {
 } from '../../store/chatStore';
 import { sessionImageUrl } from '../../store/workspaceStore';
 import type { WizardChatIntent } from '../../types/chat';
-import { IconSend, IconX } from '../Icons';
+import { IconPalette, IconSend, IconX } from '../Icons';
 import { Tooltip } from '../Tooltip';
+
+// Cozy's one style catalog, in its pick mode: only the style's ids and name reach the chat.
+const WizardStyleCatalog = lazy(
+  () => import('../../../../components/prompt-wizard/WizardStyleCatalog'),
+);
 
 const INTENTS: readonly WizardChatIntent[] = ['ask', 'prompts', 'variations', 'video'];
 
@@ -103,6 +109,7 @@ export function WizardChatComposer() {
   const error = useChatStore((state) => state.error);
   const awaitingCredits = useChatStore((state) => Boolean(state.pending?.usage));
   const [draft, setDraft] = useState('');
+  const [pickingStyle, setPickingStyle] = useState(false);
 
   const send = async () => {
     const text = draft;
@@ -168,7 +175,27 @@ export function WizardChatComposer() {
             </Button>
           </Tooltip>
         ))}
+        <Tooltip content={t('promptWizard.chat.context.addStyleHint')}>
+          <Button
+            size="xs"
+            variant="ghost"
+            className="ml-auto"
+            disabled={(context.styles?.length ?? 0) >= CHAT_STYLE_NAMES_MAX}
+            onClick={() => setPickingStyle(true)}
+          >
+            <IconPalette />
+            {t('promptWizard.chat.context.addStyle')}
+          </Button>
+        </Tooltip>
       </div>
+      {pickingStyle && (
+        <Suspense fallback={null}>
+          <WizardStyleCatalog
+            onClose={() => setPickingStyle(false)}
+            onPickStyle={addContextStyle}
+          />
+        </Suspense>
+      )}
       <form
         className="flex items-end gap-2"
         onSubmit={(event) => {

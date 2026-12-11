@@ -26,6 +26,7 @@ function WizardTurn({ turn, askedWith }: { turn: WizardChatTurn; askedWith?: Wiz
         <WizardPromptCard
           key={`${turn.id}:${index}`}
           card={card}
+          styleIds={askedWith?.styleIds ?? []}
           {...(sourceImageId ? { sourceImageId } : {})}
         />
       ))}

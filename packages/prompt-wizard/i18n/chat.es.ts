@@ -34,6 +34,9 @@ export const chatEs: ModuleDictionary<typeof chatEn> = {
   'promptWizard.chat.context.image': 'Imagen',
   'promptWizard.chat.context.prompt': 'Prompt',
   'promptWizard.chat.context.remove': 'Quitar {name}',
+  'promptWizard.chat.context.addStyle': 'Estilo',
+  'promptWizard.chat.context.addStyleHint':
+    'Añade un estilo para los prompts. Solo su nombre va al agente; Usar en Crear aplica el estilo.',
   'promptWizard.chat.card.copy': 'Copiar',
   'promptWizard.chat.card.copied': 'Copiado',
   'promptWizard.chat.card.save': 'Guardar',

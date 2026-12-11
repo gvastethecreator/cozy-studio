@@ -4,7 +4,7 @@
 
 Accepted (2026-12-11). Amends [ADR 0015](0015-cozy-recipe-image-metadata.md) (it fills the recipe's reserved `resolvedPrompt` and `wildcards` fields and adds `depth` to a pick). Later slices amend [ADR 0011](0011-declarative-extensions-and-style-pack-sources.md) (optional list and helper files in an extension) and the [ADR 0016](0016-code-extensions.md) contract (new contributions and permissions).
 
-Slice 1 has shipped: user lists, the `@` editor with chips, resolution at intake, the recipe fields and `studio_wildcards`. Pack and extension lists, the browser sheet, Settings, helpers, chains, other batch modes and tags come in later slices.
+Slice 1 has shipped: user lists, the `@` editor with chips, resolution at intake, the recipe fields and `studio_wildcards`. Slice 2 has shipped: lists from style packs and code extensions, ranking by applied styles, the browser sheet, Settings → Wildcards, the `wildcard_usage` table and the `perBatch` mode (see [Slice 2](#slice-2-pack-and-extension-lists)). Helpers, chains, the other batch modes and tags come in later slices.
 
 ## Context
 
@@ -37,7 +37,7 @@ Wildcards touch four core seams at once: the Create prompt box, job intake for e
 - **D5. A new pick per image** (`perImage`): item `i` of a batch uses `seed + i`. The seed is the caller's `wildcards.seed`, otherwise a hash of the batch `requestId`, so a resent batch gets the same picks. The single-job path uses a random seed unless one is given. The generator is mulberry32.
 - The batch route resolves each item before automatic filing, so prompt tags read the resolved text. An item that already carries `sourceSpec.metadata.wildcards` is not resolved again, so a retried job keeps its picks.
 - Providers, style compilation and `providerPrompt` see the resolved text. `sourceSpec.metadata.wildcards` keeps `{template, negativeTemplate, seed, mode, index, picks}`.
-- A short token resolves against user collections, the most recently changed collection first.
+- A short token resolves by precedence: user collections (the most recently changed first), then the packs whose styles the request applies, then other packs by `displayOrder`, then code extensions.
 - An unknown list answers 400 `wildcard_unknown` with `missing`; a cycle, depth or size limit answers 400 `wildcard_invalid` with `reason`.
 
 ### Recipe
@@ -62,6 +62,18 @@ Wildcards touch four core seams at once: the Create prompt box, job intake for e
 - **D7, D7b. Helpers** are guides for writing prompts: each is an Agent Skills `SKILL.md` in its own folder, with Cozy fields in `metadata` and a required `## Brief`.
 - **D8.** Applied styles suggest helpers; workflows, extensions and agents can also invoke them, automatically or by id.
 - **D9.** Slice 1 ships first. Helpers, pack lists, Extension API 1.5.0 (`contributes.wildcards`, `contributes.helpers`, `ctx.wildcards`, `ctx.helpers`) and their migrations come in later slices, each recorded here when it lands.
+
+### Slice 2: pack and extension lists
+
+- **Sources.** A style pack ships lists in the file its manifest names in `files.wildcards`; `stylePack.wildcardsCount` is an optional count for badges. A code extension names one file in `code.contributes.wildcards`. Both files use the compiled format `{schemaVersion: 1, lists: [{path, title?, description?, kind?, entries, links?, tags?}]}`: an entry is a string (`3::text` sets a weight) or `{text, weight}`, and `links` names the pack's own preset ids (`presets`) and category names (`categories`) the list suits. The source id is the extension id, and each pick's `sourceVersion` is the extension version. Studio reads the files and starts no process. The source loader rereads them when an extension is installed, removed, enabled, disabled or updated, at most once every 2 s.
+- **Extension API.** `contributes.wildcards` is part of Extension API 1.5.0, which ships whole with helpers in slice 3. Until then Studio reads the field internally and the published API stays 1.4.0.
+- **Ranking.** Match quality comes first. Among equal matches, a list linked to an applied preset ranks first, then one linked to its category, then any list of an applied pack, then favorites, then lists used in the last 14 days. The `@` menu shows the lists that suit the applied styles in their own group, **For your styles**, above the other lists. Create sends the applied styles as `presetIds` (`<packId>/<presetId>`), `packIds` and `categories`; intake reads them from the request's style layers.
+- **Usage.** Migration 41 adds `wildcard_usage` (`list_id`, `uses`, `last_used_at`, `favorite`). Intake records one use per top-level list of each accepted job. A favorite is a star in the browser sheet (`POST /api/wildcards/favorites`, UI only). The table holds ranking state only, never entries.
+- **Browser sheet.** **All wildcards…** at the end of the `@` menu, and **Open list** in a chip's popover, open a sheet with every list by source and category, search, favorites and the entries of one list. It inserts a list, or one value as a pinned chip. It never writes a list file; **Rescan** and **Open folder** are there too.
+- **Settings → Wildcards.** `wildcards.enabled` turns the `@` menu off (tokens still resolve), `wildcards.disabledSources` leaves sources out of menus and prompts, and `wildcards.batchMode` sets the default mode. Agents change them with `studio_update_settings`.
+- **`perBatch`.** Every image of a batch gets the picks of index 0. It moved forward from slice 4; `everyCombination` stays there.
+- **Negative prompt.** The negative prompt uses the same editor, so its tokens show as chips.
+- **Agent surface.** `studio_wildcards` takes `presetIds`, `packIds` and `categories`, returns `forStyles` and each source's `kind`, `version`, `packId` and `enabled`, and uses them for `resolve` too. `studio_generate` and `studio_plan_generation` take `wildcards.mode: perBatch`.
 
 ## Consequences
 

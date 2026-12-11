@@ -294,6 +294,7 @@ Open the workflow picker in Create to switch between image, character, camera, a
 
 - Timeline Frame prepares neighboring storyboard frames. Animation Sequence owns frame sequences and GIF export.
 - Character views share the source character within a workspace. Each keeps its own action, prompt, appearance, format and background drafts.
+- Style packs can ship wildcard lists (`files.wildcards`); they show in the `@` menu and the wildcard browser.
 - Style packs that ship declarative component atlases (`files.components`) open their finishes, layouts and recipes in Component Studio. It exports a digital PNG composition and does not certify a physical print process.
 
 ### Prompt Wizard
@@ -315,7 +316,11 @@ A wildcard list is a text file with one entry per line. Type `@` in the Create p
 - Lists live in `Wildcards/<collection>/<category>/<list>.txt` inside the Studio data folder. When there is none yet, the `@` menu offers to open that folder. Lines starting with `#` are comments; `3::red` makes an entry three times as likely.
 - An entry can name another list, such as `a knight with @{head/haircuts}`.
 - Prompts pasted from other tools that use `__list__` become chips when the list exists.
-- A chip for a list that does not exist is red, and Generate says why.
+- A chip for a list that does not exist is red, and Generate says why under the prompt.
+- Installed style packs and extensions can bring lists of their own. While a style is applied, the lists made for it come first in the `@` menu, under **For your styles**.
+- **All wildcards…** at the end of the `@` menu, or **Open list** on a chip, opens the wildcard browser: every list by source and category, with search, favorites and each list's entries. Star a list to rank it first; click an entry to insert that one value.
+- **Settings > Wildcards** turns the `@` menu off, turns sources on or off, and sets **Batch picks**: **Per image** (each image picks again) or **Per batch** (the whole batch shares one pick).
+- The negative prompt takes tokens too.
 - Each image keeps its template, its resolved prompt and its picks. **Load recipe** restores the template for new picks; the toast's **Same picks** restores the exact values.
 
 ### Style catalog

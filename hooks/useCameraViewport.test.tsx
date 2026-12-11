@@ -18,7 +18,6 @@ vi.mock('three', async (importOriginal) => {
 function Camera() {
   const { mountRef, viewportError, cameraState, setAzimuth, setElevation } = useCameraViewport({
     aspectRatio: '1:1',
-    referenceImageSrc: null,
     ranges: {
       azimuth: { min: -180, max: 180 },
       elevation: { min: -85, max: 85 },

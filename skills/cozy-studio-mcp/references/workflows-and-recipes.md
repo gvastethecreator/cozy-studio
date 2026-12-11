@@ -37,7 +37,7 @@ The product calls these Workflows. The MCP tool and field names remain `studio_r
 | Restore or reinterpret a reference image               | `remaster`                                                                                                                                 |
 | Character reference sheet                              | `character`                                                                                                                                |
 | Character poses, sprites, scenes, variants, transforms | `character-lab`, or an alias: `character-poses`, `character-sprites`, `character-scenes`, `character-variants`, `character-transforms`     |
-| Compose a subject from a described camera angle        | `camera`                                                                                                                                   |
+| Compose a subject from a described camera angle        | `camera`, prompt only with `azimuth`, `elevation`, `distance`; no `referenceIds` (to re-angle an image, use `new-view`)                    |
 | Storyboard grid                                        | `cinematic`                                                                                                                                |
 | Neighboring storyboard frames                          | `timeline`                                                                                                                                 |
 | One sprite-sheet image                                 | `spritesheet`                                                                                                                              |

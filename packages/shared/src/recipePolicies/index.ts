@@ -1,4 +1,5 @@
 import { animationSequencePolicy } from './animationSequence';
+import { cameraPolicy } from './camera';
 import { characterPolicy } from './character';
 import { characterLabPolicy } from './characterLab';
 import { cinematicPolicy } from './cinematic';
@@ -20,6 +21,7 @@ export const RECIPE_POLICIES: Readonly<Record<string, RecipePolicy>> = {
   'animation-sequence': animationSequencePolicy,
   cinematic: cinematicPolicy,
   character: characterPolicy,
+  camera: cameraPolicy,
 };
 
 const NO_POLICY: RecipePolicy = {};

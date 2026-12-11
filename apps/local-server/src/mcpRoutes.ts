@@ -287,6 +287,11 @@ async function buildGenerationRequest(
       error:
         'Previous Google interactions cannot be combined with a mask, SVG layering or explicit upscaling sources.',
     };
+  if (recipe?.targetRecipeId === 'camera' && input.referenceIds.length > 0)
+    return {
+      error:
+        'Camera View composes a subject from the prompt and takes no images. To see an existing image from another camera angle, use recipeId "new-view".',
+    };
   // Normalized before hashing, so #Cover and cover give the same batch.
   let libraryOrganization: LibraryOrganization | null;
   try {

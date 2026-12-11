@@ -71,7 +71,7 @@ const WORKFLOW_CARDS: Record<PreferredWorkflow, { description: string; image: st
     image: characterLabArt,
   },
   camera: {
-    description: 'Reframe a scene with camera and perspective controls.',
+    description: 'Compose a subject from a described camera angle.',
     image: cameraArt,
   },
   cinematic: {

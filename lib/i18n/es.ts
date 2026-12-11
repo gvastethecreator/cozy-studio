@@ -1410,8 +1410,7 @@ export const es: Dictionary = {
   'onboarding.workflows.desc.character-lab': 'Poses, sprites, escenas y variantes de un personaje.',
   'onboarding.workflows.desc.character-sheet':
     'Crea una hoja de referencia coherente de un personaje.',
-  'onboarding.workflows.desc.camera':
-    'Reencuadra una escena con controles de cámara y perspectiva.',
+  'onboarding.workflows.desc.camera': 'Compón un sujeto desde un ángulo de cámara descrito.',
   'onboarding.workflows.desc.cinematic': 'Cuenta una historia como una serie de planos de cine.',
   'onboarding.workflows.desc.timeline': 'Crea los fotogramas anteriores y posteriores a un plano.',
   'onboarding.workflows.desc.animation-sequence':
@@ -2206,6 +2205,11 @@ export const es: Dictionary = {
   'recipe.camera.position': 'Posición',
   'recipe.camera.angle': 'Ángulo',
   'recipe.camera.framing': 'Encuadre',
+  'recipe.camera.newViewHint': '¿Quieres otro ángulo de una imagen?',
+  'recipe.camera.newViewLink': 'Abrir Nueva vista',
+  'recipe.camera.newViewTooltip':
+    'Camera View compone un sujeto a partir de tu prompt. Nueva vista mantiene una imagen existente y mueve la cámara a su alrededor, con vista previa local.',
+  'recipe.camera.imagesIgnored': 'Camera View ignora las imágenes adjuntas.',
   'recipe.remaster.restoreSafely': 'Restaurar con cuidado',
   'recipe.remaster.reinterpret': 'Reinterpretar',
   'recipe.remaster.summaryHint': 'El proveedor los aplica como instrucciones de restauración.',

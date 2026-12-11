@@ -1375,7 +1375,7 @@ export const en = {
   'onboarding.workflows.desc.character-lab':
     'Poses, sprites, scenes and variants of one character.',
   'onboarding.workflows.desc.character-sheet': 'Create a consistent character reference sheet.',
-  'onboarding.workflows.desc.camera': 'Reframe a scene with camera and perspective controls.',
+  'onboarding.workflows.desc.camera': 'Compose a subject from a described camera angle.',
   'onboarding.workflows.desc.cinematic': 'Compose a story as a series of cinematic shots.',
   'onboarding.workflows.desc.timeline': 'Create the frames that come before and after a shot.',
   'onboarding.workflows.desc.animation-sequence':
@@ -2161,6 +2161,11 @@ export const en = {
   'recipe.camera.position': 'Position',
   'recipe.camera.angle': 'Angle',
   'recipe.camera.framing': 'Framing',
+  'recipe.camera.newViewHint': 'Re-angle an image?',
+  'recipe.camera.newViewLink': 'Open New view',
+  'recipe.camera.newViewTooltip':
+    'Camera View composes a subject from your prompt. New view keeps an existing image and moves the camera around it, with a local preview.',
+  'recipe.camera.imagesIgnored': 'Camera View ignores attached images.',
   'recipe.remaster.restoreSafely': 'Restore safely',
   'recipe.remaster.reinterpret': 'Reinterpret',
   'recipe.remaster.summaryHint': 'The provider applies these as restoration instructions.',

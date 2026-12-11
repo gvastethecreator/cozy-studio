@@ -1,10 +1,4 @@
-import {
-  createModuleDirectives,
-  directive,
-  getBoolean,
-  getNumber,
-  getString,
-} from './directiveHelpers';
+import { createModuleDirectives, directive, getNumber, getString } from './directiveHelpers';
 import {
   getCameraDirectorInstructions,
   getCameraGeometryConstraints,
@@ -17,7 +11,6 @@ export interface CameraRecipeInput {
   azimuth: number;
   elevation: number;
   distance: number;
-  hasReference: boolean;
 }
 
 export interface CameraRecipeParams extends CameraDirectorInstructions {
@@ -25,17 +18,17 @@ export interface CameraRecipeParams extends CameraDirectorInstructions {
   azimuth: number;
   elevation: number;
   distance: number;
-  hasReference: boolean;
   geometryConstraints: string;
 }
 
 const module = createRecipeModule({
   id: 'camera',
   title: 'Camera View',
-  description: 'Generate alternate camera views from orbit, pitch, zoom, and framing.',
+  // Composes a subject from the prompt. Re-angling an existing image is New view's job.
+  description: 'Compose a subject from a described camera angle: orbit, pitch, zoom and framing.',
   defaultTask: 'image_generate',
   variation: 'none',
-  supportedTasks: ['image_generate', 'image_edit'],
+  supportedTasks: ['image_generate'],
   supportedProviders: MULTI_IMAGE_PROVIDERS,
   parameters: [
     {
@@ -72,14 +65,6 @@ const module = createRecipeModule({
       step: 1,
     },
     {
-      id: 'hasReference',
-      label: 'Has Reference',
-      kind: 'boolean',
-      control: 'toggle',
-      group: 'source',
-      defaultValue: false,
-    },
-    {
       id: 'hPos',
       label: 'Horizontal Position',
       kind: 'string',
@@ -108,7 +93,6 @@ export function createCameraRecipeParams(input: CameraRecipeInput): CameraRecipe
     azimuth,
     elevation,
     distance,
-    hasReference: input.hasReference,
     ...director,
     geometryConstraints: getCameraGeometryConstraints(azimuth, elevation),
   };
@@ -125,17 +109,13 @@ function buildCameraDirectives(params: RecipeParams) {
   const geometryConstraints =
     getString(params, 'geometryConstraints') || getCameraGeometryConstraints(azimuth, elevation);
 
-  const hasReference = getBoolean(params, 'hasReference');
-
   return createModuleDirectives(module, [
     {
       title: 'Objective',
       directives: [
         directive(
           'Goal',
-          hasReference
-            ? 'Re-render the same subject from the reference image as seen from the camera position below. Keep identity, outfit, materials, palette, and lighting. Invent only what the new angle reveals.'
-            : 'Render the subject from the prompt as seen from the camera position below.',
+          'Render the subject from the prompt as seen from the camera position below.',
         ),
         directive('Rules', 'One image from one camera. No split views, grids, labels, or text.'),
       ],
@@ -157,9 +137,8 @@ function buildCameraDirectives(params: RecipeParams) {
 
 export const cameraRecipe: RecipeDefinition = {
   module,
-  referenceInstruction: (_params, _attachment, index) =>
-    index === 0
-      ? 'The subject to re-render from the new camera position.'
-      : 'Extra view of the same subject.',
+  // Camera View takes no images; requests drop them before they reach a provider.
+  maxReferences: 0,
+  referenceInstruction: () => 'Not used: compose the subject from the prompt.',
   directives: (params) => buildCameraDirectives(params),
 };

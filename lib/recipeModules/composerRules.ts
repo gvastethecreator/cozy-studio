@@ -20,6 +20,8 @@ export const RECIPE_REFERENCE_RULES: Partial<Record<RegisteredRecipeId, RecipeRe
   'animation-sequence': sequenceReferenceRules,
   'character-lab': sequenceReferenceRules,
   'visual-perception': sequenceReferenceRules,
+  // Composes from the prompt only; New view re-angles an existing image.
+  camera: { maxReferences: 0 },
   parallax: { maxReferences: 1 },
   // The source plus the optional local light guide.
   relight: { maxReferences: 2 },

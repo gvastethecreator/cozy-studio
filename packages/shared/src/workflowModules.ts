@@ -101,7 +101,7 @@ export const WORKFLOW_MODULES = [
   {
     id: 'camera',
     title: 'Camera View',
-    description: 'Alternate camera views from orbit, pitch, zoom and framing.',
+    description: 'Compose a subject from a described orbit, pitch, zoom and framing.',
     recipeIds: ['camera'],
     workflows: ['camera'],
     apiPrefixes: [],

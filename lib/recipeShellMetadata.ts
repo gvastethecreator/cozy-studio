@@ -29,7 +29,7 @@ export const RECIPE_PROMPT_PLACEHOLDERS: Partial<Record<RegisteredRecipeId, stri
   relight: 'Optional note for the new light (e.g. "keep the lamp glow on the left")…',
   character: 'Describe the character, identity, and details for the reference sheet…',
   spritesheet: 'Describe the character and action for the sprite sheet…',
-  camera: 'Describe the scene and details to preserve in this camera view…',
+  camera: 'Describe the subject and scene to frame from this camera angle…',
   cinematic: 'Describe the scene and story for this storyboard…',
   timeline: 'Describe what happens around the selected frame…',
   styles: 'Describe the image to create with your style mix…',

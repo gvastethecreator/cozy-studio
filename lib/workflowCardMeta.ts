@@ -15,7 +15,7 @@ export const WORKFLOW_CARD_DESCRIPTIONS: Record<PreferredWorkflow, string> = {
   'character-transforms': 'Change framing, lighting and the canvas.',
   character: 'Create a consistent character reference sheet.',
   'character-lab': 'All character tools in one creative workspace.',
-  camera: 'Reframe a scene with camera and perspective controls.',
+  camera: 'Compose a subject from a described camera angle.',
   cinematic: 'Compose a story as a series of cinematic shots.',
   timeline: 'Arrange shots and shape their timing on a timeline.',
   'animation-sequence': 'Generate connected frames and preview the motion.',

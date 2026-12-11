@@ -80,14 +80,34 @@ function CameraAnglesInfoPanel({ hPos, vPos, framing }: CameraAnglesInfoPanelPro
   );
 }
 
+/** Re-angling an existing image is New view's job; attached images do not reach Camera View. */
+function NewViewHint({ hasImages }: { hasImages: boolean }) {
+  const { t } = useT();
+  return (
+    <p
+      className={`flex min-w-0 flex-wrap items-center gap-x-1.5 text-[length:var(--wbp-label)] ${hasImages ? 'text-[color:var(--wb-warning)]' : 'text-[color:var(--wb-muted)]'}`}
+    >
+      <span className="cursor-help" data-tooltip={t('recipe.camera.newViewTooltip')}>
+        {hasImages ? t('recipe.camera.imagesIgnored') : t('recipe.camera.newViewHint')}
+      </span>
+      <a
+        href="#recipe-new-view"
+        data-tooltip={t('recipe.camera.newViewTooltip')}
+        className="font-medium text-[color:var(--wb-accent)] underline-offset-2 hover:underline"
+      >
+        {t('recipe.camera.newViewLink')}
+      </a>
+    </p>
+  );
+}
+
 export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
   config,
   updateConfig,
   isGenerating,
 }) => {
   const { t, language } = useT();
-  const activeImage = config.attachments[0];
-  const hasReference = !!activeImage;
+  const hasImages = config.attachments.length > 0;
   const {
     mountRef,
     viewportError,
@@ -98,13 +118,12 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
   } = useCameraViewport({
     aspectRatio: config.aspectRatio,
     initialState: config.recipeId === 'camera' ? (config.recipeParams ?? undefined) : undefined,
-    referenceImageSrc: activeImage?.dataUrl ?? null,
     ranges: CAMERA_RANGES,
   });
 
   const recipeParams = useMemo(
-    () => createCameraRecipeParams({ azimuth, elevation, distance, hasReference }),
-    [azimuth, distance, elevation, hasReference],
+    () => createCameraRecipeParams({ azimuth, elevation, distance }),
+    [azimuth, distance, elevation],
   );
   const { hPos, vPos, framing } = recipeParams;
 
@@ -119,6 +138,7 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
   const BottomDock = useMemo(
     () => (
       <div className="flex w-full min-w-0 flex-col gap-4">
+        <NewViewHint hasImages={hasImages} />
         <div className="min-w-0 space-y-2">
           <div className="flex justify-between gap-2 text-[length:var(--wbp-label)] font-normal tracking-normal text-[color:var(--wb-muted)]">
             <div className="flex min-w-0 items-center gap-2">
@@ -187,7 +207,7 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
         </div>
       </div>
     ),
-    [azimuth, elevation, distance, setAzimuth, setElevation, setDistance, t, language],
+    [azimuth, elevation, distance, hasImages, setAzimuth, setElevation, setDistance, t, language],
   );
 
   return (

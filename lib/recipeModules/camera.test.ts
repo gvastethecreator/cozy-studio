@@ -12,13 +12,11 @@ describe('camera recipe', () => {
         azimuth: 88.8,
         elevation: -42.2,
         distance: 174.7,
-        hasReference: true,
       }),
     ).toMatchObject({
       azimuth: 89,
       elevation: -42,
       distance: 175,
-      hasReference: true,
       hPos: "SIDE VIEW (camera to the viewer's right of the subject; the subject's left side faces the camera)",
       vPos: 'LOW ANGLE (camera below the subject, looking up)',
       framing: 'EXTREME CLOSE-UP (zoomed far in; one detail of the subject fills the frame)',
@@ -28,7 +26,6 @@ describe('camera recipe', () => {
         azimuth: Number.NaN,
         elevation: 0,
         distance: 100,
-        hasReference: true,
       }),
     ).toThrow('Invalid camera azimuth');
   });
@@ -38,7 +35,6 @@ describe('camera recipe', () => {
       azimuth: 15,
       elevation: 0,
       distance: 100,
-      hasReference: true,
     });
     expect(at15.hPos).toContain('FRONT VIEW');
     expect(at15.geometryConstraints).toContain('Front view');
@@ -46,7 +42,6 @@ describe('camera recipe', () => {
       azimuth: -115,
       elevation: 70,
       distance: 100,
-      hasReference: true,
     });
     expect(at115.hPos).toContain("3/4 REAR VIEW (camera behind the subject, to the viewer's left");
     expect(at115.geometryConstraints).toContain(
@@ -66,7 +61,6 @@ describe('camera recipe', () => {
         azimuth: 80,
         elevation: 30,
         distance: 140,
-        hasReference: true,
       });
 
     const serialized = directives ? serializeRecipeProviderDirectives(directives) : '';
@@ -76,7 +70,7 @@ describe('camera recipe', () => {
       recipeId: 'camera',
       title: 'Camera View',
     });
-    expect(serialized).toContain('- Goal: Re-render the same subject from the reference image');
+    expect(serialized).toContain('- Goal: Render the subject from the prompt');
     expect(serialized).toContain('- Orbit: 80 degrees');
     expect(serialized).toContain('- Zoom: 140%');
   });

@@ -2943,6 +2943,32 @@ export const es: Dictionary = {
   'settings.health.tile.extensions': 'Extensiones',
   'settings.health.tile.promptWizard': 'Prompt Wizard',
   'settings.health.tile.logs': 'Registros',
+  'settings.health.tile.inputs': 'Input Store',
+  'settings.health.value.files': { one: '{count} archivo', other: '{count} archivos' },
+  'settings.health.detail.inputsStored':
+    'Todas las imágenes de entrada están en el Input Store ({size}).',
+  'settings.health.detail.inputsLegacy': {
+    one: '{count} imagen de entrada ({size}) sigue en una carpeta de referencias antigua. Muévela al Input Store.',
+    other:
+      '{count} imágenes de entrada ({size}) siguen en carpetas de referencias antiguas. Muévelas al Input Store.',
+  },
+  'settings.maintenance.moveInputs': 'Mover entradas al Input Store',
+  'settings.maintenance.moveInputsHint':
+    'Mueve cada archivo una vez y apunta cada entrada de la Biblioteca y cada job a su nuevo lugar. Studio espera a que no haya jobs en marcha.',
+  'settings.maintenance.confirmMoveInputs': {
+    one: '¿Mover {count} imagen de entrada ({size}) al Input Store? Studio mueve el archivo y actualiza cada entrada y job que lo usa. Las imágenes, los jobs y los enlaces antiguos siguen funcionando.',
+    other:
+      '¿Mover {count} imágenes de entrada ({size}) al Input Store? Studio mueve los archivos y actualiza cada entrada y job que los usa. Las imágenes, los jobs y los enlaces antiguos siguen funcionando.',
+  },
+  'settings.maintenance.inputsMoved': 'Entradas movidas:',
+  'settings.maintenance.inputsMovedSummary':
+    '{moved} archivos movidos, {rows} filas actualizadas, {skipped} sin mover',
+  'settings.maintenance.inputsChecks':
+    'Cuenta las imágenes de entrada del Input Store y las que siguen en las carpetas de referencias antiguas.',
+  'settings.maintenance.inputsWhen':
+    'Mueve los archivos antiguos una vez tras actualizar Studio. Cada entrada nueva ya va al Input Store.',
+  'settings.maintenance.inputsSafety':
+    'Cada archivo se copia y se comprueba antes de quitar la copia antigua. Puedes repetirlo; solo termina lo que falte.',
   'settings.health.value.images': { one: '{count} imagen', other: '{count} imágenes' },
   'settings.health.value.ready': '{ready} de {count} listos',
   'settings.health.value.installed': { one: '{count} instalada', other: '{count} instaladas' },

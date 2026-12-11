@@ -58,7 +58,7 @@ import {
 } from './parallax/parallaxRender';
 import { ParallaxStage, type ParallaxView } from './parallax/ParallaxStage';
 import { Note, Segments, StepHeading, errorText } from './workflowControls';
-import { runWorkflowImageCall } from './workflowRun';
+import { runWorkflowImageCall, workflowImageFile } from './workflowRun';
 
 interface ParallaxRecipeProps {
   workspaceId?: string;
@@ -127,6 +127,12 @@ export const ParallaxRecipe: React.FC<ParallaxRecipeProps> = ({
   const attachment = config.attachments.find((item) => !item.id.startsWith('mask-')) ?? null;
   const sourceSrc = attachment?.dataUrl || attachment?.sourceUrl || null;
   const sourceName = attachment?.name ?? 'image.png';
+  const sourceLocalPath = attachment?.localPath;
+  const sourceUrl = attachment?.sourceUrl;
+  const sourceFile = useMemo(
+    () => workflowImageFile({ localPath: sourceLocalPath, sourceUrl }),
+    [sourceLocalPath, sourceUrl],
+  );
 
   // A new source image clears everything made from the old one.
   useEffect(() => {
@@ -247,7 +253,7 @@ export const ParallaxRecipe: React.FC<ParallaxRecipeProps> = ({
         config,
         workspaceId,
         providerId: activeProviderId,
-        source: { name: 'parallax-depth-source.png', image: source },
+        source: { name: 'parallax-depth-source.png', image: source, file: sourceFile },
         prompt: buildParallaxDepthPrompt(),
         params: { step: 'depth' },
         signal: controller.signal,
@@ -264,7 +270,7 @@ export const ParallaxRecipe: React.FC<ParallaxRecipeProps> = ({
       setBusy(null);
       setProgress(null);
     }
-  }, [activeProviderId, applyDepth, config, source, t, workspaceId]);
+  }, [activeProviderId, applyDepth, config, source, sourceFile, t, workspaceId]);
 
   const fillCalls = layerCount - 1;
   const fillBackground = useCallback(async () => {

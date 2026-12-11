@@ -474,7 +474,7 @@ export const studioMcpTools = {
   studio_library_health: {
     access: 'read',
     description:
-      'Read Library health without changing anything: growth (new live images per week for the last 12 weeks), the storage audit (database, WAL, logs, transcripts, references, inline payloads, missing thumbnails, duplicate references, compactable payloads; no private content) and the Trash (image count and size). Fixes such as compaction, thumbnail backfill, log pruning and emptying the Trash are user actions in Settings > Maintenance; give the user the finding and the control.',
+      'Read Library health without changing anything: growth (new live images per week for the last 12 weeks), the storage audit (database, WAL, logs, transcripts, references, inline payloads, missing thumbnails, duplicate references, compactable payloads; no private content), the Trash (image count and size) and the Input Store (files and bytes in `.studio/inputs`, input files still in the old reference folders, and moveRecommended). Fixes such as compaction, thumbnail backfill, log pruning, emptying the Trash and Move inputs into the Input Store are user actions in Settings > Maintenance; give the user the finding and the control.',
     schema: empty,
   },
   studio_find_duplicates: {

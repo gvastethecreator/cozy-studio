@@ -1,0 +1,40 @@
+# ADR 0022: Content-addressed Input Store
+
+## Status
+
+Accepted (2026-12-11). Slice 1 has shipped: the store folder and index, one write path for Create, job intake, MCP imports and the Prompt Wizard, encoding by role, job links, Parallax and Layers sending saved files, and the user's move of older input files. Later slices add a provider upload cache, an exact content identity for Catalog Entries with checks at every import path, exact groups in Duplicate Review, and a user-run prune of unused store files.
+
+## Context
+
+Every workflow and provider reads input images: Create references, image-editor masks, workflow guides, MCP and Prompt Wizard imports, Library images picked as a source. Before this ADR they landed in two stores with two encoders: Create references in `.studio/references/content/` (WebP quality 82 of a browser-made WebP), MCP and Prompt Wizard imports in `.studio/references/imports/` (WebP quality 90 of the original). The same image through Create and through an agent became two files and two Input entries. Masks were stored as lossy WebP, which blurs their edges. Parallax and Layers re-encoded a Library image to a new PNG on every call. Nothing recorded which job read which file, so nothing could tell an unused file from a needed one.
+
+Studio needs its own input folder whether or not ComfyUI or any other provider is installed.
+
+## Decision
+
+- **D1. One store.** Input images live in `.studio/inputs/<sha256>.<ext>` in the Studio Data Folder, named by the SHA-256 of the stored bytes. A file is written once (temporary file, fsync, rename) and never rewritten. The store is a managed asset root and a public Library root.
+- **D2. One write path.** `storeDecodedInput` in `referenceManager.ts` is the only writer. Create handoffs, job intake (`processReferences`), `studio_import_reference(_file)` and Prompt Wizard uploads call it. Create sends the original file bytes; its browser WebP is only the fallback when the handoff fails.
+- **D3. Encoding by role.** References and inputs: WebP, fit inside 2048 × 2048, orientation applied, quality 82 and lower steps until the file is at most 4 MiB (`reference-webp-v1`). Masks and control guides: lossless PNG at full size (`lossless-png-v1`). The original bytes when the provider needs them (Nano Banana 3 references, `preservePng`). The same image through any caller with the same role gives the same file.
+- **D4. Index.** `input_blobs` (sha256, type, size, dimensions, created and last used) indexes the files. `input_blob_aliases(source_sha256, encoding)` names the stored file the source bytes became, so a repeat skips the encoder, also after an encoder upgrade changes the output bytes. The encoding name changes when the encoder does.
+- **D5. Job links.** `job_inputs(job_id, position, role, sha256)` links each Persistent Job to the store files its assets read, written in the job insert transaction. A later prune reads it.
+- **D6. Shared files.** An Input entry whose file is in the store (or the old Create reference folder) is archived, restored and purged without moving or deleting the file. A workspace keeps one Input entry per store file; an import of an image the workspace already has returns that entry.
+- **D7. Saved files instead of copies.** Parallax and Layers send the Catalog Entry or store file of an unedited source; only edited pixels (painted holes, masks, highlights) travel as new images. A call with a mask sends the working-size pixels so the mask matches.
+- **D8. Older files move only when the user asks.** Files in `.studio/references/content/` and `.studio/references/imports/` keep working where they are. Settings > Maintenance > Input Store recommends **Move inputs into the Input Store**, and only the user starts it (Library data rule). For each chunk of 50 files: copy each file into the store and verify it, then one transaction records the move in `input_store_moves`, indexes the file and repoints every row that names it (Catalog Entry path and URL, generation config, job spec, prompts and execution, job attempts), then the old file goes. A crash at any step leaves every row naming a file that exists, and running the move again finishes the work; a run with nothing left changes nothing. The move waits while a job runs or is queued.
+- **D9. Old links keep working.** A Library URL or job asset that names a moved file opens its store file through `input_store_moves`. Job inserts forward such paths inside their transaction, so a job sent during a move reads the store file.
+
+### Agent surface
+
+`studio_library_health` returns `inputStore: {store, legacy, moveRecommended}`. The move is a user action (`docs/agents/agent-surface.json`); no MCP or WebMCP tool moves Library files.
+
+## Consequences
+
+- One file per image and role, whichever caller stored it; masks keep exact edges.
+- MCP imports now use the Create encoder (quality 82 instead of 90, lossy for small or transparent images). Their receipts keep `sha256` of the source and `storedSha256` of the stored file, so callers see no shape change.
+- The store grows until the prune slice lands; nothing deletes store files yet.
+- A database restored from before the move names the old paths, and `input_store_moves` serves their files.
+
+## Alternatives considered
+
+- **Keep `.studio/references/content` as the store.** It already held Create references, but the folder name says references while masks, guides and sources live there too, and a new folder lets the move be explicit and checkable.
+- **Leave old files in place for good.** Old files would keep two encodings and two places forever, and a prune could not rely on one folder.
+- **Hard-link old files into the store.** Fails across volumes and leaves two names for one file to explain.

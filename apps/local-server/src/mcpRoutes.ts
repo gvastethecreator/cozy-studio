@@ -1258,10 +1258,11 @@ export function createMcpRoutes({
         });
       }
       case 'studio_library_health': {
-        const [growth, storage, trash] = await Promise.all([
+        const [growth, storage, trash, inputStore] = await Promise.all([
           readJson('/api/maintenance/library/growth'),
           readJson('/api/maintenance/storage/audit'),
           readJson('/api/catalog/facets?scope=trash'),
+          readJson('/api/maintenance/inputs'),
         ]);
         const trashFacets = (
           trash as { trash?: { totalCount?: number; totalFileSizeBytes?: number } } | null
@@ -1275,10 +1276,14 @@ export function createMcpRoutes({
                 fileSizeBytes: trashFacets.totalFileSizeBytes ?? 0,
               }
             : null,
-          ...((!growth || !storage || !trash) && {
-            unavailable: [!growth && 'growth', !storage && 'storage', !trash && 'trash'].filter(
-              Boolean,
-            ),
+          inputStore,
+          ...((!growth || !storage || !trash || !inputStore) && {
+            unavailable: [
+              !growth && 'growth',
+              !storage && 'storage',
+              !trash && 'trash',
+              !inputStore && 'inputStore',
+            ].filter(Boolean),
           }),
         });
       }

@@ -3,7 +3,12 @@ import path from 'node:path';
 import type { GenerationTaskSpec, JobLibraryContext } from '../../../packages/shared/src';
 import { isPathInside } from './pathContainment';
 
-const MANAGED_ASSET_ROOTS = [['outputs'], ['.studio', 'references'], ['.studio', 'masks']] as const;
+const MANAGED_ASSET_ROOTS = [
+  ['outputs'],
+  ['.studio', 'inputs'],
+  ['.studio', 'references'],
+  ['.studio', 'masks'],
+] as const;
 
 function canonicalPath(filePath: string) {
   return existsSync(filePath) ? realpathSync(filePath) : path.resolve(filePath);
@@ -45,7 +50,7 @@ export function validateManagedGenerationAssets(
       {
         code: 'unmanaged_asset_path',
         field: `sourceSpec.assets.${index}.localPath`,
-        message: `Generation asset "${asset.name}" must resolve inside the selected Studio Library outputs, references, or masks.`,
+        message: `Generation asset "${asset.name}" must resolve inside the selected Studio Library outputs, Input Store, references, or masks.`,
       },
     ];
   });

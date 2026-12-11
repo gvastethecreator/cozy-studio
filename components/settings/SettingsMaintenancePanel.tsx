@@ -11,6 +11,7 @@ import {
   IconFileTextFilled as FileText,
   IconFolderFilled as Folder,
   IconHelpCircle as HelpCircle,
+  IconInboxFilled as Inbox,
   IconPhotoFilled as FileImage,
   IconPlugConnected as Plug,
   IconPuzzleFilled as Puzzle,
@@ -21,6 +22,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { ConfirmationModal } from '../ConfirmationModal';
 import type {
   CatalogWorkspaceSummary,
+  InputStoreMoveResult,
+  InputStoreStatus,
   LibraryGrowthReport,
   StorageMaintenanceAuditReport,
   StorageMaintenanceCompactResult,
@@ -31,7 +34,12 @@ import type { InstalledExtensionsResponse } from '../../packages/shared/src/exte
 import type { GenerationProviderCapabilitiesResponse } from '../../packages/shared/src/providerCapabilities';
 import { queryCatalogWorkspaceSummaries } from '../../services/studio-api/catalog';
 import { listInstalledExtensions } from '../../services/studio-api/extensions';
-import { getLibraryGrowth } from '../../services/studio-api/maintenance';
+import {
+  getInputStoreStatus,
+  getLibraryGrowth,
+  moveInputsIntoStore,
+} from '../../services/studio-api/maintenance';
+import { formatErrorMessage } from '../../utils/runtimeLogger';
 import { useWorkspaceState } from '../../contexts/WorkspaceContext';
 import { isWorkflowModuleEnabled } from '../../lib/workflowModuleState';
 import { useT } from '../../lib/i18n';
@@ -395,9 +403,43 @@ export function SettingsMaintenancePanel({
     auditRequested.current = true;
     void refreshAudit();
   }, [audit, isLoadingAudit, refreshAudit]);
+  // The Input Store tile: legacy input files wait for the user's move (ADR 0022).
+  const [inputStore, setInputStore] = useState<InputStoreStatus | null>(null);
+  const [inputsAt, setInputsAt] = useState<number | null>(null);
+  const [inputMove, setInputMove] = useState<InputStoreMoveResult | null>(null);
+  const [inputError, setInputError] = useState<string | null>(null);
+  const [movingInputs, setMovingInputs] = useState(false);
+  const loadInputStore = useCallback(async () => {
+    try {
+      setInputStore(await getInputStoreStatus());
+      setInputsAt(Date.now());
+      setInputError(null);
+    } catch (error) {
+      setInputError(formatErrorMessage(error));
+    }
+  }, []);
+  useEffect(() => {
+    void loadInputStore();
+  }, [loadInputStore]);
+  const moveInputs = async () => {
+    setMovingInputs(true);
+    setInputError(null);
+    try {
+      const result = await moveInputsIntoStore();
+      setInputMove(result);
+      setInputStore(result.status);
+      setInputsAt(Date.now());
+    } catch (error) {
+      setInputError(formatErrorMessage(error));
+    } finally {
+      setMovingInputs(false);
+    }
+  };
+
   const checkAll = () => {
     void refreshAudit();
     void health.reload();
+    void loadInputStore();
   };
   const checking = isLoadingAudit || health.loading;
   const lastFullCheck = auditAt && health.checkedAt ? Math.min(auditAt, health.checkedAt) : null;
@@ -511,6 +553,11 @@ export function SettingsMaintenancePanel({
   const extensionStatus: HealthStatus = !health.extensions
     ? 'unknown'
     : invalidExtensions.length > 0
+      ? 'attention'
+      : 'ok';
+  const inputStatus: HealthStatus = !inputStore
+    ? 'unknown'
+    : inputStore.moveRecommended
       ? 'attention'
       : 'ok';
   const logStatus: HealthStatus = !audit
@@ -709,6 +756,82 @@ export function SettingsMaintenancePanel({
             }}
           >
             {prompt('duplicates')}
+          </HealthTile>
+
+          <HealthTile
+            id="inputs"
+            icon={<Inbox width={14} height={14} />}
+            title={t('settings.health.tile.inputs')}
+            status={inputStatus}
+            value={
+              inputStore
+                ? t('settings.health.value.files', {
+                    count: inputStore.store.files + inputStore.legacy.files,
+                  })
+                : '—'
+            }
+            detail={
+              inputMove ? (
+                // Outside Troubleshoot, which closes once the tile turns OK.
+                <ResultLine title={t('settings.maintenance.inputsMoved')}>
+                  {t('settings.maintenance.inputsMovedSummary', {
+                    moved: String(inputMove.moved),
+                    rows: String(inputMove.rowsUpdated),
+                    skipped: String(inputMove.skipped.length),
+                  })}
+                </ResultLine>
+              ) : inputStore ? (
+                inputStore.moveRecommended ? (
+                  t('settings.health.detail.inputsLegacy', {
+                    count: inputStore.legacy.files,
+                    size: formatBytes(inputStore.legacy.bytes),
+                  })
+                ) : (
+                  t('settings.health.detail.inputsStored', {
+                    size: formatBytes(inputStore.store.bytes),
+                  })
+                )
+              ) : null
+            }
+            checkedAt={inputsAt}
+            about={{
+              checksKey: 'settings.maintenance.inputsChecks',
+              whenKey: 'settings.maintenance.inputsWhen',
+              safetyKey: 'settings.maintenance.inputsSafety',
+            }}
+          >
+            <p className="text-[11px] leading-snug text-[color:var(--wb-muted)]">
+              {t('settings.maintenance.moveInputsHint')}
+            </p>
+            <div className="flex flex-wrap gap-(--space-2)">
+              <Button
+                variant="secondary"
+                size="sm"
+                type="button"
+                title={t('settings.maintenance.moveInputsHint')}
+                disabled={movingInputs || !inputStore?.moveRecommended}
+                onClick={() => {
+                  if (!inputStore) return;
+                  setConfirmation({
+                    message: t('settings.maintenance.confirmMoveInputs', {
+                      count: inputStore.legacy.files,
+                      size: formatBytes(inputStore.legacy.bytes),
+                    }),
+                    action: () => {
+                      void moveInputs();
+                    },
+                  });
+                }}
+              >
+                {movingInputs ? <LoaderCircle size={13} className="animate-spin" /> : null}
+                {t('settings.maintenance.moveInputs')}
+              </Button>
+            </div>
+            {inputError ? (
+              <p role="alert" className="text-[11px] text-[color:var(--wb-danger)]">
+                {inputError}
+              </p>
+            ) : null}
           </HealthTile>
 
           <HealthTile

@@ -845,7 +845,8 @@ export interface ReferenceHandoffResponse {
     localPath: string;
     publicUrl: string;
     strength: number;
-    mimeType: 'image/webp';
+    /** WebP for references; the Input Store keeps masks lossless (ADR 0022). */
+    mimeType: 'image/webp' | 'image/png' | 'image/jpeg';
     fileSizeBytes: number;
     width: number | null;
     height: number | null;

@@ -2879,6 +2879,31 @@ export const en = {
   'settings.health.tile.extensions': 'Extensions',
   'settings.health.tile.promptWizard': 'Prompt Wizard',
   'settings.health.tile.logs': 'Logs',
+  'settings.health.tile.inputs': 'Input Store',
+  'settings.health.value.files': { one: '{count} file', other: '{count} files' },
+  'settings.health.detail.inputsStored': 'Every input image is in the Input Store ({size}).',
+  'settings.health.detail.inputsLegacy': {
+    one: '{count} input image ({size}) is still in an old reference folder. Move it into the Input Store.',
+    other:
+      '{count} input images ({size}) are still in old reference folders. Move them into the Input Store.',
+  },
+  'settings.maintenance.moveInputs': 'Move inputs into the Input Store',
+  'settings.maintenance.moveInputsHint':
+    'Moves each file once, then points every Library entry and job at its new place. Studio waits until no job runs.',
+  'settings.maintenance.confirmMoveInputs': {
+    one: 'Move {count} input image ({size}) into the Input Store? Studio moves the file and updates every entry and job that uses it. Images, jobs and old links keep working.',
+    other:
+      'Move {count} input images ({size}) into the Input Store? Studio moves the files and updates every entry and job that uses them. Images, jobs and old links keep working.',
+  },
+  'settings.maintenance.inputsMoved': 'Inputs moved:',
+  'settings.maintenance.inputsMovedSummary':
+    '{moved} files moved, {rows} rows updated, {skipped} left in place',
+  'settings.maintenance.inputsChecks':
+    'Counts the input images in the Input Store and the ones still in the old reference folders.',
+  'settings.maintenance.inputsWhen':
+    'Move the old files once after updating Studio. Every new input already goes to the Input Store.',
+  'settings.maintenance.inputsSafety':
+    'Each file is copied and checked before its old copy goes. You can run it again; it only finishes what is left.',
   'settings.health.value.images': { one: '{count} image', other: '{count} images' },
   'settings.health.value.ready': '{ready} of {count} ready',
   'settings.health.value.installed': { one: '{count} installed', other: '{count} installed' },

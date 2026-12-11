@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { createGenerationTaskSpec } from '../../../packages/shared/src';
+import { openTestDatabase } from './db/testDatabase';
 import { resolveLibraryPathFromRoot } from './library';
 import {
   hydrateSourceSpecAssetPaths,
@@ -43,10 +44,13 @@ describe('referenceManager', () => {
           },
         ],
         libraryDir,
-        { preserveOriginals: true, maxCount: 14 },
+        { preserveOriginals: true, maxCount: 14, database: openTestDatabase() },
       );
       expect(persistedRefs[0]).toMatchObject({ mimeType: 'image/png', width: 1, height: 1 });
       expect(readFileSync(persistedRefs[0]!.path)).toEqual(png);
+      expect(persistedRefs[0]!.path).toBe(
+        path.join(libraryDir, '.studio', 'inputs', path.basename(persistedRefs[0]!.path)),
+      );
     } finally {
       rmSync(libraryDir, { recursive: true, force: true });
     }

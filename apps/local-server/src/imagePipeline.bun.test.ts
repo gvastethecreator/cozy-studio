@@ -1,7 +1,10 @@
 import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { Database } from 'bun:sqlite';
+import sharp from 'sharp';
 import { describe, expect, it } from 'bun:test';
+import { migrateDatabase } from './db/migrations';
 import { ensureThumbnailVariant } from './libraryAssetVariants';
 import { processReferences } from './referenceManager';
 
@@ -51,10 +54,12 @@ describe('Bun.Image hot path', () => {
     }
   });
 
-  it('persists a reference webp once per content with Bun.Image', async () => {
+  it('persists a reference webp once per content and a lossless mask with Bun.Image', async () => {
     const libraryDir = mkdtempSync(path.join(os.tmpdir(), 'studio-bun-refs-'));
+    const database = new Database(':memory:');
     try {
-      const send = (name: string) =>
+      migrateDatabase(database);
+      const send = (name: string, role?: 'mask') =>
         processReferences(
           'Reference handoff.',
           [
@@ -62,9 +67,11 @@ describe('Bun.Image hot path', () => {
               name,
               dataUrl: `data:image/png;base64,${Buffer.from(ONE_BY_ONE_PNG).toString('base64')}`,
               strength: 0.7,
+              role,
             },
           ],
           libraryDir,
+          { database },
         );
       const result = await send('Hero Source.PNG');
       const repeated = await send('Hero Source copy.PNG');
@@ -73,7 +80,7 @@ describe('Bun.Image hot path', () => {
       expect(reference?.mimeType).toBe('image/webp');
       expect(reference?.name).toBe('Hero Source.PNG');
       expect(reference?.path.replaceAll('\\', '/')).toMatch(
-        /\.studio\/references\/content\/[0-9a-f]{64}\.webp$/,
+        /\.studio\/inputs\/[0-9a-f]{64}\.webp$/,
       );
       expect(repeated.persistedRefs[0]?.path).toBe(reference?.path);
       expect(repeated.persistedRefs[0]?.name).toBe('Hero Source copy.PNG');
@@ -84,7 +91,19 @@ describe('Bun.Image hot path', () => {
       expect(metadata.format).toBe('webp');
       expect(metadata.width).toBe(1);
       expect(metadata.height).toBe(1);
+
+      // The same bytes as a mask: a second, lossless PNG in the store with the same pixels.
+      const mask = (await send('mask.png', 'mask')).persistedRefs[0]!;
+      expect(mask.mimeType).toBe('image/png');
+      expect(mask.path).not.toBe(reference?.path);
+      const decode = (bytes: Uint8Array) => sharp(bytes).ensureAlpha().raw().toBuffer();
+      expect((await readImageMetadata(readFileSync(mask.path))).format).toBe('png');
+      expect(await decode(readFileSync(mask.path))).toEqual(await decode(ONE_BY_ONE_PNG));
+      expect(readdirSync(path.dirname(mask.path)).toSorted()).toEqual(
+        [path.basename(reference!.path), path.basename(mask.path)].toSorted(),
+      );
     } finally {
+      database.close();
       rmSync(libraryDir, { recursive: true, force: true });
     }
   });

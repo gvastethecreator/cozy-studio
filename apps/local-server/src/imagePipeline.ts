@@ -41,6 +41,14 @@ export async function encodeResizedWebpFromPath(
     .write(destinationPath);
 }
 
+/** Lossless PNG of the image, upright; for masks and control guides. */
+export async function encodePngFromBytes(bytes: Uint8Array): Promise<EncodedWebp> {
+  const Image = getBunImage();
+  const image = new Image(bytes).png();
+  const encoded = await image.bytes();
+  return { bytes: encoded, width: image.width ?? null, height: image.height ?? null };
+}
+
 export async function encodeResizedWebpFromBytes(
   bytes: Uint8Array,
   options: ResizeWebpOptions,

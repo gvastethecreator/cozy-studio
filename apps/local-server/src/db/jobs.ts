@@ -32,6 +32,7 @@ import { getDb } from './connection';
 import { addJobEvent } from './events';
 import { getOutputGeneration } from './outputGenerations';
 import { ensureDefaultWorkspaceRow } from './workspaces';
+import { forwardMovedInputs, recordJobInputs } from '../inputStore';
 
 function now() {
   return new Date().toISOString();
@@ -205,6 +206,8 @@ export function createJob(
   };
   database
     .transaction(() => {
+      // Inside the insert, so a concurrent Input Store move either rewrites this job or is seen here.
+      job.sourceSpec = forwardMovedInputs(database, job.sourceSpec, job.libraryContext?.rootPath);
       database
         .query(`
       INSERT INTO jobs (
@@ -238,6 +241,7 @@ export function createJob(
           job.completedAt,
           timestamp,
         );
+      recordJobInputs(database, job.id, job.sourceSpec, job.libraryContext?.rootPath);
       getOutputGeneration(`job:${job.id}`, database);
     })
     .immediate();

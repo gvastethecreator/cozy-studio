@@ -50,7 +50,7 @@ import {
 import { exportLayersZip } from './layers/layersExport';
 import { LayersStage, type LayersView, type StageLayer } from './layers/LayersStage';
 import { ExperimentalBadge, Hint, Note, StepHeading, errorText } from './workflowControls';
-import { runWorkflowImageCall } from './workflowRun';
+import { runWorkflowImageCall, workflowImageFile } from './workflowRun';
 
 interface LayersRecipeProps {
   workspaceId?: string;
@@ -143,6 +143,12 @@ export const LayersRecipe: React.FC<LayersRecipeProps> = ({
   const attachment = config.attachments.find((item) => !item.id.startsWith('mask-')) ?? null;
   const sourceSrc = attachment?.dataUrl || attachment?.sourceUrl || null;
   const sourceName = attachment?.name ?? 'image.png';
+  const sourceLocalPath = attachment?.localPath;
+  const sourceUrl = attachment?.sourceUrl;
+  const sourceFile = useMemo(
+    () => workflowImageFile({ localPath: sourceLocalPath, sourceUrl }),
+    [sourceLocalPath, sourceUrl],
+  );
 
   // A new source image clears everything made from the old one.
   useEffect(() => {
@@ -303,7 +309,7 @@ export const LayersRecipe: React.FC<LayersRecipeProps> = ({
               config,
               workspaceId,
               providerId: activeProviderId,
-              source: { name: 'layers-background-source.png', image: source },
+              source: { name: 'layers-background-source.png', image: source, file: sourceFile },
               mask: hole
                 ? {
                     name: 'layers-background-mask.png',
@@ -322,7 +328,7 @@ export const LayersRecipe: React.FC<LayersRecipeProps> = ({
               config,
               workspaceId,
               providerId: activeProviderId,
-              source: { name: 'layers-element-source.png', image: source },
+              source: { name: 'layers-element-source.png', image: source, file: sourceFile },
               references: row.mask
                 ? [
                     {
@@ -361,7 +367,7 @@ export const LayersRecipe: React.FC<LayersRecipeProps> = ({
     },
     // `rowLabel` reads `rows` and `t`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeProviderId, config, source, t, transparent, valid, workspaceId],
+    [activeProviderId, config, source, sourceFile, t, transparent, valid, workspaceId],
   );
 
   const makeAll = () => void drawLayers([BACKGROUND_KEY, ...valid.map((row) => row.id)]);

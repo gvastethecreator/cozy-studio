@@ -69,8 +69,12 @@ Where a Catalog Entry came from: `generated` (produced by a Persistent Job or co
 _Avoid_: asset type, file source flag
 
 **Inputs**:
-Catalog Entries with `origin = 'input'`, including Create reference handoffs and MCP or Prompt Wizard reference imports. Excluded from Unorganized Image counts; shared files under `.studio/references/content/` stay in place on archive and purge so job retries keep working.
+Catalog Entries with `origin = 'input'`, including Create reference handoffs and MCP or Prompt Wizard reference imports. Their files live in the Input Store, one Input entry per Workspace and file. Excluded from Unorganized Image counts; shared files stay in place on archive and purge so job retries keep working.
 _Avoid_: attachments-only, generated assets
+
+**Input Store**:
+The one folder of input images every workflow and provider reads: `.studio/inputs/<sha256>.<ext>` in the Studio Data Folder, named by the stored bytes and never rewritten (ADR 0022). References are stored as WebP, masks and control guides as lossless PNG, originals when the provider needs them. `input_blobs` indexes the files, aliases map source bytes to the stored file, and `job_inputs` links each Persistent Job to the files it read. Files in the older `.studio/references/content/` and `.studio/references/imports/` keep working until the user moves them in Settings > Maintenance.
+_Avoid_: reference cache, ComfyUI input folder, temp upload
 
 **Image Collection**:
 Named set of Catalog Entries inside one Workspace's Library. An image can belong to many Image Collections. Stored in SQLite and opened from the Library beside tag search. Membership never depends on where the file is.
@@ -125,7 +129,7 @@ Image file stored in the Studio Data Folder or an Output Folder and served to th
 _Avoid_: blob, attachment
 
 **Reference Import Receipt**:
-Persistent request identity that binds validated imported image bytes to a Catalog Entry, so an MCP retry reuses the same image without creating a Persistent Job.
+Persistent request identity that binds validated imported image bytes to a Catalog Entry and its Input Store file, so an MCP retry reuses the same image without creating a Persistent Job.
 _Avoid_: generated job, temporary upload path
 
 **External Output Source**:

@@ -2,6 +2,7 @@ import type {
   ChatgptUsageStatus,
   CreateJobRequest,
   EditableStudioSettings,
+  GenerationTaskAssetRef,
   GenerationTaskSpec,
   Job,
   JobLibraryContext,
@@ -69,7 +70,12 @@ export interface PersistentJobIntakeDependencies {
   updateJobFinalPrompt: (jobId: string, finalPrompt: string) => Job | null;
   processReferences: (
     prompt: string,
-    references: CreateJobRequest['references'],
+    /** Inline images with the role of their task asset (masks and guides are stored lossless). */
+    references: Array<
+      NonNullable<CreateJobRequest['references']>[number] & {
+        role?: GenerationTaskAssetRef['role'];
+      }
+    >,
     libraryDir: string,
     options?: { preserveOriginals: boolean; maxCount?: number },
   ) => Promise<ProcessReferencesResult>;
@@ -517,9 +523,14 @@ export function createPersistentJobIntake({
     try {
       const libraryDir = libraryContext.rootPath;
       const referenceOptions = intake?.referenceOptions?.(execution);
+      // Each inline image keeps the role of its task asset, so a mask is stored lossless.
+      const references = (request.references || []).map((reference) => ({
+        ...reference,
+        role: sourceSpec?.assets.find((asset) => asset.dataUrl === reference.dataUrl)?.role,
+      }));
       const processedReferences = referenceOptions
-        ? await processReferences(prompt, request.references || [], libraryDir, referenceOptions)
-        : await processReferences(prompt, request.references || [], libraryDir);
+        ? await processReferences(prompt, references, libraryDir, referenceOptions)
+        : await processReferences(prompt, references, libraryDir);
       finalPrompt = processedReferences.augmentedPrompt;
       sourceSpec = hydrateSourceSpecAssetPaths(
         sourceSpec,

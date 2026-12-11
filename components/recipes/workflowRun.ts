@@ -9,6 +9,27 @@ import { loadRgba, rgbaToPngDataUrl, type RgbaImage } from './depth/depthImage';
 export interface WorkflowImage {
   name: string;
   image: RgbaImage;
+  /**
+   * The saved file the pixels came from, unedited: a Catalog Entry or an Input Store file. The call
+   * sends this file instead of a new PNG, so the provider reads the original and nothing is copied.
+   */
+  file?: WorkflowImageFile | null;
+}
+
+export interface WorkflowImageFile {
+  localPath?: string;
+  sourceUrl?: string;
+}
+
+/** The saved file behind an attachment, when it has one; inline images have none. */
+export function workflowImageFile(
+  attachment: { localPath?: string; sourceUrl?: string } | null | undefined,
+): WorkflowImageFile | null {
+  const localPath = attachment?.localPath?.trim();
+  const sourceUrl = attachment?.sourceUrl?.trim();
+  return localPath || sourceUrl
+    ? { ...(localPath && { localPath }), ...(sourceUrl && { sourceUrl }) }
+    : null;
 }
 
 export async function runWorkflowImageCall(input: {
@@ -30,6 +51,8 @@ export async function runWorkflowImageCall(input: {
   const { runLocalGeneration } = await import('../../services/localGenerationRun');
   const stamp = Date.now();
   const { width, height } = input.source.image;
+  // A mask is drawn on the working-size pixels, so a masked call sends those pixels to match it.
+  const sourceFile = input.mask ? null : (input.source.file ?? null);
   const result = await runLocalGeneration({
     workspaceId: input.workspaceId,
     providerId: input.providerId,
@@ -50,7 +73,10 @@ export async function runWorkflowImageCall(input: {
         {
           id: `${input.recipeId}-source-${stamp}`,
           name: input.source.name,
-          dataUrl: rgbaToPngDataUrl(input.source.image),
+          dataUrl: sourceFile
+            ? (sourceFile.sourceUrl ?? sourceFile.localPath!)
+            : rgbaToPngDataUrl(input.source.image),
+          ...sourceFile,
           strength: 1,
         },
         ...(input.references ?? []).map((reference, index) => ({

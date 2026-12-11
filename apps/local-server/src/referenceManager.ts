@@ -1,14 +1,17 @@
 import { createHash } from 'node:crypto';
 import path from 'node:path';
-import type { GenerationTaskSpec } from '../../../packages/shared/src';
-import { encodeResizedWebpFromBytes } from './imagePipeline';
-import { resolveLibraryPathFromRoot } from './library';
-import { placeManagedFile } from './managedFile';
+import type { Database } from 'bun:sqlite';
+import type { GenerationTaskAssetRef, GenerationTaskSpec } from '../../../packages/shared/src';
+import { getDb } from './db/connection';
+import { encodePngFromBytes, encodeResizedWebpFromBytes } from './imagePipeline';
+import { findStoredInput, putStoredInput, type InputEncoding } from './inputStore';
 
 export interface RawReference {
   name: string;
   dataUrl: string;
   strength: number;
+  /** The asset role in the task spec. Masks and control guides are stored lossless. */
+  role?: GenerationTaskAssetRef['role'];
 }
 
 type ReferenceMimeType = 'image/webp' | 'image/png' | 'image/jpeg';
@@ -80,7 +83,7 @@ function decodeDataUrl(reference: RawReference) {
   }
 }
 
-interface DecodedReference {
+export interface DecodedReference {
   reference: RawReference;
   bytes: Buffer;
   mimeType: string;
@@ -188,26 +191,101 @@ Use these local reference image files as visual context for the requested image.
 ${referenceBlock}`;
 }
 
+/** The encoding an input gets in the Input Store: by role, or the original when the provider needs it. */
+export function inputEncodingFor(
+  role: GenerationTaskAssetRef['role'] | undefined,
+  preserveOriginals = false,
+): InputEncoding {
+  if (preserveOriginals) return 'original';
+  return role === 'mask' || role === 'control' ? 'lossless-png-v1' : 'reference-webp-v1';
+}
+
+async function encodeLosslessPng(decoded: DecodedReference, limits: ReferencePayloadLimits) {
+  try {
+    const encoded = await encodePngFromBytes(decoded.bytes);
+    if (encoded.bytes.length > limits.maxBytes) throw new Error('too large');
+    return encoded;
+  } catch {
+    throw new ReferenceProcessingError(
+      decoded.reference.name,
+      `image could not be stored as a lossless PNG of up to ${limits.maxBytes} bytes`,
+    );
+  }
+}
+
+async function readOriginal(decoded: DecodedReference) {
+  const mime = decoded.mimeType;
+  if (mime !== 'image/png' && mime !== 'image/jpeg' && mime !== 'image/webp')
+    throw new ReferenceProcessingError(
+      decoded.reference.name,
+      'Nano Banana 3 original references must be PNG, JPEG or WebP',
+    );
+  try {
+    const { authoringSharp } = await import('./sharpAuthoringAdapter');
+    const metadata = await authoringSharp(decoded.bytes, {
+      limitInputPixels: 8192 * 8192,
+    }).metadata();
+    if (`image/${metadata.format}` !== mime || !metadata.width || !metadata.height)
+      throw new Error('invalid image');
+    const rotated = [5, 6, 7, 8].includes(metadata.orientation ?? 1);
+    return {
+      bytes: decoded.bytes,
+      width: rotated ? metadata.height : metadata.width,
+      height: rotated ? metadata.width : metadata.height,
+      mimeType: mime,
+    };
+  } catch {
+    throw new ReferenceProcessingError(
+      decoded.reference.name,
+      'invalid original image or dimensions exceed the native image limit',
+    );
+  }
+}
+
 /**
- * Stores each normalized reference once, named by the SHA-256 of its WebP bytes. Jobs and handoffs
- * that send the same image share the file, which is never rewritten or deleted.
+ * The one write path into the Input Store (ADR 0022) for Create, job intake, MCP imports and
+ * Prompt Wizard. Source bytes already stored with this encoding reuse their file without encoding
+ * again; new bytes are encoded once and stored by the SHA-256 of the stored bytes.
+ */
+export async function storeDecodedInput(
+  decoded: DecodedReference,
+  encoding: InputEncoding,
+  libraryDir: string,
+  options: { database?: Database; limits?: ReferencePayloadLimits } = {},
+) {
+  const database = getDb(options.database);
+  const limits = options.limits ?? DEFAULT_REFERENCE_PAYLOAD_LIMITS;
+  const sourceSha256 = createHash('sha256').update(decoded.bytes).digest('hex');
+  const existing = findStoredInput(database, libraryDir, sourceSha256, encoding);
+  if (existing) return existing;
+  const encoded =
+    encoding === 'original'
+      ? await readOriginal(decoded)
+      : encoding === 'lossless-png-v1'
+        ? { ...(await encodeLosslessPng(decoded, limits)), mimeType: 'image/png' as const }
+        : {
+            ...(await normalizeReferenceForContext(decoded, limits)),
+            mimeType: 'image/webp' as const,
+          };
+  return putStoredInput(database, libraryDir, {
+    bytes: encoded.bytes,
+    mimeType: encoded.mimeType,
+    width: encoded.width,
+    height: encoded.height,
+    sourceSha256,
+    encoding,
+  });
+}
+
+/**
+ * Stores each reference once in the Input Store. Jobs and handoffs that send the same image share
+ * the file, which is never rewritten.
  */
 export async function processReferences(
   prompt: string,
   references: RawReference[],
   libraryDir: string,
-): Promise<ReferenceResult<'image/webp'>>;
-export async function processReferences(
-  prompt: string,
-  references: RawReference[],
-  libraryDir: string,
-  options: { preserveOriginals: boolean; maxCount?: number },
-): Promise<ReferenceResult>;
-export async function processReferences(
-  prompt: string,
-  references: RawReference[],
-  libraryDir: string,
-  options?: { preserveOriginals: boolean; maxCount?: number },
+  options?: { preserveOriginals?: boolean; maxCount?: number; database?: Database },
 ): Promise<ReferenceResult> {
   if (references.length === 0) {
     return { persistedRefs: [], augmentedPrompt: prompt };
@@ -218,63 +296,27 @@ export async function processReferences(
     ...(options?.maxCount !== undefined && { maxCount: options.maxCount }),
   };
   const decodedReferences = prepareReferencesForPersistence(references, limits);
-  const normalizedReferences = await Promise.all(
-    decodedReferences.map(
-      async (decoded): Promise<NormalizedReference & { mimeType: ReferenceMimeType }> => {
-        if (!options?.preserveOriginals)
-          return {
-            ...(await normalizeReferenceForContext(decoded, limits)),
-            mimeType: 'image/webp' as const,
-          };
-        const mime = decoded.mimeType;
-        if (mime !== 'image/png' && mime !== 'image/jpeg' && mime !== 'image/webp')
-          throw new ReferenceProcessingError(
-            decoded.reference.name,
-            'Nano Banana 3 original references must be PNG, JPEG or WebP',
-          );
-        try {
-          const { authoringSharp } = await import('./sharpAuthoringAdapter');
-          const metadata = await authoringSharp(decoded.bytes, {
-            limitInputPixels: 8192 * 8192,
-          }).metadata();
-          if (`image/${metadata.format}` !== mime || !metadata.width || !metadata.height)
-            throw new Error('invalid image');
-          const rotated = [5, 6, 7, 8].includes(metadata.orientation ?? 1);
-          return {
-            bytes: decoded.bytes,
-            width: rotated ? metadata.height : metadata.width,
-            height: rotated ? metadata.width : metadata.height,
-            mimeType: mime,
-          };
-        } catch {
-          throw new ReferenceProcessingError(
-            decoded.reference.name,
-            'invalid original image or dimensions exceed the native image limit',
-          );
-        }
-      },
+  const stored = await Promise.all(
+    decodedReferences.map((decoded) =>
+      storeDecodedInput(
+        decoded,
+        inputEncodingFor(decoded.reference.role, options?.preserveOriginals === true),
+        libraryDir,
+        { database: options?.database, limits },
+      ),
     ),
   );
 
   const persistedRefs = decodedReferences.map(({ reference }, index): ProcessedReference => {
-    const normalized = normalizedReferences[index]!;
-    const sha256 = createHash('sha256').update(normalized.bytes).digest('hex');
-    const extension = normalized.mimeType === 'image/jpeg' ? 'jpg' : normalized.mimeType.slice(6);
-    const filePath = resolveLibraryPathFromRoot(
-      libraryDir,
-      'references',
-      'content',
-      `${sha256}.${extension}`,
-    );
-    placeManagedFile(filePath, normalized.bytes);
+    const input = stored[index]!;
     return {
-      name: reference.name || `reference-${index + 1}.${extension}`,
-      path: filePath,
+      name: reference.name || `reference-${index + 1}${path.extname(input.path)}`,
+      path: input.path,
       strength: Math.max(0, Math.min(1, Number(reference.strength) || 0)),
-      mimeType: normalized.mimeType,
-      fileSizeBytes: normalized.bytes.length,
-      width: normalized.width,
-      height: normalized.height,
+      mimeType: input.mimeType as ReferenceMimeType,
+      fileSizeBytes: input.byteLength,
+      width: input.width,
+      height: input.height,
     };
   });
 

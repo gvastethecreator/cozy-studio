@@ -6,6 +6,7 @@ import type { JobLibraryContext } from '../../../packages/shared/src';
 export const LIBRARY_FOLDERS = [
   '.studio',
   '.studio/references',
+  '.studio/inputs',
   '.studio/masks',
   '.studio/transcripts',
   '.studio/state',
@@ -28,6 +29,7 @@ const LOGICAL_LIBRARY_PATHS: Record<string, string[]> = {
   thumbnails: ['.studio', 'thumbnails'],
   exports: ['outputs', 'exports'],
   references: ['.studio', 'references'],
+  inputs: ['.studio', 'inputs'],
   masks: ['.studio', 'masks'],
   transcripts: ['.studio', 'transcripts'],
   state: ['.studio', 'state'],
@@ -74,7 +76,7 @@ export function ensureLibrary() {
       readmePath,
       [
         'Cozy Studio workspace.',
-        '.studio stores local state, settings, SQLite, logs, references, and transcripts.',
+        '.studio stores local state, settings, SQLite, logs, input images, and transcripts.',
         'outputs stores generated images and user-facing exports.',
         '',
       ].join('\n'),

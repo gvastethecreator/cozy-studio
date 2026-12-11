@@ -8,7 +8,6 @@ import {
   referenceImportInput,
   referenceImportResult,
   STUDIO_REFERENCE_IMPORT_MAX_BYTES,
-  STUDIO_REFERENCE_IMPORT_MAX_DIMENSION,
   STUDIO_REFERENCE_IMPORT_MAX_PIXELS,
   type StudioReferenceFileImportInput,
   type StudioReferenceImportInput,
@@ -16,9 +15,9 @@ import {
 } from '../../../packages/shared/src/studioMcp';
 import { getCatalogImage, registerCatalogImage } from './catalog';
 import { getDb } from './db/connection';
-import { resolveLibraryPathFromRoot } from './library';
 import { placeManagedFile } from './managedFile';
 import { ensureDefaultLibrary, getLibrary } from './libraries';
+import { inputEncodingFor, storeDecodedInput } from './referenceManager';
 import { authoringSharp as sharp, type Metadata } from './sharpAuthoringAdapter';
 
 const MIME_FORMAT = {
@@ -120,19 +119,6 @@ function isInsideLibrary(libraryPath: string, filePath: string) {
   );
 }
 
-function managedPath(libraryPath: string, sha256: string, extension: 'webp' | 'png' = 'webp') {
-  const destination = resolveLibraryPathFromRoot(
-    libraryPath,
-    'references',
-    'imports',
-    `${sha256}.${extension}`,
-  );
-  if (!isInsideLibrary(libraryPath, destination)) {
-    throw new Error('Reference import could not be stored in the Studio Library.');
-  }
-  return destination;
-}
-
 function readReceipt(database: Database, requestId: string) {
   return database
     .query(
@@ -194,40 +180,6 @@ async function validateReferenceBytes(
     width: metadata.width,
     height: metadata.height,
   };
-}
-
-async function optimizeReference(input: ValidatedReference): Promise<ValidatedReference> {
-  try {
-    const image = sharp(input.bytes, { limitInputPixels: STUDIO_REFERENCE_IMPORT_MAX_PIXELS });
-    const metadata = await image.metadata();
-    const transparent = metadata.hasAlpha && !(await image.stats()).isOpaque;
-    const { data, info } = await image
-      .autoOrient()
-      .resize(STUDIO_REFERENCE_IMPORT_MAX_DIMENSION, STUDIO_REFERENCE_IMPORT_MAX_DIMENSION, {
-        fit: 'inside',
-        withoutEnlargement: true,
-      })
-      .webp({
-        lossless: transparent || input.width * input.height <= 512 * 512,
-        quality: 90,
-        alphaQuality: 100,
-      })
-      .toBuffer({ resolveWithObject: true });
-    if (data.length > STUDIO_REFERENCE_IMPORT_MAX_BYTES) {
-      throw new Error('Reference optimized image exceeds 8 MiB.');
-    }
-    return {
-      name: input.name,
-      mimeType: 'image/webp',
-      sha256: createHash('sha256').update(data).digest('hex'),
-      bytes: data,
-      width: info.width,
-      height: info.height,
-    };
-  } catch (error) {
-    if (error instanceof Error && error.message.startsWith('Reference ')) throw error;
-    throw new Error('Reference image could not be decoded or optimized.');
-  }
 }
 
 function isAbsoluteImportPath(value: string) {
@@ -312,12 +264,26 @@ function restoreIfMissing(filePath: string, bytes: Buffer, libraryPath: string) 
   }
 }
 
+/**
+ * A live entry that already shows this Input Store file: an earlier import of the same image, or
+ * the Input entry the target workspace got from Create. An entry reused from an earlier import
+ * keeps its own workspace.
+ */
 function reusableCatalogId(
   database: Database,
-  library: ImportLibrary,
   sourceSha256: string,
-  storedBytes: Buffer,
+  storedPath: string,
+  workspaceId: string,
 ) {
+  const sameWorkspace = database
+    .query(
+      `SELECT id FROM catalog_images
+       WHERE file_path = ? AND origin = 'input' AND is_deleted = 0 AND job_id IS NULL
+         AND COALESCE(workspace_id, 'default') = ?
+       ORDER BY created_at ASC LIMIT 1`,
+    )
+    .get(storedPath, workspaceId) as { id: string } | null;
+  if (sameWorkspace) return sameWorkspace.id;
   const rows = database
     .query(
       `SELECT catalog_image_id FROM reference_import_receipts
@@ -326,19 +292,14 @@ function reusableCatalogId(
     .all(sourceSha256) as Array<{ catalog_image_id: string }>;
   for (const row of rows) {
     const image = getCatalogImage(row.catalog_image_id, database);
-    const source = image?.generationConfig?.source;
     if (
-      !image ||
-      image.isDeleted ||
-      image.jobId ||
-      source !== 'imported reference' ||
-      !isInsideLibrary(library.path, image.filePath) ||
-      !existsSync(image.filePath) ||
-      !readFileSync(image.filePath).equals(storedBytes)
-    ) {
-      continue;
-    }
-    return image.id;
+      image &&
+      !image.isDeleted &&
+      !image.jobId &&
+      image.generationConfig?.source === 'imported reference' &&
+      image.filePath === storedPath
+    )
+      return image.id;
   }
   return null;
 }
@@ -414,6 +375,20 @@ async function persistReference(
   const database = deps.database ?? getDb();
   const library = deps.library ?? ensureDefaultLibrary();
   if (!library) throw new Error('No studio library registered.');
+  // The same write path and encoding as Create references (ADR 0022): one file per image.
+  const store = () =>
+    storeDecodedInput(
+      {
+        reference: { name: validated.name, dataUrl: '', strength: 1 },
+        bytes: validated.bytes,
+        mimeType: validated.mimeType,
+      },
+      inputEncodingFor('reference', preservePng),
+      library.path,
+      { database },
+    ).catch(() => {
+      throw new Error('Reference image could not be decoded or optimized.');
+    });
   const existing = readReceipt(database, requestId);
   if (existing) {
     if (existing.request_hash !== hash) throw new ReferenceImportConflictError();
@@ -429,7 +404,7 @@ async function persistReference(
       ? readFileSync(image.filePath)
       : existing.stored_sha256 === validated.sha256
         ? validated.bytes
-        : (await optimizeReference(validated)).bytes;
+        : readFileSync((await store()).path);
     if (createHash('sha256').update(bytes).digest('hex') !== existing.stored_sha256) {
       throw new Error('Reference image changed on disk and was left unchanged.');
     }
@@ -437,12 +412,11 @@ async function persistReference(
     return toResult(existing);
   }
 
-  const stored = preservePng ? validated : await optimizeReference(validated);
-  const destination = managedPath(library.path, stored.sha256, preservePng ? 'png' : 'webp');
-  // Bytes are durable before the receipt commits. A crash keeps one managed file and no second catalog row.
-  if (!reusableCatalogId(database, library, validated.sha256, stored.bytes)) {
-    placeManagedFile(destination, stored.bytes);
+  const stored = await store();
+  if (stored.byteLength > STUDIO_REFERENCE_IMPORT_MAX_BYTES) {
+    throw new Error('Reference optimized image exceeds 8 MiB.');
   }
+  const workspaceId = deps.workspaceId ?? 'default';
 
   return database.transaction(() => {
     const raced = readReceipt(database, requestId);
@@ -450,19 +424,18 @@ async function persistReference(
       if (raced.request_hash !== hash) throw new ReferenceImportConflictError();
       return toResult(raced);
     }
-    let catalogImageId = reusableCatalogId(database, library, validated.sha256, stored.bytes);
+    let catalogImageId = reusableCatalogId(database, validated.sha256, stored.path, workspaceId);
     if (!catalogImageId) {
-      placeManagedFile(destination, stored.bytes);
       catalogImageId = registerCatalogImage(
         {
           libraryId: library.id,
-          filePath: destination,
+          filePath: stored.path,
           prompt: validated.name,
           width: stored.width,
           height: stored.height,
           mimeType: stored.mimeType,
-          fileSizeBytes: stored.bytes.length,
-          workspaceId: deps.workspaceId ?? 'default',
+          fileSizeBytes: stored.byteLength,
+          workspaceId,
           origin: 'input',
           tags: ['imported reference'],
           generationConfig: {
@@ -487,7 +460,7 @@ async function persistReference(
         validated.sha256,
         stored.sha256,
         stored.mimeType,
-        stored.bytes.length,
+        stored.byteLength,
         validated.name,
         new Date().toISOString(),
       );

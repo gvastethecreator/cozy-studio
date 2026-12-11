@@ -6,6 +6,7 @@ import type { Database } from 'bun:sqlite';
 import { getDb } from './db/connection';
 import { CATALOG_TAG_COUNT_SQL } from './db/migrations';
 import { ensureDefaultLibrary, getLibrary } from './libraries';
+import { isSharedInputPath } from './inputStore';
 import { resolveLibraryPathFromRoot, toPublicAssetUrl } from './library';
 import { buildCatalogWorkspaceClause } from './catalogWorkspaceClause';
 import { recordCatalogTagUse } from './catalogTags';
@@ -307,8 +308,8 @@ export function registerCatalogImage(
 }
 
 /**
- * Files a Create reference as an Input entry of a workspace. The file stays in the reference store
- * (`.studio/references/content`). One entry per workspace and file: an upload of the same image
+ * Files a Create reference as an Input entry of a workspace. The file stays in the Input Store
+ * (`.studio/inputs`, ADR 0022). One entry per workspace and file: an upload of the same image
  * returns the live entry, or brings an archived one back. Returns null for an unknown workspace.
  */
 export function registerReferenceInput(
@@ -1051,15 +1052,14 @@ export function updateCatalogImageFileSize(id: string, fileSizeBytes: number) {
 }
 
 /**
- * Create references live once in the reference store, and jobs read them there on retry and replay.
- * Their Input entries are archived, restored and purged without moving or deleting that file.
+ * Inputs live once in the Input Store (or the legacy Create reference store), and jobs read them
+ * there on retry and replay. Their Input entries are archived, restored and purged without moving
+ * or deleting that file.
  */
 function isSharedReferenceFile(image: CatalogImage, db?: Database) {
   if (image.origin !== 'input') return false;
   const library = getLibrary(image.libraryId, getDb(db)) ?? ensureDefaultLibrary();
-  const store = resolveLibraryPathFromRoot(library.path, 'references', 'content');
-  const relative = path.relative(store, image.filePath);
-  return Boolean(relative) && !relative.startsWith('..') && !path.isAbsolute(relative);
+  return isSharedInputPath(library.path, image.filePath);
 }
 
 export function softDeleteCatalogImage(id: string, db?: Database) {

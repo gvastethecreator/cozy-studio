@@ -54,6 +54,7 @@ import {
 import { LATEST_DATABASE_SCHEMA_VERSION, migrateDatabase } from './db/migrations';
 import { createGenerationTaskSpec } from '../../../packages/shared/src/generationContracts';
 import { inferCatalogOrigin } from '../../../packages/shared/src/catalogOrigin';
+import { moveLegacyInputs, readInputStoreStatus, resolveMovedInputPath } from './inputStore';
 
 /** A migrated database with one queued job and the asset, catalog, turn and event rows of it. */
 function createSeededDatabase() {
@@ -1023,11 +1024,24 @@ describe('catalog image origin migration', () => {
       ).map((row) => row.name);
       expect(wsCols).toEqual(expect.arrayContaining(['accent', 'emoji']));
       expect(cols).toContain('deleted_workspace_name');
-      expect(LATEST_DATABASE_SCHEMA_VERSION).toBe(41);
+      expect(LATEST_DATABASE_SCHEMA_VERSION).toBe(42);
       const usageCols = (
         database.query("PRAGMA table_info('wildcard_usage')").all() as Array<{ name: string }>
       ).map((row) => row.name);
       expect(usageCols).toEqual(['list_id', 'uses', 'last_used_at', 'favorite']);
+      const tables = (
+        database.query("SELECT name FROM sqlite_master WHERE type = 'table'").all() as Array<{
+          name: string;
+        }>
+      ).map((row) => row.name);
+      expect(tables).toEqual(
+        expect.arrayContaining([
+          'input_blobs',
+          'input_blob_aliases',
+          'job_inputs',
+          'input_store_moves',
+        ]),
+      );
     } finally {
       database.close();
     }
@@ -1158,6 +1172,130 @@ describe('catalog image origin migration', () => {
         { id: 'chatgpt', count: 1 },
         { id: 'codex', count: 1 },
       ]);
+    } finally {
+      database.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('Input Store move', () => {
+  it('moves legacy input files on request, repoints rows, survives a crash midway and re-runs as a no-op', () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), 'studio-input-move-'));
+    const database = new Database(path.join(root, 'studio.sqlite'));
+    try {
+      migrateDatabase(database);
+      const createdAt = '2026-06-01T00:00:00.000Z';
+      database
+        .query(
+          'INSERT INTO libraries (id, name, path, is_default, created_at, kind) VALUES (?, ?, ?, 1, ?, ?)',
+        )
+        .run('lib-1', 'Test', root, createdAt, 'library');
+      database
+        .query('INSERT INTO workspaces (id, name, created_at, updated_at) VALUES (?, ?, ?, ?)')
+        .run('ws-1', 'Workspace One', createdAt, createdAt);
+      const legacy = (folder: 'content' | 'imports', bytes: Buffer) => {
+        const directory = path.join(root, '.studio', 'references', folder);
+        mkdirSync(directory, { recursive: true });
+        const sha = new Bun.CryptoHasher('sha256').update(bytes).digest('hex');
+        const filePath = path.join(directory, `${sha}.webp`);
+        writeFileSync(filePath, bytes);
+        return { filePath, sha, store: path.join(root, '.studio', 'inputs', `${sha}.webp`) };
+      };
+      const created = legacy('content', Buffer.from('create-reference-bytes'));
+      const imported = legacy('imports', Buffer.from('mcp-import-bytes'));
+      const createEntry = registerReferenceInput(
+        {
+          libraryId: 'lib-1',
+          filePath: created.filePath,
+          name: 'ref.png',
+          mimeType: 'image/webp',
+          fileSizeBytes: 22,
+          width: 64,
+          height: 48,
+          workspaceId: 'ws-1',
+        },
+        database,
+      )!;
+      const importEntry = registerCatalogImage(
+        {
+          libraryId: 'lib-1',
+          filePath: imported.filePath,
+          prompt: 'still',
+          mimeType: 'image/webp',
+          fileSizeBytes: 16,
+          workspaceId: 'ws-1',
+          origin: 'input',
+          tags: ['imported reference'],
+          generationConfig: { source: 'imported reference' },
+        },
+        database,
+      );
+      const libraryContext = { libraryId: 'lib-1', rootPath: root };
+      const spec = (localPath: string) =>
+        createGenerationTaskSpec({
+          id: `spec-${path.basename(localPath)}`,
+          task: 'image_edit',
+          providerId: 'dry_run',
+          prompt: 'edit',
+          assets: [{ role: 'reference', name: 'ref.webp', localPath }],
+        });
+      const job = createJob(
+        { kind: 'image_edit', prompt: 'edit', sourceSpec: spec(created.filePath), libraryContext },
+        database,
+      );
+      updateJobFinalPrompt(job.id, `edit\n1. Reference image: ${created.filePath}`, database);
+
+      expect(readInputStoreStatus(root)).toMatchObject({
+        legacy: { files: 2 },
+        store: { files: 0 },
+        moveRecommended: true,
+      });
+      // A crash after the copy and before the rows changed: the store file already exists.
+      mkdirSync(path.dirname(created.store), { recursive: true });
+      writeFileSync(created.store, readFileSync(created.filePath));
+
+      const first = moveLegacyInputs(root, 'lib-1', database);
+      expect(first).toMatchObject({ moved: 2, skipped: [], status: { moveRecommended: false } });
+      // Two Input entries and one job (its spec and final prompt).
+      expect(first.rowsUpdated).toBe(3);
+      expect(existsSync(created.filePath) || existsSync(imported.filePath)).toBe(false);
+      expect(getCatalogImage(createEntry.id, database)).toMatchObject({
+        filePath: created.store,
+        publicUrl: expect.stringContaining('/.studio/inputs/'),
+      });
+      expect(getCatalogImage(importEntry.id, database)?.filePath).toBe(imported.store);
+      const moved = getJob(job.id, database)!;
+      expect(moved.sourceSpec?.assets[0]?.localPath).toBe(created.store);
+      expect(moved.finalPromptUsed).toContain(created.store);
+      expect(moved.finalPromptUsed).not.toContain(created.filePath);
+      expect(
+        database.query('SELECT role, sha256 FROM job_inputs WHERE job_id = ?').all(job.id),
+      ).toEqual([{ role: 'reference', sha256: created.sha }]);
+      // Old links open the moved file, and a job sent with an old path reads the store file.
+      expect(resolveMovedInputPath(database, root, created.filePath)).toBe(created.store);
+      const late = createJob(
+        { kind: 'image_edit', prompt: 'edit', sourceSpec: spec(imported.filePath), libraryContext },
+        database,
+      );
+      expect(getJob(late.id, database)?.sourceSpec?.assets[0]?.localPath).toBe(imported.store);
+
+      // A crash after the rows changed and before the old file went: the next run removes it.
+      writeFileSync(imported.filePath, readFileSync(imported.store));
+      expect(moveLegacyInputs(root, 'lib-1', database)).toMatchObject({
+        moved: 1,
+        rowsUpdated: 0,
+        skipped: [],
+      });
+      expect(moveLegacyInputs(root, 'lib-1', database)).toMatchObject({
+        moved: 0,
+        rowsUpdated: 0,
+        skipped: [],
+        status: { legacy: { files: 0 }, store: { files: 2 } },
+      });
+      // Store files are shared: archiving their Input entry keeps the file.
+      softDeleteCatalogImage(createEntry.id, database);
+      expect(existsSync(created.store)).toBe(true);
     } finally {
       database.close();
       rmSync(root, { recursive: true, force: true });

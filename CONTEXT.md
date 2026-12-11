@@ -280,6 +280,34 @@ _Avoid_: prompt archive, favorite prompt
 The Studio core service a workflow extension calls to get prompts written by the Wizard's chat agent (`ctx.prompts`, `host.prompts`, permission `prompts.request`, Extension API 1.6.0). It runs only inside a user action.
 _Avoid_: Wizard API, extension-to-extension call
 
+**Wildcard List**:
+A named list of short entries that a prompt token picks from (ADR 0021). Its path is `category/name`, with folders allowed (`head/hair/cuts`); its id is `<source>:<path>`.
+_Avoid_: wildcard file, keyword file
+
+**Wildcard Entry**:
+One keyword or short phrase of a Wildcard List, optionally weighted (`n::text`). An entry may hold tokens of its own.
+
+**Wildcard Source**:
+Where Wildcard Lists come from: a user Wildcard Collection (`user.<slug>`) now, style packs and code extensions later.
+
+**Wildcard Collection**:
+One user folder under `<Studio Data Folder>/Wildcards/`. Studio reads its `.txt` files and never writes them.
+_Avoid_: wildcard pack (packs are style packs)
+
+**Wildcard Token**:
+A reference to a list inside a prompt: `@{path}`, `@{source:path}`, or `@{path=value}` when pinned. Create draws it as a chip.
+
+**Wildcard Pick**:
+The entry Studio chose for one token in one job, stored in the job and the Cozy Recipe with the list hash and nesting depth.
+
+**Prompt Template**:
+A prompt that holds Wildcard Tokens; the recipe's `prompt` keeps it and `resolvedPrompt` keeps the text after picks. A Wildcard List whose entries are whole prompts made mostly of tokens is also a Prompt Template.
+_Avoid_: recipe (it already means a workflow and the image recipe)
+
+**Helper**:
+A Markdown guide for writing prompts, with a required Brief (planned; ADR 0021).
+_Avoid_: skill, guide
+
 **Piece**:
 One element of an analyzed image (character, object, background or texture) with its own prompt and, optionally, a `box_2d` on the image. The agent proposes pieces; the user adds or removes them. Pieces the user added, or that already have images, survive a new analysis.
 _Avoid_: layer, asset

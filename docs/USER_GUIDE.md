@@ -306,6 +306,16 @@ Prompt Wizard turns a reference image into a technical report and prompts. It st
 
 The **Prompts** view lists the prompts you saved on purpose. Turning the module off keeps your library; **Erase** in the module's row in Settings removes it after a backup.
 
+### Wildcards
+
+A wildcard list is a text file with one entry per line. Type `@` in the Create prompt to pick a list: it becomes a chip, and each image of the batch picks a new entry from it. Pick a word from the menu to pin that one value; **Alt+Enter** writes it as plain text. Click a chip to see samples and pin one; a pinned chip can go back to random or turn into plain text.
+
+- Lists live in `Wildcards/<collection>/<category>/<list>.txt` inside the Studio data folder. When there is none yet, the `@` menu offers to open that folder. Lines starting with `#` are comments; `3::red` makes an entry three times as likely.
+- An entry can name another list, such as `a knight with @{head/haircuts}`.
+- Prompts pasted from other tools that use `__list__` become chips when the list exists.
+- A chip for a list that does not exist is red, and Generate says why.
+- Each image keeps its template, its resolved prompt and its picks. **Load recipe** restores the template for new picks; the toast's **Same picks** restores the exact values.
+
 ### Style catalog
 
 The docked style catalog supports three columns. Card names and actions stay below the preview, so the image stays visible on hover. In **Explore**, open a style's information to see its examples. Each example has its prompt and a copy action. Click the image to open the viewer with zoom, download and any available original metadata. Full cards show when they are installed. **Style prompt** marks the preset instructions when the image has no embedded original prompt.

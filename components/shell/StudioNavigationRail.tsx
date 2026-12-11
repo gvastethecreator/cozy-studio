@@ -252,6 +252,7 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
         data-expanded={expanded}
         data-motion={reduceMotion ? 'still' : animationEngine}
         data-moved={railMoved}
+        data-tooltip-side="right"
         aria-label={t('nav.label')}
       >
         <div className="studio-rail-brand">

@@ -1,6 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Tooltip as TooltipRoot, TooltipContent } from './ui/tooltip';
 
+type TooltipPosition = 'top' | 'bottom' | 'left' | 'right';
+
+function resolveTooltipSide(anchor: HTMLElement | null): TooltipPosition {
+  const side = anchor?.closest<HTMLElement>('[data-tooltip-side]')?.dataset.tooltipSide;
+  return side === 'top' || side === 'bottom' || side === 'left' || side === 'right' ? side : 'top';
+}
+
 /** Studio delegates native help to one anchored customUI tooltip per active control. */
 function AnchoredTooltip({
   anchor,
@@ -11,17 +18,21 @@ function AnchoredTooltip({
 }: {
   anchor: HTMLElement | null;
   content: React.ReactNode;
-  position?: 'top' | 'bottom';
+  position?: TooltipPosition;
   className?: string;
   delay?: number;
 }) {
-  const [shown, setShown] = useState<{ anchor: HTMLElement; content: React.ReactNode } | null>(
-    null,
-  );
+  const [shown, setShown] = useState<{
+    anchor: HTMLElement;
+    content: React.ReactNode;
+    position: TooltipPosition;
+  } | null>(null);
   const latestContent = useRef(content);
+  const latestPosition = useRef(position);
   React.useLayoutEffect(() => {
     latestContent.current = content;
-  }, [content]);
+    latestPosition.current = position;
+  }, [content, position]);
   const [open, setOpen] = useState(false);
   const popup = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -29,7 +40,11 @@ function AnchoredTooltip({
     if (!anchor || anchor.getAttribute('aria-expanded') === 'true') return;
     const timer = window.setTimeout(() => {
       if (anchor.isConnected && anchor.getAttribute('aria-expanded') !== 'true') {
-        setShown({ anchor, content: latestContent.current });
+        setShown({
+          anchor,
+          content: latestContent.current,
+          position: latestPosition.current,
+        });
         setOpen(true);
       }
     }, delay);
@@ -50,6 +65,7 @@ function AnchoredTooltip({
     };
   }, [visible, anchor]);
   if (!shown) return null;
+  const activeSide = anchor === shown.anchor ? position : shown.position;
   return (
     <TooltipRoot
       open={visible}
@@ -59,8 +75,15 @@ function AnchoredTooltip({
       }}
       disableHoverablePopup
     >
-      <TooltipContent ref={popup} anchor={shown?.anchor} side={position} className={className}>
-        {anchor === shown?.anchor ? content : shown?.content}
+      <TooltipContent
+        ref={popup}
+        anchor={shown.anchor}
+        side={activeSide}
+        sideOffset={activeSide === 'right' || activeSide === 'left' ? 12 : 8}
+        collisionPadding={8}
+        className={className}
+      >
+        {anchor === shown.anchor ? content : shown.content}
       </TooltipContent>
     </TooltipRoot>
   );
@@ -69,7 +92,7 @@ function AnchoredTooltip({
 interface TooltipProps {
   content: React.ReactNode;
   children: React.ReactNode;
-  position?: 'top' | 'bottom';
+  position?: TooltipPosition;
   className?: string;
   contentClassName?: string;
   hidden?: boolean;
@@ -199,6 +222,7 @@ export function ControlTooltips() {
   }, []);
   const content =
     anchor?.dataset.tooltip || anchor?.getAttribute('aria-label') || anchor?.textContent?.trim();
+  const side = resolveTooltipSide(anchor);
   return (
     <AnchoredTooltip
       anchor={
@@ -207,6 +231,7 @@ export function ControlTooltips() {
           : null
       }
       content={content}
+      position={side}
     />
   );
 }

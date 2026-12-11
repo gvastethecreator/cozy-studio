@@ -118,6 +118,9 @@ import {
   type WorkspaceStyleRef,
 } from '../../../packages/shared/src/workspaceContracts';
 import { randomWildcardSeed } from '../../../packages/shared/src/wildcards/rng';
+import { parsePrompt } from '../../../packages/shared/src/wildcards/syntax';
+import { HELPER_HINT_COUNT } from '../../../packages/shared/src/helpers/limits';
+import type { HelperMatchSummary } from '../../../packages/shared/src/helpers/types';
 import type { Attachment } from '../../../types';
 import { compileMcpStyles, findStyles, loadInstalledStylePacks } from './mcpStyles';
 import { jobImageMetadata } from './providers/jobImageMetadata';
@@ -888,6 +891,44 @@ export function createMcpRoutes({
       get(
         `${path}?${new URLSearchParams(Object.fromEntries(Object.entries(args).map(([key, value]) => [key, String(value)]))).toString()}`,
       );
+    /** A helper match context as `/api/helpers` reads it: comma lists and one recipe id. */
+    const helperQuery = (context: {
+      presetIds?: readonly string[];
+      packIds?: readonly string[];
+      categories?: readonly string[];
+      lists?: readonly string[];
+      recipeId?: string | null;
+    }) => {
+      const search = new URLSearchParams();
+      for (const key of ['presetIds', 'packIds', 'categories', 'lists'] as const)
+        if (context[key]?.length) search.set(key, context[key]!.join(','));
+      if (context.recipeId) search.set('recipeId', context.recipeId);
+      return search;
+    };
+    const helperHint = ({
+      id,
+      title,
+      description,
+      match,
+      briefTokens,
+      fullTokens,
+    }: HelperMatchSummary) => ({
+      id,
+      title,
+      description,
+      reason: match.reason,
+      score: match.score,
+      briefTokens,
+      fullTokens,
+    });
+    /** The top helper matches, as hints: they cost the agent no extra call. */
+    const helperHints = async (search: URLSearchParams) => {
+      const body = (await readJson(`/api/helpers?${search.toString()}`)) as {
+        matches?: HelperMatchSummary[];
+      } | null;
+      const hints = (body?.matches ?? []).slice(0, HELPER_HINT_COUNT).map(helperHint);
+      return hints.length ? hints : undefined;
+    };
     switch (name) {
       case 'studio_status': {
         // The reads run together, each with its own limit: one slow read (a ChatGPT usage
@@ -1075,6 +1116,7 @@ export function createMcpRoutes({
             requires: listing.workflow.requires,
             supportedProviders: builtInProvidersFor(listing.workflow.requires),
           }),
+          ...(listing.workflow.helpers?.length && { helpers: listing.workflow.helpers }),
           ...(!listing.enabled && {
             hint: 'The user enables it in Settings > Extensions. Agents cannot enable extensions.',
           }),
@@ -1093,8 +1135,10 @@ export function createMcpRoutes({
           if (listing) {
             const schema = await extensionHost!.workflowSchema(listing);
             const defaults = schema ? checkWorkflowParams(schema.schema, {}) : null;
+            const helpers = await helperHints(helperQuery({ recipeId }));
             return c.json({
               ...extensionSummary(listing),
+              ...(helpers && { helpers }),
               defaultTask: listing.workflow.tasks.default,
               maxReferences: listing.workflow.references?.max ?? 0,
               parameters: schema?.json ?? null,
@@ -1102,9 +1146,10 @@ export function createMcpRoutes({
             });
           }
           const entry = builtIns.find((recipe) => recipe.id === recipeId);
-          return entry
-            ? c.json({ ...entry, ...flags(entry.targetRecipeId) })
-            : c.json({ error: 'Unknown workflow. Call studio_recipes without id.' }, 400);
+          if (!entry)
+            return c.json({ error: 'Unknown workflow. Call studio_recipes without id.' }, 400);
+          const helpers = await helperHints(helperQuery({ recipeId: entry.targetRecipeId }));
+          return c.json({ ...entry, ...flags(entry.targetRecipeId), ...(helpers && { helpers }) });
         }
         const query = q?.trim().toLowerCase();
         return c.json({
@@ -1146,7 +1191,42 @@ export function createMcpRoutes({
         }
         const packs = await loadInstalledStylePacks(get, packId ? new Set([packId]) : undefined);
         if (!Array.isArray(packs)) return c.json(packs, 400);
-        return c.json({ styles: findStyles(packs, { q, limit, workspaceStyles }) });
+        const styles = findStyles(packs, { q, limit, workspaceStyles });
+        if (!styles.length) return c.json({ styles });
+        // Helpers and notes for each preset, from one read of the helper index.
+        const search = helperQuery({
+          presetIds: styles.map((style) => `${style.packId}/${style.presetId}`),
+        });
+        search.set('byPreset', '1');
+        const helperBody = (await readJson(`/api/helpers?${search.toString()}`)) as {
+          matches?: HelperMatchSummary[];
+          byPreset?: Record<
+            string,
+            {
+              helperIds: string[];
+              useWhen: string | null;
+              avoidWhen: string | null;
+              examples: string[];
+            }
+          >;
+        } | null;
+        const hints = (helperBody?.matches ?? [])
+          .filter((found) => found.match.reason !== 'generic')
+          .slice(0, HELPER_HINT_COUNT)
+          .map(helperHint);
+        return c.json({
+          styles: styles.map((style) => {
+            const facts = helperBody?.byPreset?.[`${style.packId}/${style.presetId}`];
+            return {
+              ...style,
+              ...(facts?.helperIds.length && { helperIds: facts.helperIds }),
+              ...(facts?.useWhen && { useWhen: facts.useWhen }),
+              ...(facts?.avoidWhen && { avoidWhen: facts.avoidWhen }),
+              ...(facts?.examples.length && { examples: facts.examples }),
+            };
+          }),
+          ...(hints.length && { helpers: hints }),
+        });
       }
       case 'studio_workspaces': {
         const { workspaceId } = studioMcpTools.studio_workspaces.schema.parse(args);
@@ -1335,6 +1415,48 @@ export function createMcpRoutes({
         });
         for (const [key, ids] of Object.entries(context)) search.set(key, ids.join(','));
         return get(`/api/wildcards?${search.toString()}`);
+      }
+      case 'studio_helpers': {
+        const input = studioMcpTools.studio_helpers.schema.parse(args);
+        const search = helperQuery(input);
+        if (input.budget !== undefined) {
+          if (input.ids) search.set('ids', input.ids.join(','));
+          search.set('budget', String(input.budget));
+          return get(`/api/helpers/context?${search.toString()}`);
+        }
+        if (input.ids) {
+          const helpers = [];
+          for (const helperId of input.ids) {
+            const response = await get(
+              `/api/helpers/${encodeURIComponent(helperId)}?depth=${input.depth ?? 'brief'}`,
+            );
+            if (!response.ok) return response;
+            helpers.push(await response.json());
+          }
+          return c.json({ helpers });
+        }
+        const body = (await readJson(`/api/helpers?${search.toString()}`)) as {
+          matches?: HelperMatchSummary[];
+          sources?: { id: string; kind: string; title: string; helperCount: number }[];
+        } | null;
+        if (!body) return c.json({ error: 'Could not read /api/helpers.' }, 500);
+        return c.json({
+          matches: (body.matches ?? []).map((found) => ({
+            ...helperHint(found),
+            source: found.source,
+            sourceKind: found.sourceKind,
+            hasBrief: found.hasBrief,
+            recipeCount: found.recipeCount,
+            wildcards: found.wildcards,
+            on: found.match.on,
+          })),
+          sources: (body.sources ?? []).map(({ id, kind, title, helperCount }) => ({
+            id,
+            kind,
+            title,
+            helperCount,
+          })),
+        });
       }
       case 'studio_jobs': {
         if (args.summary) return get('/api/jobs/summary');
@@ -1642,6 +1764,24 @@ export function createMcpRoutes({
               )
             : undefined;
         const customRecord = getCustomProviderRecord(plan.providerId);
+        // Helpers for the styles, workflow and wildcard lists of this request.
+        const tokenLists = parsePrompt(`${input.prompt}\n${input.negativePrompt ?? ''}`).flatMap(
+          (segment) =>
+            segment.type === 'token'
+              ? [
+                  segment.token.source
+                    ? `${segment.token.source}:${segment.token.path}`
+                    : segment.token.path,
+                ]
+              : [],
+        );
+        const helpers = await helperHints(
+          helperQuery({
+            presetIds: input.styles?.map(({ packId, presetId }) => `${packId}/${presetId}`),
+            recipeId: plan.recipeId,
+            lists: [...new Set(tokenLists)].slice(0, 50),
+          }),
+        );
         return c.json({
           ready: true,
           jobCount: input.count,
@@ -1685,6 +1825,7 @@ export function createMcpRoutes({
           providerPrompt: plan.prompt.slice(0, 4000),
           promptChars: plan.prompt.length,
           ...(built.styles && { styles: built.styles }),
+          ...(helpers && { helpers }),
           ...(plan.wildcards && {
             wildcards: {
               seed: plan.wildcards.seed,

@@ -121,6 +121,16 @@ const ctx: ExtensionServerContext = {
       await callHost('runtime.stop');
     },
   },
+  wildcards: {
+    search: (query) => callHost('wildcards.search', query ?? {}) as never,
+    get: (listId, page) => callHost('wildcards.get', listId, page ?? {}) as never,
+    resolve: (prompt, options) => callHost('wildcards.resolve', prompt, options ?? {}) as never,
+  },
+  helpers: {
+    match: (context) => callHost('helpers.match', context ?? {}) as never,
+    get: (helperId, options) => callHost('helpers.get', helperId, options ?? {}) as never,
+    context: (request) => callHost('helpers.context', request) as never,
+  },
   log: { info: log('info'), warn: log('warn'), error: log('error') },
 };
 

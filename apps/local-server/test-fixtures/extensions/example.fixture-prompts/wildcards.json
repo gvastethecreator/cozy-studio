@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "lists": [
+    {
+      "path": "postcards/places",
+      "title": "Postcard places",
+      "description": "Small places that read well on a postcard.",
+      "entries": [
+        "a lighthouse on a cliff",
+        "a market square at noon",
+        "a mountain hut",
+        "a river ferry",
+        "2::a seaside pier"
+      ],
+      "tags": ["postcard", "place"]
+    },
+    {
+      "path": "postcards/weather",
+      "title": "Postcard weather",
+      "description": "Weather and light for a postcard scene.",
+      "entries": ["clear morning light", "light summer rain", "a golden evening", "first snow"],
+      "tags": ["postcard", "weather"]
+    }
+  ]
+}

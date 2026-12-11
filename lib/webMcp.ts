@@ -83,6 +83,7 @@ const MIRRORED_TOOLS: { name: StudioMcpToolName; untrusted?: boolean }[] = [
   { name: 'studio_rename_images', untrusted: true },
   { name: 'studio_undo_rename' },
   { name: 'studio_wildcards', untrusted: true },
+  { name: 'studio_helpers', untrusted: true },
 ];
 
 const imageId = z.string().trim().min(1).max(200);
@@ -93,7 +94,7 @@ export const PAGE_TOOLS = [
   {
     name: 'page_state',
     description:
-      'Read what the user sees in Studio: the view, the active workspace, Library filters, selected image ids (up to 100) with the count, the image open in the viewer, the active workflow and whether Settings is open.',
+      'Read what the user sees in Studio: the view, the active workspace, Library filters, selected image ids (up to 100) with the count, the image open in the viewer, the active workflow, whether Settings is open, and activeHelpers: the helper ids Create suggests for its prompt (pinned ones also in pinned); read them with studio_helpers.',
     schema: z.strictObject({}),
     run: (page: StudioWebMcpPage) => page.readState(),
   },

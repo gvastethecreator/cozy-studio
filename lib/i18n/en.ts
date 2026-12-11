@@ -757,6 +757,8 @@ export const en = {
     'Add Create workflows. Studio checks what they ask for before any job starts',
   'extensions.permission.providersPresets':
     'Add ComfyUI provider presets. Studio reads them as files and starts nothing',
+  'extensions.permission.wildcardsRead': 'Read your wildcard lists and preview their picks',
+  'extensions.permission.helpersRead': 'Read the helpers (prompt-writing guides) that apply',
   'extensions.state.disabled': 'Off',
   'extensions.state.needsApproval': 'Needs approval',
   'extensions.state.blocked': 'Not compatible',

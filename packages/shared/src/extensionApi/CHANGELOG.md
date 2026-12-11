@@ -2,11 +2,18 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
-## 1.5.0 (not released)
+## 1.5.0
 
-Wildcards and helpers ([ADR 0021](../../../../docs/adr/0021-wildcards-and-helpers.md)). The version ships whole with helpers; until then `STUDIO_EXTENSION_API_VERSION` stays 1.4.0.
+Wildcards and helpers ([ADR 0021](../../../../docs/adr/0021-wildcards-and-helpers.md)).
 
-- `code.contributes.wildcards`: a relative `.json` path to one wildcard list file (`schemaVersion: 1`, `lists`). Studio already reads it from enabled extensions, without starting a process.
+- `code.contributes.wildcards`: a relative `.json` path to one wildcard list file (`schemaVersion: 1`, `lists`). Studio reads it from enabled extensions without starting a process.
+- `code.contributes.helpers`: 1 to 32 relative `<name>/SKILL.md` paths. Each is an Agent Skills file whose `name` matches its folder, with a `description` of at most 300 characters and an optional `## Brief`; without one, the description stands in. Cozy reads `metadata` keys `cozy-title`, `cozy-packs`, `cozy-categories`, `cozy-workflows` and `cozy-wildcards` (comma lists) and the `## Recipes` lines. A body over 5,000 tokens (characters / 4) is skipped, never cut. Other files in the folder, such as scripts, are never read or run. The helper id is `<extension id>:<name>`.
+- `workflows[].helpers`: up to 10 helper ids (`<source>:<name>`) a workflow uses by default. Studio adds them as explicit helpers whenever that workflow is open in Create or named in a request, and `studio_recipes` lists them.
+- Permission `wildcards.read` and `ctx.wildcards`: `search({q?, limit?, presetIds?, packIds?, categories?})` answers `{forStyles, lists, keywords}`; `get(listId, {offset?, limit?})` answers one page of at most 500 entries; `resolve(prompt, {seed?, count?, presetIds?, packIds?, categories?})` answers a preview roll with no job and no spend.
+- Permission `helpers.read` and `ctx.helpers`: `match(context?)` answers the helpers that apply, explicit and pinned ones first, each with `match: {reason, score, on}`; `get(id, {depth?})` answers the Brief (default) or the full body; `context({context?, ids?, budget?})` answers one block inside a token budget (1 to 8,000, default 800). A context is `{presetIds?, packIds?, categories?, recipeId?, lists?}`.
+- `host.helpers`: the same three calls from a UI bundle, under the same permission.
+- Error codes `not_found` (unknown list or helper id) and `helper_disabled` (409, a helper the user turned off in Settings → Helpers).
+- An extension that uses any of these declares `"studioApi": "^1.5.0"`.
 
 ## 1.4.0
 

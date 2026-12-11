@@ -2,7 +2,8 @@
 // streaming, bodies), permission refusal, dev-source reload without re-approval, hash pinning of
 // installed files, the restart budget, and process cleanup when the parent Studio dies. Workflow
 // extensions (ADR 0019) against the synthetic fixture workflow: listing, buildSpec over IPC, the
-// spec checks, reserved ids and one owner per recipe id.
+// spec checks, reserved ids and one owner per recipe id. API 1.5.0 against the synthetic fixture
+// prompts extension: its wildcard lists and helpers in the indexes, read back through ctx.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { appendFileSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -13,8 +14,17 @@ import {
 } from '../../../../../packages/shared/src/extensionApi/workflows';
 import { createGenerationTaskSpec } from '../../../../../packages/shared/src/generationContracts';
 import { createExtensionStore } from '../../extensionStore';
+import { createHelperIndex } from '../../helpers/index';
+import { createExtensionHelperReader } from '../../helpers/sources';
+import { createExtensionWildcardReader } from '../../wildcards/extensionLists';
+import { createWildcardIndex } from '../../wildcards/index';
 import type { ExtensionCatalogBackend } from './catalogBackend';
-import { createExtensionHost, type ExtensionHost } from './extensionHost';
+import {
+  createExtensionHost,
+  type ExtensionHost,
+  type ExtensionPromptBackends,
+} from './extensionHost';
+import { createExtensionPromptBackends } from './promptBackends';
 import { ExtensionHostError } from './supervisor';
 import { createExtensionTrustStore } from './trustStore';
 import { checkExtensionWorkflowIntake } from './workflowIntake';
@@ -27,6 +37,10 @@ const WORKFLOW_FIXTURE = path.resolve(
   import.meta.dir,
   '../../../test-fixtures/extensions/example.fixture-workflow',
 );
+const PROMPTS_FIXTURE = path.resolve(
+  import.meta.dir,
+  '../../../test-fixtures/extensions/example.fixture-prompts',
+);
 const ID = 'example.fixture-ext';
 const APPROVAL = { version: '1.0.0', permissions: ['storage', 'catalog.read'] };
 
@@ -37,9 +51,15 @@ const catalog = {
 let root: string;
 const hosts: ExtensionHost[] = [];
 
-function makeHost(name: string, maxRestarts = 3, readyTimeoutMs?: number) {
+function makeHost(
+  name: string,
+  maxRestarts = 3,
+  readyTimeoutMs?: number,
+  prompts?: () => ExtensionPromptBackends,
+) {
   const host = createExtensionHost({
     store: createExtensionStore([path.join(root, name, 'installed'), path.join(root, name, 'dev')]),
+    ...(prompts && { prompts }),
     installDir: path.join(root, name, 'installed'),
     dataDir: path.join(root, name, 'data'),
     settingsDir: path.join(root, name, 'settings'),
@@ -314,4 +334,79 @@ describe('workflow extensions', () => {
     );
     expect((await host.findWorkflow('fixture-poster'))?.extensionId).toBe('example.flow-a');
   });
+});
+
+describe('prompt extensions', () => {
+  const PROMPTS_ID = 'example.fixture-prompts';
+  const HELPER = `${PROMPTS_ID}:postcard-briefs`;
+
+  test('contributes lists and helpers, and reads them through ctx by id and by match', async () => {
+    cpSync(PROMPTS_FIXTURE, path.join(root, 'prompts', 'dev', PROMPTS_ID), { recursive: true });
+    const dataFolder = path.join(root, 'prompts', 'library');
+    const store = createExtensionStore([path.join(root, 'prompts', 'dev')]);
+    let backends: ExtensionPromptBackends | null = null;
+    const host = makeHost('prompts', 3, undefined, () => backends!);
+    const wildcards = createWildcardIndex({
+      readDataFolder: () => dataFolder,
+      extensions: createExtensionWildcardReader({ store, codeFiles: () => host.wildcardFiles() }),
+    });
+    const helpers = createHelperIndex({
+      readDataFolder: () => dataFolder,
+      extensions: createExtensionHelperReader({ store, codeFiles: () => host.helperFiles() }),
+      workflowHelpers: async (recipeId) =>
+        (await host.findWorkflow(recipeId))?.workflow.helpers ?? [],
+    });
+    backends = createExtensionPromptBackends({ wildcards, helpers });
+
+    // Nothing is listed until the user enables the extension.
+    expect(await host.wildcardFiles()).toEqual([]);
+    await host.enable(PROMPTS_ID, {
+      version: '1.0.0',
+      permissions: ['wildcards.read', 'helpers.read', 'workflows.contribute'],
+    });
+    await wildcards.refresh(true);
+    expect(wildcards.search('postcard', 10).lists.map((list) => list.id)).toEqual([
+      `${PROMPTS_ID}:postcards/places`,
+      `${PROMPTS_ID}:postcards/weather`,
+    ]);
+    // A plain skill keeps its description in place of a Brief; its scripts are never read.
+    await helpers.refresh(true);
+    expect(
+      helpers
+        .list()
+        .filter((item) => item.sourceKind === 'extension')
+        .map((item) => [item.id, item.hasBrief]),
+    ).toEqual([
+      [HELPER, true],
+      [`${PROMPTS_ID}:plain-skill`, false],
+    ]);
+
+    const proxy = async (rest: string) =>
+      (
+        await host.proxy(
+          PROMPTS_ID,
+          new Request(`http://studio.local/api/ext/${PROMPTS_ID}/${rest}`),
+          rest,
+        )
+      ).json();
+    expect(await proxy('helper-by-id')).toMatchObject({ helper: { id: HELPER }, depth: 'brief' });
+    expect(await proxy('helper-by-match')).toEqual([
+      expect.objectContaining({
+        id: HELPER,
+        match: expect.objectContaining({ reason: 'workflow-default' }),
+      }),
+    ]);
+    const block = await proxy('helper-context');
+    expect(block.tokens).toBeLessThanOrEqual(400);
+    expect(block.lists).toEqual(['postcards/places', 'postcards/weather']);
+    expect(await proxy('missing')).toMatchObject({ code: 'not_found' });
+    const lists = await proxy('wildcards');
+    expect(lists.page).toMatchObject({
+      total: 5,
+      entries: [{ text: 'a lighthouse on a cliff' }, {}],
+    });
+    expect(lists.roll.issues).toEqual([]);
+    expect(lists.roll.results).toHaveLength(2);
+    expect(lists.roll.results[0].text).toContain(' under ');
+  }, 30_000);
 });

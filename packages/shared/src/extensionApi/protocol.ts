@@ -22,6 +22,12 @@ export const EXTENSION_CTX_METHODS = {
   'runtime.status': 'runtime',
   'runtime.start': 'runtime',
   'runtime.stop': 'runtime',
+  'wildcards.search': 'wildcards.read',
+  'wildcards.get': 'wildcards.read',
+  'wildcards.resolve': 'wildcards.read',
+  'helpers.match': 'helpers.read',
+  'helpers.get': 'helpers.read',
+  'helpers.context': 'helpers.read',
 } as const satisfies Record<string, CodeExtensionPermission | null>;
 export type ExtensionCtxMethod = keyof typeof EXTENSION_CTX_METHODS;
 
@@ -50,7 +56,11 @@ export type ExtensionErrorCode =
   /** A workflow answered a spec that Studio refuses; no job was created (API 1.3.0). */
   | 'workflow_spec_invalid'
   | 'deadline_exceeded'
-  | 'tool_failed';
+  | 'tool_failed'
+  /** No wildcard list or helper has that id (API 1.5.0). */
+  | 'not_found'
+  /** The user turned that helper off in Settings → Helpers (API 1.5.0). */
+  | 'helper_disabled';
 
 export interface ExtensionError {
   code: ExtensionErrorCode;

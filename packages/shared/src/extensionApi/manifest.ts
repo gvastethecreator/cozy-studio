@@ -5,6 +5,7 @@ import {
   type GenerationTaskKind,
 } from '../generationContracts';
 import { PROVIDER_FEATURES, type WorkflowProviderRequirements } from '../providers/manifest';
+import { HELPER_ID_PATTERN, HELPER_MAX_IDS } from '../helpers/limits';
 import { isRecord } from '../types';
 
 // Code extensions (ADR 0016): the `code` block of an `extension.json` with kind `code`, and its
@@ -12,7 +13,7 @@ import { isRecord } from '../types';
 // item are all declared here.
 
 /** Studio's Extension API version. A minor version only adds; a major version may remove. */
-export const STUDIO_EXTENSION_API_VERSION = '1.4.0' as const;
+export const STUDIO_EXTENSION_API_VERSION = '1.5.0' as const;
 
 /** The closed permission list of Extension API v1. The host refuses every call it does not grant. */
 export const CODE_EXTENSION_PERMISSIONS = [
@@ -24,6 +25,8 @@ export const CODE_EXTENSION_PERMISSIONS = [
   'runtime',
   'workflows.contribute',
   'providers.presets',
+  'wildcards.read',
+  'helpers.read',
 ] as const;
 export type CodeExtensionPermission = (typeof CODE_EXTENSION_PERMISSIONS)[number];
 
@@ -105,11 +108,13 @@ export interface CodeExtensionContributions {
   providerPresets?: CodeExtensionProviderPreset[];
   /** API 1.4.0: the path of the model catalog the presets resolve their files from. */
   modelSets?: string;
-  /**
-   * API 1.5.0, not released yet: wildcard lists in the compiled format of ADR 0021, read without
-   * starting a process. Studio reads it internally until 1.5.0 ships with helpers.
-   */
+  /** API 1.5.0: wildcard lists in the compiled format of ADR 0021, read without a process. */
   wildcards?: string;
+  /**
+   * API 1.5.0: helpers (ADR 0021), each the path of a `<name>/SKILL.md` whose `name` matches its
+   * folder. Read without a process; `scripts/` and `allowed-tools` are ignored.
+   */
+  helpers?: string[];
 }
 
 /** One provider preset of a code extension; Studio reads the file without starting a process. */
@@ -162,6 +167,11 @@ export interface CodeExtensionWorkflow {
    * tested provider runs it.
    */
   requires?: WorkflowProviderRequirements;
+  /**
+   * API 1.5.0: helper ids (`<source>:<name>`) Studio loads first whenever this workflow is open in
+   * Create or named in a request.
+   */
+  helpers?: string[];
 }
 
 export interface CodeExtensionUi {
@@ -224,6 +234,8 @@ const PRESENTATION_KEY = /^[a-z][a-z0-9-]{0,39}$/;
 const CARD_IMAGE = /\.(webp|png|jpg)$/;
 const MAX_WORKFLOWS = 32;
 const MAX_PROVIDER_PRESETS = 32;
+const MAX_HELPER_FILES = 32;
+const HELPER_FILE = /(?:^|\/)[a-z0-9]+(?:-[a-z0-9]+)*\/SKILL\.md$/;
 const PROVIDER_PRESET_ID = /^[a-z][a-z0-9-]{0,62}$/;
 const MAX_WORKFLOW_REFERENCES = 16;
 
@@ -283,7 +295,7 @@ function parseWorkflows(extensionId: string, code: Record<string, unknown>, issu
     }
     const { recipeId, labels, paramsVersion, tasks, parameters, references, output, mcp } =
       workflow;
-    const { category, icon, card, requires } = workflow;
+    const { category, icon, card, requires, helpers } = workflow;
     if (typeof recipeId !== 'string' || !isWorkflowRecipeIdOf(extensionId, recipeId))
       issues.push(`${at}.recipeId must be a lowercase name or ${extensionId}/<name>`);
     else if (ids.has(recipeId)) issues.push(`${at}.recipeId is a duplicate`);
@@ -361,6 +373,15 @@ function parseWorkflows(extensionId: string, code: Record<string, unknown>, issu
       issues.push(
         `${at}.requires needs features from ${PROVIDER_FEATURES.join(', ')} and minInputImages 0 to ${MAX_WORKFLOW_REFERENCES}`,
       );
+    if (
+      helpers !== undefined &&
+      !(
+        Array.isArray(helpers) &&
+        helpers.length <= HELPER_MAX_IDS &&
+        helpers.every((id) => typeof id === 'string' && HELPER_ID_PATTERN.test(id))
+      )
+    )
+      issues.push(`${at}.helpers must list at most ${HELPER_MAX_IDS} ids like <source>:<name>`);
   });
 }
 
@@ -465,9 +486,22 @@ function parseContributes(value: unknown, issues: string[]) {
     return;
   }
   // Unknown contribution keys belong to a newer API; the studioApi range blocks such extensions.
-  const { rail, settingsPanel, libraryActions, wildcards } = value;
+  const { rail, settingsPanel, libraryActions, wildcards, helpers } = value;
   if (wildcards !== undefined && !(isSafeExtensionPath(wildcards) && wildcards.endsWith('.json')))
     issues.push('code.contributes.wildcards must be a relative .json path');
+  if (
+    helpers !== undefined &&
+    !(
+      Array.isArray(helpers) &&
+      helpers.length >= 1 &&
+      helpers.length <= MAX_HELPER_FILES &&
+      new Set(helpers).size === helpers.length &&
+      helpers.every((file) => isSafeExtensionPath(file) && HELPER_FILE.test(file))
+    )
+  )
+    issues.push(
+      `code.contributes.helpers must list 1 to ${MAX_HELPER_FILES} relative <name>/SKILL.md paths`,
+    );
   if (rail !== undefined) {
     if (!isRecord(rail) || typeof rail.icon !== 'string' || !/^[a-z][a-z0-9-]*$/.test(rail.icon))
       issues.push('code.contributes.rail needs an icon key');

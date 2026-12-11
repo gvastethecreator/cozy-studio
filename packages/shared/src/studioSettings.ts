@@ -1,4 +1,5 @@
 import type { CodexServiceTier } from './types';
+import { HELPER_ID_PATTERN } from './helpers/limits';
 import type { GenerationProviderId } from './generationContracts';
 import { isPreferredWorkflow, type PreferredWorkflow } from './workflowCatalog';
 import { normalizeDisabledWorkflowModules, type WorkflowModuleId } from './workflowModules';
@@ -77,6 +78,8 @@ export interface EditableStudioSettings {
   disabledWorkflowModules: WorkflowModuleId[];
   /** Wildcard lists (ADR 0021): the `@` menu, sources the user turned off, the batch mode. */
   wildcards: WildcardSettings;
+  /** Helpers (ADR 0021): helpers the user turned off and the ones pinned in Create. */
+  helpers: HelperSettings;
   /** Where the user is in the guided setup. */
   onboardingProgress: OnboardingProgress;
   showWorkspaceHistoryInCarousel: boolean;
@@ -116,6 +119,7 @@ export interface EditableStudioSettingsPatch {
   libraryDetailsPanel?: boolean;
   disabledWorkflowModules?: WorkflowModuleId[];
   wildcards?: Partial<WildcardSettings>;
+  helpers?: Partial<HelperSettings>;
   onboardingProgress?: OnboardingProgress;
   showWorkspaceHistoryInCarousel?: boolean;
   preferredLibraryId?: string | null;
@@ -150,6 +154,38 @@ export function sanitizeWildcardSettingsPatch(value: unknown): Partial<WildcardS
     ].slice(0, 500);
   if (value.batchMode === 'perImage' || value.batchMode === 'perBatch')
     patch.batchMode = value.batchMode;
+  return patch;
+}
+
+export interface HelperSettings {
+  /** Helper ids (`<source>:<name>`) the user turned off: never matched, refused when asked by id. */
+  disabled: string[];
+  /** Helper ids pinned in Create: they stay active whatever styles are applied. */
+  pinned: string[];
+}
+
+export const HELPER_MAX_PINNED = 10;
+
+function helperIdList(value: unknown, max: number): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  return [
+    ...new Set(
+      value.filter(
+        (id): id is string =>
+          typeof id === 'string' && id.length <= 270 && HELPER_ID_PATTERN.test(id),
+      ),
+    ),
+  ].slice(0, max);
+}
+
+/** Keeps the known fields of a helper settings patch. */
+export function sanitizeHelperSettingsPatch(value: unknown): Partial<HelperSettings> | null {
+  if (!isRecord(value)) return null;
+  const patch: Partial<HelperSettings> = {};
+  const disabled = helperIdList(value.disabled, 500);
+  if (disabled) patch.disabled = disabled;
+  const pinned = helperIdList(value.pinned, HELPER_MAX_PINNED);
+  if (pinned) patch.pinned = pinned;
   return patch;
 }
 
@@ -281,6 +317,7 @@ export function createDefaultEditableStudioSettings(): EditableStudioSettings {
     libraryDetailsPanel: true,
     disabledWorkflowModules: [],
     wildcards: { enabled: true, disabledSources: [], batchMode: 'perImage' },
+    helpers: { disabled: [], pinned: [] },
     onboardingProgress: createDefaultOnboardingProgress(),
     showWorkspaceHistoryInCarousel: true,
     preferredLibraryId: null,
@@ -403,6 +440,8 @@ export function sanitizeEditableStudioSettingsPatch(value: unknown): EditableStu
   }
   const wildcards = sanitizeWildcardSettingsPatch(value.wildcards);
   if (wildcards) patch.wildcards = wildcards;
+  const helpers = sanitizeHelperSettingsPatch(value.helpers);
+  if (helpers) patch.helpers = helpers;
   if (Array.isArray(value.disabledWorkflowModules)) {
     patch.disabledWorkflowModules = normalizeDisabledWorkflowModules(value.disabledWorkflowModules);
   }
@@ -529,6 +568,10 @@ export function mergeEditableStudioSettingsPatch(
       enabled: patch.wildcards?.enabled ?? current.wildcards?.enabled ?? true,
       disabledSources: patch.wildcards?.disabledSources ?? current.wildcards?.disabledSources ?? [],
       batchMode: patch.wildcards?.batchMode ?? current.wildcards?.batchMode ?? 'perImage',
+    },
+    helpers: {
+      disabled: patch.helpers?.disabled ?? current.helpers?.disabled ?? [],
+      pinned: patch.helpers?.pinned ?? current.helpers?.pinned ?? [],
     },
     onboardingProgress:
       patch.onboardingProgress ?? current.onboardingProgress ?? createDefaultOnboardingProgress(),

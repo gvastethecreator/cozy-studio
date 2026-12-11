@@ -777,6 +777,9 @@ export const es: Dictionary = {
     'Añadir workflows a Crear. Studio revisa lo que piden antes de iniciar un trabajo',
   'extensions.permission.providersPresets':
     'Añadir presets de proveedores de ComfyUI. Studio los lee como archivos y no inicia nada',
+  'extensions.permission.wildcardsRead':
+    'Leer tus listas de comodines y previsualizar sus elecciones',
+  'extensions.permission.helpersRead': 'Leer las guías (helpers) para escribir prompts que aplican',
   'extensions.state.disabled': 'Apagada',
   'extensions.state.needsApproval': 'Requiere aprobación',
   'extensions.state.blocked': 'No compatible',

@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "example.fixture-prompts",
+  "kind": "code",
+  "version": "1.0.0",
+  "studio": ">=0.3.0",
+  "title": "Fixture Prompts",
+  "description": "A synthetic code extension that contributes wildcard lists, helpers and a workflow, and reads them back through the extension API.",
+  "code": {
+    "studioApi": "^1.5.0",
+    "server": "server/index.js",
+    "ui": { "entry": "ui/index.js", "mode": "module" },
+    "permissions": ["wildcards.read", "helpers.read", "workflows.contribute"],
+    "contributes": {
+      "rail": {
+        "icon": "flask",
+        "labelKey": "ext.example.fixture-prompts.rail",
+        "labels": { "en": "Fixture prompts", "es": "Prompts de prueba" }
+      },
+      "wildcards": "wildcards.json",
+      "helpers": ["helpers/postcard-briefs/SKILL.md", "helpers/plain-skill/SKILL.md"],
+      "workflows": [
+        {
+          "recipeId": "example.fixture-prompts/postcard",
+          "labels": {
+            "en": {
+              "title": "Fixture Postcard",
+              "description": "A synthetic postcard workflow with a default helper."
+            }
+          },
+          "paramsVersion": 1,
+          "tasks": { "default": "image_generate", "supported": ["image_generate"] },
+          "parameters": "schemas/postcard.params.json",
+          "helpers": ["example.fixture-prompts:postcard-briefs"],
+          "mcp": "generate"
+        }
+      ]
+    }
+  }
+}

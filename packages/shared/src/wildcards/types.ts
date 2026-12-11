@@ -102,6 +102,8 @@ export interface WildcardRankContext {
   presetIds?: readonly string[];
   packIds?: readonly string[];
   categories?: readonly string[];
+  /** Lists the active helpers recommend (paths or ids): they join "For your styles". */
+  lists?: readonly string[];
 }
 
 /** What intake stores in `sourceSpec.metadata.wildcards`; the recipe reads it back. */

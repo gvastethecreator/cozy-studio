@@ -321,7 +321,8 @@ A prompt that holds Wildcard Tokens; the recipe's `prompt` keeps it and `resolve
 _Avoid_: recipe (it already means a workflow and the image recipe)
 
 **Helper**:
-A Markdown guide for writing prompts, with a required Brief (planned; ADR 0021).
+A guide for writing prompts: an Agent Skills `SKILL.md` folder with a short Brief and recipe lines (ADR 0021). Its id is `<source>:<name>`; it comes from the user's `Helpers` folder, a style pack, a code extension or Studio's one core helper. Applied styles, the open workflow and the prompt's lists suggest helpers; nothing adds a helper's text to a prompt by itself.
+_Avoid_: skill (in Studio a skill is an agent instruction package), guide pack
 _Avoid_: skill, guide
 
 **Piece**:

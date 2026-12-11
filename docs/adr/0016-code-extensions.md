@@ -122,6 +122,14 @@ Accepted 2026-12-11. A code extension can contribute ComfyUI provider setups tha
 - **Static read.** Studio checks each preset file with the custom provider validator and the catalog when it lists presets, like ADR 0019 reads `contributes.workflows`. An invalid file is listed with its issues and cannot be added.
 - **Nothing depends on the extension.** Add from preset copies the graph and the model pins into an ordinary custom provider. Disabling or removing the extension only stops listing its presets.
 
+### Amendment: wildcards and helpers (Extension API 1.5.0)
+
+Accepted 2026-12-11, with [ADR 0021](0021-wildcards-and-helpers.md).
+
+- **Contributions.** `code.contributes.wildcards` names one wildcard list file and `code.contributes.helpers` lists 1 to 32 `<name>/SKILL.md` paths. A workflow entry may name up to 10 default helper ids in `helpers`. Studio reads these files from enabled extensions without a process; they need no permission.
+- **Permissions.** `wildcards.read` grants `ctx.wildcards`; `helpers.read` grants `ctx.helpers` and `host.helpers`. Both read through Studio's indexes: no file paths, and lists or helpers the user turned off stay out.
+- **Error codes.** `not_found` for an unknown list or helper id and `helper_disabled` (409) for a helper the user turned off.
+
 ### Extension API, server side
 
 The server entry exports `defineServer((ctx) => ({ routes, tools, start, stop, migrate }))`. `ctx` is the only door to Studio:
@@ -137,6 +145,8 @@ The server entry exports `defineServer((ctx) => ({ routes, tools, start, stop, m
 | `ctx.events`           | Emit `ext.<id>.*` events on Studio's event channel; subscribe to `job.*` and `catalog.*`.                                                                                                                                                                                                                                                                          | always (emit), `jobs.read`/`catalog.read` (subscribe) |
 | `ctx.tools`            | Register MCP tools. Names must start with the manifest's `mcpToolPrefix`. Each tool declares `read`, `organize` or `write`; Studio checks Agent access on every call. A handler that refuses on purpose throws the SDK's `ToolError(code, message, status)` with status 400, 404 or 409; the agent receives that `code` and status (for example 409 `plan_stale`). | always                                                |
 | `ctx.runtime`          | `status()`, `start(modelId?)` and `stop()` of the pinned `llama-server` (Extension API 1.1.0). Studio starts it on loopback with a per-start key and a scrubbed environment, after waiting for a free GPU (reads ComfyUI jobs, never stops one), and returns its URL and key.                                                                                      | `runtime`                                             |
+| `ctx.wildcards`        | `search`, `get` (a page of one list's entries) and `resolve` (a preview roll with no job) over Studio's wildcard index (1.5.0).                                                                                                                                                                                                                                    | `wildcards.read`                                      |
+| `ctx.helpers`          | `match`, `get` (Brief or full body) and `context` (one block inside a token budget) over Studio's helper index (1.5.0).                                                                                                                                                                                                                                            | `helpers.read`                                        |
 | `ctx.log`              | Studio's logger, tagged with the extension id.                                                                                                                                                                                                                                                                                                                     | always                                                |
 
 An extension may never:

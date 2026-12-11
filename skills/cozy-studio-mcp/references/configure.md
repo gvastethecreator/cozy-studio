@@ -34,6 +34,8 @@ Rules:
 - `wildcards.enabled`: `true` or `false`. Shows the `@` menu in prompts; tokens resolve either way. [Wildcards > Prompts]
 - `wildcards.disabledSources`: wildcard source ids from `studio_wildcards` to leave out of menus and prompts. The list replaces the saved list. [Wildcards > Sources]
 - `wildcards.batchMode`: `perImage` (default, one pick per image) or `perBatch` (one pick for the whole batch), for jobs that do not name a mode. [Wildcards > Prompts]
+- `helpers.disabled`: helper ids from `studio_helpers` that never apply; reading one answers `helper_disabled`. The list replaces the saved list. [Helpers > Helpers by source]
+- `helpers.pinned`: up to 10 helper ids that come first for every prompt and every caller. The list replaces the saved list. [Helpers > Helpers by source]
 
 1. Read the current values.
    - Call `studio_settings`.

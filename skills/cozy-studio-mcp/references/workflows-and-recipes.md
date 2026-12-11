@@ -14,7 +14,7 @@ The product calls these Workflows. The MCP tool and field names remain `studio_r
    - Done when you have one to three candidates that are not `uiOnly` and not `enabled: false`, or you know the request is UI-only (see the table below).
 
 2. Read one workflow.
-   - Call `studio_recipes` with `{id}`. The result adds `parameters` (schemas with options) and `defaultParams`. For an extension workflow, `parameters` is one JSON Schema and `maxReferences` caps `referenceIds`.
+   - Call `studio_recipes` with `{id}`. The result adds `parameters` (schemas with options) and `defaultParams`. For an extension workflow, `parameters` is one JSON Schema and `maxReferences` caps `referenceIds`; `helpers` lists the helpers it uses by default, which you read with `studio_helpers` (see [wildcards-and-helpers.md](wildcards-and-helpers.md#helpers)).
    - Check that the provider is in `supportedProviders` and the task is in `supportedTasks`. For a custom provider, check that it is `tested` and its `features` in `studio_providers` include every feature in the workflow's `requires`.
    - Done when you know a value for every id in `requiredParameterIds`.
 

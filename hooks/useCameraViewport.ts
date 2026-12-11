@@ -6,14 +6,7 @@ type ThreeBufferGeometry = import('three').BufferGeometry;
 type ThreeColor = import('three').Color;
 type ThreeMaterial = import('three').Material;
 type ThreeMesh = import('three').Mesh;
-type ThreeMeshBasicMaterial = import('three').MeshBasicMaterial;
-type ThreePlaneGeometry = import('three').PlaneGeometry;
 type ThreeScene = import('three').Scene;
-type ThreeTexture = import('three').Texture;
-type ThreeSubjectMesh = {
-  geometry: ThreePlaneGeometry;
-  material: ThreeMeshBasicMaterial;
-};
 
 const loadThree = () => import('three');
 
@@ -48,7 +41,6 @@ export type CameraViewportRanges = Record<keyof CameraViewportState, CameraViewp
 
 export interface UseCameraViewportOptions {
   aspectRatio: string;
-  referenceImageSrc?: string | null;
   initialState?: Partial<CameraViewportState>;
   ranges: CameraViewportRanges;
 }
@@ -153,7 +145,6 @@ const disposeScene = (scene: ThreeScene) => {
 
 export const useCameraViewport = ({
   aspectRatio,
-  referenceImageSrc,
   initialState,
   ranges,
 }: UseCameraViewportOptions): UseCameraViewportResult => {
@@ -194,19 +185,10 @@ export const useCameraViewport = ({
     }
   >(initialCamera);
 
-  const hasReference = Boolean(referenceImageSrc);
-  const hasReferenceRef = useRef(hasReference);
-  const referenceImageSrcRef = useLatestRef(referenceImageSrc);
-
   useEffect(() => {
     stateRef.current = { ...stateRef.current, azimuth, elevation, distance };
     requestRenderRef.current();
   }, [azimuth, elevation, distance]);
-
-  useEffect(() => {
-    hasReferenceRef.current = hasReference;
-    requestRenderRef.current();
-  }, [hasReference]);
 
   // react-doctor-disable-next-line react-doctor/effect-needs-cleanup
   // react-doctor-disable-next-line react-doctor/no-cascading-set-state
@@ -334,44 +316,6 @@ export const useCameraViewport = ({
 
       subjectGroup.add(frame);
       sceneObjects.current.frame = frame;
-
-      const imageGeometry = new THREE.PlaneGeometry(3, 3 * planeRatio);
-      const imageMaterial = new THREE.MeshBasicMaterial({
-        color: 0x222222,
-        side: THREE.DoubleSide,
-        transparent: true,
-      });
-      const subject = new THREE.Mesh(imageGeometry, imageMaterial);
-      subject.position.z = 0.05;
-      frame.add(subject);
-      sceneObjects.current.subject = subject;
-
-      if (referenceImageSrcRef.current) {
-        const loader = new THREE.TextureLoader();
-        loader.load(
-          referenceImageSrcRef.current,
-          (texture) => {
-            if (cancelled || sceneObjects.current.subject !== subject) {
-              texture.dispose();
-              return;
-            }
-
-            texture.colorSpace = THREE.SRGBColorSpace;
-            const existingTexture = subject.material.map as ThreeTexture | null;
-            if (existingTexture && existingTexture !== texture) {
-              existingTexture.dispose();
-            }
-
-            subject.material.map = texture;
-            subject.material.color.setHex(0xffffff);
-            subject.material.needsUpdate = true;
-            stateRef.current.lastRenderedAz = -999;
-            requestRenderRef.current();
-          },
-          undefined,
-          () => {},
-        );
-      }
 
       scene.add(subjectGroup);
 
@@ -600,14 +544,6 @@ export const useCameraViewport = ({
         } = stateRef.current;
 
         if (
-          sceneObjects.current.subject &&
-          sceneObjects.current.subject.visible !== hasReferenceRef.current
-        ) {
-          sceneObjects.current.subject.visible = hasReferenceRef.current;
-          needsUpdate = true;
-        }
-
-        if (
           currentAzimuth !== stateRef.current.lastRenderedAz ||
           currentElevation !== stateRef.current.lastRenderedEl ||
           currentDistance !== stateRef.current.lastRenderedDist
@@ -688,10 +624,6 @@ export const useCameraViewport = ({
             guides.forEach((guide) => {
               if (guide) guide.visible = true;
             });
-
-            if (sceneObjects.current.subject) {
-              sceneObjects.current.subject.visible = hasReferenceRef.current;
-            }
           }
 
           needsUpdate = false;
@@ -827,65 +759,7 @@ export const useCameraViewport = ({
       }
       cleanupViewport?.();
     };
-  }, [
-    aspectRatio,
-    hasReference,
-    hasReferenceRef,
-    referenceImageSrcRef,
-    setAzimuth,
-    setDistance,
-    setElevation,
-  ]);
-
-  useEffect(() => {
-    const subject = sceneObjects.current.subject as ThreeSubjectMesh | undefined;
-    if (!subject) return;
-
-    if (!referenceImageSrc) {
-      const existingTexture = subject.material.map as ThreeTexture | null;
-      existingTexture?.dispose();
-      subject.material.map = null;
-      subject.material.color.setHex(0x222222);
-      subject.material.needsUpdate = true;
-      stateRef.current.lastRenderedAz = -999;
-      requestRenderRef.current();
-      return;
-    }
-
-    let cancelled = false;
-    void loadThree().then((THREE) => {
-      if (cancelled) return;
-
-      const loader = new THREE.TextureLoader();
-      loader.load(
-        referenceImageSrc,
-        (texture) => {
-          if (cancelled) {
-            texture.dispose();
-            return;
-          }
-
-          texture.colorSpace = THREE.SRGBColorSpace;
-          const existingTexture = subject.material.map as ThreeTexture | null;
-          if (existingTexture && existingTexture !== texture) {
-            existingTexture.dispose();
-          }
-
-          subject.material.map = texture;
-          subject.material.color.setHex(0xffffff);
-          subject.material.needsUpdate = true;
-          stateRef.current.lastRenderedAz = -999;
-          requestRenderRef.current();
-        },
-        undefined,
-        () => {},
-      );
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [referenceImageSrc]);
+  }, [aspectRatio, setAzimuth, setDistance, setElevation]);
 
   return {
     viewportError,

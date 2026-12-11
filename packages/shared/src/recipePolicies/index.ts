@@ -1,3 +1,4 @@
+import { cameraPolicy } from './camera';
 import { characterPolicy } from './character';
 import { cinematicPolicy } from './cinematic';
 import { remasterPolicy } from './remaster';

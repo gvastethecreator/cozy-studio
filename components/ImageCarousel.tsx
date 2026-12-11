@@ -456,7 +456,7 @@ function ViewerHeader({
       </div>
       <div className="viewer-header-actions">
         <Button
-          variant={detailsOpen ? 'secondary' : 'ghost'}
+          variant="ghost"
           size="sm"
           type="button"
           onClick={onToggleDetails}
@@ -1226,7 +1226,7 @@ function ViewModeButtons({
       {hasReference && (
         <Tooltip content={t('viewer.compareHint')} position="top">
           <Button
-            variant={isComparing ? 'secondary' : 'ghost'}
+            variant="ghost"
             size="icon"
             type="button"
             aria-label={t('viewer.compare')}
@@ -1252,7 +1252,7 @@ function ViewModeButtons({
       {canRelightNormals ? (
         <Tooltip content={t('viewer.relightHint')} position="top">
           <Button
-            variant={isRelighting ? 'secondary' : 'ghost'}
+            variant="ghost"
             size="icon"
             type="button"
             aria-label={t('viewer.relight')}
@@ -1272,7 +1272,7 @@ function FavoriteButton({ model }: { model: CurrentImageModel }) {
   const favorite = Boolean(currentImage.isFavorite);
   return (
     <Button
-      variant={favorite ? 'secondary' : 'ghost'}
+      variant="ghost"
       size="sm"
       type="button"
       aria-pressed={favorite}

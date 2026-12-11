@@ -84,6 +84,11 @@
 .viewer-header-actions [data-slot='button'][data-size='icon']:hover {
   color: var(--wb-ink);
 }
+/* An open Details panel reads as selected: the accent tint, like every other on state. */
+.viewer-header .viewer-details-toggle[aria-expanded='true'] {
+  color: var(--wb-ink);
+  background: var(--accent-tint);
+}
 
 /* Keyboard shortcuts */
 .viewer-shortcuts {
@@ -227,10 +232,14 @@
 .viewer-view-tools button {
   color: #eee;
 }
-.viewer-view-tools button:not([data-viewer-background]):hover,
-.viewer-view-tools button[aria-pressed='true']:not([data-viewer-background]) {
+.viewer-view-tools button:not([data-viewer-background]):hover {
   color: #fff;
   background: #ffffff1f;
+}
+/* On the dark tool pill the accent tint is a translucent accent, so it reads apart from hover. */
+.viewer-view-tools button[aria-pressed='true']:not([data-viewer-background]) {
+  color: #fff;
+  background: color-mix(in oklab, var(--signal) 45%, transparent);
 }
 .viewer-view-tools button:disabled,
 .viewer-view-tools button[aria-disabled='true'] {
@@ -384,6 +393,7 @@
 }
 .viewer-favorite[data-active] {
   color: var(--signal, #e5484d);
+  background: var(--accent-tint);
 }
 .viewer-section {
   display: flex;

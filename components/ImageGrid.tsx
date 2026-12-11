@@ -3181,7 +3181,6 @@ function ImageGridActions({ model }: { model: ImageGridModel }) {
             variant="secondary"
             size="icon"
             aria-label={t('library.suggest')}
-            aria-pressed={false}
             onClick={(event) => {
               event.stopPropagation();
               (() => setSuggestionsWorkspace(model.workspaceId))();

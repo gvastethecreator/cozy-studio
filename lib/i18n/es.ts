@@ -754,6 +754,7 @@ export const es: Dictionary = {
   'extensions.view.loadFailed': '{name} no pudo cargar',
   'extensions.view.noView': 'Esta extensión no tiene vista principal.',
   'extensions.view.crashed': '{name} se detuvo con un error',
+  'extensions.view.noWorkflowView': 'Esta extensión no tiene vista en Crear para este workflow.',
   'extensions.permission.storage': 'Guardar sus propios archivos y ajustes',
   'extensions.permission.catalogRead':
     'Leer tu Biblioteca: imágenes, etiquetas, colecciones y espacios',

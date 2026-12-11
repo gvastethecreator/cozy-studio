@@ -14,6 +14,10 @@ import { isRecipeEnabled } from '../lib/workflowModuleState';
 import { PROVIDER_NOT_READY, type ProviderReadiness } from '../lib/providerReadiness';
 import { getWorkflowView, StylesRecipe } from '../lib/recipeRouteModules';
 import type { WorkflowViewProps } from '../lib/recipeModules';
+import { useCodeExtensions } from '../lib/codeExtensionState';
+import { findExtensionWorkflow, type ExtensionWorkflowClaim } from '../lib/workflowExtensions';
+
+const ExtensionWorkflowView = React.lazy(() => import('./extensions/ExtensionWorkflowView'));
 
 interface RecipeRouterProps {
   activeRecipe: RecipeId | null;
@@ -56,8 +60,11 @@ interface RecipeRouterProps {
 
 function ActiveRecipePanel({
   activeRecipe,
+  claim,
   ...viewProps
-}: { activeRecipe: RecipeId | null } & WorkflowViewProps) {
+}: { activeRecipe: RecipeId | null; claim: ExtensionWorkflowClaim | null } & WorkflowViewProps) {
+  // An enabled workflow extension that owns the recipe id replaces the built-in view (ADR 0019).
+  if (claim) return <ExtensionWorkflowView key={claim.extension.id} claim={claim} {...viewProps} />;
   const View = getWorkflowView(activeRecipe);
   return View ? <View {...viewProps} /> : null;
 }
@@ -85,8 +92,9 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
   defaultStyleIntensity,
   defaultStyleReferenceMode,
 }) => {
+  const claim = findExtensionWorkflow(useCodeExtensions(), activeRecipe);
   // A turned-off workflow module never loads its code; say how to turn it back on.
-  if (!isRecipeEnabled(activeRecipe)) {
+  if (!claim && !isRecipeEnabled(activeRecipe)) {
     const workflowModule = findWorkflowModuleForRecipe(activeRecipe);
     return (
       <div
@@ -142,6 +150,7 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
         />
         <ActiveRecipePanel
           activeRecipe={activeRecipe}
+          claim={claim}
           recipeAliasId={activeRecipeAliasId}
           workspaceId={workspaceId}
           config={generationConfig}

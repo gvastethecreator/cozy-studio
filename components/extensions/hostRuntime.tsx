@@ -14,10 +14,14 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CozyLoader } from '../CozyMascot';
+import { RecipeLayout } from '../recipes/RecipeLayout';
+import { RecipeResults } from '../recipes/RecipeWorkbenchContext';
+import { Select, SelectContent, SelectItem, SelectTrigger } from '../ui/select';
 import { getLanguage } from '../../lib/i18n';
 import { openStudioSettings } from '../../lib/studioSettingsDomains';
 import type {
   CodeExtensionListItem,
+  ExtensionControlDropdownProps,
   ExtensionHostIcon,
   ExtensionUiDefinition,
   ExtensionUiHost,
@@ -70,6 +74,75 @@ const ICONS: Record<ExtensionHostIcon, React.ComponentType<{ size?: number }>> =
 
 function Loader({ label }: { label?: string }) {
   return <CozyLoader size={20} role="status" aria-label={label ?? 'Loading'} />;
+}
+
+/** Whether Create is generating, for the workflow slot's kit (API 1.3.1). */
+export const WorkflowSlotGenerating = React.createContext(false);
+
+function CreateLayout({
+  controls,
+  children,
+}: {
+  controls?: React.ReactNode;
+  children?: React.ReactNode;
+}) {
+  const isGenerating = React.useContext(WorkflowSlotGenerating);
+  return (
+    <RecipeLayout isGenerating={isGenerating} bottomDock={controls}>
+      {children}
+    </RecipeLayout>
+  );
+}
+
+function ControlDropdown({
+  title,
+  value,
+  options,
+  onSelect,
+  tooltip,
+  icon,
+}: ExtensionControlDropdownProps) {
+  const labelId = React.useId();
+  const shown = options.find((option) => option.value === value)?.label ?? value;
+  const Icon = icon ? ICONS[icon] : null;
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <span
+        id={labelId}
+        className="pl-1 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]"
+      >
+        {title}
+      </span>
+      <Select<string>
+        value={value}
+        onValueChange={(next: string | null) => {
+          if (next !== null) onSelect(next);
+        }}
+        items={options}
+        modal={false}
+      >
+        <SelectTrigger
+          aria-labelledby={labelId}
+          data-tooltip={tooltip ?? shown}
+          className="w-full min-w-0 gap-2"
+        >
+          {Icon ? (
+            <span className="shrink-0 text-muted-foreground">
+              <Icon size={14} />
+            </span>
+          ) : null}
+          <span className="min-w-0 flex-1 truncate text-left">{shown}</span>
+        </SelectTrigger>
+        <SelectContent align="start" className="min-w-[190px] max-h-60">
+          {options.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
 }
 
 function interpolate(template: string, params?: Record<string, string | number>) {
@@ -130,6 +203,11 @@ function createUiHost(extension: CodeExtensionListItem): ExtensionUiHost {
       Button: Button as never,
       Input: Input as never,
       Loader: Loader as never,
+      ControlDropdown: ControlDropdown as never,
+    },
+    create: {
+      Layout: CreateLayout as never,
+      Results: RecipeResults as never,
     },
     icons: ICONS as never,
     openSettings: () => openStudioSettings('extensions'),

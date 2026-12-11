@@ -239,6 +239,10 @@ describe('workflow extensions', () => {
       [POSTER, false],
       [`${WORKFLOW_ID}/sketch`, false],
     ]);
+    // Create reads each workflow's parameter schema from the extension list.
+    expect((await host.list()).extensions[0]?.workflows[0]?.schema).toMatchObject({
+      type: 'object',
+    });
     expect(await checkExtensionWorkflowIntake(host, spec('image_generate', {}))).toMatchObject({
       issue: { code: 'workflow_unavailable' },
     });

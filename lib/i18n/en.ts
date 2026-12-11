@@ -736,6 +736,7 @@ export const en = {
   'extensions.view.loadFailed': '{name} could not load',
   'extensions.view.noView': 'This extension has no main view.',
   'extensions.view.crashed': '{name} stopped with an error',
+  'extensions.view.noWorkflowView': 'This extension has no Create view for this workflow.',
   'extensions.permission.storage': 'Keep its own files and settings',
   'extensions.permission.catalogRead':
     'Read your Library: images, tags, collections and workspaces',

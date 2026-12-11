@@ -12,6 +12,7 @@ import { listCodeExtensions } from '../services/studio-api/codeExtensions';
 let extensions: readonly CodeExtensionListItem[] = [];
 let keptData: CodeExtensionsResponse['keptData'] = [];
 let loading: Promise<void> | null = null;
+let loadedOnce = false;
 const listeners = new Set<() => void>();
 
 export function refreshCodeExtensions() {
@@ -19,6 +20,7 @@ export function refreshCodeExtensions() {
     .then((response) => {
       extensions = response.extensions;
       keptData = response.keptData;
+      loadedOnce = true;
       for (const listener of listeners) listener();
     })
     .catch(() => undefined)
@@ -36,6 +38,12 @@ function subscribe(listener: () => void) {
 
 export function useCodeExtensions() {
   return useSyncExternalStore(subscribe, () => extensions);
+}
+
+/** The list outside React, loaded at least once (for example when a generation starts). */
+export async function currentCodeExtensions() {
+  if (!loadedOnce) await (loading ?? refreshCodeExtensions());
+  return extensions;
 }
 
 /** Data folders of code extensions that are no longer installed. */

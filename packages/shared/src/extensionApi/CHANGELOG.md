@@ -2,6 +2,16 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.3.1
+
+Workflow extensions, the Create slot ([ADR 0019](../../../../docs/adr/0019-workflow-extensions.md) → D-c).
+
+- UI `workflows[recipeId]`: `View` and `buildSpec`. When an enabled extension owns a recipe id, Create mounts its `View` in place of the built-in view, inside an error boundary; a crash shows an error card with Reload and Disable. On Generate, Studio builds the spec as for Default, runs the UI `buildSpec` (the same pure function as on the server), checks the answer as for MCP and applies it. Intake checks the spec again.
+- View props: `params` (schema defaults filled in), `setParams`, `prompt`, `setPrompt`, `references` (a count), `isGenerating`, `generateBlock`, `generate()`, `workspaceId`, `providerId` (read only) and `language`.
+- Host kit: `host.create.Layout` (`controls` in Create's parameter dock, `children` in the canvas), `host.create.Results` and `host.ui.ControlDropdown` (`title`, `value`, `options` of `{value, label}`, `onSelect`, optional `tooltip` and `icon`).
+- The extension list carries `workflows`: each manifest workflow with its parameter `schema` (null when unreadable).
+- Create's spec path skips the workflow for edits of one image from the viewer; those jobs keep the plain edit spec.
+
 ## 1.3.0
 
 Workflow extensions, part one ([ADR 0019](../../../../docs/adr/0019-workflow-extensions.md)).

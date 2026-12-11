@@ -23,7 +23,7 @@ import { forgetExtensionUi, loadExtensionUi } from './hostRuntime';
 // A code extension's rail view (ADR 0016). It loads on first visit inside an error boundary: a
 // crash shows an error card with Reload and Disable, never a blank Studio.
 
-function ExtensionCard({
+export function ExtensionCard({
   tone = 'info',
   title,
   detail,
@@ -62,7 +62,7 @@ function ExtensionCard({
   );
 }
 
-class ExtensionErrorBoundary extends Component<
+export class ExtensionErrorBoundary extends Component<
   { renderError: (error: Error) => ReactNode; children: ReactNode },
   { error: Error | null }
 > {

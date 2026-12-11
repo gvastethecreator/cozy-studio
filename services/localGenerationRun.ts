@@ -24,6 +24,8 @@ import {
   resolveRecipeVariationScope,
 } from '../lib/recipeModules';
 import { getRecipeBehavior } from '../lib/recipeModules/registry';
+import { currentCodeExtensions } from '../lib/codeExtensionState';
+import { applyExtensionWorkflowSpec, findExtensionWorkflow } from '../lib/workflowExtensions';
 import {
   cancelStudioJob,
   createStudioJobBatch,
@@ -313,7 +315,7 @@ interface LocalJobRequestOptions {
   inputImage?: RunLocalGenerationOptions['inputImage'];
 }
 async function buildLocalJobRequest({
-  config,
+  config: requestConfig,
   batchId,
   batchIndex,
   batchCount,
@@ -321,6 +323,13 @@ async function buildLocalJobRequest({
   providerId,
   inputImage,
 }: LocalJobRequestOptions): Promise<CreateJobRequest> {
+  // A workflow extension that owns the recipe id builds on a Default spec (ADR 0019). An edit of
+  // one image from the viewer is not the workflow's job and keeps the plain edit spec.
+  const claim =
+    !inputImage && requestConfig.recipeId
+      ? findExtensionWorkflow(await currentCodeExtensions(), requestConfig.recipeId)
+      : null;
+  const config = claim ? { ...requestConfig, recipeId: null } : requestConfig;
   const taskPrompt = buildLocalGenerationTaskPrompt({ config, inputImage });
   const requestAssets = await buildJobAssets({ config, inputImage, providerId });
   const variationKey = createGenerationVariationKey(batchId);
@@ -345,22 +354,29 @@ async function buildLocalJobRequest({
       batchCount: 1,
     },
   });
+  const requestSpec = {
+    ...sourceSpec,
+    assets: requestAssets,
+    metadata: {
+      ...(sourceSpec.metadata ?? {}),
+      workspaceId,
+      batchId,
+      variationKey,
+      variationBrief,
+    },
+  };
+  if (claim)
+    await applyExtensionWorkflowSpec(requestSpec, claim, {
+      prompt: taskPrompt,
+      params: requestConfig.recipeParams,
+      referenceIds: config.attachments.map((attachment) => attachment.id),
+    });
   return {
     workspaceId,
-    kind: sourceSpec.task,
+    kind: requestSpec.task,
     providerId,
-    sourceSpec: {
-      ...sourceSpec,
-      assets: requestAssets,
-      metadata: {
-        ...(sourceSpec.metadata ?? {}),
-        workspaceId,
-        batchId,
-        variationKey,
-        variationBrief,
-      },
-    },
-    prompt: taskPrompt,
+    sourceSpec: requestSpec,
+    prompt: claim ? requestSpec.prompt : taskPrompt,
     execution: resolveGenerationExecutionOverride(providerId, config),
     references: requestAssets.flatMap((asset) =>
       asset.dataUrl && isInlineAttachmentDataUrl(asset.dataUrl)

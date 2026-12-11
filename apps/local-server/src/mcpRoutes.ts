@@ -1312,6 +1312,14 @@ export function createMcpRoutes({
           '/api/catalog/commands/move',
           studioMcpTools.studio_move_images.schema.parse(args),
         );
+      case 'studio_preview_rename':
+        return post('/api/catalog/rename/preview', args);
+      case 'studio_rename_images':
+        return post('/api/catalog/commands/rename', args);
+      case 'studio_undo_rename':
+        return post(
+          `/api/catalog/commands/rename/${encodeURIComponent(String(args.operationId))}/undo`,
+        );
       case 'studio_undo_organize': {
         const { operationId } = studioMcpTools.studio_undo_organize.schema.parse(args);
         return post(`/api/catalog/commands/organize/${operationId}/undo`);

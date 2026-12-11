@@ -71,6 +71,9 @@ const MIRRORED_TOOLS: { name: StudioMcpToolName; untrusted?: boolean }[] = [
   { name: 'studio_job', untrusted: true },
   { name: 'studio_plan_generation', untrusted: true },
   { name: 'studio_generate' },
+  { name: 'studio_preview_rename', untrusted: true },
+  { name: 'studio_rename_images', untrusted: true },
+  { name: 'studio_undo_rename' },
 ];
 
 const imageId = z.string().trim().min(1).max(200);
@@ -219,6 +222,45 @@ async function generateWithConfirmation(
   return callStudioMcpTool('studio_generate', parsed.data, signal);
 }
 
+const RENAME_PAGE_NOTE =
+  ' In the page, leave out planToken: Studio previews the rename and the user confirms it in Studio.';
+
+/** studio_rename_images in the page: preview, ask the user in Studio, then rename that plan. */
+async function renameWithConfirmation(
+  input: Record<string, unknown> | undefined,
+  page: StudioWebMcpPage,
+  signal?: AbortSignal,
+) {
+  const { planToken: _planToken, ...rest } = input ?? {};
+  const parsed = studioMcpTools.studio_preview_rename.schema.safeParse(rest);
+  if (!parsed.success) return invalid(parsed.error);
+  const preview = (await callStudioMcpTool('studio_preview_rename', parsed.data, signal)) as {
+    rows?: { from: string; to: string | null; status: string }[];
+    renameCount?: number;
+    skippedCount?: number;
+    planToken?: string;
+  };
+  if (!preview.planToken || !preview.renameCount) return preview;
+  const examples = (preview.rows ?? []).filter((row) => row.status === 'rename').slice(0, 3);
+  const confirmed = await page.confirm({
+    title: `Rename ${preview.renameCount} images?`,
+    description:
+      'A browser agent asks Studio to rename image files and titles. Nothing changes until you confirm; Undo puts them back.',
+    confirmLabel: 'Rename',
+    details: [
+      ...examples.map((row) => `${row.from} → ${row.to}`),
+      ...(preview.skippedCount ? [`Skipped: ${preview.skippedCount}`] : []),
+    ],
+  });
+  if (!confirmed)
+    return { cancelled: true, reason: 'The user declined in Studio. Nothing was renamed.' };
+  return callStudioMcpTool(
+    'studio_rename_images',
+    { ...parsed.data, planToken: preview.planToken },
+    signal,
+  );
+}
+
 /**
  * Registers the tools that Agent access allows. Aborting signal unregisters them. The gateway still
  * checks access on every call, so a registration that is out of date cannot do more.
@@ -234,10 +276,14 @@ export async function registerStudioWebMcp(
   for (const { name, untrusted } of MIRRORED_TOOLS) {
     if (!canCallStudioMcpTool(access, name)) continue;
     const tool = studioMcpTools[name];
+    const renames = name === 'studio_rename_images';
     tools.push({
       name,
-      description: tool.description + PAGE_NOTE,
-      inputSchema: z.toJSONSchema(tool.schema, { io: 'input' }),
+      description: tool.description + PAGE_NOTE + (renames ? RENAME_PAGE_NOTE : ''),
+      inputSchema: z.toJSONSchema(
+        renames ? studioMcpTools.studio_preview_rename.schema : tool.schema,
+        { io: 'input' },
+      ),
       annotations: {
         readOnlyHint: tool.access === 'read',
         untrustedContentHint: untrusted === true,
@@ -245,9 +291,10 @@ export async function registerStudioWebMcp(
       },
       execute: (input, client) => {
         const callSignal = (client as { signal?: AbortSignal } | undefined)?.signal;
-        return name === 'studio_generate'
-          ? generateWithConfirmation(input, readPage(), callSignal)
-          : callStudioMcpTool(name, input ?? {}, callSignal);
+        if (name === 'studio_generate')
+          return generateWithConfirmation(input, readPage(), callSignal);
+        if (renames) return renameWithConfirmation(input, readPage(), callSignal);
+        return callStudioMcpTool(name, input ?? {}, callSignal);
       },
     });
   }

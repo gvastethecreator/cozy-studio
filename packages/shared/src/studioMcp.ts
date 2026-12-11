@@ -3,6 +3,12 @@ import { ANTIGRAVITY_REASONING_EFFORTS } from './antigravityUsage';
 import { MAX_CATALOG_MOVE_IMAGES, validateCatalogCollectionName } from './catalogCollections';
 import { CATALOG_COLORS } from './catalogColors';
 import { CATALOG_ORIGINS } from './catalogOrigin';
+import {
+  CATALOG_RENAME_CASES,
+  CATALOG_RENAME_SEPARATORS,
+  MAX_CATALOG_RENAME_IMAGES,
+  MAX_CATALOG_TITLE_LENGTH,
+} from './catalogRename';
 import { normalizeImageHashtag } from './catalogTags';
 import { EXTENSION_LAYERS } from './extensions';
 import { CATALOG_SORT_OPTIONS, JOB_LIST_STATUS_FILTERS } from './types';
@@ -31,6 +37,20 @@ const storedName = (normalize: (name: string) => string, name: string) => {
   }
 };
 const empty = z.strictObject({});
+// studio_preview_rename and studio_rename_images take the same images and names.
+const renameInput = {
+  imageIds: z.array(id).min(1).max(MAX_CATALOG_RENAME_IMAGES),
+  template: z
+    .strictObject({
+      pattern: z.string().trim().min(1).max(300),
+      case: z.enum(CATALOG_RENAME_CASES).default('keep'),
+      separator: z.enum(CATALOG_RENAME_SEPARATORS).default('-'),
+      counterStart: z.number().int().min(0).max(999_999).default(1),
+      counterPad: z.number().int().min(1).max(6).default(3),
+    })
+    .optional(),
+  names: z.record(id, z.string().trim().min(1).max(MAX_CATALOG_TITLE_LENGTH)).optional(),
+};
 const referenceMimeType = z.enum(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
 
 const wizardId = z.string().min(1).max(200);
@@ -565,6 +585,27 @@ export const studioMcpTools = {
       workspaceId: id,
       imageIds: z.array(id).min(1).max(MAX_CATALOG_MOVE_IMAGES),
     }),
+  },
+  studio_preview_rename: {
+    access: 'read',
+    description:
+      'Preview renaming Library images. Renames nothing. Send imageIds (in order; {counter} counts along them) with either template {pattern, case, separator, counterStart, counterPad} or names {imageId: name} (your own names, such as from looking at each thumbnailPath). Pattern tokens: {name} (current file name), {date}, {time}, {workspace}, {collection}, {tags} (first 3), {prompt}, {style}, {provider}, {model}, {workflow}, {size}, {aspect}, {counter}, {id}; an empty token drops out with its separator. A name becomes the image title as given and a Windows-safe file name; the extension never changes. Returns rows [{imageId, from, fromTitle (the current title, when set), to, title, status rename|unchanged|skipped, reason, suffixed}] (a name already taken in the folder gets -2, -3), counts and planToken. Skipped reasons: not_found, trashed, input (uploaded references keep their names), missing_file, job_running, no_name, path_too_long. Show the user the rows that change before studio_rename_images.',
+    schema: z.strictObject(renameInput),
+  },
+  studio_rename_images: {
+    access: 'write',
+    description:
+      'Rename Library images, file name and title, exactly as a studio_preview_rename call showed. Send the same imageIds and template or names, plus its planToken. A Library change since the preview answers 409 plan_stale with a new preview and renames nothing: show it and ask again. Each file moves through the File Move Log. Returns operationId (for studio_undo_rename; null when nothing changed), renamedCount, skipped and failed [{imageId, error}] (such as a file another program holds). Needs Full control access. Call it only when the user asked for the rename and confirmed the preview.',
+    schema: z.strictObject({
+      ...renameInput,
+      planToken: z.string().min(1).max(64),
+    }),
+  },
+  studio_undo_rename: {
+    access: 'write',
+    description:
+      'Undo one studio_rename_images call by its operationId: file names and titles go back. An image renamed, moved or trashed since keeps its state and is listed in skipped; a title changed since keeps its new value. Returns movedCount (file moves; a case-only rename counts two), titleCount and skipped. A second undo answers 409. Needs Full control access. Undo only your own renames unless the user asks.',
+    schema: z.strictObject({ operationId: z.string().regex(/^file-moves-[0-9a-f-]{36}$/) }),
   },
   studio_plan_generation: {
     access: 'read',

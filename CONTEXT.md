@@ -88,6 +88,10 @@ _Avoid_: copied images, manual membership, output folder
 A Catalog Entry's main colors, read on this computer from its pixels with no model. Each color has a share and one of twelve color names. The Library color filter, color sort and Smart Collection color rule use the names.
 _Avoid_: embedding, style palette, tag color
 
+**Image Title**:
+The name a rename gives a Catalog Entry (`catalog_images.title`). The card shows it before the file name, style or prompt, and the Library search matches it. A rename sets the title and the file name together; the file name is the title made safe for Windows, and the extension never changes. Uploaded references keep their names.
+_Avoid_: caption, prompt, file name
+
 **Organization Suggestion**:
 Proposed collection and tags for a group of Unorganized Images in one Workspace. Studio uses saved prompts, workflows and styles. The user reviews the proposal before the organize command applies it; no provider runs.
 _Avoid_: automatic filing, image recognition, paid generation

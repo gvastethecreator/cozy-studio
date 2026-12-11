@@ -1629,3 +1629,19 @@ ul.settings-comfy-models-list {
   white-space: nowrap;
   color: var(--wb-ink);
 }
+
+/* Duplicate review groups fade in as each scan step returns them. */
+.settings-duplicate-group {
+  animation: settings-duplicate-in var(--motion-duration, 200ms) var(--wb-ease) both;
+}
+@keyframes settings-duplicate-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-duplicate-group {
+    animation: none;
+  }
+}

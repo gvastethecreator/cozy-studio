@@ -341,6 +341,13 @@ export const studioMcpSettingsPatch = z
         pinned: z.array(z.string().regex(HELPER_ID_PATTERN)).max(10).optional(),
       })
       .optional(),
+    duplicateImports: z
+      .strictObject({
+        sameWorkspace: z.enum(['link', 'import']).optional(),
+        otherWorkspace: z.enum(['import', 'skip']).optional(),
+        trash: z.enum(['restore', 'import']).optional(),
+      })
+      .optional(),
   })
   .refine((patch) => Object.keys(patch).length > 0, 'Provide at least one setting.');
 
@@ -508,16 +515,17 @@ export const studioMcpTools = {
   studio_find_duplicates: {
     access: 'read',
     description:
-      'Find groups of visually duplicate images in one workspace. Each group has a suggested keeperId and its images with id, width, height, fileSizeBytes, isFavorite, recipeId and createdAt; skipped counts missing or unreadable files. Studio hashes up to hashLimit (1-50) new files per call and keeps the hashes for the next scan: call again while pending is above zero. The same call fills the exact identity (SHA-256) of up to hashLimit older images, which imports and Trash restores use to find the same bytes; contentPending counts the images still without it. Changes no image. The user resolves duplicates in Settings > Maintenance > Duplicate images, which moves the copies they choose to the Trash.',
+      'Find duplicate images in one workspace. exactGroups hold images with the same bytes (exact identity, SHA-256); groups hold images that look alike, without the copies already in an exact group. Each group has a suggested keeperId and its images with id, width, height, fileSizeBytes, isFavorite, recipeId and createdAt; skipped counts missing or unreadable files. mode: exact, similar or both (default). Studio hashes up to hashLimit (1-50) images per call and keeps the hashes for the next scan: call again while pending (look-alike check) or contentPending (exact check, Trash included) is above zero. Changes no image. The user resolves duplicates in Settings > Maintenance > Duplicate images, which moves the copies they choose to the Trash.',
     schema: z.strictObject({
       workspaceId: id,
       hashLimit: z.number().int().min(1).max(50).optional(),
+      mode: z.enum(['exact', 'similar', 'both']).optional(),
     }),
   },
   studio_restore_images: {
     access: 'organize',
     description:
-      'Restore up to 100 images from the Trash to their workspace, by id (find them with studio_catalog scope: "trash"). Images that are not in the Trash of workspaceId are left as they are. An image whose exact bytes are already a live image of the workspace stays in the Trash: skipped lists it with reason "already_in_library" and duplicateOf. Ask the user first unless they asked for the restore. Moving images to the Trash and deleting them permanently stay with the user. Needs Organize or Full control access.',
+      'Restore up to 100 images from the Trash to their workspace, by id (find them with studio_catalog scope: "trash"). Images that are not in the Trash of workspaceId are left as they are. An image whose exact bytes are already a live image of the workspace stays in the Trash: skipped lists it with reason "already_in_library" and duplicateOf (unless Settings duplicateImports.sameWorkspace is "import"). Ask the user first unless they asked for the restore. Moving images to the Trash and deleting them permanently stay with the user. Needs Organize or Full control access.',
     schema: z.strictObject({
       workspaceId: id,
       imageIds: z.array(id).min(1).max(100),
@@ -750,7 +758,7 @@ export const studioMcpTools = {
   studio_import_from_source: {
     access: 'write',
     description:
-      'Copy image files of one registered External Output Source into a workspace, with Library entries and thumbnails. Send files (1-100 relativePath values from studio_output_sources) or importAllNew: true (up to limit, default and max 100, of the files not imported yet; remainingCount says how many wait for another call). The source file never changes. A file already imported is skipped, so a repeated call is safe. A file whose exact bytes are already a live image of the workspace is not copied: skipped gives reason "already_in_library" and duplicateOf, and tags and collection still file that image. A copy in the workspace Trash comes back instead (imported, duplicateIn: "trash"); a copy in another workspace is imported with duplicateOf. ComfyUI PNGs keep their prompt, model and seed. tags and collection file the imported images in the workspace as studio_organize_images would. Returns imported (sourceFile, catalogId, filePath), skipped with a reason, and organize. Needs Full control access.',
+      'Copy image files of one registered External Output Source into a workspace, with Library entries and thumbnails. Send files (1-100 relativePath values from studio_output_sources) or importAllNew: true (up to limit, default and max 100, of the files not imported yet; remainingCount says how many wait for another call). The source file never changes. A file already imported is skipped, so a repeated call is safe. A file whose exact bytes are already a live image of the workspace is not copied: skipped gives reason "already_in_library" and duplicateOf, and tags and collection still file that image. A copy in the workspace Trash comes back instead (imported, duplicateIn: "trash"); a copy in another workspace is imported with duplicateOf. These are the defaults of the Settings duplicateImports policy (studio_settings): with sameWorkspace "import" or trash "import" the file is copied and the item names duplicateOf; with otherWorkspace "skip" the file is skipped (duplicateIn: "other_workspace") and not filed. ComfyUI PNGs keep their prompt, model and seed. tags and collection file the imported images in the workspace as studio_organize_images would. Returns imported (sourceFile, catalogId, filePath), skipped with a reason, and organize. Needs Full control access.',
     schema: z
       .strictObject({
         sourceId: id,
@@ -790,7 +798,7 @@ export const studioMcpTools = {
   studio_update_settings: {
     access: 'write',
     description:
-      'Change agent-safe Studio Settings: language (en or es), preferredWorkflow, disabledWorkflowModules, defaultStyleIntensity (0.1 to 1), defaultStyleReferenceMode, intentionalStylesV1, outputOrganization, createThumbnailPosition (right or below: where Create shows the result thumbnails), notifyOnUpdates, updateChannel (commits or releases; portable installs always use releases) autoTagGenerated (tag new images from their workflow, styles and the workspace tags their prompt names; no model call) and wildcards (enabled: the @ menu in prompts; disabledSources: wildcard source ids from studio_wildcards to leave out; batchMode: perImage or perBatch, the default for batches) and helpers (disabled: helper ids from studio_helpers the user wants off; pinned: up to 10 helper ids Create keeps active). Needs Full control access. Provider settings, the output folder, Agent access and import folders stay user-only; use the studio_generate model field to pick a model for one call. Returns the saved settings.',
+      'Change agent-safe Studio Settings: language (en or es), preferredWorkflow, disabledWorkflowModules, defaultStyleIntensity (0.1 to 1), defaultStyleReferenceMode, intentionalStylesV1, outputOrganization, createThumbnailPosition (right or below: where Create shows the result thumbnails), notifyOnUpdates, updateChannel (commits or releases; portable installs always use releases) autoTagGenerated (tag new images from their workflow, styles and the workspace tags their prompt names; no model call) and wildcards (enabled: the @ menu in prompts; disabledSources: wildcard source ids from studio_wildcards to leave out; batchMode: perImage or perBatch, the default for batches) and helpers (disabled: helper ids from studio_helpers the user wants off; pinned: up to 10 helper ids Create keeps active) and duplicateImports (what an External Output Source import does with bytes the Library already holds: sameWorkspace link or import, otherWorkspace import or skip, trash restore or import; sameWorkspace import also lets a Trash restore go ahead next to a live copy). Needs Full control access. Provider settings, the output folder, Agent access and import folders stay user-only; use the studio_generate model field to pick a model for one call. Returns the saved settings.',
     schema: studioMcpSettingsPatch,
   },
   studio_available_extensions: {

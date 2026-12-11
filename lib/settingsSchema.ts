@@ -731,6 +731,27 @@ export const SETTINGS_ROWS = [
     ],
   },
   {
+    id: 'duplicateSameWorkspace',
+    group: 'maintenance.duplicates',
+    labelKey: 'settings.row.duplicateSameWorkspace',
+    tooltipKey: 'settings.tip.duplicateSameWorkspace',
+    keywords: ['import', 'same file', 'already in the library', 'link'],
+  },
+  {
+    id: 'duplicateOtherWorkspace',
+    group: 'maintenance.duplicates',
+    labelKey: 'settings.row.duplicateOtherWorkspace',
+    tooltipKey: 'settings.tip.duplicateOtherWorkspace',
+    keywords: ['import', 'same file', 'workspace', 'skip'],
+  },
+  {
+    id: 'duplicateTrash',
+    group: 'maintenance.duplicates',
+    labelKey: 'settings.row.duplicateTrash',
+    tooltipKey: 'settings.tip.duplicateTrash',
+    keywords: ['import', 'same file', 'trash', 'restore'],
+  },
+  {
     id: 'duplicates',
     group: 'maintenance.duplicates',
     labelKey: 'settings.duplicates.heading',

@@ -125,6 +125,7 @@ export async function findCatalogDuplicates(
     hashLimit = 50,
     maxDistance = CATALOG_DUPLICATE_MAX_DISTANCE,
     retrySkipped = false,
+    mode = 'both',
   }: CatalogDuplicateScanOptions,
   {
     computeDHash = computeImageDHash,
@@ -135,18 +136,20 @@ export async function findCatalogDuplicates(
   } = {},
 ): Promise<CatalogDuplicateScanResult> {
   const liveScope = "is_deleted = 0 AND COALESCE(workspace_id, 'default') = ?";
-  if (retrySkipped) {
+  const similar = mode !== 'exact';
+  const exact = mode !== 'similar';
+  const limit = Math.min(50, Math.max(1, Math.floor(hashLimit)));
+  if (similar && retrySkipped) {
     db.query(`UPDATE catalog_images SET dhash = NULL WHERE ${liveScope} AND dhash = ''`).run(
       workspaceId,
     );
   }
-  const rows = db
-    .query(`SELECT id, file_path FROM catalog_images
+  const rows = similar
+    ? (db
+        .query(`SELECT id, file_path FROM catalog_images
     WHERE ${liveScope} AND dhash IS NULL ORDER BY created_at DESC, id ASC LIMIT ?`)
-    .all(workspaceId, Math.min(50, Math.max(1, Math.floor(hashLimit)))) as Array<{
-    id: string;
-    file_path: string;
-  }>;
+        .all(workspaceId, limit) as Array<{ id: string; file_path: string }>)
+    : [];
   for (const row of rows) {
     let hash = '';
     try {
@@ -160,28 +163,30 @@ export async function findCatalogDuplicates(
     );
   }
   // The same bounded step fills Content Identity for rows older than migration 43.
-  const { pending: contentPending } = await backfillContentHashes(db, {
-    workspaceId,
-    limit: hashLimit,
-  });
+  const { pending: contentPending } = exact
+    ? await backfillContentHashes(db, { workspaceId, limit })
+    : { pending: undefined };
   const counts = db
     .query(`SELECT COUNT(*) AS total,
     COALESCE(SUM(dhash IS NULL), 0) AS pending, COALESCE(SUM(dhash = ''), 0) AS skipped
     FROM catalog_images WHERE ${liveScope}`)
     .get(workspaceId) as { total: number; pending: number; skipped: number };
+  if (!similar) Object.assign(counts, { pending: 0, skipped: 0 });
   const result: CatalogDuplicateScanResult = {
     ...counts,
     checked: counts.total - counts.pending,
     hashedNow: rows.length,
-    contentPending,
+    ...(contentPending !== undefined && { contentPending }),
+    exactGroups: [],
     groups: [],
   };
-  if (counts.pending > 0) return result;
 
-  const images = db
-    .query(`SELECT id, thumbnail_url AS thumbnailUrl, public_url AS publicUrl,
+  // Keeper first: favorite, then organized, then oldest (the same rule for both kinds of group).
+  const selectImages = (where: string, ...params: string[]) =>
+    db
+      .query(`SELECT id, thumbnail_url AS thumbnailUrl, public_url AS publicUrl,
     created_at AS createdAt, is_favorite AS isFavorite, recipe_id AS recipeId,
-    width, height, file_size_bytes AS fileSizeBytes, dhash,
+    width, height, file_size_bytes AS fileSizeBytes, dhash, content_sha256 AS contentSha256,
     (${CATALOG_TAG_COUNT_SQL} > 0 OR EXISTS (
       SELECT 1 FROM catalog_collection_images
       JOIN catalog_collections ON catalog_collections.id = catalog_collection_images.collection_id
@@ -189,20 +194,54 @@ export async function findCatalogDuplicates(
         AND catalog_collections.workspace_id = COALESCE(catalog_images.workspace_id, 'default')
         AND catalog_collections.rule_json IS NULL
     )) AS organized
-    FROM catalog_images WHERE ${liveScope} AND dhash <> ''
+    FROM catalog_images WHERE ${liveScope} AND ${where}
     ORDER BY is_favorite DESC, organized DESC, julianday(created_at) ASC, id ASC`)
-    .all(workspaceId) as Array<
-    Omit<CatalogDuplicateImage, 'isFavorite'> & {
-      isFavorite: number;
-      dhash: string;
-      organized: number;
+      .all(workspaceId, ...params) as Array<
+      Omit<CatalogDuplicateImage, 'isFavorite'> & {
+        isFavorite: number;
+        dhash: string | null;
+        contentSha256: string | null;
+        organized: number;
+      }
+    >;
+  const toImage = ({
+    dhash: _dhash,
+    contentSha256: _sha,
+    organized: _organized,
+    ...row
+  }: ReturnType<typeof selectImages>[number]): CatalogDuplicateImage => ({
+    ...row,
+    isFavorite: Boolean(row.isFavorite),
+  });
+
+  const exactCopies = new Set<string>();
+  if (exact) {
+    const bySha = new Map<string, CatalogDuplicateImage[]>();
+    for (const row of selectImages(
+      `content_sha256 IN (SELECT content_sha256 FROM catalog_images
+      WHERE ${liveScope} AND content_sha256 <> '' GROUP BY content_sha256 HAVING COUNT(*) > 1)`,
+      workspaceId,
+    )) {
+      const group = bySha.get(row.contentSha256!) ?? [];
+      group.push(toImage(row));
+      bySha.set(row.contentSha256!, group);
     }
-  >;
+    result.exactGroups = [...bySha.values()]
+      .sort((left, right) => right.length - left.length)
+      .map((images) => {
+        for (const image of images.slice(1)) exactCopies.add(image.id);
+        return { keeperId: images[0]!.id, images };
+      });
+  }
+  // Look-alike groups need every dHash, and every exact hash to leave out the exact copies.
+  if (!similar || counts.pending > 0 || (contentPending ?? 0) > 0) return result;
+
   const groups: Array<{ keeperId: string; words: number[]; images: CatalogDuplicateImage[] }> = [];
   // ponytail: O(n x groups) per workspace, about 1 s at 10k images; bucket by hash prefix if workspaces grow past that.
-  for (const { dhash, organized: _organized, ...row } of images) {
-    const words = hashWords(dhash);
-    const image = { ...row, isFavorite: Boolean(row.isFavorite) };
+  for (const row of selectImages("dhash <> ''")) {
+    if (exactCopies.has(row.id)) continue;
+    const words = hashWords(row.dhash!);
+    const image = toImage(row);
     const group = groups.find((candidate) => hashDistance(words, candidate.words) <= maxDistance);
     if (group) group.images.push(image);
     else groups.push({ keeperId: row.id, words, images: [image] });

@@ -13,6 +13,10 @@ import path from 'node:path';
 
 import type { CatalogImage, EditableStudioSettings } from '../../../packages/shared/src';
 import { createDefaultEditableStudioSettings } from '../../../packages/shared/src';
+import {
+  DEFAULT_DUPLICATE_IMPORT_POLICY,
+  type DuplicateImportPolicy,
+} from '../../../packages/shared/src/studioSettings';
 import { getCatalogImage, registerCatalogImage, softDeleteCatalogImage } from './catalog';
 import { openTestDatabase } from './db/testDatabase';
 import { resolveLibraryPathFromRoot } from './library';
@@ -395,13 +399,18 @@ describe('outputSources', () => {
       pathExists: () => true,
     });
     if (!registration.ok) throw new Error(registration.reason);
-    const importFiles = (files: string[], workspaceId: string) =>
+    const importFiles = (
+      files: string[],
+      workspaceId: string,
+      duplicatePolicy?: Partial<DuplicateImportPolicy>,
+    ) =>
       importExternalOutputSourceFiles({
         storage,
         sourceId: registration.source.id,
         libraryDir,
         database,
         input: { files, workspaceId },
+        duplicatePolicy: { ...DEFAULT_DUPLICATE_IMPORT_POLICY, ...duplicatePolicy },
         ensureThumbnailVariant: async (filePath) => `${filePath}.thumb.webp`,
         registerCatalogImage: (input) =>
           registerCatalogImage({ ...input, libraryId: 'library-1' }, database),
@@ -455,6 +464,30 @@ describe('outputSources', () => {
     expect(
       database.query('SELECT COUNT(*) AS n FROM catalog_images WHERE is_deleted = 0').get(),
     ).toEqual({ n: 2 });
+
+    // The Settings policy can leave out what another workspace holds, or copy a file anyway.
+    database.query('DELETE FROM external_import_index').run();
+    expect(
+      await importFiles(['hero.webp'], 'workspace-3', { otherWorkspace: 'skip' }),
+    ).toMatchObject({
+      ok: true,
+      result: {
+        imported: [],
+        skipped: [
+          { reason: 'already_in_library', duplicateOf: keptId, duplicateIn: 'other_workspace' },
+        ],
+      },
+    });
+    database.query('DELETE FROM external_import_index').run();
+    const copied = await importFiles(['hero.webp'], 'default', { sameWorkspace: 'import' });
+    expect(copied).toMatchObject({
+      ok: true,
+      result: { imported: [{ duplicateOf: keptId, duplicateIn: 'workspace' }] },
+    });
+    if (copied.ok) expect(copied.result.imported[0]!.catalogId).not.toBe(keptId);
+    expect(
+      database.query('SELECT COUNT(*) AS n FROM catalog_images WHERE is_deleted = 0').get(),
+    ).toEqual({ n: 3 });
   });
 
   it('keeps same-name nested imports from overwriting each other', async () => {

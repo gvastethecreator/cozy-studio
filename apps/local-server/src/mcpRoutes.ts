@@ -1647,7 +1647,9 @@ export function createMcpRoutes({
         const imageIds = [
           ...new Set([
             ...result.imported.map(({ catalogId }) => catalogId),
-            ...result.skipped.flatMap(({ duplicateOf }) => (duplicateOf ? [duplicateOf] : [])),
+            ...result.skipped.flatMap(({ duplicateOf, duplicateIn }) =>
+              duplicateOf && duplicateIn !== 'other_workspace' ? [duplicateOf] : [],
+            ),
           ]),
         ];
         let organize: unknown = null;

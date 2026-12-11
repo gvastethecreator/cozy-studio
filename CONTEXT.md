@@ -105,8 +105,12 @@ Proposed collection and tags for a group of Unorganized Images in one Workspace.
 _Avoid_: automatic filing, image recognition, paid generation
 
 **Duplicate Review**:
-Workspace-scoped review of visually similar live Catalog Entries. The user chooses which images to keep and may move the others to the Trash, where they can be restored.
-_Avoid_: exact-file guarantee, automatic deletion, purge
+Workspace-scoped review of live Catalog Entries in two kinds of group: the same file (same Content Identity) first, then images that look alike (dHash). The user chooses which images to keep and may move the others to the Trash, where they can be restored.
+_Avoid_: automatic deletion, purge, calling look-alike groups exact
+
+**Duplicate Import Policy**:
+The Settings choice of what a folder import (External Output Source) does with bytes the Library already holds: link to or copy a live copy in the workspace, import or leave out a copy in another workspace, restore or copy again a copy in the Trash. The defaults are link, import with a note, and restore. Reference imports and Library Archive imports keep their own rules.
+_Avoid_: global dedupe, ask-each-time prompt
 
 **Library Organization**:
 The tags and manual Image Collection that a generation request asks Studio to apply to each Catalog Entry when it saves the entry.

@@ -14,7 +14,7 @@ import {
 import { encodeResizedWebpFromBytes } from './imagePipeline';
 import { resolveThumbnailMaxEdge } from './libraryAssetVariants';
 import { readComfyConnection, updateComfyManualSettings } from './providers/comfy/comfyConnection';
-import type { StudioSettingsStorage } from './studioSettingsStore';
+import { readEditableStudioSettings, type StudioSettingsStorage } from './studioSettingsStore';
 import type { registerCatalogImage } from './catalog';
 import type { publishEvent } from './events';
 import type { StudioLibrary } from './libraries';
@@ -311,6 +311,7 @@ export function createOutputSourceRoutes({
       },
       registerCatalogImage: (input) => registerCatalogImage({ ...input, libraryId: library.id }),
       ensureThumbnailVariant,
+      duplicatePolicy: readEditableStudioSettings(settingsStorage).duplicateImports,
     });
     if (!result.ok) return c.json({ error: result.reason }, 400);
     publishEvent('output-source.imported', result.result);

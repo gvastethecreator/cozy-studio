@@ -677,6 +677,15 @@ export const en = {
   'settings.row.createThumbnails': 'Create thumbnails position',
   'settings.tip.createThumbnails':
     'Where Create shows the result thumbnails next to the main image.',
+  'settings.row.duplicateSameWorkspace': 'Same file in this workspace',
+  'settings.tip.duplicateSameWorkspace':
+    'What a folder import does when this workspace already has the exact same file.',
+  'settings.row.duplicateOtherWorkspace': 'Same file in another workspace',
+  'settings.tip.duplicateOtherWorkspace':
+    'What a folder import does when another workspace already has the exact same file.',
+  'settings.row.duplicateTrash': 'Same file in the Trash',
+  'settings.tip.duplicateTrash':
+    'What a folder import does when the exact same file is in this workspace’s Trash.',
   'settings.row.compactControls': 'Compact workspace controls',
   'settings.tip.compactControls': 'Shows a smaller command bar in workspaces.',
   'settings.row.allResults': 'Show all workspace results',
@@ -1165,7 +1174,35 @@ export const en = {
   'settings.general.startup': 'Startup',
   'settings.duplicates.heading': 'Duplicate images',
   'settings.duplicates.hint':
-    'Review similar images in this workspace before moving extras to Trash. Favorites are not selected by default.',
+    'Choose what imports do with a file you already have, then find images in this workspace that are the same file or look alike. Favorites are not selected by default.',
+  'settings.duplicates.policyHeading': 'When an import finds the same file',
+  'settings.duplicates.policy.sameWorkspace.link': 'Link to it',
+  'settings.duplicates.policy.sameWorkspace.link.tip':
+    'Do not copy it again. The import points to the image you already have.',
+  'settings.duplicates.policy.sameWorkspace.import': 'Import a copy',
+  'settings.duplicates.policy.sameWorkspace.import.tip':
+    'Copy it anyway. A copy in the Trash can also come back next to the one you have.',
+  'settings.duplicates.policy.otherWorkspace.import': 'Import with a note',
+  'settings.duplicates.policy.otherWorkspace.import.tip':
+    'Copy it into this workspace and say which workspace has it too.',
+  'settings.duplicates.policy.otherWorkspace.skip': 'Leave it out',
+  'settings.duplicates.policy.otherWorkspace.skip.tip':
+    'Do not import a file that another workspace already has.',
+  'settings.duplicates.policy.trash.restore': 'Restore it',
+  'settings.duplicates.policy.trash.restore.tip':
+    'Bring the copy in the Trash back instead of copying the file again.',
+  'settings.duplicates.policy.trash.import': 'Import a copy',
+  'settings.duplicates.policy.trash.import.tip':
+    'Leave the Trash as it is and copy the file again.',
+  'settings.duplicates.sameFile': 'Same file',
+  'settings.duplicates.sameFileTip': 'These images have exactly the same bytes.',
+  'settings.duplicates.looksAlike': 'Looks alike',
+  'settings.duplicates.looksAlikeTip':
+    'These images look nearly the same. Check them before you move any.',
+  'settings.duplicates.contentPending': {
+    one: '{count} image still needs a same-file check.',
+    other: '{count} images still need a same-file check.',
+  },
   'settings.duplicates.scan': 'Find duplicates in {workspace}',
   'settings.duplicates.starting': 'Checking images…',
   'settings.duplicates.progress': 'Checked {checked} of {total} images',
@@ -3704,7 +3741,7 @@ export const en = {
   'settings.maintenance.prompt.duplicates.summary':
     'Finds repeated batches or duplicate candidates and guides a safe review.',
   'settings.maintenance.prompt.duplicates.text':
-    'Use the cozy-studio-mcp tools in read-only mode first to check for duplicate images in my active workspace. Call studio_status, studio_workspaces, and studio_find_duplicates (again while pending is above zero) to list the duplicate groups with their ids, dimensions, and favorite status. Recommend which copies to keep and explain how to review them safely in Settings > Maintenance > Duplicate images. Never delete, archive, or modify any images without my explicit confirmation.',
+    'Use the cozy-studio-mcp tools in read-only mode first to check for duplicate images in my active workspace. Call studio_status, studio_workspaces, and studio_find_duplicates (again while pending or contentPending is above zero) to list the same-file groups (exactGroups) and the look-alike groups with their ids, dimensions, and favorite status. Recommend which copies to keep and explain how to review them safely in Settings > Maintenance > Duplicate images. Never delete, archive, or modify any images without my explicit confirmation.',
   'settings.maintenance.prompt.brokenThumbnails.title': 'Broken or blank thumbnails',
   'settings.maintenance.prompt.brokenThumbnails.summary':
     'Checks missing thumbnail paths and previews a safe backfill plan.',

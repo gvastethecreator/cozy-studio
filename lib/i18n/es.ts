@@ -691,6 +691,15 @@ export const es: Dictionary = {
   'settings.row.createThumbnails': 'Posición de las miniaturas en Crear',
   'settings.tip.createThumbnails':
     'Dónde muestra Crear las miniaturas de resultados junto a la imagen principal.',
+  'settings.row.duplicateSameWorkspace': 'Mismo archivo en este espacio',
+  'settings.tip.duplicateSameWorkspace':
+    'Qué hace una importación desde una carpeta cuando este espacio ya tiene exactamente el mismo archivo.',
+  'settings.row.duplicateOtherWorkspace': 'Mismo archivo en otro espacio',
+  'settings.tip.duplicateOtherWorkspace':
+    'Qué hace una importación desde una carpeta cuando otro espacio ya tiene exactamente el mismo archivo.',
+  'settings.row.duplicateTrash': 'Mismo archivo en la Papelera',
+  'settings.tip.duplicateTrash':
+    'Qué hace una importación desde una carpeta cuando exactamente el mismo archivo está en la Papelera de este espacio.',
   'settings.row.compactControls': 'Controles compactos del espacio',
   'settings.tip.compactControls': 'Muestra una barra de comandos más pequeña en los espacios.',
   'settings.row.allResults': 'Mostrar todos los resultados del espacio',
@@ -1195,7 +1204,35 @@ export const es: Dictionary = {
   'settings.general.startup': 'Inicio',
   'settings.duplicates.heading': 'Imágenes duplicadas',
   'settings.duplicates.hint':
-    'Revisa las imágenes similares de este espacio antes de mover las copias a la Papelera. Las favoritas no se seleccionan de forma predeterminada.',
+    'Elige qué hacen las importaciones con un archivo que ya tienes y busca en este espacio imágenes que son el mismo archivo o se parecen. Las favoritas no se seleccionan de forma predeterminada.',
+  'settings.duplicates.policyHeading': 'Cuando una importación encuentra el mismo archivo',
+  'settings.duplicates.policy.sameWorkspace.link': 'Enlazar',
+  'settings.duplicates.policy.sameWorkspace.link.tip':
+    'No lo copia otra vez. La importación apunta a la imagen que ya tienes.',
+  'settings.duplicates.policy.sameWorkspace.import': 'Importar copia',
+  'settings.duplicates.policy.sameWorkspace.import.tip':
+    'Lo copia igual. Una copia en la Papelera también puede volver junto a la que tienes.',
+  'settings.duplicates.policy.otherWorkspace.import': 'Importar con nota',
+  'settings.duplicates.policy.otherWorkspace.import.tip':
+    'Lo copia en este espacio e indica qué espacio también lo tiene.',
+  'settings.duplicates.policy.otherWorkspace.skip': 'Dejarlo fuera',
+  'settings.duplicates.policy.otherWorkspace.skip.tip':
+    'No importa un archivo que otro espacio ya tiene.',
+  'settings.duplicates.policy.trash.restore': 'Restaurar',
+  'settings.duplicates.policy.trash.restore.tip':
+    'Recupera la copia de la Papelera en lugar de copiar el archivo otra vez.',
+  'settings.duplicates.policy.trash.import': 'Importar copia',
+  'settings.duplicates.policy.trash.import.tip':
+    'Deja la Papelera como está y copia el archivo otra vez.',
+  'settings.duplicates.sameFile': 'Mismo archivo',
+  'settings.duplicates.sameFileTip': 'Estas imágenes tienen exactamente los mismos bytes.',
+  'settings.duplicates.looksAlike': 'Se parecen',
+  'settings.duplicates.looksAlikeTip':
+    'Estas imágenes se ven casi iguales. Revísalas antes de mover alguna.',
+  'settings.duplicates.contentPending': {
+    one: 'A {count} imagen le falta comprobar si es el mismo archivo.',
+    other: 'A {count} imágenes les falta comprobar si son el mismo archivo.',
+  },
   'settings.duplicates.scan': 'Buscar duplicados en {workspace}',
   'settings.duplicates.starting': 'Comprobando imágenes…',
   'settings.duplicates.progress': '{checked} de {total} imágenes comprobadas',
@@ -3784,7 +3821,7 @@ export const es: Dictionary = {
   'settings.maintenance.prompt.duplicates.summary':
     'Detecta lotes repetidos o posibles duplicados y guía una revisión segura.',
   'settings.maintenance.prompt.duplicates.text':
-    'Usa las herramientas de cozy-studio-mcp en modo solo lectura primero para buscar imágenes duplicadas en mi espacio activo. Llama a studio_status, studio_workspaces y studio_find_duplicates (de nuevo mientras pending sea mayor que cero) para listar los grupos de duplicados con sus IDs, dimensiones y estado de favoritos. Recomienda qué copias conservar y explica cómo revisarlas de forma segura en Ajustes > Mantenimiento > Imágenes duplicadas. Nunca elimines, archives ni modifiques imágenes sin mi confirmación explícita.',
+    'Usa las herramientas de cozy-studio-mcp en modo solo lectura primero para buscar imágenes duplicadas en mi espacio activo. Llama a studio_status, studio_workspaces y studio_find_duplicates (de nuevo mientras pending o contentPending sea mayor que cero) para listar los grupos del mismo archivo (exactGroups) y los que se parecen, con sus IDs, dimensiones y estado de favoritos. Recomienda qué copias conservar y explica cómo revisarlas de forma segura en Ajustes > Mantenimiento > Imágenes duplicadas. Nunca elimines, archives ni modifiques imágenes sin mi confirmación explícita.',
   'settings.maintenance.prompt.brokenThumbnails.title': 'Miniaturas rotas o vacías',
   'settings.maintenance.prompt.brokenThumbnails.summary':
     'Revisa rutas de miniaturas faltantes y previsualiza una reparación segura.',

@@ -11,11 +11,12 @@ If the user wants images out of the Library, they move them to the Trash in Stud
 ## Find duplicates
 
 1. Scan.
-   - Call `studio_find_duplicates` with `workspaceId`. Call it again while `pending` is above zero; Studio keeps the hashes between calls. Each call also fills the exact identity of older images; `contentPending` counts the rest, and imports and restores use it to skip the same bytes.
-   - Done when `pending` is zero.
+   - Call `studio_find_duplicates` with `workspaceId`. Call it again while `pending` or `contentPending` is above zero; Studio keeps the hashes between calls. `contentPending` counts images without exact identity yet; imports and restores use it to find the same bytes. For same-file groups only, pass `mode: "exact"`.
+   - Done when `pending` and `contentPending` are zero.
+   - `exactGroups` are images with the same file; `groups` are images that look alike, without the copies already in an exact group.
 
 2. Report.
-   - For each group, name the suggested `keeperId` and why (size, favorite, newest), and the copies. Report `skipped` files.
+   - Same-file groups first. For each group, name the suggested `keeperId` and why (size, favorite, newest), and the copies. Report `skipped` files.
    - Done when the user has every group.
 
 3. Hand over.

@@ -136,7 +136,9 @@ export interface ImportExternalOutputSourceInput {
 
 /**
  * With `duplicateIn: 'trash'` the workspace's archived entry with these bytes was restored instead
- * of a copy; with `other_workspace` the entry is new and `duplicateOf` names the one elsewhere.
+ * of a copy; with `other_workspace` (or `workspace` when the policy imports anyway) the entry is
+ * new and `duplicateOf` names the one that already held these bytes. The Settings duplicate import
+ * policy (`duplicateImports`) chooses which of these happens.
  */
 export interface ImportedExternalOutputAsset extends ContentDuplicateNote {
   sourceFile: string;
@@ -148,10 +150,18 @@ export interface ImportedExternalOutputAsset extends ContentDuplicateNote {
 export interface ImportExternalOutputSourceResult {
   sourceId: string;
   imported: ImportedExternalOutputAsset[];
-  /** `already_in_library`: the workspace already holds these bytes; `duplicateOf` names the entry. */
-  skipped: { sourceFile: string; reason: string; duplicateOf?: string }[];
+  /**
+   * `already_in_library`: the Library already holds these bytes; `duplicateOf` names the entry,
+   * which is in the workspace unless `duplicateIn` is `other_workspace` (the policy skips those).
+   */
+  skipped: {
+    sourceFile: string;
+    reason: string;
+    duplicateOf?: string;
+    duplicateIn?: 'workspace' | 'other_workspace';
+  }[];
   alreadyImportedCount?: number;
-  /** Files skipped because their bytes are already a live entry of the workspace. */
+  /** Files skipped because their bytes are already a live entry (see `skipped[].duplicateIn`). */
   alreadyInLibraryCount?: number;
   /** importAllNew: new files left for a next request; at least this many when the listing was capped. */
   remainingCount?: number;

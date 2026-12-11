@@ -6,7 +6,11 @@ import path from 'node:path';
 
 import { ALREADY_IN_LIBRARY, type CatalogImage } from '../../../packages/shared/src/types';
 import { normalizeImageHashtag } from '../../../packages/shared/src/catalogTags';
-import type { EditableStudioSettings } from '../../../packages/shared/src/studioSettings';
+import {
+  DEFAULT_DUPLICATE_IMPORT_POLICY,
+  type DuplicateImportPolicy,
+  type EditableStudioSettings,
+} from '../../../packages/shared/src/studioSettings';
 import type { GenerationProviderId } from '../../../packages/shared/src/generationContracts';
 import {
   createDefaultExternalOutputSourceRegistry,
@@ -83,6 +87,8 @@ export interface ImportExternalOutputSourceFilesDependencies {
   statPath?: typeof statSync;
   readDir?: typeof readdirSync;
   now?: string;
+  /** Settings `duplicateImports`; the defaults are the user's decisions (link, import, restore). */
+  duplicatePolicy?: DuplicateImportPolicy;
 }
 
 const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp']);
@@ -456,6 +462,7 @@ export async function importExternalOutputSourceFiles({
   statPath = statSync,
   readDir = readdirSync,
   now = new Date().toISOString(),
+  duplicatePolicy = DEFAULT_DUPLICATE_IMPORT_POLICY,
 }: ImportExternalOutputSourceFilesDependencies) {
   const source = findRegisteredSource(storage, sourceId);
   if (!source) return { ok: false as const, reason: 'source_not_found' as const };
@@ -517,8 +524,9 @@ export async function importExternalOutputSourceFiles({
         continue;
       }
 
-      // Content Identity: bytes the workspace already holds are not copied again. A live entry
-      // is linked; an archived one comes back from the Trash; one in another workspace is noted.
+      // Content Identity: the duplicate import policy decides what happens to bytes the Library
+      // already holds. By default a live entry of the workspace is linked, an archived one comes
+      // back from the Trash and one in another workspace is imported with a note.
       const contentSha256 = database ? hashFileContentSync(sourceFile) : '';
       const duplicate = contentSha256
         ? findContentDuplicate(database!, {
@@ -528,7 +536,14 @@ export async function importExternalOutputSourceFiles({
             outputsOnly: true,
           })
         : null;
-      if (duplicate && duplicate.kind !== 'other_workspace') {
+      const reuse =
+        duplicate &&
+        (duplicate.kind === 'workspace'
+          ? duplicatePolicy.sameWorkspace === 'link'
+          : duplicate.kind === 'trash'
+            ? duplicatePolicy.trash === 'restore'
+            : duplicatePolicy.otherWorkspace === 'skip');
+      if (duplicate && reuse) {
         const existing =
           duplicate.kind === 'trash'
             ? restoreCatalogImage(duplicate.id, database)
@@ -543,12 +558,13 @@ export async function importExternalOutputSourceFiles({
             importedAt: now,
           });
           importedIndex.set(normalizedRel, stat.size);
-          if (duplicate.kind === 'workspace') {
+          if (duplicate.kind !== 'trash') {
             alreadyInLibraryCount += 1;
             skipped.push({
               sourceFile: relativePath,
               reason: ALREADY_IN_LIBRARY,
               duplicateOf: existing.id,
+              duplicateIn: duplicate.kind,
             });
           } else {
             imported.push({

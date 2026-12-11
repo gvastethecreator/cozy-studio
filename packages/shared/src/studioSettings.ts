@@ -80,6 +80,8 @@ export interface EditableStudioSettings {
   wildcards: WildcardSettings;
   /** Helpers (ADR 0021): helpers the user turned off and the ones pinned in Create. */
   helpers: HelperSettings;
+  /** What an import does with bytes the Library already holds (Content Identity). */
+  duplicateImports: DuplicateImportPolicy;
   /** Where the user is in the guided setup. */
   onboardingProgress: OnboardingProgress;
   showWorkspaceHistoryInCarousel: boolean;
@@ -120,6 +122,7 @@ export interface EditableStudioSettingsPatch {
   disabledWorkflowModules?: WorkflowModuleId[];
   wildcards?: Partial<WildcardSettings>;
   helpers?: Partial<HelperSettings>;
+  duplicateImports?: Partial<DuplicateImportPolicy>;
   onboardingProgress?: OnboardingProgress;
   showWorkspaceHistoryInCarousel?: boolean;
   preferredLibraryId?: string | null;
@@ -165,6 +168,39 @@ export interface HelperSettings {
 }
 
 export const HELPER_MAX_PINNED = 10;
+
+/**
+ * What an External Output Source import does when the exact bytes are already in the Library, and
+ * whether a Trash restore goes ahead when the workspace already holds a live copy.
+ */
+export interface DuplicateImportPolicy {
+  /** A live copy in the same workspace: link to it (`link`) or copy the file anyway (`import`). */
+  sameWorkspace: 'link' | 'import';
+  /** A copy in another workspace: import with a note (`import`) or leave the file out (`skip`). */
+  otherWorkspace: 'import' | 'skip';
+  /** A copy in the workspace Trash: bring it back (`restore`) or import a new copy (`import`). */
+  trash: 'restore' | 'import';
+}
+
+export const DEFAULT_DUPLICATE_IMPORT_POLICY: DuplicateImportPolicy = {
+  sameWorkspace: 'link',
+  otherWorkspace: 'import',
+  trash: 'restore',
+};
+
+/** Keeps the known fields of a duplicate import policy patch. */
+export function sanitizeDuplicateImportPolicyPatch(
+  value: unknown,
+): Partial<DuplicateImportPolicy> | null {
+  if (!isRecord(value)) return null;
+  const patch: Partial<DuplicateImportPolicy> = {};
+  if (value.sameWorkspace === 'link' || value.sameWorkspace === 'import')
+    patch.sameWorkspace = value.sameWorkspace;
+  if (value.otherWorkspace === 'import' || value.otherWorkspace === 'skip')
+    patch.otherWorkspace = value.otherWorkspace;
+  if (value.trash === 'restore' || value.trash === 'import') patch.trash = value.trash;
+  return patch;
+}
 
 function helperIdList(value: unknown, max: number): string[] | undefined {
   if (!Array.isArray(value)) return undefined;
@@ -318,6 +354,7 @@ export function createDefaultEditableStudioSettings(): EditableStudioSettings {
     disabledWorkflowModules: [],
     wildcards: { enabled: true, disabledSources: [], batchMode: 'perImage' },
     helpers: { disabled: [], pinned: [] },
+    duplicateImports: { ...DEFAULT_DUPLICATE_IMPORT_POLICY },
     onboardingProgress: createDefaultOnboardingProgress(),
     showWorkspaceHistoryInCarousel: true,
     preferredLibraryId: null,
@@ -442,6 +479,8 @@ export function sanitizeEditableStudioSettingsPatch(value: unknown): EditableStu
   if (wildcards) patch.wildcards = wildcards;
   const helpers = sanitizeHelperSettingsPatch(value.helpers);
   if (helpers) patch.helpers = helpers;
+  const duplicateImports = sanitizeDuplicateImportPolicyPatch(value.duplicateImports);
+  if (duplicateImports) patch.duplicateImports = duplicateImports;
   if (Array.isArray(value.disabledWorkflowModules)) {
     patch.disabledWorkflowModules = normalizeDisabledWorkflowModules(value.disabledWorkflowModules);
   }
@@ -572,6 +611,11 @@ export function mergeEditableStudioSettingsPatch(
     helpers: {
       disabled: patch.helpers?.disabled ?? current.helpers?.disabled ?? [],
       pinned: patch.helpers?.pinned ?? current.helpers?.pinned ?? [],
+    },
+    duplicateImports: {
+      ...DEFAULT_DUPLICATE_IMPORT_POLICY,
+      ...current.duplicateImports,
+      ...patch.duplicateImports,
     },
     onboardingProgress:
       patch.onboardingProgress ?? current.onboardingProgress ?? createDefaultOnboardingProgress(),

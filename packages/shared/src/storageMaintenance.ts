@@ -1,9 +1,18 @@
 export type StorageMaintenanceMode = 'dry-run' | 'write';
 
+/** `exact`: same bytes (Content Identity); `similar`: looks alike (dHash); `both` (default). */
+export type CatalogDuplicateScanMode = 'exact' | 'similar' | 'both';
+
 export interface CatalogDuplicateScanRequest {
   workspaceId: string;
   hashLimit?: number;
   retrySkipped?: boolean;
+  mode?: CatalogDuplicateScanMode;
+}
+
+export interface CatalogDuplicateGroup {
+  keeperId: string;
+  images: CatalogDuplicateImage[];
 }
 
 export interface CatalogDuplicateImage {
@@ -29,7 +38,16 @@ export interface CatalogDuplicateScanResult {
    * to `hashLimit` more; imports and restores also hash same-size candidates when they check.
    */
   contentPending?: number;
-  groups: Array<{ keeperId: string; images: CatalogDuplicateImage[] }>;
+  /**
+   * Live images with the same bytes, from the images that have Content Identity. Instant; complete
+   * once `contentPending` is 0. Empty with mode `similar`.
+   */
+  exactGroups: CatalogDuplicateGroup[];
+  /**
+   * Images that look alike (dHash), once `pending` is 0. Copies already listed in an exact group
+   * are left out; the exact group's keeper can still appear. Empty with mode `exact`.
+   */
+  groups: CatalogDuplicateGroup[];
 }
 
 export interface StorageMaintenanceBackup {

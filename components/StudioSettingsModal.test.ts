@@ -200,6 +200,7 @@ describe('StudioSettingsModal provider defaults', () => {
         checked: 4,
         total: 4,
         skipped: 0,
+        exactGroups: [],
         groups: [{ keeperId: 'keeper', images }],
       })
       .mockResolvedValueOnce({
@@ -208,6 +209,7 @@ describe('StudioSettingsModal provider defaults', () => {
         checked: 3,
         total: 3,
         skipped: 0,
+        exactGroups: [],
         groups: [{ keeperId: 'keeper', images: images.filter((image) => image.id !== 'copy') }],
       });
     vi.mocked(archiveCatalogByFilter).mockResolvedValueOnce({

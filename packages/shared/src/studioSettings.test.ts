@@ -36,6 +36,7 @@ describe('studioSettings', () => {
       disabledWorkflowModules: [],
       wildcards: { enabled: true, disabledSources: [], batchMode: 'perImage' },
       helpers: { disabled: [], pinned: [] },
+      duplicateImports: { sameWorkspace: 'link', otherWorkspace: 'import', trash: 'restore' },
       onboardingProgress: expect.objectContaining({ finishedAt: null, lastStep: 'welcome' }),
       showWorkspaceHistoryInCarousel: true,
       preferredLibraryId: null,

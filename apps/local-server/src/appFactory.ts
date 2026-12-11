@@ -548,7 +548,11 @@ export async function createStudioApp(
     restoreCatalogImage: (...args) => catalogStore.restoreCatalogImage(...args),
     purgeCatalogImage: (...args) => catalogStore.purgeCatalogImage(...args),
     publishEvent,
-    findRestoreDuplicate: (id) => catalogStore.findRestoreDuplicate?.(id) ?? null,
+    // With the duplicate import policy set to import anyway, a restore never waits on a live copy.
+    findRestoreDuplicate: (id) =>
+      readEditableStudioSettings(settingsStorage).duplicateImports.sameWorkspace === 'import'
+        ? null
+        : (catalogStore.findRestoreDuplicate?.(id) ?? null),
   });
 
   app.use(

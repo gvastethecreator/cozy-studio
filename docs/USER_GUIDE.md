@@ -110,7 +110,9 @@ Open Settings → **Data folder & imports** → **Library archive**. **Export th
 
 ### Review duplicate images
 
-In Settings → **Advanced & maintenance**, use **Duplicate images** to scan the current workspace. Studio compares visual similarity, so review each group before moving images. Later scans reuse successful results and retry files that were previously missing or unreadable.
+In Settings → **Advanced & maintenance**, use **Duplicate images** to scan the current workspace. **Same file** groups come first: those images have exactly the same bytes. **Looks alike** groups compare visual similarity, so review each one before moving images. Older images get their same-file check during the scan, a few at a time. Later scans reuse successful results and retry files that were previously missing or unreadable.
+
+The same card sets what a folder import does when the file is already in the Library: link to the image this workspace has or import a copy, import a copy with a note or leave it out when another workspace has it, and restore the copy in the Trash or import a new one. The defaults are link, import with a note, and restore.
 
 Studio prefers keeping a favorite, then an organized image, then the oldest. Other favorites are not selected automatically. Keep at least one image in every group. **Move to Trash** asks for confirmation, and those images can be restored from the Trash.
 

@@ -3,6 +3,8 @@ import type { PreferredWorkflow } from '../packages/shared/src/workflowCatalog';
 import { OUTPUT_FOLDER_TOKENS } from '../packages/shared/src/outputLayout';
 import {
   createDefaultEditableStudioSettings,
+  DEFAULT_DUPLICATE_IMPORT_POLICY,
+  type DuplicateImportPolicy,
   type EditableStudioSettings,
   type EditableStudioSettingsPatch,
   type StudioOutputMode,
@@ -55,6 +57,7 @@ export interface StudioSettingsFormState {
   autoTagGenerated: boolean;
   libraryDetailsPanel: boolean;
   showWorkspaceHistoryInCarousel: boolean;
+  duplicateImports: DuplicateImportPolicy;
   providerDefaults: EditableStudioSettings['providerDefaults'];
 }
 
@@ -90,6 +93,7 @@ export function createInitialStudioSettingsFormState(): StudioSettingsFormState 
     autoTagGenerated: true,
     libraryDetailsPanel: true,
     showWorkspaceHistoryInCarousel: true,
+    duplicateImports: { ...DEFAULT_DUPLICATE_IMPORT_POLICY },
     providerDefaults: {},
   };
 }
@@ -123,6 +127,7 @@ export function getStudioSettingsFormState(
     autoTagGenerated: settings.autoTagGenerated ?? true,
     libraryDetailsPanel: settings.libraryDetailsPanel ?? true,
     showWorkspaceHistoryInCarousel: settings.showWorkspaceHistoryInCarousel ?? true,
+    duplicateImports: { ...DEFAULT_DUPLICATE_IMPORT_POLICY, ...settings.duplicateImports },
     providerDefaults: settings.providerDefaults,
   };
 }
@@ -166,6 +171,7 @@ export function buildStudioSettingsPatch(
     autoTagGenerated: formState.autoTagGenerated,
     libraryDetailsPanel: formState.libraryDetailsPanel,
     showWorkspaceHistoryInCarousel: formState.showWorkspaceHistoryInCarousel,
+    duplicateImports: formState.duplicateImports,
     providerDefaults: formState.providerDefaults,
   };
 }

@@ -163,7 +163,7 @@ At most 1000 images per call. The extension never changes, and a name is made sa
 
 ## Images in the Trash
 
-`studio_catalog` with `workspace_id` and `scope: "trash"` lists the images of that workspace in the Trash. They are not valid references. When the user asks to bring images back, call `studio_restore_images` (Organize access) with `workspaceId` and up to 100 `imageIds`; images that are not in that workspace's Trash are left as they are. An image whose exact bytes are already a live image of the workspace stays in the Trash and comes back in `skipped` with `already_in_library` and `duplicateOf`: tell the user that image is already in the Library. Moving images to the Trash and deleting them permanently stay with the user ([maintenance-and-cleanup.md](maintenance-and-cleanup.md)).
+`studio_catalog` with `workspace_id` and `scope: "trash"` lists the images of that workspace in the Trash. They are not valid references. When the user asks to bring images back, call `studio_restore_images` (Organize access) with `workspaceId` and up to 100 `imageIds`; images that are not in that workspace's Trash are left as they are. An image whose exact bytes are already a live image of the workspace stays in the Trash and comes back in `skipped` with `already_in_library` and `duplicateOf`: tell the user that image is already in the Library. The user's policy `duplicateImports.sameWorkspace: "import"` lets those restores go ahead. Moving images to the Trash and deleting them permanently stay with the user ([maintenance-and-cleanup.md](maintenance-and-cleanup.md)).
 
 ## Imported images
 
@@ -181,7 +181,7 @@ An External Output Source is a folder another tool writes images to, such as Com
 2. Import and file.
    - With Full control, call `studio_import_from_source` with `sourceId`, the `workspaceId`, and `files` or `importAllNew: true`, plus `tags` and `collection` as for a generation (**Organize while generating**).
    - With `importAllNew`, call again while `remainingCount` is above zero. A repeated call skips files already imported.
-   - A file whose bytes the workspace already holds is skipped with `already_in_library` and linked to that image (`duplicateOf`); a copy in the workspace Trash comes back (`duplicateIn: "trash"`). A copy in another workspace is imported, and its item names that image. Tell the user how many were already in the Library.
+   - A file whose bytes the workspace already holds is skipped with `already_in_library` and linked to that image (`duplicateOf`); a copy in the workspace Trash comes back (`duplicateIn: "trash"`). A copy in another workspace is imported, and its item names that image. Tell the user how many were already in the Library. These are the defaults of the user's duplicate import policy (`duplicateImports` in `studio_settings`); with other choices a file can be copied anyway (`duplicateOf` on the imported item) or left out because another workspace holds it (`skipped` with `duplicateIn: "other_workspace"`).
    - Done when every file is in `imported` or `skipped` with a reason you reported.
 
 ## Manual path in the Studio UI

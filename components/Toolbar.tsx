@@ -8,7 +8,6 @@ import {
   SelectContent,
   SelectItem,
 } from '@/components/ui/select';
-import { Input } from '@/components/ui/input';
 import { useLatestRef } from '../hooks/useLatestRef';
 import { getRecipePromptPlaceholder } from '../lib/recipeShellMetadata';
 import {
@@ -83,7 +82,13 @@ import { getRatioOrientation, RATIO_ORIENTATION_LABELS } from '../utils/imageGen
 import Tooltip from './StudioTooltip';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { t as translate, useT } from '../lib/i18n';
-import { unknownWildcardLists, useWildcardLists } from '../hooks/useWildcardLists';
+import {
+  unknownWildcardLists,
+  useWildcardLists,
+  wildcardRankContext,
+} from '../hooks/useWildcardLists';
+import { PromptEditor } from './prompt/PromptEditor';
+import { readSelectedStyleDraft } from './recipes/styleCompositionDraft';
 import type { StudioCommandCenterProjection } from '../lib/commandCenterProjection';
 import { ProviderQuickSwitch } from './header/ProviderQuickSwitch';
 
@@ -217,7 +222,7 @@ function useToolbarController(props: ToolbarProps) {
   const aspectRatioButtonRef = useRef<HTMLButtonElement>(null);
   const sizeButtonRef = useRef<HTMLButtonElement>(null);
   const batchButtonRef = useRef<HTMLButtonElement>(null);
-  const negativeInputRef = useRef<HTMLInputElement>(null);
+  const negativeInputRef = useRef<HTMLDivElement>(null);
   const executionButtonRef = useRef<HTMLButtonElement>(null);
   const [footerEl, setFooterEl] = useState<HTMLDivElement | null>(null);
 
@@ -226,7 +231,13 @@ function useToolbarController(props: ToolbarProps) {
     updateConfig,
   );
   const wildcardLists = useWildcardLists();
+  const wildcardContext = useMemo(
+    () => wildcardRankContext(readSelectedStyleDraft(generationConfig.recipeParams)),
+    [generationConfig.recipeParams],
+  );
   const [quickStartError, setQuickStartError] = useState(false);
+  // The requirement Generate stopped on while the prompt has text, shown until it changes.
+  const [requirementNotice, setRequirementNotice] = useState<string | null>(null);
   const [quickStartErrorScope, setQuickStartErrorScope] = useState<string | undefined>();
   const [isPromptFocused, setIsPromptFocused] = useState(false);
 
@@ -426,6 +437,7 @@ function useToolbarController(props: ToolbarProps) {
     if (requirement) {
       setQuickStartErrorScope(interactionScope);
       setQuickStartError(requirement.field === 'prompt');
+      setRequirementNotice(requirement.message);
       const target =
         requirement.field === 'source'
           ? '[aria-label="Add image reference"]'
@@ -571,6 +583,10 @@ function useToolbarController(props: ToolbarProps) {
   const shouldShowQuickStartError =
     quickStartError && quickStartErrorScope === interactionScope && !hasQuickStartInput;
   const showQuickStartErrorText = shouldShowQuickStartError && isPromptFocused;
+  if (requirementNotice && requirement?.message !== requirementNotice) setRequirementNotice(null);
+  const showRequirementNotice = Boolean(
+    requirementNotice && !shouldShowQuickStartError && hasQuickStartInput,
+  );
   const isRail = layout === 'rail';
   const currentBatch = Math.min(generationConfig.batchCount || 1, maxOutputCount);
   const batchCounts = BATCH_COUNTS.filter((count) => count <= maxOutputCount);
@@ -779,6 +795,8 @@ function useToolbarController(props: ToolbarProps) {
     selectedCodexTransport,
     shouldShowQuickStartError,
     showQuickStartErrorText,
+    showRequirementNotice,
+    wildcardContext,
     requirement,
     showSizeControl,
     aspectRatioButtonRef,
@@ -1511,18 +1529,19 @@ function ToolbarNegativePromptInput({ model }: { model: ToolbarModel }) {
     generationConfig,
     updateConfig,
     setIsNegativeOpen,
+    wildcardContext,
   } = model;
+  // A prompt editor too, so wildcard tokens in the negative prompt show as chips.
   return showCodexPromptTools && isNegativeOpen ? (
-    <Input
-      ref={negativeInputRef}
+    <PromptEditor
+      editorRef={negativeInputRef}
       id="create-negative-input"
-      aria-label="Negative prompt"
-      type="text"
-      className=" mt-1 w-full"
-      style={{ height: 30, minHeight: 30 }}
+      label="Negative prompt"
+      className="create-negative-input mt-1 w-full"
       value={generationConfig.negativePrompt || ''}
-      onChange={(event) => updateConfig('negativePrompt', event.target.value)}
+      onChange={(next) => updateConfig('negativePrompt', next)}
       placeholder="Exclude: blurry, low quality, distortion…"
+      wildcardContext={wildcardContext}
       onKeyDown={(event) => {
         if (event.key === 'Escape') setIsNegativeOpen(false);
       }}
@@ -1566,6 +1585,7 @@ function ToolbarPromptInput({ model }: { model: ToolbarModel }) {
     <LivePromptTextarea
       editorRef={editorRef}
       insertTarget
+      wildcardContext={model.wildcardContext}
       onTokensConverted={(count) =>
         addToast(translate('wildcards.pasteConverted', { count }), 'info')
       }
@@ -1992,6 +2012,7 @@ function ToolbarRailPrompt({ model }: { model: ToolbarModel }) {
     setComposerDragDepth,
     acceptRailImageDrop,
     showQuickStartErrorText,
+    showRequirementNotice,
     requirement,
   } = model;
   return (
@@ -2044,6 +2065,10 @@ function ToolbarRailPrompt({ model }: { model: ToolbarModel }) {
       {shouldShowQuickStartError ? (
         <p id="generation-requirement" className="create-prompt-error" role="status">
           {requirement?.message ?? 'Add a prompt or image.'}
+        </p>
+      ) : showRequirementNotice ? (
+        <p className="create-prompt-error" role="alert">
+          {requirement?.message}
         </p>
       ) : null}
     </section>

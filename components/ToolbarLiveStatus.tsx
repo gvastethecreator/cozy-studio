@@ -1,5 +1,6 @@
 import { CozyMascot } from './CozyMascot';
 import { PromptEditor } from './prompt/PromptEditor';
+import type { WildcardRankContext } from '../packages/shared/src/wildcards/types';
 import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 
 const SCRAMBLE_CHARACTERS =
@@ -31,6 +32,7 @@ export function LivePromptTextarea({
   onDragOver,
   onTokensConverted,
   insertTarget = false,
+  wildcardContext,
   id,
   label = 'Prompt input',
   placeholder,
@@ -49,6 +51,7 @@ export function LivePromptTextarea({
   onDragOver: React.DragEventHandler<HTMLDivElement>;
   onTokensConverted?: (count: number) => void;
   insertTarget?: boolean;
+  wildcardContext?: WildcardRankContext;
   id?: string;
   label?: string;
   placeholder?: string;
@@ -105,6 +108,7 @@ export function LivePromptTextarea({
       onDragOver={onDragOver}
       onTokensConverted={onTokensConverted}
       insertTarget={insertTarget}
+      wildcardContext={wildcardContext}
       placeholder={
         placeholder ??
         (variant === 'rail'

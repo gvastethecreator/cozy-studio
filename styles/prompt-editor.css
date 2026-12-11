@@ -124,3 +124,135 @@
   width: auto;
   flex: 1;
 }
+.wildcard-menu-option.is-browse {
+  color: var(--wb-muted);
+}
+.wildcard-menu-option > svg {
+  flex: none;
+  color: var(--wb-muted);
+}
+.create-negative-input {
+  min-height: 30px;
+  max-height: 120px;
+  overflow-y: auto;
+  padding: 4px 8px;
+  border-radius: var(--wb-radius);
+  background: var(--input-bg, color-mix(in srgb, var(--wb-ink) 4%, transparent));
+  font-size: var(--type-sm);
+  line-height: 1.5;
+}
+.create-negative-input:focus-visible {
+  outline: 2px solid var(--wb-accent);
+  outline-offset: -2px;
+}
+
+/* The wildcard browser: sources and categories, lists, then the entries of one list. */
+.wildcard-browser[data-side='right'] {
+  width: min(96vw, 52rem);
+}
+.wildcard-browser-head {
+  gap: 8px;
+}
+.wildcard-browser-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.wildcard-browser-search {
+  flex: 1;
+}
+.wildcard-browser-body {
+  display: grid;
+  grid-template-columns: 11.5rem minmax(0, 1fr) 15rem;
+  gap: 8px;
+  min-height: 0;
+  flex: 1;
+  margin-top: 8px;
+  font-size: var(--type-sm);
+}
+.wildcard-browser-sources,
+.wildcard-browser-lists,
+.wildcard-browser-entries {
+  min-height: 0;
+  overflow-y: auto;
+}
+.wildcard-browser-lists,
+.wildcard-browser-entries {
+  border-left: 1px solid var(--wb-border);
+  padding-left: 8px;
+}
+.wildcard-browser-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--wb-radius);
+  background: transparent;
+  color: var(--wb-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.wildcard-browser-nav.is-category {
+  padding-left: 28px;
+}
+.wildcard-browser-nav.is-off {
+  color: var(--wb-muted);
+  cursor: default;
+  opacity: 0.6;
+}
+.wildcard-browser-nav:hover,
+.wildcard-browser-nav[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--wb-accent) 14%, transparent);
+}
+.wildcard-browser-nav[aria-pressed='true'] {
+  font-weight: 600;
+}
+.wildcard-browser-nav:focus-visible,
+.wildcard-browser-lists [role='option']:focus-visible {
+  outline: 2px solid var(--wb-accent);
+  outline-offset: -2px;
+}
+.wildcard-browser-meta,
+.wildcard-browser-note,
+.wildcard-browser-empty {
+  padding: 2px 8px 6px;
+  color: var(--wb-muted);
+  font-size: var(--type-xs);
+}
+.wildcard-browser-empty {
+  padding-top: 12px;
+}
+.wildcard-browser-insert {
+  margin: 0 8px 6px;
+}
+
+/* Settings > Wildcards: one row per source. */
+.settings-wildcard-sources {
+  display: grid;
+  gap: 2px;
+}
+.settings-wildcard-source {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 4px;
+}
+.settings-wildcard-source[data-off] > :not(button) {
+  opacity: 0.55;
+}
+.settings-wildcard-source-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.settings-wildcard-source-meta {
+  flex: none;
+  color: var(--wb-muted);
+  font-size: var(--type-xs);
+}

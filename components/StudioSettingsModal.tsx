@@ -98,6 +98,7 @@ import {
   SettingsWorkspaceStylesPanel,
 } from './settings/SettingsStylesPanel';
 import { SettingsWorkspacesPanel } from './settings/SettingsWorkspacesPanel';
+import { SettingsWildcardsPanel } from './settings/SettingsWildcardsPanel';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { PortalContainerContext } from '@/lib/portal-container';
 
@@ -287,6 +288,8 @@ function SettingsDomainContent({
           </SettingsGroup>
         </div>
       );
+    case 'wildcards':
+      return <SettingsWildcardsPanel />;
     case 'extensions':
       return (
         <div className="settings-form-stack">

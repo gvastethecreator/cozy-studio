@@ -3,11 +3,16 @@ import type {
   WildcardIssue,
   WildcardListInfo,
   WildcardListKind,
+  WildcardListLinks,
   WildcardPick,
+  WildcardRankContext,
+  WildcardSourceKind,
 } from '../../packages/shared/src/wildcards/types';
 import { request } from './http';
 
 export interface WildcardListSummary extends WildcardListInfo {
+  sourceKind: WildcardSourceKind;
+  favorite: boolean;
   samples: string[];
 }
 
@@ -20,9 +25,13 @@ export interface WildcardKeyword {
 
 export interface WildcardSourceSummary {
   id: string;
-  kind: 'user';
+  kind: WildcardSourceKind;
   title: string;
   description: string | null;
+  version: string | null;
+  packId: string | null;
+  /** False when Settings → Wildcards turned the source off. */
+  enabled: boolean;
   listCount: number;
   entryCount: number;
   skipped: { path: string; reason: string }[];
@@ -32,6 +41,8 @@ export interface WildcardSearchResult {
   revision: number;
   sources: WildcardSourceSummary[];
   skipped: { path: string; reason: string }[];
+  /** Lists that suit the applied styles, apart from the rest. */
+  forStyles: WildcardListSummary[];
   lists: WildcardListSummary[];
   keywords: WildcardKeyword[];
 }
@@ -40,13 +51,31 @@ export interface WildcardListIndexEntry {
   id: string;
   path: string;
   title: string;
+  description: string | null;
   source: string;
+  sourceKind: WildcardSourceKind;
   kind: WildcardListKind;
   entryCount: number;
+  favorite: boolean;
+  links?: WildcardListLinks;
 }
 
-export function searchWildcards(q: string, options: { limit?: number; signal?: AbortSignal } = {}) {
-  const params = new URLSearchParams({ q, limit: String(options.limit ?? 8) });
+function contextParams(params: URLSearchParams, context: WildcardRankContext | undefined) {
+  for (const key of ['presetIds', 'packIds', 'categories'] as const) {
+    const ids = context?.[key];
+    if (ids?.length) params.set(key, ids.join(','));
+  }
+  return params;
+}
+
+export function searchWildcards(
+  q: string,
+  options: { limit?: number; signal?: AbortSignal; context?: WildcardRankContext } = {},
+) {
+  const params = contextParams(
+    new URLSearchParams({ q, limit: String(options.limit ?? 8) }),
+    options.context,
+  );
   return request<WildcardSearchResult>(`/api/wildcards?${params}`, { signal: options.signal });
 }
 
@@ -77,6 +106,14 @@ export function resolveWildcardPrompt(input: { prompt: string; seed?: number; co
     results: { index: number; text: string; picks: WildcardPick[] }[];
     issues: WildcardIssue[];
   }>('/api/wildcards/resolve', { method: 'POST', body: JSON.stringify(input) });
+}
+
+/** A favorite list ranks above others of the same match quality; ranking state only. */
+export function setWildcardFavorite(list: string, favorite: boolean) {
+  return request<{ list: string; favorite: boolean }>('/api/wildcards/favorites', {
+    method: 'POST',
+    body: JSON.stringify({ list, favorite }),
+  });
 }
 
 export function rescanWildcards() {

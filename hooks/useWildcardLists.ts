@@ -1,6 +1,8 @@
 import { useEffect, useSyncExternalStore } from 'react';
+import type { WildcardSettings } from '../packages/shared/src/studioSettings';
 import { promptTokens } from '../packages/shared/src/wildcards/syntax';
-import type { WildcardListRef } from '../packages/shared/src/wildcards/types';
+import type { WildcardListRef, WildcardRankContext } from '../packages/shared/src/wildcards/types';
+import { getEditableStudioSettings } from '../services/studio-api/settings';
 import { listWildcardIds, type WildcardListIndexEntry } from '../services/studio-api/wildcards';
 
 /** The user's list ids, shared by every prompt editor; null until the first read. */
@@ -29,9 +31,15 @@ export function refreshWildcardLists(force = false): Promise<void> {
   loading = listWildcardIds()
     .then(({ revision, lists }) => {
       loadedAt = Date.now();
-      if (state?.revision === revision && state.lists.length === lists.length) return;
+      if (
+        state?.revision === revision &&
+        state.lists.length === lists.length &&
+        state.lists.every((list, index) => list.favorite === lists[index]?.favorite)
+      )
+        return;
       const byPath = new Map<string, WildcardListIndexEntry>();
-      // The server lists the newest-changed collection first: the first path wins, as at intake.
+      // The server lists by precedence (the user's collections, packs, extensions): the first path
+      // wins, as at intake without styles.
       for (const list of lists) if (!byPath.has(list.path)) byPath.set(list.path, list);
       publish({ revision, lists, byId: new Map(lists.map((list) => [list.id, list])), byPath });
     })
@@ -83,6 +91,63 @@ export function useWildcardLists(): WildcardListState | null {
   );
   useEffect(() => {
     void refreshWildcardLists();
+  }, []);
+  return value;
+}
+
+/** The styles a prompt is written for, from the Create style slots; pack lists linked to them rank first. */
+export function wildcardRankContext(
+  slots: readonly {
+    packId?: string;
+    enabled?: boolean;
+    preset?: { id?: string; category?: string };
+  }[],
+): WildcardRankContext | undefined {
+  const presetIds = new Set<string>();
+  const packIds = new Set<string>();
+  const categories = new Set<string>();
+  for (const slot of slots) {
+    if (slot.enabled === false) continue;
+    if (slot.packId) packIds.add(slot.packId);
+    if (slot.packId && slot.preset?.id) presetIds.add(`${slot.packId}/${slot.preset.id}`);
+    if (slot.preset?.category) categories.add(slot.preset.category.toLowerCase());
+  }
+  if (!packIds.size && !categories.size) return undefined;
+  return { presetIds: [...presetIds], packIds: [...packIds], categories: [...categories] };
+}
+
+// Settings → Wildcards, read once per page and updated by the Settings panel when it saves.
+const DEFAULT_WILDCARD_SETTINGS: WildcardSettings = {
+  enabled: true,
+  disabledSources: [],
+  batchMode: 'perImage',
+};
+let settingsState: WildcardSettings = DEFAULT_WILDCARD_SETTINGS;
+let settingsRead: Promise<void> | null = null;
+const settingsListeners = new Set<() => void>();
+
+export function publishWildcardSettings(next: WildcardSettings) {
+  settingsState = next;
+  for (const listener of settingsListeners) listener();
+  void refreshWildcardLists(true);
+}
+
+/** The Wildcards settings; the defaults until the first read. */
+export function useWildcardSettings(): WildcardSettings {
+  const value = useSyncExternalStore(
+    (listener) => {
+      settingsListeners.add(listener);
+      return () => settingsListeners.delete(listener);
+    },
+    () => settingsState,
+    () => DEFAULT_WILDCARD_SETTINGS,
+  );
+  useEffect(() => {
+    settingsRead ??= getEditableStudioSettings()
+      .then((settings) => {
+        if (settings.wildcards) publishWildcardSettings(settings.wildcards);
+      })
+      .catch(() => {});
   }, []);
   return value;
 }

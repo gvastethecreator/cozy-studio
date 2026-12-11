@@ -120,7 +120,9 @@ export function WildcardMenu({
                   data-tooltip={
                     item.kind === 'list'
                       ? t('wildcards.menu.from', { source: item.list.source })
-                      : undefined
+                      : item.kind === 'keyword' && item.keyword.template
+                        ? t('wildcards.menu.templateTooltip')
+                        : undefined
                   }
                   onMouseEnter={() => onHover(index)}
                   onClick={(event) => onPick(index, event.altKey)}
@@ -136,6 +138,9 @@ export function WildcardMenu({
                     </>
                   ) : item.kind === 'keyword' ? (
                     <>
+                      {item.keyword.template ? (
+                        <LayoutTemplate width={13} height={13} aria-hidden="true" />
+                      ) : null}
                       <span className="wildcard-menu-main">{item.keyword.value}</span>
                       <span className="wildcard-menu-meta">{item.keyword.path}</span>
                     </>

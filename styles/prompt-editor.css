@@ -394,3 +394,35 @@
 .settings-helper-row {
   padding-inline-start: 26px;
 }
+
+/* The wildcard picks control: a compact select beside the batch count, shown with wildcard syntax. */
+.create-wildcard-picks {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+}
+.create-wildcard-picks-trigger {
+  display: flex;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 var(--space-3, 12px);
+  font-size: var(--wbp-label, 0.8125rem);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.create-output-grid > .tooltip:has(> .create-wildcard-picks) {
+  display: flex;
+  grid-column: 1 / -1;
+}
+.create-prompt-notice {
+  margin: 6px 0 0;
+  color: var(--wb-danger);
+  font-size: var(--wbp-label, 0.8125rem);
+  line-height: 1.4;
+}

@@ -34,6 +34,8 @@ import {
 } from './studio-api/jobs';
 import { getEditableStudioSettings } from './studio-api/settings';
 import { withCreditSpendConfirmation } from './creditSpendConfirmation';
+import { withWildcardConfirmation } from './wildcardConfirmation';
+import { resolveWildcardPrompt } from './studio-api/wildcards';
 import { queryCatalog } from './studio-api/catalog';
 import { resolveStudioApiBase } from './studioRuntime';
 import {
@@ -378,6 +380,7 @@ async function buildLocalJobRequest({
     sourceSpec: requestSpec,
     prompt: claim ? requestSpec.prompt : taskPrompt,
     execution: resolveGenerationExecutionOverride(providerId, config),
+    ...(config.wildcardMode && { wildcards: { mode: config.wildcardMode } }),
     references: requestAssets.flatMap((asset) =>
       asset.dataUrl && isInlineAttachmentDataUrl(asset.dataUrl)
         ? [
@@ -481,7 +484,20 @@ export async function runLocalGeneration({
       settings,
     });
     const batchId = createLocalRunBatchId();
-    const batchCount = inputImage ? 1 : config.batchCount || 1;
+    // Every combination makes one job per combination of the prompt's choices.
+    const everyCombination = !inputImage && config.wildcardMode === 'everyCombination';
+    let batchCount = inputImage ? 1 : config.batchCount || 1;
+    if (everyCombination) {
+      const { combinations } = await resolveWildcardPrompt({
+        prompt: config.prompt ?? '',
+        mode: 'everyCombination',
+      });
+      if (combinations.tooMany)
+        throw new Error(
+          `This prompt has ${combinations.count} combinations and a batch holds at most ${combinations.limit} jobs. Pin a value or use fewer choices.`,
+        );
+      batchCount = combinations.count;
+    }
     const items = await Promise.all(
       Array.from({ length: batchCount }, (_, index) =>
         buildLocalJobRequest({
@@ -497,12 +513,23 @@ export async function runLocalGeneration({
     );
     throwIfGenerationAborted(signal);
     // In the `ask` credits policy, Studio refuses the batch until the user agrees to spend.
-    const accepted = await withCreditSpendConfirmation((confirmCreditSpend) =>
-      createStudioJobBatch({
-        requestId: batchId,
-        items: confirmCreditSpend ? items.map((item) => ({ ...item, confirmCreditSpend })) : items,
-      }),
-    );
+    const sendBatch = (confirmJobs?: number) =>
+      withCreditSpendConfirmation((confirmCreditSpend) =>
+        createStudioJobBatch({
+          requestId: batchId,
+          items: items.map((item) => ({
+            ...item,
+            ...(confirmCreditSpend && { confirmCreditSpend }),
+            ...(confirmJobs !== undefined &&
+              item.wildcards && {
+                wildcards: { ...item.wildcards, confirmJobs },
+              }),
+          })),
+        }),
+      );
+    const accepted = everyCombination
+      ? await withWildcardConfirmation(sendBatch)
+      : await sendBatch();
     for (const job of accepted.jobs) onJobCreated?.(job);
     const settledRuns = await Promise.allSettled(
       accepted.jobs.map((job) =>

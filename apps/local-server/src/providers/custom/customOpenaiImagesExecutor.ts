@@ -105,6 +105,8 @@ export function createCustomOpenaiImagesExecutor({
           throw new Error(`Custom provider executor received provider "${providerId}".`);
         }
         const descriptor = readCustomProviderSnapshot(providerId, job.execution?.providerOptions);
+        if (descriptor.kind !== 'openai-images')
+          throw new Error(`${descriptor.label} is not an OpenAI Images provider.`);
         const payload = asPayload(compiledInput.payload);
         const editing = payload.assets.length > 0;
         if (editing && !descriptor.tasks.includes('image_edit')) {

@@ -312,7 +312,7 @@ export const studioMcpTools = {
   studio_providers: {
     access: 'read',
     description:
-      'List configured provider capabilities, readiness, available models, default models, Google Nano Banana model capabilities (googleModels), and live usage (usage, the studio_status shape) on each ready provider that reports it. Custom providers the user added carry origin custom, kind, models, tested, the server host and costEstimate (the price per image the user declared, or null). No secret values or full URLs are returned. Agents cannot add, edit or remove custom providers.',
+      'List configured provider capabilities, readiness, available models, default models, Google Nano Banana model capabilities (googleModels), and live usage (usage, the studio_status shape) on each ready provider that reports it. Custom providers the user added carry origin custom, kind (openai-images or comfy-workflow), models, tested, the server host and costEstimate (the price per image the user declared, or null); a comfy-workflow provider also lists workflowInputs, the inputs Studio sets (prompt, negativePrompt, seed, width, height, batchSize, inputImage). No secret values, workflows or full URLs are returned. Agents cannot add, edit or remove custom providers.',
     schema: empty,
   },
   studio_recipes: {

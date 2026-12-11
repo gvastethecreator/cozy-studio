@@ -1,6 +1,16 @@
-import { Effect } from 'effect';
-import type { CustomProviderDescriptor } from '../../../../../packages/shared/src/customProviders';
-import { isRecord, readResponseTextLimited } from '../externalProviderResults';
+import { Effect, Result } from 'effect';
+import {
+  checkComfyNodeMap,
+  checkComfyWorkflow,
+  type ComfyWorkflowProviderDescriptor,
+  type CustomProviderDescriptor,
+} from '../../../../../packages/shared/src/customProviders';
+import { validateComfyWorkflow } from '../comfy/comfyRuntime';
+import {
+  isRecord,
+  readResponseTextLimited,
+  type ExternalProviderFetch,
+} from '../externalProviderResults';
 
 const TEST_TIMEOUT_MS = 10_000;
 
@@ -14,7 +24,8 @@ export interface CustomProviderConnectionTest {
     | 'http_error'
     | 'connected'
     | 'timeout'
-    | 'unreachable';
+    | 'unreachable'
+    | 'workflow_problem';
   status?: number;
   models?: string[];
 }
@@ -96,5 +107,68 @@ export async function testCustomProviderConnection(
         : 'Studio could not reach the server.',
       code: timedOut ? 'timeout' : 'unreachable',
     };
+  }
+}
+
+/**
+ * A check that spends nothing for a `comfy-workflow` provider: it asks the server's
+ * `/object_info` about each node of the saved workflow, as a job does before it submits. It
+ * rejects partner nodes and never queues a prompt.
+ */
+export async function testCustomComfyWorkflow(
+  descriptor: ComfyWorkflowProviderDescriptor,
+  workflow: unknown,
+  apiKey: string | null,
+  fetchFn: typeof fetch = fetch,
+): Promise<CustomProviderConnectionTest> {
+  if (descriptor.auth.type !== 'none' && !apiKey)
+    return { ok: false, message: 'Add the API key first.', code: 'missing_key' };
+  const problem =
+    workflow === null
+      ? 'The workflow file is missing. Edit the provider and choose it again.'
+      : (checkComfyWorkflow(workflow) ??
+        checkComfyNodeMap(workflow, descriptor.nodeMap)[0]?.message);
+  if (problem) return { ok: false, message: problem, code: 'workflow_problem' };
+  const signal = AbortSignal.timeout(TEST_TIMEOUT_MS);
+  const serverFetch: ExternalProviderFetch = (input, init) => {
+    const headers = new Headers(init?.headers);
+    if (apiKey) headers.set('Authorization', `Bearer ${apiKey}`);
+    return fetchFn(input, { ...init, headers, redirect: 'error' });
+  };
+  const result = await Effect.runPromise(
+    Effect.scoped(
+      Effect.result(validateComfyWorkflow(workflow, descriptor.baseUrl, serverFetch, signal)),
+    ),
+  );
+  try {
+    Result.getOrThrowWith(result, (error) => error);
+    const nodes = isRecord(workflow) ? Object.keys(workflow).length : 0;
+    return {
+      ok: true,
+      message: `Connected. ComfyUI has every node of the workflow (${nodes} nodes).`,
+      code: 'connected',
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const status = /HTTP (\d{3})/.exec(message)?.[1];
+    if (status === '401' || status === '403')
+      return {
+        ok: false,
+        status: Number(status),
+        message: 'The server refused the key.',
+        code: 'unauthorized',
+      };
+    if (signal.aborted)
+      return { ok: false, message: 'The server did not answer in 10 seconds.', code: 'timeout' };
+    if (/^Comfy (node|partner node|input|requires|API)/.test(message))
+      return { ok: false, message, code: 'workflow_problem' };
+    if (status)
+      return {
+        ok: false,
+        status: Number(status),
+        message: `The server answered ${status}.`,
+        code: 'http_error',
+      };
+    return { ok: false, message: 'Studio could not reach the server.', code: 'unreachable' };
   }
 }

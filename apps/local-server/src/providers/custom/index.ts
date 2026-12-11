@@ -4,7 +4,11 @@ import {
   type CustomProviderRecord,
 } from '../../../../../packages/shared/src/customProviders';
 import type { ProviderAdapter } from '../adapter';
-import { compileCustomOpenaiImagesInput } from '../externalProviderInputs';
+import {
+  compileCustomComfyWorkflowInput,
+  compileCustomOpenaiImagesInput,
+} from '../externalProviderInputs';
+import { createCustomComfyWorkflowExecutor } from './customComfyWorkflowExecutor';
 import { createCustomOpenaiImagesExecutor } from './customOpenaiImagesExecutor';
 import { getCustomProviderRecord, markCustomProviderSucceeded } from './customProviderStore';
 
@@ -12,12 +16,14 @@ import { getCustomProviderRecord, markCustomProviderSucceeded } from './customPr
 export function createCustomProviderAdapter(record: CustomProviderRecord): ProviderAdapter {
   const { descriptor } = record;
   const needsKey = descriptor.auth.type !== 'none';
+  const comfy = descriptor.kind === 'comfy-workflow';
   return {
     manifest: customProviderManifest(record),
     workerTarget: 'external',
-    compile: compileCustomOpenaiImagesInput,
+    compile: comfy ? compileCustomComfyWorkflowInput : compileCustomOpenaiImagesInput,
     defaults: () => ({ model: descriptor.model, reasoningEffort: 'minimal', serviceTier: null }),
-    createExecutor: () => createCustomOpenaiImagesExecutor(),
+    createExecutor: () =>
+      comfy ? createCustomComfyWorkflowExecutor() : createCustomOpenaiImagesExecutor(),
     envRuntime: {
       secretEnvNames: [],
       localRuntimeEnvNames: [],
@@ -56,7 +62,8 @@ export function createCustomProviderAdapter(record: CustomProviderRecord): Provi
           }
         : {};
     },
-    stopClosesSubmission: true,
+    // ComfyUI can cancel and read back a submitted job; a plain HTTP request cannot.
+    stopClosesSubmission: !comfy,
     maxConcurrentJobs: descriptor.limits.concurrency,
     onJobSucceeded: () => markCustomProviderSucceeded(descriptor.id),
   };

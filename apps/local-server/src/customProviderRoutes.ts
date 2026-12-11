@@ -1,5 +1,6 @@
 import { Hono, type Context } from 'hono';
 import {
+  COMFY_WORKFLOW_MAX_BYTES,
   customProviderIdFromLabel,
   customProviderManifest,
   validateCustomProviderDescriptor,
@@ -14,7 +15,15 @@ import {
   saveCustomProvider,
 } from './providers/custom/customProviderStore';
 import type { ProviderSecretStore } from './providers/secretStore';
-import { testCustomProviderConnection } from './providers/custom/customProviderConnectionTest';
+import {
+  testCustomComfyWorkflow,
+  testCustomProviderConnection,
+} from './providers/custom/customProviderConnectionTest';
+import {
+  readCustomWorkflow,
+  removeCustomWorkflow,
+  writeCustomWorkflow,
+} from './providers/custom/customComfyWorkflow';
 
 const MAX_UNIQUE_ID_TRIES = 50;
 
@@ -35,6 +44,29 @@ async function readJsonBody(c: Context): Promise<{ ok: true; body: unknown } | {
     return { ok: false };
   }
 }
+
+/**
+ * A `comfy-workflow` provider travels with its workflow (`workflow` next to the descriptor
+ * fields), but Studio saves the two apart: the descriptor in SQLite, the workflow as a file.
+ */
+function splitWorkflow(body: Record<string, unknown>) {
+  const { workflow, ...descriptor } = body;
+  const tooLarge =
+    workflow !== undefined && JSON.stringify(workflow).length > COMFY_WORKFLOW_MAX_BYTES;
+  return { descriptor, workflow, tooLarge };
+}
+
+const workflowTooLarge = {
+  error: 'The workflow file is larger than 1 MB.',
+  code: 'invalid_custom_provider',
+  issues: [{ field: 'workflow', message: 'The workflow file is larger than 1 MB.' }],
+};
+
+const workflowMissing = {
+  error: 'Choose the workflow file.',
+  code: 'invalid_custom_provider',
+  issues: [{ field: 'workflow', message: 'Choose the workflow file.' }],
+};
 
 /** A free `custom.<slug>` id from the label: `custom.name`, `custom.name-2`, and so on. */
 function freeIdFor(label: string) {
@@ -68,10 +100,15 @@ export function createCustomProviderRoutes({
     const parsed = await readJsonBody(c);
     if (!parsed.ok)
       return c.json({ error: 'Send the provider as JSON.', code: 'invalid_json' }, 400);
-    const raw = isPlainObject(parsed.body) ? { ...parsed.body } : parsed.body;
-    if (isPlainObject(raw) && raw.id === undefined && typeof raw.label === 'string')
+    if (!isPlainObject(parsed.body))
+      return c.json({ ok: false, issues: [{ field: '', message: 'Invalid provider.' }] });
+    const { descriptor: raw, workflow, tooLarge } = splitWorkflow(parsed.body);
+    if (tooLarge) return c.json({ ok: false, issues: workflowTooLarge.issues });
+    if (raw.id === undefined && typeof raw.label === 'string')
       raw.id = customProviderIdFromLabel(raw.label);
-    const result = validateCustomProviderDescriptor(raw);
+    const result = validateCustomProviderDescriptor(raw, { workflow });
+    if (result.ok && result.descriptor.kind === 'comfy-workflow' && workflow === undefined)
+      return c.json({ ok: false, issues: workflowMissing.issues });
     return c.json(
       result.ok
         ? {
@@ -91,14 +128,15 @@ export function createCustomProviderRoutes({
       return c.json({ error: 'Send the provider as JSON.', code: 'invalid_json' }, 400);
     if (!isPlainObject(parsed.body))
       return c.json({ error: 'Invalid provider.', code: 'invalid_custom_provider' }, 400);
-    const raw: Record<string, unknown> = { ...parsed.body };
+    const { descriptor: raw, workflow, tooLarge } = splitWorkflow(parsed.body);
+    if (tooLarge) return c.json(workflowTooLarge, 400);
     if (raw.id === undefined) {
       const id = typeof raw.label === 'string' ? freeIdFor(raw.label) : null;
       if (!id)
         return c.json({ error: 'Choose another name.', code: 'custom_provider_exists' }, 409);
       raw.id = id;
     }
-    const result = validateCustomProviderDescriptor(raw);
+    const result = validateCustomProviderDescriptor(raw, { workflow });
     if (!result.ok)
       return c.json(
         {
@@ -108,6 +146,8 @@ export function createCustomProviderRoutes({
         },
         400,
       );
+    const comfy = result.descriptor.kind === 'comfy-workflow';
+    if (comfy && workflow === undefined) return c.json(workflowMissing, 400);
     if (customProviderExists(result.descriptor.id))
       return c.json(
         {
@@ -116,6 +156,7 @@ export function createCustomProviderRoutes({
         },
         409,
       );
+    if (comfy) writeCustomWorkflow(result.descriptor.id, workflow);
     saveCustomProvider(result.descriptor);
     return c.json(
       {
@@ -136,8 +177,15 @@ export function createCustomProviderRoutes({
     const parsed = await readJsonBody(c);
     if (!parsed.ok || !isPlainObject(parsed.body))
       return c.json({ error: 'Send the provider as JSON.', code: 'invalid_json' }, 400);
+    const { descriptor: raw, workflow: sent, tooLarge } = splitWorkflow(parsed.body);
+    if (tooLarge) return c.json(workflowTooLarge, 400);
+    // Without a new workflow file, the saved one stays and the node map is checked against it.
+    const workflow =
+      sent !== undefined || raw.kind !== 'comfy-workflow'
+        ? sent
+        : (readCustomWorkflow(id) ?? undefined);
     // The id never changes: jobs and the Library store it.
-    const result = validateCustomProviderDescriptor({ ...parsed.body, id });
+    const result = validateCustomProviderDescriptor({ ...raw, id }, { workflow });
     if (!result.ok)
       return c.json(
         {
@@ -147,6 +195,10 @@ export function createCustomProviderRoutes({
         },
         400,
       );
+    if (result.descriptor.kind === 'comfy-workflow') {
+      if (workflow === undefined) return c.json(workflowMissing, 400);
+      if (sent !== undefined) writeCustomWorkflow(id, sent);
+    } else removeCustomWorkflow(id);
     saveCustomProvider(result.descriptor);
     if (result.descriptor.auth.type === 'none')
       await secretStore()
@@ -163,13 +215,17 @@ export function createCustomProviderRoutes({
         { error: 'Custom provider not found.', code: 'custom_provider_not_found' },
         404,
       );
+    removeCustomWorkflow(id);
     await secretStore()
       .remove(id, PROVIDER_API_KEY_SLOT)
       .catch(() => undefined);
     return c.json({ removed: id });
   });
 
-  /** The descriptor as a `.cozy-provider.json` file. It never holds the key. */
+  /**
+   * The descriptor as a `.cozy-provider.json` file, with the workflow for `comfy-workflow`. It
+   * never holds the key.
+   */
   routes.get('/:id/export', (c) => {
     const record = getCustomProviderRecord(c.req.param('id'));
     if (!record)
@@ -179,10 +235,17 @@ export function createCustomProviderRoutes({
       );
     const fileName = `${record.descriptor.id.slice('custom.'.length)}.cozy-provider.json`;
     c.header('Content-Disposition', `attachment; filename="${fileName}"`);
-    return c.json(record.descriptor);
+    return c.json(
+      record.descriptor.kind === 'comfy-workflow'
+        ? { ...record.descriptor, workflow: readCustomWorkflow(record.descriptor.id) }
+        : record.descriptor,
+    );
   });
 
-  /** A check that spends nothing: `GET {baseUrl}/models`. It never generates. */
+  /**
+   * A check that spends nothing: `GET {baseUrl}/models`, or `/object_info` for each node of a
+   * ComfyUI workflow. It never generates.
+   */
   routes.post('/:id/test', async (c) => {
     c.header('Cache-Control', 'no-store');
     const record = getCustomProviderRecord(c.req.param('id'));
@@ -195,7 +258,17 @@ export function createCustomProviderRoutes({
       record.descriptor.auth.type === 'none'
         ? null
         : (secretStore().read(record.descriptor.id, PROVIDER_API_KEY_SLOT)?.value ?? null);
-    return c.json(await testCustomProviderConnection(record.descriptor, apiKey, fetchFn));
+    const { descriptor } = record;
+    return c.json(
+      descriptor.kind === 'comfy-workflow'
+        ? await testCustomComfyWorkflow(
+            descriptor,
+            readCustomWorkflow(descriptor.id),
+            apiKey,
+            fetchFn,
+          )
+        : await testCustomProviderConnection(descriptor, apiKey, fetchFn),
+    );
   });
 
   return routes;

@@ -1,5 +1,5 @@
 import { IconDownload, IconPlus, IconUpload } from '@tabler/icons-react';
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -13,11 +13,17 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import {
+  COMFY_NODE_MAP_FIELDS,
   CUSTOM_PROVIDER_ASPECT_RATIOS,
   CUSTOM_PROVIDER_IMAGE_SIZES,
+  checkComfyWorkflow,
   customProviderHost,
+  listComfyWorkflowInputs,
+  suggestComfyNodeMap,
+  type ComfyNodeMapField,
   type CustomProviderDescriptor,
   type CustomProviderIssue,
+  type CustomProviderKind,
 } from '../../packages/shared/src/customProviders';
 import type {
   GenerationProviderCapabilitiesResponse,
@@ -32,6 +38,7 @@ import { providerReadyPillClass } from '../../lib/providerBrand';
 import { StudioApiError } from '../../services/studio-api/http';
 import {
   createCustomProvider,
+  exportCustomProvider,
   listCustomProviders,
   removeCustomProvider,
   testCustomProvider,
@@ -46,6 +53,11 @@ import { SettingsInfo } from './SettingsLayout';
 type Capability = GenerationProviderCapabilitiesResponse['providers'][number];
 
 interface FormState {
+  kind: CustomProviderKind;
+  /** The API-format workflow of a ComfyUI provider; undefined until it is chosen or loaded. */
+  workflow: unknown;
+  workflowName: string;
+  nodeMap: Partial<Record<ComfyNodeMapField, string>>;
   label: string;
   baseUrl: string;
   model: string;
@@ -68,6 +80,10 @@ interface FormState {
 }
 
 const EMPTY_FORM: FormState = {
+  kind: 'openai-images',
+  workflow: undefined,
+  workflowName: '',
+  nodeMap: {},
   label: '',
   baseUrl: '',
   model: '',
@@ -95,8 +111,36 @@ const AUTH_CHOICES = [
   { value: 'none', label: 'No key' },
 ] as const;
 
+const KIND_CHOICES = [
+  { value: 'openai-images', label: 'OpenAI Images API' },
+  { value: 'comfy-workflow', label: 'ComfyUI workflow' },
+] as const;
+
+const KIND_LABELS: Record<CustomProviderKind, string> = {
+  'openai-images': 'OpenAI-compatible images',
+  'comfy-workflow': 'ComfyUI workflow',
+};
+
+const NODE_MAP_LABELS: Record<ComfyNodeMapField, string> = {
+  prompt: 'Prompt',
+  negativePrompt: 'Negative prompt',
+  seed: 'Seed',
+  width: 'Width',
+  height: 'Height',
+  batchSize: 'Batch size',
+  inputImage: 'Input image',
+};
+
+const NUMBER_INPUTS = new Set<ComfyNodeMapField>(['seed', 'width', 'height', 'batchSize']);
+const NOT_USED = '__not_used__';
+
 function formFromDescriptor(descriptor: CustomProviderDescriptor): FormState {
+  const request = descriptor.kind === 'openai-images' ? descriptor.request : null;
   return {
+    kind: descriptor.kind,
+    workflow: undefined,
+    workflowName: '',
+    nodeMap: descriptor.kind === 'comfy-workflow' ? { ...descriptor.nodeMap } : {},
     label: descriptor.label,
     baseUrl: descriptor.baseUrl,
     model: descriptor.model,
@@ -109,11 +153,12 @@ function formFromDescriptor(descriptor: CustomProviderDescriptor): FormState {
     maxOutputCount: String(descriptor.capabilities.maxOutputCount),
     imageSizes: [...descriptor.capabilities.imageSizes],
     aspectRatios: [...descriptor.capabilities.aspectRatios],
-    sizeMode: descriptor.request.sizeMode,
-    responseFormat: descriptor.request.responseFormat,
-    extraInput: Object.keys(descriptor.request.extraInput).length
-      ? JSON.stringify(descriptor.request.extraInput, null, 2)
-      : '',
+    sizeMode: request?.sizeMode ?? 'pixels',
+    responseFormat: request?.responseFormat ?? 'b64_json',
+    extraInput:
+      request && Object.keys(request.extraInput).length
+        ? JSON.stringify(request.extraInput, null, 2)
+        : '',
     costPerImage: descriptor.cost ? String(descriptor.cost.perImage) : '',
     currency: descriptor.cost?.currency ?? 'USD',
     concurrency: String(descriptor.limits.concurrency),
@@ -123,6 +168,27 @@ function formFromDescriptor(descriptor: CustomProviderDescriptor): FormState {
 
 /** The descriptor the server validates; it reports every field it rejects. */
 function descriptorFromForm(form: FormState): Record<string, unknown> | CustomProviderIssue {
+  const cost = form.costPerImage.trim()
+    ? { cost: { perImage: Number(form.costPerImage), currency: form.currency.trim() } }
+    : {};
+  if (form.kind === 'comfy-workflow') {
+    return {
+      schemaVersion: 1,
+      kind: 'comfy-workflow',
+      label: form.label,
+      baseUrl: form.baseUrl,
+      auth: { type: form.authType === 'none' ? 'none' : 'bearer' },
+      nodeMap: form.nodeMap,
+      capabilities: {
+        maxOutputCount: Number(form.maxOutputCount),
+        imageSizes: form.imageSizes,
+        aspectRatios: form.aspectRatios,
+      },
+      ...cost,
+      limits: { concurrency: Number(form.concurrency) },
+      ...(form.workflow !== undefined ? { workflow: form.workflow } : {}),
+    };
+  }
   let extraInput: unknown = {};
   if (form.extraInput.trim()) {
     try {
@@ -155,9 +221,7 @@ function descriptorFromForm(form: FormState): Record<string, unknown> | CustomPr
       transparentBackground: false,
     },
     request: { sizeMode: form.sizeMode, responseFormat: form.responseFormat, extraInput },
-    ...(form.costPerImage.trim()
-      ? { cost: { perImage: Number(form.costPerImage), currency: form.currency.trim() } }
-      : {}),
+    ...cost,
     limits: { concurrency: Number(form.concurrency), timeoutSeconds: Number(form.timeoutSeconds) },
   };
 }
@@ -187,21 +251,55 @@ const INLINE_FIELDS = new Set([
   'cost.perImage',
   'cost.currency',
   'request.extraInput',
+  'workflow',
+  ...COMFY_NODE_MAP_FIELDS.map((field) => `nodeMap.${field}`),
 ]);
 
 const withWarnings = (message: string, warnings: CustomProviderIssue[]) =>
   [message, ...warnings.map((warning) => warning.message)].join(' ');
 
-function downloadDescriptor(descriptor: CustomProviderDescriptor) {
-  const blob = new Blob([`${JSON.stringify(descriptor, null, 2)}\n`], {
+function downloadProviderFile(file: CustomProviderDescriptor & { workflow?: unknown }) {
+  const blob = new Blob([`${JSON.stringify(file, null, 2)}\n`], {
     type: 'application/json',
   });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `${descriptor.id.slice('custom.'.length)}.cozy-provider.json`;
+  link.download = `${file.id.slice('custom.'.length)}.cozy-provider.json`;
   link.click();
   URL.revokeObjectURL(url);
+}
+
+function ChoiceSelect({
+  label,
+  value,
+  choices,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  choices: readonly { value: string; label: string }[];
+  onChange: (value: string) => void;
+}) {
+  return (
+    <Select<string>
+      modal={false}
+      value={value}
+      onValueChange={(next: string | null) => onChange(next ?? value)}
+      items={choices.map((choice) => ({ value: choice.value, label: choice.label }))}
+    >
+      <SelectTrigger aria-label={label}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {choices.map((choice) => (
+          <SelectItem key={choice.value} value={choice.value}>
+            {choice.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
 }
 
 function formatDate(value: string) {
@@ -231,6 +329,7 @@ export function CustomProvidersSection({
     descriptor: CustomProviderDescriptor;
     warnings: CustomProviderIssue[];
     exists: boolean;
+    workflow?: unknown;
   } | null>(null);
   const [importIssues, setImportIssues] = useState<CustomProviderIssue[]>([]);
   const [status, setStatus] = useState<string | null>(null);
@@ -267,7 +366,11 @@ export function CustomProvidersSection({
     }
     try {
       const result = await validateCustomProvider(parsed);
-      if (result.ok) setImported(result);
+      const workflow =
+        parsed && typeof parsed === 'object'
+          ? (parsed as { workflow?: unknown }).workflow
+          : undefined;
+      if (result.ok) setImported({ ...result, workflow });
       else setImportIssues(result.issues);
     } catch (error) {
       setImportIssues(issuesFromError(error));
@@ -282,7 +385,7 @@ export function CustomProvidersSection({
         <h4>Custom providers</h4>
         <SettingsInfo
           label="Custom providers"
-          text="Any server that speaks the OpenAI Images API, on this computer or online. Studio stores the description; the key stays in the private key store."
+          text="A server that speaks the OpenAI Images API, or a ComfyUI workflow, on this computer or online. Studio stores the description; the key stays in the private key store."
         />
         <div className="settings-custom-providers-actions">
           <Button
@@ -328,7 +431,11 @@ export function CustomProvidersSection({
           onCancel={() => setImported(null)}
           onAdd={async () => {
             try {
-              const result = await createCustomProvider(imported.descriptor);
+              const result = await createCustomProvider(
+                imported.workflow === undefined
+                  ? imported.descriptor
+                  : { ...imported.descriptor, workflow: imported.workflow },
+              );
               setImported(null);
               await afterChange(`${result.provider.descriptor.label} added. Add its key below.`);
             } catch (error) {
@@ -359,7 +466,8 @@ export function CustomProvidersSection({
         </p>
       ) : records && records.length === 0 && editing !== 'new' ? (
         <p className="settings-note">
-          No custom providers yet. Add one for a local image server or any OpenAI-compatible API.
+          No custom providers yet. Add a ComfyUI workflow, a local image server or any
+          OpenAI-compatible API.
         </p>
       ) : null}
 
@@ -418,13 +526,26 @@ function ImportPreview({
   return (
     <section className="settings-custom-provider-card" aria-label="Provider file to import">
       <p>
-        <strong>{descriptor.label}</strong> · OpenAI-compatible images
+        <strong>{descriptor.label}</strong> · {KIND_LABELS[descriptor.kind]}
       </p>
       <dl className="settings-custom-provider-facts">
         <dt>Server</dt>
         <dd>{customProviderHost(descriptor) ?? descriptor.baseUrl}</dd>
-        <dt>Models</dt>
-        <dd>{descriptor.models.join(', ')}</dd>
+        {descriptor.kind === 'comfy-workflow' ? (
+          <>
+            <dt>Sets</dt>
+            <dd>
+              {Object.keys(descriptor.nodeMap)
+                .map((field) => NODE_MAP_LABELS[field as ComfyNodeMapField])
+                .join(', ')}
+            </dd>
+          </>
+        ) : (
+          <>
+            <dt>Models</dt>
+            <dd>{descriptor.models.join(', ')}</dd>
+          </>
+        )}
         <dt>Key</dt>
         <dd>
           {descriptor.auth.type === 'none'
@@ -433,7 +554,8 @@ function ImportPreview({
               ? 'Bearer key, added after import'
               : `${descriptor.auth.headerName} header, added after import`}
         </dd>
-        {Object.keys(descriptor.request.extraInput).length > 0 ? (
+        {descriptor.kind === 'openai-images' &&
+        Object.keys(descriptor.request.extraInput).length > 0 ? (
           <>
             <dt>Extra input</dt>
             <dd>{Object.keys(descriptor.request.extraInput).join(', ')}</dd>
@@ -518,7 +640,8 @@ function CustomProviderRow({
           <ProviderUntestedBadge providerId={descriptor.id} status={capability?.status} />
         </span>
         <span className="settings-provider-option-meta">
-          {customProviderHost(descriptor)} · {descriptor.model}
+          {customProviderHost(descriptor)} ·{' '}
+          {descriptor.kind === 'comfy-workflow' ? 'ComfyUI workflow' : descriptor.model}
         </span>
         {canExecute ? (
           <Badge
@@ -574,7 +697,16 @@ function CustomProviderRow({
             type="button"
             variant="secondary"
             size="xs"
-            onClick={() => downloadDescriptor(descriptor)}
+            onClick={() => {
+              exportCustomProvider(descriptor.id)
+                .then(downloadProviderFile)
+                .catch((error: unknown) =>
+                  setTest({
+                    ok: false,
+                    message: error instanceof Error ? error.message : 'Studio could not export it.',
+                  }),
+                );
+            }}
           >
             <IconDownload className="size-3" aria-hidden="true" />
             Export
@@ -617,7 +749,10 @@ function CustomProviderRow({
             role="status"
             className={test.ok ? 'settings-google-status' : 'settings-provider-attention'}
           >
-            {test.message} Test connection reads the model list and never generates.
+            {test.message}{' '}
+            {descriptor.kind === 'comfy-workflow'
+              ? 'Test connection asks ComfyUI about each node and never generates.'
+              : 'Test connection reads the model list and never generates.'}
           </p>
         ) : null}
         {removeError ? (
@@ -628,6 +763,7 @@ function CustomProviderRow({
         {editing ? (
           <CustomProviderForm
             initial={formFromDescriptor(descriptor)}
+            providerId={descriptor.id}
             submitLabel="Save"
             onCancel={() => onEdit(false)}
             onSubmit={async (payload) => {
@@ -644,11 +780,14 @@ function CustomProviderRow({
 
 function CustomProviderForm({
   initial,
+  providerId,
   submitLabel,
   onSubmit,
   onCancel,
 }: {
   initial: FormState;
+  /** Set when editing: the saved workflow of a ComfyUI provider loads from Studio. */
+  providerId?: string;
   submitLabel: string;
   onSubmit: (payload: Record<string, unknown>) => Promise<void>;
   onCancel: () => void;
@@ -657,6 +796,8 @@ function CustomProviderForm({
   const [form, setForm] = useState<FormState>(initial);
   const [issues, setIssues] = useState<CustomProviderIssue[]>([]);
   const [busy, setBusy] = useState(false);
+  const workflowInput = useRef<HTMLInputElement>(null);
+  const comfy = form.kind === 'comfy-workflow';
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((current) => ({ ...current, [key]: value }));
   const toggle = <K extends 'imageSizes' | 'aspectRatios'>(key: K, value: FormState[K][number]) =>
@@ -668,6 +809,50 @@ function CustomProviderForm({
       };
     });
   const issueFor = (field: string) => issues.find((issue) => issue.field === field)?.message;
+  const workflowInputs = useMemo(() => listComfyWorkflowInputs(form.workflow), [form.workflow]);
+  const sized = !comfy || Boolean(form.nodeMap.width && form.nodeMap.height);
+
+  const needsSavedWorkflow = comfy && providerId !== undefined && form.workflow === undefined;
+  useEffect(() => {
+    if (!needsSavedWorkflow) return;
+    let live = true;
+    exportCustomProvider(providerId)
+      .then((file) => {
+        if (live && file.workflow)
+          setForm((current) => ({
+            ...current,
+            workflow: file.workflow,
+            workflowName: 'Saved workflow',
+          }));
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [needsSavedWorkflow, providerId]);
+
+  const loadWorkflow = async (file: File) => {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(await file.text());
+    } catch {
+      setIssues([{ field: 'workflow', message: 'This file is not a workflow.' }]);
+      return;
+    }
+    const problem = checkComfyWorkflow(parsed);
+    if (problem) {
+      setIssues([{ field: 'workflow', message: problem }]);
+      return;
+    }
+    setIssues([]);
+    // A new file gets a new first guess; the user can change each input below.
+    setForm((current) => ({
+      ...current,
+      workflow: parsed,
+      workflowName: file.name,
+      nodeMap: { ...suggestComfyNodeMap(parsed) },
+    }));
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -687,14 +872,27 @@ function CustomProviderForm({
     }
   };
 
+  // The info button sits next to the label, not inside it, so it stays out of the field's name.
+  const fieldLabel = (label: string, info?: string, htmlFor?: string) => (
+    <span className="settings-custom-provider-label">
+      {htmlFor ? <label htmlFor={htmlFor}>{label}</label> : label}
+      {info ? <SettingsInfo label={label} text={info} /> : null}
+    </span>
+  );
+
+  const fieldError = (issueField: string) =>
+    issueFor(issueField) ? (
+      <span className="settings-field-error">{issueFor(issueField)}</span>
+    ) : null;
+
   const text = (
     field: keyof FormState,
     label: string,
     issueField: string,
-    options: { placeholder?: string; inputMode?: 'decimal' | 'numeric' } = {},
+    options: { placeholder?: string; inputMode?: 'decimal' | 'numeric'; info?: string } = {},
   ) => (
-    <label className="settings-custom-provider-field" htmlFor={`${id}-${field}`}>
-      <span>{label}</span>
+    <div className="settings-custom-provider-field">
+      {fieldLabel(label, options.info, `${id}-${field}`)}
       <Input
         id={`${id}-${field}`}
         value={form[field] as string}
@@ -705,10 +903,8 @@ function CustomProviderForm({
         aria-invalid={Boolean(issueFor(issueField)) || undefined}
         onChange={(event) => set(field, event.target.value as never)}
       />
-      {issueFor(issueField) ? (
-        <span className="settings-field-error">{issueFor(issueField)}</span>
-      ) : null}
-    </label>
+      {fieldError(issueField)}
+    </div>
   );
 
   return (
@@ -717,90 +913,203 @@ function CustomProviderForm({
       noValidate
       onSubmit={(event) => void handleSubmit(event)}
     >
-      {text('label', 'Name', 'label', { placeholder: 'Local image server' })}
-      {text('baseUrl', 'Server address', 'baseUrl', { placeholder: 'http://127.0.0.1:8080/v1' })}
-      {text('model', 'Model', 'model', { placeholder: 'model-name' })}
-      {text('otherModels', 'Other models (comma-separated)', 'models')}
+      {providerId === undefined ? (
+        <div className="settings-custom-provider-field">
+          {fieldLabel(
+            'Kind',
+            'OpenAI Images API: a server with /images/generations. ComfyUI workflow: one workflow on a ComfyUI server; Studio fills in the prompt and other inputs you choose.',
+          )}
+          <ChoiceSelect
+            label="Kind"
+            value={form.kind}
+            choices={KIND_CHOICES}
+            onChange={(value) => {
+              const kind = value as CustomProviderKind;
+              setIssues([]);
+              setForm((current) => ({
+                ...current,
+                kind,
+                authType: kind === 'comfy-workflow' ? 'none' : 'bearer',
+              }));
+            }}
+          />
+        </div>
+      ) : null}
+      {text('label', 'Name', 'label', {
+        placeholder: comfy ? 'ComfyUI portraits' : 'Local image server',
+      })}
+      {text('baseUrl', 'Server address', 'baseUrl', {
+        placeholder: comfy ? 'http://127.0.0.1:8188' : 'http://127.0.0.1:8080/v1',
+        info: comfy
+          ? 'The address ComfyUI prints when it starts. http works only on this computer or your local network.'
+          : undefined,
+      })}
+      {comfy ? (
+        <>
+          <div className="settings-custom-provider-field">
+            {fieldLabel(
+              'Workflow',
+              'In ComfyUI, open the workflow and use Export (API). Studio keeps a copy and never shows it to agents.',
+            )}
+            <div className="settings-custom-provider-file">
+              <Button
+                type="button"
+                variant="secondary"
+                size="xs"
+                onClick={() => workflowInput.current?.click()}
+              >
+                <IconUpload className="size-3" aria-hidden="true" />
+                {form.workflow === undefined ? 'Choose workflow' : 'Replace'}
+              </Button>
+              <span className="settings-custom-provider-file-name">
+                {form.workflow !== undefined
+                  ? `${form.workflowName} · ${workflowInputs.length} inputs`
+                  : needsSavedWorkflow
+                    ? 'Loading the saved workflow…'
+                    : 'API format (.json)'}
+              </span>
+              <input
+                ref={workflowInput}
+                type="file"
+                accept=".json,application/json"
+                hidden
+                aria-label="Choose a ComfyUI workflow"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = '';
+                  if (file) void loadWorkflow(file);
+                }}
+              />
+            </div>
+            {fieldError('workflow')}
+          </div>
+          {form.workflow !== undefined ? (
+            <fieldset className="settings-custom-provider-map">
+              <legend>
+                {fieldLabel(
+                  'Inputs Studio sets',
+                  'Before each run Studio writes your prompt, a new seed, the size from the composer, a batch of 1 and the input image into these inputs. The rest of the workflow stays as you saved it.',
+                )}
+              </legend>
+              {COMFY_NODE_MAP_FIELDS.map((field) => {
+                const type = NUMBER_INPUTS.has(field) ? 'number' : 'text';
+                const choices = [
+                  ...(field === 'prompt' ? [] : [{ value: NOT_USED, label: 'Not used' }]),
+                  ...workflowInputs
+                    .filter((input) => input.type === type)
+                    .map((input) => ({ value: input.ref, label: input.label })),
+                ];
+                return (
+                  <div key={field} className="settings-custom-provider-map-row">
+                    <span>{NODE_MAP_LABELS[field]}</span>
+                    <ChoiceSelect
+                      label={NODE_MAP_LABELS[field]}
+                      value={form.nodeMap[field] ?? NOT_USED}
+                      choices={choices}
+                      onChange={(value) =>
+                        setForm((current) => {
+                          const nodeMap = { ...current.nodeMap };
+                          if (value === NOT_USED) delete nodeMap[field];
+                          else nodeMap[field] = value;
+                          return { ...current, nodeMap };
+                        })
+                      }
+                    />
+                    {fieldError(`nodeMap.${field}`)}
+                  </div>
+                );
+              })}
+            </fieldset>
+          ) : null}
+        </>
+      ) : (
+        <>
+          {text('model', 'Model', 'model', { placeholder: 'model-name' })}
+          {text('otherModels', 'Other models (comma-separated)', 'models')}
+        </>
+      )}
       <div className="settings-custom-provider-field">
-        <span>Key</span>
-        <Select<string>
-          modal={false}
+        {fieldLabel(
+          'Key',
+          comfy
+            ? 'A ComfyUI on this computer needs no key. Choose Bearer key for a server behind a login.'
+            : undefined,
+        )}
+        <ChoiceSelect
+          label="How the key is sent"
           value={form.authType}
-          onValueChange={(value: string | null) =>
-            set('authType', (value ?? 'bearer') as FormState['authType'])
+          choices={
+            comfy ? AUTH_CHOICES.filter((choice) => choice.value !== 'header') : AUTH_CHOICES
           }
-          items={AUTH_CHOICES.map((choice) => ({ value: choice.value, label: choice.label }))}
-        >
-          <SelectTrigger aria-label="How the key is sent">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {AUTH_CHOICES.map((choice) => (
-              <SelectItem key={choice.value} value={choice.value}>
-                {choice.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          onChange={(value) => set('authType', value as FormState['authType'])}
+        />
       </div>
-      {form.authType === 'header'
+      {!comfy && form.authType === 'header'
         ? text('headerName', 'Header name', 'auth.headerName', { placeholder: 'X-API-Key' })
         : null}
-      <fieldset className="settings-custom-provider-checks">
-        <legend>Tasks</legend>
-        <label>
-          <Checkbox checked={form.generate} onCheckedChange={(on) => set('generate', on)} />
-          Generate images
-        </label>
-        <label>
-          <Checkbox checked={form.edit} onCheckedChange={(on) => set('edit', on)} />
-          Edit input images
-        </label>
-        {issueFor('tasks') ? (
-          <span className="settings-field-error">{issueFor('tasks')}</span>
-        ) : null}
-      </fieldset>
+      {comfy ? null : (
+        <fieldset className="settings-custom-provider-checks">
+          <legend>Tasks</legend>
+          <label>
+            <Checkbox checked={form.generate} onCheckedChange={(on) => set('generate', on)} />
+            Generate images
+          </label>
+          <label>
+            <Checkbox checked={form.edit} onCheckedChange={(on) => set('edit', on)} />
+            Edit input images
+          </label>
+          {fieldError('tasks')}
+        </fieldset>
+      )}
       <details className="settings-custom-provider-advanced">
-        <summary>Sizes, limits and price</summary>
-        <fieldset className="settings-custom-provider-checks">
-          <legend>Sizes</legend>
-          {CUSTOM_PROVIDER_IMAGE_SIZES.map((size) => (
-            <label key={size}>
+        <summary>{sized ? 'Sizes, limits and price' : 'Limits and price'}</summary>
+        {sized ? (
+          <>
+            <fieldset className="settings-custom-provider-checks">
+              <legend>Sizes</legend>
+              {CUSTOM_PROVIDER_IMAGE_SIZES.map((size) => (
+                <label key={size}>
+                  <Checkbox
+                    checked={form.imageSizes.includes(size)}
+                    onCheckedChange={() => toggle('imageSizes', size)}
+                  />
+                  {size}
+                </label>
+              ))}
+            </fieldset>
+            <fieldset className="settings-custom-provider-checks">
+              <legend>Aspect ratios</legend>
+              {CUSTOM_PROVIDER_ASPECT_RATIOS.map((ratio) => (
+                <label key={ratio}>
+                  <Checkbox
+                    checked={form.aspectRatios.includes(ratio)}
+                    onCheckedChange={() => toggle('aspectRatios', ratio)}
+                  />
+                  {ratio}
+                </label>
+              ))}
+            </fieldset>
+          </>
+        ) : null}
+        {comfy ? null : (
+          <>
+            <label className="settings-custom-provider-checks">
               <Checkbox
-                checked={form.imageSizes.includes(size)}
-                onCheckedChange={() => toggle('imageSizes', size)}
+                checked={form.sizeMode === 'pixels'}
+                onCheckedChange={(on) => set('sizeMode', on ? 'pixels' : 'none')}
               />
-              {size}
+              Send the size in pixels (such as 1024x576)
             </label>
-          ))}
-        </fieldset>
-        <fieldset className="settings-custom-provider-checks">
-          <legend>Aspect ratios</legend>
-          {CUSTOM_PROVIDER_ASPECT_RATIOS.map((ratio) => (
-            <label key={ratio}>
+            <label className="settings-custom-provider-checks">
               <Checkbox
-                checked={form.aspectRatios.includes(ratio)}
-                onCheckedChange={() => toggle('aspectRatios', ratio)}
+                checked={form.responseFormat === 'url'}
+                onCheckedChange={(on) => set('responseFormat', on ? 'url' : 'b64_json')}
               />
-              {ratio}
+              The server answers with image addresses, not image data
             </label>
-          ))}
-        </fieldset>
-        <label className="settings-custom-provider-checks">
-          <Checkbox
-            checked={form.sizeMode === 'pixels'}
-            onCheckedChange={(on) => set('sizeMode', on ? 'pixels' : 'none')}
-          />
-          Send the size in pixels (such as 1024x576)
-        </label>
-        <label className="settings-custom-provider-checks">
-          <Checkbox
-            checked={form.responseFormat === 'url'}
-            onCheckedChange={(on) => set('responseFormat', on ? 'url' : 'b64_json')}
-          />
-          The server answers with image addresses, not image data
-        </label>
-        {form.edit
+          </>
+        )}
+        {!comfy && form.edit
           ? text('maxInputImages', 'Input images per job', 'capabilities.maxInputImages', {
               inputMode: 'numeric',
             })
@@ -809,27 +1118,29 @@ function CustomProviderForm({
           inputMode: 'numeric',
         })}
         {text('concurrency', 'Jobs at once', 'limits.concurrency', { inputMode: 'numeric' })}
-        {text('timeoutSeconds', 'Timeout in seconds', 'limits.timeoutSeconds', {
-          inputMode: 'numeric',
-        })}
+        {comfy
+          ? null
+          : text('timeoutSeconds', 'Timeout in seconds', 'limits.timeoutSeconds', {
+              inputMode: 'numeric',
+            })}
         {text('costPerImage', 'Price per image (your estimate, optional)', 'cost.perImage', {
           inputMode: 'decimal',
         })}
         {form.costPerImage.trim() ? text('currency', 'Currency', 'cost.currency') : null}
-        <label className="settings-custom-provider-field" htmlFor={`${id}-extra`}>
-          <span>Extra input (JSON, fixed values sent with each request)</span>
-          <Textarea
-            id={`${id}-extra`}
-            value={form.extraInput}
-            rows={3}
-            spellCheck={false}
-            placeholder='{ "steps": 4 }'
-            onChange={(event) => set('extraInput', event.target.value)}
-          />
-          {issueFor('request.extraInput') ? (
-            <span className="settings-field-error">{issueFor('request.extraInput')}</span>
-          ) : null}
-        </label>
+        {comfy ? null : (
+          <label className="settings-custom-provider-field" htmlFor={`${id}-extra`}>
+            <span>Extra input (JSON, fixed values sent with each request)</span>
+            <Textarea
+              id={`${id}-extra`}
+              value={form.extraInput}
+              rows={3}
+              spellCheck={false}
+              placeholder='{ "steps": 4 }'
+              onChange={(event) => set('extraInput', event.target.value)}
+            />
+            {fieldError('request.extraInput')}
+          </label>
+        )}
       </details>
       {issues.some((issue) => !INLINE_FIELDS.has(issue.field)) ? (
         <IssueList issues={issues.filter((issue) => !INLINE_FIELDS.has(issue.field))} />

@@ -273,12 +273,14 @@ To add a key, open **Settings → Providers**, open **Set up** on the provider a
 
 ### Custom providers
 
-You can add any image server that speaks the OpenAI Images API, on this computer or online. Open **Settings → Providers**, find **Custom providers** and choose **Add provider**.
+You can add any image server that speaks the OpenAI Images API, or a ComfyUI workflow, on this computer or online. Open **Settings → Providers**, find **Custom providers** and choose **Add provider**.
 
 1. Enter a name, the server address (for example `http://127.0.0.1:8080/v1`) and the model. Use `https://` for a server on the internet. `http://` works only for this computer, and for your local network with a warning.
 2. Choose how the server takes its key: a bearer key, a key in a named header, or no key. Then save the key in the provider's settings. Studio keeps it in the same private key store as other providers.
 3. Choose **Test connection**. It reads the server's model list and never generates an image.
 4. Pick the provider in **Create** like any other provider.
+
+For a **ComfyUI workflow**, choose that kind, enter the address ComfyUI prints when it starts (for example `http://127.0.0.1:8188`) and choose a workflow file. In ComfyUI, open the workflow and use **Export (API)**; Studio keeps a copy. Studio then picks the inputs it sets: the prompt, the negative prompt, the seed, the width and height, the batch size and an input image. Check each choice; the list shows every text or number input of the workflow, and **Not used** leaves an input as saved. Before each run Studio writes your prompt, a new seed, the size from the composer and a batch of 1 into those inputs, and nothing else. A workflow with an input image takes one reference image in Create. A local ComfyUI needs no key. **Test connection** asks ComfyUI whether it has every node of the workflow; it never queues a prompt, and it refuses partner nodes that spend credits.
 
 A new provider shows **Untested** until one of its jobs finishes. Under **Sizes, limits and price** you can set the sizes and aspect ratios it accepts, fixed extra input values, the jobs it runs at once, a timeout, and your own price estimate per image, which agents see in their plans. **Export** saves the provider as a `.cozy-provider.json` file without its key; **Import** shows what a file contains before it adds it. Removing a provider also removes its key; its images keep its name.
 

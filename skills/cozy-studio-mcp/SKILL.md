@@ -27,6 +27,7 @@ The `cozy-studio-mcp` tools operate the user's running Cozy Studio. Each tool's 
    | Choose a workflow                                                                                | [workflows](references/workflows-and-recipes.md)                 |
    | Generate, edit, import a reference, retry, cancel or compare                                     | [generate-and-compare](references/generate-and-compare.md)       |
    | Find styles; install, update or remove packs                                                     | [styles-and-packs](references/styles-and-packs.md)               |
+   | Wildcard lists, `@{list}` tokens in a prompt, varied batches                                     | [wildcards-and-helpers](references/wildcards-and-helpers.md)     |
    | Storage, disk use, duplicates, the Trash                                                         | [maintenance-and-cleanup](references/maintenance-and-cleanup.md) |
    | Prompt Wizard projects, sessions and analysis reports (`wizard_` tools)                          | [prompt-wizard](references/prompt-wizard.md)                     |
    | An error or an unexpected result                                                                 | [troubleshooting](references/troubleshooting.md)                 |

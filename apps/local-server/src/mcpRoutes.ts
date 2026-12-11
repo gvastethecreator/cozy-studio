@@ -117,6 +117,7 @@ import {
   type StudioWorkspace,
   type WorkspaceStyleRef,
 } from '../../../packages/shared/src/workspaceContracts';
+import { randomWildcardSeed } from '../../../packages/shared/src/wildcards/rng';
 import type { Attachment } from '../../../types';
 import { compileMcpStyles, findStyles, loadInstalledStylePacks } from './mcpStyles';
 import { jobImageMetadata } from './providers/jobImageMetadata';
@@ -608,6 +609,7 @@ async function buildGenerationRequest(
       ...item,
       ...(execution && { execution }),
       ...(input.confirmCreditSpend && { confirmCreditSpend: true }),
+      ...(input.wildcards && { wildcards: input.wildcards }),
     })),
     workspace: { id: workspaceId, name: workspace?.name ?? workspaceId, willCreate },
     libraryOrganization,
@@ -1562,11 +1564,23 @@ export function createMcpRoutes({
           workflows: extensionHost,
         });
         if ('error' in built) return c.json(built, 400);
-        // One item is enough: every item of a studio_generate call is identical.
-        const response = await post('/api/jobs/batches/plan', { items: built.items.slice(0, 1) });
+        // One item is enough, since every item of a studio_generate call is identical, unless the
+        // prompt has wildcard tokens: then each job resolves them with its own picks, from one seed.
+        const usesWildcards = /@\{|__|<wildcard:|<wc:/.test(
+          `${input.prompt}\n${input.negativePrompt ?? ''}`,
+        );
+        const wildcardSeed = input.wildcards?.seed ?? randomWildcardSeed();
+        const planItems = usesWildcards
+          ? built.items.map((item) => ({
+              ...item,
+              wildcards: { ...input.wildcards, seed: wildcardSeed },
+            }))
+          : built.items.slice(0, 1);
+        const response = await post('/api/jobs/batches/plan', { items: planItems });
         const body = (await response.json().catch(() => null)) as {
           error?: string;
           code?: string;
+          missing?: string[];
           usage?: unknown;
           items?: {
             providerId: string;
@@ -1574,6 +1588,13 @@ export function createMcpRoutes({
             recipeId: string;
             prompt: string;
             model: string;
+            wildcards?: {
+              seed: number;
+              index: number;
+              template: string;
+              resolvedPrompt: string;
+              picks: { list: string; value: string; depth: number }[];
+            };
           }[];
         } | null;
         const plan = body?.items?.[0];
@@ -1583,6 +1604,7 @@ export function createMcpRoutes({
             blocker: {
               error: body?.error ?? `Studio answered HTTP ${response.status}.`,
               code: body?.code ?? null,
+              ...(body?.missing && { missing: body.missing }),
               ...(body?.usage !== undefined && { chatgptUsage: body.usage }),
             },
           });
@@ -1647,6 +1669,22 @@ export function createMcpRoutes({
           providerPrompt: plan.prompt.slice(0, 4000),
           promptChars: plan.prompt.length,
           ...(built.styles && { styles: built.styles }),
+          ...(plan.wildcards && {
+            wildcards: {
+              seed: plan.wildcards.seed,
+              mode: 'perImage',
+              template: plan.wildcards.template,
+              jobs: (body?.items ?? []).map(({ wildcards }) => ({
+                index: wildcards?.index ?? 0,
+                resolvedPrompt: wildcards?.resolvedPrompt.slice(0, 4000) ?? '',
+                picks: (wildcards?.picks ?? []).map(({ list, value, depth }) => ({
+                  list,
+                  value,
+                  depth,
+                })),
+              })),
+            },
+          }),
         });
       }
       case 'studio_generate': {

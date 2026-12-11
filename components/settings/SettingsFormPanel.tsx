@@ -42,6 +42,19 @@ export function SettingsFormPanel({
   return (
     <div className="settings-form-stack">
       {domain === 'library' && (
+        <SettingsGroup id="library.view">
+          <SettingsRow id="libraryDetailsPanel">
+            <Switch
+              aria-label={t('settings.row.libraryDetailsPanel')}
+              checked={formState.libraryDetailsPanel}
+              onCheckedChange={(nextChecked) =>
+                setFormState((prev) => ({ ...prev, libraryDetailsPanel: nextChecked }))
+              }
+            />
+          </SettingsRow>
+        </SettingsGroup>
+      )}
+      {domain === 'library' && (
         <SettingsGroup id="library.data">
           <SettingsRow id="dataFolder">
             <output className="settings-path" data-tooltip={libraryDir ?? undefined}>

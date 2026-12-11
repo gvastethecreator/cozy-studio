@@ -18,6 +18,7 @@ const SHORTCUTS: ReadonlyArray<readonly [TranslationKey, ReadonlyArray<readonly 
   ['settings.guide.shortcut.selectAll', [[MOD, 'A']]],
   ['settings.guide.shortcut.clear', [['Esc']]],
   ['settings.guide.shortcut.move', [['←'], ['→']]],
+  ['settings.guide.shortcut.open', [['Enter']]],
   ['settings.guide.shortcut.compare', [['Space']]],
   ['settings.guide.shortcut.menu', [['Shift', 'F10'], ['Menu']]],
 ];

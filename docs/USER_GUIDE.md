@@ -41,6 +41,8 @@ While a filter is on, a **Filtered by** bar above the images lists each one. Rem
 
 Library search, Favorites and sorting apply to the whole workspace before the results are paged. Selections stay with each workspace while you search or load more images. The selection bar shows how many selected images are not shown now. Download, convert and **Move to Trash** act on that full selection. **Move workspace images to Trash** shows a fresh count and includes images hidden by filters.
 
+Click an image to select it. Ctrl-click (⌘ on macOS) adds or removes one image, Shift-click selects a range, and a drag on empty space draws a selection box. Double-click an image, or press Enter on it, to open the viewer. Ctrl+A selects every matching image, the arrow keys move between images, and Esc clears the selection. With **Details panel** on (in the Library toolbar or **Settings → Library**), the selection opens a panel on the right: one image shows its preview, prompt, tags and actions; several images show what they share and the selection actions. With it off, the floating selection bar holds those actions.
+
 **Delete workspace**, in the workspace menu in the header, moves the images of that workspace to the Trash and deletes its tags and collections. You cannot delete Default. When you restore an image of a deleted workspace, it comes back in a workspace named `Imported (…)`, with its tags but without their old colors.
 
 **Trash** in the navigation rail lists the images you moved there. **Restore** brings them back. **Delete permanently** and **Empty Trash** remove their files from disk and cannot be undone.

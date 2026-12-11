@@ -57,6 +57,7 @@ Shell surface motion uses the customUI runtime with CSS as the default, a 220ms 
 | `styles/studio-foundation.css`                                            | Tailwind theme extensions, base defaults, shared utilities and CSS motion primitives         |
 | `styles/studio-workspace.css`                                             | Create and workflow composition, responsive rails, result tools, Library and viewer surfaces |
 | `styles/studio-organization.css`                                          | Tag and collection menus, organization editors and the carousel details panel                |
+| `styles/studio-panel.css`                                                 | Shared side panel look and the Library details panel                                         |
 
 Vite uses the React and `@tailwindcss/vite` plugins. All CSS goes into one eager stylesheet that the lazy workflow routes share. Workflow components do not import CSS. There is no second Preflight, Sass pipeline, CSS Modules build or runtime CSS-in-JS engine.
 

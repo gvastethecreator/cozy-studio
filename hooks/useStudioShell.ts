@@ -946,6 +946,9 @@ export function useStudioShell(): StudioShellController {
     [studioRuntime.activity.studioJobs, activeWorkspaceId, config.aspectRatio],
   );
 
+  const libraryDetailsPanel = studioSettings.data.settingsDomain.settings?.libraryDetailsPanel;
+  // A view toggle saves quietly, without the "Saved" toast.
+  const updateStudioSettings = studioSettings.data.settingsDomain.patch;
   const studioGridProps = useMemo<StudioGridSurfaceProps>(() => {
     return {
       libraryFilters,
@@ -997,6 +1000,9 @@ export function useStudioShell(): StudioShellController {
       },
       trashSummary,
       handleClearWorkspace,
+      libraryDetailsPanel: libraryDetailsPanel ?? true,
+      onLibraryDetailsPanelChange: (next: boolean) =>
+        void updateStudioSettings({ libraryDetailsPanel: next }),
       chrome: {
         isModalOpen: modal.isModalOpen,
         isInteractingWithToolbar: ui.isInteractingWithToolbar,
@@ -1055,6 +1061,8 @@ export function useStudioShell(): StudioShellController {
     trashSummary,
     libraryFilters.trashWorkspace,
     handleClearWorkspace,
+    libraryDetailsPanel,
+    updateStudioSettings,
     viewState.preview.ratio,
     config.aspectRatio,
     ui.isInteractingWithToolbar,

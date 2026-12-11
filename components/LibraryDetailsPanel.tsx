@@ -1,0 +1,594 @@
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  IconArrowsMaximize as OpenViewer,
+  IconHistory as ClockRotateRight,
+  IconCopy as Copy,
+  IconDownload as Download,
+  IconHeart as Heart,
+  IconHeartFilled as HeartSolid,
+  IconLayoutColumns as ViewColumns2,
+  IconPhoto as Photo,
+  IconX as Xmark,
+} from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
+import type { GeneratedImageWithConfig, ImageGenerationConfig, Workspace } from '../types';
+import { formatBytes, formatDate, useT } from '../lib/i18n';
+import { libraryCardTitle } from '../lib/libraryCardTitle';
+import { prefersReducedMotion } from '../lib/motionPreference';
+import { providerBrandChipLabel } from '../lib/providerBrand';
+import { tagChipProps } from '../lib/tagColor';
+import { CarouselImageDetails, isSourceTag } from './CarouselImageDetails';
+import { COMPARE_MAX_IMAGES } from './ImageComparison';
+import Tooltip from './StudioTooltip';
+import type { BatchAction } from './ui/batch-actions-bar';
+
+/** Matches the panel's exit in studio-panel.css. */
+const EXIT_MS = 220;
+const REDUCED_EXIT_MS = 120;
+const MOSAIC_LIMIT = 6;
+const TAG_LIMIT = 12;
+
+type Count = { name: string; count: number };
+
+function countBy(values: Iterable<string>): Count[] {
+  const counts = new Map<string, number>();
+  for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
+  return [...counts]
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+}
+
+/** What a multi-image selection has in common, from the entries this window has loaded. */
+export function summarizeLibrarySelection(
+  images: readonly GeneratedImageWithConfig[],
+  workspaceName: (id: string) => string,
+) {
+  let totalBytes = 0;
+  let favorites = 0;
+  let first = Number.POSITIVE_INFINITY;
+  let last = Number.NEGATIVE_INFINITY;
+  for (const image of images) {
+    totalBytes += image.fileSizeBytes ?? 0;
+    if (image.isFavorite) favorites += 1;
+    if (Number.isFinite(image.createdAt)) {
+      first = Math.min(first, image.createdAt);
+      last = Math.max(last, image.createdAt);
+    }
+  }
+  return {
+    totalBytes,
+    favorites,
+    created: Number.isFinite(first) ? { first, last } : null,
+    workspaces: countBy(images.map((image) => workspaceName(image.workspaceId || 'default'))),
+    sources: countBy(
+      images.flatMap((image) =>
+        image.providerId ? [providerBrandChipLabel(image.providerId)] : [],
+      ),
+    ),
+    formats: countBy(
+      images.flatMap((image) => {
+        const format = image.mimeType?.split('/')[1]?.replace('+xml', '').toUpperCase();
+        return format ? [format] : [];
+      }),
+    ),
+    tags: countBy(
+      images.flatMap((image) => {
+        const tags = image.tags ?? [];
+        return tags.filter((tag) => !isSourceTag(tag, tags));
+      }),
+    ),
+    collections: countBy(images.flatMap((image) => image.collectionNames ?? [])),
+  };
+}
+
+function countLine(counts: Count[]) {
+  return counts.map(({ name, count }) => `${name} ${count}`).join(' · ');
+}
+
+export interface LibraryDetailsPanelProps {
+  /** A selection exists. The panel keeps its last content while it closes. */
+  open: boolean;
+  images: GeneratedImageWithConfig[];
+  selectedCount: number;
+  isTrash: boolean;
+  workspaceId: string;
+  workspacesById: ReadonlyMap<string, Workspace>;
+  tagColors: ReadonlyMap<string, string | null>;
+  /** The Library selection actions, the same ones the floating bar offers. */
+  actions: BatchAction[];
+  busyMessage: string | null;
+  canCompare: boolean;
+  canConvert: boolean;
+  onAction: (id: string) => void;
+  onClose: () => void;
+  onOpenImage: (image: GeneratedImageWithConfig, rect: DOMRect) => void;
+  onToggleFavorite: (id: string) => void;
+  onLoadConfig: (config: ImageGenerationConfig) => void;
+  /** Focus goes back to the grid when the panel closes with focus inside it. */
+  onReturnFocus: () => void;
+}
+
+/**
+ * The Library's details panel: one image shows its preview and the viewer's details; several show
+ * what they share and the selection actions. It docks beside the grid and replaces the floating
+ * action bar while it is on.
+ */
+export function LibraryDetailsPanel(props: LibraryDetailsPanelProps) {
+  const { open, onReturnFocus } = props;
+  const { t } = useT();
+  const rootRef = useRef<HTMLElement>(null);
+  const [mounted, setMounted] = useState(open);
+  if (open && !mounted) setMounted(true);
+  // While it closes, the panel keeps the selection it showed.
+  const [shown, setShown] = useState({ images: props.images, count: props.selectedCount });
+  if (open && (shown.images !== props.images || shown.count !== props.selectedCount))
+    setShown({ images: props.images, count: props.selectedCount });
+
+  useEffect(() => {
+    if (open || !mounted) return;
+    const timer = window.setTimeout(
+      () => setMounted(false),
+      prefersReducedMotion() ? REDUCED_EXIT_MS : EXIT_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [mounted, open]);
+
+  useLayoutEffect(() => {
+    if (open) return;
+    if (rootRef.current?.contains(document.activeElement)) onReturnFocus();
+  }, [onReturnFocus, open]);
+
+  if (!mounted) return null;
+  const single = shown.count === 1 && shown.images.length === 1 ? shown.images[0]! : null;
+
+  return (
+    <section
+      ref={rootRef}
+      className="studio-panel library-details-panel"
+      data-state={open ? 'open' : 'closed'}
+      aria-label={t('library.panel.label')}
+      inert={!open}
+    >
+      {single ? (
+        <SingleImageDetails {...props} image={single} />
+      ) : (
+        <SelectionSummary {...props} images={shown.images} selectedCount={shown.count} />
+      )}
+    </section>
+  );
+}
+
+function PanelHeader({
+  title,
+  onClose,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  children?: React.ReactNode;
+}) {
+  const { t } = useT();
+  return (
+    <header className="studio-panel-header">
+      <h2 className="studio-panel-title" title={title}>
+        {title}
+      </h2>
+      <div className="studio-panel-tools">
+        {children}
+        <Tooltip content={t('library.batch.clear')} position="bottom">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="studio-panel-icon"
+            aria-label={t('library.batch.clear')}
+            onClick={onClose}
+          >
+            <Xmark width={16} height={16} aria-hidden="true" />
+          </Button>
+        </Tooltip>
+      </div>
+    </header>
+  );
+}
+
+function SingleImageDetails({
+  image,
+  isTrash,
+  workspaceId,
+  actions,
+  busyMessage,
+  canConvert,
+  onAction,
+  onClose,
+  onOpenImage,
+  onToggleFavorite,
+  onLoadConfig,
+}: LibraryDetailsPanelProps & { image: GeneratedImageWithConfig }) {
+  const { t } = useT();
+  const previewRef = useRef<HTMLDivElement>(null);
+  const [copiedPrompt, setCopiedPrompt] = useState(false);
+  useEffect(() => setCopiedPrompt(false), [image.id]);
+  useEffect(() => {
+    if (!copiedPrompt) return;
+    const timer = window.setTimeout(() => setCopiedPrompt(false), 1800);
+    return () => window.clearTimeout(timer);
+  }, [copiedPrompt]);
+
+  const openViewer = () => {
+    const rect = previewRef.current?.getBoundingClientRect() ?? new DOMRect();
+    onOpenImage(image, rect);
+  };
+  const busy = Boolean(busyMessage);
+  const prompt = image.config.prompt;
+  const favorite = Boolean(image.isFavorite);
+  const restore = actions.find((action) => action.id === 'restore');
+  const purge = actions.find((action) => action.id === 'purge');
+  // Organize, export and Trash have their own places above; the rest sit in the footer.
+  const extensionActions = actions.filter(
+    (action) => action.id === 'move' || action.id === 'analyze' || action.id.startsWith('ext|'),
+  );
+
+  return (
+    <>
+      <PanelHeader title={libraryCardTitle(image)} onClose={onClose}>
+        <Tooltip content={t('library.panel.open')} position="bottom">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="studio-panel-icon"
+            aria-label={t('library.panel.open')}
+            onClick={openViewer}
+          >
+            <OpenViewer width={16} height={16} aria-hidden="true" />
+          </Button>
+        </Tooltip>
+      </PanelHeader>
+      <div className="studio-panel-body">
+        <div
+          ref={previewRef}
+          className="studio-panel-preview"
+          onDoubleClick={openViewer}
+          data-tooltip={t('library.panel.cardHint')}
+        >
+          <img src={image.thumbnail || image.src} alt="" decoding="async" draggable={false} />
+        </div>
+        <CarouselImageDetails
+          key={image.id}
+          image={image}
+          idPrefix="library"
+          className="studio-panel-details"
+          workspaceId={image.workspaceId || (workspaceId === '@all' ? 'default' : workspaceId)}
+          readOnly={isTrash}
+          copiedPrompt={copiedPrompt}
+          onCopyPrompt={
+            prompt
+              ? () => void navigator.clipboard.writeText(prompt).then(() => setCopiedPrompt(true))
+              : undefined
+          }
+          favorite={
+            isTrash ? null : (
+              <Button
+                variant="ghost"
+                size="sm"
+                type="button"
+                aria-pressed={favorite}
+                aria-label={favorite ? t('viewer.removeFavorite') : t('viewer.addFavorite')}
+                className="viewer-favorite"
+                data-active={favorite || undefined}
+                onClick={() => onToggleFavorite(image.id)}
+              >
+                {favorite ? (
+                  <HeartSolid width={16} height={16} aria-hidden="true" />
+                ) : (
+                  <Heart width={16} height={16} aria-hidden="true" />
+                )}
+                {t('viewer.favorite')}
+              </Button>
+            )
+          }
+          promptActions={
+            isTrash || !image.config.prompt ? null : (
+              <div className="viewer-prompt-actions">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="viewer-wide"
+                  onClick={() => onLoadConfig(image.config)}
+                >
+                  <ClockRotateRight width={16} height={16} aria-hidden="true" />
+                  {t('viewer.reusePrompt')}
+                </Button>
+              </div>
+            )
+          }
+          exportActions={
+            <div className="viewer-button-row">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={busy}
+                aria-label={t('viewer.downloadImage')}
+                onClick={() => onAction('export')}
+              >
+                <Download width={15} height={15} aria-hidden="true" />
+                {t('imageMenu.download')}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={busy}
+                aria-label={t('viewer.copyImage')}
+                onClick={() => onAction('copy')}
+              >
+                <Copy width={15} height={15} aria-hidden="true" />
+                {t('viewer.copyShort')}
+              </Button>
+              {canConvert && !isTrash ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => onAction('convert')}
+                >
+                  <Photo width={15} height={15} aria-hidden="true" />
+                  {t('viewer.convertShort')}
+                </Button>
+              ) : null}
+            </div>
+          }
+          footer={
+            <footer className="studio-panel-footer">
+              {isTrash ? (
+                <div className="viewer-button-row">
+                  {restore ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => onAction('restore')}
+                    >
+                      {restore.icon}
+                      {t('library.trash.restore')}
+                    </Button>
+                  ) : null}
+                  {purge ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="viewer-danger-quiet"
+                      disabled={busy}
+                      onClick={() => onAction('purge')}
+                    >
+                      {purge.icon}
+                      {t('library.trash.deletePermanently')}
+                    </Button>
+                  ) : null}
+                </div>
+              ) : (
+                <>
+                  <div className="studio-panel-footer-tools">
+                    {extensionActions.map((action) => (
+                      <Tooltip key={action.id} content={action.label} position="top">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="studio-panel-icon"
+                          aria-label={action.label}
+                          disabled={busy || action.disabled}
+                          onClick={() => onAction(action.id)}
+                        >
+                          {action.icon}
+                        </Button>
+                      </Tooltip>
+                    ))}
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    type="button"
+                    className="viewer-danger-quiet"
+                    disabled={busy}
+                    onClick={() => onAction('archive')}
+                  >
+                    {actions.find((action) => action.id === 'archive')?.icon}
+                    {t('viewer.moveToTrash')}
+                  </Button>
+                </>
+              )}
+            </footer>
+          }
+        />
+      </div>
+    </>
+  );
+}
+
+function SelectionSummary({
+  images,
+  selectedCount,
+  workspacesById,
+  tagColors,
+  actions,
+  busyMessage,
+  canCompare,
+  canConvert,
+  isTrash,
+  onAction,
+  onClose,
+}: LibraryDetailsPanelProps) {
+  const { t } = useT();
+  const summary = summarizeLibrarySelection(images, (id) => workspacesById.get(id)?.name ?? id);
+  const busy = Boolean(busyMessage);
+  const regular = actions.filter((action) => !action.destructive);
+  const destructive = actions.filter((action) => action.destructive);
+  const hiddenThumbs = Math.max(0, selectedCount - MOSAIC_LIMIT);
+  const facts = [
+    t('library.batch.count', { count: String(selectedCount) }),
+    summary.totalBytes > 0 ? formatBytes(summary.totalBytes) : null,
+  ].filter(Boolean);
+  const dateLine = summary.created
+    ? [summary.created.first, summary.created.last]
+        .map((value) => formatDate(value, { year: 'numeric', month: 'short', day: 'numeric' }))
+        .filter((value, index, all) => all.indexOf(value) === index)
+        .join(' – ')
+    : null;
+  const rows: [string, string | null][] = [
+    [t('library.panel.workspaces'), countLine(summary.workspaces) || null],
+    [t('library.row.source'), countLine(summary.sources) || null],
+    [t('library.panel.formats'), countLine(summary.formats) || null],
+    [t('library.row.created'), dateLine],
+    [t('library.panel.favorites'), summary.favorites > 0 ? String(summary.favorites) : null],
+  ];
+
+  return (
+    <>
+      <PanelHeader
+        title={t('library.batch.count', { count: String(selectedCount) })}
+        onClose={onClose}
+      />
+      <div className="studio-panel-body">
+        <div className="studio-panel-mosaic" aria-hidden="true">
+          {images.slice(0, MOSAIC_LIMIT).map((image, index) => (
+            <span key={image.id} className="studio-panel-mosaic-cell">
+              <img src={image.thumbnail || image.src} alt="" decoding="async" draggable={false} />
+              {index === MOSAIC_LIMIT - 1 && hiddenThumbs > 0 ? (
+                <span className="studio-panel-mosaic-more">+{hiddenThumbs + 1}</span>
+              ) : null}
+            </span>
+          ))}
+        </div>
+        <p className="viewer-facts">
+          {facts.map((fact) => (
+            <span key={fact}>{fact}</span>
+          ))}
+        </p>
+        {images.length < selectedCount ? (
+          <p className="viewer-empty">
+            {t('library.panel.partial', { count: String(images.length) })}
+          </p>
+        ) : null}
+        <dl className="studio-panel-facts">
+          {rows
+            .filter(([, value]) => value)
+            .map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+        </dl>
+        {!isTrash && (summary.tags.length > 0 || summary.collections.length > 0) ? (
+          <section className="viewer-section" aria-labelledby="library-summary-organize">
+            <h3 id="library-summary-organize">{t('viewer.section.organize')}</h3>
+            {summary.tags.length > 0 ? (
+              <div className="viewer-chips" role="group" aria-label={t('viewer.details.tags')}>
+                {summary.tags.slice(0, TAG_LIMIT).map(({ name, count }) => (
+                  <span key={name} className="viewer-chip" {...tagChipProps(tagColors.get(name))}>
+                    #{name}
+                    <span className="studio-panel-count">{count}</span>
+                  </span>
+                ))}
+                {summary.tags.length > TAG_LIMIT ? (
+                  <span className="viewer-chip is-quiet">+{summary.tags.length - TAG_LIMIT}</span>
+                ) : null}
+              </div>
+            ) : null}
+            {summary.collections.length > 0 ? (
+              <div
+                className="viewer-chips"
+                role="group"
+                aria-label={t('viewer.details.collections')}
+              >
+                {summary.collections.map(({ name, count }) => (
+                  <span key={name} className="viewer-chip">
+                    📁 {name}
+                    <span className="studio-panel-count">{count}</span>
+                  </span>
+                ))}
+              </div>
+            ) : null}
+          </section>
+        ) : null}
+        <section className="viewer-section" aria-labelledby="library-summary-actions">
+          <h3 id="library-summary-actions">{t('library.panel.actions')}</h3>
+          {busyMessage ? (
+            <p role="status" className="viewer-empty">
+              {busyMessage}
+            </p>
+          ) : null}
+          <div className="studio-panel-actions">
+            {regular.map((action) => (
+              <Button
+                key={action.id}
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={busy || action.disabled}
+                onClick={() => onAction(action.id)}
+              >
+                {action.icon}
+                <span className="truncate">{action.label}</span>
+              </Button>
+            ))}
+            {canCompare && !isTrash ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={busy || selectedCount > COMPARE_MAX_IMAGES}
+                onClick={() => onAction('compare')}
+              >
+                <ViewColumns2 width={16} height={16} aria-hidden="true" />
+                <span className="truncate">
+                  {selectedCount > COMPARE_MAX_IMAGES
+                    ? t('library.compareLimit', { count: String(COMPARE_MAX_IMAGES) })
+                    : t('library.compareCount', { count: String(selectedCount) })}
+                </span>
+              </Button>
+            ) : null}
+            {canConvert && !isTrash ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={busy}
+                onClick={() => onAction('convert')}
+              >
+                <Photo width={16} height={16} aria-hidden="true" />
+                <span className="truncate">
+                  {t('library.convertSelected', { count: String(selectedCount) })}
+                </span>
+              </Button>
+            ) : null}
+          </div>
+        </section>
+      </div>
+      {destructive.length > 0 ? (
+        <footer className="studio-panel-footer">
+          <span />
+          {destructive.map((action) => (
+            <Button
+              key={action.id}
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="viewer-danger-quiet"
+              disabled={busy || action.disabled}
+              onClick={() => onAction(action.id)}
+            >
+              {action.icon}
+              {action.label}
+            </Button>
+          ))}
+        </footer>
+      ) : null}
+    </>
+  );
+}

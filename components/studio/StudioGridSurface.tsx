@@ -49,6 +49,9 @@ export interface StudioGridSurfaceProps {
   handleEmptyTrash?: () => void;
   trashSummary?: CatalogTrashSummaryFacet | null;
   handleClearWorkspace: (workspaceId: string) => void;
+  /** The Library details panel setting and its save. */
+  libraryDetailsPanel?: boolean;
+  onLibraryDetailsPanelChange?: (next: boolean) => void;
   chrome: {
     isModalOpen: boolean;
     isInteractingWithToolbar: boolean;
@@ -103,6 +106,8 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
   handleEmptyTrash,
   trashSummary = null,
   handleClearWorkspace,
+  libraryDetailsPanel = true,
+  onLibraryDetailsPanelChange,
   chrome,
   generation,
   catalog,
@@ -312,6 +317,8 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
             onLoadMore={catalog.loadMore}
             onRetryCatalog={catalog.refresh}
             otherWorkspaceImageCount={catalog.otherWorkspaceImageCount}
+            detailsPanel={libraryDetailsPanel}
+            onDetailsPanelChange={onLibraryDetailsPanelChange}
           />
         </ErrorBoundary>
       </div>

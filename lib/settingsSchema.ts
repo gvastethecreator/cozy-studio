@@ -152,6 +152,12 @@ export const SETTINGS_GROUPS = [
   },
   { id: 'output.naming', section: 'output', labelKey: 'settings.group.naming', icon: 'naming' },
   {
+    id: 'library.view',
+    section: 'library',
+    labelKey: 'settings.group.libraryView',
+    icon: 'layout',
+  },
+  {
     id: 'library.data',
     section: 'library',
     labelKey: 'settings.group.dataFolder',
@@ -486,6 +492,13 @@ export const SETTINGS_ROWS = [
     labelKey: 'settings.row.filenameTemplate',
     tooltipKey: 'settings.tip.filenameTemplate',
     keywords: ['tokens'],
+  },
+  {
+    id: 'libraryDetailsPanel',
+    group: 'library.view',
+    labelKey: 'settings.row.libraryDetailsPanel',
+    tooltipKey: 'settings.tip.libraryDetailsPanel',
+    keywords: ['details', 'inspector', 'side panel', 'selection'],
   },
   {
     id: 'dataFolder',

@@ -99,6 +99,7 @@ import {
 } from './settings/SettingsStylesPanel';
 import { SettingsWorkspacesPanel } from './settings/SettingsWorkspacesPanel';
 import { SettingsWildcardsPanel } from './settings/SettingsWildcardsPanel';
+import { SettingsHelpersPanel } from './settings/SettingsHelpersPanel';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { PortalContainerContext } from '@/lib/portal-container';
 import * as promptWizardModule from './prompt-wizard/module';
@@ -292,6 +293,8 @@ function SettingsDomainContent({
       );
     case 'wildcards':
       return <SettingsWildcardsPanel />;
+    case 'helpers':
+      return <SettingsHelpersPanel />;
     case 'extensions':
       return (
         <div className="settings-form-stack">

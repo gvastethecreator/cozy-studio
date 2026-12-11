@@ -44,6 +44,7 @@ import {
 } from '../lib/importOperation';
 import { setLanguage, t } from '../lib/i18n';
 import { publishWildcardSettings } from './useWildcardLists';
+import { publishHelperSettings } from './useHelpers';
 
 interface UseStudioSettingsOptions {
   addToast?: (message: string, type?: Toast['type']) => void;
@@ -617,6 +618,7 @@ export function useStudioSettings({
             setSettings(next);
             setLanguage(next.language);
             if (next.wildcards) publishWildcardSettings(next.wildcards);
+            if (next.helpers) publishHelperSettings(next.helpers);
           });
       }) ?? (() => {});
     return () => {

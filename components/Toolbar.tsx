@@ -9,6 +9,8 @@ import {
   SelectItem,
 } from '@/components/ui/select';
 import { useLatestRef } from '../hooks/useLatestRef';
+import { useHelperSuggestions } from '../hooks/useHelpers';
+import { HelperButton } from './prompt/HelperPopover';
 import { getRecipePromptPlaceholder } from '../lib/recipeShellMetadata';
 import {
   RecipeWorkbenchContext,
@@ -234,9 +236,21 @@ function useToolbarController(props: ToolbarProps) {
     updateConfig,
   );
   const wildcardLists = useWildcardLists();
-  const wildcardContext = useMemo(
+  const styleContext = useMemo(
     () => wildcardRankContext(readSelectedStyleDraft(generationConfig.recipeParams)),
     [generationConfig.recipeParams],
+  );
+  // Helpers that fit the styles, the workflow and the prompt's lists; the lists they recommend
+  // join "For your styles" in the @ menu.
+  const activeHelpers = useHelperSuggestions(
+    styleContext,
+    activeRecipe ?? generationConfig.recipeId ?? null,
+    localPrompt,
+  );
+  const wildcardContext = useMemo(
+    () =>
+      activeHelpers.lists.length ? { ...styleContext, lists: activeHelpers.lists } : styleContext,
+    [activeHelpers.lists, styleContext],
   );
   const [quickStartError, setQuickStartError] = useState(false);
   // The requirement Generate stopped on while the prompt has text, shown until it changes.
@@ -802,6 +816,7 @@ function useToolbarController(props: ToolbarProps) {
     showQuickStartErrorText,
     showRequirementNotice,
     wildcardContext,
+    activeHelpers,
     requirement,
     showSizeControl,
     aspectRatioButtonRef,
@@ -1127,6 +1142,7 @@ function ToolbarDockPrompt({ model }: { model: ToolbarModel }) {
               : 'hidden'
           }`}
         >
+          <HelperButton active={model.activeHelpers} />
           <ToolbarNegativePromptButton model={model} />
         </div>
       </div>
@@ -2060,6 +2076,7 @@ function ToolbarRailPrompt({ model }: { model: ToolbarModel }) {
         <label htmlFor="create-prompt-input">{prompt?.label ?? 'Prompt'}</label>
         <div className="create-prompt-tools">
           <ToolbarWizardChatButton prompt={prompt?.value ?? model.localPrompt} />
+          <HelperButton active={model.activeHelpers} />
           <ToolbarNegativePromptButton model={model} />
         </div>
       </div>

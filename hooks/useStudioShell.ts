@@ -43,6 +43,7 @@ import { useStudioRuntime } from './useStudioRuntime';
 import { useStudioSettings } from './useStudioSettings';
 import { useStudioWebMcp } from './useStudioWebMcp';
 import { openStudioSettings } from '../lib/studioSettingsDomains';
+import { currentActiveHelpers } from './useHelpers';
 import * as promptWizardModule from '../components/prompt-wizard/module';
 import { openWizardChatPanel } from '../components/prompt-wizard/chatPanelState';
 import {
@@ -1388,6 +1389,10 @@ export function useStudioShell(): StudioShellController {
       selectedCount: selectedImageIds.length,
       openImageId: modal.isModalOpen ? (modal.modalImage?.id ?? null) : null,
       activeRecipeId: route.activeRecipeId,
+      activeHelpers: (() => {
+        const active = currentActiveHelpers();
+        return { ids: active.ids.slice(0, 20), pinned: active.pinned };
+      })(),
     }),
     navigate: (view, settingsSection) => {
       if (view === 'settings')

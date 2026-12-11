@@ -61,7 +61,7 @@ export interface WildcardListIndexEntry {
 }
 
 function contextParams(params: URLSearchParams, context: WildcardRankContext | undefined) {
-  for (const key of ['presetIds', 'packIds', 'categories'] as const) {
+  for (const key of ['presetIds', 'packIds', 'categories', 'lists'] as const) {
     const ids = context?.[key];
     if (ids?.length) params.set(key, ids.join(','));
   }

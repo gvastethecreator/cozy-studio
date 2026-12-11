@@ -213,6 +213,7 @@ A code extension adds a view in the rail and tools for agents. It runs its own c
 
 - An official extension, released by the Cozy Extensions project and verified at install, turns on with its switch. The row says what it can do. If an update asks for a new permission, Studio asks you again before it runs.
 - Any other extension opens a dialog first. The dialog shows the publisher, the source, the agent tools and each permission. Turn on only extensions you trust: extensions are not sandboxed.
+- The permissions to read your wildcard lists and to read helpers let an extension read them through Studio, the same way agents do. Lists and helpers you turned off stay hidden from it. Lists and helpers an extension ships need no permission; they show once you turn the extension on.
 - **Turn off** stops the process and removes the rail item. **Remove** deletes the extension files and keeps its data. **Erase data** backs up the data folder first, then removes it.
 
 To use extensions built on this machine, add their build folder (for example `cozy-extensions/dist`) to `STUDIO_EXTENSION_SOURCES`. Such a dev folder never counts as official and always uses the dialog the first time. After you turn an extension on once, rebuild it and select **Reload**: Studio runs the new build without asking again.
@@ -324,6 +325,15 @@ A wildcard list is a text file with one entry per line. Type `@` in the Create p
 - **Settings > Wildcards** turns the `@` menu off, turns sources on or off, and sets **Batch picks**: **Per image** (each image picks again) or **Per batch** (the whole batch shares one pick).
 - The negative prompt takes tokens too.
 - Each image keeps its template, its resolved prompt and its picks. **Load recipe** restores the template for new picks; the toast's **Same picks** restores the exact values.
+
+### Helpers
+
+A helper is a short guide for writing prompts: what to name, what to leave to the style, and a few recipe lines. The book button next to the Create prompt shows how many helpers suit the styles you applied, the open workflow and the lists in your prompt.
+
+- Open it to read each helper's Brief and recipes. **Use** puts a recipe line at the caret, with its wildcard chips. Nothing goes into the prompt by itself.
+- **Pin** keeps a helper on top for every prompt, and for agents too.
+- Style packs and extensions can bring helpers. Your own go in `Helpers/<name>/SKILL.md` inside the Studio data folder: the same format as an agent skill, with a `## Brief` section. Studio reads only `SKILL.md`; it never runs scripts from that folder.
+- **Settings > Helpers** lists every helper by source, with its size. Turn a helper off there and no one gets it, agents included. **Rescan helpers** rereads your folder; **Open Helpers folder** creates it when needed.
 
 ### Style catalog
 

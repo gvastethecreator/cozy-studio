@@ -33,6 +33,7 @@ import {
   IconVolume as SoundHigh,
   IconWandFilled as Wand,
   IconAt as At,
+  IconBook2 as BookHelpers,
   IconBoltFilled as Flash,
 } from '@tabler/icons-react';
 import { useT } from '../../lib/i18n';
@@ -86,6 +87,7 @@ const SETTINGS_ICONS: Record<SettingsIconName, IconComponent> = {
   userStyles: Wand,
   workspaceStyles: Bookmark,
   wildcards: At,
+  helpers: BookHelpers,
   theme: Palette,
   display: TextSquare,
   fineTune: Droplet,

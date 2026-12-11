@@ -28,6 +28,8 @@ import type {
   ProviderUsageStatus,
 } from '../../../packages/shared/src/providerUsage';
 import { BUILT_IN_PROVIDER_MANIFESTS } from '../../../packages/shared/src/providers/registry';
+import { customProviderHost } from '../../../packages/shared/src/customProviders';
+import { getCustomProviderRecord } from './providers/custom/customProviderStore';
 import type {
   GenerationProviderCapabilitiesResponse,
   GenerationProviderRuntimePreflightResponse,
@@ -217,6 +219,12 @@ async function buildGenerationRequest(
       antigravityModel: input.model,
       antigravityReasoningEffort: input.antigravityOptions?.reasoningEffort,
     });
+  } else if (input.model && getCustomProviderRecord(input.providerId)) {
+    // A custom provider offers only the models its descriptor declares.
+    const { models } = getCustomProviderRecord(input.providerId)!.descriptor;
+    if (!models.includes(input.model))
+      return { error: `This custom provider offers: ${models.join(', ')}.` };
+    execution = { model: input.model };
   } else if (input.model) {
     return { error: 'This provider uses its Settings default model.' };
   }
@@ -862,9 +870,11 @@ export function createMcpRoutes({
           providers: capabilities.providers.map((provider) => {
             const preflight = preflightById.get(provider.providerId);
             const usage = usageById.get(provider.providerId);
-            if (!preflight) return usage ? { ...provider, usage } : provider;
+            const custom = describeCustomProvider(provider.providerId);
+            if (!preflight) return { ...provider, ...custom, ...(usage ? { usage } : {}) };
             return {
               ...provider,
+              ...custom,
               ...(usage ? { usage } : {}),
               localRuntimeState: preflight.localRuntimeState,
               diagnostics: preflight.diagnostics,
@@ -1350,12 +1360,15 @@ export function createMcpRoutes({
                 ({ imageModel }) => imageModel === plan.model,
               )
             : undefined;
+        const customRecord = getCustomProviderRecord(plan.providerId);
         return c.json({
           ready: true,
           jobCount: input.count,
           providerId: plan.providerId,
           model: plan.model,
           task: plan.kind,
+          ...(customRecord &&
+            customProviderCostEstimate(customRecord.descriptor.cost, input.count)),
           ...(input.outputFormat && { outputFormat: input.outputFormat }),
           ...(input.googleOptions && { googleOptions: input.googleOptions }),
           ...(input.antigravityOptions && { antigravityOptions: input.antigravityOptions }),
@@ -1568,4 +1581,39 @@ export function createMcpRoutes({
     }
   });
   return routes;
+}
+
+/**
+ * What agents learn about a custom provider (ADR 0017): never a key, a path or a full URL.
+ * Built-in providers get nothing extra.
+ */
+function describeCustomProvider(providerId: string) {
+  const record = getCustomProviderRecord(providerId);
+  if (!record) return {};
+  const { descriptor } = record;
+  return {
+    origin: 'custom' as const,
+    kind: descriptor.kind,
+    models: descriptor.models,
+    tested: record.lastSuccessAt !== null,
+    host: customProviderHost(descriptor),
+    ...customProviderCostEstimate(descriptor.cost, 1),
+  };
+}
+
+/** The user's own price estimate, or null with a note when they declared none. */
+function customProviderCostEstimate(
+  cost: { perImage: number; currency: string } | undefined,
+  count: number,
+) {
+  return cost
+    ? {
+        costEstimate: {
+          source: 'user_declared' as const,
+          perImage: cost.perImage,
+          currency: cost.currency,
+          total: Math.round(cost.perImage * count * 10_000) / 10_000,
+        },
+      }
+    : { costEstimate: null, costNote: 'no price known' };
 }

@@ -7,6 +7,8 @@ import { antigravityProviderAdapter } from './antigravity';
 import { chatgptProviderAdapter } from './chatgpt';
 import { codexProviderAdapter } from './codex';
 import { comfyProviderAdapter } from './comfy';
+import { createCustomProviderAdapter } from './custom';
+import { listCustomProviderRecords } from './custom/customProviderStore';
 import { dryRunProviderAdapter } from './dryRun';
 import { falProviderAdapter } from './fal';
 import { googleProviderAdapter } from './google';
@@ -31,16 +33,31 @@ export const PROVIDER_ADAPTERS = {
   dry_run: dryRunProviderAdapter,
 } as const satisfies Record<BuiltInGenerationProvider, ProviderAdapter>;
 
+const customAdapters = new WeakMap<object, ProviderAdapter>();
+
+/** Custom provider adapters, rebuilt only when their saved record changes. */
+function listCustomProviderAdapters(): ProviderAdapter[] {
+  return listCustomProviderRecords().map((record) => {
+    let adapter = customAdapters.get(record);
+    if (!adapter) {
+      adapter = createCustomProviderAdapter(record);
+      customAdapters.set(record, adapter);
+    }
+    return adapter;
+  });
+}
+
 /** The adapter of a provider, or null for an unknown id such as one from an old record. */
 export function getProviderAdapter(
   providerId: GenerationProviderId | null | undefined,
 ): ProviderAdapter | null {
-  return providerId && Object.hasOwn(PROVIDER_ADAPTERS, providerId)
-    ? PROVIDER_ADAPTERS[providerId as BuiltInGenerationProvider]
-    : null;
+  if (!providerId) return null;
+  if (Object.hasOwn(PROVIDER_ADAPTERS, providerId))
+    return PROVIDER_ADAPTERS[providerId as BuiltInGenerationProvider];
+  return listCustomProviderAdapters().find((adapter) => adapter.manifest.id === providerId) ?? null;
 }
 
-/** Adapters in `BUILT_IN_GENERATION_PROVIDERS` order. */
+/** Adapters in `BUILT_IN_GENERATION_PROVIDERS` order, then the custom providers. */
 export function listProviderAdapters(): ProviderAdapter[] {
-  return Object.values(PROVIDER_ADAPTERS);
+  return [...Object.values(PROVIDER_ADAPTERS), ...listCustomProviderAdapters()];
 }

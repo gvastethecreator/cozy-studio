@@ -627,6 +627,22 @@ const DATABASE_MIGRATIONS = [
         database.run('ALTER TABLE catalog_images ADD COLUMN color_sort INTEGER');
     },
   },
+  {
+    version: 39,
+    name: 'custom-generation-providers',
+    migrate(database: Database) {
+      // Descriptors hold no secret; keys stay in the Provider Secret store (ADR 0017).
+      database.run(`CREATE TABLE IF NOT EXISTS custom_generation_providers (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        schema_version INTEGER NOT NULL,
+        descriptor_json TEXT NOT NULL,
+        last_success_at TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`);
+    },
+  },
 ] as const;
 
 export const LATEST_DATABASE_SCHEMA_VERSION =

@@ -42,6 +42,7 @@ import {
   BUILT_IN_GENERATION_PROVIDERS,
   compareGenerationProviderPresentation,
 } from '../packages/shared/src/generationContracts';
+import { getProviderManifest } from '../packages/shared/src/providers/registry';
 import type {
   ExternalOutputSourceFile,
   ExternalOutputSourcesResponse,
@@ -732,12 +733,21 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
 
   const { defaultProviderId, providerDefaults } = formState;
 
+  const { providerCapabilities } = props;
   const providerOptions = useMemo(
     () =>
-      [...BUILT_IN_GENERATION_PROVIDERS, ...Object.keys(providerDefaults), defaultProviderId]
+      [
+        ...BUILT_IN_GENERATION_PROVIDERS,
+        // Custom providers register their manifests when provider status loads (ADR 0017).
+        ...(providerCapabilities?.providers ?? [])
+          .map(({ providerId }) => providerId)
+          .filter((providerId) => getProviderManifest(providerId)?.origin === 'custom'),
+        ...Object.keys(providerDefaults),
+        defaultProviderId,
+      ]
         .filter((providerId, index, all) => all.indexOf(providerId) === index)
         .sort(compareGenerationProviderPresentation),
-    [defaultProviderId, providerDefaults],
+    [defaultProviderId, providerCapabilities, providerDefaults],
   );
 
   const canSave = hasChanges && !fileNameError && Boolean(settings) && !isSaving && !isLoading;

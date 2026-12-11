@@ -21,7 +21,7 @@ function sourceText(status: ProviderSecretStatus) {
 }
 
 /**
- * A built-in provider's API key (ADR 0017). The key goes to the Provider Secret store and never
+ * A provider's API key (ADR 0017). The key goes to the Provider Secret store and never
  * comes back: Studio shows only where it comes from and a masked hint.
  */
 export function ProviderApiKeyControls({
@@ -47,6 +47,10 @@ export function ProviderApiKeyControls({
   const showForm = !fromEnv && (!status.configured || editing);
   const validationError = submitted ? validateProviderSecretInput(value) : null;
   const envList = status.envNames.join(' or ');
+  // Custom providers have no environment variable; their key is only the saved one.
+  const keyHint = envList
+    ? `Saved privately on this machine. ${envList} wins when it is set.`
+    : 'Saved privately on this machine.';
 
   const reset = () => {
     setEditing(false);
@@ -145,10 +149,7 @@ export function ProviderApiKeyControls({
               <label htmlFor={inputId} className="settings-google-field-label">
                 {status.label}
               </label>
-              <SettingsInfo
-                text={`Saved privately on this machine. ${envList} wins when it is set.`}
-                label={status.label}
-              />
+              <SettingsInfo text={keyHint} label={status.label} />
             </span>
           </div>
           <div className="settings-google-input-row">
@@ -178,7 +179,7 @@ export function ProviderApiKeyControls({
             </Button>
           </div>
           <span id={hintId} className="sr-only">
-            Saved privately on this machine. {envList} wins when it is set.
+            {keyHint}
           </span>
           {validationError ? (
             <p id={errorId} className="settings-field-error">

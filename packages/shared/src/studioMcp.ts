@@ -146,7 +146,14 @@ const generationInput = z.strictObject({
     .describe(
       'Collection in that workspace that every output joins; created if missing. null only for a one-off the user does not want collected.',
     ),
-  providerId: z.string().min(1).max(100).default('chatgpt'),
+  providerId: z
+    .string()
+    .min(1)
+    .max(100)
+    .default('chatgpt')
+    .describe(
+      'A built-in provider id, or custom.<slug> for a custom provider the user added (origin custom in studio_providers).',
+    ),
   recipeId: z.string().min(1).max(100).optional(),
   recipeParams: z.record(z.string(), z.json()).optional(),
   negativePrompt: z.string().max(16000).optional(),
@@ -234,7 +241,7 @@ const generationInput = z.strictObject({
     .max(200)
     .optional()
     .describe(
-      'Model for this call only, without changing Settings. chatgpt: a GPT Image model ID. codex: a Codex model. google: a Gemini image model ID such as gemini-nano-banana-3. antigravity: a model ID listed by studio_providers. Omit to use the provider Settings default.',
+      'Model for this call only, without changing Settings. chatgpt: a GPT Image model ID. codex: a Codex model. google: a Gemini image model ID such as gemini-nano-banana-3. antigravity: a model ID listed by studio_providers. custom.<slug>: one of its models from studio_providers. Omit to use the provider Settings default.',
     ),
   confirmCreditSpend: z
     .boolean()
@@ -285,7 +292,7 @@ export const studioMcpTools = {
   studio_providers: {
     access: 'read',
     description:
-      'List configured provider capabilities, readiness, available models, default models, Google Nano Banana model capabilities (googleModels), and live usage (usage, the studio_status shape) on each ready provider that reports it. No secret values are returned.',
+      'List configured provider capabilities, readiness, available models, default models, Google Nano Banana model capabilities (googleModels), and live usage (usage, the studio_status shape) on each ready provider that reports it. Custom providers the user added carry origin custom, kind, models, tested, the server host and costEstimate (the price per image the user declared, or null). No secret values or full URLs are returned. Agents cannot add, edit or remove custom providers.',
     schema: empty,
   },
   studio_recipes: {
@@ -562,7 +569,7 @@ export const studioMcpTools = {
   studio_plan_generation: {
     access: 'read',
     description:
-      'Preview a studio_generate call without spending anything: provider, model, job count, workspace, filing, styles, the provider usage (usage, the studio_status shape) when the provider reports it, creditEstimate when using ChatGPT, Google model capabilities (googleCapabilities) when using Google, and the prompt the provider would receive. Takes the studio_generate input without requestId. Creates no job, batch or workspace. ready: false names the blocker, such as a provider that is not signed in, or chatgpt_credits_confirmation_required when the jobs would spend ChatGPT credits: ask the user, then pass confirmCreditSpend: true.',
+      'Preview a studio_generate call without spending anything: provider, model, job count, workspace, filing, styles, the provider usage (usage, the studio_status shape) when the provider reports it, creditEstimate when using ChatGPT, costEstimate (source user_declared, or null with costNote) when using a custom provider, Google model capabilities (googleCapabilities) when using Google, and the prompt the provider would receive. Takes the studio_generate input without requestId. Creates no job, batch or workspace. ready: false names the blocker, such as a provider that is not signed in, or chatgpt_credits_confirmation_required when the jobs would spend ChatGPT credits: ask the user, then pass confirmCreditSpend: true.',
     schema: generationInput,
   },
   studio_generate: {

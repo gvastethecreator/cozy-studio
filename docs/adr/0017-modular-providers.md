@@ -165,7 +165,7 @@ New kinds need an amendment to this ADR. Each kind has one fixed request mapping
 - `id` is `custom.<slug>`, chosen once from the label and never changed, because jobs and the catalog store it.
 - `comfy-workflow` adds `serverUrl`, `templateFile` (a Studio-managed copy) and `nodeMap` (`prompt`, `negativePrompt`, `seed`, `width`, `height`, `batchSize`, `inputImage`: each a `nodeId.inputName` reference checked against the template).
 - `fal` and `replicate` add `inputNames` with defaults for that kind (`prompt`, `image_size` or `aspect_ratio`, `num_images`, `seed`, `image_url`); the user can only rename these fields and add constant `extraInput` values.
-- `auth.type` is `bearer`, `header` (with `headerName`) or `none`. The value goes in the Provider Secret store as slot `apiKey`. `none` is allowed for any host, including a remote `https` endpoint that needs no key.
+- `auth.type` is `bearer`, `header` (with `headerName`) or `none`. The value goes in the Provider Secret store as slot `api_key`. `none` is allowed for any host, including a remote `https` endpoint that needs no key.
 - `cost` is optional and is the user's own estimate.
 
 #### Validation

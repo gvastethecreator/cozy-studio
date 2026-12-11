@@ -1,5 +1,5 @@
 import {
-  BUILT_IN_PROVIDER_CAPABILITIES,
+  listProviderCapabilityDefinitions,
   createGenerationProviderCapabilities,
   type GenerationProviderRuntimePreflight,
   type GenerationProviderCapabilitiesResponse,
@@ -55,7 +55,7 @@ export function readProviderCapabilities(
 
   return createGenerationProviderCapabilities({
     settings,
-    providers: BUILT_IN_PROVIDER_CAPABILITIES,
+    providers: listProviderCapabilityDefinitions(),
     secretConfigured: readiness.secretConfigured,
     localRuntimeConfigured: readiness.localRuntimeConfigured,
     subscriptionAuthConfigured: readiness.subscriptionAuthConfigured,

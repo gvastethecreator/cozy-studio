@@ -32,11 +32,31 @@ const MANIFEST_BY_ID: ReadonlyMap<string, ProviderManifest> = new Map(
   BUILT_IN_PROVIDER_MANIFESTS.map((manifest) => [manifest.id, manifest]),
 );
 
+let customManifests: ReadonlyMap<string, ProviderManifest> = new Map();
+
+/**
+ * Replaces the custom provider manifests (ADR 0017, level 2). The backend sets them from its
+ * store; the frontend sets them from `GET /api/providers/custom`. Built-in ids are never replaced.
+ */
+export function setCustomProviderManifests(manifests: readonly ProviderManifest[]) {
+  customManifests = new Map(
+    manifests
+      .filter((manifest) => manifest.origin === 'custom' && !MANIFEST_BY_ID.has(manifest.id))
+      .map((manifest) => [manifest.id, manifest]),
+  );
+}
+
+/** Custom provider manifests, in the order they were set. */
+export function listCustomProviderManifests(): ProviderManifest[] {
+  return [...customManifests.values()];
+}
+
 /** The manifest of a provider, or null for an unknown id such as one from an old record. */
 export function getProviderManifest(
   providerId: string | null | undefined,
 ): ProviderManifest | null {
-  return (providerId && MANIFEST_BY_ID.get(providerId)) || null;
+  if (!providerId) return null;
+  return MANIFEST_BY_ID.get(providerId) ?? customManifests.get(providerId) ?? null;
 }
 
 export function getBuiltInProviderManifest(

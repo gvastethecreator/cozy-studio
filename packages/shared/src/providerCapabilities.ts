@@ -5,7 +5,11 @@ import type {
 } from './generationContracts';
 import type { EditableStudioSettings } from './studioSettings';
 import type { ProviderManifest } from './providers/manifest';
-import { BUILT_IN_PROVIDER_MANIFESTS, getProviderManifest } from './providers/registry';
+import {
+  BUILT_IN_PROVIDER_MANIFESTS,
+  getProviderManifest,
+  listCustomProviderManifests,
+} from './providers/registry';
 
 export type ProviderCapabilityStatus = 'active' | 'planned' | 'not_configured';
 export type ProviderSecretState = 'not_required' | 'configured' | 'missing';
@@ -32,6 +36,8 @@ export interface GenerationProviderCapability {
 
 export interface GenerationProviderCapabilitiesResponse {
   providers: GenerationProviderCapability[];
+  /** Manifests of the custom providers, which clients register (ADR 0017). */
+  customProviders?: ProviderManifest[];
 }
 
 export interface GenerationProviderRuntimePreflight {
@@ -120,10 +126,10 @@ export const PROVIDER_FACTS = Object.fromEntries(
   BUILT_IN_PROVIDER_MANIFESTS.map((manifest) => [manifest.id, projectProviderFacts(manifest)]),
 ) as Readonly<Record<BuiltInGenerationProvider, ProviderFacts>>;
 
-/** Facts for a built-in provider, or null for an unknown id such as one from an old record. */
+/** Facts for a built-in or custom provider, or null for an unknown id such as one from an old record. */
 export function getProviderFacts(providerId: string | null | undefined): ProviderFacts | null {
   const manifest = getProviderManifest(providerId);
-  return manifest ? PROVIDER_FACTS[manifest.id] : null;
+  return manifest ? projectProviderFacts(manifest) : null;
 }
 
 export interface ResolveComposerControlsContext {
@@ -142,7 +148,7 @@ export function resolveProviderComposerControls(
   context?: ResolveComposerControlsContext,
 ): ComposerControlId[] {
   const manifest = getProviderManifest(providerId);
-  const baseControls = (manifest ? PROVIDER_FACTS[manifest.id] : PROVIDER_FACTS.dry_run).controls;
+  const baseControls = (manifest?.facts ?? PROVIDER_FACTS.dry_run).controls;
   const rules = manifest?.ui.controlRules ?? {};
   const operation = context?.operation ?? 'prompt';
   return baseControls.filter((control) => {
@@ -204,6 +210,14 @@ function projectProviderCapability(manifest: ProviderManifest): ProviderCapabili
 /** Projection of the provider manifests (ADR 0017). */
 export const BUILT_IN_PROVIDER_CAPABILITIES: readonly ProviderCapabilityDefinition[] =
   BUILT_IN_PROVIDER_MANIFESTS.map(projectProviderCapability);
+
+/** Built-in capability definitions, then the custom providers'. */
+export function listProviderCapabilityDefinitions(): ProviderCapabilityDefinition[] {
+  return [
+    ...BUILT_IN_PROVIDER_CAPABILITIES,
+    ...listCustomProviderManifests().map(projectProviderCapability),
+  ];
+}
 
 function resolveSecretState(requiresSecret: boolean, configured: boolean): ProviderSecretState {
   if (!requiresSecret) return 'not_required';

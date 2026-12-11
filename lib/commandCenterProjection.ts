@@ -4,6 +4,7 @@ import type {
   GenerationProviderRuntimePreflightResponse,
 } from '../packages/shared/src';
 import type { GenerationProviderId } from '../packages/shared/src/generationContracts';
+import { listCustomProviderManifests } from '../packages/shared/src/providers/registry';
 import { getProviderFacts } from '../packages/shared/src/providerCapabilities';
 import { summarizeGrokProviderStatusLine } from './grokImagineUiPolicy';
 import { t } from './i18n';
@@ -210,7 +211,11 @@ export function buildStudioCommandCenterProjection({
     compactMode,
     runtimeStatus: summarizeCommandCenterRuntimeStatus(statusItems, provider),
     provider,
-    providerOptions: QUICK_SWITCH_PROVIDER_IDS.map((providerId) =>
+    providerOptions: [
+      ...QUICK_SWITCH_PROVIDER_IDS,
+      // Custom providers follow the built-ins once their status has loaded (ADR 0017).
+      ...listCustomProviderManifests().map((manifest) => manifest.id),
+    ].map((providerId) =>
       buildProviderProjection({
         providerId,
         compactMode,

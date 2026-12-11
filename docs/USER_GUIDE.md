@@ -271,6 +271,17 @@ To add a key, open **Settings → Providers**, open **Set up** on the provider a
 - Replicate: a saved token, or `REPLICATE_API_TOKEN`. `REPLICATE_MODEL` overrides `black-forest-labs/flux-schnell`. Text-to-image only.
 - ComfyUI local: the server URL saved on the ComfyUI card in Settings, or `COMFY_API_URL` or `COMFYUI_API_URL`, which win over it. Runs also need `COMFY_WORKFLOW_TEMPLATE_PATH`.
 
+### Custom providers
+
+You can add any image server that speaks the OpenAI Images API, on this computer or online. Open **Settings → Providers**, find **Custom providers** and choose **Add provider**.
+
+1. Enter a name, the server address (for example `http://127.0.0.1:8080/v1`) and the model. Use `https://` for a server on the internet. `http://` works only for this computer, and for your local network with a warning.
+2. Choose how the server takes its key: a bearer key, a key in a named header, or no key. Then save the key in the provider's settings. Studio keeps it in the same private key store as other providers.
+3. Choose **Test connection**. It reads the server's model list and never generates an image.
+4. Pick the provider in **Create** like any other provider.
+
+A new provider shows **Untested** until one of its jobs finishes. Under **Sizes, limits and price** you can set the sizes and aspect ratios it accepts, fixed extra input values, the jobs it runs at once, a timeout, and your own price estimate per image, which agents see in their plans. **Export** saves the provider as a `.cozy-provider.json` file without its key; **Import** shows what a file contains before it adds it. Removing a provider also removes its key; its images keep its name.
+
 Google's Gemini API key and optional OAuth client settings are saved from their own Settings card into Studio's private `0600` credential file. On a host without an OS credential store, set `STUDIO_SECRET_STORE=file` to keep saved keys in the private file. Never put Provider Secrets in SQLite, logs, screenshots, docs or committed files.
 
 ## Workflows

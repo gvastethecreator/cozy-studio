@@ -1131,3 +1131,72 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* Custom providers (ADR 0017): a group below the built-in providers. */
+.settings-custom-providers-header {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-2);
+}
+.settings-custom-providers-actions {
+  display: flex;
+  margin-inline-start: auto;
+  gap: var(--space-2);
+}
+.settings-custom-provider-form,
+.settings-custom-provider-card {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border: var(--wb-border-width) solid var(--wb-line);
+  border-radius: var(--wb-radius);
+  background: var(--wb-panel);
+  font-size: var(--type-xs);
+  color: var(--wb-ink);
+}
+.settings-custom-provider-field {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-1, 4px);
+}
+.settings-custom-provider-field > span:first-child,
+.settings-custom-provider-checks legend {
+  color: var(--wb-muted);
+}
+.settings-custom-provider-checks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+.settings-custom-provider-checks label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.settings-custom-provider-advanced {
+  display: grid;
+  gap: var(--space-3);
+}
+.settings-custom-provider-advanced[open] > summary {
+  margin-bottom: var(--space-3);
+}
+.settings-custom-provider-advanced summary {
+  cursor: pointer;
+  color: var(--wb-muted);
+}
+.settings-custom-provider-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1, 4px) var(--space-3);
+}
+.settings-custom-provider-facts dt {
+  color: var(--wb-muted);
+}
+.settings-custom-provider-issues {
+  display: grid;
+  gap: var(--space-1, 4px);
+}

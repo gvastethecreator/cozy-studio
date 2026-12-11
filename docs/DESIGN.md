@@ -17,17 +17,18 @@ This guide owns the visual rules and the CSS ownership map. It is not a token ca
 
 customUI owns light and dark surfaces, state colors, borders, shape, depth, typography and motion. See [the migration plan](design-system/customui-migration.md) for source and scope.
 
-- The root switches the customUI `.dark` class with the existing appearance preference. Carbon and Paper remain names of the existing Workbench scopes, not independent palettes.
-- The accent starts as Violet (`#8b6cff`). The logo cycles the existing preferences. The hook writes customUI's primary, ring, brand and signal roles. The existing shade inputs still serve consumers such as the mascot.
+- Appearance supports Light, Dark and System (`cozy-studio-appearance`, following `prefers-color-scheme` in System mode). `lib/surfaceThemes.ts` defines 8 surface themes (`warm-paper`, `graphite`, `cool-slate`, `sage`, `lavender-dusk`, `ink`, `dune`, `midnight`; default `warm-paper`), each providing light and dark OKLCH surface ladders, foreground tokens and borders without changing the accent, fonts, radius, spacing or control height. The inline first-paint script in `index.html` applies the saved appearance and cached `cozy-studio-theme-boot` tokens before React starts so saved themes do not flash the default. `data-theme="carbon"|"paper"` stays on the root for legacy Workbench scopes.
+- The accent starts as Violet (`#8b6cff`) and stays independent of the surface theme. The logo cycles the accent presets. `hooks/useTheme.ts` writes customUI's primary, ring, brand and signal roles, while `resolveSurfaceTheme` adapts `--accent-tint`, `--signal-text` and `--focus-ring-color` in OKLab to meet contrast targets (`bun run theme:contrast`). The existing shade inputs still serve consumers such as the mascot.
 - Workbench and Create roles resolve to customUI tokens. Keep only roles with current consumers. Use semantic customUI tokens directly in new components.
 - The current control layout remains comfortable. Use the customUI row height, type scale and control radius. The ambient scopes use customUI control and well paint.
 - Image viewing backgrounds remain independent of UI appearance when an image is present.
 
-## Typography
+## Typography and icons
 
 - Use Inter Tight Variable for UI text and JetBrains Mono Variable for readouts.
 - Controls use the customUI UI step (15px at the default type scale). Captions use the XS step (12px).
 - Preserve Studio layout and content roles.
+- Use Tabler Filled icons (`@tabler/icons-react`, mapped in `components/theme/icon-catalogs/tabler.tsx`) for primary navigation, settings and object glyphs; fall back to Tabler stroke glyphs where no filled form exists (such as arrows, chevrons, checkmarks, plus/minus and close).
 
 ## Studio navigation
 
@@ -53,6 +54,7 @@ Shell surface motion uses the customUI runtime with CSS as the default, a 220ms 
 | `styles/workbench-precision.css`                                          | Control size, typography, density and edge tokens                                            |
 | `styles/workbench-ambient.css`                                            | Scoped Workbench roles using customUI material and shadow tokens                             |
 | `styles/workbench-studio.css`                                             | Studio-specific Workbench controls and ambient specificity bridges                           |
+| `styles/studio-settings.css`                                              | Settings dialog chrome, section rail, category icons, grouped cards, slim rows, theme picker |
 | `styles/compact-style-selector.css`                                       | Compact style selection, catalogs, tiles and disclosures                                     |
 | `styles/studio-foundation.css`                                            | Tailwind theme extensions, base defaults, shared utilities and CSS motion primitives         |
 | `styles/studio-workspace.css`                                             | Create and workflow composition, responsive rails, result tools, Library and viewer surfaces |
@@ -84,7 +86,7 @@ The landing site owns its styles under `landing/`. The Studio entry point does n
 - Single-line controls use the customUI control height (`--control-height`, 32px; `--control-height-sm` 30px, `--control-height-lg` 36px) and UI type step. The Interface spacing preference changes gaps and padding, not control height. Settings inherits this scale. Change these values only at their token owners. Compact icon clusters inside a toolbar (zoom, canvas background, status bar) may stay smaller.
 - `studio-field` owns the text input and select insets: 6px vertical and 12px horizontal. `studio-ghost-control` owns labeled action padding and an 8px icon gap. Icon-only SVG actions keep compact equal insets. `--wb-control-border` gives a neutral edge in both themes. These two primitives use the same customUI control edge as the current Studio chrome.
 - The Create generation action uses content height, a 48px minimum and 10px vertical padding. Do not squeeze a two-line action and its thumbnail into a fixed 36px row. `studio-workspace.css` owns that geometry; `workbench-studio.css` owns its theme paint and type.
-- Settings is a 1120 × 760 dialog, bounded by the viewport. The header, section navigation and footer stay fixed; only the content scrolls. Narrow screens use a section selector. Desktop content, header and footer share 24px edge insets; narrow layouts use 16px. Provider account cards use two columns when space permits and one on narrow screens. Setup guidance wraps; it is not clamped. The narrow footer keeps a row for the save status above the actions. `workbench-studio.css` owns the shared label, help and control rows, the modal scrim and the Cozy layout rules.
+- Settings is a centered dialog up to 1200 × 900, bounded by the viewport. The header (with live search), section rail and footer stay fixed; only the section content scrolls. The 252px left rail collapses to a 68px icon-only rail at ≤1100px with labels in tooltips; at ≤760px search and setting rows stack vertically. `lib/settingsSchema.ts` declares all sections, groups and rows rendered through `SettingsRow` so labels, tooltips, search and deep links stay in sync. `styles/studio-settings.css` owns the Settings dialog chrome, section rail, grouped cards, compact rows and theme picker; `workbench-studio.css` keeps the shared modal scrim and Workbench bridge rules.
 - Onboarding is a guided setup in a centered 960 × 640 dialog, bounded by the viewport: a 52px header, a 236px step rail and one step with a fixed footer; only the step body scrolls. Below 640px it is a full-screen sheet with progress segments and a step menu instead of the rail. Each step asks for one decision, and paths and logs stay under Details. `styles/onboarding.css` owns this geometry. Provider names use the existing brand marks.
 - Create layout follows the available workspace width, not the viewport. From 1120px, Create uses a 320px main rail, an optional 360px Workflow or Styles panel and the canvas. From 720px to 1120px, Prompt, Workflow and Styles share the rail. Narrower workspaces use Configure and Preview navigation.
 - The Create prompt grows from 192px to 320px and then scrolls. References do not add to its height.

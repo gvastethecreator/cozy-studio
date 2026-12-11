@@ -10,6 +10,8 @@ export interface WorkspaceFolderLayout {
   libraryId: string;
   rootPath: string;
   slugs: Map<string, string>;
+  /** Collection folder names per workspace id, lower case (ADR 0018). */
+  collectionFolders?: Map<string, Set<string>>;
 }
 
 export interface WorkspaceFoldersResult {
@@ -54,17 +56,27 @@ function removeEmptyFolders(files: string[], top: string) {
 
 /**
  * Where an Output Folder image belongs: `<root>/<workspace slug>/<rest>`. A first folder named
- * after any workspace is replaced, so a moved image leaves its old workspace folder. Returns null
- * for images outside the Output Folder.
+ * after any workspace is replaced, so a moved image leaves its old workspace folder, and a
+ * collection folder of that old workspace is dropped with it. Returns null for images outside the
+ * Output Folder.
  */
 export function workspaceFolderTarget(image: CatalogImage, layout: WorkspaceFolderLayout) {
   if (image.isDeleted || image.libraryId !== layout.libraryId) return null;
   const relative = path.relative(layout.rootPath, image.filePath);
   if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) return null;
   const parts = relative.split(/[\\/]/);
-  const known = new Set([...layout.slugs.values()].map((slug) => slug.toLowerCase()));
-  const rest = parts.length > 1 && known.has(parts[0]!.toLowerCase()) ? parts.slice(1) : parts;
-  const slug = layout.slugs.get(image.workspaceId ?? 'default') ?? 'default';
+  const owners = new Map([...layout.slugs].map(([id, slug]) => [slug.toLowerCase(), id]));
+  const owner = parts.length > 1 ? owners.get(parts[0]!.toLowerCase()) : undefined;
+  let rest = owner ? parts.slice(1) : parts;
+  const workspaceId = image.workspaceId ?? 'default';
+  if (
+    owner &&
+    owner !== workspaceId &&
+    rest.length > 1 &&
+    layout.collectionFolders?.get(owner)?.has(rest[0]!.toLowerCase())
+  )
+    rest = rest.slice(1);
+  const slug = layout.slugs.get(workspaceId) ?? 'default';
   const target = path.join(layout.rootPath, slug, ...rest);
   if (target.toLowerCase() === image.filePath.toLowerCase()) return null;
   return freePath(target);

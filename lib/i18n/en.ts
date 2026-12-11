@@ -3280,6 +3280,11 @@ export const en = {
   'settings.workspaces.folderDisabled': 'All workspaces share the output folder ({path})',
   'settings.workspaces.openFolderSettings': 'Output folder settings',
   'settings.workspaces.defaultName': 'Outputs',
+  'settings.workspaces.collectionFolders': 'Collection folders',
+  'settings.workspaces.collectionFoldersLabel': 'Collection folders for {name}',
+  'settings.workspaces.collectionFoldersHint':
+    'New images with a collection save in a subfolder named after it. Existing files stay where they are.',
+  'settings.workspaces.collectionFoldersOff': 'Turn on the workspace top folder first.',
   'settings.styles.newStyle': 'New style',
   'settings.styles.loading': 'Loading styles…',
   'settings.styles.emptyUserStyles':

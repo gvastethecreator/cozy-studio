@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-12-10). Phase 1 (the File Move Log and stored Workspace Folder names) is built. Collection folders are planned.
+Accepted (2026-12-10). Phase 1 (the File Move Log and stored Workspace Folder names) is built. Phase 2 (the per-workspace setting, the Folder Collection of each image, and new generations saved in their collection folder) is built. Moving existing images, live moves on organize and collection renames are planned.
 
 ## Context
 
@@ -19,19 +19,24 @@ Two defects block that level:
 - **A rename moves the folder with the name.** While workspace is the first folder level, renaming a workspace moves its Output Folder files from the old folder to the new one. If a file cannot move, the files that moved go back, and the rename fails with no change. While the level is off, the stored name changes only when the old folder does not exist, so a later "Move images" still finds files there.
 - **Every file move goes through the File Move Log.** Before a rename on disk, Studio writes the move to `catalog_file_moves`. The rows and the log entry commit together. At startup, Studio undoes every move that has no commit: the image goes back to the path its row names. A move across volumes copies, compares SHA-256 and only then deletes the source.
 - **Bulk moves can be undone.** "Move images" (`apply-workspace-folders`) is one operation in `catalog_file_move_operations`. `POST /api/catalog/commands/undo-file-moves` moves its files back. An image that moved again, went to the Trash, or whose old path is taken stays where it is and is reported. A workspace rename is undone by renaming again.
+- **Which files move.** A Catalog Entry move repoints the image row, every `assets` row of its job, the job's finalization path, and the quoted path in `jobs.source_spec_json` of jobs created after the image (a job that used the file as a source). Two kinds of image files are outside the Output Folder and never move: Animation Sequence frames, which stay in `.studio/state/animation-sequence/<run>/` and link to Catalog Entries by id, and thumbnails in `.studio/thumbnails/`. The stored `thumbnail_path` stays valid after a move; size variants are keyed by path, so the new path builds its own once and the old ones stay as unused cache files. A GIF exported by an Animation Sequence is not a Catalog Entry, so no bulk move touches it. Prompt Wizard attachments were not checked.
+- **New generations go to their collection folder (phase 2).** `workspaces.collection_folders` turns the level on per workspace. At intake, a job that files into a manual collection captures that collection's folder name in `JobLibraryContext.collectionFolder`, and the output path puts it after the workspace folder. A job queued before the change keeps the path it captured. A smart collection with the requested name gives no folder.
+- **The Folder Collection is kept by SQLite.** `catalog_images.folder_collection_id` names it. Migration 37 sets it to the oldest manual membership in the image's workspace. An insert trigger sets it when it is empty; a delete trigger moves it to the next manual membership, or clears it. A move to another workspace drops the old collections, so the image has no Folder Collection there until it joins one, and its file leaves the old collection folder.
 - **Collection folders (later phases).** These decisions are settled and not built yet:
-  - The setting is per workspace and needs workspace as the first folder level.
-  - Each image has at most one **Folder Collection**: the first manual Image Collection it joins. Its file is in `<workspace folder>/<collection folder>/`. The image shows in its other collections as before. The user can pick another Folder Collection.
+  - The user can pick another Folder Collection.
   - Images without a manual collection stay in the workspace folder root. Smart collections and Inputs never get folders.
   - With the setting on, organizing moves the file at once. When the setting turns on, existing images move only after a preview and the user's confirmation. That move is one undoable operation.
   - Renaming a collection renames its folder. Deleting a collection moves its images to their next collection, or to the workspace root. Turning the setting off moves nothing.
-  - Collection folder names are flat. Invalid characters become `-`, reserved device names get `_`, a name has at most 60 characters, and a clash gets `-2`. The folder name is stored on the collection.
+  - Collection folder names are flat. Invalid characters and spaces become `-`, reserved device names get `_`, a name has at most 60 characters, and a clash gets `-2`. The folder name is stored on the collection the first time a file needs it (built in phase 2).
   - Agents can change the setting and read the preview. Moving existing images and undo stay with the user.
   - Imports keep their current folders in this work.
 
 ## Consequences
 
 - Migration 36 adds `workspaces.folder_name`, `catalog_file_move_operations` and `catalog_file_moves`.
+- Migration 37 adds `workspaces.collection_folders`, `catalog_collections.folder_name`, `catalog_images.folder_collection_id` and the two triggers that keep it.
+- `StudioWorkspace.collectionFolders` reports the setting; agents change it with `studio_set_collection_folders`.
+- Two new collections whose names make the same folder, both created by jobs queued before either finished, share that folder. A later phase that moves existing images separates them.
 - `StudioWorkspace.folderName` reports the stored folder.
 - A rename that cannot move every file keeps the old name. The user closes the program that holds the file and tries again.
 - Files that an older build left in the folder of a renamed workspace still nest on "Move images". This change prevents new cases and does not repair old ones.

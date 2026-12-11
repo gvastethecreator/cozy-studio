@@ -79,6 +79,8 @@ export interface JobLibraryContext {
   output?: { libraryId: string; rootPath: string };
   outputOrganization?: import('./studioSettings').StudioOutputOrganizationSettings;
   workspaceSlug?: string;
+  /** The Folder Collection's folder, when the workspace turned on collection folders. */
+  collectionFolder?: string;
   sourceRoots?: { rootPath: string; outputOnly: boolean }[];
 }
 

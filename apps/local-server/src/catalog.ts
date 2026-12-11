@@ -210,6 +210,8 @@ export function registerCatalogImage(
     isFavorite?: boolean;
     /** Collection of the image's workspace to join, created if missing. */
     collectionName?: string | null;
+    /** The collection folder the job wrote the file to (ADR 0018). */
+    collectionFolder?: string | null;
     generationConfig?: Record<string, unknown> | null;
     /** Defaults to the origin the job, tags and config imply (inferCatalogOrigin). */
     origin?: CatalogOrigin;
@@ -281,6 +283,7 @@ export function registerCatalogImage(
         workspaceId,
         name: input.collectionName,
         timestamp: createdAt,
+        folderName: input.collectionFolder,
       });
     }
     return getCatalogImage(id, database)!;
@@ -969,11 +972,22 @@ export function moveCatalogImageFile(
     database
       .query('UPDATE catalog_images SET file_path = ?, public_url = ? WHERE id = ?')
       .run(targetPath, publicUrl, id);
-    if (!image.jobId) return;
-    // Keyed lookups: assets and jobs have no file path index.
+    // A job that used this file as a source keeps finding it on retry and in its details. Only a
+    // job created after the image can name it.
     database
-      .query(`UPDATE assets SET file_path = ?, public_url = ?
-        WHERE id = (SELECT finalization_asset_id FROM jobs WHERE id = ?) AND file_path = ?`)
+      .query(`UPDATE jobs SET source_spec_json = replace(source_spec_json, ?, ?)
+        WHERE created_at >= ? AND instr(source_spec_json, ?) > 0`)
+      .run(
+        JSON.stringify(image.filePath),
+        JSON.stringify(targetPath),
+        image.createdAt,
+        JSON.stringify(image.filePath),
+      );
+    if (!image.jobId) return;
+    // Keyed lookups: assets and jobs have no file path index. A multi-output job has one asset row
+    // per output.
+    database
+      .query('UPDATE assets SET file_path = ?, public_url = ? WHERE job_id = ? AND file_path = ?')
       .run(targetPath, publicUrl, image.jobId, image.filePath);
     database
       .query(

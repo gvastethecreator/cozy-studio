@@ -95,7 +95,7 @@
     "PATCH /api/settings": "tool:studio_update_settings",
     "PATCH /api/styles/mixes/:id": "ui: saved mix rename in the style panel; agents pass styles to studio_generate",
     "PATCH /api/styles/user/:id": "ui: style editor save; user styles are edited in Studio",
-    "PATCH /api/workspaces/:id": "tool:studio_set_workspace_styles",
+    "PATCH /api/workspaces/:id": "tool:studio_set_workspace_styles,studio_set_collection_folders",
     "POST /api/app-server/start": "agent-http",
     "POST /api/auth/:provider/cancel": "user: provider sign-in is a user action (AGENTS.md)",
     "POST /api/auth/:provider/logout": "user: provider sign-in is a user action (AGENTS.md)",

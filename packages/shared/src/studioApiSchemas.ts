@@ -27,6 +27,7 @@ export const StudioWorkspaceSchema = Schema.Struct({
   styleScope: Schema.Array(WorkspaceStyleRefSchema),
   displayOrder: Schema.optional(Schema.Number),
   folderName: Schema.optional(Schema.String),
+  collectionFolders: Schema.optional(Schema.Boolean),
   createdAt: Schema.String,
   updatedAt: Schema.String,
 });
@@ -47,6 +48,7 @@ export const UpdateStudioWorkspaceRequestSchema = Schema.Struct({
   accent: Schema.optional(Schema.NullOr(StudioWorkspaceAccentSchema)),
   emoji: Schema.optional(Schema.NullOr(Schema.String)),
   styleScope: Schema.optional(Schema.Array(WorkspaceStyleRefSchema)),
+  collectionFolders: Schema.optional(Schema.Boolean),
 });
 
 export const ReorderStudioWorkspacesRequestSchema = Schema.Struct({

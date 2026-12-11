@@ -8,7 +8,10 @@ import type {
   CodexExecutionTransport,
 } from '../../../packages/shared/src';
 import { CODEX_HTTP_EXECUTION_DEFAULTS } from '../../../packages/shared/src/codexExecutionContract';
-import { parseLibraryOrganization } from '../../../packages/shared/src/catalogCollections';
+import {
+  parseLibraryOrganization,
+  type LibraryOrganization,
+} from '../../../packages/shared/src/catalogCollections';
 import {
   deriveBatchCollectionName,
   deriveLibraryTags,
@@ -71,7 +74,8 @@ export interface PersistentJobIntakeDependencies {
     libraryContext?: JobLibraryContext,
   ) => GenerationTaskSpec | null;
   readLibraryDir: () => string;
-  readLibraryContext?: (workspaceId?: string) => JobLibraryContext;
+  /** With a collection, a workspace with collection folders files the output under it. */
+  readLibraryContext?: (workspaceId?: string, collection?: string | null) => JobLibraryContext;
   readEditableSettings?: () => EditableStudioSettings;
   /** Existing tag names of a workspace, for the free prompt tags of automatic filing. */
   readWorkspaceTagNames?: (workspaceId: string) => readonly string[];
@@ -440,7 +444,11 @@ export function createPersistentJobIntake({
     if (spendBlock) return { ok: false, error: spendBlock };
 
     let finalPrompt = prompt;
-    const libraryContext = readLibraryContext?.(workspaceId) ?? {
+    const filing = sourceSpec?.metadata?.libraryOrganization as
+      | LibraryOrganization
+      | null
+      | undefined;
+    const libraryContext = readLibraryContext?.(workspaceId, filing?.collection) ?? {
       libraryId: 'legacy-default',
       rootPath: readLibraryDir(),
     };

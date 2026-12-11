@@ -952,6 +952,10 @@ export function createMcpRoutes({
         return send('PATCH', `/api/workspaces/${String(args.workspaceId)}`, {
           styleScope: args.styles,
         });
+      case 'studio_set_collection_folders':
+        return send('PATCH', `/api/workspaces/${String(args.workspaceId)}`, {
+          collectionFolders: args.collectionFolders,
+        });
       case 'studio_set_appearance': {
         const { workspaceId, accent, emoji, tagColors } =
           studioMcpTools.studio_set_appearance.schema.parse(args);

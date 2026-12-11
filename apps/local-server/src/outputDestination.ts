@@ -77,6 +77,7 @@ export function captureWorkflowOutput(
       ? allocateOutputGeneration(`workflow:${input.jobId}`)
       : undefined,
     workspaceSlug: context.workspaceSlug,
+    collectionFolder: context.collectionFolder,
   });
   return reserveOutputPath(
     root,

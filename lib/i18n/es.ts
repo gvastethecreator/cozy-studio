@@ -3353,6 +3353,11 @@ export const es: Dictionary = {
     'Todos los espacios comparten la carpeta de salida ({path})',
   'settings.workspaces.openFolderSettings': 'Ajustes de carpeta de salida',
   'settings.workspaces.defaultName': 'Salidas',
+  'settings.workspaces.collectionFolders': 'Carpetas por colección',
+  'settings.workspaces.collectionFoldersLabel': 'Carpetas por colección de {name}',
+  'settings.workspaces.collectionFoldersHint':
+    'Las imágenes nuevas con colección se guardan en una subcarpeta con su nombre. Los archivos existentes no se mueven.',
+  'settings.workspaces.collectionFoldersOff': 'Activa antes la carpeta superior por espacio.',
   'settings.styles.newStyle': 'Nuevo estilo',
   'settings.styles.loading': 'Cargando estilos…',
   'settings.styles.emptyUserStyles':

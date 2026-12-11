@@ -330,6 +330,12 @@ export const studioMcpTools = {
         .max(200),
     }),
   },
+  studio_set_collection_folders: {
+    access: 'write',
+    description:
+      'Turn collection folders on or off for one workspace (collectionFolders, shown by studio_workspaces). While on, a new image generated with a collection is saved in <Output Folder>/<workspace folder>/<collection folder>; images without a collection stay in the workspace folder. It works only while workspace is the first output subfolder and an Output Folder is selected. It moves no existing file, on or off. Needs Full control access. Ask the user before changing it.',
+    schema: z.strictObject({ workspaceId: id, collectionFolders: z.boolean() }),
+  },
   studio_set_appearance: {
     access: 'organize',
     description:

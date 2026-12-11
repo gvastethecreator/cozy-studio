@@ -139,6 +139,8 @@ The file name tokens are `{date}`, `{time}`, `{timestamp}`, `{timestampUtc}`, `{
 
 Folder levels can use workspace, date, workflow, provider and model. The older `recipe` token also names the workflow; when none is selected, it uses `no-recipe`, while `workflow` uses `default`. Custom templates and running jobs keep their captured choices. Existing files stay in place and stay in the catalog. With **Use workspace as the top folder** on and saved, **Move images** moves the images already in the output directory into their workspace folders, and **Undo** next to it moves them back. An image you move to another workspace moves its file too. Renaming a workspace renames its folder; if a program holds one of its files open, the rename stops and nothing changes.
 
+In Settings > Workspaces, **Collection folders** works per workspace while the workspace top folder is on. A new image generated with a collection is saved in a subfolder named after that collection, inside the workspace folder. Images without a collection stay in the workspace folder. Turning it on or off moves no existing file.
+
 Downloads and ZIP exports keep their file names. Duplicate names in a ZIP get a numeric suffix. Studio never writes outside the registered folders and never overwrites existing outputs. The Library opens with the newest images first unless its URL selects another order.
 
 ### Embedded metadata

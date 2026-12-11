@@ -77,7 +77,7 @@ Named set of Catalog Entries inside one Workspace's Library. An image can belong
 _Avoid_: disk folder as membership, Workspace, tag
 
 **Folder Collection**:
-The one manual Image Collection whose subfolder holds an image's file, when its Workspace turns on collection folders (planned, ADR 0018). The image still belongs to its other collections.
+The one manual Image Collection whose subfolder holds an image's file, when its Workspace turns on collection folders (ADR 0018). It is the first manual collection of the image's Workspace that the image joined (`catalog_images.folder_collection_id`). The image still belongs to its other collections.
 _Avoid_: primary tag, copy per collection
 
 **Smart Collection**:

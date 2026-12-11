@@ -55,6 +55,7 @@ export interface WorkspaceRoutePatch {
   accent?: WorkspaceAccent | null;
   emoji?: string | null;
   styleScope?: readonly WorkspaceStyleRef[];
+  collectionFolders?: boolean;
 }
 
 function updateCatalogWorkspace(
@@ -209,6 +210,7 @@ export function createWorkspaceRoutes(
       accent: body.accent,
       emoji,
       styleScope: body.styleScope,
+      collectionFolders: body.collectionFolders,
     });
     // A rename whose folder could not move changed nothing.
     if (workspace && 'error' in workspace) return c.json(workspace, 409);

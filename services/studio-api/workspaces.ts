@@ -33,6 +33,7 @@ export function mapStudioWorkspaceToUi(workspace: StudioWorkspace): Workspace {
     styleScope: normalizeWorkspaceStyleScope(workspace.styleScope),
     updatedAt: workspace.updatedAt,
     ...(workspace.folderName && { folderName: workspace.folderName }),
+    ...(workspace.collectionFolders && { collectionFolders: true }),
   };
 }
 
@@ -109,6 +110,7 @@ export async function updateWorkspace(
     accent?: WorkspaceAccent | null;
     emoji?: string | null;
     styleScope?: readonly WorkspaceStyleRef[];
+    collectionFolders?: boolean;
   },
 ) {
   return request<StudioWorkspace>(`/api/workspaces/${encodeURIComponent(id)}`, {

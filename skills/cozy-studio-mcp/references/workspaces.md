@@ -54,6 +54,14 @@ With Full control access, `studio_move_images` takes `{workspaceId, imageIds}` a
 - There is no undo. To move images back, call it again with the old `workspaceId`. It never deletes images or moves them to the Trash.
 - Below Full control, tell the user to select the images in the Library and choose **Move to workspace…** in the selection bar.
 
+## Collection folders
+
+With Full control access, `studio_set_collection_folders` takes `{workspaceId, collectionFolders}`. While it is on, a new image generated with a `collection` is saved in a subfolder named after that collection, inside the workspace folder. Images without a collection stay in the workspace folder. `studio_workspaces` shows `collectionFolders: true` for a workspace that has it on.
+
+- It applies only while `workspace` is the first output subfolder and an Output Folder is selected (`studio_settings`, `outputOrganization.subfolderTokens`).
+- On or off, it moves no existing file. Ask the user before you change it.
+- An image in several collections keeps the folder of the first manual collection it joined.
+
 ## Set how a workspace looks
 
 With Organize access, `studio_set_appearance` takes `{workspaceId, accent?, emoji?, tagColors?}` and sets the workspace accent color, its emoji and the colors of its tags in one transaction. Send only what changes; `null` clears a value. One unknown tag rejects the whole call with `unknownTags`. Ask the user before you replace colors or icons they chose. There is no undo: to go back, call it again with the earlier values from `studio_workspaces`.

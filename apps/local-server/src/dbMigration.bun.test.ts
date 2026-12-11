@@ -1023,7 +1023,7 @@ describe('catalog image origin migration', () => {
       ).map((row) => row.name);
       expect(wsCols).toEqual(expect.arrayContaining(['accent', 'emoji']));
       expect(cols).toContain('deleted_workspace_name');
-      expect(LATEST_DATABASE_SCHEMA_VERSION).toBe(36);
+      expect(LATEST_DATABASE_SCHEMA_VERSION).toBe(37);
     } finally {
       database.close();
     }

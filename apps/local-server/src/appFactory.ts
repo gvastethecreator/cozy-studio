@@ -74,6 +74,7 @@ import {
   updateJobFinalPrompt,
 } from './db/jobs';
 import { getDb } from './db/connection';
+import { readCollectionFolderName, readCollectionFolderNames } from './catalogCollections';
 import { getSettingValue, setSettingValue } from './db/settings';
 import {
   ensureDefaultWorkspace,
@@ -436,6 +437,7 @@ export async function createStudioApp(
       libraryId: output.id,
       rootPath: output.path,
       slugs: workspaceOutputSlugMap(listWorkspaces()),
+      collectionFolders: readCollectionFolderNames(getDb()),
     };
   };
   const catalogCommands = createCatalogCommands({
@@ -756,7 +758,7 @@ export async function createStudioApp(
     }),
   );
 
-  const readLibraryContext = (workspaceId?: string) => {
+  const readLibraryContext = (workspaceId?: string, collection?: string | null) => {
     const library = ensureDefaultLibrary();
     const settings = readEditableStudioSettings(settingsStorage);
     const destination = settings.outputDirectoryId ? getLibrary(settings.outputDirectoryId) : null;
@@ -764,12 +766,21 @@ export async function createStudioApp(
       throw new Error(
         'The selected output directory is no longer registered. Choose it again in Settings.',
       );
+    // A workspace with collection folders files a new image under its collection (ADR 0018).
+    const collectionFolder =
+      collection &&
+      destination &&
+      settings.outputOrganization.subfolderTokens[0] === 'workspace' &&
+      getWorkspace(workspaceId ?? 'default')?.collectionFolders
+        ? readCollectionFolderName(getDb(), workspaceId ?? 'default', collection)
+        : undefined;
     return {
       libraryId: library.id,
       rootPath: library.path,
       output: destination ? { libraryId: destination.id, rootPath: destination.path } : undefined,
       outputOrganization: structuredClone(settings.outputOrganization),
       workspaceSlug: workspaceOutputSlugMap(listWorkspaces()).get(workspaceId ?? 'default'),
+      ...(collectionFolder && { collectionFolder }),
       sourceRoots: listLibraries().map((entry) => ({
         rootPath: entry.path,
         outputOnly: entry.kind === 'output',

@@ -12,7 +12,16 @@ import path from 'node:path';
 import type { Database } from 'bun:sqlite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getCatalogImage, moveCatalogImageFile } from './catalog';
+import {
+  collectionFolderName,
+  formatOutputRelativePath,
+} from '../../../packages/shared/src/outputLayout';
+import { getCatalogImage, moveCatalogImageFile, updateCatalogImage } from './catalog';
+import {
+  addImageToNamedCollection,
+  readCollectionFolderName,
+  readCollectionFolderNames,
+} from './catalogCollections';
 import {
   beginFileMove,
   createFileMoveOperation,
@@ -142,5 +151,112 @@ describe('File Move Log', () => {
     expect(readFileSync(moved, 'utf8')).toBe('a');
     expect(existsSync(path.dirname(before))).toBe(false);
     expect(workspaceFolderTarget(getCatalogImage('a')!, layout())).toBeNull();
+  });
+
+  it('files an image in its Folder Collection and repoints every path a move leaves behind', () => {
+    const database = testDb.current!;
+    createWorkspaceInDb(database, { id: 'ws', name: 'Heroes' });
+    createWorkspaceInDb(database, { id: 'other', name: 'Villains' });
+    expect(collectionFolderName('Characters/Heroes', ['characters-heroes'])).toBe(
+      'Characters-Heroes-2',
+    );
+
+    // A generation filed into a new collection captures its folder and keeps it on the collection.
+    const folder = readCollectionFolderName(database, 'ws', 'Characters/Heroes')!;
+    const relative = formatOutputRelativePath(
+      { subfolderTokens: ['workspace', 'date'], fileNameTemplate: '{jobId}' },
+      {
+        jobId: 'job',
+        workspaceSlug: 'Heroes',
+        collectionFolder: folder,
+        providerId: null,
+        model: null,
+        recipeId: null,
+        extension: 'png',
+        createdAt: new Date('2026-12-10T12:00:00Z'),
+      },
+    );
+    expect(relative.split(/[\\/]/)).toEqual([
+      'Heroes',
+      'Characters-Heroes',
+      '2026-12-10',
+      'job.png',
+    ]);
+    const filePath = seedImage('a', relative, 'ws');
+    const add = (name: string) =>
+      addImageToNamedCollection(database, {
+        imageId: 'a',
+        workspaceId: 'ws',
+        name,
+        timestamp: '2026-12-10T00:00:00.000Z',
+        ...(name === 'Characters/Heroes' && { folderName: folder }),
+      });
+    const folderCollection = () =>
+      (
+        database
+          .query(
+            `SELECT collection.name FROM catalog_images AS image
+             LEFT JOIN catalog_collections AS collection ON collection.id = image.folder_collection_id
+             WHERE image.id = 'a'`,
+          )
+          .get() as { name: string | null }
+      ).name;
+    add('Characters/Heroes');
+    add('Sketches');
+    expect(folderCollection()).toBe('Characters/Heroes');
+    expect(readCollectionFolderName(database, 'ws', 'characters/heroes')).toBe(folder);
+    database
+      .query(
+        `DELETE FROM catalog_collection_images WHERE image_id = 'a'
+         AND collection_id = (SELECT id FROM catalog_collections WHERE name = 'Characters/Heroes')`,
+      )
+      .run();
+    expect(folderCollection()).toBe('Sketches');
+
+    // A later job that used the file as a source, and a second output of the image's job.
+    database
+      .query(
+        `INSERT INTO jobs (id, kind, status, original_prompt, final_prompt_used, source_spec_json, created_at, updated_at)
+         VALUES ('edit', 'image', 'failed', 'p', 'p', ?, '2026-12-11T00:00:00.000Z', '2026-12-11T00:00:00.000Z')`,
+      )
+      .run(JSON.stringify({ assets: [{ localPath: filePath }] }));
+    database.run(`INSERT INTO jobs (id, kind, status, original_prompt, final_prompt_used, created_at, updated_at)
+      VALUES ('job', 'image', 'completed', 'p', 'p', '2026-12-10T00:00:00.000Z', '2026-12-10T00:00:00.000Z')`);
+    database.run(`UPDATE catalog_images SET job_id = 'job' WHERE id = 'a'`);
+    for (const id of ['asset-1', 'asset-2'])
+      database
+        .query(
+          `INSERT INTO assets (id, job_id, file_path, public_url, prompt, mime_type, created_at)
+           VALUES (?, 'job', ?, '/x', 'p', 'image/png', '2026-12-10T00:00:00.000Z')`,
+        )
+        .run(id, id === 'asset-1' ? filePath : path.join(root, 'b.png'));
+
+    // A move to another workspace drops the old collection folder and the old collections.
+    updateCatalogImage('a', { workspaceId: 'other' });
+    expect(folderCollection()).toBeNull();
+    const layout = {
+      libraryId: 'out',
+      rootPath: root,
+      slugs: workspaceOutputSlugMap(listWorkspacesFromDb(database)),
+      collectionFolders: readCollectionFolderNames(database),
+    };
+    const target = workspaceFolderTarget(getCatalogImage('a')!, layout)!;
+    expect(path.relative(root, target).split(/[\\/]/)).toEqual([
+      'Villains',
+      '2026-12-10',
+      'job.png',
+    ]);
+    expect(
+      workspaceFolderTarget({ ...getCatalogImage('a')!, workspaceId: 'ws' }, layout),
+    ).toBeNull();
+    moveCatalogImageFile('a', target);
+    const spec = database.query(`SELECT source_spec_json FROM jobs WHERE id = 'edit'`).get() as {
+      source_spec_json: string;
+    };
+    expect(JSON.parse(spec.source_spec_json).assets[0].localPath).toBe(target);
+    expect(database.query(`SELECT id, file_path FROM assets ORDER BY id`).all()).toEqual([
+      { id: 'asset-1', file_path: target },
+      { id: 'asset-2', file_path: path.join(root, 'b.png') },
+    ]);
   });
 });

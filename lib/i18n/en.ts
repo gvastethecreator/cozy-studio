@@ -3624,6 +3624,21 @@ export const en = {
   'settings.customProviders.form.urlResponse':
     'The server answers with image addresses, not image data',
   'settings.customProviders.form.maxInputImages': 'Input images per job',
+  'settings.customProviders.form.features': 'Workflows',
+  'settings.customProviders.form.featuresInfo':
+    'Workflows that need one of these features offer this provider only when it is on here, and only after its first finished job. Turn on only what it does well.',
+  'settings.customProviders.feature.multiReference': 'References',
+  'settings.customProviders.feature.multiReferenceInfo':
+    'Keeps one character or object the same across several reference images.',
+  'settings.customProviders.feature.preciseEdit': 'Precise edits',
+  'settings.customProviders.feature.preciseEditInfo':
+    'Changes one part of an image and keeps the rest the same.',
+  'settings.customProviders.feature.exactLayout': 'Exact layout',
+  'settings.customProviders.feature.exactLayoutInfo':
+    'Follows exact grids, panels and sheet layouts.',
+  'settings.customProviders.feature.perceptionMaps': 'Maps',
+  'settings.customProviders.feature.perceptionMapsInfo':
+    'Draws depth, normal and mask maps that line up with the source pixels.',
   'settings.customProviders.form.maxOutputCount': 'Images per run',
   'settings.customProviders.form.concurrency': 'Jobs at once',
   'settings.customProviders.form.timeout': 'Timeout in seconds',

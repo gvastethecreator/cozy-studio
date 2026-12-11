@@ -3701,6 +3701,21 @@ export const es: Dictionary = {
   'settings.customProviders.form.urlResponse':
     'El servidor responde con direcciones de imagen, no con los datos de la imagen',
   'settings.customProviders.form.maxInputImages': 'Imágenes de entrada por trabajo',
+  'settings.customProviders.form.features': 'Workflows',
+  'settings.customProviders.form.featuresInfo':
+    'Los workflows que necesitan una de estas funciones ofrecen este proveedor solo si está activada aquí, y solo después de su primer trabajo terminado. Activa solo lo que hace bien.',
+  'settings.customProviders.feature.multiReference': 'Referencias',
+  'settings.customProviders.feature.multiReferenceInfo':
+    'Mantiene igual un personaje u objeto en varias imágenes de referencia.',
+  'settings.customProviders.feature.preciseEdit': 'Edición precisa',
+  'settings.customProviders.feature.preciseEditInfo':
+    'Cambia una parte de la imagen y deja el resto igual.',
+  'settings.customProviders.feature.exactLayout': 'Diseño exacto',
+  'settings.customProviders.feature.exactLayoutInfo':
+    'Respeta cuadrículas, paneles y hojas con diseño exacto.',
+  'settings.customProviders.feature.perceptionMaps': 'Mapas',
+  'settings.customProviders.feature.perceptionMapsInfo':
+    'Dibuja mapas de profundidad, normales y máscaras alineados con los píxeles de origen.',
   'settings.customProviders.form.maxOutputCount': 'Imágenes por ejecución',
   'settings.customProviders.form.concurrency': 'Trabajos a la vez',
   'settings.customProviders.form.timeout': 'Tiempo límite en segundos',

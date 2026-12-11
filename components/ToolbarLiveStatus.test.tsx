@@ -22,17 +22,17 @@ describe('ToolbarLiveStatus', () => {
         disconnect() {}
       },
     );
-    const textareaRef = React.createRef<HTMLTextAreaElement>();
+    const editorRef = React.createRef<HTMLDivElement>();
     let height = 80;
     let width = 280;
     const scroll = vi
-      .spyOn(HTMLTextAreaElement.prototype, 'scrollHeight', 'get')
+      .spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
       .mockImplementation(() => height);
     const client = vi
-      .spyOn(HTMLTextAreaElement.prototype, 'clientWidth', 'get')
+      .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
       .mockImplementation(() => width);
     const props = {
-      textareaRef,
+      editorRef,
       prompt: '',
       variant: 'rail' as const,
       isScrambling: false,
@@ -46,17 +46,17 @@ describe('ToolbarLiveStatus', () => {
       onDragOver: vi.fn(),
     };
     const { rerender } = render(<LivePromptTextarea {...props} />);
-    expect(textareaRef.current?.style.height).toBe('192px');
+    expect(editorRef.current?.style.height).toBe('192px');
     height = 250;
     rerender(<LivePromptTextarea {...props} prompt="A longer prompt" />);
-    expect(textareaRef.current?.style.height).toBe('250px');
+    expect(editorRef.current?.style.height).toBe('250px');
     height = 480;
     width = 200;
     act(() => resize());
-    expect(textareaRef.current?.style.height).toBe('320px');
+    expect(editorRef.current?.style.height).toBe('320px');
     height = 80;
     rerender(<LivePromptTextarea {...props} />);
-    expect(textareaRef.current?.style.height).toBe('192px');
+    expect(editorRef.current?.style.height).toBe('192px');
     scroll.mockRestore();
     client.mockRestore();
   });
@@ -82,13 +82,13 @@ describe('ToolbarLiveStatus', () => {
   it('updates scramble feedback without rerendering its parent', async () => {
     vi.useFakeTimers();
     let parentRenders = 0;
-    const textareaRef = React.createRef<HTMLTextAreaElement>();
+    const editorRef = React.createRef<HTMLDivElement>();
 
     function Harness() {
       parentRenders += 1;
       return (
         <LivePromptTextarea
-          textareaRef={textareaRef}
+          editorRef={editorRef}
           prompt="alpha beta"
           isScrambling
           isHidden={false}
@@ -106,9 +106,8 @@ describe('ToolbarLiveStatus', () => {
     render(<Harness />);
     await act(async () => vi.advanceTimersByTimeAsync(90));
 
-    expect(screen.getByRole('textbox', { name: 'Prompt input' })).toHaveProperty(
-      'value',
-      expect.stringMatching(/^\S{5} \S{4}$/),
+    expect(screen.getByRole('textbox', { name: 'Prompt input' }).textContent).toMatch(
+      /^\S{5} \S{4}$/,
     );
     expect(parentRenders).toBe(1);
   });

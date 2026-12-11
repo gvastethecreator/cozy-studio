@@ -1,0 +1,126 @@
+/* Prompt editor and wildcard chips (ADR 0021). The editor is a contenteditable box; the prompt
+   string stays the truth and chips are inline, non-editable spans. */
+[data-prompt-editor] {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+[data-prompt-editor][data-empty='true']::before {
+  content: attr(data-placeholder);
+  color: var(--create-muted, var(--wb-muted));
+  pointer-events: none;
+}
+[data-prompt-editor]:focus-visible {
+  outline: none;
+}
+
+.prompt-chip {
+  /* A long pinned value ends in an ellipsis; the tooltip shows it whole. */
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  padding: 1px 6px;
+  margin: 0 1px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--wb-accent) 14%, transparent);
+  color: var(--wb-ink);
+  font-size: 0.92em;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: all;
+  -webkit-user-select: all;
+}
+.prompt-chip:hover {
+  background: color-mix(in srgb, var(--wb-accent) 24%, transparent);
+}
+.prompt-chip[data-pinned='true'] {
+  background: color-mix(in srgb, var(--wb-accent) 22%, transparent);
+}
+.prompt-chip[data-state='unknown'] {
+  background: color-mix(in srgb, var(--wb-danger) 16%, transparent);
+  color: var(--wb-danger);
+}
+
+.wildcard-menu,
+.wildcard-chip-popover {
+  z-index: 1000;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 4px;
+  font-size: var(--type-sm);
+}
+.wildcard-menu-group {
+  padding: 6px 8px 2px;
+  color: var(--wb-muted);
+  font-size: var(--type-xs);
+}
+.wildcard-menu-option,
+.wildcard-menu-empty,
+.wildcard-chip-action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--wb-radius);
+  background: transparent;
+  color: var(--wb-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.wildcard-menu-option[aria-selected='true'],
+.wildcard-menu-option[aria-pressed='true'],
+.wildcard-menu-option:hover,
+.wildcard-menu-empty:hover,
+.wildcard-chip-action:hover {
+  background: color-mix(in srgb, var(--wb-accent) 14%, transparent);
+}
+:is(.wildcard-menu-option, .wildcard-menu-empty, .wildcard-chip-action):focus-visible {
+  outline: 2px solid var(--wb-accent);
+  outline-offset: -2px;
+}
+.wildcard-menu-main {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wildcard-menu-meta {
+  flex: none;
+  color: var(--wb-muted);
+  font-size: var(--type-xs);
+}
+.wildcard-chip-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 8px;
+}
+.wildcard-chip-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wildcard-chip-actions {
+  display: flex;
+  gap: 2px;
+  margin-top: 2px;
+  padding-top: 2px;
+  border-top: 1px solid var(--wb-border);
+}
+.wildcard-chip-actions:empty {
+  display: none;
+}
+.wildcard-chip-action {
+  width: auto;
+  flex: 1;
+}

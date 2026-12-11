@@ -40,6 +40,13 @@ import {
   type StyleRuntimePack,
 } from '../components/recipes/stylesData';
 import { buildGeneratedImageContextAttachment } from './useGenerationConfig';
+import { pinPicks } from '../packages/shared/src/wildcards/resolve';
+import {
+  currentWildcardLists,
+  refreshWildcardLists,
+  unknownWildcardLists,
+  type WildcardListState,
+} from './useWildcardLists';
 
 const MAX_STYLE_MIX_SLOTS = 5;
 const VALID_IMAGE_SIZES = new Set<StudioImageSize>(['512px', '1K', '2K', '4K', '8K']);
@@ -66,6 +73,8 @@ export interface ImageRecipeRestoreWarnings {
   workflow: ImageRecipeWorkflowNotice | null;
   missingStylePacks: string[];
   missingStylePresets: string[];
+  /** Wildcard lists the restored prompt names that are not in the Wildcards folder. */
+  missingWildcardLists: string[];
   unmatchedReferences: number;
 }
 
@@ -84,6 +93,13 @@ export interface BuildImageRecipeRestorePlanDeps {
   loadPacks?: () => Promise<StyleRuntimePack[]>;
   maxAttachments?: number;
   defaultStyleIntensity?: number;
+  /** The user's wildcard lists; the shared index by default. */
+  loadWildcardLists?: () => Promise<WildcardListState | null>;
+}
+
+async function loadCurrentWildcardLists() {
+  await refreshWildcardLists(true);
+  return currentWildcardLists();
 }
 
 function isAvoidRulesMode(value: string | null): value is StyleLayerAvoidRulesMode {
@@ -305,6 +321,12 @@ export async function buildImageRecipeRestorePlan(
   if (restoredSlots.length > 0 && (resolvedRecipeId === null || resolvedRecipeId === 'styles')) {
     nextConfig = projectStyleCompositionDraft(nextConfig);
   }
+  const missingWildcardLists = recipe.prompt.includes('@{')
+    ? unknownWildcardLists(
+        recipe.prompt,
+        await (deps.loadWildcardLists ?? loadCurrentWildcardLists)().catch(() => null),
+      )
+    : [];
 
   return {
     config: nextConfig,
@@ -315,6 +337,7 @@ export async function buildImageRecipeRestorePlan(
       workflow: workflowNotice,
       missingStylePacks: Array.from(missingStylePacks),
       missingStylePresets: Array.from(missingStylePresets),
+      missingWildcardLists,
       unmatchedReferences,
     },
   };
@@ -347,6 +370,11 @@ export function formatImageRecipeRestoreWarning(
   if (warnings.missingStylePresets.length > 0) {
     parts.push(
       t('imageRecipe.missingStylePresets', { presets: warnings.missingStylePresets.join(', ') }),
+    );
+  }
+  if (warnings.missingWildcardLists.length > 0) {
+    parts.push(
+      t('imageRecipe.missingWildcards', { lists: warnings.missingWildcardLists.join(', ') }),
     );
   }
   if (warnings.unmatchedReferences > 0) {
@@ -420,6 +448,7 @@ export function useLoadImageRecipe({
         ...plan.warnings,
         missingStylePacks: [...plan.warnings.missingStylePacks],
         missingStylePresets: [...plan.warnings.missingStylePresets],
+        missingWildcardLists: [...plan.warnings.missingWildcardLists],
       };
 
       if (!restored && plan.restoreOriginalReferences) {
@@ -432,6 +461,21 @@ export function useLoadImageRecipe({
       if (!restored) return false;
 
       const warning = formatImageRecipeRestoreWarning(warnings);
+      // The template comes back (New picks); the toast offers the same picks as pinned chips.
+      const picks = inspection.recipe?.wildcards?.picks ?? [];
+      const samePrompt = picks.length ? pinPicks(plan.config.prompt ?? '', picks) : null;
+      if (samePrompt && samePrompt !== plan.config.prompt) {
+        addToast(warning ?? t('imageRecipe.newPicks'), warning ? 'warning' : 'success', 10_000, {
+          label: t('imageRecipe.samePicks'),
+          run: async () => {
+            await handleLoadRecipe(
+              { ...generationConfigRef.current, prompt: samePrompt },
+              { quiet: true },
+            );
+          },
+        });
+        return true;
+      }
       addToast(warning ?? t('imageRecipe.restored'), warning ? 'warning' : 'success');
       return true;
     },

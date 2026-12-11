@@ -6,6 +6,12 @@ import {
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+/** Types into the prompt editor the way a browser does: new text, then an input event. */
+function typePrompt(editor: HTMLElement, text: string) {
+  editor.textContent = text;
+  fireEvent.input(editor);
+}
+
 const workspaceState = vi.hoisted(() => ({ activeWorkspaceId: 'workspace-a' }));
 
 vi.mock('../contexts/GlobalContext', () => ({
@@ -176,9 +182,7 @@ describe('Toolbar composer chrome', () => {
     vi.mocked(useGenerationDraft).mockImplementation(() => draft);
     try {
       const view = renderToolbar();
-      fireEvent.change(screen.getByRole('textbox', { name: 'Prompt input' }), {
-        target: { value: 'latest unsaved prompt' },
-      });
+      typePrompt(screen.getByRole('textbox', { name: 'Prompt input' }), 'latest unsaved prompt');
       expect(screen.getAllByRole('alert')).toHaveLength(1);
       fireEvent.click(screen.getByRole('button', { name: 'Save draft copy' }));
       expect(downloadDraftCopy).toHaveBeenCalledWith('latest unsaved prompt');
@@ -197,18 +201,18 @@ describe('Toolbar composer chrome', () => {
       const updateConfig = vi.fn();
       const view = renderToolbar({ updateConfig });
       const prompt = screen.getByRole('textbox', { name: 'Prompt input' });
-      fireEvent.change(prompt, { target: { value: 'Pending edit' } });
-      expect(prompt).toHaveProperty('value', 'Pending edit');
+      typePrompt(prompt, 'Pending edit');
+      expect(prompt.textContent).toBe('Pending edit');
       expect(updateConfig).not.toHaveBeenCalledWith('prompt', 'Pending edit');
       view.rerender(
         <Toolbar {...view.props} generationConfig={config({ prompt: 'Saved prompt' })} />,
       );
-      expect(prompt).toHaveProperty('value', 'Saved prompt');
+      expect(prompt.textContent).toBe('Saved prompt');
       act(() => {
         vi.advanceTimersByTime(300);
       });
       expect(updateConfig).not.toHaveBeenCalledWith('prompt', 'Pending edit');
-      fireEvent.change(prompt, { target: { value: 'New edit' } });
+      typePrompt(prompt, 'New edit');
       act(() => {
         vi.advanceTimersByTime(300);
       });
@@ -223,16 +227,16 @@ describe('Toolbar composer chrome', () => {
     const updateConfig = vi.fn();
     const view = renderToolbar({ updateConfig });
     const prompt = screen.getByRole('textbox', { name: 'Prompt input' });
-    fireEvent.change(prompt, { target: { value: 'A lighthouse keeper' } });
+    typePrompt(prompt, 'A lighthouse keeper');
     fireEvent.blur(prompt);
     expect(updateConfig).toHaveBeenLastCalledWith('prompt', 'A lighthouse keeper');
     const show = (text: string) =>
       view.rerender(<Toolbar {...view.props} generationConfig={config({ prompt: text })} />);
     show('A lighthouse keeper');
     show('Style prompt');
-    expect(prompt).toHaveProperty('value', 'Style prompt');
+    expect(prompt.textContent).toBe('Style prompt');
     show('A lighthouse keeper');
-    expect(prompt).toHaveProperty('value', 'A lighthouse keeper');
+    expect(prompt.textContent).toBe('A lighthouse keeper');
   });
 
   it('opens a different workflow at the start of the tool rail', () => {
@@ -440,8 +444,8 @@ describe('Toolbar composer chrome', () => {
       </RecipeWorkbenchContext>,
     );
     const input = screen.getByRole('textbox', { name: 'Motion prompt' });
-    expect(input).toHaveProperty('value', 'Motion only');
-    fireEvent.change(input, { target: { value: 'New motion' } });
+    expect(input.textContent).toBe('Motion only');
+    typePrompt(input, 'New motion');
     expect(onPrompt).toHaveBeenCalledWith('New motion');
     expect(screen.getAllByRole('button', { name: 'Prepare Run' })).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Prepare Run' }));
@@ -494,9 +498,10 @@ describe('Toolbar composer chrome', () => {
       'Add a prompt or image.',
     );
     expect(container.querySelectorAll('#generation-requirement')).toHaveLength(1);
-    fireEvent.change(screen.getByRole('textbox', { name: 'Prompt input' }), {
-      target: { value: 'A lantern with no style preset' },
-    });
+    typePrompt(
+      screen.getByRole('textbox', { name: 'Prompt input' }),
+      'A lantern with no style preset',
+    );
     fireEvent.click(generate);
     expect(onGenerate).toHaveBeenCalledWith(
       'A lantern with no style preset',

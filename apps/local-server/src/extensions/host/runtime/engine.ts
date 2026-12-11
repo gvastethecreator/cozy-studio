@@ -194,8 +194,9 @@ export class EngineProcess {
       if (this.child !== child) return;
       this.child = null;
       this.connection = null;
-      void rm(this.options.pidFile, { force: true });
+      // stop() removes the file itself; a second rm of the same path at once can fail on Windows.
       if (this.stopping) return;
+      void rm(this.options.pidFile, { force: true }).catch(() => undefined);
       this.options.log(
         'warn',
         `model engine exited with code ${code}: ${tail.split('\n').slice(-3).join(' ')}`,
@@ -244,7 +245,7 @@ export class EngineProcess {
     } finally {
       this.child = null;
       this.stopping = false;
-      await rm(this.options.pidFile, { force: true });
+      await rm(this.options.pidFile, { force: true }).catch(() => undefined);
       this.set('stopped');
     }
   }

@@ -671,7 +671,7 @@
 }
 
 /* Shared feedback for menu choices; the panel moves, its rows stay stable. */
-:is(.studio-menu-item, [data-dropdown-item], .cs-choice, .cs-done, .cs-breadcrumb) {
+:is(.studio-menu-item, [data-dropdown-item]) {
   transition:
     color var(--dropdown-close-dur) ease,
     background-color var(--dropdown-close-dur) ease,
@@ -679,14 +679,12 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  :is(.studio-menu-item, [data-dropdown-item], .cs-choice):not(:disabled):not(
-      [aria-disabled='true']
-    ):hover {
+  :is(.studio-menu-item, [data-dropdown-item]):not(:disabled):not([aria-disabled='true']):hover {
     background-color: color-mix(in srgb, var(--wb-ink) 7%, transparent);
   }
 }
 
-:is(.studio-menu-item, [data-dropdown-item], .cs-choice):focus-visible {
+:is(.studio-menu-item, [data-dropdown-item]):focus-visible {
   outline: 2px solid var(--wb-accent);
   outline-offset: -2px;
 }

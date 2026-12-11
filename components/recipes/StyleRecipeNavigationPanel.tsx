@@ -5,7 +5,7 @@ import React from 'react';
 import type { StyleTabId } from './styleTabRouting';
 import { StyleNavigationTree } from './StyleNavigationTree';
 
-export type StyleTheme = { color: string; bg: string; border: string; text: string };
+export type StyleTheme = { color: string; bg: string };
 
 export interface StyleRecipeNavigationItem {
   id: string;
@@ -44,8 +44,8 @@ export function StyleRecipeNavigationPanel({
 }: StyleRecipeNavigationPanelProps) {
   return (
     <aside data-style-detail-navigation className="hidden min-h-0 min-w-0 lg:block">
-      <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--studio-panel-raised)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
-        <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-[color:var(--wb-line)] px-3">
+      <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--studio-panel-raised)] shadow-(--edge-highlight)">
+        <div className="flex h-(--space-12) shrink-0 items-center justify-between gap-2 border-b border-[color:var(--wb-line)] px-3">
           <div className="min-w-0">
             <p className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
               Style Map
@@ -58,7 +58,7 @@ export function StyleRecipeNavigationPanel({
             data-style-detail-navigation-toggle
             aria-label="Hide style map"
             data-tooltip="Hide style map"
-            className="flex size-[30px] min-h-0 min-w-0 shrink-0 items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
+            className="flex size-(--control-height-sm) min-h-0 min-w-0 shrink-0 items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
           >
             <ChevronLeft width={14} height={14} />
           </Button>

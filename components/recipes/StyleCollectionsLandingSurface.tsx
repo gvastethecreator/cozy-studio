@@ -162,14 +162,14 @@ function StyleFolderCard({
       }`}
     >
       {isHighlighted && (
-        <span className="pointer-events-none absolute -inset-2 z-[70] rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_22px_55px_rgba(255,255,255,0.10)]" />
+        <span className="pointer-events-none absolute -inset-2 z-[70] rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] shadow-(--shadow-overlay)" />
       )}
       {files.map((file) => (
         <div
           key={file.id}
           data-style-pack-folder-file={file.id}
           aria-hidden="true"
-          className="absolute inset-x-3 top-3 aspect-[3/4] overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] shadow-[0_12px_24px_rgba(0,0,0,0.3)]"
+          className="absolute inset-x-3 top-3 aspect-[3/4] overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] shadow-(--shadow-raised)"
         >
           {file.src ? (
             <img
@@ -190,7 +190,7 @@ function StyleFolderCard({
       ))}
       <div
         data-style-pack-folder-cover={id}
-        className="absolute inset-0 z-10 overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] shadow-[0_18px_42px_rgba(0,0,0,0.38)]"
+        className="absolute inset-0 z-10 overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] shadow-(--shadow-overlay)"
       >
         {cover.src ? (
           <img
@@ -653,8 +653,8 @@ function StyleNavigationPanel({
 
   return (
     <aside className="hidden min-h-0 min-w-0 lg:block" data-style-landing-navigation>
-      <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--studio-panel-raised)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
-        <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-[color:var(--wb-line)] px-3">
+      <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--studio-panel-raised)] shadow-(--edge-highlight)">
+        <div className="flex h-(--space-12) shrink-0 items-center justify-between gap-2 border-b border-[color:var(--wb-line)] px-3">
           <div className="min-w-0">
             <p className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
               Collections
@@ -667,7 +667,7 @@ function StyleNavigationPanel({
             data-style-landing-navigation-toggle
             aria-label="Hide style map"
             data-tooltip="Hide style map"
-            className="flex size-[30px] min-h-0 min-w-0 shrink-0 items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
+            className="flex size-(--control-height-sm) min-h-0 min-w-0 shrink-0 items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
           >
             <ChevronLeft width={14} height={14} />
           </Button>
@@ -954,7 +954,7 @@ export function StyleCollectionsLandingSurface({
               data-style-landing-navigation-toggle
               aria-label="Show style map"
               data-tooltip="Show style map"
-              className="flex size-[30px] min-h-0 min-w-0 items-center justify-center rounded-[var(--wb-radius)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
+              className="flex size-(--control-height-sm) min-h-0 min-w-0 items-center justify-center rounded-[var(--wb-radius)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
             >
               <ChevronRight width={14} height={14} />
             </Button>

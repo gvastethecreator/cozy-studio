@@ -1517,7 +1517,7 @@ function StyleCatalogFolder({
               data-style-detail-navigation-toggle
               aria-label="Show style map"
               data-tooltip="Show style map"
-              className="flex size-[30px] min-h-0 min-w-0 items-center justify-center rounded-[var(--wb-radius)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
+              className="flex size-(--control-height-sm) min-h-0 min-w-0 items-center justify-center rounded-[var(--wb-radius)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
             >
               <ChevronRight width={14} height={14} />
             </Button>

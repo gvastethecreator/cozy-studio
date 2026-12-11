@@ -284,12 +284,12 @@
 }
 .create-side-panel .styles-catalog-panel:not([data-workspace-expanded='true']) {
   border: 1px solid var(--studio-panel-line);
-  border-radius: 12px;
+  border-radius: var(--radius-surface);
   background: var(--studio-panel-surface);
   box-shadow: var(--studio-panel-card-shadow);
 }
 .studio-experience .styles-catalog-panel .styles-catalog-actions .style-catalog-icon {
-  border-radius: 8px;
+  border-radius: var(--radius-control-sm);
   color: var(--wb-muted);
 }
 .studio-experience .styles-catalog-panel .styles-catalog-actions .style-catalog-icon:hover,

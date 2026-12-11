@@ -122,7 +122,7 @@ function StylePresetResultButton({
           alt={name}
         />
       ) : (
-        <span className="flex flex-col items-center gap-1.5 text-[11px] text-[color:var(--wb-muted)]">
+        <span className="flex flex-col items-center gap-1.5 text-2xs text-[color:var(--wb-muted)]">
           <Palette width={20} height={20} aria-hidden="true" />
           <span>
             {preset.ui &&

@@ -36,92 +36,62 @@ export const STYLE_ACCENT_THEMES: Readonly<Record<StylePackAccent, StyleTheme>> 
   sky: {
     color: 'sky',
     bg: 'bg-sky-500',
-    border: 'border-sky-500/2',
-    text: 'text-[color:var(--wb-info)]',
   },
   rose: {
     color: 'rose',
     bg: 'bg-rose-500',
-    border: 'border-rose-500/2',
-    text: 'text-[color:var(--wb-danger)]',
   },
   cyan: {
     color: 'cyan',
     bg: 'bg-cyan-500',
-    border: 'border-cyan-500/2',
-    text: 'text-cyan-400',
   },
   indigo: {
     color: 'indigo',
     bg: 'bg-indigo-500',
-    border: 'border-indigo-500/2',
-    text: 'text-indigo-400',
   },
   fuchsia: {
     color: 'fuchsia',
     bg: 'bg-fuchsia-500',
-    border: 'border-fuchsia-500/2',
-    text: 'text-fuchsia-400',
   },
   red: {
     color: 'red',
     bg: 'bg-red-600',
-    border: 'border-red-600/2',
-    text: 'text-red-500',
   },
   amber: {
     color: 'amber',
     bg: 'bg-amber-500',
-    border: 'border-amber-500/2',
-    text: 'text-[color:var(--wb-warning)]',
   },
   emerald: {
     color: 'emerald',
     bg: 'bg-emerald-500',
-    border: 'border-emerald-500/2',
-    text: 'text-[color:var(--wb-success)]',
   },
   violet: {
     color: 'violet',
     bg: 'bg-violet-500',
-    border: 'border-violet-500/2',
-    text: 'text-violet-400',
   },
   lime: {
     color: 'lime',
     bg: 'bg-lime-500',
-    border: 'border-lime-500/2',
-    text: 'text-lime-400',
   },
   blue: {
     color: 'blue',
     bg: 'bg-blue-500',
-    border: 'border-blue-500/2',
-    text: 'text-blue-400',
   },
   orange: {
     color: 'orange',
     bg: 'bg-orange-500',
-    border: 'border-orange-500/2',
-    text: 'text-orange-400',
   },
   pink: {
     color: 'pink',
     bg: 'bg-pink-500',
-    border: 'border-pink-500/2',
-    text: 'text-pink-400',
   },
   teal: {
     color: 'teal',
     bg: 'bg-teal-500',
-    border: 'border-teal-500/2',
-    text: 'text-teal-400',
   },
   green: {
     color: 'green',
     bg: 'bg-green-500',
-    border: 'border-green-500/2',
-    text: 'text-green-400',
   },
 };
 
@@ -130,8 +100,6 @@ export const PERSONAL_PACK_THEMES: Readonly<Record<string, StyleTheme>> = {
   [FAVORITES_PACK_ID]: {
     color: 'rose',
     bg: 'bg-rose-600',
-    border: 'border-rose-600/2',
-    text: 'text-rose-500',
   },
 };
 

@@ -51,9 +51,9 @@ function sizeChange(source: number, output: number) {
   return `${formatBytes(source)} → ${formatBytes(output)} (${change})`;
 }
 
-const fieldClass = 'studio-field min-h-10 w-full px-3 py-2 text-sm';
+const fieldClass = 'studio-field min-h-(--control-height-lg) w-full px-3 py-1.5 text-sm';
 const buttonClass =
-  'min-h-10 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] px-4 py-2 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed';
+  'h-(--control-height-lg) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] px-4 py-0 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed';
 
 function ConversionOptionsFields({
   started,
@@ -356,7 +356,7 @@ function ConversionActions({
           type="button"
           onClick={() => void convert()}
           disabled={busy || preparingDownload}
-          className={`${buttonClass} bg-accent-500/15 text-accent-100`}
+          className={`${buttonClass} bg-accent-tint text-[color:var(--wb-ink)] hover:bg-[color-mix(in_oklab,var(--accent-tint),var(--wb-ink)_6%)]`}
         >
           {conversionActionLabel(busy, started, failed, remaining, destination, imageCount)}
         </Button>

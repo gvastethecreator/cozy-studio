@@ -30,21 +30,23 @@ const TONE_STYLES: Record<
 > = {
   danger: {
     icon: <ShieldAlert width={18} height={18} />,
-    shell: 'bg-rose-500/10 text-[color:var(--wb-danger)] border border-rose-500/2',
+    shell:
+      'bg-[color-mix(in_oklab,var(--wb-danger)_12%,transparent)] text-[color:var(--wb-danger)]',
     button:
-      'bg-rose-500/15 text-[color:var(--wb-danger)] border border-rose-500/2 hover:bg-rose-500/20 hover:border-rose-400/2',
+      'bg-[color-mix(in_oklab,var(--wb-danger)_12%,transparent)] text-[color:var(--wb-danger)] hover:bg-[color-mix(in_oklab,var(--wb-danger)_18%,transparent)]',
   },
   warning: {
     icon: <AlertTriangle width={18} height={18} />,
-    shell: 'bg-amber-500/10 text-[color:var(--wb-warning)] border border-amber-500/2',
+    shell:
+      'bg-[color-mix(in_oklab,var(--wb-warning)_12%,transparent)] text-[color:var(--wb-warning)]',
     button:
-      'bg-amber-500/15 text-[color:var(--wb-warning)] border border-amber-500/2 hover:bg-amber-500/20 hover:border-amber-400/2',
+      'bg-[color-mix(in_oklab,var(--wb-warning)_12%,transparent)] text-[color:var(--wb-warning)] hover:bg-[color-mix(in_oklab,var(--wb-warning)_18%,transparent)]',
   },
   accent: {
     icon: <RotateCcw width={18} height={18} />,
-    shell: 'bg-accent-500/10 text-accent-ink border border-accent-500/2',
+    shell: 'bg-accent-tint text-accent-ink',
     button:
-      'bg-accent-500/15 text-accent-100 border border-accent-500/2 hover:bg-accent-500/20 hover:border-accent-400/2',
+      'bg-accent-tint text-[color:var(--wb-ink)] hover:bg-[color-mix(in_oklab,var(--accent-tint),var(--wb-ink)_6%)]',
   },
 };
 

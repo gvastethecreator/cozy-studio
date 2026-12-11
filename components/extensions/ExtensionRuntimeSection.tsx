@@ -88,7 +88,7 @@ const ROW =
   'flex min-w-0 flex-wrap items-center gap-x-(--space-2) gap-y-1 px-(--space-3) py-(--space-2)';
 const TONE = {
   accent:
-    'border-[color:color-mix(in_oklab,var(--wb-accent)_45%,transparent)] text-[color:var(--wb-accent)]',
+    'border-[color:color-mix(in_oklab,var(--wb-accent)_45%,transparent)] text-[color:var(--wb-accent-ink)]',
   success:
     'border-[color:color-mix(in_oklab,var(--wb-success)_45%,transparent)] text-[color:var(--wb-success)]',
   muted: '',

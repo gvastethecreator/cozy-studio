@@ -65,7 +65,7 @@ const buttonVariants = cva(
         secondary: `${finishLayerClass} bg-secondary text-secondary-foreground shadow-none not-aria-disabled:hover:bg-[color-mix(in_oklab,var(--secondary)_88%,var(--foreground))] not-aria-disabled:active:bg-[color-mix(in_oklab,var(--secondary)_82%,var(--foreground))]`,
         ghost:
           'text-foreground shadow-none hover:bg-foreground/7 active:bg-foreground/10 aria-disabled:hover:bg-transparent aria-disabled:active:bg-transparent',
-        link: 'text-primary shadow-none underline-offset-4 hover:underline active:translate-y-0 active:scale-100 aria-disabled:hover:no-underline',
+        link: 'text-signal-text shadow-none underline-offset-4 hover:underline active:translate-y-0 active:scale-100 aria-disabled:hover:no-underline',
       },
       size: {
         default: 'min-h-(--control-height) px-3.5 py-1.5 has-[>svg]:px-3',

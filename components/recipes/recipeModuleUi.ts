@@ -1,4 +1,4 @@
-import type { RecipeId } from '../../types';
+import type { RecipeId, BuiltInRecipeId } from '../../types';
 import {
   createRecipeDefaultParams,
   getRecipeModule,
@@ -7,7 +7,7 @@ import {
   type RecipeModule,
 } from '../../lib/recipeModules';
 
-type RegisteredRecipeId = Exclude<RecipeId, null>;
+type RegisteredRecipeId = BuiltInRecipeId;
 
 export function getRecipeModuleUiModel(recipeId: RegisteredRecipeId) {
   const module = getRecipeModule(recipeId);

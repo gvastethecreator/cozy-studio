@@ -1,7 +1,15 @@
 import { prefersReducedMotion } from '../lib/motionPreference';
 import { isRecipeEnabled, isWorkflowModuleEnabled } from '../lib/workflowModuleState';
-import { isRegisteredRecipeId, type RegisteredRecipeId } from '../lib/recipeIds';
-import { isExtensionView, type ExtensionViewId } from '../lib/codeExtensionState';
+import {
+  isRegisteredRecipeId,
+  matchExtensionRecipeId,
+  type RegisteredRecipeId,
+} from '../lib/recipeIds';
+import {
+  isExtensionView,
+  useCodeExtensions,
+  type ExtensionViewId,
+} from '../lib/codeExtensionState';
 import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
 import type { RecipeId } from '../types';
 import { isGlobalTransitioning, startViewTransition } from '../utils/transitionUtils';
@@ -129,10 +137,14 @@ export function resolveHashRouterState(
   if (hash.startsWith('recipe-')) {
     const routeSegment = hash.replace('recipe-', '');
     const alias = resolveRecipeAliasHashSegment(routeSegment);
-    const recipeId = alias?.targetRecipeId ?? resolveRegisteredRecipeId(routeSegment);
+    // A workflow extension's id wins over a built-in one: an extension may own a built-in id, and
+    // Create says when it is off (ADR 0019).
+    const extensionRecipeId = alias ? null : matchExtensionRecipeId(routeSegment);
+    const recipeId =
+      alias?.targetRecipeId ?? extensionRecipeId ?? resolveRegisteredRecipeId(routeSegment);
 
     // An unknown or turned-off workflow opens the picker, which lists what is on.
-    if (!recipeId || !isRecipeEnabled(recipeId)) {
+    if (!recipeId || (!extensionRecipeId && !isRecipeEnabled(recipeId))) {
       return {
         view: 'recipes',
         activeRecipeId: null,
@@ -242,6 +254,13 @@ export function useHashRouter() {
     return () => window.removeEventListener('hashchange', syncRoute);
   }, [commitRoute]);
 
+  // A link to an extension's workflow resolves once the extension list has loaded.
+  const codeExtensions = useCodeExtensions();
+  useEffect(() => {
+    if (window.location.hash.startsWith('#recipe-'))
+      commitRoute(resolveHashRouterState(routeRef.current, window.location.hash));
+  }, [codeExtensions, commitRoute]);
+
   const navigateToStudio = useCallback(
     (beforeCommit?: () => void) => {
       commitRoute(DEFAULT_ROUTE, beforeCommit);
@@ -276,7 +295,7 @@ export function useHashRouter() {
 
   const navigateToRecipe = useCallback(
     (
-      recipeId: Exclude<RecipeId, null>,
+      recipeId: string,
       aliasIdOrBeforeCommit?: RecipeAliasId | null | (() => void),
       beforeCommitArg?: () => void,
     ) => {

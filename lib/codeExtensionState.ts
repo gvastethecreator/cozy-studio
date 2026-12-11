@@ -5,6 +5,7 @@ import type {
   ExtensionViewHandoff,
 } from '../packages/shared/src/extensionApi/api';
 import { listCodeExtensions } from '../services/studio-api/codeExtensions';
+import { setExtensionRecipeIds } from './recipeIds';
 
 // The code extensions Studio knows about (ADR 0016), shared by the rail, the extension view and
 // Settings → Extensions. It loads once on first use and again after each change.
@@ -21,6 +22,9 @@ export function refreshCodeExtensions() {
       extensions = response.extensions;
       keptData = response.keptData;
       loadedOnce = true;
+      setExtensionRecipeIds(
+        extensions.flatMap((extension) => extension.workflows.map((item) => item.recipeId)),
+      );
       for (const listener of listeners) listener();
     })
     .catch(() => undefined)

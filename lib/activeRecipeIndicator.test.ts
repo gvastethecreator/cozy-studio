@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import type { RecipeId } from '../types';
+import type { RecipeId, BuiltInRecipeId } from '../types';
 import { getActiveRecipeIndicator } from './activeRecipeIndicator';
 
-const REGISTERED_RECIPE_IDS: Exclude<RecipeId, null>[] = [
+const REGISTERED_RECIPE_IDS: BuiltInRecipeId[] = [
   'animation-sequence',
   'styles',
   'remaster',

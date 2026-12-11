@@ -737,6 +737,10 @@ export const en = {
   'extensions.view.noView': 'This extension has no main view.',
   'extensions.view.crashed': '{name} stopped with an error',
   'extensions.view.noWorkflowView': 'This extension has no Create view for this workflow.',
+  'extensions.view.workflowOff': '{name} is turned off',
+  'extensions.view.workflowMissing': 'Workflow {name} is not available',
+  'extensions.view.workflowOffHint':
+    'Turn on {extension} in Settings › Extensions. Its jobs and images stay in your Library.',
   'extensions.permission.storage': 'Keep its own files and settings',
   'extensions.permission.catalogRead':
     'Read your Library: images, tags, collections and workspaces',

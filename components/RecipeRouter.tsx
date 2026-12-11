@@ -15,7 +15,14 @@ import { PROVIDER_NOT_READY, type ProviderReadiness } from '../lib/providerReadi
 import { getWorkflowView, StylesRecipe } from '../lib/recipeRouteModules';
 import type { WorkflowViewProps } from '../lib/recipeModules';
 import { useCodeExtensions } from '../lib/codeExtensionState';
-import { findExtensionWorkflow, type ExtensionWorkflowClaim } from '../lib/workflowExtensions';
+import {
+  extensionWorkflowLabel,
+  findExtensionWorkflow,
+  findInstalledExtensionWorkflow,
+  type ExtensionWorkflowClaim,
+} from '../lib/workflowExtensions';
+import { isRegisteredRecipeId } from '../lib/recipeIds';
+import { useT } from '../lib/i18n';
 
 const ExtensionWorkflowView = React.lazy(() => import('./extensions/ExtensionWorkflowView'));
 
@@ -58,6 +65,20 @@ interface RecipeRouterProps {
   defaultStyleReferenceMode?: EditableStudioSettings['defaultStyleReferenceMode'];
 }
 
+function WorkflowStatus({ title, hint }: { title: string; hint?: string }) {
+  return (
+    <div
+      role="status"
+      className="grid h-full min-h-[420px] place-items-center p-6 text-center text-[color:var(--wb-muted)]"
+    >
+      <div className="grid max-w-sm gap-2">
+        <strong className="text-sm text-[color:var(--wb-ink)]">{title}</strong>
+        {hint ? <span className="text-xs">{hint}</span> : null}
+      </div>
+    </div>
+  );
+}
+
 function ActiveRecipePanel({
   activeRecipe,
   claim,
@@ -92,25 +113,31 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
   defaultStyleIntensity,
   defaultStyleReferenceMode,
 }) => {
-  const claim = findExtensionWorkflow(useCodeExtensions(), activeRecipe);
+  const extensions = useCodeExtensions();
+  const { t, language } = useT();
+  const claim = findExtensionWorkflow(extensions, activeRecipe);
+  // An extension workflow without an enabled owner has no view; say what is missing.
+  if (!claim && activeRecipe && !isRegisteredRecipeId(activeRecipe)) {
+    const installed = findInstalledExtensionWorkflow(extensions, activeRecipe);
+    return installed ? (
+      <WorkflowStatus
+        title={t('extensions.view.workflowOff', {
+          name: extensionWorkflowLabel(installed.workflow, language).title,
+        })}
+        hint={t('extensions.view.workflowOffHint', { extension: installed.extension.title })}
+      />
+    ) : (
+      <WorkflowStatus title={t('extensions.view.workflowMissing', { name: activeRecipe })} />
+    );
+  }
   // A turned-off workflow module never loads its code; say how to turn it back on.
   if (!claim && !isRecipeEnabled(activeRecipe)) {
     const workflowModule = findWorkflowModuleForRecipe(activeRecipe);
     return (
-      <div
-        role="status"
-        className="grid h-full min-h-[420px] place-items-center p-6 text-center text-[color:var(--wb-muted)]"
-      >
-        <div className="grid max-w-sm gap-2">
-          <strong className="text-sm text-[color:var(--wb-ink)]">
-            {workflowModule?.title ?? activeRecipe} is turned off
-          </strong>
-          <span className="text-xs">
-            Turn it on in Settings → Extensions → Workflow modules, then reload Studio. Its jobs and
-            images stay in your library.
-          </span>
-        </div>
-      </div>
+      <WorkflowStatus
+        title={`${workflowModule?.title ?? activeRecipe} is turned off`}
+        hint="Turn it on in Settings → Extensions → Workflow modules, then reload Studio. Its jobs and images stay in your library."
+      />
     );
   }
 

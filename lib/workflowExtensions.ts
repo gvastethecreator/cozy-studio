@@ -38,6 +38,28 @@ export function findExtensionWorkflow(
   return null;
 }
 
+/** An installed extension that declares a recipe id, on or off; the enabled owner comes first. */
+export function findInstalledExtensionWorkflow(
+  extensions: readonly CodeExtensionListItem[],
+  recipeId: string | null | undefined,
+): ExtensionWorkflowClaim | null {
+  const claim = findExtensionWorkflow(extensions, recipeId);
+  if (claim || !recipeId) return claim;
+  for (const extension of extensions) {
+    const workflow = extension.workflows.find((item) => item.recipeId === recipeId);
+    if (workflow) return { extension, workflow };
+  }
+  return null;
+}
+
+/** The workflow's label in a language, English when it has none. */
+export function extensionWorkflowLabel(
+  workflow: Pick<CodeExtensionListWorkflow, 'labels'>,
+  language: string,
+) {
+  return (language === 'es' ? workflow.labels.es : undefined) ?? workflow.labels.en;
+}
+
 const compiled = new WeakMap<CodeExtensionListWorkflow, z.ZodType | null>();
 function paramsSchema(workflow: CodeExtensionListWorkflow) {
   if (!compiled.has(workflow)) compiled.set(workflow, compileWorkflowParamsSchema(workflow.schema));

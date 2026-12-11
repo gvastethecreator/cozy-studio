@@ -1,8 +1,8 @@
 import type { GenerationTaskKind } from '../packages/shared/src';
-import type { RecipeId } from '../types';
+import type { RecipeId, BuiltInRecipeId } from '../types';
 import type { CharacterLabModeId } from './characterLabCatalog.generated';
 
-type RegisteredRecipeId = Exclude<RecipeId, null>;
+type RegisteredRecipeId = BuiltInRecipeId;
 
 export type RecipeAliasId =
   | 'character-poses'
@@ -140,10 +140,7 @@ export function resolveRecipeAliasHashSegment(segment: string | null | undefined
   return RECIPE_ALIAS_BY_HASH_SEGMENT.get(normalizeHashSegment(segment)) ?? null;
 }
 
-export function resolveRecipeRouteHashSegment(
-  recipeId: RegisteredRecipeId,
-  aliasId?: string | null,
-) {
+export function resolveRecipeRouteHashSegment(recipeId: string, aliasId?: string | null) {
   const alias = resolveRecipeAlias(aliasId);
   return alias?.targetRecipeId === recipeId ? alias.id : recipeId;
 }

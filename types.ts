@@ -40,7 +40,8 @@ export type AspectRatio =
 
 export type ImageSize = StudioImageSize;
 
-export type RecipeId =
+/** A workflow that ships inside Studio. Built-in tables key on these ids. */
+export type BuiltInRecipeId =
   | 'animation-sequence'
   | 'remaster'
   | 'visual-perception'
@@ -55,15 +56,20 @@ export type RecipeId =
   | 'character'
   | 'styles'
   | 'camera'
-  | 'timeline'
-  | null;
+  | 'timeline';
+
+/**
+ * A stored workflow id: a built-in id, or one a workflow extension declares (ADR 0019), such as
+ * `example.poster/poster`. Null is Default.
+ */
+export type RecipeId = string | null;
 
 export interface ImageGenerationConfig {
   outputMimeType?: 'image/png' | 'image/jpeg' | 'image/gif';
   outputBackground?: 'workflow' | 'transparent';
   characterLabDraft?: import('./lib/characterLabDraft').CharacterLabDraft;
   prompt?: string;
-  recipeId?: Exclude<RecipeId, null> | null;
+  recipeId?: RecipeId;
   recipeParams?: Record<string, unknown> | null;
   attachments: Attachment[];
   aspectRatio: AspectRatio;

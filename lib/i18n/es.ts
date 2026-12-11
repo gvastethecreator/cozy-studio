@@ -755,6 +755,10 @@ export const es: Dictionary = {
   'extensions.view.noView': 'Esta extensión no tiene vista principal.',
   'extensions.view.crashed': '{name} se detuvo con un error',
   'extensions.view.noWorkflowView': 'Esta extensión no tiene vista en Crear para este workflow.',
+  'extensions.view.workflowOff': '{name} está apagado',
+  'extensions.view.workflowMissing': 'El workflow {name} no está disponible',
+  'extensions.view.workflowOffHint':
+    'Enciende {extension} en Ajustes › Extensiones. Sus trabajos e imágenes siguen en tu Biblioteca.',
   'extensions.permission.storage': 'Guardar sus propios archivos y ajustes',
   'extensions.permission.catalogRead':
     'Leer tu Biblioteca: imágenes, etiquetas, colecciones y espacios',

@@ -1,6 +1,6 @@
-import type { RecipeId } from '../types';
+import type { RecipeId, BuiltInRecipeId } from '../types';
 
-type RegisteredRecipeId = Exclude<RecipeId, null>;
+type RegisteredRecipeId = BuiltInRecipeId;
 
 export interface ActiveRecipeIndicator {
   id: RegisteredRecipeId;
@@ -121,6 +121,7 @@ const ACTIVE_RECIPE_INDICATORS: Record<RegisteredRecipeId, ActiveRecipeIndicator
 export function getActiveRecipeIndicator(
   recipeId: RecipeId | null | undefined,
 ): ActiveRecipeIndicator | null {
-  if (!recipeId) return null;
-  return ACTIVE_RECIPE_INDICATORS[recipeId] ?? null;
+  return Object.hasOwn(ACTIVE_RECIPE_INDICATORS, recipeId ?? '')
+    ? ACTIVE_RECIPE_INDICATORS[recipeId as RegisteredRecipeId]
+    : null;
 }

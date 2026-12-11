@@ -7,7 +7,7 @@ import { isWorkflowEnabled } from '../lib/workflowModuleState';
 export function usePreferredWorkflow(
   preferred: PreferredWorkflow | undefined,
   navigateToDefault: () => void,
-  navigateToRecipe: (id: Exclude<RecipeId, null>, aliasId?: RecipeAliasId | null) => void,
+  navigateToRecipe: (id: string, aliasId?: RecipeAliasId | null) => void,
   hasInitialLibraryLink: boolean,
 ) {
   const waiting = useRef(!window.location.hash && !hasInitialLibraryLink);
@@ -29,7 +29,7 @@ export function usePreferredWorkflow(
     if (id === 'default' || !isWorkflowEnabled(id)) navigateToDefault();
     else {
       const alias = resolveRecipeAlias(id);
-      navigateToRecipe(alias?.targetRecipeId ?? (id as Exclude<RecipeId, null>), alias?.id);
+      navigateToRecipe(alias?.targetRecipeId ?? (id as string), alias?.id);
     }
   }, [navigateToDefault, navigateToRecipe]);
   useEffect(() => {

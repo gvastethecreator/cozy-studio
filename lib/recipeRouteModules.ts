@@ -143,8 +143,8 @@ export function preloadRecipeComponent(recipeId: RecipeId | null) {
   if (!recipeId || !isRecipeEnabled(recipeId) || getWorkflowReplacement(recipeId)) {
     return Promise.resolve();
   }
-  const loader = Object.prototype.hasOwnProperty.call(modules, recipeId)
-    ? modules[recipeId]
+  const loader = Object.hasOwn(modules, recipeId)
+    ? modules[recipeId as keyof typeof modules]
     : undefined;
   return loader ? loader.load() : Promise.resolve();
 }

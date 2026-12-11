@@ -1,6 +1,6 @@
 import { buildCharacterLabParams, createCharacterLabViewDraft } from './characterLabDraft';
 import type { GenerationProviderId, GenerationTaskKind } from '../packages/shared/src';
-import type { RecipeId } from '../types';
+import type { RecipeId, BuiltInRecipeId } from '../types';
 import {
   createRecipeDefaultParams,
   listRecipeModules,
@@ -9,7 +9,7 @@ import {
 } from './recipeModules';
 import { CHARACTER_LAB_RECIPE_ALIASES, type RecipeAliasId } from './recipeAliases';
 
-type RegisteredRecipeId = Exclude<RecipeId, null>;
+type RegisteredRecipeId = BuiltInRecipeId;
 export type RecipeCardImageKey = RegisteredRecipeId | RecipeAliasId;
 
 export interface RecipeCatalogCardMetadata {

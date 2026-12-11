@@ -1,0 +1,112 @@
+import type { z } from 'zod';
+import type {
+  CodeExtensionListItem,
+  CodeExtensionListWorkflow,
+  WorkflowBuildInput,
+} from '../packages/shared/src/extensionApi/api';
+import {
+  applyWorkflowContribution,
+  checkWorkflowContribution,
+  checkWorkflowParams,
+  compileWorkflowParamsSchema,
+} from '../packages/shared/src/extensionApi/workflows';
+import type { GenerationTaskSpec } from '../packages/shared/src/generationContracts';
+import { isRecord } from '../packages/shared/src/types';
+
+// Create's side of workflow extensions (ADR 0019 → D-c, D-d). An enabled extension that owns a
+// recipe id replaces that workflow's view, and its UI `buildSpec` proposes the spec; Studio checks
+// the answer and builds the spec itself, as it does for MCP.
+
+const BUILD_SPEC_DEADLINE_MS = 10_000;
+
+export interface ExtensionWorkflowClaim {
+  extension: CodeExtensionListItem;
+  workflow: CodeExtensionListWorkflow;
+}
+
+/** The enabled extension that owns a recipe id; at most one does. */
+export function findExtensionWorkflow(
+  extensions: readonly CodeExtensionListItem[],
+  recipeId: string | null | undefined,
+): ExtensionWorkflowClaim | null {
+  if (!recipeId) return null;
+  for (const extension of extensions) {
+    if (extension.state !== 'enabled') continue;
+    const workflow = extension.workflows.find((item) => item.recipeId === recipeId);
+    if (workflow) return { extension, workflow };
+  }
+  return null;
+}
+
+const compiled = new WeakMap<CodeExtensionListWorkflow, z.ZodType | null>();
+function paramsSchema(workflow: CodeExtensionListWorkflow) {
+  if (!compiled.has(workflow)) compiled.set(workflow, compileWorkflowParamsSchema(workflow.schema));
+  return compiled.get(workflow) ?? null;
+}
+
+/** The view's params: the saved ones with the schema defaults, or the defaults when they fail. */
+export function readExtensionWorkflowParams(
+  workflow: CodeExtensionListWorkflow,
+  saved: unknown,
+): Record<string, unknown> {
+  const schema = paramsSchema(workflow);
+  if (!schema) return isRecord(saved) ? saved : {};
+  const checked = checkWorkflowParams(schema, saved);
+  if (checked.ok) return checked.value;
+  const defaults = checkWorkflowParams(schema, {});
+  return defaults.ok ? defaults.value : {};
+}
+
+function withDeadline<T>(value: T | Promise<T>, title: string) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    Promise.resolve(value),
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(
+        () => reject(new Error(`${title} took longer than 10 s to build the spec.`)),
+        BUILD_SPEC_DEADLINE_MS,
+      );
+    }),
+  ]).finally(() => clearTimeout(timer));
+}
+
+/**
+ * Runs the workflow's UI `buildSpec` and applies the checked answer to a spec Studio built as for
+ * Default. Throws a message the user can act on; intake checks the spec again.
+ */
+export async function applyExtensionWorkflowSpec(
+  spec: GenerationTaskSpec,
+  { extension, workflow }: ExtensionWorkflowClaim,
+  { prompt, params, referenceIds }: { prompt: string; params: unknown; referenceIds: string[] },
+) {
+  const title = extension.title;
+  const schema = paramsSchema(workflow);
+  if (!schema) throw new Error(`${title} has no readable parameter schema for this workflow.`);
+  const checkedParams = checkWorkflowParams(schema, params ?? {});
+  if (!checkedParams.ok) throw new Error(`${title}: ${checkedParams.message}`);
+  if (referenceIds.some((id) => id.startsWith('mask-')))
+    throw new Error(`${title} takes reference images only. Remove the mask first.`);
+  const { loadExtensionUi } = await import('../components/extensions/hostRuntime');
+  const part = (await loadExtensionUi(extension)).workflows?.[workflow.recipeId];
+  if (typeof part?.buildSpec !== 'function')
+    throw new Error(`${title} has no Create part for this workflow. Reload or disable it.`);
+  const input: WorkflowBuildInput = {
+    recipeId: workflow.recipeId,
+    task: null,
+    prompt,
+    negativePrompt: spec.negativePrompt ?? null,
+    params: checkedParams.value,
+    references: referenceIds.map((id) => ({ id })),
+  };
+  let answer: unknown;
+  try {
+    answer = await withDeadline(part.buildSpec(structuredClone(input)), title);
+  } catch (error) {
+    throw new Error(
+      `${title} could not build the spec: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  const checked = checkWorkflowContribution(workflow, input, answer);
+  if (!checked.ok) throw new Error(`${title} answered a spec Studio refuses: ${checked.message}`);
+  return applyWorkflowContribution(spec, workflow, checkedParams.value, checked.value);
+}

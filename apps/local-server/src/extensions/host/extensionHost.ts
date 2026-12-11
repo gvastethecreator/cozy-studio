@@ -565,6 +565,13 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       libraryActions: manifest.code.contributes?.libraryActions ?? [],
       imageNames: manifest.code.contributes?.imageNames ?? null,
       tools: (manifest.code.tools ?? []).map(({ name, access }) => ({ name, access })),
+      workflows: await Promise.all(
+        (manifest.code.contributes?.workflows ?? []).map(async (workflow) => ({
+          ...workflow,
+          schema:
+            (await readWorkflowSchema(evaluated.installed, workflow.parameters))?.json ?? null,
+        })),
+      ),
       dataBytes: await folderBytes(dataDirOf(manifest.id)),
     };
   }
@@ -633,10 +640,12 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
   const workflowSchemaCache = new Map<string, ExtensionWorkflowSchema | null>();
   async function workflowSchema(listing: ExtensionWorkflowListing) {
     const installed = await findInstalled(listing.extensionId);
-    if (!installed) return null;
-    const key = `${installed.root}@${installed.manifest.version}/${listing.workflow.parameters}`;
+    return installed ? readWorkflowSchema(installed, listing.workflow.parameters) : null;
+  }
+  async function readWorkflowSchema(installed: InstalledCodeExtension, parameters: string) {
+    const key = `${installed.root}@${installed.manifest.version}/${parameters}`;
     if (workflowSchemaCache.has(key)) return workflowSchemaCache.get(key)!;
-    const file = insideRoot(installed.root, listing.workflow.parameters);
+    const file = insideRoot(installed.root, parameters);
     let result: ExtensionWorkflowSchema | null = null;
     try {
       const json: unknown = file ? JSON.parse(await readFile(file, 'utf8')) : null;

@@ -1,6 +1,6 @@
 import type { GenerationTaskKind } from '../generationContracts';
 import type { RecipeProviderDirectives } from '../recipeProviderDirectives';
-import type { CodeExtensionPermission } from './manifest';
+import type { CodeExtensionPermission, CodeExtensionWorkflow } from './manifest';
 import type { ExtensionEventSubscription, StudioEventForExtension } from './protocol';
 import type { ExtensionRuntimeConnection, ExtensionRuntimeSummary } from './runtime';
 
@@ -241,11 +241,68 @@ export interface ExtensionViewProps {
   handoff?: ExtensionViewHandoff;
 }
 
+/** One choice of a `ControlDropdown`: the stored value and the text the user reads. */
+export interface ExtensionControlOption {
+  value: string;
+  label: string;
+}
+
+/** API 1.3.1: Create's compact parameter picker. The tooltip explains the choice. */
+export interface ExtensionControlDropdownProps {
+  title: string;
+  value: string;
+  options: ExtensionControlOption[];
+  onSelect: (value: string) => void;
+  tooltip?: string;
+  icon?: ExtensionHostIcon;
+}
+
 /** The small, explicit set of Studio primitives an extension may draw with (customUI tokens). */
 export interface ExtensionUiPrimitives {
   Button: ExtensionComponent<Record<string, unknown>>;
   Input: ExtensionComponent<Record<string, unknown>>;
   Loader: ExtensionComponent<{ label?: string }>;
+  /** API 1.3.1. */
+  ControlDropdown: ExtensionComponent<ExtensionControlDropdownProps>;
+}
+
+/**
+ * API 1.3.1: what Create hands a workflow's `View` (ADR 0019 → D-c). Studio keeps the Create state;
+ * the view reads it and asks for changes.
+ */
+export interface ExtensionWorkflowViewProps {
+  /** `recipeParams` with the schema defaults filled in. */
+  params: Record<string, unknown>;
+  setParams: (next: Record<string, unknown>) => void;
+  prompt: string;
+  setPrompt: (next: string) => void;
+  /** How many reference images Create holds. */
+  references: number;
+  isGenerating: boolean;
+  /** Why Generate is disabled, or null. */
+  generateBlock: string | null;
+  /** Runs Create's Generate with the current state; Studio builds and checks the spec. */
+  generate: () => void;
+  workspaceId: string | null;
+  /** The selected provider, read only. */
+  providerId: string;
+  language: 'en' | 'es';
+}
+
+/** API 1.3.1: Create's places a workflow draws in. */
+export interface ExtensionCreateKit {
+  /** The workflow area: `children` in the canvas, `controls` in Create's parameter dock. */
+  Layout: ExtensionComponent<{ controls?: unknown; children?: unknown }>;
+  /** Create's results for the current workspace. */
+  Results: ExtensionComponent;
+}
+
+/** API 1.3.1: a workflow's Create part. `buildSpec` is the same pure function as on the server. */
+export interface ExtensionUiWorkflow {
+  View: ExtensionComponent<ExtensionWorkflowViewProps>;
+  buildSpec(
+    input: WorkflowBuildInput,
+  ): WorkflowSpecContribution | Promise<WorkflowSpecContribution>;
 }
 
 export const EXTENSION_HOST_ICONS = [
@@ -282,6 +339,8 @@ export interface ExtensionUiHost {
     thumbnail(thumbnailUrl: string, maxEdge?: number): string;
   };
   readonly ui: ExtensionUiPrimitives;
+  /** API 1.3.1. */
+  readonly create: ExtensionCreateKit;
   readonly icons: Record<ExtensionHostIcon, ExtensionComponent<{ size?: number }>>;
   /** Opens Settings → Extensions, where the user manages this extension and its local model (1.1.0). */
   openSettings(): void;
@@ -291,6 +350,8 @@ export interface ExtensionUiParts {
   /** `main` opens from the rail item. */
   views?: Record<string, ExtensionComponent<ExtensionViewProps>>;
   settingsPanel?: ExtensionComponent;
+  /** API 1.3.1: the Create part of the manifest's `workflows`, by recipe id. */
+  workflows?: Record<string, ExtensionUiWorkflow>;
 }
 
 /** The default export of a UI entry. */
@@ -340,7 +401,13 @@ export interface CodeExtensionListItem {
   /** The tool that proposes image names for Library renames (API 1.2.0); null without one. */
   imageNames: string | null;
   tools: { name: string; access: string }[];
+  /** API 1.3.1: the manifest's workflows, each with its parameter schema (null when unreadable). */
+  workflows: CodeExtensionListWorkflow[];
   dataBytes: number;
+}
+
+export interface CodeExtensionListWorkflow extends CodeExtensionWorkflow {
+  schema: Record<string, unknown> | null;
 }
 
 export interface CodeExtensionsResponse {

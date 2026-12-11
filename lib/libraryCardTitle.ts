@@ -36,12 +36,14 @@ function styleNames(recipeParams: Record<string, unknown> | null | undefined) {
 }
 
 /**
- * The card title: a readable file name, else the style and workflow, else the prompt. Many prompts
+ * The card title: the name a rename gave it, else a readable file name, else the style and
+ * workflow, else the prompt. Many prompts
  * open with the same technical instruction, so the prompt alone often reads the same on every card.
  */
 export function libraryCardTitle(
-  image: Pick<GeneratedImageWithConfig, 'localPath' | 'config' | 'styleName'>,
+  image: Pick<GeneratedImageWithConfig, 'localPath' | 'config' | 'styleName' | 'title'>,
 ) {
+  if (image.title) return image.title;
   const prompt = image.config.prompt?.trim() || 'Untitled image';
   const fileTitle = readableFileTitle(image.localPath);
   if (fileTitle) return fileTitle;

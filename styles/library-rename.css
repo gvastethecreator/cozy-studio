@@ -1,0 +1,68 @@
+/* Library rename dialog: token chips, and one row per image with its old and new file name. */
+.library-rename-tokens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.library-rename-token {
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--wb-line);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--wbp-label);
+  color: var(--wb-muted);
+  background: transparent;
+  cursor: pointer;
+}
+.library-rename-token:hover,
+.library-rename-token:focus-visible {
+  color: var(--wb-ink);
+  border-color: color-mix(in oklab, var(--wb-ink) 35%, transparent);
+}
+.library-rename-token[data-active] {
+  color: var(--wb-ink);
+  background: color-mix(in oklab, var(--wb-ink) 8%, transparent);
+}
+.library-rename-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: min(320px, 40vh);
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.library-rename-rows > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: var(--wbp-label);
+}
+.library-rename-rows > li:has(input) {
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr) minmax(0, 0.9fr);
+}
+.library-rename-rows > li:nth-child(odd) {
+  background: color-mix(in oklab, var(--wb-ink) 3%, transparent);
+}
+.library-rename-from,
+.library-rename-to {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.library-rename-from {
+  color: var(--wb-muted);
+}
+.library-rename-rows > li[data-status='rename'] .library-rename-to {
+  color: var(--wb-ink);
+  font-weight: 500;
+}
+.library-rename-rows > li:not([data-status='rename']) .library-rename-to {
+  color: var(--wb-muted);
+  font-style: italic;
+}

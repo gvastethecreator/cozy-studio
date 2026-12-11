@@ -15,6 +15,7 @@
 @import './styles/studio-workspace.css';
 @import './styles/studio-organization.css';
 @import './styles/library-color.css';
+@import './styles/library-rename.css';
 @import './styles/image-viewer.css';
 @import './styles/empty-state.css';
 @import './styles/studio-panel.css';

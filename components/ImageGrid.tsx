@@ -58,6 +58,7 @@ import {
   IconFilter as EmptyFilterIcon,
   IconSearch as EmptySearchIcon,
   IconLayoutSidebarRight as SidebarRight,
+  IconCursorText as RenameIcon,
 } from '@tabler/icons-react';
 import { requestWizardBatchAnalysis } from '../lib/catalogImageDrag';
 import {
@@ -109,6 +110,7 @@ import { catalogImageOriginalUrl } from '../services/studio-api/imageRecipe';
 import { buildGenerationConfigFromCatalogImage } from '../utils/catalogImageGenerationConfig';
 import { useToastUi } from '../contexts/GlobalContext';
 import { useImageConversion } from '../contexts/ImageConversionContext';
+import { useImageRename } from '../contexts/ImageRenameContext';
 import { libraryCardTitle } from '../lib/libraryCardTitle';
 import { readLibraryImageFacts } from '../lib/libraryCardMeta';
 import { useLatestRef } from '../hooks/useLatestRef';
@@ -1480,6 +1482,14 @@ function useImageGrid(props: ImageGridProps) {
     [sortedImages, gridMeasuredWidth, viewportWidth, viewMode, thumbnailSize, titleMode, gridGap],
   );
 
+  const openRename = useImageRename();
+  // The selection in Library order, so a template's {counter} follows what the user sees. Ids
+  // from Select all that are not loaded keep their query order after the loaded ones.
+  const renameOrder = useCallback(() => {
+    const position = (id: string) => layout.indexById.get(id) ?? Number.MAX_SAFE_INTEGER;
+    return [...selectedImageIds].sort((left, right) => position(left) - position(right));
+  }, [layout, selectedImageIds]);
+
   const [visibleIndices, setVisibleIndices] = useState<number[]>(() =>
     resolveImageGridLayoutWindow(
       layout,
@@ -1897,6 +1907,16 @@ function useImageGrid(props: ImageGridProps) {
         return;
       }
       const card = active?.closest?.<HTMLElement>('[data-catalog-image-id]');
+      // F2 renames the selection, or the focused card.
+      if (event.key === 'F2' && openRename && !isTrash) {
+        const focusedId = card && scroller.contains(card) ? card.dataset.catalogImageId : undefined;
+        const ids = selectedImageCount > 0 ? renameOrder() : focusedId ? [focusedId] : [];
+        if (ids.length) {
+          event.preventDefault();
+          openRename(ids);
+        }
+        return;
+      }
       if (!card || !scroller.contains(card)) return;
       const cardId = card.dataset.catalogImageId;
       if (!cardId) return;
@@ -1945,12 +1965,15 @@ function useImageGrid(props: ImageGridProps) {
     activeModalImageId,
     batchNotice,
     handleSelectAllByQuery,
+    isTrash,
     layout,
     marquee.isActiveRef,
     moveWorkspace,
     onDeselectAll,
     onSelectionChange,
+    openRename,
     organizationImages,
+    renameOrder,
     selectedImageCount,
     selectedImageIdSet,
     syncVisibleWindow,
@@ -2039,6 +2062,10 @@ function useImageGrid(props: ImageGridProps) {
         setMoveWorkspace(workspaceId);
         return;
       }
+      if (actionId === 'rename') {
+        openRename?.(renameOrder());
+        return;
+      }
       if (actionId === 'restore' && onRestoreSelected) {
         const ids = [...selectedImageIds];
         if (ids.length === 0) return;
@@ -2105,6 +2132,8 @@ function useImageGrid(props: ImageGridProps) {
       onDeleteSelected,
       onRetryCatalog,
       onSelectIds,
+      openRename,
+      renameOrder,
       selectedImageIds,
       t,
       triggerEntryAction,
@@ -2178,6 +2207,15 @@ function useImageGrid(props: ImageGridProps) {
         label: t('library.moveSelected', { count: String(selectedImageCount) }),
         icon: <ArrowRight width={16} height={16} />,
       },
+      ...(openRename
+        ? [
+            {
+              id: 'rename',
+              label: t('library.renameSelected', { count: String(selectedImageCount) }),
+              icon: <RenameIcon width={16} height={16} />,
+            },
+          ]
+        : []),
       {
         id: 'export',
         label: isExporting
@@ -2218,7 +2256,15 @@ function useImageGrid(props: ImageGridProps) {
       destructive: true,
     });
     return actions;
-  }, [actionExtensions, isExporting, isTrash, promptWizardEnabled, selectedImageCount, t]);
+  }, [
+    actionExtensions,
+    isExporting,
+    isTrash,
+    openRename,
+    promptWizardEnabled,
+    selectedImageCount,
+    t,
+  ]);
 
   const missingEntryCount = Math.max(0, selectedImageIds.length - selectedImages.length);
   const batchBusyMessage = pendingAction

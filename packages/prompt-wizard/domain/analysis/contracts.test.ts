@@ -59,6 +59,15 @@ describe('provider-neutral visual analysis contract', () => {
       }).systemInstruction;
     expect(chatTurn('natural')).toContain(STILL_IMAGE_RULE);
     expect(chatTurn('video')).not.toContain(STILL_IMAGE_RULE);
+    // The chat follows the number the user asks for, else 3, capped by the card limit.
+    expect(chatTurn('natural')).toMatch(/asks for.*or 3 when it names no number.*more than 8/);
+    expect(
+      buildVisualAnalysisRequest({
+        providerId: 'claude-code',
+        scope: 'compose',
+        chat: { message: 'A lighthouse', count: 2 },
+      }).systemInstruction,
+    ).toContain('Return exactly 2 prompt cards');
     expect(JSON.stringify(request)).not.toContain('apiKey');
     // One owner of the instruction; the legacy composer's contract is gone.
     expect(request.systemInstruction).not.toMatch(/OUTPUT CONTRACT|visualAnalysis\.temporal/);

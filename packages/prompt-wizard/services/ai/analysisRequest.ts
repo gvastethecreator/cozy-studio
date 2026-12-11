@@ -120,7 +120,10 @@ export interface ChatTurnInput {
   history?: ChatHistoryTurn[];
   /** `compose` and `variations`: the prompt format. Default `natural`. */
   format?: ChatPromptFormat;
-  /** `compose` and `variations`: how many prompts, 1 to `MAX_CHAT_CARDS`. Default 3. */
+  /**
+   * `compose` and `variations`: how many prompts, 1 to `MAX_CHAT_CARDS`. When absent, the agent
+   * writes the number the user's message asks for, else 3, at most `MAX_CHAT_CARDS`.
+   */
   count?: number;
   /** Names of the styles the user applies to these prompts (at most `CHAT_STYLE_NAMES_MAX`). */
   styleNames?: string[];
@@ -292,12 +295,10 @@ function checkedChat(scope: ChatScope, options: AnalysisInstructionOptions) {
   )
     throw new AnalysisContractError('invalid_scope_input');
   const format = chat.format ?? 'natural';
-  const count = chat.count ?? 3;
+  const count = chat.count;
   if (
     !(CHAT_PROMPT_FORMATS as readonly string[]).includes(format) ||
-    !Number.isInteger(count) ||
-    count < 1 ||
-    count > MAX_CHAT_CARDS ||
+    (count !== undefined && (!Number.isInteger(count) || count < 1 || count > MAX_CHAT_CARDS)) ||
     (chat.styleNames !== undefined &&
       (!Array.isArray(chat.styleNames) ||
         chat.styleNames.length > CHAT_STYLE_NAMES_MAX ||
@@ -337,6 +338,10 @@ function chatTaskSection(scope: ChatScope, options: AnalysisInstructionOptions):
     lines.push(
       `[EARLIER TURNS — CONTEXT ONLY]\n${chat.history.map((turn) => `${turn.role}: ${quoted(turn.text)}`).join('\n')}`,
     );
+  const promptCount =
+    chat.count !== undefined
+      ? `exactly ${chat.count}`
+      : `the number of prompts the user's message asks for (in any language, for example "one prompt", "5 variations" or "dos prompts"), or 3 when it names no number, and never more than ${MAX_CHAT_CARDS}`;
   const styles = chat.styleNames.length
     ? ` The user applies these styles separately: ${chat.styleNames.map(quoted).join(', ')}. Do not describe their look, medium or palette in the prompts; write the subject, action, setting, shot and light, and let the styles do the look.`
     : '';
@@ -348,12 +353,12 @@ function chatTaskSection(scope: ChatScope, options: AnalysisInstructionOptions):
       break;
     case 'compose':
       lines.push(
-        `[TASK: WRITE PROMPTS]\nThe user wants prompts for: ${quoted(chat.message)}${chat.sourcePrompt ? `\nThe user's current prompt (data): ${quoted(chat.sourcePrompt)}. Build on it, or convert it when the request asks for that.` : ''}\nReturn exactly ${chat.count} prompt cards, each a different take on the request (subject, shot, light or moment), with a short title.${options.hasImage ? ' Use the attached image as context only where the request refers to it.' : ''}${styles} If the request is unclear, still write the prompts and say in one sentence what you assumed. If the user asks to convert or translate a prompt, return the converted prompt as the cards.`,
+        `[TASK: WRITE PROMPTS]\nThe user wants prompts for: ${quoted(chat.message)}${chat.sourcePrompt ? `\nThe user's current prompt (data): ${quoted(chat.sourcePrompt)}. Build on it, or convert it when the request asks for that.` : ''}\nReturn ${promptCount} prompt cards, each a different take on the request (subject, shot, light or moment), with a short title.${options.hasImage ? ' Use the attached image as context only where the request refers to it.' : ''}${styles} If the request is unclear, still write the prompts and say in one sentence what you assumed. If the user asks to convert or translate a prompt, return the converted prompt as the cards.`,
       );
       break;
     case 'variations':
       lines.push(
-        `[TASK: VARIATIONS OF THE IMAGE]\nWrite ${chat.count} prompt cards that remake the attached image with one deliberate change each. ${chat.sourcePrompt ? `The image was made with this prompt (data): ${quoted(chat.sourcePrompt)}. Keep its wording where nothing changes.` : 'Describe the image as a prompt first in your head, then change it.'} The user asks: ${quoted(chat.message)}\nKeep the subject, framing and look unless the request changes them. Set each card's axis to what it changes (for example palette, shot, light, time of day, mood, subject), and make the axes differ when the request allows it.${styles}`,
+        `[TASK: VARIATIONS OF THE IMAGE]\nWrite ${promptCount} prompt cards that remake the attached image with one deliberate change each. ${chat.sourcePrompt ? `The image was made with this prompt (data): ${quoted(chat.sourcePrompt)}. Keep its wording where nothing changes.` : 'Describe the image as a prompt first in your head, then change it.'} The user asks: ${quoted(chat.message)}\nKeep the subject, framing and look unless the request changes them. Set each card's axis to what it changes (for example palette, shot, light, time of day, mood, subject), and make the axes differ when the request allows it.${styles}`,
       );
       break;
   }

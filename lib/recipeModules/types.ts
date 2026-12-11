@@ -49,6 +49,8 @@ export interface RecipeModule {
   outputFidelity?: GenerationOutputFidelity;
   /** How the shared composer presents the workflow. Omitted fields are off. */
   composer?: RecipeComposerLayout;
+  /** `ui-only` workflows run only in the Studio UI; studio_generate refuses them. Omitted means `generate`. */
+  mcp?: 'generate' | 'ui-only';
   parameters: RecipeParameterDescriptor[];
 }
 

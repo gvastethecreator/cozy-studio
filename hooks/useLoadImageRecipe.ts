@@ -7,6 +7,7 @@ import type { StudioImageSize } from '../packages/shared/src';
 import type { ToastUiActionsValue } from '../contexts/ToastUiContext';
 import { t } from '../lib/i18n';
 import { isRegisteredRecipeId } from '../lib/recipeIds';
+import { isRecipeEnabled } from '../lib/workflowModuleState';
 import { materializeCatalogEntryImage } from '../lib/studioCatalogImageAdapter';
 import {
   getCatalogImageRecipe,
@@ -42,6 +43,8 @@ const INSPECTABLE_EXTENSIONS = /\.(png|jpe?g|webp)$/i;
 
 export interface ImageRecipeRestoreWarnings {
   missingWorkflow: string | null;
+  /** A known workflow whose module is turned off; the setup opens in Create instead. */
+  disabledWorkflow: string | null;
   missingStylePacks: string[];
   missingStylePresets: string[];
   unmatchedReferences: number;
@@ -115,11 +118,14 @@ export async function buildImageRecipeRestorePlan(
 
   let resolvedRecipeId: RecipeId = null;
   let missingWorkflow: string | null = null;
+  let disabledWorkflow: string | null = null;
   if (recipe.recipeId) {
-    if (isRegisteredRecipeId(recipe.recipeId)) {
-      resolvedRecipeId = recipe.recipeId;
-    } else {
+    if (!isRegisteredRecipeId(recipe.recipeId)) {
       missingWorkflow = recipe.recipeId;
+    } else if (!isRecipeEnabled(recipe.recipeId)) {
+      disabledWorkflow = recipe.recipeId;
+    } else {
+      resolvedRecipeId = recipe.recipeId;
     }
   }
 
@@ -253,6 +259,7 @@ export async function buildImageRecipeRestorePlan(
     restoreOriginalReferences: matchedAttachments.length > 0,
     warnings: {
       missingWorkflow,
+      disabledWorkflow,
       missingStylePacks: Array.from(missingStylePacks),
       missingStylePresets: Array.from(missingStylePresets),
       unmatchedReferences,
@@ -266,6 +273,9 @@ export function formatImageRecipeRestoreWarning(
   const parts: string[] = [];
   if (warnings.missingWorkflow) {
     parts.push(t('imageRecipe.missingWorkflow', { id: warnings.missingWorkflow }));
+  }
+  if (warnings.disabledWorkflow) {
+    parts.push(t('imageRecipe.disabledWorkflow', { id: warnings.disabledWorkflow }));
   }
   if (warnings.missingStylePacks.length > 0) {
     parts.push(

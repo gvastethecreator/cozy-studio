@@ -2455,6 +2455,8 @@ export const es: Dictionary = {
   'imageRecipe.loadFailed': 'No se pudo leer la configuración de generación de esta imagen.',
   'imageRecipe.partialRestore': 'Configuración restaurada. Falta: {details}.',
   'imageRecipe.missingWorkflow': 'flujo "{id}"',
+  'imageRecipe.disabledWorkflow':
+    'flujo "{id}", que está apagado en Ajustes → Extensiones → Módulos de flujos',
   'imageRecipe.missingStylePacks': 'paquete(s) de estilos {packs}',
   'imageRecipe.missingStylePresets': 'estilo(s) {presets}',
   'imageRecipe.unmatchedReferences': {

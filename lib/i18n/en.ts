@@ -2399,6 +2399,8 @@ export const en = {
   'imageRecipe.loadFailed': 'Could not read generation setup from this image.',
   'imageRecipe.partialRestore': 'Setup restored. Missing: {details}.',
   'imageRecipe.missingWorkflow': 'workflow "{id}"',
+  'imageRecipe.disabledWorkflow':
+    'workflow "{id}", which is turned off in Settings → Extensions → Workflow modules',
   'imageRecipe.missingStylePacks': 'style pack(s) {packs}',
   'imageRecipe.missingStylePresets': 'style preset(s) {presets}',
   'imageRecipe.unmatchedReferences': {

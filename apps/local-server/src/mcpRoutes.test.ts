@@ -676,10 +676,19 @@ describe('Studio MCP boundary', () => {
     expect(planned.some(({ path }) => path === '/api/jobs/batches')).toBe(false);
     expect(planned.some(({ path, body }) => path === '/api/workspaces' && body)).toBe(false);
 
+    const disabledModules = settings.disabledWorkflowModules;
+    settings.disabledWorkflowModules = ['camera'];
     const { recipes } = await (await call('studio_recipes')).json();
+    settings.disabledWorkflowModules = disabledModules;
     expect(recipes.find(({ id }: { id: string }) => id === 'sprite-atlas')).toMatchObject({
       uiOnly: true,
     });
+    expect(recipes.find(({ id }: { id: string }) => id === 'camera')).toMatchObject({
+      enabled: false,
+    });
+    expect(recipes.find(({ id }: { id: string }) => id === 'sprite-atlas')).not.toHaveProperty(
+      'enabled',
+    );
     expect(recipes.some((recipe: object) => 'parameters' in recipe)).toBe(false);
     expect(
       (await (await call('studio_recipes', { q: 'poses' })).json()).recipes.map(

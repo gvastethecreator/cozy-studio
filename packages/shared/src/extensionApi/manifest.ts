@@ -105,6 +105,11 @@ export interface CodeExtensionContributions {
   providerPresets?: CodeExtensionProviderPreset[];
   /** API 1.4.0: the path of the model catalog the presets resolve their files from. */
   modelSets?: string;
+  /**
+   * API 1.5.0, not released yet: wildcard lists in the compiled format of ADR 0021, read without
+   * starting a process. Studio reads it internally until 1.5.0 ships with helpers.
+   */
+  wildcards?: string;
 }
 
 /** One provider preset of a code extension; Studio reads the file without starting a process. */
@@ -460,7 +465,9 @@ function parseContributes(value: unknown, issues: string[]) {
     return;
   }
   // Unknown contribution keys belong to a newer API; the studioApi range blocks such extensions.
-  const { rail, settingsPanel, libraryActions } = value;
+  const { rail, settingsPanel, libraryActions, wildcards } = value;
+  if (wildcards !== undefined && !(isSafeExtensionPath(wildcards) && wildcards.endsWith('.json')))
+    issues.push('code.contributes.wildcards must be a relative .json path');
   if (rail !== undefined) {
     if (!isRecord(rail) || typeof rail.icon !== 'string' || !/^[a-z][a-z0-9-]*$/.test(rail.icon))
       issues.push('code.contributes.rail needs an icon key');

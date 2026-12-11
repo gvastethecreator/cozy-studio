@@ -59,6 +59,7 @@ Preview every styled call with `studio_plan_generation`. Its `styles` field give
 
 - `studio_extensions` lists installed packs: their manifests, `installedLayers`, `origins` (per extension id: `{from: "download" | "local", folder}`) and `invalid` folders with their issues.
 - `studio_extension_json` with `{extensionId, path}` reads one JSON file of a pack. `path` is relative and ends in `.json`.
+- A pack that ships wildcard lists names them in `files.wildcards`. Read them with `studio_wildcards`, which ranks them for the styles you apply: see [wildcards-and-helpers.md](wildcards-and-helpers.md).
 
 ## Install, update and remove packs
 

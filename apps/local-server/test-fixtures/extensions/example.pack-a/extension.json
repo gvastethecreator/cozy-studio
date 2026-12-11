@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "example.pack-a",
+  "kind": "style-pack",
+  "version": "1.0.0",
+  "studio": ">=0.1.0",
+  "title": "Fixture Pack A",
+  "files": {
+    "pack": "pack.json",
+    "runtime": "runtime.json",
+    "search": "search.json",
+    "thumbnails": "thumbnails.json",
+    "wildcards": "wildcards.json"
+  },
+  "stylePack": {
+    "id": "fixture_pack_a",
+    "name": "Fixture Pack A",
+    "description": "A synthetic pack for tests.",
+    "presetCount": 3,
+    "wildcardsCount": 4
+  },
+  "assets": []
+}

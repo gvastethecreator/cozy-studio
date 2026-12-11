@@ -1,0 +1,48 @@
+{
+  "packs": [
+    {
+      "id": "fixture_pack_a",
+      "name": "Fixture Pack A",
+      "presetCount": 3
+    }
+  ],
+  "presets": [
+    {
+      "id": "FPA-001",
+      "name": "Ink Wash Harbor",
+      "ref": "fixture_pack_a/FPA-001.yaml",
+      "packId": "fixture_pack_a",
+      "packName": "Fixture Pack A",
+      "categoryId": "ink",
+      "categoryName": "Ink",
+      "tags": ["ink"],
+      "supportedTasks": ["image_generate"],
+      "searchableText": "fpa-001 ink wash harbor ink"
+    },
+    {
+      "id": "FPA-002",
+      "name": "Neon Diner",
+      "ref": "fixture_pack_a/FPA-002.yaml",
+      "packId": "fixture_pack_a",
+      "packName": "Fixture Pack A",
+      "categoryId": "neon",
+      "categoryName": "Neon",
+      "tags": ["neon"],
+      "supportedTasks": ["image_generate"],
+      "searchableText": "fpa-002 neon diner neon"
+    },
+    {
+      "id": "FPA-003",
+      "name": "Paper Cut Forest",
+      "ref": "fixture_pack_a/FPA-003.yaml",
+      "packId": "fixture_pack_a",
+      "packName": "Fixture Pack A",
+      "categoryId": "paper",
+      "categoryName": "Paper",
+      "tags": ["paper"],
+      "supportedTasks": ["image_generate"],
+      "searchableText": "fpa-003 paper cut forest paper"
+    }
+  ],
+  "totalPresetCount": 3
+}

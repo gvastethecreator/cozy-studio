@@ -1,3 +1,5 @@
+import type { WildcardListLinks, WildcardRankContext } from './types';
+
 /**
  * Match quality of a query against a name: 4 exact, 3 prefix, 2 word start, 1 in order (fuzzy),
  * or null. Case is ignored; `/`, `-`, `_`, `.` and spaces start words.
@@ -18,24 +20,61 @@ export function matchScore(query: string, candidate: string): number | null {
   return 1;
 }
 
-/** The best `limit` items by match quality; ties keep their order. */
+/** The best `limit` items by match quality, then by `boost` (higher first); ties keep their order. */
 export function rankByMatch<T>(
   items: readonly T[],
   query: string,
   names: (item: T) => readonly string[],
   limit: number,
+  boost: (item: T) => number = () => 0,
 ): T[] {
-  const scored: { item: T; score: number; order: number }[] = [];
+  const scored: { item: T; score: number; boost: number; order: number }[] = [];
   items.forEach((item, order) => {
     let best: number | null = null;
     for (const name of names(item)) {
       const score = matchScore(query, name);
       if (score !== null && (best === null || score > best)) best = score;
     }
-    if (best !== null) scored.push({ item, score: best, order });
+    if (best !== null) scored.push({ item, score: best, boost: boost(item), order });
   });
   return scored
-    .sort((a, b) => b.score - a.score || a.order - b.order)
+    .sort((a, b) => b.score - a.score || b.boost - a.boost || a.order - b.order)
     .slice(0, limit)
     .map(({ item }) => item);
+}
+
+/** Boosts after match quality, highest first (ADR 0021). */
+export const WILDCARD_BOOST = {
+  preset: 5,
+  category: 4,
+  pack: 3,
+  favorite: 2,
+  recent: 1,
+} as const;
+
+/** How well a list suits the applied styles: a linked preset, its category, then its pack; else 0. */
+export function wildcardStyleBoost(
+  list: { links?: WildcardListLinks },
+  source: { id: string; packId?: string | null },
+  context: WildcardRankContext | undefined,
+): number {
+  if (!context) return 0;
+  const owners = new Set([source.id, ...(source.packId ? [source.packId] : [])]);
+  const presets = list.links?.presets ?? [];
+  if (
+    presets.length &&
+    context.presetIds?.some((id) => {
+      const slash = id.lastIndexOf('/');
+      return slash > 0 && owners.has(id.slice(0, slash)) && presets.includes(id.slice(slash + 1));
+    })
+  )
+    return WILDCARD_BOOST.preset;
+  const categories = list.links?.categories ?? [];
+  if (
+    categories.length &&
+    context.categories?.some((category) => categories.includes(category.toLowerCase()))
+  )
+    return WILDCARD_BOOST.category;
+  if (context.packIds?.some((id) => owners.has(id))) return WILDCARD_BOOST.pack;
+  return 0;
 }

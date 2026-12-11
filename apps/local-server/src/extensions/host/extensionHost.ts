@@ -42,6 +42,7 @@ import {
   type SupervisorOptions,
 } from './supervisor';
 import type { ExtensionTrustStore } from './trustStore';
+import type { CodeExtensionWildcardFile } from '../../wildcards/extensionLists';
 
 const semver = createRequire(import.meta.url)('semver') as {
   satisfies: (version: string, range: string, options?: { includePrerelease?: boolean }) => boolean;
@@ -168,6 +169,11 @@ export interface ExtensionHost {
     descriptor: NonNullable<ProviderPresetListing['descriptor']>;
     workflow: unknown;
   } | null>;
+  /**
+   * The wildcard list file of each enabled extension that declares `contributes.wildcards`, read
+   * as text: never starts a process (API 1.5.0, not released yet).
+   */
+  wildcardFiles(): Promise<CodeExtensionWildcardFile[]>;
   /** Runs the owner's `buildSpec` over IPC with a deadline; Studio checks the answer. */
   buildWorkflowSpec(recipeId: string, input: unknown): Promise<unknown>;
   /** Null when the manifest fits this Studio's app and API versions, else the reason. */
@@ -766,7 +772,32 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     return entries;
   }
 
+  async function wildcardFiles(): Promise<CodeExtensionWildcardFile[]> {
+    const { evaluated } = await listEvaluated();
+    const files: CodeExtensionWildcardFile[] = [];
+    for (const item of evaluated) {
+      const { manifest } = item.installed;
+      const relative = manifest.code.contributes?.wildcards;
+      if (item.state !== 'enabled' || !relative) continue;
+      const base = {
+        extensionId: manifest.id,
+        title: manifest.title,
+        description: manifest.description || null,
+        version: manifest.version,
+      };
+      const file = insideRoot(item.installed.root, relative);
+      try {
+        if (!file) throw new Error('outside');
+        files.push({ ...base, text: await readFile(file, 'utf8'), issue: null });
+      } catch {
+        files.push({ ...base, text: null, issue: `${relative} is missing.` });
+      }
+    }
+    return files;
+  }
+
   return {
+    wildcardFiles,
     async listProviderPresets() {
       return (await presetEntries()).map((entry) => entry.listing);
     },

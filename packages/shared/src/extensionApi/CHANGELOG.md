@@ -2,6 +2,12 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.5.0 (not released)
+
+Wildcards and helpers ([ADR 0021](../../../../docs/adr/0021-wildcards-and-helpers.md)). The version ships whole with helpers; until then `STUDIO_EXTENSION_API_VERSION` stays 1.4.0.
+
+- `code.contributes.wildcards`: a relative `.json` path to one wildcard list file (`schemaVersion: 1`, `lists`). Studio already reads it from enabled extensions, without starting a process.
+
 ## 1.4.0
 
 Provider presets ([ADR 0016](../../../../docs/adr/0016-code-extensions.md) and [ADR 0017](../../../../docs/adr/0017-modular-providers.md) amendments).

@@ -1,0 +1,106 @@
+{
+  "packManifest": {
+    "schemaVersion": 1,
+    "id": "fixture_pack_a",
+    "name": "Fixture Pack A",
+    "cardTitle": "Fixture Pack A",
+    "cardDescription": "Synthetic",
+    "description": "A synthetic pack for tests.",
+    "categories": [
+      {
+        "id": "ink",
+        "name": "Ink",
+        "presetRefs": ["fixture_pack_a/FPA-001.yaml"]
+      },
+      {
+        "id": "neon",
+        "name": "Neon",
+        "presetRefs": ["fixture_pack_a/FPA-002.yaml"]
+      },
+      {
+        "id": "paper",
+        "name": "Paper",
+        "presetRefs": ["fixture_pack_a/FPA-003.yaml"]
+      }
+    ],
+    "presetRefs": [
+      "fixture_pack_a/FPA-001.yaml",
+      "fixture_pack_a/FPA-002.yaml",
+      "fixture_pack_a/FPA-003.yaml"
+    ]
+  },
+  "presetManifests": [
+    {
+      "schemaVersion": 1,
+      "id": "FPA-001",
+      "packId": "fixture_pack_a",
+      "name": "Ink Wash Harbor",
+      "category": "Ink",
+      "version": 1,
+      "supportedTasks": ["image_generate", "image_edit"],
+      "tags": ["ink"],
+      "visualDna": {
+        "aesthetic": "Loose sumi ink washes on rough paper, wet edges bleeding into grey mist, a few hard dry-brush accents.",
+        "subject_treatment": "Loose sumi ink washes on rough paper, wet edges bleeding into grey mist, a few hard dry-brush accents.",
+        "color_and_tone": "Loose sumi ink washes on rough paper, wet edges bleeding into grey mist, a few hard dry-brush accents.",
+        "lighting_and_shadow": "Loose sumi ink washes on rough paper, wet edges bleeding into grey mist, a few hard dry-brush accents.",
+        "texture_and_material": "Loose sumi ink washes on rough paper, wet edges bleeding into grey mist, a few hard dry-brush accents.",
+        "camera_and_composition": "Loose sumi ink washes on rough paper, wet edges bleeding into grey mist, a few hard dry-brush accents.",
+        "atmosphere_and_mood": "Loose sumi ink washes on rough paper, wet edges bleeding into grey mist, a few hard dry-brush accents.",
+        "rendering_and_quality": "Loose sumi ink washes on rough paper, wet edges bleeding into grey mist, a few hard dry-brush accents.",
+        "creative_brief": "Loose sumi ink washes on rough paper, wet edges bleeding into grey mist, a few hard dry-brush accents."
+      },
+      "avoidRules": [],
+      "assets": {},
+      "attributes": {}
+    },
+    {
+      "schemaVersion": 1,
+      "id": "FPA-002",
+      "packId": "fixture_pack_a",
+      "name": "Neon Diner",
+      "category": "Neon",
+      "version": 1,
+      "supportedTasks": ["image_generate", "image_edit"],
+      "tags": ["neon"],
+      "visualDna": {
+        "aesthetic": "Glossy night interior lit by pink and cyan tubes, chrome counters, rain on the window.",
+        "subject_treatment": "Glossy night interior lit by pink and cyan tubes, chrome counters, rain on the window.",
+        "color_and_tone": "Glossy night interior lit by pink and cyan tubes, chrome counters, rain on the window.",
+        "lighting_and_shadow": "Glossy night interior lit by pink and cyan tubes, chrome counters, rain on the window.",
+        "texture_and_material": "Glossy night interior lit by pink and cyan tubes, chrome counters, rain on the window.",
+        "camera_and_composition": "Glossy night interior lit by pink and cyan tubes, chrome counters, rain on the window.",
+        "atmosphere_and_mood": "Glossy night interior lit by pink and cyan tubes, chrome counters, rain on the window.",
+        "rendering_and_quality": "Glossy night interior lit by pink and cyan tubes, chrome counters, rain on the window.",
+        "creative_brief": "Glossy night interior lit by pink and cyan tubes, chrome counters, rain on the window."
+      },
+      "avoidRules": [],
+      "assets": {},
+      "attributes": {}
+    },
+    {
+      "schemaVersion": 1,
+      "id": "FPA-003",
+      "packId": "fixture_pack_a",
+      "name": "Paper Cut Forest",
+      "category": "Paper",
+      "version": 1,
+      "supportedTasks": ["image_generate", "image_edit"],
+      "tags": ["paper"],
+      "visualDna": {
+        "aesthetic": "Layered cut paper with soft drop shadows, matte card stock, a shallow diorama depth.",
+        "subject_treatment": "Layered cut paper with soft drop shadows, matte card stock, a shallow diorama depth.",
+        "color_and_tone": "Layered cut paper with soft drop shadows, matte card stock, a shallow diorama depth.",
+        "lighting_and_shadow": "Layered cut paper with soft drop shadows, matte card stock, a shallow diorama depth.",
+        "texture_and_material": "Layered cut paper with soft drop shadows, matte card stock, a shallow diorama depth.",
+        "camera_and_composition": "Layered cut paper with soft drop shadows, matte card stock, a shallow diorama depth.",
+        "atmosphere_and_mood": "Layered cut paper with soft drop shadows, matte card stock, a shallow diorama depth.",
+        "rendering_and_quality": "Layered cut paper with soft drop shadows, matte card stock, a shallow diorama depth.",
+        "creative_brief": "Layered cut paper with soft drop shadows, matte card stock, a shallow diorama depth."
+      },
+      "avoidRules": [],
+      "assets": {},
+      "attributes": {}
+    }
+  ]
+}

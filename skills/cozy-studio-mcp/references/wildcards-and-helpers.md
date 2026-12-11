@@ -7,13 +7,16 @@ A wildcard list is a text file of entries. A token such as `@{heroes/knights}` i
 ## Where lists live
 
 - The user's lists are `.txt` files under `Wildcards/` in the Studio data folder: `Wildcards/<collection>/<category>/<list>.txt`. Each top folder is one source, `user.<folder>`.
-- A list id is `<source>:<path>`, such as `user.my-lists:heroes/knights`. Inside a prompt, the path alone is enough when only one source has it.
+- An installed style pack or an enabled code extension can ship lists too. Its source id is the extension id, and `sources[].kind` is `pack` or `extension`.
+- A list id is `<source>:<path>`, such as `user.my-lists:heroes/knights`. Inside a prompt, the path alone is enough: the user's own list wins, then the list of a pack whose styles the request applies, then other packs, then code extensions.
+- The user can turn a source off in Settings > Wildcards. Its lists then neither show nor resolve, and `sources[].enabled` is `false`.
 - The tools do not write list files. To add or change a list, tell the user which file to edit; Studio picks up the change on the next read.
 
 ## Find lists
 
 1. Call `studio_wildcards` with `q` (a word from the subject, such as `knight` or `palette`).
    - It returns `lists` (id, title, entry count and five sample entries) and `keywords` (single entries that match).
+   - When the request applies styles, pass them as `presetIds` (`<packId>/<presetId>` from `studio_find_styles`) and `packIds`, and their `categories`. Lists that suit those styles come first, in `forStyles`.
    - Without `q` it returns every source and the first lists. `skipped` names files that broke a limit.
    - Done when you have the list ids for the request.
 2. To read a whole list, call `studio_wildcards` with `list` set to its id, plus `offset` and `limit` (up to 500 entries a page).
@@ -29,9 +32,9 @@ A wildcard list is a text file of entries. A token such as `@{heroes/knights}` i
 
 ## Preview and generate
 
-1. Preview the picks. Call `studio_wildcards` with `resolve` set to the prompt, an optional `seed` and `count` (1 to 10). It returns each resolved text and its picks and spends nothing. An unknown list comes back in `issues`.
+1. Preview the picks. Call `studio_wildcards` with `resolve` set to the prompt, an optional `seed` and `count` (1 to 10), and the same `presetIds`, `packIds` and `categories` as the generation. It returns each resolved text and its picks and spends nothing. An unknown list comes back in `issues`.
 2. Plan. `studio_plan_generation` resolves every job and returns `wildcards: {seed, jobs}`, with each job's `resolvedPrompt` and `picks`. An unknown list blocks with `code: "wildcard_unknown"` and `missing`: fix the token or ask the user to add the list.
-3. Generate. To get the picks the user saw in the plan, pass the plan's `seed` in `wildcards: {seed}` to `studio_generate`. Without a seed, Studio derives one from `requestId`, so a repeat with the same `requestId` keeps its picks.
+3. Generate. To get the picks the user saw in the plan, pass the plan's `seed` in `wildcards: {seed}` to `studio_generate`. `wildcards.mode` is `perImage` (each image picks again) or `perBatch` (every image of the batch gets the same picks); without it, the Settings batch mode applies. Without a seed, Studio derives one from `requestId`, so a repeat with the same `requestId` keeps its picks.
 4. Read back. `studio_image` shows the template in `recipe.prompt`, the text sent in `recipe.resolvedPrompt`, and the picks in `recipe.wildcards`.
 
 ## Tag with a list's entries

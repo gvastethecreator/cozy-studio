@@ -15,6 +15,15 @@ export interface WildcardEntry {
 
 export type WildcardListKind = 'list' | 'template';
 
+/** Where a list comes from: a user collection, a style pack, or a code extension. */
+export type WildcardSourceKind = 'user' | 'pack' | 'extension';
+
+/** Styles a pack list suits: local preset ids of its own pack, and category names. */
+export interface WildcardListLinks {
+  presets: string[];
+  categories: string[];
+}
+
 /** What the index says about one list, without its entries. */
 export interface WildcardListInfo {
   /** `<source>:<path>`. */
@@ -29,6 +38,8 @@ export interface WildcardListInfo {
   listHash: string;
   /** The extension version for pack and extension lists; null for the user's own. */
   sourceVersion: string | null;
+  /** Pack lists only: the presets and categories the list suits. */
+  links?: WildcardListLinks;
 }
 
 /** A list with its entries, as the resolver reads it. */
@@ -78,7 +89,20 @@ export interface WildcardResolveResult {
   issues: WildcardIssue[];
 }
 
-export type WildcardMode = 'perImage';
+/** `perImage`: item `i` of a batch picks with `seed + i`. `perBatch`: every item shares the picks. */
+export type WildcardMode = 'perImage' | 'perBatch';
+
+export const WILDCARD_MODES: readonly WildcardMode[] = ['perImage', 'perBatch'];
+
+/**
+ * The styles Create or an agent has applied, to rank the lists that suit them first. `presetIds`
+ * are `<packId>/<presetId>`; categories are the presets' category names.
+ */
+export interface WildcardRankContext {
+  presetIds?: readonly string[];
+  packIds?: readonly string[];
+  categories?: readonly string[];
+}
 
 /** What intake stores in `sourceSpec.metadata.wildcards`; the recipe reads it back. */
 export interface WildcardJobMetadata {

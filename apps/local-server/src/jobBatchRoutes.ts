@@ -94,6 +94,7 @@ export function createJobBatchRoutes({
     // seed, the request id gives one, so a resent batch gets the same picks.
     const seed = requestedSeed(requests) ?? seedFromString(body.requestId);
     if (Number.isNaN(seed)) return c.json(INVALID_SEED, 400);
+    await intake.refreshWildcards();
     const resolved: CreateJobRequest[] = [];
     for (const [index, request] of requests.entries()) {
       const result = intake.resolveWildcards(request, seed, index);
@@ -138,6 +139,7 @@ export function createJobBatchRoutes({
       requestedSeed(requests) ??
       (validRequestId(body.requestId) ? seedFromString(body.requestId) : randomWildcardSeed());
     if (Number.isNaN(seed)) return c.json(INVALID_SEED, 400);
+    await intake.refreshWildcards();
     for (const [index, request] of requests.entries()) {
       const wildcarded = intake.resolveWildcards(request, seed, index);
       if (!wildcarded.ok) return c.json(wildcarded.error.body, wildcarded.error.status);

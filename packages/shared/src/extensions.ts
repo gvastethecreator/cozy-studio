@@ -46,6 +46,8 @@ export interface StylePackExtensionFiles {
   preview?: string;
   /** Optional declarative component atlas (e.g. card layouts, finishes and recipes). */
   components?: string;
+  /** Optional wildcard lists in the compiled format of ADR 0021 (`schemaVersion: 1`). */
+  wildcards?: string;
 }
 
 /** A downloadable part of an extension, such as full-size cards, verified by sha256. */
@@ -87,6 +89,8 @@ export interface StylePackSummary {
   collections?: StyleCollection[];
   /** Optional count of items in `files.components` for UI tab badges before load. */
   componentsCount?: number;
+  /** Optional count of lists in `files.wildcards`, for badges before the file loads. */
+  wildcardsCount?: number;
   /** Style browser landing data this pack contributes; Studio sums it across installed packs. */
   landing?: StylePackLanding;
   /**
@@ -461,6 +465,8 @@ export function parseExtensionManifest(value: unknown): ExtensionManifestParseRe
     issues.push('files.preview must be a relative path');
   if (isRecord(files) && files.components !== undefined && !isSafeRelativePath(files.components))
     issues.push('files.components must be a relative path');
+  if (isRecord(files) && files.wildcards !== undefined && !isSafeRelativePath(files.wildcards))
+    issues.push('files.wildcards must be a relative path');
 
   if (
     !isRecord(stylePack) ||
@@ -516,6 +522,13 @@ export function parseExtensionManifest(value: unknown): ExtensionManifestParseRe
       stylePack.componentsCount < 0)
   )
     issues.push('stylePack.componentsCount must be a non-negative integer');
+  else if (
+    stylePack.wildcardsCount !== undefined &&
+    (typeof stylePack.wildcardsCount !== 'number' ||
+      !Number.isInteger(stylePack.wildcardsCount) ||
+      stylePack.wildcardsCount < 0)
+  )
+    issues.push('stylePack.wildcardsCount must be a non-negative integer');
   else if (stylePack.landing !== undefined && !isStylePackLanding(stylePack.landing))
     issues.push('stylePack.landing needs imageKeys and collections');
   else if (

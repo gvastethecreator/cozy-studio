@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   convertForeignTokens,
   normalizeListId,
+  parseExtensionWildcardFile,
   parseListText,
   parsePrompt,
   pinPicks,
@@ -76,6 +77,37 @@ describe('wildcard syntax', () => {
       { text: 'color #fff', weight: 1 },
     ]);
     expect(parsed.skipped).toBe(2);
+  });
+
+  it('reads an extension wildcard file and skips unsafe or duplicate lists', () => {
+    const parsed = parseExtensionWildcardFile({
+      schemaVersion: 1,
+      lists: [
+        {
+          path: 'Subjects/Harbor',
+          entries: ['2::a pier', { text: 'a buoy', weight: 3 }, ''],
+          links: { presets: ['FPA-001'], categories: ['Ink'] },
+        },
+        { path: '../escape', entries: ['x'] },
+        { path: 'subjects/harbor', entries: ['again'] },
+      ],
+    });
+    if ('error' in parsed) throw new Error(parsed.error);
+    expect(parsed.lists).toHaveLength(1);
+    expect(parsed.lists[0]).toMatchObject({
+      path: 'subjects/harbor',
+      entries: [
+        { text: 'a pier', weight: 2 },
+        { text: 'a buoy', weight: 3 },
+      ],
+      links: { presets: ['FPA-001'], categories: ['ink'] },
+    });
+    expect(parsed.skipped.map((skip) => skip.reason.split(':')[0])).toEqual([
+      '1 entry left out',
+      'The list path is not valid.',
+      'Another list has the same path.',
+    ]);
+    expect(parseExtensionWildcardFile({ schemaVersion: 2, lists: [] })).toHaveProperty('error');
   });
 });
 

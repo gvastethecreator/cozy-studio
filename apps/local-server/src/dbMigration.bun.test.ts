@@ -1023,7 +1023,11 @@ describe('catalog image origin migration', () => {
       ).map((row) => row.name);
       expect(wsCols).toEqual(expect.arrayContaining(['accent', 'emoji']));
       expect(cols).toContain('deleted_workspace_name');
-      expect(LATEST_DATABASE_SCHEMA_VERSION).toBe(40);
+      expect(LATEST_DATABASE_SCHEMA_VERSION).toBe(41);
+      const usageCols = (
+        database.query("PRAGMA table_info('wildcard_usage')").all() as Array<{ name: string }>
+      ).map((row) => row.name);
+      expect(usageCols).toEqual(['list_id', 'uses', 'last_used_at', 'favorite']);
     } finally {
       database.close();
     }

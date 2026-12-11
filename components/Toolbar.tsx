@@ -164,6 +164,7 @@ export interface ToolbarProps {
 const BATCH_COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 import { useToastUi, useWorkspaceState } from '../contexts/GlobalContext';
+import { useComfyModelBlock } from '../hooks/useComfyModelBlock';
 
 export const Toolbar: React.FC<ToolbarProps> = React.memo((props) => {
   const model = useToolbarController(props);
@@ -266,7 +267,7 @@ function useToolbarController(props: ToolbarProps) {
   const {
     controls,
     tuningControls,
-    generateBlock,
+    generateBlock: providerGenerateBlock,
     selectedCodexTransport,
     maxOutputCount,
     executionImageSizeOptions,
@@ -304,6 +305,9 @@ function useToolbarController(props: ToolbarProps) {
     handleSelectExecutionSpeed,
     executionSourceMessage,
   } = useToolbarProvider(props, canGenerateGif);
+  // A ComfyUI provider whose server lacks model files or nodes cannot run yet.
+  const comfyModelBlock = useComfyModelBlock(activeProviderId);
+  const generateBlock = providerGenerateBlock ?? comfyModelBlock;
   // The composer kind from the manifest decides which provider fields a job carries.
   const composerKind = resolveComposerProviderKind(activeProviderId);
   const canSelectGoogleOutputFormat =

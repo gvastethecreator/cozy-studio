@@ -25,6 +25,17 @@ import {
   removeCustomWorkflow,
   writeCustomWorkflow,
 } from './providers/custom/customComfyWorkflow';
+import { checkComfyProvider, type ComfyServerFetch } from './providers/comfy/comfyModelCheck';
+import type { ExtensionHost } from './extensions/host/extensionHost';
+
+/** The preset side of the extension host (API 1.4.0). */
+export type ProviderPresetSource = Pick<
+  ExtensionHost,
+  'listProviderPresets' | 'readProviderPreset'
+>;
+
+/** Fields a preset-made provider keeps when the provider page saves without a new workflow file. */
+const PRESET_FIELDS = ['modelFiles', 'requires', 'origin'] as const;
 
 const MAX_UNIQUE_ID_TRIES = 50;
 
@@ -88,11 +99,89 @@ function freeIdFor(label: string) {
 export function createCustomProviderRoutes({
   secretStore,
   fetch: fetchFn = fetch,
+  presets,
+  readComfyServerUrl = async () => null,
 }: {
   secretStore: () => ProviderSecretStore;
   fetch?: typeof fetch;
+  /** Without it, Studio lists no presets. */
+  presets?: ProviderPresetSource;
+  /** The running ComfyUI Studio found, else the saved URL; a new preset provider points at it. */
+  readComfyServerUrl?: () => Promise<string | null>;
 }) {
   const routes = new Hono();
+
+  /** Provider presets of enabled extensions (API 1.4.0), and the server a new one would use. */
+  routes.get('/presets', async (c) => {
+    c.header('Cache-Control', 'no-store');
+    return c.json({
+      presets: presets ? await presets.listProviderPresets() : [],
+      serverUrl: await readComfyServerUrl(),
+    });
+  });
+
+  /**
+   * Add from preset: an ordinary `comfy-workflow` provider with the preset's graph copied into
+   * `.studio/providers/<id>/`, its model files with their pins, and `origin`. It keeps working
+   * when the extension goes away.
+   */
+  routes.post('/presets', async (c) => {
+    const parsed = await readJsonBody(c);
+    const body = parsed.ok && isPlainObject(parsed.body) ? parsed.body : null;
+    if (!body || typeof body.extensionId !== 'string' || typeof body.presetId !== 'string')
+      return c.json({ error: 'Send extensionId and presetId.', code: 'invalid_json' }, 400);
+    const preset = presets
+      ? await presets.readProviderPreset(body.extensionId, body.presetId)
+      : null;
+    if (!preset)
+      return c.json(
+        {
+          error: 'This preset is not available. Turn its extension on, or update it.',
+          code: 'provider_preset_unavailable',
+        },
+        404,
+      );
+    const label =
+      typeof body.label === 'string' && body.label.trim()
+        ? body.label.trim()
+        : preset.descriptor.label;
+    const baseUrl =
+      typeof body.baseUrl === 'string' && body.baseUrl.trim()
+        ? body.baseUrl.trim()
+        : ((await readComfyServerUrl()) ?? preset.descriptor.baseUrl);
+    const id = freeIdFor(label);
+    if (!id) return c.json({ error: 'Choose another name.', code: 'custom_provider_exists' }, 409);
+    const { workflow } = splitWorkflow({ workflow: preset.workflow });
+    const result = validateCustomProviderDescriptor(
+      {
+        ...preset.descriptor,
+        id,
+        label,
+        baseUrl,
+        origin: {
+          extensionId: preset.listing.extensionId,
+          presetId: preset.listing.presetId,
+          presetVersion: preset.listing.meta!.version,
+        },
+      },
+      { workflow },
+    );
+    if (!result.ok)
+      return c.json(
+        {
+          error: result.issues[0]?.message ?? 'Invalid provider.',
+          code: 'invalid_custom_provider',
+          issues: result.issues,
+        },
+        400,
+      );
+    writeCustomWorkflow(id, workflow);
+    saveCustomProvider(result.descriptor);
+    return c.json(
+      { provider: present(getCustomProviderRecord(id)!), warnings: result.warnings },
+      201,
+    );
+  });
 
   routes.get('/', (c) =>
     c.json({ providers: listCustomProviderRecords().map((record) => present(record)) }),
@@ -187,6 +276,12 @@ export function createCustomProviderRoutes({
       sent !== undefined || raw.kind !== 'comfy-workflow'
         ? sent
         : (readCustomWorkflow(id) ?? undefined);
+    // A preset-made provider keeps its model files, requirements and origin while its graph
+    // stays; a new workflow file replaces the preset's graph, and they go with it.
+    const saved = getCustomProviderRecord(id)?.descriptor;
+    if (sent === undefined && saved?.kind === 'comfy-workflow' && raw.kind === 'comfy-workflow')
+      for (const field of PRESET_FIELDS)
+        if (raw[field] === undefined && saved[field] !== undefined) raw[field] = saved[field];
     // The id never changes: jobs and the Library store it.
     const result = validateCustomProviderDescriptor({ ...raw, id }, { workflow });
     if (!result.ok)
@@ -242,6 +337,33 @@ export function createCustomProviderRoutes({
       record.descriptor.kind === 'comfy-workflow'
         ? { ...record.descriptor, workflow: readCustomWorkflow(record.descriptor.id) }
         : record.descriptor,
+    );
+  });
+
+  /**
+   * The model files, custom nodes and version a ComfyUI provider needs, against its server. It
+   * spends nothing and never queues a prompt.
+   */
+  routes.get('/:id/models', async (c) => {
+    c.header('Cache-Control', 'no-store');
+    const record = getCustomProviderRecord(c.req.param('id'));
+    if (!record || record.descriptor.kind !== 'comfy-workflow')
+      return c.json(
+        { error: 'ComfyUI provider not found.', code: 'custom_provider_not_found' },
+        404,
+      );
+    const { descriptor } = record;
+    const apiKey =
+      descriptor.auth.type === 'none'
+        ? null
+        : (secretStore().read(descriptor.id, PROVIDER_API_KEY_SLOT)?.value ?? null);
+    const serverFetch: ComfyServerFetch = (input, init) => {
+      const headers = new Headers(init?.headers);
+      if (apiKey) headers.set('Authorization', `Bearer ${apiKey}`);
+      return fetchFn(input, { ...init, headers, redirect: 'error' });
+    };
+    return c.json(
+      await checkComfyProvider(descriptor, readCustomWorkflow(descriptor.id), serverFetch),
     );
   });
 

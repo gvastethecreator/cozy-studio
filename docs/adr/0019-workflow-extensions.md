@@ -4,7 +4,7 @@
 
 Accepted (2026-12-10). Amends [ADR 0016](0016-code-extensions.md) (code extensions) and touches [ADR 0011](0011-declarative-extensions-and-style-pack-sources.md) (workflow modules), [ADR 0015](0015-cozy-recipe-image-metadata.md) (embedded recipe) and [ADR 0017](0017-modular-providers.md) (modular providers).
 
-Implemented so far: the `workflows` contribution in the manifest, the workflow listing, `buildSpec` over IPC, the spec checks before intake and the MCP path (Extension API 1.3.0); the Create slot with the UI `buildSpec` and the first host kit, `host.create.Layout`, `host.create.Results` and `host.ui.ControlDropdown` (1.3.1); `category`, `icon`, `card` and `requires` (provider features in place of the hard-coded provider lists, for built-in workflows too), with extension recipe ids in the picker, the hash route and Library and job labels (1.3.2). `CozyRecipeV2` and load recipe (D-e) are in place, except `upgradeParams` (an older `paramsVersion` restores the keys that pass the schema and warns), the label cache, and **Get <workflow>** as a button (the warning names the extension). The rest of the host kit, first run (D-a) and the run services (Extension API 1.4.0) follow.
+Implemented so far: the `workflows` contribution in the manifest, the workflow listing, `buildSpec` over IPC, the spec checks before intake and the MCP path (Extension API 1.3.0); the Create slot with the UI `buildSpec` and the first host kit, `host.create.Layout`, `host.create.Results` and `host.ui.ControlDropdown` (1.3.1); `category`, `icon`, `card` and `requires` (provider features in place of the hard-coded provider lists, for built-in workflows too), with extension recipe ids in the picker, the hash route and Library and job labels (1.3.2). `CozyRecipeV2` and load recipe (D-e) are in place, except `upgradeParams` (an older `paramsVersion` restores the keys that pass the schema and warns), the label cache, and **Get <workflow>** as a button (the warning names the extension). The rest of the host kit, first run (D-a) and the run services (a later Extension API minor; provider presets took 1.4.0, see ADR 0016) follow.
 
 ## Context
 
@@ -88,7 +88,7 @@ A workflow extension declares each workflow statically, so the picker, discovery
 - `parameters` is a JSON Schema (an object schema) for `recipeParams`. Studio checks params against it without starting a process.
 - `mcp` is `"generate"` (studio_generate may build this workflow's spec) or `"ui-only"`. An extension without a `server` declares every workflow `ui-only`, because MCP has no browser to build its spec.
 - Later additions, each in the minor version that ships it: `category` (a small closed list Studio owns, so the picker stays coherent), `icon`, `card`, `aliases`, `requires` (input counts that replace the hard-coded provider lists; the picker offers the providers whose ADR 0017 manifest supports the tasks and inputs), `providers.preferred` (only an order hint; a workflow never picks or forces a provider), `composer` (`sourceFirst`, the dock mode, draft scope), `references.roles`, `output.format` and `output.background`.
-- The Extension API goes to **1.3.0** (minor, adds only): permission `workflows.contribute`, the `workflows` contribution, `buildSpec`, and then the Create host kit. Run services are **1.4.0**.
+- The Extension API goes to **1.3.0** (minor, adds only): permission `workflows.contribute`, the `workflows` contribution, `buildSpec`, and then the Create host kit. Run services take the next free minor when they land (1.4.0 went to provider presets).
 
 ### D-a. First-run experience
 
@@ -144,7 +144,7 @@ Workflows live inside Create. The slot is one generic mount point that replaces 
 - Job intake checks every spec for an extension workflow, whoever built it: the task among the manifest's tasks, the params against the manifest schema, the reference count against `references.max`, and the directives. A failure answers 400 `workflow_spec_invalid` and creates no job.
 - Provider branches on recipe ids become provider-independent spec fields (`output.fidelity` and later `output.format`, `output.layoutExact`, `output.perceptionMaps`) that providers read.
 
-**Runs (Sprite Atlas, Animation Sequence). Decided:** the extension owns run state and logic; Studio owns jobs, image work and Library output, as Extension API 1.4.0:
+**Runs (Sprite Atlas, Animation Sequence). Decided:** the extension owns run state and logic; Studio owns jobs, image work and Library output, as a later Extension API minor:
 
 - **Run participant contract.** The manifest declares `"runs": { "paramsKey": "runId" }` on the workflow. Studio's `workflowRunReconciler.ts` stays in core and calls the extension over IPC: `validateDispatch(spec)` before intake, `onJobsAccepted(jobs)`, `onJobSettled(job)`. Studio starts the child when one of these is due, and keeps it alive while the run has open jobs.
 - **Run state** lives in `ExtensionData/<id>/runs/<runId>/` through `ctx.storage`.
@@ -200,7 +200,7 @@ The Library never depends on a workflow extension. Nothing in this ADR rewrites,
 1. The Extension API workflow contribution (1.3.0): manifest, listing, `buildSpec`, spec checks, MCP. Then the Create slot and host kit, still 1.3.x minors.
 2. Pilot: Character Sheet as an extension, then first run (D-a).
 3. The simple workflows in batches.
-4. Run services (1.4.0), then the run-based workflows, then Character Lab, then removal of the built-in modules.
+4. Run services (a later minor), then the run-based workflows, then Character Lab, then removal of the built-in modules.
 
 Skill-based workflow additions planned as built-in Studio work (motion presets, a pixel-art step, an asset pack, parallax layers) are built as extensions after the pilot; data-only presets join the workflow extension that hosts them.
 

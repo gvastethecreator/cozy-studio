@@ -1206,6 +1206,119 @@
   gap: var(--space-1, 4px);
 }
 
+/* Add from preset (Extension API 1.4.0): preset cards of enabled extensions. */
+.settings-provider-presets-header {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-3);
+}
+.settings-provider-presets-server {
+  min-width: 0;
+  margin-inline-start: auto;
+  overflow: hidden;
+  color: var(--wb-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+ul.settings-provider-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-3);
+  min-width: 0;
+}
+.settings-provider-preset {
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border-radius: var(--wb-radius);
+  background: var(--card);
+  box-shadow: inset 0 0 0 var(--wb-border-width) var(--wb-line);
+}
+.settings-provider-preset-title {
+  display: grid;
+  min-width: 0;
+}
+.settings-provider-preset-title strong {
+  overflow: hidden;
+  font-size: var(--type-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.settings-provider-preset-title small,
+.settings-provider-preset-description {
+  margin: 0;
+  color: var(--wb-muted);
+  font-size: var(--type-xs);
+}
+ul.settings-provider-preset-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+.settings-provider-preset-facts li {
+  padding: 2px var(--space-2);
+  border-radius: 999px;
+  background: var(--wb-panel);
+  color: var(--wb-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.settings-provider-preset-facts li[data-attention],
+.settings-comfy-models-list [data-attention] {
+  color: var(--wb-warning);
+}
+.settings-provider-preset-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* A ComfyUI provider whose server lacks model files or nodes. */
+.settings-comfy-models {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--wb-radius);
+  background: var(--wb-panel);
+  font-size: var(--type-xs);
+}
+.settings-comfy-models-line {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-2);
+}
+.settings-comfy-models-title {
+  min-width: 0;
+  margin-inline-end: auto;
+  color: var(--wb-warning);
+  font-weight: 500;
+}
+ul.settings-comfy-models-list {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.settings-comfy-models-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  gap: var(--space-3);
+  align-items: baseline;
+  color: var(--wb-muted);
+}
+.settings-comfy-models-list code {
+  overflow: hidden;
+  color: var(--wb-ink);
+  font-family: var(--wb-mono, monospace);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* The compact list: one line per provider. */
 .settings-custom-provider-list {
   display: grid;

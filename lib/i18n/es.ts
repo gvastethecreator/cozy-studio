@@ -775,6 +775,8 @@ export const es: Dictionary = {
     'Usar un modelo de IA pequeño en este equipo. No se descarga nada hasta que elijas uno',
   'extensions.permission.workflowsContribute':
     'Añadir workflows a Crear. Studio revisa lo que piden antes de iniciar un trabajo',
+  'extensions.permission.providersPresets':
+    'Añadir presets de proveedores de ComfyUI. Studio los lee como archivos y no inicia nada',
   'extensions.state.disabled': 'Apagada',
   'extensions.state.needsApproval': 'Requiere aprobación',
   'extensions.state.blocked': 'No compatible',
@@ -793,6 +795,7 @@ export const es: Dictionary = {
   'extensions.trust.runtime': 'Ejecuta su propio proceso',
   'extensions.trust.runtimeYes': 'Sí',
   'extensions.trust.runtimeNo': 'No, solo interfaz',
+  'extensions.trust.runtimeFiles': 'No, solo archivos',
   'extensions.trust.tools': 'Herramientas para agentes',
   'extensions.trust.noTools': 'Ninguna',
   'extensions.trust.permissions': 'Puede',
@@ -804,6 +807,7 @@ export const es: Dictionary = {
   'extensions.row.permissions': 'Permisos',
   'extensions.row.process': 'Proceso',
   'extensions.row.uiOnly': 'Solo interfaz',
+  'extensions.row.filesOnly': 'Solo archivos',
   'extensions.row.data': 'Datos',
   'extensions.row.workflows': 'Workflows',
   'extensions.runtime.title': 'Modelo de IA local',
@@ -3640,6 +3644,51 @@ export const es: Dictionary = {
     'Inspecciona el tamaño por espacio, datos en línea de la base de datos, miniaturas y registros.',
   'settings.maintenance.prompt.slowLibrary.text':
     'Usa las herramientas de cozy-studio-mcp en modo solo lectura primero para diagnosticar por qué la Biblioteca va lenta. Llama a studio_status, studio_library_health (crecimiento, auditoría de almacenamiento y tamaño de la papelera) y studio_workspaces para revisar el crecimiento, el almacenamiento, la cantidad de imágenes por espacio y las imágenes sin organizar. Si tienes acceso a shell en el repositorio de Studio, ejecuta en solo lectura `bun run storage:audit` y la vista previa `bun run storage:compact` (sin --write) para revisar el tamaño de SQLite, datos en línea, miniaturas faltantes y registros. Informa los cuellos de botella y el ahorro estimado, y pregunta antes de aplicar cualquier cambio.',
+  'settings.providerPresets.open': 'Desde preset',
+  'settings.providerPresets.openNote':
+    'Añade un flujo de ComfyUI listo de una extensión que activaste.',
+  'settings.providerPresets.title': 'Añadir desde preset',
+  'settings.providerPresets.close': 'Cerrar presets',
+  'settings.providerPresets.loading': 'Leyendo presets…',
+  'settings.providerPresets.loadFailed': 'Studio no pudo listar los presets.',
+  'settings.providerPresets.empty':
+    'Aún no hay presets. Activa una extensión con presets de ComfyUI en Ajustes → Extensiones.',
+  'settings.providerPresets.server': 'Usa ComfyUI en {host}',
+  'settings.providerPresets.noServer':
+    'No hay un ComfyUI en marcha; puedes cambiar la dirección después.',
+  'settings.providerPresets.taskGenerate': 'Texto a imagen',
+  'settings.providerPresets.taskEdit': 'Edición de imagen',
+  'settings.providerPresets.vram': '{gb} GB de VRAM',
+  'settings.providerPresets.vramNote':
+    'La memoria gráfica más pequeña en la que se midió este preset.',
+  'settings.providerPresets.files': {
+    one: '{count} archivo · {size}',
+    other: '{count} archivos · {size}',
+  },
+  'settings.providerPresets.licenseNote': 'La licencia del modelo permite uso comercial.',
+  'settings.providerPresets.nonCommercial': 'No comercial · {license}',
+  'settings.providerPresets.nonCommercialNote':
+    'La licencia del modelo no permite el uso comercial del modelo.',
+  'settings.providerPresets.invalid': 'Este preset no se puede añadir: {issue}',
+  'settings.providerPresets.add': 'Añadir',
+  'settings.providerPresets.addNote':
+    'Añade un proveedor de ComfyUI con este flujo. Puedes renombrarlo o editarlo después.',
+  'settings.providerPresets.added': '{label} añadido.',
+  'settings.comfyModels.missing': {
+    one: 'Falta {count} archivo de modelo · {size}',
+    other: 'Faltan {count} archivos de modelo · {size}',
+  },
+  'settings.comfyModels.notReady': 'No está listo',
+  'settings.comfyModels.copyLinks': 'Copiar enlaces',
+  'settings.comfyModels.copied': 'Copiado',
+  'settings.comfyModels.copyLinksNote': 'Copia los enlaces de descarga de los archivos que faltan.',
+  'settings.comfyModels.checkAgain': 'Comprobar de nuevo',
+  'settings.comfyModels.where':
+    'Pon cada archivo en esa carpeta de la carpeta de modelos de ComfyUI y comprueba de nuevo.',
+  'create.comfyModelsMissing': {
+    one: '{label}: falta {count} archivo de modelo. Mira Ajustes → Proveedores.',
+    other: '{label}: faltan {count} archivos de modelo. Mira Ajustes → Proveedores.',
+  },
   'settings.customProviders.title': 'Proveedores propios',
   'settings.customProviders.info':
     'Un servidor que habla la API de imágenes de OpenAI, o un workflow de ComfyUI, en este equipo o en internet. Studio guarda la descripción; la clave queda en el almacén privado de claves.',

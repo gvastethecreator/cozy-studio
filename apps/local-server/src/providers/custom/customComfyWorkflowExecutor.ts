@@ -20,6 +20,7 @@ import {
   type ComfyExecutionTarget,
   type CreateComfyExecutorOptions,
 } from '../comfy/comfyExecutor';
+import { applyComfyModelNames, checkComfyProvider } from '../comfy/comfyModelCheck';
 import { comfyEndpoint, requestComfyJson } from '../comfy/comfyRuntime';
 import type {
   ExternalProviderExecutionContext,
@@ -195,6 +196,14 @@ export function createCustomComfyWorkflowExecutor({
               null;
             if (problem) throw new Error(`${descriptor.label}: ${problem} Edit the provider.`);
             const workflow = structuredClone(saved) as Record<string, unknown>;
+            // Model files go in by the name the server lists, subfolder included.
+            if (descriptor.modelFiles?.length || descriptor.requires) {
+              const check = yield* Effect.promise(() =>
+                checkComfyProvider(descriptor, saved, serverFetch, signal),
+              );
+              if (check.code !== 'ready') throw new Error(`${descriptor.label}: ${check.message}`);
+              applyComfyModelNames(workflow, check.models);
+            }
             const { nodeMap } = descriptor;
             const values: Partial<Record<ComfyNodeMapField, string | number>> = {
               prompt: payload.prompt,

@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    {
+      "name": "example-fixture-model.safetensors",
+      "directory": "checkpoints",
+      "url": "https://huggingface.co/example/fixture-model/resolve/main/example-fixture-model.safetensors",
+      "size": 1048576,
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000001",
+      "license": "MIT",
+      "commercial": true
+    }
+  ]
+}

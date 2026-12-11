@@ -146,6 +146,7 @@ import { createProviderRuntimeSnapshotReader } from './providerRuntimeSnapshot';
 import { resolveBootstrapProviderExecutionOptions } from './providers/providerExecutionDefaults';
 import { createOutputSourceRoutes } from './outputSourceRoutes';
 import { createProviderRoutes } from './providerRoutes';
+import { createComfyStatusRoutes, readComfyConnectionFor } from './comfyStatusRoutes';
 import { findWorkflowModuleForApiPath } from '../../../packages/shared/src/workflowModules';
 import { createSettingsRoutes } from './settingsRoutes';
 import { createAgentConnectRoutes } from './agentConnectRoutes';
@@ -748,9 +749,14 @@ export async function createStudioApp(
       }
       return readLiveAntigravityUsageStatus(usageOptions);
     });
+  const readComfyConnectionNow = () =>
+    readComfyConnectionFor(settingsStorage, ensureDefaultLibrary().path, true);
   app.route(
     '/api/providers',
     createProviderRoutes({
+      providerPresets: extensionHost,
+      // A new preset provider points at the running ComfyUI, else the URL saved in Settings.
+      readComfyServerUrl: async () => (await readComfyConnectionNow()).comfy.server.url,
       readProviderRuntimeSnapshot,
       readChatgptUsageStatus,
       readChatgptCreditSpend: () => readEditableStudioSettings(settingsStorage).chatgptCreditSpend,
@@ -763,6 +769,11 @@ export async function createStudioApp(
         }
       },
     }),
+  );
+
+  app.route(
+    '/api/comfy',
+    createComfyStatusRoutes({ readConnection: readComfyConnectionNow, presets: extensionHost }),
   );
 
   app.route(

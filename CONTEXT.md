@@ -174,6 +174,18 @@ _Avoid_: provider facts table, provider switch
 Generation Provider that the user adds in Settings as data: a descriptor of a known kind (`openai-images`, `fal`, `replicate`, `comfy-workflow`) that Studio runs with that kind's executor. It holds no code and no secret; its key lives in the Provider Secret Store.
 _Avoid_: user plugin, provider script
 
+**Provider Preset**:
+Ready `comfy-workflow` setup that an enabled code extension contributes as a file: the graph, its node map and controls, its Model Files and a `preset` block (task, profile, memory, license). Add from preset copies it into an ordinary Custom Provider with an `origin`, so the provider keeps working without the extension (ADR 0016, ADR 0017 amendments). Studio core names no preset.
+_Avoid_: starter provider, bundled workflow
+
+**Model Set**:
+An extension's catalog of pinned model files (`modelSets`): name, ComfyUI models folder, Hugging Face URL, size, sha256, license and a commercial flag, each file once. Provider Presets name its files; Add from preset copies the pins into the provider's Model Files.
+_Avoid_: model registry, model pack
+
+**Model Files**:
+The model file each loader input of a `comfy-workflow` Custom Provider needs, with accepted alternatives in order. Studio matches them against the server's model lists by file name, ignoring subfolders, and writes the listed name into the input before it submits.
+_Avoid_: model requirements list, checkpoints list
+
 **Credential Broker**:
 Studio service that sends an authenticated request for a provider code extension to a host the user approved, adding the Provider Secret on the host side. The extension never receives the secret (ADR 0017).
 _Avoid_: secret access API, token passthrough

@@ -334,6 +334,12 @@ export const studioMcpTools = {
       'List configured provider capabilities, readiness, available models, default models, Google Nano Banana model capabilities (googleModels), and live usage (usage, the studio_status shape) on each ready provider that reports it. Custom providers the user added carry origin custom, kind (openai-images or comfy-workflow), models, tested, the server host and costEstimate (the price per image the user declared, or null); a comfy-workflow provider also lists workflowInputs, the inputs Studio sets (prompt, negativePrompt, seed, width, height, batchSize, inputImage), and workflowControls, the extra inputs the user shows in Create (key, label, type number, text or boolean, default), which studio_generate takes as workflowControls. No secret values, workflows or full URLs are returned. Agents cannot add, edit or remove custom providers.',
     schema: empty,
   },
+  studio_comfy: {
+    access: 'read',
+    description:
+      'Read ComfyUI for local generation: server (state running, not_found or not_checked, url, version), detected installs (id, flavor, label, version, status, runningUrl), launcher (null: no extension starts ComfyUI yet), presets from enabled extensions (extensionId, presetId, labels, task, profile, minVramGb, license, commercial, files with name, directory and size in bytes, issues), and each ComfyUI custom provider with code (ready, comfy_models_missing, comfy_nodes_missing, comfy_too_old or comfy_not_running), message, missingModels (name, directory, size, license, commercial) and missingNodes. Spends nothing and never queues a prompt. Adding a provider from a preset and downloading model files are user actions in Settings > Providers > Custom providers; when ComfyUI is not running, ask the user to open it.',
+    schema: empty,
+  },
   studio_recipes: {
     access: 'read',
     description:

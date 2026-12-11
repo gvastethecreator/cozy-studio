@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "example.fixture-presets",
+  "kind": "code",
+  "version": "1.0.0",
+  "studio": ">=0.3.0",
+  "title": "Fixture Presets",
+  "description": "A synthetic extension that contributes one ComfyUI provider preset, with no code.",
+  "code": {
+    "studioApi": "^1.4.0",
+    "permissions": ["providers.presets"],
+    "contributes": {
+      "providerPresets": [
+        {
+          "id": "fixture-quick",
+          "file": "presets/fixture-quick.cozy-provider.json",
+          "labels": {
+            "en": {
+              "title": "Fixture Quick",
+              "description": "A synthetic checkpoint workflow for tests and demos."
+            },
+            "es": {
+              "title": "Fixture rápido",
+              "description": "Un flujo sintético de checkpoint para pruebas y demos."
+            }
+          }
+        }
+      ],
+      "modelSets": "models/catalog.json"
+    }
+  }
+}

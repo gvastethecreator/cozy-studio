@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-12-10). Amends [ADR 0011](0011-declarative-extensions-and-style-pack-sources.md) and [ADR 0007](0007-single-package-until-real-packages.md). Amended by [ADR 0019](0019-workflow-extensions.md): every named Create workflow becomes a code extension, which replaces the built-in modules rule in Three kinds of features.
+Accepted (2026-12-10). Amends [ADR 0011](0011-declarative-extensions-and-style-pack-sources.md) and [ADR 0007](0007-single-package-until-real-packages.md). Amended by [ADR 0019](0019-workflow-extensions.md): every named Create workflow becomes a code extension, which replaces the built-in modules rule in Three kinds of features. Amended 2026-12-11: provider presets and manifest-only code extensions, Extension API 1.4.0 (see [Amendment: provider presets](#amendment-provider-presets-extension-api-140)).
 
 ## Context
 
@@ -111,6 +111,16 @@ cozy-extensions/
 - `ui.mode` is `"module"` in v1. The field is reserved so a sandboxed `"iframe"` mode can come later without breaking extensions.
 - An extension ships as a self-contained bundle. It never installs packages at run time (ComfyUI bans runtime `pip install` for the same reason). A model runtime is fetched only by the explicit setup step.
 - `runtime.kind` is `llama-server` in v1: a pinned llama.cpp build and pinned GGUF files, each with size and sha256, the pattern Prompt Wizard's local model manager already uses. Other runtime kinds need an amendment to this ADR.
+
+### Amendment: provider presets (Extension API 1.4.0)
+
+Accepted 2026-12-11. A code extension can contribute ComfyUI provider setups that Studio reads as files, without a process. The first user is the first-party ComfyUI starters extension; Studio core names no preset.
+
+- **Contribution.** `code.contributes.providerPresets` lists 1 to 32 presets, each with an `id`, a `file` (a `.cozy-provider.json` with a `preset` block, see [ADR 0017](0017-modular-providers.md#amendment-provider-presets-and-model-files)) and `labels` (`en`, optional `es`, title and description). `code.contributes.modelSets` names one model catalog file: each model file pinned once by name, models folder, `https://huggingface.co` URL, size, sha256, license and a `commercial` flag. Presets name catalog files, so a file shared by two presets is pinned once.
+- **Permission.** `providers.presets`: Studio may read the preset and catalog files and offer them in Settings. It grants no secret, no network, no process and no `ctx` call. Studio lists the presets of an enabled extension that holds it.
+- **Manifest-only extensions.** An extension that contributes provider presets may have no `server` and no `ui`. It goes through the same install, Enable dialog, file pinning and trust as any code extension, and runs no code.
+- **Static read.** Studio checks each preset file with the custom provider validator and the catalog when it lists presets, like ADR 0019 reads `contributes.workflows`. An invalid file is listed with its issues and cannot be added.
+- **Nothing depends on the extension.** Add from preset copies the graph and the model pins into an ordinary custom provider. Disabling or removing the extension only stops listing its presets.
 
 ### Extension API, server side
 

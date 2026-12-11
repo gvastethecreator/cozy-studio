@@ -3,6 +3,7 @@
  * code and no secret; Studio runs it with the executor of its kind.
  */
 import { isSecretInputName, type ComfyAppData } from './comfyWorkflowFile';
+import { readComfyModelRequirements, type ComfyModelRequirement } from './comfyModels';
 import type { ComposerControlId, StudioImageSize } from './providerCapabilities';
 import {
   PROVIDER_FEATURES,
@@ -149,6 +150,84 @@ export interface ComfyWorkflowProviderDescriptor extends CustomProviderDescripto
   outputNode?: string;
   /** Inputs Create shows for each run, besides the node map. */
   controls?: ComfyWorkflowControl[];
+  /**
+   * The model file each loader input needs, with the pins copied from a preset's catalog, so the
+   * provider keeps working without the extension. Studio checks them against the server's model
+   * lists and writes the listed name into each input before it submits.
+   */
+  modelFiles?: ComfyModelRequirement[];
+  /** What the server needs besides core nodes. */
+  requires?: ComfyWorkflowRequirements;
+  /** The extension preset this provider was added from (API 1.4.0). */
+  origin?: CustomProviderOrigin;
+}
+
+export interface ComfyWorkflowRequirements {
+  /** Node classes from custom node packs; Studio checks them in `/object_info`. */
+  customNodes?: string[];
+  /** The oldest ComfyUI version that runs the workflow. */
+  comfyMin?: string;
+}
+
+/** Where a preset-made provider came from. Studio never overwrites it from the preset silently. */
+export interface CustomProviderOrigin {
+  extensionId: string;
+  presetId: string;
+  presetVersion: number;
+}
+
+const NODE_CLASS_PATTERN = /^[A-Za-z0-9_+. -]{1,100}$/;
+const EXTENSION_ID_PATTERN = /^[a-z0-9][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)+$/;
+export const PROVIDER_PRESET_ID_PATTERN = /^[a-z][a-z0-9-]{0,62}$/;
+
+function readRequirements(
+  raw: unknown,
+  issue: (field: string, message: string) => void,
+): ComfyWorkflowRequirements | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  if (!isRecord(raw)) {
+    issue('requires', 'requires must be an object.');
+    return undefined;
+  }
+  const requirements: ComfyWorkflowRequirements = {};
+  if (raw.customNodes !== undefined) {
+    if (
+      !Array.isArray(raw.customNodes) ||
+      raw.customNodes.length > 16 ||
+      !raw.customNodes.every((name) => typeof name === 'string' && NODE_CLASS_PATTERN.test(name))
+    )
+      issue('requires.customNodes', 'List up to 16 node class names.');
+    else if (raw.customNodes.length) requirements.customNodes = [...new Set(raw.customNodes)];
+  }
+  if (raw.comfyMin !== undefined) {
+    if (typeof raw.comfyMin !== 'string' || !/^\d+\.\d+\.\d+$/.test(raw.comfyMin))
+      issue('requires.comfyMin', 'Use a ComfyUI version such as 0.3.75.');
+    else requirements.comfyMin = raw.comfyMin;
+  }
+  return Object.keys(requirements).length ? requirements : undefined;
+}
+
+function readOrigin(
+  raw: unknown,
+  issue: (field: string, message: string) => void,
+): CustomProviderOrigin | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  if (
+    !isRecord(raw) ||
+    typeof raw.extensionId !== 'string' ||
+    !EXTENSION_ID_PATTERN.test(raw.extensionId) ||
+    typeof raw.presetId !== 'string' ||
+    !PROVIDER_PRESET_ID_PATTERN.test(raw.presetId) ||
+    intIn(raw.presetVersion, 1, 1_000_000) === null
+  ) {
+    issue('origin', 'origin needs extensionId, presetId and a whole presetVersion.');
+    return undefined;
+  }
+  return {
+    extensionId: raw.extensionId,
+    presetId: raw.presetId,
+    presetVersion: raw.presetVersion as number,
+  };
 }
 
 export type CustomProviderDescriptor =
@@ -765,6 +844,15 @@ export function validateCustomProviderDescriptor(
   const controls = comfy
     ? readControls(input.controls, workflowOk ? options.workflow : undefined, nodeMap, issue)
     : [];
+  const modelFiles = comfy
+    ? readComfyModelRequirements(input.modelFiles, {
+        workflow: workflowOk ? options.workflow : undefined,
+        taken: new Set([...Object.values(nodeMap), ...controls.map((control) => control.ref)]),
+      })
+    : { requirements: [], issues: [] };
+  issues.push(...modelFiles.issues);
+  const requires = comfy ? readRequirements(input.requires, issue) : undefined;
+  const origin = comfy ? readOrigin(input.origin, issue) : undefined;
   const sized = !comfy || Boolean(nodeMap.width && nodeMap.height);
 
   // A workflow with a mapped input image edits; one without generates.
@@ -879,6 +967,9 @@ export function validateCustomProviderDescriptor(
           nodeMap: nodeMap as ComfyNodeMap,
           ...(outputNode ? { outputNode } : {}),
           ...(controls.length ? { controls } : {}),
+          ...(modelFiles.requirements.length ? { modelFiles: modelFiles.requirements } : {}),
+          ...(requires ? { requires } : {}),
+          ...(origin ? { origin } : {}),
         }
       : {
           ...common,

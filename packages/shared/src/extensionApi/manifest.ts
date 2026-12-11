@@ -12,7 +12,7 @@ import { isRecord } from '../types';
 // item are all declared here.
 
 /** Studio's Extension API version. A minor version only adds; a major version may remove. */
-export const STUDIO_EXTENSION_API_VERSION = '1.3.2' as const;
+export const STUDIO_EXTENSION_API_VERSION = '1.4.0' as const;
 
 /** The closed permission list of Extension API v1. The host refuses every call it does not grant. */
 export const CODE_EXTENSION_PERMISSIONS = [
@@ -23,6 +23,7 @@ export const CODE_EXTENSION_PERMISSIONS = [
   'jobs.submit',
   'runtime',
   'workflows.contribute',
+  'providers.presets',
 ] as const;
 export type CodeExtensionPermission = (typeof CODE_EXTENSION_PERMISSIONS)[number];
 
@@ -97,6 +98,21 @@ export interface CodeExtensionContributions {
   imageNames?: string;
   /** API 1.3.0: Create workflows, declared statically (ADR 0019). Needs `workflows.contribute`. */
   workflows?: CodeExtensionWorkflow[];
+  /**
+   * API 1.4.0: ComfyUI provider presets, read statically (ADR 0017). Each file is a
+   * `.cozy-provider.json` with a `preset` block. Needs `providers.presets`.
+   */
+  providerPresets?: CodeExtensionProviderPreset[];
+  /** API 1.4.0: the path of the model catalog the presets resolve their files from. */
+  modelSets?: string;
+}
+
+/** One provider preset of a code extension; Studio reads the file without starting a process. */
+export interface CodeExtensionProviderPreset {
+  id: string;
+  /** Relative path of the preset file, such as `presets/quick.cozy-provider.json`. */
+  file: string;
+  labels: { en: CodeExtensionWorkflowLabel; es?: CodeExtensionWorkflowLabel };
 }
 
 /** The texts the shell shows before any extension code loads. */
@@ -202,6 +218,8 @@ const WORKFLOW_FIDELITIES: readonly GenerationOutputFidelity[] = [
 const PRESENTATION_KEY = /^[a-z][a-z0-9-]{0,39}$/;
 const CARD_IMAGE = /\.(webp|png|jpg)$/;
 const MAX_WORKFLOWS = 32;
+const MAX_PROVIDER_PRESETS = 32;
+const PROVIDER_PRESET_ID = /^[a-z][a-z0-9-]{0,62}$/;
 const MAX_WORKFLOW_REFERENCES = 16;
 
 /** A workflow's manifest label in a language, English when it has none. */
@@ -341,6 +359,48 @@ function parseWorkflows(extensionId: string, code: Record<string, unknown>, issu
   });
 }
 
+function parseProviderPresets(code: Record<string, unknown>, issues: string[]) {
+  const contributes = isRecord(code.contributes) ? code.contributes : {};
+  const { providerPresets, modelSets } = contributes;
+  if (providerPresets === undefined) {
+    if (modelSets !== undefined) issues.push('code.contributes.modelSets needs providerPresets');
+    return;
+  }
+  if (
+    !Array.isArray(providerPresets) ||
+    providerPresets.length === 0 ||
+    providerPresets.length > MAX_PROVIDER_PRESETS
+  ) {
+    issues.push(`code.contributes.providerPresets must list 1 to ${MAX_PROVIDER_PRESETS} presets`);
+    return;
+  }
+  if (!Array.isArray(code.permissions) || !code.permissions.includes('providers.presets'))
+    issues.push('code.contributes.providerPresets needs the providers.presets permission');
+  if (modelSets !== undefined && !(isSafeExtensionPath(modelSets) && modelSets.endsWith('.json')))
+    issues.push('code.contributes.modelSets must be a relative .json path');
+  const ids = new Set<string>();
+  providerPresets.forEach((preset, index) => {
+    const at = `code.contributes.providerPresets[${index}]`;
+    if (!isRecord(preset)) {
+      issues.push(`${at} must be an object`);
+      return;
+    }
+    if (typeof preset.id !== 'string' || !PROVIDER_PRESET_ID.test(preset.id))
+      issues.push(`${at}.id must be a lowercase name`);
+    else if (ids.has(preset.id)) issues.push(`${at}.id is a duplicate`);
+    else ids.add(preset.id);
+    if (!isSafeExtensionPath(preset.file) || !preset.file.endsWith('.json'))
+      issues.push(`${at}.file must be a relative .json path`);
+    const labels = preset.labels;
+    if (
+      !isRecord(labels) ||
+      !isWorkflowLabel(labels.en) ||
+      (labels.es !== undefined && !isWorkflowLabel(labels.es))
+    )
+      issues.push(`${at}.labels needs en (and optional es) with a title and a description`);
+  });
+}
+
 export function isSafeExtensionPath(value: unknown): value is string {
   return (
     typeof value === 'string' &&
@@ -447,7 +507,10 @@ function parseCodeBlock(extensionId: string, code: unknown, issues: string[]) {
     else if (ui.mode === 'iframe') issues.push('code.ui.mode iframe is reserved for a later API');
     else if (ui.mode !== 'module') issues.push('code.ui.mode must be module');
   }
-  if (server === undefined && ui === undefined) issues.push('code needs a server or a ui entry');
+  // API 1.4.0: an extension that only contributes provider presets runs no code at all.
+  const presetsOnly = isRecord(code.contributes) && code.contributes.providerPresets !== undefined;
+  if (server === undefined && ui === undefined && !presetsOnly)
+    issues.push('code needs a server, a ui entry or provider presets');
   if (host !== undefined && host !== 'own') issues.push('code.host must be own in API v1');
   if (
     !Array.isArray(permissions) ||
@@ -482,6 +545,7 @@ function parseCodeBlock(extensionId: string, code: unknown, issues: string[]) {
       issues.push('code.contributes.imageNames must name one of its tools with read access');
   }
   parseWorkflows(extensionId, code, issues);
+  parseProviderPresets(code, issues);
 }
 
 /** Validates an `extension.json` of kind `code` (ADR 0016 → Manifest). */

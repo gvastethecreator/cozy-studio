@@ -51,6 +51,23 @@ Rules:
 - `studio_providers` shows each provider's readiness, available models, default model, Google Nano Banana model capabilities (`googleModels`), and live Antigravity quota without secret values. Use a provider that it shows as ready. Custom providers that the user added have `origin: "custom"` and an id such as `custom.local-flux`. A `kind: "comfy-workflow"` provider runs one ComfyUI workflow; its `workflowInputs` say what Studio can set (no `width` and `height`: the workflow keeps its own size; `inputImage`: send one reference image). Its `workflowControls` are extra inputs the user shows in Create (key, label, type, default): pass values as `workflowControls` in `studio_plan_generation` and `studio_generate`, only for keys it lists; leave one out to keep its default. Their `features` say which workflows they run (see `requires` in `studio_recipes`); a custom provider runs workflows only after its first finished job (`tested`). Their `costEstimate` is the user's own price per image, or null when they declared none: say so instead of guessing a price. Only the user adds, edits or removes them and turns their features on, in Settings.
 - To use another model, set `model` on that one `studio_generate` call. Do not change a default. `chatgpt` takes `gpt-image-2.6-flare`, `gpt-image-2.6-sunburst`, `gpt-image-2.5-flare`, `gpt-image-2.5-sunburst` or `gpt-image-2`. The 2.6 names request static-image aliases; a generic reported model does not confirm the exact variant. `codex` takes a Codex model. `google` takes a Gemini image model ID (such as `gemini-nano-banana-3`). `antigravity` takes a model ID from `studio_providers` (and optional `antigravityOptions: {reasoningEffort}`). A `custom.<slug>` provider takes one of its `models`. Omit `model` for other providers; they use their Settings default and reject that field.
 
+## Local ComfyUI
+
+`studio_comfy` reads ComfyUI with Read only access and spends nothing: the running server, detected installs, presets from enabled extensions, and each ComfyUI provider's missing model files and nodes.
+
+1. Check before you generate.
+   - Call `studio_comfy`. Use a provider whose `code` is `ready`.
+   - Done when one provider is ready, or you know what is missing.
+
+2. Tell the user what is missing; do not fix it yourself.
+   - `server.state` `not_found` or `comfy_not_running`: ask the user to open ComfyUI. No tool starts it.
+   - `comfy_models_missing`: name each file, its folder and its size from `missingModels`, and flag `commercial: false`. The user adds the files to ComfyUI's models folder. No tool downloads models.
+   - `comfy_nodes_missing`: the user installs the node pack in ComfyUI.
+   - No ComfyUI provider yet: name a fitting preset from `presets` (a preset with `issues` cannot be added). The user adds it in Settings > Providers > Custom providers > Add from preset. When `presets` is empty, the user can install and turn on an extension that has presets in Settings > Extensions; no tool installs a code extension.
+   - Done when the user says the server, files or provider are in place, and `studio_comfy` shows `ready`.
+
+3. Generate with `studio_generate` and the provider's `custom.<slug>` id, as in [generate-and-compare.md](generate-and-compare.md). A local ComfyUI job costs nothing. The first image after a model change can take a minute while ComfyUI loads the model.
+
 ## Key-based providers
 
 Some providers need an API key: fal, OpenAI, Replicate, Google and xAI. The user saves it in **Settings → Providers** (open **Set up** on the provider), or sets a variable such as `OPENAI_API_KEY`, `FAL_KEY`, `REPLICATE_API_TOKEN`, `GOOGLE_API_KEY` or `XAI_API_KEY` in `.env.local`. The Providers section of `docs/USER_GUIDE.md` lists each provider's variables. No tool reads or writes a key.
@@ -77,6 +94,7 @@ Agents cannot do these. Tell the user where to do them.
 | Rename or recolor tags and collections                              | Settings > Library > Tags & collections                                                   |
 | Rename or delete a workspace                                        | Settings > Workspaces. The default workspace cannot be deleted.                           |
 | Agent access, Allowed import folders                                | Settings > Maintenance > Local agents                                                     |
+| Add a ComfyUI provider from a preset, add ComfyUI model files       | Settings > Providers > Custom providers                                                   |
 | Storage cleanup, thumbnail repair, log cleanup, Rebuild Studio data | Settings > Maintenance                                                                    |
 | Review duplicates and move selected copies to the Trash             | Settings > Maintenance > Duplicate images                                                 |
 | Move images to the Trash                                            | Select them in the Library, then **Move to Trash (N)**, or **Move to Trash** on one image |

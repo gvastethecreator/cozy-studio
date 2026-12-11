@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-12-10). Amended 2026-12-11: `comfy-workflow` workflow files, output node and exposed inputs (see [Amendment: ComfyUI workflow inputs in Create](#amendment-comfyui-workflow-inputs-in-create)). Builds on [ADR 0016](0016-code-extensions.md) (code extensions), [ADR 0011](0011-declarative-extensions-and-style-pack-sources.md) and [ADR 0009](0009-grok-imagine-provider.md).
+Accepted (2026-12-10). Amended 2026-12-11: `comfy-workflow` workflow files, output node and exposed inputs (see [Amendment: ComfyUI workflow inputs in Create](#amendment-comfyui-workflow-inputs-in-create)); provider presets, model files and requirements (see [Amendment: provider presets and model files](#amendment-provider-presets-and-model-files)). Builds on [ADR 0016](0016-code-extensions.md) (code extensions), [ADR 0011](0011-declarative-extensions-and-style-pack-sources.md) and [ADR 0009](0009-grok-imagine-provider.md).
 
 ## Context
 
@@ -147,6 +147,18 @@ Accepted 2026-12-11. The fixed node map covers the inputs every image job has. A
 - **Values.** Create shows one field per control. A job carries the values in `execution.providerOptions.workflowControls`, keyed by `key`. Intake checks them against the saved descriptor. It rejects unknown keys and values of the wrong type. Numbers must be finite, and text a single string of up to 2000 characters. A missing value keeps the saved default. Studio writes each value into its input after the node map. ComfyUI checks ranges and choices against its node definitions when it accepts the job. Studio does not parse a value, so there are still no templates, placeholders, expressions or scripts.
 - **No spending nodes.** Partner nodes (`api_node`) stay rejected at preflight. A control cannot make a workflow spend ComfyUI credits.
 - **Agents.** `studio_providers` lists each control's `key`, `label`, `type` and `default`. `studio_plan_generation` and `studio_generate` accept `workflowControls`. Agents never see the workflow, its node ids or the references.
+
+#### Amendment: provider presets and model files
+
+Accepted 2026-12-11. A ComfyUI workflow only runs when the server has its model files, and users should not have to wire a workflow by hand to try a good local model. Extensions now ship ready `comfy-workflow` setups ([ADR 0016 amendment](0016-code-extensions.md#amendment-provider-presets-extension-api-140)); core turns one into an ordinary custom provider and checks its files. Decision A of the ComfyUI case study stands: core keeps detection, connection and these checks (parsing, name matching and HTTP).
+
+- **Preset file.** The `.cozy-provider.json` shape of a `comfy-workflow` provider with its workflow, without `id` and `origin`, plus `preset: { id, version, task, profile, minVramGb, license, licenseUrl?, commercial }`. `profile` is `tiny`, `classic`, `quality` or `low-vram`. Its `modelFiles` name catalog files by name.
+- **Add from preset.** Settings → Providers → Custom providers → **From preset** lists the presets of enabled extensions with their task, memory, download size and license; a non-commercial license is flagged. **Add** creates a provider with an id from its label, the running ComfyUI's address (else the saved one, else the preset's), the graph copied into `.studio/providers/<id>/workflow.json`, the model files with their pins, and `origin: { extensionId, presetId, presetVersion }`. The user edits it on the provider page like any other; saving without a new workflow file keeps `modelFiles`, `requires` and `origin`, and a new workflow file drops them. Offering **Update** when a newer preset version arrives is later work.
+- **Model files.** `modelFiles` lists up to 8 loader inputs (`nodeId.inputName`, a text input that the node map and the controls do not set), each with a ComfyUI models folder and 1 to 6 accepted files in order of preference. Each file carries its name and, from a catalog, size, sha256, URL, license and `commercial`. `offer` names the file Studio suggests when none is present.
+- **Model check.** Studio asks the server `GET /models/{folder}` for each folder (the `/object_info` choices of the loader input when the server has no such route) and matches by file name, ignoring the subfolder ComfyUI puts before sorted or linked files. The first listed file of each input wins, and Studio writes the name the server lists, subfolder included, into the input before it checks the nodes and submits. Studio never writes into ComfyUI folders in this amendment; downloads come with the pinned downloader later.
+- **Requirements.** `requires.customNodes` names node classes from custom node packs; Studio checks each in `/object_info` and installs nothing. `requires.comfyMin` is the oldest ComfyUI version, checked against `/system_stats`.
+- **Errors.** The check answers `ready`, `comfy_models_missing` (each missing file with its folder and size), `comfy_nodes_missing`, `comfy_too_old` or `comfy_not_running`. **Test** reports them, the provider row lists the missing files with **Copy links**, Create blocks Generate while files or nodes are missing, and a job fails with the same message before it queues a prompt.
+- **Agents.** `studio_comfy` (read) returns the server, detected installs, presets and each ComfyUI provider's missing files and nodes. Adding from a preset stays user-only, like every `/api/providers/custom` route.
 
 #### Descriptor schema (v1)
 

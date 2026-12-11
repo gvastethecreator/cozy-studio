@@ -17,6 +17,8 @@ import type {
   CustomProviderRecord,
 } from '../../packages/shared/src/customProviders';
 import type { ProviderManifest } from '../../packages/shared/src/providers/manifest';
+import type { ComfyModelCheckEntry } from '../../packages/shared/src/comfyModels';
+import type { ProviderPresetListing } from '../../packages/shared/src/extensionApi/providerPresets';
 
 let capabilitiesInFlight: Promise<GenerationProviderCapabilitiesResponse> | null = null;
 let preflightInFlight: Promise<GenerationProviderRuntimePreflightResponse> | null = null;
@@ -162,10 +164,54 @@ export function exportCustomProvider(providerId: string) {
   );
 }
 
+/** Provider presets of enabled extensions, and the ComfyUI address a new provider would use. */
+export function listProviderPresets() {
+  return request<{ presets: ProviderPresetListing[]; serverUrl: string | null }>(
+    '/api/providers/custom/presets',
+    { cache: 'no-store' },
+  );
+}
+
+/** Add from preset: a normal ComfyUI provider with the preset's graph and model files. */
+export function addProviderFromPreset(input: { extensionId: string; presetId: string }) {
+  invalidateGenerationProviderReads();
+  return request<{ provider: CustomProviderView; warnings: CustomProviderIssue[] }>(
+    '/api/providers/custom/presets',
+    { method: 'POST', body: JSON.stringify(input) },
+  );
+}
+
+export interface ComfyProviderCheckView {
+  code:
+    | 'ready'
+    | 'comfy_models_missing'
+    | 'comfy_nodes_missing'
+    | 'comfy_too_old'
+    | 'comfy_not_running';
+  message: string;
+  models: ComfyModelCheckEntry[];
+  missingNodes: string[];
+  comfyVersion: string | null;
+}
+
+/** The model files and nodes a ComfyUI provider needs, against its server. Spends nothing. */
+export function checkCustomProviderModels(providerId: string) {
+  return request<ComfyProviderCheckView>(
+    `/api/providers/custom/${encodeURIComponent(providerId)}/models`,
+    { cache: 'no-store' },
+  );
+}
+
 /** A check that spends nothing: the model list, or ComfyUI's node list. It never generates. */
 export function testCustomProvider(providerId: string) {
-  return request<{ ok: boolean; message: string; code: string; models?: string[] }>(
-    `/api/providers/custom/${encodeURIComponent(providerId)}/test`,
-    { method: 'POST', cache: 'no-store' },
-  );
+  return request<{
+    ok: boolean;
+    message: string;
+    code: string;
+    models?: string[];
+    modelFiles?: ComfyModelCheckEntry[];
+  }>(`/api/providers/custom/${encodeURIComponent(providerId)}/test`, {
+    method: 'POST',
+    cache: 'no-store',
+  });
 }

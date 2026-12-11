@@ -988,6 +988,9 @@ export function createMcpRoutes({
           }),
         });
       }
+      case 'studio_comfy':
+        studioMcpTools.studio_comfy.schema.parse(args);
+        return get('/api/comfy/status');
       case 'studio_providers': {
         const capabilitiesResponse = await get('/api/providers');
         if (!capabilitiesResponse.ok) return capabilitiesResponse;

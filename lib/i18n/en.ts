@@ -755,6 +755,8 @@ export const en = {
     'Run a small AI model on this computer. Nothing downloads until you choose one',
   'extensions.permission.workflowsContribute':
     'Add Create workflows. Studio checks what they ask for before any job starts',
+  'extensions.permission.providersPresets':
+    'Add ComfyUI provider presets. Studio reads them as files and starts nothing',
   'extensions.state.disabled': 'Off',
   'extensions.state.needsApproval': 'Needs approval',
   'extensions.state.blocked': 'Not compatible',
@@ -773,6 +775,7 @@ export const en = {
   'extensions.trust.runtime': 'Runs its own process',
   'extensions.trust.runtimeYes': 'Yes',
   'extensions.trust.runtimeNo': 'No, interface only',
+  'extensions.trust.runtimeFiles': 'No, files only',
   'extensions.trust.tools': 'Agent tools',
   'extensions.trust.noTools': 'None',
   'extensions.trust.permissions': 'It may',
@@ -784,6 +787,7 @@ export const en = {
   'extensions.row.permissions': 'Permissions',
   'extensions.row.process': 'Process',
   'extensions.row.uiOnly': 'Interface only',
+  'extensions.row.filesOnly': 'Files only',
   'extensions.row.data': 'Data',
   'extensions.row.workflows': 'Workflows',
   'extensions.runtime.title': 'Local AI model',
@@ -3562,6 +3566,51 @@ export const en = {
     'Inspects workspace sizes, inline database payloads, missing thumbnails, and logs.',
   'settings.maintenance.prompt.slowLibrary.text':
     'Use the cozy-studio-mcp tools in read-only mode first to diagnose why the Library feels slow. Call studio_status, studio_library_health (growth, storage audit and Trash size), and studio_workspaces to review Library growth, storage, image counts per workspace and unorganized totals. If you have shell access in the Studio checkout, run read-only `bun run storage:audit` and dry-run `bun run storage:compact` (without --write) to check SQLite size, inline payloads, missing thumbnails, and diagnostic logs. Report the main bottlenecks and estimated dry-run savings, and ask before applying any compaction, backfill, or log pruning.',
+  'settings.providerPresets.open': 'From preset',
+  'settings.providerPresets.openNote':
+    'Add a ready ComfyUI workflow from an extension you turned on.',
+  'settings.providerPresets.title': 'Add from preset',
+  'settings.providerPresets.close': 'Close presets',
+  'settings.providerPresets.loading': 'Reading presets…',
+  'settings.providerPresets.loadFailed': 'Studio could not list the presets.',
+  'settings.providerPresets.empty':
+    'No presets yet. Turn on an extension with ComfyUI presets in Settings → Extensions.',
+  'settings.providerPresets.server': 'Uses ComfyUI at {host}',
+  'settings.providerPresets.noServer':
+    'No running ComfyUI found; you can change the address later.',
+  'settings.providerPresets.taskGenerate': 'Text to image',
+  'settings.providerPresets.taskEdit': 'Image edit',
+  'settings.providerPresets.vram': '{gb} GB VRAM',
+  'settings.providerPresets.vramNote':
+    'The smallest graphics memory this preset was measured to run in.',
+  'settings.providerPresets.files': {
+    one: '{count} file · {size}',
+    other: '{count} files · {size}',
+  },
+  'settings.providerPresets.licenseNote': 'The model license allows commercial use.',
+  'settings.providerPresets.nonCommercial': 'Non-commercial · {license}',
+  'settings.providerPresets.nonCommercialNote':
+    'The model license does not allow commercial use of the model.',
+  'settings.providerPresets.invalid': 'This preset cannot be added: {issue}',
+  'settings.providerPresets.add': 'Add',
+  'settings.providerPresets.addNote':
+    'Adds a ComfyUI provider with this workflow. You can rename or edit it later.',
+  'settings.providerPresets.added': '{label} added.',
+  'settings.comfyModels.missing': {
+    one: '{count} model file missing · {size}',
+    other: '{count} model files missing · {size}',
+  },
+  'settings.comfyModels.notReady': 'Not ready',
+  'settings.comfyModels.copyLinks': 'Copy links',
+  'settings.comfyModels.copied': 'Copied',
+  'settings.comfyModels.copyLinksNote': 'Copies the download links of the missing files.',
+  'settings.comfyModels.checkAgain': 'Check again',
+  'settings.comfyModels.where':
+    'Put each file in that folder of your ComfyUI models folder, then check again.',
+  'create.comfyModelsMissing': {
+    one: '{label}: {count} model file missing. See Settings → Providers.',
+    other: '{label}: {count} model files missing. See Settings → Providers.',
+  },
   'settings.customProviders.title': 'Custom providers',
   'settings.customProviders.info':
     'A server that speaks the OpenAI Images API, or a ComfyUI workflow, on this computer or online. Studio stores the description; the key stays in the private key store.',

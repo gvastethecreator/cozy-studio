@@ -1473,3 +1473,143 @@
   background: var(--accent-tint);
   border-color: var(--wb-line);
 }
+
+/* Saved style mixes */
+.cs-save-mix {
+  margin-left: auto;
+  height: 24px;
+  min-height: 24px;
+  padding: 0 7px;
+  gap: 4px;
+  border-radius: var(--wb-radius);
+  font-size: var(--wbp-label);
+  color: var(--wb-muted);
+}
+
+.cs-save-mix:hover {
+  background: color-mix(in srgb, var(--wb-ink) 8%, transparent);
+  color: var(--wb-ink);
+}
+
+.cs-mix-warning {
+  margin-top: 8px;
+  padding: 6px 8px;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  border-radius: var(--wb-radius);
+  border: var(--wb-border-width) solid color-mix(in srgb, var(--wb-warning) 40%, var(--wb-line));
+  background: color-mix(in srgb, var(--wb-warning) 10%, var(--wb-bar));
+  color: var(--wb-ink);
+  font-size: var(--wbp-label);
+  line-height: 1.4;
+}
+
+.cs-mix-warning-icon {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--wb-warning);
+}
+
+.cs-mix-warning-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cs-mix-warning-dismiss {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+  padding: 0;
+  color: var(--wb-muted);
+}
+
+.cs-saved-mixes {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: var(--wb-border-width) solid var(--wb-line);
+}
+
+.cs-saved-mixes-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.cs-saved-mixes-heading h3 {
+  margin: 0;
+  font-size: var(--wbp-label);
+  font-weight: 600;
+  color: var(--wb-muted);
+}
+
+.cs-saved-mixes-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.cs-saved-mix-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24px 24px;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 3px 2px 2px;
+  background: var(--wb-bar);
+  border: var(--wb-border-width) solid var(--wb-line);
+  border-radius: var(--wb-radius);
+}
+
+.cs-saved-mix-row:hover {
+  background: color-mix(in srgb, var(--wb-ink) 5%, var(--wb-bar));
+}
+
+.cs-saved-mix-apply {
+  min-width: 0;
+  width: 100%;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 6px;
+  justify-content: space-between;
+  gap: 6px;
+  border-radius: calc(var(--wb-radius) - 2px);
+  font-size: var(--wbp-label);
+  color: var(--wb-ink);
+}
+
+.cs-saved-mix-name {
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cs-saved-mix-count {
+  flex: 0 0 auto;
+  color: var(--wb-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cs-saved-mix-action {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border-radius: calc(var(--wb-radius) - 2px);
+  color: var(--wb-muted);
+}
+
+.cs-saved-mix-action:hover {
+  background: color-mix(in srgb, var(--wb-ink) 10%, transparent);
+  color: var(--wb-ink);
+}

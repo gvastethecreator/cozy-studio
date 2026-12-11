@@ -19,6 +19,7 @@ export * from './spriteAtlasContracts';
 export * from './animationSequenceContracts';
 export * from './storageMaintenance';
 export * from './userStyles';
+export * from './savedStyleMixes';
 export * from './studioReadinessContracts';
 export * from './onboardingContracts';
 export * from './systemContracts';

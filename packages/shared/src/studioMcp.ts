@@ -422,6 +422,12 @@ export const studioMcpTools = {
     }),
   },
   studio_user_styles: { access: 'read', description: 'List saved user styles.', schema: empty },
+  studio_style_mixes: {
+    access: 'read',
+    description:
+      "List the user's saved style mixes, newest first. Each slot has packId, presetId, strength and enabled. To generate with a mix, pass its enabled slots as studio_generate styles (packId, presetId, strength; at most 5). Field controls and avoid rules apply only in the Studio UI. A slot whose pack is no longer installed fails in studio_plan_generation.",
+    schema: empty,
+  },
   studio_jobs: {
     access: 'read',
     description:

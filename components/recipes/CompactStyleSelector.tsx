@@ -23,6 +23,12 @@ import { getStyleRuntimePresetDisplayName } from './stylesData';
 import { formatCompactStyleStrength } from './compactStyleCatalog';
 import type { StylePresetCatalogSearchResult } from './stylePresetManifests';
 import { DEFAULT_SELECTED_STYLE_STRENGTH, type SelectedStyleSlot } from './styleLayerComposer';
+import {
+  SavedStyleMixesSection,
+  SaveStyleMixHeaderButton,
+  useSavedStyleMixes,
+  type SavedStyleMixResolverFn,
+} from './SavedStyleMixesSection';
 
 export interface CompactStyleSelectorProps {
   selectedStyles: SelectedStyleSlot[];
@@ -35,6 +41,8 @@ export interface CompactStyleSelectorProps {
   onBrowseCatalog: () => void;
   onCloseCatalog?: () => void;
   catalogOpen?: boolean;
+  onApplyMix?: (slots: SelectedStyleSlot[]) => void;
+  resolveSavedMix?: SavedStyleMixResolverFn;
 }
 
 async function defaultLoadPreview(presetId: string, packId: string) {
@@ -53,6 +61,8 @@ function useCompactStyleSelectorController({
   onBrowseCatalog,
   onCloseCatalog,
   catalogOpen = false,
+  onApplyMix,
+  resolveSavedMix,
 }: CompactStyleSelectorProps) {
   const instanceId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -74,6 +84,12 @@ function useCompactStyleSelectorController({
   const previewId = `${instanceId}-preview`;
   const selectedCount = selectedStyles.length;
   const portalProps = workbenchAmbientPortalProps();
+  const savedMixes = useSavedStyleMixes({
+    selectedStyles,
+    maxSlots,
+    onApplyMix,
+    resolveMix: resolveSavedMix,
+  });
 
   useEffect(() => subscribeStyleThumbnailCatalog(() => setThumbRevision((value) => value + 1)), []);
 
@@ -318,6 +334,7 @@ function useCompactStyleSelectorController({
     hideTimerRef,
     closeWeight,
     closePreview,
+    savedMixes,
   };
 }
 
@@ -342,6 +359,7 @@ function CompactStyleSelectorView({ model }: { model: CompactStyleSelectorViewMo
     weight,
     previewPanel,
     closePreview,
+    savedMixes,
   } = model;
 
   return (
@@ -356,6 +374,10 @@ function CompactStyleSelectorView({ model }: { model: CompactStyleSelectorViewMo
             {selectedCount} / {maxSlots}
           </span>
         </div>
+        <SaveStyleMixHeaderButton
+          visible={savedMixes.enabled && selectedCount > 0}
+          onClick={savedMixes.openSaveDialog}
+        />
       </div>
       <div className="cs-rows min-w-0">
         {selectedCount === 0 ? (
@@ -482,6 +504,7 @@ function CompactStyleSelectorView({ model }: { model: CompactStyleSelectorViewMo
       <div className="cs-live sr-only" role="status" aria-live="polite" aria-atomic="true">
         {selectedCount} of {maxSlots} styles selected
       </div>
+      {savedMixes.enabled ? <SavedStyleMixesSection model={savedMixes} /> : null}
       {weight}
       {previewPanel}
     </div>

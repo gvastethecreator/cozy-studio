@@ -673,6 +673,7 @@ function useStylesBrowserController({
     setSelectedStyleAvoidRulesMode,
     removeSelectedStyle,
     moveSelectedStyle,
+    replaceSelectedStyles,
     handleGenerateSelectedStyles,
     compileIssues,
     styleTargets,
@@ -2018,6 +2019,7 @@ function useStylesBrowserController({
     updateSelectedStyleStrength,
     toggleSelectedStyleEnabled,
     moveSelectedStyle,
+    replaceSelectedStyles,
     advancedOpen,
     setAdvancedOpen,
     advancedPanelRef,
@@ -2230,6 +2232,7 @@ function StyleCompositionControls({
     | 'updateSelectedStyleStrength'
     | 'toggleSelectedStyleEnabled'
     | 'moveSelectedStyle'
+    | 'replaceSelectedStyles'
     | 'advancedOpen'
     | 'setAdvancedOpen'
     | 'advancedPanelRef'
@@ -2264,6 +2267,7 @@ function StyleCompositionControls({
     updateSelectedStyleStrength,
     toggleSelectedStyleEnabled,
     moveSelectedStyle,
+    replaceSelectedStyles,
     advancedOpen,
     setAdvancedOpen,
     advancedPanelRef,
@@ -2311,6 +2315,7 @@ function StyleCompositionControls({
           onMove={moveSelectedStyle}
           onBrowseCatalog={() => openStyleCatalog(false)}
           onCloseCatalog={closeStyleCatalog}
+          onApplyMix={replaceSelectedStyles}
         />
       </React.Suspense>
       {selectedStyles.length > 0 ? (

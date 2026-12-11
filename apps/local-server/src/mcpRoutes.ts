@@ -1065,6 +1065,8 @@ export function createMcpRoutes({
         return get(`/api/extensions/${String(args.extensionId)}/files/${String(args.path)}`);
       case 'studio_user_styles':
         return get('/api/styles/user');
+      case 'studio_style_mixes':
+        return get('/api/styles/mixes');
       case 'studio_jobs': {
         if (args.summary) return get('/api/jobs/summary');
         const response = await query('/api/jobs');

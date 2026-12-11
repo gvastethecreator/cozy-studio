@@ -28,6 +28,7 @@ import type {
 import type { CatalogCommandResult } from './catalogCommands';
 import type { StudioCatalogStore } from './catalogStore';
 import type { WorkspaceFoldersResult } from './workspaceFolders';
+import type { CollectionFolderSyncResult } from './collectionFolders';
 import type { undoFileMoveOperation } from './catalogFileMoves';
 import { extractMetadata, type embedMetadata as embedMetadataFn } from './metadataEmbedder';
 import type { getJob as getJobFn } from './db/jobs';
@@ -71,6 +72,13 @@ export interface CreateCatalogRoutesDependencies {
   applyWorkspaceFolders?: () => Promise<WorkspaceFoldersResult | null>;
   /** Moves the files of one File Move Log operation back. */
   undoFileMoves?: (operationId: string) => ReturnType<typeof undoFileMoveOperation>;
+  /** Moves files to the folder of their Folder Collection after their collections change. */
+  syncCollectionFolders?: (imageIds: readonly string[]) => void;
+  /** "Use as folder": null when the image is not in that manual collection. */
+  chooseFolderCollection?: (
+    imageId: string,
+    collectionId: string,
+  ) => CollectionFolderSyncResult | null;
 }
 
 async function readJsonRecord(request: { json: () => Promise<unknown> }) {
@@ -191,8 +199,18 @@ export function createCatalogRoutes({
   openContainingFolder = openContainingFolderDefault,
   applyWorkspaceFolders,
   undoFileMoves,
+  syncCollectionFolders,
+  chooseFolderCollection,
 }: CreateCatalogRoutesDependencies) {
   const routes = new Hono();
+  const syncMembers = (result: {
+    collection?: { addedImageIds: string[] } | null;
+    removedFrom?: { removedImageIds: string[] } | null;
+  }) =>
+    syncCollectionFolders?.([
+      ...(result.collection?.addedImageIds ?? []),
+      ...(result.removedFrom?.removedImageIds ?? []),
+    ]);
   // Open windows refresh their Tags and Collections menus, including after agent changes.
   const publishOrganized = (changedCount: number, workspaceId?: string) =>
     publishEvent?.('catalog.batch_changed', {
@@ -344,6 +362,8 @@ export function createCatalogRoutes({
             ? []
             : validateCatalogCollectionImageIds(body.imageIds),
       });
+      if (created.kind === 'manual' && Array.isArray(body.imageIds))
+        syncCollectionFolders?.(body.imageIds as string[]);
       publishOrganized(created.imageCount, created.workspaceId);
       return c.json(created, 201);
     } catch (error) {
@@ -369,6 +389,7 @@ export function createCatalogRoutes({
       }
       const updated = catalogStore.updateCollection(c.req.param('collectionId'), patch);
       if (!updated) return c.json({ error: 'Collection not found' }, 404);
+      syncCollectionFolders?.([...(patch.addImageIds ?? []), ...(patch.removeImageIds ?? [])]);
       publishOrganized(updated.imageCount, updated.workspaceId);
       return c.json(updated);
     } catch (error) {
@@ -457,6 +478,7 @@ export function createCatalogRoutes({
     try {
       const body = await c.req.json().catch(() => null);
       const result = catalogStore.organizeImages(parseCatalogOrganizeInput(body));
+      syncMembers(result);
       const changed = new Set([
         ...Object.values(result.tags.added).flat(),
         ...Object.values(result.tags.removed).flat(),
@@ -503,7 +525,10 @@ export function createCatalogRoutes({
     try {
       const result = catalogStore.undoOrganize(c.req.param('operationId'));
       if (!result) return c.json({ error: 'Unknown or expired organize change.' }, 404);
-      if (!result.alreadyUndone) publishOrganized(result.imageCount, result.workspaceId);
+      if (!result.alreadyUndone) {
+        syncMembers(result);
+        publishOrganized(result.imageCount, result.workspaceId);
+      }
       return c.json(result);
     } catch (error) {
       if (error instanceof CatalogOrganizeConflict)
@@ -519,6 +544,26 @@ export function createCatalogRoutes({
     const image = catalogStore.getCatalogImage(c.req.param('id'));
     if (!image) return jsonNotFound(c);
     return c.json(image);
+  });
+
+  // "Use as folder" (ADR 0018): the file moves to this collection's folder when the workspace has
+  // collection folders on. A file that cannot move keeps the earlier Folder Collection.
+  routes.post('/:id/folder-collection', async (c) => {
+    const body = await c.req.json().catch(() => null);
+    const collectionId = (body as { collectionId?: unknown } | null)?.collectionId;
+    if (typeof collectionId !== 'string' || !collectionId)
+      return c.json({ error: 'collectionId is required.' }, 400);
+    const result = chooseFolderCollection?.(c.req.param('id'), collectionId);
+    if (!result)
+      return c.json(
+        { error: 'The image is not in that manual collection.', code: 'not_member' },
+        404,
+      );
+    if (result.failed.length)
+      return c.json({ error: 'The file could not move. Nothing changed.', ...result }, 409);
+    const image = catalogStore.getCatalogImage(c.req.param('id'));
+    publishOrganized(1, image?.workspaceId ?? undefined);
+    return c.json(result);
   });
 
   routes.post('/:id/open-folder', async (c) => {

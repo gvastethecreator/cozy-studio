@@ -1,6 +1,11 @@
 import { Button } from '@/components/ui/button';
 import React, { useEffect, useState } from 'react';
-import { IconCopy as Copy, IconCheck as Check } from '@tabler/icons-react';
+import {
+  IconCopy as Copy,
+  IconCheck as Check,
+  IconFolder as Folder,
+  IconFolderFilled as FolderFilled,
+} from '@tabler/icons-react';
 import type { GeneratedImageWithConfig } from '../types';
 import { providerBrandChipLabel } from '../lib/providerBrand';
 import { formatAntigravityModelLabel } from '../packages/shared/src/antigravityUsage';
@@ -10,7 +15,10 @@ import {
 } from '../packages/shared/src/googleImageContract';
 import { getProviderManifest } from '../packages/shared/src/providers/registry';
 import { useCatalogOrganization } from '../hooks/useCatalogOrganization';
-import { getCatalogCollectionSelection } from '../services/studio-api/catalog';
+import {
+  getCatalogCollectionSelection,
+  setCatalogFolderCollection,
+} from '../services/studio-api/catalog';
 import type { CatalogCollectionSelection } from '../packages/shared/src';
 import { ImageOrganizationPicker } from './ImageOrganizationPicker';
 import { tagChipProps } from '../lib/tagColor';
@@ -141,6 +149,8 @@ export function CarouselImageDetails({
   } = useCatalogOrganization(workspaceId, !hidden);
   const [collections, setCollections] = useState<CatalogCollectionSelection[]>([]);
   const [collectionError, setCollectionError] = useState('');
+  const [folderError, setFolderError] = useState('');
+  const [movingFolder, setMovingFolder] = useState(false);
   const [revision, setRevision] = useState(0);
   const [promptOpen, setPromptOpen] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
@@ -220,6 +230,18 @@ export function CarouselImageDetails({
   const saved = () => {
     refresh();
     setRevision((value) => value + 1);
+  };
+  // With collection folders on, the file lives in one collection's folder (ADR 0018).
+  const canChooseFolder =
+    !readOnly &&
+    !hidden &&
+    collections.filter((item) => item.folderImageCount !== undefined).length > 1;
+  const chooseFolder = (collectionId: string) => {
+    setMovingFolder(true);
+    setFolderError('');
+    setCatalogFolderCollection(image.id, collectionId)
+      .then(saved, () => setFolderError(t('viewer.details.useAsFolderFailed')))
+      .finally(() => setMovingFolder(false));
   };
 
   const handleCopyInteractionId = async () => {
@@ -364,12 +386,38 @@ export function CarouselImageDetails({
                 {collections.map((collection) => (
                   <span key={collection.id} className="viewer-chip">
                     {collection.emoji ?? '📁'} {collection.name}
+                    {collection.folderImageCount ? (
+                      <FolderFilled
+                        width={12}
+                        height={12}
+                        className="viewer-chip-folder"
+                        role="img"
+                        aria-label={t('viewer.details.fileFolder')}
+                        data-tooltip={t('viewer.details.fileFolder')}
+                      />
+                    ) : canChooseFolder ? (
+                      <button
+                        type="button"
+                        className="viewer-chip-action"
+                        disabled={movingFolder}
+                        aria-label={t('viewer.details.useAsFolderLabel', { name: collection.name })}
+                        data-tooltip={t('viewer.details.useAsFolder')}
+                        onClick={() => chooseFolder(collection.id)}
+                      >
+                        <Folder width={12} height={12} aria-hidden="true" />
+                      </button>
+                    ) : null}
                   </span>
                 ))}
               </div>
             ) : (
               <p className="viewer-empty">{t('viewer.details.noCollections')}</p>
             )}
+            {folderError ? (
+              <p role="alert" className="viewer-empty">
+                {folderError}
+              </p>
+            ) : null}
           </div>
         </section>
         {exportActions ? (

@@ -1863,6 +1863,12 @@ export const es: Dictionary = {
   'viewer.details.editCollections': 'Editar colecciones',
   'viewer.details.noTags': 'Sin etiquetas',
   'viewer.details.noCollections': 'Sin colecciones',
+  'viewer.details.fileFolder': 'El archivo está en la carpeta de esta colección',
+  'viewer.details.useAsFolder':
+    'Usar como carpeta: mover el archivo a la carpeta de esta colección',
+  'viewer.details.useAsFolderLabel': 'Usar {name} como carpeta',
+  'viewer.details.useAsFolderFailed':
+    'El archivo no se pudo mover. Cierra la app que lo usa y vuelve a intentarlo.',
   'viewer.details.appliedStyles': 'Estilos aplicados',
   'viewer.details.styles': 'Estilos',
   'viewer.details.dimensions': 'Dimensiones',

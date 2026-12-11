@@ -19,9 +19,13 @@ import {
 import { getCatalogImage, moveCatalogImageFile, updateCatalogImage } from './catalog';
 import {
   addImageToNamedCollection,
+  collectionChangedImageIds,
+  organizeCatalogImages,
   readCollectionFolderName,
   readCollectionFolderNames,
+  undoCatalogOrganize,
 } from './catalogCollections';
+import { setFolderCollection, syncCollectionFolderFiles } from './collectionFolders';
 import {
   beginFileMove,
   createFileMoveOperation,
@@ -258,5 +262,61 @@ describe('File Move Log', () => {
       { id: 'asset-1', file_path: target },
       { id: 'asset-2', file_path: path.join(root, 'b.png') },
     ]);
+  });
+
+  it('moves a file with its Folder Collection when organizing, on undo and with Use as folder', () => {
+    const database = testDb.current!;
+    createWorkspaceInDb(database, { id: 'ws', name: 'Heroes' });
+    updateWorkspaceInDb(database, 'ws', { collectionFolders: true });
+    seedImage('a', path.join('Heroes', '2026-12-10', 'a.png'), 'ws');
+    const layout = {
+      libraryId: 'out',
+      rootPath: root,
+      slugs: workspaceOutputSlugMap(listWorkspacesFromDb(database)),
+    };
+    const sync = (ids: string[]) =>
+      syncCollectionFolderFiles(ids, {
+        layout,
+        getImage: getCatalogImage,
+        moveFile: (id, targetPath, operationId) =>
+          moveCatalogImageFile(id, targetPath, { operationId }),
+        createOperation: (id) => createFileMoveOperation('collection-folders', id),
+        discardOperation: () => {},
+      });
+    const organize = (change: { addToCollection?: string; removeFromCollection?: string }) => {
+      const result = organizeCatalogImages({
+        source: 'ui',
+        workspaceId: 'ws',
+        imageIds: ['a'],
+        ...change,
+      });
+      sync(collectionChangedImageIds(result));
+      return result.operationId!;
+    };
+    const where = () => path.relative(root, getCatalogImage('a')!.filePath).split(/[\\/]/);
+
+    organize({ addToCollection: 'Characters/Heroes' });
+    expect(where()).toEqual(['Heroes', 'Characters-Heroes', '2026-12-10', 'a.png']);
+    organize({ addToCollection: 'Sketches' });
+    expect(where()).toEqual(['Heroes', 'Characters-Heroes', '2026-12-10', 'a.png']);
+
+    // Leaving the folder's collection moves the file to the next one; the undo moves it back.
+    const removal = organize({ removeFromCollection: 'Characters/Heroes' });
+    expect(where()).toEqual(['Heroes', 'Sketches', '2026-12-10', 'a.png']);
+    expect(existsSync(path.join(root, 'Heroes', 'Characters-Heroes'))).toBe(false);
+    sync(collectionChangedImageIds(undoCatalogOrganize(removal)!));
+    expect(where()).toEqual(['Heroes', 'Characters-Heroes', '2026-12-10', 'a.png']);
+
+    // Use as folder: only a manual collection the image is in.
+    const sketches = (
+      database.query(`SELECT id FROM catalog_collections WHERE name = 'Sketches'`).get() as {
+        id: string;
+      }
+    ).id;
+    expect(setFolderCollection('a', 'missing')).toBe(false);
+    expect(setFolderCollection('a', sketches)).toBe(true);
+    expect(sync(['a'])).toEqual({ movedCount: 1, failed: [] });
+    expect(where()).toEqual(['Heroes', 'Sketches', '2026-12-10', 'a.png']);
+    expect(readFileSync(getCatalogImage('a')!.filePath, 'utf8')).toBe('a');
   });
 });

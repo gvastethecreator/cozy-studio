@@ -102,6 +102,7 @@
     "POST /api/auth/:provider/start": "user: provider sign-in is a user action (AGENTS.md)",
     "POST /api/catalog/:id/convert": "ui: Format conversion from the viewer menu; writes a new file (decision: not now).",
     "POST /api/catalog/:id/embed": "ui: Re-embeds metadata into one file on demand from the viewer.",
+    "POST /api/catalog/:id/folder-collection": "user: Use as folder moves an existing image file (ADR 0018).",
     "POST /api/catalog/:id/open-folder": "ui: Opens Explorer on the user's desktop; loopback page origin only.",
     "POST /api/catalog/:id/restore": "tool:studio_restore_images",
     "POST /api/catalog/collections": "tool:studio_save_smart_collection,studio_organize_images",

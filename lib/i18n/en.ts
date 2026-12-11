@@ -1821,6 +1821,11 @@ export const en = {
   'viewer.details.editCollections': 'Edit collections',
   'viewer.details.noTags': 'No tags',
   'viewer.details.noCollections': 'No collections',
+  'viewer.details.fileFolder': "The file is in this collection's folder",
+  'viewer.details.useAsFolder': "Use as folder: move the file to this collection's folder",
+  'viewer.details.useAsFolderLabel': 'Use {name} as folder',
+  'viewer.details.useAsFolderFailed':
+    'The file could not move. Close any app using it and try again.',
   'viewer.details.appliedStyles': 'Applied styles',
   'viewer.details.styles': 'Styles',
   'viewer.details.dimensions': 'Dimensions',

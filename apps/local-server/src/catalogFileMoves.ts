@@ -9,7 +9,11 @@ import { getDb } from './db/connection';
  * whose move never committed, so a row always names the real file.
  */
 
-export type FileMoveOperationKind = 'workspace-folders' | 'workspace-rename' | 'undo';
+export type FileMoveOperationKind =
+  | 'workspace-folders'
+  | 'workspace-rename'
+  | 'collection-folders'
+  | 'undo';
 
 export interface FileMoveUndoResult {
   operationId: string;

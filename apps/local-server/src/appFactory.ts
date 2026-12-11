@@ -75,6 +75,7 @@ import {
 } from './db/jobs';
 import { getDb } from './db/connection';
 import { readCollectionFolderName, readCollectionFolderNames } from './catalogCollections';
+import { setFolderCollection, syncCollectionFolderFiles } from './collectionFolders';
 import { getSettingValue, setSettingValue } from './db/settings';
 import {
   ensureDefaultWorkspace,
@@ -376,6 +377,8 @@ export async function createStudioApp(
     official: OFFICIAL_CODE_EXTENSIONS,
     catalog: createExtensionCatalogBackend({
       getCatalogImage: (id) => catalogStore.getCatalogImage(id),
+      // Defined below with the folder layout; called only after startup.
+      syncCollectionFolders: (imageIds) => syncCollectionFolders(imageIds),
     }),
     studioVersion: studioPackage.version,
     publishEvent,
@@ -439,6 +442,51 @@ export async function createStudioApp(
       slugs: workspaceOutputSlugMap(listWorkspaces()),
       collectionFolders: readCollectionFolderNames(getDb()),
     };
+  };
+  const collectionFolderMoves = {
+    getImage: (id: string) => catalogStore.getCatalogImage(id),
+    moveFile: (id: string, targetPath: string, operationId: string) =>
+      moveCatalogImageFile(id, targetPath, { operationId }),
+    createOperation: (workspaceId: string) =>
+      createFileMoveOperation('collection-folders', workspaceId),
+    discardOperation: discardEmptyFileMoveOperation,
+  };
+  // Organizing never fails because a file could not move; the file stays and the log says why.
+  const syncCollectionFolders = (imageIds: readonly string[]) => {
+    try {
+      const result = syncCollectionFolderFiles(imageIds, {
+        layout: readWorkspaceFolderLayout(),
+        ...collectionFolderMoves,
+      });
+      for (const failure of result.failed)
+        log(
+          'warn',
+          'catalog',
+          `Could not move image ${failure.id} to its collection folder: ${failure.message}`,
+        );
+    } catch (error) {
+      log(
+        'error',
+        'catalog',
+        `Collection folder sync failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  };
+  const chooseFolderCollection = (imageId: string, collectionId: string) => {
+    const before = getDb()
+      .query('SELECT folder_collection_id FROM catalog_images WHERE id = ?')
+      .get(imageId) as { folder_collection_id: string | null } | null;
+    if (!before || !setFolderCollection(imageId, collectionId)) return null;
+    const result = syncCollectionFolderFiles([imageId], {
+      layout: readWorkspaceFolderLayout(),
+      ...collectionFolderMoves,
+    });
+    // The file stayed, so the Folder Collection that names its folder stays too.
+    if (result.failed.length)
+      getDb()
+        .query('UPDATE catalog_images SET folder_collection_id = ? WHERE id = ?')
+        .run(before.folder_collection_id, imageId);
+    return result;
   };
   const catalogCommands = createCatalogCommands({
     listCatalogImageIds: (...args) => catalogStore.listCatalogImageIds(...args),
@@ -1007,6 +1055,8 @@ export async function createStudioApp(
         discardEmptyFileMoveOperation(operationId);
         return { ...result, operationId: result.movedCount ? operationId : null };
       },
+      syncCollectionFolders,
+      chooseFolderCollection,
       undoFileMoves: (operationId) =>
         undoFileMoveOperation(operationId, {
           moveFile: (id, targetPath, undoId) =>

@@ -333,7 +333,7 @@ export const studioMcpTools = {
   studio_set_collection_folders: {
     access: 'write',
     description:
-      'Turn collection folders on or off for one workspace (collectionFolders, shown by studio_workspaces). While on, a new image generated with a collection is saved in <Output Folder>/<workspace folder>/<collection folder>; images without a collection stay in the workspace folder. It works only while workspace is the first output subfolder and an Output Folder is selected. It moves no existing file, on or off. Needs Full control access. Ask the user before changing it.',
+      'Turn collection folders on or off for one workspace (collectionFolders, shown by studio_workspaces). While on, a new image generated with a collection is saved in <Output Folder>/<workspace folder>/<collection folder>; images without a collection stay in the workspace folder. It works only while workspace is the first output subfolder and an Output Folder is selected. Turning it on or off moves no file. While it is on, studio_organize_images moves a file when it joins its first collection or leaves the collection whose folder holds it. Needs Full control access. Ask the user before changing it.',
     schema: z.strictObject({ workspaceId: id, collectionFolders: z.boolean() }),
   },
   studio_set_appearance: {
@@ -501,7 +501,7 @@ export const studioMcpTools = {
   studio_organize_images: {
     access: 'organize',
     description:
-      'Organize up to 100 existing images in one workspace: add or remove tags, add the images to a collection by name (created if missing) or remove them from one. Smart collections cannot be targets. Needs Organize or Full control access. Propose the scheme to the user first (which images get which tags and collection) and call this only after they confirm. The call is one transaction: every image must be live and in workspaceId, and every tag change must fit, or nothing changes. Safe to repeat: tags and members already present stay as they are. The result lists only the pairs changed and returns operationId for studio_undo_organize, or null when nothing changed. Never deletes, archives or moves images.',
+      'Organize up to 100 existing images in one workspace: add or remove tags, add the images to a collection by name (created if missing) or remove them from one. Smart collections cannot be targets. Needs Organize or Full control access. Propose the scheme to the user first (which images get which tags and collection) and call this only after they confirm. The call is one transaction: every image must be live and in workspaceId, and every tag change must fit, or nothing changes. Safe to repeat: tags and members already present stay as they are. The result lists only the pairs changed and returns operationId for studio_undo_organize, or null when nothing changed. Never deletes, archives or moves images to another workspace. In a workspace with collection folders on (studio_workspaces collectionFolders), a file whose Folder Collection changes moves to the folder of that collection; the undo moves it back.',
     schema: z
       .strictObject({
         workspaceId: id,

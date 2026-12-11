@@ -1,4 +1,8 @@
 import type { AspectRatio } from '../types';
+import {
+  describeCodexHttpImageSize,
+  isCodexHttpImageSizeTier,
+} from '../packages/shared/src/codexExecutionContract';
 import { GOOGLE_EXTENDED_IMAGE_RATIOS } from '../packages/shared/src/googleImageContract';
 
 export type ImageGenSize =
@@ -42,6 +46,48 @@ export const GOOGLE_EXTENDED_RATIO_OPTIONS: typeof IMAGE_GEN_RATIO_OPTIONS = [
   { ratio: '1:4', label: 'Tall', size: '512x2048', width: 512, height: 2048 },
   { ratio: '1:8', label: 'Ultra tall', size: '512x4096', width: 512, height: 4096 },
 ];
+
+const RATIO_OPTION_BY_RATIO = new Map<string, (typeof IMAGE_GEN_RATIO_OPTIONS)[number]>(
+  [...IMAGE_GEN_RATIO_OPTIONS, ...GOOGLE_EXTENDED_RATIO_OPTIONS].map((option) => [
+    option.ratio,
+    option,
+  ]),
+);
+
+export interface RatioOption {
+  ratio: string;
+  label?: string;
+  size?: string;
+}
+
+/** Attaches human names (and pixel sizes when available) to aspect ratio strings for RatioPicker. */
+export function ratioOptions(
+  ratios: readonly string[],
+  options?: { includeSize?: boolean },
+): RatioOption[] {
+  const includeSize = options?.includeSize ?? true;
+  return ratios.map((ratio) => {
+    const known = RATIO_OPTION_BY_RATIO.get(ratio);
+    if (!known) return { ratio };
+    return includeSize
+      ? { ratio: known.ratio, label: known.label, size: known.size }
+      : { ratio: known.ratio, label: known.label };
+  });
+}
+
+/** Formats a size tier with its pixel dimensions for a ratio when known (e.g. "1K · 1024×1024"). */
+export function formatImageSizeTierLabel(tier: string, aspectRatio: string): string {
+  if (isCodexHttpImageSizeTier(tier)) {
+    try {
+      const { width, height } = describeCodexHttpImageSize(aspectRatio, tier);
+      return `${tier} · ${width}×${height}`;
+    } catch {
+      const known = RATIO_OPTION_BY_RATIO.get(aspectRatio);
+      if (tier === '1K' && known) return `${tier} · ${known.width}×${known.height}`;
+    }
+  }
+  return tier;
+}
 
 export type RatioOrientation = 'landscape' | 'square' | 'portrait';
 

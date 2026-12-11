@@ -16,6 +16,8 @@ import {
 import { BatchRequestConflictError, type JobBatchStore } from './db/jobBatches';
 import { jobImageMetadata } from './providers/jobImageMetadata';
 import { isRecord, type Job } from '../../../packages/shared/src/types';
+import { randomWildcardSeed, seedFromString } from '../../../packages/shared/src/wildcards/rng';
+import { readJobWildcards } from './wildcards/applyWildcards';
 
 function requestHash(value: unknown): string {
   const canonical = (item: unknown): unknown => {
@@ -35,6 +37,15 @@ function requestHash(value: unknown): string {
 function validRequestId(value: unknown): value is string {
   return typeof value === 'string' && /^[a-z0-9-]{8,128}$/i.test(value);
 }
+function validSeed(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < 2 ** 32;
+}
+/** The caller's wildcard seed, if it sent a valid one. */
+function requestedSeed(requests: readonly CreateJobRequest[]) {
+  const seed = requests.find((request) => request.wildcards?.seed !== undefined)?.wildcards?.seed;
+  return seed === undefined ? null : validSeed(seed) ? seed : Number.NaN;
+}
+const INVALID_SEED = { error: 'wildcards.seed must be an integer from 0 to 4294967295.' };
 
 export function createJobBatchRoutes({
   store,
@@ -79,12 +90,22 @@ export function createJobBatchRoutes({
         return c.json({ error: 'Invalid batch item. No jobs were accepted.' }, 400);
       requests.push(decoded.value as CreateJobRequest);
     }
+    // Wildcards resolve before filing, which reads the prompt for automatic tags. Without a caller
+    // seed, the request id gives one, so a resent batch gets the same picks.
+    const seed = requestedSeed(requests) ?? seedFromString(body.requestId);
+    if (Number.isNaN(seed)) return c.json(INVALID_SEED, 400);
+    const resolved: CreateJobRequest[] = [];
+    for (const [index, request] of requests.entries()) {
+      const result = intake.resolveWildcards(request, seed, index);
+      if (!result.ok) return c.json(result.error.body, result.error.status);
+      resolved.push(result.request);
+    }
     const prepared: PreparedPersistentJob[] = [];
-    const filed = fileBatchInOneCollection(requests, new Date(), (request) =>
+    const filed = fileBatchInOneCollection(resolved, new Date(), (request) =>
       intake.automaticTagsFor(request),
     );
     for (const item of filed) {
-      const result = await intake.prepareJob(item);
+      const result = await intake.prepareJob(item, { wildcardsResolved: true });
       if (!result.ok) return c.json(result.error.body, result.error.status);
       prepared.push(result.prepared);
     }
@@ -104,13 +125,23 @@ export function createJobBatchRoutes({
     )
       return c.json({ error: 'A plan needs between 1 and 16 items.' }, 400);
     const plans = [];
+    const requests: CreateJobRequest[] = [];
     for (const item of body.items) {
       const decoded = Schema.decodeUnknownExit(CreateJobRequestBoundarySchema)(item);
       if (Exit.isFailure(decoded)) return c.json({ error: 'Invalid batch item.' }, 400);
       // Intake saves inline references into the Library, which a plan must never do.
       if (decoded.value.references)
         return c.json({ error: 'A plan cannot carry inline references.' }, 400);
-      const result = await intake.prepareJob(decoded.value as CreateJobRequest);
+      requests.push(decoded.value as CreateJobRequest);
+    }
+    const seed =
+      requestedSeed(requests) ??
+      (validRequestId(body.requestId) ? seedFromString(body.requestId) : randomWildcardSeed());
+    if (Number.isNaN(seed)) return c.json(INVALID_SEED, 400);
+    for (const [index, request] of requests.entries()) {
+      const wildcarded = intake.resolveWildcards(request, seed, index);
+      if (!wildcarded.ok) return c.json(wildcarded.error.body, wildcarded.error.status);
+      const result = await intake.prepareJob(wildcarded.request, { wildcardsResolved: true });
       if (!result.ok) return c.json(result.error.body, result.error.status);
       const { input, finalPrompt } = result.prepared;
       const job: Job = {
@@ -125,11 +156,22 @@ export function createJobBatchRoutes({
         updatedAt: '',
         completedAt: null,
       };
+      const wildcards = readJobWildcards(input.sourceSpec);
       plans.push({
         providerId: input.providerId,
         kind: input.kind,
         recipeId: input.sourceSpec?.recipeId ?? null,
         ...jobImageMetadata(job),
+        ...(wildcards && {
+          wildcards: {
+            seed: wildcards.seed,
+            index: wildcards.index,
+            mode: wildcards.mode,
+            template: wildcards.template,
+            resolvedPrompt: input.prompt,
+            picks: wildcards.picks,
+          },
+        }),
       });
     }
     return c.json({ items: plans });

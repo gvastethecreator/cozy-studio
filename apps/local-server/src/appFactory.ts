@@ -1034,6 +1034,7 @@ export async function createStudioApp(
       validateDispatch: (spec) => workflowRuns.validateDispatch(spec),
       checkExtensionWorkflow: (spec) => checkExtensionWorkflowIntake(extensionHost, spec),
       onJobsAccepted: (jobs) => workflowRuns.jobsAccepted(jobs),
+      wildcards: wildcardIndex,
     }),
   );
 

@@ -34,6 +34,8 @@ import { resolveBootstrapProviderExecutionOptions } from './providers/providerEx
 import { isRecord } from '../../../packages/shared/src/types';
 import type { ProviderIntakeError, ProviderIntakeServices } from './providers/adapter';
 import { getProviderAdapter, listProviderAdapters } from './providers/registry';
+import { randomWildcardSeed } from '../../../packages/shared/src/wildcards/rng';
+import { applyWildcards, type WildcardIndexReader } from './wildcards/applyWildcards';
 
 interface ProcessReferencesResult {
   augmentedPrompt: string;
@@ -104,6 +106,8 @@ export interface PersistentJobIntakeDependencies {
   ) => Promise<{ issue: { code: string; message: string } | null } | null>;
   /** Records accepted jobs on their workflow runs before the worker sees them. */
   onJobsAccepted?: (jobs: Job[]) => Promise<void>;
+  /** The user's wildcard lists; without it, tokens reach the provider as written. */
+  wildcards?: WildcardIndexReader;
 }
 
 export type PersistentJobIntakeError = ProviderIntakeError;
@@ -242,6 +246,7 @@ export function createPersistentJobIntake({
   validateDispatch = async () => null,
   checkExtensionWorkflow = async () => null,
   onJobsAccepted = async () => {},
+  wildcards,
 }: PersistentJobIntakeDependencies) {
   const liveModelReaders: Record<string, (() => string[]) | undefined> = {
     grok: readGrokAvailableModels,
@@ -290,7 +295,26 @@ export function createPersistentJobIntake({
     return deriveLibraryTags(facts, { prompt, workspaceTags });
   }
 
-  async function prepareJob(request: CreateJobRequest): Promise<PreparedResult> {
+  /** Resolves the request's wildcard tokens; item `index` of a batch uses `seed + index`. */
+  function resolveWildcards(request: CreateJobRequest, seed: number, index: number) {
+    if (!wildcards) return { ok: true as const, request };
+    return applyWildcards(request, { reader: wildcards, seed, index });
+  }
+
+  async function prepareJob(
+    input: CreateJobRequest,
+    options: { wildcardsResolved?: boolean } = {},
+  ): Promise<PreparedResult> {
+    let request = input;
+    if (!options.wildcardsResolved) {
+      const resolved = resolveWildcards(
+        request,
+        request.wildcards?.seed ?? randomWildcardSeed(),
+        0,
+      );
+      if (!resolved.ok) return resolved;
+      request = resolved.request;
+    }
     const workspaceId = resolveWorkspaceId(request);
     const prompt = (request.prompt || readSourceSpecPrompt(request.sourceSpec) || '').trim();
     if (!prompt)
@@ -601,6 +625,7 @@ export function createPersistentJobIntake({
   }
   return {
     prepareJob,
+    resolveWildcards,
     checkSpend,
     dispatchJobs,
     /** The automatic tags of a job without its own filing, as `prepareJob` would set them. */

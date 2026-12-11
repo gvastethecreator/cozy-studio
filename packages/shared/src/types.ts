@@ -821,6 +821,11 @@ export interface CreateJobRequest {
   }[];
   /** The user agreed that this ChatGPT job may spend credits (credits policy `ask`). */
   confirmCreditSpend?: boolean;
+  /**
+   * Wildcard seed and mode (ADR 0021). Without a seed, a batch derives one from its request id and
+   * a single job takes a random one.
+   */
+  wildcards?: import('./wildcards/types').WildcardRequestOptions;
 }
 
 export interface ReferenceHandoffRequest {

@@ -12,12 +12,26 @@ export interface CatalogImageBytes {
 }
 
 /**
+ * Wizard variations: what a Library image was made with, as its generation config recorded it.
+ * Style names only; the Wizard never reads or copies a style's text.
+ */
+export interface CatalogImageSource {
+  catalogImageId: string;
+  prompt: string | null;
+  aspectRatio: string | null;
+  recipeId: string | null;
+  styleNames: string[];
+}
+
+/**
  * Cozy's catalog, injected by Cozy (`appFactory.ts`); this package imports nothing from
  * apps/. A session image is a catalog id, and the server reads its bytes by that id.
  */
 export interface CozyCatalogAccess {
   /** The bytes of a live Library image, or null when it was deleted or its file is gone. */
   readImage(catalogImageId: string): Promise<CatalogImageBytes | null>;
+  /** The prompt and recipe summary of a live Library image; null when it is gone. */
+  readImageSource?(catalogImageId: string): CatalogImageSource | null;
   /** Cozy's reference import: the image enters the Library catalog once and gets an id. */
   importImage(input: { name: string; mimeType: string; base64: string }): Promise<{
     catalogImageId: string;

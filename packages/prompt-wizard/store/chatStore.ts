@@ -172,6 +172,24 @@ const codeOf = (error: unknown): string =>
         ? 'analysis_cancelled'
         : 'analysis_failed';
 
+/** What a Library image was made with (prompt, style names), from the Wizard's Library route. */
+interface ImageSource {
+  prompt: string | null;
+  styleNames: string[];
+}
+
+async function readImageSource(catalogImageId: string): Promise<ImageSource | null> {
+  try {
+    const [source] = await callLibrary<(ImageSource | null)[]>('catalog.source', {
+      catalogImageIds: [catalogImageId],
+    });
+    return source ?? null;
+  } catch {
+    // Without the stored prompt the agent still sees the image.
+    return null;
+  }
+}
+
 export async function loadChats(): Promise<void> {
   try {
     set({ chats: await callLibrary<WizardChat[]>('chat.list', {}), error: null });
@@ -258,18 +276,25 @@ export async function sendTurn(message: string, confirmCredits = false): Promise
   set({ running: true, pending: { scope, text }, error: null, lastFailed: false, controller });
   try {
     const format: ChatPromptFormat = state.intent === 'video' ? 'video' : 'natural';
+    // Variations start from what the image was made with, read from the Library when the chips
+    // do not carry it.
+    const source =
+      scope === 'variations' && imageId && !state.context.prompt
+        ? await readImageSource(imageId)
+        : null;
+    const sourcePrompt =
+      scope === 'question' ? undefined : (state.context.prompt ?? source?.prompt);
+    const styleNames = state.context.styles?.length
+      ? state.context.styles.map((style) => style.name)
+      : (source?.styleNames ?? []);
     const reply = await runChatTurn(
       scope,
       {
         message: text,
         history: historyOf(state.turns),
         format,
-        ...(state.context.styles?.length
-          ? { styleNames: state.context.styles.map((style) => style.name) }
-          : {}),
-        ...(scope !== 'question' && state.context.prompt
-          ? { sourcePrompt: state.context.prompt }
-          : {}),
+        ...(styleNames.length ? { styleNames: styleNames.slice(0, CHAT_STYLE_NAMES_MAX) } : {}),
+        ...(sourcePrompt ? { sourcePrompt } : {}),
       },
       imageId ? { catalogImageId: imageId } : undefined,
       execution,

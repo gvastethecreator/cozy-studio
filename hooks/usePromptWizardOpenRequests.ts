@@ -172,3 +172,28 @@ export function usePromptWizardOpenRequests({
 
   return requestedImages;
 }
+
+/**
+ * A Wizard variation opens in Create as the original image's settings (style, size, recipe
+ * and its own references) with only the prompt swapped, through the shell's "Load settings".
+ */
+export function usePromptWizardVariationRequests(
+  loadSettings: (
+    config: ImageGenerationConfig,
+    options?: { restoreOriginalReferences?: boolean },
+  ) => Promise<boolean>,
+  addToast: ToastUiActionsValue['addToast'],
+) {
+  useStudioOpenRequest('variation', ({ sourceImageId, prompt }) => {
+    void getCatalogImageDetail(sourceImageId).then(
+      (detail) => {
+        const original = materializeCatalogEntryImageWithConfig(detail).config;
+        void loadSettings(
+          { ...original, prompt },
+          { restoreOriginalReferences: original.attachments.length > 0 },
+        );
+      },
+      () => addToast(t('promptWizard.generate.imageMissing'), 'warning'),
+    );
+  });
+}

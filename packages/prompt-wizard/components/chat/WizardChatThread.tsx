@@ -12,7 +12,9 @@ function UserBubble({ text }: { text: string }) {
   );
 }
 
-function WizardTurn({ turn }: { turn: WizardChatTurn }) {
+function WizardTurn({ turn, askedWith }: { turn: WizardChatTurn; askedWith?: WizardChatTurn }) {
+  // A variation keeps the original's settings: its image is the one the question carried.
+  const sourceImageId = turn.scope === 'variations' ? askedWith?.imageIds?.[0] : undefined;
   return (
     <div className="mr-4 space-y-2">
       <p
@@ -21,7 +23,11 @@ function WizardTurn({ turn }: { turn: WizardChatTurn }) {
         {turn.text}
       </p>
       {turn.cards?.map((card, index) => (
-        <WizardPromptCard key={`${turn.id}:${index}`} card={card} />
+        <WizardPromptCard
+          key={`${turn.id}:${index}`}
+          card={card}
+          {...(sourceImageId ? { sourceImageId } : {})}
+        />
       ))}
     </div>
   );
@@ -48,11 +54,11 @@ export function WizardChatThread() {
 
   return (
     <div className="flex flex-col gap-4 px-4 py-3" aria-live="polite">
-      {turns.map((turn) =>
+      {turns.map((turn, index) =>
         turn.role === 'user' ? (
           <UserBubble key={turn.id} text={turn.text} />
         ) : (
-          <WizardTurn key={turn.id} turn={turn} />
+          <WizardTurn key={turn.id} turn={turn} askedWith={turns[index - 1]} />
         ),
       )}
       {pending && <UserBubble text={pending.text} />}

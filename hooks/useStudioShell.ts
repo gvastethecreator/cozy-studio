@@ -26,7 +26,10 @@ import { useLoadImageRecipe } from './useLoadImageRecipe';
 import { useStudioActionConfirmations } from './useStudioActionConfirmations';
 import { useStudioActivitySession } from './useStudioActivitySession';
 import { useJobsDeepLink } from './useJobsDeepLink';
-import { usePromptWizardOpenRequests } from './usePromptWizardOpenRequests';
+import {
+  usePromptWizardOpenRequests,
+  usePromptWizardVariationRequests,
+} from './usePromptWizardOpenRequests';
 import { useStudioCatalogController } from './useCatalog';
 import { useCarouselSelection } from './useCarouselSelection';
 import { useStudioGallery } from './useStudioGallery';
@@ -536,6 +539,7 @@ export function useStudioShell(): StudioShellController {
       activeRecipe: recipe.activeRecipe,
       activeProviderReadiness,
     });
+  usePromptWizardVariationRequests(handleLoadRecipe, addToast);
 
   const { isResettingStudio, resetStudio } = useStudioReset({
     addToast,

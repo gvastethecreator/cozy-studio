@@ -44,6 +44,8 @@ export const MAX_CHAT_TITLE_CHARS = 120;
 export const MAX_SAVED_PROMPT_CHARS = 16_000;
 export const MAX_SAVED_PROMPTS_PER_WRITE = 48;
 export const MAX_PROMPT_TAGS = 16;
+/** Variations read at most this many Library images at once. */
+export const MAX_VARIATION_SOURCES = 8;
 
 /** `GET /visual/providers`: every read-only probe together. */
 export const PROVIDER_INSPECTION_MS = 25_000;

@@ -20,6 +20,7 @@ const READ_OPERATIONS = new Set([
   'chat.list',
   'chat.read',
   'prompt.list',
+  'catalog.source',
 ]);
 /** Own writes that put something in the trash. Only these reload the trash list. */
 const TRASH_WRITES = new Set(['workspace.trash', 'session.trash']);

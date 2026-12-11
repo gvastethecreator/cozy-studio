@@ -103,6 +103,27 @@ export async function composeContactSheet(
   return { mimeType: 'image/webp', bytes, width, height, placed };
 }
 
+/** The display names of the styles an image was made with: its enabled style slots, else its one style. */
+function appliedStyleNames(image: CatalogImage): string[] {
+  const params = image.generationConfig?.recipeParams;
+  const slots =
+    params && typeof params === 'object' && !Array.isArray(params)
+      ? (params as { selectedStyles?: unknown }).selectedStyles
+      : undefined;
+  const names = Array.isArray(slots)
+    ? slots.flatMap((slot) =>
+        slot &&
+        typeof slot === 'object' &&
+        (slot as { enabled?: unknown }).enabled !== false &&
+        typeof (slot as { presetName?: unknown }).presetName === 'string'
+          ? [(slot as { presetName: string }).presetName.trim()]
+          : [],
+      )
+    : [];
+  const named = names.filter(Boolean);
+  return named.length ? named : image.styleName ? [image.styleName] : [];
+}
+
 /**
  * What Prompt Wizard's server may do with Cozy's catalog. It reads a live Library image by
  * id and imports a new reference through Cozy's own reference import. It never deletes or moves.
@@ -126,6 +147,17 @@ export function createPromptWizardCatalog({
       } catch {
         return null;
       }
+    },
+    readImageSource(catalogImageId) {
+      const image = getCatalogImage(catalogImageId);
+      if (!image || image.isDeleted) return null;
+      return {
+        catalogImageId: image.id,
+        prompt: image.prompt?.trim() || null,
+        aspectRatio: image.aspectRatio,
+        recipeId: image.recipeId,
+        styleNames: appliedStyleNames(image),
+      };
     },
     async importImage({ name, mimeType, base64 }) {
       const bytes = Buffer.from(base64, 'base64');

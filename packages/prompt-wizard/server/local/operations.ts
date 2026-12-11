@@ -1,3 +1,5 @@
+import { MAX_VARIATION_SOURCES } from '../../domain/analysis/limits';
+import { CATALOG_ID_PATTERN, type CatalogImageSource, type CozyCatalogAccess } from './cozyCatalog';
 import { LibraryError } from './errors';
 import type { LocalLibrary } from './library';
 
@@ -34,6 +36,7 @@ const OPERATIONS = new Set([
   'prompt.save',
   'prompt.patch',
   'prompt.delete',
+  'catalog.source',
 ]);
 
 /** `undefined` means every project; `null` the chats and prompts outside any project. */
@@ -65,11 +68,33 @@ function requiredVersion(value: unknown): number {
   return value;
 }
 
+/**
+ * Wizard variations: what each Library image was made with (prompt, ratio, recipe, style names), at
+ * most `MAX_VARIATION_SOURCES`. A gone image answers null in its place.
+ */
+function catalogSources(
+  catalog: CozyCatalogAccess | undefined,
+  value: unknown,
+): (CatalogImageSource | null)[] {
+  if (!catalog?.readImageSource) throw new LibraryError('invalid', 'cozyLibraryUnavailable');
+  if (
+    !Array.isArray(value) ||
+    value.length === 0 ||
+    value.length > MAX_VARIATION_SOURCES ||
+    value.some((id) => typeof id !== 'string' || !CATALOG_ID_PATTERN.test(id))
+  )
+    throw new LibraryError('invalid', 'payload', {
+      detail: `catalogImageIds needs 1 to ${MAX_VARIATION_SOURCES} catalog ids.`,
+    });
+  return (value as string[]).map((id) => catalog.readImageSource!(id));
+}
+
 /** One domain operation for HTTP and any other local caller. The library validates the payload. */
 export async function runLibraryOperation(
   library: LocalLibrary,
   operation: string,
   input: unknown,
+  catalog?: CozyCatalogAccess,
 ): Promise<unknown> {
   if (!OPERATIONS.has(operation))
     throw new LibraryError('invalid', 'payload', {
@@ -163,6 +188,8 @@ export async function runLibraryOperation(
     case 'prompt.delete':
       library.shelf.deletePrompt(requiredId(record.id));
       return { deleted: true };
+    case 'catalog.source':
+      return catalogSources(catalog, record.catalogImageIds);
     default:
       throw new LibraryError('invalid', 'payload', {
         detail: 'The library operation does not exist.',

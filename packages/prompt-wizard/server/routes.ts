@@ -385,7 +385,7 @@ export function createPromptWizardRoutes(
         const input = 'input' in body ? body.input : {};
         const answer = await library.run(async (opened) => {
           const before = opened.revision();
-          const result = await runLibraryOperation(opened, operation, input);
+          const result = await runLibraryOperation(opened, operation, input, options.catalog);
           const revision = opened.revision();
           return { revision, changed: revision !== before, result };
         });

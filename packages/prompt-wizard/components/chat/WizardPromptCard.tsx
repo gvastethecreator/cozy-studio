@@ -11,7 +11,14 @@ import { Tooltip } from '../Tooltip';
  * One card of a Wizard reply. A prompt card offers Copy, Save and Use in Create; an answer card is
  * text only. The buttons are the chat's own, never the model's (ADR 0020).
  */
-export function WizardPromptCard({ card }: { card: ChatCard }) {
+export function WizardPromptCard({
+  card,
+  sourceImageId,
+}: {
+  card: ChatCard;
+  /** A variation's original: Create then gets its settings with only the prompt swapped. */
+  sourceImageId?: string;
+}) {
   const { t } = useT();
   const imageIds = useChatStore((state) => state.context.imageIds);
   const [copied, setCopied] = useState(false);
@@ -29,13 +36,15 @@ export function WizardPromptCard({ card }: { card: ChatCard }) {
     if (await savePromptCard(card)) setSaved(true);
   };
   const useInCreate = () => {
-    const taken = requestStudioOpen({
-      kind: 'create',
-      prompt: card.text,
-      referenceIds: imageIds ?? [],
-      referenceUrls: [],
-      mode: 'replace',
-    });
+    const taken = sourceImageId
+      ? requestStudioOpen({ kind: 'variation', sourceImageId, prompt: card.text })
+      : requestStudioOpen({
+          kind: 'create',
+          prompt: card.text,
+          referenceIds: imageIds ?? [],
+          referenceUrls: [],
+          mode: 'replace',
+        });
     setNote(taken ? null : t('promptWizard.chat.card.noCreate'));
   };
 

@@ -6,7 +6,7 @@ import { rgbaToPngDataUrl, type RgbaImage } from '../depth/depthImage';
 export type LayersView = 'stack' | 'layers' | 'original';
 
 const CHECKER =
-  'repeating-conic-gradient(var(--wb-well) 0% 25%, var(--wb-surface) 0% 50%) 50% / 16px 16px';
+  'repeating-conic-gradient(var(--wb-well) 0% 25%, var(--wb-panel) 0% 50%) 50% / 16px 16px';
 
 export interface StageLayer {
   key: string;

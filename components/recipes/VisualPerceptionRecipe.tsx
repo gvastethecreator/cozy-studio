@@ -389,7 +389,7 @@ function PerceptionOptions({
             className={`grid min-w-0 gap-0.5 rounded-[var(--wb-radius)] border px-2.5 py-1.5 text-left transition-colors ${
               selected
                 ? 'border-[color:var(--wb-line)] bg-[var(--accent-tint)]'
-                : 'border-[color:var(--wb-line)] bg-[color:var(--wb-surface)] hover:bg-[color:var(--wb-well)]'
+                : 'border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] hover:bg-[color:var(--wb-well)]'
             }`}
           >
             <span className="truncate text-xs font-medium text-[color:var(--wb-ink)]">
@@ -569,7 +569,7 @@ export const VisualPerceptionRecipe: React.FC<VisualPerceptionRecipeProps> = ({
                 className={`flex min-w-0 items-center gap-2 rounded-[var(--wb-radius)] border p-1.5 text-left transition-colors ${
                   selected
                     ? 'border-[color:var(--wb-line)] bg-[var(--accent-tint)]'
-                    : 'border-[color:var(--wb-line)] bg-[color:var(--wb-surface)] hover:bg-[color:var(--wb-well)]'
+                    : 'border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] hover:bg-[color:var(--wb-well)]'
                 }`}
               >
                 <PerceptionModeArt

@@ -12,7 +12,7 @@ import {
 export type ParallaxView = 'preview' | 'layers' | 'depth';
 
 const CHECKER =
-  'repeating-conic-gradient(var(--wb-well) 0% 25%, var(--wb-surface) 0% 50%) 50% / 16px 16px';
+  'repeating-conic-gradient(var(--wb-well) 0% 25%, var(--wb-panel) 0% 50%) 50% / 16px 16px';
 
 function useReducedMotion() {
   return useMemo(

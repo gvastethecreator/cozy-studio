@@ -395,7 +395,7 @@ export const VisualPerceptionAnnotator: React.FC<VisualPerceptionAnnotatorProps>
   return (
     <section
       aria-label="Geometric prompt annotator"
-      className="flex min-w-0 flex-col gap-3 rounded-[var(--wb-radius-lg)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-3"
+      className="flex min-w-0 flex-col gap-3 rounded-surface border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-3"
     >
       <AnnotatorToolbar
         tool={tool}

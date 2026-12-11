@@ -4,7 +4,7 @@ import type { GenerationProviderId } from './generationContracts';
 import { isPreferredWorkflow, type PreferredWorkflow } from './workflowCatalog';
 import { normalizeDisabledWorkflowModules, type WorkflowModuleId } from './workflowModules';
 import { isRecord } from './types';
-import type { WildcardMode } from './wildcards/types';
+import type { WildcardDefaultMode } from './wildcards/types';
 import type { RepositoryUpdateChannel } from './repositoryUpdates';
 import { isCodexHttpImageModel, type CodexHttpImageModel } from './codexExecutionContract';
 import { isChatgptCreditSpendPolicy, type ChatgptCreditSpendPolicy } from './chatgptUsage';
@@ -137,7 +137,7 @@ export interface WildcardSettings {
   /** Source ids (`user.<slug>` or an extension id) whose lists Studio leaves out. */
   disabledSources: string[];
   /** How a batch picks when the request names no mode. */
-  batchMode: WildcardMode;
+  batchMode: WildcardDefaultMode;
 }
 
 export const WILDCARD_SOURCE_ID_PATTERN = /^[a-z0-9][a-z0-9._-]{0,199}$/;

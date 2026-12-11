@@ -55,11 +55,26 @@ export interface WildcardToken extends WildcardListRef {
   raw: string;
   /** A pinned pick (`@{list=value}`), unescaped; null picks at random. */
   value: string | null;
+  /** `@{$name=list}` binds the pick to `name`; `@{$name}` (`reuse`) repeats it. Null otherwise. */
+  variable: string | null;
+  reuse: boolean;
+  /** `@{folder/*}`: `path` is the folder and the pick comes from any list below it. */
+  folder: boolean;
+  /** How many different entries the token takes (`@{list*2}`, `@{list*1-3}`); 1 and 1 by default. */
+  min: number;
+  max: number;
+}
+
+/** One option of an inline `{a|b}` choice. `text` is prompt text: it may hold tokens. */
+export interface WildcardChoiceOption {
+  weight: number;
+  text: string;
 }
 
 export type PromptSegment =
   | { type: 'text'; raw: string; text: string; start: number; end: number }
-  | { type: 'token'; raw: string; token: WildcardToken; start: number; end: number };
+  | { type: 'token'; raw: string; token: WildcardToken; start: number; end: number }
+  | { type: 'choice'; raw: string; options: WildcardChoiceOption[]; start: number; end: number };
 
 /** The entry Studio chose for one token of one job. */
 export interface WildcardPick {
@@ -89,10 +104,24 @@ export interface WildcardResolveResult {
   issues: WildcardIssue[];
 }
 
-/** `perImage`: item `i` of a batch picks with `seed + i`. `perBatch`: every item shares the picks. */
-export type WildcardMode = 'perImage' | 'perBatch';
+/**
+ * `perImage`: item `i` of a batch picks with `seed + i`. `perBatch`: every item shares the picks.
+ * `everyCombination`: item `i` takes combination `i` of the prompt's choices; it is never a
+ * default, and every batch that uses it names and confirms its job count.
+ */
+export type WildcardMode = 'perImage' | 'perBatch' | 'everyCombination';
 
-export const WILDCARD_MODES: readonly WildcardMode[] = ['perImage', 'perBatch'];
+/** The modes Settings may keep as the default. */
+export type WildcardDefaultMode = Exclude<WildcardMode, 'everyCombination'>;
+
+export const WILDCARD_MODES: readonly WildcardMode[] = ['perImage', 'perBatch', 'everyCombination'];
+
+/** The list ids of picks that come from no list. */
+export const INLINE_CHOICE_LIST = '{inline}';
+export const VARIABLE_REUSE_LIST = '{variable}';
+
+/** Finds the lists below a folder (`@{head/*}`): `ref.path` is the folder. */
+export type WildcardFolderLookup = (ref: WildcardListRef) => WildcardList[];
 
 /**
  * The styles Create or an agent has applied, to rank the lists that suit them first. `presetIds`
@@ -120,4 +149,6 @@ export interface WildcardJobMetadata {
 export interface WildcardRequestOptions {
   seed?: number;
   mode?: WildcardMode;
+  /** `everyCombination` only: the job count the caller confirmed. It must equal the batch size. */
+  confirmJobs?: number;
 }

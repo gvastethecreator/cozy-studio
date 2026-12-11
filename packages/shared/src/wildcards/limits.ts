@@ -15,3 +15,7 @@ export const WILDCARD_MAX_TOKENS = 200;
 export const WILDCARD_MAX_RESOLVED_CHARS = 65_536;
 /** Folder levels Studio walks below a collection folder. */
 export const WILDCARD_MAX_FOLDER_DEPTH = 8;
+/** Entries one multi-pick token (`@{list*n}`) may take. */
+export const WILDCARD_MAX_MULTI = 20;
+/** Jobs one every-combination batch may make: the batch item limit. */
+export const WILDCARD_COMBINATION_JOB_LIMIT = 16;

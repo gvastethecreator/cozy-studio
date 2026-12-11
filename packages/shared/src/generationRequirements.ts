@@ -17,6 +17,25 @@ export interface GenerationRequirementInput {
   unknownWildcards?: readonly string[];
 }
 
+/**
+ * What stops a prompt: lists that do not exist, and variables (`$name`) that repeat before they
+ * are defined.
+ */
+export function unknownWildcardMessage(names: readonly string[]): string {
+  const variables = names.filter((name) => name.startsWith('$'));
+  const lists = names.filter((name) => !name.startsWith('$'));
+  const parts: string[] = [];
+  if (lists.length)
+    parts.push(
+      `Unknown wildcard list: ${lists.join(', ')}. Add it to the Wildcards folder or remove the chip.`,
+    );
+  if (variables.length)
+    parts.push(
+      `${variables.join(', ')} is used before it is defined. Define it first with @{$name=list}.`,
+    );
+  return parts.join(' ');
+}
+
 /** The prompt a run sends: the typed prompt, else the workflow's stand-in for an empty one. */
 export function resolveEffectivePrompt(input: GenerationRequirementInput): string {
   return input.prompt?.trim() || (getRecipePolicy(input.recipeId).effectivePrompt?.(input) ?? '');
@@ -31,11 +50,7 @@ export function getGenerationRequirement(
   const recipeRequirement = policy.requirement?.(input, prompt);
   if (recipeRequirement) return recipeRequirement;
   if (input.unknownWildcards?.length) {
-    const lists = input.unknownWildcards.join(', ');
-    return {
-      field: 'prompt',
-      message: `Unknown wildcard list: ${lists}. Add it to the Wildcards folder or remove the chip.`,
-    };
+    return { field: 'prompt', message: unknownWildcardMessage(input.unknownWildcards) };
   }
   if (!prompt && !hasRecipeSource(input) && !policy.promptOptional) {
     return { field: 'prompt', message: 'Add a prompt or image.' };

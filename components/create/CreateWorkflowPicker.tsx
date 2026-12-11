@@ -11,8 +11,13 @@ import {
 import type { RecipeAliasId } from '../../lib/recipeAliases';
 import {
   createRecipeDiscoveryProjection,
+  extensionDiscoveryEntries,
   groupRecipeDiscoveryEntries,
+  isExtensionDiscoveryEntry,
+  type WorkflowDiscoveryEntry,
 } from '../../lib/recipeDiscoveryProjection';
+import { useCodeExtensions } from '../../lib/codeExtensionState';
+import { useT } from '../../lib/i18n';
 import { preloadRecipeComponent } from '../../lib/recipeRouteModules';
 import { buildRecipeIntentPreloadPlan } from '../../lib/routePreloadBudget';
 import { preloadStudioViewportSurface } from '../../lib/studioViewportRouteSurfaces';
@@ -88,24 +93,28 @@ export const CreateWorkflowPicker: React.FC<CreateWorkflowPickerProps> = ({
   const rootRef = useRef<HTMLDivElement>(null);
   const listScrollRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const recipeDiscovery = useMemo(() => createRecipeDiscoveryProjection(), []);
-  const categories = useMemo(
-    () => groupRecipeDiscoveryEntries(recipeDiscovery.entries),
-    [recipeDiscovery.entries],
+  const codeExtensions = useCodeExtensions();
+  const { language } = useT();
+  const entries = useMemo<WorkflowDiscoveryEntry[]>(
+    () => [
+      ...createRecipeDiscoveryProjection().entries,
+      ...extensionDiscoveryEntries(codeExtensions, language),
+    ],
+    [codeExtensions, language],
   );
+  const categories = useMemo(() => groupRecipeDiscoveryEntries(entries), [entries]);
   const recentEntries = useMemo(
     () =>
       recentIds
-        .map((id) => recipeDiscovery.entries.find((entry) => entry.id === id))
+        .map((id) => entries.find((entry) => entry.id === id))
         .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry)),
-    [recentIds, recipeDiscovery.entries],
+    [recentIds, entries],
   );
   const activeId =
     selectedId ??
-    recipeDiscovery.entries.find(
-      (entry) => entry.title.toLowerCase() === selectedLabel.toLowerCase(),
-    )?.id;
-  const active = recipeDiscovery.entries.find((entry) => entry.id === activeId);
+    entries.find((entry) => entry.title.toLowerCase() === selectedLabel.toLowerCase())?.id;
+  const active = entries.find((entry) => entry.id === activeId);
+  const activeExtension = active && isExtensionDiscoveryEntry(active) ? active : null;
 
   const handlePreviewRecipe = useCallback(
     (recipeId: RecipeId) => {
@@ -152,7 +161,9 @@ export const CreateWorkflowPicker: React.FC<CreateWorkflowPickerProps> = ({
             <PopoverTrigger
               render={<Button variant="secondary" />}
               type="button"
-              data-workflow-accent={active?.accentColor ?? 'purple'}
+              data-workflow-accent={
+                active && !isExtensionDiscoveryEntry(active) ? active.accentColor : 'purple'
+              }
               data-workflow-icon={activeId ?? 'default'}
               aria-label={explicitCreate ? 'Create with workflow…' : `Workflow: ${selectedLabel}`}
               aria-haspopup="dialog"
@@ -169,7 +180,7 @@ export const CreateWorkflowPicker: React.FC<CreateWorkflowPickerProps> = ({
               className="create-workflow-quiet-select "
             >
               <Suspense fallback={<MediaImage width={16} height={16} aria-hidden="true" />}>
-                <WorkflowIcon id={activeId ?? 'default'} />
+                <WorkflowIcon id={activeId ?? 'default'} icon={activeExtension?.icon} />
               </Suspense>
               {explicitCreate ? (
                 <span>Create with workflow…</span>
@@ -207,7 +218,7 @@ export const CreateWorkflowPicker: React.FC<CreateWorkflowPickerProps> = ({
               categories={categories}
               activeCategoryId={activeCategoryId}
               onJumpCategory={handleJumpCategory}
-              entries={recipeDiscovery.entries}
+              entries={entries}
               selectedId={selectedLabel === 'Default' ? 'default' : activeId}
               onSelectDefault={() => {
                 setRecentIds(recordRecentWorkflowId('default'));
@@ -308,17 +319,15 @@ function WorkflowPickerPopoverBody({
   listScrollRef: React.RefObject<HTMLDivElement | null>;
   searchQuery: string;
   onSearchQueryChange: (value: string) => void;
-  recentEntries: ReturnType<typeof createRecipeDiscoveryProjection>['entries'];
-  categories: ReturnType<typeof groupRecipeDiscoveryEntries>;
+  recentEntries: WorkflowDiscoveryEntry[];
+  categories: ReturnType<typeof groupRecipeDiscoveryEntries<WorkflowDiscoveryEntry>>;
   activeCategoryId: string | null;
   onJumpCategory: (categoryId: string | null) => void;
-  entries: ReturnType<typeof createRecipeDiscoveryProjection>['entries'];
+  entries: WorkflowDiscoveryEntry[];
   selectedId: string | undefined;
   onSelectDefault: () => void;
   onSelectRecipe: CreateWorkflowPickerProps['onSelectRecipe'];
-  onSelectRecent: (
-    entry: ReturnType<typeof createRecipeDiscoveryProjection>['entries'][number],
-  ) => void;
+  onSelectRecent: (entry: WorkflowDiscoveryEntry) => void;
   onPreviewRecipe: (recipeId: RecipeId) => void;
   onCloseAndFocus: () => void;
 }) {

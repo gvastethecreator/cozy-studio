@@ -5,12 +5,14 @@ import type {
   ExtensionViewHandoff,
 } from '../packages/shared/src/extensionApi/api';
 import { listCodeExtensions } from '../services/studio-api/codeExtensions';
+import { getLanguage } from './i18n';
 import { setExtensionRecipeIds } from './recipeIds';
 
 // The code extensions Studio knows about (ADR 0016), shared by the rail, the extension view and
 // Settings → Extensions. It loads once on first use and again after each change.
 
 let extensions: readonly CodeExtensionListItem[] = [];
+let workflowLabels = new Map<string, CodeExtensionListItem['workflows'][number]['labels']>();
 let keptData: CodeExtensionsResponse['keptData'] = [];
 let loading: Promise<void> | null = null;
 let loadedOnce = false;
@@ -22,9 +24,15 @@ export function refreshCodeExtensions() {
       extensions = response.extensions;
       keptData = response.keptData;
       loadedOnce = true;
-      setExtensionRecipeIds(
-        extensions.flatMap((extension) => extension.workflows.map((item) => item.recipeId)),
-      );
+      // The enabled owner of a recipe id names it.
+      workflowLabels = new Map();
+      for (const extension of [...extensions].sort(
+        (a, b) => Number(b.state === 'enabled') - Number(a.state === 'enabled'),
+      ))
+        for (const workflow of extension.workflows)
+          if (!workflowLabels.has(workflow.recipeId))
+            workflowLabels.set(workflow.recipeId, workflow.labels);
+      setExtensionRecipeIds(workflowLabels.keys());
       for (const listener of listeners) listener();
     })
     .catch(() => undefined)
@@ -48,6 +56,23 @@ export function useCodeExtensions() {
 export async function currentCodeExtensions() {
   if (!loadedOnce) await (loading ?? refreshCodeExtensions());
   return extensions;
+}
+
+/**
+ * The title an installed extension gives a recipe id, in the Studio language, from its manifest
+ * (ADR 0019); null when no installed extension declares it.
+ */
+export function extensionWorkflowTitle(recipeId: unknown): string | null {
+  const labels = typeof recipeId === 'string' ? workflowLabels.get(recipeId) : undefined;
+  return labels ? extensionWorkflowLabel({ labels }, getLanguage()).title : null;
+}
+
+/** A workflow's manifest label in a language, English when it has none. */
+export function extensionWorkflowLabel(
+  workflow: Pick<CodeExtensionListItem['workflows'][number], 'labels'>,
+  language: string,
+) {
+  return (language === 'es' ? workflow.labels.es : undefined) ?? workflow.labels.en;
 }
 
 /** Data folders of code extensions that are no longer installed. */

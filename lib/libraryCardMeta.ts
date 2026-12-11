@@ -4,6 +4,7 @@ import { getActiveRecipeIndicator } from './activeRecipeIndicator';
 import { libraryImageStyleNames } from './libraryCardTitle';
 import { providerBrandChipLabel } from './providerBrand';
 import { isRegisteredRecipeId } from './recipeIds';
+import { extensionWorkflowTitle } from './codeExtensionState';
 
 type MetaImage = Pick<
   GeneratedImageWithConfig,
@@ -40,7 +41,7 @@ export function readLibraryImageFacts(image: MetaImage): LibraryImageFacts {
   const recipe =
     recipeId && recipeId !== 'styles' && isRegisteredRecipeId(recipeId)
       ? (getActiveRecipeIndicator(recipeId)?.title ?? null)
-      : null;
+      : extensionWorkflowTitle(recipeId);
   const styles = image.styleName ? [image.styleName] : libraryImageStyleNames(image.config);
   return {
     resolution:

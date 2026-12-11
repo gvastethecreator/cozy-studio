@@ -1,6 +1,7 @@
 import { getActiveRecipeIndicator } from '../../lib/activeRecipeIndicator';
 import { getProviderFacts } from '../../packages/shared/src/providerCapabilities';
 import { isRegisteredRecipeId } from '../../lib/recipeIds';
+import { extensionWorkflowTitle } from '../../lib/codeExtensionState';
 import type { ShellActivityJob as StudioJob } from '../../lib/shellActivityJob';
 import type { WorkerStatus } from '../../packages/shared/src/workerContracts';
 import { formatDate, formatTime, t, type TranslationKey } from '../../lib/i18n';
@@ -99,6 +100,7 @@ export function resolveQueueRecipeLabel(
 ) {
   return (
     getActiveRecipeIndicator(isRegisteredRecipeId(recipeId) ? recipeId : null)?.title ??
+    extensionWorkflowTitle(recipeId) ??
     formatQueueTaskLabel(fallbackTask)
   );
 }

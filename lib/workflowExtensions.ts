@@ -52,14 +52,6 @@ export function findInstalledExtensionWorkflow(
   return null;
 }
 
-/** The workflow's label in a language, English when it has none. */
-export function extensionWorkflowLabel(
-  workflow: Pick<CodeExtensionListWorkflow, 'labels'>,
-  language: string,
-) {
-  return (language === 'es' ? workflow.labels.es : undefined) ?? workflow.labels.en;
-}
-
 const compiled = new WeakMap<CodeExtensionListWorkflow, z.ZodType | null>();
 function paramsSchema(workflow: CodeExtensionListWorkflow) {
   if (!compiled.has(workflow)) compiled.set(workflow, compileWorkflowParamsSchema(workflow.schema));

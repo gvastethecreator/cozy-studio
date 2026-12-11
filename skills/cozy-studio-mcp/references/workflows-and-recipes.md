@@ -8,7 +8,7 @@ The product calls these Workflows. The MCP tool and field names remain `studio_r
 
 1. Find candidates.
    - Call `studio_recipes` with `q` set to the user's words, for example `{q: "storyboard"}`.
-   - Each summary has `id`, `title`, `description`, `targetRecipeId`, `supportedTasks`, `supportedProviders`, `requiredParameterIds`. UI-only workflows add `uiOnly: true`. A workflow whose module is turned off adds `enabled: false`; studio_generate refuses it until the user turns the module on.
+   - Each summary has `id`, `title`, `description`, `targetRecipeId`, `category` (the picker group, such as `character`), `supportedTasks`, `supportedProviders`, `requiredParameterIds`. UI-only workflows add `uiOnly: true`. A workflow whose module is turned off adds `enabled: false`; studio_generate refuses it until the user turns the module on.
    - A workflow from a code extension adds `extensionId`, `version`, `enabled` and `mcp`. `mcp: "ui-only"` runs only in the Studio UI. `enabled: false` means the extension is off: only the user enables it, in Settings > Extensions. It has no `supportedProviders`: the user's provider choice applies.
    - For a plain image, leave `recipeId` out. For styles only, use `styles` instead of `recipeId` ([styles-and-packs.md](styles-and-packs.md)).
    - Done when you have one to three candidates that are not `uiOnly` and not `enabled: false`, or you know the request is UI-only (see the table below).

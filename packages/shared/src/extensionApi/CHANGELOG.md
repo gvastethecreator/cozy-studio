@@ -2,6 +2,16 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.3.2
+
+Workflow presentation from the manifest ([ADR 0019](../../../../docs/adr/0019-workflow-extensions.md)).
+
+- Optional workflow fields `category`, `icon` and `card`. `category` is a picker group from Studio's closed list (`create`, `character`, `story`, `animation`, `game-assets`); an unknown or missing one shows under `create`. `icon` is a key from `CODE_EXTENSION_WORKFLOW_ICONS`; an unknown one shows a neutral icon. `card` is a `.webp`, `.png` or `.jpg` image under `assets/` (4:3, such as 640×480), served without a process.
+- Create's picker lists the workflows of enabled extensions with their own recipe ids, in their category, with the manifest title, description, icon and card. A workflow that takes over a built-in id keeps that workflow's place and card.
+- The hash route `#recipe-<recipeId>` opens an extension workflow. When its extension is off or missing, Create says so in place of the view.
+- Library cards, job rows and the Create header name extension workflows by their manifest title, in English or Spanish.
+- `studio_recipes` adds `category` to each summary.
+
 ## 1.3.1
 
 Workflow extensions, the Create slot ([ADR 0019](../../../../docs/adr/0019-workflow-extensions.md) → D-c).

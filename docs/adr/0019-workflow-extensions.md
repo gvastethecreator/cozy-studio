@@ -4,7 +4,7 @@
 
 Accepted (2026-12-10). Amends [ADR 0016](0016-code-extensions.md) (code extensions) and touches [ADR 0011](0011-declarative-extensions-and-style-pack-sources.md) (workflow modules), [ADR 0015](0015-cozy-recipe-image-metadata.md) (embedded recipe) and [ADR 0017](0017-modular-providers.md) (modular providers).
 
-Implemented so far: the `workflows` contribution in the manifest, the workflow listing, `buildSpec` over IPC, the spec checks before intake and the MCP path (Extension API 1.3.0); the Create slot with the UI `buildSpec` and the first host kit, `host.create.Layout`, `host.create.Results` and `host.ui.ControlDropdown` (1.3.1). The slot mounts only recipe ids that Create's picker already lists, so today it serves a first-party extension that replaces a built-in workflow. Extension recipe ids in the picker, the rest of the host kit, first run (D-a), load recipe (D-e) and the run services (Extension API 1.4.0) follow.
+Implemented so far: the `workflows` contribution in the manifest, the workflow listing, `buildSpec` over IPC, the spec checks before intake and the MCP path (Extension API 1.3.0); the Create slot with the UI `buildSpec` and the first host kit, `host.create.Layout`, `host.create.Results` and `host.ui.ControlDropdown` (1.3.1); `category`, `icon` and `card`, with extension recipe ids in the picker, the hash route and Library and job labels (1.3.2). The rest of the host kit, first run (D-a), load recipe (D-e) and the run services (Extension API 1.4.0) follow.
 
 ## Context
 

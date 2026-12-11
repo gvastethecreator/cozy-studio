@@ -1,6 +1,7 @@
 import type { GeneratedImageWithConfig } from '../types';
 import { getActiveRecipeIndicator } from './activeRecipeIndicator';
 import { isRegisteredRecipeId } from './recipeIds';
+import { extensionWorkflowTitle } from './codeExtensionState';
 
 // Output files are named from a date, a time and a counter, and imported references from a hash.
 const GENERATED_FILE_NAME =
@@ -51,7 +52,7 @@ export function libraryCardTitle(
   const recipe =
     recipeId && recipeId !== 'styles' && isRegisteredRecipeId(recipeId)
       ? getActiveRecipeIndicator(recipeId)?.title
-      : null;
+      : extensionWorkflowTitle(recipeId);
   const styles = image.styleName ? [image.styleName] : styleNames(image.config.recipeParams);
   if (styles.length) return [styles.join(' + '), recipe].filter(Boolean).join(' · ');
   return recipe ? `${recipe} · ${prompt}` : prompt;

@@ -387,10 +387,10 @@
   --success-text: oklch(0.5 0.12 150);
   --warning: oklch(0.74 0.17 76);
   --warning-foreground: oklch(0.145 0 0);
-  --warning-text: oklch(0.52 0.17 76);
+  --warning-text: oklch(0.48 0.17 76);
   --info: oklch(0.63 0.16 244);
   --info-foreground: oklch(0.145 0 0);
-  --info-text: oklch(0.5 0.16 244);
+  --info-text: oklch(0.47 0.16 244);
   --surface-elevated: var(--card);
   --surface-panel: color-mix(in oklab, var(--background), var(--card) 55%);
   --surface-overlay: color-mix(in oklab, var(--background) 96%, transparent);

@@ -560,7 +560,7 @@
 /* Remaining React inspectors consume the same Workbench control contract.
    Canvas pixels, swatches, and output images keep their domain-specific paint. */
 .wb :is(button, a, input, select, textarea, summary):focus-visible {
-  outline: 2px solid var(--wb-accent);
+  outline: 2px solid var(--focus-ring-color);
   outline-offset: 2px;
 }
 
@@ -685,7 +685,7 @@
 }
 
 :is(.studio-menu-item, [data-dropdown-item]):focus-visible {
-  outline: 2px solid var(--wb-accent);
+  outline: 2px solid var(--focus-ring-color);
   outline-offset: -2px;
 }
 
@@ -738,7 +738,7 @@
 }
 
 :where(button, a[href], summary, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--wb-accent);
+  outline: 2px solid var(--focus-ring-color);
   outline-offset: 2px;
 }
 
@@ -988,6 +988,7 @@
 }
 
 [data-gsap-dropdown][data-animation-engine] {
+  --dropdown-motion-offset: calc(-1 * var(--motion-enter-distance));
   opacity: 1;
   transform: translateY(0) scale(1);
   transition:

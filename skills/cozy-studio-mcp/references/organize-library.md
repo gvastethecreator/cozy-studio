@@ -149,6 +149,18 @@ Call `studio_undo_organize` with the `operationId` returned by `studio_organize_
 
 The user can also click **Undo** on the success toast or open **Recent changes** in the Tags or Collections menu. Undone entries remain visible.
 
+## Rename images
+
+Rename only when the user asks. A rename changes the file name on disk and the title on the card; both come back with one undo.
+
+1. Read the images with `studio_catalog` and pick `imageIds` in the order the user wants; `{counter}` counts along that order.
+2. Call `studio_preview_rename` (read) with a `template`, such as `{pattern: "{collection}-{counter}", case: "lower"}`, or with `names` you wrote after looking at each `thumbnailPath`. Good names say what the image shows in 2 to 6 words; they do not repeat the workspace name or the date unless the user asks.
+3. Show the user the rows with `status: "rename"`, the `suffixed` ones (the name was taken, so `-2` was added) and the skipped ones with their reason. Inputs (uploaded references), Trash images, missing files and images of running jobs are skipped.
+4. After the user confirms, call `studio_rename_images` (Full control) with the same `imageIds` and `template` or `names`, plus `planToken`. A 409 `plan_stale` means the Library changed: show the new `preview` and ask again.
+5. Report `renamedCount`, `skipped` and `failed`, and keep `operationId`. `studio_undo_rename` with it puts file names and titles back.
+
+At most 1000 images per call. The extension never changes, and a name is made safe for Windows file names; the title keeps it as written. Details: `docs/agents/mcp.md`.
+
 ## Images in the Trash
 
 `studio_catalog` with `workspace_id` and `scope: "trash"` lists the images of that workspace in the Trash. They are not valid references. When the user asks to bring images back, call `studio_restore_images` (Organize access) with `workspaceId` and up to 100 `imageIds`; images that are not in that workspace's Trash are left as they are. Moving images to the Trash and deleting them permanently stay with the user ([maintenance-and-cleanup.md](maintenance-and-cleanup.md)).

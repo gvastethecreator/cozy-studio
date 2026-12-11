@@ -336,6 +336,12 @@ export const studioMcpTools = {
       'Turn collection folders on or off for one workspace (collectionFolders, shown by studio_workspaces). While on, a new image generated with a collection is saved in <Output Folder>/<workspace folder>/<collection folder>; images without a collection stay in the workspace folder. It works only while workspace is the first output subfolder and an Output Folder is selected. Turning it on or off moves no file. While it is on, studio_organize_images moves a file when it joins its first collection or leaves the collection whose folder holds it. Needs Full control access. Ask the user before changing it.',
     schema: z.strictObject({ workspaceId: id, collectionFolders: z.boolean() }),
   },
+  studio_preview_collection_folders: {
+    access: 'read',
+    description:
+      'Preview "Move images to collection folders" for one workspace with collection folders on. Moves nothing. Returns ready (false while collection folders or the workspace top folder are off), moveCount, collections [{name, count}] (name null means back to the workspace folder), up to 50 moves [{imageId, from, to, collection}] with paths inside the Output Folder, outsideCount (images outside their workspace folder; the user runs Move images in Settings > Generation & output first) and missingCount. Only the user can confirm the move and undo it, in Settings > Workspaces.',
+    schema: z.strictObject({ workspaceId: id }),
+  },
   studio_set_appearance: {
     access: 'organize',
     description:

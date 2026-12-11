@@ -22,6 +22,7 @@ import {
 import type { Workspace } from '../../types';
 import { WorkspaceAppearancePicker } from '../workspaces/WorkspaceAppearancePicker';
 import { WorkspaceMark } from '../workspaces/WorkspaceMark';
+import { CollectionFolderMoves } from './CollectionFolderMoves';
 import { SettingsGroup, SettingsRow } from './SettingsLayout';
 
 function workspaceFolderPath({
@@ -55,7 +56,7 @@ function WorkspaceSettingsRow({
   isActive: boolean;
   folderPath: string;
   usesWorkspaceTopFolder: boolean;
-  onSetCollectionFolders?: (id: string, collectionFolders: boolean) => void;
+  onSetCollectionFolders?: (id: string, collectionFolders: boolean) => Promise<boolean>;
   onSwitch?: (id: string) => void;
   onRename?: (id: string, name: string) => void;
   onUpdateAppearance?: (
@@ -68,6 +69,7 @@ function WorkspaceSettingsRow({
   const displayName = workspace.name || t('settings.workspaces.defaultName');
   const [editing, setEditing] = useState(false);
   const [draftName, setDraftName] = useState(displayName);
+  const [movesSignal, setMovesSignal] = useState(0);
 
   const handleSave = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -178,7 +180,11 @@ function WorkspaceSettingsRow({
             aria-label={t('settings.workspaces.collectionFoldersLabel', { name: displayName })}
             checked={workspace.collectionFolders === true}
             disabled={!usesWorkspaceTopFolder}
-            onCheckedChange={(checked) => onSetCollectionFolders?.(workspace.id, checked)}
+            onCheckedChange={(checked) =>
+              void onSetCollectionFolders?.(workspace.id, checked).then(
+                (saved) => saved && checked && setMovesSignal((signal) => signal + 1),
+              )
+            }
           />
           {t('settings.workspaces.collectionFolders')}
         </label>
@@ -199,6 +205,11 @@ function WorkspaceSettingsRow({
           {t('settings.workspaces.edit')}
         </Button>
       </div>
+      {workspace.collectionFolders && usesWorkspaceTopFolder ? (
+        <div className="basis-full">
+          <CollectionFolderMoves workspaceId={workspace.id} openSignal={movesSignal} />
+        </div>
+      ) : null}
     </div>
   );
 }

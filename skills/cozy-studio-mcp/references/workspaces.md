@@ -60,6 +60,7 @@ With Full control access, `studio_set_collection_folders` takes `{workspaceId, c
 
 - It applies only while `workspace` is the first output subfolder and an Output Folder is selected (`studio_settings`, `outputOrganization.subfolderTokens`).
 - Turning it on or off moves no file. Ask the user before you change it.
+- `studio_preview_collection_folders` takes `{workspaceId}` and shows which existing images would move into their collection folders (`moveCount`, `collections`, up to 50 `moves`). It moves nothing. To move them, the user confirms in Settings > Workspaces > **Move images**, which also has Undo; agents cannot move or undo them.
 - While it is on, `studio_organize_images` moves a file when the image joins its first collection, or leaves the collection whose folder holds it. `studio_undo_organize` moves it back. Tell the user that files move on disk before you organize such a workspace.
 - An image in several collections keeps the folder of the first manual collection it joined. The user can pick another one with **Use as folder** in the image details; agents cannot.
 

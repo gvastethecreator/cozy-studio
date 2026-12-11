@@ -1863,6 +1863,11 @@ export const es: Dictionary = {
   'viewer.details.editCollections': 'Editar colecciones',
   'viewer.details.noTags': 'Sin etiquetas',
   'viewer.details.noCollections': 'Sin colecciones',
+  'library.organize.fileMoveFailed': {
+    one: '1 archivo no se pudo mover a la carpeta de su colección. Cierra la app que lo usa y vuelve a organizarlo.',
+    other:
+      '{count} archivos no se pudieron mover a la carpeta de su colección. Cierra la app que los usa y vuelve a organizarlos.',
+  },
   'viewer.details.fileFolder': 'El archivo está en la carpeta de esta colección',
   'viewer.details.useAsFolder':
     'Usar como carpeta: mover el archivo a la carpeta de esta colección',
@@ -3362,8 +3367,33 @@ export const es: Dictionary = {
   'settings.workspaces.collectionFolders': 'Carpetas por colección',
   'settings.workspaces.collectionFoldersLabel': 'Carpetas por colección de {name}',
   'settings.workspaces.collectionFoldersHint':
-    'Las imágenes nuevas con colección se guardan en una subcarpeta con su nombre. Los archivos existentes no se mueven.',
+    'Las imágenes nuevas con colección se guardan en una subcarpeta con su nombre. Los archivos existentes solo se mueven cuando confirmas Mover imágenes.',
   'settings.workspaces.collectionFoldersOff': 'Activa antes la carpeta superior por espacio.',
+  'settings.workspaces.collectionMovesAction': 'Mover imágenes',
+  'settings.workspaces.collectionMovesHint':
+    'Muestra qué imágenes de este espacio irían a la carpeta de su colección. Nada se mueve hasta que confirmas.',
+  'settings.workspaces.collectionMovesBusy': 'Procesando…',
+  'settings.workspaces.collectionMovesCount': {
+    one: 'Se moverá {count} imagen',
+    other: 'Se moverán {count} imágenes',
+  },
+  'settings.workspaces.collectionMovesNone': 'Todas las imágenes están en su sitio',
+  'settings.workspaces.collectionMovesRoot': 'Carpeta del espacio',
+  'settings.workspaces.collectionMovesOutside': '{count} fuera de la carpeta del espacio',
+  'settings.workspaces.collectionMovesOutsideHint':
+    'Estas imágenes se quedan donde están. Muévelas antes a la carpeta de su espacio con Mover imágenes en Generación y salida.',
+  'settings.workspaces.collectionMovesConfirm': {
+    one: 'Mover {count} imagen',
+    other: 'Mover {count} imágenes',
+  },
+  'settings.workspaces.collectionMovesDone': {
+    one: 'Se movió {count} imagen.',
+    other: 'Se movieron {count} imágenes.',
+  },
+  'settings.workspaces.collectionMovesFailed': {
+    one: '{count} no se pudo mover: cierra la app que la usa e inténtalo de nuevo.',
+    other: '{count} no se pudieron mover: cierra la app que las usa e inténtalo de nuevo.',
+  },
   'settings.styles.newStyle': 'Nuevo estilo',
   'settings.styles.loading': 'Cargando estilos…',
   'settings.styles.emptyUserStyles':

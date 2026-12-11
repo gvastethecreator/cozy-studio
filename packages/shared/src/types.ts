@@ -604,6 +604,8 @@ export interface CatalogBatchChangedEventPayload {
     | { kind: 'selection' }
     | { kind: 'workspace'; workspaceId: string }
     | { kind: 'batch'; batchId: string };
+  /** Files that could not move to their collection folder after organizing (ADR 0018). */
+  fileMoveFailures?: number;
 }
 
 export interface SystemLog {

@@ -3,8 +3,8 @@ import React, { useEffect, useState } from 'react';
 import {
   IconCopy as Copy,
   IconCheck as Check,
-  IconFolder as Folder,
-  IconFolderFilled as FolderFilled,
+  IconMapPin as MapPin,
+  IconMapPinFilled as MapPinFilled,
 } from '@tabler/icons-react';
 import type { GeneratedImageWithConfig } from '../types';
 import { providerBrandChipLabel } from '../lib/providerBrand';
@@ -387,7 +387,7 @@ export function CarouselImageDetails({
                   <span key={collection.id} className="viewer-chip">
                     {collection.emoji ?? '📁'} {collection.name}
                     {collection.folderImageCount ? (
-                      <FolderFilled
+                      <MapPinFilled
                         width={12}
                         height={12}
                         className="viewer-chip-folder"
@@ -404,7 +404,7 @@ export function CarouselImageDetails({
                         data-tooltip={t('viewer.details.useAsFolder')}
                         onClick={() => chooseFolder(collection.id)}
                       >
-                        <Folder width={12} height={12} aria-hidden="true" />
+                        <MapPin width={12} height={12} aria-hidden="true" />
                       </button>
                     ) : null}
                   </span>

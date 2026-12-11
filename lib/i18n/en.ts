@@ -1821,6 +1821,11 @@ export const en = {
   'viewer.details.editCollections': 'Edit collections',
   'viewer.details.noTags': 'No tags',
   'viewer.details.noCollections': 'No collections',
+  'library.organize.fileMoveFailed': {
+    one: '1 file could not move to its collection folder. Close any app using it and organize it again.',
+    other:
+      '{count} files could not move to their collection folder. Close any app using them and organize them again.',
+  },
   'viewer.details.fileFolder': "The file is in this collection's folder",
   'viewer.details.useAsFolder': "Use as folder: move the file to this collection's folder",
   'viewer.details.useAsFolderLabel': 'Use {name} as folder',
@@ -3288,8 +3293,33 @@ export const en = {
   'settings.workspaces.collectionFolders': 'Collection folders',
   'settings.workspaces.collectionFoldersLabel': 'Collection folders for {name}',
   'settings.workspaces.collectionFoldersHint':
-    'New images with a collection save in a subfolder named after it. Existing files stay where they are.',
+    'New images with a collection save in a subfolder named after it. Existing files move only when you confirm Move images.',
   'settings.workspaces.collectionFoldersOff': 'Turn on the workspace top folder first.',
+  'settings.workspaces.collectionMovesAction': 'Move images',
+  'settings.workspaces.collectionMovesHint':
+    "Shows which of this workspace's images would move into their collection folder. Nothing moves until you confirm.",
+  'settings.workspaces.collectionMovesBusy': 'Working…',
+  'settings.workspaces.collectionMovesCount': {
+    one: '{count} image will move',
+    other: '{count} images will move',
+  },
+  'settings.workspaces.collectionMovesNone': 'All images are in place',
+  'settings.workspaces.collectionMovesRoot': 'Workspace folder',
+  'settings.workspaces.collectionMovesOutside': '{count} outside the workspace folder',
+  'settings.workspaces.collectionMovesOutsideHint':
+    'These images stay where they are. Move them into their workspace folder first with Move images in Generation & output.',
+  'settings.workspaces.collectionMovesConfirm': {
+    one: 'Move {count} image',
+    other: 'Move {count} images',
+  },
+  'settings.workspaces.collectionMovesDone': {
+    one: 'Moved {count} image.',
+    other: 'Moved {count} images.',
+  },
+  'settings.workspaces.collectionMovesFailed': {
+    one: '{count} could not move: close any app using it and try again.',
+    other: '{count} could not move: close any app using them and try again.',
+  },
   'settings.styles.newStyle': 'New style',
   'settings.styles.loading': 'Loading styles…',
   'settings.styles.emptyUserStyles':

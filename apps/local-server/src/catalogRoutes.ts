@@ -28,7 +28,11 @@ import type {
 import type { CatalogCommandResult } from './catalogCommands';
 import type { StudioCatalogStore } from './catalogStore';
 import type { WorkspaceFoldersResult } from './workspaceFolders';
-import type { CollectionFolderSyncResult } from './collectionFolders';
+import type {
+  CollectionFolderApplyResult,
+  CollectionFolderPlan,
+  CollectionFolderSyncResult,
+} from './collectionFolders';
 import type { undoFileMoveOperation } from './catalogFileMoves';
 import { extractMetadata, type embedMetadata as embedMetadataFn } from './metadataEmbedder';
 import type { getJob as getJobFn } from './db/jobs';
@@ -79,6 +83,10 @@ export interface CreateCatalogRoutesDependencies {
     imageId: string,
     collectionId: string,
   ) => CollectionFolderSyncResult | null;
+  /** "Move images to collection folders": the plan, which moves nothing (ADR 0018). */
+  previewCollectionFolders?: (workspaceId: string) => CollectionFolderPlan;
+  /** Moves the planned files as one undoable operation; null while the folders do not apply. */
+  applyCollectionFolders?: (workspaceId: string) => Promise<CollectionFolderApplyResult | null>;
 }
 
 async function readJsonRecord(request: { json: () => Promise<unknown> }) {
@@ -201,6 +209,8 @@ export function createCatalogRoutes({
   undoFileMoves,
   syncCollectionFolders,
   chooseFolderCollection,
+  previewCollectionFolders,
+  applyCollectionFolders,
 }: CreateCatalogRoutesDependencies) {
   const routes = new Hono();
   const syncMembers = (result: {
@@ -456,6 +466,51 @@ export function createCatalogRoutes({
         scope: { kind: 'all' },
       });
     return c.json(result);
+  });
+
+  // The preview lists at most 50 moves; the counts cover all of them.
+  routes.get('/collection-folders/preview', (c) => {
+    try {
+      const workspaceId = validateCatalogCollectionWorkspaceId(c.req.query('workspace_id'));
+      const plan = previewCollectionFolders?.(workspaceId);
+      if (!plan) return c.json({ error: 'Collection folders are not available.' }, 404);
+      const byCollection = new Map<string, number>();
+      for (const move of plan.moves)
+        byCollection.set(move.collection ?? '', (byCollection.get(move.collection ?? '') ?? 0) + 1);
+      return c.json({
+        workspaceId: plan.workspaceId,
+        ready: plan.ready,
+        moveCount: plan.moves.length,
+        collections: [...byCollection].map(([name, count]) => ({ name: name || null, count })),
+        moves: plan.moves.slice(0, 50),
+        outsideCount: plan.outsideCount,
+        missingCount: plan.missingCount,
+      });
+    } catch (error) {
+      return c.json(collectionError(error), 400);
+    }
+  });
+
+  routes.post('/commands/apply-collection-folders', async (c) => {
+    try {
+      const body = await readJsonRecord(c.req);
+      const workspaceId = validateCatalogCollectionWorkspaceId(body.workspaceId);
+      const result = await applyCollectionFolders?.(workspaceId);
+      if (!result)
+        return c.json(
+          { error: 'Turn on collection folders for this workspace and the workspace top folder.' },
+          409,
+        );
+      if (result.movedCount)
+        publishEvent?.('catalog.batch_changed', {
+          action: 'move',
+          changedCount: result.movedCount,
+          scope: { kind: 'workspace', workspaceId },
+        });
+      return c.json(result);
+    } catch (error) {
+      return c.json(collectionError(error), 400);
+    }
   });
 
   routes.post('/commands/apply-workspace-folders', async (c) => {

@@ -4,7 +4,7 @@ import { resolveCodexExecutable } from './providers/codex/codexExecutable';
 import { createMcpRoutes } from './mcpRoutes';
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { delimiter, resolve } from 'node:path';
+import { delimiter, relative, resolve } from 'node:path';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { createLibraryArchiveRoutes } from './libraryArchiveRoutes';
@@ -75,7 +75,13 @@ import {
 } from './db/jobs';
 import { getDb } from './db/connection';
 import { readCollectionFolderName, readCollectionFolderNames } from './catalogCollections';
-import { setFolderCollection, syncCollectionFolderFiles } from './collectionFolders';
+import {
+  applyCollectionFolderMoves,
+  planCollectionFolderMoves,
+  removeEmptyCollectionFolders,
+  setFolderCollection,
+  syncCollectionFolderFiles,
+} from './collectionFolders';
 import { getSettingValue, setSettingValue } from './db/settings';
 import {
   ensureDefaultWorkspace,
@@ -464,6 +470,14 @@ export async function createStudioApp(
           'catalog',
           `Could not move image ${failure.id} to its collection folder: ${failure.message}`,
         );
+      // Open windows tell the user; the collection change itself stands.
+      if (result.failed.length)
+        publishEvent('catalog.batch_changed', {
+          action: 'organize',
+          changedCount: 0,
+          scope: { kind: 'all' },
+          fileMoveFailures: result.failed.length,
+        });
     } catch (error) {
       log(
         'error',
@@ -1057,10 +1071,28 @@ export async function createStudioApp(
       },
       syncCollectionFolders,
       chooseFolderCollection,
-      undoFileMoves: (operationId) =>
-        undoFileMoveOperation(operationId, {
+      undoFileMoves: (operationId) => {
+        const layout = readWorkspaceFolderLayout();
+        return undoFileMoveOperation(operationId, {
           moveFile: (id, targetPath, undoId) =>
             moveCatalogImageFile(id, targetPath, { operationId: undoId }),
+          // A folder that the undo emptied goes away; the Workspace Folder stays.
+          ...(layout && {
+            afterMove: (vacatedPath: string) => {
+              if (relative(layout.rootPath, vacatedPath).startsWith('..')) return;
+              removeEmptyCollectionFolders(vacatedPath, layout);
+            },
+          }),
+        });
+      },
+      previewCollectionFolders: (workspaceId) =>
+        planCollectionFolderMoves(workspaceId, { layout: readWorkspaceFolderLayout() }),
+      applyCollectionFolders: (workspaceId) =>
+        applyCollectionFolderMoves(workspaceId, {
+          layout: readWorkspaceFolderLayout(),
+          moveFile: collectionFolderMoves.moveFile,
+          createOperation: (id) => createFileMoveOperation('collection-folders-apply', id),
+          discardOperation: discardEmptyFileMoveOperation,
         }),
     }),
   );

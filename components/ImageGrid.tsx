@@ -57,6 +57,7 @@ import {
   IconAlertTriangle as EmptyAlertIcon,
   IconFilter as EmptyFilterIcon,
   IconSearch as EmptySearchIcon,
+  IconLayoutSidebarRight as SidebarRight,
 } from '@tabler/icons-react';
 import { requestWizardBatchAnalysis } from '../lib/catalogImageDrag';
 import {
@@ -86,6 +87,7 @@ import {
   type CatalogTrashSummaryFacet,
 } from '../packages/shared/src';
 import { ImageOrganizationDialog } from './ImageOrganizationDialog';
+import { LibraryDetailsPanel } from './LibraryDetailsPanel';
 import { MoveToWorkspaceDialog } from './MoveToWorkspaceDialog';
 import { OrganizeSuggestionsDialog } from './OrganizeSuggestionsDialog';
 import { Menu, MenuContent, MenuItem, MenuTrigger, MenuRadioGroup, MenuRadioItem } from './ui/menu';
@@ -161,6 +163,8 @@ interface ImageItemProps {
     rect: DOMRect,
     modifiers: SelectionModifiers,
   ) => void;
+  /** Double click or Enter: the image viewer. */
+  onImageOpen: (image: GeneratedImageWithConfig, rect: DOMRect) => void;
   onSelectionChange: (id: string, selected: boolean) => void;
   onRegenerate: (config: ImageGenerationConfig) => void;
   onAddToContext: (image: GeneratedImageWithConfig) => void;
@@ -351,7 +355,13 @@ export interface ImageGridProps {
   otherWorkspaceImageCount?: number;
   workspaceAccent?: import('../packages/shared/src/workspaceContracts').WorkspaceAccent | null;
   workspaces?: Workspace[];
+  /** Selecting images opens the details panel; off, the floating action bar acts on them. */
+  detailsPanel?: boolean;
+  onDetailsPanelChange?: (next: boolean) => void;
 }
+
+/** One description for every card: what a click does is the card's pressed state. */
+const LIBRARY_CARD_HINT_ID = 'library-card-hint';
 
 function subscribeViewportSize(onStoreChange: () => void) {
   if (typeof window === 'undefined') {
@@ -421,6 +431,7 @@ function useImageItem(props: ImageItemProps) {
     image,
     isSelected,
     onImageClick,
+    onImageOpen,
     onSelectionChange,
     onRegenerate,
     onAddToContext,
@@ -505,6 +516,11 @@ function useImageItem(props: ImageItemProps) {
     }
   };
 
+  const handleImageOpen = (event: React.SyntheticEvent) => {
+    event.stopPropagation();
+    if (itemRef.current) onImageOpen(image, itemRef.current.getBoundingClientRect());
+  };
+
   const handleContextMenu = (event: React.MouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
@@ -520,6 +536,21 @@ function useImageItem(props: ImageItemProps) {
       actionMenuTriggerRef.current?.focus();
       setActionMenuPoint(null);
       setIsActionMenuOpen(true);
+      return;
+    }
+    // Enter on the card opens the viewer; Space keeps toggling the selection.
+    const target = event.target as HTMLElement;
+    if (
+      event.key === 'Enter' &&
+      !event.shiftKey &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      target.matches('[aria-pressed]') &&
+      target.dataset.cardOpen !== undefined
+    ) {
+      event.preventDefault();
+      handleImageOpen(event);
     }
   };
 
@@ -629,6 +660,7 @@ function useImageItem(props: ImageItemProps) {
     handleFocusCapture,
     handleBlurCapture,
     handleImageClick,
+    handleImageOpen,
     listThumbnailSize,
     promptText,
     titleText,
@@ -658,6 +690,7 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
     handleBlurCapture,
     isSelected,
     handleImageClick,
+    handleImageOpen,
     image,
     listThumbnailSize,
     promptText,
@@ -758,7 +791,12 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
         data-menu-open={isActionMenuOpen}
         className="library-row group"
       >
-        <div className="library-row-grid" role="presentation" onClick={handleImageClick}>
+        <div
+          className="library-row-grid"
+          role="presentation"
+          onClick={handleImageClick}
+          onDoubleClick={handleImageOpen}
+        >
           <Button
             variant="ghost"
             type="button"
@@ -766,8 +804,11 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
               event.stopPropagation();
               handleImageClick(event);
             }}
-            aria-label={`Open image preview: ${image.config.prompt?.slice(0, 80) || image.id}`}
+            onDoubleClick={handleImageOpen}
+            aria-label={titleText}
+            aria-describedby={LIBRARY_CARD_HINT_ID}
             aria-pressed={isSelected}
+            data-card-open=""
             data-tooltip-off
             className="library-row-main"
           >
@@ -918,8 +959,11 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
           variant="ghost"
           type="button"
           onClick={handleImageClick}
-          aria-label={`Open image preview: ${image.config.prompt?.slice(0, 80) || image.id}`}
+          onDoubleClick={handleImageOpen}
+          aria-label={titleText}
+          aria-describedby={LIBRARY_CARD_HINT_ID}
           aria-pressed={isSelected}
+          data-card-open=""
           data-tooltip-off
           className="block h-full min-h-0 w-full cursor-pointer appearance-none border-none bg-transparent p-0 text-left"
         >
@@ -1214,6 +1258,8 @@ function useImageGrid(props: ImageGridProps) {
     workspaceAccent = null,
     workspaces = [],
     generationPlaceholders = EMPTY_GENERATION_PLACEHOLDERS,
+    detailsPanel = false,
+    onDetailsPanelChange,
   } = props;
   const [analyzedCatalogIds, setAnalyzedCatalogIds] = useState<ReadonlySet<string>>(
     () => new Set(),
@@ -1320,8 +1366,11 @@ function useImageGrid(props: ImageGridProps) {
   );
   const { tags: tagDefinitions, collections } = useCatalogOrganization(
     workspaceId,
-    // Tag colors paint the Rows chips and the active tag filters.
-    (viewMode === 'list' || Boolean(collectionId) || searchQuery.includes('#')) &&
+    // Tag colors paint the Rows chips, the active tag filters and the details panel.
+    (viewMode === 'list' ||
+      Boolean(collectionId) ||
+      searchQuery.includes('#') ||
+      (detailsPanel && selectedImageIds.length > 0)) &&
       libraryScope !== 'trash',
   );
   const tagColors = useMemo(
@@ -1736,7 +1785,7 @@ function useImageGrid(props: ImageGridProps) {
     () => ({
       onImageClick: (
         image: GeneratedImageWithConfig,
-        rect: DOMRect,
+        _rect: DOMRect,
         modifiers: SelectionModifiers,
       ) => {
         const current = latestItemHandlers.current;
@@ -1751,13 +1800,21 @@ function useImageGrid(props: ImageGridProps) {
           if (!selectionAnchorIdRef.current) selectionAnchorIdRef.current = image.id;
           return;
         }
-        if (modifiers.ctrlKey || modifiers.metaKey || current.selectedImageIdSet.size > 0) {
+        if (modifiers.ctrlKey || modifiers.metaKey) {
           const nextSelected = !current.selectedImageIdSet.has(image.id);
           current.onSelectionChange(image.id, nextSelected);
           selectionAnchorIdRef.current = image.id;
           return;
         }
-        current.onImageClick(image, rect);
+        // A plain click selects only this image; the viewer opens on double click or Enter.
+        selectionAnchorIdRef.current = image.id;
+        if (current.selectedImageIdSet.size === 1 && current.selectedImageIdSet.has(image.id))
+          return;
+        current.onSelectIds([image.id], 'replace');
+      },
+      onImageOpen: (image: GeneratedImageWithConfig, rect: DOMRect) => {
+        setBatchNotice(null);
+        latestItemHandlers.current.onImageClick(image, rect);
       },
       onSelectionChange: (id: string, selected: boolean) => {
         setBatchNotice(null);
@@ -1810,6 +1867,14 @@ function useImageGrid(props: ImageGridProps) {
         }
       }
       if (event.key === 'Escape') {
+        // An open tag or collection editor in the details panel closes first.
+        const openEditor = active?.closest?.<HTMLDetailsElement>('details[open]');
+        if (openEditor) {
+          event.preventDefault();
+          openEditor.open = false;
+          openEditor.querySelector<HTMLElement>('summary')?.focus();
+          return;
+        }
         if (!marquee.isActiveRef.current && (selectedImageCount > 0 || batchNotice)) {
           event.preventDefault();
           onDeselectAll();
@@ -2157,6 +2222,13 @@ function useImageGrid(props: ImageGridProps) {
     selectionAnchorIdRef.current = null;
   }, [batchNotice, onDeselectAll]);
 
+  const handleSelectionClear = useCallback(() => {
+    setPendingAction(null);
+    setBatchNotice(null);
+    onDeselectAll();
+    selectionAnchorIdRef.current = null;
+  }, [onDeselectAll]);
+
   const handleReturnFocus = useCallback(() => {
     scrollContainerRef.current?.focus({ preventScroll: true });
   }, []);
@@ -2259,12 +2331,15 @@ function useImageGrid(props: ImageGridProps) {
     batchBusyMessage,
     handleBatchAction,
     handleBatchClear,
+    handleSelectionClear,
     handleReturnFocus,
     autoLoadSentinelRef,
     hasMore,
     onLoadMore,
     otherWorkspaceImageCount,
     workspaceAccent,
+    detailsPanel,
+    onDetailsPanelChange,
   };
 }
 type ImageGridModel = ReturnType<typeof useImageGrid>;
@@ -2321,7 +2396,10 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
   } = model;
 
   const emptyContent = imageCount === 0 ? <ImageGridEmptyState model={model} /> : null;
-  const barOpen = selectedImageCount > 0 || Boolean(batchNotice);
+  // With the details panel on, the panel holds the selection's actions; the bar keeps Undo.
+  const panelOpen = model.detailsPanel && selectedImageCount > 0;
+  const barCount = panelOpen ? 0 : selectedImageCount;
+  const barOpen = barCount > 0 || Boolean(batchNotice);
   const hasExtraMenu =
     !model.isTrash &&
     (Boolean(openConversion) || (selectedImageCount >= 2 && Boolean(onCompareSelected)));
@@ -2332,138 +2410,166 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
       data-ws-accent={model.workspaceAccent ?? undefined}
     >
       <ImageGridToolbar model={model} />
-      <LibraryFilterBar
-        chips={model.filterChips}
-        tagColors={model.tagColors}
-        shown={model.isCatalogLoading || model.catalogError ? null : model.totalCount}
-        total={model.viewCounts?.all ?? null}
-        onChange={model.onLibraryFiltersChange}
-        onClear={() =>
-          model.onLibraryFiltersChange(clearedLibraryFilters(model.isTrash, model.viewCounts))
-        }
-      />
-      {generationPlaceholders.length > 0 && (
-        <div className="library-job-summary" role="status">
-          <Loader2 size={18} />
-          <span>{generationPlaceholders.length} jobs in progress</span>
-          {model.onOpenJobs && (
-            <Button variant="ghost" type="button" onClick={model.onOpenJobs}>
-              Open Jobs
-            </Button>
+      <span id={LIBRARY_CARD_HINT_ID} hidden>
+        {t('library.panel.cardHint')}
+      </span>
+      <div className="library-body">
+        <div className="library-main">
+          <LibraryFilterBar
+            chips={model.filterChips}
+            tagColors={model.tagColors}
+            shown={model.isCatalogLoading || model.catalogError ? null : model.totalCount}
+            total={model.viewCounts?.all ?? null}
+            onChange={model.onLibraryFiltersChange}
+            onClear={() =>
+              model.onLibraryFiltersChange(clearedLibraryFilters(model.isTrash, model.viewCounts))
+            }
+          />
+          {generationPlaceholders.length > 0 && (
+            <div className="library-job-summary" role="status">
+              <Loader2 size={18} />
+              <span>{generationPlaceholders.length} jobs in progress</span>
+              {model.onOpenJobs && (
+                <Button variant="ghost" type="button" onClick={model.onOpenJobs}>
+                  Open Jobs
+                </Button>
+              )}
+            </div>
           )}
-        </div>
-      )}
-      {catalogError && imageCount > 0 && (
-        <div className="library-job-summary library-catalog-error" role="alert">
-          <span>{catalogError}</span>
-          {model.onRetryCatalog && (
-            <Button variant="secondary" onClick={model.onRetryCatalog}>
-              {t('library.retry')}
-            </Button>
+          {catalogError && imageCount > 0 && (
+            <div className="library-job-summary library-catalog-error" role="alert">
+              <span>{catalogError}</span>
+              {model.onRetryCatalog && (
+                <Button variant="secondary" onClick={model.onRetryCatalog}>
+                  {t('library.retry')}
+                </Button>
+              )}
+            </div>
           )}
-        </div>
-      )}
-      {model.organizationImages && (
-        <ImageOrganizationDialog
-          images={model.organizationImages}
-          workspaceId={(() => {
-            if (!model.isAllWorkspaces) return model.workspaceId;
-            const distinct = new Set(
-              model.organizationImages.map((entry) => entry.workspaceId || 'default'),
-            );
-            return distinct.size === 1 ? [...distinct][0]! : '@all';
-          })()}
-          onClose={model.handleOrganizationClose}
-          onSaved={model.onRetryCatalog}
-        />
-      )}
-      {model.moveWorkspace === model.workspaceId && (
-        <MoveToWorkspaceDialog
-          imageIds={model.selectedImageIds}
-          workspaceId={model.workspaceId}
-          onClose={() => model.setMoveWorkspace(null)}
-          onMoved={model.handleMoved}
-        />
-      )}
-      {!emptyContent && model.viewMode === 'list' ? <LibraryRowHeader /> : null}
-      {emptyContent || (
-        <div
-          ref={scrollContainerRef}
-          tabIndex={-1}
-          onScroll={handleScroll}
-          style={{ overflowAnchor: 'none' }}
-          className={`custom-scrollbar relative min-h-0 flex-1 overflow-y-auto px-(--gutter) pt-(--gutter) ${barOpen ? 'pb-24' : 'pb-(--gutter)'}`}
-        >
-          <div ref={surfaceRef} className="library-grid-surface relative min-h-full">
-            <ImageGridVirtualCells model={model} />
-            {marqueeBox && (
-              <div
-                className="library-marquee-box"
-                aria-hidden="true"
-                style={{
-                  transform: `translate3d(${marqueeBox.x}px, ${marqueeBox.y}px, 0)`,
-                  width: marqueeBox.width,
-                  height: marqueeBox.height,
-                }}
-              />
-            )}
-            <div ref={autoLoadSentinelRef} className="h-px w-full" aria-hidden="true" />
-            {hasMore && model.onLoadMore && <ImageGridPagination model={model} />}
-          </div>
-        </div>
-      )}
-      <BatchActionsBar
-        count={selectedImageCount}
-        countLabel={t('library.batch.count', { count: String(selectedImageCount) })}
-        actions={batchActions}
-        onAction={handleBatchAction}
-        onClear={handleBatchClear}
-        clearLabel={t('library.batch.clear')}
-        undoLabel={t('library.batch.undo')}
-        notice={batchNotice}
-        busyMessage={batchBusyMessage}
-        onReturnFocus={handleReturnFocus}
-        ariaLabel={t('library.batch.region')}
-        extra={
-          hasExtraMenu ? (
-            <Menu modal={false}>
-              <Tooltip content={t('library.batch.more')} position="top">
-                <MenuTrigger
-                  render={<Button variant="ghost" size="icon" />}
-                  type="button"
-                  aria-label={t('library.batch.more')}
-                  disabled={Boolean(batchBusyMessage)}
-                >
-                  <MoreHoriz width={16} height={16} />
-                </MenuTrigger>
-              </Tooltip>
-              <MenuContent side="top" align="end" className="w-56 p-1.5">
-                {selectedImageCount >= 2 && onCompareSelected && (
-                  <MenuItem
-                    disabled={selectedImageCount > COMPARE_MAX_IMAGES}
-                    onClick={() => handleBatchAction('compare')}
-                  >
-                    <ViewColumns2 width={15} height={15} />
-                    <span>
-                      {selectedImageCount > COMPARE_MAX_IMAGES
-                        ? t('library.compareLimit', { count: String(COMPARE_MAX_IMAGES) })
-                        : t('library.compareCount', { count: String(selectedImageCount) })}
-                    </span>
-                  </MenuItem>
+          {model.organizationImages && (
+            <ImageOrganizationDialog
+              images={model.organizationImages}
+              workspaceId={(() => {
+                if (!model.isAllWorkspaces) return model.workspaceId;
+                const distinct = new Set(
+                  model.organizationImages.map((entry) => entry.workspaceId || 'default'),
+                );
+                return distinct.size === 1 ? [...distinct][0]! : '@all';
+              })()}
+              onClose={model.handleOrganizationClose}
+              onSaved={model.onRetryCatalog}
+            />
+          )}
+          {model.moveWorkspace === model.workspaceId && (
+            <MoveToWorkspaceDialog
+              imageIds={model.selectedImageIds}
+              workspaceId={model.workspaceId}
+              onClose={() => model.setMoveWorkspace(null)}
+              onMoved={model.handleMoved}
+            />
+          )}
+          {!emptyContent && model.viewMode === 'list' ? <LibraryRowHeader /> : null}
+          {emptyContent || (
+            <div
+              ref={scrollContainerRef}
+              tabIndex={-1}
+              onScroll={handleScroll}
+              style={{ overflowAnchor: 'none' }}
+              className={`custom-scrollbar relative min-h-0 flex-1 overflow-y-auto px-(--gutter) pt-(--gutter) ${barOpen ? 'pb-24' : 'pb-(--gutter)'}`}
+            >
+              <div ref={surfaceRef} className="library-grid-surface relative min-h-full">
+                <ImageGridVirtualCells model={model} />
+                {marqueeBox && (
+                  <div
+                    className="library-marquee-box"
+                    aria-hidden="true"
+                    style={{
+                      transform: `translate3d(${marqueeBox.x}px, ${marqueeBox.y}px, 0)`,
+                      width: marqueeBox.width,
+                      height: marqueeBox.height,
+                    }}
+                  />
                 )}
-                {openConversion && (
-                  <MenuItem onClick={() => handleBatchAction('convert')}>
-                    <Photo width={15} height={15} />
-                    <span>
-                      {t('library.convertSelected', { count: String(selectedImageCount) })}
-                    </span>
-                  </MenuItem>
-                )}
-              </MenuContent>
-            </Menu>
-          ) : null
-        }
-      />
+                <div ref={autoLoadSentinelRef} className="h-px w-full" aria-hidden="true" />
+                {hasMore && model.onLoadMore && <ImageGridPagination model={model} />}
+              </div>
+            </div>
+          )}
+          <BatchActionsBar
+            count={barCount}
+            countLabel={t('library.batch.count', { count: String(selectedImageCount) })}
+            actions={batchActions}
+            onAction={handleBatchAction}
+            onClear={handleBatchClear}
+            clearLabel={t('library.batch.clear')}
+            undoLabel={t('library.batch.undo')}
+            notice={batchNotice}
+            busyMessage={batchBusyMessage}
+            onReturnFocus={handleReturnFocus}
+            ariaLabel={t('library.batch.region')}
+            extra={
+              hasExtraMenu ? (
+                <Menu modal={false}>
+                  <Tooltip content={t('library.batch.more')} position="top">
+                    <MenuTrigger
+                      render={<Button variant="ghost" size="icon" />}
+                      type="button"
+                      aria-label={t('library.batch.more')}
+                      disabled={Boolean(batchBusyMessage)}
+                    >
+                      <MoreHoriz width={16} height={16} />
+                    </MenuTrigger>
+                  </Tooltip>
+                  <MenuContent side="top" align="end" className="w-56 p-1.5">
+                    {selectedImageCount >= 2 && onCompareSelected && (
+                      <MenuItem
+                        disabled={selectedImageCount > COMPARE_MAX_IMAGES}
+                        onClick={() => handleBatchAction('compare')}
+                      >
+                        <ViewColumns2 width={15} height={15} />
+                        <span>
+                          {selectedImageCount > COMPARE_MAX_IMAGES
+                            ? t('library.compareLimit', { count: String(COMPARE_MAX_IMAGES) })
+                            : t('library.compareCount', { count: String(selectedImageCount) })}
+                        </span>
+                      </MenuItem>
+                    )}
+                    {openConversion && (
+                      <MenuItem onClick={() => handleBatchAction('convert')}>
+                        <Photo width={15} height={15} />
+                        <span>
+                          {t('library.convertSelected', { count: String(selectedImageCount) })}
+                        </span>
+                      </MenuItem>
+                    )}
+                  </MenuContent>
+                </Menu>
+              ) : null
+            }
+          />
+        </div>
+        {model.detailsPanel ? (
+          <LibraryDetailsPanel
+            open={panelOpen}
+            images={model.selectedImages}
+            selectedCount={selectedImageCount}
+            isTrash={model.isTrash}
+            workspaceId={model.workspaceId}
+            workspacesById={model.workspacesById}
+            tagColors={model.tagColors}
+            actions={batchActions}
+            busyMessage={batchBusyMessage}
+            canCompare={selectedImageCount >= 2 && Boolean(onCompareSelected)}
+            canConvert={Boolean(openConversion)}
+            onAction={handleBatchAction}
+            onClose={model.handleSelectionClear}
+            onOpenImage={model.onImageOpen}
+            onToggleFavorite={model.onToggleFavorite}
+            onLoadConfig={model.onLoadConfig}
+            onReturnFocus={handleReturnFocus}
+          />
+        ) : null}
+      </div>
       <Dialog
         open={Boolean(model.purgeConfirmIds?.length)}
         onOpenChange={(open) => {
@@ -2892,6 +2998,29 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
             </MenuContent>
           </Menu>
         </div>
+        {model.onDetailsPanelChange ? (
+          <Tooltip
+            content={
+              model.detailsPanel ? t('library.panel.toggleOnTip') : t('library.panel.toggleOffTip')
+            }
+            position="bottom"
+          >
+            <Button
+              variant="ghost"
+              type="button"
+              aria-label={t('library.panel.toggle')}
+              aria-pressed={model.detailsPanel}
+              onClick={() => model.onDetailsPanelChange?.(!model.detailsPanel)}
+              className={`studio-segment flex size-(--control-height) min-h-0 touch-manipulation items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] ${
+                model.detailsPanel
+                  ? ''
+                  : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]'
+              }`}
+            >
+              <SidebarRight width={16} height={16} className="pointer-events-none" />
+            </Button>
+          </Tooltip>
+        ) : null}
         {model.isTrash ? (
           <div className="flex shrink-0 items-center gap-2">
             {model.trashSummary ? (
@@ -3108,6 +3237,7 @@ function ImageGridVirtualCells({ model }: { model: ImageGridModel }) {
     activeModalImageId,
     selectedImageIdSet,
     onImageClick,
+    onImageOpen,
     onSelectionChange,
     onRegenerate,
     onAddToContext,
@@ -3191,6 +3321,7 @@ function ImageGridVirtualCells({ model }: { model: ImageGridModel }) {
               image={image}
               isSelected={selectedImageIdSet.has(image.id)}
               onImageClick={onImageClick}
+              onImageOpen={onImageOpen}
               onSelectionChange={onSelectionChange}
               onRegenerate={onRegenerate}
               onAddToContext={onAddToContext}

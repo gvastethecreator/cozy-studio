@@ -161,6 +161,7 @@
     "defaultOutputMode": "user: provider settings stay with the user (D4)",
     "defaultProviderId": "user: provider settings stay with the user (D4); studio_generate takes providerId per call",
     "jobsPanelSide": "ui: panel layout preference",
+    "libraryDetailsPanel": "ui: Library panel layout preference; agents read images with studio_image",
     "mcpAccess": "user: Agent access is the user's to set",
     "mcpAllowedImportRoots": "user: Allowed import folders grant file access; only the user sets them",
     "onboardingProgress": "ui: where the user is in the guided setup; agents read it with studio_onboarding",

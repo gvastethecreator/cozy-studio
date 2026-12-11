@@ -80,8 +80,7 @@ async function seedDryRun(workspaceId: string, prompt: string, favorite = false)
 
 async function waitForLibraryCount(count: number) {
   await page.waitForFunction(
-    (expected) =>
-      document.querySelectorAll('button[aria-label^="Open image preview:"]').length === expected,
+    (expected) => document.querySelectorAll('[data-card-open]').length === expected,
     count,
   );
 }
@@ -117,10 +116,7 @@ async function verifyLibraryUrl() {
     (url) => url.searchParams.get('q') === 'Library' && url.searchParams.get('sort') === 'asc',
   );
   assert.match(
-    (await page
-      .getByRole('button', { name: /^Open image preview:/ })
-      .first()
-      .getAttribute('aria-label')) ?? '',
+    (await page.locator('[data-card-open]').first().getAttribute('aria-label')) ?? '',
     /amber/,
   );
   await page.getByRole('button', { name: 'Favorites', exact: true }).click();
@@ -134,7 +130,7 @@ async function verifyLibraryUrl() {
   await page.getByRole('button', { name: 'Sort images: Created oldest', exact: true }).waitFor();
 
   // Hash overlays retain query state; Escape returns to the same Library view.
-  await page.getByRole('button', { name: /^Open image preview:/ }).click();
+  await page.locator('[data-card-open]').dblclick();
   await page.waitForURL((url) => url.hash === '#modal');
   await page.getByRole('dialog', { name: 'Image viewer', exact: true }).waitFor();
   assert.equal(new URL(page.url()).search, new URL(libraryUrl).search);

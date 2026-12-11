@@ -68,6 +68,8 @@ export interface EditableStudioSettings {
    * prompt names. No model call; never invents a tag.
    */
   autoTagGenerated: boolean;
+  /** Library: selecting images opens the details panel on the right. */
+  libraryDetailsPanel: boolean;
   /** Optional workflow modules the user turned off (ADR 0011). */
   disabledWorkflowModules: WorkflowModuleId[];
   /** Where the user is in the guided setup. */
@@ -105,6 +107,7 @@ export interface EditableStudioSettingsPatch {
   commandCenterCompactMode?: boolean;
   intentionalStylesV1?: boolean;
   autoTagGenerated?: boolean;
+  libraryDetailsPanel?: boolean;
   disabledWorkflowModules?: WorkflowModuleId[];
   onboardingProgress?: OnboardingProgress;
   showWorkspaceHistoryInCarousel?: boolean;
@@ -238,6 +241,7 @@ export function createDefaultEditableStudioSettings(): EditableStudioSettings {
     commandCenterCompactMode: false,
     intentionalStylesV1: false,
     autoTagGenerated: true,
+    libraryDetailsPanel: true,
     disabledWorkflowModules: [],
     onboardingProgress: createDefaultOnboardingProgress(),
     showWorkspaceHistoryInCarousel: true,
@@ -353,6 +357,9 @@ export function sanitizeEditableStudioSettingsPatch(value: unknown): EditableStu
   }
   if (typeof value.autoTagGenerated === 'boolean') {
     patch.autoTagGenerated = value.autoTagGenerated;
+  }
+  if (typeof value.libraryDetailsPanel === 'boolean') {
+    patch.libraryDetailsPanel = value.libraryDetailsPanel;
   }
   if (Array.isArray(value.disabledWorkflowModules)) {
     patch.disabledWorkflowModules = normalizeDisabledWorkflowModules(value.disabledWorkflowModules);
@@ -472,6 +479,7 @@ export function mergeEditableStudioSettingsPatch(
     commandCenterCompactMode: patch.commandCenterCompactMode ?? current.commandCenterCompactMode,
     intentionalStylesV1: patch.intentionalStylesV1 ?? current.intentionalStylesV1,
     autoTagGenerated: patch.autoTagGenerated ?? current.autoTagGenerated ?? true,
+    libraryDetailsPanel: patch.libraryDetailsPanel ?? current.libraryDetailsPanel ?? true,
     disabledWorkflowModules: patch.disabledWorkflowModules ?? current.disabledWorkflowModules ?? [],
     onboardingProgress:
       patch.onboardingProgress ?? current.onboardingProgress ?? createDefaultOnboardingProgress(),

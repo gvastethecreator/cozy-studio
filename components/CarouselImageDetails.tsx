@@ -112,6 +112,8 @@ export function CarouselImageDetails({
   exportActions,
   footer,
   children,
+  idPrefix = 'viewer',
+  className,
 }: {
   image: GeneratedImageWithConfig;
   hidden?: boolean;
@@ -127,6 +129,9 @@ export function CarouselImageDetails({
   footer?: React.ReactNode;
   /** Sections between the prompt and the organization, such as Keep creating. */
   children?: React.ReactNode;
+  /** Keeps element ids unique when the Library panel and the viewer show details at once. */
+  idPrefix?: string;
+  className?: string;
 }) {
   const { t } = useT();
   const {
@@ -231,9 +236,9 @@ export function CarouselImageDetails({
 
   return (
     <aside
-      id="carousel-image-details"
+      id={idPrefix === 'viewer' ? 'carousel-image-details' : `${idPrefix}-image-details`}
       hidden={hidden}
-      className="viewer-inspector"
+      className={className ? `viewer-inspector ${className}` : 'viewer-inspector'}
       aria-label={t('viewer.details')}
     >
       <div className="viewer-inspector-scroll">
@@ -267,7 +272,7 @@ export function CarouselImageDetails({
             </header>
             <p
               key={prompt}
-              id="viewer-prompt-text"
+              id={`${idPrefix}-prompt-text`}
               className="viewer-prompt image-metadata-enter"
               data-folded={folds && !promptOpen ? 'true' : undefined}
             >
@@ -278,7 +283,7 @@ export function CarouselImageDetails({
                 type="button"
                 className="viewer-link"
                 aria-expanded={promptOpen}
-                aria-controls="viewer-prompt-text"
+                aria-controls={`${idPrefix}-prompt-text`}
                 onClick={() => setPromptOpen((open) => !open)}
               >
                 {promptOpen ? t('viewer.showLess') : t('viewer.showAll')}
@@ -288,8 +293,8 @@ export function CarouselImageDetails({
           </section>
         ) : null}
         {children}
-        <section className="viewer-section" aria-labelledby="viewer-organize-heading">
-          <h3 id="viewer-organize-heading">{t('viewer.section.organize')}</h3>
+        <section className="viewer-section" aria-labelledby={`${idPrefix}-organize-heading`}>
+          <h3 id={`${idPrefix}-organize-heading`}>{t('viewer.section.organize')}</h3>
           <div
             className="viewer-organize-group"
             role="group"
@@ -368,8 +373,8 @@ export function CarouselImageDetails({
           </div>
         </section>
         {exportActions ? (
-          <section className="viewer-section" aria-labelledby="viewer-export-heading">
-            <h3 id="viewer-export-heading">{t('viewer.section.export')}</h3>
+          <section className="viewer-section" aria-labelledby={`${idPrefix}-export-heading`}>
+            <h3 id={`${idPrefix}-export-heading`}>{t('viewer.section.export')}</h3>
             {exportActions}
           </section>
         ) : null}

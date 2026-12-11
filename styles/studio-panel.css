@@ -1,0 +1,255 @@
+/*
+ * Shared side panel look: a docked sheet with layers. A raised surface flush to the right edge, a
+ * soft shadow toward the content, sentence-case section headings and hairline dividers. The Library
+ * details panel is its first user.
+ */
+.studio-panel {
+  --studio-panel-line: color-mix(in oklab, var(--wb-line) 70%, transparent);
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  color: var(--wb-ink);
+  background: var(--card);
+  border-left: 1px solid var(--studio-panel-line);
+  box-shadow: -20px 0 40px -32px rgb(0 0 0 / 0.45);
+}
+.studio-panel-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 48px;
+  padding: 0 8px 0 16px;
+}
+.studio-panel-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.studio-panel-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+.studio-panel .studio-panel-icon {
+  width: 30px;
+  height: 30px;
+  min-height: 0;
+  border-radius: 8px;
+  color: var(--wb-muted);
+}
+.studio-panel .studio-panel-icon:hover {
+  color: var(--wb-ink);
+  background: color-mix(in oklab, var(--wb-ink) 7%, transparent);
+}
+.studio-panel-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0;
+  overflow-y: auto;
+}
+.studio-panel-footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 8px 12px;
+  border-top: 1px solid var(--studio-panel-line);
+  background: var(--card);
+}
+.studio-panel-footer-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.studio-panel .viewer-section,
+.studio-panel .viewer-technical {
+  border-top-color: var(--studio-panel-line);
+}
+.studio-panel .viewer-section h3,
+.studio-panel .viewer-technical summary {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--wb-ink);
+}
+
+/* Library details panel */
+.library-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.library-main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  container-type: inline-size;
+}
+.library-details-panel {
+  flex: none;
+  width: 360px;
+  border-top: 1px solid var(--studio-panel-line);
+  border-top-left-radius: 12px;
+  transition:
+    opacity var(--dur-base) var(--ease-ui),
+    transform 220ms var(--ease-ui);
+  @starting-style {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+.library-details-panel[data-state='closed'] {
+  opacity: 0;
+  transform: translateX(16px);
+  pointer-events: none;
+}
+.library-details-panel .studio-panel-body {
+  gap: 0;
+}
+.studio-panel-preview {
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: 248px;
+  margin: 0 16px;
+  overflow: hidden;
+  border-radius: var(--wb-radius);
+  background: var(--wb-well);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--wb-line) 60%, transparent);
+  cursor: zoom-in;
+}
+.studio-panel-preview img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.studio-panel .studio-panel-details {
+  flex: none;
+  border-left: 0;
+  background: transparent;
+}
+.studio-panel .studio-panel-details .viewer-inspector-scroll {
+  overflow: visible;
+}
+.library-details-panel .studio-panel-body > :not(.studio-panel-details, .studio-panel-preview) {
+  margin-inline: 16px;
+}
+.library-details-panel .studio-panel-body > :first-child:not(.studio-panel-preview) {
+  margin-top: 0;
+}
+.library-details-panel .studio-panel-body:has(.studio-panel-mosaic) {
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+}
+.studio-panel-mosaic {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.studio-panel-mosaic-cell {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  background: var(--wb-well);
+}
+.studio-panel-mosaic-cell img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.studio-panel-mosaic-more {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  background: rgb(0 0 0 / 0.5);
+}
+.studio-panel-facts {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  font-size: 12.5px;
+}
+.studio-panel-facts > div {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 8px;
+}
+.studio-panel-facts dt {
+  color: var(--wb-muted);
+}
+.studio-panel-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.studio-panel-count {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+.studio-panel-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2px;
+}
+.studio-panel-actions > button {
+  justify-content: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Narrow Library: the panel floats over the grid instead of squeezing it. */
+@container (max-width: 760px) {
+  .library-details-panel {
+    position: absolute;
+    inset-block: 0;
+    right: 0;
+    width: min(340px, 92%);
+    border-top-left-radius: 12px;
+    box-shadow: -16px 0 40px -16px rgb(0 0 0 / 0.45);
+  }
+}
+
+/* Reduced motion keeps only a short fade (the exit timer in LibraryDetailsPanel matches). */
+:root[data-motion='reduced'] .library-details-panel,
+:root[data-motion='reduced'] .library-details-panel[data-state='closed'] {
+  transition: opacity 120ms linear;
+  transform: none;
+  @starting-style {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .library-details-panel,
+  .library-details-panel[data-state='closed'] {
+    transition: opacity 120ms linear;
+    transform: none;
+    @starting-style {
+      transform: none;
+    }
+  }
+}

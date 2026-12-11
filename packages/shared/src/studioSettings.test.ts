@@ -19,6 +19,7 @@ describe('studioSettings', () => {
       defaultOutputMode: 'studio_library',
       autoDetectOutputSources: true,
       autoTagGenerated: true,
+      libraryDetailsPanel: true,
       notifyOnUpdates: false,
       updateChannel: 'commits',
       clearReviewJobsOnStartup: false,

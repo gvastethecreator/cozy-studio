@@ -16,4 +16,5 @@
 @import './styles/studio-organization.css';
 @import './styles/image-viewer.css';
 @import './styles/empty-state.css';
+@import './styles/studio-panel.css';
 @import './packages/prompt-wizard/theme.css';

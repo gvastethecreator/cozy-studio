@@ -25,6 +25,22 @@ export const es: Dictionary = {
   'library.view.cards': 'Tarjetas',
   'library.view.cardsDescription': 'Tarjetas de imágenes',
   'library.titleMode.label': 'Mostrar títulos bajo las imágenes',
+  'library.panel.label': 'Detalles de la selección',
+  'library.panel.toggle': 'Panel de detalles',
+  'library.panel.toggleOnTip':
+    'Panel de detalles: activado. Haz clic para usar la barra flotante de acciones',
+  'library.panel.toggleOffTip':
+    'Panel de detalles: desactivado. Haz clic para ver la selección en un panel lateral',
+  'library.panel.open': 'Abrir en el visor',
+  'library.panel.cardHint': 'Doble clic o Enter abre el visor',
+  'library.panel.workspaces': 'Espacios',
+  'library.panel.formats': 'Formatos',
+  'library.panel.favorites': 'Favoritas',
+  'library.panel.actions': 'Acciones',
+  'library.panel.partial': {
+    one: 'Resumen de {count} imagen cargada',
+    other: 'Resumen de {count} imágenes cargadas',
+  },
   'library.titleMode.hoverTip':
     'Títulos: al pasar el ratón. Haz clic para mostrarlos siempre bajo la imagen',
   'library.titleMode.alwaysTip': 'Títulos: siempre. Haz clic para verlos solo al pasar el ratón',
@@ -590,6 +606,10 @@ export const es: Dictionary = {
   'settings.row.discoverImages': 'Detectar imágenes externas',
   'settings.tip.discoverImages':
     'Busca imágenes que otras herramientas guardaron en la carpeta de arriba.',
+  'settings.group.libraryView': 'Vista',
+  'settings.row.libraryDetailsPanel': 'Panel de detalles',
+  'settings.tip.libraryDetailsPanel':
+    'Al seleccionar imágenes se abre un panel lateral con la vista previa, los detalles y las acciones. Desactivado: aparece una barra flotante de acciones.',
   'settings.row.autoTagGenerated': 'Etiquetar imágenes nuevas automáticamente',
   'settings.tip.autoTagGenerated':
     'Etiqueta cada imagen nueva con lo que Studio ya sabe: el flujo, los estilos y las etiquetas del espacio que nombra su prompt. No llama a ningún modelo, así que no cuesta nada, y no crea etiquetas nuevas a partir del prompt. Un trabajo que define sus propias etiquetas las conserva.',
@@ -1931,6 +1951,7 @@ export const es: Dictionary = {
   'settings.guide.shortcut.selectAll': 'Seleccionar todas las imágenes de la Biblioteca',
   'settings.guide.shortcut.clear': 'Quitar la selección o cerrar un diálogo',
   'settings.guide.shortcut.move': 'Moverse entre imágenes',
+  'settings.guide.shortcut.open': 'Abrir la imagen enfocada en el visor (o doble clic)',
   'settings.guide.shortcut.compare': 'Mantener para comparar en el visor de imágenes',
   'settings.guide.shortcut.menu': 'Abrir el menú de la imagen enfocada',
   'settings.guide.shortcut.or': 'o',

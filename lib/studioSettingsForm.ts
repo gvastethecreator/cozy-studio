@@ -52,6 +52,7 @@ export interface StudioSettingsFormState {
   commandCenterCompactMode: boolean;
   intentionalStylesV1: boolean;
   autoTagGenerated: boolean;
+  libraryDetailsPanel: boolean;
   showWorkspaceHistoryInCarousel: boolean;
   providerDefaults: EditableStudioSettings['providerDefaults'];
 }
@@ -85,6 +86,7 @@ export function createInitialStudioSettingsFormState(): StudioSettingsFormState 
     commandCenterCompactMode: false,
     intentionalStylesV1: false,
     autoTagGenerated: true,
+    libraryDetailsPanel: true,
     showWorkspaceHistoryInCarousel: true,
     providerDefaults: {},
   };
@@ -116,6 +118,7 @@ export function getStudioSettingsFormState(
     commandCenterCompactMode: settings.commandCenterCompactMode,
     intentionalStylesV1: settings.intentionalStylesV1,
     autoTagGenerated: settings.autoTagGenerated ?? true,
+    libraryDetailsPanel: settings.libraryDetailsPanel ?? true,
     showWorkspaceHistoryInCarousel: settings.showWorkspaceHistoryInCarousel ?? true,
     providerDefaults: settings.providerDefaults,
   };
@@ -157,6 +160,7 @@ export function buildStudioSettingsPatch(
     commandCenterCompactMode: formState.commandCenterCompactMode,
     intentionalStylesV1: formState.intentionalStylesV1,
     autoTagGenerated: formState.autoTagGenerated,
+    libraryDetailsPanel: formState.libraryDetailsPanel,
     showWorkspaceHistoryInCarousel: formState.showWorkspaceHistoryInCarousel,
     providerDefaults: formState.providerDefaults,
   };

@@ -204,11 +204,19 @@ export function useHashRouter() {
     const applyRoute = () => {
       beforeCommit?.();
 
-      if (areHashRouterStatesEqual(routeRef.current, nextRoute)) {
+      const previousRoute = routeRef.current;
+      if (areHashRouterStatesEqual(previousRoute, nextRoute)) {
         return;
       }
 
       routeRef.current = nextRoute;
+      // An overlay on the same page commits with the overlay's own state (the open image). A
+      // deferred route would let the navigation sync see an open viewer on a route without it
+      // and close the viewer.
+      if (getPageKey(previousRoute) === getPageKey(nextRoute)) {
+        setRoute(nextRoute);
+        return;
+      }
       startTransition(() => {
         setRoute(nextRoute);
       });

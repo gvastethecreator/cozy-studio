@@ -14,6 +14,7 @@ export type FileMoveOperationKind =
   | 'workspace-rename'
   | 'collection-folders'
   | 'collection-folders-apply'
+  | 'collection-rename'
   | 'undo';
 
 export interface FileMoveUndoResult {

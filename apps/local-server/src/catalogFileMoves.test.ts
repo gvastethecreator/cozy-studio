@@ -20,15 +20,19 @@ import { getCatalogImage, moveCatalogImageFile, updateCatalogImage } from './cat
 import {
   addImageToNamedCollection,
   collectionChangedImageIds,
+  deleteCatalogCollection,
   organizeCatalogImages,
   readCollectionFolderName,
   readCollectionFolderNames,
   undoCatalogOrganize,
+  updateCatalogCollection,
 } from './catalogCollections';
 import {
   applyCollectionFolderMoves,
   planCollectionFolderMoves,
+  readCollectionFolderMembers,
   removeEmptyCollectionFolders,
+  renameCollectionWithFolder,
   setFolderCollection,
   syncCollectionFolderFiles,
 } from './collectionFolders';
@@ -399,5 +403,81 @@ describe('File Move Log', () => {
     expect(readFileSync(path.join(root, 'Heroes', '2026-12-10', 'a.png'), 'utf8')).toBe('a');
     expect(existsSync(path.join(root, 'Heroes', 'Studies'))).toBe(false);
     expect(existsSync(path.join(root, 'Heroes', 'Sketches', '2026-12-10', 'b.png'))).toBe(true);
+  });
+
+  it('moves the folder when a collection is renamed or deleted', () => {
+    const database = testDb.current!;
+    createWorkspaceInDb(database, { id: 'ws', name: 'Heroes' });
+    updateWorkspaceInDb(database, 'ws', { collectionFolders: true });
+    seedImage('a', path.join('Heroes', '2026-12-10', 'a.png'), 'ws');
+    seedImage('b', path.join('Heroes', '2026-12-10', 'b.png'), 'ws');
+    const layout = {
+      libraryId: 'out',
+      rootPath: root,
+      slugs: workspaceOutputSlugMap(listWorkspacesFromDb(database)),
+    };
+    const moves = {
+      layout,
+      getImage: getCatalogImage,
+      moveFile: (id: string, targetPath: string, operationId: string) =>
+        moveCatalogImageFile(id, targetPath, { operationId }),
+      createOperation: (id: string) => createFileMoveOperation('collection-folders', id),
+      discardOperation: () => {},
+    };
+    for (const [ids, collection] of [
+      [['a', 'b'], 'Sketches'],
+      [['a'], 'Studies'],
+    ] as const)
+      syncCollectionFolderFiles(
+        collectionChangedImageIds(
+          organizeCatalogImages({
+            source: 'ui',
+            workspaceId: 'ws',
+            imageIds: [...ids],
+            addToCollection: collection,
+          }),
+        ),
+        moves,
+      );
+    const where = (id: string) => path.relative(root, getCatalogImage(id)!.filePath).split(/[\\/]/);
+    expect(where('b')).toEqual(['Heroes', 'Sketches', '2026-12-10', 'b.png']);
+    const sketches = (
+      database.query(`SELECT id FROM catalog_collections WHERE name = 'Sketches'`).get() as {
+        id: string;
+      }
+    ).id;
+    const rename = (failOn?: string) =>
+      renameCollectionWithFolder(sketches, 'Drafts', {
+        ...moves,
+        rename: () => updateCatalogCollection(sketches, { name: 'Drafts' }),
+        moveFile: (id, targetPath, operationId) => {
+          if (id === failOn) throw new Error('locked');
+          return moveCatalogImageFile(id, targetPath, { operationId });
+        },
+        createOperation: (id) => createFileMoveOperation('collection-rename', id),
+      });
+
+    // One file cannot move: the moved ones go back and the collection keeps its name.
+    expect(rename('b')).toMatchObject({ failed: [{ id: 'b', message: 'locked' }] });
+    expect(where('a')).toEqual(['Heroes', 'Sketches', '2026-12-10', 'a.png']);
+    expect(existsSync(path.join(root, 'Heroes', 'Drafts'))).toBe(false);
+    expect(readCollectionFolderMembers(sketches)).toMatchObject({ folder: 'Sketches' });
+
+    expect(rename()).toMatchObject({ name: 'Drafts' });
+    expect(where('a')).toEqual(['Heroes', 'Drafts', '2026-12-10', 'a.png']);
+    expect(where('b')).toEqual(['Heroes', 'Drafts', '2026-12-10', 'b.png']);
+    expect(existsSync(path.join(root, 'Heroes', 'Sketches'))).toBe(false);
+
+    // A delete sends each file to its next collection, or to the workspace folder.
+    const former = readCollectionFolderMembers(sketches)!;
+    expect(former).toMatchObject({ folder: 'Drafts', imageIds: ['a', 'b'] });
+    deleteCatalogCollection(sketches);
+    expect(syncCollectionFolderFiles(former.imageIds, { ...moves, formerFolder: former })).toEqual({
+      movedCount: 2,
+      failed: [],
+    });
+    expect(where('a')).toEqual(['Heroes', 'Studies', '2026-12-10', 'a.png']);
+    expect(where('b')).toEqual(['Heroes', '2026-12-10', 'b.png']);
+    expect(existsSync(path.join(root, 'Heroes', 'Drafts'))).toBe(false);
   });
 });

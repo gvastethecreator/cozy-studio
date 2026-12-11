@@ -27,7 +27,7 @@ import {
 } from '../../../packages/shared/src/studioMcp';
 import { createDefaultEditableStudioSettings } from '../../../packages/shared/src/studioSettings';
 import { getCatalogImage, queryCatalog, registerCatalogImage } from './catalog';
-import { listCatalogCollections } from './catalogCollections';
+import { deleteCatalogCollection, listCatalogCollections } from './catalogCollections';
 import { listCatalogTags } from './catalogTags';
 import { migrateDatabase } from './db/migrations';
 import { createMcpRoutes } from './mcpRoutes';
@@ -622,6 +622,9 @@ describe('registerCatalogImage filing', () => {
       expect(listCatalogTags('default', database)).toMatchObject([
         { name: 'cover', imageCount: 2 },
       ]);
+      // bun:sqlite counts the cascaded member rows, so a collection with images still deletes.
+      const [covers] = listCatalogCollections('default', database);
+      expect(deleteCatalogCollection(covers!.id, database)).toBe(true);
     } finally {
       database.close();
       rmSync(root, { recursive: true, force: true });

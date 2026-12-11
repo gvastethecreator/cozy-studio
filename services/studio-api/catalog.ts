@@ -24,6 +24,10 @@ import {
   type CatalogScope,
   type CatalogSortOption,
   type CatalogWorkspaceSummary,
+  type CatalogRenameInput,
+  type CatalogRenamePreview,
+  type CatalogRenameResult,
+  type CatalogRenameUndoResult,
   type StudioLibrary,
 } from '../../packages/shared/src';
 import { request } from './http';
@@ -168,6 +172,38 @@ export async function undoFileMoves(operationId: string) {
     method: 'POST',
     body: JSON.stringify({ operationId }),
   });
+}
+
+/** New file names and titles for the images, in order; renames nothing. */
+export async function previewCatalogRename(input: CatalogRenameInput, signal?: AbortSignal) {
+  return request<CatalogRenamePreview>('/api/catalog/rename/preview', {
+    method: 'POST',
+    body: JSON.stringify(input),
+    signal,
+  });
+}
+
+/** Renames as the preview with this planToken showed; a changed Library answers 409 plan_stale. */
+export async function renameCatalogImages(input: CatalogRenameInput, planToken: string) {
+  return request<CatalogRenameResult>('/api/catalog/commands/rename', {
+    method: 'POST',
+    body: JSON.stringify({ ...input, planToken }),
+  });
+}
+
+export async function undoCatalogRename(operationId: string) {
+  return request<CatalogRenameUndoResult>(
+    `/api/catalog/commands/rename/${encodeURIComponent(operationId)}/undo`,
+    { method: 'POST' },
+  );
+}
+
+/** Names from the enabled extension that proposes them, for a few images at a time. */
+export async function suggestCatalogImageNames(imageIds: string[]) {
+  return request<{ extensionId: string; names: Record<string, string> }>(
+    '/api/catalog/rename/suggest-names',
+    { method: 'POST', body: JSON.stringify({ imageIds }) },
+  );
 }
 
 export interface CollectionFolderPreview {

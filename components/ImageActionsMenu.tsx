@@ -15,6 +15,7 @@ import {
   IconPhotoFilled as MediaImage,
   IconClockFilled as Clock,
   IconWandFilled as MagicWand,
+  IconCursorText as RenameIcon,
 } from '@tabler/icons-react';
 import type { GeneratedImageWithConfig } from '../types';
 import {
@@ -30,6 +31,7 @@ import { ImageOrganizationPicker } from './ImageOrganizationPicker';
 import { useToastUi } from '../contexts/GlobalContext';
 import { useT } from '../lib/i18n';
 import { openCatalogImageFolder } from '../services/studio-api/catalog';
+import { useImageRename } from '../contexts/ImageRenameContext';
 import { resolveStudioApiBase } from '../services/studioRuntime';
 
 function originalImageHref(image: GeneratedImageWithConfig) {
@@ -105,6 +107,9 @@ export function ImageActionsMenu({
   const hasOriginal = image.sourceExists !== false;
   const isSvg = image.mimeType === 'image/svg+xml';
   const canOpenFolder = hasOriginal && Boolean(image.localPath) && isLocalStudio();
+  const openRename = useImageRename();
+  // Uploaded references keep the name they arrived with.
+  const canRename = Boolean(openRename) && hasOriginal && image.origin !== 'input';
   const handleCopySvg = () => {
     if (!originalHref) return;
     void fetch(originalHref)
@@ -256,6 +261,12 @@ export function ImageActionsMenu({
           <Folder width={15} />
           {t('imageMenu.openFolder')}
         </MenuItem>
+        {canRename ? (
+          <MenuItem onSelect={() => run(() => openRename?.([image.id]))}>
+            <RenameIcon width={15} />
+            {t('library.rename.action')}
+          </MenuItem>
+        ) : null}
         {onDownload ? (
           <MenuItem disabled={!hasOriginal} onSelect={() => run(onDownload)}>
             <Download width={15} />

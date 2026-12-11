@@ -5,6 +5,7 @@ import { ThemeProvider, useTheme } from './hooks/useTheme';
 import { AnimationProvider } from './lib/animation';
 import { AppContent } from './components/AppContent';
 import { ImageConversionProvider } from './contexts/ImageConversionContext';
+import { ImageRenameProvider } from './contexts/ImageRenameContext';
 import { installUiSounds } from './services/uiSounds';
 
 function StudioContent() {
@@ -13,7 +14,9 @@ function StudioContent() {
   return (
     <AnimationProvider motion={preferences.motion === 'reduced' ? 'still' : undefined}>
       <ImageConversionProvider>
-        <AppContent />
+        <ImageRenameProvider>
+          <AppContent />
+        </ImageRenameProvider>
       </ImageConversionProvider>
     </AnimationProvider>
   );

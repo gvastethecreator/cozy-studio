@@ -98,6 +98,8 @@ export interface GeneratedImage {
   isFavorite?: boolean; // Added for pinning
   tags?: string[];
   styleName?: string;
+  /** The name a rename gave the image; the card shows it first. */
+  title?: string;
   collectionNames?: string[];
   localPath?: string;
   sourceUrl?: string;

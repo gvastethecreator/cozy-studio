@@ -80,6 +80,12 @@ export const CreateJobRequestBoundarySchema = Schema.Struct({
     ),
   ),
   confirmCreditSpend: Schema.optional(Schema.Boolean),
+  wildcards: Schema.optional(
+    Schema.Struct({
+      seed: Schema.optional(Schema.Number),
+      mode: Schema.optional(Schema.Literal('perImage')),
+    }),
+  ),
 });
 
 export type CreateJobRequestBoundary = typeof CreateJobRequestBoundarySchema.Type;

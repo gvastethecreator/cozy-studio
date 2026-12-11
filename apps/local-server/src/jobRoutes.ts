@@ -83,6 +83,7 @@ export function createJobRoutes({
   validateDispatch,
   checkExtensionWorkflow,
   onJobsAccepted,
+  wildcards,
 }: JobRoutesDependencies) {
   const routes = new Hono();
   const persistentJobIntake = createPersistentJobIntake({
@@ -109,6 +110,7 @@ export function createJobRoutes({
     validateDispatch,
     checkExtensionWorkflow,
     onJobsAccepted,
+    wildcards,
   });
 
   if (batchStore)

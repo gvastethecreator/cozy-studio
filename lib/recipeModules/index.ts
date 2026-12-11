@@ -15,7 +15,12 @@ export {
   isRecipeTaskSupported,
   validateRecipeParams,
 } from './params';
-export { getRecipeBehavior, getRecipeModule, listRecipeModules } from './registry';
+export {
+  getRecipeBehavior,
+  getRecipeModule,
+  getRecipeOutputFidelity,
+  listRecipeModules,
+} from './registry';
 export { replaceWorkflowDefinition, type WorkflowReplacement } from './workflowReplacements';
 export {
   buildGenerationTaskSpecFromRecipe,

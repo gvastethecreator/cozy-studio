@@ -98,6 +98,14 @@ export interface GenerationQualityIntent {
   referenceRoles: GenerationReferenceRoleInstruction[];
 }
 
+/**
+ * How closely an output keeps the input's pixels, independent of the provider.
+ * - `standard`: a provider may clean up noise and grain.
+ * - `source`: keep source detail, texture and exact layout; no cleanup pass.
+ * - `registered`: a lossless PNG map with 1:1 pixel registration to the input and exact values.
+ */
+export type GenerationOutputFidelity = 'standard' | 'source' | 'registered';
+
 export interface GenerationOutputContract {
   background: 'auto' | 'opaque' | 'transparent';
   count: number;
@@ -107,6 +115,28 @@ export interface GenerationOutputContract {
   requiresLocalAsset: boolean;
   requiresCatalogEntry: boolean;
   requiresExactPath: boolean;
+  /** Set by the workflow on new specs. Read it through `resolveOutputFidelity`. */
+  fidelity?: GenerationOutputFidelity;
+}
+
+// Specs written before `output.fidelity` existed carry only the workflow id. These are the
+// built-in workflows that needed more than `standard` then. Frozen: it only reads old specs.
+const LEGACY_OUTPUT_FIDELITY: Readonly<Record<string, GenerationOutputFidelity>> = {
+  remaster: 'source',
+  spritesheet: 'source',
+  'sprite-atlas': 'source',
+  'animation-sequence': 'source',
+  'visual-perception': 'registered',
+};
+
+export function resolveOutputFidelity(
+  output: Pick<GenerationOutputContract, 'fidelity'> | null | undefined,
+  recipeId: string | null | undefined,
+): GenerationOutputFidelity {
+  if (output?.fidelity) return output.fidelity;
+  return recipeId && Object.hasOwn(LEGACY_OUTPUT_FIDELITY, recipeId)
+    ? LEGACY_OUTPUT_FIDELITY[recipeId]!
+    : 'standard';
 }
 
 /** One instruction for prompt previews and provider requests, without guessing intent from keywords. */

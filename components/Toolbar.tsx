@@ -84,6 +84,7 @@ import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import type { StudioCommandCenterProjection } from '../lib/commandCenterProjection';
 import { ProviderQuickSwitch } from './header/ProviderQuickSwitch';
 
+import { getRecipeOutputFidelity } from '../lib/recipeModules';
 import { getRecipeReferenceRules } from '../lib/recipeModules/composerRules';
 import { RatioGlyph } from './RatioGlyph';
 import { RatioPicker } from './RatioPicker';
@@ -304,7 +305,7 @@ function useToolbarController(props: ToolbarProps) {
     selectedGoogleImageModel?.id === 'gemini-nano-banana-3' &&
     generationConfig.googleImageOptions?.operation !== 'svg_layering';
   const requiresLosslessPng =
-    activeRecipe === 'visual-perception' ||
+    getRecipeOutputFidelity(activeRecipe) === 'registered' ||
     resolveGenerationBackground({ ...generationConfig, recipeId: activeRecipe }) === 'transparent';
   const outputFormatContext = JSON.stringify([
     activeWorkspaceId,

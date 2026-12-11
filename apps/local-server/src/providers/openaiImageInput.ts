@@ -3,6 +3,7 @@ import {
   createCompiledProviderInput,
   createGenerationTaskSpec,
   composeGenerationQualityPromptSections,
+  resolveOutputFidelity,
   type CompiledProviderInput,
   type GenerationTaskSpec,
 } from '../../../../packages/shared/src/generationContracts';
@@ -206,18 +207,12 @@ function buildCodexPromptText(sourceSpec: GenerationTaskSpec, providerId: 'codex
   return parts.join('\n');
 }
 
-// Workflows that keep source detail or exact pixels, and requests that ask for texture.
-const DENOISE_CONFLICT_RECIPES = new Set([
-  'remaster',
-  'spritesheet',
-  'sprite-atlas',
-  'animation-sequence',
-]);
+// Outputs that keep source detail or exact pixels, and requests that ask for texture.
 const DENOISE_CONFLICT_TERMS =
   /\b(grain|grainy|noise|noisy|film|analog|pixel|dither\w*|halftone|risograph|vhs|crt|scanlines?|texture)\b/i;
 
 function shouldAddCodexDenoise(sourceSpec: GenerationTaskSpec, promptText: string) {
   if (sourceSpec.task === 'sprite_sheet') return false;
-  if (sourceSpec.recipeId && DENOISE_CONFLICT_RECIPES.has(sourceSpec.recipeId)) return false;
+  if (resolveOutputFidelity(sourceSpec.output, sourceSpec.recipeId) !== 'standard') return false;
   return !DENOISE_CONFLICT_TERMS.test(promptText);
 }

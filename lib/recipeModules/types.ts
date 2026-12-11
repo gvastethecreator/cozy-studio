@@ -1,5 +1,6 @@
 import type {
   GenerationOutputContract,
+  GenerationOutputFidelity,
   GenerationProviderId,
   GenerationQualityPresetId,
   GenerationTaskKind,
@@ -41,6 +42,8 @@ export interface RecipeModule {
   supportedProviders: GenerationProviderId[];
   /** How far repeated or sibling results may drift from the workflow contract. */
   variation: GenerationVariationScope;
+  /** How closely outputs keep the input's pixels. Omitted means `standard`. */
+  outputFidelity?: GenerationOutputFidelity;
   parameters: RecipeParameterDescriptor[];
 }
 

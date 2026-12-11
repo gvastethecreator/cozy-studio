@@ -9,6 +9,7 @@ import {
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname } from 'node:path';
 import type { GenerationTaskKind } from '../../../../../packages/shared/src/index';
+import { resolveOutputFidelity } from '../../../../../packages/shared/src/generationContracts';
 import {
   DEFAULT_GOOGLE_IMAGE_MODEL,
   GOOGLE_IMAGE_MODELS,
@@ -473,7 +474,8 @@ export async function createGoogleInteractionsRequestBody(
   const imageSize = normalizeGoogleImageSize(payload.output.imageSize, model);
   const aspectRatio = payload.output.aspectRatio?.trim() || null;
   const background = payload.output.background;
-  const isVisualPerception = payload.metadata.recipeId === 'visual-perception';
+  const requiresRegisteredMap =
+    resolveOutputFidelity(payload.output, payload.metadata.recipeId) === 'registered';
   const mimeType = payload.output.mimeType?.trim() || null;
   if (mimeType && mimeType !== 'image/png' && mimeType !== 'image/jpeg') {
     throw new Error('Nano Banana 3 output format must be image/png or image/jpeg.');
@@ -481,7 +483,7 @@ export async function createGoogleInteractionsRequestBody(
   if (mimeType === 'image/jpeg' && (background === 'transparent' || masks.length > 0)) {
     throw new Error('Nano Banana 3 transparent or hard-mask output requires PNG.');
   }
-  if (mimeType === 'image/jpeg' && isVisualPerception) {
+  if (mimeType === 'image/jpeg' && requiresRegisteredMap) {
     throw new Error('Nano Banana 3 visual perception output requires lossless PNG.');
   }
   if (isUpscale) {
@@ -501,7 +503,7 @@ export async function createGoogleInteractionsRequestBody(
   }
   const responseMime =
     mimeType ??
-    (background === 'transparent' || masks.length || isVisualPerception ? 'image/png' : null);
+    (background === 'transparent' || masks.length || requiresRegisteredMap ? 'image/png' : null);
   const imageParts = assets.map(({ image }) => image);
   const promptPart: InteractionInputPart = { type: 'text', text: createGooglePromptText(payload) };
   const input: InteractionInputPart[] = isUpscale

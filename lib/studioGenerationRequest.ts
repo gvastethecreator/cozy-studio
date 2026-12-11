@@ -15,6 +15,7 @@ import {
 } from './composerProviderProjection';
 import { resolveGrokImagineGenerateBlock } from './grokImagineUiPolicy';
 import type { ProviderReadiness } from './providerReadiness';
+import { getRecipeOutputFidelity } from './recipeModules';
 import { getRecipeReferenceRules } from './recipeModules/composerRules';
 
 
@@ -154,8 +155,11 @@ export function prepareStudioGenerationRequest({
 
   const requestedOutputMimeType =
     configOverrides?.outputMimeType ?? generationConfig.outputMimeType;
+  // A registered map is a lossless PNG.
   const resolvedOutputMimeType =
-    effectiveRecipeId === 'visual-perception' ? 'image/png' : requestedOutputMimeType;
+    getRecipeOutputFidelity(effectiveRecipeId) === 'registered'
+      ? 'image/png'
+      : requestedOutputMimeType;
 
   return {
     ok: true,

@@ -45,7 +45,9 @@ describe('onboarding docs contract', () => {
 
   it('setup skill still owns the Setup Prompt text', () => {
     expect(skill).toContain('COZY_STUDIO_SETUP_SKILL_PATH');
-    expect(skill).toContain('Ask your agent and Copy prompt');
+    expect(skill).toContain(
+      'The first screen of the setup guide copies this skill as the Setup Prompt',
+    );
     expect(skill).toContain('bun run studio:onboard');
     expect(skill).toContain('Never silent-install Bun');
   });

@@ -38,6 +38,10 @@ export default defineConfig({
               name: 'react-runtime',
               test: /[\\/]node_modules[\\/](?:react|react-dom|scheduler)[\\/]/,
             },
+            // Each language's messages in its own chunk. Shell modules use t(), so without these
+            // groups shell-shared takes both dictionaries in with them.
+            { name: 'i18n-en', test: /[\\/]lib[\\/]i18n[\\/]en\.ts(?:\?.*)?$/, priority: 1 },
+            { name: 'i18n-es', test: /[\\/]lib[\\/]i18n[\\/]es\.ts(?:\?.*)?$/, priority: 1 },
             {
               // Shell code shared by the entry and lazy surfaces. Keeping it in one chunk keeps
               // the entry small however the lazy recipe graph changes.

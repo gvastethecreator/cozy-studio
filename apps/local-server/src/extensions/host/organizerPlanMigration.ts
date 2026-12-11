@@ -1,6 +1,17 @@
+import type { Database } from 'bun:sqlite';
 import { existsSync, rmSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
-import { Database } from 'bun:sqlite';
+
+const runtimeRequire = createRequire(import.meta.url);
+
+/** Loads bun:sqlite on first use, as db/connection.ts does, so Vitest can import the server. */
+function openDatabase(...args: ConstructorParameters<typeof Database>): Database {
+  const { Database: DatabaseConstructor } = runtimeRequire(
+    'bun:sqlite',
+  ) as typeof import('bun:sqlite');
+  return new DatabaseConstructor(...args);
+}
 
 // One-time move of the Organizer plans from the Prompt Wizard library to the Cozy Organizer
 // extension's own SQLite file (ADR 0016 → Migration). It runs before the extension's first start:
@@ -50,7 +61,7 @@ function checkedBackup(file: string, countTable: string): string {
     hasTable(db, countTable)
       ? (db.prepare(`SELECT COUNT(*) AS n FROM ${countTable}`).get() as { n: number }).n
       : 0;
-  const source = new Database(file, { readonly: true });
+  const source = openDatabase(file, { readonly: true });
   let expected: number;
   try {
     expected = count(source);
@@ -58,7 +69,7 @@ function checkedBackup(file: string, countTable: string): string {
   } finally {
     source.close(true);
   }
-  const copy = new Database(target, { readonly: true });
+  const copy = openDatabase(target, { readonly: true });
   try {
     const check = copy.prepare('PRAGMA integrity_check').get() as Record<string, unknown> | null;
     if (!check || Object.values(check)[0] !== 'ok' || count(copy) !== expected) {
@@ -84,7 +95,7 @@ export function migrateWizardOrganizerPlans(options: {
 }): OrganizerPlanMigrationResult | null {
   const { wizardLibraryFile, dataDir } = options;
   if (!existsSync(wizardLibraryFile)) return null;
-  const probe = new Database(wizardLibraryFile, { readonly: true });
+  const probe = openDatabase(wizardLibraryFile, { readonly: true });
   let rows: PlanRow[];
   try {
     if (!hasTable(probe, SOURCE_TABLE)) return null;
@@ -100,7 +111,7 @@ export function migrateWizardOrganizerPlans(options: {
   const targetFile = path.join(dataDir, ORGANIZER_PLAN_FILE);
   const targetBackup = existsSync(targetFile) ? checkedBackup(targetFile, SOURCE_TABLE) : null;
 
-  const target = new Database(targetFile, { create: true, strict: true });
+  const target = openDatabase(targetFile, { create: true, strict: true });
   try {
     target.exec('PRAGMA busy_timeout = 5000;');
     target.exec(TARGET_SCHEMA);
@@ -123,7 +134,7 @@ export function migrateWizardOrganizerPlans(options: {
     target.close(true);
   }
 
-  const wizard = new Database(wizardLibraryFile);
+  const wizard = openDatabase(wizardLibraryFile);
   try {
     wizard.exec('PRAGMA busy_timeout = 5000;');
     let renamed = MIGRATED_TABLE;

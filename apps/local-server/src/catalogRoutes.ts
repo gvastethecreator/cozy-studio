@@ -18,6 +18,8 @@ import {
   validateTagColor,
   validateCollectionEmoji,
   isCatalogColorName,
+  parseCatalogRenameInput,
+  MAX_CATALOG_NAME_SUGGESTIONS,
 } from '../../../packages/shared/src';
 
 import type {
@@ -45,6 +47,7 @@ import {
   type updateCatalogImageFileSize as updateCatalogImageFileSizeFn,
 } from './catalog';
 import { scheduleCatalogColorAnalysis } from './catalogColors';
+import { applyCatalogRename, previewCatalogRename, undoCatalogRename } from './catalogRename';
 import { realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { getLibrary as getLibraryDefault } from './libraries';
@@ -103,6 +106,13 @@ export interface CreateCatalogRoutesDependencies {
   applyCollectionFolders?: (workspaceId: string) => Promise<CollectionFolderApplyResult | null>;
   /** Starts reading missing palettes of a workspace (null: all) and returns how many are left. */
   scheduleColorAnalysis?: (workspaceId: string | null) => number;
+  /**
+   * Names from the enabled extension that contributes `imageNames`, keyed by image id; null when
+   * none is enabled.
+   */
+  suggestImageNames?: (
+    imageIds: string[],
+  ) => Promise<{ extensionId: string; names: Record<string, string> } | null>;
 }
 
 async function readJsonRecord(request: { json: () => Promise<unknown> }) {
@@ -236,6 +246,7 @@ export function createCatalogRoutes({
   readCollectionFolderMembers,
   scheduleColorAnalysis = (workspaceId) =>
     scheduleCatalogColorAnalysis(workspaceId, { publishEvent }),
+  suggestImageNames,
 }: CreateCatalogRoutesDependencies) {
   const routes = new Hono();
   const syncMembers = (result: {
@@ -510,6 +521,87 @@ export function createCatalogRoutes({
         scope: { kind: 'all' },
       });
     return c.json(result);
+  });
+
+  // Rename (ADR 0018): the preview moves nothing; apply needs its planToken.
+  routes.post('/rename/preview', async (c) => {
+    try {
+      return c.json(previewCatalogRename(parseCatalogRenameInput(await readJsonRecord(c.req))));
+    } catch (error) {
+      return c.json(collectionError(error), 400);
+    }
+  });
+
+  routes.post('/commands/rename', async (c) => {
+    let input;
+    let planToken: unknown;
+    try {
+      const body = await readJsonRecord(c.req);
+      planToken = body.planToken;
+      input = parseCatalogRenameInput(body);
+      if (typeof planToken !== 'string' || !planToken)
+        throw new Error('Send the planToken of a rename preview.');
+    } catch (error) {
+      return c.json(collectionError(error), 400);
+    }
+    const result = applyCatalogRename(input, planToken as string);
+    if ('error' in result)
+      return c.json(
+        {
+          error: 'The Library changed since the preview. Check the new preview and apply again.',
+          code: result.error,
+          preview: result.preview,
+        },
+        409,
+      );
+    if (result.renamedCount)
+      publishEvent?.('catalog.batch_changed', {
+        action: 'rename',
+        changedCount: result.renamedCount,
+        scope: { kind: 'all' },
+      });
+    return c.json(result);
+  });
+
+  routes.post('/commands/rename/:operationId/undo', (c) => {
+    const result = undoCatalogRename(c.req.param('operationId'));
+    if ('error' in result)
+      return result.error === 'already_undone'
+        ? c.json({ error: 'That rename was already undone.', code: result.error }, 409)
+        : c.json({ error: 'No rename has that operationId.', code: result.error }, 404);
+    if (result.movedCount || result.titleCount)
+      publishEvent?.('catalog.batch_changed', {
+        action: 'rename',
+        changedCount: Math.max(result.movedCount, result.titleCount),
+        scope: { kind: 'all' },
+      });
+    return c.json(result);
+  });
+
+  routes.post('/rename/suggest-names', async (c) => {
+    try {
+      const body = await readJsonRecord(c.req);
+      const imageIds = body.imageIds;
+      if (
+        !Array.isArray(imageIds) ||
+        !imageIds.length ||
+        imageIds.length > MAX_CATALOG_NAME_SUGGESTIONS ||
+        !imageIds.every((id) => typeof id === 'string' && id)
+      )
+        throw new Error(`Send 1-${MAX_CATALOG_NAME_SUGGESTIONS} imageIds.`);
+      const result = await suggestImageNames?.(imageIds as string[]);
+      if (!result)
+        return c.json(
+          {
+            error: 'Enable an extension that proposes image names in Settings > Extensions.',
+            code: 'no_names_extension',
+          },
+          409,
+        );
+      return c.json(result);
+    } catch (error) {
+      return c.json(collectionError(error), 400);
+    }
   });
 
   // The preview lists at most 50 moves; the counts cover all of them.

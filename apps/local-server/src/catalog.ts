@@ -71,6 +71,8 @@ export interface CatalogImage {
   detailLevel?: 'summary' | 'detail';
   /** Detail reads only: the colors Studio read from the image, largest first. */
   palette?: CatalogPaletteColor[];
+  /** The name a rename gave the image; absent until one does. */
+  title?: string;
 }
 
 export interface CatalogPage {
@@ -122,6 +124,7 @@ const CATALOG_IMAGE_SUMMARY_COLUMNS = [
   'tags',
   'origin',
   'created_at',
+  'title',
 ].join(', ');
 
 const CATALOG_WORKSPACE_AGGREGATE_COLUMNS = [
@@ -174,6 +177,7 @@ function mapCatalogImage(
     ...(row.deleted_workspace_name ? { deletedWorkspaceName: row.deleted_workspace_name } : {}),
     tags: parseJson<string[]>(row.tags, []),
     origin: row.origin,
+    ...(typeof row.title === 'string' && row.title ? { title: row.title } : {}),
     ...(typeof row.style_name === 'string' && row.style_name.trim()
       ? { styleName: row.style_name.trim() }
       : {}),
@@ -439,8 +443,8 @@ function pushFilterClauses(
       params.push(tag);
     }
     if (search.text) {
-      clauses.push('(prompt LIKE ? OR tags LIKE ?)');
-      params.push(`%${search.text}%`, `%${search.text}%`);
+      clauses.push('(prompt LIKE ? OR tags LIKE ? OR title LIKE ?)');
+      params.push(`%${search.text}%`, `%${search.text}%`, `%${search.text}%`);
     }
   }
   if (filters.providerId) {

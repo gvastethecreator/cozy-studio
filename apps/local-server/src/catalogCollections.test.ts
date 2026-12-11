@@ -50,7 +50,7 @@ function openTestDatabase() {
       is_favorite INTEGER, is_deleted INTEGER, deleted_at TEXT, deleted_from_path TEXT,
       deleted_workspace_name TEXT,
       tags TEXT, created_at TEXT, generation_config TEXT, origin TEXT DEFAULT 'generated',
-      folder_collection_id TEXT
+      folder_collection_id TEXT, title TEXT
     );
     CREATE TABLE workspaces (id TEXT PRIMARY KEY, collection_folders INTEGER NOT NULL DEFAULT 0);
     CREATE TABLE catalog_collections (

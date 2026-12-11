@@ -643,6 +643,31 @@ const DATABASE_MIGRATIONS = [
       )`);
     },
   },
+  {
+    version: 40,
+    name: 'catalog-image-titles',
+    migrate(database: Database) {
+      const columns = new Set(
+        (database.query('PRAGMA table_info(catalog_images)').all() as { name: string }[]).map(
+          (column) => column.name,
+        ),
+      );
+      // NULL title: the card names the image from its file name, style or prompt.
+      if (!columns.has('title')) database.run('ALTER TABLE catalog_images ADD COLUMN title TEXT');
+      // A rename's titles, so its File Move Log operation can put them back on undo.
+      database.run(`CREATE TABLE IF NOT EXISTS catalog_title_changes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        operation_id TEXT NOT NULL,
+        image_id TEXT NOT NULL,
+        from_title TEXT,
+        to_title TEXT,
+        created_at TEXT NOT NULL
+      )`);
+      database.run(
+        'CREATE INDEX IF NOT EXISTS idx_catalog_title_changes_operation ON catalog_title_changes(operation_id)',
+      );
+    },
+  },
 ] as const;
 
 export const LATEST_DATABASE_SCHEMA_VERSION =

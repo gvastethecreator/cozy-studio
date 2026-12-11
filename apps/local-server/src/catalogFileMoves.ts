@@ -15,12 +15,15 @@ export type FileMoveOperationKind =
   | 'collection-folders'
   | 'collection-folders-apply'
   | 'collection-rename'
+  | 'rename'
   | 'undo';
 
 export interface FileMoveUndoResult {
   operationId: string;
   movedCount: number;
   skipped: { id: string; reason: 'gone' | 'trashed' | 'moved_since' | 'path_taken' | 'failed' }[];
+  /** A rename's titles put back; a title changed since keeps its new value. */
+  titleCount?: number;
 }
 
 export interface FileMoveRecoveryResult {
@@ -69,14 +72,48 @@ export function createFileMoveOperation(
   return id;
 }
 
-/** Drops an operation that moved nothing, so the log keeps only real work. */
+/** Drops an operation that moved nothing and renamed no title, so the log keeps only real work. */
 export function discardEmptyFileMoveOperation(id: string, db?: Database) {
   getDb(db)
     .query(
       `DELETE FROM catalog_file_move_operations WHERE id = ?
-       AND NOT EXISTS (SELECT 1 FROM catalog_file_moves WHERE operation_id = ? AND state = 'done')`,
+       AND NOT EXISTS (SELECT 1 FROM catalog_file_moves WHERE operation_id = ? AND state = 'done')
+       AND NOT EXISTS (SELECT 1 FROM catalog_title_changes WHERE operation_id = ?)`,
     )
-    .run(id, id);
+    .run(id, id, id);
+}
+
+/** Sets an image's title and logs the change under a rename operation, in one unit. */
+export function recordTitleChange(
+  input: { operationId: string; imageId: string; fromTitle: string | null; toTitle: string | null },
+  db?: Database,
+) {
+  const database = getDb(db);
+  database.transaction(() => {
+    database
+      .query('UPDATE catalog_images SET title = ? WHERE id = ?')
+      .run(input.toTitle, input.imageId);
+    database
+      .query(
+        `INSERT INTO catalog_title_changes (operation_id, image_id, from_title, to_title, created_at)
+         VALUES (?, ?, ?, ?, ?)`,
+      )
+      .run(input.operationId, input.imageId, input.fromTitle, input.toTitle, now());
+  })();
+}
+
+/** Puts back a rename's titles that nothing changed since. */
+function restoreTitles(operationId: string, database: Database) {
+  const changes = database
+    .query(
+      'SELECT image_id, from_title, to_title FROM catalog_title_changes WHERE operation_id = ? ORDER BY id DESC',
+    )
+    .all(operationId) as { image_id: string; from_title: string | null; to_title: string | null }[];
+  let count = 0;
+  const restore = database.query('UPDATE catalog_images SET title = ? WHERE id = ? AND title IS ?');
+  for (const change of changes)
+    count += restore.run(change.from_title, change.image_id, change.to_title).changes;
+  return count;
 }
 
 export function beginFileMove(
@@ -189,32 +226,28 @@ export function undoFileMoveOperation(
   } | null;
   if (!operation) return { error: 'unknown_operation' };
   if (operation.undone_at) return { error: 'already_undone' };
-  // A rename is undone by renaming again, which also restores the folder name. Moves that follow an
-  // organize are undone with that organize change.
-  if (operation.kind !== 'workspace-folders' && operation.kind !== 'collection-folders-apply')
+  // A workspace or collection rename is undone by renaming again, which also restores the folder
+  // name. Moves that follow an organize are undone with that organize change. An image rename
+  // puts back its file names and titles.
+  if (!['workspace-folders', 'collection-folders-apply', 'rename'].includes(operation.kind))
     return { error: 'not_undoable' };
   const moves = database
     .query(
-      `SELECT move.image_id, move.from_path, move.to_path, image.file_path, image.is_deleted
-       FROM catalog_file_moves AS move
-       LEFT JOIN catalog_images AS image ON image.id = move.image_id
-       WHERE move.operation_id = ? AND move.state = 'done' ORDER BY move.id DESC`,
+      `SELECT image_id, from_path, to_path FROM catalog_file_moves
+       WHERE operation_id = ? AND state = 'done' ORDER BY id DESC`,
     )
-    .all(operationId) as {
-    image_id: string;
-    from_path: string;
-    to_path: string;
-    file_path: string | null;
-    is_deleted: number | null;
-  }[];
+    .all(operationId) as { image_id: string; from_path: string; to_path: string }[];
+  const readImage = database.query('SELECT file_path, is_deleted FROM catalog_images WHERE id = ?');
   const undoId = createFileMoveOperation('undo', operation.workspace_id, database);
   const result: FileMoveUndoResult = { operationId: undoId, movedCount: 0, skipped: [] };
   for (const move of moves) {
     const skip = (reason: FileMoveUndoResult['skipped'][number]['reason']) =>
       result.skipped.push({ id: move.image_id, reason });
-    if (move.file_path === null) skip('gone');
-    else if (move.is_deleted) skip('trashed');
-    else if (move.file_path !== move.to_path) skip('moved_since');
+    // Read after each move: one image can move twice in an operation, such as a case-only rename.
+    const image = readImage.get(move.image_id) as { file_path: string; is_deleted: number } | null;
+    if (!image) skip('gone');
+    else if (image.is_deleted) skip('trashed');
+    else if (image.file_path !== move.to_path) skip('moved_since');
     else if (existsSync(move.from_path)) skip('path_taken');
     else {
       try {
@@ -226,6 +259,7 @@ export function undoFileMoveOperation(
       }
     }
   }
+  if (operation.kind === 'rename') result.titleCount = restoreTitles(operationId, database);
   database
     .query('UPDATE catalog_file_move_operations SET undone_at = ? WHERE id = ?')
     .run(now(), operationId);

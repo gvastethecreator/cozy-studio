@@ -291,6 +291,8 @@ export interface CodeExtensionListItem {
   rail: { icon: string; labels: Partial<Record<'en' | 'es', string>> } | null;
   /** Action ids that open the view from a Library selection or a workspace menu. */
   libraryActions: string[];
+  /** The tool that proposes image names for Library renames (API 1.2.0); null without one. */
+  imageNames: string | null;
   tools: { name: string; access: string }[];
   dataBytes: number;
 }

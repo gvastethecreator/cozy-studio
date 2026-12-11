@@ -520,6 +520,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       ui: manifest.code.ui ? { entry: manifest.code.ui.entry } : null,
       rail: rail ? { icon: rail.icon, labels: rail.labels ?? {} } : null,
       libraryActions: manifest.code.contributes?.libraryActions ?? [],
+      imageNames: manifest.code.contributes?.imageNames ?? null,
       tools: (manifest.code.tools ?? []).map(({ name, access }) => ({ name, access })),
       dataBytes: await folderBytes(dataDirOf(manifest.id)),
     };

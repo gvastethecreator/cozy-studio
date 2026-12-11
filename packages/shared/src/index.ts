@@ -2,6 +2,7 @@ export * from './types';
 export * from './catalogTags';
 export * from './catalogCollections';
 export * from './catalogColors';
+export * from './catalogRename';
 export * from './catalogOrigin';
 export * from './jobRecovery';
 export * from './codexExecutionContract';

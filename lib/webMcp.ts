@@ -146,6 +146,13 @@ export const PAGE_TOOLS = [
         ? undefined
         : { error: 'That image is not loaded in the visible Library. Show its workspace first.' },
   },
+  {
+    schema: z.strictObject({
+      imageIds: z.array(imageId).max(8).optional(),
+      prompt: z.string().max(8000).optional(),
+      intent: z.enum(['ask', 'prompts', 'variations', 'video']).optional(),
+    }),
+  },
 ] as const;
 
 function afterRender() {

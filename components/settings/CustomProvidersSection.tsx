@@ -1,4 +1,4 @@
-import { IconDownload, IconPlus, IconUpload } from '@tabler/icons-react';
+import { IconDownload, IconPlus, IconUpload, IconX } from '@tabler/icons-react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -13,14 +13,26 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import {
+  isSecretInputName,
+  readComfyWorkflowFile,
+  type ComfyAppData,
+} from '../../packages/shared/src/comfyWorkflowFile';
+import {
+  COMFY_MAX_CONTROLS,
   COMFY_NODE_MAP_FIELDS,
   CUSTOM_PROVIDER_ASPECT_RATIOS,
   CUSTOM_PROVIDER_IMAGE_SIZES,
   checkComfyWorkflow,
+  comfyControlFromRef,
   customProviderHost,
+  listComfyOutputNodes,
   listComfyWorkflowInputs,
+  parseComfyInputRef,
+  suggestComfyControls,
   suggestComfyNodeMap,
+  suggestComfyOutputNode,
   type ComfyNodeMapField,
+  type ComfyWorkflowControl,
   type CustomProviderDescriptor,
   type CustomProviderIssue,
   type CustomProviderKind,
@@ -59,6 +71,13 @@ interface FormState {
   workflow: unknown;
   workflowName: string;
   nodeMap: Partial<Record<ComfyNodeMapField, string>>;
+  /** '' keeps the first image of any node. */
+  outputNode: string;
+  controls: ComfyWorkflowControl[];
+  /** App Mode's choices in the chosen file, for the note; not saved. */
+  app: ComfyAppData | null;
+  /** Values that looked like keys and were blanked in the chosen file. */
+  stripped: number;
   label: string;
   baseUrl: string;
   model: string;
@@ -85,6 +104,10 @@ const EMPTY_FORM: FormState = {
   workflow: undefined,
   workflowName: '',
   nodeMap: {},
+  outputNode: '',
+  controls: [],
+  app: null,
+  stripped: 0,
   label: '',
   baseUrl: '',
   model: '',
@@ -137,6 +160,7 @@ const translatedChoices = (choices: readonly { value: string; labelKey: Translat
 
 const NUMBER_INPUTS = new Set<ComfyNodeMapField>(['seed', 'width', 'height', 'batchSize']);
 const NOT_USED = '__not_used__';
+const ANY_OUTPUT = '__any_output__';
 
 function formFromDescriptor(descriptor: CustomProviderDescriptor): FormState {
   const request = descriptor.kind === 'openai-images' ? descriptor.request : null;
@@ -145,6 +169,10 @@ function formFromDescriptor(descriptor: CustomProviderDescriptor): FormState {
     workflow: undefined,
     workflowName: '',
     nodeMap: descriptor.kind === 'comfy-workflow' ? { ...descriptor.nodeMap } : {},
+    outputNode: descriptor.kind === 'comfy-workflow' ? (descriptor.outputNode ?? '') : '',
+    controls: descriptor.kind === 'comfy-workflow' ? [...(descriptor.controls ?? [])] : [],
+    app: null,
+    stripped: 0,
     label: descriptor.label,
     baseUrl: descriptor.baseUrl,
     model: descriptor.model,
@@ -183,6 +211,8 @@ function descriptorFromForm(form: FormState): Record<string, unknown> | CustomPr
       baseUrl: form.baseUrl,
       auth: { type: form.authType === 'none' ? 'none' : 'bearer' },
       nodeMap: form.nodeMap,
+      ...(form.outputNode ? { outputNode: form.outputNode } : {}),
+      controls: form.controls,
       capabilities: {
         maxOutputCount: Number(form.maxOutputCount),
         imageSizes: form.imageSizes,
@@ -263,7 +293,13 @@ const INLINE_FIELDS = new Set([
   'request.extraInput',
   'workflow',
   ...COMFY_NODE_MAP_FIELDS.map((field) => `nodeMap.${field}`),
+  'outputNode',
+  'controls',
+  ...Array.from({ length: COMFY_MAX_CONTROLS }, (_, index) => `controls.${index}`),
 ]);
+
+/** The largest workflow file the form reads; a ComfyUI PNG carries the image too. */
+const WORKFLOW_FILE_MAX_BYTES = 50 * 1024 * 1024;
 
 const withWarnings = (message: string, warnings: CustomProviderIssue[]) =>
   [message, ...warnings.map((warning) => warning.message)].join(' ');
@@ -854,6 +890,28 @@ function CustomProviderForm({
     });
   const issueFor = (field: string) => issues.find((issue) => issue.field === field)?.message;
   const workflowInputs = useMemo(() => listComfyWorkflowInputs(form.workflow), [form.workflow]);
+  const inputLabel = (ref: string) =>
+    workflowInputs.find((input) => input.ref === ref)?.label ?? ref;
+  const outputChoices = useMemo(() => {
+    const nodes = listComfyOutputNodes(form.workflow, form.app);
+    const saved =
+      form.outputNode && !nodes.some((node) => node.id === form.outputNode)
+        ? [{ id: form.outputNode, label: form.outputNode }]
+        : [];
+    return [
+      { value: ANY_OUTPUT, label: t('settings.customProviders.form.outputAny') },
+      ...[...nodes, ...saved].map((node) => ({ value: node.id, label: node.label })),
+    ];
+  }, [form.workflow, form.app, form.outputNode, t]);
+  // Inputs that can be shown in Create: not set by the node map, not shown yet, not a key.
+  const controlChoices = workflowInputs
+    .filter(
+      (input) =>
+        !Object.values(form.nodeMap).includes(input.ref) &&
+        !form.controls.some((control) => control.ref === input.ref) &&
+        !isSecretInputName(parseComfyInputRef(input.ref)?.input ?? ''),
+    )
+    .map((input) => ({ value: input.ref, label: input.label }));
   const sized = !comfy || Boolean(form.nodeMap.width && form.nodeMap.height);
 
   const needsSavedWorkflow = comfy && providerId !== undefined && form.workflow === undefined;
@@ -875,26 +933,36 @@ function CustomProviderForm({
     };
   }, [needsSavedWorkflow, providerId, t]);
 
+  // An API JSON or a ComfyUI PNG. The browser reads it, so the editor graph never leaves it.
   const loadWorkflow = async (file: File) => {
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(await file.text());
-    } catch {
-      setIssues([{ field: 'workflow', message: t('settings.customProviders.form.notWorkflow') }]);
-      return;
-    }
-    const problem = checkComfyWorkflow(parsed);
-    if (problem) {
-      setIssues([{ field: 'workflow', message: problem }]);
-      return;
-    }
+    const fail = (message: string) => setIssues([{ field: 'workflow', message }]);
+    if (file.size > WORKFLOW_FILE_MAX_BYTES)
+      return fail(t('settings.customProviders.form.fileTooLarge'));
+    const result = await readComfyWorkflowFile(new Uint8Array(await file.arrayBuffer()));
+    if (!result.ok)
+      return fail(
+        t(
+          result.reason === 'editor_only'
+            ? 'settings.customProviders.form.editorOnly'
+            : result.reason === 'png_without_workflow'
+              ? 'settings.customProviders.form.pngWithoutWorkflow'
+              : 'settings.customProviders.form.notWorkflow',
+        ),
+      );
+    const problem = checkComfyWorkflow(result.workflow);
+    if (problem) return fail(problem);
     setIssues([]);
-    // A new file gets a new first guess; the user can change each input below.
+    // A new file gets a new first guess; the user can change each choice below.
+    const nodeMap = suggestComfyNodeMap(result.workflow, result.app);
     setForm((current) => ({
       ...current,
-      workflow: parsed,
+      workflow: result.workflow,
       workflowName: file.name,
-      nodeMap: { ...suggestComfyNodeMap(parsed) },
+      nodeMap: { ...nodeMap },
+      outputNode: suggestComfyOutputNode(result.workflow, result.app) ?? '',
+      controls: suggestComfyControls(result.workflow, result.app, nodeMap),
+      app: result.app,
+      stripped: result.stripped,
     }));
   };
 
@@ -1020,7 +1088,7 @@ function CustomProviderForm({
               <input
                 ref={workflowInput}
                 type="file"
-                accept=".json,application/json"
+                accept=".json,.png,application/json,image/png"
                 hidden
                 aria-label={t('settings.customProviders.form.chooseWorkflowFile')}
                 onChange={(event) => {
@@ -1031,6 +1099,18 @@ function CustomProviderForm({
               />
             </div>
             {fieldError('workflow')}
+            {form.stripped > 0 || form.app ? (
+              <span className="settings-custom-provider-file-name">
+                {[
+                  form.app ? t('settings.customProviders.form.appFound') : '',
+                  form.stripped > 0
+                    ? t('settings.customProviders.form.stripped', { count: form.stripped })
+                    : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+              </span>
+            ) : null}
           </div>
           {form.workflow !== undefined ? (
             <fieldset className="settings-custom-provider-map">
@@ -1070,6 +1150,93 @@ function CustomProviderForm({
                   </div>
                 );
               })}
+              <div className="settings-custom-provider-map-row">
+                <span>{t('settings.customProviders.form.output')}</span>
+                <ChoiceSelect
+                  label={t('settings.customProviders.form.output')}
+                  value={form.outputNode || ANY_OUTPUT}
+                  choices={outputChoices}
+                  onChange={(value) => set('outputNode', value === ANY_OUTPUT ? '' : value)}
+                />
+                {fieldError('outputNode')}
+              </div>
+            </fieldset>
+          ) : null}
+          {form.workflow !== undefined ? (
+            <fieldset className="settings-custom-provider-map">
+              <legend>
+                {fieldLabel(
+                  t('settings.customProviders.form.controls'),
+                  t('settings.customProviders.form.controlsInfo'),
+                )}
+              </legend>
+              {form.controls.map((control, index) => (
+                <div key={control.key} className="settings-custom-provider-map-row">
+                  <span>{inputLabel(control.ref)}</span>
+                  <span className="settings-custom-provider-control">
+                    <Input
+                      value={control.label}
+                      maxLength={40}
+                      aria-label={t('settings.customProviders.form.controlLabel', {
+                        input: inputLabel(control.ref),
+                      })}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          controls: current.controls.map((entry) =>
+                            entry.key === control.key
+                              ? { ...entry, label: event.target.value }
+                              : entry,
+                          ),
+                        }))
+                      }
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label={t('settings.customProviders.form.removeControl', {
+                        label: control.label,
+                      })}
+                      onClick={() =>
+                        setForm((current) => ({
+                          ...current,
+                          controls: current.controls.filter((entry) => entry.key !== control.key),
+                        }))
+                      }
+                    >
+                      <IconX className="size-3" aria-hidden="true" />
+                    </Button>
+                  </span>
+                  {fieldError(`controls.${index}`)}
+                </div>
+              ))}
+              {form.controls.length < COMFY_MAX_CONTROLS && controlChoices.length > 0 ? (
+                <div className="settings-custom-provider-map-row">
+                  <span />
+                  <ChoiceSelect
+                    label={t('settings.customProviders.form.addControl')}
+                    value={NOT_USED}
+                    choices={[
+                      { value: NOT_USED, label: t('settings.customProviders.form.addControl') },
+                      ...controlChoices,
+                    ]}
+                    onChange={(ref) =>
+                      setForm((current) => {
+                        const control = comfyControlFromRef(
+                          current.workflow,
+                          ref,
+                          new Set(current.controls.map((entry) => entry.key)),
+                        );
+                        return control
+                          ? { ...current, controls: [...current.controls, control] }
+                          : current;
+                      })
+                    }
+                  />
+                </div>
+              ) : null}
+              {fieldError('controls')}
             </fieldset>
           ) : null}
         </>

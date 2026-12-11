@@ -1,4 +1,5 @@
 import {
+  checkComfyControlValues,
   customProviderHost,
   customProviderManifest,
   type CustomProviderRecord,
@@ -44,9 +45,39 @@ export function createCustomProviderAdapter(record: CustomProviderRecord): Provi
         };
       },
       // The snapshot always comes from the saved descriptor, never from the request.
-      resolveProviderOptions() {
+      // The values come from the request; the merged execution keeps no custom options.
+      resolveProviderOptions({ request }) {
         const current = getCustomProviderRecord(descriptor.id)?.descriptor ?? descriptor;
-        return { ok: true, providerOptions: { custom: current } };
+        const requested = request.execution?.providerOptions?.workflowControls;
+        if (current.kind !== 'comfy-workflow') {
+          if (requested === undefined) return { ok: true, providerOptions: { custom: current } };
+          return {
+            ok: false,
+            error: {
+              status: 400,
+              body: {
+                error: `${current.label} has no workflow inputs.`,
+                code: 'custom_provider_controls_invalid',
+              },
+            },
+          };
+        }
+        const values = checkComfyControlValues(current.controls, requested);
+        if (!values.ok)
+          return {
+            ok: false,
+            error: {
+              status: 400,
+              body: { error: values.message, code: 'custom_provider_controls_invalid' },
+            },
+          };
+        return {
+          ok: true,
+          providerOptions: {
+            custom: current,
+            ...(Object.keys(values.values).length ? { workflowControls: values.values } : {}),
+          },
+        };
       },
     },
     catalogMetadata: (job) => {

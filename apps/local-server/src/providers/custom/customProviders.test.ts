@@ -69,6 +69,12 @@ describe('custom providers', () => {
       ok: true,
       providerOptions: { custom: { id: 'custom.fixture', baseUrl: 'http://127.0.0.1:8080/v1' } },
     });
+    // Workflow inputs belong to ComfyUI workflow providers only.
+    expect(
+      adapter?.intake?.resolveProviderOptions?.({
+        request: { execution: { providerOptions: { workflowControls: { steps: 30 } } } },
+      } as never),
+    ).toMatchObject({ ok: false, error: { status: 400 } });
 
     markCustomProviderSucceeded('custom.fixture', '2026-12-10T01:00:00.000Z', db);
     expect(getProviderManifest('custom.fixture')?.tested).toBe(true);
@@ -154,6 +160,8 @@ describe('custom providers', () => {
       '4': { class_type: 'CheckpointLoaderSimple', inputs: { ckpt_name: 'fixture.safetensors' } },
       '5': { class_type: 'EmptyLatentImage', inputs: { width: 512, height: 512, batch_size: 4 } },
       '6': { class_type: 'CLIPTextEncode', inputs: { text: 'saved text', clip: ['4', 1] } },
+      '9': { class_type: 'SaveImage', inputs: { filename_prefix: 'cozy', images: ['3', 0] } },
+      '10': { class_type: 'PreviewImage', inputs: { images: ['3', 0] } },
     };
     const result = validateCustomProviderDescriptor(
       {
@@ -170,6 +178,8 @@ describe('custom providers', () => {
           height: '5.height',
           batchSize: '5.batch_size',
         },
+        outputNode: '9',
+        controls: [{ key: 'steps', ref: '3.steps', label: 'Steps', type: 'number', default: 20 }],
         capabilities: { aspectRatios: ['16:9'] },
       },
       { workflow },
@@ -183,7 +193,7 @@ describe('custom providers', () => {
       execution: {
         model: 'workflow',
         reasoningEffort: 'minimal' as const,
-        providerOptions: { custom: result.descriptor },
+        providerOptions: { custom: result.descriptor, workflowControls: { steps: 30 } },
       },
       sourceSpec: createGenerationTaskSpec({
         id: 'spec-comfy',
@@ -199,6 +209,7 @@ describe('custom providers', () => {
     };
     const authorization = new Set<string | null>();
     let submitted: Record<string, { inputs: Record<string, unknown> }> = {};
+    const viewed: string[] = [];
     const executor = createCustomComfyWorkflowExecutor({
       fetch: async (input, init) => {
         const url = input as string;
@@ -214,10 +225,16 @@ describe('custom providers', () => {
         if (url.endsWith('/api/jobs/prompt-1'))
           return Response.json({
             status: 'completed',
-            outputs: { '9': { images: [{ filename: 'out.png', type: 'output' }] } },
+            // The preview node answers first; the chosen output node is 9.
+            outputs: {
+              '10': { images: [{ filename: 'preview.png', type: 'temp' }] },
+              '9': { images: [{ filename: 'out.png', type: 'output' }] },
+            },
           });
-        if (url.includes('/api/view?'))
+        if (url.includes('/api/view?')) {
+          viewed.push(new URL(url).searchParams.get('filename')!);
           return new Response(PNG_BYTES, { headers: { 'content-type': 'image/png' } });
+        }
         return new Response('not found', { status: 404 });
       },
       secretStore: () =>
@@ -246,7 +263,9 @@ describe('custom providers', () => {
 
     expect(output.assets[0]?.mimeType).toBe('image/png');
     expect(submitted['6']!.inputs.text).toEqual(expect.stringContaining('small brass key'));
-    expect(submitted['3']!.inputs).toMatchObject({ seed: 42, steps: 20 });
+    // The Create value goes into its input; the image comes from the chosen output node.
+    expect(submitted['3']!.inputs).toMatchObject({ seed: 42, steps: 30 });
+    expect(viewed).toEqual(['out.png']);
     expect(submitted['5']!.inputs).toEqual({ width: 1024, height: 576, batch_size: 1 });
     expect(submitted['4']!.inputs).toEqual({ ckpt_name: 'fixture.safetensors' });
     // The saved workflow is not changed by a run.

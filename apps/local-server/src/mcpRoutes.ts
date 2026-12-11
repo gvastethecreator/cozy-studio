@@ -27,7 +27,10 @@ import type {
   ProviderUsageStatus,
 } from '../../../packages/shared/src/providerUsage';
 import { BUILT_IN_PROVIDER_MANIFESTS } from '../../../packages/shared/src/providers/registry';
-import { customProviderHost } from '../../../packages/shared/src/customProviders';
+import {
+  checkComfyControlValues,
+  customProviderHost,
+} from '../../../packages/shared/src/customProviders';
 import { getCustomProviderRecord } from './providers/custom/customProviderStore';
 import type {
   GenerationProviderCapabilitiesResponse,
@@ -317,6 +320,20 @@ async function buildGenerationRequest(
   }
   if (input.providerId !== 'antigravity' && input.antigravityOptions)
     return { error: 'Antigravity options require providerId antigravity.' };
+  if (input.workflowControls) {
+    const record = getCustomProviderRecord(input.providerId);
+    if (record?.descriptor.kind !== 'comfy-workflow')
+      return {
+        error:
+          'workflowControls need a custom ComfyUI workflow provider; studio_providers lists its workflowControls.',
+      };
+    const checked = checkComfyControlValues(record.descriptor.controls, input.workflowControls);
+    if (!checked.ok) return { error: checked.message };
+    execution = {
+      ...execution,
+      providerOptions: { ...execution?.providerOptions, workflowControls: checked.values },
+    };
+  }
   if (
     input.outputFormat === 'jpeg' &&
     (input.providerId !== 'google' ||
@@ -1737,6 +1754,12 @@ function describeCustomProvider(providerId: string) {
     // A ComfyUI workflow names the inputs Studio sets; the workflow itself never leaves Studio.
     ...(descriptor.kind === 'comfy-workflow' && {
       workflowInputs: Object.keys(descriptor.nodeMap).sort(),
+      workflowControls: (descriptor.controls ?? []).map(({ key, label, type, default: value }) => ({
+        key,
+        label,
+        type,
+        default: value,
+      })),
     }),
     ...customProviderCostEstimate(descriptor.cost, 1),
   };

@@ -142,6 +142,11 @@ export interface ProviderManifest {
   requiresLocalRuntime: boolean;
   facts: ProviderManifestFacts;
   readiness: ProviderReadinessCopy;
+  /**
+   * Workflow inputs Create shows for each run: a custom `comfy-workflow` provider only (ADR 0017,
+   * amendment). Never the reference into the workflow.
+   */
+  workflowControls?: readonly import('../customProviders').ComfyWorkflowControlSpec[];
   /** Verified against the live service. Untested adapters carry the Untested label. */
   tested: boolean;
   /** Position in visible provider lists, from 0. Null keeps it out of the presentation order. */

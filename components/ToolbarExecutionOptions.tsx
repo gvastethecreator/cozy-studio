@@ -5,6 +5,7 @@ import {
   IconX as Xmark,
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -30,6 +31,7 @@ import {
   ANTIGRAVITY_REASONING_EFFORTS,
   formatAntigravityModelLabel,
 } from '../packages/shared/src/antigravityUsage';
+import type { ComfyWorkflowControlSpec } from '../packages/shared/src/customProviders';
 import type { GoogleImageSize } from '../packages/shared/src/googleImageContract';
 import { getProviderManifest } from '../packages/shared/src/providers/registry';
 import { getRecipeOutputFidelity } from '../lib/recipeModules';
@@ -809,6 +811,95 @@ function TuningSegmentedField({
   );
 }
 
+type WorkflowControlValue = string | number | boolean;
+
+/** A number field that keeps what the user types and saves only a finite number. */
+function WorkflowNumberField({
+  id,
+  value,
+  fallback,
+  onChange,
+}: {
+  id: string;
+  value: number;
+  fallback: number;
+  onChange: (value: number | undefined) => void;
+}) {
+  const [draft, setDraft] = React.useState(String(value));
+  React.useEffect(() => setDraft(String(value)), [value]);
+  return (
+    <Input
+      id={id}
+      type="number"
+      inputMode="decimal"
+      className="h-7 w-24 text-xs"
+      value={draft}
+      placeholder={String(fallback)}
+      onChange={(event) => {
+        setDraft(event.target.value);
+        const next = event.target.value.trim() === '' ? NaN : Number(event.target.value);
+        if (Number.isFinite(next)) onChange(next);
+        else if (event.target.value.trim() === '') onChange(undefined);
+      }}
+    />
+  );
+}
+
+/**
+ * The inputs a custom ComfyUI workflow shows in Create (ADR 0017, amendment). An empty field
+ * keeps the workflow's own value.
+ */
+function ToolbarWorkflowControls({
+  controls,
+  values,
+  onChange,
+}: {
+  controls: readonly ComfyWorkflowControlSpec[];
+  values: Record<string, WorkflowControlValue>;
+  onChange: (key: string, value: WorkflowControlValue | undefined) => void;
+}) {
+  const { t } = useT();
+  const baseId = React.useId();
+  return (
+    <TuningGroup title={t('composer.options.workflow')}>
+      {controls.map((control) => {
+        const id = `${baseId}-${control.key}`;
+        const value = values[control.key] ?? control.default;
+        const title = t('composer.options.workflowDefault', { value: String(control.default) });
+        return (
+          <div key={control.key} className="create-option-row" title={title}>
+            <label htmlFor={id} className="create-option-label">
+              {control.label}
+            </label>
+            {control.type === 'boolean' ? (
+              <Checkbox
+                id={id}
+                checked={value === true}
+                onCheckedChange={(checked) => onChange(control.key, checked === true)}
+              />
+            ) : control.type === 'number' ? (
+              <WorkflowNumberField
+                id={id}
+                value={typeof value === 'number' ? value : Number(control.default)}
+                fallback={Number(control.default)}
+                onChange={(next) => onChange(control.key, next)}
+              />
+            ) : (
+              <Input
+                id={id}
+                className="h-7 min-w-0 text-xs"
+                value={String(value)}
+                maxLength={2000}
+                onChange={(event) => onChange(control.key, event.target.value)}
+              />
+            )}
+          </div>
+        );
+      })}
+    </TuningGroup>
+  );
+}
+
 export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
   const { t } = useT();
   const {
@@ -836,6 +927,7 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
   const show = (control: (typeof tuningControls)[number]) => tuningControls.includes(control);
   const kind = resolveComposerProviderKind(activeProviderId);
   const outputFormats = getProviderManifest(activeProviderId)?.ui.outputFormats;
+  const workflowControls = getProviderManifest(activeProviderId)?.workflowControls ?? [];
   const isGoogle = kind === 'google';
   const pngOnly =
     getRecipeOutputFidelity(activeRecipe) === 'registered' ||
@@ -969,7 +1061,10 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
               </TuningGroup>
             ) : null}
           </>
-        ) : (
+        ) : show('background') ||
+          show('reasoning') ||
+          show('speed') ||
+          (outputFormats && show('outputFormat')) ? (
           <TuningGroup title={t('composer.options.generation')}>
             {background}
             {kind === 'codex' && show('reasoning') ? (
@@ -1065,7 +1160,20 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
               />
             ) : null}
           </TuningGroup>
-        )}
+        ) : null}
+        {show('workflow') && workflowControls.length > 0 ? (
+          <ToolbarWorkflowControls
+            controls={workflowControls}
+            values={generationConfig.workflowControlValues?.[activeProviderId] ?? {}}
+            onChange={(key, value) => {
+              const all = generationConfig.workflowControlValues ?? {};
+              const current = { ...all[activeProviderId] };
+              if (value === undefined) delete current[key];
+              else current[key] = value;
+              updateConfig('workflowControlValues', { ...all, [activeProviderId]: current });
+            }}
+          />
+        ) : null}
       </div>
     </>
   );

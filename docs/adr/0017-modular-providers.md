@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-12-10). Builds on [ADR 0016](0016-code-extensions.md) (code extensions), [ADR 0011](0011-declarative-extensions-and-style-pack-sources.md) and [ADR 0009](0009-grok-imagine-provider.md).
+Accepted (2026-12-10). Amended 2026-12-11: `comfy-workflow` workflow files, output node and exposed inputs (see [Amendment: ComfyUI workflow inputs in Create](#amendment-comfyui-workflow-inputs-in-create)). Builds on [ADR 0016](0016-code-extensions.md) (code extensions), [ADR 0011](0011-declarative-extensions-and-style-pack-sources.md) and [ADR 0009](0009-grok-imagine-provider.md).
 
 ## Context
 
@@ -134,6 +134,18 @@ A custom provider is a descriptor the user creates in Settings → Providers →
 `openai-images` and `comfy-workflow` ship first, because both can be proved for free against a local server. `fal` and `replicate` follow after one paid smoke run each, approved by the user; they are still Untested as built-ins.
 
 New kinds need an amendment to this ADR. Each kind has one fixed request mapping: renamed fields and constant `extraInput` values only. There are no templates, placeholders, expressions or scripts, so there is no expression language to secure or support.
+
+#### Amendment: ComfyUI workflow inputs in Create
+
+Accepted 2026-12-11. The fixed node map covers the inputs every image job has. A ComfyUI workflow often has others the user wants to change per run, such as steps, a LoRA strength or a style word. ComfyUI's App Mode already marks those inputs. This amendment lets a `comfy-workflow` provider expose them in Create. It changes only that kind.
+
+- **Workflow file.** The file is an API-format workflow (`Export (API)`) or a PNG that ComfyUI saved. From a PNG, Studio keeps the API workflow in its `prompt` text chunk. From the editor workflow in the `workflow` chunk it reads only App Mode's `extra.linearData` and keeps nothing else. Before Studio keeps a workflow, it blanks text inputs whose name or value looks like a key (`api_key`, `token`, `secret`, `password`, and known key formats). The server repeats this on save. The UI says how many values it blanked.
+- **App Mode data.** `extra.linearData` is internal to the ComfyUI frontend and has changed shape once. Studio reads it defensively: each input is a tuple whose first item names the node (a node id, or a widget id that starts with it) and whose second item is the input name. It must match a scalar input of the API workflow. Anything else is ignored. When nothing is readable, Studio uses its own detection, as before. App Mode only suggests choices. The user confirms them, and the descriptor stores plain references.
+- **Output node.** `outputNode` is an optional node id of the saved workflow. Studio keeps the first image that node returns, and the job fails when that node returns none. App Mode's first output, or the only Save Image node, is suggested. Without `outputNode`, Studio keeps the first image any node returns.
+- **Exposed inputs.** `controls` lists up to 8 inputs of the saved workflow. Each one has a `key` (`[a-z0-9_]`, up to 32 characters), a `nodeId.inputName` reference, a label of up to 40 characters, a `type` (`number`, `text` or `boolean`) and a `default`. The saved value fixes the type and the default. A control cannot target an input that the node map sets, a linked input, or an input whose name looks like a key.
+- **Values.** Create shows one field per control. A job carries the values in `execution.providerOptions.workflowControls`, keyed by `key`. Intake checks them against the saved descriptor. It rejects unknown keys and values of the wrong type. Numbers must be finite, and text a single string of up to 2000 characters. A missing value keeps the saved default. Studio writes each value into its input after the node map. ComfyUI checks ranges and choices against its node definitions when it accepts the job. Studio does not parse a value, so there are still no templates, placeholders, expressions or scripts.
+- **No spending nodes.** Partner nodes (`api_node`) stay rejected at preflight. A control cannot make a workflow spend ComfyUI credits.
+- **Agents.** `studio_providers` lists each control's `key`, `label`, `type` and `default`. `studio_plan_generation` and `studio_generate` accept `workflowControls`. Agents never see the workflow, its node ids or the references.
 
 #### Descriptor schema (v1)
 

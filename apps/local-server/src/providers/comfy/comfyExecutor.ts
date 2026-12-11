@@ -46,6 +46,8 @@ export interface ComfyExecutionTarget {
   /** Every request to this server goes through it, so a protected server gets its key. */
   fetch: ExternalProviderFetch;
   model: string;
+  /** The node whose first image the job keeps; without it, the first image of any node. */
+  outputNode?: string;
   /** Builds the API workflow for a new submission. A resumed job never calls it. */
   prepareWorkflow: (signal?: AbortSignal) => ProviderEffect<unknown>;
   diagnostics?: Record<string, unknown>;
@@ -122,13 +124,18 @@ function getPromptId(responseJson: unknown) {
   return responseJson.prompt_id;
 }
 
-function findFirstComfyImageRef(historyJson: unknown, promptId: string): ComfyImageRef | null {
+function findFirstComfyImageRef(
+  historyJson: unknown,
+  promptId: string,
+  outputNode?: string,
+): ComfyImageRef | null {
   if (!isRecord(historyJson)) return null;
   const promptHistory = isRecord(historyJson[promptId]) ? historyJson[promptId] : historyJson;
   const outputs = isRecord(promptHistory.outputs) ? promptHistory.outputs : null;
   if (!outputs) return null;
 
-  for (const output of Object.values(outputs)) {
+  const candidates = outputNode ? [outputs[outputNode]] : Object.values(outputs);
+  for (const output of candidates) {
     if (!isRecord(output) || !Array.isArray(output.images)) continue;
     let image: Record<string, unknown> | undefined;
     for (const candidate of output.images) {
@@ -420,7 +427,11 @@ export function createComfyWorkflowExecutor({
                         }
                         if (historyJson.status === 'completed') {
                           save({ ...remote, phase: 'completed' });
-                          image = findFirstComfyImageRef(historyJson, promptId);
+                          image = findFirstComfyImageRef(historyJson, promptId, runtime.outputNode);
+                          if (!image && runtime.outputNode)
+                            throw new Error(
+                              `ComfyUI finished, but output node ${runtime.outputNode} returned no image. Choose another output node in Settings.`,
+                            );
                           if (!image)
                             throw new ProviderExecutionUncertainError(
                               'Comfy completed without a usable image. Inspect the provider output.',

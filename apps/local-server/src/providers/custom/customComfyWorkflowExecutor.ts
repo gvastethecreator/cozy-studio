@@ -3,11 +3,14 @@ import { readFileSync } from 'node:fs';
 import { extname } from 'node:path';
 import { Effect } from 'effect';
 import {
+  checkComfyControlValues,
   checkComfyNodeMap,
   checkComfyWorkflow,
+  comfyControlFromRef,
   customProviderPixelSize,
   parseComfyInputRef,
   type ComfyNodeMapField,
+  type ComfyWorkflowControl,
   type ComfyWorkflowProviderDescriptor,
 } from '../../../../../packages/shared/src/customProviders';
 import type { StudioImageSize } from '../../../../../packages/shared/src/providerCapabilities';
@@ -63,7 +66,19 @@ function withServerKey(
   };
 }
 
-function setInput(workflow: Record<string, unknown>, ref: string, value: string | number) {
+/** A control whose input the saved workflow no longer has, as a message. */
+function missingControl(workflow: unknown, control: ComfyWorkflowControl) {
+  const current = comfyControlFromRef(workflow, control.ref);
+  return current && current.type === control.type
+    ? null
+    : `The workflow no longer has the input of ${control.label}.`;
+}
+
+function setInput(
+  workflow: Record<string, unknown>,
+  ref: string,
+  value: string | number | boolean,
+) {
   const parsed = parseComfyInputRef(ref)!;
   const node = workflow[parsed.nodeId] as { inputs: Record<string, unknown> };
   node.inputs[parsed.input] = value;
@@ -141,6 +156,13 @@ export function createCustomComfyWorkflowExecutor({
     const serverFetch = withServerKey(fetch, descriptor.baseUrl, apiKey);
     const payload = (compiledInput as ComfyWorkflowCompiledInput).payload;
     const seed = randomSeed();
+    // Intake checked these against the saved controls; check again against the snapshot.
+    const controls = descriptor.controls ?? [];
+    const controlValues = checkComfyControlValues(
+      controls,
+      job.execution?.providerOptions?.workflowControls,
+    );
+    if (!controlValues.ok) throw new Error(`${descriptor.label}: ${controlValues.message}`);
     return {
       providerId: providerId as `custom.${string}`,
       providerSlug: providerId.replace(/[^a-z0-9-]/g, '-'),
@@ -148,7 +170,12 @@ export function createCustomComfyWorkflowExecutor({
       identity: createHash('sha256').update(descriptor.baseUrl).digest('hex'),
       fetch: serverFetch,
       model: descriptor.model,
-      diagnostics: { mappedInputs: Object.keys(descriptor.nodeMap).sort(), seed },
+      ...(descriptor.outputNode ? { outputNode: descriptor.outputNode } : {}),
+      diagnostics: {
+        mappedInputs: Object.keys(descriptor.nodeMap).sort(),
+        seed,
+        ...(controls.length ? { workflowControls: Object.keys(controlValues.values).sort() } : {}),
+      },
       prepareWorkflow: (signal) =>
         providerOperation(
           Effect.gen(function* () {
@@ -160,6 +187,11 @@ export function createCustomComfyWorkflowExecutor({
             const problem =
               checkComfyWorkflow(saved) ??
               checkComfyNodeMap(saved, descriptor.nodeMap)[0]?.message ??
+              (descriptor.outputNode &&
+              !isRecord((saved as Record<string, unknown>)[descriptor.outputNode])
+                ? `The workflow has no output node ${descriptor.outputNode}.`
+                : null) ??
+              controls.map((control) => missingControl(saved, control)).find(Boolean) ??
               null;
             if (problem) throw new Error(`${descriptor.label}: ${problem} Edit the provider.`);
             const workflow = structuredClone(saved) as Record<string, unknown>;
@@ -197,6 +229,11 @@ export function createCustomComfyWorkflowExecutor({
             for (const [field, ref] of Object.entries(nodeMap) as [ComfyNodeMapField, string][]) {
               const value = values[field];
               if (value !== undefined) setInput(workflow, ref, value);
+            }
+            // Create values go in after the node map; a missing value keeps the saved one.
+            for (const control of controls) {
+              const value = controlValues.values[control.key];
+              if (value !== undefined) setInput(workflow, control.ref, value);
             }
             return workflow;
           }),

@@ -408,6 +408,14 @@ async function storeTurns(
   });
 }
 
+const savedListeners = new Set<() => void>();
+
+/** Runs after the chat saved a prompt in this tab, so an open shelf can read it. */
+export function onPromptSaved(listener: () => void): () => void {
+  savedListeners.add(listener);
+  return () => savedListeners.delete(listener);
+}
+
 /** Saves a prompt card to the shelf, with the chat as its source and the styles it was asked with. */
 export async function savePromptCard(
   card: ChatCard,
@@ -428,6 +436,7 @@ export async function savePromptCard(
       ],
     });
     flash('saved');
+    for (const listener of savedListeners) listener();
     return saved ?? null;
   } catch (error) {
     set({ error: error instanceof Error ? error.message : String(error) });

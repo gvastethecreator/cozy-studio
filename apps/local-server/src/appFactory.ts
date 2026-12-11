@@ -158,6 +158,10 @@ import { createWildcardRoutes } from './wildcards/routes';
 import { createExtensionWildcardReader } from './wildcards/extensionLists';
 import { createWildcardIndex } from './wildcards/index';
 import { createWildcardUsageStore } from './wildcards/usage';
+import { createHelperIndex } from './helpers/index';
+import { createHelperRoutes } from './helpers/routes';
+import { createExtensionHelperReader } from './helpers/sources';
+import { createPresetFactsReader } from './helpers/presetFacts';
 import { openFolder } from './openContainingFolder';
 import { jobBatchStore } from './db/jobBatches';
 import { readChatgptCreditCosts } from './db/chatgptCredits';
@@ -181,6 +185,7 @@ import { createExtensionHubStore, type ExtensionHubStore } from './extensionHubS
 import { createExtensionRoutes } from './extensionRoutes';
 import { createExtensionCatalogBackend } from './extensions/host/catalogBackend';
 import { createExtensionHost } from './extensions/host/extensionHost';
+import { createExtensionPromptBackends } from './extensions/host/promptBackends';
 import { createExtensionProxyRoutes } from './extensions/host/proxyRoutes';
 import { createExtensionHostRoutes } from './extensions/host/routes';
 import { checkExtensionWorkflowIntake } from './extensions/host/workflowIntake';
@@ -390,6 +395,8 @@ export async function createStudioApp(
     publishEvent,
     subscribeEvents,
     log: (level, message) => appLogger(level, 'extensions', message),
+    // Defined below with the wildcard and helper indexes; called only after startup.
+    prompts: () => extensionPrompts,
   });
   const settingsStorage = options.dependencies?.settingsStorage ?? {
     getSetting: getSettingValue,
@@ -838,6 +845,29 @@ export async function createStudioApp(
     usage: createWildcardUsageStore(),
   });
   app.route('/api/wildcards', createWildcardRoutes({ index: wildcardIndex, openFolder }));
+
+  // Helpers (ADR 0021): the user's SKILL.md folders, pack and extension helpers, and one core
+  // helper. Read only; matched by applied styles, workflow and lists.
+  const helperIndex = createHelperIndex({
+    readDataFolder: () => ensureDefaultLibrary().path,
+    extensions: createExtensionHelperReader({
+      store: extensionStore,
+      codeFiles: () => extensionHost.helperFiles(),
+    }),
+    presets: createPresetFactsReader(extensionStore),
+    workflowHelpers: async (recipeId) => {
+      const listing = await extensionHost.findWorkflow(recipeId);
+      return listing?.enabled ? (listing.workflow.helpers ?? []) : [];
+    },
+    readSettings: () => readEditableStudioSettings(settingsStorage).helpers,
+  });
+  app.route('/api/helpers', createHelperRoutes({ index: helperIndex, openFolder }));
+
+  // `ctx.wildcards` and `ctx.helpers` of code extensions (Extension API 1.5.0).
+  const extensionPrompts = createExtensionPromptBackends({
+    wildcards: wildcardIndex,
+    helpers: helperIndex,
+  });
 
   app.route(
     '/api/jobs',

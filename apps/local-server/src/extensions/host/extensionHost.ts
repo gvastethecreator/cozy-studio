@@ -43,6 +43,13 @@ import {
 } from './supervisor';
 import type { ExtensionTrustStore } from './trustStore';
 import type { CodeExtensionWildcardFile } from '../../wildcards/extensionLists';
+import type { CodeExtensionHelperFiles } from '../../helpers/sources';
+import type {
+  HelperContextRequest,
+  HelperDepth,
+  HelperMatchContext,
+} from '../../../../../packages/shared/src/helpers/types';
+import { HELPER_MAX_FILE_BYTES } from '../../../../../packages/shared/src/helpers/limits';
 
 const semver = createRequire(import.meta.url)('semver') as {
   satisfies: (version: string, range: string, options?: { includePrerelease?: boolean }) => boolean;
@@ -52,6 +59,40 @@ const semver = createRequire(import.meta.url)('semver') as {
 };
 
 const MAX_SETTINGS_BYTES = 256 * 1024;
+const MAX_PROMPT_CHARS = 65_536;
+
+/**
+ * Studio's wildcard and helper indexes as `ctx.wildcards` and `ctx.helpers` see them (API 1.5.0).
+ * Inputs arrive checked; an unknown list or helper throws `not_found`, a disabled helper
+ * `helper_disabled`.
+ */
+export interface ExtensionPromptBackends {
+  wildcards: {
+    search(query: {
+      q?: string;
+      limit?: number;
+      presetIds?: string[];
+      packIds?: string[];
+      categories?: string[];
+    }): Promise<unknown>;
+    get(listId: string, page: { offset?: number; limit?: number }): Promise<unknown>;
+    resolve(
+      prompt: string,
+      options: {
+        seed?: number;
+        count?: number;
+        presetIds?: string[];
+        packIds?: string[];
+        categories?: string[];
+      },
+    ): Promise<unknown>;
+  };
+  helpers: {
+    match(context: HelperMatchContext): Promise<unknown>;
+    get(id: string, depth: HelperDepth): Promise<unknown>;
+    context(request: HelperContextRequest): Promise<unknown>;
+  };
+}
 const MAX_ORGANIZE_IMAGES = 100;
 const EVENT_NAME = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const BACKUPS_FOLDER = '.backups';
@@ -82,6 +123,11 @@ export interface ExtensionHostOptions {
   dataMigrations?: Record<string, (dataDir: string) => Promise<void>>;
   /** Model runtimes (`ctx.runtime`); an extension without one gets `runtime_unavailable`. */
   runtime?: ExtensionRuntimeManager;
+  /**
+   * `ctx.wildcards` and `ctx.helpers` (API 1.5.0). A function, since the indexes read this host's
+   * contributions and are built after it; called only after startup.
+   */
+  prompts?: () => ExtensionPromptBackends;
   supervisor?: Partial<
     Pick<
       SupervisorOptions,
@@ -171,9 +217,14 @@ export interface ExtensionHost {
   } | null>;
   /**
    * The wildcard list file of each enabled extension that declares `contributes.wildcards`, read
-   * as text: never starts a process (API 1.5.0, not released yet).
+   * as text: never starts a process (API 1.5.0).
    */
   wildcardFiles(): Promise<CodeExtensionWildcardFile[]>;
+  /**
+   * The helper files of each enabled extension that declares `contributes.helpers`, read as text:
+   * never starts a process (API 1.5.0).
+   */
+  helperFiles(): Promise<CodeExtensionHelperFiles[]>;
   /** Runs the owner's `buildSpec` over IPC with a deadline; Studio checks the answer. */
   buildWorkflowSpec(recipeId: string, input: unknown): Promise<unknown>;
   /** Null when the manifest fits this Studio's app and API versions, else the reason. */
@@ -386,6 +437,43 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     if (value.length > max) throw invalidArgs(`${label} takes at most ${max} items`);
     return value as string[];
   };
+  const asObject = (value: unknown, label: string): Record<string, unknown> => {
+    if (value === undefined || value === null) return {};
+    if (typeof value !== 'object' || Array.isArray(value))
+      throw invalidArgs(`${label} must be an object`);
+    return value as Record<string, unknown>;
+  };
+  const optionalNumber = (value: unknown, label: string) => {
+    if (value === undefined) return undefined;
+    if (typeof value !== 'number' || !Number.isInteger(value) || value < 0)
+      throw invalidArgs(`${label} must be a non-negative integer`);
+    return value;
+  };
+  /** The applied styles of a wildcard call: `presetIds`, `packIds` and `categories`. */
+  const styleContext = (input: Record<string, unknown>) => {
+    const context: { presetIds?: string[]; packIds?: string[]; categories?: string[] } = {};
+    for (const key of ['presetIds', 'packIds', 'categories'] as const)
+      if (input[key] !== undefined) context[key] = asStringList(input[key], key, 50);
+    return context;
+  };
+  const helperContext = (value: unknown): HelperMatchContext => {
+    const input = asObject(value, 'context');
+    const context: HelperMatchContext = styleContext(input);
+    if (input.lists !== undefined)
+      Object.assign(context, { lists: asStringList(input.lists, 'lists', 50) });
+    if (input.recipeId !== undefined)
+      Object.assign(context, { recipeId: asString(input.recipeId, 'recipeId') });
+    return context;
+  };
+  function prompts() {
+    if (!options.prompts)
+      throw new ExtensionHostError(
+        'extension_unavailable',
+        'Wildcards and helpers are not available.',
+        503,
+      );
+    return options.prompts();
+  }
 
   /** Runs one `ctx` call for an enabled extension, after the permission check. */
   async function handleCtx(evaluated: Evaluated, method: ExtensionCtxMethod, args: unknown[]) {
@@ -484,6 +572,50 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       case 'runtime.stop':
         await runtimeManager().stop(id);
         return null;
+      case 'wildcards.search': {
+        const query = asObject(args[0], 'query');
+        if (query.q !== undefined && typeof query.q !== 'string')
+          throw invalidArgs('q must be a string');
+        return prompts().wildcards.search({
+          ...styleContext(query),
+          ...(typeof query.q === 'string' && { q: query.q.slice(0, 200) }),
+          ...(query.limit !== undefined && { limit: optionalNumber(query.limit, 'limit') }),
+        });
+      }
+      case 'wildcards.get': {
+        const page = asObject(args[1], 'page');
+        return prompts().wildcards.get(asString(args[0], 'listId'), {
+          offset: optionalNumber(page.offset, 'offset'),
+          limit: optionalNumber(page.limit, 'limit'),
+        });
+      }
+      case 'wildcards.resolve': {
+        const prompt = asString(args[0], 'prompt');
+        if (prompt.length > MAX_PROMPT_CHARS)
+          throw invalidArgs('prompt is longer than 65,536 characters');
+        const input = asObject(args[1], 'options');
+        return prompts().wildcards.resolve(prompt, {
+          ...styleContext(input),
+          seed: optionalNumber(input.seed, 'seed'),
+          count: optionalNumber(input.count, 'count'),
+        });
+      }
+      case 'helpers.match':
+        return prompts().helpers.match(helperContext(args[0]));
+      case 'helpers.get': {
+        const depth = asObject(args[1], 'options').depth;
+        if (depth !== undefined && depth !== 'brief' && depth !== 'full')
+          throw invalidArgs('depth must be brief or full');
+        return prompts().helpers.get(asString(args[0], 'id'), depth ?? 'brief');
+      }
+      case 'helpers.context': {
+        const input = asObject(args[0], 'request');
+        return prompts().helpers.context({
+          ...(input.context !== undefined && { context: helperContext(input.context) }),
+          ...(input.ids !== undefined && { ids: asStringList(input.ids, 'ids', 10) }),
+          ...(input.budget !== undefined && { budget: optionalNumber(input.budget, 'budget') }),
+        });
+      }
     }
   }
 
@@ -796,8 +928,41 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     return files;
   }
 
+  async function helperFiles(): Promise<CodeExtensionHelperFiles[]> {
+    const { evaluated } = await listEvaluated();
+    const result: CodeExtensionHelperFiles[] = [];
+    for (const item of evaluated) {
+      const { manifest } = item.installed;
+      const paths = manifest.code.contributes?.helpers;
+      if (item.state !== 'enabled' || !paths?.length) continue;
+      const files: CodeExtensionHelperFiles['files'] = [];
+      for (const relative of paths) {
+        const file = insideRoot(item.installed.root, relative);
+        try {
+          if (!file) throw new Error('outside');
+          const text = await readFile(file, 'utf8');
+          files.push(
+            Buffer.byteLength(text) > HELPER_MAX_FILE_BYTES
+              ? { path: relative, text: null, issue: `${relative} is larger than 256 KiB.` }
+              : { path: relative, text, issue: null },
+          );
+        } catch {
+          files.push({ path: relative, text: null, issue: `${relative} is missing.` });
+        }
+      }
+      result.push({
+        extensionId: manifest.id,
+        title: manifest.title,
+        version: manifest.version,
+        files,
+      });
+    }
+    return result;
+  }
+
   return {
     wildcardFiles,
+    helperFiles,
     async listProviderPresets() {
       return (await presetEntries()).map((entry) => entry.listing);
     },

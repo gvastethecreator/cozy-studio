@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "helpers": [
+    {
+      "name": "harbor-ink-briefs",
+      "title": "Harbor ink scenes",
+      "description": "Use for misty harbor scenes in ink wash. Read before writing a prompt for this style.",
+      "links": {
+        "presets": ["FPA-001"],
+        "categories": ["ink"]
+      },
+      "wildcards": ["subjects/harbor-scenes", "palettes/ink-tones"],
+      "body": "## Brief\n- Name one harbor moment: a boat, a pier, gulls or fog.\n- Keep the shot wide or medium; ink washes need empty water and sky.\n- Give one time of day, best dawn or dusk.\n- Leave ink, paper and grey tones to the style: do not repeat them.\n- Use @{subjects/harbor-scenes} when each image should show a different moment.\n\n## Recipes\n- `A @{subjects/harbor-scenes}, wide shot, morning mist`\n- `@{subjects/animals} on a mooring post, @{palettes/ink-tones}, low tide`\n- `Two fishermen mending nets on the pier at dusk`\n\n## Mistakes\n- A crowded harbor turns the washes into noise.\n- Bright color words fight the grey ink style.\n"
+    }
+  ]
+}

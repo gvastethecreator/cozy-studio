@@ -1,3 +1,4 @@
+import { normalizeListId } from './syntax';
 import type { WildcardListLinks, WildcardRankContext } from './types';
 
 /**
@@ -48,13 +49,18 @@ export const WILDCARD_BOOST = {
   preset: 5,
   category: 4,
   pack: 3,
+  /** A list an active helper recommends (`cozy-wildcards`). */
+  helper: 3,
   favorite: 2,
   recent: 1,
 } as const;
 
-/** How well a list suits the applied styles: a linked preset, its category, then its pack; else 0. */
+/**
+ * How well a list suits the applied styles: a linked preset, its category, its pack, then a list an
+ * active helper recommends; else 0.
+ */
 export function wildcardStyleBoost(
-  list: { links?: WildcardListLinks },
+  list: { links?: WildcardListLinks; path?: string },
   source: { id: string; packId?: string | null },
   context: WildcardRankContext | undefined,
 ): number {
@@ -76,5 +82,15 @@ export function wildcardStyleBoost(
   )
     return WILDCARD_BOOST.category;
   if (context.packIds?.some((id) => owners.has(id))) return WILDCARD_BOOST.pack;
+  if (
+    list.path &&
+    context.lists?.some((ref) => {
+      const colon = ref.indexOf(':');
+      return colon >= 0
+        ? ref.slice(0, colon) === source.id && normalizeListId(ref.slice(colon + 1)) === list.path
+        : normalizeListId(ref) === list.path;
+    })
+  )
+    return WILDCARD_BOOST.helper;
   return 0;
 }

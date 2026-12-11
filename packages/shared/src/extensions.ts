@@ -48,6 +48,8 @@ export interface StylePackExtensionFiles {
   components?: string;
   /** Optional wildcard lists in the compiled format of ADR 0021 (`schemaVersion: 1`). */
   wildcards?: string;
+  /** Optional helpers compiled from the pack's SKILL.md folders (ADR 0021, `schemaVersion: 1`). */
+  helpers?: string;
 }
 
 /** A downloadable part of an extension, such as full-size cards, verified by sha256. */
@@ -91,6 +93,8 @@ export interface StylePackSummary {
   componentsCount?: number;
   /** Optional count of lists in `files.wildcards`, for badges before the file loads. */
   wildcardsCount?: number;
+  /** Optional count of helpers in `files.helpers`, for badges before the file loads. */
+  helpersCount?: number;
   /** Style browser landing data this pack contributes; Studio sums it across installed packs. */
   landing?: StylePackLanding;
   /**
@@ -467,6 +471,8 @@ export function parseExtensionManifest(value: unknown): ExtensionManifestParseRe
     issues.push('files.components must be a relative path');
   if (isRecord(files) && files.wildcards !== undefined && !isSafeRelativePath(files.wildcards))
     issues.push('files.wildcards must be a relative path');
+  if (isRecord(files) && files.helpers !== undefined && !isSafeRelativePath(files.helpers))
+    issues.push('files.helpers must be a relative path');
 
   if (
     !isRecord(stylePack) ||
@@ -529,6 +535,13 @@ export function parseExtensionManifest(value: unknown): ExtensionManifestParseRe
       stylePack.wildcardsCount < 0)
   )
     issues.push('stylePack.wildcardsCount must be a non-negative integer');
+  else if (
+    stylePack.helpersCount !== undefined &&
+    (typeof stylePack.helpersCount !== 'number' ||
+      !Number.isInteger(stylePack.helpersCount) ||
+      stylePack.helpersCount < 0)
+  )
+    issues.push('stylePack.helpersCount must be a non-negative integer');
   else if (stylePack.landing !== undefined && !isStylePackLanding(stylePack.landing))
     issues.push('stylePack.landing needs imageKeys and collections');
   else if (

@@ -35,6 +35,7 @@ describe('studioSettings', () => {
       intentionalStylesV1: false,
       disabledWorkflowModules: [],
       wildcards: { enabled: true, disabledSources: [], batchMode: 'perImage' },
+      helpers: { disabled: [], pinned: [] },
       onboardingProgress: expect.objectContaining({ finishedAt: null, lastStep: 'welcome' }),
       showWorkspaceHistoryInCarousel: true,
       preferredLibraryId: null,

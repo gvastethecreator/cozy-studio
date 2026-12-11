@@ -19,6 +19,7 @@ import { RecipeResults } from '../recipes/RecipeWorkbenchContext';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '../ui/select';
 import { getLanguage } from '../../lib/i18n';
 import { openStudioSettings } from '../../lib/studioSettingsDomains';
+import { listHelpers, readHelper, readHelperContext } from '../../services/studio-api/helpers';
 import type {
   CodeExtensionListItem,
   ExtensionControlDropdownProps,
@@ -152,6 +153,30 @@ function interpolate(template: string, params?: Record<string, string | number>)
   );
 }
 
+/**
+ * `host.helpers` (API 1.5.0): the same reads as `ctx.helpers`, over Studio's API, for an enabled
+ * extension that holds `helpers.read`; any other call rejects with `permission_denied`.
+ */
+function uiHelpers(extension: CodeExtensionListItem): ExtensionUiHost['helpers'] {
+  const granted = extension.state === 'enabled' && extension.permissions.includes('helpers.read');
+  const denied = () =>
+    Promise.reject(
+      Object.assign(new Error('host.helpers needs the helpers.read permission.'), {
+        code: 'permission_denied',
+      }),
+    );
+  return {
+    match: (context) =>
+      granted
+        ? listHelpers(context).then(({ matches }) =>
+            matches.map(({ brief: _brief, recipes: _recipes, ...match }) => match),
+          )
+        : denied(),
+    get: (id, options) => (granted ? readHelper(id, options?.depth ?? 'brief') : denied()),
+    context: (request) => (granted ? readHelperContext(request) : denied()),
+  };
+}
+
 function createUiHost(extension: CodeExtensionListItem): ExtensionUiHost {
   const messages: Record<'en' | 'es', Record<string, string>> = { en: {}, es: {} };
   const apiFetch = (relativePath: string, init?: RequestInit) =>
@@ -210,6 +235,7 @@ function createUiHost(extension: CodeExtensionListItem): ExtensionUiHost {
       Results: RecipeResults as never,
     },
     icons: ICONS as never,
+    helpers: uiHelpers(extension),
     openSettings: () => openStudioSettings('extensions'),
   };
 }

@@ -10,14 +10,16 @@
     "runtime": "runtime.json",
     "search": "search.json",
     "thumbnails": "thumbnails.json",
-    "wildcards": "wildcards.json"
+    "wildcards": "wildcards.json",
+    "helpers": "helpers.json"
   },
   "stylePack": {
     "id": "fixture_pack_a",
     "name": "Fixture Pack A",
     "description": "A synthetic pack for tests.",
     "presetCount": 3,
-    "wildcardsCount": 4
+    "wildcardsCount": 4,
+    "helpersCount": 1
   },
   "assets": []
 }

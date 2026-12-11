@@ -24,23 +24,83 @@ function idList(value: unknown): string[] | undefined {
   return ids.length ? ids : undefined;
 }
 
-/** The applied styles a search or roll ranks by: `<packId>/<presetId>` ids, pack ids, categories. */
+/**
+ * The applied styles a search or roll ranks by: `<packId>/<presetId>` ids, pack ids, categories,
+ * and the lists active helpers recommend.
+ */
 export function wildcardRankContext(value: {
   presetIds?: unknown;
   packIds?: unknown;
   categories?: unknown;
+  lists?: unknown;
 }): WildcardRankContext | undefined {
   const context: WildcardRankContext = {
     presetIds: idList(value.presetIds),
     packIds: idList(value.packIds),
     categories: idList(value.categories)?.map((category) => category.toLowerCase()),
+    lists: idList(value.lists),
   };
-  return context.presetIds || context.packIds || context.categories ? context : undefined;
+  return context.presetIds || context.packIds || context.categories || context.lists
+    ? context
+    : undefined;
 }
 
-function intParam(value: string | undefined, fallback: number, min: number, max: number) {
+function intParam(value: unknown, fallback: number, min: number, max: number) {
   const parsed = Number(value);
-  return Number.isInteger(parsed) ? Math.min(Math.max(parsed, min), max) : fallback;
+  return value !== undefined && value !== null && value !== '' && Number.isInteger(parsed)
+    ? Math.min(Math.max(parsed, min), max)
+    : fallback;
+}
+
+/** Lists and keywords that match `q`, ranked by the applied styles (route and `ctx.wildcards`). */
+export async function searchWildcardIndex(
+  index: WildcardIndex,
+  query: { q?: unknown; limit?: unknown; context?: WildcardRankContext },
+) {
+  await index.refresh();
+  const limit = intParam(query.limit, 8, 1, MAX_SEARCH_LIMIT);
+  return index.search(typeof query.q === 'string' ? query.q : '', limit, query.context);
+}
+
+/** One page of a list's entries; null for an unknown list. */
+export async function readWildcardPage(
+  index: WildcardIndex,
+  id: string,
+  page: { offset?: unknown; limit?: unknown } = {},
+) {
+  await index.refresh();
+  const list = index.getList(id);
+  if (!list) return null;
+  const offset = intParam(page.offset, 0, 0, Number.MAX_SAFE_INTEGER);
+  const limit = intParam(page.limit, 100, 1, MAX_PAGE);
+  return {
+    list: listInfo(list),
+    offset,
+    limit,
+    total: list.entries.length,
+    entries: list.entries.slice(offset, offset + limit),
+  };
+}
+
+/** A preview roll: the same resolver intake runs, with no job and no spend. */
+export async function rollWildcards(
+  index: WildcardIndex,
+  input: { prompt: string; seed?: unknown; count?: unknown; context?: WildcardRankContext },
+) {
+  const seed =
+    typeof input.seed === 'number' && Number.isInteger(input.seed) && input.seed >= 0
+      ? input.seed >>> 0
+      : randomWildcardSeed();
+  const count = intParam(input.count, 3, 1, MAX_SAMPLES);
+  await index.refresh();
+  const lookup = index.lookupFor(input.context);
+  const template = convertForeignTokens(input.prompt, index.isKnownPath).text;
+  const results = Array.from({ length: count }, (_, position) => {
+    const result = resolvePrompt(template, { lookup, seed, index: position });
+    return { index: position, text: result.text, picks: result.picks, issues: result.issues };
+  });
+  const issues = results[0]?.issues ?? [];
+  return { seed, template, results: issues.length ? [] : results, issues };
 }
 
 /**
@@ -58,14 +118,17 @@ export function createWildcardRoutes({
   const routes = new Hono();
 
   routes.get('/', async (c) => {
-    await index.refresh();
-    const limit = intParam(c.req.query('limit'), 8, 1, MAX_SEARCH_LIMIT);
     const context = wildcardRankContext({
       presetIds: c.req.query('presetIds'),
       packIds: c.req.query('packIds'),
       categories: c.req.query('categories'),
+      lists: c.req.query('lists'),
     });
-    const { forStyles, lists, keywords } = index.search(c.req.query('q') ?? '', limit, context);
+    const { forStyles, lists, keywords } = await searchWildcardIndex(index, {
+      q: c.req.query('q'),
+      limit: c.req.query('limit'),
+      context,
+    });
     return c.json({
       revision: index.revision(),
       sources: index.sources(),
@@ -82,18 +145,12 @@ export function createWildcardRoutes({
   });
 
   routes.get('/lists/:id{.+}', async (c) => {
-    await index.refresh();
-    const list = index.getList(c.req.param('id'));
-    if (!list) return c.json({ error: 'Unknown wildcard list.', code: 'wildcard_unknown' }, 404);
-    const offset = intParam(c.req.query('offset'), 0, 0, Number.MAX_SAFE_INTEGER);
-    const limit = intParam(c.req.query('limit'), 100, 1, MAX_PAGE);
-    return c.json({
-      list: listInfo(list),
-      offset,
-      limit,
-      total: list.entries.length,
-      entries: list.entries.slice(offset, offset + limit),
+    const page = await readWildcardPage(index, c.req.param('id'), {
+      offset: c.req.query('offset'),
+      limit: c.req.query('limit'),
     });
+    if (!page) return c.json({ error: 'Unknown wildcard list.', code: 'wildcard_unknown' }, 404);
+    return c.json(page);
   });
 
   // A preview roll: the same resolver intake runs, with no job and no spend.
@@ -106,30 +163,14 @@ export function createWildcardRoutes({
       body.prompt.length > WILDCARD_MAX_RESOLVED_CHARS
     )
       return c.json({ error: 'Send a prompt of 1 to 65,536 characters.' }, 400);
-    const seed =
-      typeof body.seed === 'number' && Number.isInteger(body.seed) && body.seed >= 0
-        ? body.seed >>> 0
-        : randomWildcardSeed();
-    const count =
-      typeof body.count === 'number' && Number.isInteger(body.count)
-        ? Math.min(Math.max(body.count, 1), MAX_SAMPLES)
-        : 3;
-    await index.refresh();
-    const lookup = index.lookupFor(
-      isRecord(body.context) ? wildcardRankContext(body.context) : undefined,
+    return c.json(
+      await rollWildcards(index, {
+        prompt: body.prompt,
+        seed: body.seed,
+        count: body.count,
+        context: isRecord(body.context) ? wildcardRankContext(body.context) : undefined,
+      }),
     );
-    const template = convertForeignTokens(body.prompt, index.isKnownPath).text;
-    const results = Array.from({ length: count }, (_, position) => {
-      const result = resolvePrompt(template, { lookup, seed, index: position });
-      return { index: position, text: result.text, picks: result.picks, issues: result.issues };
-    });
-    const issues = results[0]?.issues ?? [];
-    return c.json({
-      seed,
-      template,
-      results: issues.length ? [] : results,
-      issues,
-    });
   });
 
   routes.post('/rescan', async (c) => {

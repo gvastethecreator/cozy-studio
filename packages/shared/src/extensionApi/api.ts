@@ -1,4 +1,12 @@
 import type { GenerationTaskKind } from '../generationContracts';
+import type {
+  HelperContextBlock,
+  HelperContextRequest,
+  HelperDepth,
+  HelperMatchContext,
+  HelperMatchSummary,
+  HelperText,
+} from '../helpers/types';
 import type { RecipeProviderDirectives } from '../recipeProviderDirectives';
 import type { CodeExtensionPermission, CodeExtensionWorkflow } from './manifest';
 import type { ExtensionEventSubscription, StudioEventForExtension } from './protocol';
@@ -84,6 +92,63 @@ export interface ExtensionContactSheet {
   placed: string[];
 }
 
+/** API 1.5.0: the applied styles a wildcard call ranks by. `presetIds` are `<packId>/<presetId>`. */
+export interface ExtensionStyleContext {
+  presetIds?: string[];
+  packIds?: string[];
+  categories?: string[];
+}
+
+export interface ExtensionWildcardList {
+  /** `<source>:<path>`. */
+  id: string;
+  source: string;
+  path: string;
+  title: string;
+  description: string | null;
+  kind: 'list' | 'template';
+  entryCount: number;
+}
+
+export interface ExtensionWildcardSearch {
+  /** Lists that suit the given styles. */
+  forStyles: (ExtensionWildcardList & { samples: string[] })[];
+  lists: (ExtensionWildcardList & { samples: string[] })[];
+  keywords: { value: string; list: string; path: string; source: string }[];
+}
+
+export interface ExtensionWildcardPage {
+  list: ExtensionWildcardList & { listHash: string; sourceVersion: string | null };
+  offset: number;
+  total: number;
+  entries: { text: string; weight: number }[];
+}
+
+/** A preview roll: the resolver intake runs, with no job and no spend. */
+export interface ExtensionWildcardRoll {
+  seed: number;
+  template: string;
+  results: {
+    index: number;
+    text: string;
+    picks: { list: string; value: string; depth: number }[];
+  }[];
+  issues: { code: 'wildcard_unknown' | 'wildcard_invalid'; list?: string; reason: string }[];
+}
+
+/**
+ * API 1.5.0: Studio's helper index (ADR 0021), read only. A helper the user turned off is never
+ * matched and answers `helper_disabled` when asked by id.
+ */
+export interface ExtensionHelpersApi {
+  /** Helpers that apply to the context, explicit and pinned ones first. */
+  match(context?: HelperMatchContext): Promise<HelperMatchSummary[]>;
+  /** One helper's Brief (default) or full body; `not_found` for an unknown id. */
+  get(id: string, options?: { depth?: HelperDepth }): Promise<HelperText>;
+  /** One block inside a token budget: explicit ids first, then matches, Briefs before bodies. */
+  context(request: HelperContextRequest): Promise<HelperContextBlock>;
+}
+
 export interface ExtensionServerContext {
   readonly id: string;
   readonly version: string;
@@ -144,6 +209,20 @@ export interface ExtensionServerContext {
     start(modelId?: string): Promise<ExtensionRuntimeConnection>;
     stop(): Promise<void>;
   };
+  /** API 1.5.0. Needs `wildcards.read`. Lists of every enabled source, read only. */
+  readonly wildcards: {
+    search(
+      query?: ExtensionStyleContext & { q?: string; limit?: number },
+    ): Promise<ExtensionWildcardSearch>;
+    /** One list's entries, in pages of at most 500; `not_found` for an unknown id. */
+    get(listId: string, page?: { offset?: number; limit?: number }): Promise<ExtensionWildcardPage>;
+    resolve(
+      prompt: string,
+      options?: ExtensionStyleContext & { seed?: number; count?: number },
+    ): Promise<ExtensionWildcardRoll>;
+  };
+  /** API 1.5.0. Needs `helpers.read`. */
+  readonly helpers: ExtensionHelpersApi;
   readonly log: {
     info(message: string): void;
     warn(message: string): void;
@@ -341,6 +420,11 @@ export interface ExtensionUiHost {
   readonly ui: ExtensionUiPrimitives;
   /** API 1.3.1. */
   readonly create: ExtensionCreateKit;
+  /**
+   * API 1.5.0. Needs `helpers.read`: the same calls as `ctx.helpers`, over Studio's API. Without
+   * the permission every call rejects with `permission_denied`.
+   */
+  readonly helpers: ExtensionHelpersApi;
   readonly icons: Record<ExtensionHostIcon, ExtensionComponent<{ size?: number }>>;
   /** Opens Settings → Extensions, where the user manages this extension and its local model (1.1.0). */
   openSettings(): void;

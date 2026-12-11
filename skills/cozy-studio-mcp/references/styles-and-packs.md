@@ -9,6 +9,7 @@ Studio compiles `styles` on the server with the same functions and Settings as t
    - `packId` is the style pack id (`stylePack.id` in the manifest from `studio_extensions`). It can differ from the extension id.
    - Each result has `packId`, `presetId`, `name`, `category`, `hasIntentionalPolicy` and `summary` (up to 160 characters of the preset's aesthetic). A copied preset is left out while its source pack is installed, so each style shows once.
    - Results carry no images. The user sees previews in the Studio style catalog.
+   - A style may add `helperIds` (helpers written for it), `useWhen`, `avoidWhen` and `examples` (the pack's own notes), and the result may add `helpers` hints. Read a helper before writing prompts for that style: see [wildcards-and-helpers.md](wildcards-and-helpers.md#helpers).
    - Add `workspaceId` to put the styles linked to that workspace's project first, with `inWorkspaceStyles: true`. `studio_workspaces` shows the links as `styleScope`. Linked styles are a suggestion; `studio_generate` applies only the `styles` you pass.
    - Done when you have the `packId` and `presetId` of each preset to use.
 

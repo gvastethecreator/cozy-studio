@@ -7,6 +7,9 @@
       "id": "FPA-001",
       "name": "Ink Wash Harbor",
       "category": "Ink",
+      "useWhen": "quiet coastal scenes with mist and water",
+      "avoidWhen": "crowded city streets or saturated color",
+      "examples": ["a fishing boat at dawn", "gulls over the moorings"],
       "negativePrompt": "blurry",
       "style": {
         "aesthetic": "Loose sumi ink washes on rough paper, wet edges bleeding into grey mist, a few hard dry-brush accents.",

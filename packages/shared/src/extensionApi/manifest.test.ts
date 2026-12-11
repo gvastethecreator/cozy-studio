@@ -41,6 +41,9 @@ describe('parseCodeExtensionManifest', () => {
   it('accepts the fixture extensions', () => {
     expect(parseCodeExtensionManifest(fixture)).toMatchObject({ ok: true });
     expect(parseCodeExtensionManifest(workflowFixture)).toMatchObject({ ok: true });
+    expect(parseCodeExtensionManifest(readFixture('example.fixture-prompts'))).toMatchObject({
+      ok: true,
+    });
   });
 
   it.each([
@@ -77,6 +80,16 @@ describe('parseCodeExtensionManifest', () => {
       'a workflow id of another extension',
       withWorkflow({ recipeId: 'example.other/poster' }),
       'example.fixture-workflow/<name>',
+    ],
+    [
+      'a helper path that is not a SKILL.md',
+      withCode({ contributes: { helpers: ['helpers/notes.md'] } }),
+      '<name>/SKILL.md',
+    ],
+    [
+      'a workflow helper that is not an id',
+      withWorkflow({ helpers: ['notes'] }),
+      '<source>:<name>',
     ],
     [
       'an MCP workflow without a server',

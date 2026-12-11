@@ -214,7 +214,9 @@ export function compileComfyWorkflowInput(
   providerId: 'comfy' | `custom.${string}` = 'comfy',
 ): ComfyWorkflowCompiledInput {
   const sourceSpec = resolveSourceSpec(job, providerId);
-  const prompt = buildProviderPrompt(sourceSpec);
+  // A workflow's text encoder reads the prompt as image text, so the quality intent written for
+  // chat image models stays out: a model would paint "checkerboard" or "watermark" literally.
+  const prompt = buildProviderPrompt(sourceSpec, { quality: false });
   const payload: ComfyWorkflowCompiledPayload = {
     workflowPreset: sourceSpec.task,
     model: job.execution?.model ?? null,
@@ -311,14 +313,14 @@ function createProviderPayloadMetadata(sourceSpec: GenerationTaskSpec) {
   };
 }
 
-function buildProviderPrompt(sourceSpec: GenerationTaskSpec) {
+function buildProviderPrompt(sourceSpec: GenerationTaskSpec, { quality = true } = {}) {
   const recipeProviderDirectives = sourceSpec.metadata.recipeProviderDirectives;
   const variationBrief =
     typeof sourceSpec.metadata.variationBrief === 'string'
       ? sourceSpec.metadata.variationBrief.trim()
       : '';
   const sections = [sourceSpec.prompt];
-  const qualitySections = composeGenerationQualityPromptSections(sourceSpec);
+  const qualitySections = quality ? composeGenerationQualityPromptSections(sourceSpec) : [];
 
   if (qualitySections.length > 0) {
     sections.push('', ...qualitySections);

@@ -220,6 +220,7 @@ describe('external provider input compilers', () => {
       prompt: 'seamless ceramic glaze normal-map-ready texture',
       negativePrompt: 'visible border',
       recipeId: 'materials',
+      quality: { qualityPresetId: 'image_general', constraints: ['No painted checkerboard.'] },
       output: {
         aspectRatio: '1:1',
         imageSize: '2048x2048',
@@ -249,6 +250,8 @@ describe('external provider input compilers', () => {
     expect(compiled.payloadKind).toBe('comfy_workflow');
     expect(compiled.task).toBe('texture_generate');
     expect(compiled.payload.workflowPreset).toBe('texture_generate');
+    // The text encoder gets the prompt alone, never the quality intent for chat image models.
+    expect(compiled.payload.prompt).toBe('seamless ceramic glaze normal-map-ready texture');
     expect(compiled.payload.output.imageSize).toBe('2048x2048');
     expect(compiled.payload.assets).toEqual([
       {

@@ -83,7 +83,8 @@ export const CreateJobRequestBoundarySchema = Schema.Struct({
   wildcards: Schema.optional(
     Schema.Struct({
       seed: Schema.optional(Schema.Number),
-      mode: Schema.optional(Schema.Literals(['perImage', 'perBatch'])),
+      mode: Schema.optional(Schema.Literals(['perImage', 'perBatch', 'everyCombination'])),
+      confirmJobs: Schema.optional(Schema.Number),
     }),
   ),
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   convertForeignTokens,
+  countCombinations,
   normalizeListId,
   parseExtensionWildcardFile,
   parseListText,
@@ -53,6 +54,43 @@ describe('wildcard syntax', () => {
       '@{user.a:x/y=b\\}c}',
     );
     expect(normalizeListId('  Head\\Hair Cuts.txt ')).toBe('head/hair-cuts');
+  });
+
+  it('parses variables, multi-picks, folders and inline choices', () => {
+    const segments = parsePrompt(
+      '@{$hero=heroes/knights*1-3} and @{$hero}, @{head/*}, @{user.a:x/y*2}, {2::red|blue} \\{no|no\\} {plain} @{bad*0}',
+    );
+    const tokens = segments.flatMap((segment) => (segment.type === 'token' ? [segment.token] : []));
+    expect(
+      tokens.map(({ variable, reuse, folder, path, min, max }) => ({
+        variable,
+        reuse,
+        folder,
+        path,
+        min,
+        max,
+      })),
+    ).toEqual([
+      { variable: 'hero', reuse: false, folder: false, path: 'heroes/knights', min: 1, max: 3 },
+      { variable: 'hero', reuse: true, folder: false, path: '', min: 1, max: 1 },
+      { variable: null, reuse: false, folder: true, path: 'head', min: 1, max: 1 },
+      { variable: null, reuse: false, folder: false, path: 'x/y', min: 2, max: 2 },
+    ]);
+    const choices = segments.flatMap((segment) => (segment.type === 'choice' ? [segment] : []));
+    expect(choices.map((choice) => choice.options)).toEqual([
+      [
+        { weight: 2, text: 'red' },
+        { weight: 1, text: 'blue' },
+      ],
+    ]);
+    expect(segments.map((segment) => segment.raw).join('')).toContain('{plain} @{bad*0}');
+    expect(tokens.map(serializeToken)).toEqual([
+      '@{$hero=heroes/knights*1-3}',
+      '@{$hero}',
+      '@{head/*}',
+      '@{user.a:x/y*2}',
+    ]);
+    expect(promptTokens('{@{a/b}|x}').map((token) => token.path)).toEqual(['a/b']);
   });
 
   it('converts foreign tokens only for lists that exist', () => {
@@ -143,6 +181,78 @@ describe('resolvePrompt', () => {
     expect(result.picks.map((pick) => pick.depth)).toEqual([0, 1, 0]);
     const pinned = pinPicks(template, result.picks)!;
     expect(resolvePrompt(pinned, { lookup: () => null, seed: 99 }).text).toBe(result.text);
+  });
+
+  it('binds variables, takes several entries, reads folders and inline choices', () => {
+    const colors = list('look/colors', ['red', 'blue', 'green', 'gold']);
+    const moods = list('look/moods', ['calm', 'wild']);
+    const lookup = lookupOf(colors, moods);
+    const folder = (ref: { path: string }) =>
+      [colors, moods].filter((item) => item.path.startsWith(`${ref.path}/`));
+    const options = { lookup, folder, seed: 11 };
+
+    const bound = resolvePrompt('@{$c=look/colors}, again @{$c}, @{$c}', options);
+    expect(bound.issues).toEqual([]);
+    const [first, second, third] = bound.text.split(/, (?:again )?/);
+    expect(second).toBe(first);
+    expect(third).toBe(first);
+    expect(resolvePrompt('@{$late}', options).issues[0]!.reason).toContain('used before');
+
+    const many = resolvePrompt('@{look/colors*3}', options).text.split(', ');
+    expect(new Set(many).size).toBe(3);
+    const ranged = new Set(
+      Array.from(
+        { length: 12 },
+        (_, index) =>
+          resolvePrompt('@{look/colors*1-3}', { ...options, index }).text.split(', ').length,
+      ),
+    );
+    expect([...ranged].every((size) => size >= 1 && size <= 3)).toBe(true);
+    expect(ranged.size).toBeGreaterThan(1);
+
+    const wide = new Set(
+      Array.from(
+        { length: 30 },
+        (_, index) => resolvePrompt('@{look/*}', { ...options, index }).text,
+      ),
+    );
+    expect(
+      [...wide].every((text) => [...colors.entries, ...moods.entries].some((e) => e.text === text)),
+    ).toBe(true);
+    expect([...wide].some((text) => moods.entries.some((e) => e.text === text))).toBe(true);
+    expect(resolvePrompt('@{nope/*}', options).issues[0]).toMatchObject({
+      code: 'wildcard_unknown',
+      list: 'nope/*',
+    });
+
+    const choice = resolvePrompt('a {9::red|blue} cup {x|}', options);
+    expect(choice.issues).toEqual([]);
+    expect(choice.text).toMatch(/^a (red|blue) cup (x|)$/);
+    expect(choice.picks.map((pick) => pick.list)).toEqual(['{inline}', '{inline}']);
+    const pinned = pinPicks('a {9::red|blue} cup @{$c=look/colors*2}', [
+      { token: '{9::red|blue}', value: 'red', depth: 0 },
+      { token: '@{$c=look/colors*2}', value: 'gold, blue', depth: 0 },
+    ]);
+    expect(pinned).toBe('a red cup gold, blue');
+  });
+
+  it('counts combinations and gives each job its own', () => {
+    const colors = list('look/colors', ['red', 'blue', 'green']);
+    const lookup = lookupOf(colors);
+    const template = '{day|night} @{look/colors} @{look/colors=red} @{look/colors*2}';
+    const counted = countCombinations(template, { lookup });
+    expect(counted).toMatchObject({ count: 6, tooMany: false, radices: [2, 3, 1, 1] });
+    const seen = new Set(
+      Array.from({ length: 6 }, (_, combination) => {
+        const result = resolvePrompt(template, { lookup, seed: 5, combination });
+        expect(result.issues).toEqual([]);
+        return result.text.split(' ').slice(0, 2).join(' ');
+      }),
+    );
+    expect(seen.size).toBe(6);
+    expect(
+      countCombinations('@{look/colors} @{look/colors} @{look/colors} {a|b}', { lookup }),
+    ).toMatchObject({ count: 54, tooMany: true });
   });
 
   it('reports unknown lists and cycles without hanging', () => {

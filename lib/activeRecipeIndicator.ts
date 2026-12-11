@@ -53,6 +53,13 @@ const ACTIVE_RECIPE_INDICATORS: Record<RegisteredRecipeId, ActiveRecipeIndicator
     toneClassName: 'border-amber-400/2 bg-amber-500/10 text-amber-100',
     dotClassName: 'bg-amber-300',
   },
+  layers: {
+    id: 'layers',
+    title: 'Layers',
+    summary: 'Redrawn layers',
+    toneClassName: 'border-violet-400/2 bg-violet-500/10 text-violet-100',
+    dotClassName: 'bg-violet-300',
+  },
   spritesheet: {
     id: 'spritesheet',
     title: 'Sprite Sheet',

@@ -17,6 +17,7 @@ describe('recipeCatalog', () => {
       'visual-perception',
       'parallax',
       'relight',
+      'layers',
       'spritesheet',
       'sprite-atlas',
       'cinematic',

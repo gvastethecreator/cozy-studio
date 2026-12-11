@@ -18,6 +18,7 @@ import {
   IconCube3dSphere as Sphere3d,
   IconStack2Filled as Layers,
   IconBulbFilled as Bulb,
+  IconLayersSubtract as LayersSplit,
 } from '@tabler/icons-react';
 const WORKFLOW_ICONS: Record<string, typeof Network> = {
   default: MediaImage,
@@ -25,6 +26,7 @@ const WORKFLOW_ICONS: Record<string, typeof Network> = {
   'visual-perception': Sphere3d,
   parallax: Layers,
   relight: Bulb,
+  layers: LayersSplit,
   character: User,
   'character-lab': Community,
   'character-poses': Running,

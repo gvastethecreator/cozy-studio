@@ -119,6 +119,7 @@ describe('recipeModules', () => {
       'visual-perception',
       'parallax',
       'relight',
+      'layers',
       'spritesheet',
       'sprite-atlas',
       'cinematic',

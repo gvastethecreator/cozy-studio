@@ -46,6 +46,7 @@ The product calls these Workflows. The MCP tool and field names remain `studio_r
 | Runtime sprite atlas                                   | `sprite-atlas` (UI only)                                                                                                                   |
 | 2.5D parallax layers and motion                        | `parallax` (UI only)                                                                                                                       |
 | Relight one image with a new key light                 | `relight` with one base `referenceIds` image; set `recipeParams.preset`, or `lightX`, `lightY`, `behind`, `color`, `softness`, `intensity` |
+| Clean background or one element on transparency        | `layers`, one call per layer; `recipeParams.role` is `background` (with `remove`) or `element` (with `element`, `inFront`)                 |
 
 ## UI-only work
 

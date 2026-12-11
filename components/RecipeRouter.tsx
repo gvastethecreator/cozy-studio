@@ -22,6 +22,7 @@ import {
   VisualPerceptionRecipe,
   ParallaxRecipe,
   RelightRecipe,
+  LayersRecipe,
   SpriteAtlasRecipe,
   SpritesheetRecipe,
   StylesRecipe,
@@ -130,6 +131,16 @@ function ActiveRecipePanel({
     case 'parallax':
       return (
         <ParallaxRecipe
+          workspaceId={workspaceId}
+          config={generationConfig}
+          updateConfig={updateGenerationConfig}
+          isGenerating={isGenerating}
+          activeProviderId={activeProviderId}
+        />
+      );
+    case 'layers':
+      return (
+        <LayersRecipe
           workspaceId={workspaceId}
           config={generationConfig}
           updateConfig={updateGenerationConfig}

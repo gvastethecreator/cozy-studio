@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { featherMask } from '../depth/masks';
 import {
   assignLayers,
   compositeFill,
-  featherMask,
   plateHoleMask,
   suggestDepthThresholds,
 } from './parallaxLayers';

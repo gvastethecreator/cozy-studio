@@ -36,14 +36,13 @@ import {
   type RgbaImage,
 } from './depth/depthImage';
 import { registerDepthMessages } from './depth/i18n/register';
+import { featherMask, maskToRgba } from './depth/masks';
 import { registerParallaxMessages } from './parallax/i18n/register';
 import {
   applyAlpha,
   assignLayers,
   compositeFill,
-  featherMask,
   layerAndFrontMask,
-  maskToRgba,
   normalizeThresholds,
   paintHole,
   plateHoleMask,
@@ -59,6 +58,7 @@ import {
 } from './parallax/parallaxRender';
 import { ParallaxStage, type ParallaxView } from './parallax/ParallaxStage';
 import { Note, Segments, StepHeading, errorText } from './workflowControls';
+import { runWorkflowImageCall } from './workflowRun';
 
 interface ParallaxRecipeProps {
   workspaceId?: string;
@@ -84,50 +84,6 @@ function layerName(t: Translate, index: number, count: number) {
   if (index === 0) return t('parallax.layers.name.back');
   if (index === count - 1) return t('parallax.layers.name.front');
   return t('parallax.layers.name.middle', { index });
-}
-
-/** One masked edit or depth call through the normal job pipeline; returns the first image. */
-async function runParallaxCall(input: {
-  config: ImageGenerationConfig;
-  workspaceId: string;
-  providerId: GenerationProviderId;
-  image: RgbaImage;
-  name: string;
-  prompt: string;
-  params: Record<string, unknown>;
-  mask?: RgbaImage;
-  signal: AbortSignal;
-}) {
-  const { runLocalGeneration } = await import('../../services/localGenerationRun');
-  const result = await runLocalGeneration({
-    workspaceId: input.workspaceId,
-    providerId: input.providerId,
-    signal: input.signal,
-    inputImage: { src: rgbaToPngDataUrl(input.image), name: input.name, prompt: input.prompt },
-    config: {
-      ...input.config,
-      prompt: input.prompt,
-      negativePrompt: '',
-      recipeId: 'parallax',
-      recipeParams: input.params,
-      batchCount: 1,
-      outputMimeType: 'image/png',
-      aspectRatio: closestAspectRatio(input.image.width, input.image.height),
-      attachments: input.mask
-        ? [
-            {
-              id: `mask-parallax-${Date.now()}`,
-              name: `${input.name.replace(/\.png$/, '')}-mask.png`,
-              dataUrl: rgbaToPngDataUrl(input.mask),
-              strength: 1,
-            },
-          ]
-        : [],
-    },
-  });
-  const image = result.images[0];
-  if (!image) throw new Error('The provider returned no image.');
-  return loadRgba(image.src, { width: input.image.width, height: input.image.height });
 }
 
 export const ParallaxRecipe: React.FC<ParallaxRecipeProps> = ({
@@ -286,12 +242,12 @@ export const ParallaxRecipe: React.FC<ParallaxRecipeProps> = ({
     setError(null);
     setProgress(t('depth.running'));
     try {
-      const image = await runParallaxCall({
+      const image = await runWorkflowImageCall({
+        recipeId: 'parallax',
         config,
         workspaceId,
         providerId: activeProviderId,
-        image: source,
-        name: 'parallax-depth-source.png',
+        source: { name: 'parallax-depth-source.png', image: source },
         prompt: buildParallaxDepthPrompt(),
         params: { step: 'depth' },
         signal: controller.signal,
@@ -326,13 +282,19 @@ export const ParallaxRecipe: React.FC<ParallaxRecipeProps> = ({
       for (let plate = 0; plate < fillCalls; plate += 1) {
         setProgress(t('parallax.fill.running', { plate: plate + 1, plates: fillCalls }));
         const hole = plateHoleMask(labels, width, height, plate, growPx);
-        const fill = await runParallaxCall({
+        const fill = await runWorkflowImageCall({
+          recipeId: 'parallax',
           config,
           workspaceId,
           providerId: activeProviderId,
-          image: { width, height, data: paintHole(source.data, hole) },
-          mask: { width, height, data: maskToRgba(hole) },
-          name: `parallax-plate-${plate + 1}.png`,
+          source: {
+            name: `parallax-plate-${plate + 1}.png`,
+            image: { width, height, data: paintHole(source.data, hole) },
+          },
+          mask: {
+            name: `parallax-plate-${plate + 1}-mask.png`,
+            image: { width, height, data: maskToRgba(hole) },
+          },
           prompt: buildParallaxFillPrompt(),
           params: { step: 'fill', plate: plate + 1, plates: fillCalls },
           signal: controller.signal,

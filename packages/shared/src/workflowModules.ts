@@ -58,6 +58,15 @@ export const WORKFLOW_MODULES = [
     apiPrefixes: [],
   },
   {
+    id: 'layers',
+    title: 'Layers',
+    description:
+      'Split an image into a clean background and each element redrawn whole on its own transparent layer.',
+    recipeIds: ['layers'],
+    workflows: ['layers'],
+    apiPrefixes: [],
+  },
+  {
     id: 'character-lab',
     title: 'Character Lab',
     description: 'Character poses, sprites, scenes, variants and transforms.',

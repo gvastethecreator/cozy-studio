@@ -8,6 +8,7 @@ const REGISTERED_RECIPE_ID_FLAGS = {
   'visual-perception': true,
   parallax: true,
   relight: true,
+  layers: true,
   'sprite-atlas': true,
   spritesheet: true,
   cinematic: true,

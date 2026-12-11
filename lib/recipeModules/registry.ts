@@ -6,6 +6,7 @@ import { characterLabRecipe } from './characterLab';
 import { cinematicRecipe } from './cinematic';
 import { parallaxRecipe } from './parallax';
 import { relightRecipe } from './relight';
+import { layersRecipe } from './layers';
 import { remasterRecipe } from './remaster';
 import { visualPerceptionRecipe } from './visualPerception';
 import { spriteAtlasRecipe } from './spriteAtlas';
@@ -20,6 +21,7 @@ const RECIPE_DEFINITIONS: Record<RegisteredRecipeId, RecipeDefinition> = {
   'visual-perception': visualPerceptionRecipe,
   parallax: parallaxRecipe,
   relight: relightRecipe,
+  layers: layersRecipe,
   spritesheet: spritesheetRecipe,
   'sprite-atlas': spriteAtlasRecipe,
   cinematic: cinematicRecipe,
@@ -37,6 +39,7 @@ const RECIPE_LIST_ORDER: RegisteredRecipeId[] = [
   'visual-perception',
   'parallax',
   'relight',
+  'layers',
   'spritesheet',
   'sprite-atlas',
   'cinematic',

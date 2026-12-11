@@ -662,9 +662,9 @@ export function StudioStatusBar({
               type="button"
               aria-expanded={isStatusOpen}
               aria-label={translate('statusBar.runtime.open', { label: runtimeStatus.label })}
-              className={`studio-command-surface studio-hit-target studio-status-item justify-center ${runtimeStatus.tone === 'success' ? 'text-[color:var(--wb-success)]' : 'text-[color:var(--wb-danger)]'}`}
+              className={`studio-command-surface studio-hit-target studio-status-item justify-center ${runtimeStatus.tone === 'success' ? 'text-[color:var(--wb-success)]' : runtimeStatus.tone === 'warning' ? 'text-[color:var(--wb-warning)]' : 'text-[color:var(--wb-danger)]'}`}
             >
-              <CozyStatusCup healthy={runtimeStatus.tone === 'success'} />
+              <CozyStatusCup tone={runtimeStatus.tone} />
             </PopoverTrigger>
           </Tooltip>
           <RuntimeStatusPanel

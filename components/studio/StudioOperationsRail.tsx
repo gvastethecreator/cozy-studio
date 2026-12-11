@@ -55,9 +55,7 @@ export const StudioOperationsRail: React.FC<StudioOperationsRailProps> = ({
           }}
         >
           <React.Suspense
-            fallback={
-              <div className="h-full w-full border-l border-[color:var(--wb-line)] bg-[color:var(--wb-well)] sm:w-[304px]" />
-            }
+            fallback={<div className="studio-panel jobs-rail-panel h-full w-full sm:w-[304px]" />}
           >
             <QueuePanel
               mode="rail"

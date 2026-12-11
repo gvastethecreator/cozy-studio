@@ -20,6 +20,7 @@ import {
   IconArrowsMaximize as Maximize2,
   IconRefresh as RotateCcw,
   IconCircleXFilled as XCircle,
+  IconX as X,
 } from '@tabler/icons-react';
 
 import { getActiveRecipeIndicator } from '../lib/activeRecipeIndicator';
@@ -739,19 +740,17 @@ export const QueuePanel: React.FC<QueuePanelProps> = React.memo(
         role="region"
         aria-label={t('activityPanel.regionLabel')}
         tabIndex={hasClose ? -1 : undefined}
-        className="studio-surface flex h-full min-h-0 w-full flex-col border border-[color:var(--wb-border)] sm:w-[304px] sm:border-y-0 sm:border-r-0"
+        className="studio-panel jobs-rail-panel h-full w-full sm:w-[304px]"
       >
-        <div className="flex items-center justify-between px-3 py-3">
-          <h3 className="text-sm font-semibold text-[color:var(--wb-ink)]/90">
-            {t('activityPanel.title')}
-          </h3>
-          <div className="flex shrink-0 items-center gap-1">
+        <header className="studio-panel-header">
+          <h3 className="studio-panel-title">{t('activityPanel.title')}</h3>
+          <div className="studio-panel-tools">
             {onOpenJobsView ? (
               <Button
                 variant="ghost"
                 type="button"
                 onClick={onOpenJobsView}
-                className="studio-hit-target rounded-[var(--wb-radius)] px-2 py-1.5 text-xs font-medium text-accent-ink hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]"
+                className="studio-hit-target studio-panel-text-action text-accent-ink"
               >
                 {t('activityPanel.openJobs')}
               </Button>
@@ -762,24 +761,25 @@ export const QueuePanel: React.FC<QueuePanelProps> = React.memo(
               aria-label={t('queue.clearLabel')}
               data-tooltip={t('queue.clearTooltip')}
               onClick={clearListedJobs}
-              className="studio-hit-target rounded-[var(--wb-radius)] px-2 py-1.5 text-xs text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
+              className="studio-hit-target studio-panel-text-action"
             >
               {t('queue.clear')}
             </Button>
             {onClose ? (
               <Button
                 variant="ghost"
+                size="icon"
                 type="button"
                 aria-label={t('activityPanel.close')}
                 data-tooltip={t('activityPanel.close')}
                 onClick={onClose}
-                className="studio-hit-target rounded-[var(--wb-radius)] p-1.5 text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
+                className="studio-hit-target studio-panel-icon"
               >
-                <XCircle width={18} height={18} />
+                <X width={16} height={16} aria-hidden="true" />
               </Button>
             ) : null}
           </div>
-        </div>
+        </header>
         {clearedAt > 0 || attentionClearedAt > 0 ? (
           <Button
             variant="ghost"

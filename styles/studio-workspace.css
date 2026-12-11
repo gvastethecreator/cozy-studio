@@ -660,12 +660,6 @@
 .studio-workbench[data-jobs-side='left'] .studio-operations-rail {
   order: -1;
 }
-@media (min-width: 640px) {
-  .studio-workbench[data-jobs-side='left'] .studio-operations-rail .studio-surface {
-    border-left-width: 0;
-    border-right-width: 1px;
-  }
-}
 @media (max-width: 639px) {
   .studio-operations-rail {
     width: min(304px, calc(100% - 16px));

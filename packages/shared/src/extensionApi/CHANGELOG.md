@@ -2,6 +2,11 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.2.0
+
+- `code.contributes.imageNames`: names one of the extension's own tools with `read` access. Studio's Library rename dialog calls it with `{imageIds}` (at most 4 images per call) and reads `{names: [{imageId, name}]}`; a name is the image's new title, and Studio makes the file name from it. The user reviews every name before anything is renamed.
+- The extension list carries `imageNames`, the tool name or null.
+
 ## 1.1.0
 
 - `ctx.runtime` with the `runtime` permission: `status()`, `start(modelId?)` and `stop()`. Studio starts the pinned `llama-server` of the extension's `runtime/catalog.json` on loopback and returns its URL and a per-start key. The extension never downloads, never sees the model folder and never starts the engine itself.

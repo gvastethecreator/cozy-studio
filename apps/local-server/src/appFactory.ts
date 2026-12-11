@@ -40,6 +40,7 @@ import {
 } from './providers/antigravity/antigravityUsage';
 import { createCatalogCommands } from './catalogCommands';
 import { createCatalogRoutes } from './catalogRoutes';
+import { suggestCatalogImageNames } from './catalogRename';
 import { createRecipeContextResolver } from './cozyRecipeBuilder';
 import { listCatalogTagNames } from './catalogTags';
 import { createImageConversionRoutes } from './imageConversionRoutes';
@@ -1102,6 +1103,7 @@ export async function createStudioApp(
           }),
         });
       },
+      suggestImageNames: (imageIds) => suggestCatalogImageNames(extensionHost, imageIds),
       previewCollectionFolders: (workspaceId) =>
         planCollectionFolderMoves(workspaceId, { layout: readWorkspaceFolderLayout() }),
       applyCollectionFolders: (workspaceId) =>

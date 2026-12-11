@@ -42,6 +42,7 @@ import {
   recoverCatalogFileMoves,
   undoFileMoveOperation,
 } from './catalogFileMoves';
+import { applyCatalogRename, previewCatalogRename, undoCatalogRename } from './catalogRename';
 import { openTestDatabase } from './db/testDatabase';
 import { createWorkspaceInDb, listWorkspacesFromDb, updateWorkspaceInDb } from './db/workspaces';
 import { renameWorkspaceWithFolder, workspaceFolderTarget } from './workspaceFolders';
@@ -403,6 +404,80 @@ describe('File Move Log', () => {
     expect(readFileSync(path.join(root, 'Heroes', '2026-12-10', 'a.png'), 'utf8')).toBe('a');
     expect(existsSync(path.join(root, 'Heroes', 'Studies'))).toBe(false);
     expect(existsSync(path.join(root, 'Heroes', 'Sketches', '2026-12-10', 'b.png'))).toBe(true);
+  });
+
+  it('renames images from a template with titles, and one undo puts both back', () => {
+    const database = testDb.current!;
+    createWorkspaceInDb(database, { id: 'ws', name: 'Forest Trip' });
+    seedImage('a', 'a.png', 'ws');
+    seedImage('b', 'b.png', 'ws');
+    seedImage('c', 'Forest.png', 'ws');
+    writeFileSync(path.join(root, 'forest-trip-002.png'), 'not in the Library');
+    database.run(`UPDATE catalog_images SET origin = 'input' WHERE id = 'c'`);
+    const template = {
+      pattern: '{workspace}-{counter}',
+      case: 'lower' as const,
+      separator: '-' as const,
+      counterStart: 1,
+      counterPad: 3,
+    };
+    const input = { imageIds: ['a', 'b', 'c'], template };
+    const preview = previewCatalogRename(input);
+    // A name taken on disk (any case) gets -2; inputs keep the name they arrived with.
+    expect(preview.rows).toMatchObject([
+      { imageId: 'a', to: 'forest-trip-001.png', title: 'forest-trip-001', status: 'rename' },
+      { imageId: 'b', to: 'forest-trip-002-2.png', suffixed: true },
+      { imageId: 'c', status: 'skipped', reason: 'input' },
+    ]);
+
+    writeFileSync(path.join(root, 'forest-trip-001.png'), 'arrived after the preview');
+    expect(applyCatalogRename(input, preview.planToken)).toMatchObject({ error: 'plan_stale' });
+    rmSync(path.join(root, 'forest-trip-001.png'));
+
+    const applied = (
+      renameInput: typeof input | { imageIds: string[]; names: Record<string, string> },
+      token?: string,
+    ) => {
+      const outcome = applyCatalogRename(
+        renameInput,
+        token ?? previewCatalogRename(renameInput).planToken,
+      );
+      if ('error' in outcome) throw new Error(outcome.error);
+      return outcome;
+    };
+    const result = applied(input, preview.planToken);
+    expect(result).toMatchObject({ renamedCount: 2, skipped: [{ imageId: 'c' }], failed: [] });
+    expect(readFileSync(path.join(root, 'forest-trip-001.png'), 'utf8')).toBe('a');
+    expect(getCatalogImage('b')).toMatchObject({
+      filePath: path.join(root, 'forest-trip-002-2.png'),
+      title: 'forest-trip-002',
+    });
+
+    // A case-only rename passes through a free name, so it works where names ignore case.
+    database.run(`UPDATE catalog_images SET origin = 'generated' WHERE id = 'c'`);
+    const upper = { imageIds: ['c'], names: { c: 'FOREST: dusk?' } };
+    const shout = applied(upper);
+    expect(getCatalogImage('c')).toMatchObject({
+      filePath: path.join(root, 'FOREST- dusk.png'),
+      title: 'FOREST: dusk?',
+    });
+    const lower = { imageIds: ['c'], names: { c: 'forest- dusk' } };
+    const caseOnly = applied(lower);
+    expect(caseOnly).toMatchObject({ renamedCount: 1, failed: [] });
+    expect(path.basename(getCatalogImage('c')!.filePath)).toBe('forest- dusk.png');
+
+    // Two file moves: through the free name and back.
+    expect(undoCatalogRename(caseOnly.operationId!)).toEqual({
+      movedCount: 2,
+      titleCount: 1,
+      skipped: [],
+    });
+    expect(undoCatalogRename(shout.operationId!)).toMatchObject({ movedCount: 1, titleCount: 1 });
+    expect(undoCatalogRename(result.operationId!)).toMatchObject({ movedCount: 2, titleCount: 2 });
+    expect(getCatalogImage('a')).toMatchObject({ filePath: path.join(root, 'a.png') });
+    expect(getCatalogImage('a')?.title).toBeUndefined();
+    expect(readFileSync(path.join(root, 'Forest.png'), 'utf8')).toBe('c');
+    expect(undoCatalogRename(result.operationId!)).toEqual({ error: 'already_undone' });
   });
 
   it('moves the folder when a collection is renamed or deleted', () => {

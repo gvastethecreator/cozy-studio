@@ -514,6 +514,8 @@ export interface CatalogImage {
   origin: CatalogOrigin;
   /** The style's display name from the generation config, when the image used one. */
   styleName?: string;
+  /** The name a rename gave the image; absent until one does. */
+  title?: string;
   /** Names of the manual collections that hold the image; absent when it is in none. */
   collectionNames?: string[];
   generationConfig: Record<string, unknown> | null;
@@ -605,7 +607,7 @@ export interface CatalogBatchCommandResult {
 }
 
 export interface CatalogBatchChangedEventPayload {
-  action: CatalogBatchCommandResult['action'] | 'organize' | 'import' | 'move';
+  action: CatalogBatchCommandResult['action'] | 'organize' | 'import' | 'move' | 'rename';
   changedCount: number;
   scope:
     | { kind: 'all' }

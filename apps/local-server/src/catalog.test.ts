@@ -35,7 +35,7 @@ describe('buildCatalogWorkspaceClause', () => {
           is_favorite INTEGER, is_deleted INTEGER, deleted_at TEXT, deleted_from_path TEXT,
           deleted_workspace_name TEXT,
           tags TEXT, created_at TEXT, generation_config TEXT, origin TEXT DEFAULT 'generated',
-          palette TEXT, color_mask INTEGER, color_sort INTEGER
+          palette TEXT, color_mask INTEGER, color_sort INTEGER, title TEXT
         );
       `);
       const insert = sqlite.prepare(`INSERT INTO catalog_images

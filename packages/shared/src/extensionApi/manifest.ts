@@ -6,7 +6,7 @@ import { isRecord } from '../types';
 // item are all declared here.
 
 /** Studio's Extension API version. A minor version only adds; a major version may remove. */
-export const STUDIO_EXTENSION_API_VERSION = '1.1.0' as const;
+export const STUDIO_EXTENSION_API_VERSION = '1.2.0' as const;
 
 /** The closed permission list of Extension API v1. The host refuses every call it does not grant. */
 export const CODE_EXTENSION_PERMISSIONS = [
@@ -58,6 +58,12 @@ export interface CodeExtensionContributions {
   rail?: CodeExtensionRail;
   settingsPanel?: boolean;
   libraryActions?: string[];
+  /**
+   * API 1.2.0: one of the extension's own tools with `read` access that proposes image names.
+   * Studio's rename dialog calls it with `{imageIds}` (at most 4) and reads
+   * `{names: [{imageId, name}]}`.
+   */
+  imageNames?: string;
 }
 
 export interface CodeExtensionUi {
@@ -243,6 +249,14 @@ function parseCodeBlock(code: unknown, issues: string[]) {
   }
   parseTools(code, issues);
   parseContributes(code.contributes, issues);
+  const imageNames = isRecord(code.contributes) ? code.contributes.imageNames : undefined;
+  if (imageNames !== undefined) {
+    const tool = Array.isArray(code.tools)
+      ? (code.tools as unknown[]).find((item) => isRecord(item) && item.name === imageNames)
+      : undefined;
+    if (!isRecord(tool) || tool.access !== 'read')
+      issues.push('code.contributes.imageNames must name one of its tools with read access');
+  }
 }
 
 /** Validates an `extension.json` of kind `code` (ADR 0016 → Manifest). */

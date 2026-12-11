@@ -713,6 +713,8 @@ export async function createStudioApp(
           closePromptWizardServer().catch(() =>
             appLogger('warn', 'prompt-wizard', 'closing the module server failed'),
           );
+        // Open pages reload their settings; the event carries no setting values.
+        publishEvent('settings.updated', { updatedAt: next.updatedAt });
         return next;
       },
     }),

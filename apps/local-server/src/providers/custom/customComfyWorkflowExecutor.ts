@@ -85,11 +85,14 @@ function setInput(
   node.inputs[parsed.input] = value;
 }
 
-/** Sends the job's first input image to ComfyUI's input folder and returns its name there. */
+/**
+ * Sends the job's first input image to ComfyUI's temp folder, so jobs leave no file in its input
+ * folder, and returns the annotated name a loader such as `LoadImage` reads (`name [temp]`).
+ * The file is named by a hash of its bytes; when ComfyUI already holds it, nothing is uploaded.
+ */
 function uploadInputImage(
   fetch: ExternalProviderFetch,
   baseUrl: string,
-  job: ExternalProviderExecutionContext['job'],
   asset: ComfyWorkflowCompiledInput['payload']['assets'][number],
   readImage: (path: string) => Uint8Array,
   signal?: AbortSignal,
@@ -97,17 +100,22 @@ function uploadInputImage(
   return providerOperation(
     Effect.gen(function* () {
       if (!asset.localPath) throw new Error(`Input image "${asset.name}" is not a local file.`);
-      const extension = extname(asset.localPath).toLowerCase();
+      const extension = extname(asset.localPath).toLowerCase() || '.png';
+      const bytes = new Uint8Array(readImage(asset.localPath));
+      const name = `cozy-${createHash('sha256').update(bytes).digest('hex').slice(0, 32)}${extension}`;
+      const view = new URL(comfyEndpoint(baseUrl, 'view'));
+      view.searchParams.set('filename', name);
+      view.searchParams.set('type', 'temp');
+      const existing = yield* Effect.promise(() =>
+        fetch(view.toString(), { method: 'HEAD', signal }).catch(() => null),
+      );
+      if (existing?.ok) return `${name} [temp]`;
       const form = new FormData();
       form.append(
         'image',
-        new File(
-          [new Uint8Array(readImage(asset.localPath))],
-          `cozy-${job.id}${extension || '.png'}`,
-          { type: MIME_BY_EXTENSION[extension] ?? 'image/png' },
-        ),
+        new File([bytes], name, { type: MIME_BY_EXTENSION[extension] ?? 'image/png' }),
       );
-      form.append('type', 'input');
+      form.append('type', 'temp');
       form.append('overwrite', 'true');
       const response = yield* requestComfyJson(
         fetch,
@@ -119,7 +127,7 @@ function uploadInputImage(
       if (!response.ok || !isRecord(body) || typeof body.name !== 'string')
         throw new Error(`ComfyUI did not accept the input image (HTTP ${response.status}).`);
       const subfolder = typeof body.subfolder === 'string' ? body.subfolder : '';
-      return subfolder ? `${subfolder}/${body.name}` : body.name;
+      return `${subfolder ? `${subfolder}/${body.name}` : body.name} [temp]`;
     }),
   );
 }
@@ -227,7 +235,6 @@ export function createCustomComfyWorkflowExecutor({
               values.inputImage = yield* uploadInputImage(
                 serverFetch,
                 descriptor.baseUrl,
-                job,
                 asset,
                 readImage,
                 signal,

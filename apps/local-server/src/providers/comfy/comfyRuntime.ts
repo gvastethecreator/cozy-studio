@@ -111,10 +111,19 @@ export function validateComfyWorkflow(
           }
           for (const [field, schema] of Object.entries({ ...required, ...optional })) {
             const value = node.inputs[field];
+            // An uploaded image in ComfyUI's temp folder (`name [temp]`) is not in the input
+            // folder's list; ComfyUI checks that the file exists when it takes the prompt.
+            const tempUpload =
+              Array.isArray(schema) &&
+              isRecord(schema[1]) &&
+              schema[1].image_upload === true &&
+              typeof value === 'string' &&
+              value.endsWith(' [temp]');
             // Linked inputs are validated by Comfy during prompt intake; scalar enums
             // include checkpoint/LoRA filenames from this exact runtime.
             if (
               value !== undefined &&
+              !tempUpload &&
               !Array.isArray(value) &&
               Array.isArray(schema) &&
               Array.isArray(schema[0]) &&

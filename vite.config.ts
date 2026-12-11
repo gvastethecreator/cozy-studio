@@ -194,6 +194,7 @@ export default defineConfig({
         // Startup surfaces: heavy vendors, route pages and GSAP dropdowns load on demand.
         files: [
           'utils/fileUtils.ts',
+          'hooks/cameraStage.ts',
           'hooks/useCameraViewport.ts',
           'lib/gsapMotion.tsx',
           'components/shell/StudioViewport.tsx',

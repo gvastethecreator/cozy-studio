@@ -1,19 +1,41 @@
 /*
- * Shared side panel look: a docked sheet with layers. A raised surface flush to the right edge, a
- * soft shadow toward the content, sentence-case section headings and hairline dividers. The Library
- * details panel is its first user.
+ * Shared docked panel look: a raised sheet with layers. A lifted surface flush to the window edge,
+ * a soft shadow toward the content, sentence-case section headings and hairline dividers. Users:
+ * the Library details panel, the image viewer Inspector, the Jobs rail and the docked style catalog.
  */
-.studio-panel {
+:root {
+  --studio-panel-surface: var(--card);
   --studio-panel-line: color-mix(in oklab, var(--wb-line) 70%, transparent);
+  --studio-panel-shadow: -20px 0 40px -32px rgb(0 0 0 / 0.45);
+  --studio-panel-shadow-start: 20px 0 40px -32px rgb(0 0 0 / 0.45);
+  --studio-panel-card-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 12px 32px -18px rgb(0 0 0 / 0.35);
+}
+/* Dark: the panel sits clearly above the page in neutral gray, with a visible hairline. */
+:root.dark {
+  --studio-panel-surface: oklch(0.215 0 0);
+  --studio-panel-line: oklch(1 0 0 / 0.1);
+  --studio-panel-shadow: -24px 0 48px -24px rgb(0 0 0 / 0.75);
+  --studio-panel-shadow-start: 24px 0 48px -24px rgb(0 0 0 / 0.75);
+  --studio-panel-card-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -20px rgb(0 0 0 / 0.8);
+}
+/* Controls on the lifted dark surface stay a step above it. */
+:root.dark :is(.studio-panel, .viewer-inspector, .viewer-header, .styles-catalog-panel) {
+  --secondary: oklch(0.265 0 0);
+  --control-top: oklch(0.27 0 0);
+  --control-bottom: oklch(0.255 0 0);
+  --well: oklch(0.17 0 0);
+  --well-solid: oklch(0.17 0 0);
+}
+.studio-panel {
   position: relative;
   z-index: 5;
   display: flex;
   flex-direction: column;
   min-height: 0;
   color: var(--wb-ink);
-  background: var(--card);
+  background: var(--studio-panel-surface);
   border-left: 1px solid var(--studio-panel-line);
-  box-shadow: -20px 0 40px -32px rgb(0 0 0 / 0.45);
+  box-shadow: var(--studio-panel-shadow);
 }
 .studio-panel-header {
   display: flex;
@@ -46,9 +68,22 @@
   border-radius: 8px;
   color: var(--wb-muted);
 }
-.studio-panel .studio-panel-icon:hover {
+.studio-panel .studio-panel-text-action {
+  height: 30px;
+  min-height: 0;
+  padding-inline: 8px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--wb-muted);
+}
+.studio-panel .studio-panel-icon:hover,
+.studio-panel .studio-panel-text-action:hover {
   color: var(--wb-ink);
   background: color-mix(in oklab, var(--wb-ink) 7%, transparent);
+}
+.studio-panel .studio-panel-text-action.text-accent-ink {
+  color: var(--color-accent-ink);
 }
 .studio-panel-body {
   display: flex;
@@ -68,24 +103,12 @@
   gap: var(--space-2);
   padding: 8px 12px;
   border-top: 1px solid var(--studio-panel-line);
-  background: var(--card);
+  background: var(--studio-panel-surface);
 }
 .studio-panel-footer-tools {
   display: flex;
   align-items: center;
   gap: 2px;
-}
-.studio-panel .viewer-section,
-.studio-panel .viewer-technical {
-  border-top-color: var(--studio-panel-line);
-}
-.studio-panel .viewer-section h3,
-.studio-panel .viewer-technical summary {
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--wb-ink);
 }
 
 /* Library details panel */
@@ -146,6 +169,7 @@
   flex: none;
   border-left: 0;
   background: transparent;
+  box-shadow: none;
 }
 .studio-panel .studio-panel-details .viewer-inspector-scroll {
   overflow: visible;
@@ -220,6 +244,54 @@
   justify-content: flex-start;
   gap: 8px;
   min-width: 0;
+}
+
+/* Jobs rail: docked on either side; the shadow falls toward the content. */
+.jobs-rail-panel {
+  min-height: 0;
+}
+.studio-workbench[data-jobs-side='left'] .jobs-rail-panel {
+  border-right: 1px solid var(--studio-panel-line);
+  border-left: 0;
+  box-shadow: var(--studio-panel-shadow-start);
+}
+/* Phones: the rail is a floating card that has its own frame. */
+@media (max-width: 639px) {
+  .studio-workbench .jobs-rail-panel {
+    border: 0;
+    box-shadow: none;
+  }
+}
+
+/* Docked style catalog in Create: the card form of the panel look. The inner surface lets the
+   panel show through (it outranks the Ambient surface paint). */
+.styles-catalog-panel > [data-style-browser-root].studio-surface {
+  background-color: transparent;
+  box-shadow: none;
+}
+.styles-catalog-panel.create-side-panel-dialog.studio-surface,
+.styles-catalog-panel .styles-catalog-chrome {
+  background: var(--studio-panel-surface);
+}
+.styles-catalog-panel .styles-catalog-chrome {
+  border-bottom: 1px solid var(--studio-panel-line);
+}
+.create-side-panel .styles-catalog-panel:not([data-workspace-expanded='true']) {
+  border: 1px solid var(--studio-panel-line);
+  border-radius: 12px;
+  background: var(--studio-panel-surface);
+  box-shadow: var(--studio-panel-card-shadow);
+}
+.studio-experience .styles-catalog-panel .styles-catalog-actions .style-catalog-icon {
+  border-radius: 8px;
+  color: var(--wb-muted);
+}
+.studio-experience .styles-catalog-panel .styles-catalog-actions .style-catalog-icon:hover,
+.studio-experience
+  .styles-catalog-panel
+  .styles-catalog-actions
+  .style-catalog-icon[aria-expanded='true'] {
+  color: var(--wb-ink);
 }
 
 /* Narrow Library: the panel floats over the grid instead of squeezing it. */

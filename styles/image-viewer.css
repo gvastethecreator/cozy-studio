@@ -28,8 +28,8 @@
   gap: var(--space-3);
   min-height: 52px;
   padding: 6px var(--space-3) 6px var(--space-4);
-  border-bottom: var(--wb-border-width) solid var(--wb-line);
-  background: var(--wb-panel);
+  border-bottom: 1px solid var(--studio-panel-line);
+  background: var(--studio-panel-surface);
 }
 .viewer-header-title {
   display: flex;
@@ -67,7 +67,22 @@
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
+}
+/* Same quiet 30 px icon buttons as the other docked panels. */
+.viewer-header-actions [data-slot='button'] {
+  height: 30px;
+  min-height: 30px;
+  border-radius: 8px;
+}
+.viewer-header-actions [data-slot='button'][data-size='icon'] {
+  width: 30px;
+  min-width: 30px;
+  padding: 0;
+  color: var(--wb-muted);
+}
+.viewer-header-actions [data-slot='button'][data-size='icon']:hover {
+  color: var(--wb-ink);
 }
 
 /* Keyboard shortcuts */
@@ -325,11 +340,14 @@
 
 /* Inspector */
 .viewer-inspector {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border-left: var(--wb-border-width) solid var(--wb-line);
-  background: var(--wb-panel);
+  border-left: 1px solid var(--studio-panel-line);
+  background: var(--studio-panel-surface);
+  box-shadow: var(--studio-panel-shadow);
 }
 .viewer-inspector[hidden] {
   display: none;
@@ -372,7 +390,7 @@
   flex-direction: column;
   gap: var(--space-2);
   padding-top: var(--space-4);
-  border-top: 1px solid var(--wb-line);
+  border-top: 1px solid var(--studio-panel-line);
 }
 .viewer-facts-row + .viewer-section {
   padding-top: var(--space-3);
@@ -380,11 +398,9 @@
 .viewer-section h3,
 .viewer-technical summary {
   margin: 0;
-  font-size: 11px;
-  font-weight: 650;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--wb-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--wb-ink);
 }
 .viewer-section-head {
   display: flex;
@@ -538,7 +554,7 @@
 /* Technical info */
 .viewer-technical {
   padding-top: var(--space-3);
-  border-top: 1px solid var(--wb-line);
+  border-top: 1px solid var(--studio-panel-line);
 }
 .viewer-technical summary {
   list-style: none;
@@ -597,7 +613,8 @@
   align-items: center;
   justify-content: space-between;
   padding: var(--space-2) var(--space-3);
-  border-top: 1px solid var(--wb-line);
+  border-top: 1px solid var(--studio-panel-line);
+  background: var(--studio-panel-surface);
 }
 
 /* Trash */
@@ -670,7 +687,7 @@
   .viewer-inspector {
     position: relative;
     z-index: 5;
-    border-top: 1px solid var(--wb-line);
+    border-top: 1px solid var(--studio-panel-line);
     border-left: 0;
     border-radius: 16px 16px 0 0;
     box-shadow: 0 -8px 24px #0003;
@@ -682,7 +699,7 @@
     height: 4px;
     margin-top: 8px;
     border-radius: 2px;
-    background: var(--wb-line);
+    background: var(--studio-panel-line);
   }
   .viewer-inspector {
     flex: 0 0 auto;
@@ -694,7 +711,6 @@
     position: sticky;
     bottom: 0;
     z-index: 1;
-    background: var(--wb-panel);
   }
   .viewer-view-tools {
     bottom: 8px;

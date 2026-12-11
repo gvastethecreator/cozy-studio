@@ -42,10 +42,15 @@ import type {
   ExternalProviderExecutor,
 } from '../externalProvider';
 import { isRecord, storeInlineImageResult } from '../externalProviderResults';
+import { resolveOutputFidelity } from '../../../../../packages/shared/src/generationContracts';
 import type {
   AntigravityImageCompiledInput,
   AntigravityImageCompiledPayload,
 } from './antigravityImageInput';
+
+function requiresRegisteredOutput(payload: AntigravityImageCompiledPayload) {
+  return resolveOutputFidelity(payload.output, payload.recipeId) === 'registered';
+}
 
 const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif']);
 const MAX_SOURCE_IMAGES = 10;
@@ -192,7 +197,7 @@ export function buildAntigravityImagePrompt(
   if (payload.output.imageSize) {
     constraints.push(`Requested image size: ${payload.output.imageSize}.`);
   }
-  if (payload.recipeId === 'visual-perception') {
+  if (requiresRegisteredOutput(payload)) {
     constraints.push(
       'Visual perception output contract: save as lossless PNG (studio-output.png) with exact 1:1 pixel registration to the input image and exact RGB values without stylization, shadows, or lossy artifacts.',
     );
@@ -600,8 +605,7 @@ export function createAntigravityImageExecutor({
             : resolveDefaultLibraryPath(...segments);
         const rawImageBytes = readFileSync(imagePath);
         const requiresPng =
-          input.payload.output.mimeType === 'image/png' ||
-          input.payload.recipeId === 'visual-perception';
+          input.payload.output.mimeType === 'image/png' || requiresRegisteredOutput(input.payload);
         const outputBytes =
           requiresPng && !isPngBuffer(rawImageBytes)
             ? yield* providerPromise(async () => authoringSharp(rawImageBytes).png().toBuffer())

@@ -24,6 +24,7 @@ const module = createRecipeModule({
     'Prepare runtime-ready sprite atlases with row prompts, layout guides, handoff, extraction, manifest, and QA.',
   defaultTask: 'sprite_sheet',
   variation: 'none',
+  outputFidelity: 'source',
   supportedTasks: ['sprite_sheet', 'texture_generate', 'image_generate'],
   parameters: [
     {

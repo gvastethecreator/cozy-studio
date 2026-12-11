@@ -248,6 +248,7 @@ export function buildGenerationTaskSpecFromRecipe({
       requiresCatalogEntry: true,
       requiresLocalAsset: true,
       requiresExactPath: true,
+      fidelity: module?.outputFidelity ?? 'standard',
     },
     metadata: {
       recipeProviderDirectives: plan.directives,

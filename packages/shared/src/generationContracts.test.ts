@@ -7,6 +7,7 @@ import {
   createGenerationTaskSpec,
   createProviderSessionContract,
   isGenerationTaskKind,
+  resolveOutputFidelity,
   validateGenerationTaskSpec,
 } from './generationContracts';
 import { getGenerationRequirement } from './generationRequirements';
@@ -45,6 +46,15 @@ describe('generationContracts', () => {
         requiresExactPath: true,
       },
     });
+  });
+
+  it('reads output fidelity from the spec, and from the workflow id of older specs', () => {
+    expect(resolveOutputFidelity({ fidelity: 'standard' }, 'remaster')).toBe('standard');
+    expect(resolveOutputFidelity({ fidelity: 'registered' }, null)).toBe('registered');
+    expect(resolveOutputFidelity({}, 'remaster')).toBe('source');
+    expect(resolveOutputFidelity({}, 'visual-perception')).toBe('registered');
+    expect(resolveOutputFidelity({}, 'camera')).toBe('standard');
+    expect(resolveOutputFidelity(null, 'toString')).toBe('standard');
   });
 
   it('keeps stable provider rules in Provider Session Contract and job delta in Compiled Provider Input', () => {

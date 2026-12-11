@@ -134,6 +134,10 @@ _Avoid_: final prompt, recipeContext, provider payload
 Provider-specific execution payload derived from a Generation Task Spec, such as a compact Codex prompt, hosted API request, or Comfy workflow input.
 _Avoid_: source spec, recipeContext, stored prompt
 
+**Output Fidelity**:
+How closely a Generation Task's output keeps the input's pixels: `standard`, `source` (keep source detail, no cleanup pass) or `registered` (a lossless PNG map aligned pixel for pixel with the input). The workflow sets it in the spec's output; providers read it instead of the workflow id. A spec written before the field existed resolves it from its workflow id.
+_Avoid_: per-workflow provider branch
+
 **Provider Session Contract**:
 Stable provider-level instructions and output rules reused across jobs so each Compiled Provider Input only carries task-specific delta.
 _Avoid_: repeated prompt boilerplate, per-job system prompt, hidden workflow text

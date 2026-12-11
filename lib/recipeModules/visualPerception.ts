@@ -24,6 +24,7 @@ const module = createRecipeModule({
     'Promptable 2D segmentation, monocular metric depth, camera-space 3D surface normals, and G-buffer shader sheets.',
   defaultTask: 'image_edit',
   variation: 'none',
+  outputFidelity: 'registered',
   supportedTasks: ['image_edit', 'image_generate'],
   supportedProviders: VISUAL_PERCEPTION_PROVIDERS,
   parameters: [

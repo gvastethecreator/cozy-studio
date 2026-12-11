@@ -4,6 +4,7 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
 import { RECIPE_DISCOVERY_CATALOG, searchRecipeCatalog } from '../../../lib/recipeCatalog';
+import { getRecipeOutputFidelity } from '../../../lib/recipeModules/registry';
 import {
   buildFiledSourceSpec,
   filedBatchItems,
@@ -231,7 +232,7 @@ async function buildGenerationRequest(
     input.outputFormat === 'jpeg' &&
     (input.outputBackground === 'transparent' ||
       Boolean(input.maskReferenceId) ||
-      recipe?.targetRecipeId === 'visual-perception')
+      getRecipeOutputFidelity(recipe?.targetRecipeId) === 'registered')
   )
     return {
       error:
@@ -373,7 +374,7 @@ async function buildGenerationRequest(
           ? { outputMimeType: 'image/gif' as const }
           : input.outputFormat === 'jpeg'
             ? { outputMimeType: 'image/jpeg' as const }
-            : input.outputFormat === 'png' || recipeId === 'visual-perception'
+            : input.outputFormat === 'png' || getRecipeOutputFidelity(recipeId) === 'registered'
               ? { outputMimeType: 'image/png' as const }
               : {}),
       },

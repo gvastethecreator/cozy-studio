@@ -70,6 +70,11 @@ export function getRecipeModule(
   return getRecipeBehavior(recipeId)?.module ?? null;
 }
 
+/** How closely a workflow's outputs keep the input's pixels; `standard` without a workflow. */
+export function getRecipeOutputFidelity(recipeId: string | null | undefined) {
+  return getRecipeBehavior(recipeId)?.module.outputFidelity ?? 'standard';
+}
+
 export function listRecipeModules() {
   return RECIPE_LIST_ORDER.map((recipeId) => getRecipeModule(recipeId)!);
 }

@@ -32,6 +32,7 @@ import {
 } from '../packages/shared/src/antigravityUsage';
 import type { GoogleImageSize } from '../packages/shared/src/googleImageContract';
 import { getProviderManifest } from '../packages/shared/src/providers/registry';
+import { getRecipeOutputFidelity } from '../lib/recipeModules';
 import {
   VISUAL_PERCEPTION_QUICK_PRESETS,
   VISUAL_PERCEPTION_RECOMMENDED_EXECUTION,
@@ -837,7 +838,8 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
   const outputFormats = getProviderManifest(activeProviderId)?.ui.outputFormats;
   const isGoogle = kind === 'google';
   const pngOnly =
-    activeRecipe === 'visual-perception' || generationConfig.outputBackground === 'transparent';
+    getRecipeOutputFidelity(activeRecipe) === 'registered' ||
+    generationConfig.outputBackground === 'transparent';
   const background = show('background') ? (
     <OutputBackgroundControl
       config={{ ...generationConfig, recipeId: activeRecipe }}

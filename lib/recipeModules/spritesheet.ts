@@ -33,6 +33,7 @@ const module = createRecipeModule({
   description: 'Generate one sprite-sheet image from text and references.',
   defaultTask: 'sprite_sheet',
   variation: 'details',
+  outputFidelity: 'source',
   supportedTasks: ['sprite_sheet', 'image_generate', 'image_edit'],
   parameters: [
     {

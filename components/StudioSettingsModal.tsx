@@ -38,11 +38,11 @@ import {
   useRef,
   useState,
 } from 'react';
+import { BUILT_IN_GENERATION_PROVIDERS } from '../packages/shared/src/generationContracts';
 import {
-  BUILT_IN_GENERATION_PROVIDERS,
   compareGenerationProviderPresentation,
-} from '../packages/shared/src/generationContracts';
-import { getProviderManifest } from '../packages/shared/src/providers/registry';
+  getProviderManifest,
+} from '../packages/shared/src/providers/registry';
 import type {
   ExternalOutputSourceFile,
   ExternalOutputSourcesResponse,

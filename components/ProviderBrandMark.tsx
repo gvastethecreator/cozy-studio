@@ -6,8 +6,10 @@ import antigravityMark from '../assets/providers/antigravity.svg';
 import falMark from '../assets/providers/fal.svg';
 import comfyMark from '../assets/providers/comfy.svg';
 import { providerBrandWellClass, providerRuntimeStatusDotClass } from '../lib/providerBrand';
-import { isUntestedGenerationProvider } from '../packages/shared/src/generationContracts';
-import { getProviderManifest } from '../packages/shared/src/providers/registry';
+import {
+  getProviderManifest,
+  isUntestedGenerationProvider,
+} from '../packages/shared/src/providers/registry';
 import { useT } from '../lib/i18n';
 import { Badge } from './ui/badge';
 

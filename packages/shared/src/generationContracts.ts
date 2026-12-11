@@ -1,6 +1,5 @@
 import { getGenerationRequirement } from './generationRequirements';
 import { isRecord } from './types';
-import { getProviderManifest, PRESENTED_PROVIDER_COUNT } from './providers/registry';
 
 const GENERATION_TASK_SPEC_VERSION = 'generation-task-spec/v1' as const;
 
@@ -29,19 +28,6 @@ export const BUILT_IN_GENERATION_PROVIDERS = [
 
 export type BuiltInGenerationProvider = (typeof BUILT_IN_GENERATION_PROVIDERS)[number];
 export type GenerationProviderId = BuiltInGenerationProvider | (string & {});
-
-/** Adapters not verified against the live service carry the Untested label (manifest `tested`). */
-export function isUntestedGenerationProvider(providerId: string) {
-  const manifest = getProviderManifest(providerId);
-  return manifest ? !manifest.tested : false;
-}
-
-/** Visible order from the manifests. It does not reorder `BUILT_IN_GENERATION_PROVIDERS`. */
-export function compareGenerationProviderPresentation(left: string, right: string) {
-  const rank = (providerId: string) =>
-    getProviderManifest(providerId)?.order ?? PRESENTED_PROVIDER_COUNT;
-  return rank(left) - rank(right);
-}
 
 export type ProviderRuntimeKind =
   | 'codex_app_server'

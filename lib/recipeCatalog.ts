@@ -8,6 +8,7 @@ import {
   type RecipeParameterDescriptor,
 } from './recipeModules';
 import { CHARACTER_LAB_RECIPE_ALIASES, type RecipeAliasId } from './recipeAliases';
+import type { WorkflowProviderRequirements } from '../packages/shared/src/providers/manifest';
 
 type RegisteredRecipeId = BuiltInRecipeId;
 export type RecipeCardImageKey = RegisteredRecipeId | RecipeAliasId;
@@ -36,6 +37,7 @@ export interface RecipeCatalogEntry {
   defaultTask: GenerationTaskKind;
   supportedTasks: GenerationTaskKind[];
   supportedProviders: GenerationProviderId[];
+  requires: WorkflowProviderRequirements;
   parameters: RecipeParameterDescriptor[];
   defaultParams: Record<string, unknown>;
   parameterGroups: string[];
@@ -57,6 +59,7 @@ export interface RecipeCatalogAliasEntry {
   defaultTask: GenerationTaskKind;
   supportedTasks: GenerationTaskKind[];
   supportedProviders: GenerationProviderId[];
+  requires: WorkflowProviderRequirements;
   parameters: RecipeParameterDescriptor[];
   defaultParams: Record<string, unknown>;
   parameterGroups: string[];
@@ -233,6 +236,7 @@ function createRecipeCatalog(modules: RecipeModule[] = listRecipeModules()) {
       defaultTask: module.defaultTask,
       supportedTasks: module.supportedTasks,
       supportedProviders: module.supportedProviders,
+      requires: module.requires,
       parameters: module.parameters,
       defaultParams: createRecipeDefaultParams(module),
       parameterGroups: getParameterGroups(module.parameters),
@@ -267,6 +271,7 @@ function createRecipeAliasCatalog(catalog: RecipeCatalogEntry[] = RECIPE_CATALOG
         defaultTask: alias.defaultTask,
         supportedTasks: alias.supportedTasks,
         supportedProviders: targetEntry.supportedProviders,
+        requires: targetEntry.requires,
         parameters: targetEntry.parameters,
         defaultParams: {
           ...targetEntry.defaultParams,

@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import { DEFAULT_GENERATION_CONFIG } from '../../constants';
 import {
+  providerMeetsRequirements,
+  type ProviderFeature,
+} from '../../packages/shared/src/providers/manifest';
+import {
   buildGenerationTaskSpecFromRecipe,
   createRecipeDefaultParams,
   getRecipeModule,
@@ -210,6 +214,45 @@ describe('recipeModules', () => {
     );
     expect(visualPerception && isRecipeProviderSupported(visualPerception, 'chatgpt')).toBe(false);
     expect(visualPerception && isRecipeProviderSupported(visualPerception, 'codex')).toBe(false);
+  });
+
+  it('derives the provider lists the workflows had before they declared requirements', () => {
+    const editProviders = ['chatgpt', 'dry_run', 'google'];
+    const multiImageProviders = ['antigravity', 'chatgpt', 'codex', 'dry_run', 'google'];
+    const before: Record<string, string[]> = {
+      'animation-sequence': ['chatgpt', 'codex', 'dry_run'],
+      'sprite-atlas': ['chatgpt', 'codex', 'dry_run'],
+      spritesheet: ['chatgpt', 'codex', 'dry_run'],
+      'character-lab': ['chatgpt', 'codex', 'dry_run'],
+      camera: multiImageProviders,
+      character: multiImageProviders,
+      cinematic: multiImageProviders,
+      remaster: multiImageProviders,
+      timeline: multiImageProviders,
+      layers: editProviders,
+      'new-view': editProviders,
+      parallax: editProviders,
+      relight: editProviders,
+      'visual-perception': ['antigravity', 'dry_run', 'google'],
+      styles: ['antigravity', 'chatgpt', 'codex', 'dry_run', 'google', 'grok'],
+    };
+    expect(
+      Object.fromEntries(
+        listRecipeModules().map((module) => [module.id, [...module.supportedProviders].sort()]),
+      ),
+    ).toEqual(before);
+    // A custom provider has only the features it declares.
+    const custom = {
+      tested: true,
+      facts: { features: [] as ProviderFeature[], maxInputImages: 4 },
+    };
+    expect(providerMeetsRequirements(custom, { features: ['multi_reference'] })).toBe(false);
+    expect(
+      providerMeetsRequirements(
+        { ...custom, facts: { ...custom.facts, features: ['multi_reference'] } },
+        { features: ['multi_reference'] },
+      ),
+    ).toBe(true);
   });
 
   it('builds a complete Styles task for Grok without changing the provider-independent recipe contract', () => {

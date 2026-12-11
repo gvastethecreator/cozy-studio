@@ -14,7 +14,7 @@ import {
   serializeGeometricAnnotationsJson,
 } from '../../packages/shared/src/visualPerceptionContract';
 import { createModuleDirectives, directive } from './directiveHelpers';
-import { createRecipeModule, options, VISUAL_PERCEPTION_PROVIDERS } from './params';
+import { createRecipeModule, options } from './params';
 import type { RecipeDefinition, RecipeParams } from './types';
 
 const module = createRecipeModule({
@@ -26,7 +26,7 @@ const module = createRecipeModule({
   variation: 'none',
   outputFidelity: 'registered',
   supportedTasks: ['image_edit', 'image_generate'],
-  supportedProviders: VISUAL_PERCEPTION_PROVIDERS,
+  requires: { features: ['perception_maps'] },
   parameters: [
     {
       id: 'mode',

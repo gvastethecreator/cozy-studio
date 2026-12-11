@@ -18,7 +18,8 @@ const module = createRecipeModule({
   defaultTask: 'image_generate',
   variation: 'open',
   supportedTasks: ['image_generate', 'image_edit', 'style_preset_card'],
-  supportedProviders: ['codex', 'chatgpt', 'grok', 'google', 'antigravity', 'dry_run'],
+  // Style transfer needs no feature: every tested provider runs it.
+  requires: {},
   parameters: [
     {
       id: 'presetId',

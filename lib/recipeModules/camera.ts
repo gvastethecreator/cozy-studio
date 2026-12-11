@@ -4,7 +4,7 @@ import {
   getCameraGeometryConstraints,
   type CameraDirectorInstructions,
 } from '../../packages/shared/src/cameraAngles';
-import { createRecipeModule, MULTI_IMAGE_PROVIDERS } from './params';
+import { createRecipeModule } from './params';
 import type { RecipeDefinition, RecipeParams } from './types';
 
 export interface CameraRecipeInput {
@@ -29,7 +29,7 @@ const module = createRecipeModule({
   defaultTask: 'image_generate',
   variation: 'none',
   supportedTasks: ['image_generate'],
-  supportedProviders: MULTI_IMAGE_PROVIDERS,
+  requires: { features: ['multi_reference'] },
   parameters: [
     {
       id: 'azimuth',

@@ -46,6 +46,7 @@ import type {
   ProviderSecretStatus,
   ProviderSecretStatusResponse,
 } from '../../packages/shared/src/providerSecrets';
+import type { ProviderFeature } from '../../packages/shared/src/providers/manifest';
 import { providerReadyLabel } from '../../lib/subscriptionAuthUi';
 import { providerReadyPillClass } from '../../lib/providerBrand';
 import { StudioApiError } from '../../services/studio-api/http';
@@ -87,6 +88,8 @@ interface FormState {
   maxOutputCount: string;
   imageSizes: StudioImageSize[];
   aspectRatios: string[];
+  /** Declared workflow features; kept as imported, no control edits them yet. */
+  features: ProviderFeature[];
   sizeMode: 'pixels' | 'none';
   responseFormat: 'b64_json' | 'url';
   extraInput: string;
@@ -117,6 +120,7 @@ const EMPTY_FORM: FormState = {
   maxOutputCount: '1',
   imageSizes: ['1K'],
   aspectRatios: ['1:1', '16:9', '9:16'],
+  features: [],
   sizeMode: 'pixels',
   responseFormat: 'b64_json',
   extraInput: '',
@@ -183,6 +187,7 @@ function formFromDescriptor(descriptor: CustomProviderDescriptor): FormState {
     maxOutputCount: String(descriptor.capabilities.maxOutputCount),
     imageSizes: [...descriptor.capabilities.imageSizes],
     aspectRatios: [...descriptor.capabilities.aspectRatios],
+    features: [...(descriptor.capabilities.features ?? [])],
     sizeMode: request?.sizeMode ?? 'pixels',
     responseFormat: request?.responseFormat ?? 'b64_json',
     extraInput:
@@ -215,6 +220,7 @@ function descriptorFromForm(form: FormState): Record<string, unknown> | CustomPr
         maxOutputCount: Number(form.maxOutputCount),
         imageSizes: form.imageSizes,
         aspectRatios: form.aspectRatios,
+        features: form.features,
       },
       ...cost,
       limits: { concurrency: Number(form.concurrency) },
@@ -254,6 +260,7 @@ function descriptorFromForm(form: FormState): Record<string, unknown> | CustomPr
       aspectRatios: form.aspectRatios,
       negativePrompt: false,
       transparentBackground: false,
+      features: form.features,
     },
     request: { sizeMode: form.sizeMode, responseFormat: form.responseFormat, extraInput },
     ...cost,

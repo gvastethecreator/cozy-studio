@@ -2,35 +2,37 @@ import type {
   GenerationProviderId,
   GenerationTaskKind,
 } from '../../packages/shared/src/generationContracts';
+import {
+  providerMeetsRequirements,
+  type WorkflowProviderRequirements,
+} from '../../packages/shared/src/providers/manifest';
+import {
+  BUILT_IN_PROVIDER_MANIFESTS,
+  getProviderManifest,
+} from '../../packages/shared/src/providers/registry';
 import type { RecipeModule } from './types';
 
-const CODEX_FIRST_PROVIDERS: GenerationProviderId[] = ['codex', 'chatgpt', 'dry_run'];
-export const MULTI_IMAGE_PROVIDERS: GenerationProviderId[] = [
-  'codex',
-  'chatgpt',
-  'google',
-  'antigravity',
-  'dry_run',
-];
-export const VISUAL_PERCEPTION_PROVIDERS: GenerationProviderId[] = [
-  'google',
-  'antigravity',
-  'dry_run',
-];
+/** Most workflows build exact sheets and grids. */
+const DEFAULT_REQUIREMENTS: WorkflowProviderRequirements = { features: ['exact_layout'] };
+
+/** Built-in providers that meet a workflow's requirements, in provider order. */
+export function builtInProvidersFor(requires: WorkflowProviderRequirements) {
+  return BUILT_IN_PROVIDER_MANIFESTS.filter((manifest) =>
+    providerMeetsRequirements(manifest, requires),
+  ).map((manifest) => manifest.id);
+}
 
 export function options(values: readonly string[]) {
   return [...values];
 }
 
 export function createRecipeModule(
-  module: Omit<RecipeModule, 'supportedProviders'> & {
-    supportedProviders?: GenerationProviderId[];
+  module: Omit<RecipeModule, 'supportedProviders' | 'requires'> & {
+    requires?: WorkflowProviderRequirements;
   },
 ): RecipeModule {
-  return {
-    ...module,
-    supportedProviders: module.supportedProviders ?? CODEX_FIRST_PROVIDERS,
-  };
+  const requires = module.requires ?? DEFAULT_REQUIREMENTS;
+  return { ...module, requires, supportedProviders: builtInProvidersFor(requires) };
 }
 
 export function getRecipeParameter(module: RecipeModule, parameterId: string) {
@@ -49,7 +51,9 @@ export function isRecipeProviderSupported(
   module: RecipeModule,
   providerId: GenerationProviderId | null | undefined,
 ) {
-  return !providerId || module.supportedProviders.includes(providerId);
+  if (!providerId) return true;
+  const manifest = getProviderManifest(providerId);
+  return manifest !== null && providerMeetsRequirements(manifest, module.requires);
 }
 
 export function createRecipeDefaultParams(module: RecipeModule) {

@@ -11,6 +11,7 @@ export const chatgptProviderManifest = defineProviderManifest({
     supportsTransparentBackground: true,
     imageSizes: ['512px', '1K', '2K', '4K'],
     controls: ['ratio', 'count', 'model', 'background', 'negative'],
+    features: ['multi_reference', 'precise_edit', 'exact_layout'],
   },
   readiness: {
     activeDetail: 'ChatGPT session connected. Availability is checked when generating.',

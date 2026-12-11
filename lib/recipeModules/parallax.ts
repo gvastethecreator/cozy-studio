@@ -20,7 +20,7 @@ const module = createRecipeModule({
   mcp: 'ui-only',
   // Every run sends the source as its input image; without one a request is a generation.
   supportedTasks: ['image_edit', 'image_generate'],
-  supportedProviders: ['google', 'chatgpt', 'dry_run'],
+  requires: { features: ['precise_edit'] },
   parameters: [
     {
       id: 'step',

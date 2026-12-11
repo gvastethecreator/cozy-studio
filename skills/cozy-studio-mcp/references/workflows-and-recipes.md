@@ -15,7 +15,7 @@ The product calls these Workflows. The MCP tool and field names remain `studio_r
 
 2. Read one workflow.
    - Call `studio_recipes` with `{id}`. The result adds `parameters` (schemas with options) and `defaultParams`. For an extension workflow, `parameters` is one JSON Schema and `maxReferences` caps `referenceIds`.
-   - Check that the provider is in `supportedProviders` and the task is in `supportedTasks`.
+   - Check that the provider is in `supportedProviders` and the task is in `supportedTasks`. For a custom provider, check that it is `tested` and its `features` in `studio_providers` include every feature in the workflow's `requires`.
    - Done when you know a value for every id in `requiredParameterIds`.
 
 3. Offer options.

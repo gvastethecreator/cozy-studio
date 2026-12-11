@@ -4,7 +4,11 @@
  */
 import { isSecretInputName, type ComfyAppData } from './comfyWorkflowFile';
 import type { ComposerControlId, StudioImageSize } from './providerCapabilities';
-import type { ProviderManifest } from './providers/manifest';
+import {
+  PROVIDER_FEATURES,
+  type ProviderFeature,
+  type ProviderManifest,
+} from './providers/manifest';
 
 export const CUSTOM_PROVIDER_SCHEMA_VERSION = 1;
 export const CUSTOM_PROVIDER_ID_PREFIX = 'custom.';
@@ -65,6 +69,8 @@ export interface CustomProviderCapabilities {
   aspectRatios: string[];
   negativePrompt: boolean;
   transparentBackground: boolean;
+  /** Workflow features the user declares for this provider; none when omitted (ADR 0019). */
+  features?: ProviderFeature[];
 }
 
 /**
@@ -791,6 +797,12 @@ export function validateCustomProviderDescriptor(
   const aspectRatios = CUSTOM_PROVIDER_ASPECT_RATIOS.filter((ratio) => rawRatios.includes(ratio));
   if (aspectRatios.length === 0 || aspectRatios.length !== new Set(rawRatios).size)
     issue('capabilities.aspectRatios', 'Choose supported aspect ratios.');
+  const rawFeatures = caps.features ?? [];
+  const features = PROVIDER_FEATURES.filter(
+    (feature) => Array.isArray(rawFeatures) && rawFeatures.includes(feature),
+  );
+  if (!Array.isArray(rawFeatures) || features.length !== new Set(rawFeatures).size)
+    issue('capabilities.features', `Choose features from ${PROVIDER_FEATURES.join(', ')}.`);
 
   const request = isRecord(input.request) ? input.request : {};
   const sizeMode = request.sizeMode ?? 'pixels';
@@ -852,6 +864,7 @@ export function validateCustomProviderDescriptor(
       aspectRatios,
       negativePrompt: comfy ? Boolean(nodeMap.negativePrompt) : caps.negativePrompt === true,
       transparentBackground: !comfy && caps.transparentBackground === true,
+      ...(features.length ? { features } : {}),
     },
     ...(cost ? { cost } : {}),
     limits: { concurrency: concurrency!, timeoutSeconds: timeoutSeconds! },
@@ -928,6 +941,7 @@ export function customProviderManifest(record: CustomProviderRecord): ProviderMa
       supportsTransparentBackground: capabilities.transparentBackground,
       imageSizes: capabilities.imageSizes,
       controls,
+      features: capabilities.features ?? [],
     },
     readiness: {
       activeDetail: comfy ? `ComfyUI workflow at ${host}.` : `Custom provider at ${host}.`,

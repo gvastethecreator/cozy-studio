@@ -4,6 +4,7 @@ import {
   type GenerationOutputFidelity,
   type GenerationTaskKind,
 } from '../generationContracts';
+import { PROVIDER_FEATURES, type WorkflowProviderRequirements } from '../providers/manifest';
 import { isRecord } from '../types';
 
 // Code extensions (ADR 0016): the `code` block of an `extension.json` with kind `code`, and its
@@ -135,6 +136,11 @@ export interface CodeExtensionWorkflow {
   icon?: string;
   /** API 1.3.2: a 4:3 card image under `assets/` (.webp, .png or .jpg), served without a process. */
   card?: string;
+  /**
+   * API 1.3.2: what the workflow needs from a provider, from `PROVIDER_FEATURES`. Omitted, every
+   * tested provider runs it.
+   */
+  requires?: WorkflowProviderRequirements;
 }
 
 export interface CodeExtensionUi {
@@ -246,7 +252,7 @@ function parseWorkflows(extensionId: string, code: Record<string, unknown>, issu
     }
     const { recipeId, labels, paramsVersion, tasks, parameters, references, output, mcp } =
       workflow;
-    const { category, icon, card } = workflow;
+    const { category, icon, card, requires } = workflow;
     if (typeof recipeId !== 'string' || !isWorkflowRecipeIdOf(extensionId, recipeId))
       issues.push(`${at}.recipeId must be a lowercase name or ${extensionId}/<name>`);
     else if (ids.has(recipeId)) issues.push(`${at}.recipeId is a duplicate`);
@@ -306,6 +312,24 @@ function parseWorkflows(extensionId: string, code: Record<string, unknown>, issu
       !(isSafeExtensionPath(card) && card.startsWith('assets/') && CARD_IMAGE.test(card))
     )
       issues.push(`${at}.card must be a .webp, .png or .jpg path under assets/`);
+    if (
+      requires !== undefined &&
+      !(
+        isRecord(requires) &&
+        (requires.features === undefined ||
+          (Array.isArray(requires.features) &&
+            requires.features.every((feature) =>
+              (PROVIDER_FEATURES as readonly unknown[]).includes(feature),
+            ))) &&
+        (requires.minInputImages === undefined ||
+          (Number.isInteger(requires.minInputImages) &&
+            (requires.minInputImages as number) >= 0 &&
+            (requires.minInputImages as number) <= MAX_WORKFLOW_REFERENCES))
+      )
+    )
+      issues.push(
+        `${at}.requires needs features from ${PROVIDER_FEATURES.join(', ')} and minInputImages 0 to ${MAX_WORKFLOW_REFERENCES}`,
+      );
   });
 }
 

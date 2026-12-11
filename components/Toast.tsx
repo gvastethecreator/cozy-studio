@@ -16,24 +16,17 @@ interface ToastProps {
 }
 
 const icons = {
-  error: <AlertCircle className="size-5 text-red-400" />,
-  success: <CheckCircle className="size-5 text-green-400" />,
-  info: <Info className="size-5 text-accent-400" />,
-  warning: <AlertTriangle className="size-5 text-yellow-400" />,
-};
-
-const borderColors = {
-  error: 'border-red-500/50',
-  success: 'border-green-500/2',
-  info: 'border-accent-500/2',
-  warning: 'border-yellow-500/2',
+  error: <AlertCircle className="size-5 text-[color:var(--wb-danger)]" />,
+  success: <CheckCircle className="size-5 text-[color:var(--wb-success)]" />,
+  info: <Info className="size-5 text-[color:var(--wb-info)]" />,
+  warning: <AlertTriangle className="size-5 text-[color:var(--wb-warning)]" />,
 };
 
 const progressColors = {
-  error: 'bg-red-500',
-  success: 'bg-green-500',
-  info: 'bg-accent-500',
-  warning: 'bg-yellow-500',
+  error: 'bg-[color:var(--wb-danger)]',
+  success: 'bg-[color:var(--wb-success)]',
+  info: 'bg-[color:var(--wb-info)]',
+  warning: 'bg-[color:var(--wb-warning)]',
 };
 
 const Toast: React.FC<ToastProps> = ({ toast, onDismiss }) => {
@@ -72,7 +65,7 @@ const Toast: React.FC<ToastProps> = ({ toast, onDismiss }) => {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 8 }}
       transition={{ duration: 0.2 }}
-      className={`relative w-full max-w-md bg-[color:var(--wb-panel)]/95 backdrop-blur-xl rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.5)] p-3 border ${borderColors[toast.type]} studio-toast overflow-hidden`}
+      className={`relative w-full max-w-md bg-[color:var(--wb-panel)]/95 backdrop-blur-xl rounded-xl shadow-(--shadow-overlay) p-3 border border-[color:var(--wb-line)] studio-toast overflow-hidden`}
       role={toast.type === 'error' ? 'alert' : 'status'}
       aria-live={toast.type === 'error' ? 'assertive' : 'polite'}
       aria-atomic="true"
@@ -80,7 +73,7 @@ const Toast: React.FC<ToastProps> = ({ toast, onDismiss }) => {
       <div className="flex items-center gap-3">
         <div className="flex-shrink-0 mt-0.5">{icons[toast.type]}</div>
         <div className="min-w-0 flex-grow flex flex-col justify-center min-h-[1.5rem]">
-          <p className="text-[15px] text-[color:var(--wb-ink)] font-normal leading-snug">
+          <p className="text-sm text-[color:var(--wb-ink)] font-normal leading-snug">
             {toast.message}
           </p>
         </div>
@@ -102,7 +95,7 @@ const Toast: React.FC<ToastProps> = ({ toast, onDismiss }) => {
           type="button"
           onClick={() => onDismiss(toast.id)}
           aria-label="Dismiss"
-          className="pointer-events-auto size-11 shrink-0 rounded-md text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)] hover:bg-[color:color-mix(in_srgb,var(--wb-ink)_10%,transparent)] transition-colors flex-shrink-0"
+          className="pointer-events-auto size-(--control-height-sm) shrink-0 rounded-md text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)] hover:bg-[color:color-mix(in_srgb,var(--wb-ink)_10%,transparent)] transition-colors flex-shrink-0"
         >
           <X className="size-4" />
         </Button>

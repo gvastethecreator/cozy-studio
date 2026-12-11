@@ -1,3 +1,4 @@
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import React, { useMemo, useState } from 'react';
 import {
@@ -72,7 +73,7 @@ function toneForStatus(status: StudioJob['status']) {
     case 'needs_review':
       return 'border-[color-mix(in_srgb,var(--wb-warning)_20%,transparent)] bg-[color-mix(in_srgb,var(--wb-warning)_10%,transparent)] text-[color:var(--wb-warning)]';
     default:
-      return 'border-accent-500/20 bg-accent-500/10 text-accent-ink';
+      return 'border-[color:var(--wb-line)] bg-accent-tint text-[color:var(--wb-ink)]';
   }
 }
 
@@ -83,9 +84,9 @@ function toneForTimeline(item: JobInspectorTimelineItem) {
 
   switch (item.tone) {
     case 'reasoning':
-      return 'border-fuchsia-500/20 bg-fuchsia-500/10 text-[color:var(--wb-ink)]';
+      return 'border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] text-[color:var(--wb-ink)]';
     case 'tool':
-      return 'border-cyan-500/20 bg-cyan-500/10 text-[color:var(--wb-ink)]';
+      return 'border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] text-[color:var(--wb-ink)]';
     case 'message':
       return 'border-[color-mix(in_srgb,var(--wb-success)_20%,transparent)] bg-[color-mix(in_srgb,var(--wb-success)_10%,transparent)] text-[color:var(--wb-success)]';
     default:
@@ -145,7 +146,7 @@ function JobFailureBanner({ detail }: { detail: JobDetailResponse }) {
           />
           <div className="min-w-0">
             <h3 className="text-sm font-semibold text-[color:var(--wb-danger)]">{title}</h3>
-            <p className="mt-2 text-[13px] leading-6 text-[color:var(--wb-danger)] [overflow-wrap:anywhere]">
+            <p className="mt-2 text-[length:var(--type-ui)] leading-6 text-[color:var(--wb-danger)] [overflow-wrap:anywhere]">
               {body}
             </p>
             {isFailure && canRetryStudioJob(detail.job) ? (
@@ -203,7 +204,7 @@ function JobStatusBanner({
                 <h3 className="text-sm font-semibold text-[color:var(--wb-warning)]">
                   {t('inspector.review.title')}
                 </h3>
-                <p className="mt-2 text-[13px] leading-6 text-[color:var(--wb-warning)]">
+                <p className="mt-2 text-[length:var(--type-ui)] leading-6 text-[color:var(--wb-warning)]">
                   {readableJobError(detail.job)} {t('inspector.review.hint')}{' '}
                   {canResumeStudioJob(detail.job)
                     ? t('inspector.review.canResume')
@@ -213,7 +214,7 @@ function JobStatusBanner({
               </div>
 
               {hasReadableAssistantReply ? (
-                <div className="rounded-[var(--wb-radius)] border border-[color-mix(in_srgb,var(--wb-warning)_20%,transparent)] bg-[color:var(--wb-well)] px-3 py-2.5 text-[12px] leading-5 text-[color:var(--wb-warning)]">
+                <div className="rounded-[var(--wb-radius)] border border-[color-mix(in_srgb,var(--wb-warning)_20%,transparent)] bg-[color:var(--wb-well)] px-3 py-2.5 text-xs leading-5 text-[color:var(--wb-warning)]">
                   {t('inspector.review.replyCaptured')}
                 </div>
               ) : null}
@@ -223,7 +224,7 @@ function JobStatusBanner({
                   <p className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-warning)]">
                     {t('inspector.transcriptPath')}
                   </p>
-                  <p className="mt-1 font-mono text-[11px] text-[color:var(--wb-warning)]  [overflow-wrap:anywhere]">
+                  <p className="mt-1 font-mono text-xs text-[color:var(--wb-warning)]  [overflow-wrap:anywhere]">
                     {transcriptPath}
                   </p>
                 </div>
@@ -305,14 +306,14 @@ function RenderTextBlocks({ blocks }: { blocks: JobInspectorTextBlock[] }) {
         block.kind === 'code' ? (
           <pre
             key={`${block.kind}-${block.text}`}
-            className="custom-scrollbar overflow-x-auto rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3 text-[11px] leading-6 text-[color:var(--wb-ink)]"
+            className="custom-scrollbar overflow-x-auto rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3 text-xs leading-6 text-[color:var(--wb-ink)]"
           >
             {block.text}
           </pre>
         ) : (
           <p
             key={`${block.kind}-${block.text}`}
-            className="whitespace-pre-wrap text-[13px] leading-6 text-[color:var(--wb-ink)] [overflow-wrap:anywhere]"
+            className="whitespace-pre-wrap text-[length:var(--type-ui)] leading-6 text-[color:var(--wb-ink)] [overflow-wrap:anywhere]"
           >
             {block.text}
           </p>
@@ -365,7 +366,7 @@ function ArtifactTile({
         <p className="line-clamp-2 text-sm font-medium text-[color:var(--wb-ink)] [overflow-wrap:anywhere]">
           {artifact.label}
         </p>
-        <p className="line-clamp-2 text-[11px] leading-5 text-[color:var(--wb-muted)] [overflow-wrap:anywhere]">
+        <p className="line-clamp-2 text-xs leading-5 text-[color:var(--wb-muted)] [overflow-wrap:anywhere]">
           {artifact.value}
         </p>
       </div>
@@ -461,7 +462,7 @@ function FactGrid({ facts }: { facts: JobInspectorTimelineItem['facts'] }) {
           <dt className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
             {fact.label}
           </dt>
-          <dd className="mt-1 text-[13px] leading-5 text-[color:var(--wb-ink)] [overflow-wrap:anywhere]">
+          <dd className="mt-1 text-[length:var(--type-ui)] leading-5 text-[color:var(--wb-ink)] [overflow-wrap:anywhere]">
             {fact.value}
           </dd>
         </div>
@@ -504,7 +505,7 @@ function TaskMetricSummary({ metrics }: { metrics: JobDetailResponse['metrics'] 
           <div className="mt-1.5 font-mono text-xl font-semibold text-accent-ink">
             {formatTokenCount(metrics.tokenUsage?.totalTokens)}
           </div>
-          <div className="mt-1 text-[11px] text-[color:var(--wb-muted)]">
+          <div className="mt-1 text-xs text-[color:var(--wb-muted)]">
             {t('inspector.runtime.tokensInOut', {
               input: formatTokenCount(metrics.tokenUsage?.inputTokens),
               output: formatTokenCount(metrics.tokenUsage?.outputTokens),
@@ -526,7 +527,7 @@ function TaskMetricSummary({ metrics }: { metrics: JobDetailResponse['metrics'] 
             <div className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
               {label}
             </div>
-            <div className="mt-1 font-mono text-[13px] font-semibold text-[color:var(--wb-ink)]">
+            <div className="mt-1 font-mono text-[length:var(--type-ui)] font-semibold text-[color:var(--wb-ink)]">
               {value}
             </div>
           </div>
@@ -550,7 +551,9 @@ function TimelineItemCard({ item }: { item: JobInspectorTimelineItem }) {
     <article
       className={cn(
         'rounded-[var(--wb-radius)] border p-3 transition-colors',
-        isExpanded ? 'border-[color:var(--wb-line)] bg-white/[0.055]' : toneForTimeline(item),
+        isExpanded
+          ? 'border-[color:var(--wb-line)] bg-[color:var(--wb-well)]'
+          : toneForTimeline(item),
       )}
     >
       <Button
@@ -566,24 +569,24 @@ function TimelineItemCard({ item }: { item: JobInspectorTimelineItem }) {
 
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h4 className="text-[14px] font-semibold leading-5 text-[color:var(--wb-ink)] [overflow-wrap:anywhere]">
+            <h4 className="text-sm font-semibold leading-5 text-[color:var(--wb-ink)] [overflow-wrap:anywhere]">
               {item.title}
             </h4>
-            <span className="rounded-full border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 py-0.5 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
+            <Badge className="bg-[color:var(--wb-well)] border-[color:var(--wb-line)] text-[color:var(--wb-muted)]">
               {item.sourceType === 'transcript'
                 ? t('inspector.timeline.transcript')
                 : t('inspector.timeline.event')}
-            </span>
-            <span className="rounded-full border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 py-0.5 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
+            </Badge>
+            <Badge className="bg-[color:var(--wb-well)] border-[color:var(--wb-line)] text-[color:var(--wb-muted)]">
               {formatTimestamp(item.timestamp, t)}
-            </span>
+            </Badge>
           </div>
 
-          <p className="max-w-4xl text-[12px] leading-5 text-[color:var(--wb-muted)] [overflow-wrap:anywhere]">
+          <p className="max-w-4xl text-xs leading-5 text-[color:var(--wb-muted)] [overflow-wrap:anywhere]">
             {truncateHeadline(previewText, 180)}
           </p>
 
-          <div className="flex flex-wrap items-center gap-2 text-[length:var(--wbp-label)] font-semibold tracking-[0.16em] text-[color:var(--wb-muted)]">
+          <div className="flex flex-wrap items-center gap-2 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
             <span>{t('inspector.timeline.facts', { count: item.facts.length })}</span>
             <span>•</span>
             <span>{t('inspector.timeline.refs', { count: item.artifacts.length })}</span>
@@ -596,9 +599,9 @@ function TimelineItemCard({ item }: { item: JobInspectorTimelineItem }) {
           </div>
         </div>
 
-        <div className="mt-1 shrink-0 rounded-full border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2.5 py-1 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)] transition-colors hover:border-[color:var(--wb-border)] hover:text-[color:var(--wb-ink)]">
+        <Badge className="mt-1 border-[color:var(--wb-line)] bg-[color:var(--wb-well)] transition-colors hover:border-[color:var(--wb-border)] hover:text-[color:var(--wb-ink)]">
           {isExpanded ? t('inspector.timeline.hide') : t('inspector.timeline.open')}
-        </div>
+        </Badge>
       </Button>
 
       {isExpanded ? (
@@ -625,7 +628,7 @@ function TimelineItemCard({ item }: { item: JobInspectorTimelineItem }) {
                   ? t('inspector.timeline.toolPayload')
                   : t('inspector.timeline.eventPayload')}
               </summary>
-              <pre className="custom-scrollbar mt-3 max-h-72 overflow-auto rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3 text-[11px] leading-6 text-[color:var(--wb-ink)]">
+              <pre className="custom-scrollbar mt-3 max-h-72 overflow-auto rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3 text-xs leading-6 text-[color:var(--wb-ink)]">
                 {item.rawJson}
               </pre>
             </details>
@@ -664,20 +667,15 @@ function JobOutputPreview({
   return (
     <section className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] overflow-hidden">
       <div className="flex items-center justify-between border-b border-[color:var(--wb-line)] px-4 py-3">
-        <div className="flex items-center gap-2 text-[11px] font-semibold tracking-normal text-[color:var(--wb-ink)]">
+        <div className="flex items-center gap-2 text-xs font-semibold tracking-normal text-[color:var(--wb-ink)]">
           <MediaImage width={14} height={14} className="text-[color:var(--wb-success)]" />
           <span>
             {pending ? t('inspector.output.pending') : t('inspector.output.returnedImage')}
           </span>
         </div>
-        <span
-          className={cn(
-            'rounded-[var(--wb-radius)] border px-2 py-0.5 text-[length:var(--wbp-label)] font-semibold tracking-normal',
-            toneForStatus(detail.job.status),
-          )}
-        >
+        <Badge className={toneForStatus(detail.job.status)}>
           {formatJobStatusLabel(detail.job.status)}
-        </span>
+        </Badge>
       </div>
 
       <div className="bg-[color:var(--wb-well)]">
@@ -708,9 +706,7 @@ function JobOutputPreview({
               </p>
             ) : null}
             {outputMeta.length > 0 ? (
-              <p className="mt-1 text-[11px] text-[color:var(--wb-muted)]">
-                {outputMeta.join(' · ')}
-              </p>
+              <p className="mt-1 text-xs text-[color:var(--wb-muted)]">{outputMeta.join(' · ')}</p>
             ) : null}
           </div>
           {primaryOutput?.href ? (
@@ -718,7 +714,7 @@ function JobOutputPreview({
               href={primaryOutput.href}
               target="_blank"
               rel="noreferrer"
-              className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-3 py-1.5 text-[length:var(--wbp-label)] font-semibold tracking-[0.16em] text-[color:var(--wb-ink)] transition-colors hover:border-[color:var(--wb-border)] hover:text-[color:var(--wb-ink)]"
+              className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-3 py-1.5 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:border-[color:var(--wb-border)] hover:text-[color:var(--wb-ink)]"
             >
               {t('inspector.output.open')}
             </a>
@@ -746,7 +742,7 @@ function JobReferencePreview({
   if (!primaryReference) return null;
   return (
     <section className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] overflow-hidden">
-      <div className="flex items-center gap-2 border-b border-[color:var(--wb-line)] px-4 py-3 text-[11px] font-semibold tracking-normal text-[color:var(--wb-ink)]">
+      <div className="flex items-center gap-2 border-b border-[color:var(--wb-line)] px-4 py-3 text-xs font-semibold tracking-normal text-[color:var(--wb-ink)]">
         <Layers3 width={14} height={14} className="text-accent-ink" />
         <span>{t('inspector.reference.title')}</span>
       </div>
@@ -770,11 +766,11 @@ function JobReferencePreview({
       </div>
 
       <div className="border-t border-[color:var(--wb-line)] px-4 py-3 space-y-2">
-        <p className="truncate text-[11px] font-semibold tracking-normal text-[color:var(--wb-ink)]">
+        <p className="truncate text-xs font-semibold tracking-normal text-[color:var(--wb-ink)]">
           {primaryReference?.label ?? t('inspector.reference.unavailable')}
         </p>
-        <div className="flex items-center justify-between text-[11px] text-[color:var(--wb-muted)]">
-          <span className="tracking-[0.16em] text-[color:var(--wb-muted)] text-[length:var(--wbp-label)] font-semibold">
+        <div className="flex items-center justify-between text-xs text-[color:var(--wb-muted)]">
+          <span className="tracking-normal text-[color:var(--wb-muted)] text-[length:var(--wbp-label)] font-semibold">
             {t('inspector.reference.strength')}
           </span>
           <span className="font-mono text-[color:var(--wb-ink)]">
@@ -783,7 +779,7 @@ function JobReferencePreview({
         </div>
         <div className="h-1.5 rounded-full bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]">
           <div
-            className="h-full rounded-full bg-accent-400"
+            className="h-full rounded-full bg-[color:var(--wb-accent)]"
             style={{
               width: `${Math.max(0, Math.min(100, (referenceSourceSpec?.strength ?? 0) * 100))}%`,
             }}
@@ -792,7 +788,7 @@ function JobReferencePreview({
 
         {additionalReferences.length > 0 ? (
           <div className="space-y-2 pt-1">
-            <p className="text-[length:var(--wbp-label)] font-semibold tracking-[0.16em] text-[color:var(--wb-muted)]">
+            <p className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
               {t('inspector.reference.more', { count: additionalReferences.length })}
             </p>
             <div className="custom-scrollbar flex gap-2 overflow-x-auto pb-1">
@@ -892,7 +888,7 @@ function MarkJobFailedAction({ jobId, prompt }: { jobId: string; prompt: string 
         {t('inspector.markFailed.action')}
       </Button>
       {error ? (
-        <p role="alert" className="basis-full text-[12px] text-[color:var(--wb-danger)]">
+        <p role="alert" className="basis-full text-xs text-[color:var(--wb-danger)]">
           {error}
         </p>
       ) : null}
@@ -930,23 +926,18 @@ function JobInspectorHeader({
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
           <div className="mb-3 flex flex-wrap items-center gap-2">
-            <span
-              className={cn(
-                'rounded-full border px-2.5 py-1 text-[length:var(--wbp-label)] font-semibold tracking-normal',
-                toneForStatus(detail.job.status),
-              )}
-            >
+            <Badge className={toneForStatus(detail.job.status)}>
               {formatJobStatusLabel(detail.job.status)}
-            </span>
-            <span className="rounded-full border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2.5 py-1 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)]">
+            </Badge>
+            <Badge className="bg-[color:var(--wb-well)] border-[color:var(--wb-line)] text-[color:var(--wb-ink)]">
               {formatQueueTaskLabel(detail.job.kind)}
-            </span>
-            <span className="rounded-full border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2.5 py-1 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
+            </Badge>
+            <Badge className="bg-[color:var(--wb-well)] border-[color:var(--wb-line)] text-[color:var(--wb-muted)]">
               {detail.job.providerId ?? t('inspector.header.providerUnknown')}
-            </span>
+            </Badge>
           </div>
 
-          <h2 className="max-w-5xl text-[19px] font-semibold leading-tight text-[color:var(--wb-ink)]">
+          <h2 className="max-w-5xl text-xl font-semibold leading-tight text-[color:var(--wb-ink)]">
             {truncateHeadline(titlePrompt)}
           </h2>
           <JobAttemptHistory detail={detail} />
@@ -986,7 +977,7 @@ function JobInspectorHeader({
               variant="ghost"
               type="button"
               onClick={() => onRetryJob(detail.job.id)}
-              className="inline-flex items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-accent-500/25 bg-accent-tint px-3.5 py-2 text-xs font-semibold text-[color:var(--wb-ink)] transition-colors hover:border-accent-400/40"
+              className="inline-flex items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-accent-tint px-3.5 py-2 text-xs font-semibold text-[color:var(--wb-ink)] transition-colors hover:border-[color:var(--wb-border)]"
             >
               <RotateCcw width={14} height={14} />
               <span>
@@ -1236,13 +1227,13 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
         {activeTab === 'prompt' ? (
           <div className="space-y-4">
             <section className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] overflow-hidden">
-              <div className="flex items-center gap-2 border-b border-[color:var(--wb-line)] px-4 py-3 text-[11px] font-semibold tracking-normal text-[color:var(--wb-ink)]">
+              <div className="flex items-center gap-2 border-b border-[color:var(--wb-line)] px-4 py-3 text-xs font-semibold tracking-normal text-[color:var(--wb-ink)]">
                 <FileText width={14} height={14} className="text-accent-ink" />
                 <span>{t('inspector.prompt.used')}</span>
               </div>
               <div className="p-4">
                 {model.prompt.blocks.length > 0 ? (
-                  <p className="whitespace-pre-wrap text-[14px] leading-7 text-[color:var(--wb-ink)]">
+                  <p className="whitespace-pre-wrap text-sm leading-7 text-[color:var(--wb-ink)]">
                     “{model.prompt.blocks.map((block) => block.text).join('\n\n')}”
                   </p>
                 ) : (
@@ -1263,17 +1254,17 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
             </section>
 
             <section className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-4 space-y-3">
-              <div className="flex items-center gap-2 text-[11px] font-semibold tracking-normal text-[color:var(--wb-ink)]">
+              <div className="flex items-center gap-2 text-xs font-semibold tracking-normal text-[color:var(--wb-ink)]">
                 <BrainCircuit width={14} height={14} className="text-[color:var(--wb-success)]" />
                 <span>{t('inspector.exec.title')}</span>
               </div>
               <dl className="space-y-2.5">
                 {executionItems.map(([label, value]) => (
                   <div key={label} className="flex items-start justify-between gap-3">
-                    <dt className="text-[length:var(--wbp-label)] font-semibold tracking-[0.16em] text-[color:var(--wb-muted)]">
+                    <dt className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
                       {label}
                     </dt>
-                    <dd className="text-right text-[12px] leading-5 text-[color:var(--wb-ink)] [overflow-wrap:anywhere]">
+                    <dd className="text-right text-xs leading-5 text-[color:var(--wb-ink)] [overflow-wrap:anywhere]">
                       {value}
                     </dd>
                   </div>
@@ -1282,17 +1273,17 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
             </section>
 
             <section className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-4 space-y-3">
-              <div className="flex items-center gap-2 text-[11px] font-semibold tracking-normal text-[color:var(--wb-ink)]">
+              <div className="flex items-center gap-2 text-xs font-semibold tracking-normal text-[color:var(--wb-ink)]">
                 <Layers3 width={14} height={14} className="text-[color:var(--wb-warning)]" />
                 <span>{t('inspector.snapshot.title')}</span>
               </div>
               <dl className="space-y-2.5">
                 {snapshotItems.map(([label, value]) => (
                   <div key={label} className="flex items-start justify-between gap-3">
-                    <dt className="text-[length:var(--wbp-label)] font-semibold tracking-[0.16em] text-[color:var(--wb-muted)]">
+                    <dt className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
                       {label}
                     </dt>
-                    <dd className="text-right text-[12px] leading-5 text-[color:var(--wb-ink)] [overflow-wrap:anywhere]">
+                    <dd className="text-right text-xs leading-5 text-[color:var(--wb-ink)] [overflow-wrap:anywhere]">
                       {value}
                     </dd>
                   </div>

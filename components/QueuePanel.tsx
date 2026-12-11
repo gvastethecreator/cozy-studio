@@ -1087,10 +1087,8 @@ const ServerJobItem: React.FC<{
   return (
     <article
       className={cn(
-        'overflow-hidden rounded-[var(--wb-radius)] border p-2',
-        isSelected
-          ? 'border-[color:var(--wb-accent)] bg-accent-tint'
-          : 'border-[color:var(--wb-border)] bg-[color:var(--wb-panel)]',
+        'overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] p-2',
+        isSelected ? 'bg-accent-tint' : 'bg-[color:var(--wb-panel)]',
       )}
     >
       <div className={cn('flex gap-2', isActive ? 'items-center' : 'items-start')}>

@@ -155,6 +155,9 @@ import { createCodexRoutes } from './codexRoutes';
 import { createLibrariesRoutes, type LibrariesRoutesDependencies } from './librariesRoutes';
 
 import { createJobRoutes } from './jobRoutes';
+import { createWildcardRoutes } from './wildcards/routes';
+import { createWildcardIndex } from './wildcards/index';
+import { openFolder } from './openContainingFolder';
 import { jobBatchStore } from './db/jobBatches';
 import { readChatgptCreditCosts } from './db/chatgptCredits';
 import { createAssetLogRoutes } from './assetLogRoutes';
@@ -954,6 +957,12 @@ export async function createStudioApp(
       }),
     }),
   );
+
+  // User wildcard lists (ADR 0021): read from the Studio Data Folder, resolved at job intake.
+  const wildcardIndex = createWildcardIndex({
+    readDataFolder: () => ensureDefaultLibrary().path,
+  });
+  app.route('/api/wildcards', createWildcardRoutes({ index: wildcardIndex, openFolder }));
 
   app.route(
     '/api/jobs',

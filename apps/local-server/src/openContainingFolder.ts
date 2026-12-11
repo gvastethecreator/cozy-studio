@@ -5,8 +5,17 @@ export function createContainingFolderOpener({
   platform = process.platform,
   spawnProcess = spawn,
 }: { platform?: NodeJS.Platform; spawnProcess?: typeof spawn } = {}) {
-  return async (filePath: string): Promise<void> => {
-    const folderPath = (platform === 'win32' ? path.win32 : path.posix).dirname(filePath);
+  const open = createFolderOpener({ platform, spawnProcess });
+  return (filePath: string): Promise<void> =>
+    open((platform === 'win32' ? path.win32 : path.posix).dirname(filePath));
+}
+
+/** Opens a folder itself in the OS file manager. */
+export function createFolderOpener({
+  platform = process.platform,
+  spawnProcess = spawn,
+}: { platform?: NodeJS.Platform; spawnProcess?: typeof spawn } = {}) {
+  return async (folderPath: string): Promise<void> => {
     const command =
       platform === 'win32'
         ? 'explorer.exe'
@@ -33,3 +42,4 @@ export function createContainingFolderOpener({
 }
 
 export const openContainingFolder = createContainingFolderOpener();
+export const openFolder = createFolderOpener();

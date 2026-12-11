@@ -1298,6 +1298,27 @@ export function createMcpRoutes({
         return get('/api/styles/user');
       case 'studio_style_mixes':
         return get('/api/styles/mixes');
+      case 'studio_wildcards': {
+        const input = studioMcpTools.studio_wildcards.schema.parse(args);
+        if (input.resolve)
+          return post('/api/wildcards/resolve', {
+            prompt: input.resolve,
+            ...(input.seed !== undefined && { seed: input.seed }),
+            ...(input.count !== undefined && { count: input.count }),
+          });
+        if (input.list) {
+          const page = new URLSearchParams({
+            offset: String(input.offset ?? 0),
+            limit: String(input.limit ?? 100),
+          });
+          return get(`/api/wildcards/lists/${encodeURIComponent(input.list)}?${page.toString()}`);
+        }
+        const search = new URLSearchParams({
+          q: input.q ?? '',
+          limit: String(Math.min(input.limit ?? 20, 50)),
+        });
+        return get(`/api/wildcards?${search.toString()}`);
+      }
       case 'studio_jobs': {
         if (args.summary) return get('/api/jobs/summary');
         const response = await query('/api/jobs');

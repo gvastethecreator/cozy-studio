@@ -33,6 +33,10 @@ export interface ProviderEnvRuntime {
   requiredConfigEnvNames?: readonly string[];
   /** Model the preflight reports as the default. */
   defaultModel?: (env: Record<string, string | undefined>) => string;
+  /** Needs a saved key even without `secretEnvNames`, as custom providers with auth do. */
+  secretRequired?: boolean;
+  /** Models the preflight lists, for a provider whose models are declared, not discovered. */
+  availableModels?: readonly string[];
 }
 
 /** A job intake rejection: the HTTP status and the JSON body. */
@@ -104,7 +108,7 @@ export interface ProviderRetryHooks {
   }): ProviderIntakeError | null;
 }
 
-/** One built-in Generation Provider behind the Provider Boundary (ADR 0017). */
+/** One Generation Provider behind the Provider Boundary: a built-in or a custom one (ADR 0017). */
 export interface ProviderAdapter {
   manifest: ProviderManifest;
   workerTarget: ProviderWorkerTarget;
@@ -132,4 +136,8 @@ export interface ProviderAdapter {
    * the worker closes the submission and cancels the job instead of asking for review.
    */
   stopClosesSubmission?: boolean;
+  /** Jobs of this provider that may run at once when no worker limit names it. */
+  maxConcurrentJobs?: number;
+  /** Runs after a job of this provider saved its image. */
+  onJobSucceeded?(job: Job): void;
 }

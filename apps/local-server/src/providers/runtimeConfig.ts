@@ -36,8 +36,13 @@ import { PROVIDER_API_KEY_SLOT } from '../../../../packages/shared/src/providerS
 import { missingProviderSecretMessage, resolveProviderSecret } from './secretStore';
 import { getProviderAdapter, listProviderAdapters } from './registry';
 
-/** Providers that run on the external worker runtime (every built-in except Codex and dry run). */
-export type ExternalExecutableProviderId = Exclude<BuiltInGenerationProvider, 'codex' | 'dry_run'>;
+/**
+ * Providers that run on the external worker runtime: every built-in except Codex and dry run, and
+ * the custom providers.
+ */
+export type ExternalExecutableProviderId =
+  | Exclude<BuiltInGenerationProvider, 'codex' | 'dry_run'>
+  | `custom.${string}`;
 
 interface ExternalProviderRuntimeDefinition extends ProviderEnvRuntime {
   providerId: ExternalExecutableProviderId;
@@ -85,8 +90,12 @@ function isValidLocalRuntimeUrl(value: string | undefined) {
   }
 }
 
-function resolveSecretState(secretEnvNames: readonly string[], secretSource: string | null) {
-  if (secretEnvNames.length === 0) return 'not_required' satisfies ProviderSecretState;
+function resolveSecretState(
+  definition: Pick<ProviderEnvRuntime, 'secretEnvNames' | 'secretRequired'>,
+  secretSource: string | null,
+) {
+  if (definition.secretEnvNames.length === 0 && !definition.secretRequired)
+    return 'not_required' satisfies ProviderSecretState;
   return secretSource ? 'configured' : 'missing';
 }
 
@@ -122,7 +131,7 @@ function createPreflight(
   const missingRequiredConfig = (definition.requiredConfigEnvNames ?? []).filter(
     (name) => !env[name]?.trim(),
   );
-  const secretState = resolveSecretState(definition.secretEnvNames, secretSource);
+  const secretState = resolveSecretState(definition, secretSource);
   const localRuntimeState = resolveLocalRuntimeState(
     definition.localRuntimeEnvNames,
     localRuntimeEnvName ? (env[localRuntimeEnvName] ?? null) : savedLocalRuntimeUrl,
@@ -130,7 +139,11 @@ function createPreflight(
   const diagnostics: string[] = [];
 
   if (secretState === 'missing') {
-    diagnostics.push(missingProviderSecretMessage(definition.secretEnvNames));
+    diagnostics.push(
+      definition.secretEnvNames.length > 0
+        ? missingProviderSecretMessage(definition.secretEnvNames)
+        : 'Missing Provider Secret: add an API key in Studio Settings.',
+    );
   }
   if (localRuntimeState === 'missing') {
     const sources = definition.localRuntimeEnvNames.join(' or ');
@@ -150,6 +163,7 @@ function createPreflight(
   return {
     providerId: definition.providerId,
     ...(definition.defaultModel ? { defaultModel: definition.defaultModel(env) } : {}),
+    ...(definition.availableModels ? { availableModels: [...definition.availableModels] } : {}),
     runtimeKind: definition.runtimeKind,
     secretState,
     secretSource,

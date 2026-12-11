@@ -24,6 +24,15 @@ export function listProviderSecretNames() {
   );
 }
 
+/** Store names of the custom providers' key slots, loaded once the database is open. */
+export function listCustomProviderSecretNames() {
+  return listProviderAdapters().flatMap((adapter) =>
+    adapter.manifest.origin === 'custom' && adapter.apiKey
+      ? [providerSecretName(adapter.manifest.id, PROVIDER_API_KEY_SLOT)]
+      : [],
+  );
+}
+
 /** Public status of each saved-key slot: source and masked hint, never the value. */
 export function listProviderSecretStatus(
   env: Record<string, string | undefined> = process.env,

@@ -10,6 +10,13 @@ import type {
 } from '../../packages/shared/src/providerUsage';
 import type { ProviderSecretStatusResponse } from '../../packages/shared/src/providerSecrets';
 import { request } from './http';
+import { setCustomProviderManifests } from '../../packages/shared/src/providers/registry';
+import type {
+  CustomProviderDescriptor,
+  CustomProviderIssue,
+  CustomProviderRecord,
+} from '../../packages/shared/src/customProviders';
+import type { ProviderManifest } from '../../packages/shared/src/providers/manifest';
 
 let capabilitiesInFlight: Promise<GenerationProviderCapabilitiesResponse> | null = null;
 let preflightInFlight: Promise<GenerationProviderRuntimePreflightResponse> | null = null;
@@ -21,9 +28,15 @@ export function invalidateGenerationProviderReads() {
 
 export function getGenerationProviderCapabilities() {
   if (capabilitiesInFlight) return capabilitiesInFlight;
-  const promise = request<GenerationProviderCapabilitiesResponse>('/api/providers').finally(() => {
-    if (capabilitiesInFlight === promise) capabilitiesInFlight = null;
-  });
+  const promise = request<GenerationProviderCapabilitiesResponse>('/api/providers')
+    .then((response) => {
+      // Custom providers come with the status, so every reader knows their labels and limits.
+      setCustomProviderManifests(response.customProviders ?? []);
+      return response;
+    })
+    .finally(() => {
+      if (capabilitiesInFlight === promise) capabilitiesInFlight = null;
+    });
   capabilitiesInFlight = promise;
   return promise;
 }
@@ -93,5 +106,58 @@ export function removeProviderSecret(providerId: string, slot: string) {
   return request<ProviderSecretStatusResponse>(
     `/api/providers/${encodeURIComponent(providerId)}/secrets/${encodeURIComponent(slot)}`,
     { method: 'DELETE' },
+  );
+}
+
+export type CustomProviderView = CustomProviderRecord & { manifest: ProviderManifest };
+
+/** Custom providers the user added (ADR 0017). The descriptors hold no key. */
+export function listCustomProviders() {
+  return request<{ providers: CustomProviderView[] }>('/api/providers/custom', {
+    cache: 'no-store',
+  });
+}
+
+/** Checks a descriptor or an imported file without saving it. */
+export function validateCustomProvider(input: unknown) {
+  return request<
+    | {
+        ok: true;
+        descriptor: CustomProviderDescriptor;
+        warnings: CustomProviderIssue[];
+        exists: boolean;
+      }
+    | { ok: false; issues: CustomProviderIssue[] }
+  >('/api/providers/custom/validate', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export function createCustomProvider(input: unknown) {
+  invalidateGenerationProviderReads();
+  return request<{ provider: CustomProviderView; warnings: CustomProviderIssue[] }>(
+    '/api/providers/custom',
+    { method: 'POST', body: JSON.stringify(input) },
+  );
+}
+
+export function updateCustomProvider(providerId: string, input: unknown) {
+  invalidateGenerationProviderReads();
+  return request<{ provider: CustomProviderView; warnings: CustomProviderIssue[] }>(
+    `/api/providers/custom/${encodeURIComponent(providerId)}`,
+    { method: 'PUT', body: JSON.stringify(input) },
+  );
+}
+
+export function removeCustomProvider(providerId: string) {
+  invalidateGenerationProviderReads();
+  return request<{ removed: string }>(`/api/providers/custom/${encodeURIComponent(providerId)}`, {
+    method: 'DELETE',
+  });
+}
+
+/** A check that spends nothing: the server's model list. It never generates. */
+export function testCustomProvider(providerId: string) {
+  return request<{ ok: boolean; message: string; code: string; models?: string[] }>(
+    `/api/providers/custom/${encodeURIComponent(providerId)}/test`,
+    { method: 'POST', cache: 'no-store' },
   );
 }

@@ -4,6 +4,8 @@ import { getSettings, loadDotEnvLocal, resolveDefaultImagesDir, serializeEnvPath
 import { getSettingValue, setSettingValue } from './db/settings';
 import { EDITABLE_STUDIO_SETTINGS_KEY, updateEditableStudioSettings } from './studioSettingsStore';
 import { migrateDb } from './db/migrations';
+import { getDb } from './db/connection';
+import { loadCustomProviders } from './providers/custom/customProviderStore';
 import { ensureDefaultWorkspace } from './db/workspaces';
 import { ensureLibrary, resolveLibraryPath } from './library';
 import { ensureDefaultLibrary, registerOutputDirectory } from './libraries';
@@ -14,6 +16,7 @@ export function initStudio() {
   loadDotEnvLocal();
   ensureLibrary();
   migrateDb();
+  loadCustomProviders(getDb());
   ensureDefaultLibrary();
   const defaultWorkspace = ensureDefaultWorkspace();
   // A file move that a crash interrupted goes back to the path its catalog row names.

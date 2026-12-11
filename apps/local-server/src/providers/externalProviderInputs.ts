@@ -17,7 +17,13 @@ import {
 import type { GenerationProviderJob } from './types';
 import type { GoogleImageExecutionOptions } from '../../../../packages/shared/src/types';
 
-export type HostedImageApiProviderId = 'google' | 'fal' | 'openai' | 'replicate';
+/** Built-in hosted image providers, and `custom.<slug>` providers of kind `openai-images`. */
+export type HostedImageApiProviderId =
+  | 'google'
+  | 'fal'
+  | 'openai'
+  | 'replicate'
+  | `custom.${string}`;
 
 export interface ProviderAssetInputRef {
   role: GenerationTaskAssetRef['role'];
@@ -153,6 +159,32 @@ export function compileOpenaiImageApiInput(
     providerId: 'openai',
     apiFamily: 'openai_image',
     contract: OPENAI_IMAGE_API_SESSION_CONTRACT,
+  });
+}
+
+const CUSTOM_OPENAI_IMAGES_SESSION_CONTRACT = createProviderSessionContract({
+  id: 'custom-openai-images-v1',
+  providerId: 'custom',
+  stableInstructions: [
+    'Use the backend custom provider executor for its OpenAI-compatible Images endpoint.',
+    'Read Provider Secrets from the Studio secret store only.',
+    'Do not serialize API keys or user secrets into compiled provider inputs.',
+  ],
+  outputRules: ['Return imported Local Assets and Catalog Entries through the standard job flow.'],
+});
+
+/** Compiles a job for a custom `openai-images` provider (ADR 0017, level 2). */
+export function compileCustomOpenaiImagesInput(
+  job: GenerationProviderJob,
+): HostedImageApiCompiledInput {
+  const providerId = job.providerId ?? job.sourceSpec?.providerId;
+  if (!providerId?.startsWith('custom.'))
+    throw new Error(`Custom provider compiler received provider "${providerId ?? 'null'}".`);
+  return compileHostedImageApiInput({
+    job,
+    providerId: providerId as `custom.${string}`,
+    apiFamily: 'openai_image',
+    contract: CUSTOM_OPENAI_IMAGES_SESSION_CONTRACT,
   });
 }
 

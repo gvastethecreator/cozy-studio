@@ -1,4 +1,8 @@
-import type { BuiltInGenerationProvider, ProviderRuntimeKind } from '../generationContracts';
+import type {
+  BuiltInGenerationProvider,
+  GenerationProviderId,
+  ProviderRuntimeKind,
+} from '../generationContracts';
 import type { ComposerControlId, StudioImageSize } from '../providerCapabilities';
 
 /** Studio sign-in store a provider can use. The ChatGPT store keeps its internal `codex` id. */
@@ -122,7 +126,10 @@ export const GENERIC_DEFAULTS_FIELDS: ProviderDefaultsFields = {
 
 /** Declarative, non-secret description of one Generation Provider (ADR 0017). */
 export interface ProviderManifest {
-  id: BuiltInGenerationProvider;
+  /** A built-in id, or `custom.<slug>` for a custom provider. */
+  id: GenerationProviderId;
+  /** `custom` for a provider the user added in Settings (ADR 0017, level 2). */
+  origin: 'built_in' | 'custom';
   /** Full name, such as `Codex app-server`. */
   label: string;
   /** Brand name next to the provider mark, such as `Antigravity`. */
@@ -169,6 +176,7 @@ export interface DefineProviderManifestInput {
 export function defineProviderManifest(input: DefineProviderManifestInput): ProviderManifest {
   return {
     id: input.id,
+    origin: 'built_in',
     label: input.label,
     shortLabel: input.shortLabel,
     compactLabel: input.compactLabel ?? input.shortLabel,

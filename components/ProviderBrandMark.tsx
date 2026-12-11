@@ -7,6 +7,7 @@ import falMark from '../assets/providers/fal.svg';
 import comfyMark from '../assets/providers/comfy.svg';
 import { providerBrandWellClass, providerRuntimeStatusDotClass } from '../lib/providerBrand';
 import { isUntestedGenerationProvider } from '../packages/shared/src/generationContracts';
+import { getProviderManifest } from '../packages/shared/src/providers/registry';
 import { useT } from '../lib/i18n';
 import { Badge } from './ui/badge';
 
@@ -27,6 +28,17 @@ const PROVIDER_MARKS: Record<string, string> = {
 };
 
 function ProviderGlyph({ providerId, size }: { providerId: string; size: number }) {
+  const manifest = getProviderManifest(providerId);
+  // A custom provider gets a generic mark: its first letter on the colour of its kind (ADR 0017).
+  if (manifest?.origin === 'custom')
+    return (
+      <span
+        className={`grid place-items-center rounded-md font-semibold text-white bg-teal-600`}
+        style={{ width: size, height: size, fontSize: Math.round(size * 0.55) }}
+      >
+        {manifest.label.trim().charAt(0).toUpperCase() || '?'}
+      </span>
+    );
   const src = PROVIDER_MARKS[providerId];
   if (src && ['codex', 'chatgpt', 'grok', 'fal'].includes(providerId))
     return (

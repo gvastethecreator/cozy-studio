@@ -46,6 +46,8 @@ import { GoogleProviderAuthControls } from './GoogleProviderAuthControls';
 import { SubscriptionAuthControls } from './SubscriptionAuthControls';
 import { ProviderExecutionDefaultsFields } from './ProviderExecutionDefaultsFields';
 import { ProviderApiKeyControls } from './ProviderApiKeyControls';
+import { CustomProvidersSection } from './CustomProvidersSection';
+import { getProviderManifest } from '../../packages/shared/src/providers/registry';
 import {
   CHATGPT_CREDIT_SPEND_POLICIES,
   CHATGPT_CREDIT_SPEND_POLICY_LABELS,
@@ -114,10 +116,15 @@ export function SettingsProvidersPanel({
   const isChoosable = (providerId: GenerationProviderId) =>
     providerId === defaultProviderId || capabilityByProvider.get(providerId)?.canExecute !== false;
   const choosable = providerOptions.filter(isChoosable);
+  // Custom providers have their own group below the built-ins (ADR 0017).
+  const isCustom = (providerId: GenerationProviderId) =>
+    getProviderManifest(providerId)?.origin === 'custom';
   const sortedProviders =
-    providerCapabilities?.providers.toSorted((left, right) =>
-      compareGenerationProviderPresentation(left.providerId, right.providerId),
-    ) ?? [];
+    providerCapabilities?.providers
+      .filter((provider) => !isCustom(provider.providerId))
+      .toSorted((left, right) =>
+        compareGenerationProviderPresentation(left.providerId, right.providerId),
+      ) ?? [];
   const otherReady = sortedProviders.filter(
     (provider) => provider.providerId !== defaultProviderId && provider.canExecute,
   );
@@ -298,6 +305,21 @@ export function SettingsProvidersPanel({
                   </ul>
                 </div>
               ) : null}
+              <CustomProvidersSection
+                capabilities={providerCapabilities.providers.filter((provider) =>
+                  isCustom(provider.providerId),
+                )}
+                secretStatus={secretStatus}
+                onApiKeyChanged={(next) => {
+                  setSecretStatus(next.secrets);
+                  void onRefreshProviders?.();
+                }}
+                onRefreshProviders={async () => {
+                  await onRefreshProviders?.();
+                  const next = await getProviderSecretStatus().catch(() => null);
+                  if (next) setSecretStatus(next.secrets);
+                }}
+              />
             </div>
           ) : (
             <p className="settings-note">{t('settings.providers.statusLoading')}</p>

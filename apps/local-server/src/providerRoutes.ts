@@ -10,7 +10,10 @@ import {
   projectChatgptUsage,
   type ProviderUsageStatus,
 } from '../../../packages/shared/src/providerUsage';
-import { getProviderManifest } from '../../../packages/shared/src/providers/registry';
+import {
+  getProviderManifest,
+  listCustomProviderManifests,
+} from '../../../packages/shared/src/providers/registry';
 import {
   UNKNOWN_ANTIGRAVITY_USAGE,
   type AntigravityUsageStatus,
@@ -20,6 +23,7 @@ import { applyOnboardingHostAction, OnboardingHostActionError } from './hostTerm
 import { validateProviderSecretInput } from '../../../packages/shared/src/providerSecrets';
 import { getProviderSecretStore, type ProviderSecretStore } from './providers/secretStore';
 import { findProviderApiKeySlot, listProviderSecretStatus } from './providers/providerSecretStatus';
+import { createCustomProviderRoutes } from './customProviderRoutes';
 
 /** Provider status waits for each CLI's first probe, so it never reports a checking state. */
 const SETTLED_PROVIDERS = ['grok', 'antigravity'] as const;
@@ -50,8 +54,10 @@ export function createProviderRoutes({
 
   routes.get('/', async (c) => {
     const snapshot = await readProviderRuntimeSnapshot({ settledFor: SETTLED_PROVIDERS });
-    return c.json(snapshot.capabilities);
+    return c.json({ ...snapshot.capabilities, customProviders: listCustomProviderManifests() });
   });
+
+  routes.route('/custom', createCustomProviderRoutes({ secretStore: () => secretStore }));
 
   routes.get('/preflight', async (c) => {
     const snapshot = await readProviderRuntimeSnapshot({ settledFor: SETTLED_PROVIDERS });

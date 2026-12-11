@@ -71,6 +71,8 @@ export interface JobExecutionOptions {
     codex?: CodexExecutionPolicy;
     chatgpt?: Omit<CodexExecutionPolicy, 'transport'>;
     google?: GoogleImageExecutionOptions;
+    /** Non-secret snapshot of a custom provider, captured at intake (ADR 0017). */
+    custom?: import('./customProviders').CustomProviderDescriptor;
   };
 }
 

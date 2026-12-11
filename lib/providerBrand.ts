@@ -1,7 +1,10 @@
 import { getProviderFacts } from '../packages/shared/src/providerCapabilities';
+import { getProviderManifest } from '../packages/shared/src/providers/registry';
 
 export function providerBrandWellClass(providerId: string) {
-  return `provider-brand-well provider-brand-${getProviderFacts(providerId) ? providerId : 'unknown'}`;
+  const manifest = getProviderManifest(providerId);
+  const brand = manifest ? (manifest.origin === 'custom' ? 'custom' : providerId) : 'unknown';
+  return `provider-brand-well provider-brand-${brand}`;
 }
 
 export function providerBrandChipLabel(providerId: string) {

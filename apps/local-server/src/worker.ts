@@ -188,7 +188,8 @@ export function createWorkerController({
   let lastStartedProvider: string | null = null;
   const providerFor = (job: Job) =>
     job.kind === 'dry_run' ? 'dry_run' : (job.providerId ?? job.sourceSpec?.providerId ?? 'codex');
-  const providerLimit = (provider: string) => limits.providers[provider] ?? 1;
+  const providerLimit = (provider: string) =>
+    limits.providers[provider] ?? getProviderAdapter(provider)?.maxConcurrentJobs ?? 1;
   const executionSpans = new Map<
     string,
     { attempt: number; executionId: string; transport: string }
@@ -498,6 +499,7 @@ export function createWorkerController({
             logPrefix: 'External provider',
           },
         });
+        getProviderAdapter(providerId)?.onJobSucceeded?.(job);
       }),
     );
   }

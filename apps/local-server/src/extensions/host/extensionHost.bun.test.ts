@@ -1,19 +1,31 @@
 // Extension host (ADR 0016) against the synthetic fixture extension: trust gate, proxy (binary,
 // streaming, bodies), permission refusal, dev-source reload without re-approval, hash pinning of
-// installed files, the restart budget, and process cleanup when the parent Studio dies.
+// installed files, the restart budget, and process cleanup when the parent Studio dies. Workflow
+// extensions (ADR 0019) against the synthetic fixture workflow: listing, buildSpec over IPC, the
+// spec checks, reserved ids and one owner per recipe id.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { appendFileSync, cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { appendFileSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import {
+  checkWorkflowContribution,
+  checkWorkflowParams,
+} from '../../../../../packages/shared/src/extensionApi/workflows';
+import { createGenerationTaskSpec } from '../../../../../packages/shared/src/generationContracts';
 import { createExtensionStore } from '../../extensionStore';
 import type { ExtensionCatalogBackend } from './catalogBackend';
 import { createExtensionHost, type ExtensionHost } from './extensionHost';
 import { ExtensionHostError } from './supervisor';
 import { createExtensionTrustStore } from './trustStore';
+import { checkExtensionWorkflowIntake } from './workflowIntake';
 
 const FIXTURE = path.resolve(
   import.meta.dir,
   '../../../test-fixtures/extensions/example.fixture-ext',
+);
+const WORKFLOW_FIXTURE = path.resolve(
+  import.meta.dir,
+  '../../../test-fixtures/extensions/example.fixture-workflow',
 );
 const ID = 'example.fixture-ext';
 const APPROVAL = { version: '1.0.0', permissions: ['storage', 'catalog.read'] };
@@ -193,4 +205,109 @@ describe('extension host', () => {
     expect(alive(childPid)).toBe(false);
     expect(alive(helperPid)).toBe(false);
   }, 30_000);
+});
+
+describe('workflow extensions', () => {
+  const WORKFLOW_ID = 'example.fixture-workflow';
+  const POSTER = `${WORKFLOW_ID}/poster`;
+  const WORKFLOW_APPROVAL = { version: '1.0.0', permissions: ['workflows.contribute'] };
+  const spec = (task: 'image_generate' | 'sprite_sheet', recipeParams: Record<string, unknown>) =>
+    createGenerationTaskSpec({
+      id: 'spec-1',
+      task,
+      prompt: 'A fox',
+      recipeId: POSTER,
+      recipeParams,
+    });
+
+  /** A dev copy of the fixture under another id whose one workflow claims `recipeId`. */
+  function devCopy(host: string, id: string, recipeId: string) {
+    const target = path.join(root, host, 'dev', id);
+    cpSync(WORKFLOW_FIXTURE, target, { recursive: true });
+    const manifest = JSON.parse(readFileSync(path.join(target, 'extension.json'), 'utf8'));
+    manifest.id = id;
+    manifest.code.contributes.workflows = [{ ...manifest.code.contributes.workflows[0], recipeId }];
+    writeFileSync(path.join(target, 'extension.json'), JSON.stringify(manifest));
+  }
+
+  test('lists workflows without a process, builds specs over IPC and checks them before intake', async () => {
+    cpSync(WORKFLOW_FIXTURE, path.join(root, 'workflow', 'dev', WORKFLOW_ID), { recursive: true });
+    const host = makeHost('workflow');
+    expect(
+      (await host.listWorkflows()).map(({ workflow, enabled }) => [workflow.recipeId, enabled]),
+    ).toEqual([
+      [POSTER, false],
+      [`${WORKFLOW_ID}/sketch`, false],
+    ]);
+    expect(await checkExtensionWorkflowIntake(host, spec('image_generate', {}))).toMatchObject({
+      issue: { code: 'workflow_unavailable' },
+    });
+    expect(await errorCode(host.buildWorkflowSpec(POSTER, {}))).toBe('workflow_unavailable');
+
+    await host.enable(WORKFLOW_ID, WORKFLOW_APPROVAL);
+    const listing = (await host.findWorkflow(POSTER))!;
+    expect(listing.enabled).toBe(true);
+    expect(host.processPid(WORKFLOW_ID)).toBeNull();
+
+    const schema = (await host.workflowSchema(listing))!;
+    const params = checkWorkflowParams(schema.schema, { mood: 'bold' });
+    expect(params).toEqual({
+      ok: true,
+      value: { mood: 'bold', columns: 1, fixtureAnswer: 'valid' },
+    });
+    const input = {
+      recipeId: POSTER,
+      task: null,
+      prompt: 'A fox',
+      negativePrompt: null,
+      params: params.ok ? params.value : {},
+      references: [],
+    };
+    const checked = checkWorkflowContribution(
+      listing.workflow,
+      input,
+      await host.buildWorkflowSpec(POSTER, input),
+    );
+    expect(checked.ok && checked.value).toMatchObject({
+      task: 'image_generate',
+      directives: { recipeId: POSTER },
+    });
+    // A provider field is refused, not dropped; a thrown error stays a tool failure.
+    const overreach = { ...input, params: { ...input.params, fixtureAnswer: 'overreach' } };
+    expect(
+      checkWorkflowContribution(
+        listing.workflow,
+        overreach,
+        await host.buildWorkflowSpec(POSTER, overreach),
+      ),
+    ).toMatchObject({ ok: false });
+    expect(
+      await errorCode(
+        host.buildWorkflowSpec(POSTER, { ...input, params: { fixtureAnswer: 'throw' } }),
+      ),
+    ).toBe('tool_failed');
+
+    expect(await checkExtensionWorkflowIntake(host, spec('image_generate', {}))).toEqual({
+      issue: null,
+    });
+    for (const refused of [spec('image_generate', { columns: 9 }), spec('sprite_sheet', {})])
+      expect(await checkExtensionWorkflowIntake(host, refused)).toMatchObject({
+        issue: { code: 'workflow_spec_invalid' },
+      });
+  }, 30_000);
+
+  test('bare recipe ids are first-party only and have one enabled owner', async () => {
+    devCopy('owners', 'example.flow-a', 'fixture-poster');
+    devCopy('owners', 'example.flow-b', 'fixture-poster');
+    devCopy('owners', 'other.flow-c', 'fixture-poster');
+    const host = makeHost('owners');
+    expect((await host.list()).extensions.find((item) => item.id === 'other.flow-c')).toMatchObject(
+      { state: 'blocked', reason: 'uses a workflow id reserved for first-party extensions' },
+    );
+    await host.enable('example.flow-a', WORKFLOW_APPROVAL);
+    expect(await errorCode(host.enable('example.flow-b', WORKFLOW_APPROVAL))).toBe(
+      'workflow_in_use',
+    );
+    expect((await host.findWorkflow('fixture-poster'))?.extensionId).toBe('example.flow-a');
+  });
 });

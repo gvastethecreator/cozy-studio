@@ -9,6 +9,7 @@ import type {
   ExtensionServerContext,
   ExtensionServerDefinition,
   ExtensionServerParts,
+  WorkflowBuildInput,
 } from '../../../../../packages/shared/src/extensionApi/api';
 import type { CodeExtensionPermission } from '../../../../../packages/shared/src/extensionApi/manifest';
 import {
@@ -167,19 +168,28 @@ process.on('message', (raw: unknown) => {
       else pending.reject(new ExtensionCallError(message.error));
       return;
     }
-    case 'tool': {
-      const handler = parts.tools?.[message.name];
+    case 'tool':
+    case 'workflow': {
+      const workflow = message.type === 'workflow' ? parts.workflows?.[message.recipeId] : null;
+      const handler =
+        message.type === 'tool'
+          ? parts.tools?.[message.name]
+          : workflow && ((input: unknown) => workflow.buildSpec(input as WorkflowBuildInput));
       if (!handler) {
         send({
           type: 'tool-result',
           callId: message.callId,
           ok: false,
-          error: { code: 'tool_failed', message: `${message.name} has no handler.` },
+          error: {
+            code: 'tool_failed',
+            message: `${message.type === 'tool' ? message.name : message.recipeId} has no handler.`,
+          },
         });
         return;
       }
+      const argument = message.type === 'tool' ? message.args : message.input;
       Promise.resolve()
-        .then(() => handler((message.args ?? {}) as Record<string, unknown>))
+        .then(() => (handler as (value: unknown) => unknown)(argument ?? {}))
         .then(
           (value) => send({ type: 'tool-result', callId: message.callId, ok: true, value }),
           (error: unknown) =>

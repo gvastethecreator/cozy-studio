@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "id": "example.fixture-workflow",
+  "kind": "code",
+  "version": "1.0.0",
+  "studio": ">=0.3.0",
+  "title": "Fixture Workflow",
+  "description": "A synthetic workflow extension that exercises workflow contributions in tests and demos.",
+  "code": {
+    "studioApi": "^1.3.0",
+    "server": "server/index.js",
+    "permissions": ["workflows.contribute"],
+    "contributes": {
+      "workflows": [
+        {
+          "recipeId": "example.fixture-workflow/poster",
+          "labels": {
+            "en": {
+              "title": "Fixture Poster",
+              "description": "A synthetic poster workflow for tests."
+            },
+            "es": {
+              "title": "Póster de prueba",
+              "description": "Un workflow de póster sintético para pruebas."
+            }
+          },
+          "paramsVersion": 1,
+          "tasks": { "default": "image_generate", "supported": ["image_generate", "image_edit"] },
+          "parameters": "schemas/poster.params.json",
+          "references": { "max": 1 },
+          "mcp": "generate"
+        },
+        {
+          "recipeId": "example.fixture-workflow/sketch",
+          "labels": {
+            "en": {
+              "title": "Fixture Sketch",
+              "description": "A synthetic workflow that runs only in Create."
+            }
+          },
+          "paramsVersion": 1,
+          "tasks": { "default": "image_generate", "supported": ["image_generate"] },
+          "parameters": "schemas/sketch.params.json",
+          "mcp": "ui-only"
+        }
+      ]
+    }
+  }
+}

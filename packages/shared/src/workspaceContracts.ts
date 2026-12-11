@@ -126,6 +126,8 @@ export interface StudioWorkspace {
   displayOrder?: number;
   /** The Workspace Folder name inside the Output Folder (ADR 0018). */
   folderName?: string;
+  /** True when new images go to a subfolder of their Folder Collection (ADR 0018). */
+  collectionFolders?: boolean;
   createdAt: string;
   updatedAt: string;
 }

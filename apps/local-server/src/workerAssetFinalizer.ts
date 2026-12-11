@@ -292,6 +292,7 @@ export function createWorkerAssetFinalizer({
                 recipeId: parsedPrompt.recipeId,
                 tags: catalogContext.organization?.tags,
                 collectionName: catalogContext.organization?.collection ?? null,
+                collectionFolder: job.libraryContext?.collectionFolder ?? null,
                 generationConfig: {
                   ...resolveCatalogGenerationConfig(job),
                   ...(multiOutput.outputIndex !== undefined

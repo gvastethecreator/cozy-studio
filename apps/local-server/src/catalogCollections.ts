@@ -15,6 +15,7 @@ import {
   type CatalogOrganizeUndoResult,
 } from '../../../packages/shared/src/catalogCollections';
 import { applyCatalogTagChanges } from '../../../packages/shared/src/catalogTags';
+import { collectionFolderName } from '../../../packages/shared/src/outputLayout';
 import { recordCatalogTagUse } from './catalogTags';
 import { getDb } from './db/connection';
 
@@ -196,20 +197,82 @@ export function createCatalogCollection(
 }
 
 /**
+ * The folder of a manual collection inside its Workspace Folder (ADR 0018). An existing collection
+ * stores its folder name the first time a file needs it, and keeps it until a move changes it. For
+ * a name with no collection yet, the folder that the collection will store when a save creates it.
+ * Null for a smart collection, which has no folder.
+ */
+export function readCollectionFolderName(
+  database: Database,
+  workspaceId: string,
+  name: string,
+): string | null {
+  const collection = database
+    .query(
+      `SELECT id, folder_name, rule_json FROM catalog_collections
+       WHERE workspace_id = ? AND name = ? COLLATE NOCASE`,
+    )
+    .get(workspaceId, name) as {
+    id: string;
+    folder_name: string | null;
+    rule_json: string | null;
+  } | null;
+  if (collection?.rule_json) return null;
+  if (collection?.folder_name) return collection.folder_name;
+  const taken = (
+    database
+      .query(
+        'SELECT folder_name FROM catalog_collections WHERE workspace_id = ? AND folder_name IS NOT NULL',
+      )
+      .all(workspaceId) as { folder_name: string }[]
+  ).map((row) => row.folder_name);
+  const folder = collectionFolderName(name, taken);
+  if (collection)
+    database
+      .query('UPDATE catalog_collections SET folder_name = ? WHERE id = ? AND folder_name IS NULL')
+      .run(folder, collection.id);
+  return folder;
+}
+
+/** Stored collection folder names per workspace id, lower case. */
+export function readCollectionFolderNames(database: Database) {
+  const rows = database
+    .query(
+      'SELECT workspace_id, folder_name FROM catalog_collections WHERE folder_name IS NOT NULL',
+    )
+    .all() as { workspace_id: string; folder_name: string }[];
+  const folders = new Map<string, Set<string>>();
+  for (const row of rows) {
+    const names = folders.get(row.workspace_id) ?? new Set<string>();
+    names.add(row.folder_name.toLowerCase());
+    folders.set(row.workspace_id, names);
+  }
+  return folders;
+}
+
+/**
  * Finds or creates a collection by name in the image's workspace and adds the image. It never
  * throws for a missing collection or workspace, because it runs after the asset file has moved.
+ * `folderName` is the collection folder the job wrote the file to; a new collection keeps it.
  */
 export function addImageToNamedCollection(
   database: Database,
-  input: { imageId: string; workspaceId: string; name: string; timestamp: string },
+  input: {
+    imageId: string;
+    workspaceId: string;
+    name: string;
+    timestamp: string;
+    folderName?: string | null;
+  },
 ) {
   const { imageId, workspaceId, name, timestamp } = input;
+  const folderName = input.folderName ?? null;
   // The unique (workspace_id, name NOCASE) index makes this a race-free find-or-create. Without a
   // workspace row (deleted mid-batch) no collection is created.
   database
     .query(
-      `INSERT OR IGNORE INTO catalog_collections (id, workspace_id, name, emoji, last_used_at, created_at, updated_at)
-       SELECT ?, ?, ?, NULL, ?, ?, ? WHERE EXISTS (SELECT 1 FROM workspaces WHERE id = ?)`,
+      `INSERT OR IGNORE INTO catalog_collections (id, workspace_id, name, emoji, last_used_at, created_at, updated_at, folder_name)
+       SELECT ?, ?, ?, NULL, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM workspaces WHERE id = ?)`,
     )
     .run(
       `collection-${randomUUID()}`,
@@ -218,8 +281,16 @@ export function addImageToNamedCollection(
       timestamp,
       timestamp,
       timestamp,
+      folderName,
       workspaceId,
     );
+  if (folderName)
+    database
+      .query(
+        `UPDATE catalog_collections SET folder_name = ?
+         WHERE workspace_id = ? AND name = ? COLLATE NOCASE AND rule_json IS NULL AND folder_name IS NULL`,
+      )
+      .run(folderName, workspaceId, name);
   database
     .query(
       `INSERT OR IGNORE INTO catalog_collection_images (collection_id, image_id, added_at)

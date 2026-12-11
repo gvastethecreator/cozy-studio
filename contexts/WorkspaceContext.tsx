@@ -51,7 +51,8 @@ type WorkspaceAction =
       accent?: WorkspaceAccent | null;
       emoji?: string | null;
     }
-  | { type: 'SET_STYLE_SCOPE'; id: string; styleScope: WorkspaceStyleRef[] };
+  | { type: 'SET_STYLE_SCOPE'; id: string; styleScope: WorkspaceStyleRef[] }
+  | { type: 'SET_COLLECTION_FOLDERS'; id: string; collectionFolders: boolean };
 
 function ensureDefaultWorkspace(workspaces: Workspace[]): Workspace[] {
   if (workspaces.some((workspace) => workspace.id === DEFAULT_WORKSPACE_ID)) {
@@ -145,6 +146,13 @@ function workspaceReducer(state: WorkspaceState, action: WorkspaceAction): Works
           w.id === action.id ? { ...w, styleScope: action.styleScope } : w,
         ),
       };
+    case 'SET_COLLECTION_FOLDERS':
+      return {
+        ...state,
+        workspaces: state.workspaces.map((w) =>
+          w.id === action.id ? { ...w, collectionFolders: action.collectionFolders } : w,
+        ),
+      };
     default:
       return state;
   }
@@ -166,6 +174,8 @@ export interface WorkspaceContextValue {
   reorderWorkspaces: (ids: readonly string[]) => Promise<void>;
   /** Saves the styles linked to a workspace's project. Never changes a draft or a generation. */
   setWorkspaceStyleScope: (id: string, styleScope: WorkspaceStyleRef[]) => void;
+  /** Turns collection folders on or off for a workspace. Moves no existing file. */
+  setWorkspaceCollectionFolders: (id: string, collectionFolders: boolean) => void;
   activeWorkspaceId: string;
   setActiveWorkspace: (id: string) => void;
   resetWorkspaces: () => void;
@@ -476,6 +486,21 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
     [addToast, state.workspaces],
   );
 
+  const setWorkspaceCollectionFolders = useCallback(
+    (id: string, collectionFolders: boolean) => {
+      dispatch({ type: 'SET_COLLECTION_FOLDERS', id, collectionFolders });
+      void updateWorkspaceApi(id, { collectionFolders }).catch((error) => {
+        runtimeLogger.error('Failed to save collection folders', error);
+        dispatch({ type: 'SET_COLLECTION_FOLDERS', id, collectionFolders: !collectionFolders });
+        addToast(
+          'Unable to save collection folders. Check that the studio backend is running and try again.',
+          'error',
+        );
+      });
+    },
+    [addToast],
+  );
+
   const setActiveWorkspace = useCallback(
     (id: string) => {
       if (!state.workspaces.some((workspace) => workspace.id === id)) return;
@@ -524,6 +549,7 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
       updateWorkspaceAppearance,
       reorderWorkspaces,
       setWorkspaceStyleScope,
+      setWorkspaceCollectionFolders,
       activeWorkspaceId,
       libraryFilters,
       setLibraryFilters,
@@ -544,6 +570,7 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
       updateWorkspaceAppearance,
       reorderWorkspaces,
       setWorkspaceStyleScope,
+      setWorkspaceCollectionFolders,
       setActiveWorkspace,
       resetWorkspaces,
     ],

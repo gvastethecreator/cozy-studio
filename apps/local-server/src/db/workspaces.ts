@@ -68,6 +68,7 @@ function mapWorkspace(row: Record<string, unknown>): StudioWorkspace {
     styleScope: readStyleScope(row.style_scope_json),
     displayOrder: typeof row.display_order === 'number' ? row.display_order : undefined,
     ...(typeof row.folder_name === 'string' && row.folder_name && { folderName: row.folder_name }),
+    ...(row.collection_folders === 1 && { collectionFolders: true }),
     createdAt: String(row.created_at),
     updatedAt: typeof row.updated_at === 'string' ? row.updated_at : String(row.created_at),
   };
@@ -200,6 +201,8 @@ export function updateWorkspaceInDb(
     styleScope?: readonly WorkspaceStyleRef[];
     /** Set only by a rename that moved the Workspace Folder, or found it empty. */
     folderName?: string;
+    /** Changes where new images go; existing files stay (ADR 0018). */
+    collectionFolders?: boolean;
   },
 ) {
   const current = getWorkspaceFromDb(database, id);
@@ -212,7 +215,8 @@ export function updateWorkspaceInDb(
     .query(
       `UPDATE workspaces
        SET name = ?, filter_json = ?, sort_order = ?, accent = ?, emoji = ?, style_scope_json = ?,
-           folder_name = COALESCE(?, folder_name), updated_at = ?
+           folder_name = COALESCE(?, folder_name),
+           collection_folders = COALESCE(?, collection_folders), updated_at = ?
        WHERE id = ?`,
     )
     .run(
@@ -227,6 +231,7 @@ export function updateWorkspaceInDb(
           : normalizeWorkspaceStyleScope(patch.styleScope),
       ),
       patch.folderName ?? null,
+      patch.collectionFolders === undefined ? null : patch.collectionFolders ? 1 : 0,
       now(),
       id,
     );

@@ -29,6 +29,8 @@ export interface OutputLayoutContext {
   /** Stable sequence assigned when the generation is queued. */
   generationNumber?: number;
   workspaceSlug?: string | null;
+  /** The Folder Collection's folder; it follows the workspace folder (ADR 0018). */
+  collectionFolder?: string | null;
   providerId?: string | null;
   model?: string | null;
   recipeId?: string | null;
@@ -87,6 +89,24 @@ export function cleanOutputPathPart(value: string | null | undefined, fallback: 
     .slice(0, 120);
   if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(result)) result = `_${result}`;
   return result || fallback;
+}
+
+const COLLECTION_FOLDER_LIMIT = 60;
+
+/**
+ * A flat, Windows-safe folder name for an Image Collection: `Personajes/Héroes` ->
+ * `Personajes-Héroes`. A name already in `taken` (ignoring case) gets `-2`, `-3`...
+ */
+export function collectionFolderName(name: string, taken: Iterable<string> = []) {
+  const trim = (value: string) => value.slice(0, COLLECTION_FOLDER_LIMIT).replace(/[. -]+$/, '');
+  const base = trim(cleanOutputPathPart(name, 'collection')) || 'collection';
+  const used = new Set([...taken].map((folder) => folder.toLowerCase()));
+  if (!used.has(base.toLowerCase())) return base;
+  for (let index = 2; ; index += 1) {
+    const suffix = `-${index}`;
+    const candidate = `${trim(base.slice(0, COLLECTION_FOLDER_LIMIT - suffix.length))}${suffix}`;
+    if (!used.has(candidate.toLowerCase())) return candidate;
+  }
 }
 
 export function validateOutputTemplate(template: string): string | null {
@@ -149,8 +169,9 @@ export function formatOutputRelativePath(
   const extension = /^\.[a-z0-9]+$/i.test(context.extension)
     ? context.extension.toLowerCase()
     : '.png';
-  return [
-    ...organization.subfolderTokens.map((token) => values[token]),
-    `${name}${extension}`,
-  ].join('/');
+  const folders = organization.subfolderTokens.map((token) => values[token]);
+  // A Folder Collection's folder sits right under the workspace folder.
+  if (organization.subfolderTokens[0] === 'workspace' && context.collectionFolder)
+    folders.splice(1, 0, cleanOutputPathPart(context.collectionFolder, 'collection'));
+  return [...folders, `${name}${extension}`].join('/');
 }

@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
   IconFolderFilled as Folder,
@@ -44,13 +45,17 @@ function WorkspaceSettingsRow({
   workspace,
   isActive,
   folderPath,
+  usesWorkspaceTopFolder,
   onSwitch,
   onRename,
   onUpdateAppearance,
+  onSetCollectionFolders,
 }: {
   workspace: Workspace;
   isActive: boolean;
   folderPath: string;
+  usesWorkspaceTopFolder: boolean;
+  onSetCollectionFolders?: (id: string, collectionFolders: boolean) => void;
   onSwitch?: (id: string) => void;
   onRename?: (id: string, name: string) => void;
   onUpdateAppearance?: (
@@ -161,6 +166,22 @@ function WorkspaceSettingsRow({
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-(--space-2)">
+        <label
+          className="flex items-center gap-(--space-2) text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]"
+          data-tooltip={t(
+            usesWorkspaceTopFolder
+              ? 'settings.workspaces.collectionFoldersHint'
+              : 'settings.workspaces.collectionFoldersOff',
+          )}
+        >
+          <Switch
+            aria-label={t('settings.workspaces.collectionFoldersLabel', { name: displayName })}
+            checked={workspace.collectionFolders === true}
+            disabled={!usesWorkspaceTopFolder}
+            onCheckedChange={(checked) => onSetCollectionFolders?.(workspace.id, checked)}
+          />
+          {t('settings.workspaces.collectionFolders')}
+        </label>
         {!isActive && onSwitch ? (
           <Button variant="secondary" type="button" onClick={() => onSwitch(workspace.id)}>
             {t('settings.workspaces.switch')}
@@ -200,6 +221,7 @@ export function SettingsWorkspacesPanel({
     createWorkspace,
     renameWorkspace,
     updateWorkspaceAppearance,
+    setWorkspaceCollectionFolders,
   } = workspaceState;
 
   const [newName, setNewName] = useState('');
@@ -256,9 +278,11 @@ export function SettingsWorkspacesPanel({
                     outputRoot,
                     usesWorkspaceTopFolder,
                   })}
+                  usesWorkspaceTopFolder={usesWorkspaceTopFolder}
                   onSwitch={setActiveWorkspace}
                   onRename={renameWorkspace}
                   onUpdateAppearance={updateWorkspaceAppearance}
+                  onSetCollectionFolders={setWorkspaceCollectionFolders}
                 />
               ))}
             </div>

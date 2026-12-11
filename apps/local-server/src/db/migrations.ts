@@ -560,6 +560,55 @@ const DATABASE_MIGRATIONS = [
       );
     },
   },
+  {
+    version: 37,
+    name: 'collection-folders',
+    migrate(database: Database) {
+      const columns = (table: string) =>
+        (database.query(`PRAGMA table_info(${table})`).all() as { name: string }[]).map(
+          (column) => column.name,
+        );
+      if (!columns('workspaces').includes('collection_folders'))
+        database.run(
+          'ALTER TABLE workspaces ADD COLUMN collection_folders INTEGER NOT NULL DEFAULT 0',
+        );
+      if (!columns('catalog_collections').includes('folder_name'))
+        database.run('ALTER TABLE catalog_collections ADD COLUMN folder_name TEXT');
+      if (!columns('catalog_images').includes('folder_collection_id'))
+        database.run('ALTER TABLE catalog_images ADD COLUMN folder_collection_id TEXT');
+      database.run(`CREATE INDEX IF NOT EXISTS idx_catalog_images_folder_collection
+        ON catalog_images(folder_collection_id) WHERE folder_collection_id IS NOT NULL`);
+      // The Folder Collection is the image's oldest manual collection in its own workspace.
+      const firstManualCollection = (image: string) => `(
+        SELECT member.collection_id FROM catalog_collection_images AS member
+        JOIN catalog_collections AS collection ON collection.id = member.collection_id
+        WHERE member.image_id = ${image}.id AND collection.rule_json IS NULL
+          AND collection.workspace_id = COALESCE(${image}.workspace_id, 'default')
+        ORDER BY member.added_at ASC, member.collection_id ASC LIMIT 1
+      )`;
+      database.run(
+        `UPDATE catalog_images SET folder_collection_id = ${firstManualCollection('catalog_images')}
+         WHERE folder_collection_id IS NULL`,
+      );
+      // Every path that files or unfiles an image (organize, generation, moves, deletes and their
+      // cascades) keeps the Folder Collection right through these two triggers.
+      database.run(`CREATE TRIGGER IF NOT EXISTS catalog_folder_collection_on_add
+        AFTER INSERT ON catalog_collection_images BEGIN
+          UPDATE catalog_images SET folder_collection_id = NEW.collection_id
+          WHERE id = NEW.image_id AND folder_collection_id IS NULL
+            AND EXISTS (
+              SELECT 1 FROM catalog_collections AS collection
+              WHERE collection.id = NEW.collection_id AND collection.rule_json IS NULL
+                AND collection.workspace_id = COALESCE(catalog_images.workspace_id, 'default')
+            );
+        END`);
+      database.run(`CREATE TRIGGER IF NOT EXISTS catalog_folder_collection_on_remove
+        AFTER DELETE ON catalog_collection_images BEGIN
+          UPDATE catalog_images SET folder_collection_id = ${firstManualCollection('catalog_images')}
+          WHERE id = OLD.image_id AND folder_collection_id = OLD.collection_id;
+        END`);
+    },
+  },
 ] as const;
 
 export const LATEST_DATABASE_SCHEMA_VERSION =

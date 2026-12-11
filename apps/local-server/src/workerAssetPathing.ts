@@ -133,6 +133,7 @@ export function createWorkerAssetPathing({
       workspaceSlug:
         job.libraryContext?.workspaceSlug ??
         resolveJobWorkspaceSlug(job, getWorkspace, listWorkspaces),
+      collectionFolder: job.libraryContext?.collectionFolder,
       providerId,
       model: job.execution?.providerOptions?.chatgpt?.image?.model ?? executionOptions.model,
       recipeId: job.sourceSpec?.recipeId ?? null,

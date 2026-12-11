@@ -3635,6 +3635,45 @@ export const es: Dictionary = {
   'wildcards.browser.pinTooltip': 'Insertar este valor',
   'wildcards.browser.more': '{count} más en el archivo',
   'wildcards.browser.pick': 'Elige una lista para ver sus entradas.',
+  'wildcards.unknownLists':
+    'Lista de comodines desconocida: {lists}. Añádela a la carpeta Wildcards o quita la ficha.',
+  'wildcards.unknownVariables':
+    '{names} se usa antes de definirla. Defínela primero con @{$nombre=lista}.',
+  'wildcards.chip.ariaVariable': 'Variable {name}',
+  'wildcards.chip.reuse': 'Repite la elección de ${name}',
+  'wildcards.chip.variable': '${name} elige una vez de {list}; cada ${name} repite esa elección.',
+  'wildcards.chip.fromFolder': 'Cualquier lista de {list}. Cada imagen elige una entrada.',
+  'wildcards.chip.fromMulti': '{count} entradas distintas de {list}, unidas con comas.',
+  'wildcards.menu.templateTooltip': 'Plantilla de prompt: inserta su texto como fichas editables',
+  'wildcards.picks.label': 'Elecciones de comodines: {mode}',
+  'wildcards.picks.perImage': 'Cada imagen',
+  'wildcards.picks.perBatch': 'Todo el lote',
+  'wildcards.picks.everyCombination': 'Cada combinación',
+  'wildcards.picks.perImageTip': 'Cada imagen del lote elige sus propias entradas',
+  'wildcards.picks.perBatchTip': 'Todas las imágenes del lote reciben las mismas elecciones',
+  'wildcards.picks.everyCombinationTip':
+    'Una imagen por combinación de las opciones del prompt. Studio muestra la cantidad y pregunta antes de ejecutar.',
+  'wildcards.combinations.title': {
+    one: '¿Crear 1 imagen?',
+    other: '¿Crear {count} imágenes?',
+  },
+  'wildcards.combinations.description': {
+    one: 'Cada combinación de las opciones del prompt crea una imagen. Este prompt tiene 1 combinación.',
+    other:
+      'Cada combinación de las opciones del prompt crea una imagen. Este prompt tiene {count} combinaciones.',
+  },
+  'wildcards.combinations.cost':
+    'Si se agota la ventana de uso de ChatGPT, esto cuesta unos {credits} créditos.',
+  'wildcards.combinations.confirm': {
+    one: 'Crear 1 imagen',
+    other: 'Crear {count} imágenes',
+  },
+  'wildcards.template.save': 'Guardar prompt como plantilla',
+  'wildcards.template.saveTooltip':
+    'Añade este prompt a tus plantillas guardadas, una lista de tu carpeta Wildcards. Elígela luego desde el menú @.',
+  'wildcards.template.saved': 'Guardado como plantilla en {list}',
+  'wildcards.template.exists': 'Este prompt ya es una plantilla guardada ({list})',
+  'wildcards.template.failed': 'No se pudo guardar la plantilla.',
   'settings.nav.wildcards': 'Comodines',
   'settings.group.wildcardPrompts': 'Prompts',
   'settings.group.wildcardSources': 'Fuentes',

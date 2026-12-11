@@ -3557,6 +3557,45 @@ export const en = {
   'wildcards.browser.pinTooltip': 'Insert this value',
   'wildcards.browser.more': '{count} more in the file',
   'wildcards.browser.pick': 'Pick a list to see its entries.',
+  'wildcards.unknownLists':
+    'Unknown wildcard list: {lists}. Add it to the Wildcards folder or remove the chip.',
+  'wildcards.unknownVariables':
+    '{names} is used before it is defined. Define it first with @{$name=list}.',
+  'wildcards.chip.ariaVariable': 'Variable {name}',
+  'wildcards.chip.reuse': 'Repeats the pick of ${name}',
+  'wildcards.chip.variable': '${name} picks once from {list}; every ${name} repeats that pick.',
+  'wildcards.chip.fromFolder': 'Any list in {list}. Each image picks one entry.',
+  'wildcards.chip.fromMulti': '{count} different entries from {list}, joined with commas.',
+  'wildcards.menu.templateTooltip': 'Prompt template: inserts its text as editable chips',
+  'wildcards.picks.label': 'Wildcard picks: {mode}',
+  'wildcards.picks.perImage': 'Each image',
+  'wildcards.picks.perBatch': 'Whole batch',
+  'wildcards.picks.everyCombination': 'Every combination',
+  'wildcards.picks.perImageTip': 'Each image of the batch picks its own entries',
+  'wildcards.picks.perBatchTip': 'Every image of the batch gets the same picks',
+  'wildcards.picks.everyCombinationTip':
+    'One image per combination of the prompt’s choices. Studio shows the count and asks before it runs.',
+  'wildcards.combinations.title': {
+    one: 'Make 1 image?',
+    other: 'Make {count} images?',
+  },
+  'wildcards.combinations.description': {
+    one: 'Every combination of the prompt’s choices makes one image. This prompt has 1 combination.',
+    other:
+      'Every combination of the prompt’s choices makes one image. This prompt has {count} combinations.',
+  },
+  'wildcards.combinations.cost':
+    'If the ChatGPT usage window is used up, this costs about {credits} credits.',
+  'wildcards.combinations.confirm': {
+    one: 'Make 1 image',
+    other: 'Make {count} images',
+  },
+  'wildcards.template.save': 'Save prompt as template',
+  'wildcards.template.saveTooltip':
+    'Add this prompt to your saved templates, a list in your Wildcards folder. Pick it later from the @ menu.',
+  'wildcards.template.saved': 'Saved as a template in {list}',
+  'wildcards.template.exists': 'This prompt is already a saved template ({list})',
+  'wildcards.template.failed': 'The template could not be saved.',
   'settings.nav.wildcards': 'Wildcards',
   'settings.group.wildcardPrompts': 'Prompts',
   'settings.group.wildcardSources': 'Sources',

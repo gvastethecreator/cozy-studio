@@ -3,6 +3,7 @@ import type {
   WildcardIssue,
   WildcardListInfo,
   WildcardListKind,
+  WildcardMode,
   WildcardListLinks,
   WildcardPick,
   WildcardRankContext,
@@ -21,6 +22,8 @@ export interface WildcardKeyword {
   list: string;
   path: string;
   source: string;
+  /** The entry is a whole prompt of a Prompt Template list: the menu inserts it as text. */
+  template?: boolean;
 }
 
 export interface WildcardSourceSummary {
@@ -99,10 +102,17 @@ export function getWildcardList(id: string, options: { offset?: number; limit?: 
   }>(`/api/wildcards/lists/${encodeURIComponent(id)}?${params}`);
 }
 
-export function resolveWildcardPrompt(input: { prompt: string; seed?: number; count?: number }) {
+export function resolveWildcardPrompt(input: {
+  prompt: string;
+  seed?: number;
+  count?: number;
+  mode?: WildcardMode;
+}) {
   return request<{
     seed: number;
     template: string;
+    /** The combinations of the prompt's choices; `tooMany` is over what one batch holds. */
+    combinations: { count: number; tooMany: boolean; limit: number };
     results: { index: number; text: string; picks: WildcardPick[] }[];
     issues: WildcardIssue[];
   }>('/api/wildcards/resolve', { method: 'POST', body: JSON.stringify(input) });
@@ -123,4 +133,15 @@ export function rescanWildcards() {
 /** Opens the Wildcards folder in the file manager; Studio creates it on first use. */
 export function revealWildcardsFolder() {
   return request<{ ok: true }>('/api/wildcards/reveal', { method: 'POST' });
+}
+
+/** Save prompt as template: appends the prompt to the saved-templates list of a user collection. */
+export function saveWildcardTemplate(input: { prompt: string; collection?: string }) {
+  return request<{
+    source: string;
+    list: string;
+    id: string;
+    created: boolean;
+    entryCount: number;
+  }>('/api/wildcards/templates', { method: 'POST', body: JSON.stringify(input) });
 }

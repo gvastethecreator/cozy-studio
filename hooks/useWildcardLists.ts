@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type { WildcardSettings } from '../packages/shared/src/studioSettings';
-import { promptTokens } from '../packages/shared/src/wildcards/syntax';
+import { promptTokens, tokenReadsList } from '../packages/shared/src/wildcards/syntax';
 import type { WildcardListRef, WildcardRankContext } from '../packages/shared/src/wildcards/types';
 import { getEditableStudioSettings } from '../services/studio-api/settings';
 import { listWildcardIds, type WildcardListIndexEntry } from '../services/studio-api/wildcards';
@@ -64,21 +64,42 @@ function subscribe(listener: () => void) {
 
 export function findWildcardList(
   lists: WildcardListState | null,
-  ref: WildcardListRef,
+  ref: WildcardListRef & { folder?: boolean },
 ): WildcardListIndexEntry | null {
   if (!lists) return null;
+  if (ref.folder) {
+    // A folder token needs at least one list below the folder.
+    const prefix = `${ref.path}/`;
+    return (
+      lists.lists.find(
+        (list) => list.path.startsWith(prefix) && (!ref.source || list.source === ref.source),
+      ) ?? null
+    );
+  }
   return ref.source
     ? (lists.byId.get(`${ref.source}:${ref.path}`) ?? null)
     : (lists.byPath.get(ref.path) ?? null);
 }
 
-/** Lists that random tokens of the prompt name but the index does not have. */
+/**
+ * Lists the prompt names that the index does not have, and variables used before their
+ * definition (written `$name`).
+ */
 export function unknownWildcardLists(prompt: string, lists: WildcardListState | null): string[] {
-  if (!lists || !prompt.includes('@{')) return [];
+  if (!lists || !prompt.includes('{')) return [];
   const missing = new Set<string>();
-  for (const token of promptTokens(prompt))
-    if (token.value === null && !findWildcardList(lists, token))
-      missing.add(token.source ? `${token.source}:${token.path}` : token.path);
+  const defined = new Set<string>();
+  for (const token of promptTokens(prompt)) {
+    if (token.reuse) {
+      if (!defined.has(token.variable!)) missing.add(`$${token.variable}`);
+      continue;
+    }
+    if (token.variable) defined.add(token.variable);
+    if (tokenReadsList(token) && !findWildcardList(lists, token))
+      missing.add(
+        `${token.source ? `${token.source}:` : ''}${token.path}${token.folder ? '/*' : ''}`,
+      );
+  }
   return [...missing];
 }
 

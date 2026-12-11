@@ -14,7 +14,7 @@ import Tooltip from '../StudioTooltip';
 import { useT } from '../../lib/i18n';
 import type { MessageKey } from '../../lib/i18n/en';
 import { openStudioSettings } from '../../lib/studioSettingsDomains';
-import { parsePrompt } from '../../packages/shared/src/wildcards/syntax';
+import { parsePrompt, tokenLabel } from '../../packages/shared/src/wildcards/syntax';
 import type { HelperMatchReason } from '../../packages/shared/src/helpers/types';
 import { toggleHelperPin } from '../../hooks/useHelpers';
 import type { ActiveHelpers } from '../../hooks/useHelpers';
@@ -44,10 +44,10 @@ function RecipeText({ text }: { text: string }) {
             className="prompt-chip"
             data-pinned={segment.token.value !== null || undefined}
           >
-            {segment.token.value ?? segment.token.path}
+            {tokenLabel(segment.token)}
           </span>
         ) : (
-          <span key={segment.start}>{segment.text}</span>
+          <span key={segment.start}>{segment.type === 'text' ? segment.text : segment.raw}</span>
         ),
       )}
     </span>

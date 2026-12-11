@@ -2,6 +2,7 @@
 // favorites and the entries of one list. It reads lists and writes only ranking state (favorites).
 import { useEffect, useMemo, useState } from 'react';
 import {
+  IconBookmarkPlus as SaveTemplate,
   IconFolderOpen as FolderOpen,
   IconPalette as Palette,
   IconPlus as Plus,
@@ -28,11 +29,13 @@ import type {
   WildcardRankContext,
   WildcardSourceKind,
 } from '../../packages/shared/src/wildcards/types';
+import { useToastUi } from '../../contexts/GlobalContext';
 import { refreshWildcardLists, useWildcardLists } from '../../hooks/useWildcardLists';
 import {
   getWildcardList,
   revealWildcardsFolder,
   rescanWildcards,
+  saveWildcardTemplate,
   searchWildcards,
   setWildcardFavorite,
   type WildcardListIndexEntry,
@@ -62,6 +65,7 @@ export function WildcardBrowserSheet({
   onOpenChange,
   focusListId = null,
   context,
+  prompt = '',
   onInsert,
 }: {
   open: boolean;
@@ -69,6 +73,8 @@ export function WildcardBrowserSheet({
   /** Opens on this list (the chip's Open list). */
   focusListId?: string | null;
   context?: WildcardRankContext;
+  /** The prompt Save prompt as template keeps. */
+  prompt?: string;
   /** Inserts a token at the editor's caret; the sheet closes. */
   onInsert: (token: string) => void;
 }) {
@@ -165,6 +171,25 @@ export function WildcardBrowserSheet({
     await refreshWildcardLists(true);
   };
 
+  const { addToast } = useToastUi();
+  const saveTemplate = async () => {
+    setBusy(true);
+    try {
+      const saved = await saveWildcardTemplate({ prompt });
+      addToast(
+        t(saved.created ? 'wildcards.template.saved' : 'wildcards.template.exists', {
+          list: saved.id,
+        }),
+        'info',
+      );
+      await Promise.all([refreshWildcardLists(true), loadInfo()]);
+    } catch (error) {
+      addToast(error instanceof Error ? error.message : t('wildcards.template.failed'), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const rescan = async () => {
     setBusy(true);
     try {
@@ -211,6 +236,17 @@ export function WildcardBrowserSheet({
               aria-label={t('wildcards.browser.search')}
               className="wildcard-browser-search"
             />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t('wildcards.template.save')}
+              data-tooltip={t('wildcards.template.saveTooltip')}
+              disabled={busy || !prompt.trim()}
+              onClick={() => void saveTemplate()}
+            >
+              <SaveTemplate width={15} height={15} aria-hidden="true" />
+            </Button>
             <Button
               type="button"
               variant="ghost"

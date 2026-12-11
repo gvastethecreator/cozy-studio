@@ -12,7 +12,10 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { useT } from '../../lib/i18n';
 import type { WildcardSettings } from '../../packages/shared/src/studioSettings';
-import type { WildcardMode, WildcardSourceKind } from '../../packages/shared/src/wildcards/types';
+import type {
+  WildcardDefaultMode,
+  WildcardSourceKind,
+} from '../../packages/shared/src/wildcards/types';
 import { publishWildcardSettings } from '../../hooks/useWildcardLists';
 import {
   getEditableStudioSettings,
@@ -94,7 +97,7 @@ export function SettingsWildcardsPanel() {
     }
   };
 
-  const modes: { id: WildcardMode; label: string; tip: string }[] = [
+  const modes: { id: WildcardDefaultMode; label: string; tip: string }[] = [
     {
       id: 'perImage',
       label: t('settings.wildcards.perImage'),

@@ -13,6 +13,11 @@ import { CATALOG_COLORS, type CatalogColorName } from '../packages/shared/src/ca
 import type { StudioMcpAccess } from '../packages/shared/src/studioSettings';
 import { parseWildcardListId, serializeToken } from '../packages/shared/src/wildcards/syntax';
 import { insertIntoCreatePrompt } from '../components/prompt/promptInsertBridge';
+import {
+  currentWildcardLists,
+  findWildcardList,
+  refreshWildcardLists,
+} from '../hooks/useWildcardLists';
 import { callStudioMcpTool } from '../services/studio-api/mcp';
 import { SETTINGS_SECTIONS, type SettingsSectionId } from './settingsSchema';
 
@@ -173,14 +178,20 @@ export const PAGE_TOOLS = [
   {
     name: 'page_insert_wildcard',
     description:
-      'Insert a wildcard chip at the caret of the Create prompt: list is an id from studio_wildcards (source:path or path), value pins one entry. The user still edits and generates. Needs the Create view open.',
+      'Insert a wildcard chip at the caret of the Create prompt: list is an id from studio_wildcards (source:path or path), value pins one entry. The list must exist: an unknown list answers an error and inserts nothing. The user still edits and generates. Needs the Create view open.',
     schema: z.strictObject({
       list: z.string().trim().min(1).max(300),
       value: z.string().max(300).optional(),
     }),
-    run: (_page: StudioWebMcpPage, input: { list: string; value?: string }) => {
+    run: async (_page: StudioWebMcpPage, input: { list: string; value?: string }) => {
       const ref = parseWildcardListId(input.list);
-      if (!ref) return { error: 'That is not a wildcard list id.' };
+      if (!ref || ref.path.includes('*')) return { error: 'That is not a wildcard list id.' };
+      // A chip for a list that does not exist would only fail at Generate: say so now.
+      await refreshWildcardLists();
+      if (!findWildcardList(currentWildcardLists(), ref))
+        return {
+          error: `Unknown wildcard list: ${input.list}. Read the ids with studio_wildcards, or add the list to the Wildcards folder.`,
+        };
       const token = serializeToken({ ...ref, value: input.value ?? null });
       return insertIntoCreatePrompt(token)
         ? undefined
@@ -348,7 +359,7 @@ export async function registerStudioWebMcp(
       execute: async (input) => {
         const parsed = pageTool.schema.safeParse(input ?? {});
         if (!parsed.success) return invalid(parsed.error);
-        const result = (pageTool.run as (page: StudioWebMcpPage, input: unknown) => unknown)(
+        const result = await (pageTool.run as (page: StudioWebMcpPage, input: unknown) => unknown)(
           readPage(),
           parsed.data,
         );

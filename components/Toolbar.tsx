@@ -86,8 +86,12 @@ import { t as translate, useT } from '../lib/i18n';
 import {
   unknownWildcardLists,
   useWildcardLists,
+  useWildcardSettings,
   wildcardRankContext,
 } from '../hooks/useWildcardLists';
+import { hasWildcardSyntax } from '../packages/shared/src/wildcards/syntax';
+import type { WildcardMode } from '../packages/shared/src/wildcards/types';
+import { WildcardPicksSelect } from './prompt/WildcardPicksSelect';
 import { PromptEditor } from './prompt/PromptEditor';
 import { readSelectedStyleDraft } from './recipes/styleCompositionDraft';
 import * as promptWizardModule from './prompt-wizard/module';
@@ -255,6 +259,11 @@ function useToolbarController(props: ToolbarProps) {
       activeHelpers.lists.length ? { ...styleContext, lists: activeHelpers.lists } : styleContext,
     [activeHelpers.lists, styleContext],
   );
+  // How wildcard tokens pick for this run; null follows the Settings batch mode.
+  const [wildcardMode, setWildcardMode] = useState<WildcardMode | null>(null);
+  const wildcardDefaultMode = useWildcardSettings().batchMode;
+  const hasWildcardTokens = hasWildcardSyntax(localPrompt);
+  const unknownWildcards = unknownWildcardLists(localPrompt, wildcardLists);
   const [quickStartError, setQuickStartError] = useState(false);
   // The requirement Generate stopped on while the prompt has text, shown until it changes.
   const [requirementNotice, setRequirementNotice] = useState<string | null>(null);
@@ -447,7 +456,7 @@ function useToolbarController(props: ToolbarProps) {
           recipeId: activeRecipe,
           prompt: localPrompt,
           referenceCount: generationConfig.attachments.length,
-          unknownWildcards: unknownWildcardLists(localPrompt, wildcardLists),
+          unknownWildcards,
         });
   const { sourceFirst = false } = getRecipeComposerLayout(activeRecipe);
   // A workflow that takes no images (Camera View) shows no reference area.
@@ -487,6 +496,7 @@ function useToolbarController(props: ToolbarProps) {
             ? (selectedGoogleImageSize ?? '1K')
             : resolveProviderImageSize(activeProviderId, generationConfig.imageSize),
         batchCount: Math.min(generationConfig.batchCount || 1, maxOutputCount),
+        ...(hasWildcardTokens && wildcardMode && { wildcardMode }),
         outputMimeType,
         ...(composerKind === 'chatgpt'
           ? {
@@ -819,6 +829,11 @@ function useToolbarController(props: ToolbarProps) {
     showQuickStartErrorText,
     showRequirementNotice,
     wildcardContext,
+    wildcardMode,
+    setWildcardMode,
+    wildcardDefaultMode,
+    hasWildcardTokens,
+    unknownWildcards,
     activeHelpers,
     requirement,
     showSizeControl,
@@ -1017,12 +1032,31 @@ function ToolbarDraftPersistence({ model }: { model: ToolbarModel }) {
   );
 }
 
+/** The notice under the prompt: lists that do not exist, and variables used before their definition. */
+function unknownWildcardNotice(names: readonly string[]) {
+  const variables = names.filter((name) => name.startsWith('$'));
+  const lists = names.filter((name) => !name.startsWith('$'));
+  return [
+    lists.length && translate('wildcards.unknownLists', { lists: lists.join(', ') }),
+    variables.length && translate('wildcards.unknownVariables', { names: variables.join(', ') }),
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
 function ToolbarRailOutput({ model }: { model: ToolbarModel }) {
   const { controls } = model;
   return (
     <div className="create-output-grid">
       <ToolbarRailRatioField model={model} />
       {controls.includes('count') ? <ToolbarRailCountField model={model} /> : null}
+      {model.hasWildcardTokens ? (
+        <WildcardPicksSelect
+          mode={model.wildcardMode}
+          defaultMode={model.wildcardDefaultMode}
+          onChange={model.setWildcardMode}
+        />
+      ) : null}
     </div>
   );
 }
@@ -1374,6 +1408,13 @@ function ToolbarDockOutputOptions({ model }: { model: ToolbarModel }) {
           </SelectContent>
         </Select>
       )}
+      {!isRail && !isContextOnly && model.hasWildcardTokens ? (
+        <WildcardPicksSelect
+          mode={model.wildcardMode}
+          defaultMode={model.wildcardDefaultMode}
+          onChange={model.setWildcardMode}
+        />
+      ) : null}
 
       <ToolbarProviderControls model={model} />
       {!isRail && tuningControls.length > 0 ? <ToolbarTuningPicker model={model} /> : null}
@@ -2142,6 +2183,11 @@ function ToolbarRailPrompt({ model }: { model: ToolbarModel }) {
       ) : showRequirementNotice ? (
         <p className="create-prompt-error" role="alert">
           {requirement?.message}
+        </p>
+      ) : model.unknownWildcards.length ? (
+        // Shown as soon as the prompt names a list that does not exist, not only after Generate.
+        <p className="create-prompt-notice" role="status" data-wildcard-unknown>
+          {unknownWildcardNotice(model.unknownWildcards)}
         </p>
       ) : null}
     </section>

@@ -6,7 +6,9 @@ import { t } from '../../lib/i18n';
 import {
   parsePrompt,
   convertForeignTokens,
+  isPlainToken,
   serializeToken,
+  tokenLabel,
 } from '../../packages/shared/src/wildcards/syntax';
 import type { WildcardRankContext, WildcardToken } from '../../packages/shared/src/wildcards/types';
 import { useLatestRef } from '../../hooks/useLatestRef';
@@ -46,21 +48,36 @@ const TRIGGER = /(?:^|[\s(,;])@([\p{L}\p{N}/$][\p{L}\p{N}_\-./$]*)$/u;
 const MENU_LIMIT = 8;
 
 export function describeChip(token: WildcardToken, lists: WildcardListState | null): ChipView {
+  const label = tokenLabel(token);
+  if (token.reuse) {
+    const ariaLabel = t('wildcards.chip.ariaVariable', { name: token.variable ?? '' });
+    return {
+      label,
+      ariaLabel,
+      tooltip: t('wildcards.chip.reuse', { name: token.variable ?? '' }),
+      state: 'known',
+    };
+  }
   const list = findWildcardList(lists, token);
-  const name = token.path;
-  const shortName = name.split('/').at(-1) ?? name;
+  const name = token.folder ? `${token.path}/*` : token.path;
   const state = !lists ? 'pending' : list || token.value !== null ? 'known' : 'unknown';
-  const label = token.value !== null ? `${shortName}: ${token.value}` : name;
   const ariaLabel =
     token.value !== null
       ? t('wildcards.chip.ariaPinned', { list: name, value: token.value })
       : t('wildcards.chip.aria', { list: name });
+  const count = token.min === token.max ? String(token.max) : `${token.min}–${token.max}`;
   const tooltip =
     state === 'unknown'
       ? t('wildcards.chip.unknown', { list: name })
-      : list
-        ? t('wildcards.chip.from', { list: list.path, source: list.source })
-        : name;
+      : token.variable
+        ? t('wildcards.chip.variable', { name: token.variable, list: name })
+        : token.folder
+          ? t('wildcards.chip.fromFolder', { list: name })
+          : token.max > 1
+            ? t('wildcards.chip.fromMulti', { count, list: name })
+            : list
+              ? t('wildcards.chip.from', { list: list.path, source: list.source })
+              : name;
   return { label, ariaLabel, tooltip, state };
 }
 
@@ -320,7 +337,7 @@ export function PromptEditor({
     const text =
       item.kind === 'list'
         ? serializeToken({ source: item.list.source, path: item.list.path })
-        : plain
+        : plain || item.keyword.template
           ? item.keyword.value
           : serializeToken({
               source: item.keyword.source,
@@ -483,7 +500,9 @@ export function PromptEditor({
     const segment = parsePrompt(valueRef.current ?? value).find(
       (item) => item.type === 'token' && item.start === start,
     );
-    if (segment?.type !== 'token') return;
+    // Pinning and swapping a value make sense for one entry of one list; a variable, a folder or
+    // a multi-pick chip keeps its tooltip and is edited as text.
+    if (segment?.type !== 'token' || !isPlainToken(segment.token)) return;
     setChip({
       start: segment.start,
       end: segment.end,
@@ -597,6 +616,7 @@ export function PromptEditor({
             }}
             focusListId={browse?.focusListId ?? null}
             context={wildcardContext}
+            prompt={valueRef.current ?? value}
             onInsert={(token) => {
               const target = browse;
               setBrowse(null);

@@ -32,6 +32,7 @@ export function createChip(token: WildcardToken, view: ChipView): HTMLSpanElemen
   chip.dataset.token = token.raw;
   chip.dataset.state = view.state;
   if (token.value !== null) chip.dataset.pinned = 'true';
+  if (token.variable) chip.dataset.variable = 'true';
   chip.setAttribute('role', 'button');
   chip.setAttribute('aria-label', view.ariaLabel);
   chip.dataset.tooltip = view.tooltip;
@@ -43,8 +44,10 @@ export function createChip(token: WildcardToken, view: ChipView): HTMLSpanElemen
 export function renderPrompt(root: HTMLElement, value: string, describe: DescribeChip) {
   const fragment = document.createDocumentFragment();
   for (const segment of parsePrompt(value)) {
-    if (segment.type === 'text') fragment.append(document.createTextNode(segment.raw));
-    else fragment.append(createChip(segment.token, describe(segment.token)));
+    // An inline {a|b} choice is text the user edits; only tokens are chips.
+    if (segment.type === 'token')
+      fragment.append(createChip(segment.token, describe(segment.token)));
+    else fragment.append(document.createTextNode(segment.raw));
   }
   // A final line break needs a placeholder node to show its empty line.
   if (value.endsWith('\n')) {

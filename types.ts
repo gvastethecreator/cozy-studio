@@ -91,6 +91,8 @@ export interface ImageGenerationConfig {
   antigravityReasoningEffort?: string;
   codexTransport?: import('./packages/shared/src').CodexExecutionTransport;
   batchCount: number;
+  /** How wildcard tokens pick for this run; absent uses the Settings batch mode. */
+  wildcardMode?: import('./packages/shared/src/wildcards/types').WildcardMode;
   useThinkingAndSearch?: boolean;
 }
 

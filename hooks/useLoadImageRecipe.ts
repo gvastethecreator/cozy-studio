@@ -6,7 +6,8 @@ import {
 import type { StudioImageSize } from '../packages/shared/src';
 import type { ToastUiActionsValue } from '../contexts/ToastUiContext';
 import { getLanguage, t } from '../lib/i18n';
-import { currentCodeExtensions, extensionWorkflowLabel } from '../lib/codeExtensionState';
+import { currentCodeExtensions } from '../lib/codeExtensionState';
+import { extensionWorkflowLabel } from '../packages/shared/src/extensionApi/manifest';
 import { isRegisteredRecipeId } from '../lib/recipeIds';
 import type {
   CodeExtensionListItem,

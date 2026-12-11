@@ -204,6 +204,14 @@ const CARD_IMAGE = /\.(webp|png|jpg)$/;
 const MAX_WORKFLOWS = 32;
 const MAX_WORKFLOW_REFERENCES = 16;
 
+/** A workflow's manifest label in a language, English when it has none. */
+export function extensionWorkflowLabel(
+  workflow: Pick<CodeExtensionWorkflow, 'labels'>,
+  language: string,
+): CodeExtensionWorkflowLabel {
+  return (language === 'es' ? workflow.labels.es : undefined) ?? workflow.labels.en;
+}
+
 /** A bare recipe id, reserved for first-party workflow extensions (ADR 0019). */
 export function isBareWorkflowRecipeId(recipeId: string) {
   return WORKFLOW_NAME_PATTERN.test(recipeId);

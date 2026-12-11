@@ -362,7 +362,7 @@ function WorkflowPickerPopoverBody({
               }}
               placeholder="Search workflows…"
               aria-label="Search workflows"
-              className="h-8 w-full rounded-lg border border-[color:var(--create-line)] bg-[color:var(--wb-inset)] pl-8 pr-2.5 text-[13px] text-[color:var(--create-text)] placeholder:text-[color:var(--wb-muted)] focus:border-[color:var(--wb-accent)] focus:outline-none"
+              className="h-8 w-full rounded-lg border border-[color:var(--create-line)] bg-[color:var(--wb-well)] pl-8 pr-2.5 text-[13px] text-[color:var(--create-text)] placeholder:text-[color:var(--wb-muted)]"
             />
           </label>
 
@@ -377,7 +377,7 @@ function WorkflowPickerPopoverBody({
                   key={entry.id}
                   type="button"
                   onClick={() => onSelectRecent(entry)}
-                  className="rounded-md border border-[color:var(--create-line)] bg-[color:var(--wb-inset)] px-2 py-0.5 text-[12px] text-[color:var(--create-text)] transition hover:border-[color:var(--wb-accent)]"
+                  className="rounded-md border border-[color:var(--create-line)] bg-[color:var(--wb-well)] px-2 py-0.5 text-[12px] text-[color:var(--create-text)] transition hover:bg-[color-mix(in_srgb,var(--wb-ink)_7%,var(--wb-well))]"
                 >
                   {entry.title}
                 </button>
@@ -398,7 +398,7 @@ function WorkflowPickerPopoverBody({
             className={`rounded-lg px-2.5 py-1.5 text-left text-[13px] transition ${
               activeCategoryId === null
                 ? 'bg-[color:var(--accent-tint)] font-semibold text-[color:var(--create-text)]'
-                : 'text-[color:var(--wb-muted)] hover:bg-[color:var(--wb-inset)] hover:text-[color:var(--create-text)]'
+                : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_7%,transparent)] hover:text-[color:var(--create-text)]'
             }`}
           >
             All workflows
@@ -411,7 +411,7 @@ function WorkflowPickerPopoverBody({
               className={`rounded-lg px-2.5 py-1.5 text-left text-[13px] transition ${
                 activeCategoryId === group.id
                   ? 'bg-[color:var(--accent-tint)] font-semibold text-[color:var(--create-text)]'
-                  : 'text-[color:var(--wb-muted)] hover:bg-[color:var(--wb-inset)] hover:text-[color:var(--create-text)]'
+                  : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_7%,transparent)] hover:text-[color:var(--create-text)]'
               }`}
             >
               {group.label ?? group.id}

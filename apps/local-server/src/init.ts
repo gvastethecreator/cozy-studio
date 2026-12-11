@@ -8,6 +8,7 @@ import { ensureDefaultWorkspace } from './db/workspaces';
 import { ensureLibrary, resolveLibraryPath } from './library';
 import { ensureDefaultLibrary, registerOutputDirectory } from './libraries';
 import { log } from './logger';
+import { recoverCatalogFileMoves } from './catalogFileMoves';
 
 export function initStudio() {
   loadDotEnvLocal();
@@ -15,6 +16,16 @@ export function initStudio() {
   migrateDb();
   ensureDefaultLibrary();
   const defaultWorkspace = ensureDefaultWorkspace();
+  // A file move that a crash interrupted goes back to the path its catalog row names.
+  const moves = recoverCatalogFileMoves();
+  if (moves.rolledBack)
+    log('warn', 'catalog', `Put back ${moves.rolledBack} file move(s) that a stop interrupted.`);
+  for (const move of moves.unresolved)
+    log(
+      'error',
+      'catalog',
+      `Could not put back the file of image ${move.imageId}. Check ${move.fromPath} and ${move.toPath}.`,
+    );
   const envPath = path.resolve(process.cwd(), '.env.local');
   const codexVersion = null;
 

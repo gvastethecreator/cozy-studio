@@ -129,6 +129,14 @@ describe('outputOrganization', () => {
 
     expect(slugs.get('ws-later-id')).toBe('Heroes');
     expect(slugs.get('ws-earlier-id')).toBe('Heroes-2');
+
+    // Stored folder names never shift when a rename frees a plain name.
+    const stored = workspaceOutputSlugMap([
+      { id: 'ws-later-id', name: 'Villains', folderName: 'Villains' },
+      { id: 'ws-earlier-id', name: 'Heroes', folderName: 'Heroes-2' },
+      { id: 'ws-new', name: 'Villains' },
+    ]);
+    expect([...stored.values()]).toEqual(['Villains', 'Heroes-2', 'Villains-2']);
   });
 
   it('does not let another Workspace take the default slug', () => {

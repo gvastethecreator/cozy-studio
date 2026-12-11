@@ -11,6 +11,8 @@ export const DEFAULT_WORKSPACE_OUTPUT_SLUG = 'default';
 export interface WorkspaceSlugInput {
   id: string;
   name?: string | null;
+  /** The stored Workspace Folder name; it wins over a name derived from `name`. */
+  folderName?: string | null;
 }
 
 export interface OutputAssetPathContext {
@@ -69,7 +71,14 @@ export function workspaceOutputSlugMap(workspaces: WorkspaceSlugInput[]) {
     }
   }
 
+  // Stored folder names come first, so a derived name never takes a folder that is in use.
   for (const workspace of ordered) {
+    if (workspace.id === DEFAULT_WORKSPACE_ID || !workspace.folderName) continue;
+    slugs.set(workspace.id, workspace.folderName);
+    occupied.push(workspace.folderName);
+  }
+  for (const workspace of ordered) {
+    if (slugs.has(workspace.id)) continue;
     const slug = workspaceOutputSlug(workspace, occupied);
     slugs.set(workspace.id, slug);
     occupied.push(slug);

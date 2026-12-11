@@ -113,6 +113,7 @@
     "POST /api/catalog/commands/organize/:operationId/undo": "tool:studio_undo_organize",
     "POST /api/catalog/commands/purge": "user: Permanent delete (confirm `purge-trash`).",
     "POST /api/catalog/commands/restore": "tool:studio_restore_images",
+    "POST /api/catalog/commands/undo-file-moves": "user: Moves files on disk back after Move images (ADR 0018).",
     "POST /api/catalog/recipe/inspect": "tool:studio_image",
     "POST /api/catalog/tags": "ui: Creates an empty tag from the picker. Filing creates tags through organize.",
     "POST /api/ext-host/extensions/:id/runtime/requests": "tool:studio_request_extension_runtime",

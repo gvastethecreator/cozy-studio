@@ -32,6 +32,7 @@ export function mapStudioWorkspaceToUi(workspace: StudioWorkspace): Workspace {
     emoji: workspace.emoji ?? null,
     styleScope: normalizeWorkspaceStyleScope(workspace.styleScope),
     updatedAt: workspace.updatedAt,
+    ...(workspace.folderName && { folderName: workspace.folderName }),
   };
 }
 

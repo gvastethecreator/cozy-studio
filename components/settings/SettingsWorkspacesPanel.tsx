@@ -36,7 +36,7 @@ function workspaceFolderPath({
   if (!usesWorkspaceTopFolder) return normalizedRoot;
   const slug = isDefaultWorkspace(workspace.id)
     ? 'default'
-    : cleanOutputPathPart(workspace.name || workspace.id, workspace.id);
+    : (workspace.folderName ?? cleanOutputPathPart(workspace.name || workspace.id, workspace.id));
   return `${normalizedRoot}/${slug}`;
 }
 

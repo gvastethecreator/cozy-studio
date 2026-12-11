@@ -131,6 +131,8 @@ export interface Workspace {
   lastImage?: string; // Cache for the thumbnail
   /** Styles linked to this workspace's project; see Workspace Style Scope in CONTEXT.md. */
   styleScope?: WorkspaceStyleRef[];
+  /** The stored Workspace Folder name inside the Output Folder. */
+  folderName?: string;
 }
 
 export interface StudioGenerationPlaceholder {

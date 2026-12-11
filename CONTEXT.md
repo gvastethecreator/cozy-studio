@@ -28,6 +28,14 @@ _Avoid_: Library, Studio Library
 Registered folder where new images are written (default Pictures/Cozy Studio). Code name: a `libraries` row of kind `output`.
 _Avoid_: Library, External Output Source
 
+**Workspace Folder**:
+The folder of one Workspace inside the Output Folder, used while workspace is the first folder level. Its name is stored on the Workspace (`workspaces.folder_name`) and changes only with a rename that moves its files (ADR 0018).
+_Avoid_: Library folder, slug read from the name
+
+**File Move Log**:
+SQLite record of each Catalog Entry file move (`catalog_file_moves`) and of each bulk move operation (`catalog_file_move_operations`). Startup undoes a move that never committed; a bulk operation can be undone.
+_Avoid_: move history in logs, best-effort rename
+
 **Storage Folder Registry**:
 The `libraries` table: the Studio Data Folder row and one row per Output Folder. `catalog_images.library_id`, `jobs.library_id` and `/library/<id>/` URLs point at these rows.
 _Avoid_: Library Registry
@@ -65,8 +73,12 @@ Catalog Entries with `origin = 'input'`, including Create reference handoffs and
 _Avoid_: attachments-only, generated assets
 
 **Image Collection**:
-Named set of Catalog Entries inside one Workspace's Library. An image can belong to many Image Collections. Stored in SQLite and opened from the Library beside tag search.
-_Avoid_: disk folder, Workspace, tag
+Named set of Catalog Entries inside one Workspace's Library. An image can belong to many Image Collections. Stored in SQLite and opened from the Library beside tag search. Membership never depends on where the file is.
+_Avoid_: disk folder as membership, Workspace, tag
+
+**Folder Collection**:
+The one manual Image Collection whose subfolder holds an image's file, when its Workspace turns on collection folders (planned, ADR 0018). The image still belongs to its other collections.
+_Avoid_: primary tag, copy per collection
 
 **Smart Collection**:
 Saved filter inside one Workspace's Library. Studio evaluates its rule when reading images and counts. Images cannot be added by hand, and matching a Smart Collection does not make an image organized.
@@ -367,7 +379,7 @@ _Avoid_: direct repair command, secret-printing audit, destructive storage scan
 
 - Each **Workspace** has exactly one **Library**, which owns its **Tags** and **Image Collections**. Deleting a Workspace moves its images to the trash and deletes its Tags and Image Collections. A moved image keeps its tags and leaves the collections of its old Workspace.
 - The **Storage Folder Registry** holds the **Studio Data Folder** and the **Output Folders**; it is not a set of Libraries.
-- An **Output Folder** stores new final images and exports without becoming a separate SQLite catalog. Each job captures its output root and layout; existing files stay under their original registered roots. While workspace is the first folder level, an image moved to another Workspace moves its file to that Workspace's folder, and Settings can move existing Output Folder images into their Workspace folders.
+- An **Output Folder** stores new final images and exports without becoming a separate SQLite catalog. Each job captures its output root and layout; existing files stay under their original registered roots. While workspace is the first folder level, an image moved to another Workspace moves its file to that Workspace's folder, a Workspace rename moves its Workspace Folder, and Settings can move existing Output Folder images into their Workspace Folders and undo that move. Every file move goes through the **File Move Log**.
 - Shared workflow categories drive discovery and preferences. Character views retain per-mode drafts within one workspace character. Native output background belongs to the Generation Task Spec, not a provider-specific task name.
 - **Bootstrap Configuration** locates the initial **Studio Data Folder**, then **Studio Settings** become the editable source of truth.
 - **Provider Secrets** live outside **Studio Settings**. Settings can show only availability or validation state.

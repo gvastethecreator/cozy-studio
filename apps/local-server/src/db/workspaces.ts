@@ -15,6 +15,7 @@ import type {
   WorkspaceStyleRef,
 } from '../../../../packages/shared/src/workspaceContracts';
 import type { CatalogBatchCommandResult } from '../../../../packages/shared/src/types';
+import { workspaceOutputSlug } from '../outputOrganization';
 import { getDb } from './connection';
 
 export type DeleteWorkspaceResult =
@@ -66,6 +67,7 @@ function mapWorkspace(row: Record<string, unknown>): StudioWorkspace {
     emoji: normalizeWorkspaceEmoji(row.emoji),
     styleScope: readStyleScope(row.style_scope_json),
     displayOrder: typeof row.display_order === 'number' ? row.display_order : undefined,
+    ...(typeof row.folder_name === 'string' && row.folder_name && { folderName: row.folder_name }),
     createdAt: String(row.created_at),
     updatedAt: typeof row.updated_at === 'string' ? row.updated_at : String(row.created_at),
   };
@@ -137,11 +139,20 @@ export function createWorkspaceInDb(
     createdAt: timestamp,
     updatedAt: timestamp,
   };
+  // The folder name is fixed now; only a rename that moves the files changes it.
+  workspace.folderName = workspaceOutputSlug(
+    workspace,
+    (
+      database.query('SELECT folder_name FROM workspaces WHERE folder_name IS NOT NULL').all() as {
+        folder_name: string;
+      }[]
+    ).map((row) => row.folder_name),
+  );
   database
     .query(
       `INSERT INTO workspaces
-       (id, name, filter_json, sort_order, accent, emoji, created_at, updated_at, display_order)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (id, name, filter_json, sort_order, accent, emoji, created_at, updated_at, display_order, folder_name)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       workspace.id,
@@ -153,6 +164,7 @@ export function createWorkspaceInDb(
       workspace.createdAt,
       workspace.updatedAt,
       workspace.displayOrder!,
+      workspace.folderName,
     );
   return workspace;
 }
@@ -186,6 +198,8 @@ export function updateWorkspaceInDb(
     accent?: WorkspaceAccent | null;
     emoji?: string | null;
     styleScope?: readonly WorkspaceStyleRef[];
+    /** Set only by a rename that moved the Workspace Folder, or found it empty. */
+    folderName?: string;
   },
 ) {
   const current = getWorkspaceFromDb(database, id);
@@ -197,7 +211,8 @@ export function updateWorkspaceInDb(
   database
     .query(
       `UPDATE workspaces
-       SET name = ?, filter_json = ?, sort_order = ?, accent = ?, emoji = ?, style_scope_json = ?, updated_at = ?
+       SET name = ?, filter_json = ?, sort_order = ?, accent = ?, emoji = ?, style_scope_json = ?,
+           folder_name = COALESCE(?, folder_name), updated_at = ?
        WHERE id = ?`,
     )
     .run(
@@ -211,6 +226,7 @@ export function updateWorkspaceInDb(
           ? current.styleScope
           : normalizeWorkspaceStyleScope(patch.styleScope),
       ),
+      patch.folderName ?? null,
       now(),
       id,
     );

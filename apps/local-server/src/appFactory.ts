@@ -52,8 +52,14 @@ import {
 import {
   applyWorkspaceFolders,
   moveImageToWorkspace,
+  renameWorkspaceWithFolder,
   type WorkspaceFolderLayout,
 } from './workspaceFolders';
+import {
+  createFileMoveOperation,
+  discardEmptyFileMoveOperation,
+  undoFileMoveOperation,
+} from './catalogFileMoves';
 import { createDefaultCatalogStore, type StudioCatalogStore } from './catalogStore';
 import { listAssets } from './db/assets';
 import { listLogs } from './db/events';
@@ -69,7 +75,12 @@ import {
 } from './db/jobs';
 import { getDb } from './db/connection';
 import { getSettingValue, setSettingValue } from './db/settings';
-import { ensureDefaultWorkspace, getWorkspace, listWorkspaces } from './db/workspaces';
+import {
+  ensureDefaultWorkspace,
+  getWorkspace,
+  listWorkspaces,
+  updateWorkspaceInDb,
+} from './db/workspaces';
 import { workspaceOutputSlugMap } from './outputOrganization';
 import { sanitizeEditableStudioSettingsPatch } from '../../../packages/shared/src/studioSettings';
 import { validateOutputTemplate } from '../../../packages/shared/src/outputLayout';
@@ -978,8 +989,18 @@ export async function createStudioApp(
           .listCatalogImageIds({ isDeleted: false })
           .map((id) => catalogStore.getCatalogImage(id))
           .filter((image) => image !== null);
-        return applyWorkspaceFolders(layout, images, moveCatalogImageFile);
+        const operationId = createFileMoveOperation('workspace-folders', null);
+        const result = await applyWorkspaceFolders(layout, images, (id, targetPath) =>
+          moveCatalogImageFile(id, targetPath, { operationId }),
+        );
+        discardEmptyFileMoveOperation(operationId);
+        return { ...result, operationId: result.movedCount ? operationId : null };
       },
+      undoFileMoves: (operationId) =>
+        undoFileMoveOperation(operationId, {
+          moveFile: (id, targetPath, undoId) =>
+            moveCatalogImageFile(id, targetPath, { operationId: undoId }),
+        }),
     }),
   );
 
@@ -1047,6 +1068,27 @@ export async function createStudioApp(
     createWorkspaceRoutes({
       trashWorkspaceImages: (workspaceId) =>
         catalogCommands.archiveByFilter({ workspaceId, isDeleted: false }),
+      updateCatalogWorkspace: (id, patch) =>
+        renameWorkspaceWithFolder(id, patch, {
+          layout: readWorkspaceFolderLayout(),
+          outputRoot: (() => {
+            const { outputDirectoryId } = readEditableStudioSettings(settingsStorage);
+            return (outputDirectoryId && getLibrary(outputDirectoryId)?.path) || null;
+          })(),
+          listWorkspaces,
+          listLiveImages: (workspaceId) =>
+            catalogStore
+              .listCatalogImageIds({ workspaceId, isDeleted: false })
+              .map((imageId) => catalogStore.getCatalogImage(imageId))
+              .filter((image) => image !== null),
+          updateWorkspace: (workspaceId, update) =>
+            updateWorkspaceInDb(getDb(), workspaceId, update),
+          moveFile: (imageId, targetPath, operationId) =>
+            moveCatalogImageFile(imageId, targetPath, { operationId }),
+          createOperation: (workspaceId) =>
+            createFileMoveOperation('workspace-rename', workspaceId),
+          discardOperation: discardEmptyFileMoveOperation,
+        }),
       ...options.dependencies?.workspaceRoutes,
     }),
   );

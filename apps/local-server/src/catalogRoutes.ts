@@ -28,6 +28,7 @@ import type {
 import type { CatalogCommandResult } from './catalogCommands';
 import type { StudioCatalogStore } from './catalogStore';
 import type { WorkspaceFoldersResult } from './workspaceFolders';
+import type { undoFileMoveOperation } from './catalogFileMoves';
 import { extractMetadata, type embedMetadata as embedMetadataFn } from './metadataEmbedder';
 import type { getJob as getJobFn } from './db/jobs';
 import { catalogImageMetadata, jobImageMetadata } from './providers/jobImageMetadata';
@@ -68,6 +69,8 @@ export interface CreateCatalogRoutesDependencies {
   openContainingFolder?: typeof openContainingFolderDefault;
   /** Null when workspace is not the first output folder level. */
   applyWorkspaceFolders?: () => Promise<WorkspaceFoldersResult | null>;
+  /** Moves the files of one File Move Log operation back. */
+  undoFileMoves?: (operationId: string) => ReturnType<typeof undoFileMoveOperation>;
 }
 
 async function readJsonRecord(request: { json: () => Promise<unknown> }) {
@@ -187,6 +190,7 @@ export function createCatalogRoutes({
   getLibrary = getLibraryDefault,
   openContainingFolder = openContainingFolderDefault,
   applyWorkspaceFolders,
+  undoFileMoves,
 }: CreateCatalogRoutesDependencies) {
   const routes = new Hono();
   // Open windows refresh their Tags and Collections menus, including after agent changes.
@@ -408,6 +412,30 @@ export function createCatalogRoutes({
       }
     });
   }
+
+  routes.post('/commands/undo-file-moves', async (c) => {
+    const body = await c.req.json().catch(() => null);
+    const operationId = (body as { operationId?: unknown } | null)?.operationId;
+    if (typeof operationId !== 'string' || !operationId.trim() || !undoFileMoves)
+      return c.json({ error: 'Send the operationId of a file move.' }, 400);
+    const result = undoFileMoves(operationId.trim());
+    if ('error' in result) {
+      const messages = {
+        unknown_operation: ['No file move has that operationId.', 404],
+        already_undone: ['That file move was already undone.', 409],
+        not_undoable: ['Rename the workspace again to undo a rename.', 409],
+      } as const;
+      const [error, status] = messages[result.error];
+      return c.json({ error, code: result.error }, status);
+    }
+    if (result.movedCount)
+      publishEvent?.('catalog.batch_changed', {
+        action: 'move',
+        changedCount: result.movedCount,
+        scope: { kind: 'all' },
+      });
+    return c.json(result);
+  });
 
   routes.post('/commands/apply-workspace-folders', async (c) => {
     const result = await applyWorkspaceFolders?.();

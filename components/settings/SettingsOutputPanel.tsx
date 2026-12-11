@@ -22,7 +22,7 @@ import {
 } from '../../lib/studioSettingsForm';
 import type { StudioOutputOrganizationSettings } from '../../packages/shared/src/studioSettings';
 import { useT } from '../../lib/i18n';
-import { applyWorkspaceFolders } from '../../services/studio-api/catalog';
+import { applyWorkspaceFolders, undoFileMoves } from '../../services/studio-api/catalog';
 import { FolderPicker } from '../FolderPicker';
 import { SettingsGroup, SettingsRow } from './SettingsLayout';
 
@@ -52,7 +52,12 @@ export function SettingsOutputPanel({
   const exampleDate = useMemo(() => new Date(), []);
   const [customFolders, setCustomFolders] = useState(false);
   const [customName, setCustomName] = useState(false);
-  const [applyState, setApplyState] = useState<{ busy: boolean; message: string | null }>({
+  const [applyState, setApplyState] = useState<{
+    busy: boolean;
+    message: string | null;
+    /** The last move, while it can still be undone. */
+    operationId?: string | null;
+  }>({
     busy: false,
     message: null,
   });
@@ -62,9 +67,28 @@ export function SettingsOutputPanel({
       const result = await applyWorkspaceFolders();
       setApplyState({
         busy: false,
+        operationId: result.operationId,
         message: t('settings.output.applyWorkspaceFoldersDone', {
           moved: result.movedCount,
           failed: result.failed.length,
+        }),
+      });
+    } catch (error) {
+      setApplyState({
+        busy: false,
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+  };
+  const runUndoWorkspaceFolders = async (operationId: string) => {
+    setApplyState({ busy: true, message: null });
+    try {
+      const result = await undoFileMoves(operationId);
+      setApplyState({
+        busy: false,
+        message: t('settings.output.undoWorkspaceFoldersDone', {
+          moved: result.movedCount,
+          skipped: result.skipped.length,
         }),
       });
     } catch (error) {
@@ -160,6 +184,16 @@ export function SettingsOutputPanel({
                 ? t('settings.output.applyWorkspaceFoldersBusy')
                 : t('settings.output.applyWorkspaceFoldersAction')}
             </Button>
+            {applyState.operationId && !applyState.busy ? (
+              <Button
+                variant="secondary"
+                type="button"
+                data-tooltip={t('settings.output.undoWorkspaceFoldersHint')}
+                onClick={() => void runUndoWorkspaceFolders(applyState.operationId!)}
+              >
+                {t('settings.output.undoWorkspaceFoldersAction')}
+              </Button>
+            ) : null}
           </SettingsRow>
         )}
       </SettingsGroup>

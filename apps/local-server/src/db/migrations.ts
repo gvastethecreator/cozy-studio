@@ -1,6 +1,7 @@
 import type { Database } from 'bun:sqlite';
 import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
+import { workspaceOutputSlugMap } from '../outputOrganization';
 import { getDb } from './connection';
 import { ensureDefaultWorkspaceRow } from './workspaces';
 
@@ -508,6 +509,54 @@ const DATABASE_MIGRATIONS = [
       )`);
       database.run(
         'CREATE INDEX IF NOT EXISTS idx_saved_style_mixes_updated ON saved_style_mixes(updated_at DESC)',
+      );
+    },
+  },
+  {
+    version: 36,
+    name: 'workspace-folder-names-and-file-move-log',
+    migrate(database: Database) {
+      const columns = database.query('PRAGMA table_info(workspaces)').all() as { name: string }[];
+      if (!columns.some((column) => column.name === 'folder_name')) {
+        database.run('ALTER TABLE workspaces ADD COLUMN folder_name TEXT');
+      }
+      // Stores the folder names Studio derived from workspace names until now, so no file moves.
+      const rows = database
+        .query(
+          'SELECT id, name FROM workspaces WHERE folder_name IS NULL ORDER BY display_order ASC, created_at ASC, id ASC',
+        )
+        .all() as { id: string; name: string | null }[];
+      const named = database
+        .query('SELECT id, name, folder_name FROM workspaces WHERE folder_name IS NOT NULL')
+        .all() as { id: string; name: string | null; folder_name: string }[];
+      const slugs = workspaceOutputSlugMap([
+        ...named.map((row) => ({ id: row.id, name: row.name, folderName: row.folder_name })),
+        ...rows.map((row) => ({ id: row.id, name: row.name?.trim() ? row.name : 'Outputs' })),
+      ]);
+      const store = database.query('UPDATE workspaces SET folder_name = ? WHERE id = ?');
+      for (const row of rows) store.run(slugs.get(row.id)!, row.id);
+      database.run(`CREATE TABLE IF NOT EXISTS catalog_file_move_operations (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        workspace_id TEXT,
+        created_at TEXT NOT NULL,
+        undone_at TEXT
+      )`);
+      database.run(`CREATE TABLE IF NOT EXISTS catalog_file_moves (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        operation_id TEXT,
+        image_id TEXT NOT NULL,
+        from_path TEXT NOT NULL,
+        to_path TEXT NOT NULL,
+        state TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        finished_at TEXT
+      )`);
+      database.run(
+        'CREATE INDEX IF NOT EXISTS idx_catalog_file_moves_operation ON catalog_file_moves(operation_id)',
+      );
+      database.run(
+        "CREATE INDEX IF NOT EXISTS idx_catalog_file_moves_pending ON catalog_file_moves(state) WHERE state = 'pending'",
       );
     },
   },

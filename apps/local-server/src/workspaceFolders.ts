@@ -1,6 +1,9 @@
-import { existsSync } from 'node:fs';
+import { existsSync, rmdirSync } from 'node:fs';
 import path from 'node:path';
+import type { StudioWorkspace } from '../../../packages/shared/src/workspaceContracts';
+import { isDefaultWorkspaceId } from '../../../packages/shared/src/workspaceContracts';
 import type { CatalogImage } from './catalog';
+import { workspaceOutputSlug, workspaceOutputSlugMap } from './outputOrganization';
 
 /** The Output Folder and workspace slugs while workspace is the first folder level. */
 export interface WorkspaceFolderLayout {
@@ -13,6 +16,40 @@ export interface WorkspaceFoldersResult {
   matchedCount: number;
   movedCount: number;
   failed: { id: string; message: string }[];
+  /** The File Move Log operation to undo; null when nothing moved. */
+  operationId?: string | null;
+}
+
+/** A rename refused because a file could not move; nothing changed. */
+export interface WorkspaceFolderRenameRefusal {
+  error: string;
+  failed: { id: string; message: string }[];
+}
+
+function freePath(target: string) {
+  const parsed = path.parse(target);
+  let candidate = target;
+  for (let index = 2; existsSync(candidate); index += 1)
+    candidate = path.join(parsed.dir, `${parsed.name}-${index}${parsed.ext}`);
+  return candidate;
+}
+
+function isInside(folder: string, filePath: string) {
+  const relative = path.relative(folder, filePath);
+  return Boolean(relative) && !relative.startsWith('..') && !path.isAbsolute(relative);
+}
+
+/** Removes the empty folders that held `files`, up to and including `top`; others stay. */
+function removeEmptyFolders(files: string[], top: string) {
+  for (const folder of new Set(files.map((file) => path.dirname(file)))) {
+    for (let dir = folder; isInside(top, dir) || dir === top; dir = path.dirname(dir)) {
+      try {
+        rmdirSync(dir);
+      } catch {
+        break;
+      }
+    }
+  }
 }
 
 /**
@@ -30,11 +67,7 @@ export function workspaceFolderTarget(image: CatalogImage, layout: WorkspaceFold
   const slug = layout.slugs.get(image.workspaceId ?? 'default') ?? 'default';
   const target = path.join(layout.rootPath, slug, ...rest);
   if (target.toLowerCase() === image.filePath.toLowerCase()) return null;
-  const parsed = path.parse(target);
-  let candidate = target;
-  for (let index = 2; existsSync(candidate); index += 1)
-    candidate = path.join(parsed.dir, `${parsed.name}-${index}${parsed.ext}`);
-  return candidate;
+  return freePath(target);
 }
 
 /**
@@ -106,4 +139,109 @@ export async function applyWorkspaceFolders(
     }
   }
   return result;
+}
+
+/**
+ * Renames a workspace together with its Workspace Folder (ADR 0018). While workspace is the first
+ * folder level, its Output Folder files move to the new folder as one File Move Log operation; if
+ * one cannot move, the moved ones go back and the rename is refused. While the level is off, the
+ * stored folder name follows the new name only when the old folder does not exist, so a later
+ * "Move images" still finds the files there.
+ */
+export function renameWorkspaceWithFolder<Patch extends { name?: string }>(
+  id: string,
+  patch: Patch,
+  {
+    layout,
+    outputRoot,
+    listWorkspaces,
+    listLiveImages,
+    updateWorkspace,
+    moveFile,
+    createOperation,
+    discardOperation,
+  }: {
+    layout: WorkspaceFolderLayout | null;
+    /** The selected Output Folder root, or null when generations stay in the data folder. */
+    outputRoot: string | null;
+    listWorkspaces: () => StudioWorkspace[];
+    listLiveImages: (workspaceId: string) => CatalogImage[];
+    updateWorkspace: (id: string, patch: Patch & { folderName?: string }) => StudioWorkspace | null;
+    moveFile: (id: string, targetPath: string, operationId: string) => unknown;
+    createOperation: (workspaceId: string) => string;
+    discardOperation: (operationId: string) => void;
+  },
+): StudioWorkspace | null | WorkspaceFolderRenameRefusal {
+  const workspaces = listWorkspaces();
+  if (patch.name === undefined || isDefaultWorkspaceId(id) || !workspaces.some((w) => w.id === id))
+    return updateWorkspace(id, patch);
+  const slugs = workspaceOutputSlugMap(workspaces);
+  const oldFolder = slugs.get(id)!;
+  const newFolder = workspaceOutputSlug(
+    { id, name: patch.name },
+    [...slugs].filter(([workspaceId]) => workspaceId !== id).map(([, slug]) => slug),
+  );
+  // Windows folders ignore case, so a case-only change keeps the folder.
+  if (newFolder.toLowerCase() === oldFolder.toLowerCase()) return updateWorkspace(id, patch);
+  const root = layout?.rootPath ?? outputRoot;
+  const oldDir = root ? path.join(root, oldFolder) : null;
+  if (!layout || !oldDir) {
+    const keep = oldDir !== null && existsSync(oldDir);
+    return updateWorkspace(id, keep ? patch : { ...patch, folderName: newFolder });
+  }
+  const images = listLiveImages(id).filter(
+    (image) =>
+      image.libraryId === layout.libraryId &&
+      isInside(oldDir, image.filePath) &&
+      existsSync(image.filePath),
+  );
+  const operationId = createOperation(id);
+  const newDir = path.join(layout.rootPath, newFolder);
+  const moved: { id: string; from: string; to: string }[] = [];
+  const putBack = () => {
+    const failed: WorkspaceFolderRenameRefusal['failed'] = [];
+    for (const move of [...moved].reverse()) {
+      try {
+        moveFile(move.id, move.from, operationId);
+      } catch (error) {
+        failed.push({
+          id: move.id,
+          message: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
+    removeEmptyFolders(
+      moved.map((move) => move.to),
+      newDir,
+    );
+    return failed;
+  };
+  for (const image of images) {
+    const target = freePath(path.join(newDir, path.relative(oldDir, image.filePath)));
+    try {
+      moveFile(image.id, target, operationId);
+      moved.push({ id: image.id, from: image.filePath, to: target });
+    } catch (error) {
+      const failed = [
+        { id: image.id, message: error instanceof Error ? error.message : String(error) },
+        ...putBack(),
+      ];
+      return {
+        error:
+          'A file could not move to the new workspace folder, so the workspace keeps its name. Close the program that uses it and try again.',
+        failed,
+      };
+    }
+  }
+  const workspace = updateWorkspace(id, { ...patch, folderName: newFolder });
+  if (!workspace) {
+    putBack();
+    return null;
+  }
+  if (!moved.length) discardOperation(operationId);
+  removeEmptyFolders(
+    moved.map((move) => move.from),
+    oldDir,
+  );
+  return workspace;
 }

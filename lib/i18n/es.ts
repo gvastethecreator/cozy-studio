@@ -928,6 +928,11 @@ export const es: Dictionary = {
   'settings.output.applyWorkspaceFoldersBusy': 'Moviendo…',
   'settings.output.applyWorkspaceFoldersDone':
     'Se movieron {moved} imágenes. {failed} no se pudieron mover.',
+  'settings.output.undoWorkspaceFoldersAction': 'Deshacer',
+  'settings.output.undoWorkspaceFoldersHint':
+    'Devuelve estas imágenes a donde estaban. Una imagen que se movió otra vez o está en la Papelera se queda donde está.',
+  'settings.output.undoWorkspaceFoldersDone':
+    'Se devolvieron {moved} imágenes. {skipped} se quedaron donde están.',
   'compare.field.prompt': 'Prompt',
   'compare.field.style': 'Estilo',
   'compare.field.model': 'Modelo',

@@ -904,6 +904,11 @@ export const en = {
   'settings.output.applyWorkspaceFoldersAction': 'Move images',
   'settings.output.applyWorkspaceFoldersBusy': 'Moving…',
   'settings.output.applyWorkspaceFoldersDone': 'Moved {moved} images. {failed} could not move.',
+  'settings.output.undoWorkspaceFoldersAction': 'Undo',
+  'settings.output.undoWorkspaceFoldersHint':
+    'Moves these images back to where they were. An image that moved again or went to the Trash stays where it is.',
+  'settings.output.undoWorkspaceFoldersDone':
+    'Moved {moved} images back. {skipped} stayed where they are.',
   'compare.field.prompt': 'Prompt',
   'compare.field.style': 'Style',
   'compare.field.model': 'Model',

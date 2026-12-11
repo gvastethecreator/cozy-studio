@@ -27,6 +27,7 @@ import {
   type SetWorkspaceAppearanceResult,
 } from './db/workspaces';
 import { getDb } from './db/connection';
+import type { WorkspaceFolderRenameRefusal } from './workspaceFolders';
 
 function listCatalogWorkspaces() {
   return listWorkspacesFromDb(getDb());
@@ -47,17 +48,19 @@ function createCatalogWorkspace(input: {
   return createWorkspaceInDb(getDb(), input);
 }
 
+export interface WorkspaceRoutePatch {
+  name?: string;
+  filter?: Record<string, unknown>;
+  sortOrder?: 'newest' | 'oldest' | 'favorite';
+  accent?: WorkspaceAccent | null;
+  emoji?: string | null;
+  styleScope?: readonly WorkspaceStyleRef[];
+}
+
 function updateCatalogWorkspace(
   id: string,
-  patch: {
-    name?: string;
-    filter?: Record<string, unknown>;
-    sortOrder?: 'newest' | 'oldest' | 'favorite';
-    accent?: WorkspaceAccent | null;
-    emoji?: string | null;
-    styleScope?: readonly WorkspaceStyleRef[];
-  },
-) {
+  patch: WorkspaceRoutePatch,
+): ReturnType<typeof updateWorkspaceInDb> | WorkspaceFolderRenameRefusal {
   return updateWorkspaceInDb(getDb(), id, patch);
 }
 
@@ -207,6 +210,8 @@ export function createWorkspaceRoutes(
       emoji,
       styleScope: body.styleScope,
     });
+    // A rename whose folder could not move changed nothing.
+    if (workspace && 'error' in workspace) return c.json(workspace, 409);
     return workspace ? c.json(workspace) : c.json({ error: 'Workspace not found' }, 404);
   });
   // Accent, emoji and tag colors together, in one transaction (studio_set_appearance).

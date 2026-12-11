@@ -27,6 +27,11 @@ import {
 import { Button } from './ui/Button';
 import { Label, Select } from './ui/Form';
 import { RatioPicker } from '../../../components/RatioPicker';
+import {
+  IMAGE_GEN_RATIO_OPTIONS,
+  formatImageSizeTierLabel,
+  ratioOptions,
+} from '../../../utils/imageGenSizing';
 import { Badge } from './ui/Badge';
 import { SmartImage } from './ui/SmartImage';
 import { CozyStudioPanel } from './CozyStudioPanel';
@@ -65,18 +70,7 @@ const CARD_TABS = [
   ['video', 'promptWizard.card.tab.video'],
 ] as const;
 
-const FULL_ASPECT_RATIOS = [
-  { label: '1:1', value: '1:1' },
-  { label: '16:9', value: '16:9' },
-  { label: '9:16', value: '9:16' },
-  { label: '4:3', value: '4:3' },
-  { label: '3:4', value: '3:4' },
-  { label: '3:2', value: '3:2' },
-  { label: '2:3', value: '2:3' },
-  { label: '21:9', value: '21:9' },
-  { label: '5:4', value: '5:4' },
-  { label: '4:5', value: '4:5' },
-];
+const STANDARD_ASPECT_RATIOS = IMAGE_GEN_RATIO_OPTIONS.map((option) => option.ratio);
 
 const ImageGeneratorCardComponent: React.FC<ImageGeneratorCardProps> = ({
   prompt,
@@ -130,15 +124,17 @@ const ImageGeneratorCardComponent: React.FC<ImageGeneratorCardProps> = ({
   const sizes = googleModel
     ? getGoogleImageModelOption(googleModel).sizes
     : (['1K', '2K', '4K'] as const);
-  const ratios =
-    googleModel && supportsGoogleExtendedImageRatios(googleModel)
-      ? [
-          ...FULL_ASPECT_RATIOS,
-          ...GOOGLE_EXTENDED_IMAGE_RATIOS.map((ratio) => ({ label: ratio, value: ratio })),
-        ]
-      : FULL_ASPECT_RATIOS;
+  const ratios = useMemo(
+    () =>
+      ratioOptions(
+        googleModel && supportsGoogleExtendedImageRatios(googleModel)
+          ? [...STANDARD_ASPECT_RATIOS, ...GOOGLE_EXTENDED_IMAGE_RATIOS]
+          : STANDARD_ASPECT_RATIOS,
+      ),
+    [googleModel],
+  );
   const outputSize = sizes.some((size) => size === imageSize) ? imageSize : '1K';
-  const outputRatio = ratios.some((ratio) => ratio.value === aspectRatio) ? aspectRatio : '1:1';
+  const outputRatio = ratios.some((option) => option.ratio === aspectRatio) ? aspectRatio : '1:1';
   const [copyFeedback, setCopyFeedback] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const hasVideo = Boolean(prompt.contentVideo || prompt.legacyVideoText);
@@ -494,7 +490,7 @@ const ImageGeneratorCardComponent: React.FC<ImageGeneratorCardProps> = ({
               <Label label={t('promptWizard.card.ratio')} />
               <RatioPicker
                 value={outputRatio}
-                ratios={ratios.map((ratio) => ({ ratio: ratio.value }))}
+                ratios={ratios}
                 aria-label={t('promptWizard.card.ratioAria')}
                 onValueChange={(ratio) => setAspectRatio(ratio as AspectRatio)}
                 className="w-full"
@@ -505,7 +501,10 @@ const ImageGeneratorCardComponent: React.FC<ImageGeneratorCardProps> = ({
               aria-label={t('promptWizard.card.sizeAria')}
               value={outputSize}
               onValueChange={(size) => setImageSize(size as ImageSize)}
-              options={sizes.map((size) => ({ label: size, value: size }))}
+              options={sizes.map((size) => ({
+                label: formatImageSizeTierLabel(size, outputRatio),
+                value: size,
+              }))}
             />
           </div>
           <CozyStudioPanel

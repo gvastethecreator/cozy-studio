@@ -54,7 +54,7 @@ import {
   type CharacterLabModeId,
 } from '../../lib/characterLabView';
 import { resolveRecipeAlias, type RecipeAliasId } from '../../lib/recipeAliases';
-import { normalizeImageGenRatio } from '../../utils/imageGenSizing';
+import { normalizeImageGenRatio, ratioOptions } from '../../utils/imageGenSizing';
 import { RatioGlyph } from '../RatioGlyph';
 import { RatioPicker } from '../RatioPicker';
 import { readAsDataUrl } from '../../utils/fileUtils';
@@ -460,7 +460,7 @@ function SelectField({
         <input type="hidden" name={fieldName} value={value} />
         <RatioPicker
           value={value}
-          ratios={options.map((ratio) => ({ ratio }))}
+          ratios={ratioOptions(options)}
           onValueChange={onChange}
           aria-label={`${label}: ${value}`}
           className="character-lab-control-card min-h-(--control-height-lg) w-full justify-start px-2.5 py-2"

@@ -1,5 +1,6 @@
 import { Field, FieldLabel } from '@/components/ui/field';
 import { RatioPicker } from '../RatioPicker';
+import { ratioOptions } from '../../utils/imageGenSizing';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -314,7 +315,7 @@ function NumberField({
   );
 }
 
-const ANIMATION_RATIOS = ['1:1', '16:9', '9:16', '4:3', '3:4'].map((ratio) => ({ ratio }));
+const ANIMATION_RATIOS = ratioOptions(['1:1', '16:9', '9:16', '4:3', '3:4']);
 
 function SelectField({
   label,

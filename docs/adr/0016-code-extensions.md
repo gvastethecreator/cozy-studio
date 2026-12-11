@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-12-10). Amends [ADR 0011](0011-declarative-extensions-and-style-pack-sources.md) and [ADR 0007](0007-single-package-until-real-packages.md).
+Accepted (2026-12-10). Amends [ADR 0011](0011-declarative-extensions-and-style-pack-sources.md) and [ADR 0007](0007-single-package-until-real-packages.md). Amended by [ADR 0019](0019-workflow-extensions.md): every named Create workflow becomes a code extension, which replaces the built-in modules rule in Three kinds of features.
 
 ## Context
 

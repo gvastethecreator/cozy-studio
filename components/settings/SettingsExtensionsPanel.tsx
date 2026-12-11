@@ -10,6 +10,7 @@ import {
   IconStack2Filled as Layers,
   IconBulbFilled as Bulb,
   IconLayersSubtract as LayersSplit,
+  IconCameraRotate as CameraRotate,
   IconDatabaseFilled as Database,
   IconLayoutGridFilled as ViewGrid,
   IconMicroscope as Microscope,

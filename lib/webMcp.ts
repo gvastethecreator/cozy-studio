@@ -11,6 +11,8 @@ import {
 } from '../packages/shared/src/studioMcp';
 import { CATALOG_COLORS, type CatalogColorName } from '../packages/shared/src/catalogColors';
 import type { StudioMcpAccess } from '../packages/shared/src/studioSettings';
+import { parseWildcardListId, serializeToken } from '../packages/shared/src/wildcards/syntax';
+import { insertIntoCreatePrompt } from '../components/prompt/promptInsertBridge';
 import { callStudioMcpTool } from '../services/studio-api/mcp';
 import { SETTINGS_SECTIONS, type SettingsSectionId } from './settingsSchema';
 
@@ -74,6 +76,7 @@ const MIRRORED_TOOLS: { name: StudioMcpToolName; untrusted?: boolean }[] = [
   { name: 'studio_preview_rename', untrusted: true },
   { name: 'studio_rename_images', untrusted: true },
   { name: 'studio_undo_rename' },
+  { name: 'studio_wildcards', untrusted: true },
 ];
 
 const imageId = z.string().trim().min(1).max(200);
@@ -152,6 +155,23 @@ export const PAGE_TOOLS = [
       prompt: z.string().max(8000).optional(),
       intent: z.enum(['ask', 'prompts', 'variations', 'video']).optional(),
     }),
+  },
+  {
+    name: 'page_insert_wildcard',
+    description:
+      'Insert a wildcard chip at the caret of the Create prompt: list is an id from studio_wildcards (source:path or path), value pins one entry. The user still edits and generates. Needs the Create view open.',
+    schema: z.strictObject({
+      list: z.string().trim().min(1).max(300),
+      value: z.string().max(300).optional(),
+    }),
+    run: (_page: StudioWebMcpPage, input: { list: string; value?: string }) => {
+      const ref = parseWildcardListId(input.list);
+      if (!ref) return { error: 'That is not a wildcard list id.' };
+      const token = serializeToken({ ...ref, value: input.value ?? null });
+      return insertIntoCreatePrompt(token)
+        ? undefined
+        : { error: 'No Create prompt is open. Open the create view first.' };
+    },
   },
 ] as const;
 

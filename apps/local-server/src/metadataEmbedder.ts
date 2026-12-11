@@ -12,7 +12,7 @@ import {
   parseA1111Parameters,
   parseCozyRecipe,
   type CozyRecipeInput,
-  type CozyRecipeV1,
+  type CozyRecipeV2,
   type ImageRecipeMetadata,
 } from '../../../packages/shared/src/cozyRecipe';
 import {
@@ -106,7 +106,7 @@ function unescapeXml(value: string) {
   return value.replace(/&(amp|lt|gt|quot|apos);/g, (_, entity: string) => entities[entity] ?? '');
 }
 
-function xmpDescription(recipe: CozyRecipeV1) {
+function xmpDescription(recipe: CozyRecipeV2) {
   return `<rdf:Description xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:cozy="${COZY_RECIPE_XMP_NAMESPACE}" rdf:about=""><cozy:recipe>${escapeXml(JSON.stringify(recipe))}</cozy:recipe></rdf:Description>`;
 }
 
@@ -134,7 +134,7 @@ function stripOwnXmp(packet: string) {
   );
 }
 
-function xmpPacket(recipe: CozyRecipeV1, existing?: string) {
+function xmpPacket(recipe: CozyRecipeV2, existing?: string) {
   const description = xmpDescription(recipe);
   if (!existing) {
     return `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">${description}</rdf:RDF></x:xmpmeta>`;
@@ -168,7 +168,7 @@ function utf16be(value: string) {
 }
 
 /** The minimal big-endian TIFF this module writes: IFD0 → Exif IFD → UserComment only. */
-function buildExifPayload(recipe: CozyRecipeV1) {
+function buildExifPayload(recipe: CozyRecipeV2) {
   const comment = Buffer.concat([
     UNICODE_DESIGNATOR,
     utf16be(formatA1111Parameters(recipe).slice(0, MAX_EXIF_COMMENT_CHARS)),
@@ -276,7 +276,7 @@ function pngText(type: string, data: Buffer) {
   };
 }
 
-function embedPng(file: Buffer, recipe: CozyRecipeV1) {
+function embedPng(file: Buffer, recipe: CozyRecipeV2) {
   const output: Buffer[] = [PNG_SIGNATURE];
   let imageIndex: number | undefined;
   let hasEnd = false;
@@ -342,7 +342,7 @@ function xmpSegment(packet: string) {
   return jpegMarker(JPEG_APP1, Buffer.concat([XMP_HEADER, Buffer.from(packet, 'utf8')]));
 }
 
-function embedJpeg(file: Buffer, recipe: CozyRecipeV1) {
+function embedJpeg(file: Buffer, recipe: CozyRecipeV2) {
   const { segments, imageData } = readJpegSegments(file);
   const output: Buffer[] = [JPEG_SOI];
   let hasExif = false;
@@ -462,7 +462,7 @@ function chunkOf(type: string, data: Buffer): RiffChunk {
   return { type, data, full: riffChunk(type, data) };
 }
 
-function embedWebp(file: Buffer, recipe: CozyRecipeV1) {
+function embedWebp(file: Buffer, recipe: CozyRecipeV2) {
   const chunks: RiffChunk[] = [];
   let extendedHeader: Buffer | undefined;
   let hasExif = false;
@@ -501,11 +501,11 @@ function imageFormat(extension: string): EmbedResult['format'] | null {
 const EMBEDDERS = { png: embedPng, jpeg: embedJpeg, webp: embedWebp };
 
 /** Smaller records to try when a JPEG APP1 segment cannot hold the whole recipe. */
-function recipeCandidates(recipe: CozyRecipeV1) {
+function recipeCandidates(recipe: CozyRecipeV2) {
   return [recipe, { ...recipe, controls: {} }, { ...recipe, controls: {}, providerPrompt: null }];
 }
 
-/** Embed a `cozy` v1 recipe and A1111 `parameters` text (ADR 0015). */
+/** Embed a `cozy` v2 recipe and A1111 `parameters` text (ADR 0015). */
 export async function embedMetadata(
   filePath: string,
   input: CozyRecipeInput,

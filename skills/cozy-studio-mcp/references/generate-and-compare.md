@@ -73,7 +73,7 @@ To stop a queued or running job, call `studio_cancel` with `{jobId}`. Finished j
    - Done when you have `recipe` and `references`.
 
 2. Map it to a plan.
-   - `recipeId` and `controls` become `recipeId` and `recipeParams`. `styles` keep `packId` and `presetId`. `provider` becomes `providerId`, and `model` the one-call `model`. Keep `prompt` (the user's prompt, not `providerPrompt`), `aspectRatio` and `imageSize`. `workspace`, `tags` and `collections` suggest the filing.
+   - `recipeId` and `controls` become `recipeId` and `recipeParams`. `styles` keep `packId` and `presetId`. `provider` becomes `providerId`, and `model` the one-call `model`. Keep `prompt` (the user's prompt, not `providerPrompt`), `aspectRatio` and `imageSize`. `workspace`, `tags` and `collections` suggest the filing. `workflow` (`extensionId`, `version`, `paramsVersion`) names the workflow extension that made the image: check its `recipeId` in `studio_recipes`; when it is missing or `enabled: false`, tell the user which extension to get or turn on, and plan without `recipeId`.
    - Each reference with `catalogImage` becomes a `referenceIds` entry. A reference without `catalogImage` is no longer in the Library: tell the user, or import it first.
    - Call `studio_plan_generation` and confirm it (**Plan before you spend**).
    - Done when the user confirmed the plan.

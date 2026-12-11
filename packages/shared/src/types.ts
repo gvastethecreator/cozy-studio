@@ -5,6 +5,14 @@ import type {
 } from './generationContracts';
 import type { OnboardingProbe, OnboardingStagePayload } from './onboardingContracts';
 import type { SubscriptionAuthUpdatedEventPayload } from './subscriptionAuth';
+
+/** A workspace's accent, icon and tag colors changed; open windows patch them without reloading. */
+export interface WorkspaceAppearanceChangedEventPayload {
+  workspaceId: string;
+  accent: string | null;
+  emoji: string | null;
+  tagColors: { name: string; color: string | null }[];
+}
 import type { CodexExecutionPolicy } from './codexExecutionContract';
 import type { ChatgptUsageStatus } from './chatgptUsage';
 import type { CatalogOrigin } from './catalogOrigin';
@@ -749,6 +757,12 @@ export type StudioEvent =
   | {
       type: 'onboarding.probe';
       payload: OnboardingProbe;
+      createdAt: string;
+      revision?: number;
+    }
+  | {
+      type: 'workspace.appearance_changed';
+      payload: WorkspaceAppearanceChangedEventPayload;
       createdAt: string;
       revision?: number;
     }

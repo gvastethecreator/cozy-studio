@@ -20,7 +20,10 @@ import {
   updateWorkspace as updateWorkspaceApi,
   reorderWorkspaces as reorderWorkspacesApi,
 } from '../services/studio-api/workspaces';
-import { CATALOG_WORKSPACE_SEEN } from '../services/studio-api/catalog';
+import {
+  CATALOG_WORKSPACE_SEEN,
+  WORKSPACE_APPEARANCE_CHANGED,
+} from '../services/studio-api/catalog';
 import { StudioApiError, isStudioOfflineError } from '../services/studio-api/http';
 import { t } from '../lib/i18n';
 import { migrateIndexedDbWorkspacesToServer } from '../lib/workspaceIdbMigration';
@@ -325,6 +328,22 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
     window.addEventListener(CATALOG_WORKSPACE_SEEN, onWorkspaceSeen);
     return () => window.removeEventListener(CATALOG_WORKSPACE_SEEN, onWorkspaceSeen);
   }, [adoptWorkspace, state.workspaces]);
+
+  useEffect(() => {
+    const onAppearance = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{ workspaceId: string; accent: string | null; emoji: string | null }>
+      ).detail;
+      dispatch({
+        type: 'UPDATE_APPEARANCE',
+        id: detail.workspaceId,
+        accent: normalizeWorkspaceAccent(detail.accent),
+        emoji: normalizeWorkspaceEmoji(detail.emoji),
+      });
+    };
+    window.addEventListener(WORKSPACE_APPEARANCE_CHANGED, onAppearance);
+    return () => window.removeEventListener(WORKSPACE_APPEARANCE_CHANGED, onAppearance);
+  }, []);
 
   useEffect(() => {
     if (!isHydrated) return;

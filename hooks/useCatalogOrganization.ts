@@ -10,6 +10,8 @@ import type {
 import { addToastToStore, removeToastFromStore } from '../contexts/toastStore';
 import {
   CATALOG_ORGANIZATION_CHANGED,
+  CATALOG_TAG_APPEARANCE_CHANGED,
+  type CatalogTagAppearanceDetail,
   listCatalogCollections,
   listCatalogTags,
   organizeCatalogImages,
@@ -198,6 +200,21 @@ export function useCatalogOrganization(workspaceId: string, enabled = true) {
     window.addEventListener(CATALOG_ORGANIZATION_CHANGED, refetch);
     return () => window.removeEventListener(CATALOG_ORGANIZATION_CHANGED, refetch);
   }, []);
+  useEffect(() => {
+    // A color change patches the lists in place; counts and images stay as they are.
+    const patchColors = (event: Event) => {
+      const detail = (event as CustomEvent<CatalogTagAppearanceDetail>).detail;
+      if (detail.workspaceId !== workspaceId) return;
+      const colors = new Map(detail.tagColors.map((tag) => [tag.name, tag.color] as const));
+      setTags((current) =>
+        current.map((tag) =>
+          colors.has(tag.name) ? { ...tag, color: colors.get(tag.name)! } : tag,
+        ),
+      );
+    };
+    window.addEventListener(CATALOG_TAG_APPEARANCE_CHANGED, patchColors);
+    return () => window.removeEventListener(CATALOG_TAG_APPEARANCE_CHANGED, patchColors);
+  }, [workspaceId]);
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;

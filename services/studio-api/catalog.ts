@@ -327,6 +327,21 @@ export function notifyCatalogOrganizationChanged(result?: CatalogOrganizeResult)
   window.dispatchEvent(new CustomEvent(CATALOG_ORGANIZATION_CHANGED, { detail: result }));
 }
 
+/** Tag colors changed in one workspace: lists patch the colors and keep their counts. */
+export const CATALOG_TAG_APPEARANCE_CHANGED = 'studio:catalog-tag-appearance-changed';
+
+export interface CatalogTagAppearanceDetail {
+  workspaceId: string;
+  tagColors: { name: string; color: string | null }[];
+}
+
+export function notifyCatalogTagAppearanceChanged(detail: CatalogTagAppearanceDetail) {
+  window.dispatchEvent(new CustomEvent(CATALOG_TAG_APPEARANCE_CHANGED, { detail }));
+}
+
+/** A `CustomEvent<WorkspaceAppearanceChangedEventPayload>` from an agent. */
+export const WORKSPACE_APPEARANCE_CHANGED = 'studio:workspace-appearance-changed';
+
 /** A `CustomEvent<string>` with the workspace id of a new Catalog Entry. */
 export const CATALOG_WORKSPACE_SEEN = 'studio:catalog-workspace-seen';
 

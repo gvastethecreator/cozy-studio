@@ -1284,11 +1284,12 @@ export function createMcpRoutes({
           emoji?: string | null;
           tagColors: { name: string; color: string | null }[];
         };
-        // Open Library windows reload their tags and colors.
-        publishEvent?.('catalog.batch_changed', {
-          action: 'organize',
-          changedCount: 0,
-          scope: { kind: 'workspace', workspaceId },
+        // Open windows patch the look in place; no image or tag count reloads.
+        publishEvent?.('workspace.appearance_changed', {
+          workspaceId,
+          accent: saved.accent ?? null,
+          emoji: saved.emoji ?? null,
+          tagColors: saved.tagColors,
         });
         return c.json({
           workspaceId,

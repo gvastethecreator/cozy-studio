@@ -436,9 +436,47 @@
   border-radius: 6px;
   overflow: hidden;
 }
+/* Selection: an accent tint laid over the picture, a slight lift, and the other results dimmed.
+   Hover brings a dimmed result back to full strength without the tint. */
+.recipe-result-strip button {
+  position: relative;
+  transition:
+    opacity var(--motion-duration) var(--motion-ease-out),
+    transform var(--motion-duration) var(--motion-ease-out),
+    box-shadow var(--motion-duration) var(--motion-ease-out);
+}
+.recipe-result-strip button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in oklab, var(--signal) 30%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-duration) var(--motion-ease-out);
+}
+.recipe-result-strip:has(button[aria-pressed='true']) button[aria-pressed='false'] {
+  opacity: 0.55;
+}
+.recipe-result-strip:has(button[aria-pressed='true'])
+  button[aria-pressed='false']:is(:hover, :focus-visible) {
+  opacity: 1;
+}
 .recipe-result-strip button[aria-pressed='true'] {
-  background: var(--accent-tint);
-  box-shadow: inset 0 0 0 var(--border-size) var(--control-edge);
+  transform: scale(1.04);
+  box-shadow: var(--shadow-sm);
+}
+.recipe-result-strip button[aria-pressed='true']::after {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .recipe-result-strip button,
+  .recipe-result-strip button::after {
+    transition: none;
+  }
+  .recipe-result-strip button[aria-pressed='true'] {
+    transform: none;
+  }
 }
 .recipe-result-strip img {
   width: 100%;
@@ -2381,10 +2419,6 @@
   height: 75px;
   border: var(--wb-border-width) solid var(--wb-border);
   border-radius: 8px;
-}
-.recipe-result-stage .recipe-result-strip button[aria-pressed='true'] {
-  background: var(--accent-tint);
-  box-shadow: inset 0 0 0 var(--border-size) var(--control-edge);
 }
 /* The inline preview keeps its own flow; the stage lays the image and thumbnails out here. */
 .recipe-result-body {

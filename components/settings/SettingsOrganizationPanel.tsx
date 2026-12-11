@@ -6,6 +6,7 @@ import { useWorkspaceState } from '../../contexts/WorkspaceContext';
 import { useCatalogOrganization } from '../../hooks/useCatalogOrganization';
 import {
   notifyCatalogOrganizationChanged,
+  notifyCatalogTagAppearanceChanged,
   updateCatalogCollection,
   updateCatalogTag,
 } from '../../services/studio-api/catalog';
@@ -75,8 +76,7 @@ function OrganizationRow({
         setBusy(true);
         setError('');
         try {
-          await onSave(draft, value);
-          notifyCatalogOrganizationChanged();
+          if ((await onSave(draft, value)) !== 'patched') notifyCatalogOrganizationChanged();
           setEditing(false);
         } catch (cause) {
           setError(cause instanceof Error ? cause.message : 'Could not save.');
@@ -213,12 +213,18 @@ export function SettingsOrganizationPanel() {
                     name={tag.name}
                     appearance={tag.color}
                     count={tag.imageCount}
-                    onSave={(name, color) =>
-                      updateCatalogTag(activeWorkspaceId, tag.name, {
+                    onSave={async (name, color) => {
+                      await updateCatalogTag(activeWorkspaceId, tag.name, {
                         ...(name !== tag.name ? { name } : {}),
                         color,
-                      })
-                    }
+                      });
+                      if (name !== tag.name) return;
+                      notifyCatalogTagAppearanceChanged({
+                        workspaceId: activeWorkspaceId,
+                        tagColors: [{ name: tag.name, color }],
+                      });
+                      return 'patched';
+                    }}
                   />
                 ))
             : collections

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useReducer, useMemo, useRef } from 'react';
 import {
   CATALOG_WORKSPACE_SEEN,
+  WORKSPACE_APPEARANCE_CHANGED,
   notifyCatalogOrganizationChanged,
+  notifyCatalogTagAppearanceChanged,
 } from '../services/studio-api/catalog';
 import { listStudioJobs } from '../services/studio-api/jobs';
 import { listStudioLogs } from '../services/studio-api/logs';
@@ -11,7 +13,11 @@ import {
   watchJob,
 } from '../services/studioEventSource';
 import type { LogEntry } from '../types';
-import type { JobStatusSnapshot, SystemLog as StudioLog } from '../packages/shared/src';
+import type {
+  JobStatusSnapshot,
+  SystemLog as StudioLog,
+  WorkspaceAppearanceChangedEventPayload,
+} from '../packages/shared/src';
 import type { ShellActivityJob } from '../lib/shellActivityJob';
 import {
   catalogRefreshScopeFromImage,
@@ -162,6 +168,14 @@ export function useLocalStudioSync({
           : catalogRefreshScopeFromImage(event.image),
       );
     });
+    // An agent changed a workspace's look: patch it in place, without a catalog reload.
+    const unsubscribeAppearance =
+      stream.onEvent?.((event) => {
+        if (event.type !== 'workspace.appearance_changed') return;
+        const payload = event.payload as WorkspaceAppearanceChangedEventPayload;
+        window.dispatchEvent(new CustomEvent(WORKSPACE_APPEARANCE_CHANGED, { detail: payload }));
+        notifyCatalogTagAppearanceChanged(payload);
+      }) ?? (() => {});
     const unsubscribeLog = stream.onLogAdded((entry) => {
       dispatch({ type: 'log_added', entry });
     });
@@ -182,6 +196,7 @@ export function useLocalStudioSync({
       unsubscribeJob();
       unsubscribeAsset();
       unsubscribeCatalog();
+      unsubscribeAppearance();
       unsubscribeLog();
       unsubscribeConnection();
       unsubscribeRevisionGap();

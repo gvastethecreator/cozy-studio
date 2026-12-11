@@ -23,6 +23,7 @@ export interface RecipePageProps {
     key: K,
     value: ImageGenerationConfig[K],
   ) => void;
+  setGenerationConfig: React.Dispatch<React.SetStateAction<ImageGenerationConfig>>;
   updateAttachment: (id: string, newProps: Partial<Attachment>) => void;
   handlePastedFiles: (files: File[], replaceId?: string) => void;
   handleGenerate: (
@@ -37,7 +38,6 @@ export interface RecipePageProps {
   isGenerating: boolean;
   imagesWithConfig: GeneratedImageWithConfig[];
   openModal: (image: GeneratedImageWithConfig) => void;
-  handleAddToContext: (image: GeneratedImageWithConfig) => void;
   activeProviderId?: GenerationProviderId;
   activeProviderReadiness?: ProviderReadiness;
   intentionalStylesV1?: boolean;
@@ -51,9 +51,9 @@ export type RecipePageRuntimeProps = Omit<
   | 'activeRecipeAliasId'
   | 'generationConfig'
   | 'updateGenerationConfig'
+  | 'setGenerationConfig'
   | 'updateAttachment'
   | 'handlePastedFiles'
-  | 'handleAddToContext'
 >;
 
 export const RecipePage: React.FC<RecipePageProps> = (props) => {

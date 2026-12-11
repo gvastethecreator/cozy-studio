@@ -83,9 +83,9 @@ function ConnectedRecipePage({
       activeRecipeAliasId={activeRecipeAliasId}
       generationConfig={draft.generationConfig}
       updateGenerationConfig={draft.updateGenerationConfig}
+      setGenerationConfig={draft.setGenerationConfig}
       updateAttachment={draft.updateAttachment}
       handlePastedFiles={draft.handlePastedFiles}
-      handleAddToContext={draft.handleAddToContext}
     />
   );
 }

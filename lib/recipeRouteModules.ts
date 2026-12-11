@@ -1,6 +1,5 @@
 import React from 'react';
 import type { RecipeId } from '../types';
-import { isRecipeEnabled } from './workflowModuleState';
 import type { StylesRecipe as StylesRecipeComponent } from '../components/recipes/StylesRecipe';
 
 function createPreloadableRecipe<TProps>(
@@ -29,9 +28,25 @@ const modules = {
 
 export const StylesRecipe = modules.styles.Component;
 
-/** Loads a recipe's code ahead of time; a turned-off workflow module or unknown id loads nothing. */
+const { styles: _styles, ...builtInWorkflowViews } = modules;
+const WORKFLOW_VIEWS: Record<string, { Component: React.ComponentType<WorkflowViewProps> }> =
+  builtInWorkflowViews;
+
+/** The Create view of a workflow: its replacement's view when one is registered, else the built-in. */
+export function getWorkflowView(
+  recipeId: RecipeId | null,
+): React.ComponentType<WorkflowViewProps> | null {
+  if (!recipeId) return null;
+  const replacement = getWorkflowReplacement(recipeId);
+  if (replacement) return replacement.view ?? null;
+  return Object.hasOwn(WORKFLOW_VIEWS, recipeId) ? WORKFLOW_VIEWS[recipeId].Component : null;
+}
+
+/** Loads a recipe's code ahead of time; a turned-off, replaced or unknown workflow loads nothing. */
 export function preloadRecipeComponent(recipeId: RecipeId | null) {
-  if (!recipeId || !isRecipeEnabled(recipeId)) return Promise.resolve();
+  if (!recipeId || !isRecipeEnabled(recipeId) || getWorkflowReplacement(recipeId)) {
+    return Promise.resolve();
+  }
   const loader = Object.prototype.hasOwnProperty.call(modules, recipeId)
     ? modules[recipeId]
     : undefined;

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { getRecipePolicy, RECIPE_POLICIES } from '../../packages/shared/src/recipePolicies';
 import { REGISTERED_RECIPE_IDS } from '../recipeIds';
+import { getWorkflowView } from '../recipeRouteModules';
 import { getRecipeBackground, getRecipeReferenceRules } from './composerRules';
 import { getRecipeBehavior, getRecipeModule, listRecipeModules } from './registry';
 import { replaceWorkflowDefinition } from './workflowReplacements';
@@ -28,6 +29,7 @@ describe('recipe registry', () => {
       module: { ...builtIn.module, title: 'Replacement' },
       maxReferences: 1,
       background: undefined,
+      view: () => null,
     };
     const restore = replaceWorkflowDefinition(replacement);
     try {

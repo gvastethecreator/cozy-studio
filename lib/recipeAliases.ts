@@ -11,16 +11,6 @@ export type RecipeAliasId =
   | 'character-transforms';
 
 
-const RECIPE_ALIAS_BY_ID = new Map(
-  CHARACTER_LAB_RECIPE_ALIASES.map((alias) => [alias.id, alias] as const),
-);
-
-const RECIPE_ALIAS_BY_HASH_SEGMENT = new Map(
-  CHARACTER_LAB_RECIPE_ALIASES.flatMap((alias) =>
-    alias.hashSegments.map((segment) => [normalizeHashSegment(segment), alias] as const),
-  ),
-);
-
 function normalizeHashSegment(segment: string) {
   try {
     return decodeURIComponent(segment)

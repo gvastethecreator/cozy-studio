@@ -10,9 +10,8 @@ import type { EditableStudioSettings, GenerationProviderId } from '../packages/s
 import type { RecipeAliasId } from '../lib/recipeAliases';
 import { LazySurfaceFallback } from './ui/LazySurfaceFallback';
 import { PROVIDER_NOT_READY, type ProviderReadiness } from '../lib/providerReadiness';
-import {
-  StylesRecipe,
-} from '../lib/recipeRouteModules';
+import { getWorkflowView, StylesRecipe } from '../lib/recipeRouteModules';
+import type { WorkflowViewProps } from '../lib/recipeModules';
 
 interface RecipeRouterProps {
   activeRecipe: RecipeId | null;
@@ -27,6 +26,7 @@ interface RecipeRouterProps {
     key: K,
     value: ImageGenerationConfig[K],
   ) => void;
+  setGenerationConfig: React.Dispatch<React.SetStateAction<ImageGenerationConfig>>;
   updateAttachment: (id: string, newProps: Partial<Attachment>) => void;
   handlePastedFiles: (
     files: File[],
@@ -45,7 +45,6 @@ interface RecipeRouterProps {
   isGenerating: boolean;
   imagesWithConfig: GeneratedImageWithConfig[];
   openModal: (image: GeneratedImageWithConfig) => void;
-  handleAddToContext: (image: GeneratedImageWithConfig) => void;
   activeProviderId?: GenerationProviderId;
   activeProviderReadiness?: ProviderReadiness;
   intentionalStylesV1?: boolean;
@@ -55,38 +54,10 @@ interface RecipeRouterProps {
 
 function ActiveRecipePanel({
   activeRecipe,
-  activeRecipeAliasId,
-  workspaceId,
-  generationConfig,
-  updateGenerationConfig,
-  updateAttachment,
-  handlePastedFiles,
-  handleGenerate,
-  isGenerating,
-  imagesWithConfig,
-  openModal,
-  handleAddToContext,
-  activeProviderId,
-}: Pick<
-  RecipeRouterProps,
-  | 'activeRecipe'
-  | 'activeRecipeAliasId'
-  | 'workspaceId'
-  | 'generationConfig'
-  | 'updateGenerationConfig'
-  | 'updateAttachment'
-  | 'handlePastedFiles'
-  | 'handleGenerate'
-  | 'isGenerating'
-  | 'imagesWithConfig'
-  | 'openModal'
-  | 'handleAddToContext'
-  | 'activeProviderId'
->) {
-  switch (activeRecipe) {
-    default:
-      return null;
-  }
+  ...viewProps
+}: { activeRecipe: RecipeId | null } & WorkflowViewProps) {
+  const View = getWorkflowView(activeRecipe);
+  return View ? <View {...viewProps} /> : null;
 }
 
 export const RecipeRouter: React.FC<RecipeRouterProps> = ({
@@ -99,13 +70,13 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
   workspaceId,
   generationConfig,
   updateGenerationConfig,
+  setGenerationConfig,
   updateAttachment,
   handlePastedFiles,
   handleGenerate,
   isGenerating,
   imagesWithConfig,
   openModal,
-  handleAddToContext,
   activeProviderId = 'codex',
   activeProviderReadiness = PROVIDER_NOT_READY,
   intentionalStylesV1 = false,
@@ -169,17 +140,17 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
         />
         <ActiveRecipePanel
           activeRecipe={activeRecipe}
-          activeRecipeAliasId={activeRecipeAliasId}
+          recipeAliasId={activeRecipeAliasId}
           workspaceId={workspaceId}
-          generationConfig={generationConfig}
-          updateGenerationConfig={updateGenerationConfig}
+          config={generationConfig}
+          updateConfig={updateGenerationConfig}
+          setConfig={setGenerationConfig}
           updateAttachment={updateAttachment}
-          handlePastedFiles={handlePastedFiles}
-          handleGenerate={handleGenerate}
+          onFileSelect={handlePastedFiles}
+          onGenerate={handleGenerate}
           isGenerating={isGenerating}
-          imagesWithConfig={imagesWithConfig}
-          openModal={openModal}
-          handleAddToContext={handleAddToContext}
+          images={imagesWithConfig}
+          onSelectImage={openModal}
           activeProviderId={activeProviderId}
         />
       </React.Suspense>

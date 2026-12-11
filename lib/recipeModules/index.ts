@@ -7,6 +7,7 @@ export type {
   RecipeParameterControlKind,
   RecipeParameterDescriptor,
   RecipeParameterKind,
+  WorkflowViewProps,
 } from './types';
 export {
   createRecipeDefaultParams,

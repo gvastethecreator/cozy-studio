@@ -2,6 +2,7 @@ import type { Dictionary } from './en';
 
 export const es: Dictionary = {
   'image.copiedToClipboard': 'Imagen copiada al portapapeles',
+  'create.dropZone.title': 'Suelta imágenes para sintetizar',
   'library.sort.newest': 'Más recientes',
   'library.sort.newestDescription': 'Generaciones recientes primero',
   'library.sort.oldest': 'Más antiguas',

@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
@@ -542,27 +543,20 @@ function JobsFilterHeader({
             )}
           >
             <span>{tab.label}</span>
-            <span className="ml-1 tabular-nums opacity-80">{tab.count}</span>
+            <span className="ml-1 tabular-nums">{tab.count}</span>
           </button>
         ))}
       </div>
 
-      <label className="relative block">
-        <SearchIcon
-          width={14}
-          height={14}
-          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[color:var(--wb-muted)]"
-          aria-hidden="true"
-        />
-        <input
-          type="search"
-          value={searchQuery}
-          onChange={(event) => onSearchQueryChange(event.target.value)}
-          placeholder={t('jobs.search.placeholder')}
-          aria-label={t('jobs.search.label')}
-          className="h-9 w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] pl-8 pr-3 text-xs text-[color:var(--wb-ink)] placeholder:text-[color:var(--wb-muted)] focus:border-[color:var(--wb-accent)] focus:outline-none"
-        />
-      </label>
+      <Input
+        type="search"
+        size="sm"
+        leading={<SearchIcon width={14} height={14} aria-hidden="true" />}
+        value={searchQuery}
+        onChange={(event) => onSearchQueryChange(event.target.value)}
+        placeholder={t('jobs.search.placeholder')}
+        aria-label={t('jobs.search.label')}
+      />
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <div className="min-w-0 sm:col-span-2">
@@ -873,7 +867,7 @@ function JobsListRow({
           onClick={onInspect}
           aria-current={isSelected ? 'true' : undefined}
           data-tooltip={fullPrompt}
-          className="min-w-0 flex-1 text-left focus-visible:outline-none"
+          className="min-w-0 flex-1 rounded-[var(--wb-radius)] text-left outline-hidden focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-solid focus-visible:outline-focus-ring"
         >
           <div className="mb-1 flex items-center justify-between gap-2 text-[11px]">
             <span className={cn('font-medium', getServerStatusColor(job.status))}>
@@ -1043,7 +1037,7 @@ function JobsInspectorPane({
             )}
           >
             <span>{t('jobs.tab.log')}</span>
-            <span className="ml-1.5 tabular-nums opacity-80">{visibleLogs.length}</span>
+            <span className="ml-1.5 tabular-nums">{visibleLogs.length}</span>
           </button>
         </div>
 

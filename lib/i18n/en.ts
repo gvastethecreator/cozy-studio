@@ -1,6 +1,7 @@
 // Source dictionary. Plain strings take {name} params; plural entries pick a form from {count}.
 export const en = {
   'image.copiedToClipboard': 'Image copied to clipboard',
+  'create.dropZone.title': 'Drop images to synthesize',
   'library.sort.newest': 'Created newest',
   'library.sort.newestDescription': 'Recent generations first',
   'library.sort.oldest': 'Created oldest',

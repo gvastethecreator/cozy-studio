@@ -163,6 +163,9 @@ describe('provider-neutral visual analysis contract', () => {
       createRequestOutputSchema('element'),
       createRequestOutputSchema('transferable_style'),
       createRequestOutputSchema('comparison'),
+      createRequestOutputSchema('question'),
+      createRequestOutputSchema('compose'),
+      createRequestOutputSchema('variations'),
     ]) {
       expect(new TextEncoder().encode(JSON.stringify(schema)).byteLength).toBeLessThanOrEqual(
         0.9 * MAX_ANALYSIS_SCHEMA_BYTES,

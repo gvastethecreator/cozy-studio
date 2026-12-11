@@ -144,9 +144,12 @@ export const prepareCodexInvocation = async (
   paths: VisualProcessPaths,
 ): Promise<VisualProcessInvocation> => {
   const image = assertLocalImageRequest(request, 'codex');
-  const imagePath = path.join(paths.workingDirectory, `input.${image.extension}`);
+  const imagePath = image.image
+    ? path.join(paths.workingDirectory, `input.${image.image.extension}`)
+    : undefined;
   const schemaPath = path.join(paths.workingDirectory, 'output.schema.json');
-  await writeFile(imagePath, image.bytes, { mode: 0o600, flag: 'wx' });
+  if (image.image && imagePath)
+    await writeFile(imagePath, image.image.bytes, { mode: 0o600, flag: 'wx' });
   // The result first, then the reference.
   const referencePath = image.reference
     ? path.join(paths.workingDirectory, `reference.${image.reference.extension}`)
@@ -169,14 +172,13 @@ export const prepareCodexInvocation = async (
       '--color',
       'never',
       '--json',
-      '--image',
-      imagePath,
+      ...(imagePath ? ['--image', imagePath] : []),
       ...(referencePath ? ['--image', referencePath] : []),
       '--output-schema',
       schemaPath,
       '-',
     ],
-    stdin: visualPromptText(request.systemInstruction),
+    stdin: visualPromptText(request.systemInstruction, imagePath !== undefined),
   };
 };
 

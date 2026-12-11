@@ -184,6 +184,7 @@ import { checkExtensionWorkflowIntake } from './extensions/host/workflowIntake';
 import { createExtensionRuntimeManager } from './extensions/host/runtime/manager';
 import { createExtensionTrustStore, type ExtensionTrustStore } from './extensions/host/trustStore';
 import { createStyleAuthoringRoutes } from './styleAuthoringRoutes';
+import { createPromptWizardChatgptAccess } from './promptWizardChatgpt';
 import {
   createGitHubExtensionSourceClient,
   OFFICIAL_CODE_EXTENSIONS,
@@ -623,6 +624,11 @@ export async function createStudioApp(
           protectedRoots: libraryRoots,
           // The Wizard's local engine never loads next to a running ComfyUI job (plan 6.4).
           cozyGpuJobs: runningGpuJobs,
+          // Chat turns on ChatGPT, with a fresh usage read before each turn.
+          chatgpt: createPromptWizardChatgptAccess({
+            readSettings: () => readEditableStudioSettings(settingsStorage),
+            readUsageStatus: readChatgptUsageStatus,
+          }),
         }),
       )
       .catch((error: unknown) => {

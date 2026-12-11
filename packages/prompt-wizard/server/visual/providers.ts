@@ -23,12 +23,16 @@ import {
   inspectClaudeSession,
   VisualProviderError,
 } from './claudeCode';
+import { executeChatgptAnalysis, inspectChatgpt, type ChatgptChatAccess } from './chatgptVisual';
 import { codexVisualHelpConforms, executeCodexAnalysis } from './codexVisual';
 import { executeLocalModelAnalysis, inspectLocalModel } from './openaiCompatibleVisual';
 import { executeOllamaAnalysis, inspectOllama } from './ollamaVisual';
 import { runIsolatedVisualProcess, VisualProcessError } from './processRunner';
 
-type ProbedBuiltin = Exclude<BuiltinAnalysisProviderId, 'ollama' | 'local-model' | 'manual'>;
+type ProbedBuiltin = Exclude<
+  BuiltinAnalysisProviderId,
+  'ollama' | 'local-model' | 'manual' | 'chatgpt'
+>;
 
 const blank = (
   definition: (typeof ANALYSIS_PROVIDER_REGISTRY)[number],
@@ -92,6 +96,8 @@ export interface VisualProviderInspectionOptions {
   ollamaBaseUrl?: string;
   /** The model manager. Without it `local-model` reads as not installed. */
   localModels?: LocalModelManager;
+  /** Studio's ChatGPT access. Without it ChatGPT reads as not detected. */
+  chatgpt?: ChatgptChatAccess;
 }
 
 const applyAcpProbe = async (
@@ -256,9 +262,15 @@ export const inspectVisualProviders = async (
   const localModel = descriptors.find((descriptor) => descriptor.id === 'local-model')!;
   // Manual exchange runs no client, so there is nothing to probe.
   const manual = descriptors.find((descriptor) => descriptor.id === 'manual')!;
+  // ChatGPT runs through Studio's sign-in, so there is no executable to probe.
+  const chatgpt = descriptors.find((descriptor) => descriptor.id === 'chatgpt')!;
   const targets: ProbeTarget[] = descriptors
     .filter(
-      (descriptor) => descriptor !== ollama && descriptor !== localModel && descriptor !== manual,
+      (descriptor) =>
+        descriptor !== ollama &&
+        descriptor !== localModel &&
+        descriptor !== manual &&
+        descriptor !== chatgpt,
     )
     .map((descriptor) => {
       const id = descriptor.id as ProbedBuiltin;
@@ -293,13 +305,21 @@ export const inspectVisualProviders = async (
       baseUrl: options.ollamaBaseUrl,
       executable: options.executables?.ollama,
     }),
+    inspectChatgpt(chatgpt, options.chatgpt, options.signal),
   ]);
   const inspected = inspections.map((inspection) => {
     if (inspection.status === 'rejected') throw inspection.reason;
     return inspection.value;
   });
+  // ChatGPT was inspected last; it keeps its registry place after manual exchange.
+  const chatgptInspected = inspected.pop()!;
   // The manager's state is read from memory, so it never delays the other probes.
-  return [...inspected, inspectLocalModel(localModel, options.localModels), manual];
+  return [
+    ...inspected,
+    inspectLocalModel(localModel, options.localModels),
+    manual,
+    chatgptInspected,
+  ];
 };
 
 export interface VisualAnalysisRunOptions {
@@ -310,6 +330,8 @@ export interface VisualAnalysisRunOptions {
   onPhase?: AnalysisPhaseListener;
   /** The model manager the `local-model` provider runs its engine through. */
   localModels?: LocalModelManager;
+  /** Studio's ChatGPT access for chat turns. */
+  chatgpt?: ChatgptChatAccess;
 }
 
 /** Runs one analysis with the agent's deadline from `limits.ts` (or the request's "more time"). */
@@ -343,6 +365,8 @@ export const executeVisualAnalysis = (
       localModels: options.localModels,
       onPhase: options.onPhase,
     });
+  if (request.providerId === 'chatgpt')
+    return executeChatgptAnalysis(request, { access: options.chatgpt, signal, timeoutMs });
   if (request.providerId === 'opencode' || isCustomAcpId(request.providerId))
     return executeAcpAnalysis(request, { signal, executable: options.executable, timeoutMs });
   return Promise.reject(new VisualProviderError('UNSUPPORTED_PROVIDER'));

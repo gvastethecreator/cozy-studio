@@ -257,7 +257,7 @@ describe('local library', () => {
     expect(library.readWorkspace('project')!.sessions).toEqual([]);
   });
 
-  it('moves a v3 library to v4 after a readable backup: one row per session, each image once', async () => {
+  it('moves a v3 library to v5 after a readable backup: one row per session, each image once, archives on the shelf', async () => {
     const directory = await tempDirectory();
     const filePath = path.join(directory, 'library.sqlite');
     const inline = {
@@ -266,6 +266,16 @@ describe('local library', () => {
       mimeType: 'image/png',
       type: 'IMAGE',
       previewUrl: `data:image/png;base64,${PNG}`,
+    };
+    const archived = {
+      id: 'p1',
+      kind: 'prompt',
+      title: 'Portrait',
+      text: 'A portrait in warm window light',
+      tags: ['portrait'],
+      format: 'natural',
+      createdAt: 5,
+      source: { resultId: 'r1' },
     };
     const legacy = new DatabaseSync(filePath);
     legacy.exec(`
@@ -281,7 +291,11 @@ describe('local library', () => {
           'inbox',
           [
             session('a', { media: inline, visualAnalysis: { palette: [], keywords: ['x'] } }),
-            session('b', { media: { ...inline, catalogImageId: 'cat-1' }, version: 4 }),
+            session('b', {
+              media: { ...inline, catalogImageId: 'cat-1' },
+              version: 4,
+              promptArchive: [archived],
+            }),
           ],
           { name: 'Sin proyecto', version: 5, revivedSessionIds: ['a'] },
         ),
@@ -337,9 +351,20 @@ describe('local library', () => {
         media: { ...media, width: 1, height: 1 },
       },
       {
-        ...session('b', { version: 4 }),
+        ...session('b', { version: 4, promptArchive: [archived] }),
         media: { ...media, width: 1, height: 1, catalogImageId: 'cat-1' },
       },
+    ]);
+    // v5: the archive is copied to the shelf; the session keeps its own.
+    expect(library.shelf.listPrompts()).toEqual([
+      expect.objectContaining({
+        id: 'archive:b:p1',
+        workspaceId: 'inbox',
+        text: archived.text,
+        tags: ['portrait'],
+        source: { kind: 'session', id: 'b' },
+        createdAt: 5,
+      }),
     ]);
     expect((library.listTrash()[0]!.data as { media: unknown }).media).toEqual({
       ...media,
@@ -366,12 +391,18 @@ describe('local library', () => {
     expect(
       (await readdir(directory)).filter((name) => name.startsWith('library.sqlite.bak-')),
     ).toHaveLength(1);
-    // A backup of v4 carries the image once and restores it.
+    // A backup carries the image once, the chats and the shelf, and restores them.
+    const chat = reopened.shelf.createChat({ workspaceId: 'inbox', title: 'Ideas' });
+    reopened.shelf.appendTurns(chat.id, [{ role: 'user', text: 'Three prompts, please' }]);
     const backup = reopened.exportBackup();
     expect(backup.images.map((image) => image.id)).toEqual([PNG_ID]);
     reopened.importBackup(backup);
     expect(reopened.readWorkspace('inbox')!.sessions).toHaveLength(2);
     expect(reopened.readImage(PNG_ID)).not.toBeNull();
+    expect(reopened.shelf.readChat(chat.id).turns.map((turn) => turn.text)).toEqual([
+      'Three prompts, please',
+    ]);
+    expect(reopened.shelf.listPrompts().map((prompt) => prompt.id)).toEqual(['archive:b:p1']);
     // Kept bytes go when no session or trash item uses them any more.
     for (const id of ['a', 'b'])
       reopened.trashSession('inbox', id, reopened.readWorkspace('inbox')!.version as number);
@@ -405,6 +436,16 @@ describe('local library', () => {
         },
       ],
     });
+    const archived = {
+      id: 'p1',
+      kind: 'prompt',
+      title: 'Portrait',
+      text: 'A portrait in warm window light',
+      tags: ['portrait'],
+      format: 'natural',
+      createdAt: 5,
+      source: { resultId: 'r1' },
+    };
     const legacy = new DatabaseSync(filePath);
     legacy.exec(`
       CREATE TABLE documents (kind TEXT NOT NULL, id TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY (kind, id));

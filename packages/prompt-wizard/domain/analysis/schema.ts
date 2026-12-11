@@ -1,4 +1,5 @@
-import type { AnalysisJsonSchema, AnalysisScope } from './contracts';
+import { CHAT_PROMPT_FORMATS, type AnalysisJsonSchema, type AnalysisScope } from './contracts';
+import { MAX_CHAT_CARD_CHARS, MAX_CHAT_CARDS, MAX_CHAT_SAY_CHARS } from './limits';
 import { TargetFamily } from '../../prompting/dsl/types';
 import { MOTION_INTENSITIES, type VideoFamily } from '../../types/ai';
 import {
@@ -430,6 +431,24 @@ export const createAnalysisOutputSchema = (
 };
 
 /**
+ * One chat turn's answer. Every field is required (strict JSON schema transports need
+ * that): a card without a format says `none`, a card without an axis sends an empty string.
+ */
+const chatReply = object({
+  say: filled(MAX_CHAT_SAY_CHARS),
+  cards: array(
+    object({
+      kind: choice(['prompt', 'answer']),
+      title: filled(160),
+      text: filled(MAX_CHAT_CARD_CHARS),
+      format: choice([...CHAT_PROMPT_FORMATS, 'none']),
+      axis: string(160),
+    }),
+    MAX_CHAT_CARDS,
+  ),
+});
+
+/**
  * Bounded analyses (`scope` other than `full`) answer one small object, never a report.
  * - `element`: the prompt of one piece the user named, with its box when visible.
  * - `transferable_style`: the eight style fields.
@@ -444,6 +463,9 @@ const SCOPED_OUTPUT_SCHEMAS = {
     composition_diff: filled(),
     corrected_prompt: filled(24_000),
   }),
+  question: chatReply,
+  compose: chatReply,
+  variations: chatReply,
 } as const satisfies Record<Exclude<AnalysisScope, 'full'>, AnalysisJsonSchema>;
 
 export type BoundedAnalysisScope = keyof typeof SCOPED_OUTPUT_SCHEMAS;

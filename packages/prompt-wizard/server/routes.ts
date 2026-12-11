@@ -131,7 +131,11 @@ const lower = <T extends string>(code: T) => code.toLowerCase() as Lowercase<T>;
  * Maps a failed run to its route code and status. Never 408: Chromium resends a request that gets
  * 408 on a reused connection, which would start the agent again unseen.
  */
-function runFailure(error: unknown): { status: ErrorStatus; code: AnalysisRouteErrorCode } {
+function runFailure(error: unknown): {
+  status: ErrorStatus;
+  code: AnalysisRouteErrorCode;
+  extra?: Record<string, unknown>;
+} {
   if (error instanceof VisualProcessError) {
     switch (error.code) {
       case 'PROCESS_TIMEOUT':
@@ -157,6 +161,13 @@ function runFailure(error: unknown): { status: ErrorStatus; code: AnalysisRouteE
         return { status: 400, code: 'invalid_request' };
       case 'UNSUPPORTED_PROVIDER':
         return { status: 400, code: 'manual_transport' };
+      // The ChatGPT usage gate stopped the turn before any call; the body carries the usage
+      // state for the chat's confirm card.
+      case 'CHATGPT_USAGE_EXHAUSTED':
+        return { status: 429, code: 'chatgpt_usage_exhausted', extra: error.detail };
+      case 'CHATGPT_CREDITS_STOPPED':
+      case 'CHATGPT_CREDITS_CONFIRMATION_REQUIRED':
+        return { status: 409, code: lower(error.code), extra: error.detail };
       default:
         return { status: 502, code: lower(error.code) };
     }
@@ -454,32 +465,37 @@ export function createPromptWizardRoutes(
             : found;
           return { original: found, sent: copy };
         };
-        let read: Awaited<ReturnType<typeof readCopy>>;
+        let read: Awaited<ReturnType<typeof readCopy>> = null;
         let readReference: Awaited<ReturnType<typeof readCopy>> = null;
         try {
-          read = await readCopy(call.image);
+          // A `compose` chat turn may carry no image; validation allows that only there.
+          if (call.image) read = await readCopy(call.image);
           if (read && call.referenceImage) readReference = await readCopy(call.referenceImage);
         } catch {
           return fail(context, 503, 'library_unavailable');
         }
-        if (!read || (call.referenceImage && !readReference))
+        if ((call.image && !read) || (call.referenceImage && !readReference))
           return fail(context, 404, 'image_missing');
-        const originalBytes = read.original.bytes.length;
-        const sent = read.sent;
+        const originalBytes = read?.original.bytes.length ?? 0;
+        const sent = read?.sent;
         if (
-          sent.bytes.length > MAX_ANALYSIS_IMAGE_BYTES ||
+          (sent && sent.bytes.length > MAX_ANALYSIS_IMAGE_BYTES) ||
           (readReference && readReference.sent.bytes.length > MAX_ANALYSIS_IMAGE_BYTES)
         )
           return fail(context, 413, 'image_too_large');
         let input: VisualAnalysisRequest;
         try {
-          const { referenceImage: _reference, ...rest } = call;
+          const { referenceImage: _reference, image: _image, ...rest } = call;
           input = {
             ...rest,
-            image: validateAnalysisImage({
-              mimeType: sent.mimeType,
-              base64: Buffer.from(sent.bytes).toString('base64'),
-            }),
+            ...(sent
+              ? {
+                  image: validateAnalysisImage({
+                    mimeType: sent.mimeType,
+                    base64: Buffer.from(sent.bytes).toString('base64'),
+                  }),
+                }
+              : {}),
             ...(readReference
               ? {
                   referenceImage: validateAnalysisImage({
@@ -495,9 +511,9 @@ export function createPromptWizardRoutes(
           return fail(context, 400, 'invalid_request', { reason });
         }
         const imageNote = {
-          sentBytes: sent.bytes.length,
+          sentBytes: sent?.bytes.length ?? 0,
           originalBytes,
-          ...(sent.width && sent.height ? { width: sent.width, height: sent.height } : {}),
+          ...(sent?.width && sent.height ? { width: sent.width, height: sent.height } : {}),
         };
 
         const deadlines = analysisDeadlines(input.providerId, input.timeoutMs);
@@ -582,7 +598,9 @@ export function createPromptWizardRoutes(
             context,
             failure.status,
             failure.code,
-            failure.code === 'analysis_timeout' ? { timeoutMs: deadlines.agentMs } : {},
+            failure.code === 'analysis_timeout'
+              ? { timeoutMs: deadlines.agentMs }
+              : (failure.extra ?? {}),
           );
         }
       } finally {

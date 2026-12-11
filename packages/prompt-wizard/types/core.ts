@@ -49,12 +49,18 @@ export enum SessionMode {
 export interface GlobalSettings {
   /** The default agent. A session can pick another one without changing this. */
   analysisProviderId?: AnalysisProviderId;
+  /** The chat's agent. Absent: the default agent above. May be `chatgpt`, never `manual`. */
+  chatProviderId?: AnalysisProviderId;
   /** Installed Ollama vision model for local analysis. */
   ollamaModel?: string;
   /** Claude Code `--model`. Absent or `null` (a patch can clear it): the account default. */
   claudeModel?: ClaudeCodeModel | null;
   /** Claude Code `--effort`. Absent or `null`: the account default. */
   claudeEffort?: ClaudeCodeEffort | null;
+  /** Claude Code model for chat turns without an image. Absent: Haiku; `null`: the account default. */
+  claudeChatModel?: ClaudeCodeModel | null;
+  /** Claude Code effort for chat turns without an image. Absent: low; `null`: the account default. */
+  claudeChatEffort?: ClaudeCodeEffort | null;
   /** Image provider chosen for new Cozy requests. */
   cozyProviderId?: string;
   /** The anti-slop switch: filters filler tokens and asks for physical description. */

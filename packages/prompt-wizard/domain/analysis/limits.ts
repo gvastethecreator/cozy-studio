@@ -26,6 +26,25 @@ export const MAX_ANALYSIS_REQUEST_BYTES = 4 * MAX_ANALYSIS_INSTRUCTION_CHARS + 2
 /** JSON characters of a report an agent returns. */
 export const MAX_ANALYSIS_REPORT_CHARS = 2 * 1024 * 1024;
 
+/** Wizard Chat: what one turn may carry and answer. */
+export const CHAT_MESSAGE_MAX_CHARS = 4_000;
+/** Earlier turns sent with a request, newest last; older ones are dropped first. */
+export const CHAT_HISTORY_MAX_TURNS = 8;
+export const CHAT_HISTORY_MAX_CHARS = 6_000;
+/** The prompt `variations` rewrites, and each style name `compose` may name. */
+export const CHAT_SOURCE_PROMPT_MAX_CHARS = 8_000;
+export const CHAT_STYLE_NAMES_MAX = 4;
+/** Cards in one reply, and prompts one `compose` or `variations` turn may ask for. */
+export const MAX_CHAT_CARDS = 8;
+export const MAX_CHAT_CARD_CHARS = 8_000;
+export const MAX_CHAT_SAY_CHARS = 1_200;
+/** Library limits for chats and the saved prompts shelf. */
+export const MAX_CHAT_TURNS_STORED = 400;
+export const MAX_CHAT_TITLE_CHARS = 120;
+export const MAX_SAVED_PROMPT_CHARS = 16_000;
+export const MAX_SAVED_PROMPTS_PER_WRITE = 48;
+export const MAX_PROMPT_TAGS = 16;
+
 /** `GET /visual/providers`: every read-only probe together. */
 export const PROVIDER_INSPECTION_MS = 25_000;
 /** The process runner refuses longer deadlines. */
@@ -37,6 +56,7 @@ export type AnalysisDeadlineAgent =
   | 'opencode'
   | 'ollama'
   | 'local-model'
+  | 'chatgpt'
   | 'acp';
 
 /**
@@ -52,6 +72,8 @@ export const ANALYSIS_AGENT_TIMEOUT_MS: Readonly<Record<AnalysisDeadlineAgent, n
   opencode: 300_000,
   ollama: 480_000,
   'local-model': 480_000,
+  // One HTTP call per chat turn; no process to start.
+  chatgpt: 180_000,
   acp: 300_000,
 };
 
@@ -74,7 +96,8 @@ const deadlineAgent = (providerId: string): AnalysisDeadlineAgent =>
   providerId === 'codex' ||
   providerId === 'opencode' ||
   providerId === 'ollama' ||
-  providerId === 'local-model'
+  providerId === 'local-model' ||
+  providerId === 'chatgpt'
     ? providerId
     : 'acp';
 

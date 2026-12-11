@@ -1,6 +1,8 @@
 import { isDeepStrictEqual } from 'node:util';
 import {
   ANALYSIS_SCOPES,
+  isChatScope,
+  scopeNeedsImage,
   VISUAL_ANALYSIS_SCHEMA_VERSION,
   type AnalysisImageRef,
   type VisualAnalysisCall,
@@ -14,6 +16,7 @@ import {
   MAX_ANALYSIS_INSTRUCTION_CHARS,
 } from '../../domain/analysis/limits';
 import {
+  isChatOnlyProvider,
   isClaudeCodeEffort,
   isClaudeCodeModel,
   isCustomAcpId,
@@ -49,6 +52,7 @@ const REQUEST_KEYS = new Set([
   'effort',
   'timeoutMs',
   'withoutWaiting',
+  'confirmCredits',
 ]);
 const OPTION_KEYS = new Set([
   'generateTechnicalReport',
@@ -56,7 +60,14 @@ const OPTION_KEYS = new Set([
   'expectedPromptCount',
   'video',
 ]);
-const LOCAL_PROVIDERS = new Set(['claude-code', 'codex', 'opencode', 'ollama', 'local-model']);
+const LOCAL_PROVIDERS = new Set([
+  'claude-code',
+  'codex',
+  'opencode',
+  'ollama',
+  'local-model',
+  'chatgpt',
+]);
 const SESSION_ID = /^[A-Za-z0-9._:-]{1,128}$/;
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -101,7 +112,7 @@ function validateImageRef(value: unknown): AnalysisImageRef {
 }
 
 /** The bytes the route read for a call: type, size and signature, as an agent receives them. */
-export function validateAnalysisImage(value: unknown): VisualAnalysisRequest['image'] {
+export function validateAnalysisImage(value: unknown): NonNullable<VisualAnalysisRequest['image']> {
   if (!record(value) || Object.keys(value).some((key) => !['mimeType', 'base64'].includes(key)))
     return invalid('image');
   const { mimeType, base64 } = value;
@@ -127,7 +138,7 @@ export function validateAnalysisImage(value: unknown): VisualAnalysisRequest['im
           : bytes.subarray(0, 4).toString('ascii') === 'RIFF' &&
             bytes.subarray(8, 12).toString('ascii') === 'WEBP';
   if (!validMagic) return invalid('image');
-  return value as VisualAnalysisRequest['image'];
+  return value as NonNullable<VisualAnalysisRequest['image']>;
 }
 
 /**
@@ -149,6 +160,8 @@ export function validateVisualRequest(value: unknown): VisualAnalysisCall {
     return invalid('sessionId');
   if (!(ANALYSIS_SCOPES as readonly unknown[]).includes(value.scope)) return invalid('scope');
   const scope = value.scope as VisualAnalysisRequest['scope'];
+  // ChatGPT runs chat turns only; its model comes from Studio's ChatGPT settings, not the request.
+  if (isChatOnlyProvider(providerId) && !isChatScope(scope)) return invalid('scope');
   if (
     providerId === 'ollama'
       ? typeof value.model !== 'string' || !OLLAMA_MODEL_NAME.test(value.model)
@@ -170,8 +183,18 @@ export function validateVisualRequest(value: unknown): VisualAnalysisCall {
     (value.withoutWaiting !== true || providerId !== 'local-model')
   )
     return invalid('withoutWaiting');
+  // A credit confirmation belongs to one ChatGPT turn only.
+  if (
+    value.confirmCredits !== undefined &&
+    (value.confirmCredits !== true || providerId !== 'chatgpt')
+  )
+    return invalid('confirmCredits');
   const options = validateOptions(value.options);
-  const image = validateImageRef(value.image);
+  // Only a `compose` chat turn may come without an image.
+  const image =
+    value.image === undefined && !scopeNeedsImage(scope)
+      ? undefined
+      : validateImageRef(value.image);
   // A comparison carries its reference image; no other scope does.
   const referenceImage =
     value.referenceImage === undefined ? undefined : validateImageRef(value.referenceImage);
@@ -199,7 +222,7 @@ export function validateVisualRequest(value: unknown): VisualAnalysisCall {
   return {
     ...value,
     options,
-    image,
+    ...(image ? { image } : {}),
     ...(referenceImage ? { referenceImage } : {}),
   } as unknown as VisualAnalysisCall;
 }

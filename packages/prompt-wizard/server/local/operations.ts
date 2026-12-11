@@ -23,7 +23,24 @@ const OPERATIONS = new Set([
   'settings.patch',
   'backup.export',
   'backup.import',
+  // ADR 0020: chats and the saved prompts shelf.
+  'chat.list',
+  'chat.read',
+  'chat.create',
+  'chat.update',
+  'chat.delete',
+  'chat.appendTurns',
+  'prompt.list',
+  'prompt.save',
+  'prompt.patch',
+  'prompt.delete',
 ]);
+
+/** `undefined` means every project; `null` the chats and prompts outside any project. */
+function optionalWorkspace(value: unknown): string | null | undefined {
+  if (value === undefined || value === null) return value;
+  return requiredId(value);
+}
 
 function objectInput(input: unknown): Record<string, unknown> {
   if (input === undefined) return {};
@@ -120,6 +137,32 @@ export async function runLibraryOperation(
       return library.exportBackup();
     case 'backup.import':
       return library.importBackup(input);
+    case 'chat.list':
+      return library.shelf.listChats({ workspaceId: optionalWorkspace(record.workspaceId) });
+    case 'chat.read':
+      return library.shelf.readChat(requiredId(record.id));
+    case 'chat.create':
+      return library.shelf.createChat(record);
+    case 'chat.update':
+      return library.shelf.updateChat(record);
+    case 'chat.delete':
+      library.shelf.deleteChat(requiredId(record.id));
+      return { deleted: true };
+    case 'chat.appendTurns':
+      return library.shelf.appendTurns(requiredId(record.chatId), record.turns);
+    case 'prompt.list':
+      return library.shelf.listPrompts({
+        workspaceId: optionalWorkspace(record.workspaceId),
+        ...(typeof record.query === 'string' ? { query: record.query.slice(0, 200) } : {}),
+        ...(typeof record.sourceKind === 'string' ? { sourceKind: record.sourceKind } : {}),
+      });
+    case 'prompt.save':
+      return library.shelf.savePrompts(record.prompts);
+    case 'prompt.patch':
+      return library.shelf.patchPrompt(record);
+    case 'prompt.delete':
+      library.shelf.deletePrompt(requiredId(record.id));
+      return { deleted: true };
     default:
       throw new LibraryError('invalid', 'payload', {
         detail: 'The library operation does not exist.',

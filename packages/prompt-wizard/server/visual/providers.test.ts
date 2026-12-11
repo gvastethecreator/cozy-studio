@@ -6,7 +6,12 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { VisualAnalysisRequest } from '../../domain/analysis/contracts';
-import { createAnalysisOutputSchema } from '../../domain/analysis/schema';
+import {
+  createAnalysisOutputSchema,
+  createRequestOutputSchema,
+} from '../../domain/analysis/schema';
+import { UNKNOWN_CHATGPT_USAGE } from '../../../shared/src/chatgptUsage';
+import type { ChatgptChatAccess } from './chatgptVisual';
 import {
   CLAUDE_REQUIRED_FLAGS,
   CLAUDE_SCHEMA_ARGUMENT_LIMIT,
@@ -88,14 +93,14 @@ describe('Claude image transport', () => {
     const message = JSON.parse(invocation.stdin!);
     expect(message.message.content[1]).toEqual({
       type: 'image',
-      source: { type: 'base64', media_type: 'image/png', data: input.image.base64 },
+      source: { type: 'base64', media_type: 'image/png', data: input.image!.base64 },
     });
     expect(invocation.args).toContain('--safe-mode');
     expect(invocation.args).not.toContain('--bare');
     expect(invocation.args[invocation.args.indexOf('--tools') + 1]).toBe('');
     expect(invocation.args[invocation.args.indexOf('--disallowedTools') + 1]).toBe('mcp__*');
     expect(invocation.args[invocation.args.indexOf('--mcp-config') + 1]).toBe('{"mcpServers":{}}');
-    expect(invocation.args).not.toContain(input.image.base64);
+    expect(invocation.args).not.toContain(input.image!.base64);
     expect(invocation.args).not.toContain(input.systemInstruction);
     expect(
       await readFile(invocation.args[invocation.args.indexOf('--system-prompt-file') + 1], 'utf8'),
@@ -108,7 +113,7 @@ describe('Claude image transport', () => {
 
   it('rejects malformed image envelopes before running a client', async () => {
     const input = request();
-    input.image.base64 = 'not a base64 image';
+    input.image!.base64 = 'not a base64 image';
     expect(() => createClaudeImageInput(input)).toThrow(VisualProviderError);
     await expect(
       executeClaudeAnalysis(input, { executable: '/never-run-this', timeoutMs: 30_000 }),
@@ -433,6 +438,7 @@ describe('honest provider registration and doctor', () => {
       'ollama',
       'local-model',
       'manual',
+      'chatgpt',
     ]);
     expect(descriptors.find((item) => item.id === 'codex')).toMatchObject({
       automaticAnalysis: false,
@@ -486,11 +492,20 @@ describe('honest provider registration and doctor', () => {
       'ollama',
       'local-model',
       'manual',
+      'chatgpt',
     ]);
     for (const descriptor of descriptors) {
       if (descriptor.id === 'manual') {
         expect(descriptor).toMatchObject({ availability: 'not-checked', automaticAnalysis: false });
         expect(descriptor.doctor).toBeUndefined();
+        continue;
+      }
+      // Without Studio's ChatGPT access there is nothing to use; no sign-in is claimed.
+      if (descriptor.id === 'chatgpt') {
+        expect(descriptor).toMatchObject({
+          availability: 'not-detected',
+          authentication: 'not-checked',
+        });
         continue;
       }
       if (
@@ -801,7 +816,7 @@ describe('Codex visual transport', () => {
       },
     );
     const proof = JSON.parse(await readFile(proofPath, 'utf8'));
-    expect(proof.imageBase64).toBe(Buffer.from(input.image.base64, 'base64').toString('base64'));
+    expect(proof.imageBase64).toBe(Buffer.from(input.image!.base64, 'base64').toString('base64'));
     expect(proof.files).toEqual(expect.arrayContaining(['input.png', 'output.schema.json']));
     expect(proof.schema).toContain('"visualAnalysis"');
     const writtenSchema = JSON.parse(proof.schema);
@@ -815,11 +830,11 @@ describe('Codex visual transport', () => {
     expect(proof.args[proof.args.indexOf('--sandbox') + 1]).toBe('read-only');
     expect(proof.args).toContain('--ephemeral');
     expect(proof.args).toContain('--ignore-user-config');
-    expect(proof.args.join('\n')).not.toContain(input.image.base64);
+    expect(proof.args.join('\n')).not.toContain(input.image!.base64);
     expect(proof.args.join('\n')).not.toContain('--dangerously-bypass-approvals-and-sandbox');
     expect(proof.args.join('\n')).not.toContain('prompt-wizard-review');
     expect(proof.args.join('\n')).not.toContain('--strict-config');
-    expect(proof.stdin).not.toContain(input.image.base64);
+    expect(proof.stdin).not.toContain(input.image!.base64);
     expect(proof.stdin).not.toContain(SENTINEL);
     expect(proof.gemini).toBeNull();
     expect(proof.google).toBeNull();
@@ -1031,5 +1046,55 @@ describe('local model provider (llama.cpp)', () => {
       ['loading', true, 'loading'],
       ['ready', true, 'in-use'],
     ]);
+  });
+});
+
+describe('ChatGPT chat turns', () => {
+  it('checks the usage window before every call and never sends a blocked turn', async () => {
+    const sent: unknown[] = [];
+    const access = (
+      state: 'window' | 'credits' | 'exhausted' | 'unknown',
+      policy: 'ask' | 'use' | 'stop',
+    ): ChatgptChatAccess => ({
+      signedIn: async () => true,
+      usage: async () => ({ usage: { ...UNKNOWN_CHATGPT_USAGE, state }, policy }),
+      respond: async (turn) => {
+        sent.push(turn);
+        return JSON.stringify({ say: 'Here you go.', cards: [] });
+      },
+    });
+    const compose = (confirmCredits?: true): VisualAnalysisRequest => ({
+      schemaVersion: 3,
+      providerId: 'chatgpt',
+      scope: 'compose',
+      options: { generateTechnicalReport: false, generateGeneralPrompts: false },
+      systemInstruction: 'Write one prompt for a lighthouse at dusk.',
+      outputSchema: createRequestOutputSchema('compose'),
+      ...(confirmCredits ? { confirmCredits } : {}),
+    });
+    const blocked = async (chatgpt: ChatgptChatAccess, confirmCredits?: true) =>
+      executeVisualAnalysis(compose(confirmCredits), { chatgpt }).then(
+        () => 'sent',
+        (error: VisualProviderError) => error.code,
+      );
+
+    expect(await blocked(access('exhausted', 'use'))).toBe('CHATGPT_USAGE_EXHAUSTED');
+    expect(await blocked(access('credits', 'stop'), true)).toBe('CHATGPT_CREDITS_STOPPED');
+    expect(await blocked(access('credits', 'ask'))).toBe('CHATGPT_CREDITS_CONFIRMATION_REQUIRED');
+    expect(await blocked(access('unknown', 'use'))).toBe('CHATGPT_CREDITS_CONFIRMATION_REQUIRED');
+    expect(sent).toHaveLength(0);
+
+    expect(await blocked(access('credits', 'ask'), true)).toBe('sent');
+    expect(await blocked(access('window', 'stop'))).toBe('sent');
+    expect(sent).toHaveLength(2);
+    // OpenAI strict mode rejects length keywords; the Wizard's validator bounds the reply instead.
+    expect(JSON.stringify((sent[0] as { schema: unknown }).schema)).not.toContain('maxLength');
+    // Analysis scopes never reach ChatGPT.
+    expect(
+      await executeVisualAnalysis(
+        { ...request(), providerId: 'chatgpt' },
+        { chatgpt: access('window', 'use') },
+      ).catch((error: VisualProviderError) => error.code),
+    ).toBe('UNSUPPORTED_PROVIDER');
   });
 });

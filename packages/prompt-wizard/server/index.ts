@@ -13,7 +13,10 @@ import { PROMPT_WIZARD_API_ROOT } from '../domain/analysis/limits';
 import { createLocalModelManager } from './localModels';
 import { createPromptWizardRoutes } from './routes';
 import { VisualAnalysisRuntime } from './visual/analysisRuntime';
+import type { ChatgptChatAccess } from './visual/chatgptVisual';
 import { executeVisualAnalysis, inspectVisualProviders } from './visual/providers';
+
+export type { ChatgptChatAccess, ChatgptTurn } from './visual/chatgptVisual';
 
 export interface PromptWizardServerOptions {
   /** Cozy's own Codex executable (`resolveCodexExecutable`); the package imports nothing from apps/. */
@@ -28,6 +31,8 @@ export interface PromptWizardServerOptions {
   protectedRoots?: () => string[];
   /** Running Cozy jobs that use the local GPU (ComfyUI), read only: the engine waits for them. */
   cozyGpuJobs?: () => number;
+  /** Studio's ChatGPT sign-in, usage read and HTTP call, for chat turns only. */
+  chatgpt?: ChatgptChatAccess;
 }
 
 export interface PromptWizardToolResult {
@@ -68,7 +73,7 @@ export function createPromptWizardServer(options: PromptWizardServerOptions): Pr
     log: options.log,
   });
   // The local provider's client reaches the engine through `localModels.ensureEngine()`.
-  const engineAccess = { localModels };
+  const engineAccess = { localModels, chatgpt: options.chatgpt };
   const runtime = new VisualAnalysisRuntime(
     {
       inspect: (inspection) => inspectVisualProviders({ ...inspection, ...engineAccess }),
@@ -210,8 +215,8 @@ function countRows(database: Database): number[] {
       }[]
     ).map((row) => row.name),
   );
-  // v4 adds `sessions` and `images`; an older file has only the first two.
-  return ['documents', 'meta', 'sessions', 'images']
+  // v4 adds `sessions` and `images`, v5 the chats and the shelf; an older file has fewer.
+  return ['documents', 'meta', 'sessions', 'images', 'chats', 'chat_turns', 'saved_prompts']
     .filter((table) => tables.has(table))
     .map((table) => {
       const row = database.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number };

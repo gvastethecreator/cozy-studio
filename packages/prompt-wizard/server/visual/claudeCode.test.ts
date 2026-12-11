@@ -108,7 +108,7 @@ it('uses the same executable and native login environment for preflight and imag
   expect(invocation.omitInheritedEnv?.('ANTHROPIC_BASE_URL')).toBe(true);
   expect(invocation.omitInheritedEnv?.('claude_code_use_bedrock')).toBe(true);
   expect(invocation.omitInheritedEnv?.('CLAUDE_CONFIG_DIR')).toBe(false);
-  expect(invocation.stdin).toContain(request.image.base64);
+  expect(invocation.stdin).toContain(request.image!.base64);
   expect(analysis.acceptedExitCodes).toBeUndefined();
 });
 

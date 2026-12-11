@@ -6,6 +6,8 @@ import type { AnalysisProviderId } from '../domain/analysis/contracts';
 import {
   ANALYSIS_PROVIDER_REGISTRY,
   analysisClientChoices,
+  CLAUDE_CHAT_DEFAULT_EFFORT,
+  CLAUDE_CHAT_DEFAULT_MODEL,
   CLAUDE_CODE_EFFORTS,
   CLAUDE_CODE_MODELS,
   getProviderCapabilities,
@@ -128,56 +130,97 @@ function clientSetupPrompt(capability: VisualProviderCapability): string | null 
   return null;
 }
 
-/** Claude Code's `--model` and `--effort`. Empty means the account's own default. */
+function ClaudeModelEffortRow({
+  modelLabel,
+  effortLabel,
+  model,
+  effort,
+  onModel,
+  onEffort,
+}: {
+  modelLabel: string;
+  effortLabel: string;
+  model: string;
+  effort: string;
+  onModel: (next: string) => void;
+  onEffort: (next: string) => void;
+}) {
+  return (
+    <div className="grid min-w-0 gap-(--space-3) sm:grid-cols-2">
+      <div className="block min-w-0 space-y-1.5">
+        <span className="font-medium text-[color:var(--wb-ink)]">{modelLabel}</span>
+        <Select
+          aria-label={modelLabel}
+          className="min-w-0"
+          value={model}
+          onValueChange={onModel}
+          options={[
+            { label: t('promptWizard.settings.claude.accountDefault'), value: '' },
+            ...CLAUDE_CODE_MODELS.map((name) => ({
+              label: name.charAt(0).toUpperCase() + name.slice(1),
+              value: name,
+            })),
+          ]}
+        />
+      </div>
+      <div className="block min-w-0 space-y-1.5">
+        <span className="font-medium text-[color:var(--wb-ink)]">{effortLabel}</span>
+        <Select
+          aria-label={effortLabel}
+          className="min-w-0"
+          value={effort}
+          onValueChange={onEffort}
+          options={[
+            { label: t('promptWizard.settings.claude.accountDefault'), value: '' },
+            ...CLAUDE_CODE_EFFORTS.map((level) => ({
+              label: t(`promptWizard.settings.claude.effort.${level}`),
+              value: level,
+            })),
+          ]}
+        />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Claude Code's `--model` and `--effort`. Empty means the account's own default. The chat
+ * row covers turns without an image; absent, it is Haiku with low effort.
+ */
 function ClaudeCodeOptions() {
   const model = useSettingsStore((state) => state.globalSettings.claudeModel);
   const effort = useSettingsStore((state) => state.globalSettings.claudeEffort);
+  const chatModel = useSettingsStore((state) => state.globalSettings.claudeChatModel);
+  const chatEffort = useSettingsStore((state) => state.globalSettings.claudeChatEffort);
   const updateGlobalSettings = useSettingsStore((state) => state.updateGlobalSettings);
   return (
     <div className="min-w-0 space-y-(--space-2) text-xs text-[color:var(--wb-muted)]">
-      <div className="grid min-w-0 gap-(--space-3) sm:grid-cols-2">
-        <div className="block min-w-0 space-y-1.5">
-          <span className="font-medium text-[color:var(--wb-ink)]">
-            {t('promptWizard.settings.claude.model')}
-          </span>
-          <Select
-            aria-label={t('promptWizard.settings.claude.model')}
-            className="min-w-0"
-            value={model ?? ''}
-            onValueChange={(next) =>
-              updateGlobalSettings({ claudeModel: isClaudeCodeModel(next) ? next : null })
-            }
-            options={[
-              { label: t('promptWizard.settings.claude.accountDefault'), value: '' },
-              ...CLAUDE_CODE_MODELS.map((name) => ({
-                label: name.charAt(0).toUpperCase() + name.slice(1),
-                value: name,
-              })),
-            ]}
-          />
-        </div>
-        <div className="block min-w-0 space-y-1.5">
-          <span className="font-medium text-[color:var(--wb-ink)]">
-            {t('promptWizard.settings.claude.effort')}
-          </span>
-          <Select
-            aria-label={t('promptWizard.settings.claude.effort')}
-            className="min-w-0"
-            value={effort ?? ''}
-            onValueChange={(next) =>
-              updateGlobalSettings({ claudeEffort: isClaudeCodeEffort(next) ? next : null })
-            }
-            options={[
-              { label: t('promptWizard.settings.claude.accountDefault'), value: '' },
-              ...CLAUDE_CODE_EFFORTS.map((level) => ({
-                label: t(`promptWizard.settings.claude.effort.${level}`),
-                value: level,
-              })),
-            ]}
-          />
-        </div>
-      </div>
+      <ClaudeModelEffortRow
+        modelLabel={t('promptWizard.settings.claude.model')}
+        effortLabel={t('promptWizard.settings.claude.effort')}
+        model={model ?? ''}
+        effort={effort ?? ''}
+        onModel={(next) =>
+          updateGlobalSettings({ claudeModel: isClaudeCodeModel(next) ? next : null })
+        }
+        onEffort={(next) =>
+          updateGlobalSettings({ claudeEffort: isClaudeCodeEffort(next) ? next : null })
+        }
+      />
       <p className="leading-relaxed">{t('promptWizard.settings.claude.hint')}</p>
+      <ClaudeModelEffortRow
+        modelLabel={t('promptWizard.settings.claude.chatModel')}
+        effortLabel={t('promptWizard.settings.claude.chatEffort')}
+        model={chatModel === undefined ? CLAUDE_CHAT_DEFAULT_MODEL : (chatModel ?? '')}
+        effort={chatEffort === undefined ? CLAUDE_CHAT_DEFAULT_EFFORT : (chatEffort ?? '')}
+        onModel={(next) =>
+          updateGlobalSettings({ claudeChatModel: isClaudeCodeModel(next) ? next : null })
+        }
+        onEffort={(next) =>
+          updateGlobalSettings({ claudeChatEffort: isClaudeCodeEffort(next) ? next : null })
+        }
+      />
+      <p className="leading-relaxed">{t('promptWizard.settings.claude.chatHint')}</p>
     </div>
   );
 }

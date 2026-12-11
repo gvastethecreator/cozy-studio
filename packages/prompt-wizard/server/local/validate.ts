@@ -1,5 +1,6 @@
 import {
   DEFAULT_ANALYSIS_PROVIDER_ID,
+  isChatOnlyProvider,
   isClaudeCodeEffort,
   isClaudeCodeModel,
   isRetiredAnalysisProviderId,
@@ -21,8 +22,9 @@ import { LibraryError } from './errors';
  * the bytes v3 sessions kept (`media.imageId`, in `images`). Versions 2 and 3 are still restored:
  * their inline images move to `images` on the way in.
  */
-export const LIBRARY_BACKUP_VERSION = 4;
-export const READABLE_BACKUP_VERSIONS: readonly number[] = [2, 3, 4];
+/** Version 5 adds chats and savedPrompts. */
+export const LIBRARY_BACKUP_VERSION = 5;
+export const READABLE_BACKUP_VERSIONS: readonly number[] = [2, 3, 4, 5];
 /** One session row or trash item. Images are not inside, so this is a guard, not a budget. */
 export const MAX_RECORD_BYTES = 32 * 1024 * 1024;
 const MAX_META_BYTES = 1024 * 1024;
@@ -125,6 +127,8 @@ export interface VersionedBackup {
   trash: unknown[];
   images: BackupImage[];
   preferences: unknown;
+  chats: unknown[];
+  savedPrompts: unknown[];
 }
 
 function fail(message: string, code: LibraryError['code'] = 'invalid'): never {
@@ -368,9 +372,17 @@ export function validatePreferences(value: unknown): Record<string, unknown> {
   }
   if (
     preferences.analysisProviderId !== undefined &&
-    !parseAnalysisProviderId(preferences.analysisProviderId)
+    (!parseAnalysisProviderId(preferences.analysisProviderId) ||
+      isChatOnlyProvider(preferences.analysisProviderId))
   ) {
     fail('The saved analysis client is not valid.');
+  }
+  if (
+    preferences.chatProviderId !== undefined &&
+    (!parseAnalysisProviderId(preferences.chatProviderId) ||
+      preferences.chatProviderId === 'manual')
+  ) {
+    fail('The saved chat agent is not valid.');
   }
   if (
     preferences.ollamaModel !== undefined &&
@@ -385,6 +397,12 @@ export function validatePreferences(value: unknown): Record<string, unknown> {
   }
   if (preferences.claudeEffort != null && !isClaudeCodeEffort(preferences.claudeEffort)) {
     fail('The saved Claude Code effort is not valid.');
+  }
+  if (preferences.claudeChatModel != null && !isClaudeCodeModel(preferences.claudeChatModel)) {
+    fail('The saved Claude Code chat model is not valid.');
+  }
+  if (preferences.claudeChatEffort != null && !isClaudeCodeEffort(preferences.claudeChatEffort)) {
+    fail('The saved Claude Code chat effort is not valid.');
   }
   if (preferences.cozyProviderId !== undefined) {
     const providerId = requireString(preferences.cozyProviderId, 'The Cozy provider', 100);

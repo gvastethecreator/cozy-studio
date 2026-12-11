@@ -27,6 +27,9 @@ export const settingsEs: ModuleDictionary<typeof settingsEn> = {
   'promptWizard.settings.status.detectedNoImage': 'Detectado{version} · sin imagen',
   'promptWizard.settings.status.detectedManual': 'Detectado{version} · intercambio manual',
   'promptWizard.settings.status.notDetected': 'No detectado',
+  'promptWizard.settings.status.chatgptReady': 'Solo chat · sesión de ChatGPT de Studio',
+  'promptWizard.settings.status.chatgptSignIn':
+    'Solo chat · inicia sesión en ChatGPT en los Ajustes de Studio',
   'promptWizard.settings.status.acpError': 'ACP sin respuesta válida',
   'promptWizard.settings.status.unsupportedClient': 'Ejecutable no admitido',
   'promptWizard.settings.status.unchecked': 'Sin comprobar',
@@ -162,6 +165,10 @@ export const settingsEs: ModuleDictionary<typeof settingsEn> = {
   'promptWizard.settings.claude.effort.max': 'Máximo',
   'promptWizard.settings.claude.hint':
     'Con menos esfuerzo responde antes. Un informe completo con Opus y esfuerzo alto puede tardar varios minutos.',
+  'promptWizard.settings.claude.chatModel': 'Modelo del chat',
+  'promptWizard.settings.claude.chatEffort': 'Esfuerzo del chat',
+  'promptWizard.settings.claude.chatHint':
+    'Se usa en los turnos del chat sin imagen. Un turno con imagen usa el modelo de arriba.',
   'promptWizard.settings.data.invalid': 'El formato del respaldo no es válido.',
   'promptWizard.client.offline':
     'Cozy Studio no responde. Comprueba que esté abierto y vuelve a intentar.',

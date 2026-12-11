@@ -187,6 +187,8 @@ export const shellEn = {
   'promptWizard.library.error.webpMalformed': 'The WebP is malformed.',
   'promptWizard.library.error.webpNoSize': 'The WebP does not declare its size.',
   'promptWizard.library.error.cozyLibraryUnavailable': "Cozy's library is not available.",
+  'promptWizard.library.error.chatNotFound': 'The chat was not found.',
+  'promptWizard.library.error.savedPromptNotFound': 'The saved prompt was not found.',
   'promptWizard.library.error.sessionImageGone':
     "The session has no attached image, or it is no longer in Cozy's library.",
   'promptWizard.shell.sessionNoNotes': 'This session no longer takes analysis notes.',

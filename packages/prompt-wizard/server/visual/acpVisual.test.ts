@@ -259,7 +259,7 @@ describe('generic ACP registry', () => {
     expect(prompt[1]).toEqual({
       type: 'image',
       mimeType: 'image/png',
-      data: Buffer.from(input.image.base64, 'base64').toString('base64'),
+      data: Buffer.from(input.image!.base64, 'base64').toString('base64'),
     });
     const permission = JSON.parse(proof.env.permission ?? '{}') as Record<string, string>;
     expect(permission.bash).toBe('deny');

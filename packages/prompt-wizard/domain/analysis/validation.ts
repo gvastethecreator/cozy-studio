@@ -8,6 +8,7 @@ import {
   type AnalysisProviderPrompt,
   type AnalysisResult,
   type AnalysisScope,
+  type ChatPromptFormat,
   type ScopedAnalysisResult,
 } from './contracts';
 import {
@@ -419,6 +420,36 @@ export const normalizeScopedAnalysisOutput = (
         scope,
         comparison: output as Extract<ScopedAnalysisResult, { scope: 'comparison' }>['comparison'],
       };
+    case 'question':
+    case 'compose':
+    case 'variations': {
+      const reply = output as {
+        say: string;
+        cards: {
+          kind: 'prompt' | 'answer';
+          title: string;
+          text: string;
+          format: string;
+          axis: string;
+        }[];
+      };
+      return {
+        scope,
+        reply: {
+          say: reply.say.trim(),
+          cards: reply.cards.map((card) => ({
+            kind: card.kind,
+            title: card.title.trim(),
+            text: card.text.trim(),
+            // A prompt card always has a format; an answer card never does.
+            ...(card.kind === 'prompt'
+              ? { format: card.format === 'none' ? 'natural' : (card.format as ChatPromptFormat) }
+              : {}),
+            ...(card.axis.trim() ? { axis: card.axis.trim() } : {}),
+          })),
+        },
+      };
+    }
   }
 };
 

@@ -60,6 +60,8 @@ export const LIBRARY_MESSAGES = {
   webpMalformed: 'The WebP is malformed.',
   webpNoSize: 'The WebP does not declare its size.',
   cozyLibraryUnavailable: "Cozy's library is not available.",
+  chatNotFound: 'The chat was not found.',
+  savedPromptNotFound: 'The saved prompt was not found.',
   sessionImageGone: "The session has no attached image, or it is no longer in Cozy's library.",
   libraryDeleteFailed: 'The library could not be deleted{detail}. The backup copy is at {path}.',
   backupWriteFailed:

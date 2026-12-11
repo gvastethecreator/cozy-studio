@@ -72,8 +72,50 @@ export interface AnalysisJsonSchema {
  * comparing a result with its reference (`comparison`). Each scope has its own instruction
  * (`buildAnalysisInstructions`) and schema (`createRequestOutputSchema`).
  */
-export const ANALYSIS_SCOPES = ['full', 'element', 'transferable_style', 'comparison'] as const;
+export const ANALYSIS_SCOPES = [
+  'full',
+  'element',
+  'transferable_style',
+  'comparison',
+  'question',
+  'compose',
+  'variations',
+] as const;
 export type AnalysisScope = (typeof ANALYSIS_SCOPES)[number];
+
+/**
+ * Wizard Chat scopes: one chat turn each, answered as a short reply and cards.
+ * `question` asks about the attached image, `compose` writes prompts from the user's words (the
+ * only scope that may run without an image), `variations` rewrites the attached image's prompt
+ * along named axes.
+ */
+export const CHAT_SCOPES = ['question', 'compose', 'variations'] as const;
+export type ChatScope = (typeof CHAT_SCOPES)[number];
+export const isChatScope = (scope: unknown): scope is ChatScope =>
+  (CHAT_SCOPES as readonly unknown[]).includes(scope);
+/** Scopes that may run without an image. */
+export const scopeNeedsImage = (scope: AnalysisScope): boolean => scope !== 'compose';
+
+/** The prompt formats a chat card may carry. Video is one prose prompt in V1. */
+export const CHAT_PROMPT_FORMATS = ['natural', 'midjourney', 'video'] as const;
+export type ChatPromptFormat = (typeof CHAT_PROMPT_FORMATS)[number];
+
+/** One card of a chat reply. A `prompt` card is English; an `answer` card follows Cozy's language. */
+export interface ChatCard {
+  kind: 'prompt' | 'answer';
+  title: string;
+  text: string;
+  /** `prompt` cards: the format the text follows. */
+  format?: ChatPromptFormat;
+  /** `variations`: the axis this variant changes, in Cozy's language. */
+  axis?: string;
+}
+
+/** A validated chat reply: one short line and at most `MAX_CHAT_CARDS` cards. */
+export interface ChatReply {
+  say: string;
+  cards: ChatCard[];
+}
 
 /** Language of the report's human text. Prompts and style fields are always English. */
 export type AnalysisReportLanguage = 'en' | 'es';
@@ -97,7 +139,8 @@ export interface VisualAnalysisRequest {
   sessionId?: string;
   scope: AnalysisScope;
   options: VisualAnalysisRequestOptions;
-  image: {
+  /** Absent only for scope `compose`, a text-only chat turn. */
+  image?: {
     mimeType: AnalysisImageMimeType;
     base64: string;
   };
@@ -128,6 +171,11 @@ export interface VisualAnalysisRequest {
    * instead of waiting for the GPU. Rejected for other clients.
    */
   withoutWaiting?: true;
+  /**
+   * `chatgpt` only: the user confirmed that this one turn may spend ChatGPT credits (the usage
+   * window is used up, or Studio cannot read it). Rejected for other clients.
+   */
+  confirmCredits?: true;
 }
 
 export interface AnalysisExecutionOptions {
@@ -142,6 +190,8 @@ export interface AnalysisExecutionOptions {
   sessionId?: string;
   /** "Analyze without waiting"; see `VisualAnalysisRequest.withoutWaiting`. */
   withoutWaiting?: true;
+  /** ChatGPT credit confirmation for this turn; see `VisualAnalysisRequest.confirmCredits`. */
+  confirmCredits?: true;
   execute?: (request: VisualAnalysisCall, signal?: AbortSignal) => Promise<unknown>;
 }
 
@@ -153,7 +203,8 @@ export type AnalysisImageRef = { catalogImageId: string } | { imageId: string };
 
 /** What the browser sends to `POST /visual/analyze`: the request with its image named by id. */
 export type VisualAnalysisCall = Omit<VisualAnalysisRequest, 'image' | 'referenceImage'> & {
-  image: AnalysisImageRef;
+  /** Absent only for scope `compose`. */
+  image?: AnalysisImageRef;
   /** Scope `comparison`: the reference, by id like `image`. */
   referenceImage?: AnalysisImageRef;
 };
@@ -230,6 +281,10 @@ export const ANALYSIS_ROUTE_ERROR_CODES = [
   // The local model manager's engine (llama-server)
   'local_engine_failed',
   'local_engine_no_memory',
+  // ChatGPT chat turns: the usage gate before the call, Studio's own job codes
+  'chatgpt_usage_exhausted',
+  'chatgpt_credits_stopped',
+  'chatgpt_credits_confirmation_required',
   'report_invalid',
   'analysis_failed',
 ] as const;
@@ -371,7 +426,8 @@ export type ScopedAnalysisResult =
         AnalysisComparison,
         'palette_diff' | 'light_diff' | 'composition_diff' | 'corrected_prompt'
       >;
-    };
+    }
+  | { scope: ChatScope; reply: ChatReply };
 
 export interface AnalysisNormalizationOptions {
   providerId?: AnalysisProviderId;

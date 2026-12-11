@@ -24,6 +24,8 @@ export const settingsEn = {
   'promptWizard.settings.status.detectedNoImage': 'Detected{version} · no image input',
   'promptWizard.settings.status.detectedManual': 'Detected{version} · manual exchange',
   'promptWizard.settings.status.notDetected': 'Not detected',
+  'promptWizard.settings.status.chatgptReady': "Chat only · Studio's ChatGPT sign-in",
+  'promptWizard.settings.status.chatgptSignIn': 'Chat only · sign in to ChatGPT in Studio Settings',
   'promptWizard.settings.status.acpError': 'ACP gave no valid answer',
   'promptWizard.settings.status.unsupportedClient': 'Executable not supported',
   'promptWizard.settings.status.unchecked': 'Not checked',
@@ -157,6 +159,10 @@ export const settingsEn = {
   'promptWizard.settings.claude.effort.max': 'Maximum',
   'promptWizard.settings.claude.hint':
     'Lower effort answers sooner. A full report with Opus and high effort can take several minutes.',
+  'promptWizard.settings.claude.chatModel': 'Chat model',
+  'promptWizard.settings.claude.chatEffort': 'Chat effort',
+  'promptWizard.settings.claude.chatHint':
+    'Used for chat turns without an image. A turn with an image uses the model above.',
   'promptWizard.settings.data.invalid': 'The backup format is not valid.',
   'promptWizard.client.offline':
     'Cozy Studio is not responding. Check that it is open and try again.',

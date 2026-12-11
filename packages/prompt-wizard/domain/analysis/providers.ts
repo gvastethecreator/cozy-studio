@@ -7,6 +7,7 @@ export const ANALYSIS_PROVIDER_IDS = [
   'ollama',
   'local-model',
   'manual',
+  'chatgpt',
 ] as const;
 
 export const DEFAULT_ANALYSIS_PROVIDER_ID: BuiltinAnalysisProviderId = 'claude-code';
@@ -18,7 +19,8 @@ export type AnalysisProviderId = BuiltinAnalysisProviderId | `acp:${string}`;
 
 const ACP_PROVIDER_ID = /^acp:[a-z](?:[a-z0-9-]{0,39}[a-z0-9])?$/;
 
-export type ProviderTransport = 'local-cli' | 'local-http' | 'acp' | 'manual';
+/** `studio-http`: Studio runs the call with its own sign-in (ChatGPT); the Wizard holds no credential. */
+export type ProviderTransport = 'local-cli' | 'local-http' | 'acp' | 'manual' | 'studio-http';
 export type ProviderAvailability =
   | 'not-checked'
   | 'detected'
@@ -40,6 +42,8 @@ export interface AnalysisProviderDefinition {
   /** An implemented transport. This is not a claim that the installed client is ready. */
   automaticAnalysis: boolean;
   manualTransfer: boolean;
+  /** Runs chat turns only; never offered as the analysis agent. */
+  chatOnly?: true;
   detail: string;
 }
 
@@ -100,7 +104,21 @@ export const ANALYSIS_PROVIDER_REGISTRY: readonly AnalysisProviderDefinition[] =
     detail:
       'Export a package with the image and the instructions, analyze it in any agent you like and import its JSON report. Wizard runs no client.',
   },
+  {
+    // Chat turns through Studio's ChatGPT sign-in, with a usage check before each turn.
+    id: 'chatgpt',
+    label: 'ChatGPT',
+    transport: 'studio-http',
+    automaticAnalysis: true,
+    manualTransfer: false,
+    chatOnly: true,
+    detail:
+      'Chat only. Uses the ChatGPT sign-in from Studio Settings. Each turn checks the usage window first; when the window is used up it follows your credits setting and never spends credits without asking.',
+  },
 ];
+
+export const isChatOnlyProvider = (id: unknown): boolean =>
+  ANALYSIS_PROVIDER_REGISTRY.some((item) => item.id === id && item.chatOnly);
 
 /**
  * Ollama library tags with vision support, the suggested base first (Qwen3.8-27B fits a 24 GB
@@ -122,6 +140,38 @@ export const isClaudeCodeModel = (value: unknown): value is ClaudeCodeModel =>
   (CLAUDE_CODE_MODELS as readonly unknown[]).includes(value);
 export const isClaudeCodeEffort = (value: unknown): value is ClaudeCodeEffort =>
   (CLAUDE_CODE_EFFORTS as readonly unknown[]).includes(value);
+
+/** The chat's fast text model on Claude Code. A saved `null` means the account default. */
+export const CLAUDE_CHAT_DEFAULT_MODEL: ClaudeCodeModel = 'haiku';
+export const CLAUDE_CHAT_DEFAULT_EFFORT: ClaudeCodeEffort = 'low';
+
+export interface ClaudeTurnSettings {
+  claudeModel?: ClaudeCodeModel | null;
+  claudeEffort?: ClaudeCodeEffort | null;
+  claudeChatModel?: ClaudeCodeModel | null;
+  claudeChatEffort?: ClaudeCodeEffort | null;
+}
+
+/**
+ * The chat model rule: a turn with an image uses the analysis model and effort; a turn
+ * without one uses the chat model and effort, Haiku and low until the user picks others.
+ */
+export const claudeTurnOptions = (
+  settings: ClaudeTurnSettings,
+  hasImage: boolean,
+): { model?: ClaudeCodeModel; effort?: ClaudeCodeEffort } => {
+  const model = hasImage
+    ? settings.claudeModel
+    : settings.claudeChatModel === undefined
+      ? CLAUDE_CHAT_DEFAULT_MODEL
+      : settings.claudeChatModel;
+  const effort = hasImage
+    ? settings.claudeEffort
+    : settings.claudeChatEffort === undefined
+      ? CLAUDE_CHAT_DEFAULT_EFFORT
+      : settings.claudeChatEffort;
+  return { ...(model ? { model } : {}), ...(effort ? { effort } : {}) };
+};
 
 export const OLLAMA_MINIMUM_PRIVATE_VERSION = '0.40.19';
 export const OLLAMA_MODEL_NAME = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/;
@@ -157,7 +207,13 @@ export interface VisualProviderDescriptor extends VisualProviderCapability {
   };
 }
 
-const TRANSPORTS = new Set<ProviderTransport>(['local-cli', 'local-http', 'acp', 'manual']);
+const TRANSPORTS = new Set<ProviderTransport>([
+  'local-cli',
+  'local-http',
+  'acp',
+  'manual',
+  'studio-http',
+]);
 const AVAILABILITY = new Set<ProviderAvailability>([
   'not-checked',
   'detected',
@@ -214,6 +270,7 @@ export const visualTransportIsAutomatic = (id: AnalysisProviderId): boolean =>
   id === 'opencode' ||
   id === 'ollama' ||
   id === 'local-model' ||
+  id === 'chatgpt' ||
   isCustomAcpId(id);
 
 const choice = <T extends string>(value: unknown, allowed: Set<T>, fallback: T): T =>
@@ -346,6 +403,12 @@ export const providerReadyForAnalysis = (
       capability.image === 'supported'
     );
   }
+  if (id === 'chatgpt')
+    return (
+      capability.automaticAnalysis &&
+      capability.transport === 'studio-http' &&
+      capability.authentication === 'succeeded'
+    );
   if (id === 'claude-code' && capability.authentication !== 'succeeded') return false;
   return capability.automaticAnalysis && capability.transport === 'local-cli';
 };
@@ -418,6 +481,12 @@ export const providerStatusLabel = (
 ): string => {
   if (capability.id === 'ollama') return ollamaStatusLabel(capability, t);
   if (capability.id === 'local-model') return localModelStatusLabel(capability, t);
+  if (capability.id === 'chatgpt')
+    return t(
+      providerReadyForAnalysis('chatgpt', [capability])
+        ? 'promptWizard.settings.status.chatgptReady'
+        : 'promptWizard.settings.status.chatgptSignIn',
+    );
   const version = capability.version ? ` · ${capability.version}` : '';
   const auth = authLabel(capability.authentication, t);
   if (capability.id === 'claude-code' && capability.automaticAnalysis)
@@ -448,7 +517,9 @@ export const analysisClientChoices = (
 ): AnalysisClientChoice[] => {
   const byId = new Map(items.map((item) => [item.id, item]));
   // The name only: the selector shows the state on its own line, through `providerStatusLabel`.
-  const choices: AnalysisClientChoice[] = ANALYSIS_PROVIDER_REGISTRY.map((definition) => ({
+  const choices: AnalysisClientChoice[] = ANALYSIS_PROVIDER_REGISTRY.filter(
+    (definition) => !definition.chatOnly,
+  ).map((definition) => ({
     id: definition.id,
     label: byId.get(definition.id)?.label ?? definition.label,
   }));
@@ -458,8 +529,20 @@ export const analysisClientChoices = (
     choices.push({ id: capability.id, label: capability.label });
   }
   const parsed = parseAnalysisProviderId(current);
-  if (parsed && !choices.some((choice) => choice.id === parsed)) {
+  if (parsed && !isChatOnlyProvider(parsed) && !choices.some((choice) => choice.id === parsed)) {
     choices.push({ id: parsed, label: byId.get(parsed)?.label ?? parsed });
   }
   return choices;
 };
+
+/** The chat's agent picker: the analysis agents without the manual exchange, plus ChatGPT. */
+export const chatAgentChoices = (
+  current: unknown,
+  items: readonly VisualProviderCapability[] = capabilities,
+): AnalysisClientChoice[] => [
+  ...analysisClientChoices(current, items).filter((choice) => choice.id !== 'manual'),
+  ...ANALYSIS_PROVIDER_REGISTRY.filter((definition) => definition.chatOnly).map((definition) => ({
+    id: definition.id,
+    label: items.find((item) => item.id === definition.id)?.label ?? definition.label,
+  })),
+];

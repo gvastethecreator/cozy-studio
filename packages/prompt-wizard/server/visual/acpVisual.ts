@@ -97,8 +97,23 @@ const initializeParams = () => ({
 const promptBlocks = (request: VisualAnalysisRequest) => {
   const image = assertLocalImageRequest(request, request.providerId);
   return [
-    { type: 'text', text: visualStructuredPrompt(request.systemInstruction, request.outputSchema) },
-    { type: 'image', data: image.bytes.toString('base64'), mimeType: request.image.mimeType },
+    {
+      type: 'text',
+      text: visualStructuredPrompt(
+        request.systemInstruction,
+        request.outputSchema,
+        image.image !== undefined,
+      ),
+    },
+    ...(image.image && request.image
+      ? [
+          {
+            type: 'image',
+            data: image.image.bytes.toString('base64'),
+            mimeType: request.image.mimeType,
+          },
+        ]
+      : []),
     ...(request.referenceImage && image.reference
       ? [
           {

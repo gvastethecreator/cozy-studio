@@ -299,9 +299,13 @@ export const buildOllamaChatRequest = (request: VisualAnalysisRequest) => {
     messages: [
       {
         role: 'user',
-        content: visualStructuredPrompt(request.systemInstruction, request.outputSchema),
+        content: visualStructuredPrompt(
+          request.systemInstruction,
+          request.outputSchema,
+          request.image !== undefined,
+        ),
         images: [
-          request.image.base64,
+          ...(request.image ? [request.image.base64] : []),
           ...(request.referenceImage ? [request.referenceImage.base64] : []),
         ],
       },

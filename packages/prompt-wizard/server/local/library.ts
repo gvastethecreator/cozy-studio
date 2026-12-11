@@ -4,6 +4,7 @@ import path from 'node:path';
 import { Database } from 'bun:sqlite';
 import { DEFAULT_ANALYSIS_PROVIDER_ID } from '../../domain/analysis/providers';
 import { stripRetiredVisualAnalysisFields } from '../../domain/analysis/validation';
+import { ChatShelf } from './chatShelf';
 import { LibraryError, type LibraryErrorReason } from './errors';
 import { assertImageEdge, decodeBase64 } from './images';
 import {
@@ -67,9 +68,11 @@ CREATE TABLE IF NOT EXISTS images (
  * metadata, and the "No project" tray is marked with `inbox`. Inline image bytes move, once, to
  * `images` and stay there: Cozy's reference import re-encodes to WebP, so moving them to the
  * catalog would lose detail. New images enter Cozy's catalog and the session keeps the id.
+ * Version 5 (ADR 0020) adds `chats`, `chat_turns` and `saved_prompts`, and copies each
+ * session's prompt archive to the shelf; sessions keep their archive.
  * The cleanup is idempotent: an older library runs every step, after the same backup.
  */
-export const LIBRARY_SCHEMA_VERSION = 4;
+export const LIBRARY_SCHEMA_VERSION = 5;
 
 const RETIRED_SESSION_MODES = new Set(['VIDEO_ANALYSIS', 'LABORATORY']);
 const RETIRED_PROVIDER_IDS = new Set(['grok', 'antigravity', 'gemini']);
@@ -119,10 +122,15 @@ const PATCH_FORBIDDEN_KEYS = new Set(['id', 'version']);
 export class LocalLibrary {
   private closed = false;
 
+  /** Chats and the saved prompts shelf (schema 5). */
+  readonly shelf: ChatShelf;
+
   constructor(
     private readonly db: Database,
     readonly filePath: string,
-  ) {}
+  ) {
+    this.shelf = new ChatShelf(db, (work) => this.transaction(work));
+  }
 
   open(): void {
     this.db.exec('PRAGMA journal_mode = WAL');
@@ -139,12 +147,14 @@ export class LocalLibrary {
     }
     if (version === LIBRARY_SCHEMA_VERSION || !existing) {
       this.db.exec(SESSION_SCHEMA);
+      this.shelf.createSchema();
       if (!existing) this.setMeta('schemaVersion', String(LIBRARY_SCHEMA_VERSION));
       return;
     }
     this.backupBeforeCleanup();
     this.transaction(() => {
       this.db.exec(SESSION_SCHEMA);
+      this.shelf.createSchema();
       this.cleanStoredData();
     });
   }
@@ -583,6 +593,7 @@ export class LocalLibrary {
         trash,
         images,
         preferences: this.readSettings(),
+        ...this.shelf.exportAll(),
       };
       this.db.exec('COMMIT');
       return backup;
@@ -670,6 +681,9 @@ export class LocalLibrary {
       }
       if (preferences === null) this.db.prepare(`DELETE FROM meta WHERE key = 'preferences'`).run();
       else this.setMeta('preferences', JSON.stringify(preferences));
+      // A version 5 backup carries chats and the shelf; an older one adds its archives to the shelf.
+      if (Number(input.schemaVersion) >= 5) this.shelf.replaceAll(input.chats, input.savedPrompts);
+      else this.shelf.copyPromptArchives(this.storedSessions());
       this.verifyImportedCounts(workspaces, trash);
     });
     return this.exportBackup();
@@ -781,9 +795,20 @@ export class LocalLibrary {
       const cleaned = JSON.stringify(cleanPreferences(parsed));
       if (cleaned !== preferences) this.setMeta('preferences', cleaned);
     }
+    this.shelf.copyPromptArchives(this.storedSessions());
     this.db.exec('DROP TABLE IF EXISTS cozy_assets');
     this.db.prepare(`DELETE FROM meta WHERE key LIKE 'migration:%'`).run();
     this.setMeta('schemaVersion', String(LIBRARY_SCHEMA_VERSION));
+  }
+
+  /** Every stored session with its project id, for the archive copy (schema 5). */
+  private *storedSessions(): Generator<{ workspaceId: string; session: JsonRecord }> {
+    for (const row of this.db
+      .prepare('SELECT workspace_id, body FROM sessions')
+      .all() as unknown as Pick<SessionRow, 'workspace_id' | 'body'>[]) {
+      const session = parseLoose(row.body);
+      if (session) yield { workspaceId: row.workspace_id, session };
+    }
   }
 
   // --- Rows -------------------------------------------------------------------------------

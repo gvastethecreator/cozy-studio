@@ -198,6 +198,8 @@ export const shellEs: ModuleDictionary<typeof shellEn> = {
   'promptWizard.library.error.webpMalformed': 'El WebP está malformado.',
   'promptWizard.library.error.webpNoSize': 'El WebP no declara su tamaño.',
   'promptWizard.library.error.cozyLibraryUnavailable': 'La biblioteca de Cozy no está disponible.',
+  'promptWizard.library.error.chatNotFound': 'No se encontró el chat.',
+  'promptWizard.library.error.savedPromptNotFound': 'No se encontró el prompt guardado.',
   'promptWizard.library.error.sessionImageGone':
     'La sesión no tiene una imagen adjunta, o ya no está en la biblioteca de Cozy.',
   'promptWizard.shell.sessionNoNotes': 'La sesión ya no admite notas de análisis.',

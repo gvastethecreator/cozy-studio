@@ -65,13 +65,19 @@ export const buildLocalModelChatRequest = (request: VisualAnalysisRequest, model
       {
         role: 'user',
         content: [
-          { type: 'image_url', image_url: { url: dataUrl(request.image) } },
+          ...(request.image
+            ? [{ type: 'image_url', image_url: { url: dataUrl(request.image) } }]
+            : []),
           ...(request.referenceImage
             ? [{ type: 'image_url', image_url: { url: dataUrl(request.referenceImage) } }]
             : []),
           {
             type: 'text',
-            text: visualStructuredPrompt(request.systemInstruction, request.outputSchema),
+            text: visualStructuredPrompt(
+              request.systemInstruction,
+              request.outputSchema,
+              request.image !== undefined,
+            ),
           },
         ],
       },

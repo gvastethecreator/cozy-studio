@@ -91,12 +91,15 @@ export async function createAnalysisExchange(
   if (!sessionId || sessionId.length > 200) throw new AnalysisContractError('invalid_session');
   if (!isAnalysisProviderId(request.providerId))
     throw new AnalysisContractError('invalid_provider');
+  // The manual exchange always packs an image; a chat turn never goes through it.
+  if (!request.image) throw new AnalysisContractError('invalid_image');
+  const image = request.image;
   const extension = {
     'image/png': 'png',
     'image/jpeg': 'jpg',
     'image/webp': 'webp',
     'image/gif': 'gif',
-  }[request.image.mimeType];
+  }[image.mimeType];
   if (!extension) throw new AnalysisContractError('unsupported_media');
   const referenceExtension = request.referenceImage
     ? {
@@ -113,7 +116,7 @@ export async function createAnalysisExchange(
     requestId: `analysis-${crypto.randomUUID()}`,
     sessionId,
     providerId: request.providerId,
-    imageSha256: await imageDigest(request.image.base64),
+    imageSha256: await imageDigest(image.base64),
     // A comparison names its result `result` and its reference `reference`.
     imageFilename: `${request.referenceImage ? 'result' : 'reference'}.${extension}`,
     ...(request.referenceImage

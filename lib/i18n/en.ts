@@ -2880,24 +2880,53 @@ export const en = {
   'settings.health.tile.promptWizard': 'Prompt Wizard',
   'settings.health.tile.logs': 'Logs',
   'settings.health.tile.inputs': 'Input Store',
-  'settings.health.value.files': { one: '{count} file', other: '{count} files' },
-  'settings.health.detail.inputsStored': 'Every input image is in the Input Store ({size}).',
+  'settings.health.detail.inputsStored': '{size}, all in one folder.',
   'settings.health.detail.inputsLegacy': {
-    one: '{count} input image ({size}) is still in an old reference folder. Move it into the Input Store.',
-    other:
-      '{count} input images ({size}) are still in old reference folders. Move them into the Input Store.',
+    one: '{count} still in an old folder.',
+    other: '{count} still in old folders.',
   },
-  'settings.maintenance.moveInputs': 'Move inputs into the Input Store',
-  'settings.maintenance.moveInputsHint':
-    'Moves each file once, then points every Library entry and job at its new place. Studio waits until no job runs.',
-  'settings.maintenance.confirmMoveInputs': {
-    one: 'Move {count} input image ({size}) into the Input Store? Studio moves the file and updates every entry and job that uses it. Images, jobs and old links keep working.',
-    other:
-      'Move {count} input images ({size}) into the Input Store? Studio moves the files and updates every entry and job that uses them. Images, jobs and old links keep working.',
+  'settings.health.value.coverage': '{percent}% ready',
+  'settings.health.value.used': '{size} used',
+  'settings.inputNotice.label': 'Input Store',
+  'settings.inputNotice.title': {
+    one: 'Move {count} older input image into the Input Store',
+    other: 'Move {count} older input images into the Input Store',
   },
-  'settings.maintenance.inputsMoved': 'Inputs moved:',
-  'settings.maintenance.inputsMovedSummary':
-    '{moved} files moved, {rows} rows updated, {skipped} left in place',
+  'settings.inputNotice.what':
+    'The Input Store is one folder in your Library where Studio keeps each image you add to a prompt or workflow, once.',
+  'settings.inputNotice.why': {
+    one: 'Every new input already goes there. This image ({size}) is still in an old folder.',
+    other:
+      'Every new input already goes there. These {count} images ({size}) are still in old folders.',
+  },
+  'settings.inputNotice.safeImages': 'No image is lost',
+  'settings.inputNotice.safeJobs': 'Jobs keep working',
+  'settings.inputNotice.safeLinks': 'Old links still open',
+  'settings.inputNotice.move': { one: 'Move {count} image', other: 'Move {count} images' },
+  'settings.inputNotice.moveHint':
+    'Copies the images into the Input Store, updates every entry and job that uses them, then removes the old copies. Studio waits until no job runs.',
+  'settings.inputNotice.notNow': 'Not now',
+  'settings.inputNotice.notNowHint':
+    'Hide this until Studio starts again. The Input Store card keeps the count.',
+  'settings.inputNotice.moving': {
+    one: 'Moving {count} input image…',
+    other: 'Moving {count} input images…',
+  },
+  'settings.inputNotice.stepCopy': 'Copy into the Input Store',
+  'settings.inputNotice.stepUpdate': 'Update entries and jobs',
+  'settings.inputNotice.stepRemove': 'Remove old copies',
+  'settings.inputNotice.done': 'All input images are in the Input Store',
+  'settings.inputNotice.doneSome': {
+    one: '{count} image could not move yet. Try again later.',
+    other: '{count} images could not move yet. Try again later.',
+  },
+  'settings.inputNotice.doneSummary': {
+    one: 'Moved {count} image. Entries and jobs that use it open the new copy. No image is lost.',
+    other:
+      'Moved {count} images. Entries and jobs that use them open the new copies. No image is lost.',
+  },
+  'settings.inputNotice.dismiss': 'Dismiss',
+  'settings.inputNotice.dismissHint': 'Hide this message',
   'settings.maintenance.inputsChecks':
     'Counts the input images in the Input Store and the ones still in the old reference folders.',
   'settings.maintenance.inputsWhen':

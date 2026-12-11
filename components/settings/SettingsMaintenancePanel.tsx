@@ -40,6 +40,7 @@ import {
   moveInputsIntoStore,
 } from '../../services/studio-api/maintenance';
 import { formatErrorMessage } from '../../utils/runtimeLogger';
+import { InputStoreNotice } from './InputStoreNotice';
 import { useWorkspaceState } from '../../contexts/WorkspaceContext';
 import { isWorkflowModuleEnabled } from '../../lib/workflowModuleState';
 import { useT } from '../../lib/i18n';
@@ -324,9 +325,7 @@ function HealthTile({
           <span className="shrink-0 text-[color:var(--wb-muted)]">{icon}</span>
           <span className="truncate">{title}</span>
         </span>
-        <span
-          className={`inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold ${presentation.className}`}
-        >
+        <span className={`settings-health-chip ${presentation.className}`}>
           <StatusIcon width={13} height={13} aria-hidden="true" />
           {t(presentation.labelKey)}
         </span>
@@ -590,6 +589,15 @@ export function SettingsMaintenancePanel({
         </Button>
       </div>
 
+      <InputStoreNotice
+        status={inputStore}
+        moving={movingInputs}
+        result={inputMove}
+        error={inputError}
+        onMove={() => void moveInputs()}
+        onDismissResult={() => setInputMove(null)}
+      />
+
       <section className="grid min-w-0 gap-(--space-2)" aria-label={t('settings.health.glance')}>
         <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] gap-(--space-2)">
           <WorkspaceImagesChart summaries={health.summaries} workspaceNames={workspaceNames} />
@@ -677,7 +685,7 @@ export function SettingsMaintenancePanel({
             icon={<FileImage width={14} height={14} />}
             title={t('settings.health.tile.thumbnails')}
             status={thumbnailStatus}
-            value={audit ? `${coverage}%` : '—'}
+            value={audit ? t('settings.health.value.coverage', { percent: coverage }) : '—'}
             detail={
               audit
                 ? missingThumbnails > 0
@@ -739,7 +747,13 @@ export function SettingsMaintenancePanel({
             icon={<Folder width={14} height={14} />}
             title={t('settings.health.tile.storage')}
             status={storageStatus}
-            value={audit ? formatBytes(folderBytes + databaseBytes) : '—'}
+            value={
+              audit
+                ? t('settings.health.value.used', {
+                    size: formatBytes(folderBytes + databaseBytes),
+                  })
+                : '—'
+            }
             detail={
               audit && audit.references.duplicateFiles > 0
                 ? t('settings.health.detail.duplicates', {
@@ -765,33 +779,19 @@ export function SettingsMaintenancePanel({
             status={inputStatus}
             value={
               inputStore
-                ? t('settings.health.value.files', {
+                ? t('settings.health.value.images', {
                     count: inputStore.store.files + inputStore.legacy.files,
                   })
                 : '—'
             }
             detail={
-              inputMove ? (
-                // Outside Troubleshoot, which closes once the tile turns OK.
-                <ResultLine title={t('settings.maintenance.inputsMoved')}>
-                  {t('settings.maintenance.inputsMovedSummary', {
-                    moved: String(inputMove.moved),
-                    rows: String(inputMove.rowsUpdated),
-                    skipped: String(inputMove.skipped.length),
-                  })}
-                </ResultLine>
-              ) : inputStore ? (
-                inputStore.moveRecommended ? (
-                  t('settings.health.detail.inputsLegacy', {
-                    count: inputStore.legacy.files,
-                    size: formatBytes(inputStore.legacy.bytes),
-                  })
-                ) : (
-                  t('settings.health.detail.inputsStored', {
-                    size: formatBytes(inputStore.store.bytes),
-                  })
-                )
-              ) : null
+              inputStore
+                ? inputStore.moveRecommended
+                  ? t('settings.health.detail.inputsLegacy', { count: inputStore.legacy.files })
+                  : t('settings.health.detail.inputsStored', {
+                      size: formatBytes(inputStore.store.bytes),
+                    })
+                : null
             }
             checkedAt={inputsAt}
             about={{
@@ -799,40 +799,7 @@ export function SettingsMaintenancePanel({
               whenKey: 'settings.maintenance.inputsWhen',
               safetyKey: 'settings.maintenance.inputsSafety',
             }}
-          >
-            <p className="text-[11px] leading-snug text-[color:var(--wb-muted)]">
-              {t('settings.maintenance.moveInputsHint')}
-            </p>
-            <div className="flex flex-wrap gap-(--space-2)">
-              <Button
-                variant="secondary"
-                size="sm"
-                type="button"
-                title={t('settings.maintenance.moveInputsHint')}
-                disabled={movingInputs || !inputStore?.moveRecommended}
-                onClick={() => {
-                  if (!inputStore) return;
-                  setConfirmation({
-                    message: t('settings.maintenance.confirmMoveInputs', {
-                      count: inputStore.legacy.files,
-                      size: formatBytes(inputStore.legacy.bytes),
-                    }),
-                    action: () => {
-                      void moveInputs();
-                    },
-                  });
-                }}
-              >
-                {movingInputs ? <LoaderCircle size={13} className="animate-spin" /> : null}
-                {t('settings.maintenance.moveInputs')}
-              </Button>
-            </div>
-            {inputError ? (
-              <p role="alert" className="text-[11px] text-[color:var(--wb-danger)]">
-                {inputError}
-              </p>
-            ) : null}
-          </HealthTile>
+          />
 
           <HealthTile
             id="providers"
@@ -897,7 +864,7 @@ export function SettingsMaintenancePanel({
             icon={<FileText width={14} height={14} />}
             title={t('settings.health.tile.logs')}
             status={logStatus}
-            value={audit ? formatBytes(logBytes) : '—'}
+            value={audit ? t('settings.health.value.used', { size: formatBytes(logBytes) }) : '—'}
             detail={audit ? t('settings.health.detail.logFiles', { count: logFiles }) : null}
             checkedAt={auditAt}
             about={{

@@ -1079,11 +1079,159 @@
   border-radius: var(--wb-radius);
   background: var(--wb-well);
 }
-.settings-health-tile[data-status='attention'] {
-  border-color: color-mix(in oklab, var(--wb-warning) 45%, var(--wb-line));
+/* Status reads from a tinted chip; card borders stay neutral. */
+.settings-health-chip {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in oklab, currentColor 13%, transparent);
+  font-size: 11px;
+  font-weight: 600;
 }
-.settings-health-tile[data-status='problem'] {
-  border-color: color-mix(in oklab, var(--wb-danger) 45%, var(--wb-line));
+
+/* Input Store notice above the health cards. */
+.settings-notice-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--motion-duration, 200ms) var(--wb-ease),
+    opacity var(--motion-duration, 200ms) var(--wb-ease);
+}
+.settings-notice-collapse[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.settings-notice-collapse > div {
+  overflow: hidden;
+}
+.settings-notice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--wb-radius);
+  background: var(--accent-tint);
+}
+.settings-notice[data-tone='success'] {
+  background: color-mix(in oklab, var(--wb-success) 12%, var(--card));
+}
+.settings-notice-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: var(--wb-radius);
+  background: var(--card);
+  color: var(--wb-accent-ink);
+}
+.settings-notice[data-tone='success'] .settings-notice-icon {
+  color: var(--wb-success);
+}
+.settings-notice-info {
+  display: inline-grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--wb-muted);
+}
+.settings-notice-info:hover,
+.settings-notice-info:focus-visible {
+  background: color-mix(in oklab, var(--wb-ink) 7%, transparent);
+  color: var(--wb-ink);
+}
+.settings-notice-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 4px;
+  font-size: var(--type-xs);
+  color: var(--wb-ink);
+}
+.settings-notice-checks li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.settings-notice-checks svg {
+  color: var(--wb-success);
+}
+.settings-notice-actions {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: var(--space-2);
+}
+.settings-notice-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: var(--type-xs);
+  color: var(--wb-muted);
+}
+.settings-notice-steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.settings-notice-step-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--wb-accent-ink);
+  animation: settings-notice-pulse 1.2s ease-in-out infinite;
+}
+.settings-notice-steps li:nth-child(2) .settings-notice-step-dot {
+  animation-delay: 0.2s;
+}
+.settings-notice-steps li:nth-child(3) .settings-notice-step-dot {
+  animation-delay: 0.4s;
+}
+.settings-notice-bar {
+  position: relative;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--wb-muted) 18%, transparent);
+}
+.settings-notice-bar > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 35%;
+  border-radius: inherit;
+  background: var(--wb-accent-ink);
+  animation: settings-notice-slide 1.4s var(--wb-ease) infinite;
+}
+@keyframes settings-notice-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+@keyframes settings-notice-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-notice-collapse {
+    transition: none;
+  }
+  .settings-notice-step-dot,
+  .settings-notice-bar > span {
+    animation: none;
+  }
+  .settings-notice-bar > span {
+    width: 100%;
+    opacity: 0.5;
+  }
 }
 .settings-health-tile-section {
   margin-top: var(--space-1, 4px);

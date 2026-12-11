@@ -2944,25 +2944,53 @@ export const es: Dictionary = {
   'settings.health.tile.promptWizard': 'Prompt Wizard',
   'settings.health.tile.logs': 'Registros',
   'settings.health.tile.inputs': 'Input Store',
-  'settings.health.value.files': { one: '{count} archivo', other: '{count} archivos' },
-  'settings.health.detail.inputsStored':
-    'Todas las imágenes de entrada están en el Input Store ({size}).',
+  'settings.health.detail.inputsStored': '{size}, todo en una carpeta.',
   'settings.health.detail.inputsLegacy': {
-    one: '{count} imagen de entrada ({size}) sigue en una carpeta de referencias antigua. Muévela al Input Store.',
-    other:
-      '{count} imágenes de entrada ({size}) siguen en carpetas de referencias antiguas. Muévelas al Input Store.',
+    one: '{count} sigue en una carpeta antigua.',
+    other: '{count} siguen en carpetas antiguas.',
   },
-  'settings.maintenance.moveInputs': 'Mover entradas al Input Store',
-  'settings.maintenance.moveInputsHint':
-    'Mueve cada archivo una vez y apunta cada entrada de la Biblioteca y cada job a su nuevo lugar. Studio espera a que no haya jobs en marcha.',
-  'settings.maintenance.confirmMoveInputs': {
-    one: '¿Mover {count} imagen de entrada ({size}) al Input Store? Studio mueve el archivo y actualiza cada entrada y job que lo usa. Las imágenes, los jobs y los enlaces antiguos siguen funcionando.',
-    other:
-      '¿Mover {count} imágenes de entrada ({size}) al Input Store? Studio mueve los archivos y actualiza cada entrada y job que los usa. Las imágenes, los jobs y los enlaces antiguos siguen funcionando.',
+  'settings.health.value.coverage': '{percent}% listo',
+  'settings.health.value.used': '{size} en uso',
+  'settings.inputNotice.label': 'Input Store',
+  'settings.inputNotice.title': {
+    one: 'Mueve {count} imagen de entrada antigua al Input Store',
+    other: 'Mueve {count} imágenes de entrada antiguas al Input Store',
   },
-  'settings.maintenance.inputsMoved': 'Entradas movidas:',
-  'settings.maintenance.inputsMovedSummary':
-    '{moved} archivos movidos, {rows} filas actualizadas, {skipped} sin mover',
+  'settings.inputNotice.what':
+    'El Input Store es una carpeta de tu Biblioteca donde Studio guarda una sola vez cada imagen que añades a un prompt o workflow.',
+  'settings.inputNotice.why': {
+    one: 'Cada entrada nueva ya va ahí. Esta imagen ({size}) sigue en una carpeta antigua.',
+    other:
+      'Cada entrada nueva ya va ahí. Estas {count} imágenes ({size}) siguen en carpetas antiguas.',
+  },
+  'settings.inputNotice.safeImages': 'No se pierde ninguna imagen',
+  'settings.inputNotice.safeJobs': 'Los jobs siguen funcionando',
+  'settings.inputNotice.safeLinks': 'Los enlaces antiguos siguen abriendo',
+  'settings.inputNotice.move': { one: 'Mover {count} imagen', other: 'Mover {count} imágenes' },
+  'settings.inputNotice.moveHint':
+    'Copia las imágenes al Input Store, actualiza cada entrada y job que las usa y quita las copias antiguas. Studio espera a que no haya jobs en marcha.',
+  'settings.inputNotice.notNow': 'Ahora no',
+  'settings.inputNotice.notNowHint':
+    'Lo oculta hasta que Studio vuelva a arrancar. La tarjeta Input Store mantiene el recuento.',
+  'settings.inputNotice.moving': {
+    one: 'Moviendo {count} imagen de entrada…',
+    other: 'Moviendo {count} imágenes de entrada…',
+  },
+  'settings.inputNotice.stepCopy': 'Copiar al Input Store',
+  'settings.inputNotice.stepUpdate': 'Actualizar entradas y jobs',
+  'settings.inputNotice.stepRemove': 'Quitar copias antiguas',
+  'settings.inputNotice.done': 'Todas las imágenes de entrada están en el Input Store',
+  'settings.inputNotice.doneSome': {
+    one: '{count} imagen aún no se pudo mover. Inténtalo más tarde.',
+    other: '{count} imágenes aún no se pudieron mover. Inténtalo más tarde.',
+  },
+  'settings.inputNotice.doneSummary': {
+    one: 'Se movió {count} imagen. Las entradas y los jobs que la usan abren la copia nueva. No se pierde ninguna imagen.',
+    other:
+      'Se movieron {count} imágenes. Las entradas y los jobs que las usan abren las copias nuevas. No se pierde ninguna imagen.',
+  },
+  'settings.inputNotice.dismiss': 'Cerrar',
+  'settings.inputNotice.dismissHint': 'Ocultar este mensaje',
   'settings.maintenance.inputsChecks':
     'Cuenta las imágenes de entrada del Input Store y las que siguen en las carpetas de referencias antiguas.',
   'settings.maintenance.inputsWhen':

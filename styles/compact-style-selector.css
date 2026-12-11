@@ -1103,7 +1103,7 @@
 .style-preset-tile {
   outline: var(--wb-border-width) solid var(--wb-line);
   outline-offset: calc(-1 * var(--wb-border-width));
-  background: var(--wb-panel);
+  background: var(--studio-panel-raised);
 }
 .studio-experience .style-preset-tile[data-selected='true'] .style-card-footer {
   background: var(--accent-tint);

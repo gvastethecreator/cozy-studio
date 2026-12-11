@@ -3589,12 +3589,12 @@ export const en = {
     'The address ComfyUI prints when it starts. http works only on this computer or your local network.',
   'settings.customProviders.form.workflow': 'Workflow',
   'settings.customProviders.form.workflowInfo':
-    'In ComfyUI, open the workflow and use Export (API). Studio keeps a copy and never shows it to agents.',
+    'In ComfyUI, use Export (API), or choose a PNG that ComfyUI saved. Studio keeps a copy of the API workflow, removes values that look like keys, and never shows it to agents.',
   'settings.customProviders.form.chooseWorkflow': 'Choose workflow',
   'settings.customProviders.form.replaceWorkflow': 'Replace',
   'settings.customProviders.form.workflowFile': '{name} · {count} inputs',
   'settings.customProviders.form.workflowLoading': 'Loading the saved workflow…',
-  'settings.customProviders.form.workflowFormat': 'API format (.json)',
+  'settings.customProviders.form.workflowFormat': 'API format (.json) or ComfyUI PNG',
   'settings.customProviders.form.savedWorkflow': 'Saved workflow',
   'settings.customProviders.form.chooseWorkflowFile': 'Choose a ComfyUI workflow',
   'settings.customProviders.form.notWorkflow': 'This file is not a workflow.',
@@ -3651,6 +3651,25 @@ export const en = {
   'settings.apiKey.save': 'Save',
   'settings.apiKey.saving': 'Saving…',
   'settings.apiKey.cancel': 'Cancel',
+  'settings.customProviders.form.fileTooLarge': 'The file is larger than 50 MB.',
+  'settings.customProviders.form.editorOnly':
+    'This is a ComfyUI editor file. Use Export (API), or choose a PNG that ComfyUI saved.',
+  'settings.customProviders.form.pngWithoutWorkflow': 'This PNG has no ComfyUI workflow.',
+  'settings.customProviders.form.appFound': 'Inputs and output come from the workflow’s App Mode.',
+  'settings.customProviders.form.output': 'Output',
+  'settings.customProviders.form.outputAny': 'First image of any node',
+  'settings.customProviders.form.controls': 'Inputs in Create',
+  'settings.customProviders.form.controlsInfo':
+    'Create shows these inputs for each run; an empty field keeps the workflow’s value. Agents see their names and defaults, never the workflow.',
+  'settings.customProviders.form.addControl': 'Add an input',
+  'settings.customProviders.form.controlLabel': 'Label for {input}',
+  'settings.customProviders.form.removeControl': 'Remove {label}',
+  'composer.options.workflow': 'Workflow',
+  'composer.options.workflowDefault': 'Workflow value: {value}',
+  'settings.customProviders.form.stripped': {
+    one: 'Removed 1 value that looked like a key.',
+    other: 'Removed {count} values that looked like keys.',
+  },
 } as const;
 
 export type MessageKey = keyof typeof en;

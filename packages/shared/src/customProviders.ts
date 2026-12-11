@@ -2,6 +2,7 @@
  * Custom providers (ADR 0017, level 2): a descriptor the user creates in Settings. It holds no
  * code and no secret; Studio runs it with the executor of its kind.
  */
+import { isSecretInputName, type ComfyAppData } from './comfyWorkflowFile';
 import type { ComposerControlId, StudioImageSize } from './providerCapabilities';
 import type { ProviderManifest } from './providers/manifest';
 
@@ -84,6 +85,25 @@ export type ComfyNodeMap = { prompt: string } & Partial<Record<ComfyNodeMapField
 
 const COMFY_NUMBER_FIELDS = new Set<ComfyNodeMapField>(['seed', 'width', 'height', 'batchSize']);
 
+/**
+ * A workflow input that Create shows for each run (ADR 0017, amendment). The saved value fixes
+ * its type and default; Studio writes the run's value into the input and parses nothing.
+ */
+export interface ComfyWorkflowControl {
+  key: string;
+  ref: string;
+  label: string;
+  type: ComfyWorkflowControlType;
+  default: string | number | boolean;
+}
+export type ComfyWorkflowControlType = 'number' | 'text' | 'boolean';
+export type ComfyWorkflowControlValues = Record<string, string | number | boolean>;
+/** What Create and agents see of a control: never the reference into the workflow. */
+export type ComfyWorkflowControlSpec = Omit<ComfyWorkflowControl, 'ref'>;
+export const COMFY_MAX_CONTROLS = 8;
+const COMFY_CONTROL_KEY_PATTERN = /^[a-z0-9_]{1,32}$/;
+const COMFY_CONTROL_TEXT_MAX = 2000;
+
 /** The model name a Comfy workflow records on its jobs. */
 export const COMFY_WORKFLOW_MODEL = 'workflow';
 /** The largest workflow file Studio keeps. */
@@ -119,6 +139,10 @@ export interface OpenaiImagesProviderDescriptor extends CustomProviderDescriptor
 export interface ComfyWorkflowProviderDescriptor extends CustomProviderDescriptorBase {
   kind: 'comfy-workflow';
   nodeMap: ComfyNodeMap;
+  /** The node whose first image Studio keeps; without it, the first image of any node. */
+  outputNode?: string;
+  /** Inputs Create shows for each run, besides the node map. */
+  controls?: ComfyWorkflowControl[];
 }
 
 export type CustomProviderDescriptor =
@@ -285,7 +309,14 @@ function comfyNodeTitle(nodeId: string, node: ComfyApiNode) {
 export function listComfyWorkflowInputs(workflow: unknown) {
   return comfyNodes(workflow).flatMap(([nodeId, node]) =>
     Object.entries(node.inputs).flatMap(([input, value]) => {
-      const type = typeof value === 'string' ? 'text' : typeof value === 'number' ? 'number' : null;
+      const type =
+        typeof value === 'string'
+          ? 'text'
+          : typeof value === 'number'
+            ? 'number'
+            : typeof value === 'boolean'
+              ? 'boolean'
+              : null;
       return type && COMFY_INPUT_REF_PATTERN.test(`${nodeId}.${input}`)
         ? [{ ref: `${nodeId}.${input}`, label: `${comfyNodeTitle(nodeId, node)} › ${input}`, type }]
         : [];
@@ -332,7 +363,10 @@ export function checkComfyNodeMap(
  * A first node map for a workflow: the sampler's positive and negative text, its seed, its
  * latent size and batch, and the first Load Image. The user reviews it before saving.
  */
-export function suggestComfyNodeMap(workflow: unknown): Partial<ComfyNodeMap> {
+export function suggestComfyNodeMap(
+  workflow: unknown,
+  app: ComfyAppData | null = null,
+): Partial<ComfyNodeMap> {
   const nodes = comfyNodes(workflow);
   const byId = new Map(nodes);
   const link = (value: unknown) =>
@@ -363,6 +397,42 @@ export function suggestComfyNodeMap(workflow: unknown): Partial<ComfyNodeMap> {
       .filter(([, node]) => !classType || node.class_type === classType)
       .map(([id]) => valueRef(id, input, type))
       .find(Boolean);
+  // App Mode marks the inputs the workflow's author meant to change: prefer them.
+  const appInputs = (app?.inputs ?? []).flatMap((ref) => {
+    const parsed = parseComfyInputRef(ref);
+    const node = parsed ? byId.get(parsed.nodeId) : undefined;
+    return parsed && node ? [{ ref, node, input: parsed.input }] : [];
+  });
+  const appText = appInputs.filter(
+    (entry) => typeof entry.node.inputs[entry.input] === 'string' && entry.input !== 'image',
+  );
+  const appRef = (names: string[], type: 'string' | 'number') =>
+    appInputs.find(
+      (entry) => names.includes(entry.input) && typeof entry.node.inputs[entry.input] === type,
+    )?.ref;
+  if (appText.length > 0) {
+    const negative = (entry: (typeof appText)[number]) =>
+      /neg/i.test(comfyNodeTitle('', entry.node)) || /neg/i.test(entry.input);
+    const positive = appText.find((entry) => !negative(entry));
+    if (positive && !Object.values(map).includes(positive.ref)) set('prompt', positive.ref);
+    const negativeEntry = appText.find(negative);
+    if (negativeEntry && !map.negativePrompt) set('negativePrompt', negativeEntry.ref);
+  }
+  if (!map.seed) set('seed', appRef(['seed', 'noise_seed'], 'number'));
+  if (!map.width && !map.height) {
+    const width = appRef(['width'], 'number');
+    const height = appRef(['height'], 'number');
+    if (width && height) {
+      set('width', width);
+      set('height', height);
+    }
+  }
+  if (!map.inputImage) {
+    const image = appInputs.find(
+      (entry) => entry.input === 'image' && entry.node.class_type === 'LoadImage',
+    );
+    set('inputImage', image?.ref);
+  }
   if (!map.prompt) set('prompt', first('text', 'string'));
   if (!map.seed) set('seed', first('seed', 'number') ?? first('noise_seed', 'number'));
   if (!map.width && !map.height) {
@@ -370,8 +440,186 @@ export function suggestComfyNodeMap(workflow: unknown): Partial<ComfyNodeMap> {
     if (map.width) set('height', valueRef(map.width.split('.')[0]!, 'height', 'number'));
     if (!map.height) delete map.width;
   }
-  set('inputImage', first('image', 'string', 'LoadImage'));
+  if (!map.inputImage) set('inputImage', first('image', 'string', 'LoadImage'));
   return map;
+}
+
+/** Nodes that can be the output: Save and Preview nodes, and the outputs App Mode marks. */
+export function listComfyOutputNodes(workflow: unknown, app: ComfyAppData | null = null) {
+  const marked = new Set(app?.outputs ?? []);
+  return comfyNodes(workflow)
+    .filter(([id, node]) => marked.has(id) || /save|preview/i.test(node.class_type))
+    .map(([id, node]) => ({ id, label: comfyNodeTitle(id, node) }));
+}
+
+/** App Mode's first output, else the only Save Image node; undefined leaves the choice open. */
+export function suggestComfyOutputNode(
+  workflow: unknown,
+  app: ComfyAppData | null = null,
+): string | undefined {
+  const nodes = new Map(comfyNodes(workflow));
+  const marked = app?.outputs.find((id) => nodes.has(id));
+  if (marked) return marked;
+  const saves = [...nodes].filter(([, node]) => /save/i.test(node.class_type));
+  return saves.length === 1 ? saves[0]![0] : undefined;
+}
+
+function humanLabel(input: string) {
+  const words = input.replace(/_/g, ' ').trim();
+  return (words.charAt(0).toUpperCase() + words.slice(1)).slice(0, 40);
+}
+
+function controlKey(input: string, taken: Set<string>) {
+  const base =
+    input
+      .toLowerCase()
+      .replace(/[^a-z0-9_]/g, '_')
+      .slice(0, 28) || 'input';
+  let key = base;
+  for (let index = 2; taken.has(key); index += 1) key = `${base}_${index}`;
+  taken.add(key);
+  return key;
+}
+
+/**
+ * A control for one workflow input, or null when it cannot be one: missing, linked, not a text,
+ * number or true/false value, or named like a key.
+ */
+export function comfyControlFromRef(
+  workflow: unknown,
+  ref: string,
+  taken: Set<string> = new Set(),
+): ComfyWorkflowControl | null {
+  const parsed = parseComfyInputRef(ref);
+  const node = parsed ? new Map(comfyNodes(workflow)).get(parsed.nodeId) : undefined;
+  if (!parsed || !node || isSecretInputName(parsed.input)) return null;
+  const value = node.inputs[parsed.input];
+  const type =
+    typeof value === 'string'
+      ? 'text'
+      : typeof value === 'number' && Number.isFinite(value)
+        ? 'number'
+        : typeof value === 'boolean'
+          ? 'boolean'
+          : null;
+  if (!type) return null;
+  return {
+    key: controlKey(parsed.input, taken),
+    ref,
+    label: humanLabel(parsed.input),
+    type,
+    default: value as string | number | boolean,
+  };
+}
+
+/** App Mode inputs that the node map does not set, as controls for Create. */
+export function suggestComfyControls(
+  workflow: unknown,
+  app: ComfyAppData | null,
+  nodeMap: Partial<Record<ComfyNodeMapField, string>>,
+): ComfyWorkflowControl[] {
+  const mapped = new Set(Object.values(nodeMap));
+  const taken = new Set<string>();
+  return (app?.inputs ?? [])
+    .filter((ref) => !mapped.has(ref))
+    .map((ref) => comfyControlFromRef(workflow, ref, taken))
+    .filter((control): control is ComfyWorkflowControl => control !== null)
+    .slice(0, COMFY_MAX_CONTROLS);
+}
+
+function readControls(
+  raw: unknown,
+  workflow: unknown,
+  nodeMap: Partial<ComfyNodeMap>,
+  issue: (field: string, message: string) => void,
+): ComfyWorkflowControl[] {
+  if (raw === undefined || raw === null) return [];
+  if (!Array.isArray(raw) || raw.length > COMFY_MAX_CONTROLS) {
+    issue('controls', `Show up to ${COMFY_MAX_CONTROLS} inputs in Create.`);
+    return [];
+  }
+  const mapped = new Set(Object.values(nodeMap));
+  const keys = new Set<string>();
+  const refs = new Set<string>();
+  const controls: ComfyWorkflowControl[] = [];
+  raw.forEach((entry, index) => {
+    const field = `controls.${index}`;
+    const control = isRecord(entry) ? entry : {};
+    const key = typeof control.key === 'string' ? control.key : '';
+    const ref = typeof control.ref === 'string' ? control.ref : '';
+    const label = typeof control.label === 'string' ? control.label.trim() : '';
+    const type = control.type;
+    const parsed = parseComfyInputRef(ref);
+    if (!COMFY_CONTROL_KEY_PATTERN.test(key) || keys.has(key))
+      return issue(field, 'Each input needs its own key of lowercase letters, digits and _.');
+    if (!parsed) return issue(field, 'Use node.input, such as 3.steps.');
+    if (mapped.has(ref) || refs.has(ref))
+      return issue(field, `${ref} is already set by Studio or another input.`);
+    if (isSecretInputName(parsed.input))
+      return issue(field, `${parsed.input} looks like a key and cannot be shown in Create.`);
+    if (!label || label.length > 40) return issue(field, 'Enter a label of up to 40 characters.');
+    if (type !== 'number' && type !== 'text' && type !== 'boolean')
+      return issue(field, 'Choose number, text or true/false.');
+    let value = control.default;
+    if (workflow !== undefined) {
+      // The saved workflow is the source of the type and the default.
+      const fromWorkflow = comfyControlFromRef(workflow, ref);
+      if (!fromWorkflow) return issue(field, `${ref} is not a value input of the workflow.`);
+      if (fromWorkflow.type !== type)
+        return issue(field, `${ref} holds ${fromWorkflow.type}, not ${type}.`);
+      value = fromWorkflow.default;
+    }
+    const checked = checkControlValue({ type } as ComfyWorkflowControl, value);
+    if (checked === undefined) return issue(field, 'The default does not match the type.');
+    keys.add(key);
+    refs.add(ref);
+    controls.push({ key, ref, label, type, default: checked });
+  });
+  return controls;
+}
+
+function checkControlValue(
+  control: Pick<ComfyWorkflowControl, 'type'>,
+  value: unknown,
+): string | number | boolean | undefined {
+  if (control.type === 'number')
+    return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+  if (control.type === 'boolean') return typeof value === 'boolean' ? value : undefined;
+  return typeof value === 'string' && value.length <= COMFY_CONTROL_TEXT_MAX ? value : undefined;
+}
+
+/** Checks a run's values against the provider's controls; missing values keep the default. */
+export function checkComfyControlValues(
+  controls: readonly Pick<ComfyWorkflowControl, 'key' | 'label' | 'type'>[] | undefined,
+  values: unknown,
+): { ok: true; values: ComfyWorkflowControlValues } | { ok: false; message: string } {
+  if (values === undefined || values === null) return { ok: true, values: {} };
+  if (!isRecord(values)) return { ok: false, message: 'workflowControls must be an object.' };
+  const byKey = new Map((controls ?? []).map((control) => [control.key, control]));
+  const checked: ComfyWorkflowControlValues = {};
+  for (const [key, value] of Object.entries(values)) {
+    const control = byKey.get(key);
+    if (!control)
+      return {
+        ok: false,
+        message: byKey.size
+          ? `This workflow has no input "${key}". It offers: ${[...byKey.keys()].join(', ')}.`
+          : 'This provider shows no workflow inputs.',
+      };
+    const accepted = checkControlValue(control, value);
+    if (accepted === undefined)
+      return {
+        ok: false,
+        message:
+          control.type === 'text'
+            ? `${control.label} takes text of up to ${COMFY_CONTROL_TEXT_MAX} characters.`
+            : control.type === 'number'
+              ? `${control.label} takes a number.`
+              : `${control.label} takes true or false.`,
+      };
+    checked[key] = accepted;
+  }
+  return { ok: true, values: checked };
 }
 
 function readNodeMap(raw: unknown, issue: (field: string, message: string) => void) {
@@ -456,11 +704,32 @@ export function validateCustomProviderDescriptor(
     );
 
   const nodeMap = comfy ? readNodeMap(input.nodeMap, issue) : {};
+  let workflowOk = false;
   if (comfy && options.workflow !== undefined) {
     const workflowIssue = checkComfyWorkflow(options.workflow);
     if (workflowIssue) issue('workflow', workflowIssue);
-    else issues.push(...checkComfyNodeMap(options.workflow, nodeMap));
+    else {
+      workflowOk = true;
+      issues.push(...checkComfyNodeMap(options.workflow, nodeMap));
+    }
   }
+  let outputNode: string | undefined;
+  if (
+    comfy &&
+    input.outputNode !== undefined &&
+    input.outputNode !== null &&
+    input.outputNode !== ''
+  ) {
+    const raw = input.outputNode;
+    if (typeof raw !== 'string' || !/^[A-Za-z0-9:_-]{1,64}$/.test(raw))
+      issue('outputNode', 'Choose the node whose image Studio keeps.');
+    else if (workflowOk && !isRecord((options.workflow as Record<string, unknown>)[raw]))
+      issue('outputNode', `The workflow has no node ${raw}.`);
+    else outputNode = raw;
+  }
+  const controls = comfy
+    ? readControls(input.controls, workflowOk ? options.workflow : undefined, nodeMap, issue)
+    : [];
   const sized = !comfy || Boolean(nodeMap.width && nodeMap.height);
 
   // A workflow with a mapped input image edits; one without generates.
@@ -562,7 +831,13 @@ export function validateCustomProviderDescriptor(
     ok: true,
     warnings,
     descriptor: comfy
-      ? { ...common, kind: 'comfy-workflow', nodeMap: nodeMap as ComfyNodeMap }
+      ? {
+          ...common,
+          kind: 'comfy-workflow',
+          nodeMap: nodeMap as ComfyNodeMap,
+          ...(outputNode ? { outputNode } : {}),
+          ...(controls.length ? { controls } : {}),
+        }
       : {
           ...common,
           kind: 'openai-images',
@@ -605,6 +880,7 @@ export function customProviderManifest(record: CustomProviderRecord): ProviderMa
   if (sized && capabilities.imageSizes.length > 1) controls.push('size');
   if (capabilities.negativePrompt) controls.push('negative');
   if (capabilities.transparentBackground) controls.push('background');
+  if (comfy && descriptor.controls?.length) controls.push('workflow');
   const requiresSecret = descriptor.auth.type !== 'none';
   const host = customProviderHost(descriptor) ?? descriptor.baseUrl;
   return {
@@ -630,6 +906,9 @@ export function customProviderManifest(record: CustomProviderRecord): ProviderMa
       missingDetail: `Add an API key for ${descriptor.label} in Studio Settings.`,
     },
     tested: record.lastSuccessAt !== null,
+    ...(comfy && descriptor.controls?.length
+      ? { workflowControls: descriptor.controls.map(({ ref: _ref, ...spec }) => spec) }
+      : {}),
     order: null,
     reportsUsage: false,
     ui: {

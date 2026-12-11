@@ -73,6 +73,8 @@ export interface JobExecutionOptions {
     google?: GoogleImageExecutionOptions;
     /** Non-secret snapshot of a custom provider, captured at intake (ADR 0017). */
     custom?: import('./customProviders').CustomProviderDescriptor;
+    /** Values for a `comfy-workflow` provider's Create inputs, checked at intake (ADR 0017). */
+    workflowControls?: import('./customProviders').ComfyWorkflowControlValues;
   };
 }
 

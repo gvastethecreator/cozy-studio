@@ -78,7 +78,9 @@ export type ComposerControlId =
   | 'operation'
   | 'thinking'
   | 'interaction'
-  | 'outputFormat';
+  | 'outputFormat'
+  /** The inputs a custom ComfyUI workflow shows in Create (ADR 0017, amendment). */
+  | 'workflow';
 
 export const TUNING_CONTROL_IDS = [
   'background',
@@ -89,6 +91,7 @@ export const TUNING_CONTROL_IDS = [
   'thinking',
   'interaction',
   'outputFormat',
+  'workflow',
 ] as const satisfies readonly ComposerControlId[];
 
 const TUNING_CONTROL_SET: ReadonlySet<ComposerControlId> = new Set(TUNING_CONTROL_IDS);

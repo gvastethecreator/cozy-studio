@@ -136,6 +136,8 @@ export interface GenerationExecutionChoice {
   googleImageOptions?: GoogleImageExecutionOptions;
   antigravityModel?: string | null;
   antigravityReasoningEffort?: string | null;
+  /** Create values for a custom `comfy-workflow` provider, keyed by control key. */
+  workflowControls?: Record<string, string | number | boolean>;
 }
 
 /**
@@ -183,6 +185,12 @@ export function resolveGenerationExecutionOverride(
           ...(model ? { model } : {}),
           ...(reasoningEffort ? { reasoningEffort } : {}),
         }
+      : undefined;
+  }
+  if (providerId.startsWith('custom.')) {
+    const values = choice.workflowControls;
+    return values && Object.keys(values).length > 0
+      ? { providerOptions: { workflowControls: values } }
       : undefined;
   }
   if (providerId !== 'codex') return undefined;

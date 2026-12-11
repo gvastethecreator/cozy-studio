@@ -1235,3 +1235,9 @@
 .settings-custom-provider-map-row > .settings-field-error {
   grid-column: 2;
 }
+.settings-custom-provider-control {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-1, 4px);
+}

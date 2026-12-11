@@ -1,3 +1,4 @@
+import { stripComfyWorkflowSecrets } from '../../../packages/shared/src/comfyWorkflowFile';
 import { Hono, type Context } from 'hono';
 import {
   COMFY_WORKFLOW_MAX_BYTES,
@@ -48,9 +49,11 @@ async function readJsonBody(c: Context): Promise<{ ok: true; body: unknown } | {
 /**
  * A `comfy-workflow` provider travels with its workflow (`workflow` next to the descriptor
  * fields), but Studio saves the two apart: the descriptor in SQLite, the workflow as a file.
+ * Values that look like keys are blanked before Studio checks or keeps the workflow.
  */
 function splitWorkflow(body: Record<string, unknown>) {
-  const { workflow, ...descriptor } = body;
+  const { workflow: sent, ...descriptor } = body;
+  const workflow = sent === undefined ? undefined : stripComfyWorkflowSecrets(sent).workflow;
   const tooLarge =
     workflow !== undefined && JSON.stringify(workflow).length > COMFY_WORKFLOW_MAX_BYTES;
   return { descriptor, workflow, tooLarge };

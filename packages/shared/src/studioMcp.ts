@@ -211,6 +211,15 @@ const generationInput = z.strictObject({
     .describe(
       'Nano Banana 3 only. Upscale uses one or more reference images and requires 2K, 4K or 8K. SVG layering returns an editable SVG and PNG preview.',
     ),
+  workflowControls: z
+    .record(
+      z.string().regex(/^[a-z0-9_]{1,32}$/),
+      z.union([z.string().max(2000), z.number(), z.boolean()]),
+    )
+    .optional()
+    .describe(
+      'Custom ComfyUI workflow providers only: values for the inputs studio_providers lists in workflowControls, keyed by key, with that type. An input you leave out keeps its default.',
+    ),
   antigravityOptions: antigravityImageOptions
     .optional()
     .describe(
@@ -312,7 +321,7 @@ export const studioMcpTools = {
   studio_providers: {
     access: 'read',
     description:
-      'List configured provider capabilities, readiness, available models, default models, Google Nano Banana model capabilities (googleModels), and live usage (usage, the studio_status shape) on each ready provider that reports it. Custom providers the user added carry origin custom, kind (openai-images or comfy-workflow), models, tested, the server host and costEstimate (the price per image the user declared, or null); a comfy-workflow provider also lists workflowInputs, the inputs Studio sets (prompt, negativePrompt, seed, width, height, batchSize, inputImage). No secret values, workflows or full URLs are returned. Agents cannot add, edit or remove custom providers.',
+      'List configured provider capabilities, readiness, available models, default models, Google Nano Banana model capabilities (googleModels), and live usage (usage, the studio_status shape) on each ready provider that reports it. Custom providers the user added carry origin custom, kind (openai-images or comfy-workflow), models, tested, the server host and costEstimate (the price per image the user declared, or null); a comfy-workflow provider also lists workflowInputs, the inputs Studio sets (prompt, negativePrompt, seed, width, height, batchSize, inputImage), and workflowControls, the extra inputs the user shows in Create (key, label, type number, text or boolean, default), which studio_generate takes as workflowControls. No secret values, workflows or full URLs are returned. Agents cannot add, edit or remove custom providers.',
     schema: empty,
   },
   studio_recipes: {

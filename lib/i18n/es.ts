@@ -3666,12 +3666,12 @@ export const es: Dictionary = {
     'La dirección que ComfyUI muestra al arrancar. http solo funciona en este equipo o en tu red local.',
   'settings.customProviders.form.workflow': 'Workflow',
   'settings.customProviders.form.workflowInfo':
-    'En ComfyUI, abre el workflow y usa Export (API). Studio guarda una copia y nunca se la muestra a los agentes.',
+    'En ComfyUI, usa Export (API), o elige un PNG que haya guardado ComfyUI. Studio guarda una copia del workflow API, quita los valores que parecen claves y nunca se la muestra a los agentes.',
   'settings.customProviders.form.chooseWorkflow': 'Elegir workflow',
   'settings.customProviders.form.replaceWorkflow': 'Reemplazar',
   'settings.customProviders.form.workflowFile': '{name} · {count} entradas',
   'settings.customProviders.form.workflowLoading': 'Cargando el workflow guardado…',
-  'settings.customProviders.form.workflowFormat': 'Formato API (.json)',
+  'settings.customProviders.form.workflowFormat': 'Formato API (.json) o PNG de ComfyUI',
   'settings.customProviders.form.savedWorkflow': 'Workflow guardado',
   'settings.customProviders.form.chooseWorkflowFile': 'Elegir un workflow de ComfyUI',
   'settings.customProviders.form.notWorkflow': 'Este archivo no es un workflow.',
@@ -3729,4 +3729,24 @@ export const es: Dictionary = {
   'settings.apiKey.save': 'Guardar',
   'settings.apiKey.saving': 'Guardando…',
   'settings.apiKey.cancel': 'Cancelar',
+  'settings.customProviders.form.fileTooLarge': 'El archivo pesa más de 50 MB.',
+  'settings.customProviders.form.editorOnly':
+    'Este es un archivo del editor de ComfyUI. Usa Export (API), o elige un PNG que haya guardado ComfyUI.',
+  'settings.customProviders.form.pngWithoutWorkflow': 'Este PNG no tiene un workflow de ComfyUI.',
+  'settings.customProviders.form.appFound':
+    'Las entradas y la salida vienen del App Mode del workflow.',
+  'settings.customProviders.form.output': 'Salida',
+  'settings.customProviders.form.outputAny': 'Primera imagen de cualquier nodo',
+  'settings.customProviders.form.controls': 'Entradas en Create',
+  'settings.customProviders.form.controlsInfo':
+    'Create muestra estas entradas en cada ejecución; un campo vacío conserva el valor del workflow. Los agentes ven sus nombres y valores por defecto, nunca el workflow.',
+  'settings.customProviders.form.addControl': 'Añadir una entrada',
+  'settings.customProviders.form.controlLabel': 'Etiqueta de {input}',
+  'settings.customProviders.form.removeControl': 'Quitar {label}',
+  'composer.options.workflow': 'Workflow',
+  'composer.options.workflowDefault': 'Valor del workflow: {value}',
+  'settings.customProviders.form.stripped': {
+    one: 'Se quitó 1 valor que parecía una clave.',
+    other: 'Se quitaron {count} valores que parecían claves.',
+  },
 };

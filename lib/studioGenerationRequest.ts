@@ -13,6 +13,7 @@ import {
   resolveProviderMaxInputImages,
   resolveRecipeProviderBlock,
 } from './composerProviderProjection';
+import { getProviderManifest } from '../packages/shared/src/providers/registry';
 import { resolveGrokImagineGenerateBlock } from './grokImagineUiPolicy';
 import type { ProviderReadiness } from './providerReadiness';
 import { getRecipeOutputFidelity } from './recipeModules';
@@ -33,6 +34,24 @@ export type StudioGenerationRequest =
       ok: false;
       message: string;
     };
+
+/**
+ * The saved Create values of a custom ComfyUI workflow provider, limited to the inputs it shows
+ * now; a value for an input the user removed in Settings is dropped.
+ */
+function activeWorkflowControls(
+  providerId: string,
+  values: ImageGenerationConfig['workflowControlValues'],
+): ImageGenerationConfig['workflowControls'] {
+  const controls = getProviderManifest(providerId)?.workflowControls ?? [];
+  const saved = values?.[providerId] ?? {};
+  const active = Object.fromEntries(
+    controls.flatMap((control) =>
+      saved[control.key] !== undefined ? [[control.key, saved[control.key]!]] : [],
+    ),
+  );
+  return Object.keys(active).length ? active : undefined;
+}
 
 export function resolveStudioGenerateRecipeId(
   configOverrides: Partial<ImageGenerationConfig> | undefined,
@@ -186,6 +205,10 @@ export function prepareStudioGenerationRequest({
       ),
       googleImageModel,
       googleImageOptions,
+      workflowControls: activeWorkflowControls(
+        providerId,
+        configOverrides?.workflowControlValues ?? generationConfig.workflowControlValues,
+      ),
       ...(composerKind === 'antigravity'
         ? {
             antigravityModel:

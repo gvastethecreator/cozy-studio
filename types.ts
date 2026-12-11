@@ -77,6 +77,10 @@ export interface ImageGenerationConfig {
   codexImageModel?: CodexHttpImageModel;
   googleImageModel?: import('./packages/shared/src').GoogleImageModel;
   googleImageOptions?: import('./packages/shared/src').GoogleImageExecutionOptions;
+  /** Create values of each custom ComfyUI workflow provider, by provider id then control key. */
+  workflowControlValues?: Record<string, Record<string, string | number | boolean>>;
+  /** The active provider's values, set when a job request is built. */
+  workflowControls?: Record<string, string | number | boolean>;
   antigravityModel?: string;
   antigravityReasoningEffort?: string;
   codexTransport?: import('./packages/shared/src').CodexExecutionTransport;

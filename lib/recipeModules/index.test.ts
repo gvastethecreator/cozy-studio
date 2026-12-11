@@ -380,7 +380,7 @@ describe('recipeModules', () => {
     });
   });
 
-  it('maps ChatGPT 2K and 4K size choices onto exact pixel output', () => {
+  it('maps ChatGPT 2K and 4K size choices onto exact pixel output and keeps custom tiers', () => {
     const wide2k = buildGenerationTaskSpecFromRecipe({
       id: 'spec-2k',
       providerId: 'codex',
@@ -404,6 +404,19 @@ describe('recipeModules', () => {
       },
     });
     expect(wide4k.output.imageSize).toBe('3840x2160');
+
+    // A custom provider sizes from the tier, so 512px stays 512px.
+    const custom = buildGenerationTaskSpecFromRecipe({
+      id: 'spec-custom',
+      providerId: 'custom.example-workflow',
+      config: {
+        ...DEFAULT_GENERATION_CONFIG,
+        prompt: 'a ceramic bird',
+        aspectRatio: '3:4',
+        imageSize: '512px',
+      },
+    });
+    expect(custom.output.imageSize).toBe('512px');
   });
 
   it('sends only compact provider directives for style preset specs', () => {

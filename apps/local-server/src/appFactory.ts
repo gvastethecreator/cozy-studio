@@ -631,6 +631,8 @@ export async function createStudioApp(
           new Date().toISOString(),
           destination,
         );
+        // Open pages reload their settings; the event carries no setting values.
+        publishEvent('settings.updated', { updatedAt: next.updatedAt });
         return next;
       },
     }),

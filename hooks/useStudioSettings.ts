@@ -608,11 +608,21 @@ export function useStudioSettings({
       invalidateGenerationProviderReads();
       void refreshProviders();
     });
+    // A change from another window or an agent (studio_update_settings) reaches this page too.
+    const unsubscribeSettings =
+      stream.onEvent?.((event) => {
+        if (event.type === 'settings.updated')
+          void readResource('settings', getEditableStudioSettings, (next) => {
+            setSettings(next);
+            setLanguage(next.language);
+          });
+      }) ?? (() => {});
     return () => {
       unsubscribe();
+      unsubscribeSettings();
       stream.close();
     };
-  }, [refreshProviders]);
+  }, [readResource, refreshProviders]);
 
   return useMemo(
     () => ({

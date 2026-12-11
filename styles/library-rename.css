@@ -5,9 +5,12 @@
   gap: 4px;
 }
 .library-rename-token {
-  padding: 2px 6px;
-  border-radius: 6px;
-  border: 1px solid var(--wb-line);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-control-sm);
+  border: var(--wb-border-width) solid var(--wb-line);
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: var(--wbp-label);
   color: var(--wb-muted);
@@ -18,6 +21,10 @@
 .library-rename-token:focus-visible {
   color: var(--wb-ink);
   border-color: color-mix(in oklab, var(--wb-ink) 35%, transparent);
+}
+.library-rename-token:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
 }
 .library-rename-token[data-active] {
   color: var(--wb-ink);
@@ -40,7 +47,7 @@
   gap: 8px;
   min-height: 28px;
   padding: 2px 6px;
-  border-radius: 6px;
+  border-radius: var(--radius-control-sm);
   font-size: var(--wbp-label);
 }
 .library-rename-rows > li:has(input) {

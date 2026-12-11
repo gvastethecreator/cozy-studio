@@ -268,6 +268,18 @@ _Avoid_: plugin workflow, workflow module
 **Prompt Wizard**:
 Optional workflow module (off by default) for reference image analysis and prompt preparation. A local agent (Claude Code, Codex, OpenCode, Ollama or manual exchange) writes the report; Cozy generates the images and files them in the `Prompt Wizard` workspace. Sessions and reports live in its own SQLite library, which keeps catalog ids instead of image copies. The Studio tab (`#prompt-wizard`) and `prompt-wizard.html` open the same library, and `wizard_*` MCP tools use it. Rules: `packages/prompt-wizard/AGENTS.md`.
 
+**Wizard Chat**:
+A Prompt Wizard conversation inside a project (ADR 0020). Each turn is one bounded agent run with scope `question`, `compose` or `variations`, and returns a short answer plus prompt and answer cards. Studio sends the recent turns with each request; no agent keeps a session.
+_Avoid_: assistant, conversation agent
+
+**Saved Prompt**:
+A prompt kept on the Wizard's shelf (`saved_prompts`): text, format, style ids, tags and its source (chat, image, workflow). It replaces the per-session prompt archive as the one list of kept prompts.
+_Avoid_: prompt archive, favorite prompt
+
+**Prompt Service**:
+The Studio core service a workflow extension calls to get prompts written by the Wizard's chat agent (`ctx.prompts`, `host.prompts`, permission `prompts.request`, Extension API 1.6.0). It runs only inside a user action.
+_Avoid_: Wizard API, extension-to-extension call
+
 **Piece**:
 One element of an analyzed image (character, object, background or texture) with its own prompt and, optionally, a `box_2d` on the image. The agent proposes pieces; the user adds or removes them. Pieces the user added, or that already have images, survive a new analysis.
 _Avoid_: layer, asset

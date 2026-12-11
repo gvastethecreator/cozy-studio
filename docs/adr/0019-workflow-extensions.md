@@ -4,7 +4,7 @@
 
 Accepted (2026-12-10). Amends [ADR 0016](0016-code-extensions.md) (code extensions) and touches [ADR 0011](0011-declarative-extensions-and-style-pack-sources.md) (workflow modules), [ADR 0015](0015-cozy-recipe-image-metadata.md) (embedded recipe) and [ADR 0017](0017-modular-providers.md) (modular providers).
 
-Implemented so far: the `workflows` contribution in the manifest, the workflow listing, `buildSpec` over IPC, the spec checks before intake and the MCP path (Extension API 1.3.0); the Create slot with the UI `buildSpec` and the first host kit, `host.create.Layout`, `host.create.Results` and `host.ui.ControlDropdown` (1.3.1); `category`, `icon`, `card` and `requires` (provider features in place of the hard-coded provider lists, for built-in workflows too), with extension recipe ids in the picker, the hash route and Library and job labels (1.3.2). The rest of the host kit, first run (D-a), load recipe (D-e) and the run services (Extension API 1.4.0) follow.
+Implemented so far: the `workflows` contribution in the manifest, the workflow listing, `buildSpec` over IPC, the spec checks before intake and the MCP path (Extension API 1.3.0); the Create slot with the UI `buildSpec` and the first host kit, `host.create.Layout`, `host.create.Results` and `host.ui.ControlDropdown` (1.3.1); `category`, `icon`, `card` and `requires` (provider features in place of the hard-coded provider lists, for built-in workflows too), with extension recipe ids in the picker, the hash route and Library and job labels (1.3.2). `CozyRecipeV2` and load recipe (D-e) are in place, except `upgradeParams` (an older `paramsVersion` restores the keys that pass the schema and warns), the label cache, and **Get <workflow>** as a button (the warning names the extension). The rest of the host kit, first run (D-a) and the run services (Extension API 1.4.0) follow.
 
 ## Context
 
@@ -176,7 +176,7 @@ The Library never depends on a workflow extension. Nothing in this ADR rewrites,
 | Not installed, unknown id                             | Facet shows the raw recipe id                                   | Same partial restore; "Workflow <id> is not available"                                                         |
 
 - Studio keeps a small cache of workflow labels by recipe id, filled from manifests it has seen. It stores no code.
-- **Embedded recipe version.** `CozyRecipeV2` adds an optional `workflow: { extensionId, version, paramsVersion }`. Readers keep parsing v1 (treated as `paramsVersion` 1). It is written only for new images; old files are never rewritten.
+- **Embedded recipe version.** `CozyRecipeV2` adds an optional `workflow: { extensionId, version, paramsVersion }`, and reserves `resolvedPrompt` and `wildcards` for prompt wildcards (ADR 0015 → Version 2). Readers keep parsing v1 (treated as `paramsVersion` 1). It is written only for new images; old files are never rewritten.
 - Load recipe never generates or spends, never installs or enables code by itself, and names every part it could not restore.
 
 ### D-f. MCP

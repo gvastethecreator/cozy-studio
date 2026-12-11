@@ -3,7 +3,8 @@ import { isRecord, type CatalogImage } from './types';
 
 /** ADR 0015: the versioned generation recipe Studio embeds in each generated image. */
 export const COZY_RECIPE_FORMAT = 'cozy';
-export const COZY_RECIPE_VERSION = 1;
+/** The version Studio writes. Readers also take version 1, as a v2 record without its new fields. */
+export const COZY_RECIPE_VERSION = 2;
 /** PNG text keyword and XMP property that hold the JSON record. */
 export const COZY_RECIPE_KEY = 'cozy';
 export const COZY_RECIPE_XMP_NAMESPACE = 'http://ns.cozy.studio/recipe/1/';
@@ -37,9 +38,38 @@ export interface CozyRecipeStyle {
   fieldControls: Record<string, { enabled?: boolean; weight?: number }> | null;
 }
 
+/** v2: the workflow extension that made the image (ADR 0019 → D-e). */
+export interface CozyRecipeWorkflow {
+  extensionId: string;
+  /** The extension version. */
+  version: string;
+  /** Version of the `controls` (`recipeParams`) shape. A v1 record reads as 1. */
+  paramsVersion: number;
+}
+
+/** v2: one wildcard token and the value it took. */
+export interface CozyRecipeWildcardPick {
+  token: string;
+  list: string;
+  /** Version of the pack or extension that ships the list; null for the user's own lists. */
+  sourceVersion: string | null;
+  /** First 16 hex characters of the SHA-256 of the list's entries. */
+  listHash: string;
+  value: string;
+}
+
+/** v2: how the prompt template's wildcards resolved for this image. */
+export interface CozyRecipeWildcards {
+  seed: number;
+  mode: 'perImage' | 'perBatch' | 'everyCombination';
+  /** The image's position in its batch or combination order. */
+  index: number;
+  picks: CozyRecipeWildcardPick[];
+}
+
 export interface CozyRecipeV1 {
   format: typeof COZY_RECIPE_FORMAT;
-  version: typeof COZY_RECIPE_VERSION;
+  version: 1;
   provider: string | null;
   model: string;
   reportedImageModel: string | null;
@@ -67,9 +97,18 @@ export interface CozyRecipeV1 {
   catalogId: string | null;
 }
 
+/** ADR 0015 v2: v1 plus the workflow extension and the wildcard fields, each null when unused. */
+export interface CozyRecipeV2 extends Omit<CozyRecipeV1, 'version'> {
+  version: typeof COZY_RECIPE_VERSION;
+  workflow: CozyRecipeWorkflow | null;
+  /** The text after wildcards and before styles; `prompt` keeps the template. */
+  resolvedPrompt: string | null;
+  wildcards: CozyRecipeWildcards | null;
+}
+
 /** What callers pass to the writer; missing fields take their empty value. */
 export type CozyRecipeInput = Partial<
-  Omit<CozyRecipeV1, 'format' | 'version' | 'model' | 'generatedAt' | 'studioVersion'>
+  Omit<CozyRecipeV2, 'format' | 'version' | 'model' | 'generatedAt' | 'studioVersion'>
 > & {
   prompt: string;
   model?: string | null;
@@ -81,7 +120,7 @@ export type ImageRecipeSource = 'cozy' | 'codex_legacy' | 'a1111' | 'comfyui';
 
 /** The one shape the reader returns for every supported metadata format. */
 export interface ImageRecipeMetadata extends Omit<
-  CozyRecipeV1,
+  CozyRecipeV2,
   'format' | 'version' | 'model' | 'generatedAt' | 'studioVersion'
 > {
   source: ImageRecipeSource;
@@ -206,8 +245,49 @@ function parseReferences(value: unknown): CozyRecipeReference[] {
     .filter((reference): reference is CozyRecipeReference => reference !== null);
 }
 
-/** Build a clean v1 record. Every field passes the same filter the reader applies. */
-export function createCozyRecipe(input: CozyRecipeInput): CozyRecipeV1 {
+function parseWorkflow(value: unknown): CozyRecipeWorkflow | null {
+  if (!isRecord(value)) return null;
+  const extensionId = nonEmpty(value.extensionId, 128);
+  const version = nonEmpty(value.version, 64);
+  const paramsVersion = finiteNumber(value.paramsVersion);
+  if (!extensionId || !version || paramsVersion === null) return null;
+  if (!Number.isInteger(paramsVersion) || paramsVersion < 1) return null;
+  return { extensionId, version, paramsVersion };
+}
+
+const WILDCARD_MODES = new Set<CozyRecipeWildcards['mode']>([
+  'perImage',
+  'perBatch',
+  'everyCombination',
+]);
+
+function parseWildcardPick(value: unknown): CozyRecipeWildcardPick | null {
+  if (!isRecord(value)) return null;
+  const token = nonEmpty(value.token, 512);
+  const list = nonEmpty(value.list, 512);
+  const listHash = typeof value.listHash === 'string' ? value.listHash.toLowerCase() : '';
+  const pick = text(value.value, 4096);
+  if (!token || !list || !/^[a-f\d]{16}$/.test(listHash) || pick === null) return null;
+  return { token, list, sourceVersion: nonEmpty(value.sourceVersion, 64), listHash, value: pick };
+}
+
+function parseWildcards(value: unknown): CozyRecipeWildcards | null {
+  if (!isRecord(value)) return null;
+  const seed = finiteNumber(value.seed);
+  const index = finiteNumber(value.index);
+  const mode = value.mode as CozyRecipeWildcards['mode'];
+  if (seed === null || index === null || index < 0 || !WILDCARD_MODES.has(mode)) return null;
+  const picks = Array.isArray(value.picks)
+    ? value.picks
+        .slice(0, 64)
+        .map(parseWildcardPick)
+        .filter((pick): pick is CozyRecipeWildcardPick => pick !== null)
+    : [];
+  return { seed, mode, index, picks };
+}
+
+/** Build a clean v2 record. Every field passes the same filter the reader applies. */
+export function createCozyRecipe(input: CozyRecipeInput): CozyRecipeV2 {
   return {
     format: COZY_RECIPE_FORMAT,
     version: COZY_RECIPE_VERSION,
@@ -234,16 +314,28 @@ export function createCozyRecipe(input: CozyRecipeInput): CozyRecipeV1 {
     studioVersion: nonEmpty(input.studioVersion, 64) ?? 'unknown',
     libraryId: nonEmpty(input.libraryId, 256),
     catalogId: nonEmpty(input.catalogId, 256),
+    workflow: parseWorkflow(input.workflow),
+    resolvedPrompt: text(input.resolvedPrompt),
+    wildcards: parseWildcards(input.wildcards),
   };
 }
 
-/** Read a v1 record. Another format or an unknown version is not a Cozy recipe. */
-export function parseCozyRecipe(value: unknown): CozyRecipeV1 | null {
+/**
+ * Read a v1 or v2 record as v2; a v1 record has no workflow, resolved prompt or wildcards. Another
+ * format or an unknown version is not a Cozy recipe.
+ */
+export function parseCozyRecipe(value: unknown): CozyRecipeV2 | null {
   if (!isRecord(value)) return null;
-  if (value.format !== COZY_RECIPE_FORMAT || value.version !== COZY_RECIPE_VERSION) return null;
+  if (value.format !== COZY_RECIPE_FORMAT || (value.version !== 1 && value.version !== 2))
+    return null;
   if (typeof value.prompt !== 'string') return null;
+  const fields = value as Partial<CozyRecipeV2>;
+  const v2 = value.version === 2;
   return createCozyRecipe({
-    ...(value as Partial<CozyRecipeV1>),
+    ...fields,
+    workflow: v2 ? fields.workflow : null,
+    resolvedPrompt: v2 ? fields.resolvedPrompt : null,
+    wildcards: v2 ? fields.wildcards : null,
     prompt: value.prompt,
     model: typeof value.model === 'string' ? value.model : null,
     generatedAt: typeof value.generatedAt === 'string' ? value.generatedAt : null,
@@ -278,10 +370,13 @@ export function emptyImageRecipe(source: ImageRecipeSource): ImageRecipeMetadata
     studioVersion: null,
     libraryId: null,
     catalogId: null,
+    workflow: null,
+    resolvedPrompt: null,
+    wildcards: null,
   };
 }
 
-export function cozyRecipeToImageRecipe(recipe: CozyRecipeV1): ImageRecipeMetadata {
+export function cozyRecipeToImageRecipe(recipe: CozyRecipeV2): ImageRecipeMetadata {
   const { format: _format, version: _version, ...fields } = recipe;
   return { ...fields, source: 'cozy' };
 }
@@ -292,7 +387,7 @@ function a1111Value(value: string) {
 }
 
 /** A1111-style `parameters` text, so other image tools show the prompt. */
-export function formatA1111Parameters(recipe: CozyRecipeV1): string {
+export function formatA1111Parameters(recipe: CozyRecipeV2): string {
   const lines = [recipe.providerPrompt ?? recipe.prompt];
   if (recipe.negativePrompt) lines.push(`Negative prompt: ${recipe.negativePrompt}`);
   const fields: [string, string | number | null][] = [

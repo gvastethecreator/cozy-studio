@@ -3400,6 +3400,13 @@ export const es: Dictionary = {
   'imageRecipe.missingWorkflow': 'flujo "{id}"',
   'imageRecipe.disabledWorkflow':
     'flujo "{id}", que está apagado en Ajustes → Extensiones → Módulos de flujos',
+  'imageRecipe.workflowOff':
+    'flujo "{name}", que está apagado: enciende {extension} en Ajustes → Extensiones',
+  'imageRecipe.workflowGet': 'flujo "{name}": instala {extension} en Ajustes → Extensiones',
+  'imageRecipe.workflowOlder':
+    '{name} cambió desde que se hizo esta imagen; revisa sus ajustes antes de generar.',
+  'imageRecipe.workflowNewer':
+    'Esta imagen se hizo con una versión más nueva de {name}; algunos ajustes pueden no cargarse. Actualízala en Ajustes → Extensiones.',
   'imageRecipe.missingStylePacks': 'paquete(s) de estilos {packs}',
   'imageRecipe.missingStylePresets': 'estilo(s) {presets}',
   'imageRecipe.unmatchedReferences': {

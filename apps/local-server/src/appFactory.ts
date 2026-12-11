@@ -439,6 +439,7 @@ export async function createStudioApp(
               manifest.kind === 'style-pack' ? [[manifest.stylePack.id, manifest.version]] : [],
             ),
           ),
+        findWorkflow: (recipeId) => extensionHost.findWorkflow(recipeId),
       }),
     });
   // Workspace folders apply while workspace is the first output folder level.

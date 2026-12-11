@@ -4,6 +4,7 @@ import type {
   CozyRecipeInput,
   CozyRecipeReference,
   CozyRecipeStyle,
+  CozyRecipeWorkflow,
 } from '../../../packages/shared/src/cozyRecipe';
 import type { LibraryOrganization } from '../../../packages/shared/src/catalogCollections';
 import { isRecord, type Job } from '../../../packages/shared/src/types';
@@ -18,6 +19,8 @@ export interface RecipeContext {
   workspaceName: string | null;
   /** Installed style pack versions, by pack id. */
   packVersions: Readonly<Record<string, string>>;
+  /** The enabled workflow extension that owns the job's recipe id, if one does (ADR 0019). */
+  workflow: CozyRecipeWorkflow | null;
 }
 
 export type ResolveRecipeContext = (
@@ -28,17 +31,38 @@ export type ResolveRecipeContext = (
 export const emptyRecipeContext: ResolveRecipeContext = async () => ({
   workspaceName: null,
   packVersions: {},
+  workflow: null,
 });
 
-/** Production context: the workspace name from SQLite and pack versions from installed extensions. */
+/**
+ * Production context: the workspace name from SQLite, pack versions from installed extensions and
+ * the workflow extension that owns the job's recipe id.
+ */
 export function createRecipeContextResolver(deps: {
   getWorkspaceName: (workspaceId: string) => string | null;
   listStylePackVersions: () => Promise<Record<string, string>>;
+  findWorkflow: (recipeId: string) => Promise<{
+    extensionId: string;
+    version: string;
+    enabled: boolean;
+    workflow: { paramsVersion: number };
+  } | null>;
 }): ResolveRecipeContext {
-  return async (_job, catalogContext) => ({
-    workspaceName: deps.getWorkspaceName(catalogContext.workspaceId),
-    packVersions: await deps.listStylePackVersions(),
-  });
+  return async (job, catalogContext) => {
+    const recipeId = job.sourceSpec?.recipeId;
+    const listing = recipeId ? await deps.findWorkflow(recipeId).catch(() => null) : null;
+    return {
+      workspaceName: deps.getWorkspaceName(catalogContext.workspaceId),
+      packVersions: await deps.listStylePackVersions(),
+      workflow: listing?.enabled
+        ? {
+            extensionId: listing.extensionId,
+            version: listing.version,
+            paramsVersion: listing.workflow.paramsVersion,
+          }
+        : null,
+    };
+  };
 }
 
 function readString(value: unknown) {
@@ -139,7 +163,7 @@ export function hashJobReferences(job: Pick<Job, 'sourceSpec'>): CozyRecipeRefer
   return references;
 }
 
-/** The `cozy` v1 recipe of one finished job output (ADR 0015). */
+/** The `cozy` v2 recipe of one finished job output (ADR 0015). */
 export function buildJobRecipe(
   job: Job,
   input: {
@@ -186,5 +210,6 @@ export function buildJobRecipe(
     batchId: input.batchId,
     generatedAt: input.generatedAt,
     libraryId: input.libraryId,
+    workflow: input.context.workflow,
   };
 }

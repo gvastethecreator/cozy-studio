@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { parseCozyRecipe } from '../../../packages/shared/src/cozyRecipe';
 import { embedMetadata, extractMetadata, type CozyRecipeInput } from './metadataEmbedder';
 
 const metadata: CozyRecipeInput = {
@@ -32,7 +33,11 @@ describe('image generation metadata', () => {
   it.each(['png', 'jpeg', 'webp'] as const)(
     'embeds Unicode in %s without changing pixels or duplicating metadata',
     async (format) => {
-      const reportedMetadata = { ...metadata, reportedImageModel: 'gpt-image-2-codex' };
+      const reportedMetadata = {
+        ...metadata,
+        reportedImageModel: 'gpt-image-2-codex',
+        workflow: { extensionId: 'example.poster', version: '1.2.0', paramsVersion: 2 },
+      };
       const filePath = path.join(directory, `image.${format}`);
       await image().toFormat(format).toFile(filePath);
       const pixels = await sharp(readFileSync(filePath)).raw().toBuffer();
@@ -125,5 +130,9 @@ describe('image generation metadata', () => {
       Buffer.concat([original.subarray(0, -12), chunk, original.subarray(-12)]),
     );
     expect(await extractMetadata(filePath)).toMatchObject(metadata);
+    // A v1 record from an older Studio still reads, without a workflow.
+    expect(
+      parseCozyRecipe({ format: 'cozy', version: 1, ...metadata, recipeId: 'example.poster/a' }),
+    ).toMatchObject({ version: 2, recipeId: 'example.poster/a', workflow: null });
   });
 });

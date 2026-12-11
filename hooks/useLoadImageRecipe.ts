@@ -5,8 +5,14 @@ import {
 } from '../packages/shared/src/cozyRecipe';
 import type { StudioImageSize } from '../packages/shared/src';
 import type { ToastUiActionsValue } from '../contexts/ToastUiContext';
-import { t } from '../lib/i18n';
+import { getLanguage, t } from '../lib/i18n';
+import { currentCodeExtensions, extensionWorkflowLabel } from '../lib/codeExtensionState';
 import { isRegisteredRecipeId } from '../lib/recipeIds';
+import type {
+  CodeExtensionListItem,
+  CodeExtensionListWorkflow,
+} from '../packages/shared/src/extensionApi/api';
+import { listAvailableExtensions } from '../services/studio-api/extensions';
 import { isRecipeEnabled } from '../lib/workflowModuleState';
 import { materializeCatalogEntryImage } from '../lib/studioCatalogImageAdapter';
 import {
@@ -41,10 +47,22 @@ const KNOWN_RATIOS = new Set<string>(ALL_RATIO_OPTIONS.map((option) => option.ra
 const INSPECTABLE_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 const INSPECTABLE_EXTENSIONS = /\.(png|jpe?g|webp)$/i;
 
+/** What load recipe says about a workflow extension's image (ADR 0019 → D-e). */
+export interface ImageRecipeWorkflowNotice {
+  /**
+   * `off`: installed but not on, so the setup opens in Default. `get`: not installed, but a source
+   * publishes the extension. `older` and `newer`: the settings come from another params version.
+   */
+  kind: 'off' | 'get' | 'older' | 'newer';
+  name: string;
+  extension: string;
+}
+
 export interface ImageRecipeRestoreWarnings {
   missingWorkflow: string | null;
   /** A known workflow whose module is turned off; the setup opens in Create instead. */
   disabledWorkflow: string | null;
+  workflow: ImageRecipeWorkflowNotice | null;
   missingStylePacks: string[];
   missingStylePresets: string[];
   unmatchedReferences: number;
@@ -57,6 +75,10 @@ export interface ImageRecipeRestorePlan {
 }
 
 export interface BuildImageRecipeRestorePlanDeps {
+  /** Installed code extensions; the loaded list by default. */
+  extensions?: readonly CodeExtensionListItem[];
+  /** The title of an extension a source publishes, or null. */
+  findAvailableExtension?: (extensionId: string) => Promise<string | null>;
   loadPack?: (packId: string) => Promise<StyleRuntimePack | null>;
   loadPacks?: () => Promise<StyleRuntimePack[]>;
   maxAttachments?: number;
@@ -119,10 +141,39 @@ export async function buildImageRecipeRestorePlan(
   let resolvedRecipeId: RecipeId = null;
   let missingWorkflow: string | null = null;
   let disabledWorkflow: string | null = null;
-  if (recipe.recipeId) {
-    if (!isRegisteredRecipeId(recipe.recipeId)) {
-      missingWorkflow = recipe.recipeId;
-    } else if (!isRecipeEnabled(recipe.recipeId)) {
+  let workflowNotice: ImageRecipeWorkflowNotice | null = null;
+  const extensions = recipe.recipeId ? (deps.extensions ?? (await currentCodeExtensions())) : [];
+  const owner = findWorkflowOwner(extensions, recipe.recipeId);
+  if (owner && owner.extension.state === 'enabled') {
+    // The enabled owner runs the id, built-in or not; older params get the schema defaults.
+    resolvedRecipeId = owner.workflow.recipeId;
+    const saved = recipe.workflow?.paramsVersion ?? 1;
+    const current = owner.workflow.paramsVersion;
+    if (saved !== current)
+      workflowNotice = {
+        kind: saved < current ? 'older' : 'newer',
+        name: extensionWorkflowLabel(owner.workflow, getLanguage()).title,
+        extension: owner.extension.title,
+      };
+  } else if (recipe.recipeId && !isRegisteredRecipeId(recipe.recipeId)) {
+    // Without its extension, the prompt, styles, size and references open in Default.
+    const available =
+      !owner && recipe.workflow
+        ? await (deps.findAvailableExtension ?? findAvailableExtension)(
+            recipe.workflow.extensionId,
+          ).catch(() => null)
+        : null;
+    if (owner)
+      workflowNotice = {
+        kind: 'off',
+        name: extensionWorkflowLabel(owner.workflow, getLanguage()).title,
+        extension: owner.extension.title,
+      };
+    else if (available)
+      workflowNotice = { kind: 'get', name: recipe.recipeId, extension: available };
+    else missingWorkflow = recipe.recipeId;
+  } else if (recipe.recipeId) {
+    if (!isRecipeEnabled(recipe.recipeId)) {
       disabledWorkflow = recipe.recipeId;
     } else {
       resolvedRecipeId = recipe.recipeId;
@@ -260,6 +311,7 @@ export async function buildImageRecipeRestorePlan(
     warnings: {
       missingWorkflow,
       disabledWorkflow,
+      workflow: workflowNotice,
       missingStylePacks: Array.from(missingStylePacks),
       missingStylePresets: Array.from(missingStylePresets),
       unmatchedReferences,
@@ -277,6 +329,15 @@ export function formatImageRecipeRestoreWarning(
   if (warnings.disabledWorkflow) {
     parts.push(t('imageRecipe.disabledWorkflow', { id: warnings.disabledWorkflow }));
   }
+  const notice = warnings.workflow;
+  if (notice?.kind === 'off') parts.push(t('imageRecipe.workflowOff', { ...notice }));
+  if (notice?.kind === 'get') parts.push(t('imageRecipe.workflowGet', { ...notice }));
+  const changed =
+    notice?.kind === 'older' || notice?.kind === 'newer'
+      ? t(notice.kind === 'older' ? 'imageRecipe.workflowOlder' : 'imageRecipe.workflowNewer', {
+          name: notice.name,
+        })
+      : null;
   if (warnings.missingStylePacks.length > 0) {
     parts.push(
       t('imageRecipe.missingStylePacks', { packs: warnings.missingStylePacks.join(', ') }),
@@ -290,8 +351,31 @@ export function formatImageRecipeRestoreWarning(
   if (warnings.unmatchedReferences > 0) {
     parts.push(t('imageRecipe.unmatchedReferences', { count: warnings.unmatchedReferences }));
   }
-  if (parts.length === 0) return null;
-  return t('imageRecipe.partialRestore', { details: parts.join('; ') });
+  const partial = parts.length
+    ? t('imageRecipe.partialRestore', { details: parts.join('; ') })
+    : null;
+  return [partial, changed].filter(Boolean).join(' ') || null;
+}
+
+/** The installed extension that declares a recipe id: the enabled owner first. */
+function findWorkflowOwner(extensions: readonly CodeExtensionListItem[], recipeId: string | null) {
+  if (!recipeId) return null;
+  let owner: { extension: CodeExtensionListItem; workflow: CodeExtensionListWorkflow } | null =
+    null;
+  for (const extension of extensions) {
+    const workflow = extension.workflows.find((item) => item.recipeId === recipeId);
+    if (workflow && (!owner || extension.state === 'enabled')) owner = { extension, workflow };
+  }
+  return owner;
+}
+
+/** The title of an extension that a source publishes and that is not installed. */
+async function findAvailableExtension(extensionId: string) {
+  const { sources } = await listAvailableExtensions();
+  for (const source of sources)
+    for (const entry of source.extensions)
+      if (entry.id === extensionId && !entry.installedVersion) return entry.title ?? entry.id;
+  return null;
 }
 
 interface UseLoadImageRecipeProps {

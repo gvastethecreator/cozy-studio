@@ -3325,6 +3325,13 @@ export const en = {
   'imageRecipe.missingWorkflow': 'workflow "{id}"',
   'imageRecipe.disabledWorkflow':
     'workflow "{id}", which is turned off in Settings → Extensions → Workflow modules',
+  'imageRecipe.workflowOff':
+    'workflow "{name}", which is turned off: turn on {extension} in Settings → Extensions',
+  'imageRecipe.workflowGet': 'workflow "{name}": get {extension} in Settings → Extensions',
+  'imageRecipe.workflowOlder':
+    '{name} has changed since this image was made; check its settings before you generate.',
+  'imageRecipe.workflowNewer':
+    'This image was made with a newer {name}; some settings may not load. Update it in Settings → Extensions.',
   'imageRecipe.missingStylePacks': 'style pack(s) {packs}',
   'imageRecipe.missingStylePresets': 'style preset(s) {presets}',
   'imageRecipe.unmatchedReferences': {

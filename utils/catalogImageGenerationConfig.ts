@@ -117,8 +117,11 @@ export function getCatalogRegenerateIssue(config: ImageGenerationConfig) {
     ...config,
     referenceCount: config.attachments.length,
   });
-  return requirement?.field === 'source'
-    ? 'The source image for this result is no longer available. Add it again to regenerate.'
+  if (requirement?.field === 'source') {
+    return 'The source image for this result is no longer available. Add it again to regenerate.';
+  }
+  return requirement?.field === 'prompt'
+    ? 'This image has no saved prompt. Add a prompt in the composer to generate from it'
     : null;
 }
 
@@ -131,7 +134,15 @@ export function buildGenerationConfigFromCatalogImage(asset: CatalogImage): Imag
     recipeIdCandidate,
     readString(storedConfig, 'recipeContext') || parsedPrompt.recipeContext,
   );
-  const prompt = readString(storedConfig, 'prompt') || parsedPrompt.prompt || asset.prompt || '';
+  const savedPrompt =
+    readString(storedConfig, 'prompt') || parsedPrompt.prompt || asset.prompt || '';
+  // An import without generation metadata stores a title in place of a prompt; never send it.
+  const prompt =
+    asset.origin === 'imported' &&
+    !readString(storedConfig, 'prompt') &&
+    /^Imported from .+: /.test(savedPrompt)
+      ? ''
+      : savedPrompt;
   const negativePrompt =
     readString(storedConfig, 'negativePrompt') ||
     asset.negativePrompt ||

@@ -207,6 +207,21 @@ describe('buildGenerationConfigFromCatalogImage', () => {
     );
   });
 
+  it('blocks a variation of an import that only has a placeholder title', () => {
+    const config = buildGenerationConfigFromCatalogImage(
+      createCatalogImage({
+        origin: 'imported',
+        prompt: 'Imported from Inbox: photo.png',
+        generationConfig: { importedFromExternalOutputSource: { sourceId: 's1' } },
+      }),
+    );
+
+    expect(config.prompt).toBe('');
+    expect(getCatalogRegenerateIssue(config)).toBe(
+      'This image has no saved prompt. Add a prompt in the composer to generate from it',
+    );
+  });
+
   it('falls back to generation defaults when execution fields are missing', () => {
     const config = buildGenerationConfigFromCatalogImage(createCatalogImage());
 

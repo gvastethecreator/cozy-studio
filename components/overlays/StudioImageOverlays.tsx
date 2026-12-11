@@ -180,7 +180,9 @@ export const StudioImageOverlays: React.FC<
           planVariation={(config) => ({
             summary: describeVariation(config, providerId, chatgptUsage),
             provider: providerBrandChipLabel(providerId),
-            blocked: variationBlock(providerId, providerDomain, chatgptUsage),
+            blocked:
+              getCatalogRegenerateIssue(config) ??
+              variationBlock(providerId, providerDomain, chatgptUsage),
           })}
           onOpenSettings={
             onOpenSettings

@@ -19,7 +19,12 @@ export type StudioOpenRequest =
       mode?: 'replace' | 'append';
     }
   /** Adds one installed style preset as a slot of Create's style mix. Prompt and references stay. */
-  | { kind: 'style'; packId: string; presetId: string };
+  | { kind: 'style'; packId: string; presetId: string }
+  /**
+   * A variation of a Library image. Create gets the original's settings (style, size, recipe
+   * and references) with only the prompt swapped.
+   */
+  | { kind: 'variation'; sourceImageId: string; prompt: string };
 
 export function requestStudioOpen(request: StudioOpenRequest): boolean {
   const event = new CustomEvent<StudioOpenRequest>(STUDIO_OPEN_REQUEST, {

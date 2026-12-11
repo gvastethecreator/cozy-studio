@@ -35,11 +35,13 @@ import {
 } from './promptDom';
 import { createPromptHistory } from './promptHistory';
 import { registerPromptInsertTarget } from './promptInsertBridge';
-import { WildcardBrowserSheet } from './WildcardBrowserSheet';
 import { WildcardChipPopover } from './WildcardChipPopover';
 import { WildcardMenu, wildcardOptionId, type WildcardMenuItem } from './WildcardMenu';
 
 /** `@` followed by a letter, digit, `/` or `$`, at the start or after a space or `(,;`. */
+const WildcardBrowserSheet = React.lazy(() =>
+  import('./WildcardBrowserSheet').then((m) => ({ default: m.WildcardBrowserSheet })),
+);
 const TRIGGER = /(?:^|[\s(,;])@([\p{L}\p{N}/$][\p{L}\p{N}_\-./$]*)$/u;
 const MENU_LIMIT = 8;
 
@@ -140,6 +142,11 @@ export function PromptEditor({
     focusListId: string | null;
   } | null>(null);
   // Offset right after a space the editor added behind a chip: a typed space there is swallowed.
+  // The sheet's code loads on first open and stays mounted so it can animate closed.
+  const [sheetSeen, setSheetSeen] = useState(false);
+  useEffect(() => {
+    if (browse) setSheetSeen(true);
+  }, [browse]);
   const autoSpaceRef = useRef<number | null>(null);
   const { enabled: menuEnabled } = useWildcardSettings();
   const menuEnabledRef = useLatestRef(menuEnabled);
@@ -581,23 +588,27 @@ export function PromptEditor({
           onClose={() => setChip(null)}
         />
       ) : null}
-      <WildcardBrowserSheet
-        open={browse !== null}
-        onOpenChange={(next) => {
-          if (!next) setBrowse(null);
-        }}
-        focusListId={browse?.focusListId ?? null}
-        context={wildcardContext}
-        onInsert={(token) => {
-          const target = browse;
-          setBrowse(null);
-          if (!target) return;
-          // Open list replaces its chip; the menu's entry replaces the typed `@query`.
-          if (target.focusListId) replaceRange(target.start, target.end, token);
-          else insertChip(target.start, target.end, token, target.start === target.end);
-          editorRef.current?.focus();
-        }}
-      />
+      {sheetSeen ? (
+        <React.Suspense fallback={null}>
+          <WildcardBrowserSheet
+            open={browse !== null}
+            onOpenChange={(next) => {
+              if (!next) setBrowse(null);
+            }}
+            focusListId={browse?.focusListId ?? null}
+            context={wildcardContext}
+            onInsert={(token) => {
+              const target = browse;
+              setBrowse(null);
+              if (!target) return;
+              // Open list replaces its chip; the menu's entry replaces the typed `@query`.
+              if (target.focusListId) replaceRange(target.start, target.end, token);
+              else insertChip(target.start, target.end, token, target.start === target.end);
+              editorRef.current?.focus();
+            }}
+          />
+        </React.Suspense>
+      ) : null}
     </>
   );
 }

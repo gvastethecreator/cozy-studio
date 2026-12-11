@@ -1,5 +1,4 @@
 import { FileUploadInput } from '@/components/ui/file-upload';
-import { InputNumberField } from '@/components/ui/number-field';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -115,6 +114,9 @@ const ToolbarActiveGoogleChipsLazy = React.lazy(() =>
 );
 const ToolbarRailSizeFieldLazy = React.lazy(() =>
   loadToolbarDeferred().then((m) => ({ default: m.ToolbarSizeField })),
+);
+const InputNumberField = React.lazy(() =>
+  import('@/components/ui/number-field').then((m) => ({ default: m.InputNumberField })),
 );
 const KeyPopover = React.lazy(() => import('./KeyPopover'));
 const ReferenceTray = React.lazy(() =>
@@ -1513,18 +1515,29 @@ function ToolbarRailCountField({ model }: { model: ToolbarModel }) {
   const { currentBatch, updateConfig, maxOutputCount } = model;
   return (
     <div className="create-field" data-tooltip={`Image count (1–${maxOutputCount})`}>
-      <InputNumberField
-        id="create-quantity-input"
-        aria-label="Image count"
-        decrementAriaLabel="Decrease image count"
-        incrementAriaLabel="Increase image count"
-        value={currentBatch}
-        min={1}
-        max={maxOutputCount}
-        step={1}
-        onValueChange={(value: number) => updateConfig('batchCount', value)}
-        autoComplete="off"
-      />
+      <React.Suspense
+        fallback={
+          <input
+            id="create-quantity-input"
+            aria-label="Image count"
+            value={currentBatch}
+            readOnly
+          />
+        }
+      >
+        <InputNumberField
+          id="create-quantity-input"
+          aria-label="Image count"
+          decrementAriaLabel="Decrease image count"
+          incrementAriaLabel="Increase image count"
+          value={currentBatch}
+          min={1}
+          max={maxOutputCount}
+          step={1}
+          onValueChange={(value: number) => updateConfig('batchCount', value)}
+          autoComplete="off"
+        />
+      </React.Suspense>
     </div>
   );
 }

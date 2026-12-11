@@ -27,7 +27,12 @@ import type {
   ProviderSecretStatus,
   ProviderSecretStatusResponse,
 } from '../../packages/shared/src/providerSecrets';
-import { getProviderSecretStatus } from '../../services/studio-api/providers';
+import {
+  createCustomProvider,
+  getProviderSecretStatus,
+  updateCustomProvider,
+} from '../../services/studio-api/providers';
+import type { CustomProviderIssue } from '../../packages/shared/src/customProviders';
 import {
   providerReadyLabel,
   providerRuntimeLabel,
@@ -46,7 +51,8 @@ import { GoogleProviderAuthControls } from './GoogleProviderAuthControls';
 import { SubscriptionAuthControls } from './SubscriptionAuthControls';
 import { ProviderExecutionDefaultsFields } from './ProviderExecutionDefaultsFields';
 import { ProviderApiKeyControls } from './ProviderApiKeyControls';
-import { CustomProvidersSection } from './CustomProvidersSection';
+import { CustomProvidersSection, useCustomProviders } from './CustomProvidersSection';
+import { CustomProviderPage } from './CustomProviderPage';
 import { getProviderManifest } from '../../packages/shared/src/providers/registry';
 import {
   CHATGPT_CREDIT_SPEND_POLICIES,
@@ -153,6 +159,60 @@ export function SettingsProvidersPanel({
       void onRefreshProviders?.();
     },
   });
+  const customProviders = useCustomProviders(async () => {
+    await onRefreshProviders?.();
+    const next = await getProviderSecretStatus().catch(() => null);
+    if (next) setSecretStatus(next.secrets);
+  });
+  // A custom provider's page replaces the list: 'new', or the provider id.
+  const [customPage, setCustomPage] = useState<string | null>(null);
+  // Back from a page, the list opens where the custom providers are.
+  const [cameBack, setCameBack] = useState(false);
+  const closeCustomPage = () => {
+    setCustomPage(null);
+    setCameBack(true);
+  };
+  const customRecord =
+    customPage && customPage !== 'new'
+      ? customProviders.records?.find((record) => record.descriptor.id === customPage)
+      : undefined;
+  const withWarnings = (message: string, warnings: CustomProviderIssue[]) =>
+    [message, ...warnings.map((warning) => warning.message)].join(' ');
+
+  if (customPage === 'new' || customRecord) {
+    const providerId = customRecord?.descriptor.id;
+    return (
+      <CustomProviderPage
+        key={customPage}
+        record={customRecord}
+        capability={providerId ? capabilityByProvider.get(providerId) : undefined}
+        apiKey={providerId ? apiKeyProps(providerId).apiKey : undefined}
+        onApiKeyChanged={(next) => {
+          setSecretStatus(next.secrets);
+          void onRefreshProviders?.();
+        }}
+        onBack={closeCustomPage}
+        onRemoved={async (label) => {
+          closeCustomPage();
+          await customProviders.afterChange(t('settings.customProviders.removed', { label }));
+        }}
+        onSubmit={async (payload) => {
+          const result = providerId
+            ? await updateCustomProvider(providerId, payload)
+            : await createCustomProvider(payload);
+          closeCustomPage();
+          await customProviders.afterChange(
+            withWarnings(
+              t(providerId ? 'settings.customProviders.saved' : 'settings.customProviders.added', {
+                label: result.provider.descriptor.label,
+              }),
+              result.warnings,
+            ),
+          );
+        }}
+      />
+    );
+  }
 
   return (
     <>
@@ -306,19 +366,13 @@ export function SettingsProvidersPanel({
                 </div>
               ) : null}
               <CustomProvidersSection
+                providers={customProviders}
                 capabilities={providerCapabilities.providers.filter((provider) =>
                   isCustom(provider.providerId),
                 )}
                 secretStatus={secretStatus}
-                onApiKeyChanged={(next) => {
-                  setSecretStatus(next.secrets);
-                  void onRefreshProviders?.();
-                }}
-                onRefreshProviders={async () => {
-                  await onRefreshProviders?.();
-                  const next = await getProviderSecretStatus().catch(() => null);
-                  if (next) setSecretStatus(next.secrets);
-                }}
+                onOpen={setCustomPage}
+                scrollIntoViewOnMount={cameBack}
               />
             </div>
           ) : (

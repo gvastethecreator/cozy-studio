@@ -77,7 +77,13 @@ import {
   type SettingsSearchResult,
 } from '../lib/settingsSchema';
 import { SettingsFormPanel } from './settings/SettingsFormPanel';
-import { SettingsGroup, SettingsIcon, SettingsRow } from './settings/SettingsLayout';
+import {
+  SettingsGroup,
+  SettingsIcon,
+  SettingsRow,
+  SettingsSubpageContext,
+  type SettingsSubpageHost,
+} from './settings/SettingsLayout';
 import { useT } from '../lib/i18n';
 import { EmptyState } from './EmptyState';
 import { SettingsOutputSourcesPanel } from './settings/SettingsOutputSourcesPanel';
@@ -636,6 +642,31 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
   const [activeDomain, setActiveDomain] = useState<StudioSettingsDomainId>('general');
   const pendingRow = useRef<SettingsRowId | null>(null);
   const [focusRequest, setFocusRequest] = useState(0);
+  const dirtyRef = useRef(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  // A page that replaces a section (a custom provider's page) brings its own actions.
+  const [subpage, setSubpage] = useState<{ dirty: boolean } | null>(null);
+  const subpageDirtyRef = useRef(false);
+  useLayoutEffect(() => {
+    subpageDirtyRef.current = subpage?.dirty ?? false;
+  }, [subpage]);
+  // Set when the discard question is about leaving the page, not closing Settings.
+  const pendingLeave = useRef<(() => void) | null>(null);
+  const confirmLeave = useCallback((leave: () => void) => {
+    if (!subpageDirtyRef.current) return leave();
+    pendingLeave.current = leave;
+    setConfirmDiscard(true);
+  }, []);
+  const subpageHost = useMemo<SettingsSubpageHost>(
+    () => ({ setSubpage, confirmLeave }),
+    [confirmLeave],
+  );
+  const requestClose = () => {
+    if (isSaving) return;
+    pendingLeave.current = null;
+    if (dirtyRef.current || subpageDirtyRef.current) setConfirmDiscard(true);
+    else onClose();
+  };
   useEffect(() => {
     if (!isOpen) return;
     const requested = takeRequestedStudioSettingsDomain();
@@ -652,15 +683,17 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
     const showRequested = () => {
       const requested = takeRequestedStudioSettingsDomain();
       const row = takeRequestedStudioSettingsRow();
-      if (requested) setActiveDomain(requested);
-      if (row) {
-        pendingRow.current = row;
-        setFocusRequest((count) => count + 1);
-      }
+      confirmLeave(() => {
+        if (requested) setActiveDomain(requested);
+        if (row) {
+          pendingRow.current = row;
+          setFocusRequest((count) => count + 1);
+        }
+      });
     };
     window.addEventListener(STUDIO_OPEN_SETTINGS_EVENT, showRequested);
     return () => window.removeEventListener(STUDIO_OPEN_SETTINGS_EVENT, showRequested);
-  }, [isOpen]);
+  }, [isOpen, confirmLeave]);
   const { preferences, savedPreferences, previewPreferences, commitPreferences } = useTheme();
   const [search, setSearch] = useState('');
 
@@ -668,13 +701,6 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
     if (!isOpen) previewPreferences(null);
   }, [isOpen, previewPreferences]);
   useEffect(() => () => previewPreferences(null), [previewPreferences]);
-  const dirtyRef = useRef(false);
-  const [confirmDiscard, setConfirmDiscard] = useState(false);
-  const requestClose = () => {
-    if (isSaving) return;
-    if (dirtyRef.current) setConfirmDiscard(true);
-    else onClose();
-  };
   const dialogRef = useRef<HTMLDivElement>(null);
   const [dialogContainer, setDialogContainer] = useState<HTMLDivElement | null>(null);
   const setDialogRef = useCallback((node: HTMLDivElement | null) => {
@@ -682,12 +708,13 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
     setDialogContainer(node);
   }, []);
 
-  const showRow = (section: StudioSettingsDomainId, row: SettingsRowId) => {
-    pendingRow.current = row;
-    setActiveDomain(section);
-    setSearch('');
-    setFocusRequest((count) => count + 1);
-  };
+  const showRow = (section: StudioSettingsDomainId, row: SettingsRowId) =>
+    confirmLeave(() => {
+      pendingRow.current = row;
+      setActiveDomain(section);
+      setSearch('');
+      setFocusRequest((count) => count + 1);
+    });
   // Runs after the section renders, so the row exists. Lazy panels may need a frame more.
   useLayoutEffect(() => {
     const row = pendingRow.current;
@@ -826,7 +853,10 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
                     variant="ghost"
                     key={section.id}
                     type="button"
-                    onClick={() => setActiveDomain(section.id)}
+                    onClick={() => {
+                      if (section.id !== activeDomain)
+                        confirmLeave(() => setActiveDomain(section.id));
+                    }}
                     aria-current={activeDomain === section.id ? 'page' : undefined}
                     aria-label={hasError ? `${label} ${t('settings.chrome.error')}` : label}
                     data-tooltip={label}
@@ -862,31 +892,35 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
                 </div>
               )}
 
-              <SettingsDomainContent
-                activeDomain={activeDomain}
-                formState={formState}
-                setFormState={setFormState}
-                hasChanges={hasChanges}
-                providerOptions={providerOptions}
-                onShowRow={showRow}
-                modal={props}
-              />
+              <SettingsSubpageContext.Provider value={subpageHost}>
+                <SettingsDomainContent
+                  activeDomain={activeDomain}
+                  formState={formState}
+                  setFormState={setFormState}
+                  hasChanges={hasChanges}
+                  providerOptions={providerOptions}
+                  onShowRow={showRow}
+                  modal={props}
+                />
+              </SettingsSubpageContext.Provider>
             </div>
           </div>
-          <SettingsDialogActions
-            showChanges={activeDomain !== 'prompt-wizard' || hasChanges}
-            hasChanges={hasChanges}
-            isSaving={isSaving}
-            fileNameError={fileNameError}
-            canSave={canSave}
-            onFixFileName={() => showRow('output', 'filenameTemplate')}
-            onDiscard={() => {
-              setFormState(savedForm);
-              previewPreferences(null);
-            }}
-            onClose={requestClose}
-            onSave={handleSave}
-          />
+          {subpage ? null : (
+            <SettingsDialogActions
+              showChanges={activeDomain !== 'prompt-wizard' || hasChanges}
+              hasChanges={hasChanges}
+              isSaving={isSaving}
+              fileNameError={fileNameError}
+              canSave={canSave}
+              onFixFileName={() => showRow('output', 'filenameTemplate')}
+              onDiscard={() => {
+                setFormState(savedForm);
+                previewPreferences(null);
+              }}
+              onClose={requestClose}
+              onSave={handleSave}
+            />
+          )}
         </PortalContainerContext.Provider>
         <ConfirmationModal
           isOpen={confirmDiscard}
@@ -895,9 +929,15 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
           confirmLabel={t('settings.chrome.discardChanges')}
           cancelLabel={t('settings.chrome.keepEditing')}
           tone="warning"
-          onClose={() => setConfirmDiscard(false)}
+          onClose={() => {
+            pendingLeave.current = null;
+            setConfirmDiscard(false);
+          }}
           onConfirm={() => {
             setConfirmDiscard(false);
+            const leave = pendingLeave.current;
+            pendingLeave.current = null;
+            if (leave) return leave();
             previewPreferences(null);
             onClose();
           }}

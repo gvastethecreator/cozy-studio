@@ -49,6 +49,10 @@ export interface FileUploadProps extends Omit<
   error?: React.ReactNode;
   emptyTitle?: React.ReactNode;
   emptyDescription?: React.ReactNode;
+  /** The title while files hover over the dropzone. */
+  dropTitle?: React.ReactNode;
+  /** The line under the description; the file limits by default, `null` hides it. */
+  hint?: React.ReactNode;
   dropzoneLabel?: string;
   onReject?: (reason: string, files: File[]) => void;
   /** Upload progress for a file, 0–100. A number below 100 shows a meter; 100 marks it done. */
@@ -279,6 +283,8 @@ export function FileUpload({
   error,
   emptyTitle = 'Drop files here',
   emptyDescription = 'or click to browse from your device',
+  dropTitle = 'Release to add',
+  hint,
   dropzoneLabel = 'File upload dropzone',
   onReject,
   getFileProgress,
@@ -450,11 +456,13 @@ export function FileUpload({
                   state === 'dragover' && 'text-signal',
                 )}
               >
-                {state === 'dragover' ? 'Release to add' : emptyTitle}
+                {state === 'dragover' ? dropTitle : emptyTitle}
               </p>
               <p className="text-xs text-pretty text-muted-foreground">{emptyDescription}</p>
             </div>
-            <p className="text-xs font-medium text-muted-foreground">{limits}</p>
+            {hint === null ? null : (
+              <p className="text-xs font-medium text-muted-foreground">{hint ?? limits}</p>
+            )}
           </div>
         </SkeletonBoundary>
       </label>

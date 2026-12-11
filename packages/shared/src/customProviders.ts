@@ -299,28 +299,55 @@ function comfyNodes(workflow: unknown): [string, ComfyApiNode][] {
   );
 }
 
-function comfyNodeTitle(nodeId: string, node: ComfyApiNode) {
+/** The node's title in the ComfyUI editor, else its class. */
+function comfyNodeTitle(node: ComfyApiNode) {
   const title =
-    isRecord(node._meta) && typeof node._meta.title === 'string' ? node._meta.title : '';
-  return `${nodeId} · ${title || node.class_type}`;
+    isRecord(node._meta) && typeof node._meta.title === 'string' ? node._meta.title.trim() : '';
+  return title || node.class_type;
 }
 
-/** The inputs of a workflow that hold a text or number value, for the node map choices. */
+/** Adds the node id to a label that another entry also uses, so each choice reads apart. */
+function withUniqueLabels<T extends { label: string; nodeId: string }>(entries: T[]): T[] {
+  const counts = new Map<string, number>();
+  for (const entry of entries) counts.set(entry.label, (counts.get(entry.label) ?? 0) + 1);
+  return entries.map((entry) =>
+    (counts.get(entry.label) ?? 0) > 1
+      ? { ...entry, label: `${entry.label} #${entry.nodeId}` }
+      : entry,
+  );
+}
+
+/**
+ * The inputs of a workflow that hold a text, number or true/false value, for the node map and
+ * the inputs in Create. `label` reads "Node title · input".
+ */
 export function listComfyWorkflowInputs(workflow: unknown) {
-  return comfyNodes(workflow).flatMap(([nodeId, node]) =>
-    Object.entries(node.inputs).flatMap(([input, value]) => {
-      const type =
-        typeof value === 'string'
-          ? 'text'
-          : typeof value === 'number'
-            ? 'number'
-            : typeof value === 'boolean'
-              ? 'boolean'
-              : null;
-      return type && COMFY_INPUT_REF_PATTERN.test(`${nodeId}.${input}`)
-        ? [{ ref: `${nodeId}.${input}`, label: `${comfyNodeTitle(nodeId, node)} › ${input}`, type }]
-        : [];
-    }),
+  return withUniqueLabels(
+    comfyNodes(workflow).flatMap(([nodeId, node]) =>
+      Object.entries(node.inputs).flatMap(([input, value]) => {
+        const type =
+          typeof value === 'string'
+            ? 'text'
+            : typeof value === 'number'
+              ? 'number'
+              : typeof value === 'boolean'
+                ? 'boolean'
+                : null;
+        return type && COMFY_INPUT_REF_PATTERN.test(`${nodeId}.${input}`)
+          ? [
+              {
+                ref: `${nodeId}.${input}`,
+                nodeId,
+                nodeTitle: comfyNodeTitle(node),
+                input,
+                label: `${comfyNodeTitle(node)} · ${input}`,
+                type,
+                value: value as string | number | boolean,
+              },
+            ]
+          : [];
+      }),
+    ),
   );
 }
 
@@ -412,7 +439,7 @@ export function suggestComfyNodeMap(
     )?.ref;
   if (appText.length > 0) {
     const negative = (entry: (typeof appText)[number]) =>
-      /neg/i.test(comfyNodeTitle('', entry.node)) || /neg/i.test(entry.input);
+      /neg/i.test(comfyNodeTitle(entry.node)) || /neg/i.test(entry.input);
     const positive = appText.find((entry) => !negative(entry));
     if (positive && !Object.values(map).includes(positive.ref)) set('prompt', positive.ref);
     const negativeEntry = appText.find(negative);
@@ -447,9 +474,11 @@ export function suggestComfyNodeMap(
 /** Nodes that can be the output: Save and Preview nodes, and the outputs App Mode marks. */
 export function listComfyOutputNodes(workflow: unknown, app: ComfyAppData | null = null) {
   const marked = new Set(app?.outputs ?? []);
-  return comfyNodes(workflow)
-    .filter(([id, node]) => marked.has(id) || /save|preview/i.test(node.class_type))
-    .map(([id, node]) => ({ id, label: comfyNodeTitle(id, node) }));
+  return withUniqueLabels(
+    comfyNodes(workflow)
+      .filter(([id, node]) => marked.has(id) || /save|preview/i.test(node.class_type))
+      .map(([id, node]) => ({ id, nodeId: id, label: comfyNodeTitle(node), app: marked.has(id) })),
+  );
 }
 
 /** App Mode's first output, else the only Save Image node; undefined leaves the choice open. */
@@ -916,7 +945,8 @@ export function customProviderManifest(record: CustomProviderRecord): ProviderMa
         kind: 'fields',
         fields: {
           model: { source: 'text', defaultFrom: 'provider', suggestions: descriptor.models },
-          reasoning: [],
+          // A ComfyUI workflow has no reasoning setting.
+          reasoning: comfy ? false : [],
           serviceTier: null,
         },
       },

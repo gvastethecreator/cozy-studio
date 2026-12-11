@@ -1144,7 +1144,6 @@
   margin-inline-start: auto;
   gap: var(--space-2);
 }
-.settings-custom-provider-form,
 .settings-custom-provider-card {
   display: grid;
   min-width: 0;
@@ -1157,15 +1156,6 @@
   font-size: var(--type-xs);
   color: var(--wb-ink);
 }
-.settings-custom-provider-field {
-  display: grid;
-  min-width: 0;
-  gap: var(--space-1, 4px);
-}
-.settings-custom-provider-field > span:first-child,
-.settings-custom-provider-checks legend {
-  color: var(--wb-muted);
-}
 .settings-custom-provider-checks {
   display: flex;
   flex-wrap: wrap;
@@ -1176,17 +1166,6 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-}
-.settings-custom-provider-advanced {
-  display: grid;
-  gap: var(--space-3);
-}
-.settings-custom-provider-advanced[open] > summary {
-  margin-bottom: var(--space-3);
-}
-.settings-custom-provider-advanced summary {
-  cursor: pointer;
-  color: var(--wb-muted);
 }
 .settings-custom-provider-facts {
   display: grid;
@@ -1200,10 +1179,155 @@
   display: grid;
   gap: var(--space-1, 4px);
 }
-.settings-custom-provider-label {
+
+/* The compact list: one line per provider. */
+.settings-custom-provider-list {
+  display: grid;
+  min-width: 0;
+  margin-top: var(--space-3);
+  padding: 4px var(--space-4);
+  border-radius: calc(var(--wb-radius) + 4px);
+  background: var(--card);
+  box-shadow:
+    var(--control-shadow, none),
+    inset 0 0 0 var(--wb-border-width) var(--wb-line);
+}
+.settings-custom-provider-item {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-block: var(--space-2);
+}
+.settings-custom-provider-item + .settings-custom-provider-item {
+  border-top: var(--wb-border-width) solid var(--wb-line);
+}
+.settings-custom-provider-item-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 40px;
+}
+.settings-custom-provider-item-name {
+  display: grid;
+  min-width: 0;
+  font-weight: 500;
+  color: var(--wb-ink);
+}
+.settings-custom-provider-item-name > span {
   display: inline-flex;
   align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.settings-custom-provider-item-name small {
+  overflow: hidden;
+  color: var(--wb-muted);
+  font-size: var(--type-xs);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.settings-custom-provider-item-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.settings-custom-provider-item[data-unavailable] .settings-custom-provider-item-name {
+  color: var(--wb-muted);
+}
+.settings-custom-provider-needs-key {
+  background: var(--accent-tint);
+  color: var(--wb-ink);
+}
+.settings-custom-provider-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-xs);
+}
+
+/* A provider's page inside Settings → Providers. */
+.settings-custom-provider-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+.settings-custom-provider-page-header h2 {
+  color: var(--wb-ink);
+  font-size: var(--type-xl);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.settings-custom-provider-page-back {
+  flex-basis: 100%;
+  margin-inline-start: calc(var(--space-2) * -1);
+}
+.settings-custom-provider-page-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+.settings-custom-provider-page-status {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: calc(var(--space-6) * -1);
+}
+.settings-custom-provider-page-status:empty {
+  display: none;
+}
+.settings-custom-provider-page-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+.settings-custom-provider-page .settings-row-label > small {
+  flex-basis: 100%;
+  margin-top: 0;
+  font-weight: 400;
+}
+.settings-row-error {
+  grid-column: 1 / -1;
+  font-size: var(--type-xs);
+}
+.settings-custom-provider-notices {
+  display: inline-flex;
+  flex-wrap: wrap;
   gap: var(--space-1, 4px);
+}
+.settings-custom-provider-notice {
+  background: var(--accent-tint);
+  color: var(--wb-ink);
+  cursor: help;
+}
+.settings-row-control > input.settings-custom-provider-short {
+  flex: 0 1 120px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.settings-row-control > input.settings-custom-provider-control-label {
+  max-width: 240px;
+}
+.settings-custom-provider-pair {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+/* The API key block is a row of the Connection group; the group draws its top line. */
+.settings-custom-provider-page .settings-group-body > .settings-account-auth {
+  margin-top: 0;
+  padding-block: var(--space-3) var(--space-4);
+}
+.settings-custom-provider-drop {
+  margin-block: var(--space-3);
+}
+.settings-custom-provider-loading {
+  padding-block: var(--space-3);
 }
 .settings-custom-provider-file {
   display: flex;
@@ -1216,28 +1340,5 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--wb-muted);
-}
-.settings-custom-provider-map {
-  display: grid;
-  min-width: 0;
-  grid-template-columns: max-content minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-}
-.settings-custom-provider-map legend {
-  margin-bottom: var(--space-2);
-  color: var(--wb-muted);
-}
-.settings-custom-provider-map-row {
-  display: contents;
-}
-.settings-custom-provider-map-row > .settings-field-error {
-  grid-column: 2;
-}
-.settings-custom-provider-control {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: var(--space-1, 4px);
+  color: var(--wb-ink);
 }

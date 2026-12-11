@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import {
   validateProviderSecretInput,
   type ProviderSecretStatus,
@@ -29,9 +29,12 @@ function sourceText(status: ProviderSecretStatus) {
 export function ProviderApiKeyControls({
   status,
   onChanged,
+  onDraftChange,
 }: {
   status: ProviderSecretStatus;
   onChanged: (next: ProviderSecretStatusResponse) => void;
+  /** Says whether the field holds a key that is typed but not saved yet. */
+  onDraftChange?: (hasDraft: boolean) => void;
 }) {
   const { t } = useT();
   const inputId = useId();
@@ -44,6 +47,8 @@ export function ProviderApiKeyControls({
   const [busy, setBusy] = useState<'save' | 'remove' | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const hasDraft = value !== '';
+  useEffect(() => onDraftChange?.(hasDraft), [hasDraft, onDraftChange]);
 
   const fromEnv = status.source === 'env';
   const saved = status.source === 'os_store' || status.source === 'file';
@@ -104,7 +109,9 @@ export function ProviderApiKeyControls({
                 text={t('settings.apiKey.envInfo', { name: status.envName ?? envList })}
                 label={status.label}
               />
-            ) : null}
+            ) : (
+              <SettingsInfo text={keyHint} label={status.label} />
+            )}
           </span>
           <span className="settings-google-meta">
             {status.configured
@@ -147,14 +154,10 @@ export function ProviderApiKeyControls({
           noValidate
           onSubmit={(event) => void handleSave(event)}
         >
-          <div className="settings-google-field-top">
-            <span className="flex items-center gap-1">
-              <label htmlFor={inputId} className="settings-google-field-label">
-                {status.label}
-              </label>
-              <SettingsInfo text={keyHint} label={status.label} />
-            </span>
-          </div>
+          {/* The header above already names the key and explains it. */}
+          <label htmlFor={inputId} className="sr-only">
+            {status.label}
+          </label>
           <div className="settings-google-input-row">
             <Input
               id={inputId}

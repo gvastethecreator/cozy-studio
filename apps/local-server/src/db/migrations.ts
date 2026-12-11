@@ -722,6 +722,26 @@ const DATABASE_MIGRATIONS = [
       )`);
     },
   },
+  {
+    version: 43,
+    name: 'catalog-content-sha256',
+    migrate(database: Database) {
+      const columns = new Set(
+        (database.query('PRAGMA table_info(catalog_images)').all() as { name: string }[]).map(
+          (column) => column.name,
+        ),
+      );
+      // Content Identity: SHA-256 of the Library file. NULL: not hashed yet; '': unreadable.
+      // Old rows fill in lazily, a bounded batch at a time.
+      if (!columns.has('content_sha256')) {
+        database.run('ALTER TABLE catalog_images ADD COLUMN content_sha256 TEXT');
+      }
+      database.run(
+        `CREATE INDEX IF NOT EXISTS idx_catalog_images_content_sha256
+           ON catalog_images(content_sha256, COALESCE(workspace_id, 'default'))`,
+      );
+    },
+  },
 ] as const;
 
 export const LATEST_DATABASE_SCHEMA_VERSION =

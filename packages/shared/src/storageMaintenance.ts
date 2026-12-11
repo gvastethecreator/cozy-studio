@@ -24,6 +24,11 @@ export interface CatalogDuplicateScanResult {
   checked: number;
   total: number;
   skipped: number;
+  /**
+   * Entries of the workspace (Trash included) without Content Identity yet. Each scan hashes up
+   * to `hashLimit` more; imports and restores also hash same-size candidates when they check.
+   */
+  contentPending?: number;
   groups: Array<{ keeperId: string; images: CatalogDuplicateImage[] }>;
 }
 

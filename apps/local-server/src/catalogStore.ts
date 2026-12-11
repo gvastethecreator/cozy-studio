@@ -45,6 +45,8 @@ export interface RegisterCatalogImageInput {
   generationConfig?: Record<string, unknown> | null;
   /** Defaults to the origin the job, tags and config imply. */
   origin?: CatalogOrigin;
+  /** SHA-256 of the file's bytes (Content Identity); hashed from the file when absent. */
+  contentSha256?: string | null;
 }
 
 export interface QueryCatalogFilters {
@@ -89,6 +91,8 @@ export interface StudioCatalogStore {
   updateCatalogImage(id: string, patch: CatalogUpdatePatch): CatalogImage | null;
   softDeleteCatalogImage(id: string): CatalogImage | null;
   restoreCatalogImage(id: string): CatalogImage | null;
+  /** The live entry that already holds an archived image's bytes in its workspace. */
+  findRestoreDuplicate?(id: string): string | null;
   purgeCatalogImage(id: string): CatalogImage | null;
   listCollections(workspaceId: string): CatalogCollection[];
   listFacets(workspaceId: string | null): CatalogFacets;
@@ -168,6 +172,7 @@ export async function createDefaultCatalogStore(): Promise<StudioCatalogStore> {
     updateCatalogImage,
     softDeleteCatalogImage,
     restoreCatalogImage,
+    findRestoreDuplicate: (id) => catalog.findRestoreDuplicate(id),
     purgeCatalogImage,
     // ponytail: one COUNT per smart collection per list.
     listCollections: (workspaceId) => listCatalogCollections(workspaceId).map(withLiveCount),

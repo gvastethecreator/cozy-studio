@@ -1,5 +1,5 @@
 import type { GenerationProviderId } from './generationContracts';
-import { isRecord } from './types';
+import { isRecord, type ContentDuplicateNote } from './types';
 
 const EXTERNAL_OUTPUT_SOURCE_REGISTRY_VERSION = 'external-output-sources/v1' as const;
 
@@ -134,7 +134,11 @@ export interface ImportExternalOutputSourceInput {
   limit?: number;
 }
 
-export interface ImportedExternalOutputAsset {
+/**
+ * With `duplicateIn: 'trash'` the workspace's archived entry with these bytes was restored instead
+ * of a copy; with `other_workspace` the entry is new and `duplicateOf` names the one elsewhere.
+ */
+export interface ImportedExternalOutputAsset extends ContentDuplicateNote {
   sourceFile: string;
   catalogId: string;
   filePath: string;
@@ -144,8 +148,11 @@ export interface ImportedExternalOutputAsset {
 export interface ImportExternalOutputSourceResult {
   sourceId: string;
   imported: ImportedExternalOutputAsset[];
-  skipped: { sourceFile: string; reason: string }[];
+  /** `already_in_library`: the workspace already holds these bytes; `duplicateOf` names the entry. */
+  skipped: { sourceFile: string; reason: string; duplicateOf?: string }[];
   alreadyImportedCount?: number;
+  /** Files skipped because their bytes are already a live entry of the workspace. */
+  alreadyInLibraryCount?: number;
   /** importAllNew: new files left for a next request; at least this many when the listing was capped. */
   remainingCount?: number;
 }

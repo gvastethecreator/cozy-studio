@@ -1015,16 +1015,24 @@ describe('catalog image origin migration', () => {
       ).map((row) => row.name);
       expect(indexes).toContain('idx_catalog_images_deleted_origin');
       expect(indexes).toContain('idx_catalog_images_all_created');
+      expect(indexes).toContain('idx_catalog_images_content_sha256');
       const cols = (
         database.query("PRAGMA table_info('catalog_images')").all() as Array<{ name: string }>
       ).map((row) => row.name);
       expect(cols).toContain('deleted_from_path');
+      // Old rows keep a NULL Content Identity; the bounded backfill fills it later.
+      expect(cols).toContain('content_sha256');
+      expect(
+        database
+          .query('SELECT COUNT(*) AS n FROM catalog_images WHERE content_sha256 IS NOT NULL')
+          .get(),
+      ).toEqual({ n: 0 });
       const wsCols = (
         database.query("PRAGMA table_info('workspaces')").all() as Array<{ name: string }>
       ).map((row) => row.name);
       expect(wsCols).toEqual(expect.arrayContaining(['accent', 'emoji']));
       expect(cols).toContain('deleted_workspace_name');
-      expect(LATEST_DATABASE_SCHEMA_VERSION).toBe(42);
+      expect(LATEST_DATABASE_SCHEMA_VERSION).toBe(43);
       const usageCols = (
         database.query("PRAGMA table_info('wildcard_usage')").all() as Array<{ name: string }>
       ).map((row) => row.name);

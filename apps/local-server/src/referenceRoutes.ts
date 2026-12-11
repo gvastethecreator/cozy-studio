@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { Exit, Schema } from 'effect';
-import type { ReferenceHandoffResponse } from '../../../packages/shared/src';
+import type { ContentDuplicateNote, ReferenceHandoffResponse } from '../../../packages/shared/src';
 import type {
   ProcessedReference,
   RawReference,
@@ -26,7 +26,10 @@ interface ReferenceRoutesDependencies {
     width: number | null;
     height: number | null;
     workspaceId: string;
-  }) => { id: string } | null;
+    contentSha256?: string;
+    sourceSha256?: string;
+    sourceByteLength?: number;
+  }) => ({ id: string } & ContentDuplicateNote) | null;
 }
 
 const ReferenceHandoffRequestSchema = Schema.Struct({
@@ -95,7 +98,8 @@ export function createReferenceRoutes({
       const response: ReferenceHandoffResponse = {
         handoffId,
         references: processed.persistedRefs.map((reference) => {
-          // The entry points at the same stored file that jobs read, so nothing is copied.
+          // The entry points at the same stored file that jobs read, so nothing is copied. Bytes
+          // the workspace already holds link to that entry instead (`duplicateOf`).
           const entry = workspaceId
             ? registerReferenceInput({
                 filePath: reference.path,
@@ -105,6 +109,9 @@ export function createReferenceRoutes({
                 width: reference.width,
                 height: reference.height,
                 workspaceId,
+                contentSha256: reference.sha256,
+                sourceSha256: reference.sourceSha256,
+                sourceByteLength: reference.sourceByteLength,
               })
             : null;
           return {
@@ -117,6 +124,10 @@ export function createReferenceRoutes({
             width: reference.width,
             height: reference.height,
             ...(entry && { catalogImageId: entry.id }),
+            ...(entry?.duplicateOf && {
+              duplicateOf: entry.duplicateOf,
+              duplicateIn: entry.duplicateIn,
+            }),
           };
         }),
       };

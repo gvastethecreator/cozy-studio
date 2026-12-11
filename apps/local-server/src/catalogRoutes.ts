@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import {
   CATALOG_ORIGIN_FILTERS,
+  ALREADY_IN_LIBRARY,
   CATALOG_PURGE_CONFIRMATION,
   CATALOG_SCOPES,
   CATALOG_SORT_OPTIONS,
@@ -66,7 +67,10 @@ interface CatalogCommandsBoundary {
   restore(id: string): CatalogCommandResult;
   moveImages(input: CatalogMoveInput): CatalogMoveResult;
   archiveByFilter(filters: CatalogCommandFilter): CatalogBatchCommandResult;
-  restoreByFilter(filters: CatalogCommandFilter): CatalogBatchCommandResult;
+  restoreByFilter(
+    filters: CatalogCommandFilter,
+    options?: { keepDuplicates?: boolean },
+  ): CatalogBatchCommandResult;
   purgeByFilter(filters: CatalogCommandFilter): CatalogBatchCommandResult;
 }
 
@@ -197,7 +201,7 @@ async function readCatalogCommandFilter(
   request: { json: () => Promise<unknown> },
   action: 'archive' | 'restore' | 'purge',
 ) {
-  const { confirm, ...raw } = await readJsonRecord(request);
+  const { confirm, keepDuplicates, ...raw } = await readJsonRecord(request);
   if (action === 'purge' && confirm !== CATALOG_PURGE_CONFIRMATION) {
     throw new ConfirmationRequiredError(
       `Send {"confirm":"${CATALOG_PURGE_CONFIRMATION}"} to permanently delete trashed images.`,
@@ -205,6 +209,8 @@ async function readCatalogCommandFilter(
   }
   if (
     (action !== 'purge' && confirm !== undefined) ||
+    (keepDuplicates !== undefined &&
+      (action !== 'restore' || typeof keepDuplicates !== 'boolean')) ||
     Object.keys(raw).some((key) => !['ids', 'workspaceId', 'batchId', 'isDeleted'].includes(key)) ||
     Object.keys(raw).length === 0 ||
     (raw.ids !== undefined &&
@@ -219,12 +225,13 @@ async function readCatalogCommandFilter(
   ) {
     throw new Error('Send a valid catalog command filter.');
   }
-  return {
+  const filter = {
     ids: Array.isArray(raw.ids) ? (raw.ids as string[]) : undefined,
     workspaceId: typeof raw.workspaceId === 'string' ? raw.workspaceId : undefined,
     batchId: typeof raw.batchId === 'string' ? raw.batchId : undefined,
     isDeleted: typeof raw.isDeleted === 'boolean' ? raw.isDeleted : undefined,
   } satisfies CatalogCommandFilter;
+  return { filter, keepDuplicates: keepDuplicates === true };
 }
 
 export function createCatalogRoutes({
@@ -484,8 +491,11 @@ export function createCatalogRoutes({
   for (const action of ['archive', 'restore', 'purge'] as const) {
     routes.post(`/commands/${action}`, async (c) => {
       try {
+        const { filter, keepDuplicates } = await readCatalogCommandFilter(c.req, action);
         return c.json(
-          catalogCommands[`${action}ByFilter`](await readCatalogCommandFilter(c.req, action)),
+          action === 'restore'
+            ? catalogCommands.restoreByFilter(filter, { keepDuplicates })
+            : catalogCommands[`${action}ByFilter`](filter),
         );
       } catch (error) {
         return c.json(
@@ -857,6 +867,16 @@ export function createCatalogRoutes({
 
   routes.post('/:id/restore', (c) => {
     const result = catalogCommands.restore(c.req.param('id'));
+    if (!result.ok && result.reason === ALREADY_IN_LIBRARY) {
+      return c.json(
+        {
+          error: 'These bytes are already in the Library; the image stays in the Trash.',
+          code: ALREADY_IN_LIBRARY,
+          duplicateOf: result.duplicateOf,
+        },
+        409,
+      );
+    }
     if (!result.ok) return jsonNotFound(c);
     return c.json(result.image);
   });

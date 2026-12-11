@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-12-11). Slice 1 has shipped: the store folder and index, one write path for Create, job intake, MCP imports and the Prompt Wizard, encoding by role, job links, Parallax and Layers sending saved files, and the user's move of older input files. Later slices add a provider upload cache, an exact content identity for Catalog Entries with checks at every import path, exact groups in Duplicate Review, and a user-run prune of unused store files.
+Accepted (2026-12-11). Slice 1 has shipped: the store folder and index, one write path for Create, job intake, MCP imports and the Prompt Wizard, encoding by role, job links, Parallax and Layers sending saved files, and the user's move of older input files. Slice 3 has shipped: an exact content identity for Catalog Entries with checks at every import path and at Trash restore (D10). Later slices add a provider upload cache, exact groups in Duplicate Review, and a user-run prune of unused store files.
 
 ## Context
 
@@ -21,16 +21,18 @@ Studio needs its own input folder whether or not ComfyUI or any other provider i
 - **D7. Saved files instead of copies.** Parallax and Layers send the Catalog Entry or store file of an unedited source; only edited pixels (painted holes, masks, highlights) travel as new images. A call with a mask sends the working-size pixels so the mask matches.
 - **D8. Older files move only when the user asks.** Files in `.studio/references/content/` and `.studio/references/imports/` keep working where they are. Settings > Maintenance > Input Store recommends **Move inputs into the Input Store**, and only the user starts it (Library data rule). For each chunk of 50 files: copy each file into the store and verify it, then one transaction records the move in `input_store_moves`, indexes the file and repoints every row that names it (Catalog Entry path and URL, generation config, job spec, prompts and execution, job attempts), then the old file goes. A crash at any step leaves every row naming a file that exists, and running the move again finishes the work; a run with nothing left changes nothing. The move waits while a job runs or is queued.
 - **D9. Old links keep working.** A Library URL or job asset that names a moved file opens its store file through `input_store_moves`. Job inserts forward such paths inside their transaction, so a job sent during a move reads the store file.
+- **D10. Content Identity per workspace.** `catalog_images.content_sha256` is the SHA-256 of an entry's file (NULL not hashed yet, `''` unreadable), indexed with the workspace (migration 43). Every registration writes it: job finalization, External Output Source import, Library Archive import, MCP reference import, Create reference input and conversion; a metadata embed rehashes the file. Older rows fill lazily: each duplicate scan hashes up to 50 more of its workspace, and every check first hashes older rows of the same byte size, so Studio never hashes the whole Library at once. The checks run in one workspace (ADR 0006, ADR 0012). The same bytes as a live entry of the workspace are not filed again: the import is skipped and linked to that entry (`duplicateOf`, reason `already_in_library`). The same bytes as an archived entry of the workspace bring that entry back from the Trash. The same bytes in another workspace get their own entry, and the result names the other one. A Trash restore leaves an image in the Trash when its bytes are already a live entry of the workspace; Undo of a move to the Trash restores it anyway (`keepDuplicates`). Output imports compare with outputs only, so a reference never stands in for an output; reference imports compare with every entry, by the sent bytes and by the stored file.
 
 ### Agent surface
 
-`studio_library_health` returns `inputStore: {store, legacy, moveRecommended}`. The move is a user action (`docs/agents/agent-surface.json`); no MCP or WebMCP tool moves Library files.
+`studio_library_health` returns `inputStore: {store, legacy, moveRecommended}`. The move is a user action (`docs/agents/agent-surface.json`); no MCP or WebMCP tool moves Library files. `studio_import_from_source`, `studio_import_reference(_file)` and `studio_restore_images` report `duplicateOf`; `studio_find_duplicates` fills Content Identity and returns `contentPending`.
 
 ## Consequences
 
 - One file per image and role, whichever caller stored it; masks keep exact edges.
 - MCP imports now use the Create encoder (quality 82 instead of 90, lossy for small or transparent images). Their receipts keep `sha256` of the source and `storedSha256` of the stored file, so callers see no shape change.
 - The store grows until the prune slice lands; nothing deletes store files yet.
+- Content Identity is exact: a Studio output whose metadata was embedded at finalization has other bytes than the file the provider wrote, so importing that provider file again (for example from a ComfyUI output folder) is not caught. Near duplicates stay with the dHash scan.
 - A database restored from before the move names the old paths, and `input_store_moves` serves their files.
 
 ## Alternatives considered

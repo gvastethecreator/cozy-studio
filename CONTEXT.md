@@ -76,6 +76,10 @@ _Avoid_: attachments-only, generated assets
 The one folder of input images every workflow and provider reads: `.studio/inputs/<sha256>.<ext>` in the Studio Data Folder, named by the stored bytes and never rewritten (ADR 0022). References are stored as WebP, masks and control guides as lossless PNG, originals when the provider needs them. `input_blobs` indexes the files, aliases map source bytes to the stored file, and `job_inputs` links each Persistent Job to the files it read. Files in the older `.studio/references/content/` and `.studio/references/imports/` keep working until the user moves them in Settings > Maintenance.
 _Avoid_: reference cache, ComfyUI input folder, temp upload
 
+**Content Identity**:
+The SHA-256 of a Catalog Entry's file (`catalog_images.content_sha256`), checked per Workspace (ADR 0022 D10). An import of bytes the Workspace already holds is skipped and linked to that entry, or brings an archived one back from the Trash; the same bytes in another Workspace get their own entry with a note. A Trash restore of bytes the Workspace already holds leaves the image in the Trash. Older entries get it lazily, a bounded batch at a time.
+_Avoid_: visual similarity, cross-workspace dedupe, file name match
+
 **Image Collection**:
 Named set of Catalog Entries inside one Workspace's Library. An image can belong to many Image Collections. Stored in SQLite and opened from the Library beside tag search. Membership never depends on where the file is.
 _Avoid_: disk folder as membership, Workspace, tag

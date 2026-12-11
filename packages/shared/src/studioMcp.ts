@@ -12,7 +12,7 @@ import {
 import { normalizeImageHashtag } from './catalogTags';
 import { EXTENSION_LAYERS } from './extensions';
 import { HELPER_ID_PATTERN, HELPER_MAX_BUDGET, HELPER_MAX_IDS } from './helpers/limits';
-import { CATALOG_SORT_OPTIONS, JOB_LIST_STATUS_FILTERS } from './types';
+import { ALREADY_IN_LIBRARY, CATALOG_SORT_OPTIONS, JOB_LIST_STATUS_FILTERS } from './types';
 import { isPreferredWorkflow } from './workflowCatalog';
 import { WORKFLOW_MODULES } from './workflowModules';
 import { WORKSPACE_ACCENTS } from './workspaceContracts';
@@ -100,6 +100,12 @@ export const referenceImportResult = z.strictObject({
   storedSha256: referenceImportInput.shape.sha256,
   mimeType: referenceMimeType,
   byteLength: z.number().int().positive().max(STUDIO_REFERENCE_IMPORT_MAX_BYTES),
+  /** The entry that already held these bytes (Content Identity); see ContentDuplicateKind. */
+  duplicateOf: id.optional(),
+  duplicateIn: z.enum(['workspace', 'trash', 'other_workspace']).optional(),
+  duplicateWorkspaceId: z.string().optional(),
+  /** The workspace already held these bytes: nothing new was filed; catalogImageId is that entry. */
+  skipped: z.literal(ALREADY_IN_LIBRARY).optional(),
 });
 
 export const referenceFileImportInput = z.strictObject({
@@ -502,7 +508,7 @@ export const studioMcpTools = {
   studio_find_duplicates: {
     access: 'read',
     description:
-      'Find groups of visually duplicate images in one workspace. Each group has a suggested keeperId and its images with id, width, height, fileSizeBytes, isFavorite, recipeId and createdAt; skipped counts missing or unreadable files. Studio hashes up to hashLimit (1-50) new files per call and keeps the hashes for the next scan: call again while pending is above zero. Changes no image. The user resolves duplicates in Settings > Maintenance > Duplicate images, which moves the copies they choose to the Trash.',
+      'Find groups of visually duplicate images in one workspace. Each group has a suggested keeperId and its images with id, width, height, fileSizeBytes, isFavorite, recipeId and createdAt; skipped counts missing or unreadable files. Studio hashes up to hashLimit (1-50) new files per call and keeps the hashes for the next scan: call again while pending is above zero. The same call fills the exact identity (SHA-256) of up to hashLimit older images, which imports and Trash restores use to find the same bytes; contentPending counts the images still without it. Changes no image. The user resolves duplicates in Settings > Maintenance > Duplicate images, which moves the copies they choose to the Trash.',
     schema: z.strictObject({
       workspaceId: id,
       hashLimit: z.number().int().min(1).max(50).optional(),
@@ -511,7 +517,7 @@ export const studioMcpTools = {
   studio_restore_images: {
     access: 'organize',
     description:
-      'Restore up to 100 images from the Trash to their workspace, by id (find them with studio_catalog scope: "trash"). Images that are not in the Trash of workspaceId are left as they are. Ask the user first unless they asked for the restore. Moving images to the Trash and deleting them permanently stay with the user. Needs Organize or Full control access.',
+      'Restore up to 100 images from the Trash to their workspace, by id (find them with studio_catalog scope: "trash"). Images that are not in the Trash of workspaceId are left as they are. An image whose exact bytes are already a live image of the workspace stays in the Trash: skipped lists it with reason "already_in_library" and duplicateOf. Ask the user first unless they asked for the restore. Moving images to the Trash and deleting them permanently stay with the user. Needs Organize or Full control access.',
     schema: z.strictObject({
       workspaceId: id,
       imageIds: z.array(id).min(1).max(100),
@@ -723,13 +729,13 @@ export const studioMcpTools = {
   studio_import_reference: {
     access: 'write',
     description:
-      'Import an image into Studio as a catalog reference. Needs Full control access. Reuse the same reference- requestId and identical input after a timeout. Returns a catalog image ID for studio_generate referenceIds (or maskReferenceId when preservePng: true on a PNG). Does not accept filesystem paths or start a provider. Imports land in the Default workspace with the tag "imported reference"; when the user wants them filed, add them to a collection in Default with studio_organize_images.',
+      'Import an image into Studio as a catalog reference. Needs Full control access. Reuse the same reference- requestId and identical input after a timeout. Returns a catalog image ID for studio_generate referenceIds (or maskReferenceId when preservePng: true on a PNG). When the workspace already holds the same bytes, catalogImageId is that image, with duplicateOf and skipped: "already_in_library" (duplicateIn: "trash" when it came back from the Trash); a match in another workspace still imports and adds duplicateOf with duplicateIn: "other_workspace". Does not accept filesystem paths or start a provider. Imports land in the Default workspace with the tag "imported reference"; when the user wants them filed, add them to a collection in Default with studio_organize_images.',
     schema: referenceImportInput,
   },
   studio_import_reference_file: {
     access: 'write',
     description:
-      'Import a local image by absolute path from Allowed import folders in Studio Settings. Needs Full control access. Reuse the same reference- requestId and identical input after a timeout. Stores optimized WebP by default, or lossless PNG at original dimensions when preservePng: true on a PNG (for Nano Banana 3 hard masks or lossless upscale inputs). Returns a catalog image ID for studio_generate referenceIds or maskReferenceId. Does not start a provider. Imports land in the Default workspace with the tag "imported reference"; when the user wants them filed, add them to a collection in Default with studio_organize_images.',
+      'Import a local image by absolute path from Allowed import folders in Studio Settings. Needs Full control access. Reuse the same reference- requestId and identical input after a timeout. Stores optimized WebP by default, or lossless PNG at original dimensions when preservePng: true on a PNG (for Nano Banana 3 hard masks or lossless upscale inputs). Returns a catalog image ID for studio_generate referenceIds or maskReferenceId; the same bytes already in the workspace return that image with duplicateOf, as studio_import_reference does. Does not start a provider. Imports land in the Default workspace with the tag "imported reference"; when the user wants them filed, add them to a collection in Default with studio_organize_images.',
     schema: referenceFileImportInput,
   },
   studio_output_sources: {
@@ -744,7 +750,7 @@ export const studioMcpTools = {
   studio_import_from_source: {
     access: 'write',
     description:
-      'Copy image files of one registered External Output Source into a workspace, with Library entries and thumbnails. Send files (1-100 relativePath values from studio_output_sources) or importAllNew: true (up to limit, default and max 100, of the files not imported yet; remainingCount says how many wait for another call). The source file never changes. A file already imported is skipped, so a repeated call is safe. ComfyUI PNGs keep their prompt, model and seed. tags and collection file the imported images in the workspace as studio_organize_images would. Returns imported (sourceFile, catalogId, filePath), skipped with a reason, and organize. Needs Full control access.',
+      'Copy image files of one registered External Output Source into a workspace, with Library entries and thumbnails. Send files (1-100 relativePath values from studio_output_sources) or importAllNew: true (up to limit, default and max 100, of the files not imported yet; remainingCount says how many wait for another call). The source file never changes. A file already imported is skipped, so a repeated call is safe. A file whose exact bytes are already a live image of the workspace is not copied: skipped gives reason "already_in_library" and duplicateOf, and tags and collection still file that image. A copy in the workspace Trash comes back instead (imported, duplicateIn: "trash"); a copy in another workspace is imported with duplicateOf. ComfyUI PNGs keep their prompt, model and seed. tags and collection file the imported images in the workspace as studio_organize_images would. Returns imported (sourceFile, catalogId, filePath), skipped with a reason, and organize. Needs Full control access.',
     schema: z
       .strictObject({
         sourceId: id,

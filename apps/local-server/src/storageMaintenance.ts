@@ -16,6 +16,7 @@ import type {
 import { getSettings } from './config';
 import { ensureThumbnailVariant } from './libraryAssetVariants';
 import { CATALOG_TAG_COUNT_SQL } from './db/migrations';
+import { backfillContentHashes } from './contentIdentity';
 import { resolveLibraryPathFromRoot } from './library';
 import { authoringSharp } from './sharpAuthoringAdapter';
 import {
@@ -158,6 +159,11 @@ export async function findCatalogDuplicates(
       row.id,
     );
   }
+  // The same bounded step fills Content Identity for rows older than migration 43.
+  const { pending: contentPending } = await backfillContentHashes(db, {
+    workspaceId,
+    limit: hashLimit,
+  });
   const counts = db
     .query(`SELECT COUNT(*) AS total,
     COALESCE(SUM(dhash IS NULL), 0) AS pending, COALESCE(SUM(dhash = ''), 0) AS skipped
@@ -167,6 +173,7 @@ export async function findCatalogDuplicates(
     ...counts,
     checked: counts.total - counts.pending,
     hashedNow: rows.length,
+    contentPending,
     groups: [],
   };
   if (counts.pending > 0) return result;

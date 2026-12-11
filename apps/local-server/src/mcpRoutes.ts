@@ -1643,7 +1643,13 @@ export function createMcpRoutes({
         );
         if (!response.ok) return response;
         const result = (await response.json()) as ImportExternalOutputSourceResult;
-        const imageIds = result.imported.map(({ catalogId }) => catalogId);
+        // Files linked to an entry the workspace already held are filed with the new ones.
+        const imageIds = [
+          ...new Set([
+            ...result.imported.map(({ catalogId }) => catalogId),
+            ...result.skipped.flatMap(({ duplicateOf }) => (duplicateOf ? [duplicateOf] : [])),
+          ]),
+        ];
         let organize: unknown = null;
         if (imageIds.length > 0 && (input.tags?.length || input.collection)) {
           const filed = await post('/api/catalog/commands/organize', {
@@ -1663,11 +1669,21 @@ export function createMcpRoutes({
         }
         return c.json({
           ...result,
-          imported: result.imported.map(({ sourceFile, catalogId, filePath }) => ({
-            sourceFile,
-            catalogId,
-            filePath,
-          })),
+          imported: result.imported.map(
+            ({
+              sourceFile,
+              catalogId,
+              filePath,
+              duplicateOf,
+              duplicateIn,
+              duplicateWorkspaceId,
+            }) => ({
+              sourceFile,
+              catalogId,
+              filePath,
+              ...(duplicateOf && { duplicateOf, duplicateIn, duplicateWorkspaceId }),
+            }),
+          ),
           organize,
         });
       }

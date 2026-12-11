@@ -311,6 +311,10 @@ export const es: Dictionary = {
   'library.trash.error.moveWorkspace':
     'No se pudieron mover las imágenes del espacio a la Papelera.',
   'library.trash.error.restore': 'No se pudieron restaurar las imágenes seleccionadas.',
+  'library.trash.alreadyInLibrary': {
+    one: '{count} imagen ya está en la Biblioteca, así que se queda en la Papelera.',
+    other: '{count} imágenes ya están en la Biblioteca, así que se quedan en la Papelera.',
+  },
   'library.trash.error.purge': 'No se pudieron borrar definitivamente las imágenes seleccionadas.',
   'library.trash.error.empty': 'No se pudo vaciar la Papelera.',
   'library.batch.failedCount': {
@@ -1663,9 +1667,13 @@ export const es: Dictionary = {
   },
   'settings.importSources.nothingNew': 'No hay imágenes nuevas para importar',
   'settings.importSources.alreadyImportedSuffix': '({count} ya importadas)',
+  'settings.importSources.alreadyInLibrarySuffix': '({count} ya en la Biblioteca)',
+  'settings.importSources.restoredSuffix': '({count} recuperadas de la Papelera)',
+  'settings.importSources.otherWorkspaceSuffix': '({count} también en otro espacio)',
   'settings.importSources.importFailed': 'No se pudieron importar los archivos.',
   'settings.importSources.importNewFailed': 'No se pudieron importar las imágenes nuevas.',
   'settings.importSources.reason.already_imported': 'ya importada',
+  'settings.importSources.reason.already_in_library': 'ya está en la Biblioteca',
   'settings.importSources.reason.path_outside_source': 'fuera de la carpeta de la fuente',
   'settings.importSources.reason.unsupported_file_type': 'no es una imagen compatible',
   'settings.importSources.reason.not_a_file': 'no es un archivo',

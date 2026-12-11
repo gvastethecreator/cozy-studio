@@ -163,11 +163,11 @@ At most 1000 images per call. The extension never changes, and a name is made sa
 
 ## Images in the Trash
 
-`studio_catalog` with `workspace_id` and `scope: "trash"` lists the images of that workspace in the Trash. They are not valid references. When the user asks to bring images back, call `studio_restore_images` (Organize access) with `workspaceId` and up to 100 `imageIds`; images that are not in that workspace's Trash are left as they are. Moving images to the Trash and deleting them permanently stay with the user ([maintenance-and-cleanup.md](maintenance-and-cleanup.md)).
+`studio_catalog` with `workspace_id` and `scope: "trash"` lists the images of that workspace in the Trash. They are not valid references. When the user asks to bring images back, call `studio_restore_images` (Organize access) with `workspaceId` and up to 100 `imageIds`; images that are not in that workspace's Trash are left as they are. An image whose exact bytes are already a live image of the workspace stays in the Trash and comes back in `skipped` with `already_in_library` and `duplicateOf`: tell the user that image is already in the Library. Moving images to the Trash and deleting them permanently stay with the user ([maintenance-and-cleanup.md](maintenance-and-cleanup.md)).
 
 ## Imported images
 
-`studio_import_reference` and `studio_import_reference_file` put each image in the Default workspace (`workspaceId: "default"`) with the tag `imported reference`. These images never count as unorganized. List them with `studio_catalog`, `workspace_id: "default"` and `q` set to `#"imported reference"`. When the user wants them filed for a project, add them to a collection in Default with `studio_organize_images`. Move them to the project workspace with `studio_move_images` only when the user asks for the move. Images uploaded or pasted in Prompt Wizard get the same tag in the `Prompt Wizard` workspace.
+`studio_import_reference` and `studio_import_reference_file` put each image in the Default workspace (`workspaceId: "default"`) with the tag `imported reference`. These images never count as unorganized. List them with `studio_catalog`, `workspace_id: "default"` and `q` set to `#"imported reference"`. When the user wants them filed for a project, add them to a collection in Default with `studio_organize_images`. Move them to the project workspace with `studio_move_images` only when the user asks for the move. Images uploaded or pasted in Prompt Wizard get the same tag in the `Prompt Wizard` workspace. An import of bytes the workspace already holds files nothing new: the result has `skipped: "already_in_library"` and `duplicateOf`, and `catalogImageId` is the existing image, so use it as the reference.
 
 ## Images from ComfyUI and other tools
 
@@ -181,6 +181,7 @@ An External Output Source is a folder another tool writes images to, such as Com
 2. Import and file.
    - With Full control, call `studio_import_from_source` with `sourceId`, the `workspaceId`, and `files` or `importAllNew: true`, plus `tags` and `collection` as for a generation (**Organize while generating**).
    - With `importAllNew`, call again while `remainingCount` is above zero. A repeated call skips files already imported.
+   - A file whose bytes the workspace already holds is skipped with `already_in_library` and linked to that image (`duplicateOf`); a copy in the workspace Trash comes back (`duplicateIn: "trash"`). A copy in another workspace is imported, and its item names that image. Tell the user how many were already in the Library.
    - Done when every file is in `imported` or `skipped` with a reason you reported.
 
 ## Manual path in the Studio UI

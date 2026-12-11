@@ -1,4 +1,4 @@
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import {
   copyFileSync,
   mkdirSync,
@@ -13,6 +13,8 @@ import path from 'node:path';
 
 import type { CatalogImage, EditableStudioSettings } from '../../../packages/shared/src';
 import { createDefaultEditableStudioSettings } from '../../../packages/shared/src';
+import { getCatalogImage, registerCatalogImage, softDeleteCatalogImage } from './catalog';
+import { openTestDatabase } from './db/testDatabase';
 import { resolveLibraryPathFromRoot } from './library';
 import {
   detectExternalOutputSourceCandidates,
@@ -23,6 +25,14 @@ import {
   registerExternalOutputSource,
 } from './outputSources';
 import type { StudioSettingsStorage } from './studioSettingsStore';
+
+// Every store call here passes its own database; the Studio default must never open.
+vi.mock('./db/connection', () => ({
+  getDb: (db?: unknown) => {
+    if (!db) throw new Error('A test opened the default Studio database.');
+    return db;
+  },
+}));
 
 function createMemoryStorage(initial?: Record<string, string>): StudioSettingsStorage {
   const values = new Map(Object.entries(initial ?? {}));
@@ -360,6 +370,91 @@ describe('outputSources', () => {
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+
+  it('links the same bytes at another path to the entry the workspace already holds', async () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'cozy-studio-output-import-identity-'));
+    // Its own in-memory database: never the Studio default.
+    const database = openTestDatabase();
+    onTestFinished(() => rmSync(root, { recursive: true, force: true }));
+    const sourceDir = path.join(root, 'source');
+    const libraryDir = path.join(root, 'library');
+    mkdirSync(path.join(sourceDir, 'again'), { recursive: true });
+    writeFileSync(path.join(sourceDir, 'hero.webp'), 'same pixels');
+    writeFileSync(path.join(sourceDir, 'again', 'hero-copy.webp'), 'same pixels');
+    database
+      .query(
+        'INSERT INTO libraries (id, name, path, is_default, created_at, kind) VALUES (?, ?, ?, 1, ?, ?)',
+      )
+      .run('library-1', 'Library', libraryDir, '2026-12-01T00:00:00.000Z', 'library');
+    const storage = createMemoryStorage();
+    const registration = registerExternalOutputSource({
+      storage,
+      libraryDir,
+      input: { label: 'Comfy source', path: sourceDir, providerId: 'comfy' },
+      pathExists: () => true,
+    });
+    if (!registration.ok) throw new Error(registration.reason);
+    const importFiles = (files: string[], workspaceId: string) =>
+      importExternalOutputSourceFiles({
+        storage,
+        sourceId: registration.source.id,
+        libraryDir,
+        database,
+        input: { files, workspaceId },
+        ensureThumbnailVariant: async (filePath) => `${filePath}.thumb.webp`,
+        registerCatalogImage: (input) =>
+          registerCatalogImage({ ...input, libraryId: 'library-1' }, database),
+      });
+
+    const first = await importFiles(['hero.webp'], 'default');
+    if (!first.ok) throw new Error(first.reason);
+    const keptId = first.result.imported[0]!.catalogId;
+
+    const again = await importFiles(['again/hero-copy.webp'], 'default');
+    expect(again).toMatchObject({
+      ok: true,
+      result: {
+        imported: [],
+        skipped: [
+          { sourceFile: 'again/hero-copy.webp', reason: 'already_in_library', duplicateOf: keptId },
+        ],
+        alreadyInLibraryCount: 1,
+      },
+    });
+    expect(
+      listExternalOutputSourceFiles({
+        storage,
+        sourceId: registration.source.id,
+        onlyNew: true,
+        database,
+      }),
+    ).toMatchObject({ ok: true, files: [] });
+
+    // An archived copy comes back from the Trash instead of a second copy.
+    softDeleteCatalogImage(keptId, database);
+    database.query('DELETE FROM external_import_index').run();
+    const restored = await importFiles(['hero.webp'], 'default');
+    expect(restored).toMatchObject({
+      ok: true,
+      result: { imported: [{ catalogId: keptId, duplicateOf: keptId, duplicateIn: 'trash' }] },
+    });
+    expect(getCatalogImage(keptId, database)?.isDeleted).toBe(false);
+
+    // Another workspace files its own entry and names the one it matches.
+    database.query('DELETE FROM external_import_index').run();
+    const other = await importFiles(['hero.webp'], 'workspace-2');
+    expect(other).toMatchObject({
+      ok: true,
+      result: {
+        imported: [
+          { duplicateOf: keptId, duplicateIn: 'other_workspace', duplicateWorkspaceId: 'default' },
+        ],
+      },
+    });
+    expect(
+      database.query('SELECT COUNT(*) AS n FROM catalog_images WHERE is_deleted = 0').get(),
+    ).toEqual({ n: 2 });
   });
 
   it('keeps same-name nested imports from overwriting each other', async () => {

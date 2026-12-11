@@ -281,7 +281,13 @@ export async function archiveCatalogByFilter(filter: CatalogCommandFilter) {
   });
 }
 
-export async function restoreCatalogByFilter(filter: CatalogCommandFilter) {
+/**
+ * Archived images whose bytes are already a live image of their workspace stay in the Trash
+ * (`skipped`); `keepDuplicates` restores them anyway, as Undo of a move to the Trash does.
+ */
+export async function restoreCatalogByFilter(
+  filter: CatalogCommandFilter & { keepDuplicates?: boolean },
+) {
   return request<CatalogBatchCommandResult>('/api/catalog/commands/restore', {
     method: 'POST',
     body: JSON.stringify(filter),

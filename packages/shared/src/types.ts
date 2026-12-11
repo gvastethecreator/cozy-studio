@@ -591,6 +591,25 @@ export interface CatalogCommandFilter {
   isDeleted?: boolean;
 }
 
+/**
+ * Where an import or restore found the same bytes (Content Identity, per workspace):
+ * `workspace` a live entry of the workspace (the new copy is skipped and linked to it),
+ * `trash` an archived entry of the workspace (restored instead), `other_workspace` a live entry
+ * elsewhere (the new entry is filed anyway).
+ */
+export type ContentDuplicateKind = 'workspace' | 'trash' | 'other_workspace';
+
+export interface ContentDuplicateNote {
+  /** The Catalog Entry that already held these bytes. */
+  duplicateOf?: string;
+  duplicateIn?: ContentDuplicateKind;
+  /** `other_workspace` only: the workspace of that entry. */
+  duplicateWorkspaceId?: string;
+}
+
+/** The skip reason when the same bytes are already a live entry of the workspace. */
+export const ALREADY_IN_LIBRARY = 'already_in_library';
+
 // Body `confirm` tokens for the two destructive routes (D11).
 export const CATALOG_PURGE_CONFIRMATION = 'purge-trash';
 export const STUDIO_RESET_CONFIRMATION = 'reset-studio';
@@ -607,6 +626,8 @@ export interface CatalogBatchCommandResult {
   }>;
   /** Restore only: images whose workspace was deleted, filed in the default workspace instead. */
   rehomedCount?: number;
+  /** Restore only: archived images whose bytes are already a live entry of the workspace; they stay in the Trash. */
+  skipped?: Array<{ id: string; reason: typeof ALREADY_IN_LIBRARY; duplicateOf: string }>;
 }
 
 export interface CatalogBatchChangedEventPayload {
@@ -850,8 +871,14 @@ export interface ReferenceHandoffResponse {
     fileSizeBytes: number;
     width: number | null;
     height: number | null;
-    /** The Input Catalog Entry, when the request named a workspace. */
+    /**
+     * The Input Catalog Entry, when the request named a workspace. With `duplicateOf`, the entry
+     * that already held these bytes in the workspace (restored from the Trash when `duplicateIn`
+     * is `trash`).
+     */
     catalogImageId?: string;
+    duplicateOf?: string;
+    duplicateIn?: ContentDuplicateKind;
   }[];
 }
 

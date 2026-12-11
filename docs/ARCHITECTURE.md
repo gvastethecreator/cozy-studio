@@ -268,6 +268,8 @@ Settings → Advanced & maintenance opens storage controls backed by `/api/maint
 
 `catalog_images.dhash` is a lazy 256-bit dHash cache on Catalog Entries. `POST /api/maintenance/catalog/duplicates` hashes bounded batches of live images in one workspace, then groups images within 16 bits of each group's keeper. Favorites, manual organization and age determine keeper priority. The UI requires review and uses the existing restorable archive command; a scan never archives images.
 
+`catalog_images.content_sha256` is the exact Content Identity of each Catalog Entry (ADR 0022 D10), written at registration and indexed with the workspace. The same duplicate scan fills it for up to 50 older entries of the workspace per call, and each check first hashes older entries of the same byte size. External Output Source, Library Archive and reference imports skip and link bytes the workspace already holds, restore an archived copy, and note a copy in another workspace; Trash restore leaves an image archived when the workspace holds its bytes.
+
 `catalog_images.palette`, `color_mask` and `color_sort` are a lazy Image Palette cache, filled on this computer with no model: up to six OKLab k-means colors from a 64-pixel thumbnail, each with a named color. NULL means not read and `''` means unreadable. A `GET /api/catalog` query with a `color` filter, `sort=color` or a smart collection rule with `color` starts one bounded reading run per workspace and returns `colorPending`; each batch publishes `catalog.batch_changed`, so open Library views reload. Unread images match no color and sort last.
 
 Compaction and backfill stay plans until a write request carries its confirm token. The browser cannot run shell commands. The `storage:*` scripts are the automation equivalent.

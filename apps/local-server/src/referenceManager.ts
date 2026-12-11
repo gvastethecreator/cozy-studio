@@ -24,6 +24,10 @@ export interface ProcessedReference<Mime extends ReferenceMimeType = ReferenceMi
   fileSizeBytes: number;
   width: number | null;
   height: number | null;
+  /** SHA-256 of the stored file, and of the bytes the caller sent (Content Identity checks). */
+  sha256?: string;
+  sourceSha256?: string;
+  sourceByteLength?: number;
 }
 
 export interface ReferenceResult<Mime extends ReferenceMimeType = ReferenceMimeType> {
@@ -256,8 +260,9 @@ export async function storeDecodedInput(
   const database = getDb(options.database);
   const limits = options.limits ?? DEFAULT_REFERENCE_PAYLOAD_LIMITS;
   const sourceSha256 = createHash('sha256').update(decoded.bytes).digest('hex');
+  const source = { sourceSha256, sourceByteLength: decoded.bytes.length };
   const existing = findStoredInput(database, libraryDir, sourceSha256, encoding);
-  if (existing) return existing;
+  if (existing) return { ...existing, ...source };
   const encoded =
     encoding === 'original'
       ? await readOriginal(decoded)
@@ -267,7 +272,7 @@ export async function storeDecodedInput(
             ...(await normalizeReferenceForContext(decoded, limits)),
             mimeType: 'image/webp' as const,
           };
-  return putStoredInput(database, libraryDir, {
+  const stored = putStoredInput(database, libraryDir, {
     bytes: encoded.bytes,
     mimeType: encoded.mimeType,
     width: encoded.width,
@@ -275,6 +280,7 @@ export async function storeDecodedInput(
     sourceSha256,
     encoding,
   });
+  return { ...stored, ...source };
 }
 
 /**
@@ -317,6 +323,9 @@ export async function processReferences(
       fileSizeBytes: input.byteLength,
       width: input.width,
       height: input.height,
+      sha256: input.sha256,
+      sourceSha256: input.sourceSha256,
+      sourceByteLength: input.sourceByteLength,
     };
   });
 

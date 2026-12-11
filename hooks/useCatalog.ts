@@ -61,6 +61,7 @@ async function runCatalogCommandInChunks(
       total.changedCount += result.changedCount;
       total.failed.push(...result.failed);
       if (result.rehomedCount) total.rehomedCount = (total.rehomedCount ?? 0) + result.rehomedCount;
+      if (result.skipped?.length) total.skipped = [...(total.skipped ?? []), ...result.skipped];
     } catch (error) {
       if (total.changedCount === 0) throw error;
       const message = error instanceof Error ? error.message : String(error);
@@ -318,7 +319,8 @@ export function useStudioCatalogController({
         addToast(t('library.batch.archived', { count: '1' }), 'success', TRASH_UNDO_TOAST_MS, {
           label: t('library.batch.undo'),
           run: () =>
-            restoreCatalogByFilter({ ids: [imageId], isDeleted: true }).then(
+            // Undo always brings the image back, even when the Library holds the same bytes.
+            restoreCatalogByFilter({ ids: [imageId], isDeleted: true, keepDuplicates: true }).then(
               () => {
                 mutationReconciliationRef.current?.request({ kind: 'all' });
                 addToast(t('library.batch.undone'), 'info');

@@ -1,10 +1,11 @@
-import type {
-  CatalogBatchChangedEventPayload,
-  CatalogBatchCommandResult,
-  CatalogCommandFilter,
-  CatalogImage,
-  CatalogMoveInput,
-  CatalogMoveResult,
+import {
+  ALREADY_IN_LIBRARY,
+  type CatalogBatchChangedEventPayload,
+  type CatalogBatchCommandResult,
+  type CatalogCommandFilter,
+  type CatalogImage,
+  type CatalogMoveInput,
+  type CatalogMoveResult,
 } from '../../../packages/shared/src';
 
 type CatalogUpdatePatch = {
@@ -14,7 +15,8 @@ type CatalogUpdatePatch = {
 
 export type CatalogCommandResult =
   | { ok: true; image: CatalogImage }
-  | { ok: false; reason: 'not_found' };
+  | { ok: false; reason: 'not_found' }
+  | { ok: false; reason: typeof ALREADY_IN_LIBRARY; duplicateOf: string };
 
 export interface CreateCatalogCommandsDependencies {
   listCatalogImageIds: (filters: CatalogCommandFilter) => string[];
@@ -24,6 +26,8 @@ export interface CreateCatalogCommandsDependencies {
   restoreCatalogImage: (id: string) => CatalogImage | null;
   purgeCatalogImage: (id: string) => CatalogImage | null;
   publishEvent: (type: string, payload: unknown) => void;
+  /** The live entry of the restore workspace that already holds an archived image's bytes. */
+  findRestoreDuplicate?: (id: string) => string | null;
 }
 
 function resultFor(
@@ -64,15 +68,19 @@ export function createCatalogCommands({
   restoreCatalogImage,
   purgeCatalogImage,
   publishEvent,
+  findRestoreDuplicate = () => null,
 }: CreateCatalogCommandsDependencies) {
   function runBatchCommand({
     action,
     filters,
     run,
+    isSkipped = () => false,
   }: {
     action: CatalogBatchCommandResult['action'];
     filters: CatalogCommandFilter;
     run: (id: string) => CatalogImage | null;
+    /** True for an id `run` left unchanged on purpose: it is neither changed nor failed. */
+    isSkipped?: (id: string) => boolean;
   }): CatalogBatchCommandResult {
     const ids = listCatalogImageIds(filters);
     const failed: CatalogBatchCommandResult['failed'] = [];
@@ -85,7 +93,7 @@ export function createCatalogCommands({
           failed.push({ id, reason: 'not_found' });
           continue;
         }
-        changedCount += 1;
+        if (!isSkipped(id)) changedCount += 1;
       } catch (error) {
         failed.push({
           id,
@@ -119,7 +127,9 @@ export function createCatalogCommands({
     softDelete(id: string) {
       return resultFor(softDeleteCatalogImage(id), publishEvent);
     },
-    restore(id: string) {
+    restore(id: string): CatalogCommandResult {
+      const duplicateOf = getCatalogImage(id)?.isDeleted ? findRestoreDuplicate(id) : null;
+      if (duplicateOf) return { ok: false, reason: ALREADY_IN_LIBRARY, duplicateOf };
       return resultFor(restoreCatalogImage(id), publishEvent);
     },
     /**
@@ -183,19 +193,40 @@ export function createCatalogCommands({
         run: softDeleteCatalogImage,
       });
     },
-    restoreByFilter(filters: CatalogCommandFilter) {
+    /**
+     * An archived image whose bytes are already a live entry of its workspace stays in the Trash
+     * and is reported in `skipped`. `keepDuplicates` restores it anyway (Undo of an archive).
+     */
+    restoreByFilter(
+      filters: CatalogCommandFilter,
+      { keepDuplicates = false }: { keepDuplicates?: boolean } = {},
+    ): CatalogBatchCommandResult {
       let rehomedCount = 0;
+      const skipped: NonNullable<CatalogBatchCommandResult['skipped']> = [];
+      const skippedIds = new Set<string>();
       const result = runBatchCommand({
         action: 'restore',
         filters: { ...filters, isDeleted: filters.isDeleted ?? true },
         run: (id) => {
-          const before = getCatalogImage(id)?.workspaceId || 'default';
-          const image = restoreCatalogImage(id);
-          if (image && (image.workspaceId || 'default') !== before) rehomedCount += 1;
-          return image;
+          const image = getCatalogImage(id);
+          const duplicateOf = image?.isDeleted && !keepDuplicates ? findRestoreDuplicate(id) : null;
+          if (duplicateOf) {
+            skipped.push({ id, reason: ALREADY_IN_LIBRARY, duplicateOf });
+            skippedIds.add(id);
+            return image;
+          }
+          const before = image?.workspaceId || 'default';
+          const restored = restoreCatalogImage(id);
+          if (restored && (restored.workspaceId || 'default') !== before) rehomedCount += 1;
+          return restored;
         },
+        isSkipped: (id) => skippedIds.has(id),
       });
-      return rehomedCount > 0 ? { ...result, rehomedCount } : result;
+      return {
+        ...result,
+        ...(rehomedCount > 0 && { rehomedCount }),
+        ...(skipped.length > 0 && { skipped }),
+      };
     },
     purgeByFilter(filters: CatalogCommandFilter) {
       return runBatchCommand({

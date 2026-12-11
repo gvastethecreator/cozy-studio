@@ -2119,7 +2119,7 @@ function useImageGrid(props: ImageGridProps) {
           setBatchNotice({
             message: t('library.batch.archived', { count: String(ids.length) }),
             onUndo: () => {
-              void restoreCatalogByFilter({ ids, isDeleted: true }).then(
+              void restoreCatalogByFilter({ ids, isDeleted: true, keepDuplicates: true }).then(
                 () => {
                   onRetryCatalog?.();
                   onSelectIds(ids, 'replace');

@@ -28,7 +28,7 @@ export interface WorkspaceFolderRenameRefusal {
   failed: { id: string; message: string }[];
 }
 
-function freePath(target: string) {
+export function freePath(target: string) {
   const parsed = path.parse(target);
   let candidate = target;
   for (let index = 2; existsSync(candidate); index += 1)
@@ -36,7 +36,7 @@ function freePath(target: string) {
   return candidate;
 }
 
-function isInside(folder: string, filePath: string) {
+export function isInside(folder: string, filePath: string) {
   const relative = path.relative(folder, filePath);
   return Boolean(relative) && !relative.startsWith('..') && !path.isAbsolute(relative);
 }

@@ -10,6 +10,7 @@ import type {
 } from '../../../../../packages/shared/src/extensionApi/api';
 import { queryCatalogDetails } from '../../catalog';
 import {
+  collectionChangedImageIds,
   listCatalogCollections,
   organizeCatalogImages,
   undoCatalogOrganize,
@@ -62,8 +63,11 @@ export function toExtensionCatalogImage(image: CatalogImage): ExtensionCatalogIm
  */
 export function createExtensionCatalogBackend({
   getCatalogImage,
+  syncCollectionFolders,
 }: {
   getCatalogImage: (id: string) => CatalogImage | null;
+  /** Files follow their Folder Collection, as after an organize in the UI (ADR 0018). */
+  syncCollectionFolders?: (imageIds: readonly string[]) => void;
 }): ExtensionCatalogBackend {
   const live = (id: string) => {
     const image = getCatalogImage(id);
@@ -120,6 +124,7 @@ export function createExtensionCatalogBackend({
         ...(input.addToCollection ? { addToCollection: input.addToCollection } : {}),
         ...(input.removeFromCollection ? { removeFromCollection: input.removeFromCollection } : {}),
       });
+      syncCollectionFolders?.(collectionChangedImageIds(result));
       const changed = new Set([
         ...Object.values(result.tags.added).flat(),
         ...Object.values(result.tags.removed).flat(),
@@ -130,6 +135,8 @@ export function createExtensionCatalogBackend({
     },
     undo(operationId) {
       const result = undoCatalogOrganize(operationId);
+      if (result && !result.alreadyUndone)
+        syncCollectionFolders?.(collectionChangedImageIds(result));
       return result
         ? { alreadyUndone: result.alreadyUndone, skippedImageIds: result.skippedImageIds }
         : null;

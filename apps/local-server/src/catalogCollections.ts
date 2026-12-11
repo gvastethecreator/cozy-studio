@@ -129,7 +129,8 @@ export function listCatalogCollectionSelection(
   const database = getDb(db);
   const selected = database
     .query(
-      `SELECT member.collection_id, COUNT(*) AS count
+      `SELECT member.collection_id, COUNT(*) AS count,
+       SUM(image.folder_collection_id = member.collection_id) AS folder_count
      FROM catalog_collection_images AS member
      JOIN catalog_images AS image ON image.id = member.image_id
      JOIN catalog_collections AS collection ON collection.id = member.collection_id
@@ -137,13 +138,23 @@ export function listCatalogCollectionSelection(
        AND image.is_deleted = 0 AND image.id IN (${imageIds.map(() => '?').join(', ')})
      GROUP BY member.collection_id`,
     )
-    .all(workspaceId, workspaceId, ...imageIds) as { collection_id: string; count: number }[];
-  const counts = new Map(selected.map((row) => [row.collection_id, row.count]));
+    .all(workspaceId, workspaceId, ...imageIds) as {
+    collection_id: string;
+    count: number;
+    folder_count: number;
+  }[];
+  const counts = new Map(selected.map((row) => [row.collection_id, row]));
+  const collectionFolders = Boolean(
+    database
+      .query('SELECT 1 FROM workspaces WHERE id = ? AND collection_folders = 1')
+      .get(workspaceId),
+  );
   return listCatalogCollections(workspaceId, database)
     .filter((collection) => collection.kind === 'manual')
     .map((collection) => ({
       ...collection,
-      selectedImageCount: counts.get(collection.id) ?? 0,
+      selectedImageCount: counts.get(collection.id)?.count ?? 0,
+      ...(collectionFolders && { folderImageCount: counts.get(collection.id)?.folder_count ?? 0 }),
     }));
 }
 
@@ -481,6 +492,16 @@ export function organizeCatalogImages(
       );
     const alreadyIn = target ? membersOf(target.id) : new Set<string>();
     const wasIn = removeFrom ? membersOf(removeFrom.id) : new Set<string>();
+    // An undo puts back the Folder Collection of the images that leave it (ADR 0018).
+    const folderImageIds = removeFrom
+      ? (
+          database
+            .query(
+              `SELECT id FROM catalog_images WHERE folder_collection_id = ? AND id IN (${placeholders})`,
+            )
+            .all(removeFrom.id, ...imageIds) as { id: string }[]
+        ).map(({ id }) => id)
+      : [];
 
     // Every check passed; the writes follow.
     const timestamp = now();
@@ -546,7 +567,13 @@ export function organizeCatalogImages(
       database
         .query(`INSERT INTO catalog_organize_history
         (id, workspace_id, source, changes_json, created_at) VALUES (?, ?, ?, ?, ?)`)
-        .run(result.operationId, workspaceId, input.source, JSON.stringify(result), timestamp);
+        .run(
+          result.operationId,
+          workspaceId,
+          input.source,
+          JSON.stringify(folderImageIds.length ? { ...result, folderImageIds } : result),
+          timestamp,
+        );
       database
         .query(`DELETE FROM catalog_organize_history WHERE workspace_id = ? AND rowid NOT IN
         (SELECT rowid FROM catalog_organize_history WHERE workspace_id = ? ORDER BY rowid DESC LIMIT 100)`)
@@ -554,6 +581,16 @@ export function organizeCatalogImages(
     }
     return result;
   })();
+}
+
+/** Images whose collections an organize change or its undo changed. */
+export function collectionChangedImageIds(result: CatalogOrganizeResult) {
+  return [
+    ...new Set([
+      ...(result.collection?.addedImageIds ?? []),
+      ...(result.removedFrom?.removedImageIds ?? []),
+    ]),
+  ];
 }
 
 function changedOrganizeImageIds(result: CatalogOrganizeResult) {
@@ -704,6 +741,14 @@ export function undoCatalogOrganize(
       const addedImageIds = removedImageIds.filter(
         (imageId) => byId.has(imageId) && insert.run(id, imageId, timestamp).changes > 0,
       );
+      const restoreFolder = database.query(
+        'UPDATE catalog_images SET folder_collection_id = ? WHERE id = ?',
+      );
+      const folderImageIds = new Set(
+        (changes as CatalogOrganizeResult & { folderImageIds?: string[] }).folderImageIds ?? [],
+      );
+      for (const imageId of addedImageIds)
+        if (folderImageIds.has(imageId)) restoreFolder.run(id, imageId);
       if (addedImageIds.length)
         database
           .query('UPDATE catalog_collections SET updated_at = ?, last_used_at = ? WHERE id = ?')

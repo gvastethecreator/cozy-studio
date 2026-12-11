@@ -151,6 +151,8 @@ export function validateCollectionEmoji(value: unknown): string | null {
 
 export interface CatalogCollectionSelection extends CatalogCollection {
   selectedImageCount: number;
+  /** Selected images whose file is in this collection's folder; only with collection folders on. */
+  folderImageCount?: number;
 }
 
 export function validateCatalogCollectionWorkspaceId(value: unknown): string {

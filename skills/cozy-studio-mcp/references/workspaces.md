@@ -59,8 +59,9 @@ With Full control access, `studio_move_images` takes `{workspaceId, imageIds}` a
 With Full control access, `studio_set_collection_folders` takes `{workspaceId, collectionFolders}`. While it is on, a new image generated with a `collection` is saved in a subfolder named after that collection, inside the workspace folder. Images without a collection stay in the workspace folder. `studio_workspaces` shows `collectionFolders: true` for a workspace that has it on.
 
 - It applies only while `workspace` is the first output subfolder and an Output Folder is selected (`studio_settings`, `outputOrganization.subfolderTokens`).
-- On or off, it moves no existing file. Ask the user before you change it.
-- An image in several collections keeps the folder of the first manual collection it joined.
+- Turning it on or off moves no file. Ask the user before you change it.
+- While it is on, `studio_organize_images` moves a file when the image joins its first collection, or leaves the collection whose folder holds it. `studio_undo_organize` moves it back. Tell the user that files move on disk before you organize such a workspace.
+- An image in several collections keeps the folder of the first manual collection it joined. The user can pick another one with **Use as folder** in the image details; agents cannot.
 
 ## Set how a workspace looks
 

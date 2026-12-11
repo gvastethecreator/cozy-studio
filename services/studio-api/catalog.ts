@@ -277,6 +277,14 @@ export function updateCatalogTag(workspaceId: string, name: string, patch: Catal
   });
 }
 
+/** "Use as folder": moves the image's file to that collection's folder (ADR 0018). */
+export async function setCatalogFolderCollection(imageId: string, collectionId: string) {
+  return request<{ movedCount: number; failed: { id: string; message: string }[] }>(
+    `/api/catalog/${encodeURIComponent(imageId)}/folder-collection`,
+    { method: 'POST', body: JSON.stringify({ collectionId }) },
+  );
+}
+
 export async function getCatalogCollectionSelection(workspaceId: string, imageIds: string[]) {
   return request<CatalogCollectionSelection[]>('/api/catalog/collections/selection', {
     method: 'POST',

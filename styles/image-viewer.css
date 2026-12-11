@@ -555,6 +555,29 @@
 .viewer-chip.is-quiet {
   color: var(--wb-muted);
 }
+.viewer-chip-folder {
+  color: var(--wb-muted);
+}
+.viewer-chip-action {
+  display: inline-grid;
+  place-items: center;
+  margin-right: -4px;
+  padding: 2px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--wb-dim);
+  cursor: pointer;
+}
+.viewer-chip-action:hover,
+.viewer-chip-action:focus-visible {
+  background: var(--wb-well);
+  color: var(--wb-ink);
+}
+.viewer-chip-action:disabled {
+  cursor: progress;
+  opacity: 0.5;
+}
 .viewer-empty {
   margin: 0;
   font-size: 12px;

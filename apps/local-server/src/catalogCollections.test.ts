@@ -49,11 +49,14 @@ function openTestDatabase() {
       file_size_bytes INTEGER, job_id TEXT, workspace_id TEXT, batch_id TEXT, recipe_id TEXT,
       is_favorite INTEGER, is_deleted INTEGER, deleted_at TEXT, deleted_from_path TEXT,
       deleted_workspace_name TEXT,
-      tags TEXT, created_at TEXT, generation_config TEXT, origin TEXT DEFAULT 'generated'
+      tags TEXT, created_at TEXT, generation_config TEXT, origin TEXT DEFAULT 'generated',
+      folder_collection_id TEXT
     );
+    CREATE TABLE workspaces (id TEXT PRIMARY KEY, collection_folders INTEGER NOT NULL DEFAULT 0);
     CREATE TABLE catalog_collections (
       id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL, name TEXT NOT NULL,
-      created_at TEXT NOT NULL, updated_at TEXT NOT NULL, emoji TEXT, last_used_at TEXT, rule_json TEXT
+      created_at TEXT NOT NULL, updated_at TEXT NOT NULL, emoji TEXT, last_used_at TEXT, rule_json TEXT,
+      folder_name TEXT
     );
     CREATE UNIQUE INDEX idx_catalog_collections_workspace_name
       ON catalog_collections(workspace_id, name COLLATE NOCASE);

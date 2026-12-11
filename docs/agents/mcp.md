@@ -282,6 +282,7 @@ With `summary: true`, `studio_jobs` ignores the other arguments and returns the 
 - `defaultStyleReferenceMode`: `preserve` or `reinterpret`.
 - `intentionalStylesV1`: true or false.
 - `outputOrganization`: `{subfolderTokens?, fileNameTemplate?}`. Up to 6 tokens from `workspace`, `date`, `provider`, `model`, `recipe` and `workflow`. The template has 1 to 120 characters.
+- `createThumbnailPosition`: `right` (default) or `below`. Where Create shows the result thumbnails next to the main image.
 - `notifyOnUpdates`: true or false.
 - `updateChannel`: `commits` or `releases`. Portable installs always use releases.
 - `autoTagGenerated`: true or false. Tags new images without filing from their workflow, styles and the workspace tags their prompt names.

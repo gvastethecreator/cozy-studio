@@ -419,6 +419,13 @@ export const SETTINGS_ROWS = [
     keywords: ['left', 'right'],
   },
   {
+    id: 'createThumbnails',
+    group: 'appearance.layout',
+    labelKey: 'settings.row.createThumbnails',
+    tooltipKey: 'settings.tip.createThumbnails',
+    keywords: ['carousel', 'filmstrip', 'results', 'right', 'below'],
+  },
+  {
     id: 'compactControls',
     group: 'appearance.layout',
     labelKey: 'settings.row.compactControls',

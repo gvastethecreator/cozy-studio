@@ -27,6 +27,7 @@ Rules:
 - `intentionalStylesV1`: `true` or `false`. It picks the style compiler: see [styles-and-packs.md](styles-and-packs.md). [General > Detailed style instructions]
 - `outputOrganization.subfolderTokens`: up to 6 of `workspace`, `date`, `provider`, `model`, `recipe` and `workflow`, in folder order. The list replaces the saved list. `[]` means no subfolders. [Generation & output > Folders & file names]
 - `outputOrganization.fileNameTemplate`: up to 120 characters, without `< > : " / \ | ? *`. Tokens: `{date}`, `{time}`, `{timestamp}`, `{timestampUtc}`, `{generation}`, `{workspace}`, `{workflow}`, `{provider}`, `{model}`, `{job}`, `{jobId}`, `{recipe}`, `{prompt}` and `{style}`. The default is `{timestampUtc}_{generation}_{style}_{prompt}`. [Generation & output > Folders & file names]
+- `createThumbnailPosition`: `right` (default) or `below`: a column right of the main image in Create, or a row under it. [Appearance > Layout]
 - `notifyOnUpdates`: `true` or `false`. When true, Studio checks for updates every hour while it is visible. [About & updates > Updates]
 - `updateChannel`: `commits` or `releases`. A Git checkout defaults to Commits; portable installs always use Releases. Read `studio_updates.channel` for the effective channel. [About & updates > Updates]
 - `autoTagGenerated`: `true` or `false`. When true, new images without filing get tags from their workflow, styles and the workspace tags their prompt names. No model call. [Library > Data folder & discovery]

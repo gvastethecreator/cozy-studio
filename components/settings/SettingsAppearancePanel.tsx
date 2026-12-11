@@ -411,6 +411,33 @@ function AppearanceLayoutAndHistorySections({
             </div>
           </SettingsRow>
         ))}
+        <SettingsRow id="createThumbnails">
+          <div
+            className="settings-segmented"
+            role="radiogroup"
+            aria-label={t('settings.row.createThumbnails')}
+          >
+            {(['right', 'below'] as const).map((position) => (
+              <Button
+                key={position}
+                variant="ghost"
+                type="button"
+                role="radio"
+                aria-checked={value.createThumbnailPosition === position}
+                className="studio-segment"
+                onClick={() =>
+                  onChange((current) => ({ ...current, createThumbnailPosition: position }))
+                }
+              >
+                {t(
+                  position === 'right'
+                    ? 'settings.appearance.side.right'
+                    : 'settings.appearance.side.below',
+                )}
+              </Button>
+            ))}
+          </div>
+        </SettingsRow>
         <SettingsRow id="compactControls">
           <Switch
             aria-label="Compact workspace controls"

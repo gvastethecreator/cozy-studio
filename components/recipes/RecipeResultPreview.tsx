@@ -1,6 +1,14 @@
 import { Button } from '@/components/ui/button';
 import type { UseCatalogResult } from '../../hooks/useCatalogPage';
-import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   IconChevronLeft as ChevronLeft,
   IconChevronRight as ChevronRight,
@@ -8,6 +16,8 @@ import {
   IconDownloadFilled as Download,
   IconHeart as Heart,
   IconHeartFilled as HeartSolid,
+  IconLayoutBottombar as ThumbnailsBelow,
+  IconLayoutSidebarRight as ThumbnailsRight,
   IconMinus as Minus,
   IconPlus as Plus,
   IconArrowsMaximize as OpenFull,
@@ -20,6 +30,7 @@ import { isWorkflowModuleEnabled } from '../../lib/workflowModuleState';
 
 import { buildCarouselThumbnailWindow } from '../../lib/imageCarouselThumbnails';
 import { useImagePanZoom } from '../../lib/imagePanZoom';
+import { useEnginePlayer } from '../../lib/animation';
 import { useImagePresentation } from '../../hooks/useImagePresentation';
 import { useHorizontalDragScroll } from '../../hooks/useHorizontalDragScroll';
 import { useToastUi } from '../../contexts/GlobalContext';
@@ -39,6 +50,9 @@ import {
 const ImageActionsMenu = React.lazy(() =>
   import('../ImageActionsMenu').then((module) => ({ default: module.ImageActionsMenu })),
 );
+
+// How far the thumbnails travel in from their edge when they change position.
+const THUMBNAIL_ENTER_OFFSET = 24;
 
 type StageBackground = 'dark' | 'light' | 'checkered';
 type NavSide = 'prev' | 'next' | null;
@@ -166,6 +180,10 @@ function useRecipeResultPreviewController({
   const panZoom = useImagePanZoom(isStage && Boolean(src), src);
   const stripRef = useRef<HTMLDivElement>(null);
   const stripDrag = useHorizontalDragScroll(stripRef);
+  const { thumbnails } = useContext(RecipeWorkbenchContext);
+  // Only the stage has a side column; the inline preview in a workflow page keeps its row.
+  const stripPosition = isStage ? (thumbnails?.position ?? 'right') : 'below';
+  useThumbnailPositionMotion(stripRef, stripPosition);
   const thumbnailWindow = useMemo(
     () => buildCarouselThumbnailWindow(images, Math.max(selectedIndex, 0)),
     [images, selectedIndex],
@@ -181,12 +199,14 @@ function useRecipeResultPreviewController({
     const stripBox = strip.getBoundingClientRect();
     const thumbBox = thumb.getBoundingClientRect();
     const margin = 32;
-    if (thumbBox.left < stripBox.left + margin) {
-      strip.scrollLeft += thumbBox.left - stripBox.left - margin;
-    } else if (thumbBox.right > stripBox.right - margin) {
-      strip.scrollLeft += thumbBox.right - stripBox.right + margin;
-    }
-  }, [requestedImageId]);
+    const vertical = stripPosition === 'right';
+    const start = vertical ? thumbBox.top - stripBox.top : thumbBox.left - stripBox.left;
+    const end = vertical ? thumbBox.bottom - stripBox.bottom : thumbBox.right - stripBox.right;
+    const delta = start < margin ? start - margin : end > -margin ? end + margin : 0;
+    if (!delta) return;
+    if (vertical) strip.scrollTop += delta;
+    else strip.scrollLeft += delta;
+  }, [requestedImageId, stripPosition]);
 
   const selectIndex = (index: number) => {
     const image = images[index];
@@ -258,9 +278,31 @@ function useRecipeResultPreviewController({
     emptyTitle,
     stripRef,
     stripDrag,
+    stripPosition,
+    setStripPosition: isStage ? thumbnails?.setPosition : undefined,
     thumbnailWindow,
     requestedImage,
   };
+}
+
+/** Slides the thumbnails in from their new edge when the user moves them. */
+function useThumbnailPositionMotion(
+  stripRef: React.RefObject<HTMLDivElement | null>,
+  position: 'right' | 'below',
+) {
+  const { play, reduceMotion } = useEnginePlayer();
+  const previous = useRef(position);
+  useLayoutEffect(() => {
+    if (previous.current === position) return;
+    previous.current = position;
+    const strip = stripRef.current;
+    if (!strip || reduceMotion) return;
+    const from =
+      position === 'right'
+        ? { x: THUMBNAIL_ENTER_OFFSET, y: 0 }
+        : { x: 0, y: THUMBNAIL_ENTER_OFFSET };
+    play(strip, { ...from, opacity: 0 }, { x: 0, y: 0, opacity: 1 });
+  }, [position, play, reduceMotion, stripRef]);
 }
 
 type RecipeResultPreviewViewModel = ReturnType<typeof useRecipeResultPreviewController>;
@@ -400,8 +442,10 @@ function RecipeResultPreviewView({ model }: { model: RecipeResultPreviewViewMode
       )}
       {!isStage ? <RecipeResultHeading model={model} /> : null}
       {isStage && src ? <RecipeResultToolbar model={model} menu={menu} /> : menu}
-      <RecipeResultCanvas model={model} />
-      {images.length > 0 && <RecipeResultStrip model={model} onImageMenu={openImageMenu} />}
+      <div className="recipe-result-body" data-strip-position={model.stripPosition}>
+        <RecipeResultCanvas model={model} />
+        {images.length > 0 && <RecipeResultStrip model={model} onImageMenu={openImageMenu} />}
+      </div>
     </section>
   );
 }
@@ -446,9 +490,14 @@ function RecipeResultToolbar({
     | 'background'
     | 'setBackground'
     | 'panZoom'
+    | 'stripPosition'
+    | 'setStripPosition'
   >;
 }) {
-  const { selected, background, setBackground, panZoom } = model;
+  const { selected, background, setBackground, panZoom, stripPosition, setStripPosition } = model;
+  const moveLabel = t(
+    stripPosition === 'right' ? 'create.thumbnails.moveBelow' : 'create.thumbnails.moveRight',
+  );
 
   return (
     <div className="recipe-result-toolbar">
@@ -461,6 +510,24 @@ function RecipeResultToolbar({
         <RecipeResultImageActions model={model} />
         {menu}
         <div className="result-view-controls">
+          {setStripPosition ? (
+            <Tooltip content={moveLabel}>
+              <Button
+                variant="ghost"
+                size="icon"
+                type="button"
+                aria-label={moveLabel}
+                onClick={() => setStripPosition(stripPosition === 'right' ? 'below' : 'right')}
+                className="studio-icon-action"
+              >
+                {stripPosition === 'right' ? (
+                  <ThumbnailsBelow width={14} height={14} />
+                ) : (
+                  <ThumbnailsRight width={14} height={14} />
+                )}
+              </Button>
+            </Tooltip>
+          ) : null}
           <div className="recipe-result-background" role="group" aria-label="Canvas background">
             <Tooltip content="Dark background">
               <Button
@@ -840,6 +907,7 @@ function RecipeResultStrip({
     selectIndex,
     stripRef,
     stripDrag,
+    stripPosition,
     thumbnailWindow,
     requestedImage,
   } = model;
@@ -848,7 +916,8 @@ function RecipeResultStrip({
       ref={stripRef}
       className="recipe-result-strip"
       aria-label={isStage ? 'Library results' : 'Workflow results'}
-      {...stripDrag}
+      // A column scrolls natively with the wheel and touch; only the row needs drag-to-scroll.
+      {...(stripPosition === 'below' ? stripDrag : undefined)}
     >
       {(isStage ? thumbnailWindow.map((entry) => entry.item) : images.slice(0, 20)).map(
         (image, index) => {

@@ -44,6 +44,7 @@ export interface StudioSettingsFormState {
   clearReviewJobsOnStartup: boolean;
   toolsPanelSide: EditableStudioSettings['toolsPanelSide'];
   jobsPanelSide: EditableStudioSettings['jobsPanelSide'];
+  createThumbnailPosition: EditableStudioSettings['createThumbnailPosition'];
   defaultStyleIntensity: number;
   defaultStyleReferenceMode: EditableStudioSettings['defaultStyleReferenceMode'];
   mcpAccess: EditableStudioSettings['mcpAccess'];
@@ -78,6 +79,7 @@ export function createInitialStudioSettingsFormState(): StudioSettingsFormState 
     clearReviewJobsOnStartup: false,
     toolsPanelSide: 'left',
     jobsPanelSide: 'right',
+    createThumbnailPosition: 'right',
     defaultStyleIntensity: 0.75,
     defaultStyleReferenceMode: 'preserve',
     mcpAccess: 'read',
@@ -110,6 +112,7 @@ export function getStudioSettingsFormState(
     clearReviewJobsOnStartup: settings.clearReviewJobsOnStartup,
     toolsPanelSide: settings.toolsPanelSide,
     jobsPanelSide: settings.jobsPanelSide,
+    createThumbnailPosition: settings.createThumbnailPosition ?? 'right',
     defaultStyleIntensity: settings.defaultStyleIntensity,
     defaultStyleReferenceMode: settings.defaultStyleReferenceMode,
     mcpAccess: settings.mcpAccess,
@@ -149,6 +152,7 @@ export function buildStudioSettingsPatch(
     clearReviewJobsOnStartup: formState.clearReviewJobsOnStartup,
     toolsPanelSide: formState.toolsPanelSide,
     jobsPanelSide: formState.jobsPanelSide,
+    createThumbnailPosition: formState.createThumbnailPosition,
     defaultStyleIntensity: formState.defaultStyleIntensity,
     defaultStyleReferenceMode: formState.defaultStyleReferenceMode,
     mcpAccess: formState.mcpAccess,

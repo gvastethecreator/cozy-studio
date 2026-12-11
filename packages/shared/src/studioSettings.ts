@@ -55,6 +55,8 @@ export interface EditableStudioSettings {
   clearReviewJobsOnStartup: boolean;
   toolsPanelSide: 'left' | 'right';
   jobsPanelSide: 'left' | 'right';
+  /** Where Create shows the result thumbnails: a column right of the image or a row below it. */
+  createThumbnailPosition: 'right' | 'below';
   defaultStyleIntensity: number;
   defaultStyleReferenceMode: 'preserve' | 'reinterpret';
   mcpAccess: StudioMcpAccess;
@@ -99,6 +101,7 @@ export interface EditableStudioSettingsPatch {
   clearReviewJobsOnStartup?: boolean;
   toolsPanelSide?: 'left' | 'right';
   jobsPanelSide?: 'left' | 'right';
+  createThumbnailPosition?: 'right' | 'below';
   defaultStyleIntensity?: number;
   defaultStyleReferenceMode?: 'preserve' | 'reinterpret';
   mcpAccess?: StudioMcpAccess;
@@ -233,6 +236,7 @@ export function createDefaultEditableStudioSettings(): EditableStudioSettings {
     clearReviewJobsOnStartup: false,
     toolsPanelSide: 'left',
     jobsPanelSide: 'right',
+    createThumbnailPosition: 'right',
     defaultStyleIntensity: 0.75,
     defaultStyleReferenceMode: 'preserve',
     mcpAccess: 'read',
@@ -275,6 +279,8 @@ export function sanitizeEditableStudioSettingsPatch(value: unknown): EditableStu
     patch.toolsPanelSide = value.toolsPanelSide;
   if (value.jobsPanelSide === 'left' || value.jobsPanelSide === 'right')
     patch.jobsPanelSide = value.jobsPanelSide;
+  if (value.createThumbnailPosition === 'right' || value.createThumbnailPosition === 'below')
+    patch.createThumbnailPosition = value.createThumbnailPosition;
   if (isPreferredWorkflow(value.preferredWorkflow))
     patch.preferredWorkflow = value.preferredWorkflow;
   if (
@@ -473,6 +479,8 @@ export function mergeEditableStudioSettingsPatch(
       patch.clearReviewJobsOnStartup ?? current.clearReviewJobsOnStartup ?? false,
     toolsPanelSide: patch.toolsPanelSide ?? current.toolsPanelSide ?? 'left',
     jobsPanelSide: patch.jobsPanelSide ?? current.jobsPanelSide ?? 'right',
+    createThumbnailPosition:
+      patch.createThumbnailPosition ?? current.createThumbnailPosition ?? 'right',
     defaultStyleIntensity: patch.defaultStyleIntensity ?? current.defaultStyleIntensity ?? 0.75,
     defaultStyleReferenceMode:
       patch.defaultStyleReferenceMode ?? current.defaultStyleReferenceMode ?? 'preserve',

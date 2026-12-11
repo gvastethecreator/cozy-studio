@@ -317,6 +317,7 @@ export const studioMcpSettingsPatch = z
     notifyOnUpdates: z.boolean().optional(),
     updateChannel: z.enum(['commits', 'releases']).optional(),
     autoTagGenerated: z.boolean().optional(),
+    createThumbnailPosition: z.enum(['right', 'below']).optional(),
   })
   .refine((patch) => Object.keys(patch).length > 0, 'Provide at least one setting.');
 
@@ -742,7 +743,7 @@ export const studioMcpTools = {
   studio_update_settings: {
     access: 'write',
     description:
-      'Change agent-safe Studio Settings: language (en or es), preferredWorkflow, disabledWorkflowModules, defaultStyleIntensity (0.1 to 1), defaultStyleReferenceMode, intentionalStylesV1, outputOrganization, notifyOnUpdates, updateChannel (commits or releases; portable installs always use releases) and autoTagGenerated (tag new images from their workflow, styles and the workspace tags their prompt names; no model call). Needs Full control access. Provider settings, the output folder, Agent access and import folders stay user-only; use the studio_generate model field to pick a model for one call. Returns the saved settings.',
+      'Change agent-safe Studio Settings: language (en or es), preferredWorkflow, disabledWorkflowModules, defaultStyleIntensity (0.1 to 1), defaultStyleReferenceMode, intentionalStylesV1, outputOrganization, createThumbnailPosition (right or below: where Create shows the result thumbnails), notifyOnUpdates, updateChannel (commits or releases; portable installs always use releases) and autoTagGenerated (tag new images from their workflow, styles and the workspace tags their prompt names; no model call). Needs Full control access. Provider settings, the output folder, Agent access and import folders stay user-only; use the studio_generate model field to pick a model for one call. Returns the saved settings.',
     schema: studioMcpSettingsPatch,
   },
   studio_available_extensions: {

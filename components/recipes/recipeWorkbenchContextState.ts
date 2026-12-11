@@ -1,4 +1,5 @@
 import type { UseCatalogResult } from '../../hooks/useCatalogPage';
+import type { EditableStudioSettings } from '../../packages/shared/src/studioSettings';
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from 'react';
 import type { ImageGenerationConfig } from '../../types';
 export type CanvasCompareChrome = {
@@ -70,6 +71,11 @@ export const RecipeWorkbenchContext = createContext<{
   compare: CanvasCompareChrome;
   setCompare: (compare: CanvasCompareChrome) => void;
   history?: UseCatalogResult;
+  /** Where the result stage puts its thumbnails, and how its toolbar toggle moves them. */
+  thumbnails?: {
+    position: EditableStudioSettings['createThumbnailPosition'];
+    setPosition: (position: EditableStudioSettings['createThumbnailPosition']) => void;
+  };
   results?: ReactNode;
   latestResultId?: string;
   imageActions?: {

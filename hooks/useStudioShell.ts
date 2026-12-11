@@ -84,6 +84,10 @@ export interface StudioShellController {
   root: {
     toolsPanelSide: EditableStudioSettings['toolsPanelSide'];
     jobsPanelSide: EditableStudioSettings['jobsPanelSide'];
+    createThumbnailPosition: EditableStudioSettings['createThumbnailPosition'];
+    onCreateThumbnailPositionChange: (
+      position: EditableStudioSettings['createThumbnailPosition'],
+    ) => void;
     onDragOver: ReturnType<typeof useImageInputSurface>['handleDragOver'];
     onDragLeave: ReturnType<typeof useImageInputSurface>['handleDragLeave'];
     onDrop: ReturnType<typeof useImageInputSurface>['handleDrop'];
@@ -1475,6 +1479,10 @@ export function useStudioShell(): StudioShellController {
       root: {
         toolsPanelSide: studioSettings.data.settingsDomain.settings?.toolsPanelSide ?? 'left',
         jobsPanelSide: studioSettings.data.settingsDomain.settings?.jobsPanelSide ?? 'right',
+        createThumbnailPosition:
+          studioSettings.data.settingsDomain.settings?.createThumbnailPosition ?? 'right',
+        onCreateThumbnailPositionChange: (position) =>
+          void updateStudioSettings({ createThumbnailPosition: position }),
         onDragOver: handleDragOver,
         onDragLeave: handleDragLeave,
         onDrop: handleDrop,
@@ -1541,6 +1549,7 @@ export function useStudioShell(): StudioShellController {
       queueCounts.stuckJobCount,
       queueCounts.lastJobError,
       studioSettings.data.settingsDomain.settings,
+      updateStudioSettings,
       isSupportOpen,
       route.view,
       direction,

@@ -349,8 +349,14 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
     }),
     [latestResultId, results],
   );
+  const { createThumbnailPosition, onCreateThumbnailPositionChange } = shell.root;
+  const thumbnails = useMemo(
+    () => ({ position: createThumbnailPosition, setPosition: onCreateThumbnailPositionChange }),
+    [createThumbnailPosition, onCreateThumbnailPositionChange],
+  );
   const workbench = useMemo(
     () => ({
+      thumbnails,
       controls: controlsTarget,
       action: actionTarget,
       overlay: overlayTarget,
@@ -382,6 +388,7 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
       setGenerateBlock,
       setPrimaryAction,
       sidePanelTarget,
+      thumbnails,
     ],
   );
   return (

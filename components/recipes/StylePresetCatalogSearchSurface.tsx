@@ -206,7 +206,7 @@ function StylePresetCatalogSearchSurfaceView({
               {t('styleCatalog.title')}
             </h3>
             {searchIndex ? (
-              <p className="mt-1 truncate text-[length:var(--wbp-label)] font-bold tracking-[0.16em] text-[color:var(--wb-muted)]">
+              <p className="mt-1 truncate text-[length:var(--wbp-label)] font-medium text-[color:var(--wb-muted)]">
                 {t('styleCatalog.loaded', {
                   loaded: searchIndex.totalPresetCount,
                   total: totalPresetCount,
@@ -215,7 +215,7 @@ function StylePresetCatalogSearchSurfaceView({
             ) : catalogLoad.status === 'loading' ? (
               <div className="mt-1 flex items-center gap-1.5 text-[color:var(--wb-muted)]">
                 <LoaderCircle size={10} className="animate-spin" />
-                <span className="text-[length:var(--wbp-label)] font-bold tracking-[0.16em]">
+                <span className="text-[length:var(--wbp-label)] font-medium">
                   {t('styleCatalog.loading')}
                 </span>
               </div>
@@ -548,7 +548,7 @@ function StyleCatalogSearchResults({
                       {result.tags.slice(0, 5).map((tag) => (
                         <span
                           key={tag}
-                          className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-1.5 py-1 text-[length:var(--wbp-label)] font-bold text-[color:var(--wb-muted)]"
+                          className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-1.5 py-1 text-[length:var(--wbp-label)] font-medium text-[color:var(--wb-muted)]"
                         >
                           {tag}
                         </span>

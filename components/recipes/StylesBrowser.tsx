@@ -2397,7 +2397,7 @@ function StyleCompositionControls({
         hidden
         data-style-generate-button
         data-generate-active={isGenerating ? 'true' : 'false'}
-        className="mt-3 flex h-(--control-height) items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-accent-400/30 bg-accent-500/18 px-4 text-[length:var(--wbp-label)] font-semibold tracking-normal text-accent-100 transition-[background-color,border-color,opacity] hover:border-accent-300/40 hover:bg-accent-500/25 disabled:cursor-not-allowed disabled:border-[color:var(--wb-line)] disabled:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] disabled:text-[color:var(--wb-dim)]"
+        className="mt-3 flex h-(--control-height) items-center justify-center gap-2 px-4"
       >
         <Play width={16} height={16} />
         {isGenerating ? 'Queue' : 'Generate'}
@@ -2551,9 +2551,7 @@ function StyleApplicationMode({
             type="button"
             aria-pressed={isActive}
             onClick={() => setIntentionalMode(mode)}
-            className={`${
-              isActive ? '' : ''
-            } min-h-8 flex-1 gap-1.5 px-2 text-xs font-semibold capitalize transition-[background-color,border-color,color,box-shadow]`}
+            className="min-h-8 flex-1 gap-1.5 px-2 text-xs font-semibold capitalize transition-[background-color,border-color,color,box-shadow]"
           >
             <Check
               width={14}

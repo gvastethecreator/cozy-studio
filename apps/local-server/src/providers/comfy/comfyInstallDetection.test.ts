@@ -36,10 +36,13 @@ describe('comfyInstallDetection & PNG metadata', () => {
     const dirs = new Set([
       path.resolve('G:\\Comfy-Desktop\\ComfyUI-Shared\\output'),
       path.resolve('G:\\Comfy-Desktop\\ComfyUI-Shared\\input'),
+      path.resolve('G:\\Comfy-Desktop\\ComfyUI-Shared\\models'),
       path.resolve('C:\\Tools\\ComfyUI_windows_portable\\python_embeded'),
       path.resolve('C:\\Tools\\ComfyUI_windows_portable\\ComfyUI\\output'),
+      path.resolve('C:\\Tools\\ComfyUI_windows_portable\\ComfyUI\\models'),
       path.resolve('C:\\Code\\ComfyUI\\custom_nodes'),
       path.resolve('C:\\Code\\ComfyUI\\output'),
+      path.resolve('C:\\Code\\ComfyUI\\models'),
       path.resolve('D:\\ComfyUI-Legacy'),
       path.resolve('D:\\ComfyUI-Legacy\\output'),
     ]);
@@ -48,6 +51,7 @@ describe('comfyInstallDetection & PNG metadata', () => {
         installDir: 'G:\\Comfy-Desktop\\Installs',
         outputDir: 'G:\\Comfy-Desktop\\ComfyUI-Shared\\output',
         inputDir: 'G:\\Comfy-Desktop\\ComfyUI-Shared\\input',
+        modelsDirs: ['Z:\\Gone\\models', 'G:\\Comfy-Desktop\\ComfyUI-Shared\\models'],
       }),
       [path.join(appData, 'Comfy Desktop', 'installations.json')]: JSON.stringify([
         {
@@ -102,14 +106,21 @@ describe('comfyInstallDetection & PNG metadata', () => {
       version: '0.47.4',
       outputDir: path.resolve('G:\\Comfy-Desktop\\ComfyUI-Shared\\output'),
       inputDir: path.resolve('G:\\Comfy-Desktop\\ComfyUI-Shared\\input'),
+      // The first shared model folder that exists; a model download goes there.
+      modelsDir: path.resolve('G:\\Comfy-Desktop\\ComfyUI-Shared\\models'),
       outputIsShared: true,
       portHints: [8190, 8195, 8188],
       status: 'detected',
     });
     expect(found[1]).toMatchObject({
       outputDir: path.resolve('D:\\ComfyUI-Legacy\\output'),
+      modelsDir: null,
       portHints: [8000],
     });
+    expect(found[2]!.modelsDir).toBe(
+      path.resolve('C:\\Tools\\ComfyUI_windows_portable\\ComfyUI\\models'),
+    );
+    expect(found[3]!.modelsDir).toBe(path.resolve('C:\\Code\\ComfyUI\\models'));
     // Desktop's own ports are tried before the 8188 default.
     expect(comfyProbeUrls(found).slice(0, 5)).toEqual([
       'http://127.0.0.1:8190',

@@ -170,6 +170,7 @@ const BATCH_COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 import { useToastUi, useWorkspaceState } from '../contexts/GlobalContext';
 import { useComfyModelBlock } from '../hooks/useComfyModelBlock';
+import { ComfySetUpButton, ComfySetupDialogSlot } from './ComfySetUpButton';
 
 export const Toolbar: React.FC<ToolbarProps> = React.memo((props) => {
   const model = useToolbarController(props);
@@ -319,6 +320,8 @@ function useToolbarController(props: ToolbarProps) {
   // A ComfyUI provider whose server lacks model files or nodes cannot run yet.
   const comfyModelBlock = useComfyModelBlock(activeProviderId);
   const generateBlock = providerGenerateBlock ?? comfyModelBlock;
+  // The ComfyUI provider whose model download dialog is open.
+  const [comfySetupFor, setComfySetupFor] = useState<string | null>(null);
   // The composer kind from the manifest decides which provider fields a job carries.
   const composerKind = resolveComposerProviderKind(activeProviderId);
   const canSelectGoogleOutputFormat =
@@ -864,6 +867,8 @@ function useToolbarController(props: ToolbarProps) {
     executionSourceMessage,
     railAction,
     generateBlock,
+    comfySetupFor,
+    setComfySetupFor,
     handleTriggerGenerate,
     isGenerating,
     generationStartTime,
@@ -910,6 +915,10 @@ function ToolbarLayout({ model }: { model: ToolbarModel }) {
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[106px] bg-[color:color-mix(in_srgb,var(--wb-bar)_88%,transparent)] sm:h-[56px]" />
       )}
       <ToolbarDraftPersistence model={model} />
+      <ComfySetupDialogSlot
+        providerId={model.comfySetupFor}
+        onClose={() => model.setComfySetupFor(null)}
+      />
 
       <div
         className={
@@ -928,9 +937,15 @@ function ToolbarLayout({ model }: { model: ToolbarModel }) {
           <p
             id="grok-generate-block"
             role="status"
-            className="order-first mt-0 max-w-xl text-[11px] font-medium leading-relaxed text-[color:var(--wb-warning)] sm:order-none sm:mt-2"
+            className="order-first mt-0 flex max-w-xl flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-medium leading-relaxed text-[color:var(--wb-warning)] sm:order-none sm:mt-2"
           >
             {generateBlock.message}
+            {generateBlock.code === 'comfy_models_missing' ? (
+              <ComfySetUpButton
+                providerId={model.activeProviderId}
+                onOpen={model.setComfySetupFor}
+              />
+            ) : null}
           </p>
         ) : null}
       </div>
@@ -1234,6 +1249,9 @@ function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
           {statusMessage}
         </span>
       </span>
+      {generateBlock?.code === 'comfy_models_missing' ? (
+        <ComfySetUpButton providerId={model.activeProviderId} onOpen={model.setComfySetupFor} />
+      ) : null}
       {isGenerating ? null : <kbd className="create-shortcut-hint">{shortcutHint}</kbd>}
     </div>
   );

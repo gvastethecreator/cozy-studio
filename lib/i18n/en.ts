@@ -3684,9 +3684,80 @@ export const en = {
   'settings.comfyModels.where':
     'Put each file in that folder of your ComfyUI models folder, then check again.',
   'create.comfyModelsMissing': {
-    one: '{label}: {count} model file missing. See Settings → Providers.',
-    other: '{label}: {count} model files missing. See Settings → Providers.',
+    one: '{label}: {count} model file missing.',
+    other: '{label}: {count} model files missing.',
   },
+  'create.comfySetUp': 'Set up',
+  'create.comfySetUpNote':
+    'Shows the missing files, their size and licenses, and downloads them when you confirm.',
+  'settings.comfyModels.setUp': 'Set up',
+  'settings.comfyModels.setUpNote':
+    'Shows the ComfyUI models folder, each file with its size and license, and the free space. Nothing downloads until you confirm.',
+  'settings.comfyRequest.title': 'An agent asks to set up {label}',
+  'settings.comfyRequest.provider': 'Download the model files this ComfyUI provider is missing.',
+  'settings.comfyRequest.preset':
+    'Add this preset as a ComfyUI provider, then download its model files.',
+  'settings.comfyRequest.note': 'Agent note: {note}',
+  'settings.comfyRequest.footnote':
+    'Nothing is added or downloaded until you confirm in the next step.',
+  'settings.comfyRequest.dismiss': 'Dismiss',
+  'settings.comfyRequest.open': 'Review',
+  'settings.comfyRequest.openPreset': 'Add and review',
+  'comfySetup.title': 'Download model files for {label}',
+  'comfySetup.lead':
+    'Studio puts the missing files into your ComfyUI models folder. Nothing starts until you click Download.',
+  'comfySetup.loading': 'Checking ComfyUI…',
+  'comfySetup.folder': 'ComfyUI models folder',
+  'comfySetup.noFolder':
+    'Studio did not find the models folder of this ComfyUI on this computer. Copy the links and put each file in its folder yourself.',
+  'comfySetup.notRunning':
+    'ComfyUI does not answer. Open it so Studio can see which files it has, then check again.',
+  'comfySetup.allThere': 'ComfyUI has every model file this provider needs.',
+  'comfySetup.files': 'Files to add',
+  'comfySetup.col.file': 'File and folder',
+  'comfySetup.col.size': 'Size',
+  'comfySetup.col.license': 'License',
+  'comfySetup.col.state': 'State',
+  'comfySetup.state.missing': 'Missing',
+  'comfySetup.state.partial': 'Resumes from {size}',
+  'comfySetup.state.onDisk': 'Already in the folder; ComfyUI does not list it yet',
+  'comfySetup.state.unpinned': 'No pinned link: add it yourself',
+  'comfySetup.state.badUrl': 'Link not on Hugging Face: add it yourself',
+  'comfySetup.state.running': 'Downloading',
+  'comfySetup.state.done': 'Added',
+  'comfySetup.total': {
+    one: '{count} file to download · {size}',
+    other: '{count} files to download · {size}',
+  },
+  'comfySetup.free': '{size} free',
+  'comfySetup.nonCommercial':
+    'A license here does not allow commercial use of the model. Check it before you use the images commercially.',
+  'comfySetup.rule':
+    'New files only: Studio never replaces, renames or deletes a file in this folder. It checks the SHA-256 of each file it downloads and deletes only its own partial file when one does not match.',
+  'comfySetup.progress': 'Download progress',
+  'comfySetup.progressBytes': '{done} of {total}',
+  'comfySetup.done': 'Done. ComfyUI lists the new files now.',
+  'comfySetup.cancelled': 'Download cancelled. Studio deleted the partial file it wrote.',
+  'comfySetup.download': 'Download {size}',
+  'comfySetup.resume': 'Resume · {size}',
+  'comfySetup.downloadNote': 'Downloads the files into the folder above, one at a time.',
+  'comfySetup.cancel': 'Cancel download',
+  'comfySetup.close': 'Close',
+  'comfySetup.openFolder': 'Open folder',
+  'comfySetup.openFolderNote': 'Opens the ComfyUI models folder in your file manager.',
+  'comfySetup.error.generic': 'Studio could not set up the model files.',
+  'comfySetup.error.busy': 'Another model download is running. Wait for it or cancel it.',
+  'comfySetup.error.nothing': 'There is nothing Studio can download for this provider.',
+  'comfySetup.error.folder': 'Studio did not find that ComfyUI models folder. Check again.',
+  'comfySetup.error.notWritable': 'Studio cannot write to the ComfyUI models folder.',
+  'comfySetup.error.diskFull': 'There is not enough free space on that drive for these files.',
+  'comfySetup.error.exists':
+    'A file with that name is already in the folder. Studio left it as it is.',
+  'comfySetup.error.host': 'The download went to a host outside Hugging Face. Studio stopped it.',
+  'comfySetup.error.http': 'Hugging Face answered with an error. Try again later.',
+  'comfySetup.error.network': 'The download was interrupted. Resume it to continue.',
+  'comfySetup.error.mismatch':
+    'The file does not match its pinned SHA-256. Studio deleted the partial file it wrote; nothing was added.',
   'settings.customProviders.title': 'Custom providers',
   'settings.customProviders.info':
     'A server that speaks the OpenAI Images API, or a ComfyUI workflow, on this computer or online. Studio stores the description; the key stays in the private key store.',

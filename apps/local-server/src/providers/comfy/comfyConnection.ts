@@ -148,6 +148,7 @@ export async function readComfyConnection({
             version: sameInstall.version,
             outputDir: sameInstall.outputDir,
             inputDir: sameInstall.inputDir,
+            modelsDir: sameInstall.modelsDir ?? checked.candidate.modelsDir,
             outputSourceId: sameInstall.outputSourceId,
             status: sameInstall.status,
             portHints: sameInstall.portHints,

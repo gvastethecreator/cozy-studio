@@ -5,7 +5,7 @@
 import { spawn } from 'node:child_process';
 import { createHash, type Hash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { mkdir, open, rename, rm, stat } from 'node:fs/promises';
+import { link, mkdir, open, rename, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { RuntimeError } from './errors';
 
@@ -37,6 +37,10 @@ export interface DownloadFileOptions {
   sha256: string;
   signal: AbortSignal;
   onProgress?: (progress: DownloadProgress) => void;
+  /** The partial file, `<target>.part` by default. Studio resumes from it. */
+  partPath?: string;
+  /** Never replace a file at `target`: the verified file only takes a free name. */
+  exclusive?: boolean;
   /** Test seams: a local server instead of the catalog hosts. */
   isAllowedUrl?: (url: URL, redirect: boolean) => boolean;
   fetchImpl?: typeof fetch;
@@ -94,9 +98,33 @@ async function request(url: string, headers: Record<string, string>, options: Do
   throw new RuntimeError('http_error', 'too many redirects');
 }
 
+/** An `exclusive` download found a file at its target; the verified part stays for the caller. */
+export class TargetExistsError extends Error {
+  constructor(readonly target: string) {
+    super('A file with that name is already there.');
+    this.name = 'TargetExistsError';
+  }
+}
+
+/** Moves the verified file into place; `exclusive` throws `TargetExistsError` instead of replacing. */
+async function finish(part: string, target: string, exclusive: boolean) {
+  if (!exclusive) return rename(part, target);
+  try {
+    // A hard link fails when the name is taken, so a file that appeared meanwhile stays as it is.
+    await link(part, target);
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === 'EEXIST') throw new TargetExistsError(target);
+    // Drives without hard links (FAT, exFAT): check the name, then rename.
+    if ((await fileSize(target)) !== null) throw new TargetExistsError(target);
+    return rename(part, target);
+  }
+  await rm(part, { force: true });
+}
+
 /** Downloads to `<target>.part`, resuming what is there; renames only when size and hash match. */
 export async function downloadVerifiedFile(options: DownloadFileOptions): Promise<void> {
-  const part = `${options.target}.part`;
+  const part = options.partPath ?? `${options.target}.part`;
   await mkdir(path.dirname(options.target), { recursive: true });
   let existing = (await fileSize(part)) ?? 0;
   if (existing > options.size) {
@@ -165,7 +193,7 @@ export async function downloadVerifiedFile(options: DownloadFileOptions): Promis
     await rm(part, { force: true });
     throw new RuntimeError('mismatch');
   }
-  await rename(part, options.target);
+  await finish(part, options.target, options.exclusive ?? false);
 }
 
 export function runCommand(file: string, args: string[], timeoutMs: number) {

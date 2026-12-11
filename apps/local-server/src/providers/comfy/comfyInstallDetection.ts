@@ -135,6 +135,7 @@ function toCandidate(
     root: path.resolve(draft.root),
     outputDir,
     inputDir: draft.inputDir ? path.resolve(draft.inputDir) : null,
+    modelsDir: draft.modelsDir ? path.resolve(draft.modelsDir) : null,
     outputSourceId: outputDir ? stableSourceId(outputDir) : '',
     status: buildStatus(outputDir, libraryDir, registeredPaths, pathExists),
   };
@@ -263,6 +264,7 @@ export function detectComfyInstalls({
   const desktopInstallsPath = findDesktopFile('installations.json');
   let sharedOutputDir: string | null = null;
   let sharedInputDir: string | null = null;
+  let sharedModelsDir: string | null = null;
   let desktopInstallRoot: string | null = null;
 
   if (desktopSettingsPath) {
@@ -271,11 +273,20 @@ export function detectComfyInstalls({
       desktopInstallRoot = cleanDir(record.installDir);
       sharedOutputDir = cleanDir(record.outputDir);
       sharedInputDir = cleanDir(record.inputDir);
+      // Desktop writes new models into the first of its shared model folders.
+      const modelsDirs = Array.isArray(record.modelsDirs) ? record.modelsDirs : [];
+      sharedModelsDir =
+        modelsDirs.map(cleanDir).find((dir): dir is string => Boolean(dir && pathExists(dir))) ??
+        null;
     }
   }
   if (!sharedOutputDir) {
     const fallbackShared = path.join(localAppDataDir, 'Comfy-Desktop', 'ComfyUI-Shared', 'output');
     if (pathExists(fallbackShared)) sharedOutputDir = fallbackShared;
+  }
+  if (!sharedModelsDir) {
+    const fallbackModels = path.join(localAppDataDir, 'Comfy-Desktop', 'ComfyUI-Shared', 'models');
+    if (pathExists(fallbackModels)) sharedModelsDir = fallbackModels;
   }
   if (!sharedInputDir) {
     const fallbackInput = path.join(localAppDataDir, 'Comfy-Desktop', 'ComfyUI-Shared', 'input');
@@ -313,6 +324,9 @@ export function detectComfyInstalls({
       root: installPath,
       outputDir: effectiveOutput,
       inputDir: pathExists(effectiveInput) ? effectiveInput : null,
+      modelsDir:
+        sharedModelsDir ??
+        (pathExists(path.join(comfyRoot, 'models')) ? path.join(comfyRoot, 'models') : null),
       outputIsShared: effectiveOutput === sharedOutputDir && sharedOutputDir !== null,
       foundIn: desktopInstallsPath,
       portHints: uniquePorts([
@@ -332,6 +346,7 @@ export function detectComfyInstalls({
       root,
       outputDir: sharedOutputDir,
       inputDir: sharedInputDir,
+      modelsDir: sharedModelsDir,
       outputIsShared: Boolean(sharedOutputDir),
       foundIn: desktopSettingsPath,
       portHints: uniquePorts([...[...portLocks.values()].flat(), COMFY_DEFAULT_PORT]),
@@ -355,6 +370,7 @@ export function detectComfyInstalls({
   if (legacyBase && pathExists(legacyBase)) {
     const outputDir = path.join(legacyBase, 'output');
     const inputDir = path.join(legacyBase, 'input');
+    const modelsDir = path.join(legacyBase, 'models');
     pushCandidate({
       id: `desktop-legacy:${legacyBase}`,
       flavor: 'desktop-legacy',
@@ -363,6 +379,7 @@ export function detectComfyInstalls({
       root: legacyBase,
       outputDir: pathExists(outputDir) ? outputDir : null,
       inputDir: pathExists(inputDir) ? inputDir : null,
+      modelsDir: pathExists(modelsDir) ? modelsDir : null,
       foundIn: legacyFoundIn,
       portHints: [COMFY_DESKTOP_LEGACY_PORT],
     });
@@ -406,6 +423,7 @@ export function detectComfyInstalls({
       root,
       outputDir: layout.outputDir,
       inputDir: layout.inputDir,
+      modelsDir: layout.modelsDir,
       foundIn: root,
       portHints: [COMFY_DEFAULT_PORT],
     });
@@ -427,6 +445,7 @@ function readComfyLayout(
   kind: 'portable' | 'git' | 'build' | 'base';
   outputDir: string | null;
   inputDir: string | null;
+  modelsDir: string | null;
 } | null {
   const existing = (dir: string) => (pathExists(dir) ? dir : null);
   const nested = path.join(root, 'ComfyUI');
@@ -435,6 +454,7 @@ function readComfyLayout(
       kind: pathExists(path.join(root, 'python_embeded')) ? 'portable' : 'build',
       outputDir: existing(path.join(nested, 'output')),
       inputDir: existing(path.join(nested, 'input')),
+      modelsDir: existing(path.join(nested, 'models')),
     };
   }
   if (
@@ -447,6 +467,7 @@ function readComfyLayout(
       kind: 'git',
       outputDir: existing(path.join(root, 'output')),
       inputDir: existing(path.join(root, 'input')),
+      modelsDir: existing(path.join(root, 'models')),
     };
   }
   if (pathExists(path.join(root, 'output'))) {
@@ -454,6 +475,7 @@ function readComfyLayout(
       kind: 'base',
       outputDir: path.join(root, 'output'),
       inputDir: existing(path.join(root, 'input')),
+      modelsDir: existing(path.join(root, 'models')),
     };
   }
   return null;
@@ -503,6 +525,7 @@ export function inspectComfyFolder(
         root,
         outputDir: layout.outputDir,
         inputDir: layout.inputDir,
+        modelsDir: layout.modelsDir,
         foundIn: root,
       },
       libraryDir,

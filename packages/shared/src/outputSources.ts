@@ -52,6 +52,8 @@ export interface ComfyInstallCandidate {
   outputDir: string | null;
   inputDir: string | null;
   outputIsShared?: boolean;
+  /** The folder holding `checkpoints`, `vae` and the other model folders, when it exists. */
+  modelsDir?: string | null;
   runningUrl?: string | null;
   /** The file or folder this install was found from. */
   foundIn?: string | null;

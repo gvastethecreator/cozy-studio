@@ -4,6 +4,7 @@ import { getProviderManifest } from '../packages/shared/src/providers/registry';
 import { checkCustomProviderModels } from '../services/studio-api/providers';
 import type { GrokImagineGenerateBlock } from '../lib/grokImagineUiPolicy';
 import { t } from '../lib/i18n';
+import { createStudioEventStream } from '../services/studioEventSource';
 
 /** Answers that keep a ComfyUI provider from running until the user fixes the server. */
 const BLOCKING = new Set(['comfy_models_missing', 'comfy_nodes_missing', 'comfy_too_old']);
@@ -50,9 +51,22 @@ export function useComfyModelBlock(
         .catch(() => live && setBlock({ providerId, block: null }));
     void run();
     window.addEventListener('focus', run);
+    // A finished model download changes what ComfyUI lists.
+    const stream = createStudioEventStream();
+    const off = stream.onEvent?.((event) => {
+      const typed = event as { type?: string; payload?: { state?: string; providerId?: string } };
+      if (
+        typed.type === 'comfy.models' &&
+        typed.payload?.state === 'done' &&
+        typed.payload.providerId === providerId
+      )
+        void run();
+    });
     return () => {
       live = false;
       window.removeEventListener('focus', run);
+      off?.();
+      stream.close();
     };
   }, [local, providerId, manifest?.label]);
   return local && block && block.providerId === providerId ? block.block : null;

@@ -3764,9 +3764,83 @@ export const es: Dictionary = {
   'settings.comfyModels.where':
     'Pon cada archivo en esa carpeta de la carpeta de modelos de ComfyUI y comprueba de nuevo.',
   'create.comfyModelsMissing': {
-    one: '{label}: falta {count} archivo de modelo. Mira Ajustes → Proveedores.',
-    other: '{label}: faltan {count} archivos de modelo. Mira Ajustes → Proveedores.',
+    one: '{label}: falta {count} archivo de modelo.',
+    other: '{label}: faltan {count} archivos de modelo.',
   },
+  'create.comfySetUp': 'Preparar',
+  'create.comfySetUpNote':
+    'Muestra los archivos que faltan, su tamaño y licencias, y los descarga cuando confirmas.',
+  'settings.comfyModels.setUp': 'Preparar',
+  'settings.comfyModels.setUpNote':
+    'Muestra la carpeta de modelos de ComfyUI, cada archivo con su tamaño y licencia, y el espacio libre. No se descarga nada hasta que confirmas.',
+  'settings.comfyRequest.title': 'Un agente pide preparar {label}',
+  'settings.comfyRequest.provider':
+    'Descargar los archivos de modelo que le faltan a este proveedor ComfyUI.',
+  'settings.comfyRequest.preset':
+    'Añadir este preset como proveedor ComfyUI y luego descargar sus archivos de modelo.',
+  'settings.comfyRequest.note': 'Nota del agente: {note}',
+  'settings.comfyRequest.footnote':
+    'No se añade ni se descarga nada hasta que confirmas en el siguiente paso.',
+  'settings.comfyRequest.dismiss': 'Descartar',
+  'settings.comfyRequest.open': 'Revisar',
+  'settings.comfyRequest.openPreset': 'Añadir y revisar',
+  'comfySetup.title': 'Descargar archivos de modelo para {label}',
+  'comfySetup.lead':
+    'Studio pone los archivos que faltan en tu carpeta de modelos de ComfyUI. No empieza nada hasta que pulsas Descargar.',
+  'comfySetup.loading': 'Comprobando ComfyUI…',
+  'comfySetup.folder': 'Carpeta de modelos de ComfyUI',
+  'comfySetup.noFolder':
+    'Studio no encontró la carpeta de modelos de este ComfyUI en este equipo. Copia los enlaces y pon cada archivo en su carpeta tú mismo.',
+  'comfySetup.notRunning':
+    'ComfyUI no responde. Ábrelo para que Studio vea qué archivos tiene y comprueba de nuevo.',
+  'comfySetup.allThere': 'ComfyUI tiene todos los archivos de modelo que necesita este proveedor.',
+  'comfySetup.files': 'Archivos que se añaden',
+  'comfySetup.col.file': 'Archivo y carpeta',
+  'comfySetup.col.size': 'Tamaño',
+  'comfySetup.col.license': 'Licencia',
+  'comfySetup.col.state': 'Estado',
+  'comfySetup.state.missing': 'Falta',
+  'comfySetup.state.partial': 'Sigue desde {size}',
+  'comfySetup.state.onDisk': 'Ya está en la carpeta; ComfyUI aún no lo lista',
+  'comfySetup.state.unpinned': 'Sin enlace fijado: añádelo tú',
+  'comfySetup.state.badUrl': 'El enlace no es de Hugging Face: añádelo tú',
+  'comfySetup.state.running': 'Descargando',
+  'comfySetup.state.done': 'Añadido',
+  'comfySetup.total': {
+    one: '{count} archivo por descargar · {size}',
+    other: '{count} archivos por descargar · {size}',
+  },
+  'comfySetup.free': '{size} libres',
+  'comfySetup.nonCommercial':
+    'Una licencia de aquí no permite el uso comercial del modelo. Revísala antes de usar las imágenes con fines comerciales.',
+  'comfySetup.rule':
+    'Solo archivos nuevos: Studio nunca reemplaza, renombra ni borra un archivo de esta carpeta. Comprueba el SHA-256 de cada archivo que descarga y, si uno no coincide, borra solo su propio archivo parcial.',
+  'comfySetup.progress': 'Progreso de la descarga',
+  'comfySetup.progressBytes': '{done} de {total}',
+  'comfySetup.done': 'Listo. ComfyUI ya lista los archivos nuevos.',
+  'comfySetup.cancelled': 'Descarga cancelada. Studio borró el archivo parcial que escribió.',
+  'comfySetup.download': 'Descargar {size}',
+  'comfySetup.resume': 'Seguir · {size}',
+  'comfySetup.downloadNote': 'Descarga los archivos en la carpeta de arriba, uno tras otro.',
+  'comfySetup.cancel': 'Cancelar descarga',
+  'comfySetup.close': 'Cerrar',
+  'comfySetup.openFolder': 'Abrir carpeta',
+  'comfySetup.openFolderNote':
+    'Abre la carpeta de modelos de ComfyUI en tu explorador de archivos.',
+  'comfySetup.error.generic': 'Studio no pudo preparar los archivos de modelo.',
+  'comfySetup.error.busy': 'Ya hay otra descarga de modelos. Espera a que termine o cancélala.',
+  'comfySetup.error.nothing': 'Studio no puede descargar nada para este proveedor.',
+  'comfySetup.error.folder':
+    'Studio no encontró esa carpeta de modelos de ComfyUI. Comprueba de nuevo.',
+  'comfySetup.error.notWritable': 'Studio no puede escribir en la carpeta de modelos de ComfyUI.',
+  'comfySetup.error.diskFull': 'No hay espacio libre suficiente en esa unidad para estos archivos.',
+  'comfySetup.error.exists':
+    'Ya hay un archivo con ese nombre en la carpeta. Studio lo dejó como estaba.',
+  'comfySetup.error.host': 'La descarga fue a un servidor fuera de Hugging Face. Studio la paró.',
+  'comfySetup.error.http': 'Hugging Face respondió con un error. Inténtalo más tarde.',
+  'comfySetup.error.network': 'La descarga se cortó. Síguela para continuar.',
+  'comfySetup.error.mismatch':
+    'El archivo no coincide con su SHA-256 fijado. Studio borró el archivo parcial que escribió; no se añadió nada.',
   'settings.customProviders.title': 'Proveedores propios',
   'settings.customProviders.info':
     'Un servidor que habla la API de imágenes de OpenAI, o un workflow de ComfyUI, en este equipo o en internet. Studio guarda la descripción; la clave queda en el almacén privado de claves.',

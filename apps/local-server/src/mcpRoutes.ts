@@ -1851,6 +1851,9 @@ export function createMcpRoutes({
         const summary = (await status.json()) as Record<string, unknown>;
         return c.json({ ...summary, folderOptions: await folders.json() });
       }
+      case 'studio_request_comfy_setup':
+        // Only a request: Settings shows it; the user adds the preset and confirms the download.
+        return post('/api/comfy/setup-requests', args);
       case 'studio_request_extension_runtime': {
         // Only a request: Settings shows it and the user confirms the download or removal there.
         const { extensionId, ...request } = args;

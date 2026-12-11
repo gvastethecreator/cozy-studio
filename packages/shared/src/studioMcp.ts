@@ -347,7 +347,7 @@ export const studioMcpTools = {
   studio_comfy: {
     access: 'read',
     description:
-      'Read ComfyUI for local generation: server (state running, not_found or not_checked, url, version), detected installs (id, flavor, label, version, status, runningUrl), launcher (null: no extension starts ComfyUI yet), presets from enabled extensions (extensionId, presetId, labels, task, profile, minVramGb, license, commercial, files with name, directory and size in bytes, issues), and each ComfyUI custom provider with code (ready, comfy_models_missing, comfy_nodes_missing, comfy_too_old or comfy_not_running), message, missingModels (name, directory, size, license, commercial) and missingNodes. Spends nothing and never queues a prompt. Adding a provider from a preset and downloading model files are user actions in Settings > Providers > Custom providers; when ComfyUI is not running, ask the user to open it.',
+      'Read ComfyUI for local generation: server (state running, not_found or not_checked, url, version), detected installs (id, flavor, label, version, status, runningUrl), launcher (null: no extension starts ComfyUI yet), presets from enabled extensions (extensionId, presetId, labels, task, profile, minVramGb, license, commercial, files with name, directory and size in bytes, issues), each ComfyUI custom provider with code (ready, comfy_models_missing, comfy_nodes_missing, comfy_too_old or comfy_not_running), message, missingModels (name, directory, size, license, commercial) and missingNodes, the model download the user started (download: providerId, state running, done, failed or cancelled, fileName, bytesDone, totalBytes, error) and the pending setupRequest. Spends nothing and never queues a prompt. Adding a provider from a preset and downloading model files are user actions in Settings; ask for them with studio_request_comfy_setup. When ComfyUI is not running, ask the user to open it.',
     schema: empty,
   },
   studio_recipes: {
@@ -806,6 +806,17 @@ export const studioMcpTools = {
       action: z.enum(['download', 'remove']),
       modelId: z.string().min(1).max(64),
       folder: z.string().min(1).max(400).optional(),
+      note: z.string().max(300).optional(),
+    }),
+  },
+  studio_request_comfy_setup: {
+    access: 'organize',
+    description:
+      'Ask the user to set up a ComfyUI provider: with providerId, download the model files it misses (studio_comfy missingModels); with extensionId and presetId, add that preset as a provider and then download its files. Nothing is added or downloaded by this call: Studio shows the request in Settings > Providers > Custom providers, and the user confirms there in a dialog that names the ComfyUI models folder, the total size, each license and the free disk space. A new request replaces the pending one. Tell the user the files, their size and any non-commercial license, and that they confirm in Settings. Follow the download with studio_comfy (download). Needs Organize or Full control access.',
+    schema: z.strictObject({
+      providerId: z.string().min(1).max(80).optional(),
+      extensionId: id.optional(),
+      presetId: z.string().min(1).max(64).optional(),
       note: z.string().max(300).optional(),
     }),
   },

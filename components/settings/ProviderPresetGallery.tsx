@@ -1,4 +1,4 @@
-import { IconCopy, IconRefresh, IconX } from '@tabler/icons-react';
+import { IconCopy, IconDownload, IconRefresh, IconX } from '@tabler/icons-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import type { ComfyModelCheckEntry } from '../../packages/shared/src/comfyModels';
@@ -15,6 +15,7 @@ import {
 } from '../../services/studio-api/providers';
 import { useT } from '../../lib/i18n';
 import { issuesFromError } from './CustomProviderPage';
+import { ComfyModelSetupDialog, useComfyModelsEvents } from './ComfyModelSetupDialog';
 
 /** The files a preset offers when ComfyUI has none of them: one per loader input. */
 function offeredFiles(listing: ProviderPresetListing) {
@@ -218,6 +219,7 @@ export function ComfyModelStatus({
   const [check, setCheck] = useState<ComfyProviderCheckView | null>(null);
   const [checking, setChecking] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [settingUp, setSettingUp] = useState(false);
   const run = useCallback(() => {
     setChecking(true);
     checkCustomProviderModels(providerId)
@@ -234,7 +236,19 @@ export function ComfyModelStatus({
   useEffect(() => {
     run();
   }, [run, refreshKey]);
-  if (!check || check.code === 'ready') return null;
+  // A finished model download changes what ComfyUI lists.
+  useComfyModelsEvents(
+    useCallback(
+      (payload: { state?: string; providerId?: string }) => {
+        if (payload.state === 'done' && payload.providerId === providerId) run();
+      },
+      [providerId, run],
+    ),
+  );
+  if (!check || check.code === 'ready')
+    return settingUp ? (
+      <ComfyModelSetupDialog providerId={providerId} onClose={() => setSettingUp(false)} />
+    ) : null;
   const missing = check.models.filter(
     (entry): entry is ComfyModelCheckEntry => entry.state === 'missing',
   );
@@ -251,6 +265,18 @@ export function ComfyModelStatus({
               })
             : check.message}
         </span>
+        {check.code === 'comfy_models_missing' ? (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            data-tooltip={t('settings.comfyModels.setUpNote')}
+            onClick={() => setSettingUp(true)}
+          >
+            <IconDownload className="size-3" aria-hidden="true" />
+            {t('settings.comfyModels.setUp')}
+          </Button>
+        ) : null}
         {links.length > 0 ? (
           <Button
             type="button"
@@ -307,6 +333,9 @@ export function ComfyModelStatus({
       ) : null}
       {check.code === 'comfy_models_missing' ? (
         <p className="settings-note">{t('settings.comfyModels.where')}</p>
+      ) : null}
+      {settingUp ? (
+        <ComfyModelSetupDialog providerId={providerId} onClose={() => setSettingUp(false)} />
       ) : null}
     </div>
   );

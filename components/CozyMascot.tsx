@@ -2,44 +2,185 @@ import { useId, useLayoutEffect, useMemo, useRef, type HTMLAttributes } from 're
 import { gsap } from 'gsap';
 import fullSvg from '../assets/brand/cozy.svg?raw';
 import compactSvg from '../assets/brand/cozy-compact.svg?raw';
+import {
+  createCozyRig,
+  playCozyClip,
+  setCozyProgress,
+  stillCozyClip,
+  type CozyClip,
+  type CozyRig,
+} from '../lib/cozyMotion';
 import { MOTION_CHANGE_EVENT, prefersReducedMotion } from '../lib/motionPreference';
+import type { StudioStatusTone } from '../lib/studioDiagnostics';
 
-export function CozyStatusCup({ healthy }: { healthy: boolean }) {
+/**
+ * The status bar cup. Its mouth tells the runtime tone; a change of tone plays one short reaction:
+ * a hop with happy eyes when it turns ready, a shake when it turns to attention, a wobble while it checks.
+ */
+export function CozyStatusCup({ tone }: { tone: StudioStatusTone }) {
+  const root = useRef<SVGSVGElement>(null);
+  const previous = useRef(tone);
+  useLayoutEffect(() => {
+    const svg = root.current;
+    const from = previous.current;
+    previous.current = tone;
+    if (!svg || from === tone || prefersReducedMotion()) return;
+    const context = gsap.context(() => {
+      const cup = svg.querySelector('[data-part="cup"]');
+      const eyes = svg.querySelectorAll('[data-part="eye"]');
+      const happy = svg.querySelectorAll('[data-part="eye-happy"]');
+      const mark = svg.querySelector(`[data-part="mark-${tone}"]`);
+      const tl = gsap.timeline();
+      if (tone === 'success')
+        tl.to(cup, { y: -2.5, duration: 0.16, ease: 'power2.out' })
+          .to(cup, { y: 0, duration: 0.22, ease: 'power2.in' })
+          .to(cup, {
+            scaleY: 0.9,
+            transformOrigin: '50% 100%',
+            duration: 0.06,
+            yoyo: true,
+            repeat: 1,
+          })
+          .to(eyes, { opacity: 0, duration: 0.12 }, 0)
+          .to(happy, { opacity: 1, duration: 0.12 }, 0)
+          .to(eyes, { opacity: 1, duration: 0.2 }, 1.2)
+          .to(happy, { opacity: 0, duration: 0.2 }, 1.2);
+      else if (tone === 'danger')
+        tl.to(cup, {
+          keyframes: { x: [-1.4, 1.2, -0.8, 0.5, 0] },
+          duration: 0.42,
+          ease: 'sine.inOut',
+        }).fromTo(
+          mark,
+          { opacity: 1, y: -1 },
+          { opacity: 0, y: 3, duration: 0.9, ease: 'power1.in' },
+          0.1,
+        );
+      else
+        tl.to(cup, {
+          keyframes: { rotation: [-7, 5, -3, 0] },
+          transformOrigin: '50% 100%',
+          duration: 0.6,
+          ease: 'sine.inOut',
+        }).fromTo(
+          mark,
+          { opacity: 0, scale: 0.4, transformOrigin: '50% 100%' },
+          {
+            opacity: 1,
+            scale: 1,
+            duration: 0.24,
+            ease: 'back.out(2)',
+            yoyo: true,
+            repeat: 1,
+            repeatDelay: 0.6,
+          },
+          0,
+        );
+    }, svg);
+    return () => context.revert();
+  }, [tone]);
+  const mouth =
+    tone === 'success'
+      ? 'M8 15Q11.5 19 15 15'
+      : tone === 'warning'
+        ? 'M8.5 16.2Q11.5 15.6 14.5 16.2'
+        : 'M8 17Q11.5 13 15 17';
   return (
-    <svg width="24" height="20" viewBox="0 0 28 23" fill="none" aria-hidden="true">
-      <path d="M21 5h2a4 4 0 0 1 0 8h-2" stroke="currentColor" strokeWidth="2" />
+    <svg
+      ref={root}
+      width="24"
+      height="20"
+      viewBox="0 0 28 23"
+      fill="none"
+      aria-hidden="true"
+      overflow="visible"
+    >
+      <g data-part="cup">
+        <path d="M21 5h2a4 4 0 0 1 0 8h-2" stroke="currentColor" strokeWidth="2" />
+        <path
+          d="M2 4h19v9a8 8 0 0 1-8 8h-3a8 8 0 0 1-8-8Z"
+          fill="currentColor"
+          fillOpacity=".18"
+          stroke="currentColor"
+          strokeWidth="1.7"
+        />
+        <ellipse cx="11.5" cy="4" rx="9.5" ry="2" stroke="currentColor" strokeWidth="1.7" />
+        <circle data-part="eye" cx="7.5" cy="11" r="1.2" fill="currentColor" />
+        <circle data-part="eye" cx="15.5" cy="11" r="1.2" fill="currentColor" />
+        <path
+          data-part="eye-happy"
+          d="M6.2 11.6Q7.5 9.6 8.8 11.6M14.2 11.6Q15.5 9.6 16.8 11.6"
+          stroke="currentColor"
+          strokeWidth="1.3"
+          strokeLinecap="round"
+          opacity="0"
+        />
+        <path d={mouth} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      </g>
       <path
-        d="M2 4h19v9a8 8 0 0 1-8 8h-3a8 8 0 0 1-8-8Z"
+        data-part="mark-danger"
+        d="M22.6 15.6c.9 1.3 1.1 2 .6 2.5-.4.4-1.1.2-1.1-.5 0-.6.2-1.1.5-2Z"
         fill="currentColor"
-        fillOpacity=".18"
-        stroke="currentColor"
-        strokeWidth="1.7"
+        opacity="0"
       />
-      <ellipse cx="11.5" cy="4" rx="9.5" ry="2" stroke="currentColor" strokeWidth="1.7" />
-      <circle cx="7.5" cy="11" r="1.2" fill="currentColor" />
-      <circle cx="15.5" cy="11" r="1.2" fill="currentColor" />
       <path
-        d={healthy ? 'M8 15Q11.5 19 15 15' : 'M8 17Q11.5 13 15 17'}
+        data-part="mark-warning"
+        d="M25.5 1.5v3.6M25.5 7.4v.1"
         stroke="currentColor"
         strokeWidth="1.6"
         strokeLinecap="round"
+        opacity="0"
       />
     </svg>
   );
 }
 
+export type CozyMascotState =
+  | 'waiting'
+  | 'working'
+  | 'welcome'
+  | 'success'
+  | 'hello'
+  | 'offline'
+  | 'fill';
+
+const clipFor = (state: CozyMascotState, compact: boolean): CozyClip => {
+  switch (state) {
+    case 'waiting':
+      return 'idle';
+    case 'working':
+      return compact ? 'rock' : 'steam';
+    case 'welcome':
+      return 'sketch';
+    default:
+      return state;
+  }
+};
+
+/**
+ * The layered mascot. `state` picks a clip; `progress` (0..100) turns the cup into the heat-reveal
+ * progress fill instead. Motion pauses off screen and in hidden tabs; reduced motion shows the
+ * clip's still pose.
+ */
 export function CozyMascot({
   size = 160,
   compact = false,
   state = 'welcome',
+  progress,
   className = '',
 }: {
   size?: number | string;
   compact?: boolean;
-  state?: 'waiting' | 'working' | 'welcome' | 'success';
+  state?: CozyMascotState;
+  /** Known progress, 0..100. */
+  progress?: number;
   className?: string;
 }) {
   const root = useRef<HTMLSpanElement>(null);
+  const rigRef = useRef<{ rig: CozyRig; context: gsap.Context; shown: number | null } | null>(null);
+  const progressRef = useRef(progress);
+  progressRef.current = progress;
+  const hasProgress = progress !== undefined;
   const id = useId().replaceAll(':', '');
   const svg = useMemo(() => {
     let source = compact ? compactSvg : fullSvg;
@@ -51,8 +192,9 @@ export function CozyMascot({
     return source;
   }, [compact, id]);
   useLayoutEffect(() => {
-    if (!root.current) return;
     const element = root.current;
+    const svgElement = element?.querySelector('svg');
+    if (!element || !svgElement) return;
     let visible = true;
     let context: gsap.Context | undefined;
     let timeline: gsap.core.Timeline | undefined;
@@ -61,69 +203,21 @@ export function CozyMascot({
     };
     const animate = () => {
       context?.revert();
-      if (prefersReducedMotion()) return;
+      timeline = undefined;
+      const reduced = prefersReducedMotion();
+      const clip = clipFor(state, compact);
+      let progressRig: CozyRig | null = null;
+      const shown = progressRef.current ?? 0;
       context = gsap.context(() => {
-        timeline = gsap.timeline({
-          repeat: state === 'waiting' || state === 'working' ? -1 : 0,
-          repeatDelay: 0.2,
-        });
-        const steam = element.querySelectorAll('[data-part^="steam-"]');
-        timeline
-          .to(steam, { y: -14, opacity: 0.65, duration: 0.85, stagger: 0.12, ease: 'sine.inOut' })
-          .to(steam, { y: 0, opacity: 1, duration: 0.85, stagger: 0.12, ease: 'sine.inOut' });
-        if (compact && state === 'working')
-          timeline.fromTo(
-            element.querySelector('svg'),
-            { rotation: -8, y: 0 },
-            {
-              rotation: 8,
-              y: -2,
-              transformOrigin: '50% 85%',
-              yoyo: true,
-              repeat: 3,
-              duration: 0.4,
-              ease: 'sine.inOut',
-            },
-            0,
-          );
-        if (!compact)
-          timeline.fromTo(
-            element.querySelector('[id$="-torso"]'),
-            { y: 0 },
-            {
-              y: state === 'success' ? -15 : -5,
-              yoyo: true,
-              repeat: 1,
-              duration: 0.6,
-              ease: 'sine.inOut',
-            },
-            0,
-          );
-        if (!compact && state === 'welcome') {
-          const pencil = element.querySelector('[id$="-pencil-carrier"]');
-          const eyes = element.querySelectorAll('[data-part^="eye-"]');
-          const drawing = element.querySelector('[id$="-ink-drawing"]');
-          timeline
-            .to(
-              pencil,
-              { rotation: '-=16', transformOrigin: '50% 85%', duration: 0.28, ease: 'power2.out' },
-              0,
-            )
-            .to(pencil, { rotation: '+=16', duration: 0.32, ease: 'sine.inOut' }, 0.28)
-            .to(
-              eyes,
-              { scaleY: 0.12, transformOrigin: '50% 50%', duration: 0.08, repeat: 1, yoyo: true },
-              0.42,
-            )
-            .to(drawing, { opacity: 1, duration: 0.2 }, 0.6)
-            .fromTo(
-              drawing?.querySelectorAll('path') ?? [],
-              { strokeDasharray: 100, strokeDashoffset: 100 },
-              { strokeDashoffset: 0, duration: 0.5, stagger: 0.12, ease: 'power1.inOut' },
-              0.6,
-            );
-        }
+        const rig = createCozyRig(svgElement);
+        if (hasProgress) {
+          // The first paint places the level without a pour; later values animate.
+          setCozyProgress(rig, shown, null, true);
+          progressRig = rig;
+        } else if (reduced) stillCozyClip(rig, clip);
+        else timeline = playCozyClip(rig, clip);
       }, element);
+      rigRef.current = progressRig ? { rig: progressRig, context, shown } : null;
       pause();
     };
     const observer =
@@ -142,11 +236,19 @@ export function CozyMascot({
     return () => {
       observer?.disconnect();
       context?.revert();
+      rigRef.current = null;
       document.removeEventListener('visibilitychange', pause);
       window.removeEventListener(MOTION_CHANGE_EVENT, animate);
       media?.removeEventListener('change', animate);
     };
-  }, [compact, state, svg]);
+  }, [compact, state, svg, hasProgress]);
+  useLayoutEffect(() => {
+    const current = rigRef.current;
+    if (!current || progress === undefined || current.shown === progress) return;
+    const from = current.shown;
+    current.shown = progress;
+    current.context.add(() => setCozyProgress(current.rig, progress, from, prefersReducedMotion()));
+  }, [progress]);
   return (
     <span
       ref={root}
@@ -158,19 +260,36 @@ export function CozyMascot({
   );
 }
 
+/**
+ * The inline busy mascot. `rock` is the small default for buttons and rows; `fill` is the
+ * heat-reveal fill cycle for long work before a percent is known. With `value` it shows that
+ * known progress instead.
+ */
 export function CozyLoader({
   size = 20,
   className = '',
   strokeWidth: _strokeWidth,
+  variant = 'rock',
+  value,
   ...props
-}: HTMLAttributes<HTMLSpanElement> & { size?: number | string; strokeWidth?: number | string }) {
+}: HTMLAttributes<HTMLSpanElement> & {
+  size?: number | string;
+  strokeWidth?: number | string;
+  variant?: 'rock' | 'fill';
+  value?: number;
+}) {
   return (
     <span
       {...props}
       aria-hidden="true"
       className={`cozy-loader ${className.replace(/(?:[\w-]+:)*animate-spin/g, '')}`}
     >
-      <CozyMascot size={size} compact state="working" />
+      <CozyMascot
+        size={size}
+        compact
+        state={variant === 'fill' ? 'fill' : 'working'}
+        progress={value}
+      />
     </span>
   );
 }
